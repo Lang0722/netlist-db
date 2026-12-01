@@ -3,17 +3,15 @@
 use super::TitleLine;
 use super::blocks::Blocks;
 use super::levels::{IncludeResult, parse_file_levels};
-use super::lines::{skip_comment_lines, skip_statement};
 use super::manager::{Include, ParseManager};
 use super::source::{Decoded, decode, is_raw_byte, join_continued_lines};
-use super::title::{title_mode_line, title_statement};
+use super::title::read_title;
 use crate::err::{ParseError, ParseErrorInner};
 use crate::{
     ast::{ASTBuilder, LocalAST, Segment, ValueBuilder},
     span::{FileId, FileStorage, ParsedId, Pos, span},
 };
 use alloc::sync::Arc;
-use nom::Input as _;
 #[cfg(test)]
 use regex::Regex;
 use std::{
@@ -301,34 +299,16 @@ pub(super) async fn read_include(
     let file_ctx = join_continued_lines(source.text);
     let top = title.is_some();
     // Only a whole file has a title line, not a `.lib` section.
-    let title = title.filter(|_| matches!(file_id, FileId::Include { .. }));
-    let not_dot_title = title == Some(TitleLine::NotDot);
-    let title = title.and_then(|mode| title_mode_line(&file_ctx, mode));
-    let mut i = span(&file_ctx, source.line_offset);
-    let mut plus_after_title = None;
-    if title.as_ref().is_some_and(|t| t.skipped) {
-        // start at line 2
-        i = i.take_from(file_ctx.find('\n').map_or(file_ctx.len(), |n| n + 1));
-        // A `+` line right after the title line: HSPICE rejects the deck
-        // (golden `title_plus`), also after `*` comment lines (golden
-        // `title_plus_gap`). It is one error, and its lines are skipped.
-        let next = skip_comment_lines(i);
-        if next.fragment().starts_with('+') {
-            plus_after_title = Some(ParseErrorInner::PlusAfterTitle.record(next));
-            i = skip_statement(next);
-        }
-    }
+    let mode = title
+        .filter(|_| matches!(file_id, FileId::Include { .. }))
+        .unwrap_or(TitleLine::No);
+    let title = read_title(span(&file_ctx, source.line_offset), mode);
     let mut head = LocalAST::default();
     head.errors.extend(encoding_note);
     head.errors.extend(lone_cr_note);
-    head.errors.extend(plus_after_title);
-    if not_dot_title && let Some((rest, title, element)) = title_statement(i) {
-        if element {
-            head.errors.push(ParseErrorInner::TitleIsElement.record(i));
-        }
-        head.title = Some(title);
-        i = rest;
-    }
+    head.errors.extend(title.error);
+    head.title = title.text;
+    let i = title.rest;
     // the folder of the file, where its includes are looked for first
     let mut work_dir = file_id.path().to_path_buf();
     work_dir.pop();
@@ -345,7 +325,7 @@ pub(super) async fn read_include(
             start_include(&manager, &work_dir, file_name, section, pos)
         })
     };
-    res.title = title;
+    res.title = title.info;
     res.non_utf8 = source.non_utf8;
     if !head.is_empty() {
         res.segments.insert(0, Segment::Local(Box::new(head)));
