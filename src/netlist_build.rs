@@ -401,7 +401,6 @@ fn build_statements<'s>(
     add_statements(&mut ast.global, &mut local_ast.global, file, once);
     ast.protected.extend(local_ast.protected.iter().copied());
     add_statements(&mut ast.option, &mut local_ast.option, file, once);
-    add_statements(&mut ast.general, &mut local_ast.general, file, once);
     add_statements(&mut ast.data, &mut local_ast.data, file, once);
     add_statements(
         &mut ast.init_condition,

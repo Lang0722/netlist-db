@@ -3,7 +3,6 @@ use std::sync::{Arc, OnceLock};
 use crate::{
     err::ParseError,
     instance::InstanceBuilder,
-    self_builder,
     span::{ParsedId, Pos, Span},
 };
 use netlist_macros::Builder;
@@ -26,20 +25,6 @@ pub enum TokenBuilder {
     Value(ValueBuilder),
     V(Span),
     I(Span),
-}
-
-#[derive(Debug, Clone, Copy)]
-pub enum GeneralCmd {
-    /// `.ic` initial condition
-    Ic,
-    /// `.meas` measurement
-    Meas,
-}
-self_builder!(GeneralCmd);
-#[derive(Debug, Clone, Builder)]
-pub struct GeneralBuilder {
-    pub cmd: GeneralCmd,
-    pub tokens: Vec<TokenBuilder>,
 }
 
 /// A `.param` function definition: `.param f(a,b)='a*b'`.
@@ -181,7 +166,6 @@ pub struct LocalAST {
     pub protected: Vec<(u32, u32)>,
     pub option: Vec<(Span, Option<ValueBuilder>)>,
     pub data: Vec<DataBuilder>,
-    pub general: Vec<GeneralBuilder>,
     pub init_condition: Vec<(Span, ValueBuilder, Option<Span>)>,
     pub nodeset: Vec<(Span, ValueBuilder, Option<Span>)>,
     pub unknown: Vec<UnknownBuilder>,
@@ -205,7 +189,6 @@ impl LocalAST {
             && self.protected.is_empty()
             && self.option.is_empty()
             && self.data.is_empty()
-            && self.general.is_empty()
             && self.init_condition.is_empty()
             && self.nodeset.is_empty()
             && self.unknown.is_empty()

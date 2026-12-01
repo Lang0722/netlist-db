@@ -19,17 +19,6 @@ impl fmt::Display for FloatDisplay {
     }
 }
 
-pub struct TableFloatDisplay(pub f64);
-impl fmt::Display for TableFloatDisplay {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.0.is_sign_positive() {
-            write!(f, " {: <13.7e}", self.0)
-        } else {
-            write!(f, "{: <14.7e}", self.0)
-        }
-    }
-}
-
 pub struct OptionDispaly<'a, T, F: Fn(&T, &mut fmt::Formatter<'_>) -> fmt::Result>(
     pub &'a Option<T>,
     pub F,
@@ -68,30 +57,6 @@ pub fn display_wrap<
                 fmt_one(t, f)?;
             }
         }
-    }
-    Ok(())
-}
-
-pub fn display_inline_res<
-    E: From<fmt::Error>,
-    W: fmt::Write,
-    T,
-    I: Iterator<Item = Result<T, E>>,
-    F: FnMut(T, &mut W) -> fmt::Result,
->(
-    f: &mut W,
-    iter: I,
-    mut fmt_one: F,
-    sep: char,
-    skip_first_sep: bool,
-) -> Result<(), E> {
-    let mut iter = iter.into_iter();
-    if skip_first_sep && let Some(first) = iter.next() {
-        fmt_one(first?, f)?;
-    }
-    for t in iter {
-        write!(f, "{sep}")?;
-        fmt_one(t?, f)?;
     }
     Ok(())
 }
@@ -560,17 +525,6 @@ pub trait SpiceFmt: Sized {
             write!(f, " {}", t.raw)
         }
     }
-    fn general_cmd<W: fmt::Write>(&self, t: &ast::GeneralCmd, f: &mut W) -> fmt::Result {
-        match t {
-            ast::GeneralCmd::Ic => write!(f, "IC"),
-            ast::GeneralCmd::Meas => write!(f, "MEAS"),
-        }
-    }
-    fn general<W: fmt::Write>(&self, t: &ast::General<'_>, f: &mut W) -> fmt::Result {
-        write!(f, ".")?;
-        self.general_cmd(&t.cmd, f)?;
-        display_inline(f, t.tokens.iter(), |t, f| self.token(t, f), ' ', false)
-    }
     fn ast<W: fmt::Write>(&self, t: &AST<'_>, f: &mut W) -> fmt::Result {
         // the first line is the title (every other item starts on a new line)
         if let Some(title) = &t.title {
@@ -625,7 +579,6 @@ pub trait SpiceFmt: Sized {
             }
         })?;
         display_multiline(f, t.data.iter(), |t, f| self.data(t, f))?;
-        display_multiline(f, t.general.iter(), |t, f| self.general(t, f))?;
         display_multiline(f, t.unknown.iter(), |t, f| self.unknown(t, f))?;
         for block in &t.cond {
             for (k, branch) in block.branches.iter().enumerate() {

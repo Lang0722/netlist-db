@@ -1,5 +1,3 @@
-#[cfg(feature = "py")]
-mod py;
 #[expect(unused_imports)]
 #[cfg(not(feature = "tracing"))]
 use log::{debug, error, info, trace, warn};
@@ -31,13 +29,8 @@ pub mod hierarchy;
 pub mod instance;
 pub mod models;
 pub mod parser;
-/// The old, misspelled name of [`hierarchy`]
-#[doc(hidden)]
-pub use hierarchy as utlis;
 
 pub mod display;
-#[doc(hidden)]
-pub use display as _impl_display;
 mod builder;
 mod err;
 mod netlist_build;
@@ -110,7 +103,6 @@ pub struct AST<'s> {
     ///
     /// `node, val, [subckt]`
     pub nodeset: Vec<(&'s str, ast::Value<'s>, Option<&'s str>)>,
-    pub general: Vec<ast::General<'s>>,
     pub data: Vec<ast::Data<'s>>,
     pub unknown: Vec<ast::Unknown<'s>>,
     /// The `.if` blocks of this level, in netlist order. The statements in
