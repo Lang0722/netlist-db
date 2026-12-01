@@ -3,13 +3,13 @@
 //!
 //! The card is looked up along the instance path of the element, from the
 //! level of the element up to the top level, as the model selector of
-//! `netlist-db` looks up the card of a MOSFET (`src/models.rs`; decks
+//! `netlist-db` looks up the card of a MOSFET (`src/models/select.rs`; decks
 //! `q_model_dynamic`, `q_localhide` of `scripts/hspice_kit`): at each
 //! level, a card with the model name of the line, else, for a MOSFET, the
 //! first bin `name.N` (in netlist order) whose ranges hold the MOSFET. The
 //! ranges of a bin are evaluated at the level that defines the bin, and L
 //! and W with the parameters of the line, times `.option scale`
-//! (`src/models/bins.rs`). `query/tests/selector_agree.rs` checks that the
+//! (`src/models/line.rs`, `size`). `query/tests/selector_agree.rs` checks that the
 //! choice is the selector's.
 //!
 //! Each `key=value` of the card is evaluated where the card is defined: a
@@ -23,14 +23,19 @@
 use super::{
     bins::{Across, BadSize, Limits, Size, bad_multiplier, bin_of, is_limit, ranges},
     budget::on_big_stack,
+    fail::Fail,
     fmt::{cap_caveats, fmt_num},
+    path_m::path_m_caveats,
     reasons::OUT_OF_RANGE,
     resolver::{Resolver, Statistical},
     scope::{LastLine, Text, scopes},
 };
 use crate::{
     Netlist,
-    api::{BinChoice, BinRange, ModelCard, ModelParams, Page, Paged, QueryError, Resolved, page},
+    api::{
+        BinChoice, BinRange, ChainStep, ModelCard, ModelParams, Page, Paged, QueryError, Resolved,
+        StepKind, page,
+    },
     intern::Sym,
     model::{CardParam, Def, DefId, ElemIdx, ElemKind, ModelDef, ParamDef},
     paths::{Want, walk},
@@ -81,6 +86,33 @@ fn set_again(name: &str, line: u32) -> String {
     format!(
         "the card sets `{name}` again, on line {line}: HSPICE uses the last one (card kit deck `c_dup_key`, probed for `vth0`)"
     )
+}
+
+/// The answer for `p`, a `key=value` of a `.model` card, evaluated at
+/// level `level`, the scope of the definition that holds the card, as
+/// a text that every instance of that definition evaluates. A statistical
+/// function directly in the card has no value: HSPICE rejects it, as in
+/// an element expression (card kit deck `c_stat_direct`). `caveats` go
+/// on the answer.
+fn resolve_card_param(
+    r: &mut Resolver<'_>,
+    p: &ParamDef,
+    level: usize,
+    caveats: Vec<String>,
+) -> Resolved {
+    let net = r.net();
+    let name = net.syms.name(p.name).to_owned();
+    let (value, mut frame) = r.eval_param(p, level, Statistical::Rejected, Text::Body);
+    let root = ChainStep {
+        kind: StepKind::ModelParam,
+        scope: r.scope(level).path.clone(),
+        name: name.clone(),
+        text: net.param_shown(p),
+        value: value.as_ref().ok().copied(),
+        loc: Some(net.loc(p.loc)),
+    };
+    frame.caveats.extend(caveats);
+    r.answer(name, value.map_err(Fail::into_reason), Some(root), &frame)
 }
 
 /// What [`Netlist::choose_bin`] and [`Netlist::choose_card`] found.
@@ -185,7 +217,7 @@ impl Netlist {
         caveats.extend(self.alter_caveats(&w));
         let mut r = Resolver::new(self, scopes(self, &w, LastLine::Holder));
         let k = r.last_level();
-        caveats.extend(r.path_m_caveats(k));
+        caveats.extend(path_m_caveats(&mut r, k));
         let choice = if e.kind == ElemKind::Mosfet {
             self.choose_bin(&mut r, k, holder, i, model)
         } else {
@@ -286,7 +318,7 @@ impl Netlist {
             more.push(twice(name, &on));
         }
         more.extend(self.below_caveats(r, p, j, k));
-        let mut res = r.resolve_card_param(p, j, more);
+        let mut res = resolve_card_param(r, p, j, more);
         let last = *same.last().expect("the key of this item");
         if at != last && !is_limit(name) {
             res.value = None;
@@ -380,7 +412,7 @@ impl Netlist {
 
     /// The card of MOSFET `i` of `holder`, whose model name is `model`, at
     /// level `k` of the path of `r`, as the model selector chooses it
-    /// (`src/models.rs`, `Selector::choose`): at each level of the path, from
+    /// (`src/models/select.rs`, `Selector::choose`): at each level of the path, from
     /// the MOSFET's own up, an NMOS or PMOS card of that name, else the
     /// first bin `model.N` (netlist order) whose ranges, evaluated at that
     /// level, hold the MOSFET. A bin of the name without its limits, or a
@@ -523,7 +555,7 @@ impl Netlist {
     }
 
     /// The size of MOSFET `i` of `holder`, evaluated at its level `k`, as
-    /// the model selector reads it (`src/models/bins.rs`, `size`): `L` and
+    /// the model selector reads it (`src/models/line.rs`, `size`): `L` and
     /// `W` (else `.option defl`, `defw`) times `.option scale`, `NF`,
     /// `WNFLAG`, `NFIN`, `WSHEET`; `seen` gets L, W and NF as they are
     /// computed. A value that

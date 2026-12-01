@@ -4,7 +4,8 @@
 //!
 //! The engine resolves the names of one path for one call:
 //! - `resolver`: which definition of a name wins at each level, and the
-//!   value of a name, a text or a function call;
+//!   value of a name, a text or a function call (with `temper` and TNOM in
+//!   its child `temperature`);
 //! - `funcs` and `creation_order`: which function a call uses;
 //! - `index`: lookups by name in long lists;
 //! - `budget`: the bounds of one call and its work;
@@ -16,8 +17,10 @@
 //!
 //! Its clients are the queries [`Netlist::resolve_param`] (`param`),
 //! [`Netlist::resolve_element`] (`element`) and [`Netlist::resolve_model`]
-//! (`cards`, with the bin rules in `bins`). They add the caveats of the
-//! `.alter` blocks and sweeps of `crate::other_runs`.
+//! (`cards`, with the bin rules in `bins`), and `path_m`, the caveats of
+//! an `m` expression of zero or less on the path, which all three add.
+//! They add the caveats of the `.alter` blocks and sweeps of
+//! `crate::other_runs`.
 //!
 //! Everything is computed on demand for one path, and memoized within one
 //! call only.
@@ -36,6 +39,7 @@ mod funcs;
 mod graph;
 mod index;
 mod param;
+mod path_m;
 mod reasons;
 mod resolver;
 mod scope;

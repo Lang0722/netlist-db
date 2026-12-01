@@ -7,6 +7,7 @@ use super::{
     fail::Fail,
     fmt::{cap_caveats, fmt_num},
     graph::Frame,
+    path_m::path_m_caveats,
     reasons::{self, OUT_OF_RANGE},
     resolver::{Resolver, Statistical},
     scope::{LastLine, Text, scopes},
@@ -196,7 +197,7 @@ impl Netlist {
         };
         let mut r = Resolver::new(self, scopes(self, &w, last));
         let k = r.last_level() - usize::from(last == LastLine::Instance);
-        caveats.extend(r.path_m_caveats(k));
+        caveats.extend(path_m_caveats(&mut r, k));
         let items = self.element_items(holder, i, last);
         caveats.extend(items.caveats);
         let total = items.items.len();
@@ -549,7 +550,7 @@ fn resolve_with_shadow(
 ) -> Resolved {
     let shadow = match (&item.src, item.sym) {
         (Src::Param(p), Some(s)) if last == LastLine::Instance && Some(s) != r.m() => {
-            r.shadowed(k + 1, s, p)
+            shadowed(r, k + 1, s, p)
         }
         _ => Vec::new(),
     };
@@ -558,6 +559,43 @@ fn resolve_with_shadow(
     res.caveats
         .extend(shadow.into_iter().filter(|c| !known.contains(c)));
     res
+}
+
+/// The caveat of the override `p` of `n` on the `X` line that makes
+/// level `level`, when another definition wins there: under GLOBAL a
+/// definition above the new instance beats the override (golden
+/// `parhier_global`, `nested_global`), so the instance does not use
+/// the override's value. The caveats of the value that the instance
+/// uses follow (a sweep or an `.alter` change of the winning top-level
+/// `.param`).
+fn shadowed(r: &mut Resolver<'_>, level: usize, n: Sym, p: &ParamDef) -> Vec<String> {
+    let Some(c) = r.find(level, n) else {
+        return Vec::new();
+    };
+    if std::ptr::eq(c.p, p) {
+        return Vec::new();
+    }
+    let net = r.net();
+    let name = net.syms.name(n);
+    let at = &r.scope(c.level).path;
+    let what = match c.kind {
+        StepKind::GlobalParam => "the top-level `.param`".to_owned(),
+        StepKind::LocalParam => format!("the body `.param` of `{at}`"),
+        StepKind::SubcktDefault => format!("the `.subckt` default of `{at}`"),
+        _ => format!("the `X`-line override of `{at}`"),
+    };
+    let val = r.resolve(level, n);
+    let used = reasons::shadow_used(name, val.value.as_ref().map_err(Fail::reason));
+    let mut out = vec![reasons::override_shadowed(
+        &what,
+        name,
+        &net.param_shown(c.p),
+        &net.loc_string(c.p.loc),
+        &used,
+        &r.scope(level).path,
+    )];
+    out.extend(r.node_caveats(val.node));
+    out
 }
 
 /// The answer for the element parameter `item`, at level `k` (the scope

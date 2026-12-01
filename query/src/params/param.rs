@@ -6,12 +6,14 @@ use super::{
     fail::Fail,
     fmt::cap_caveats,
     graph::Frame,
+    path_m::path_m_caveats,
     resolver::Resolver,
     scope::{LastLine, Scope, scopes},
 };
 use crate::{
     Netlist,
     api::{QueryError, Resolved},
+    names::suggest,
     paths::{InstanceScope, ScopeUse, instance_scope},
 };
 
@@ -36,7 +38,7 @@ impl Netlist {
         let (scopes, mut path_caveats) = self.param_scopes(scope_path)?;
         let mut r = Resolver::new(self, scopes);
         let k = r.last_level();
-        path_caveats.extend(r.path_m_caveats(k));
+        path_caveats.extend(path_m_caveats(&mut r, k));
         let (shown, v) = if wanted.eq_ignore_ascii_case("temper") {
             ("temper".to_owned(), r.temperature())
         } else {
@@ -47,7 +49,7 @@ impl Netlist {
                 .ok_or_else(|| QueryError::NotFound {
                     what: "parameter".to_owned(),
                     name: wanted.to_owned(),
-                    suggestions: r.visible_names(k, wanted),
+                    suggestions: visible_names(&r, k, wanted),
                 })?;
             (self.syms.name(sym).to_owned(), r.resolve(k, sym))
         };
@@ -71,4 +73,31 @@ impl Netlist {
         caveats.extend(self.alter_caveats(&w));
         Ok((scopes(self, &w, LastLine::Instance), caveats))
     }
+}
+
+/// The parameter names defined on the path up to level `k` that are
+/// close to `wanted`.
+fn visible_names(r: &Resolver<'_>, k: usize, wanted: &str) -> Vec<String> {
+    let net = r.net();
+    let mut names: Vec<&str> = vec!["temper"];
+    for s in (0..=k).map(|j| r.scope(j)) {
+        if let Some((holder, i)) = s.x {
+            let d = &net.defs[holder.idx()];
+            names.extend(
+                d.element_params(&d.elements[i])
+                    .iter()
+                    .filter(|p| Some(p.name) != r.m())
+                    .map(|p| net.syms.name(p.name)),
+            );
+        }
+        let d = &net.defs[s.def.idx()];
+        names.extend(
+            d.params
+                .iter()
+                .filter(|p| p.alter.is_none())
+                .map(|p| net.syms.name(p.name)),
+        );
+        names.extend(d.defaults.iter().map(|p| net.syms.name(p.name)));
+    }
+    suggest(wanted, names.into_iter().map(|n| (n, n.to_owned())))
 }

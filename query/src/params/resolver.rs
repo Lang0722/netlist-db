@@ -19,8 +19,47 @@
 //! it is read (`inc_once_param_only`, `inc_twice_param_only`,
 //! `lib_*_param_only`), which the model keeps in document order. The names
 //! in the winning text are resolved at the level it is evaluated in, not
-//! where the name is used (golden `pe_scope_local`). Functions are looked
-//! up by `super::funcs`.
+//! where the name is used (golden `pe_scope_local`).
+//!
+//! Function lookup is the other half of the engine: which function a call
+//! uses is decided by `super::funcs` ([`FuncLookup::find`], whose doc
+//! states the rules) and `super::creation_order` (the instance creation
+//! order that decides a function defined in more than one place); this
+//! module only calls the function it is given ([`Resolver::call`]).
+//!
+//! Frames. Every evaluation of a text runs in a frame of the graph
+//! (`super::graph`): [`Resolver::eval_text`] opens one before it hands the
+//! tree to the evaluator and closes it when the evaluator returns, so the
+//! frame on top is always the one of the text being evaluated. While it
+//! runs, the evaluator calls [`Cx::var`] for each name and `Cx::user_fn`
+//! for each call; they resolve the name or call the function (which can
+//! open and close frames of their own, nested) and write what they read
+//! into `graph.top()`: the node of the value, what it met (taint), and the
+//! failure that stops the evaluation. The closed frame goes to the node of
+//! the definition that was evaluated ([`Resolver::resolve`], `call_body`).
+//! A client that wants the nodes of several evaluations in one frame opens
+//! one with [`Resolver::collect`]; [`Resolver::eval_word`] adds what one
+//! word read to the frame on top.
+//!
+//! Memos. A value is kept twice: `Memo::by_name`, by (level, name), saves
+//! the search for the winning definition when a name is read again at a
+//! level; `Memo::by_def`, by (winning definition, level it is evaluated
+//! at), shares one evaluation between the names and levels that the same
+//! definition wins (under GLOBAL a top-level `.param` wins at every
+//! level, and is evaluated once at level 0). `Memo::by_call` keeps function
+//! calls by (level of the definition, name, argument bits). A value whose
+//! computation depends on where the evaluation started (a cycle, a limit,
+//! see `Taint`) is not kept.
+//!
+//! Cycles. A definition met again while it is being evaluated closes a
+//! cycle ([`EvalStack::cycle`]); each name in it gets the cycle's reason.
+//! When the cycle goes through `X`-line overrides, it closes at an
+//! override: of the overrides of the outermost override's level (all on
+//! one `X` line), the first one on the line, because HSPICE computes the
+//! values passed on a line in the order of the line (decks `q_cycle_swap*`
+//! of `scripts/hspice_kit`). The override where it closes is then computed
+//! as a whole one level up ([`Resolver::evaluate`]; decks
+//! `q_cycle_pass_*`, `q_cycle_text_*`).
 
 use super::{
     budget::Budget,
@@ -29,10 +68,7 @@ use super::{
     funcs::{Ctx, Found, FuncLookup},
     graph::{Frame, Graph, Val},
     index::{DefAt, ListIndex},
-    reasons::{
-        self, BRACES, COMMENT_LINE, DOLLAR, NO_VALUE, TEMP_USES_TEMPER, TEMPER_DEFAULT,
-        TEMPER_DEFAULT_STEP, TOO_DEEP, TOO_MUCH,
-    },
+    reasons::{self, BRACES, COMMENT_LINE, DOLLAR, NO_VALUE, TEMPER_DEFAULT, TOO_DEEP, TOO_MUCH},
     scope::{Scope, Text},
 };
 use crate::{
@@ -40,12 +76,13 @@ use crate::{
     api::{ChainStep, Resolved, StepKind},
     intern::Sym,
     model::{FuncDef, ParamDef, Parhier, ROOT},
-    names::suggest,
     rejects::statistical,
     text::{QuoteFault, quote_fault},
 };
 use netlist_expr::{Caveat, Env, EvalError, Expr};
 use std::collections::HashMap;
+
+mod temperature;
 
 /// Whether a text may call a statistical function directly: HSPICE
 /// rejects one in an expression of an element line or of a `.model` card
@@ -121,10 +158,10 @@ impl EvalStack {
     }
 
     /// The cycle of the evaluations from `at` on: its names, and the
-    /// override where it closes. src/eval.rs computes the values passed on
-    /// a line in the order of the line, so the cycle closes at the first
-    /// one on the line (the overrides at one level are of one `X` line):
-    /// of the level of the outermost override of the cycle.
+    /// override where it closes. HSPICE computes the values passed on a line
+    /// in the order of the line (decks `q_cycle_swap*`), so the cycle closes
+    /// at the first one on the line (the overrides at one level are of one
+    /// `X` line): of the level of the outermost override of the cycle.
     fn cycle(&self, at: usize) -> (Vec<Sym>, Option<DefKey>) {
         let cycle = &self.names[at..];
         let closes_at = cycle.iter().find(|e| e.is_override).map(|outer| {
@@ -202,6 +239,12 @@ impl<'n> Resolver<'n> {
             budget: &self.budget,
         };
         (&mut self.funcs, cx)
+    }
+
+    /// The caveats of node `id` and of the nodes it depends on (see
+    /// [`Graph::node_caveats`]).
+    pub(super) fn node_caveats(&self, id: Option<u32>) -> Vec<String> {
+        self.graph.node_caveats(id)
     }
 
     /// The answer for `name` (see [`Graph::answer`]).
@@ -317,7 +360,8 @@ impl<'n> Resolver<'n> {
     /// whose text leads back to it through other names (`a='c*k'` with
     /// `.param c='a*3'`), so that the cycle closes at it, is computed, as a
     /// whole, one level up. This is the measured rule (decks
-    /// `q_cycle_pass_*`, `q_cycle_text_*`), as src/eval.rs reads it. The
+    /// `q_cycle_pass_*`, `q_cycle_text_*`), as `Scope::follow` of
+    /// `src/eval/resolve.rs` reads it. The
     /// frame has what both evaluations met.
     fn evaluate(&mut self, c: Cand<'n>, n: Sym) -> (Result<f64, Fail>, Frame) {
         let key = c.key();
@@ -682,205 +726,6 @@ impl<'n> Resolver<'n> {
             taint,
         }
     }
-
-    /// The circuit temperature: the first `.temp` value of the first run,
-    /// else the last `.option tnom` number, else 25 (golden `temper`,
-    /// `temper_default`).
-    pub(super) fn temperature(&mut self) -> Val {
-        if let Some(t) = &self.memo.temp {
-            return t.memoized();
-        }
-        let net = self.net;
-        // a `.temp` value that uses `temper` gets this
-        let uses_temper = Fail::Reason(TEMP_USES_TEMPER.to_owned());
-        self.memo.temp = Some(Val::plain(Err(uses_temper)));
-        let temps: Vec<&ParamDef> = net.temps.iter().filter(|p| p.alter.is_none()).collect();
-        let builtin = |text: String, value: Option<f64>, loc| ChainStep {
-            kind: StepKind::Builtin,
-            scope: String::new(),
-            name: "temper".to_owned(),
-            text,
-            value,
-            loc,
-        };
-        // a `.temp` line of an `.alter` block sets the temperature of the
-        // later runs; a `.dc temp` sweeps it
-        let mut altered = net.temp_alter_caveats();
-        for t in ["temp", "temper"] {
-            if let Some(sym) = net.syms.get(t) {
-                altered.extend(net.swept_caveats(sym));
-            }
-        }
-        let (value, step, frame) = match temps.first() {
-            // As measured, with no `.temp` HSPICE runs at TNOM: `.option
-            // tnom=27` gives temp=27 (decks `t_tnom_op`, `p_option_tnom`)
-            None if let Some(p) = self.tnom_option() => {
-                let step = builtin(net.param_shown(p), p.num, Some(net.loc(p.loc)));
-                let value = Ok(p.num.expect("a number"));
-                (value, step, Frame::with_caveats(altered))
-            }
-            None => {
-                let step = builtin(TEMPER_DEFAULT_STEP.to_owned(), Some(25.0), None);
-                (Ok(25.0), step, Frame::with_caveats(altered))
-            }
-            Some(&p) => {
-                let (value, mut frame) = self.eval_param(p, 0, Statistical::Allowed, Text::Body);
-                if temps.len() > 1 || more_on_line(net, p) {
-                    frame
-                        .caveats
-                        .push(reasons::more_temperatures(&net.loc_string(p.loc)));
-                }
-                frame.caveats.extend(altered);
-                let shown = value.as_ref().ok().copied();
-                let step = builtin(net.param_shown(p), shown, Some(net.loc(p.loc)));
-                (value, step, frame)
-            }
-        };
-        let taint = frame.taint;
-        let v = Val {
-            value,
-            node: Some(self.graph.add(step, frame)),
-            taint,
-        };
-        self.memo.temp = Some(v.memoized());
-        v
-    }
-
-    /// The `.option tnom` of TNOM (see `Netlist::tnom`): also the
-    /// temperature when the first run has no `.temp` line.
-    fn tnom_option(&self) -> Option<&'n ParamDef> {
-        self.net.tnom.as_ref()
-    }
-
-    /// TNOM: the value of `tnom_option`, else 25.
-    pub(super) fn tnom(&self) -> f64 {
-        self.tnom_option().and_then(|p| p.num).unwrap_or(25.0)
-    }
-
-    /// The answer for `p`, a `key=value` of a `.model` card, evaluated at
-    /// level `level`, the scope of the definition that holds the card, as
-    /// a text that every instance of that definition evaluates. A statistical
-    /// function directly in the card has no value: HSPICE rejects it, as in
-    /// an element expression (card kit deck `c_stat_direct`). `caveats` go
-    /// on the answer.
-    pub(super) fn resolve_card_param(
-        &mut self,
-        p: &ParamDef,
-        level: usize,
-        caveats: Vec<String>,
-    ) -> Resolved {
-        let net = self.net;
-        let name = net.syms.name(p.name).to_owned();
-        let (value, mut frame) = self.eval_param(p, level, Statistical::Rejected, Text::Body);
-        let root = ChainStep {
-            kind: StepKind::ModelParam,
-            scope: self.scopes[level].path.clone(),
-            name: name.clone(),
-            text: net.param_shown(p),
-            value: value.as_ref().ok().copied(),
-            loc: Some(net.loc(p.loc)),
-        };
-        frame.caveats.extend(caveats);
-        self.answer(name, value.map_err(Fail::into_reason), Some(root), &frame)
-    }
-
-    /// The caveat of the override `p` of `n` on the `X` line that makes
-    /// level `level`, when another definition wins there: under GLOBAL a
-    /// definition above the new instance beats the override (golden
-    /// `parhier_global`, `nested_global`), so the instance does not use
-    /// the override's value. The caveats of the value that the instance
-    /// uses follow (a sweep or an `.alter` change of the winning top-level
-    /// `.param`).
-    pub(super) fn shadowed(&mut self, level: usize, n: Sym, p: &ParamDef) -> Vec<String> {
-        let Some(c) = self.find(level, n) else {
-            return Vec::new();
-        };
-        if std::ptr::eq(c.p, p) {
-            return Vec::new();
-        }
-        let net = self.net;
-        let name = net.syms.name(n);
-        let at = &self.scopes[c.level].path;
-        let what = match c.kind {
-            StepKind::GlobalParam => "the top-level `.param`".to_owned(),
-            StepKind::LocalParam => format!("the body `.param` of `{at}`"),
-            StepKind::SubcktDefault => format!("the `.subckt` default of `{at}`"),
-            _ => format!("the `X`-line override of `{at}`"),
-        };
-        let val = self.resolve(level, n);
-        let used = reasons::shadow_used(name, val.value.as_ref().map_err(Fail::reason));
-        let mut out = vec![reasons::override_shadowed(
-            &what,
-            name,
-            &net.param_shown(c.p),
-            &net.loc_string(c.p.loc),
-            &used,
-            &self.scopes[level].path,
-        )];
-        out.extend(self.graph.node_caveats(val.node));
-        out
-    }
-
-    /// The caveats of the `X` lines that make levels `1..=upto` and whose
-    /// `m` is an expression with a value of zero or less: HSPICE rejects
-    /// the deck (golden `m_expr_zero`). `m` is evaluated in the scope of
-    /// the line, not in the new instance (golden `ovr_scope_more_local`).
-    /// A number as written is checked by `path_caveats`.
-    pub(super) fn path_m_caveats(&mut self, upto: usize) -> Vec<String> {
-        let net = self.net;
-        let mut out = Vec::new();
-        let Some(m) = self.m else { return out };
-        for j in 1..=upto {
-            let Some((holder, i)) = self.scopes[j].x else {
-                continue;
-            };
-            let d = &net.defs[holder.idx()];
-            let e = &d.elements[i];
-            let Some(p) = d.element_params(e).iter().rfind(|p| p.name == m) else {
-                continue;
-            };
-            if p.num.is_some() || net.m_not_positive(d, e, m).is_some() {
-                continue;
-            }
-            if let (Ok(v), _) = self.eval_param(p, j - 1, Statistical::Rejected, Text::Body)
-                && v <= 0.0
-            {
-                out.push(reasons::m_not_positive(
-                    &self.scopes[j].path,
-                    &net.param_shown(p),
-                    v,
-                ));
-            }
-        }
-        out
-    }
-
-    /// The parameter names defined on the path up to level `k` that are
-    /// close to `wanted`.
-    pub(super) fn visible_names(&self, k: usize, wanted: &str) -> Vec<String> {
-        let net = self.net;
-        let mut names: Vec<&str> = vec!["temper"];
-        for s in &self.scopes[..=k] {
-            if let Some((holder, i)) = s.x {
-                let d = &net.defs[holder.idx()];
-                names.extend(
-                    d.element_params(&d.elements[i])
-                        .iter()
-                        .filter(|p| Some(p.name) != self.m)
-                        .map(|p| net.syms.name(p.name)),
-                );
-            }
-            let d = &net.defs[s.def.idx()];
-            names.extend(
-                d.params
-                    .iter()
-                    .filter(|p| p.alter.is_none())
-                    .map(|p| net.syms.name(p.name)),
-            );
-            names.extend(d.defaults.iter().map(|p| net.syms.name(p.name)));
-        }
-        suggest(wanted, names.into_iter().map(|n| (n, n.to_owned())))
-    }
 }
 
 /// The height of the tree `e`.
@@ -892,19 +737,6 @@ fn height(e: &Expr) -> usize {
         Expr::Binary { l, r, .. } => 1 + height(l).max(height(r)),
         Expr::Ternary { c, t, f } => 1 + height(c).max(height(t)).max(height(f)),
     }
-}
-
-/// The `.temp` line of `p` has more text after its first value (a list of
-/// temperatures).
-fn more_on_line(net: &Netlist, p: &ParamDef) -> bool {
-    let Some(t) = p.text else { return false };
-    let text = &net.files[t.file as usize].text;
-    let rest = &text[t.end as usize..];
-    let line = rest.split('\n').next().unwrap_or("");
-    let line = line.split('$').next().unwrap_or("");
-    // a comma at the end gives no second value (deck `t_comma_end`)
-    let line = line.trim().trim_start_matches('\'').trim();
-    !line.trim_start_matches(',').trim().is_empty()
 }
 
 /// The evaluator's view of the names at one level.
@@ -951,7 +783,8 @@ impl Env for Cx<'_, '_> {
                 }
                 // A body `.param` or a default `c='c*2'` reads `c` from
                 // above, as an override does. This is the measured rule
-                // (decks `q_cycle_*_self*`), as src/eval.rs reads it. With
+                // (decks `q_cycle_*_self*`), as `Scope::read` of
+                // `src/eval/resolve.rs` reads it. With
                 // no `c` above, it is a cycle.
                 Text::Default(own)
                     if own == sym
