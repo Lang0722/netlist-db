@@ -16,8 +16,8 @@ use crate::{
     Netlist,
     api::NameText,
     intern::Sym,
-    lower::{after_eq, next_token, one_line},
     model::{DefId, ElemIdx, ElemKind, Element, LocIdx, ModelDef, ParamDef, ROOT},
+    text::{after_eq, next_token, one_line},
 };
 use netlist_expr::Expr;
 use std::borrow::Cow;

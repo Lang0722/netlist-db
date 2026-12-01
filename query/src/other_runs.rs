@@ -1,7 +1,8 @@
 //! The caveats of the runs other than the first: the `.alter` blocks that
 //! change a definition, an element, an option or the temperature, and the
 //! analyses that sweep a name. The answers describe the first run, with
-//! these caveats. `crate::hier` and `crate::paths` use them too.
+//! these caveats: parameter resolution (`crate::params`), `crate::paths`
+//! and `crate::subckts` add them.
 
 use crate::{
     Netlist,
@@ -14,7 +15,7 @@ impl Netlist {
     /// The caveats of `.alter` blocks that set `.option parhier`, or that
     /// redefine a definition of the path `w`, an `X` line of the path or
     /// the element at its end.
-    pub(super) fn alter_caveats(&self, w: &Walk) -> Vec<String> {
+    pub(crate) fn alter_caveats(&self, w: &Walk) -> Vec<String> {
         let mut out = Vec::new();
         if self.alters.is_empty() {
             return out;
@@ -100,7 +101,7 @@ impl Netlist {
     /// `n` (a parameter, a source, `temp`): the answer gives the value of
     /// the deck, the nominal one, which is the `.op` value (golden
     /// `sweep_op`).
-    pub(super) fn swept_caveats(&self, n: Sym) -> Vec<String> {
+    pub(crate) fn swept_caveats(&self, n: Sym) -> Vec<String> {
         // `swept` is sorted by name
         let at = self.swept.partition_point(|s| s.name < n);
         self.swept[at..]
@@ -126,7 +127,7 @@ impl Netlist {
 
     /// The caveats of the `.temp` lines of `.alter` blocks: they set the
     /// temperature of the later runs.
-    pub(super) fn temp_alter_caveats(&self) -> Vec<String> {
+    pub(crate) fn temp_alter_caveats(&self) -> Vec<String> {
         self.temps
             .iter()
             .filter_map(|p| {
@@ -141,7 +142,7 @@ impl Netlist {
     }
 
     /// The caveats of the `.option <name>` items of `.alter` blocks.
-    pub(super) fn option_alter_caveats(&self, name: &str) -> Vec<String> {
+    pub(crate) fn option_alter_caveats(&self, name: &str) -> Vec<String> {
         let Some(sym) = self.syms.get(name) else {
             return Vec::new();
         };

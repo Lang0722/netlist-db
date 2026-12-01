@@ -3,8 +3,8 @@
 
 use super::resolver::Resolver;
 use crate::{
-    lower::{arg_words, pwl_values},
     model::ParamDef,
+    text::{arg_words, pwl_values},
 };
 
 /// The value at t=0 of the function `f` of a source at level `k`; `td` is

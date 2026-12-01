@@ -26,7 +26,7 @@ use super::{
     budget::Budget,
     fail::{DefKey, Fail, Taint},
     fmt::{quote, short_numbers},
-    funcs::{Ctx, Found, FuncLookup, statistical},
+    funcs::{Ctx, Found, FuncLookup},
     graph::{Frame, Graph, Val},
     index::{DefAt, ListIndex},
     reasons::{
@@ -38,10 +38,11 @@ use super::{
 use crate::{
     Netlist,
     api::{ChainStep, Resolved, StepKind},
-    hier::suggest,
     intern::Sym,
-    lower::{QuoteFault, quote_fault},
     model::{FuncDef, ParamDef, Parhier, ROOT},
+    names::suggest,
+    rejects::statistical,
+    text::{QuoteFault, quote_fault},
 };
 use netlist_expr::{Caveat, Env, EvalError, Expr};
 use std::collections::HashMap;

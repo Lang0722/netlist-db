@@ -16,9 +16,30 @@ use crate::api::Level;
 use crate::intern::Sym;
 use crate::model::{Def, DefId, Diag, ElemKind, Element, LocIdx, ModelDef, ROOT};
 use crate::names::{FxMap, FxSet};
-use crate::params::{STATISTICAL, statistical};
 use netlist_expr::{Expr, is_builtin, parse};
 use std::borrow::Cow;
+
+/// The statistical functions of `netlist_expr`.
+pub(crate) const STATISTICAL: [&str; 5] = ["agauss", "gauss", "aunif", "unif", "limit"];
+
+/// The first statistical function that `e` calls (`user`: the name is a
+/// visible `.param` function, which hides the built-in).
+pub(crate) fn statistical<'e>(e: &'e Expr, user: &mut dyn FnMut(&str) -> bool) -> Option<&'e str> {
+    match e {
+        Expr::Num(_) | Expr::Ident(_) => None,
+        Expr::Call { name, args } => {
+            if STATISTICAL.contains(&name.as_str()) && !user(name) {
+                return Some(name);
+            }
+            args.iter().find_map(|a| statistical(a, user))
+        }
+        Expr::Unary { e, .. } => statistical(e, user),
+        Expr::Binary { l, r, .. } => statistical(l, user).or_else(|| statistical(r, user)),
+        Expr::Ternary { c, t, f } => statistical(c, user)
+            .or_else(|| statistical(t, user))
+            .or_else(|| statistical(f, user)),
+    }
+}
 
 /// Names that an expression can use with no `.param`. Only `temper` was
 /// probed. `hertz` and `time` are HSPICE names for frequency- and
