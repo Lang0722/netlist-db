@@ -1,12 +1,8 @@
 //! The top level of a netlist: its parameters, its `.option` lines, the
 //! `parhier` rule and `temper`.
 
-use super::{
-    activate::{Active, in_order},
-    lookup::ParHier,
-    scope::Scope,
-};
-use crate::{AST, ast::Value, parser::canonical_cmd};
+use super::{activate::Active, lookup::ParHier, scope::Scope};
+use crate::{AST, ast::Value, level_order::in_order, parser::canonical_cmd};
 
 /// Whether `cmd`, a dot-command as written, is `.temp`
 fn is_temp(cmd: &str) -> bool {

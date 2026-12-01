@@ -14,8 +14,9 @@ use super::{
 use crate::{
     AST,
     ast::{Model, Value},
-    eval::{Binding, Scope, expr_names, function_name, in_order, lower},
+    eval::{Binding, Scope, expr_names, function_name, lower},
     instance::MOSFET,
+    level_order::in_order,
 };
 use indexmap::IndexSet;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};

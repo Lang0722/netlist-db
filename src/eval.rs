@@ -86,7 +86,7 @@ pub use lookup::{FarRead, HSPICE_READ_REACH, ParHier};
 pub use scope::Scope;
 pub use top::first_temp;
 
-pub(crate) use activate::{Active, CondError, in_order};
+pub(crate) use activate::{Active, CondError};
 pub(crate) use names::{expr_names, function_name, lower};
 pub(crate) use resolve::Binding;
 

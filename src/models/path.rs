@@ -7,9 +7,10 @@ use super::error::SelectError;
 use crate::{
     AST, Subckt,
     ast::KeyValue,
-    eval::{Active, CondError, Scope, in_order},
+    eval::{Active, CondError, Scope},
     hierarchy::MAX_HIERARCHY_DEPTH,
     instance::{self, Instance},
+    level_order::in_order,
 };
 use itertools::Either;
 use std::{iter::once, ptr};

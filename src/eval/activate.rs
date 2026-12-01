@@ -1,9 +1,8 @@
-//! The `.if` blocks of a level: which branch is active for an instance, what it
-//! defines, and the netlist order of the statements of a level with its active
-//! branches.
+//! The `.if` blocks of a level: which branch is active for an instance, and
+//! what it defines.
 
 use super::{error::EvalError, math::Mode, scope::Scope};
-use crate::{AST, BlockPlace, CondBlock};
+use crate::{AST, CondBlock};
 
 /// A condition of an `.if` or `.elseif` line that could not be computed
 #[derive(Debug)]
@@ -77,45 +76,4 @@ impl Scope<'_> {
         }
         Ok(v != 0.0)
     }
-}
-
-/// The items of a list of `ast`, and of its active branches `active`, in
-/// netlist order. `items` chooses the list, `at` the place of a block in it
-/// (one of the fields of [`BlockPlace`]).
-pub(crate) fn in_order<'a, 's, T>(
-    ast: &'a AST<'s>,
-    active: &[&'a AST<'s>],
-    items: &impl Fn(&'a AST<'s>) -> &'a [T],
-    at: &impl Fn(&BlockPlace) -> usize,
-) -> Vec<&'a T> {
-    fn walk<'a, 's, T>(
-        ast: &'a AST<'s>,
-        active: &[&'a AST<'s>],
-        next: &mut usize,
-        items: &impl Fn(&'a AST<'s>) -> &'a [T],
-        at: &impl Fn(&BlockPlace) -> usize,
-        out: &mut Vec<&'a T>,
-    ) {
-        let list = items(ast);
-        let mut from = 0;
-        for block in &ast.cond {
-            let to = at(&block.at);
-            out.extend(&list[from..to]);
-            from = to;
-            for branch in &block.branches {
-                // (`active` is in the order of this walk)
-                if active
-                    .get(*next)
-                    .is_some_and(|a| core::ptr::eq(*a, &branch.ast))
-                {
-                    *next += 1;
-                    walk(&branch.ast, active, next, items, at, out);
-                }
-            }
-        }
-        out.extend(&list[from..]);
-    }
-    let mut out = Vec::new();
-    walk(ast, active, &mut 0, items, at, &mut out);
-    out
 }

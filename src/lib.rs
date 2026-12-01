@@ -23,6 +23,7 @@ pub mod sim_output;
 
 mod builder;
 mod err;
+mod level_order;
 mod netlist_build;
 mod span;
 #[cfg(test)]
@@ -30,6 +31,7 @@ mod tests;
 
 pub use err::{ParseError, ParseErrorInner};
 use indexmap::IndexMap;
+pub use level_order::BlockPlace;
 pub use netlist_build::MAX_DIAGNOSTICS_PER_FILE;
 pub use parser::{LibOverride, ParseOptions, TitleLine};
 pub use span::{FileId, ParsedId, Pos, Span};
@@ -110,32 +112,6 @@ pub struct CondBlock<'s> {
     /// What the row of an error in a condition of this block refers to. A row
     /// names a line of the netlist, and this one has no element.
     pub line: instance::Instance<'s>,
-}
-
-/// How many items of each list of a level come before an `.if` block: its
-/// place in the netlist order
-#[derive(Debug, Clone, Copy)]
-pub struct BlockPlace {
-    pub param: usize,
-    pub func: usize,
-    pub model: usize,
-    pub instance: usize,
-    pub option: usize,
-    pub unknown: usize,
-}
-
-impl BlockPlace {
-    /// The place of a block that comes after the items of `ast` so far
-    pub(crate) fn after(ast: &AST<'_>) -> Self {
-        Self {
-            param: ast.param.len(),
-            func: ast.param_func.len(),
-            model: ast.model.len(),
-            instance: ast.instance.len(),
-            option: ast.option.len(),
-            unknown: ast.unknown.len(),
-        }
-    }
 }
 
 /// A branch of an [`CondBlock`]: `.if`, `.elseif` or `.else`
