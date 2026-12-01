@@ -1,6 +1,23 @@
-use super::{Copies, SHORT_CTX, analyze, analyze_with};
+use super::{Copies, LoadFacts, SHORT_CTX, analyze, analyze_with};
 use crate::names::{distance, glob, suggest};
 use crate::{LoadOptions, Netlist, Page, QueryError, SubcktSort};
+
+/// The facts of a load that the analysis of a loaded `net` is run again
+/// with: as counted from its diagnostics.
+fn load_facts(net: &Netlist) -> LoadFacts {
+    LoadFacts {
+        errors: net
+            .diags
+            .iter()
+            .filter(|d| d.level == crate::Level::Error)
+            .count(),
+        protected_regions: net
+            .diags
+            .iter()
+            .filter(|d| d.code == "protected_region")
+            .count(),
+    }
+}
 
 /// Loads `text` as the deck of test `name` (in a temporary directory,
 /// removed after the load).
@@ -64,14 +81,14 @@ fn one_node_per_context() {
     assert_eq!(net.hier.n_reached, 77);
     assert_eq!(row("a5>h").copies, Some(16));
     assert_eq!(row("b0>h").copies, Some(0));
-    let (again, _) = analyze(&net);
+    let (again, _) = analyze(&net, load_facts(&net));
     assert_eq!(again.nodes.len(), 141);
 }
 
 #[test]
 fn too_many_contexts_stop() {
     let net = load_text("too_large", &layered(6));
-    let (hier, diags) = analyze_with(&net, Some(50));
+    let (hier, diags) = analyze_with(&net, load_facts(&net), Some(50));
     assert!(hier.too_large);
     assert!(hier.defs[1..].iter().all(|d| d.copies == Copies::TooLarge));
     assert!(hier.expanded_devices.is_none());
@@ -116,7 +133,7 @@ fn stopped_analysis_keeps_a_cycle_on_the_root_path_an_error() {
     let text = layered(6).replace("x0 1 a0\n", "xc 1 loop\nx0 1 a0\n")
         + ".subckt loop p\nxl p loop\n.ends\n";
     let net = load_text("too_large_cycle", &text);
-    let (hier, diags) = analyze_with(&net, Some(50));
+    let (hier, diags) = analyze_with(&net, load_facts(&net), Some(50));
     assert!(hier.too_large);
     let cycles: Vec<_> = diags.iter().filter(|d| d.code == "subckt_cycle").collect();
     assert_eq!(cycles.len(), 1, "{diags:#?}");
@@ -169,10 +186,10 @@ fn stopped_analysis_checks_context_free_port_counts() {
         (crate::Level::Error, "xc".to_owned()),
         (crate::Level::Error, "xh".to_owned()),
     ];
-    let (full, diags) = analyze(&net);
+    let (full, diags) = analyze(&net, load_facts(&net));
     assert!(!full.too_large);
     assert_eq!(names(&diags), want, "{diags:#?}");
-    let (hier, diags) = analyze_with(&net, Some(50));
+    let (hier, diags) = analyze_with(&net, load_facts(&net), Some(50));
     assert!(hier.too_large);
     assert_eq!(names(&diags), want, "{diags:#?}");
 }
@@ -263,7 +280,7 @@ fn definitions_that_call_no_nested_name_have_one_node() {
         ));
     }
     let net = load_text("cold_dut", &text);
-    let (hier, diags) = analyze_with(&net, Some(1000));
+    let (hier, diags) = analyze_with(&net, load_facts(&net), Some(1000));
     assert!(!hier.too_large, "{diags:#?}");
     let dut = net.find_def("dut");
     let crate::DefLookup::Found(dut) = dut else {
@@ -298,7 +315,7 @@ fn scopes_on_no_instance_path_make_no_definition_hot() {
         ));
     }
     let net = load_text("cold_dut_unused_scope", &text);
-    let (hier, diags) = analyze_with(&net, Some(1000));
+    let (hier, diags) = analyze_with(&net, load_facts(&net), Some(1000));
     assert!(!hier.too_large, "{diags:#?}");
     let def = |name: &str| match net.find_def(name) {
         crate::DefLookup::Found(id) => id,

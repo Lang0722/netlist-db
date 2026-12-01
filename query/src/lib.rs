@@ -16,6 +16,7 @@ mod api;
 mod dspf;
 mod hier;
 mod intern;
+mod load;
 mod lower;
 mod model;
 mod names;
@@ -129,6 +130,9 @@ pub struct Netlist {
     pub(crate) protected: bool,
     /// The `.option` items that choose the bin of a MOSFET.
     pub(crate) bin_opts: model::BinOptions,
+    /// The lines of the `.subckt` statements with no `.ends` (diagnostic
+    /// `missing_ends`).
+    pub(crate) missing_ends: Vec<LocIdx>,
 }
 
 impl Netlist {
@@ -136,7 +140,38 @@ impl Netlist {
     /// model. Statement errors become diagnostics; only an unreadable top
     /// file or a bad `opts.top` fails.
     pub fn load(opts: &LoadOptions) -> Result<Netlist, LoadError> {
-        lower::load(opts)
+        load::load(opts)
+    }
+
+    /// A netlist with the names `syms` and nothing else yet: the start of a
+    /// load ([`crate::load`] fills it in).
+    pub(crate) fn empty(syms: Interner) -> Netlist {
+        Netlist {
+            files: Vec::new(),
+            distinct_files: 0,
+            syms,
+            defs: Vec::new(),
+            def_index: HashMap::new(),
+            root: Root::None,
+            parhier: Parhier::Global,
+            options: Vec::new(),
+            tnom: None,
+            globals: Vec::new(),
+            temps: Vec::new(),
+            alters: Vec::new(),
+            diags: Vec::new(),
+            hier: hier::Hier::default(),
+            hdl: false,
+            swept: Vec::new(),
+            elem_names: Default::default(),
+            net_index: Default::default(),
+            dotted_instances: Default::default(),
+            dspf: Vec::new(),
+            skipped: Vec::new(),
+            protected: false,
+            bin_opts: model::BinOptions::default(),
+            missing_ends: Vec::new(),
+        }
     }
 
     /// An overview: files, definitions, root, `parhier`, diagnostics.

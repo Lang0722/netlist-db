@@ -54,9 +54,9 @@
 use crate::{
     Netlist,
     intern::Sym,
-    model::{DefId, Diag, LocIdx, Range32},
+    model::{DefId, Diag, Range32},
 };
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
 // shim: remove when params/paths/nets/dspf import from the new place
 pub(crate) use crate::names::{FxMap, FxSet, suggest};
@@ -180,8 +180,6 @@ pub(crate) struct Hier {
     pub(crate) expanded_parasitics: Option<BTreeMap<String, u64>>,
     pub(crate) expanded_instances: Option<u64>,
     pub(crate) expanded_note: Option<String>,
-    /// For a definition with a duplicate: the line of its first duplicate.
-    pub(crate) dup_at: HashMap<DefId, LocIdx>,
     /// The (definition, name) of the names of more than one first-run
     /// element line of an active definition (diagnostic
     /// `duplicate_element`).
@@ -241,11 +239,22 @@ impl Hier {
     }
 }
 
-/// Analyses the hierarchy of `net`: the bindings in every context, the
-/// copies, the expanded totals, and the diagnostics (call cycles, `X`
-/// lines with no visible definition).
-pub(crate) fn analyze(net: &Netlist) -> (Hier, Vec<Diag>) {
-    analyze_with(net, None)
+/// What the load found that the analysis reports with the totals.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct LoadFacts {
+    /// The Error diagnostics of the load: a statement that an error skipped
+    /// is not counted, and it can define a name.
+    pub(crate) errors: usize,
+    /// The `.prot` regions (diagnostic `protected_region`), which are not
+    /// parsed: a name can be defined there.
+    pub(crate) protected_regions: usize,
+}
+
+/// Analyses the hierarchy of `net` (with the facts `facts` of its load):
+/// the bindings in every context, the copies, the expanded totals, and the
+/// diagnostics (call cycles, `X` lines with no visible definition).
+pub(crate) fn analyze(net: &Netlist, facts: LoadFacts) -> (Hier, Vec<Diag>) {
+    analyze_with(net, facts, None)
 }
 
 #[cfg(test)]

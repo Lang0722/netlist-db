@@ -1,7 +1,7 @@
 //! The build of the hierarchy: the walk of the definitions, the contexts, and the copies.
 
 use super::{
-    Copies, DefHier, Edge, Hier, MAX_CYCLE_STEPS, MAX_CYCLES, NONE, Node, SHORT_CTX,
+    Copies, DefHier, Edge, Hier, LoadFacts, MAX_CYCLE_STEPS, MAX_CYCLES, NONE, Node, SHORT_CTX,
     diags::{
         Reach, Va, builtin_model_type, cycle_diag, dup_elem_diag, m_diag, port_diag,
         unresolved_diag,
@@ -148,15 +148,13 @@ pub(super) struct Build<'n> {
 /// lookups in long contexts (default: 4 × (definitions + `X` lines) + 4M).
 /// Over the budget, the analysis stops: only nested definitions used in
 /// very many combinations along the instance paths get there.
-pub(super) fn analyze_with(net: &Netlist, budget: Option<usize>) -> (Hier, Vec<Diag>) {
+pub(super) fn analyze_with(
+    net: &Netlist,
+    facts: LoadFacts,
+    budget: Option<usize>,
+) -> (Hier, Vec<Diag>) {
     let n_defs = net.defs.len();
-    // the load diagnostics only, so far
-    let load_errors = net.diags.iter().filter(|d| d.level == Level::Error).count();
-    let protected = net
-        .diags
-        .iter()
-        .filter(|d| d.code == "protected_region")
-        .count();
+    let (load_errors, protected) = (facts.errors, facts.protected_regions);
     // active: in the first run, and neither a duplicate nor inside one (a
     // definition comes after the one it is written inside)
     let mut active = vec![false; n_defs];
@@ -751,11 +749,6 @@ impl Build<'_> {
             bind_steps: self.bind_steps,
             ..Hier::default()
         };
-        for (i, d) in net.defs.iter().enumerate() {
-            if let Some(first) = d.dup_of {
-                hier.dup_at.entry(first).or_insert(net.defs[i].loc);
-            }
-        }
         let mut nodes = self.nodes;
         let mut diags = Vec::new();
         // the copies of each node, in an order where each node comes after
@@ -1102,6 +1095,7 @@ impl Build<'_> {
         let forms_rejected = crate::rejects::check(
             net,
             &active,
+            load_errors == 0 && protected == 0,
             |id| self.too_large || hier.reached(id),
             &mut diags,
         );

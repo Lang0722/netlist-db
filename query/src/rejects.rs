@@ -59,23 +59,19 @@ impl Netlist {
 
 /// Adds the diagnostics of the checks to `diags` (all of them Errors) and
 /// returns their count. `on_path`: an instance path from the root reaches
-/// the definition.
+/// the definition. `names`: the checks of undefined names are on. A load
+/// Error can skip a statement that defines a name (golden
+/// `brace_quoted_param`), and the loader does not read a `.prot` region
+/// (Warning `protected_region`; PDK files define names there): then they
+/// are off, so that they do not report a name that the deck defines.
 pub(crate) fn check(
     net: &Netlist,
     active: &[bool],
+    names: bool,
     on_path: impl Fn(DefId) -> bool,
     diags: &mut Vec<Diag>,
 ) -> usize {
     let mut out = Vec::new();
-    // a load Error can skip a statement that defines a name (golden
-    // `brace_quoted_param`), and the loader does not read a `.prot` region
-    // (Warning `protected_region`; PDK files define names there): then the
-    // checks of undefined names are off, so that they do not report a name
-    // that the deck defines
-    let names = !net
-        .diags
-        .iter()
-        .any(|d| d.level == Level::Error || d.code == "protected_region");
     // the names defined anywhere (see `Sets`)
     let mut anywhere: FxSet<Sym> = FxSet::default();
     let mut models: FxSet<Sym> = FxSet::default();

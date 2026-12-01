@@ -1,4 +1,4 @@
-use super::{QuoteFault, one_line, quote_fault};
+use crate::text::{QuoteFault, one_line, quote_fault};
 use crate::{
     LoadOptions, Netlist,
     model::{Def, DefId, ElemKind, Element, ParamDef, ROOT, Root},
@@ -505,7 +505,7 @@ fn keyword_value_text() {
 fn key_value_next_line() {
     // `after_eq`: the `=` can end the line before the `+` line of the
     // value (golden `kw_value_next_line`)
-    let at = |t: &str, v: &str| super::after_eq(t.as_bytes(), t.rfind(v).unwrap());
+    let at = |t: &str, v: &str| crate::text::after_eq(t.as_bytes(), t.rfind(v).unwrap());
     assert!(at("r1 a b r=\n+ 5k", "5k"));
     assert!(at("r1 a b r= $ c\n* c\n\n   \n+ 5k", "5k"));
     assert!(at("r1 a b r=\n+ $ c\n+ 5k", "5k"));
@@ -643,7 +643,7 @@ fn include_cycle_guard() {
     let files = Files {
         inner: vec![String::new(); 3],
     };
-    let net = super::lower(parsed, files, &LoadOptions::new("top.sp")).unwrap();
+    let net = crate::load::build(parsed, files, &LoadOptions::new("top.sp")).unwrap();
     let cycles: Vec<&crate::model::Diag> = net
         .diags
         .iter()
@@ -895,7 +895,7 @@ fn source_lowering() {
     ] {
         // `quote_fault` does not tell a comment line in parentheses
         // from one in quotes
-        let raw = super::raw_quote_fault(t, quoted).map(|f| match f {
+        let raw = crate::text::raw_quote_fault(t, quoted).map(|f| match f {
             QuoteFault::ParenCommentLine => QuoteFault::CommentLine,
             f => f,
         });
@@ -912,11 +912,11 @@ fn source_lowering() {
     assert_eq!(one_line("a\n+\n+ *5", true), "a *5");
     for t in ["a\n\n+ *5", "a\n   \t\n+ *5", "a\n$ c\n+ *5"] {
         assert_eq!(
-            super::raw_quote_fault(t, true),
+            crate::text::raw_quote_fault(t, true),
             Some(QuoteFault::CommentLine)
         );
     }
-    assert_eq!(super::raw_quote_fault("a\n+\n+ *5", true), None);
+    assert_eq!(crate::text::raw_quote_fault("a\n+\n+ *5", true), None);
     // Inside open parentheses with no quotes, a blank line and a `$`
     // comment line are passed over (golden `paren_blank_call`), and a
     // `*` comment line stays (golden `paren_cmtline_call`). With the
@@ -926,14 +926,17 @@ fn source_lowering() {
     assert_eq!(one_line("max(1k,\n$ c\n+ 3k)", false), "max(1k, 3k)");
     assert_eq!(one_line("max(1k,\n* c\n+ 3k)", false), "max(1k,\n* c\n3k)");
     assert_eq!(
-        super::raw_quote_fault("max(1k,\n* c\n+ 3k)", false),
+        crate::text::raw_quote_fault("max(1k,\n* c\n+ 3k)", false),
         Some(QuoteFault::ParenCommentLine)
     );
     assert_eq!(one_line("0 0.3\n* c\n+ 1n 1", false), "0 0.3 1n 1");
-    assert_eq!(super::raw_quote_fault("0 0.3\n* c\n+ 1n 1", false), None);
+    assert_eq!(
+        crate::text::raw_quote_fault("0 0.3\n* c\n+ 1n 1", false),
+        None
+    );
     // a `(` inside quotes does not count
     assert_eq!(one_line("'(' x\n* c\n+ 1", false), "'(' x 1");
-    assert_eq!(super::raw_quote_fault("'(' x\n* c\n+ 1", false), None);
+    assert_eq!(crate::text::raw_quote_fault("'(' x\n* c\n+ 1", false), None);
     // No source part: a 0 V source with no parameters (HSPICE manual).
     assert!(p("v4").is_empty());
     assert!(
@@ -1676,7 +1679,7 @@ fn pwl_points_golden() {
 
 #[test]
 fn pwl_values_words() {
-    use super::pwl_values;
+    use crate::text::pwl_values;
     assert_eq!(pwl_values("0 0.3 1n 1"), ["0", "0.3", "1n", "1"]);
     assert_eq!(pwl_values("0,0, 1n ,1"), ["0", "0", "1n", "1"]);
     assert_eq!(

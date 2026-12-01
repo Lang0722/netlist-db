@@ -92,7 +92,7 @@ impl Netlist {
     fn copies_note(&self, id: DefId) -> Option<String> {
         let shown = || self.def_display(id);
         match self.hier.defs[id.idx()].copies {
-            Copies::Count(_) => self.hier.dup_at.get(&id).map(|&at| {
+            Copies::Count(_) => self.defs[id.idx()].first_dup.map(|at| {
                 format!(
                     "HSPICE rejects this deck: `{}` is defined again at {}. The counts use this (first) definition",
                     shown(),
@@ -283,7 +283,7 @@ impl Netlist {
     /// The caveat of a definition `id` that is defined again in its scope
     /// (HSPICE rejects the deck).
     fn dup_def_caveat(&self, id: DefId) -> Option<String> {
-        self.hier.dup_at.get(&id).map(|&at| {
+        self.defs[id.idx()].first_dup.map(|at| {
             format!(
                 "HSPICE rejects this deck: `{}` is defined again at {} (golden `dup_subckt`). Queries use this (first) definition",
                 self.def_display(id),
@@ -322,11 +322,7 @@ impl Netlist {
             file: def.text.file,
             line: def.text_line,
         };
-        if self
-            .diags
-            .iter()
-            .any(|d| d.code == "missing_ends" && d.loc == Some(loc))
-        {
+        if self.missing_ends.contains(&loc) {
             caveats.push(
                 "The definition has no `.ends` (diagnostic `missing_ends`): the text goes to the `.end` line or to the end of the file".to_owned(),
             );

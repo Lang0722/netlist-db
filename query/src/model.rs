@@ -376,12 +376,48 @@ pub(crate) struct Def {
     pub(crate) dup_of: Option<DefId>,
     /// A later definition in the same scope has this name.
     pub(crate) has_dup: bool,
+    /// The line of the first later definition in the same scope with this
+    /// name (set with `has_dup`).
+    pub(crate) first_dup: Option<LocIdx>,
     /// The body holds an `.if` block: two lines with one name can be in
     /// different branches (`duplicate_element` is then a Warning).
     pub(crate) has_if: bool,
 }
 
 impl Def {
+    /// A definition named `name` at `loc`, with no statements yet, inside
+    /// `parent` (`None`: at the top level) and in the `.alter` block
+    /// `alter`. Its text is empty.
+    pub(crate) fn new(name: Sym, parent: Option<DefId>, loc: LocIdx, alter: Option<u32>) -> Def {
+        Def {
+            name,
+            ports: Vec::new(),
+            defaults: Vec::new(),
+            params: Vec::new(),
+            funcs: Vec::new(),
+            models: Vec::new(),
+            card_params: Vec::new(),
+            elements: Vec::new(),
+            rcl_ends: Vec::new(),
+            pins: Vec::new(),
+            elem_params: Vec::new(),
+            nested: Vec::new(),
+            parent,
+            loc,
+            text: TextRef {
+                file: loc.file,
+                start: 0,
+                end: 0,
+            },
+            text_line: 0,
+            alter,
+            dup_of: None,
+            has_dup: false,
+            first_dup: None,
+            has_if: false,
+        }
+    }
+
     /// Frees the spare capacity of the lists, once the body is lowered.
     pub(crate) fn shrink(&mut self) {
         self.elements.shrink_to_fit();
