@@ -1,3 +1,5 @@
+//! `.lib` override triples, `.endl` in comments, deep `.subckt` nesting,
+//! `.macro`/`.eom`, and the title line.
 use super::*;
 use super::{TempDir, error_lines, error_msgs, errors, names, parse_text};
 use crate::{AST, LibOverride, ParseOptions, TitleLine, ast::Value};

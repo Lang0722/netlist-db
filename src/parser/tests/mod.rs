@@ -3,19 +3,10 @@ use super::*;
 pub(super) use crate::tests::support::TempDir;
 use crate::tests::support::init_logger;
 
-/// Whole decks: recovery from statements that fail.
-mod recover;
-
-/// Whole decks: `.param` functions, `.global`, `.prot` regions, `.alter`,
-/// the title line, `.lib` overrides and analysis commands.
-mod statements_and_options;
-
-/// `.lib` override triples, `.endl` in comments, deep `.subckt` nesting,
-/// `.macro`/`.eom`, and the title line.
-mod lib_nesting_title;
-
-/// The lines after `.end`, and files that are not valid UTF-8.
 mod end_and_utf8;
+mod lib_nesting_title;
+mod recover;
+mod statements_and_options;
 
 /// The options of the tests here, which are those of `netlist-query`
 pub(super) fn opts(title_line: TitleLine) -> ParseOptions {

@@ -1,3 +1,4 @@
+//! Tests of the numbers as `model_select` prints them.
 use super::Short;
 
 /// The fewest digits that give back the number within 1e-12 (relative)

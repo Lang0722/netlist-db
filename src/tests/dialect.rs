@@ -1,6 +1,5 @@
+//! Tests of dialect details found in real netlists (Infineon adsbenchmark).
 use super::*;
-
-// dialect details found in real netlists (Infineon adsbenchmark)
 
 /// Infineon's model files start with `simulator lang = spice`, which used to
 /// become a fake element named `simulator`. It is a Spectre directive, not

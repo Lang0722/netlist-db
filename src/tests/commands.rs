@@ -1,6 +1,5 @@
+//! Tests of control cards, and of the netlist written back as text.
 use super::*;
-
-// commands and output
 
 /// Valid HSPICE control cards used to be reported as errors, and were written
 /// back with quoted tokens (`.print 'tran'`).

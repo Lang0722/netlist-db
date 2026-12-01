@@ -1,3 +1,4 @@
+//! The lines after `.end`, and files that are not valid UTF-8.
 use super::*;
 use super::{TempDir, error_msgs, errors, names, opts};
 use crate::{TitleLine, ast::Value};

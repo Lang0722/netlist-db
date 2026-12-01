@@ -1,3 +1,5 @@
+//! Whole decks: `.param` functions, `.global`, `.prot` regions, `.alter`,
+//! the title line, `.lib` overrides and analysis commands.
 use super::*;
 use super::{TempDir, error_lines, error_msgs, errors, names, opts, parse_text};
 use crate::{

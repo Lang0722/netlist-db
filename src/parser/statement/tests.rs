@@ -1,3 +1,5 @@
+//! Tests of the reading of statements: the scans of a line, values, `.param`
+//! functions, `.option` and `.model` lines.
 use super::local_ast;
 use crate::parser::{
     blocks::Blocks,

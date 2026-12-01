@@ -1,3 +1,4 @@
+//! Whole decks: recovery from statements that fail.
 use super::*;
 
 #[tokio::test]

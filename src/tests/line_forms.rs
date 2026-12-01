@@ -1,6 +1,5 @@
+//! Tests of the forms of a line, as measured on HSPICE (`golden/NOTES.md`).
 use super::*;
-
-// Forms of a line, as measured on HSPICE (`golden/NOTES.md`)
 
 /// `(path, L, W)` of each row of a deck with no error. The errors of the parse
 /// fail the test.

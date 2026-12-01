@@ -1,5 +1,6 @@
-//! Regression tests for parser robustness: each test pins down one bug that
-//! used to drop, corrupt, or crash on valid input.
+//! Tests of whole netlists, from their files to the built netlist and its
+//! models, one module per topic, and the helpers those modules share. What all
+//! the tests of the crate share is in [`support`].
 use crate::{AST, FileId, Files, Parsed, parser::parse_top_multi};
 use core::fmt::Write as _;
 use std::path::PathBuf;

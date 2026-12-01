@@ -1,6 +1,5 @@
+//! Tests of values and names.
 use super::*;
-
-// values and names
 
 #[tokio::test]
 async fn scale_factors_follow_hspice() {

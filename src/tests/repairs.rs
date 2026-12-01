@@ -1,6 +1,6 @@
+//! Tests of repairs of wrong results, crashes and very long runs.
 use super::*;
 
-// repairs of wrong results, crashes and very long runs
 /// A deck whose instance lines are all in an `.if` block is a circuit, not a
 /// library: the tool that looks for a library must not skip these lines.
 #[tokio::test]

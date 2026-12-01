@@ -1,6 +1,5 @@
+//! Tests of error recovery: what a statement that fails leaves of the netlist.
 use super::*;
-
-// error recovery
 
 /// One unparseable statement used to erase the whole file's AST, including
 /// everything parsed before it.

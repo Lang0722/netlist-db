@@ -1,6 +1,5 @@
+//! Tests of stability, and of HSPICE syntax found in the HSPICE corpus.
 use super::*;
-
-// stability, and HSPICE syntax found in the HSPICE corpus
 
 /// A `.subckt` nested in the one before it, 400 deep (as in a cell library
 /// whose `.ends` lines are missing), used to overflow the stack and abort.

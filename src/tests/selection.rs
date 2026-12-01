@@ -1,6 +1,5 @@
+//! Tests of model selection.
 use super::*;
-
-// model selection
 
 /// HSPICE's model selector: the model of that name, or the bin `name.N`
 /// with LMIN <= L < LMAX and WMIN <= W < WMAX.

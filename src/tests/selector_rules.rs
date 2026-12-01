@@ -1,6 +1,5 @@
+//! Tests of the rules of the model selector, as measured on HSPICE (`golden/NOTES.md`).
 use super::*;
-
-// Rules of the selector, as measured on HSPICE (`golden/NOTES.md`)
 
 /// `scale`, `scalm`, `defl` and `defw` take plain numbers only. The last plain
 /// number wins, also after the MOSFET line. Other values are ignored (decks

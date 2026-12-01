@@ -1,3 +1,5 @@
+//! Tests of expressions, their arithmetic as measured, and the parameters of
+//! a hierarchy of scopes.
 use super::{EvalError, ParHier, Scope};
 use crate::ast::{KeyValue, Value};
 use crate::tests::support::close_12;

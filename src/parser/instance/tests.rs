@@ -1,3 +1,4 @@
+//! Tests of the reading of element lines, one line at a time.
 use super::super::{blocks::Blocks, statement::local_ast};
 use super::instance;
 use crate::{

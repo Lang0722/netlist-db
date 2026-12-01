@@ -1,6 +1,5 @@
+//! Tests of element lines.
 use super::*;
-
-// elements
 
 #[tokio::test]
 async fn resistor_capacitor_inductor_params_and_models() {

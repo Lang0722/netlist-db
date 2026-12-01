@@ -1,7 +1,7 @@
+//! Tests of `.if` blocks (each result as measured on HSPICE P-2019.06, decks
+//! `if_*` (`forms.py`), `if2_*` (`forms2.py`) and `ord_*` (`forms3.py`) of
+//! `scripts/hspice_kit/rounds/`).
 use super::*;
-
-// `.if` blocks (each result as measured on HSPICE P-2019.06, decks `if_*`,
-// `if2_*` and `ord_*` of `scripts/hspice_kit/forms*.py`)
 
 /// `(path, L in um)` of every MOSFET of the deck `text`
 async fn if_lengths(text: &str) -> Vec<(String, f64)> {
