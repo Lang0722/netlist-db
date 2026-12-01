@@ -1,4 +1,5 @@
-use super::*;
+use super::{EvalError, ParHier, Scope};
+use crate::ast::{KeyValue, Value};
 
 fn top(params: &[(&str, f64)]) -> Scope<'static> {
     let mut s = Scope::new(ParHier::Global);

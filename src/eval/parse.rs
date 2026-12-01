@@ -1,121 +1,7 @@
-//! An expression: its parser, and the functions that HSPICE knows.
-use super::*;
+//! The parser of an expression: HSPICE's syntax, into a tree.
 
-/// `x**y`, as HSPICE computes it: 0 for a zero base and any `y`, and the
-/// integer part of `y` for a negative base
-pub(super) fn power(x: f64, y: f64) -> f64 {
-    if x == 0.0 {
-        0.0
-    } else if x < 0.0 {
-        x.powf(y.trunc())
-    } else {
-        x.powf(y)
-    }
-}
-
-/// `exp`, as HSPICE computes it: its argument stops at [`EXP_LIMIT`] at both ends
-fn limited_exp(x: f64) -> f64 {
-    x.clamp(-EXP_LIMIT, EXP_LIMIT).exp()
-}
-
-/// A logarithm of `|x|`, from [`LOG_FROM`] on, with the negative of the result
-/// for `x < 0`
-fn signed_log(x: f64, log: fn(f64) -> f64) -> f64 {
-    let y = log(x.abs().max(LOG_FROM));
-    if x < 0.0 { -y } else { y }
-}
-
-/// HSPICE's built-in functions; `None` if `name` is not one
-pub(super) fn builtin(name: &str, a: &[f64]) -> Option<Result<f64, EvalError>> {
-    let arity = |expected: &'static str| EvalError::Arguments {
-        function: name.to_owned(),
-        expected,
-        found: a.len(),
-    };
-    let one = |f: fn(f64) -> f64| match a {
-        [x] => Ok(f(*x)),
-        _ => Err(arity("1")),
-    };
-    let two = |f: fn(f64, f64) -> f64| match a {
-        [x, y] => Ok(f(*x, *y)),
-        _ => Err(arity("2")),
-    };
-    let sgn = |x: f64| {
-        if x > 0.0 {
-            1.0
-        } else if x < 0.0 {
-            -1.0
-        } else {
-            0.0
-        }
-    };
-    Some(match name {
-        "sin" => one(f64::sin),
-        "cos" => one(f64::cos),
-        "tan" => one(f64::tan),
-        // (out of range: 0, as measured)
-        "asin" => one(|x| if x.abs() > 1.0 { 0.0 } else { x.asin() }),
-        "acos" => one(|x| if x.abs() > 1.0 { 0.0 } else { x.acos() }),
-        "atan" => one(f64::atan),
-        "sinh" => one(|x| (limited_exp(x) - limited_exp(-x)) / 2.0),
-        "cosh" => one(|x| (limited_exp(x) + limited_exp(-x)) / 2.0),
-        "tanh" => one(f64::tanh),
-        "asinh" => one(f64::asinh),
-        "acosh" => one(f64::acosh),
-        "atanh" => one(f64::atanh),
-        // (a negative argument gives the negative of the result for `|x|`)
-        "sqrt" => one(|x| x.signum() * x.abs().sqrt()),
-        // (its argument stops at 80 at both ends, as measured: deck `f_exp_big`)
-        "exp" => one(limited_exp),
-        // natural logarithm, as in HSPICE
-        // (`log(0)` is the logarithm of 1e-28, as measured: decks `g_log*`)
-        "log" | "ln" => one(|x| signed_log(x, f64::ln)),
-        "log10" => one(|x| signed_log(x, f64::log10)),
-        "abs" => one(f64::abs),
-        "floor" => one(f64::floor),
-        "ceil" => one(f64::ceil),
-        "int" => one(f64::trunc),
-        "trunc" => one(f64::trunc),
-        "nint" | "round" => one(f64::round),
-        "sgn" => one(sgn),
-        "db" => one(|x| 20.0 * signed_log(x, f64::log10)),
-        // `pow`: the power with the integer part of the exponent;
-        // `pwr`: the sign of `x` times `|x|^y`; both 0 for a zero base, as measured
-        "pow" => two(|x, y| if x == 0.0 { 0.0 } else { x.powf(y.trunc()) }),
-        "pwr" => two(|x, y| {
-            if x == 0.0 {
-                0.0
-            } else {
-                x.signum() * x.abs().powf(y)
-            }
-        }),
-        "sign" => two(|x, y| if y >= 0.0 { x.abs() } else { -x.abs() }),
-        "fmod" => two(|x, y| x % y),
-        "atan2" => two(f64::atan2),
-        "hypot" => two(f64::hypot),
-        "min" | "max" if a.is_empty() => Err(arity("1 or more")),
-        "min" => Ok(a.iter().copied().fold(f64::INFINITY, f64::min)),
-        "max" => Ok(a.iter().copied().fold(f64::NEG_INFINITY, f64::max)),
-        _ => return None,
-    })
-}
-
-#[derive(Debug, Clone, Copy)]
-pub(super) enum Op {
-    Add,
-    Sub,
-    Mul,
-    Div,
-    Pow,
-    Lt,
-    Le,
-    Gt,
-    Ge,
-    Eq,
-    Ne,
-    And,
-    Or,
-}
+use super::{MAX_DEPTH, error::EvalError, math::Op};
+use crate::parser::{is_raw_byte, number_prefix};
 
 /// A parsed expression
 #[derive(Debug)]
@@ -133,7 +19,7 @@ pub(super) enum Expr {
 }
 
 /// `first`, then the operators `rest`
-pub(super) fn chain(first: Expr, rest: Vec<(Op, Expr)>) -> Expr {
+fn chain(first: Expr, rest: Vec<(Op, Expr)>) -> Expr {
     if rest.is_empty() {
         first
     } else {
@@ -347,7 +233,7 @@ impl<'e> Parser<'e> {
             return Ok(e);
         }
         if c.is_ascii_digit() || c == '.' {
-            let Some((v, len)) = crate::parser::number_prefix(rest) else {
+            let Some((v, len)) = number_prefix(rest) else {
                 return Err(self.error(format!("bad number `{rest}`")));
             };
             self.pos += len;
