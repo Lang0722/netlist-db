@@ -1,6 +1,11 @@
 //! The value of a parameter: which text wins, where it is evaluated, the
 //! values kept, the parameters that depend on themselves, and chains of any
 //! length (see the rules in [`crate::eval`]).
+//!
+//! The public functions each run one outermost evaluation (see
+//! [`Scope::outermost`]). Inside it, the functions give a [`Flow`] when they
+//! give no value: an error, or a name to settle before the evaluation starts
+//! again.
 
 use super::{
     MAX_DEPTH,
@@ -22,45 +27,42 @@ pub(super) const STACK_BUDGET: usize = 512 * 1024;
 /// this level or one above binds it.
 pub(crate) type Binding = Option<Result<u64, String>>;
 
+/// Why an evaluation inside the outermost one gives no value
+#[derive(Debug)]
+pub(super) enum Flow {
+    /// The value cannot be computed
+    Fail(EvalError),
+    /// The parameter `name`, which the level of height `height` binds (how
+    /// many levels are above it), is out of reach of the stack: a long chain of
+    /// others leads to it. The outermost evaluation settles it and starts again
+    /// (see [`Scope::settle`]).
+    Restart { name: String, height: usize },
+}
+
+impl From<EvalError> for Flow {
+    fn from(e: EvalError) -> Self {
+        Flow::Fail(e)
+    }
+}
+
+/// A value, or why there is none, inside the outermost evaluation
+pub(super) type Flowing = Result<f64, Flow>;
+
+/// What a cache keeps of `v`: nothing for a loop or a restart, which depend on
+/// where the evaluation started (read later, the name may have a value, and a
+/// chain gets further next time)
+pub(super) fn kept(v: &Flowing) -> Option<Result<f64, EvalError>> {
+    match v {
+        Ok(v) => Some(Ok(*v)),
+        Err(Flow::Fail(EvalError::Recursive(_)) | Flow::Restart { .. }) => None,
+        Err(Flow::Fail(e)) => Some(Err(e.clone())),
+    }
+}
+
 impl<'p> Scope<'p> {
     /// The value of the parameter `name`
     pub fn get(&self, name: &str) -> Result<f64, EvalError> {
-        let key = lower(name);
-        let key: &str = &key;
-        match self.find_at(key) {
-            Some((levels, scope)) => {
-                self.note_read(key, levels);
-                match scope.value_here(key) {
-                    // a text that reads its own name: the name at the level above
-                    Err(EvalError::Recursive(looped))
-                        if looped == key
-                            && self
-                                .values
-                                .active
-                                .borrow()
-                                .last()
-                                .is_some_and(|k| **k == *key) =>
-                    {
-                        match self.parent.and_then(|p| p.find_at(key)) {
-                            Some((levels, above)) => {
-                                self.note_read(key, levels + 1);
-                                above.value_here(key)
-                            }
-                            None => Err(EvalError::Recursive(looped)),
-                        }
-                    }
-                    result => result,
-                }
-            }
-            None => match key {
-                "pi" => Ok(PI),
-                // simulation variables: they read 0 in a value, and a condition
-                // cannot read them, as measured (decks `p_time_in_expr`, `sv_hertz*`)
-                "time" | "hertz" if self.session.mode() == Mode::Value => Ok(0.0),
-                "time" | "hertz" => Err(EvalError::NotStatic(key.to_owned())),
-                _ => Err(EvalError::Undefined(name.to_owned())),
-            },
-        }
+        self.outermost(|| self.read(name))
     }
 
     /// The value of `v`
@@ -73,13 +75,7 @@ impl<'p> Scope<'p> {
 
     /// The value of the expression `expr`
     pub fn eval_str(&self, expr: &str) -> Result<f64, EvalError> {
-        let tree = self.session.parse(expr)?;
-        let v = self.outermost(|| self.eval_tree(&tree, &[], 0))?;
-        if v.is_finite() {
-            Ok(v)
-        } else {
-            Err(EvalError::NotFinite(expr.to_owned()))
-        }
+        self.outermost(|| self.eval_text(expr))
     }
 
     /// How the parameter `name` is bound, seen from this level: what decides
@@ -90,46 +86,87 @@ impl<'p> Scope<'p> {
     pub(crate) fn binding(&self, name: &str) -> Binding {
         let key = lower(name);
         self.find(&key).map(|s| {
-            s.value_here(&key)
+            s.outermost(|| s.follow(&key))
                 .map(f64::to_bits)
                 .map_err(|e| e.to_string())
         })
     }
 
+    /// The value of the parameter `name`, read at this level
+    pub(super) fn read(&self, name: &str) -> Flowing {
+        let key = lower(name);
+        let key: &str = &key;
+        let Some((levels, scope)) = self.find_at(key) else {
+            return match key {
+                "pi" => Ok(PI),
+                // simulation variables: they read 0 in a value, and a condition
+                // cannot read them, as measured (decks `p_time_in_expr`, `sv_hertz*`)
+                "time" | "hertz" if self.session.mode() == Mode::Value => Ok(0.0),
+                "time" | "hertz" => Err(EvalError::NotStatic(key.to_owned()).into()),
+                _ => Err(EvalError::Undefined(name.to_owned()).into()),
+            };
+        };
+        self.note_read(key, levels);
+        match scope.follow(key) {
+            // a text that reads its own name: the name at the level above
+            Err(Flow::Fail(EvalError::Recursive(looped)))
+                if looped == key
+                    && self
+                        .values
+                        .active
+                        .borrow()
+                        .last()
+                        .is_some_and(|k| **k == *key) =>
+            {
+                match self.parent.and_then(|p| p.find_at(key)) {
+                    Some((levels, above)) => {
+                        self.note_read(key, levels + 1);
+                        above.follow(key)
+                    }
+                    None => Err(EvalError::Recursive(looped).into()),
+                }
+            }
+            result => result,
+        }
+    }
+
+    /// The value of the expression `expr`, at this level
+    fn eval_text(&self, expr: &str) -> Flowing {
+        let tree = self.session.parse(expr)?;
+        let v = self.eval_tree(&tree, &[], 0)?;
+        if v.is_finite() {
+            Ok(v)
+        } else {
+            Err(EvalError::NotFinite(expr.to_owned()).into())
+        }
+    }
+
     /// The value of a definition, evaluated at this level
-    pub(super) fn value_of(&self, def: &Def) -> Result<f64, EvalError> {
+    fn value_of(&self, def: &Def) -> Flowing {
         match def {
             Def::Num(n) => Ok(*n),
-            Def::Expr(e) => self.eval_str(e),
-            Def::Err(e) => Err(e.clone()),
+            Def::Expr(e) => self.eval_text(e),
+            Def::Err(e) => Err(e.clone().into()),
         }
     }
 
-    /// The value of `key`, which this level binds
-    fn value_here(&self, key: &str) -> Result<f64, EvalError> {
-        self.outermost(|| self.follow(key))
-    }
-
-    /// The result of `compute`. If no evaluation is under way, this one is the
-    /// outermost: it starts the measures of the stack and of the calls, and it
-    /// resolves a chain that is too long for the stack (see [`Scope::settle`]).
-    pub(super) fn outermost(
-        &self,
-        compute: impl Fn() -> Result<f64, EvalError>,
-    ) -> Result<f64, EvalError> {
+    /// The result of `compute`, as one outermost evaluation: it starts the
+    /// measures of the stack and of the calls, and it resolves a chain that is
+    /// too long for the stack (see [`Scope::settle`]). No evaluation is under
+    /// way: the functions inside one call each other, not this one.
+    pub(super) fn outermost(&self, compute: impl Fn() -> Flowing) -> Result<f64, EvalError> {
         let session = &self.session;
-        if session.under_way() {
-            return compute();
-        }
+        debug_assert!(!session.under_way(), "an evaluation inside another one");
         session.start();
         let v = loop {
             match compute() {
-                Err(EvalError::TooDeep(far, height)) => {
-                    if let Err(looped) = self.settle(far, height) {
+                Ok(v) => break Ok(v),
+                Err(Flow::Fail(e)) => break Err(e),
+                Err(Flow::Restart { name, height }) => {
+                    if let Err(looped) = self.settle(name, height) {
                         break Err(looped);
                     }
                 }
-                v => break v,
             }
         };
         session.finish();
@@ -149,7 +186,10 @@ impl<'p> Scope<'p> {
                 .nth(self.height() - height)
                 .expect("an evaluation reads the levels above it");
             match level.follow(name) {
-                Err(EvalError::TooDeep(next, at)) => {
+                Err(Flow::Restart {
+                    name: next,
+                    height: at,
+                }) => {
                     // (a name comes again only in a loop)
                     if pending.iter().any(|(n, h)| *n == next && *h == at) {
                         return Err(EvalError::Recursive(next));
@@ -157,7 +197,9 @@ impl<'p> Scope<'p> {
                     pending.push((next, at));
                 }
                 // (the cache does not keep a loop, so this name would come again)
-                Err(EvalError::Recursive(looped)) => return Err(EvalError::Recursive(looped)),
+                Err(Flow::Fail(EvalError::Recursive(looped))) => {
+                    return Err(EvalError::Recursive(looped));
+                }
                 _ => {
                     pending.pop();
                 }
@@ -166,22 +208,25 @@ impl<'p> Scope<'p> {
         Ok(())
     }
 
-    /// The value of `key`, with the stack as it is, or [`EvalError::TooDeep`]
-    fn follow(&self, key: &str) -> Result<f64, EvalError> {
+    /// The value of `key`, which this level binds, with the stack as it is
+    fn follow(&self, key: &str) -> Flowing {
         let mode = self.session.mode();
         if key == "temper" && mode == Mode::Condition {
-            return Err(EvalError::NotStatic("temper".to_owned()));
+            return Err(EvalError::NotStatic("temper".to_owned()).into());
         }
         let cache = self.values.cache(mode);
         if let Some(v) = cache.borrow().get(key) {
-            return v.clone();
+            return v.clone().map_err(Flow::Fail);
         }
         let active = &self.values.active;
         if active.borrow().iter().any(|k| **k == *key) {
-            return Err(EvalError::Recursive(key.to_owned()));
+            return Err(EvalError::Recursive(key.to_owned()).into());
         }
         if active.borrow().len() >= MAX_DEPTH || self.session.stack_used() > STACK_BUDGET {
-            return Err(EvalError::TooDeep(key.to_owned(), self.height()));
+            return Err(Flow::Restart {
+                name: key.to_owned(),
+                height: self.height(),
+            });
         }
         let passed = self.passed.get_key_value(key);
         let (name, def) = passed
@@ -191,18 +236,16 @@ impl<'p> Scope<'p> {
         let mut v = self.value_of(def);
         active.borrow_mut().pop();
         // a value passed whose text leads back to it: as a whole, above
-        if matches!(&v, Err(EvalError::Recursive(looped)) if looped == key)
+        if matches!(&v, Err(Flow::Fail(EvalError::Recursive(looped))) if looped == key)
             && let (Some((_, def)), Some(parent)) = (passed, self.parent)
         {
             v = parent.value_of(def).map_err(|e| match e {
-                EvalError::TooDeep(..) => e,
-                _ => EvalError::Recursive(key.to_owned()),
+                Flow::Restart { .. } => e,
+                Flow::Fail(_) => EvalError::Recursive(key.to_owned()).into(),
             });
         }
-        // (a cycle depends on the name where the evaluation started: read
-        // later, this name may have a value. A chain gets further next time.)
-        if !matches!(v, Err(EvalError::Recursive(_) | EvalError::TooDeep(..))) {
-            cache.borrow_mut().insert(name.clone(), v.clone());
+        if let Some(kept) = kept(&v) {
+            cache.borrow_mut().insert(name.clone(), kept);
         }
         v
     }

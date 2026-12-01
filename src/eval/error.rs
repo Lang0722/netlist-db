@@ -1,6 +1,6 @@
 //! Why a value could not be computed.
 
-use super::{MAX_DEPTH, interp::MAX_CALLS};
+use super::interp::MAX_CALLS;
 use core::fmt;
 
 /// Why a value could not be computed
@@ -24,10 +24,6 @@ pub enum EvalError {
     NotStatic(String),
     /// A result that is not a finite number (a division by zero, ...)
     NotFinite(String),
-    /// A parameter out of reach of the stack: a long chain of others leads to it.
-    /// The number is the height of its level: how many levels are above it.
-    /// [`Scope::settle`](super::Scope) resolves this, so it stays inside this module.
-    TooDeep(String, usize),
     /// An evaluation that computes more than [`MAX_CALLS`] different calls of
     /// functions: calls that each call the next ones with new values take
     /// exponential time. The name is the function of the last call.
@@ -51,10 +47,6 @@ impl fmt::Display for EvalError {
             Self::Recursive(name) => write!(f, "parameter `{name}` depends on itself"),
             Self::NotStatic(what) => write!(f, "`{what}` is only known during a simulation"),
             Self::NotFinite(expr) => write!(f, "`{expr}` is not a finite number"),
-            Self::TooDeep(name, _) => write!(
-                f,
-                "parameter `{name}` depends on a chain of more than {MAX_DEPTH} others"
-            ),
             Self::TooManyCalls(name) => write!(
                 f,
                 "too many different calls of functions (more than {MAX_CALLS}), the last \

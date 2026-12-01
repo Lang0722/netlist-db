@@ -5,7 +5,7 @@ use super::{
     error::EvalError,
     math::{Op, binary, builtin, flag, is_simulation_function, is_statistical, truth},
     parse::Expr,
-    resolve::STACK_BUDGET,
+    resolve::{Flow, Flowing, STACK_BUDGET, kept},
     scope::{Def, Func, Scope},
 };
 
@@ -22,18 +22,13 @@ type Locals = [(String, f64)];
 impl<'p> Scope<'p> {
     /// The value of `e` at this level. `locals`: the arguments of the function
     /// being evaluated; `depth`: how many calls of functions are under way.
-    pub(super) fn eval_tree(
-        &self,
-        e: &Expr,
-        locals: &Locals,
-        depth: usize,
-    ) -> Result<f64, EvalError> {
+    pub(super) fn eval_tree(&self, e: &Expr, locals: &Locals, depth: usize) -> Flowing {
         let eval = |e: &Expr| self.eval_tree(e, locals, depth);
         Ok(match e {
             Expr::Num(n) => *n,
             Expr::Var(name) => match locals.iter().find(|(k, _)| k == name) {
                 Some((_, v)) => *v,
-                None => self.get(name)?,
+                None => self.read(name)?,
             },
             Expr::Neg(a) => -eval(a)?,
             Expr::Not(a) => flag(eval(a)? == 0.0),
@@ -57,7 +52,7 @@ impl<'p> Scope<'p> {
         rest: &[(Op, Expr)],
         locals: &Locals,
         depth: usize,
-    ) -> Result<f64, EvalError> {
+    ) -> Flowing {
         let mode = self.session.mode();
         let mut x = self.eval_tree(first, locals, depth)?;
         for (op, next) in rest {
@@ -73,15 +68,9 @@ impl<'p> Scope<'p> {
     /// The call `name(args)`. A function defined with `.param` hides a built-in
     /// one of the same name, also a statistical one (golden `stat_user_func`;
     /// `l='unif(1u,3u)'` with `.param unif(a,b)='(a+b)/2'` gives L=2u).
-    fn call(
-        &self,
-        name: &str,
-        args: &[Expr],
-        locals: &Locals,
-        depth: usize,
-    ) -> Result<f64, EvalError> {
+    fn call(&self, name: &str, args: &[Expr], locals: &Locals, depth: usize) -> Flowing {
         if is_simulation_function(name) {
-            return Err(EvalError::NotStatic(format!("{name}(...)")));
+            return Err(EvalError::NotStatic(format!("{name}(...)")).into());
         }
         let eval = |e: &Expr| self.eval_tree(e, locals, depth);
         match self.func(name) {
@@ -93,12 +82,14 @@ impl<'p> Scope<'p> {
                     function: name.to_owned(),
                     expected: "2 or more",
                     found: 0,
-                }),
+                }
+                .into()),
             },
             None => {
                 let values = args.iter().map(eval).collect::<Result<Vec<_>, _>>()?;
-                builtin(name, &values)
-                    .unwrap_or_else(|| Err(EvalError::UnknownFunction(name.to_owned())))
+                let v = builtin(name, &values)
+                    .unwrap_or_else(|| Err(EvalError::UnknownFunction(name.to_owned())))?;
+                Ok(v)
             }
         }
     }
@@ -115,18 +106,19 @@ impl<'p> Scope<'p> {
         args: &[Expr],
         locals: &Locals,
         depth: usize,
-    ) -> Result<f64, EvalError> {
+    ) -> Flowing {
         if f.args.len() != args.len() {
             return Err(EvalError::Arguments {
                 function: name.to_owned(),
                 expected: "as many",
                 found: args.len(),
-            });
+            }
+            .into());
         }
         // (twice the budget: a chain of parameters stops first, at a name that
         // can be settled)
         if depth > MAX_CALL_DEPTH || self.session.stack_used() > 2 * STACK_BUDGET {
-            return Err(EvalError::Recursive(name.to_owned()));
+            return Err(EvalError::Recursive(name.to_owned()).into());
         }
         let values = args
             .iter()
@@ -138,10 +130,10 @@ impl<'p> Scope<'p> {
         );
         let calls = &self.session.calls;
         if let Some(v) = calls.borrow().get(&key) {
-            return v.clone();
+            return v.clone().map_err(Flow::Fail);
         }
         if calls.borrow().len() >= MAX_CALLS {
-            return Err(EvalError::TooManyCalls(name.to_owned()));
+            return Err(EvalError::TooManyCalls(name.to_owned()).into());
         }
         let locals: Vec<_> = f.args.iter().cloned().zip(values).collect();
         let v = match &f.body {
@@ -150,11 +142,11 @@ impl<'p> Scope<'p> {
                 let tree = self.session.parse(body)?;
                 holder.eval_tree(&tree, &locals, depth + 1)
             }
-            Def::Err(e) => Err(e.clone()),
+            Def::Err(e) => Err(e.clone().into()),
         };
         // (a loop and the depth depend on the calls above this one)
-        if !matches!(v, Err(EvalError::Recursive(_) | EvalError::TooDeep(..))) {
-            calls.borrow_mut().insert(key, v.clone());
+        if let Some(kept) = kept(&v) {
+            calls.borrow_mut().insert(key, kept);
         }
         v
     }
