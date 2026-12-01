@@ -256,7 +256,7 @@ fn comment_only_plus_lines() {
     // `.param` lines too.
     let text = ".param a=1 $c\n+ $d\n+ $e\n+ b=2\nR2 a b 2\n";
     let i = span(text, 0);
-    let mut ast = crate::ast::LocalAST::default();
+    let mut ast = crate::parse_tree::LocalAST::default();
     local_ast(i, None, &Blocks::new(i), &mut ast);
     assert!(ast.errors.is_empty(), "{:?}", ast.errors);
     assert_eq!(ast.param.len(), 2);
@@ -279,7 +279,7 @@ fn comment_only_plus_lines() {
     }
     let text = ".param a=1 $c\n+ $d";
     let i = span(text, 0);
-    let mut ast = crate::ast::LocalAST::default();
+    let mut ast = crate::parse_tree::LocalAST::default();
     local_ast(i, None, &Blocks::new(i), &mut ast);
     assert!(ast.errors.is_empty(), "{:?}", ast.errors);
     assert_eq!(ast.param.len(), 1);
@@ -1054,7 +1054,7 @@ fn digit_first_model() {
     // A `.model` card whose name starts with a digit is an error.
     let text = ".model 5vnmos nmos level=1\n.model n5v nmos level=1\n";
     let i = span(text, 0);
-    let mut ast = crate::ast::LocalAST::default();
+    let mut ast = crate::parse_tree::LocalAST::default();
     super::super::statement::local_ast(i, None, &Blocks::new(i), &mut ast);
     assert_eq!(ast.errors.len(), 1);
     assert_eq!(

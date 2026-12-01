@@ -8,9 +8,10 @@ use super::instance::instance;
 use super::lines::{skip_comment_lines, skip_statement, statement_end};
 use super::tokens::{raw_span, space};
 use crate::{
-    ast::{TitleLineInfo, ValueBuilder},
+    ast::ValueBuilder,
     err::{ParseError, ParseErrorInner},
     instance::InstanceCtxBuilder,
+    parse_tree::TitleLineInfo,
     span::{LocatedSpan, Span},
 };
 

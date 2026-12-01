@@ -334,7 +334,7 @@ impl Severity {
 }
 
 impl ParseErrorInner {
-    pub fn record(self, i: LocatedSpan) -> ParseError {
+    pub(crate) fn record(self, i: LocatedSpan) -> ParseError {
         ParseError {
             pos: Pos::new(i),
             err: self,
@@ -450,7 +450,7 @@ impl ParseError {
     }
     /// Log this diagnostic: a warning at level `warn`, any other at level
     /// `error`, with the target `netlist_db::err`.
-    pub fn report(&self, file_id: &FileId, file: &str) {
+    pub(crate) fn report(&self, file_id: &FileId, file: &str) {
         // (not inlined in the format string: `tracing`'s macros shadow some names)
         let report = Report {
             err: self,

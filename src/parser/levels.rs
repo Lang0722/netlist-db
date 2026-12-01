@@ -8,8 +8,8 @@ use super::source::statement_lines;
 use super::statement::{Step, local_ast};
 use super::subckt::Open;
 use crate::{
-    ast::{ASTBuilder, AfterEnd, LocalAST, Segment, SubcktBuilder},
     err::{ParseError, ParseErrorInner},
+    parse_tree::{ASTBuilder, AfterEnd, LocalAST, Segment, SubcktBuilder},
     span::{LocatedSpan, ParsedId, Pos, Span},
 };
 

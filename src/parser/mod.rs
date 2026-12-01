@@ -30,8 +30,8 @@ pub(crate) use tokens::{is_formula_text, is_number_list, name_str, number_prefix
 
 use crate::{
     Files, Parsed,
-    ast::{ASTBuilder, LocalAST, Segment},
     err::{ParseError, ParseErrorInner},
+    parse_tree::{ASTBuilder, LocalAST, Segment},
     span::{FileId, FileStorage, ParsedId},
 };
 

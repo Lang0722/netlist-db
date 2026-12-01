@@ -26,8 +26,9 @@ use super::tokens::{
     path_str, raw_span, space, space1, span_text, token, trailing_commas,
 };
 use crate::{
-    ast::{CondLine, LocalAST, UnknownBuilder, ValueBuilder},
+    ast::{UnknownBuilder, ValueBuilder},
     err::{ParseError, ParseErrorInner},
+    parse_tree::{CondLine, LocalAST},
     span::{LocatedSpan, Pos, Span},
 };
 

@@ -45,7 +45,7 @@ pub enum InstanceCtxBuilder {
     },
 }
 impl<'s> InstanceCtx<'s> {
-    pub fn append_nodes<'a>(&'a self, nodes: &mut HashMap<String, &'a &'s str>) {
+    pub(crate) fn append_nodes<'a>(&'a self, nodes: &mut HashMap<String, &'a &'s str>) {
         match self {
             InstanceCtx::Resistor(r) | InstanceCtx::Capacitor(r) | InstanceCtx::Inductor(r) => {
                 nodes.extend([(r.n1.to_lowercase(), &r.n1), (r.n2.to_lowercase(), &r.n2)])
@@ -242,7 +242,7 @@ pub const MOS_POSITIONAL: [&str; 8] = ["l", "w", "ad", "as", "pd", "ps", "nrd", 
 /// Whether a value after the model name of a MOSFET is the word `OFF`. It takes
 /// a place and gives no value: `M1 d g 0 0 nch OFF 1u` has the default L and
 /// W=1u (probes on P-2019.06).
-pub fn is_off(value: &Value<'_>) -> bool {
+pub(crate) fn is_off(value: &Value<'_>) -> bool {
     is_key_place(value) || matches!(value, Value::Expr(e) if gives_no_value(e))
 }
 /// A word of a MOSFET line that takes a place and gives no value: `OFF`, or a lone `+`
@@ -254,7 +254,7 @@ pub fn gives_no_value(word: &str) -> bool {
 /// Whether a place after the model name of a MOSFET holds a `key=value` parameter.
 /// Each such parameter takes a place and leaves an empty value there, so the empty
 /// values tell the order of the line: the first one stands for the first parameter.
-pub fn is_key_place(value: &Value<'_>) -> bool {
+pub(crate) fn is_key_place(value: &Value<'_>) -> bool {
     matches!(value, Value::Expr(e) if e.is_empty())
 }
 

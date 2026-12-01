@@ -8,10 +8,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub fn span(file_ctx: &str, line_offset: u32) -> LocatedSpan<'_> {
+pub(crate) fn span(file_ctx: &str, line_offset: u32) -> LocatedSpan<'_> {
     unsafe { LocatedSpan::new_from_raw_offset(0, 1 + line_offset, file_ctx, ()) }
 }
-pub type LocatedSpan<'a> = nom_locate::LocatedSpan<&'a str>;
+pub(crate) type LocatedSpan<'a> = nom_locate::LocatedSpan<&'a str>;
 
 /// A text in a file. Make one with [`Span::new`]: the end is `start + len`, so
 /// a change of `start` alone moves the end too.
@@ -56,7 +56,7 @@ impl Span {
 
     /// The length of `text`, cut at 4 GiB (the most that a span holds) and
     /// moved back to a char boundary, so that the text can be sliced there.
-    pub fn capped_len(text: &str) -> usize {
+    pub(crate) fn capped_len(text: &str) -> usize {
         let mut len = text.len().min(u32::MAX as usize);
         while !text.is_char_boundary(len) {
             len -= 1;
@@ -72,7 +72,7 @@ pub struct Pos {
 }
 
 impl Pos {
-    pub fn new(i: LocatedSpan) -> Option<Self> {
+    pub(crate) fn new(i: LocatedSpan) -> Option<Self> {
         if let Ok((_, pos)) = nom_locate::position::<LocatedSpan, ()>(i) {
             Some(pos.into())
         } else {
@@ -125,7 +125,7 @@ impl FileId {
     /// This file (or section) by the canonical form of its path (`..`
     /// and links resolved), when that form is another path. `None` also
     /// when the file cannot be found.
-    pub fn canonical(&self) -> Option<FileId> {
+    pub(crate) fn canonical(&self) -> Option<FileId> {
         let canon = std::fs::canonicalize(self.path()).ok()?;
         (canon != self.path()).then(|| match self {
             FileId::Include { .. } => FileId::Include { path: canon },
@@ -141,7 +141,7 @@ impl FileId {
 pub struct ParsedId(pub usize);
 
 #[derive(Debug)]
-pub struct FileStorage<Parsed> {
+pub(crate) struct FileStorage<Parsed> {
     pub file: Vec<String>,
     pub parsed: Vec<(FileId, Parsed)>,
     pub id2idx: HashMap<FileId, ParsedId>,
@@ -158,11 +158,11 @@ impl<Parsed> Default for FileStorage<Parsed> {
     }
 }
 impl<Parsed: Default> FileStorage<Parsed> {
-    pub fn existed(&self, file_id: &FileId) -> Option<ParsedId> {
+    pub(crate) fn existed(&self, file_id: &FileId) -> Option<ParsedId> {
         crate::info!("load {file_id}");
         self.id2idx.get(file_id).copied()
     }
-    pub fn new_file(&mut self, file_id: FileId) -> ParsedId {
+    pub(crate) fn new_file(&mut self, file_id: FileId) -> ParsedId {
         match self.id2idx.entry(file_id) {
             Entry::Occupied(occupied) => {
                 crate::warn!("already loaded {:?}", occupied.key());
@@ -179,10 +179,10 @@ impl<Parsed: Default> FileStorage<Parsed> {
     }
     /// Adds `alias` as another key of the file `id`: the same file reached
     /// by a path spelled another way. An existing key is kept.
-    pub fn alias(&mut self, alias: FileId, id: ParsedId) {
+    pub(crate) fn alias(&mut self, alias: FileId, id: ParsedId) {
         self.id2idx.entry(alias).or_insert(id);
     }
-    pub fn update_ctx(&mut self, parsed_id: &ParsedId, file_ctx: String, parsed: Parsed) {
+    pub(crate) fn update_ctx(&mut self, parsed_id: &ParsedId, file_ctx: String, parsed: Parsed) {
         self.file[parsed_id.0] = file_ctx;
         self.parsed[parsed_id.0].1 = parsed;
     }

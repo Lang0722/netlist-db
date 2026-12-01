@@ -1,7 +1,7 @@
 //! Builds the netlist of a parse: the walk of its files, `.subckt` bodies and `.if` blocks.
 use crate::{
-    AST, BlockPlace, CondBlock, CondBranch, Files, Parsed, Subckt, ast, builder, err, instance,
-    parse_tree::{ASTBuilder, LocalAST, Segment, SubcktBuilder},
+    AST, BlockPlace, CondBlock, CondBranch, Files, Parsed, Subckt, builder, err, instance,
+    parse_tree::{ASTBuilder, CondLine, LocalAST, Segment, SubcktBuilder},
     parser::{self, IncludeStep},
     span::{FileId, ParsedId, Pos},
 };
@@ -96,7 +96,7 @@ impl<'a, 's> Target<'a, 's> {
     /// number of `.subckt` bodies and `.if` blocks around this level.
     fn line(
         &mut self,
-        line: &ast::CondLine,
+        line: &CondLine,
         pos: Option<Pos>,
         depth: usize,
         reporter: &mut Reporter,
@@ -106,9 +106,7 @@ impl<'a, 's> Target<'a, 's> {
         use builder::Builder as _;
         let mut report = |e: err::ParseErrorInner| reporter.report(&e.with(pos), file_id, file);
         match line {
-            ast::CondLine::If(_)
-                if self.deep > 0 || depth + self.open.len() >= parser::MAX_NESTING =>
-            {
+            CondLine::If(_) if self.deep > 0 || depth + self.open.len() >= parser::MAX_NESTING => {
                 if self.deep == 0 {
                     report(err::ParseErrorInner::NestingTooDeep {
                         keyword: "if",
@@ -118,7 +116,7 @@ impl<'a, 's> Target<'a, 's> {
                 }
                 self.deep += 1;
             }
-            ast::CondLine::If(cond) => {
+            CondLine::If(cond) => {
                 let block = CondBlock {
                     at: BlockPlace::after(self.current()),
                     branches: vec![CondBranch {
@@ -137,15 +135,15 @@ impl<'a, 's> Target<'a, 's> {
                 self.open.push(block);
             }
             // (the lines inside a block that is not kept)
-            ast::CondLine::EndIf if self.deep > 0 => self.deep -= 1,
+            CondLine::EndIf if self.deep > 0 => self.deep -= 1,
             _ if self.deep > 0 => {}
-            ast::CondLine::EndIf => match self.open.pop() {
+            CondLine::EndIf => match self.open.pop() {
                 Some(block) => self.current().cond.push(block),
                 None => report(err::ParseErrorInner::StrayCond { keyword: "endif" }),
             },
-            ast::CondLine::ElseIf(_) | ast::CondLine::Else => {
+            CondLine::ElseIf(_) | CondLine::Else => {
                 let (keyword, cond) = match line {
-                    ast::CondLine::ElseIf(cond) => ("elseif", Some(cond.build(file))),
+                    CondLine::ElseIf(cond) => ("elseif", Some(cond.build(file))),
                     _ => ("else", None),
                 };
                 match self.open.last_mut() {

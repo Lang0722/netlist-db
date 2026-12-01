@@ -9,7 +9,7 @@ use crate::span::LocatedSpan;
 /// including the short forms `.mea`, `.prot` and `.unpr` used in vendor model
 /// kits. Other unknown commands are kept as well, with a warning.
 ///
-/// [`LocalAST::unknown`]: crate::ast::LocalAST::unknown
+/// [`LocalAST::unknown`]: crate::parse_tree::LocalAST::unknown
 pub(super) const KNOWN_COMMANDS: &[&str] = &[
     "ac",
     "acphasenoise",

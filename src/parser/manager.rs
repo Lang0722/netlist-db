@@ -13,8 +13,8 @@ use super::ParseOptions;
 use super::include::MAX_OPEN_FILES;
 use super::source::Decoded;
 use crate::{
-    ast::ASTBuilder,
     err::ParseError,
+    parse_tree::ASTBuilder,
     span::{FileStorage, ParsedId, Pos},
 };
 

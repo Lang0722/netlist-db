@@ -59,9 +59,10 @@ async fn multiple_top_files_do_not_race() {
 // helpers
 
 use crate::{
-    ast::{ASTBuilder, Segment, Value},
+    ast::Value,
     err::ParseErrorInner,
     instance::{ControlledKind, Instance, InstanceCtx, Source, source_args},
+    parse_tree::{ASTBuilder, Segment},
 };
 use std::collections::{HashMap, HashSet};
 
