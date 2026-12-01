@@ -1,7 +1,7 @@
 //! The `.if` blocks of a level: which branch is active for an instance, and
 //! what it defines.
 
-use super::{error::EvalError, math::Mode, scope::Scope};
+use super::{error::EvalError, interp::Frame, math::Mode, scope::Scope};
 use crate::{AST, CondBlock};
 
 /// A condition of an `.if` or `.elseif` line that could not be computed
@@ -67,10 +67,10 @@ impl Scope<'_> {
     /// `time`, also through a parameter (decks `tq_cond_temper`, `tc_*`).
     pub(super) fn condition(&self, text: &str) -> Result<bool, EvalError> {
         let tree = self.session.parse(text)?;
-        self.session.set_mode(Mode::Condition);
-        let v = self.outermost(|| self.eval_tree(&tree, &[], 0));
-        self.session.set_mode(Mode::Value);
-        let v = v?;
+        let condition = Mode::Condition;
+        let v = self.outermost(condition, || {
+            self.eval_tree(&tree, Frame::outside(condition))
+        })?;
         if v.is_nan() {
             return Err(EvalError::NotFinite(text.to_owned()));
         }

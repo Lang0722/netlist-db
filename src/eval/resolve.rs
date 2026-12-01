@@ -10,6 +10,7 @@
 use super::{
     MAX_DEPTH,
     error::EvalError,
+    interp::Frame,
     math::Mode,
     names::lower,
     scope::{Def, Scope},
@@ -91,7 +92,7 @@ pub(super) fn kept(v: &Flowing) -> Option<Result<f64, EvalError>> {
 impl<'p> Scope<'p> {
     /// The value of the parameter `name`
     pub fn get(&self, name: &str) -> Result<f64, EvalError> {
-        self.outermost(|| self.read(name))
+        self.outermost(Mode::Value, || self.read(name, Mode::Value))
     }
 
     /// The value of `v`
@@ -104,7 +105,7 @@ impl<'p> Scope<'p> {
 
     /// The value of the expression `expr`
     pub fn eval_str(&self, expr: &str) -> Result<f64, EvalError> {
-        self.outermost(|| self.eval_text(expr))
+        self.outermost(Mode::Value, || self.eval_text(expr, Mode::Value))
     }
 
     /// How the parameter `name` is bound, seen from this level: what decides
@@ -115,14 +116,14 @@ impl<'p> Scope<'p> {
     pub(crate) fn binding(&self, name: &str) -> Binding {
         let key = lower(name);
         self.find(&key).map(|s| {
-            s.outermost(|| s.follow(&key))
+            s.outermost(Mode::Value, || s.follow(&key, Mode::Value))
                 .map(f64::to_bits)
                 .map_err(|e| e.to_string())
         })
     }
 
-    /// The value of the parameter `name`, read at this level
-    pub(super) fn read(&self, name: &str) -> Flowing {
+    /// The value of the parameter `name`, read at this level in `mode`
+    pub(super) fn read(&self, name: &str, mode: Mode) -> Flowing {
         let key = lower(name);
         let key: &str = &key;
         let Some((levels, scope)) = self.find_at(key) else {
@@ -130,7 +131,7 @@ impl<'p> Scope<'p> {
                 "pi" => Ok(PI),
                 // simulation variables: they read 0 in a value, and a condition
                 // cannot read them, as measured (decks `p_time_in_expr`, `sv_hertz*`)
-                "time" | "hertz" if self.session.mode() == Mode::Value => Ok(0.0),
+                "time" | "hertz" if mode == Mode::Value => Ok(0.0),
                 "time" | "hertz" => Err(EvalError::NotStatic(key.to_owned()).into()),
                 _ => Err(EvalError::Undefined(name.to_owned()).into()),
             };
@@ -144,12 +145,12 @@ impl<'p> Scope<'p> {
             return match self.parent.and_then(|p| p.find_at(key)) {
                 Some((levels, above)) => {
                     self.note_read(key, levels + 1);
-                    above.follow(key)
+                    above.follow(key, mode)
                 }
                 None => Err(Flow::Loop(key.to_owned())),
             };
         }
-        scope.follow(key)
+        scope.follow(key, mode)
     }
 
     /// Whether the text being evaluated at this level, innermost, is that of
@@ -163,9 +164,9 @@ impl<'p> Scope<'p> {
     }
 
     /// The value of the expression `expr`, at this level
-    fn eval_text(&self, expr: &str) -> Flowing {
+    fn eval_text(&self, expr: &str, mode: Mode) -> Flowing {
         let tree = self.session.parse(expr)?;
-        let v = self.eval_tree(&tree, &[], 0)?;
+        let v = self.eval_tree(&tree, Frame::outside(mode))?;
         if v.is_finite() {
             Ok(v)
         } else {
@@ -174,19 +175,24 @@ impl<'p> Scope<'p> {
     }
 
     /// The value of a definition, evaluated at this level
-    fn value_of(&self, def: &Def) -> Flowing {
+    fn value_of(&self, def: &Def, mode: Mode) -> Flowing {
         match def {
             Def::Num(n) => Ok(*n),
-            Def::Expr(e) => self.eval_text(e),
+            Def::Expr(e) => self.eval_text(e, mode),
             Def::Err(e) => Err(e.clone().into()),
         }
     }
 
-    /// The result of `compute`, as one outermost evaluation: it starts the
-    /// measures of the stack and of the calls, and it resolves a chain that is
-    /// too long for the stack (see [`Scope::settle`]). No evaluation is under
-    /// way: the functions inside one call each other, not this one.
-    pub(super) fn outermost(&self, compute: impl Fn() -> Flowing) -> Result<f64, EvalError> {
+    /// The result of `compute`, as one outermost evaluation in `mode` (the mode
+    /// of `compute` too): it starts the measures of the stack and of the calls,
+    /// and it resolves a chain that is too long for the stack (see
+    /// [`Scope::settle`]). No evaluation is under way: the functions inside one
+    /// call each other, not this one.
+    pub(super) fn outermost(
+        &self,
+        mode: Mode,
+        compute: impl Fn() -> Flowing,
+    ) -> Result<f64, EvalError> {
         let session = &self.session;
         debug_assert!(!session.under_way(), "an evaluation inside another one");
         session.start();
@@ -198,7 +204,7 @@ impl<'p> Scope<'p> {
                     break Err(EvalError::Recursive(name));
                 }
                 Err(Flow::Restart { name, height }) => {
-                    if let Err(looped) = self.settle(name, height) {
+                    if let Err(looped) = self.settle(name, height, mode) {
                         break Err(looped);
                     }
                 }
@@ -213,14 +219,14 @@ impl<'p> Scope<'p> {
     /// it. So the next evaluation of `far` gets further. HSPICE reads a chain of
     /// any length (decks `c_*`, `r_*`). The error: a name that comes again in a
     /// chain too long for the stack, or a loop.
-    fn settle(&self, far: String, height: usize) -> Result<(), EvalError> {
+    fn settle(&self, far: String, height: usize, mode: Mode) -> Result<(), EvalError> {
         let mut pending = vec![(far, height)];
         while let Some((name, height)) = pending.last() {
             let level = self
                 .levels()
                 .nth(self.height() - height)
                 .expect("an evaluation reads the levels above it");
-            match level.follow(name) {
+            match level.follow(name, mode) {
                 Err(Flow::Restart {
                     name: next,
                     height: at,
@@ -243,9 +249,9 @@ impl<'p> Scope<'p> {
         Ok(())
     }
 
-    /// The value of `key`, which this level binds, with the stack as it is
-    fn follow(&self, key: &str) -> Flowing {
-        let mode = self.session.mode();
+    /// The value of `key`, which this level binds, in `mode`, with the stack
+    /// as it is
+    fn follow(&self, key: &str, mode: Mode) -> Flowing {
         if key == "temper" && mode == Mode::Condition {
             return Err(EvalError::NotStatic("temper".to_owned()).into());
         }
@@ -268,14 +274,14 @@ impl<'p> Scope<'p> {
             .or_else(|| self.statements.params.get_key_value(key))
             .expect("this level binds the name");
         active.borrow_mut().push(name.clone());
-        let mut v = self.value_of(def);
+        let mut v = self.value_of(def, mode);
         active.borrow_mut().pop();
         // a value passed whose text leads back to it: as a whole, above
         if let Err(looped) = &v
             && looped.looped() == Some(key)
             && let (Some((_, def)), Some(parent)) = (passed, self.parent)
         {
-            v = parent.value_of(def).map_err(|e| match e {
+            v = parent.value_of(def, mode).map_err(|e| match e {
                 Flow::Restart { .. } => e,
                 Flow::Fail(_) | Flow::Loop(_) | Flow::CallTooDeep(_) => Flow::Loop(key.to_owned()),
             });

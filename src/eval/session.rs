@@ -6,7 +6,6 @@ use super::{
     error::EvalError,
     identity::Identity,
     lookup::{FarRead, HSPICE_READ_REACH},
-    math::Mode,
     parse::{Expr, Parser},
     scope::Statements,
 };
@@ -31,9 +30,6 @@ pub(super) struct Session {
     /// where the stack was when the outermost evaluation started; 0: no evaluation
     /// is under way
     stack_base: Cell<usize>,
-    /// what is being computed: a condition of an `.if` line is evaluated with its
-    /// own rules (see the documentation of [`crate::eval`])
-    mode: Cell<Mode>,
     /// the results of the calls of functions in the outermost evaluation, by
     /// function and values of the arguments. The values of the
     /// parameters do not change in an evaluation, so that a call with the same
@@ -103,13 +99,5 @@ impl Session {
     /// How much stack the outermost evaluation has used
     pub(super) fn stack_used(&self) -> usize {
         stack_address().abs_diff(self.stack_base.get())
-    }
-
-    pub(super) fn mode(&self) -> Mode {
-        self.mode.get()
-    }
-
-    pub(super) fn set_mode(&self, mode: Mode) {
-        self.mode.set(mode);
     }
 }
