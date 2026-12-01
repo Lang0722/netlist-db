@@ -21,6 +21,7 @@ mod model;
 mod nets;
 mod params;
 mod paths;
+mod rcl;
 mod rejects;
 
 pub use api::{

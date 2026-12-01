@@ -20,11 +20,21 @@
 //! kit, `scripts/hspice_kit/cards`). The ranges have one known gap
 //! (`scripts/hspice_kit/README.md`): the first MOSFET that looks at a bin
 //! (breadth-first) evaluates them in its own instance.
-use super::*;
-use crate::{
-    api::{BinChoice, BinRange, ModelCard, ModelParams, Page, Paged, page},
-    model::{BinOptions, CardParam, Def},
+use super::{
+    budget::on_big_stack,
+    fmt::{cap_caveats, fmt_num, loc_str},
+    reasons::OUT_OF_RANGE,
+    resolver::{Resolver, Statistical},
+    scope::{LastLine, Text, scopes},
 };
+use crate::{
+    Netlist,
+    api::{BinChoice, BinRange, ModelCard, ModelParams, Page, Paged, QueryError, Resolved, page},
+    intern::Sym,
+    model::{BinOptions, CardParam, Def, DefId, ElemIdx, ElemKind, ModelDef, ParamDef},
+    paths::{Want, walk},
+};
+use std::collections::{HashMap, HashSet};
 
 /// The scope rule of a card, on each answer with a card.
 const SCOPE_RULE: &str = "the parameters of a card are evaluated where the card is defined: a top-level card with the top-level parameters, a card inside a subckt with the parameters of that subckt's instance on this path (HSPICE does so: decks `q_limits_mac_*` and `q_limits_nested_*` of `scripts/hspice_kit` for the limits of a bin, and the card kit `scripts/hspice_kit/cards` for the other parameters)";
@@ -207,7 +217,7 @@ impl Netlist {
     /// L line with a model, a diode, a BJT) uses on its instance path, and
     /// its `key=value` items, each as written and evaluated where the card
     /// is defined, with its chain (the first step is the card's item,
-    /// [`StepKind::ModelParam`]). `names` (any letter case) picks the items
+    /// `StepKind::ModelParam`). `names` (any letter case) picks the items
     /// of those names, in that order, and a name that the card does not set
     /// gives an item with no value; with no names, all the items, in card
     /// order. The items come in pages.
@@ -250,8 +260,8 @@ impl Netlist {
         let mut caveats = w.caveats.clone();
         caveats.extend(self.path_caveats(&w));
         caveats.extend(self.alter_caveats(&w));
-        let mut r = Resolver::new(self, scopes(self, &w, false));
-        let k = r.scopes.len() - 1;
+        let mut r = Resolver::new(self, scopes(self, &w, LastLine::Holder));
+        let k = r.last_level();
         caveats.extend(r.path_m_caveats(k));
         let choice = if e.kind == ElemKind::Mosfet {
             self.choose_bin(&mut r, k, holder, i, model)
@@ -285,7 +295,7 @@ impl Netlist {
                 return Ok(answer);
             }
         };
-        let card_def = r.scopes[j].def;
+        let card_def = r.scope(j).def;
         let d = &self.defs[card_def.idx()];
         let card = d.card_params(md);
         let params: Vec<ParamDef> = card.iter().map(|cp| cp.param(md)).collect();
@@ -329,7 +339,7 @@ impl Netlist {
             name: self.syms.name(md.name).to_owned(),
             r#type: self.syms.name(md.kind).to_owned(),
             def: self.def_display(card_def),
-            scope: r.scopes[j].path.clone(),
+            scope: r.scope(j).path.clone(),
             loc: self.loc(md.loc),
             params_total: card.len(),
         });
@@ -351,7 +361,7 @@ impl Netlist {
         let model = match e.kind {
             ElemKind::Mosfet | ElemKind::Diode | ElemKind::Bjt => e.model,
             ElemKind::Resistor | ElemKind::Capacitor | ElemKind::Inductor => {
-                self.rcl_items(holder, i).1
+                self.read_rcl(holder, i).model
             }
             _ => None,
         };
@@ -384,7 +394,7 @@ impl Netlist {
         kind: ElemKind,
     ) -> Choice<'n> {
         let found = (0..=k).rev().find_map(|j| {
-            let def = r.scopes[j].def;
+            let def = r.scope(j).def;
             self.defs[def.idx()]
                 .models
                 .iter()
@@ -468,7 +478,7 @@ impl Netlist {
         };
         let mut seen = 0;
         for j in (0..=k).rev() {
-            let def = r.scopes[j].def;
+            let def = r.scope(j).def;
             let d = &self.defs[def.idx()];
             // only an NMOS or PMOS card serves an M line, and a card of
             // another type hides nothing (decks `mt_*`, `mdl_diode_on_m`)
@@ -565,7 +575,7 @@ impl Netlist {
                 return Ok(None);
             };
             let what = key.to_ascii_uppercase();
-            match r.eval_param(p, k, true, Text::Body).0 {
+            match r.eval_param(p, k, Statistical::Rejected, Text::Body).0 {
                 Ok(v) if v.is_finite() => Ok(Some(v)),
                 Ok(_) => Err(format!("{what}: {OUT_OF_RANGE}")),
                 Err(why) => Err(format!("{what}: {why}")),
@@ -661,7 +671,10 @@ impl Netlist {
                 .card_key(d, md, key)
                 .ok_or_else(|| missing_limits(card))?;
             let what = key.to_ascii_uppercase();
-            match r.eval_param(&cp.param(md), j, false, Text::Body).0 {
+            match r
+                .eval_param(&cp.param(md), j, Statistical::Allowed, Text::Body)
+                .0
+            {
                 Ok(v) if v.is_finite() => Ok(v * factor),
                 Ok(_) => Err(format!("{what} of model `{card}`: {OUT_OF_RANGE}")),
                 Err(why) => Err(format!("{what} of model `{card}`: {why}")),
@@ -720,7 +733,7 @@ impl Netlist {
                 differs.then(|| {
                     (
                         self.syms.name(sym).to_owned(),
-                        r.scopes[below.level].path.clone(),
+                        r.scope(below.level).path.clone(),
                     )
                 })
             })

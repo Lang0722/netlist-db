@@ -1,131 +1,206 @@
-//! The search for a parameter: its scopes, its definition, and its value.
-use super::*;
+//! The resolution of the names of one path, for one call: which
+//! definition of a name wins at a level, and the value of a name, a text
+//! or a function call, with the nodes of the definitions that gave it.
+//!
+//! The scopes of a path are its levels: level 0 is the top level, level `j`
+//! the instance at the `j`-th place of the path (see
+//! [`super::scope::scopes`]). At level `j` a name can have three
+//! definitions, tried in this order: the override on the `X` line that
+//! makes the instance (`I`), a `.param` in the body of its definition
+//! (`L`) and a default on its `.subckt` line (`D`), all evaluated at level
+//! `j`; in the text of `I`, the overridden name itself is looked up at
+//! level `j-1` (golden `ovr_scope_local`, `ovr_self_local`). At the top
+//! level only `.param` lines count. GLOBAL (HSPICE's default) tries the
+//! levels from the top level down, LOCAL from the instance up; the first
+//! definition found wins (golden/NOTES.md: `parhier_*`, `nested_global`,
+//! `nested_local`, `inherit`, `inherit_local`). In one scope the last
+//! definition of a name wins, also one after the use (golden `dup_param`,
+//! `func_redef`); a file or `.lib` section read twice counts at each place
+//! it is read (`inc_once_param_only`, `inc_twice_param_only`,
+//! `lib_*_param_only`), which the model keeps in document order. The names
+//! in the winning text are resolved at the level it is evaluated in, not
+//! where the name is used (golden `pe_scope_local`). Functions are looked
+//! up by `super::funcs`.
 
-/// The lookups in one long list in one call: a count of linear scans, then
-/// an index (the last first-run item of each name).
-pub(super) enum Scan {
-    Count(u32),
-    Index(HashMap<Sym, u32>),
+use super::{
+    budget::Budget,
+    fmt::{loc_str, param_text, quote, short_numbers},
+    funcs::{Ctx, Found, FuncLookup, statistical},
+    graph::{Frame, Graph, Val},
+    index::ListIndex,
+    reasons::{
+        self, BRACES, COMMENT_LINE, DOLLAR, NO_VALUE, TEMP_USES_TEMPER, TEMPER_DEFAULT,
+        TEMPER_DEFAULT_STEP, TOO_DEEP, TOO_MUCH,
+    },
+    scope::{Scope, Text},
+};
+use crate::{
+    Netlist,
+    api::{ChainStep, Resolved, StepKind},
+    hier::suggest,
+    intern::Sym,
+    lower::{QuoteFault, quote_fault},
+    model::{FuncDef, ParamDef, Parhier, ROOT},
+};
+use netlist_expr::{Caveat, Env, EvalError, Expr};
+use std::collections::HashMap;
+
+/// Whether a text may call a statistical function directly: HSPICE
+/// rejects one in an expression of an element line or of a `.model` card
+/// (golden `stat_direct`, `stat_in_mos`, card kit deck `c_stat_direct`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Statistical {
+    Allowed,
+    Rejected,
 }
 
-/// A list of definitions of names that [`Resolver::last_of`] reads.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(super) enum List {
-    /// The `.param` lines of a definition.
-    Params(DefId),
-    /// The defaults on the `.subckt` line of a definition.
-    Defaults(DefId),
-    /// The parameters of an `X` line (the definition that holds it, its
-    /// index there).
-    Overrides(DefId, ElemIdx),
+/// The definition of a name that wins at some level.
+#[derive(Clone, Copy)]
+pub(super) struct Cand<'n> {
+    pub(super) kind: StepKind,
+    /// The level whose scope holds the definition, where its text is
+    /// evaluated.
+    pub(super) level: usize,
+    pub(super) p: &'n ParamDef,
 }
 
-/// A definition with at least this many `.param` functions gets an index
-/// of them by name at the first lookup in a call.
-const SHORT_FUNCS: usize = 16;
+/// The values computed in one call.
+#[derive(Default)]
+struct Memo {
+    /// By (level, name).
+    by_name: HashMap<(usize, Sym), Val>,
+    /// By (definition, level of evaluation).
+    by_def: HashMap<(*const ParamDef, usize), Val>,
+    /// By (level of the definition, function, the bits of the arguments).
+    by_call: HashMap<(usize, Sym, Vec<u64>), Val>,
+    /// The circuit temperature.
+    temp: Option<Val>,
+}
 
-/// A list with at least this many items (`.param` lines, `.subckt`
-/// defaults, `X`-line overrides) gets an index after [`SCANS`] linear
-/// scans in one call, so that a call that looks up many names costs time
-/// linear in the size of the deck.
-const BIG_SCOPE: usize = 256;
+/// A definition being evaluated.
+#[derive(Debug, Clone, Copy)]
+struct Entered {
+    def: *const ParamDef,
+    level: usize,
+    name: Sym,
+    /// An `X`-line override.
+    is_override: bool,
+}
 
-const SCANS: u32 = 16;
+/// The evaluations in progress, outermost first: a definition met again
+/// is a cycle, a function called again calls itself.
+#[derive(Default)]
+struct EvalStack {
+    names: Vec<Entered>,
+    /// The functions being called (level of the definition, name).
+    calls: Vec<(usize, Sym)>,
+    /// A cycle was found inside the evaluation in progress. A value that
+    /// failed after a cycle depends on where the evaluation started, so it
+    /// is not memoized.
+    cycled: bool,
+    /// The `X`-line override of the last cycle found that comes first on
+    /// its line (definition, level). [`Resolver::resolve`] evaluates its
+    /// text one level up.
+    closed: Option<(*const ParamDef, usize)>,
+}
+
+impl EvalStack {
+    /// The names and functions being evaluated.
+    fn depth(&self) -> usize {
+        self.names.len() + self.calls.len()
+    }
+
+    /// Where the definition `key` is being evaluated, if it is.
+    fn position(&self, key: (*const ParamDef, usize)) -> Option<usize> {
+        self.names.iter().position(|e| (e.def, e.level) == key)
+    }
+
+    /// Records the cycle of the evaluations from `at` on, and gives its
+    /// names (the name `n` met again last).
+    fn close_cycle(&mut self, at: usize) -> Vec<Sym> {
+        self.cycled = true;
+        // src/eval.rs computes the values passed on a line in the order
+        // of the line, so the cycle closes at the first one on the line
+        // (the overrides at one level are of one `X` line, and they are
+        // in line order in memory)
+        let cycle = &self.names[at..];
+        self.closed = cycle.iter().find(|e| e.is_override).map(|e| {
+            let l = e.level;
+            let first = cycle
+                .iter()
+                .filter(|e| e.is_override && e.level == l)
+                .map(|e| e.def);
+            (first.min().expect("one override"), l)
+        });
+        cycle.iter().map(|e| e.name).collect()
+    }
+}
+
+/// The resolution of the names of one path, for one call.
+pub(super) struct Resolver<'n> {
+    net: &'n Netlist,
+    scopes: Vec<Scope>,
+    /// The `Sym` of `m` (not a subckt parameter on an `X` line).
+    m: Option<Sym>,
+    budget: Budget,
+    index: ListIndex<'n>,
+    funcs: FuncLookup<'n>,
+    memo: Memo,
+    stack: EvalStack,
+    graph: Graph,
+}
 
 impl<'n> Resolver<'n> {
     pub(super) fn new(net: &'n Netlist, scopes: Vec<Scope>) -> Self {
         Resolver {
             net,
             scopes,
-            nodes: Vec::new(),
-            memo: HashMap::new(),
-            by_def: HashMap::new(),
-            by_call: HashMap::new(),
-            stack: Vec::new(),
-            cycled: false,
-            closed: None,
-            calls: Vec::new(),
-            frames: Vec::new(),
-            height: 0,
-            evals: 0,
-            limited: 0,
-            temp: None,
             m: net.syms.get("m"),
-            scans: RefCell::new(HashMap::new()),
-            alter_params: None,
-            sticky: RefCell::new(HashMap::new()),
-            sticky_visits: Cell::new(0),
-            definers: RefCell::new(None),
-            found: HashMap::new(),
-            notes: Vec::new(),
-            func_index: HashMap::new(),
-            work: Cell::new(0),
-            reached: RefCell::new((0, Vec::new())),
+            budget: Budget::default(),
+            index: ListIndex::new(net),
+            funcs: FuncLookup::default(),
+            memo: Memo::default(),
+            stack: EvalStack::default(),
+            graph: Graph::default(),
         }
     }
 
-    /// Counts `n` steps of work (see [`Resolver::work`]).
-    fn step(&self, n: usize) {
-        self.work.set(self.work.get().saturating_add(n as u64));
+    pub(super) fn net(&self) -> &'n Netlist {
+        self.net
     }
 
-    /// The last first-run `.param` of `n` in the body of `def`.
-    fn local_param(&self, def: DefId, n: Sym) -> Option<&'n ParamDef> {
-        let params = &self.net.defs[def.idx()].params;
-        self.last_of(List::Params(def), params, n)
+    /// The scope of level `j`.
+    pub(super) fn scope(&self, j: usize) -> &Scope {
+        &self.scopes[j]
     }
 
-    /// The last first-run item named `n` of `list` (the list `key`): a
-    /// linear scan, or, for a long list scanned [`SCANS`] times in this
-    /// call, an index.
-    fn last_of(&self, key: List, list: &'n [ParamDef], n: Sym) -> Option<&'n ParamDef> {
-        let scan = || {
-            self.step(list.len());
-            list.iter().rfind(|p| p.name == n && p.alter.is_none())
+    /// The deepest level of the path.
+    pub(super) fn last_level(&self) -> usize {
+        self.scopes.len() - 1
+    }
+
+    /// The `Sym` of `m`, if the deck has the name.
+    pub(super) fn m(&self) -> Option<Sym> {
+        self.m
+    }
+
+    /// The work of the call so far (see `super::budget::Work`).
+    pub(super) fn work(&self) -> u64 {
+        self.budget.work.get()
+    }
+
+    /// The function lookup, and the view of the path it reads.
+    fn lookup(&mut self) -> (&mut FuncLookup<'n>, Ctx<'_, 'n>) {
+        let cx = Ctx {
+            net: self.net,
+            scopes: &self.scopes,
+            index: &self.index,
+            budget: &self.budget,
         };
-        if list.len() < BIG_SCOPE {
-            return scan();
-        }
-        let mut scans = self.scans.borrow_mut();
-        let entry = scans.entry(key).or_insert(Scan::Count(0));
-        if let Scan::Count(c) = entry {
-            *c += 1;
-            if *c <= SCANS {
-                return scan();
-            }
-            // later items replace earlier ones: the last one wins
-            self.step(list.len());
-            let index = list
-                .iter()
-                .enumerate()
-                .filter(|(_, p)| p.alter.is_none())
-                .map(|(i, p)| (p.name, u32::try_from(i).expect("fewer than 2^32 items")))
-                .collect();
-            *entry = Scan::Index(index);
-        }
-        match entry {
-            Scan::Index(index) => index.get(&n).map(|&i| &list[i as usize]),
-            Scan::Count(_) => unreachable!("indexed above"),
-        }
+        (&mut self.funcs, cx)
     }
 
-    /// Adds the node of `step`, whose text's evaluation collected `frame`.
-    fn node(&mut self, step: ChainStep, frame: Frame) -> u32 {
-        let id = u32::try_from(self.nodes.len()).expect("fewer than 2^32 nodes");
-        let quiet =
-            frame.caveats.is_empty() && frame.deps.iter().all(|&d| self.nodes[d as usize].quiet);
-        self.nodes.push(Node {
-            step,
-            caveats: frame.caveats,
-            deps: frame.deps,
-            quiet,
-        });
-        id
-    }
-
-    /// The answer for `name`: its value, the chain (`root`, then the nodes
-    /// `frame.deps` use, depth first, each once, at most [`MAX_LIMIT`]
-    /// steps) and the caveats (those of `frame`, then those of the nodes).
+    /// The answer for `name` (see [`Graph::answer`]).
     pub(super) fn answer(
         &self,
         name: String,
@@ -133,97 +208,41 @@ impl<'n> Resolver<'n> {
         root: Option<ChainStep>,
         frame: &Frame,
     ) -> Resolved {
-        let mut chain: Vec<ChainStep> = root.into_iter().collect();
-        let mut caveats: Vec<&str> = Vec::new();
-        let mut known: HashSet<&str> = HashSet::new();
-        for c in &frame.caveats {
-            if known.insert(c) {
-                caveats.push(c);
-            }
-        }
-        let mut truncated = false;
-        let mut seen: HashSet<u32> = HashSet::new();
-        let mut todo: Vec<u32> = frame.deps.iter().rev().copied().collect();
-        while let Some(id) = todo.pop() {
-            if !seen.insert(id) {
-                continue;
-            }
-            let node = &self.nodes[id as usize];
-            if chain.len() < MAX_LIMIT {
-                chain.push(node.step.clone());
-            } else {
-                truncated = true;
-            }
-            for c in &node.caveats {
-                if known.insert(c) {
-                    caveats.push(c);
-                }
-            }
-            todo.extend(node.deps.iter().rev());
-        }
-        let mut caveats: Vec<String> = caveats.into_iter().map(str::to_owned).collect();
-        if truncated {
-            caveats.push(format!(
-                "the chain has more than {MAX_LIMIT} steps: only the first {MAX_LIMIT} are listed"
-            ));
-        }
-        let (value, unresolved) = match value {
-            Ok(v) if v.is_finite() => (Some(v), None),
-            Ok(_) => (None, Some(OUT_OF_RANGE.to_owned())),
-            Err(why) => (None, Some(why)),
-        };
-        Resolved {
-            name,
-            value,
-            unresolved,
-            chain,
-            caveats,
-        }
+        self.graph.answer(name, value, root, frame)
+    }
+
+    /// Runs `f` in a frame of its own, and gives the frame.
+    pub(super) fn collect<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> (T, Frame) {
+        self.graph.open();
+        let out = f(self);
+        (out, self.graph.close())
     }
 
     /// The definition of `n` at level `j` alone: `I`, then `L`, then `D`;
     /// the last one of each kind.
     fn at_level(&self, j: usize, n: Sym) -> Option<Cand<'n>> {
-        let net = self.net;
+        let work = &self.budget.work;
         let s = &self.scopes[j];
+        let cand = |kind, p| Cand { kind, level: j, p };
         if let Some((holder, i)) = s.x
             && Some(n) != self.m
+            && let Some(p) = self.index.override_of(work, holder, i, n)
         {
-            let d = &net.defs[holder.idx()];
-            let list = d.element_params(&d.elements[i]);
-            if let Some(p) = self.last_of(List::Overrides(holder, i), list, n) {
-                // evaluated in the new instance's scope (golden
-                // `ovr_scope_local`, `ovr_scope_child_global`)
-                return Some(Cand {
-                    kind: StepKind::InstanceOverride,
-                    level: j,
-                    p,
-                    eval_level: j,
-                });
-            }
+            // evaluated in the new instance's scope (golden
+            // `ovr_scope_local`, `ovr_scope_child_global`)
+            return Some(cand(StepKind::InstanceOverride, p));
         }
-        let d = &net.defs[s.def.idx()];
-        if let Some(p) = self.local_param(s.def, n) {
+        if let Some(p) = self.index.local_param(work, s.def, n) {
             let kind = if s.def == ROOT {
                 StepKind::GlobalParam
             } else {
                 StepKind::LocalParam
             };
-            return Some(Cand {
-                kind,
-                level: j,
-                p,
-                eval_level: j,
-            });
+            return Some(cand(kind, p));
         }
-        let defaults = &d.defaults;
-        self.last_of(List::Defaults(s.def), defaults, n)
-            .map(|p| Cand {
-                kind: StepKind::SubcktDefault,
-                level: j,
-                p,
-                eval_level: j,
-            })
+        self.index
+            .default(work, s.def, n)
+            .map(|p| cand(StepKind::SubcktDefault, p))
     }
 
     /// The definition of `n` that wins at level `k`: GLOBAL tries levels
@@ -235,145 +254,144 @@ impl<'n> Resolver<'n> {
         }
     }
 
-    /// The value of `n` at level `k`.
+    /// The value of `n` at level `k`: a memoized value, else the value of
+    /// the definition that wins, evaluated, with the caveats of the
+    /// definition, recorded as a node, and memoized when it does not
+    /// depend on where the evaluation started.
     pub(super) fn resolve(&mut self, k: usize, n: Sym) -> Val {
-        self.step(1);
-        if let Some(v) = self.memo.get(&(k, n)) {
+        self.budget.work.step(1);
+        if let Some(v) = self.memo.by_name.get(&(k, n)) {
             return v.clone();
         }
-        let net = self.net;
-        let name = net.syms.name(n);
         let Some(c) = self.find(k, n) else {
             let v = Val {
-                value: Err(undefined(net, name)),
+                value: Err(reasons::undefined(self.net, self.net.syms.name(n))),
                 node: None,
             };
-            self.memo.insert((k, n), v.clone());
+            self.memo.by_name.insert((k, n), v.clone());
             return v;
         };
-        let key = (c.p as *const ParamDef, c.eval_level);
-        if let Some(v) = self.by_def.get(&key) {
+        let key = (c.p as *const ParamDef, c.level);
+        if let Some(v) = self.memo.by_def.get(&key) {
             let v = v.clone();
-            self.memo.insert((k, n), v.clone());
+            self.memo.by_name.insert((k, n), v.clone());
             return v;
         }
-        if let Some(at) = self
-            .stack
-            .iter()
-            .position(|&(p, l, ..)| (p, l) == (key.0, key.1))
-        {
-            self.cycled = true;
-            // src/eval.rs computes the values passed on a line in the order
-            // of the line, so the cycle closes at the first one on the line
-            // (the overrides at one level are of one `X` line, and they are
-            // in line order in memory)
-            let cycle = &self.stack[at..];
-            self.closed = cycle.iter().find(|e| e.3).map(|&(_, l, ..)| {
-                let first = cycle.iter().filter(|e| e.3 && e.1 == l).map(|e| e.0);
-                (first.min().expect("one override"), l)
-            });
-            let names: Vec<&str> = self.stack[at..]
-                .iter()
-                .map(|&(_, _, s, _)| net.syms.name(s))
-                .chain([name])
-                .collect();
+        if let Some(at) = self.stack.position(key) {
             // not memoized: each name in the cycle gets this reason
-            return Val {
-                value: Err(format!(
-                    "cycle: {} (each value needs the next one)",
-                    names.join(" -> ")
-                )),
-                node: None,
-            };
+            return self.cycle(at, n);
         }
-        let element = c.kind == StepKind::InstanceOverride;
-        self.stack.push((key.0, key.1, n, element));
+        let limits = self.budget.limits_hit();
+        let (value, mut frame, cycled) = self.evaluate(c, n, key);
+        frame.caveats.extend(self.definition_caveats(c, n));
+        let v = self.record(c, n, value, frame);
+        if self.budget.limits_hit() == limits && (v.value.is_ok() || !cycled) {
+            self.memo.by_def.insert(key, v.clone());
+            self.memo.by_name.insert((k, n), v.clone());
+        }
+        v
+    }
+
+    /// The value of the cycle that `n` closes, met again at place `at` of
+    /// the stack.
+    fn cycle(&mut self, at: usize, n: Sym) -> Val {
+        let mut names = self.stack.close_cycle(at);
+        names.push(n);
+        let names: Vec<&str> = names.iter().map(|&s| self.net.syms.name(s)).collect();
+        Val {
+            value: Err(reasons::cycle(&names)),
+            node: None,
+        }
+    }
+
+    /// The value of the text of `c`, the definition of `n` (`key`), and
+    /// whether a cycle was found inside it. A value passed whose text leads
+    /// back to it through other names (`a='c*k'` with `.param c='a*3'`) is
+    /// computed, as a whole, one level up. This is the measured rule (decks
+    /// `q_cycle_pass_*`, `q_cycle_text_*`), as src/eval.rs reads it.
+    fn evaluate(
+        &mut self,
+        c: Cand<'n>,
+        n: Sym,
+        key: (*const ParamDef, usize),
+    ) -> (Result<f64, String>, Frame, bool) {
+        let is_override = c.kind == StepKind::InstanceOverride;
+        self.stack.names.push(Entered {
+            def: key.0,
+            level: key.1,
+            name: n,
+            is_override,
+        });
+        let stat = if is_override {
+            Statistical::Rejected
+        } else {
+            Statistical::Allowed
+        };
         let text = match c.kind {
             StepKind::InstanceOverride => Text::Override(n),
             StepKind::LocalParam | StepKind::SubcktDefault => Text::Default(n),
             _ => Text::Body,
         };
-        let limited = self.limited;
-        let outer_cycled = std::mem::take(&mut self.cycled);
-        let (mut value, mut frame) = self.eval_param(c.p, c.eval_level, element, text);
-        // A value passed whose text leads back to it through other names
-        // (`a='c*k'` with `.param c='a*3'`) is computed, as a whole, one level
-        // up. This is the measured rule (decks `q_cycle_pass_*`,
-        // `q_cycle_text_*`), as src/eval.rs reads it.
-        if value.is_err() && self.closed == Some(key) && c.eval_level > 0 {
-            self.closed = None;
-            (value, frame) = self.eval_param(c.p, c.eval_level - 1, element, Text::Body);
+        let outer_cycled = std::mem::take(&mut self.stack.cycled);
+        let (mut value, mut frame) = self.eval_param(c.p, c.level, stat, text);
+        if value.is_err() && self.stack.closed == Some(key) && c.level > 0 {
+            self.stack.closed = None;
+            (value, frame) = self.eval_param(c.p, c.level - 1, stat, Text::Body);
         }
-        let cycled = self.cycled;
-        self.cycled |= outer_cycled;
-        self.stack.pop();
+        let cycled = self.stack.cycled;
+        self.stack.cycled |= outer_cycled;
+        self.stack.names.pop();
+        (value, frame, cycled)
+    }
+
+    /// The caveats of the definition `c` of `n` that do not come from its
+    /// text: the `.alter` blocks and the sweeps that change it.
+    fn definition_caveats(&self, c: Cand<'n>, n: Sym) -> Vec<String> {
+        let net = self.net;
+        let name = net.syms.name(n);
         // under LOCAL a definition below the top level wins in every run
         // over a top-level `.param` of an `.alter` block
         let alters = if net.parhier == Parhier::Local && c.level > 0 {
             Vec::new()
         } else {
-            self.altered(n)
+            self.index.alter_params(n)
         };
-        for (a, at) in alters {
-            frame.caveats.push(format!(
-                "`{name}` is changed by .alter #{a} at {at}: this is the first run's value (golden `alter`: the changes of the `.alter` blocks accumulate over the runs)"
-            ));
-        }
+        let mut out: Vec<String> = alters
+            .into_iter()
+            .map(|(a, at)| reasons::param_altered(name, a, &loc_str(net, at)))
+            .collect();
         // a sweep changes the top-level `.param`
         if c.kind == StepKind::GlobalParam {
-            frame.caveats.extend(net.swept_caveats(n));
+            out.extend(net.swept_caveats(n));
         }
+        out
+    }
+
+    /// The node of the definition `c` of `n` with the value `value`, whose
+    /// evaluation collected `frame`.
+    fn record(&mut self, c: Cand<'n>, n: Sym, value: Result<f64, String>, frame: Frame) -> Val {
+        let net = self.net;
         let step = ChainStep {
             kind: c.kind,
             scope: self.scopes[c.level].path.clone(),
-            name: name.to_owned(),
+            name: net.syms.name(n).to_owned(),
             text: param_text(net, c.p),
             value: value.as_ref().ok().copied(),
             loc: Some(net.loc(c.p.loc)),
         };
-        let v = Val {
+        Val {
             value,
-            node: Some(self.node(step, frame)),
-        };
-        if self.limited == limited && (v.value.is_ok() || !cycled) {
-            self.by_def.insert(key, v.clone());
-            self.memo.insert((k, n), v.clone());
+            node: Some(self.graph.add(step, frame)),
         }
-        v
     }
 
-    /// The `.alter` blocks that define the parameter `n` again (`.alter`
-    /// lines are at the top level): the block number and `file:line`.
-    fn altered(&mut self, n: Sym) -> Vec<(u32, String)> {
-        let net = self.net;
-        if net.alters.is_empty() {
-            return Vec::new();
-        }
-        let by_name = self.alter_params.get_or_insert_with(|| {
-            let mut m: HashMap<Sym, Vec<(u32, LocIdx)>> = HashMap::new();
-            for p in &net.defs[ROOT.idx()].params {
-                if let Some(a) = p.alter {
-                    m.entry(p.name).or_default().push((a, p.loc));
-                }
-            }
-            m
-        });
-        by_name
-            .get(&n)
-            .into_iter()
-            .flatten()
-            .map(|&(a, loc)| (a, loc_str(net, loc)))
-            .collect()
-    }
-
-    /// The value of the parameter `p`, evaluated at level `level`.
-    /// `element`: an expression of an element line or of a `.model` card,
-    /// where a statistical function is rejected. `text`: see [`Text`].
+    /// The value of the parameter `p`, evaluated at level `level`. `stat`:
+    /// see [`Statistical`]. `text`: see [`Text`].
     pub(super) fn eval_param(
         &mut self,
         p: &ParamDef,
         level: usize,
-        element: bool,
+        stat: Statistical,
         text: Text,
     ) -> (Result<f64, String>, Frame) {
         if let Some(x) = p.num {
@@ -381,28 +399,35 @@ impl<'n> Resolver<'n> {
             let v = if x.is_finite() {
                 Ok(x)
             } else {
-                Err(format!(
-                    "the number `{}` is out of range",
-                    param_text(self.net, p)
-                ))
+                Err(reasons::number_out_of_range(&param_text(self.net, p)))
             };
             return (v, Frame::default());
         }
         match self.net.param_text(p) {
-            Some(s) => self.eval_text(&s, level, &[], element, text),
-            None => (Err("no value".to_owned()), Frame::default()),
+            Some(s) => self.eval_text(&s, level, &[], stat, text),
+            None => (Err(NO_VALUE.to_owned()), Frame::default()),
         }
     }
 
+    /// The value of the word `w` of an element line at level `k`; the
+    /// nodes it uses and its caveats go to the frame in progress.
+    pub(super) fn eval_word(&mut self, w: &str, k: usize) -> Result<f64, String> {
+        let (v, frame) = self.eval_text(w, k, &[], Statistical::Rejected, Text::Body);
+        let top = self.graph.top();
+        top.deps.extend(frame.deps);
+        top.caveats.extend(frame.caveats);
+        v
+    }
+
     /// The value of the expression `s` at level `level`, with the
-    /// arguments `args` of a function bound (lowercase names). `text`: see
-    /// [`Text`].
-    fn eval_text(
+    /// arguments `args` of a function bound (lowercase names). `stat`: see
+    /// [`Statistical`]. `text`: see [`Text`].
+    pub(super) fn eval_text(
         &mut self,
         s: &str,
         level: usize,
         args: &[(String, f64)],
-        element: bool,
+        stat: Statistical,
         text: Text,
     ) -> (Result<f64, String>, Frame) {
         let fail = |why: String| (Err(why), Frame::default());
@@ -416,38 +441,24 @@ impl<'n> Resolver<'n> {
             Some(QuoteFault::Dollar) => return fail(DOLLAR.to_owned()),
             None => {}
         }
-        self.evals += 1;
-        self.step(1);
-        if self.evals > MAX_EVALS {
-            self.limited += 1;
+        if !self.budget.take_eval() {
+            self.budget.hit_limit();
             return fail(TOO_MUCH.to_owned());
         }
         let e = match netlist_expr::parse(s) {
             Ok(e) => e,
-            Err(err) => {
-                return fail(format!("cannot read the expression `{}`: {err}", quote(s)));
-            }
+            Err(err) => return fail(reasons::unreadable(&quote(s), &err)),
         };
-        // a `.param` function hides a built-in of its name (golden
-        // `func_shadow_top`, `stat_user_func`)
-        if element && let Some(f) = statistical(&e, &mut |n| self.user_func(level, n, text)) {
-            return fail(format!(
-                "HSPICE rejects `{f}()` directly in an element expression or a `.model` card (golden `stat_direct`, `stat_in_mos`, card kit deck `c_stat_direct`: \"cannot be defined in expressions directly\"): it belongs in a `.param`"
-            ));
-        }
-        // the arguments of a call that is neither a built-in nor a `.param`
-        // function are not parameters: `v(out)`, `i(v1)` (golden
-        // `rcl_output_var`)
-        if let Some(name) = self.unknown_call(&e, level, text) {
-            return fail(not_visible(&name));
+        if let Some(why) = self.check_calls(&e, level, stat, text) {
+            return fail(why);
         }
         let h = height(&e);
-        if self.stack.len() + self.calls.len() >= MAX_DEPTH || self.height + h > MAX_HEIGHT {
-            self.limited += 1;
+        if !self.budget.fits(self.stack.depth(), h) {
+            self.budget.hit_limit();
             return fail(TOO_DEEP.to_owned());
         }
-        self.height += h;
-        self.frames.push(Frame::default());
+        self.budget.push_height(h);
+        self.graph.open();
         let r = netlist_expr::eval(
             &e,
             &mut Cx {
@@ -457,8 +468,8 @@ impl<'n> Resolver<'n> {
                 text,
             },
         );
-        let mut frame = self.frames.pop().expect("pushed above");
-        self.height -= h;
+        let mut frame = self.graph.close();
+        self.budget.pop_height(h);
         match r {
             Ok((v, cs)) => {
                 for c in cs {
@@ -473,630 +484,62 @@ impl<'n> Resolver<'n> {
         }
     }
 
+    /// Why the calls of `e`, at level `level` in a text of kind `text`,
+    /// give it no value: a statistical function where `stat` rejects it,
+    /// or a call of a name that is neither a built-in nor a visible
+    /// `.param` function.
+    fn check_calls(
+        &mut self,
+        e: &Expr,
+        level: usize,
+        stat: Statistical,
+        text: Text,
+    ) -> Option<String> {
+        let (funcs, cx) = self.lookup();
+        // a `.param` function hides a built-in of its name (golden
+        // `func_shadow_top`, `stat_user_func`)
+        if stat == Statistical::Rejected
+            && let Some(f) = statistical(e, &mut |n| funcs.is_user(&cx, level, n, text))
+        {
+            return Some(reasons::statistical_direct(f));
+        }
+        // the arguments of a call that is neither a built-in nor a `.param`
+        // function are not parameters: `v(out)`, `i(v1)` (golden
+        // `rcl_output_var`)
+        funcs
+            .unknown_call(&cx, e, level, text)
+            .map(|name| reasons::not_visible(&name))
+    }
+
     /// The caveat of an evaluator note.
     fn caveat_text(&mut self, c: &Caveat) -> String {
         match c {
-            Caveat::StatisticalNominal(f) => format!(
-                "`{f}` gives its nominal value, as HSPICE's `.op` without Monte Carlo does (golden `stat_nominal`)"
-            ),
+            Caveat::StatisticalNominal(f) => reasons::statistical_nominal(f),
             Caveat::Temper => {
                 let t = self.temperature();
+                let net = self.net;
                 let source = match (
-                    self.net.temps.iter().find(|p| p.alter.is_none()),
+                    net.temps.iter().find(|p| p.alter.is_none()),
                     self.tnom_option(),
                 ) {
-                    (Some(p), _) => {
-                        format!("the first `.temp` value, at {}", loc_str(self.net, p.loc))
-                    }
-                    (None, Some(p)) => format!(
-                        "the first run has no `.temp` line, so HSPICE uses `.option tnom`, at {}",
-                        loc_str(self.net, p.loc)
-                    ),
-                    (None, None) => {
-                        "HSPICE's default: the first run has no `.temp` line".to_owned()
-                    }
+                    (Some(p), _) => reasons::temper_from_temp(&loc_str(net, p.loc)),
+                    (None, Some(p)) => reasons::temper_from_tnom(&loc_str(net, p.loc)),
+                    (None, None) => TEMPER_DEFAULT.to_owned(),
                 };
-                match t.value {
-                    Ok(v) => {
-                        format!("uses `temper` = {v} ({source}; golden `temper`, `temper_default`)")
-                    }
-                    Err(_) => "uses `temper`, whose value is not resolved".to_owned(),
-                }
+                reasons::uses_temper(t.value.ok(), &source)
             }
         }
-    }
-
-    /// The last first-run `.param` function `sym` of definition `def`
-    /// (golden `func_redef`): a linear scan of a short list, else an index
-    /// of the list built once in this call.
-    fn func_of(&mut self, def: DefId, sym: Sym) -> Option<&'n FuncDef> {
-        let funcs: &'n [FuncDef] = &self.net.defs[def.idx()].funcs;
-        if funcs.len() < SHORT_FUNCS {
-            self.step(funcs.len());
-            return funcs.iter().rfind(|f| f.name == sym && f.alter.is_none());
-        }
-        self.step(1);
-        let i = self.func_entry(def).get(&sym)?.last?;
-        Some(&funcs[i as usize])
-    }
-
-    /// The `.param` functions of `def` by name (see [`Resolver::func_index`]).
-    fn func_entry(&mut self, def: DefId) -> &HashMap<Sym, FuncEntry> {
-        let funcs: &'n [FuncDef] = &self.net.defs[def.idx()].funcs;
-        let work = &self.work;
-        self.func_index.entry(def).or_insert_with(|| {
-            work.set(work.get().saturating_add(funcs.len() as u64));
-            let mut index: HashMap<Sym, FuncEntry> = HashMap::new();
-            for (i, f) in funcs.iter().enumerate() {
-                let i = u32::try_from(i).expect("fewer than 2^32 functions");
-                let entry = index.entry(f.name).or_default();
-                match f.alter {
-                    None => entry.last = Some(i),
-                    Some(_) => entry.alters.push(i),
-                }
-            }
-            index
-        })
-    }
-
-    /// The `.alter` blocks that define the function `sym` of `def` again.
-    fn func_alters(&mut self, def: DefId, sym: Sym) -> Vec<&'n FuncDef> {
-        let funcs: &'n [FuncDef] = &self.net.defs[def.idx()].funcs;
-        if self.net.alters.is_empty() {
-            return Vec::new();
-        }
-        if funcs.len() < SHORT_FUNCS {
-            self.step(funcs.len());
-            return funcs
-                .iter()
-                .filter(|g| g.name == sym && g.alter.is_some())
-                .collect();
-        }
-        self.step(1);
-        let alters = self
-            .func_entry(def)
-            .get(&sym)
-            .map(|e| e.alters.clone())
-            .unwrap_or_default();
-        alters.into_iter().map(|i| &funcs[i as usize]).collect()
-    }
-
-    /// The note `text`: its id in [`Resolver::notes`].
-    fn note(&mut self, text: String) -> u32 {
-        let id = u32::try_from(self.notes.len()).expect("fewer than 2^32 notes");
-        self.notes.push(text);
-        id
-    }
-
-    /// What a call of the function `sym` at level `level`, in a text of
-    /// kind `text`, uses, and a caveat on the choice (a note). Memoized for
-    /// the call by (level, name, text).
-    ///
-    /// GLOBAL: the top level first, then the instances down the path, as
-    /// for a parameter (golden `func_scope`: a subckt's own `f` loses to the
-    /// top-level `f`; `func_two_levels_global`: the outer of two instances
-    /// wins). LOCAL: the nearest definition up the instance path (the level
-    /// of the call first), then the top level (golden `ovr_self_combo`,
-    /// `func_three_local`, `func_levels_local`, `func_first_inst_local`). A
-    /// function defined only in an instance above is visible below it in
-    /// both modes. In one scope the last definition wins (golden
-    /// `func_redef`).
-    ///
-    /// The creation-order rule: under LOCAL, HSPICE keeps the top-level `f`
-    /// for a text once an instance that it creates before this one
-    /// evaluated the same text and found no `f` above it (golden
-    /// `func_scope_local`, where the top-level `xt` of `leaf` comes before
-    /// `x1.xl`, `func_sticky_local`, `func_sticky_more_local`,
-    /// `func_sticky_ovr_local`; see [`Resolver::sticky`]).
-    ///
-    /// A name of a built-in function (`max`, `sgn`, ...): a visible
-    /// `.param` function of that name hides the built-in, and the built-in
-    /// is used where none is visible (golden `func_shadow_top`,
-    /// `func_shadow_sub`, `func_shadow_scope`). With no top-level `.param`
-    /// function of the name, the instance that HSPICE creates first among
-    /// those that evaluate the text decides for the later ones, in both
-    /// modes: when it finds no `.param` function above it, the later ones
-    /// use the built-in too (golden `func_shadow_scope`: x2.xk.rk = 1k);
-    /// when it finds one, a later one that finds none makes HSPICE reject
-    /// the deck (golden `func_shadow_more`, `func_shadow_more_local`).
-    ///
-    /// A call in a function body ([`Text::Func`]) takes the nearest
-    /// definition (the GLOBAL order under GLOBAL), or the built-in, with no
-    /// creation-order rule (golden `sticky_lazy_local`: x5.xc.rh = 3k,
-    /// x7.xc.rk = 3k, where the first instance of the subckt that defines
-    /// the function found the top-level `f`).
-    /// A `.param` function `name` is visible at `level` for `text`.
-    fn user_func(&mut self, level: usize, name: &str, text: Text) -> bool {
-        self.net
-            .syms
-            .get(name)
-            .is_some_and(|s| matches!(self.find_func(level, s, text).0, Found::User(..)))
-    }
-
-    /// The first call in `e` of a name that is neither a built-in nor a
-    /// `.param` function visible at `level`.
-    fn unknown_call(&mut self, e: &Expr, level: usize, text: Text) -> Option<String> {
-        match e {
-            Expr::Num(_) | Expr::Ident(_) => None,
-            Expr::Call { name, args } => {
-                if !netlist_expr::is_builtin(name) && !self.user_func(level, name, text) {
-                    return Some(name.clone());
-                }
-                args.iter().find_map(|a| self.unknown_call(a, level, text))
-            }
-            Expr::Unary { e, .. } => self.unknown_call(e, level, text),
-            Expr::Binary { l, r, .. } => self
-                .unknown_call(l, level, text)
-                .or_else(|| self.unknown_call(r, level, text)),
-            Expr::Ternary { c, t, f } => self
-                .unknown_call(c, level, text)
-                .or_else(|| self.unknown_call(t, level, text))
-                .or_else(|| self.unknown_call(f, level, text)),
-        }
-    }
-
-    fn find_func(&mut self, level: usize, sym: Sym, text: Text) -> (Found<'n>, Option<u32>) {
-        self.step(1);
-        if let Some(&found) = self.found.get(&(level, sym, text)) {
-            return found;
-        }
-        let found = self.find_func_here(level, sym, text);
-        self.found.insert((level, sym, text), found);
-        found
-    }
-
-    /// [`Resolver::find_func`], not memoized.
-    fn find_func_here(&mut self, level: usize, sym: Sym, text: Text) -> (Found<'n>, Option<u32>) {
-        let net = self.net;
-        let name = net.syms.name(sym);
-        let builtin = netlist_expr::is_builtin(name);
-        let near = match net.parhier {
-            Parhier::Global => {
-                (0..=level).find_map(|j| self.func_of(self.scopes[j].def, sym).map(|f| (j, f)))
-            }
-            Parhier::Local => (0..=level)
-                .rev()
-                .find_map(|j| self.func_of(self.scopes[j].def, sym).map(|f| (j, f))),
-        };
-        let top = self.func_of(self.scopes[0].def, sym);
-        if text == Text::Func || !builtin || top.is_some() {
-            let Some((j, f)) = near else {
-                if builtin {
-                    return (Found::Builtin, None);
-                }
-                let why = self.note(not_visible(name));
-                return (Found::Nothing(why), None);
-            };
-            if text == Text::Func || net.parhier == Parhier::Global || j == 0 || j == level {
-                return (Found::User(j, f), None);
-            }
-            let Some(top) = top else {
-                return (Found::User(j, f), None);
-            };
-            let golden = "golden `func_scope_local`, `func_sticky_local`, `func_sticky_ovr_local`";
-            let near_path = self.scopes[j].path.clone();
-            let what = self.what(level, text);
-            let set = self.definers(sym);
-            return match self.sticky(level, set, text) {
-                Sticky::No => (Found::User(j, f), None),
-                Sticky::Top(first) => {
-                    let why = self.note(format!(
-                        "under parhier=local the nearest `{name}` is the one of `{near_path}`, but `{}`, an instance {what} that HSPICE creates before this one (breadth-first), evaluates the same text, finds no `{name}` above it and uses the top-level `{name}`; HSPICE then keeps the top-level `{name}` for this text in the later instances ({golden})",
-                        first.path
-                    ));
-                    (Found::User(0, top), Some(why))
-                }
-                Sticky::Unknown(why) => {
-                    let why = self.note(format!(
-                        "under parhier=local HSPICE uses the top-level `{name}` instead of the one of `{near_path}` when an instance {what} that it creates before this one evaluates the same text and finds no `{name}` above it ({golden}); this was not checked: {why}"
-                    ));
-                    (Found::User(j, f), Some(why))
-                }
-            };
-        }
-        self.builtin_name(level, sym, text, near)
-    }
-
-    /// [`Resolver::find_func`] for the name `sym` of a built-in function
-    /// with no top-level `.param` function, in a text other than a function
-    /// body, where `near` is the `.param` function that the instance of
-    /// `level` finds (with its level).
-    fn builtin_name(
-        &mut self,
-        level: usize,
-        sym: Sym,
-        text: Text,
-        near: Option<(usize, &'n FuncDef)>,
-    ) -> (Found<'n>, Option<u32>) {
-        let name = self.net.syms.name(sym);
-        let set = self.definers(sym);
-        if set == 0 {
-            // no `.param` function of the name anywhere
-            return (Found::Builtin, None);
-        }
-        if let Some((j, f)) = near
-            && j == level
-        {
-            // every instance of the definition of the level finds it
-            return (Found::User(j, f), None);
-        }
-        let golden = "golden `func_shadow_scope`, `func_shadow_more`, `func_shadow_more_local`";
-        let what = self.what(level, text);
-        // the first instance created before this one that evaluates the
-        // text, and the first one with no `.param` function above it
-        let any = self.sticky(level, 0, text);
-        let none = match (&any, near) {
-            (Sticky::No, None) => return (Found::Builtin, None),
-            (Sticky::Unknown(why), _) => {
-                let why = *why;
-                let found = near.map_or(Found::Builtin, |(j, f)| Found::User(j, f));
-                let used = if near.is_some() {
-                    format!("the `.param` function `{name}`")
-                } else {
-                    format!("the built-in `{name}`")
-                };
-                let note = self.note(format!(
-                    "`{name}` is also a built-in function: HSPICE keeps the kind of function (`.param` or built-in) that the instance {what} that it creates first uses for this text ({golden}); this answer uses {used}, and the order was not checked: {why}"
-                ));
-                return (found, Some(note));
-            }
-            _ => self.sticky(level, set, text),
-        };
-        let first_any = match &any {
-            Sticky::Top(f) => Some(Rc::clone(f)),
-            _ => None,
-        };
-        let first_none = match &none {
-            Sticky::Top(f) => Some(Rc::clone(f)),
-            Sticky::Unknown(why) => {
-                let why = *why;
-                let found = near.map_or(Found::Builtin, |(j, f)| Found::User(j, f));
-                let note = self.note(format!(
-                    "`{name}` is also a built-in function: HSPICE keeps the kind of function (`.param` or built-in) that the instance {what} that it creates first uses for this text ({golden}); the order was not checked: {why}"
-                ));
-                return (found, Some(note));
-            }
-            Sticky::No => None,
-        };
-        // the instance created first used the built-in
-        let first_builtin = match (&first_any, &first_none) {
-            (Some(a), Some(n)) => a.lines == n.lines,
-            _ => false,
-        };
-        match (near, first_any) {
-            (Some((j, f)), _) if first_none.is_none() => {
-                // the instances up to this one use a `.param` function: a
-                // later one that finds none makes HSPICE reject the deck
-                // (golden `func_shadow_more`: x8.xk.rk2 after x7.xk.rk2)
-                let note = match self.sticky_later(level, set, text) {
-                    Sticky::No => None,
-                    Sticky::Top(later) => Some(self.note(format!(
-                        "HSPICE rejects this deck: the instances {what} that HSPICE creates up to this one use a `.param` function `{name}` for this text, and HSPICE keeps that kind of function for the later instances, but `{}`, created after this one, finds no `.param` function `{name}` above it ({golden}: \"Undefined parameter or function definition\" for the later instance); this answer is for this instance, which uses the `.param` function",
-                        later.path
-                    ))),
-                    Sticky::Unknown(why) => Some(self.note(format!(
-                        "`{name}` is also a built-in function: HSPICE rejects the deck when an instance {what} that it creates after this one finds no `.param` function `{name}` above it ({golden}); this was not checked: {why}"
-                    ))),
-                };
-                (Found::User(j, f), note)
-            }
-            (Some((j, _)), Some(first)) if first_builtin => {
-                let near_path = self.scopes[j].path.clone();
-                let note = self.note(format!(
-                    "`{name}` is a built-in function, and the `.param` function `{name}` of `{near_path}` is visible here, but `{}`, an instance {what} that HSPICE creates first (breadth-first), evaluates the same text, finds no `.param` function `{name}` above it and uses the built-in; HSPICE then keeps the built-in for this text in the later instances (golden `func_shadow_scope`: x2.xk.rk)",
-                    first.path
-                ));
-                (Found::Builtin, Some(note))
-            }
-            (Some(_), first) => {
-                let first = first.expect("an instance with none comes after the first one");
-                let none = first_none.expect("checked above");
-                let why = self.note(format!(
-                    "HSPICE rejects this deck: `{}`, an instance {what} that HSPICE creates first (breadth-first), uses a `.param` function `{name}` for this text, and HSPICE keeps that kind of function for the later instances, but `{}`, created after it and before this one, finds no `.param` function `{name}` above it ({golden}: \"Undefined parameter or function definition\")",
-                    first.path, none.path
-                ));
-                (Found::Nothing(why), None)
-            }
-            (None, Some(_)) if first_builtin => (Found::Builtin, None),
-            (None, first) => {
-                let first = first.expect("checked above");
-                let why = self.note(format!(
-                    "no `.param` function `{name}` is visible here, and `{}`, an instance {what} that HSPICE creates before this one (breadth-first), uses a `.param` function `{name}` for this text: HSPICE keeps that kind of function for the later instances and rejects this deck, though `{name}` is also a built-in function ({golden}: \"Undefined parameter or function definition\")",
-                    first.path
-                ));
-                (Found::Nothing(why), None)
-            }
-        }
-    }
-
-    /// The instances that evaluate a text of kind `text` at level `level`,
-    /// for a caveat.
-    fn what(&self, level: usize, text: Text) -> String {
-        let net = self.net;
-        let def = net.def_display(self.scopes[level].def);
-        match (text, self.scopes[level].x) {
-            (Text::Override(_), Some((holder, i))) => format!(
-                "made by the same `X` line (`{}` in `{}`)",
-                net.syms.name(net.defs[holder.idx()].elements[i].name),
-                net.def_display(holder)
-            ),
-            (Text::Default(n), _) => format!(
-                "of `{def}` whose `X` line does not override `{}`",
-                net.syms.name(n)
-            ),
-            _ => format!("of `{def}`"),
-        }
-    }
-
-    /// Whether an instance that HSPICE creates before the instance of level
-    /// `level` evaluates the same text (of kind `text`) and finds no
-    /// definition of the function on its instance path (none of the
-    /// definitions of set `set`, see [`Definers`]; any instance for the
-    /// empty set 0), so that it uses the top-level one (or the built-in),
-    /// with that instance. The instances that evaluate the text: for
-    /// [`Text::Body`] each instance of the definition of the level, for
-    /// [`Text::Default`] each one whose `X` line does not override the
-    /// name, for [`Text::Override`] each instance that the `X` line of the
-    /// level makes (golden `func_sticky_ovr_local`: a `.subckt` default
-    /// that the `X` line of the first instance overrides does not count,
-    /// and two `X` lines with the same override text count separately;
-    /// golden `sticky_lazy_local`: x1.xl.rp, a body `.param` that the `X`
-    /// line of the first instance overrides does not count either, and
-    /// x9.xl.ru, a body `.param` that no element of the earlier instance
-    /// uses still counts). HSPICE creates the instances breadth-first:
-    /// level by level, in a level by the order of the parents, in a parent
-    /// by `X`-line order (golden `hier_dotted_collision*`), so an instance
-    /// comes first when it is less deep, or as deep with a smaller list of
-    /// `X`-line indices. Any such earlier instance counts, not only the
-    /// first one (golden `func_sticky_ovr_local`: cf6, then w6, then cf6);
-    /// the walk gives the first one. Memoized for the call by (level, the
-    /// instances that evaluate the text, set).
-    fn sticky(&self, level: usize, set: u32, text: Text) -> Sticky {
-        let unit = match text {
-            Text::Override(_) => Unit::Override,
-            Text::Default(n) => Unit::Default(n),
-            Text::Body | Text::Func => Unit::Body,
-        };
-        let key = (level, unit, set, false);
-        self.step(1);
-        if let Some(s) = self.sticky.borrow().get(&key) {
-            return s.clone();
-        }
-        let defs = self.definer_set(set);
-        let s = match text {
-            // the instances that evaluate a default are some of those of
-            // `Text::Body`, in the same order: the first of those is the
-            // first of these when its `X` line does not override the name
-            Text::Default(n) => match self.sticky(level, set, Text::Body) {
-                Sticky::Top(first) if self.overrides(first.line().0, first.line().1, n) => {
-                    self.sticky_walk(level, text, &defs, false)
-                }
-                s => s,
-            },
-            _ => self.sticky_walk(level, text, &defs, false),
-        };
-        self.sticky.borrow_mut().insert(key, s.clone());
-        s
-    }
-
-    /// As [`Resolver::sticky`], but for all the instances that evaluate
-    /// the text, in creation order: the first one that finds no definition
-    /// of set `set` above it. Asked when no instance before the one of
-    /// level `level` is such an instance, so the one it gives comes after
-    /// it.
-    fn sticky_later(&self, level: usize, set: u32, text: Text) -> Sticky {
-        let unit = match text {
-            Text::Override(_) => Unit::Override,
-            Text::Default(n) => Unit::Default(n),
-            Text::Body | Text::Func => Unit::Body,
-        };
-        let key = (level, unit, set, true);
-        self.step(1);
-        if let Some(s) = self.sticky.borrow().get(&key) {
-            return s.clone();
-        }
-        let s = self.sticky_walk(level, text, &self.definer_set(set), true);
-        self.sticky.borrow_mut().insert(key, s.clone());
-        s
-    }
-
-    /// Whether `X` line `i` of `holder` overrides the name `n`.
-    fn overrides(&self, holder: DefId, i: ElemIdx, n: Sym) -> bool {
-        let h = &self.net.defs[holder.idx()];
-        let list = h.element_params(&h.elements[i]);
-        self.last_of(List::Overrides(holder, i), list, n).is_some()
-    }
-
-    /// The id of the set of definitions of the function `sym` (see
-    /// [`Definers`]), built for all names at the first use in this call.
-    fn definers(&self, sym: Sym) -> u32 {
-        self.step(1);
-        let mut guard = self.definers.borrow_mut();
-        let d = guard.get_or_insert_with(|| {
-            let mut m: HashMap<Sym, Vec<DefId>> = HashMap::new();
-            for (i, d) in self.net.defs.iter().enumerate().skip(ROOT.idx() + 1) {
-                let id = DefId(u32::try_from(i).expect("fewer than 2^32 definitions"));
-                self.step(d.funcs.len());
-                for f in d.funcs.iter().filter(|f| f.alter.is_none()) {
-                    let v = m.entry(f.name).or_default();
-                    if v.last() != Some(&id) {
-                        v.push(id);
-                    }
-                }
-            }
-            let empty: Rc<[DefId]> = Rc::from(Vec::new());
-            let mut ids: HashMap<Rc<[DefId]>, u32> = HashMap::from([(Rc::clone(&empty), 0)]);
-            let mut sets = vec![empty];
-            let mut by_name = HashMap::with_capacity(m.len());
-            for (name, defs) in m {
-                self.step(defs.len());
-                let defs: Rc<[DefId]> = Rc::from(defs);
-                let id = *ids.entry(Rc::clone(&defs)).or_insert_with(|| {
-                    sets.push(defs);
-                    u32::try_from(sets.len() - 1).expect("fewer than 2^32 sets")
-                });
-                by_name.insert(name, id);
-            }
-            Definers { by_name, sets }
-        });
-        d.by_name.get(&sym).copied().unwrap_or(0)
-    }
-
-    /// The definitions of set `set` (see [`Definers`]).
-    fn definer_set(&self, set: u32) -> Rc<[DefId]> {
-        match &*self.definers.borrow() {
-            Some(d) => Rc::clone(&d.sets[set as usize]),
-            None => Rc::from(Vec::new()),
-        }
-    }
-
-    /// A breadth-first walk of the hierarchy graph from the root, through
-    /// the nodes whose definitions are not in `defs` (the definitions of
-    /// the function), each node once (the first instance of a node comes
-    /// before the other ones, and so do the instances below it), up to the
-    /// instance of `level`, or with `later` to the end. Each `X` line it
-    /// reads counts against [`MAX_STICKY`] for the call.
-    fn sticky_walk(&self, level: usize, text: Text, defs: &[DefId], later: bool) -> Sticky {
-        let net = self.net;
-        let hier = &net.hier;
-        let defines = |d: DefId| defs.binary_search(&d).is_ok();
-        let target = self.scopes[level].def;
-        let above = &self.scopes[1..=level];
-        let Some(line) = self.scopes[level].x else {
-            return Sticky::No;
-        };
-        // a scope above every instance (`top=`) that defines the function
-        // hides the top-level one from all of them
-        if defines(target) || above.iter().any(|s| s.x.is_none() && defines(s.def)) {
-            return Sticky::No;
-        }
-        if net.root == Root::None {
-            return Sticky::No;
-        }
-        if hier.too_large || hier.nodes.is_empty() {
-            return Sticky::Unknown(
-                "the hierarchy was not analysed (diagnostic `hierarchy_too_large`)",
-            );
-        }
-        // the `X`-line indices of the instance of `level` from the root
-        let seq: Vec<u32> = above
-            .iter()
-            .filter_map(|s| s.x.map(|(_, i)| i as u32))
-            .collect();
-        let count = |n: usize| {
-            self.step(n);
-            let v = self.sticky_visits.get().saturating_add(n);
-            self.sticky_visits.set(v);
-            v > MAX_STICKY
-        };
-        // the instance that `X` line `i` of `holder` makes, of definition
-        // `d`, evaluates the text
-        let evaluates = |holder: DefId, i: ElemIdx, d: DefId| match text {
-            Text::Body | Text::Func => Ok(d == target),
-            Text::Override(_) => Ok((holder, i) == line),
-            Text::Default(n) => {
-                if d != target {
-                    return Ok(false);
-                }
-                let h = &net.defs[holder.idx()];
-                let len = h.element_params(&h.elements[i]).len();
-                if count(len.min(BIG_SCOPE)) {
-                    return Err(());
-                }
-                Ok(!self.overrides(holder, i, n))
-            }
-        };
-        // (graph node, previous step, `X` line, its `X`-line indices
-        // against those of the instance of `level`); the root first
-        let mut steps: Vec<(u32, u32, u32, Ordering)> = vec![(0, u32::MAX, 0, Ordering::Equal)];
-        let mut level_steps: Vec<u32> = vec![0];
-        let mut guard = self.reached.borrow_mut();
-        let (walk, reached) = &mut *guard;
-        *walk += 1;
-        let walk = *walk;
-        if reached.len() != hier.nodes.len() {
-            if count(hier.nodes.len() / 64) {
-                return Sticky::Unknown(TOO_LARGE);
-            }
-            *reached = vec![0; hier.nodes.len()];
-        }
-        reached[0] = walk;
-        let mut depth = 0;
-        while !level_steps.is_empty() && (later || depth < seq.len()) {
-            depth += 1;
-            let last = !later && depth == seq.len();
-            let mut next = Vec::new();
-            for &si in &level_steps {
-                let (node, _, _, order) = steps[si as usize];
-                let n = &hier.nodes[node as usize];
-                for e in &hier.edges[n.edges.range()] {
-                    let order = if later {
-                        Ordering::Equal
-                    } else {
-                        order.then(e.elem.cmp(&seq[depth - 1]))
-                    };
-                    // as deep as the instance of `level`: the instances
-                    // from here on come after it
-                    if last && order != Ordering::Less {
-                        return Sticky::No;
-                    }
-                    if count(1) {
-                        return Sticky::Unknown(TOO_LARGE);
-                    }
-                    // `target` NONE: no visible definition
-                    let Some(t) = hier.nodes.get(e.target as usize) else {
-                        continue;
-                    };
-                    if defines(t.def) {
-                        continue;
-                    }
-                    match evaluates(n.def, e.elem as ElemIdx, t.def) {
-                        Err(()) => return Sticky::Unknown(TOO_LARGE),
-                        Ok(true) => {
-                            let mut lines = vec![(n.def, e.elem as ElemIdx)];
-                            let mut at = si;
-                            while at != 0 {
-                                let (_, prev, elem, _) = steps[at as usize];
-                                let holder = hier.nodes[steps[prev as usize].0 as usize].def;
-                                lines.push((holder, elem as ElemIdx));
-                                at = prev;
-                            }
-                            lines.reverse();
-                            let names: Vec<String> = lines
-                                .iter()
-                                .map(|&(holder, elem)| {
-                                    let e = &net.defs[holder.idx()].elements[elem];
-                                    net.syms.name(e.name).to_ascii_lowercase()
-                                })
-                                .collect();
-                            return Sticky::Top(Rc::new(First {
-                                path: names.join("."),
-                                lines,
-                            }));
-                        }
-                        Ok(false) => {}
-                    }
-                    if !last && reached[e.target as usize] != walk {
-                        reached[e.target as usize] = walk;
-                        next.push(u32::try_from(steps.len()).expect("fewer than 2^32 steps"));
-                        steps.push((e.target, si, e.elem, order));
-                    }
-                }
-            }
-            level_steps = next;
-        }
-        Sticky::No
     }
 
     /// Calls the function `name` (visible from level `level` in a text of
-    /// kind `text`, see [`Resolver::find_func`]) with `args`. `None`: the
-    /// built-in function of the name. The names in the body of a `.param`
-    /// function, other than its arguments, are resolved where it is
-    /// defined, not where it is called, and so are the functions it calls
-    /// (golden `func_free_local`, `func_nested_local`, `func_global_more`),
-    /// with no creation-order rule ([`Text::Func`]). An argument hides a
-    /// parameter of the same name (golden `sticky_lazy_local`: r11, x10.ry,
-    /// x12.rz).
+    /// kind `text`, see `super::funcs::FuncLookup::find`) with `args`.
+    /// `None`: the built-in function of the name. The names in the body of
+    /// a `.param` function, other than its arguments, are resolved where it
+    /// is defined, not where it is called, and so are the functions it
+    /// calls (golden `func_free_local`, `func_nested_local`,
+    /// `func_global_more`), with no creation-order rule ([`Text::Func`]). An
+    /// argument hides a parameter of the same name (golden
+    /// `sticky_lazy_local`: r11, x10.ry, x12.rz).
     fn call(
         &mut self,
         level: usize,
@@ -1107,31 +550,31 @@ impl<'n> Resolver<'n> {
         let net = self.net;
         let Some(sym) = net.syms.get(name) else {
             return (!netlist_expr::is_builtin(name))
-                .then(|| Err(EvalError::Unresolved(not_visible(name))));
+                .then(|| Err(EvalError::Unresolved(reasons::not_visible(name))));
         };
-        let (found, note) = self.find_func(level, sym, text);
-        if let Some(id) = note {
-            let top = self
-                .frames
-                .last_mut()
-                .expect("a call is inside an evaluation");
+        let (funcs, cx) = self.lookup();
+        let found = funcs.find(&cx, level, sym, text);
+        if let Some(id) = found.note {
+            let note = self.funcs.note_text(id).to_owned();
+            let top = self.graph.top();
             if top.notes.insert(id) {
-                top.caveats.push(self.notes[id as usize].clone());
+                top.caveats.push(note);
             }
         }
-        let (j, f) = match found {
+        let (j, f) = match found.found {
             Found::User(j, f) => (j, f),
             Found::Builtin => return None,
             Found::Nothing(why) => {
-                return Some(Err(EvalError::Unresolved(self.notes[why as usize].clone())));
+                let why = self.funcs.note_text(why).to_owned();
+                return Some(Err(EvalError::Unresolved(why)));
             }
         };
         let shown = net.syms.name(f.name);
         if f.args.len() != args.len() {
-            return Some(Err(EvalError::BadCall(format!(
-                "`{shown}` takes {} arguments, not {}",
+            return Some(Err(EvalError::BadCall(reasons::arity(
+                shown,
                 f.args.len(),
-                args.len()
+                args.len(),
             ))));
         }
         let key = (
@@ -1139,61 +582,22 @@ impl<'n> Resolver<'n> {
             sym,
             args.iter().map(|a| a.to_bits()).collect::<Vec<u64>>(),
         );
-        self.step(1 + args.len());
-        let v = match self.by_call.get(&key) {
+        self.budget.work.step(1 + args.len());
+        let v = match self.memo.by_call.get(&key) {
             Some(v) => v.clone(),
-            None if self.calls.contains(&(j, sym)) => {
-                return Some(Err(EvalError::Unresolved(format!(
-                    "the function `{shown}` calls itself"
-                ))));
+            None if self.stack.calls.contains(&(j, sym)) => {
+                return Some(Err(EvalError::Unresolved(reasons::calls_itself(shown))));
             }
             None => {
-                let arg_names: Vec<String> = f
-                    .args
-                    .iter()
-                    .map(|&a| net.syms.name(a).to_ascii_lowercase())
-                    .collect();
-                let bound: Vec<(String, f64)> = arg_names
-                    .iter()
-                    .cloned()
-                    .zip(args.iter().copied())
-                    .collect();
-                let body = net.span_text(f.body).into_owned();
-                self.calls.push((j, sym));
-                let limited = self.limited;
-                let (value, mut frame) = self.eval_text(&body, j, &bound, false, Text::Func);
-                self.calls.pop();
-                for g in self.func_alters(self.scopes[j].def, sym) {
-                    if let Some(a) = g.alter {
-                        frame.caveats.push(format!(
-                            "the function `{shown}` is defined again by .alter #{a} at {}: this is the first run's value",
-                            loc_str(net, g.loc)
-                        ));
-                    }
-                }
-                let step = ChainStep {
-                    kind: StepKind::ParamFunction,
-                    scope: self.scopes[j].path.clone(),
-                    name: shown.to_owned(),
-                    text: format!("{shown}({}) = {body}", arg_names.join(",")),
-                    value: value.as_ref().ok().copied(),
-                    loc: Some(net.loc(f.loc)),
-                };
-                let v = Val {
-                    value,
-                    node: Some(self.node(step, frame)),
-                };
-                if self.limited == limited {
-                    self.by_call.insert(key, v.clone());
+                let limits = self.budget.limits_hit();
+                let v = self.call_body(j, sym, f, args);
+                if self.budget.limits_hit() == limits {
+                    self.memo.by_call.insert(key, v.clone());
                 }
                 v
             }
         };
-        let top = self
-            .frames
-            .last_mut()
-            .expect("a call is inside an evaluation");
-        top.deps.extend(v.node);
+        self.graph.top().deps.extend(v.node);
         Some(
             v.value
                 .map(|x| (x, Vec::new()))
@@ -1201,17 +605,58 @@ impl<'n> Resolver<'n> {
         )
     }
 
+    /// The value of the body of the `.param` function `f` (`sym`) of level
+    /// `j` with the arguments `args`, recorded as a node.
+    fn call_body(&mut self, j: usize, sym: Sym, f: &'n FuncDef, args: &[f64]) -> Val {
+        let net = self.net;
+        let shown = net.syms.name(f.name);
+        let arg_names: Vec<String> = f
+            .args
+            .iter()
+            .map(|&a| net.syms.name(a).to_ascii_lowercase())
+            .collect();
+        let bound: Vec<(String, f64)> = arg_names
+            .iter()
+            .cloned()
+            .zip(args.iter().copied())
+            .collect();
+        let body = net.span_text(f.body).into_owned();
+        self.stack.calls.push((j, sym));
+        let (value, mut frame) = self.eval_text(&body, j, &bound, Statistical::Allowed, Text::Func);
+        self.stack.calls.pop();
+        let def = self.scopes[j].def;
+        for g in self.index.func_alters(&self.budget.work, def, sym) {
+            if let Some(a) = g.alter {
+                frame
+                    .caveats
+                    .push(reasons::func_altered(shown, a, &loc_str(net, g.loc)));
+            }
+        }
+        let step = ChainStep {
+            kind: StepKind::ParamFunction,
+            scope: self.scopes[j].path.clone(),
+            name: shown.to_owned(),
+            text: format!("{shown}({}) = {body}", arg_names.join(",")),
+            value: value.as_ref().ok().copied(),
+            loc: Some(net.loc(f.loc)),
+        };
+        Val {
+            value,
+            node: Some(self.graph.add(step, frame)),
+        }
+    }
+
     /// The circuit temperature: the first `.temp` value of the first run,
     /// else the last `.option tnom` number, else 25 (golden `temper`,
     /// `temper_default`).
     pub(super) fn temperature(&mut self) -> Val {
-        if let Some(t) = &self.temp {
+        if let Some(t) = &self.memo.temp {
             return t.clone();
         }
         let net = self.net;
         // a `.temp` value that uses `temper` gets this
-        self.temp = Some(Val {
-            value: Err("the `.temp` value uses `temper`: no value".to_owned()),
+        self.memo.temp = Some(Val {
+            value: Err(TEMP_USES_TEMPER.to_owned()),
             node: None,
         });
         let temps: Vec<&ParamDef> = net.temps.iter().filter(|p| p.alter.is_none()).collect();
@@ -1231,56 +676,36 @@ impl<'n> Resolver<'n> {
                 altered.extend(net.swept_caveats(sym));
             }
         }
-        let v = match temps.first() {
+        let (value, step, frame) = match temps.first() {
             // As measured, with no `.temp` HSPICE runs at TNOM: `.option
             // tnom=27` gives temp=27 (decks `t_tnom_op`, `p_option_tnom`)
             None if let Some(p) = self.tnom_option() => {
-                let frame = Frame {
-                    caveats: altered,
-                    ..Frame::default()
-                };
                 let step = builtin(param_text(net, p), p.num, Some(net.loc(p.loc)));
-                Val {
-                    value: Ok(p.num.expect("a number")),
-                    node: Some(self.node(step, frame)),
-                }
+                let value = Ok(p.num.expect("a number"));
+                (value, step, Frame::with_caveats(altered))
             }
             None => {
-                let step = builtin(
-                    "25 (no `.temp` line in the first run: HSPICE's default)".to_owned(),
-                    Some(25.0),
-                    None,
-                );
-                let frame = Frame {
-                    caveats: altered,
-                    ..Frame::default()
-                };
-                Val {
-                    value: Ok(25.0),
-                    node: Some(self.node(step, frame)),
-                }
+                let step = builtin(TEMPER_DEFAULT_STEP.to_owned(), Some(25.0), None);
+                (Ok(25.0), step, Frame::with_caveats(altered))
             }
             Some(&p) => {
-                let (value, mut frame) = self.eval_param(p, 0, false, Text::Body);
+                let (value, mut frame) = self.eval_param(p, 0, Statistical::Allowed, Text::Body);
                 if temps.len() > 1 || more_on_line(net, p) {
-                    frame.caveats.push(format!(
-                        "the deck sets more than one temperature (`.temp` at {}): HSPICE runs each one; this value uses the first",
-                        loc_str(net, p.loc)
-                    ));
+                    frame
+                        .caveats
+                        .push(reasons::more_temperatures(&loc_str(net, p.loc)));
                 }
                 frame.caveats.extend(altered);
-                let step = builtin(
-                    param_text(net, p),
-                    value.as_ref().ok().copied(),
-                    Some(net.loc(p.loc)),
-                );
-                Val {
-                    value,
-                    node: Some(self.node(step, frame)),
-                }
+                let shown = value.as_ref().ok().copied();
+                let step = builtin(param_text(net, p), shown, Some(net.loc(p.loc)));
+                (value, step, frame)
             }
         };
-        self.temp = Some(v.clone());
+        let v = Val {
+            value,
+            node: Some(self.graph.add(step, frame)),
+        };
+        self.memo.temp = Some(v.clone());
         v
     }
 
@@ -1293,162 +718,6 @@ impl<'n> Resolver<'n> {
     /// TNOM: the value of `tnom_option`, else 25.
     pub(super) fn tnom(&self) -> f64 {
         self.tnom_option().and_then(|p| p.num).unwrap_or(25.0)
-    }
-
-    /// The value of the word `w` of a source function at level `k`; the
-    /// nodes it uses go to the current frame.
-    fn word(&mut self, w: Option<&&str>, k: usize) -> Result<f64, String> {
-        let Some(w) = w else {
-            return Err("the function has too few arguments".to_owned());
-        };
-        let (v, frame) = self.eval_text(w, k, &[], true, Text::Body);
-        let top = self.frames.last_mut().expect("inside source_t0");
-        top.deps.extend(frame.deps);
-        top.caveats.extend(frame.caveats);
-        v
-    }
-
-    /// The value at t=0 of the function `f` of a source at level `k`
-    /// (golden `src_fn_nodc`, `src_sin_t0`, `pwl_*`); `td` is a `TD=`
-    /// parameter of the line.
-    fn source_t0(&mut self, f: &ParamDef, td: Option<&ParamDef>, k: usize) -> Result<f64, String> {
-        let net = self.net;
-        let fname = net.syms.name(f.name);
-        let args = net.param_text(f).unwrap_or_default();
-        let words = arg_words(&args);
-        match fname.to_ascii_lowercase().as_str() {
-            // the first argument: the value before the waveform starts
-            "pulse" | "exp" | "sffm" => self.word(words.first(), k),
-            "sin" => {
-                // vo + va*sin(phase): the SIN formula at t=0, also before
-                // the delay (golden `src_sin_t0`)
-                let vo = self.word(words.first(), k)?;
-                if words.get(5).is_none() {
-                    return Ok(vo);
-                }
-                let phase = self.word(words.get(5), k)?;
-                if phase == 0.0 {
-                    return Ok(vo);
-                }
-                let va = self.word(words.get(1), k)?;
-                Ok(vo + va * phase.to_radians().sin())
-            }
-            "pwl" => {
-                let values = pwl_values(&args);
-                // `TD=` inside the parentheses or on the line
-                let td_word = words
-                    .iter()
-                    .find_map(|w| {
-                        w.split_once('=')
-                            .filter(|(key, _)| key.trim().eq_ignore_ascii_case("td"))
-                    })
-                    .map(|(_, v)| v);
-                let delay = match (td_word, td) {
-                    (Some(w), _) => self.word(Some(&w), k)?,
-                    (None, Some(p)) => {
-                        let text = param_text(net, p);
-                        self.word(Some(&text.as_str()), k)?
-                    }
-                    (None, None) => 0.0,
-                };
-                self.pwl_at(&values, -delay, k)
-            }
-            // sa*(oc + sin(2*pi*fm*(t-td)))*sin(2*pi*fc*(t-td)): 0 at t=0
-            // with no delay (golden `src_fn_nodc`), and 0 before a delay
-            // (golden `src_delay_scale`)
-            "am" => Ok(0.0),
-            _ => Err(format!(
-                "the value of a {fname} source at t=0 is not resolved"
-            )),
-        }
-    }
-
-    /// The value of the PWL `values` (time, value, …) at time `t`: the
-    /// first value before the first time point, the last after the last,
-    /// linear in between.
-    fn pwl_at(&mut self, values: &[&str], t: f64, k: usize) -> Result<f64, String> {
-        let pairs = values.len() / 2;
-        if pairs == 0 {
-            return Err("the PWL has no point".to_owned());
-        }
-        let mut t0 = self.word(values.first(), k)?;
-        let mut v0 = self.word(values.get(1), k)?;
-        if t <= t0 {
-            return Ok(v0);
-        }
-        for i in 1..pairs {
-            let t1 = self.word(values.get(2 * i), k)?;
-            let v1 = self.word(values.get(2 * i + 1), k)?;
-            if t <= t1 {
-                return Ok(if t1 == t0 {
-                    v1
-                } else {
-                    v0 + (v1 - v0) * (t - t0) / (t1 - t0)
-                });
-            }
-            (t0, v0) = (t1, v1);
-        }
-        Ok(v0)
-    }
-
-    /// The answer for the element parameter `item`, at level `k` (the
-    /// scope of the element; an `X`-line override at `k + 1`, see
-    /// [`Text`]), for the element at `path`.
-    pub(super) fn resolve_item(&mut self, item: Item<'n>, k: usize, path: &str) -> Resolved {
-        let net = self.net;
-        let step = |text: String, value: &Result<f64, String>, loc: Option<LocIdx>| ChainStep {
-            kind: StepKind::ElementParam,
-            scope: path.to_owned(),
-            name: item.name.clone(),
-            text,
-            value: value.as_ref().ok().copied(),
-            loc: loc.map(|l| net.loc(l)),
-        };
-        let (value, root, mut frame) = match &item.src {
-            Src::Param(p) => {
-                let (level, text) = match (item.child, item.sym) {
-                    (true, Some(s)) => (k + 1, Text::Override(s)),
-                    _ => (k, Text::Body),
-                };
-                let (value, frame) = self.eval_param(p, level, true, text);
-                let root = step(param_text(net, p), &value, Some(p.loc));
-                (value, Some(root), frame)
-            }
-            Src::Word(text, loc) => {
-                let (value, frame) = self.eval_text(text, k, &[], true, Text::Body);
-                let root = step(text.clone(), &value, Some(*loc));
-                (value, Some(root), frame)
-            }
-            Src::Fail(why, p) => {
-                let value = Err(why.clone());
-                let root = p.map(|p| step(param_text(net, p), &value, Some(p.loc)));
-                (value, root, Frame::default())
-            }
-            Src::Builtin(v, text) => {
-                let value = Ok(*v);
-                let root = ChainStep {
-                    kind: StepKind::Builtin,
-                    ..step((*text).to_owned(), &value, None)
-                };
-                (value, Some(root), Frame::default())
-            }
-            Src::SourceT0(func, td) => {
-                self.frames.push(Frame::default());
-                let value = self.source_t0(func, *td, k);
-                let mut frame = self.frames.pop().expect("pushed above");
-                let fname = net.syms.name(func.name);
-                frame.caveats.push(format!(
-                    "the line has no DC value: HSPICE's `.op` uses the value of its {fname} at t=0 (golden `src_fn_nodc`, `src_sin_t0`, `src_delay_scale`)"
-                ));
-                let root = ChainStep {
-                    name: fname.to_owned(),
-                    ..step(param_text(net, func), &value, Some(func.loc))
-                };
-                (value, Some(root), frame)
-            }
-        };
-        frame.caveats.extend(item.caveats);
-        self.answer(item.name, value, root, &frame)
     }
 
     /// The answer for `p`, a `key=value` of a `.model` card, evaluated at
@@ -1465,7 +734,7 @@ impl<'n> Resolver<'n> {
     ) -> Resolved {
         let net = self.net;
         let name = net.syms.name(p.name).to_owned();
-        let (value, mut frame) = self.eval_param(p, level, true, Text::Body);
+        let (value, mut frame) = self.eval_param(p, level, Statistical::Rejected, Text::Body);
         let root = ChainStep {
             kind: StepKind::ModelParam,
             scope: self.scopes[level].path.clone(),
@@ -1477,9 +746,7 @@ impl<'n> Resolver<'n> {
         frame.caveats.extend(caveats);
         self.answer(name, value, Some(root), &frame)
     }
-}
 
-impl Resolver<'_> {
     /// The caveat of the override `p` of `n` on the `X` line that makes
     /// level `level`, when another definition wins there: under GLOBAL a
     /// definition above the new instance beats the override (golden
@@ -1496,49 +763,24 @@ impl Resolver<'_> {
         }
         let net = self.net;
         let name = net.syms.name(n);
+        let at = &self.scopes[c.level].path;
         let what = match c.kind {
             StepKind::GlobalParam => "the top-level `.param`".to_owned(),
-            StepKind::LocalParam => format!("the body `.param` of `{}`", self.scopes[c.level].path),
-            StepKind::SubcktDefault => {
-                format!("the `.subckt` default of `{}`", self.scopes[c.level].path)
-            }
-            _ => format!("the `X`-line override of `{}`", self.scopes[c.level].path),
+            StepKind::LocalParam => format!("the body `.param` of `{at}`"),
+            StepKind::SubcktDefault => format!("the `.subckt` default of `{at}`"),
+            _ => format!("the `X`-line override of `{at}`"),
         };
         let val = self.resolve(level, n);
-        let used = match &val.value {
-            Ok(v) => format!("the instance uses {name} = {}", fmt_num(*v)),
-            Err(why) => format!("the instance's `{name}` has no value ({why})"),
-        };
-        let mut out = vec![format!(
-            "HSPICE does not use this override: under parhier=global {what} `{name}={}` at {} wins over it, so {used} (golden `parhier_global`, `nested_global`; resolve_param on `{}` gives the chain)",
-            param_text(net, c.p),
-            loc_str(net, c.p.loc),
-            self.scopes[level].path
+        let used = reasons::shadow_used(name, &val.value);
+        let mut out = vec![reasons::override_shadowed(
+            &what,
+            name,
+            &param_text(net, c.p),
+            &loc_str(net, c.p.loc),
+            &used,
+            &self.scopes[level].path,
         )];
-        out.extend(self.node_caveats(val.node));
-        out
-    }
-
-    /// The caveats of the node `id` and of the nodes it depends on, as
-    /// [`Resolver::answer`] lists them, without the chain; the walk passes
-    /// over the nodes with no caveat below them.
-    fn node_caveats(&self, id: Option<u32>) -> Vec<String> {
-        let mut out: Vec<String> = Vec::new();
-        let mut known: HashSet<&str> = HashSet::new();
-        let mut seen: HashSet<u32> = HashSet::new();
-        let mut todo: Vec<u32> = id.into_iter().collect();
-        while let Some(id) = todo.pop() {
-            if self.nodes[id as usize].quiet || !seen.insert(id) {
-                continue;
-            }
-            let node = &self.nodes[id as usize];
-            for c in &node.caveats {
-                if known.insert(c) {
-                    out.push(c.clone());
-                }
-            }
-            todo.extend(node.deps.iter().rev());
-        }
+        out.extend(self.graph.node_caveats(val.node));
         out
     }
 
@@ -1563,13 +805,13 @@ impl Resolver<'_> {
             if p.num.is_some() || net.m_not_positive(d, e, m).is_some() {
                 continue;
             }
-            if let (Ok(v), _) = self.eval_param(p, j - 1, true, Text::Body)
+            if let (Ok(v), _) = self.eval_param(p, j - 1, Statistical::Rejected, Text::Body)
                 && v <= 0.0
             {
-                out.push(format!(
-                    "`{}` has `m={}` = {v}: HSPICE rejects a multiplier of zero or less on an instance path (golden `m_expr_zero`, `hier_m_zero`)",
-                    self.scopes[j].path,
-                    param_text(net, p)
+                out.push(reasons::m_not_positive(
+                    &self.scopes[j].path,
+                    &param_text(net, p),
+                    v,
                 ));
             }
         }
@@ -1604,6 +846,30 @@ impl Resolver<'_> {
     }
 }
 
+/// The height of the tree `e`.
+fn height(e: &Expr) -> usize {
+    match e {
+        Expr::Num(_) | Expr::Ident(_) => 1,
+        Expr::Call { args, .. } => 1 + args.iter().map(height).max().unwrap_or(0),
+        Expr::Unary { e, .. } => 1 + height(e),
+        Expr::Binary { l, r, .. } => 1 + height(l).max(height(r)),
+        Expr::Ternary { c, t, f } => 1 + height(c).max(height(t)).max(height(f)),
+    }
+}
+
+/// The `.temp` line of `p` has more text after its first value (a list of
+/// temperatures).
+fn more_on_line(net: &Netlist, p: &ParamDef) -> bool {
+    let Some(t) = p.text else { return false };
+    let text = &net.files[t.file as usize].text;
+    let rest = &text[t.end as usize..];
+    let line = rest.split('\n').next().unwrap_or("");
+    let line = line.split('$').next().unwrap_or("");
+    // a comma at the end gives no second value (deck `t_comma_end`)
+    let line = line.trim().trim_start_matches('\'').trim();
+    !line.trim_start_matches(',').trim().is_empty()
+}
+
 /// The evaluator's view of the names at one level.
 struct Cx<'a, 'n> {
     r: &'a mut Resolver<'n>,
@@ -1617,66 +883,57 @@ impl Env for Cx<'_, '_> {
         if let Some(&(_, v)) = self.args.iter().find(|(a, _)| a == name) {
             return Ok((v, Vec::new()));
         }
+        let net = self.r.net;
+        let syms = &net.syms;
         // `time` and `hertz` with no `.param` of the name read 0 in a value,
         // as measured (decks `p_time_in_expr`, `sv_hertz*`)
         if matches!(name, "time" | "hertz")
-            && self
-                .r
-                .net
-                .syms
+            && syms
                 .get(name)
                 .is_none_or(|s| self.r.find(self.level, s).is_none())
         {
-            let top = self.r.frames.last_mut().expect("inside an evaluation");
-            top.caveats.push(format!(
-                "`{name}` reads 0: in a value HSPICE gives it the value at the `.op` point"
-            ));
+            self.r.graph.top().caveats.push(reasons::reads_zero(name));
             return Ok((0.0, Vec::new()));
         }
         let v = if name == "temper" {
             self.r.temperature()
         } else {
-            match self.r.net.syms.get(name) {
-                Some(sym) => match self.text {
-                    // `x1 a b cell w='w*3'`: `w` from the parent's scope
-                    // (golden `ovr_self_local`); with none there, HSPICE
-                    // rejects the deck (golden `ovr_self_global`)
-                    Text::Override(own) if own == sym => {
-                        let up = self.level - 1;
-                        if self.r.find(up, sym).is_none() {
-                            return Err(EvalError::Unresolved(format!(
-                                "the `X`-line override of `{name}` uses `{name}` itself, which HSPICE looks up above the new instance, and no scope above it defines `{name}`: HSPICE rejects the deck (golden `ovr_self_global`: \"cannot redefine parameter to itself\")"
-                            )));
-                        }
-                        self.r.resolve(up, sym)
+            let Some(sym) = syms.get(name) else {
+                return Err(EvalError::Unresolved(reasons::undefined(net, name)));
+            };
+            match self.text {
+                // `x1 a b cell w='w*3'`: `w` from the parent's scope
+                // (golden `ovr_self_local`); with none there, HSPICE
+                // rejects the deck (golden `ovr_self_global`)
+                Text::Override(own) if own == sym => {
+                    let up = self.level - 1;
+                    if self.r.find(up, sym).is_none() {
+                        return Err(EvalError::Unresolved(reasons::override_self(name)));
                     }
-                    // A body `.param` or a default `c='c*2'` reads `c` from
-                    // above, as an override does. This is the measured rule
-                    // (decks `q_cycle_*_self*`), as src/eval.rs reads it. With
-                    // no `c` above, it is a cycle.
-                    Text::Default(own)
-                        if own == sym
-                            && self.level > 0
-                            && self.r.find(self.level - 1, sym).is_some() =>
-                    {
-                        self.r.resolve(self.level - 1, sym)
-                    }
-                    _ => self.r.resolve(self.level, sym),
-                },
-                None => {
-                    return Err(EvalError::Unresolved(undefined(self.r.net, name)));
+                    self.r.resolve(up, sym)
                 }
+                // A body `.param` or a default `c='c*2'` reads `c` from
+                // above, as an override does. This is the measured rule
+                // (decks `q_cycle_*_self*`), as src/eval.rs reads it. With
+                // no `c` above, it is a cycle.
+                Text::Default(own)
+                    if own == sym
+                        && self.level > 0
+                        && self.r.find(self.level - 1, sym).is_some() =>
+                {
+                    self.r.resolve(self.level - 1, sym)
+                }
+                _ => self.r.resolve(self.level, sym),
             }
         };
-        let top = self.r.frames.last_mut().expect("inside an evaluation");
-        top.deps.extend(v.node);
+        self.r.graph.top().deps.extend(v.node);
         v.value
             .map(|x| (x, Vec::new()))
             .map_err(EvalError::Unresolved)
     }
 
     /// `None`: the built-in function of the name (see
-    /// [`Resolver::find_func`]).
+    /// `super::funcs::FuncLookup::find`).
     fn user_fn(
         &mut self,
         name: &str,
