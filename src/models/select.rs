@@ -14,13 +14,13 @@ use super::{
 use crate::{
     AST,
     ast::{Model, Value},
-    eval::{Binding, Scope, expr_names, function_name, lower},
+    eval::{Binding, Identity, Scope, expr_names, function_name, lower},
     instance::MOSFET,
     level_order::in_order,
 };
 use indexmap::IndexSet;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
-use std::{ptr, rc::Rc};
+use std::rc::Rc;
 
 /// The model chosen for a MOSFET
 #[derive(Debug, Clone)]
@@ -57,17 +57,17 @@ pub(super) struct Selector<'a, 's> {
     opts: Options,
     /// the functions defined with `.param f(x)=...`
     functions: HashSet<String>,
-    /// the models of a level (by address)
-    index: HashMap<usize, Rc<ModelIndex<'a, 's>>>,
-    /// the models of a level with active `.if` branches (by the addresses of
-    /// the level and the branches), in netlist order
-    merged: HashMap<Vec<usize>, Rc<ModelIndex<'a, 's>>>,
+    /// the models of a level
+    index: HashMap<Identity, Rc<ModelIndex<'a, 's>>>,
+    /// the models of a level with active `.if` branches (by the level and the
+    /// branches), in netlist order
+    merged: HashMap<Vec<Identity>, Rc<ModelIndex<'a, 's>>>,
     /// the parameters that an expression reads (`None`: not known)
     names: HashMap<String, Option<Rc<[String]>>>,
-    /// the parameters that the ranges of a bin (by address) read
-    limit_names: HashMap<usize, Option<Rc<[String]>>>,
+    /// the parameters that the ranges of a bin read
+    limit_names: HashMap<Identity, Option<Rc<[String]>>>,
     /// the ranges of a bin, for the bindings of the parameters they read
-    limits: HashMap<(usize, Vec<Binding>), Result<Limits, SelectError>>,
+    limits: HashMap<(Identity, Vec<Binding>), Result<Limits, SelectError>>,
 }
 
 impl<'a, 's> Selector<'a, 's> {
@@ -87,7 +87,7 @@ impl<'a, 's> Selector<'a, 's> {
     /// The models of the definition `ast`
     pub(super) fn index(&mut self, ast: &'a AST<'s>) -> Rc<ModelIndex<'a, 's>> {
         self.index
-            .entry(ptr::from_ref(ast) as usize)
+            .entry(Identity::of(ast))
             .or_insert_with(|| Rc::new(ModelIndex::new(&ast.model)))
             .clone()
     }
@@ -102,9 +102,9 @@ impl<'a, 's> Selector<'a, 's> {
         if branches.is_empty() {
             return self.index(ast);
         }
-        let key: Vec<usize> = std::iter::once(ast)
+        let key: Vec<Identity> = std::iter::once(ast)
             .chain(branches.iter().copied())
-            .map(|a| ptr::from_ref(a) as usize)
+            .map(Identity::of)
             .collect();
         self.merged
             .entry(key)
@@ -135,8 +135,8 @@ impl<'a, 's> Selector<'a, 's> {
 
     /// The parameters that the ranges of the bin `model` read
     pub(super) fn limit_names(&mut self, model: &Model<'_>) -> Option<Rc<[String]>> {
-        let addr = ptr::from_ref(model) as usize;
-        if let Some(names) = self.limit_names.get(&addr) {
+        let id = Identity::of(model);
+        if let Some(names) = self.limit_names.get(&id) {
             return names.clone();
         }
         let mut all = IndexSet::new();
@@ -153,7 +153,7 @@ impl<'a, 's> Selector<'a, 's> {
             }
         }
         let names: Option<Rc<[String]>> = known.then(|| all.into_iter().collect());
-        self.limit_names.insert(addr, names.clone());
+        self.limit_names.insert(id, names.clone());
         names
     }
 
@@ -165,7 +165,7 @@ impl<'a, 's> Selector<'a, 's> {
             return limits(model, scope, scalm);
         };
         let key = (
-            ptr::from_ref(model) as usize,
+            Identity::of(model),
             names.iter().map(|n| scope.binding(n)).collect(),
         );
         self.limits

@@ -3,6 +3,7 @@
 
 use super::{
     error::EvalError,
+    identity::Identity,
     math::{Op, binary, builtin, flag, is_simulation_function, is_statistical, truth},
     parse::Expr,
     resolve::{Flow, Flowing, STACK_BUDGET, kept},
@@ -125,7 +126,7 @@ impl<'p> Scope<'p> {
             .map(|e| self.eval_tree(e, locals, depth))
             .collect::<Result<Vec<_>, _>>()?;
         let key = (
-            core::ptr::from_ref(f) as usize,
+            Identity::of(f),
             values.iter().map(|v| v.to_bits()).collect(),
         );
         let calls = &self.session.calls;

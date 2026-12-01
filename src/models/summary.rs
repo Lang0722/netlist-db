@@ -14,13 +14,13 @@ use super::{
 use crate::{
     AST, Subckt,
     ast::{KeyValue, Model},
-    eval::{Active, Binding, FarRead, HSPICE_READ_REACH, ParHier, Scope, function_name},
+    eval::{Active, Binding, FarRead, HSPICE_READ_REACH, Identity, ParHier, Scope, function_name},
     hierarchy::MAX_HIERARCHY_DEPTH,
     instance::{self, InstanceCtx, MOSFET},
 };
 use indexmap::IndexSet;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
-use std::{cmp::Reverse, iter::once, ptr, rc::Rc};
+use std::{cmp::Reverse, iter::once, rc::Rc};
 
 /// How many MOSFETs of a circuit use each model, counted through the
 /// hierarchy: the summary of [`AST::mosfet_models`], for circuits too large
@@ -83,10 +83,10 @@ impl<'s> AST<'s> {
     }
 }
 
-/// What a MOSFET uses: a model (by address), or an error (by number)
+/// What a MOSFET uses: a model, or an error (by number)
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum Use {
-    Model(usize),
+    Model(Identity),
     Error(usize),
 }
 
@@ -136,11 +136,11 @@ enum MemoKey {
     /// its lines can see above it (see [`Usage::visible_below`]), the values
     /// passed that they read, and how the parameters they read from above
     /// are bound there
-    Reads(usize, usize, Passed, Vec<Binding>),
+    Reads(Identity, usize, Passed, Vec<Binding>),
     /// Any other (its contents call a function defined with `.param f(x)`, a
     /// bin of an instance above reads parameters, or a subckt instantiates
     /// itself): the values passed, and the context
-    Context(usize, Passed, usize),
+    Context(Identity, Passed, usize),
 }
 
 /// The key of `Usage::memo`: what the counts depend on, and the level of an instance
@@ -164,8 +164,8 @@ struct LevelCtx {
 #[derive(Debug, Clone, Copy)]
 struct Entry<'a, 's> {
     def: &'a Subckt<'s>,
-    /// the address of `def`
-    addr: usize,
+    /// the identity of `def`
+    id: Identity,
     /// the level of the line: how many subckts are being expanded
     level: usize,
     /// how many levels the instances of `def` held so far (see
@@ -177,28 +177,28 @@ struct Entry<'a, 's> {
 struct Usage<'a, 's> {
     sel: Selector<'a, 's>,
     parhier: ParHier,
-    models: HashMap<usize, &'a Model<'s>>,
+    models: HashMap<Identity, &'a Model<'s>>,
     /// errors, numbered; with the path of the first MOSFET that had each
     errors: Vec<(SelectError, String)>,
     error_numbers: HashMap<String, usize>,
     /// the counts of the subckt instances evaluated
     memo: HashMap<KeptKey, Kept>,
-    /// how many levels the instances of a definition (by address) hold, at most:
+    /// how many levels the instances of a definition hold, at most:
     /// their own and those below it. An instance that can read past
     /// [`HSPICE_READ_REACH`] has its level in the key of `memo`, so that each such
     /// level is evaluated and its reads are found.
-    heights: HashMap<usize, usize>,
+    heights: HashMap<Identity, usize>,
     /// the deepest level that the current walk reached
     deepest: usize,
-    /// how often the counts of a definition (by address) were found in, or
+    /// how often the counts of a definition were found in, or
     /// missing from, `memo`: (found, missing)
-    memo_use: HashMap<usize, (u64, u64)>,
+    memo_use: HashMap<Identity, (u64, u64)>,
     /// the definitions whose instances are not kept in `memo`: a path can
     /// re-enter them, so that their counts depend on the path (see
     /// [`AST::reentrant_defs`]); or almost each one is different (a value passed
     /// that differs on every instance, read below), so that keeping them would
     /// only take memory
-    unkept: HashSet<usize>,
+    unkept: HashSet<Identity>,
     /// the context of the next level that passes or defines parameters, or
     /// defines models or subckts (a level that does none of these sees the
     /// context above it). A level whose instance repeats one already
@@ -206,13 +206,13 @@ struct Usage<'a, 's> {
     next_context: usize,
     /// the numbers of the lists of definitions that hold models or subckts,
     /// on the instance paths seen: by the number of the list above and the
-    /// definition (by address)
-    visible: HashMap<(usize, usize), usize>,
-    /// what the contents of a definition (by address), under a list of
+    /// definition
+    visible: HashMap<(usize, Identity), usize>,
+    /// what the contents of a definition, under a list of
     /// definitions (by number), read (`None`: not known)
-    reads: HashMap<(usize, usize), Option<Rc<Reads>>>,
+    reads: HashMap<(Identity, usize), Option<Rc<Reads>>>,
     /// the definitions whose reads are being found
-    reading: Vec<usize>,
+    reading: Vec<Identity>,
     descent: Descent<'a, 's>,
 }
 
@@ -235,11 +235,7 @@ impl<'a, 's> Usage<'a, 's> {
             heights: HashMap::default(),
             deepest: 0,
             memo_use: HashMap::default(),
-            unkept: ast
-                .reentrant_defs()
-                .into_iter()
-                .map(|def| ptr::from_ref(def) as usize)
-                .collect(),
+            unkept: ast.reentrant_defs().into_iter().map(Identity::of).collect(),
             next_context: 2,
             visible: HashMap::default(),
             reads: HashMap::default(),
@@ -256,7 +252,7 @@ impl<'a, 's> Usage<'a, 's> {
         let mut errors: Vec<_> = self.errors.into_iter().map(Some).collect();
         for (&u, &n) in counts {
             match u {
-                Use::Model(addr) => usage.models.push((self.models[&addr], n)),
+                Use::Model(id) => usage.models.push((self.models[&id], n)),
                 Use::Error(number) => {
                     let (e, path) = errors[number].take().expect("each error is counted once");
                     if !e.is_mosfet() {
@@ -287,7 +283,7 @@ impl<'a, 's> Usage<'a, 's> {
         let next = self.visible.len() + 1;
         *self
             .visible
-            .entry((visible, ptr::from_ref(ast) as usize))
+            .entry((visible, Identity::of(ast)))
             .or_insert(next)
     }
 
@@ -308,8 +304,8 @@ impl<'a, 's> Usage<'a, 's> {
         path: &[PathLevel<'_, 'a, 's>],
         visible: usize,
     ) -> Option<Rc<Reads>> {
-        let addr = ptr::from_ref(def) as usize;
-        if let Some(reads) = self.reads.get(&(addr, visible)) {
+        let id = Identity::of(def);
+        if let Some(reads) = self.reads.get(&(id, visible)) {
             return reads.clone();
         }
         let above: Vec<_> = path_defs(path).collect();
@@ -325,18 +321,18 @@ impl<'a, 's> Usage<'a, 's> {
         on_path: &[&'a AST<'s>],
         visible: usize,
     ) -> Option<Rc<Reads>> {
-        let addr = ptr::from_ref(def) as usize;
-        if let Some(reads) = self.reads.get(&(addr, visible)) {
+        let id = Identity::of(def);
+        if let Some(reads) = self.reads.get(&(id, visible)) {
             return reads.clone();
         }
         // a subckt that instantiates itself, or too deep a hierarchy
-        if self.reading.contains(&addr) || self.reading.len() >= MAX_HIERARCHY_DEPTH {
+        if self.reading.contains(&id) || self.reading.len() >= MAX_HIERARCHY_DEPTH {
             return None;
         }
-        self.reading.push(addr);
+        self.reading.push(id);
         let reads = self.find_reads(def, on_path, visible).map(Rc::new);
         self.reading.pop();
-        self.reads.insert((addr, visible), reads.clone());
+        self.reads.insert((id, visible), reads.clone());
         reads
     }
 
@@ -501,9 +497,9 @@ impl<'a, 's> Usage<'a, 's> {
     fn mosfet_use(&mut self, m: &MOSFET<'_>, name: &str, path: &[PathLevel<'_, 'a, 's>]) -> Use {
         match self.sel.select(m, path) {
             Ok(s) => {
-                let addr = ptr::from_ref(s.model) as usize;
-                self.models.entry(addr).or_insert(s.model);
-                Use::Model(addr)
+                let id = Identity::of(s.model);
+                self.models.entry(id).or_insert(s.model);
+                Use::Model(id)
             }
             Err(e) => Use::Error(self.error_number(e, name)),
         }
@@ -527,12 +523,12 @@ impl<'a, 's> Usage<'a, 's> {
                 return;
             }
         };
-        let addr = ptr::from_ref(def) as usize;
+        let id = Identity::of(def);
         let entry = Entry {
             def,
-            addr,
+            id,
             level: self.descent.expanding().len(),
-            height: self.heights.get(&addr).copied().unwrap_or(0),
+            height: self.heights.get(&id).copied().unwrap_or(0),
         };
         let far = (entry.level + entry.height > HSPICE_READ_REACH).then_some(entry.level);
         // (a line that passes nothing needs no new instance to look in the memo)
@@ -546,14 +542,14 @@ impl<'a, 's> Usage<'a, 's> {
             && let Some(c) = self.memo.get(key)
         {
             add(counts, c);
-            self.memo_use.entry(addr).or_default().0 += 1;
+            self.memo_use.entry(id).or_default().0 += 1;
             self.deepest = self.deepest.max(entry.level + entry.height);
             return;
         }
         let c = self.expand(name, entry, x, child, path, ctx);
         add(counts, &c);
         if let Some(key) = key {
-            self.keep(addr, key, c);
+            self.keep(id, key, c);
         }
     }
 
@@ -568,22 +564,18 @@ impl<'a, 's> Usage<'a, 's> {
         path: &[PathLevel<'_, 'a, 's>],
         ctx: LevelCtx,
     ) -> Option<MemoKey> {
-        if self.unkept.contains(&entry.addr) {
+        if self.unkept.contains(&entry.id) {
             return None;
         }
         let scope = path.last().expect("the top level at least").scope;
         Some(match self.reads_on_path(entry.def, path, ctx.visible) {
             Some(reads) => MemoKey::Reads(
-                entry.addr,
+                entry.id,
                 ctx.visible,
                 passed_values(child, &x.params, Some(&reads.all)),
                 reads.outside.iter().map(|n| scope.binding(n)).collect(),
             ),
-            None => MemoKey::Context(
-                entry.addr,
-                passed_values(child, &x.params, None),
-                ctx.context,
-            ),
+            None => MemoKey::Context(entry.id, passed_values(child, &x.params, None), ctx.context),
         })
     }
 
@@ -620,25 +612,25 @@ impl<'a, 's> Usage<'a, 's> {
         let deepest_before = core::mem::replace(&mut self.deepest, entry.level + 1);
         let c = self.level(&def.ast, &active, &inner, LevelCtx { context, visible });
         if self.deepest - entry.level > entry.height {
-            self.heights.insert(entry.addr, self.deepest - entry.level);
+            self.heights.insert(entry.id, self.deepest - entry.level);
         }
         self.deepest = self.deepest.max(deepest_before);
         self.descent.leave();
         c.into_iter().collect()
     }
 
-    /// Keeps the counts `c` of an instance of the definition `addr`, unless
+    /// Keeps the counts `c` of an instance of the definition `id`, unless
     /// its instances seldom repeat
-    fn keep(&mut self, addr: usize, key: KeptKey, c: Kept) {
+    fn keep(&mut self, id: Identity, key: KeptKey, c: Kept) {
         /// instances of a definition evaluated before judging how often
         /// they repeat
         const TRIAL: u64 = 4096;
         /// how many entries `memo` holds at most (it is emptied then)
         const MAX_ENTRIES: usize = 1 << 22;
-        let (found, missing) = self.memo_use.entry(addr).or_default();
+        let (found, missing) = self.memo_use.entry(id).or_default();
         *missing += 1;
         if *missing >= TRIAL && *found * 16 < *missing {
-            self.unkept.insert(addr);
+            self.unkept.insert(id);
             return;
         }
         if self.memo.len() >= MAX_ENTRIES {

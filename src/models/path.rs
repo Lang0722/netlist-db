@@ -7,7 +7,7 @@ use super::error::SelectError;
 use crate::{
     AST, Subckt,
     ast::KeyValue,
-    eval::{Active, CondError, Scope},
+    eval::{Active, CondError, Identity, Scope},
     hierarchy::MAX_HIERARCHY_DEPTH,
     instance::{self, Instance},
     level_order::in_order,
@@ -107,7 +107,7 @@ pub(super) fn instance_scope<'p, 'a, 's>(
 ) -> (Scope<'p>, Active<'a, 's>) {
     let mut child = scope.child();
     child.define_shared(
-        ptr::from_ref(def) as usize,
+        Identity::of(def),
         def.params.iter().chain(&def.ast.param),
         &def.ast.param_func,
     );

@@ -4,6 +4,7 @@
 
 use super::{
     error::EvalError,
+    identity::Identity,
     lookup::{FarRead, HSPICE_READ_REACH},
     math::Mode,
     parse::{Expr, Parser},
@@ -16,13 +17,13 @@ use std::{
 };
 
 /// The results of calls of functions: see [`Session::calls`]
-pub(super) type Calls = HashMap<(usize, Vec<u64>), Result<f64, EvalError>>;
+pub(super) type Calls = HashMap<(Identity, Vec<u64>), Result<f64, EvalError>>;
 
 /// The state of one hierarchy of levels, kept once for all of them
 #[derive(Debug, Default)]
 pub(super) struct Session {
     /// what [`Scope::define_shared`](super::Scope) keeps for each definition
-    pub(super) shared: RefCell<HashMap<usize, Statements>>,
+    pub(super) shared: RefCell<HashMap<Identity, Statements>>,
     /// parsed expressions
     parsed: RefCell<HashMap<String, Rc<Expr>>>,
     /// the reads past [`HSPICE_READ_REACH`]
@@ -34,7 +35,7 @@ pub(super) struct Session {
     /// own rules (see the documentation of [`crate::eval`])
     mode: Cell<Mode>,
     /// the results of the calls of functions in the outermost evaluation, by
-    /// function (address) and values of the arguments. The values of the
+    /// function and values of the arguments. The values of the
     /// parameters do not change in an evaluation, so that a call with the same
     /// values gives the same result. HSPICE reads calls that fan out to 2^26
     /// calls (decks `fn_fan_*`).

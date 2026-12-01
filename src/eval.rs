@@ -67,10 +67,12 @@
 //! `scope` (the definitions of a level), `lookup` (which level binds a name),
 //! `resolve` (the value of a parameter), `interp` (the value of an
 //! expression), `activate` (`.if` blocks), `names` (what an expression
-//! reads) and `top` (the top level of a netlist).
+//! reads), `top` (the top level of a netlist) and `identity` (the keys that
+//! stand for a definition).
 
 mod activate;
 mod error;
+mod identity;
 mod interp;
 mod lookup;
 mod math;
@@ -87,6 +89,7 @@ pub use scope::Scope;
 pub use top::first_temp;
 
 pub(crate) use activate::{Active, CondError};
+pub(crate) use identity::Identity;
 pub(crate) use names::{expr_names, function_name, lower};
 pub(crate) use resolve::Binding;
 

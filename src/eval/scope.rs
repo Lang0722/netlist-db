@@ -3,6 +3,7 @@
 
 use super::{
     error::EvalError,
+    identity::Identity,
     lookup::ParHier,
     math::Mode,
     names::{function_key, lower},
@@ -186,7 +187,7 @@ impl<'p> Scope<'p> {
     /// definition at one level makes a copy for that level.
     pub(crate) fn define_shared<'k, 'v: 'k>(
         &mut self,
-        id: usize,
+        id: Identity,
         params: impl Iterator<Item = &'k KeyValue<'v>>,
         funcs: &[ParamFunc<'_>],
     ) {
