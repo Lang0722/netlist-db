@@ -2,6 +2,15 @@
 //! the binds of the `X` lines, the order in which the search finishes the
 //! nodes, and the call cycles. `finish` makes the answers and the
 //! diagnostics from what it found ([`Searched`]).
+//!
+//! The walk of one instance path at query time (`crate::paths`, module
+//! `ctx`) applies the same binding rule with machinery of its own, on
+//! purpose: this search runs once over every (definition, context) node of
+//! the deck, its context keeps each scope that nests a called name (with a
+//! place map for a long context and binds cached by context), and its
+//! lookups count toward the budget of the analysis; the walk cuts its
+//! contexts to the scopes that change a lookup and counts toward a budget
+//! of its own. Their work counts are pinned separately.
 
 mod reentry;
 
