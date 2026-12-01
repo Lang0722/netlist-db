@@ -4,15 +4,10 @@
 //! are `&str`).
 //!
 //! The parse structure (the segments of a file, `.subckt` bodies, title
-//! and `.end` lines) is in [`crate::parse_tree`]; its types are also here,
-//! at their earlier paths.
+//! and `.end` lines) is in [`crate::parse_tree`].
 
 use crate::span::Span;
 use netlist_macros::Builder;
-
-pub use crate::parse_tree::{
-    ASTBuilder, AfterEnd, CondLine, LocalAST, Segment, SubcktBuilder, TitleLineInfo,
-};
 
 #[derive(Debug, Clone, Copy, Builder)]
 pub enum ValueBuilder {
