@@ -59,29 +59,29 @@ pub(super) fn scopes(net: &Netlist, w: &Walk, last: LastLine) -> Vec<Scope> {
             format!("({})", net.def_display(def))
         },
     };
-    let mut out = Vec::with_capacity(w.defs.len() + 2);
-    let mut outer = vec![w.defs[0]];
+    let mut out = Vec::with_capacity(w.levels.len() + 2);
+    let root = w.levels[0].def();
+    let mut outer = vec![root];
     while let Some(p) = net.defs[outer[outer.len() - 1].idx()].parent
         && p != ROOT
     {
         outer.push(p);
     }
-    if w.defs[0] != ROOT {
+    if root != ROOT {
         out.push(top(ROOT));
     }
     out.extend(outer.into_iter().rev().map(top));
     let mut path = String::new();
-    let extra = (last == LastLine::Instance && w.last_binding.is_some()) as usize;
-    let binding = w.last_binding;
-    for (k, &(holder, i)) in w.elems.iter().enumerate().take(w.defs.len() - 1 + extra) {
+    let end = w.end_instance().filter(|_| last == LastLine::Instance);
+    for level in w.levels[1..].iter().chain(end) {
+        let (holder, i) = level.xline.expect("below the root");
         if !path.is_empty() {
             path.push('.');
         }
         let name = net.syms.name(net.defs[holder.idx()].elements[i].name);
         path.push_str(&name.to_ascii_lowercase());
-        let def = w.defs.get(k + 1).copied().or(binding).expect("a binding");
         out.push(Scope {
-            def,
+            def: level.def(),
             x: Some((holder, i)),
             path: path.clone(),
         });

@@ -15,10 +15,10 @@ use crate::{
     api::{Conn, Hop, MAX_LIMIT, NetInfo, NetTrace, NetView, Page, QueryError, TraceDir, page},
     dspf::Dspf,
     intern::Sym,
-    model::{Def, DefId, ElemIdx, ElemKind, PinRole, ROOT, Root, pin_role},
+    model::{Def, DefId, ElemIdx, ElemKind, PinRole, pin_role},
     names::suggest,
     netkey::GROUND_KEY,
-    paths::{Capped, InstScope, Want, walk},
+    paths::{BindScope, Capped, InstanceScope, ScopeUse, Want, instance_scope, walk},
 };
 use std::borrow::Cow;
 use std::collections::{HashSet, VecDeque};
@@ -29,7 +29,7 @@ pub(crate) const MAX_HOPS: usize = 100_000;
 /// An instance on a walked path, or one that a trace reaches.
 #[derive(Debug, Clone)]
 struct Node {
-    scope: InstScope,
+    scope: BindScope,
     /// Its instance path, lowercase (`""`: the root).
     path: String,
     /// Its place in the chain of the start scope (see [`Netlist::chain`]):
@@ -114,64 +114,28 @@ impl Netlist {
     /// `scope_path` names, and the caveats of the path. A device, or an `X`
     /// line with no visible definition, is not a scope.
     fn chain(&self, scope_path: &str) -> Result<(Vec<Link>, Vec<String>), QueryError> {
-        let p = scope_path.trim();
-        if (p.is_empty() || p == ".") && self.root == Root::None {
+        let InstanceScope { walk, caveats } = instance_scope(self, scope_path, ScopeUse::Nets)?;
+        let Some(w) = walk else {
             // a bare netlist: the top level
             let node = Node {
-                scope: InstScope {
-                    def: ROOT,
-                    ctx: Vec::new(),
-                    name_len: 0,
-                },
+                scope: BindScope::top_level(),
                 path: String::new(),
                 up: Some(0),
             };
-            return Ok((vec![Link { node, xline: None }], Vec::new()));
-        }
-        let w = walk(self, p, Want::Instance)?;
-        if let Some(&(holder, i)) = w.elems.last() {
-            let e = &self.defs[holder.idx()].elements[i];
-            if e.kind != ElemKind::Instance {
-                return Err(QueryError::BadArgument(format!(
-                    "`{}` is a {}, not a subckt instance: give the path of the instance that holds it (or use element_info for its nets)",
-                    w.path,
-                    e.kind.name()
-                )));
-            }
-            if w.end_scope.is_none() {
-                return Err(QueryError::BadArgument(format!(
-                    "`{}` calls subckt `{}`, which has no visible definition on this path (diagnostic `unresolved_subckt`): it has no nets",
-                    w.path,
-                    e.callee.map_or("", |c| self.syms.name(c))
-                )));
-            }
-        }
-        let mut caveats = w.caveats.clone();
-        caveats.extend(self.path_caveats(&w));
-        let mut links: Vec<Link> = w
-            .scopes
-            .iter()
+            return Ok((vec![Link { node, xline: None }], caveats));
+        };
+        let links = w
+            .instances()
             .enumerate()
-            .map(|(j, s)| Link {
+            .map(|(j, level)| Link {
                 node: Node {
-                    scope: s.clone(),
-                    path: w.path[..s.name_len].to_owned(),
+                    scope: level.scope.clone(),
+                    path: w.path[..level.name_len].to_owned(),
                     up: Some(j),
                 },
-                xline: (j > 0).then(|| w.elems[j - 1]),
+                xline: level.xline,
             })
             .collect();
-        if let Some(end) = &w.end_scope {
-            let j = links.len();
-            links.push(Link {
-                node: Node {
-                    scope: end.clone(),
-                    path: w.path.clone(),
-                    up: Some(j),
-                },
-                xline: w.elems.last().copied(),
-            });
-        }
         Ok((links, caveats))
     }
 
@@ -193,7 +157,7 @@ impl Netlist {
     fn pin_role_in(
         &self,
         d: &Def,
-        scope: &InstScope,
+        scope: &BindScope,
         i: usize,
         k: usize,
         notes: &mut (Capped, Capped),
@@ -671,8 +635,8 @@ impl Netlist {
                         // first: then it names that one, not this one
                         if self.dotted_instances() {
                             let same = walk(self, &child_path, Want::Instance).is_ok_and(|w| {
-                                w.elems.last() == Some(&(node.scope.def, i as usize))
-                                    && w.last_binding == Some(t)
+                                w.element() == Some((node.scope.def, i as usize))
+                                    && w.binding() == Some(t)
                             });
                             if !same {
                                 renamed.add(|| format!("`{child_path}` is the full name of another instance, which HSPICE creates first: HSPICE lists the instance of this step (`{x}` in `{}`) as circuit `.` (golden `hier_dotted_collision`), so a query with this path answers for the other instance", self.def_display(node.scope.def)));
@@ -681,7 +645,7 @@ impl Netlist {
                         let port = ports[k as usize];
                         let to_key = self.logical(t, self.net_key(port)).0;
                         let child = Node {
-                            scope: node.scope.child(self, t, child_path.len()),
+                            scope: node.scope.child(self, t),
                             path: child_path.clone(),
                             up: None,
                         };

@@ -14,6 +14,7 @@
 
 mod api;
 mod dspf;
+mod element_info;
 mod hier;
 mod intern;
 mod load;

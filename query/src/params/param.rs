@@ -12,8 +12,7 @@ use super::{
 use crate::{
     Netlist,
     api::{QueryError, Resolved},
-    model::{ElemKind, Root},
-    paths::{Want, walk},
+    paths::{InstanceScope, ScopeUse, instance_scope},
 };
 
 impl Netlist {
@@ -64,30 +63,11 @@ impl Netlist {
     /// The scopes of the instance path `scope_path` (`""`: the top level,
     /// also in a bare netlist), and the caveats of the path.
     fn param_scopes(&self, scope_path: &str) -> Result<(Vec<Scope>, Vec<String>), QueryError> {
-        let p = scope_path.trim();
-        if (p.is_empty() || p == ".") && self.root == Root::None {
-            return Ok((vec![Scope::top()], Vec::new()));
-        }
-        let w = walk(self, p, Want::Instance)?;
-        if let Some(&(holder, i)) = w.elems.last() {
-            let e = &self.defs[holder.idx()].elements[i];
-            if e.kind != ElemKind::Instance {
-                return Err(QueryError::BadArgument(format!(
-                    "`{}` is a {}, not a subckt instance: give the path of the instance that holds it (or use resolve_element for its parameters)",
-                    w.path,
-                    e.kind.name()
-                )));
-            }
-            if w.last_binding.is_none() {
-                return Err(QueryError::BadArgument(format!(
-                    "`{}` calls subckt `{}`, which has no visible definition on this path (diagnostic `unresolved_subckt`): it has no scope",
-                    w.path,
-                    e.callee.map_or("", |c| self.syms.name(c))
-                )));
-            }
-        }
-        let mut caveats = w.caveats.clone();
-        caveats.extend(self.path_caveats(&w));
+        let InstanceScope { walk, mut caveats } =
+            instance_scope(self, scope_path, ScopeUse::Params)?;
+        let Some(w) = walk else {
+            return Ok((vec![Scope::top()], caveats));
+        };
         caveats.extend(self.alter_caveats(&w));
         Ok((scopes(self, &w, LastLine::Instance), caveats))
     }

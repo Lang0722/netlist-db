@@ -665,9 +665,9 @@ pub(crate) fn attach_sim_dspf(net: &mut Netlist) -> Vec<Diag> {
                 Some(d) => Some(Target::Def(d)),
                 None => {
                     let p = s.to_ascii_lowercase().replace('/', ".");
-                    walk(net, &p, Want::Instance)
-                        .ok()
-                        .and_then(|w| Some(Target::Instance(w.path.clone(), w.end_scope?.def)))
+                    walk(net, &p, Want::Instance).ok().and_then(|w| {
+                        Some(Target::Instance(w.path.clone(), w.end_instance()?.def()))
+                    })
                 }
             },
         };

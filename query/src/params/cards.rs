@@ -173,7 +173,7 @@ impl Netlist {
         page_req: &Page,
     ) -> Result<ModelParams, QueryError> {
         let w = walk(self, path, Want::Element)?;
-        let Some(&(holder, i)) = w.elems.last() else {
+        let Some((holder, i)) = w.element() else {
             return Err(QueryError::BadArgument(
                 "the path is empty: it names the root, not an element".to_owned(),
             ));

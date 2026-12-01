@@ -1,7 +1,7 @@
 //! The caveats of the runs other than the first: the `.alter` blocks that
 //! change a definition, an element, an option or the temperature, and the
 //! analyses that sweep a name. The answers describe the first run, with
-//! these caveats. `crate::hier` and `crate::paths` use them too.
+//! these caveats. `crate::hier` and `crate::element_info` use them too.
 
 use super::fmt::loc_str;
 use crate::{
@@ -41,10 +41,10 @@ impl Netlist {
     /// path `w`, an `X` line of the path or the element at its end.
     pub(crate) fn path_alter_caveats(&self, w: &Walk) -> Vec<String> {
         let mut out = Vec::new();
-        for &d in w.defs.iter().chain(&w.last_binding) {
-            out.extend(self.def_alter_caveats(d));
+        for level in w.instances() {
+            out.extend(self.def_alter_caveats(level.def()));
         }
-        for &(holder, i) in &w.elems {
+        for (holder, i) in w.elements() {
             out.extend(self.elem_alter_caveats(holder, i));
         }
         out

@@ -167,7 +167,7 @@ impl Netlist {
 
     fn resolve_element_here(&self, path: &str) -> Result<(ElementParams, u64), QueryError> {
         let w = walk(self, path, Want::Element)?;
-        let Some(&(holder, i)) = w.elems.last() else {
+        let Some((holder, i)) = w.element() else {
             return Err(QueryError::BadArgument(
                 "the path is empty: it names the root, not an element".to_owned(),
             ));
@@ -179,7 +179,7 @@ impl Netlist {
                 "element type not parsed: its node list and its parameters are not trusted"
                     .to_owned(),
             ),
-            ElemKind::Instance if w.last_binding.is_none() => caveats.push(format!(
+            ElemKind::Instance if w.binding().is_none() => caveats.push(format!(
                 "no definition of subckt `{}` is visible on this path (diagnostic `unresolved_subckt`)",
                 e.callee.map_or("", |c| self.syms.name(c))
             )),
@@ -189,7 +189,7 @@ impl Netlist {
         caveats.extend(self.alter_caveats(&w));
         // an `X` line's overrides are evaluated in the scope of the
         // instance it makes (one level below the line)
-        let last = if e.kind == ElemKind::Instance && w.last_binding.is_some() {
+        let last = if e.kind == ElemKind::Instance && w.binding().is_some() {
             LastLine::Instance
         } else {
             LastLine::Holder
