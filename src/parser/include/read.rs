@@ -4,9 +4,9 @@
 use super::super::{
     TitleLine,
     blocks::Blocks,
+    file_text::{Decoded, decode, is_raw_byte, join_continued_lines},
     levels::{IncludeResult, parse_file_levels},
     manager::ParseManager,
-    source::{Decoded, decode, is_raw_byte, join_continued_lines},
     title::read_title,
 };
 use super::lib_section::{match_lib, without_section_lines};

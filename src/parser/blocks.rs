@@ -6,7 +6,7 @@ use nom::{Input, Parser, character::char};
 
 use crate::span::LocatedSpan;
 
-use super::commands::{canonical_cmd, dot_cmd};
+use super::command_names::{canonical_cmd, dot_cmd};
 use super::lib_line::lib;
 use super::lines::{skip_blank, skip_statement, statement_end};
 use super::prot::{encrypted_block, unprot};

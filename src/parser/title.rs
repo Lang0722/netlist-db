@@ -3,7 +3,7 @@
 use nom::Input as _;
 
 use super::TitleLine;
-use super::commands::canonical_cmd;
+use super::command_names::canonical_cmd;
 use super::instance::instance;
 use super::lines::{skip_comment_lines, skip_statement, statement_end};
 use super::tokens::{raw_span, space};

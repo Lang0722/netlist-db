@@ -14,12 +14,12 @@ use nom::{
 };
 
 use super::blocks::{Block, Blocks};
-use super::cmds::{data, model, node_volts};
-use super::commands::{KNOWN_COMMANDS, canonical_cmd};
+use super::command_names::{KNOWN_COMMANDS, canonical_cmd};
 use super::instance::{instance, unsupported_controlled_form};
 use super::lib_line::lib;
 use super::lines::{line_end, skip_blank, skip_statement, statement_end};
 use super::prot::{encrypted_block, unprot};
+use super::record_commands::{data, model, node_volts};
 use super::subckt::{Body, Open, subckt_header};
 use super::tokens::{
     ParamItem, key_str, list_sep, loss_sep, multiline_sep, name, node_sep, option, param_item,

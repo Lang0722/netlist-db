@@ -10,8 +10,8 @@ use std::{
 use tokio::sync::{Mutex, OnceCell, Semaphore, oneshot};
 
 use super::ParseOptions;
+use super::file_text::Decoded;
 use super::include::MAX_OPEN_FILES;
-use super::source::Decoded;
 use crate::{
     err::ParseError,
     parse_tree::ASTBuilder,
@@ -42,7 +42,7 @@ pub(super) struct ParseManager {
     done_tx: StdMutex<Option<oneshot::Sender<()>>>,
     pub(super) file_storage: Mutex<FileStorage<ASTBuilder>>,
     /// The text of each library file whose sections are loaded (read once
-    /// for all its sections), with what [`decode`](super::source::decode)
+    /// for all its sections), with what [`decode`](super::file_text::decode)
     /// found in it; or why it could not be read
     pub(super) lib_text: Mutex<HashMap<PathBuf, Arc<OnceCell<SharedText>>>>,
     /// a permit for each file that is open

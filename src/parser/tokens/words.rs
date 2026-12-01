@@ -1,6 +1,6 @@
 //! Single words: keys, names, file paths, quoted text, integers, and numbers
 //! with their scale factor or unit, with the character classes they use.
-use super::super::{lines::plus_line_after, source::is_raw_byte};
+use super::super::{file_text::is_raw_byte, lines::plus_line_after};
 use super::past;
 use crate::span::{LocatedSpan, Span};
 use nom::{
@@ -85,7 +85,7 @@ fn is_path(c: char) -> bool {
 }
 
 /// A character that stands for a byte that is not UTF-8 (see
-/// `source::raw_byte`), or U+FFFD: it stays in its name, so the statement is
+/// `file_text::raw_byte`), or U+FFFD: it stays in its name, so the statement is
 /// kept.
 #[inline]
 fn is_unread(c: char) -> bool {

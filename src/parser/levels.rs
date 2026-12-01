@@ -4,7 +4,7 @@ use alloc::sync::Arc;
 use std::{mem, path::Path, sync::OnceLock};
 
 use super::blocks::Blocks;
-use super::source::statement_lines;
+use super::file_text::statement_lines;
 use super::statement::{Step, local_ast};
 use super::subckt::Open;
 use crate::{

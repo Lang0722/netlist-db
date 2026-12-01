@@ -1,5 +1,5 @@
 //! The text of a file before it is parsed: its bytes as text, and its lines.
-use super::commands::canonical_cmd;
+use super::command_names::canonical_cmd;
 
 /// The character that stands for `byte`, a byte that is not UTF-8 (0x80 or
 /// above). Each value has its own character in a private range, so that two
@@ -214,7 +214,7 @@ pub(super) fn join_continued_lines(text: String) -> String {
         }
         let mut dollar_comment = false;
         // whether the word here starts with a letter: a `$` in such a word is
-        // in a name (see `tokens::dollar_in_name`)
+        // in a name (see `tokens::values::dollar_in_name`)
         let mut in_name = None;
         for c in body.chars() {
             match c {

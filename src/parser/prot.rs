@@ -2,7 +2,7 @@
 //! parse and the scan of blocks both pass over such text this way.
 use nom::{Input as _, Parser};
 
-use super::commands::canonical_cmd;
+use super::command_names::canonical_cmd;
 use super::lines::{line_end, skip_blank, skip_statement};
 use super::tokens::{is_key, key_str, space1};
 use crate::{

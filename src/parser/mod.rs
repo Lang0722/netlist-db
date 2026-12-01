@@ -1,8 +1,8 @@
 //! The parser of HSPICE netlists: it reads the top files and the files they
 //! include, each one once, into the parse structure (`Parsed`, `Files`).
 mod blocks;
-mod cmds;
-mod commands;
+mod command_names;
+mod file_text;
 mod include;
 mod instance;
 mod levels;
@@ -10,17 +10,17 @@ mod lib_line;
 mod lines;
 mod manager;
 mod prot;
-mod source;
+mod record_commands;
 mod statement;
 mod subckt;
 mod title;
 mod tokens;
 
-pub use commands::canonical_cmd;
+pub use command_names::canonical_cmd;
+pub(crate) use file_text::is_raw_byte;
 pub use include::{IncludeLimits, IncludeStep, MAX_INCLUDE_DEPTH};
 use include::{read_include, search_includes};
 use manager::{ParseManager, spawn};
-pub(crate) use source::is_raw_byte;
 use std::{
     mem,
     path::{Path, PathBuf},

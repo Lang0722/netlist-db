@@ -1,5 +1,5 @@
-//! The bodies of the dot commands that become records: `.model`, `.data`,
-//! `.ic` and `.nodeset`.
+//! The parsers of the dot commands that become records: the text after the
+//! command name of `.model`, `.data`, `.ic` and `.nodeset`.
 use regex::Regex;
 use std::sync::LazyLock;
 
@@ -13,7 +13,7 @@ use nom::{
     sequence::preceded,
 };
 
-use super::commands::canonical_cmd;
+use super::command_names::canonical_cmd;
 use super::tokens::{
     equal, float_unit, integer, item_sep, key, key_str, key_value, loss_sep, multiline_sep, name,
     name_str, node_sep, path, trailing_delims, v, value,
