@@ -3,6 +3,10 @@
 use super::{MAX_DEPTH, error::EvalError, math::Op};
 use crate::parser::{is_raw_byte, number_prefix};
 
+/// How deeply an expression nests (`?:`, signs, powers, parentheses): the
+/// public [`MAX_DEPTH`]. A run of `+`, `*`, ... is a chain, not a nesting.
+const MAX_NESTING: usize = MAX_DEPTH;
+
 /// A parsed expression
 #[derive(Debug)]
 pub(super) enum Expr {
@@ -101,7 +105,7 @@ impl<'e> Parser<'e> {
     /// Count one more level of nesting
     fn nest(&mut self) -> Result<(), EvalError> {
         self.depth += 1;
-        if self.depth > MAX_DEPTH {
+        if self.depth > MAX_NESTING {
             return Err(self.error("expression nested too deeply".to_owned()));
         }
         Ok(())

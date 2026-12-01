@@ -2,10 +2,49 @@
 //! values kept, the parameters that depend on themselves, and chains of any
 //! length (see the rules in [`crate::eval`]).
 //!
-//! The public functions each run one outermost evaluation (see
-//! [`Scope::outermost`]). Inside it, the functions give a [`Flow`] when they
-//! give no value: an error, or a name to settle before the evaluation starts
-//! again.
+//! How a read flows. Each public function runs one outermost evaluation
+//! ([`Scope::outermost`]) in a [`Mode`]: a value, or the condition of an `.if`
+//! line, which every function below passes on. The interpreter (`interp`)
+//! meets a name that is not an argument of the function being evaluated and
+//! calls [`Scope::read`] at its level. `read` finds the level that binds the
+//! name (`find_at`: the `parhier` rule, see `lookup`) and notes a read past
+//! [`HSPICE_READ_REACH`](super::HSPICE_READ_REACH). A name no level binds is
+//! `pi`, `time` or `hertz` (0 in a value, not static in a condition), or
+//! undefined. If the level is evaluating the text of that very name
+//! (innermost), the text reads its own name: `read` takes the name at the
+//! level above. Else [`Scope::follow`] runs at the binding level: `temper` is
+//! not static in a condition; the value kept for the mode is used if there is
+//! one; a name that the level is already evaluating is a loop
+//! ([`Flow::Loop`]); a chain too long gives [`Flow::Restart`]. Then the level
+//! takes the value passed on its instance line, else its `.param` or default,
+//! and evaluates the text there (`value_of`, which parses the text once and
+//! hands it to the interpreter, whose reads come back here). A value passed
+//! whose text loops back to it is evaluated, as a whole, at the level above.
+//! The result is kept in the level's cache for the mode.
+//!
+//! The per-level `active` stack holds the names whose text the level is
+//! evaluating, innermost last. It finds loops (a name already on it), a text
+//! that reads its own name (the name last on it), and a chain too long at one
+//! level (its length).
+//!
+//! A loop, a call too deep and a restart are not kept by any cache (see
+//! [`kept`]): they depend on where the evaluation started. The same name read
+//! later, from elsewhere, can have a value (the level above evaluates a value
+//! passed that loops; a chain gets further once more names are kept), and a
+//! loop kept would come back as an error where there is none.
+//!
+//! Chains of any length. An evaluation that has followed [`MAX_CHAIN`] names
+//! at one level, or used [`STACK_BUDGET`] bytes of stack (measured from the
+//! address of a local at the start of the outermost evaluation, so that it
+//! counts every frame, across levels and calls), gives up with
+//! [`Flow::Restart`] at the name it was about to follow. The outermost
+//! evaluation then settles that name ([`Scope::settle`]) with an empty stack:
+//! it follows it, and the names that restart below it in turn, deepest first.
+//! Each name settled leaves its value (or its error) in a cache, so each
+//! round of `settle` keeps at least one more name, and the next attempt gets
+//! further. There are finitely many names, so it ends: with the value, or
+//! with an error if a name comes again in its own pending chain (a loop that
+//! the empty stacks cannot see) or if a loop is met.
 
 use super::{
     MAX_DEPTH,
@@ -18,9 +57,13 @@ use super::{
 use crate::ast::Value;
 use std::f64::consts::PI;
 
+/// How many names one level follows in a chain (`a='b'`, `b='c'`, ...) before
+/// the evaluation starts again from the far name: the public [`MAX_DEPTH`]
+const MAX_CHAIN: usize = MAX_DEPTH;
+
 /// How much stack (in bytes) one evaluation uses before it starts again from the
 /// far name, also across levels. A chain that crosses levels is longer than
-/// [`MAX_DEPTH`] counts.
+/// [`MAX_CHAIN`] counts.
 pub(super) const STACK_BUDGET: usize = 512 * 1024;
 
 /// How a parameter is bound at a level (see [`Scope::binding`]): the value it
@@ -263,7 +306,7 @@ impl<'p> Scope<'p> {
         if active.borrow().iter().any(|k| **k == *key) {
             return Err(Flow::Loop(key.to_owned()));
         }
-        if active.borrow().len() >= MAX_DEPTH || self.session.stack_used() > STACK_BUDGET {
+        if active.borrow().len() >= MAX_CHAIN || self.session.stack_used() > STACK_BUDGET {
             return Err(Flow::Restart {
                 name: key.to_owned(),
                 height: self.height(),

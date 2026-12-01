@@ -93,9 +93,11 @@ pub(crate) use identity::Identity;
 pub(crate) use names::{expr_names, function_name, lower};
 pub(crate) use resolve::Binding;
 
-/// How many parameters one evaluation can follow in a chain (`a='b'`, `b='c'`,
-/// ...) before it starts again from the far name, and how deeply an expression
-/// may nest
+/// How many parameters one evaluation follows in a chain at one level (`a='b'`,
+/// `b='c'`, ...) before it starts again from the far name, and how deeply an
+/// expression may nest. (Inside this module the two uses have their own names,
+/// `MAX_CHAIN` and `MAX_NESTING`. The query tool's `MAX_DEPTH` is another
+/// limit.)
 pub const MAX_DEPTH: usize = 100;
 
 #[cfg(test)]
