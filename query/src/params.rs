@@ -25,6 +25,7 @@
 #[cfg(doc)]
 use crate::Netlist;
 
+mod bins;
 mod budget;
 mod cards;
 mod creation_order;

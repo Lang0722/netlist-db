@@ -21,6 +21,7 @@
 //! (`scripts/hspice_kit/README.md`): the first MOSFET that looks at a bin
 //! (breadth-first) evaluates them in its own instance.
 use super::{
+    bins::{Across, Limits, Size, bin_of, is_limit},
     budget::on_big_stack,
     fmt::{cap_caveats, fmt_num, loc_str},
     reasons::OUT_OF_RANGE,
@@ -31,7 +32,7 @@ use crate::{
     Netlist,
     api::{BinChoice, BinRange, ModelCard, ModelParams, Page, Paged, QueryError, Resolved, page},
     intern::Sym,
-    model::{BinOptions, CardParam, Def, DefId, ElemIdx, ElemKind, ModelDef, ParamDef},
+    model::{CardParam, Def, DefId, ElemIdx, ElemKind, ModelDef, ParamDef},
     paths::{Want, walk},
 };
 use std::collections::{HashMap, HashSet};
@@ -44,118 +45,6 @@ const AS_WRITTEN: &str = "these are the values written on the card: the simulato
 
 /// The caveat of a deck with a `.prot` region.
 const PROTECTED: &str = "the deck has a `.prot` region, which the loader does not read: a card defined there is not seen";
-
-/// The keys of the limits of a bin (`src/models/bins.rs`, `LIMITS`).
-const LIMITS: [&str; 8] = [
-    "lmin",
-    "lmax",
-    "wmin",
-    "wmax",
-    "nfinmin",
-    "nfinmax",
-    "wsheetmin",
-    "wsheetmax",
-];
-
-/// How far below a limit (relative) a value counts as on it
-/// (`src/models/bins.rs`: 1e-15 below does, 3e-15 below does not).
-const EDGE_TOLERANCE: f64 = 2e-15;
-
-/// `min <= x < max`, a value just below a limit counting as on it.
-fn within(x: f64, (min, max): (f64, f64)) -> bool {
-    let tol = |v: f64| v.abs() * EDGE_TOLERANCE;
-    x >= min - tol(min) && x < max - tol(max)
-}
-
-/// The size of a MOSFET, as its bin is chosen (`src/models/bins.rs`,
-/// `Size`).
-#[derive(Debug, Clone, Copy)]
-struct Size {
-    /// L and W, times `.option scale`.
-    l: f64,
-    w: f64,
-    nf: f64,
-    /// `WNFLAG` on the line, if given.
-    wnflag: Option<bool>,
-    /// The fin count, for a bin of level 72 (1 if not given).
-    nfin: f64,
-    /// The sheet width, for a bin of level 72 (0 if not given: then no bin
-    /// with sheet limits holds it, deck `w_sheet_w`).
-    wsheet: f64,
-}
-
-/// What a bin limits besides the length (`src/models/bins.rs`, `Across`).
-#[derive(Debug, Clone, Copy)]
-struct Across {
-    /// `wmin`, `wmax`.
-    width: bool,
-    /// `nfinmin`, `nfinmax` (level 72).
-    fins: bool,
-    /// `wsheetmin`, `wsheetmax` (level 72).
-    sheet: bool,
-}
-
-/// The ranges of a bin, after `.option scalm` (not the fin counts).
-#[derive(Debug, Clone, Copy)]
-struct Limits {
-    l: (f64, f64),
-    width: Option<(f64, f64)>,
-    fins: Option<(f64, f64)>,
-    sheet: Option<(f64, f64)>,
-}
-
-impl Limits {
-    /// The ranges, with the sizes that they compare, when all of them hold
-    /// `size`; `None` when one does not. The width is W/NF unless `WNFLAG=0`
-    /// (on the line, else `.option wnflag`), and the fin count and the sheet
-    /// width must be above 0 (decks `hb_*`).
-    fn hold(&self, size: &Size, opts: &BinOptions) -> Option<Vec<BinRange>> {
-        let per_finger = size.wnflag.unwrap_or(opts.wnflag);
-        let w = if per_finger && size.nf > 0.0 {
-            size.w / size.nf
-        } else {
-            size.w
-        };
-        let range = |name: &str, value: f64, (min, max): (f64, f64)| BinRange {
-            name: name.to_owned(),
-            value,
-            min,
-            max,
-        };
-        if !within(size.l, self.l) {
-            return None;
-        }
-        let mut out = vec![range("l", size.l, self.l)];
-        if let Some(r) = self.width {
-            if !within(w, r) {
-                return None;
-            }
-            out.push(range("w", w, r));
-        }
-        if let Some(r) = self.fins {
-            if !(size.nfin > 0.0 && within(size.nfin, r)) {
-                return None;
-            }
-            out.push(range("nfin", size.nfin, r));
-        }
-        if let Some(r) = self.sheet {
-            if !(size.wsheet > 0.0 && within(size.wsheet, r)) {
-                return None;
-            }
-            out.push(range("wsheet", size.wsheet, r));
-        }
-        Some(out)
-    }
-}
-
-/// `card` is the name of a bin of `base`: `base.suffix`, with a suffix and
-/// no other `.` (`a.b.1` is a bin of nothing; `src/models.rs`,
-/// `ModelIndex::new`).
-fn bin_of(card: &str, base: &str) -> bool {
-    card.split_once('.').is_some_and(|(b, suffix)| {
-        !b.is_empty() && !suffix.is_empty() && !suffix.contains('.') && b.eq_ignore_ascii_case(base)
-    })
-}
 
 /// The reason of a bin without its limits (`SelectError::MissingLimits`).
 fn missing_limits(card: &str) -> String {
@@ -175,7 +64,7 @@ fn not_set(name: &str) -> String {
 /// limit of a bin uses the first item, any other key the last one.
 fn twice(name: &str, lines: &[u32]) -> String {
     let shown: Vec<String> = lines.iter().map(u32::to_string).collect();
-    let rule = if LIMITS.iter().any(|l| l.eq_ignore_ascii_case(name)) {
+    let rule = if is_limit(name) {
         "HSPICE uses the first one for a limit of a bin (deck `mdl_dup_keys`)"
     } else {
         "HSPICE uses the last one (card kit deck `c_dup_key`, probed for `vth0`; golden `ind_level_twice` for the `level` of an `L` card)"
@@ -203,6 +92,40 @@ struct Choice<'n> {
     selection: Option<BinChoice>,
     /// The caveats on the choice.
     caveats: Vec<String>,
+}
+
+/// L, W and NF of a MOSFET, as far as they were computed (a value that
+/// cannot be computed stops the others).
+#[derive(Debug, Default)]
+struct SizeSeen {
+    l: Option<f64>,
+    w: Option<f64>,
+    nf: Option<f64>,
+}
+
+/// The card that [`Netlist::find_bin`] found.
+struct CardFound<'n> {
+    /// The level of the path whose definition holds the card.
+    j: usize,
+    md: &'n ModelDef,
+    by: By,
+    /// The bins of the model name before it, in the order looked at.
+    passed: usize,
+}
+
+/// How a card was chosen.
+enum By {
+    /// The card of the model name.
+    Exact,
+    /// A bin whose ranges hold the MOSFET: the ranges.
+    Bin(Vec<BinRange>),
+}
+
+/// Why no card was found, and the bins looked at before the search
+/// stopped.
+struct Stop {
+    why: String,
+    passed: usize,
 }
 
 /// An item of [`ModelParams::params`]: a `key=value` of the card (its
@@ -308,24 +231,7 @@ impl Netlist {
         let entries = self.card_entries(&params, names);
         let items = page(entries.into_iter(), page_req)?.map(|entry| match entry {
             Entry::Param(at) => {
-                let p = &params[at];
-                let name = self.syms.name(p.name);
-                let same = &items_of[&p.name];
-                let mut more = Vec::new();
-                if same.len() > 1 {
-                    let on: Vec<u32> = same.iter().map(|&s| params[s].loc.line).collect();
-                    more.push(twice(name, &on));
-                }
-                more.extend(self.below_caveats(&r, p, j, k));
-                let mut res = r.resolve_card_param(p, j, more);
-                // HSPICE uses the last item of a key that is not a limit
-                let last = *same.last().expect("the key of this item");
-                if at != last && !LIMITS.iter().any(|l| l.eq_ignore_ascii_case(name)) {
-                    res.value = None;
-                    res.unresolved = Some(set_again(name, params[last].loc.line));
-                }
-                cap_caveats(&mut res.caveats);
-                res
+                self.card_item(&mut r, &params, &items_of[&params[at].name], at, j, k)
             }
             Entry::Missing(name) => Resolved {
                 unresolved: Some(not_set(&name)),
@@ -347,6 +253,37 @@ impl Netlist {
         cap_caveats(&mut caveats);
         answer.caveats = caveats;
         Ok(answer)
+    }
+
+    /// The answer for `params[at]`, an item of the card at level `j`, for
+    /// the element at level `k`; `same` are the items of its key, in card
+    /// order. HSPICE uses the last item of a key that is not a limit of a
+    /// bin, and the first one of a limit.
+    fn card_item(
+        &self,
+        r: &mut Resolver<'_>,
+        params: &[ParamDef],
+        same: &[usize],
+        at: usize,
+        j: usize,
+        k: usize,
+    ) -> Resolved {
+        let p = &params[at];
+        let name = self.syms.name(p.name);
+        let mut more = Vec::new();
+        if same.len() > 1 {
+            let on: Vec<u32> = same.iter().map(|&s| params[s].loc.line).collect();
+            more.push(twice(name, &on));
+        }
+        more.extend(self.below_caveats(r, p, j, k));
+        let mut res = r.resolve_card_param(p, j, more);
+        let last = *same.last().expect("the key of this item");
+        if at != last && !is_limit(name) {
+            res.value = None;
+            res.unresolved = Some(set_again(name, params[last].loc.line));
+        }
+        cap_caveats(&mut res.caveats);
+        res
     }
 
     /// The model name of element `i` of `holder` (at `path`), as HSPICE
@@ -446,31 +383,57 @@ impl Netlist {
         i: ElemIdx,
         model: Sym,
     ) -> Choice<'n> {
-        let opts = self.bin_opts;
-        let mut sel = BinChoice {
-            by: String::new(),
-            l: None,
-            w: None,
-            nf: None,
-            ranges: Vec::new(),
-            bins_passed: 0,
-        };
+        let mut seen = SizeSeen::default();
         let mut caveats = Vec::new();
-        let fail = |why: String, sel: BinChoice, caveats: Vec<String>| Choice {
-            card: Err(why),
-            selection: Some(sel),
+        let found = self
+            .mos_size(r, k, holder, i, &mut seen)
+            .map_err(|why| Stop { why, passed: 0 })
+            .and_then(|size| self.find_bin(r, k, model, &size, &mut caveats));
+        let (card, by, ranges, bins_passed) = match found {
+            Ok(f) => {
+                let (by, ranges) = match f.by {
+                    By::Exact => ("exact", Vec::new()),
+                    By::Bin(ranges) => ("bin", ranges),
+                };
+                (Ok((f.j, f.md)), by, ranges, f.passed)
+            }
+            Err(stop) => (Err(stop.why), "", Vec::new(), stop.passed),
+        };
+        let selection = BinChoice {
+            by: by.to_owned(),
+            l: seen.l,
+            w: seen.w,
+            nf: seen.nf,
+            ranges,
+            bins_passed,
+        };
+        Choice {
+            card,
+            selection: Some(selection),
             caveats,
-        };
-        let size = match self.mos_size(r, k, holder, i, &mut sel) {
-            Ok(size) => size,
-            Err(why) => return fail(why, sel, caveats),
-        };
+        }
+    }
+
+    /// The card of a MOSFET of size `size` whose model name is `model`, at
+    /// level `k` of the path of `r` (see [`Netlist::choose_bin`]); the
+    /// caveats of the known gap go to `caveats`.
+    fn find_bin<'n>(
+        &'n self,
+        r: &mut Resolver<'n>,
+        k: usize,
+        model: Sym,
+        size: &Size,
+        caveats: &mut Vec<String>,
+    ) -> Result<CardFound<'n>, Stop> {
+        let opts = self.bin_opts;
         let name = self.syms.name(model);
         if name.contains('.') {
-            let why = format!(
-                "`{name}` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)"
-            );
-            return fail(why, sel, caveats);
+            return Err(Stop {
+                why: format!(
+                    "`{name}` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)"
+                ),
+                passed: 0,
+            });
         }
         let is_mos = |md: &ModelDef| {
             let t = self.syms.name(md.kind);
@@ -483,51 +446,44 @@ impl Netlist {
             // only an NMOS or PMOS card serves an M line, and a card of
             // another type hides nothing (decks `mt_*`, `mdl_diode_on_m`)
             if let Some(md) = d.models.iter().find(|md| is_mos(md) && md.name == model) {
-                sel.by = "exact".to_owned();
-                sel.bins_passed = seen;
-                return Choice {
-                    card: Ok((j, md)),
-                    selection: Some(sel),
-                    caveats,
-                };
+                return Ok(CardFound {
+                    j,
+                    md,
+                    by: By::Exact,
+                    passed: seen,
+                });
             }
             let bins: Vec<&ModelDef> = d
                 .models
                 .iter()
                 .filter(|md| is_mos(md) && bin_of(self.syms.name(md.name), name))
                 .collect();
-            if bins.is_empty() {
-                continue;
+            let acrosses: Vec<Option<Across>> = bins.iter().map(|md| self.across(d, md)).collect();
+            if let Some(bad) = acrosses.iter().position(Option::is_none) {
+                return Err(Stop {
+                    why: missing_limits(self.syms.name(bins[bad].name)),
+                    passed: seen,
+                });
             }
-            if let Some(bad) = bins.iter().find(|md| self.across(d, md).is_none()) {
-                sel.bins_passed = seen;
-                return fail(missing_limits(self.syms.name(bad.name)), sel, caveats);
-            }
-            for (n, &md) in bins.iter().enumerate() {
-                let across = self.across(d, md).expect("checked above");
-                let limits = match self.bin_limits(r, j, d, md, across) {
-                    Ok(limits) => limits,
-                    Err(why) => {
-                        sel.bins_passed = seen + n;
-                        return fail(why, sel, caveats);
-                    }
-                };
-                if let Some(ranges) = limits.hold(&size, &opts) {
-                    sel.by = "bin".to_owned();
-                    sel.ranges = ranges;
-                    sel.bins_passed = seen + n;
+            for (n, (&md, across)) in bins.iter().zip(acrosses).enumerate() {
+                let across = across.expect("checked above");
+                let limits = self.bin_limits(r, j, d, md, across).map_err(|why| Stop {
+                    why,
+                    passed: seen + n,
+                })?;
+                if let Some(ranges) = limits.hold(size, &opts) {
                     caveats.extend(self.limits_below(r, j, k, d, &bins[..=n]));
-                    return Choice {
-                        card: Ok((j, md)),
-                        selection: Some(sel),
-                        caveats,
-                    };
+                    return Ok(CardFound {
+                        j,
+                        md,
+                        by: By::Bin(ranges),
+                        passed: seen + n,
+                    });
                 }
             }
             caveats.extend(self.limits_below(r, j, k, d, &bins));
             seen += bins.len();
         }
-        sel.bins_passed = seen;
         let why = if seen == 0 {
             format!(
                 "no NMOS or PMOS card `{name}`, nor bins `{name}.N`, on the instance path of the MOSFET"
@@ -546,13 +502,14 @@ impl Netlist {
             }
             why
         };
-        fail(why, sel, caveats)
+        Err(Stop { why, passed: seen })
     }
 
     /// The size of MOSFET `i` of `holder`, evaluated at its level `k`, as
     /// the model selector reads it (`src/models/bins.rs`, `size`): `L` and
     /// `W` (else `.option defl`, `defw`) times `.option scale`, `NF`,
-    /// `WNFLAG`, `NFIN`, `WSHEET`; `sel` gets L, W and NF. A value that
+    /// `WNFLAG`, `NFIN`, `WSHEET`; `seen` gets L, W and NF as they are
+    /// computed. A value that
     /// cannot be computed, and a size at which HSPICE stops (L <= 0, W < 0,
     /// NF < 0, M <= 0: decks `m_l_neg`, `m_l_zero`, `m_w_neg`, `m_nf_neg`,
     /// `m_m_zero`), give the reason.
@@ -562,7 +519,7 @@ impl Netlist {
         k: usize,
         holder: DefId,
         i: ElemIdx,
-        sel: &mut BinChoice,
+        seen: &mut SizeSeen,
     ) -> Result<Size, String> {
         let opts = self.bin_opts;
         let d = &self.defs[holder.idx()];
@@ -582,11 +539,11 @@ impl Netlist {
             }
         };
         let l = value("l")?.unwrap_or(opts.defl) * opts.scale;
-        sel.l = Some(l);
+        seen.l = Some(l);
         let w = value("w")?.unwrap_or(opts.defw) * opts.scale;
-        sel.w = Some(w);
+        seen.w = Some(w);
         let nf = value("nf")?.unwrap_or(1.0);
-        sel.nf = Some(nf);
+        seen.nf = Some(nf);
         let size = Size {
             l,
             w,
@@ -749,7 +706,7 @@ impl Netlist {
     /// stops when only a level below defines the name (`c_top_card_notop`).
     fn below_caveats(&self, r: &Resolver<'_>, p: &ParamDef, j: usize, k: usize) -> Vec<String> {
         let key = self.syms.name(p.name);
-        if !LIMITS.iter().any(|l| l.eq_ignore_ascii_case(key)) {
+        if !is_limit(key) {
             return Vec::new();
         }
         self.bound_below(r, p, j, k)
@@ -780,7 +737,7 @@ impl Netlist {
         for &md in bins {
             for cp in d.card_params(md) {
                 let key = self.syms.name(cp.name);
-                if !LIMITS.iter().any(|l| l.eq_ignore_ascii_case(key)) {
+                if !is_limit(key) {
                     continue;
                 }
                 for found in self.bound_below(r, &cp.param(md), j, k) {
