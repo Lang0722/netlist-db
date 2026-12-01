@@ -1,9 +1,11 @@
 //! The pre-pass over the files of the first run for what the MOSFET lines
 //! depend on: the model names of the deck and `.option wl`.
 
+use super::statements::option_item;
 use netlist_db::{
     Parsed,
-    ast::{ASTBuilder, ModelTypeBuilder, Segment, ValueBuilder},
+    ast::{ASTBuilder, ModelTypeBuilder, Segment},
+    models::{bin_rules::bin_base, options::wl_item},
 };
 use std::collections::{HashSet, VecDeque};
 
@@ -23,9 +25,9 @@ impl MosPrepass {
     ///   base `nch` of each bin `nch.1`. HSPICE takes a word of a MOSFET line
     ///   as its model when a card of that name is anywhere in the deck
     ///   (golden/NOTES.md, the words before the model name of a MOSFET);
-    /// - `.option wl`, read as the selector reads it (`models/bins.rs`, decks
-    ///   `opt_wl_*`, `wv_*`): only `wl` and `wl=1` set it, and the last one
-    ///   wins. The top level comes before its subckts, so the last one of the
+    /// - `.option wl`, read with the selector's rule
+    ///   (`netlist_db::models::options::wl_item`, decks `opt_wl_*`, `wv_*`):
+    ///   only `wl` and `wl=1` set it, and the last one wins. The top level comes before its subckts, so the last one of the
     ///   top level wins, else the last one of the first subckt that has one.
     ///
     /// A level is read in deck order: an included file is read at its
@@ -78,7 +80,7 @@ impl MosPrepass {
                 let text = &texts[pid];
                 for (k, v) in &local.option {
                     if text[k.start..k.end()].eq_ignore_ascii_case("wl") {
-                        wl = Some(matches!(v, None | Some(ValueBuilder::Num(1.0))));
+                        wl = Some(wl_item(option_item(v.as_ref(), text)));
                     }
                 }
                 for m in &local.model {
@@ -89,15 +91,11 @@ impl MosPrepass {
                         continue;
                     }
                     let name = text[m.name.start..m.name.end()].to_ascii_lowercase();
-                    match name.split_once('.') {
-                        None => _ = names.insert(name),
+                    if !name.contains('.') {
+                        names.insert(name);
+                    } else if let Some(base) = bin_base(&name) {
                         // a bin of `base`; `a.b.1` names no model
-                        Some((base, bin))
-                            if !base.is_empty() && !bin.is_empty() && !bin.contains('.') =>
-                        {
-                            names.insert(base.to_owned());
-                        }
-                        Some(_) => {}
+                        names.insert(base.to_owned());
                     }
                 }
                 queue.extend(local.subckt.iter().map(|s| (vec![(&s.ast, pid)], false)));

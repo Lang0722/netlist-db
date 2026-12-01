@@ -8,6 +8,7 @@
 //! arenas of that definition, so an element owns no heap memory.
 
 use crate::{api::Level, intern::Sym};
+use netlist_db::models::options;
 
 /// A definition: the top level ([`ROOT`]) or one `.subckt`/`.macro`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -172,7 +173,7 @@ impl CardParam {
 }
 
 /// The `.option` items that choose the bin of a MOSFET, read as the model
-/// selector reads them (`src/models/bins.rs`, `Options::new`): those of the
+/// selector reads them (`netlist_db::models::options`): those of the
 /// top level of the first run, the last plain number of each, where a value
 /// of 0 or less gives the default back. HSPICE ignores other values (`'7u'`,
 /// a name, an expression: decks `opt_scale_*`, `opd_*`, `os_*`, `zd_*`,
@@ -196,11 +197,11 @@ pub(crate) struct BinOptions {
 impl Default for BinOptions {
     fn default() -> Self {
         BinOptions {
-            scale: 1.0,
-            scalm: 1.0,
-            defl: 1e-4,
-            defw: 1e-4,
-            wnflag: true,
+            scale: options::DEFAULT_SCALE,
+            scalm: options::DEFAULT_SCALM,
+            defl: options::DEFAULT_DEFL,
+            defw: options::DEFAULT_DEFW,
+            wnflag: options::DEFAULT_WNFLAG,
         }
     }
 }

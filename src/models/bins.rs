@@ -1,6 +1,7 @@
 //! A bin as its model card defines it: which limits it sets, and their
 //! values at a level (the rules on the numbers are in `bin_rules`).
 
+pub(super) use super::bin_rules::LIMITS;
 use super::{
     bin_rules::{Across, Limits},
     error::SelectError,
@@ -9,18 +10,6 @@ use crate::{
     ast::{KeyValue, Model, Value},
     eval::Scope,
 };
-
-/// The parameters of a bin that its ranges are made of
-pub(super) const LIMITS: [&str; 8] = [
-    "lmin",
-    "lmax",
-    "wmin",
-    "wmax",
-    "nfinmin",
-    "nfinmax",
-    "wsheetmin",
-    "wsheetmax",
-];
 
 /// The first parameter `key` of the model card `model`
 fn param<'m, 's>(model: &'m Model<'s>, key: &str) -> Option<&'m KeyValue<'s>> {
