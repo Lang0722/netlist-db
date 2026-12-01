@@ -609,7 +609,7 @@ fn alter_in_included_subckt() {
 fn include_cycle_guard() {
     use netlist_db::{
         FileId, Files, Parsed, ParsedId,
-        ast::{ASTBuilder, Segment},
+        parse_tree::{ASTBuilder, Segment},
     };
     use std::sync::{Arc, OnceLock};
     // top -> a -> b -> a: a parse result that the parser's file reuse

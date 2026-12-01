@@ -16,7 +16,7 @@ use crate::{
     model::SourceFile,
 };
 use netlist_db::parser::parse_top_multi_with;
-use netlist_db::{FileId, Files, ParseErrorInner, ParseOptions, Parsed, ast::Segment};
+use netlist_db::{FileId, Files, ParseErrorInner, ParseOptions, Parsed, parse_tree::Segment};
 
 /// Parses and loads the deck of `opts`.
 pub(crate) fn load(opts: &LoadOptions) -> Result<Netlist, LoadError> {

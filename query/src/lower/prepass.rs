@@ -4,8 +4,9 @@
 use super::statements::option_item;
 use netlist_db::{
     Parsed,
-    ast::{ASTBuilder, LocalAST, ModelTypeBuilder, Segment},
+    ast::ModelTypeBuilder,
     models::{bin_rules::bin_base, options::wl_item},
+    parse_tree::{ASTBuilder, LocalAST, Segment},
 };
 use std::collections::{HashSet, VecDeque};
 

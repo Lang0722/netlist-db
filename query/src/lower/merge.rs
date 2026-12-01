@@ -3,7 +3,7 @@
 //! lowering visits them merged, so that the diagnostics of a file are in
 //! line order and each name gets the spelling of its first appearance.
 
-use netlist_db::{ParseError, ast::LocalAST};
+use netlist_db::{ParseError, parse_tree::LocalAST};
 
 /// The kinds of statements of a `LocalAST`, in the order that breaks a tie
 /// between the first statements of two kinds on one line.

@@ -11,7 +11,8 @@ use crate::{
 };
 use netlist_db::{
     Span,
-    ast::{DataValuesBuilder, LocalAST, TokenBuilder, ValueBuilder},
+    ast::{DataValuesBuilder, TokenBuilder, ValueBuilder},
+    parse_tree::LocalAST,
 };
 use std::collections::{HashMap, HashSet};
 
