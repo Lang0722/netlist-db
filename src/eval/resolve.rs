@@ -68,7 +68,10 @@ pub(super) const STACK_BUDGET: usize = 512 * 1024;
 
 /// How a parameter is bound at a level (see [`Scope::binding`]): the value it
 /// has there (the bits of a number, or the error that computing it gave), if
-/// this level or one above binds it.
+/// this level or one above binds it. An error is kept as its text: what a
+/// reader of the result sees. Two different errors can read the same (the
+/// syntax errors of the texts "1+` in `2`` in `1+" and "2`` in `1+"), so the
+/// keys built on this compare their text, not the errors.
 pub(crate) type Binding = Option<Result<u64, String>>;
 
 /// Why an evaluation inside the outermost one gives no value. Only the

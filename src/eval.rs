@@ -63,6 +63,40 @@
 //! assert_eq!(top.eval_str("2*wn + 100n"), Ok(2.1e-6));
 //! ```
 //!
+//! # The other engine
+//!
+//! The repository has a second engine for expressions and parameters: the
+//! crate `netlist-expr` (`expr/`), used by the query tool through
+//! `query/src/params/`. This one serves the model selector ([`crate::models`]).
+//! The split is known and kept on purpose for now: the two give different
+//! results on some inputs, and which of them HSPICE agrees with in each case
+//! is still open. So they are not merged. The differences, here first and
+//! `netlist-expr` second:
+//! - `x/0` is `x*1e28` (`0/0` is 0); it is an error.
+//! - A value is true (for `?:`, `&&`, `||`) from an absolute 1e-28, and in an
+//!   `.if` condition when it is not 0, with `<` and `>` exact there; it is true
+//!   when not 0, and `<`, `>` always have the 1e-13 tolerance.
+//! - `exp` (and `sinh`, `cosh`) reads its argument up to 80; it overflows to an
+//!   error.
+//! - `log`, `ln`, `log10` and `db` read `|x|` from 1e-28 (`db(0)` is -560); at 0
+//!   they are an error.
+//! - `asin` and `acos` out of range give 0; they are an error.
+//! - `pow(0,y)` and `pwr(0,y)` give 0; `pow(0,0)` is 1 and `pow(0,-1)` an error.
+//!   (The operator `**` gives 0 for a zero base in both.)
+//! - `min` and `max` take one or more arguments; exactly two.
+//! - A statistical function evaluates only its first argument; it evaluates
+//!   all, and checks their number.
+//! - A result that is not finite is an error at the end only; at each step.
+//! - The grammar: `'` and `"` are white space (`'1+2'*'3'` is 7), `{` is an
+//!   error, a `+` at the start of a line continues it (`1\n+2` is an error), a
+//!   name can hold `.` and `$`, three signs (`a---b`) are an error, and a run of
+//!   operators of any length is read; `'` groups like a parenthesis (9), `"` is
+//!   an error, `{}` group, `\n+` is an addition (3), a name is ASCII letters,
+//!   digits and `_`, and an expression is at most 256 deep.
+//!
+//! `query/tests/selector_agree.rs` checks that the two tools agree on the decks
+//! where they must: there every MOSFET has the same model, L and W in both.
+//!
 //! The modules: `math` (the arithmetic, as measured), `parse` (the syntax),
 //! `scope` (the definitions of a level), `lookup` (which level binds a name),
 //! `resolve` (the value of a parameter), `interp` (the value of an
