@@ -1,6 +1,24 @@
 //! A concurrent parser of HSPICE netlists: [`parser`] reads the files into
 //! a [`parse_tree`], [`Files::build`] makes the netlist ([`AST`]) of it,
 //! and [`models`] and [`eval`] select models and evaluate parameters.
+//!
+//! The modules, from the text to the answers:
+//! - positions and diagnostics: `span`, `err`;
+//! - the data: [`ast`] (statements), [`instance`] (element lines),
+//!   [`parse_tree`] (the parse of one file). Each statement type has two
+//!   forms: `XBuilder`, whose texts are [`Span`]s into the file (what the
+//!   parser makes), and `X`, whose texts are `&str` (what [`Files::build`]
+//!   makes), derived from the first through the `Builder` trait;
+//! - [`parser`]: files to parse trees, each file once, in parallel;
+//! - `netlist_build` ([`Files::build`]), `level_order` (the netlist order
+//!   of a level with `.if` blocks), [`display`] (the printer);
+//! - [`eval`]: the values of parameters through the hierarchy;
+//! - [`models`]: the model of each MOSFET, as a list or as counts;
+//! - [`sim_output`]: readers of HSPICE output files;
+//! - [`hierarchy`]: the internal nodes and the subckts that a subckt uses.
+//!
+//! `docs/ARCHITECTURE.md` in the repository says how this crate and the
+//! others fit together.
 
 #[expect(unused_imports)]
 #[cfg(not(feature = "tracing"))]

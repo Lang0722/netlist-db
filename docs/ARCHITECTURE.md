@@ -1,0 +1,185 @@
+# Architecture
+
+This file is the map of the repository: what each crate is for, how data
+flows from a netlist file to an answer, the rules a change must keep, and the
+design debts that are known. Each crate root and each module has a `//!` doc
+that states its one job; this file says how they fit together.
+
+## The crates
+
+| Crate | Path | What it is | Depends on |
+|---|---|---|---|
+| `netlist-expr` | `expr/` | HSPICE number literals and expressions: a parser and an evaluator. Knows nothing about netlists. No dependencies. | — |
+| `netlist-macros` | `macros/` | The `Builder` derive (see "Two forms of every statement"). | — |
+| `netlist-db` | `src/` | The parser of HSPICE netlists, the netlist it builds, and the model selector (which `.model` bin each MOSFET uses). | `netlist-expr`, `netlist-macros` |
+| `netlist-query` | `query/` | A query engine over a parsed deck for LLM tools: small questions, JSON answers, in pages. | `netlist-db`, `netlist-expr` |
+| `pybind` | `pybind/` | The Python module `netlist_db`: every query of `netlist-query`, answers as JSON. | `netlist-query` |
+| `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. | `pybind` |
+
+Dependencies point one way: a crate never reaches into the internals of the
+crate it uses, and inside `netlist-query` no module cycle exists (the module
+map in `query/src/lib.rs` lists the modules in layer order).
+
+## From a file to an answer
+
+```text
+            deck.sp, included files, .lib sections
+                           │
+                 netlist_db::parser            reads each file once, in parallel
+                           │
+                 netlist_db::parse_tree        per file: statements in segments,
+                           │                   texts as Spans into the file text
+          ┌────────────────┴──────────────────┐
+   Files::build (netlist_build)        netlist_query::lower
+          │                                   │
+   AST<'s>  (texts as &str)            model  (owned, names interned)
+          │                                   │
+   eval (parameters) ── models         hier (bindings, copies, diagnostics)
+          │                                   │
+   model_select (example, CLI)         queries: overview, subckts, element_info,
+                                              params, nets  →  api (answers)
+                                              │
+                                       pybind  →  mcp_server
+```
+
+Two consumers read the same parse:
+
+- **The netlist build** (`Files::build` in `src/netlist_build.rs`) walks the
+  segments, follows includes, opens `.subckt` bodies and `.if` blocks, and
+  makes one `AST<'s>` that borrows its texts from the file texts. The model
+  selector (`src/models/`) and its parameter evaluator (`src/eval/`) work on
+  that `AST`, and expand the hierarchy as they walk it.
+- **The query tool** does not use the `AST`. `query/src/lower/` reads the
+  parse tree itself (the span form) and lowers it into an owned model with
+  interned names (`query/src/model.rs`), because a query session must outlive
+  the parse and stay small: memory follows the input lines, not the expanded
+  hierarchy. The hierarchy is analysed once at load (`query/src/hier/`) and
+  never expanded; a query walks one instance path (`query/src/paths/`).
+
+### Two forms of every statement
+
+The parser never copies text: a parsed statement holds `Span`s (offsets into
+its file). Each statement type therefore exists twice: `XBuilder` (texts are
+`Span`s, what the parser makes and the query tool reads) and `X<'s>` (texts
+are `&str`, what `Files::build` makes). The second is generated from the
+first by `#[derive(Builder)]` (`macros/`), so a built type has no definition
+in the source: read its `XBuilder`. The trait is in `src/builder.rs`.
+
+## The layers inside `netlist-db`
+
+- `span`, `err`, `builder`: positions, diagnostics, the span-to-text trait.
+- `ast`, `instance`, `parse_tree`: the data — statements, element lines, and
+  the per-file parse structure.
+- `parser/`: files to parse trees. `mod.rs` is the entry
+  (`parse_top_multi_with`); `manager` and `include/` find, read and share
+  files; `file_text`, `lines`, `tokens/` are the text and word level;
+  `statement`, `record_commands`, `subckt`, `title`, `lib_line`, `prot`,
+  `blocks`, `levels` are the statement level; `instance/` holds one module
+  per element family.
+- `netlist_build`, `level_order`, `display`: parse trees to an `AST`, the
+  netlist order of a level with `.if` blocks, and the printer.
+- `eval/`: the values of parameters through the hierarchy (the module doc of
+  `src/eval.rs` is the specification of the rules, as measured).
+- `models/`: the model selector — the list of every MOSFET with its model
+  (`walk`), and the counts without visiting each one (`summary`).
+- `sim_output/`: readers of HSPICE output files (`.mc0`, `.mt0`, `.sw0`);
+  independent of the rest.
+- `hierarchy`: `Subckt::append`, an older public walk of internal nodes.
+
+## Two parameter engines, on purpose for now
+
+Parameters and expressions are evaluated in two places:
+
+- `src/eval/` — for the model selector. Its own expression parser and
+  arithmetic, a `Scope` per instance level, values only.
+- `expr/` with `query/src/params/` — for the query tool. A resolver that
+  works on the interned model and gives, with each value, the chain of
+  definitions behind it and the caveats.
+
+They implement the same HSPICE scope rules (`.option parhier`, the order of
+instance values, `.param` lines and `.subckt` defaults, a text that reads its
+own name) and `query/tests/selector_agree.rs` checks that the two tools agree
+on MOSFET sizes and bins. The pure bin rules are shared
+(`netlist_db::models::bin_rules`, `models::options`).
+
+They are not merged because their arithmetic differs in real results, so a
+merge would change answers: division by zero (`x*1e28` in `src/eval`, an
+error in `expr`), truth (from `1e-28` against "not 0"), `exp` (argument
+clamped at 80 against not clamped), `log` at 0, `asin`/`acos` out of range,
+`pow(0,-1)`, `min`/`max` with more than two arguments, and parts of the
+grammar. They also differ on `.if`: the selector evaluates the conditions for
+each instance, the query tool reads every branch and says so in a caveat.
+Which engine HSPICE agrees with in each arithmetic case is recorded for
+`src/eval` (its module doc cites the decks) and not yet measured for `expr`.
+Unifying them is a behavior decision, not a refactor.
+
+## Where the behavior comes from
+
+The reference is HSPICE P-2019.06, not a document. Every rule that looks odd
+was measured:
+
+- `golden/cases/<name>/` holds a deck, HSPICE's listing and the expected
+  answers; `golden/NOTES.md` records each finding by topic.
+- `scripts/hspice_kit/` holds the kits that were run on HSPICE and the
+  record of the comparison rounds (`scripts/README.md` maps the folder).
+- A comment that names a golden case or a deck (``golden `ovr_self_local` ``,
+  ``deck `c_dup_key` ``) marks a rule that was measured. Keep the rule and
+  the citation when you move the code.
+
+## What a change must keep
+
+- **Text is behavior.** Messages, caveats, reasons and diagnostics are read
+  by tools and matched by tests: the wording and the order are part of the
+  interface.
+- **Order is behavior.** Diagnostics come in a documented order
+  (`Netlist::diagnostics`). The spelling of a name in an answer is that of
+  its first appearance, which depends on the order of `intern` calls in
+  `query/src/lower/`.
+- **Cost is behavior.** The parser, the selector's summary and the query
+  loader are linear in the input by design. `query/tests/perf.rs` (ignored by
+  default; the README gives the command) gates load time, query time and
+  peak memory; `query/src/params/tests.rs` and `query/src/hier/tests.rs` pin
+  work counts. Struct sizes in `query/src/model.rs` have tests.
+- **A latent bug gets its own commit**, with the golden case or deck that
+  shows HSPICE's answer.
+
+## Tests
+
+| What | Where | Run |
+|---|---|---|
+| Unit tests of a module | next to it: `x/tests.rs`, or `mod tests` in the file | `cargo test -p <crate>` |
+| Whole-deck tests of the parser and selector | `src/tests/`, `src/parser/tests/` | `cargo test -p netlist-db` |
+| The query tool through its public API | `query/tests/` (`hier/`, `golden/` by topic) | `cargo test -p netlist-query` |
+| The two tools agree | `query/tests/selector_agree.rs` | same |
+| Speed and memory gates | `query/tests/perf.rs` | see README, "Speed and memory" |
+| The `model_select` CLI | `tests/model_select_cli.rs` | `cargo test -p netlist-db` |
+| Python API, MCP server | `pybind/tests/`, `mcp_server/tests/` | need `maturin` (README, "Install"); not run in CI |
+
+CI (`.github/workflows/build.yml`) runs `cargo fmt --check`, `cargo check`,
+`cargo test --release` and `cargo clippy` on `netlist-db`, `netlist-query`
+and `netlist-expr`.
+
+## Known design debts
+
+These are structural, known, and were left because fixing them changes a
+public type or the data model, not only the structure:
+
+- **Netlist order is rebuilt in three places.** The parser keeps one list
+  per kind of statement in a level, so the order of statements of different
+  kinds is recovered afterwards: `BlockPlace` and `in_order`
+  (`src/level_order.rs`) for `.if` blocks, the re-definition of later
+  `.param` lines in `src/eval/activate.rs`, and the merge by line in
+  `query/src/lower/merge.rs`. One ordered sequence per level in the parse
+  tree would remove all three.
+- **`netlist_query::Netlist` is one struct with many crate-visible fields**,
+  filled step by step by the load pipeline, with `impl Netlist` blocks in
+  many modules. The hierarchy graph is behind accessors (`Hier`); the rest
+  of the model is not.
+- **Error conventions differ.** `Files::build` logs and returns a flag, the
+  `sim_output` readers log and return no detail, `Subckt::append` returns a
+  `String`, and the query tool reads `ParseError`s back out of the parse
+  tree. A top file that cannot be read becomes a parse entry that
+  `query/src/load.rs` has to recognise.
+- **Two parameter engines** (above).
+- **Names that collide across crates**: `ParHier`/`Parhier`, two `Scope`s,
+  two `Walk`s and `PathLevel`s, two `EvalError`s (one per engine).

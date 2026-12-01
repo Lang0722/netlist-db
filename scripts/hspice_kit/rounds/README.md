@@ -51,13 +51,13 @@ general text of that NOTES section.
 | File | Round | What it probed (from the file) | Findings recorded in | Re-run |
 |---|---|---|---|---|
 | `forms.py` | f1 | small decks, each one question to HSPICE | NOTES "Differences that stay" (`inc_*`, `m_name_dup*`, `x_dup_name`, `model_redefined*`, `subckt_redefined*`, `o_title_*`, `p_func_same_as_param`, `mdl_lv49_bins`); `query/tests/cards.rs`, `query/src/params/cards.rs` (`mdl_dup_keys`) | yes |
-| `forms2.py` | f2 | the rules of `.if`, of `.option` values, and the other open forms | NOTES (`if2_str`, `if2_nested_300`); `src/tests/if_blocks.rs` (`if2_*`), `query/tests/golden.rs` (`t_tnom_op`) | yes |
+| `forms2.py` | f2 | the rules of `.if`, of `.option` values, and the other open forms | NOTES (`if2_str`, `if2_nested_300`); `src/tests/if_blocks.rs` (`if2_*`), `query/tests/golden/` (`t_tnom_op`) | yes |
 | `forms3.py` | f3 | equality tolerance, order of `.param` and `.if`, option forms, abbreviations, depth | NOTES (`dp_if_1000`); `src/eval/tests.rs` (`cmp_if`, `cmp_ternary`), `src/tests/if_blocks.rs` (`ord_*`), `tests/model_select_cli.rs` (`oph_flag`) | yes |
-| `forms4.py` | f4 | tolerance of comparisons, more short keywords, depth, FinFET levels | NOTES (`dp_loc_*`, `ff_73_*`); `src/tests/selector_rules.rs` (`dp_loc_*`), `query/tests/golden.rs` (`ab_temp_*`) | yes |
-| `forms5.py` | f5 | thresholds and rules that the fixes need | `src/eval/tests.rs` (`tr_ternary`, `xo_param_body`), `query/tests/golden.rs` (`eq_edge`) | yes |
+| `forms4.py` | f4 | tolerance of comparisons, more short keywords, depth, FinFET levels | NOTES (`dp_loc_*`, `ff_73_*`); `src/tests/selector_rules.rs` (`dp_loc_*`), `query/tests/golden/` (`ab_temp_*`) | yes |
+| `forms5.py` | f5 | thresholds and rules that the fixes need | `src/eval/tests.rs` (`tr_ternary`, `xo_param_body`), `query/tests/golden/` (`eq_edge`) | yes |
 | `forms6.py` | f6 | which contexts compare with a tolerance; division by small values | `src/eval/tests.rs` (`v_param_lt`) | yes |
 | `forms7.py` | f7 | FinFET bins (level 72), `wl` values, `log(0)` | NOTES "Rules that the code now follows" (FinFET bins); `src/tests/selector_rules.rs` (`g_log0`), `src/models/bins.rs` (`w_sheet_w`) | yes |
-| `forms8.py` | f8 | the open questions of the fixes | NOTES (`mc_macmod*`, `z_l0_xl`, `z_w0_lv1`); `src/tests/line_forms.rs` (`in_over_plus`), `src/tests/selection.rs`, `src/models/bins.rs`, `query/tests/golden.rs` (`sv_hertz`) | yes |
+| `forms8.py` | f8 | the open questions of the fixes | NOTES (`mc_macmod*`, `z_l0_xl`, `z_w0_lv1`); `src/tests/line_forms.rs` (`in_over_plus`), `src/tests/selection.rs`, `src/models/bins.rs`, `query/tests/golden/` (`sv_hertz`) | yes |
 | `forms9.py` | f9 | words after a list value, FinFET bins with both kinds of limit, nested sections, `hertz` in a condition, DEFL 0 | `src/tests/line_forms.rs` (`lt_*`) | yes |
 | `forms10.py` | f10 | size options of 0 or below, `.lib` definitions in a deck, the first run of `.alter` decks | NOTES (`al_inside_inc`) | yes |
 | `forms11.py` | f11 | which values a condition reads under `parhier=global`, the 4th word naming a model, empty listings | no deck named | yes |

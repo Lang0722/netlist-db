@@ -337,49 +337,79 @@ MOSFETs) loads in 0.84 s. The same text with no `*|DSPF` line loads in
 
 ## Where the code is
 
+`docs/ARCHITECTURE.md` explains how the crates fit together: the flow from a
+file to an answer, the layers, the rules a change must keep, and the known
+design debts. Each crate root and each module starts with a `//!` line that
+states its one job; this table says where to start looking.
+
 | To find | Look in |
 |---|---|
-| The types of parsed statements: values, `key=value`, `.model`, `.subckt`, `.data` | `src/ast.rs` |
+| **The parser (`netlist-db`, `src/`)** | |
+| Spans, file ids, positions | `src/span.rs` |
+| Parse errors, their severity and how they are printed | `src/err.rs` |
+| The types of parsed statements: values, `key=value`, `.model`, `.data` | `src/ast.rs` |
 | Element lines as parsed: R, C, L, sources, M, Q, D, X, E/F/G/H, K | `src/instance.rs` |
-| Spans, file ids and file storage | `src/span.rs` |
-| Parse errors and how they are printed | `src/err.rs` |
-| The text of a file before the parse: bytes, comments, joined lines | `src/parser/source.rs` |
+| The parse of one file: segments, `.subckt` bodies, title and `.end` | `src/parse_tree.rs` |
+| The entry of a parse and its options (`parse_top_multi_with`) | `src/parser/mod.rs` |
 | The parallel parse of the included files (`ParseManager`) | `src/parser/manager.rs` |
-| Include lines: search, read, limits (`IncludeLimits`) | `src/parser/include.rs` |
-| Words of a line: separators, numbers, names, values | `src/parser/tokens.rs` |
-| Statements: dot commands, `.subckt` headers | `src/parser/statement.rs` |
-| Blocks that a failed statement skips | `src/parser/blocks.rs` |
-| Element lines (M, X, R, C, sources) | `src/parser/instance.rs` |
-| `.ic` and `.nodeset` node voltages | `src/parser/cmds.rs` |
-| Readers of HSPICE output files (`.mc0`, `.mt0`, `.sw0`) | `src/parser/data_mc.rs`, `src/parser/data_meas.rs`, `src/parser/data_sweep.rs` |
+| Include lines: finding the file, reading it, `.lib` sections, limits | `src/parser/include/` |
+| The text of a file before the parse: bytes, comments, joined lines | `src/parser/file_text.rs`, `src/parser/lines.rs` |
+| Words of a line: separators, names, numbers, values, `key=value` | `src/parser/tokens/` |
+| The statement loop and what each dot command does | `src/parser/statement.rs` |
+| Dot-command names and short forms (`canonical_cmd`) | `src/parser/command_names.rs` |
+| `.model`, `.data`, `.ic`, `.nodeset` | `src/parser/record_commands.rs` |
+| `.subckt` headers, the title line, `.lib` lines, `.prot` regions | `src/parser/subckt.rs`, `title.rs`, `lib_line.rs`, `prot.rs` |
+| The structure of a file (segments, nested levels); blocks that a failed statement skips | `src/parser/levels.rs`, `src/parser/blocks.rs` |
+| Element lines, one module per family (R/C/L, M, Q/D, V/I, E/F/G/H, X, K) | `src/parser/instance/` |
 | The walk from a parse to a netlist (`Files::build`) | `src/netlist_build.rs` |
+| The netlist order of a level with `.if` blocks | `src/level_order.rs` |
 | Printing a netlist back as text | `src/display.rs` |
-| The walk down the subckt hierarchy (`Subckt::append`) | `src/hierarchy.rs` |
-| The selector's parameters and scopes | `src/eval.rs` |
-| The selector's expression parser and built-in functions | `src/eval/expr.rs` |
-| Model selection for each MOSFET | `src/models.rs` |
-| Bin rules: limits, L and W of a line | `src/models/bins.rs` |
+| The `Builder` trait and its derive (the `XBuilder` and `X` forms of a type) | `src/builder.rs`, `macros/` |
+| Readers of HSPICE output files (`.mc0`, `.mt0`, `.sw0`) | `src/sim_output/` |
+| **The model selector (`netlist-db`)** | |
+| The rules of parameters and expressions, as measured | the module doc of `src/eval.rs` |
+| Parameters of a level, lookup under `parhier`, the value of a name | `src/eval/scope.rs`, `lookup.rs`, `resolve.rs` |
+| Expressions: syntax, arithmetic and built-in functions, the interpreter | `src/eval/parse.rs`, `math.rs`, `interp.rs` |
+| `.if` blocks; the top level, options and `temper` | `src/eval/activate.rs`, `src/eval/top.rs` |
+| The rules of model selection, as measured | the module doc of `src/models.rs` |
+| The choice of a model for one MOSFET | `src/models/select.rs` |
+| Bin rules on numbers; a bin's card; `.option` values; L and W of a line | `src/models/bin_rules.rs`, `bins.rs`, `options.rs`, `line.rs` |
+| Every MOSFET with its model (the list) | `src/models/walk.rs`, `src/models/path.rs` |
 | Model counts through the hierarchy (`--summary`) | `src/models/summary.rs` |
-| Query tool: the output types and paging | `query/src/api.rs` |
-| Query tool: the owned model that the queries read | `query/src/model.rs` |
-| Query tool: names in any letter case (`Sym`) | `query/src/intern.rs` |
-| Query tool: from a parse to its data | `query/src/lower.rs`, `query/src/lower/` |
-| Query tool: instances and their counts | `query/src/hier.rs`, `query/src/hier/` |
-| Query tool: instance paths (`x1.x2.m3`) | `query/src/paths.rs` |
-| Query tool: nets (`net_info`, `trace_net`) | `query/src/nets.rs` |
-| Query tool: DSPF parasitic files | `query/src/dspf.rs` |
-| Query tool: load checks for forms that HSPICE rejects | `query/src/rejects.rs` |
-| Query tool: parameters | `query/src/params.rs`, `query/src/params/` |
-| Query tool: the card of an element and its values (`resolve_model`) | `query/src/params/cards.rs` |
-| Query tool: expressions | `expr/src/` |
+| The walk of internal nodes (`Subckt::append`) | `src/hierarchy.rs` |
+| The command-line tools | `examples/model_select.rs`, `examples/parser_multi.rs` |
+| **The query tool (`netlist-query`, `query/src/`)** | |
+| The module map, `Netlist`, `LoadOptions` | `query/src/lib.rs` |
+| The answer types and paging | `query/src/api.rs` |
+| The owned model that the queries read; names in any letter case (`Sym`) | `query/src/model.rs`, `query/src/intern.rs` |
+| The load pipeline | `query/src/load.rs` |
+| From a parse to the model: statements, element lines, includes, sweeps, diagnostics | `query/src/lower.rs`, `query/src/lower/` |
+| The hierarchy analysis: bindings, copies, expanded totals, its diagnostics | `query/src/hier.rs`, `query/src/hier/` |
+| Load checks for forms that HSPICE rejects | `query/src/rejects.rs` |
+| Instance paths (`x1.x2.m3`): the walk and its lookup contexts | `query/src/paths.rs`, `query/src/paths/` |
+| `summary`, `diagnostics` | `query/src/overview.rs` |
+| `list_subckts`, `subckt_info`, `subckt_text`, `instances_of` | `query/src/subckts.rs` |
+| `element_info` | `query/src/element_info.rs` |
+| `net_info`, `trace_net`; net keys and the net index | `query/src/nets.rs`, `query/src/nets/trace.rs`, `query/src/netkey.rs` |
+| DSPF parasitic files | `query/src/dspf.rs`, `query/src/dspf/scan.rs` |
+| Parameter resolution: the engine | `query/src/params/resolver.rs`, `funcs.rs`, `creation_order.rs`, `index.rs`, `budget.rs`, `graph.rs`, `fail.rs` |
+| `resolve_param`, `resolve_element`, `resolve_model` | `query/src/params/param.rs`, `element.rs`, `cards.rs` |
+| How an R, C or L line reads | `query/src/rcl.rs` |
+| Caveats of `.alter` runs and sweeps | `query/src/other_runs.rs` |
+| How answers write places, texts and names; name matching; statement text | `query/src/show.rs`, `names.rs`, `text.rs`, `defs.rs` |
+| Expressions and number literals of the query tool | `expr/src/` |
+| **Around the code** | |
+| The Python module and the MCP server | `pybind/`, `mcp_server/` |
+| HSPICE findings and the golden cases | `golden/NOTES.md`, `golden/cases/` |
+| HSPICE kits, comparison rounds, generators | `scripts/` (`scripts/README.md`) |
 
-Some files keep their tests in a `tests.rs` in the folder named after the
-file: the tests of `src/models.rs` are in `src/models/tests.rs`. The others
-have an inline `mod tests` at the end of the file (`src/span.rs`,
-`query/src/paths.rs`). The parser tests that parse whole decks are in
-`src/parser/*_tests.rs`, a file for each topic. `src/tests/` holds the
-tests of the whole crate, a file for each topic. `query/tests/` holds the
-tests of the query tool that load decks through its public API.
+Tests: the unit tests of a module are next to it, in a `tests.rs` in the
+folder named after the file (`src/models/tests.rs`) or in a `mod tests` at
+the end of the file. Whole-deck tests of the parser are in
+`src/parser/tests/` and of the whole crate in `src/tests/`, a file for each
+topic, with their shared helpers in `src/tests/support.rs`. `query/tests/`
+holds the tests of the query tool that load decks through its public API
+(`hier/` and `golden/` are split by topic; `common/` holds the helpers).
 
 ## Regression
 ``` bash
