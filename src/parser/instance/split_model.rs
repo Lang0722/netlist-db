@@ -51,58 +51,26 @@ pub(super) fn split_model(
     names: &'static [&'static str],
     full_nodes: usize,
 ) -> Result<Split, ParseErrorInner> {
-    let text = |s: &Span| span_text(start, *s);
-    let off = gives_no_value;
     let digit_first = |name: &str| ParseErrorInner::DigitFirstModel {
         element,
         name: name.to_owned(),
         or_number: true,
         after_value: false,
     };
-    // One pass from the end: each token is scanned once. After the model
-    // name, the first token that is not one number (`2n7002`), and the
-    // first that is not one exact number (`2umos` too); with no model
-    // name, the last token that is not one exact number.
-    let mut positional = Vec::new();
-    let mut first_not_number = None;
-    let mut first_inexact = None;
-    let mut last_inexact = None;
-    let mut m = tokens.len();
-    let mname = loop {
-        let Some(k) = m.checked_sub(1) else {
-            // no name: a token that is not one number is a model name that
-            // starts with a digit
-            return Err(match last_inexact {
-                Some(t) => digit_first(t),
-                None => ParseErrorInner::NoModel { element },
-            });
-        };
-        m = k;
-        let t = text(&tokens[k]);
-        match netlist_expr::scan_number_exact(t) {
-            None if off(t) => {
-                if names.is_empty() {
-                    positional.push((tokens[k], ValueBuilder::Expr(tokens[k])));
-                }
-            }
-            None => break tokens[k],
-            Some((f, n, exact)) => {
-                if names.is_empty() && plain_word(t).is_none() {
-                    positional.push((tokens[k], ValueBuilder::Expr(tokens[k])));
-                    continue;
-                }
-                if n != t.len() {
-                    first_not_number = Some(t);
-                }
-                if n != t.len() || !exact {
-                    first_inexact = Some(t);
-                    last_inexact = last_inexact.or(Some(t));
-                }
-                positional.push((tokens[k], ValueBuilder::Num(f)));
-            }
-        }
+    let tail = match scan_from_end(start, &tokens, names) {
+        Ok(tail) => tail,
+        // no name: a token that is not one number is a model name that
+        // starts with a digit
+        Err(Some(t)) => return Err(digit_first(t)),
+        Err(None) => return Err(ParseErrorInner::NoModel { element }),
     };
-    if let Some(t) = if m < full_nodes {
+    let ModelTail {
+        model_at,
+        mut positional,
+        first_not_number,
+        first_inexact,
+    } = tail;
+    if let Some(t) = if model_at < full_nodes {
         first_inexact
     } else if names.is_empty() {
         None
@@ -120,10 +88,79 @@ pub(super) fn split_model(
         });
     }
     positional.reverse();
-    tokens.truncate(m);
+    let mname = tokens[model_at];
+    tokens.truncate(model_at);
     Ok(Split {
         nodes: tokens,
         mname,
         positional,
     })
+}
+
+/// The model name of an M, D or Q line and what comes after it, as
+/// [`scan_from_end`] finds them
+struct ModelTail<'a> {
+    /// The index of the model name in the tokens
+    model_at: usize,
+    /// The values after the model name, last first
+    positional: Vec<SpannedValue>,
+    /// After the model name, the first token that is not one number
+    /// (`2n7002`)
+    first_not_number: Option<&'a str>,
+    /// After the model name, the first token that is not one exact number
+    /// (`2umos` too)
+    first_inexact: Option<&'a str>,
+}
+
+/// One pass over `tokens` (parsed from `start`) from the end, up to the model
+/// name: each token is scanned once (see [`split_model`] for the rules and
+/// `names`). With no model name, the error is the last token that is not
+/// one exact number, if there is one.
+fn scan_from_end<'a>(
+    start: LocatedSpan<'a>,
+    tokens: &[Span],
+    names: &'static [&'static str],
+) -> Result<ModelTail<'a>, Option<&'a str>> {
+    let text = |s: &Span| span_text(start, *s);
+    let mut positional = Vec::new();
+    let mut first_not_number = None;
+    let mut first_inexact = None;
+    let mut last_inexact = None;
+    let mut m = tokens.len();
+    loop {
+        let Some(k) = m.checked_sub(1) else {
+            return Err(last_inexact);
+        };
+        m = k;
+        let t = text(&tokens[k]);
+        match netlist_expr::scan_number_exact(t) {
+            None if gives_no_value(t) => {
+                if names.is_empty() {
+                    positional.push((tokens[k], ValueBuilder::Expr(tokens[k])));
+                }
+            }
+            None => {
+                return Ok(ModelTail {
+                    model_at: k,
+                    positional,
+                    first_not_number,
+                    first_inexact,
+                });
+            }
+            Some((f, n, exact)) => {
+                if names.is_empty() && plain_word(t).is_none() {
+                    positional.push((tokens[k], ValueBuilder::Expr(tokens[k])));
+                    continue;
+                }
+                if n != t.len() {
+                    first_not_number = Some(t);
+                }
+                if n != t.len() || !exact {
+                    first_inexact = Some(t);
+                    last_inexact = last_inexact.or(Some(t));
+                }
+                positional.push((tokens[k], ValueBuilder::Num(f)));
+            }
+        }
+    }
 }

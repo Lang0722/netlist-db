@@ -217,104 +217,161 @@ fn source_spec<'a>(
     mut i: LocatedSpan<'a>,
     element: &'static str,
 ) -> Result<(LocatedSpan<'a>, SourceBuilder), ParseErrorInner> {
-    // golden `src_order_fn_first`
-    let fn_before_dc = ParseErrorInner::BadSource {
+    let mut reader = SourceReader {
         element,
-        what: "a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first",
+        src: SourceBuilder::default(),
+        items: 0,
+        repeat: false,
     };
-    let mut src = SourceBuilder::default();
-    let mut items = 0_usize;
-    // A bare `R` may come after a PWL function, once (golden `pwl_repeat`,
-    // `pwl_repeat_noparen`, `pwl_ac_r`), also after `R=` (golden
-    // `pwl_repeat_key_bare`: the last one wins).
-    let mut repeat = false;
     loop {
-        if let Ok((mut rest, (k, kspan, (vspan, v)))) = multiline_sep(key_token).parse_complete(i) {
-            if k.eq_ignore_ascii_case("dc") {
-                if src.func.is_some() {
-                    return Err(fn_before_dc);
-                }
-                src.dc = Some((vspan, v));
-            } else if k.eq_ignore_ascii_case("ac") {
-                src.ac_mag = Some((vspan, v));
-                (rest, src.ac_phase) = ac_phase(rest, element, repeat)?;
-            } else {
-                src.params.push(KeyValueBuilder { k: kspan, v });
-            }
-            i = rest;
+        i = if let Ok((rest, kv)) = multiline_sep(key_token).parse_complete(i) {
+            reader.key_value(rest, kv)?
         } else if let Ok((after, (word, wspan))) = multiline_sep(name_str).parse_complete(i)
-            && (source_keyword(word) || repeat && word.eq_ignore_ascii_case("r"))
+            && (source_keyword(word) || reader.repeat && word.eq_ignore_ascii_case("r"))
         {
-            if word.eq_ignore_ascii_case("r") {
-                // golden `pwl_repeat`, `pwl_repeat_td`: `.option list`
-                // gives the repeat time 0 for `R` and for `R=0`
-                src.params.push(KeyValueBuilder {
-                    k: wspan,
-                    v: ValueBuilder::Num(0.0),
-                });
-                repeat = false;
-                i = after;
-            } else if word.eq_ignore_ascii_case("dc") {
-                if src.func.is_some() {
-                    return Err(fn_before_dc);
-                }
-                let Ok((rest, dc)) = source_operand(after) else {
-                    return Err(ParseErrorInner::BadSource {
-                        element,
-                        what: "`DC` has no value after it",
-                    });
-                };
-                src.dc = Some(dc);
-                i = rest;
-            } else if word.eq_ignore_ascii_case("ac") {
-                let Ok((rest, mag)) = source_operand(after) else {
-                    return Err(ParseErrorInner::BadSource {
-                        element,
-                        what: "`AC` has no magnitude after it",
-                    });
-                };
-                src.ac_mag = Some(mag);
-                (i, src.ac_phase) = ac_phase(rest, element, repeat)?;
-            } else {
-                if src.func.is_some() {
-                    return Err(ParseErrorInner::BadSource {
-                        element,
-                        what: "two transient functions. Write one",
-                    });
-                }
-                repeat = word.eq_ignore_ascii_case("pwl");
-                let (rest, args) = match func_args(after, element, repeat) {
-                    Ok(ok) => ok,
-                    // not a function after all: a parameter named `exp`
-                    Err(_) if items == 0 && statement_end(after).is_ok() => {
-                        src.dc = Some((wspan, ValueBuilder::Expr(wspan)));
-                        i = after;
-                        items += 1;
-                        continue;
-                    }
-                    Err(e) => return Err(e),
-                };
-                src.func = Some(SourceFuncBuilder { name: wspan, args });
-                i = rest;
-            }
-        } else if items == 0
+            reader.keyword(after, word, wspan)?
+        } else if reader.items == 0
             && let Ok((rest, dc)) = source_operand(i)
         {
             // a value with no keyword is the DC value as the first item
-            src.dc = Some(dc);
-            i = rest;
+            reader.src.dc = Some(dc);
+            rest
         } else {
             break;
-        }
-        items += 1;
+        };
+        reader.items += 1;
     }
     // No source part: a 0 V (0 A) source (HSPICE manual: `Vxxx n+ n-
     // <<DC=> dcval> <tranfun> <AC=acmag, <acphase>>`, each part optional;
     // not probed).
-    if items == 0 && statement_end(i).is_err() {
+    if reader.items == 0 && statement_end(i).is_err() {
         return Err(no_value(i, element, "dc"));
     }
-    Ok((i, src))
+    Ok((i, reader.src))
+}
+
+/// The source of a V or I line, as its items are read (see
+/// [`source_spec`])
+struct SourceReader {
+    /// Names the element in an error (`a voltage source`)
+    element: &'static str,
+    src: SourceBuilder,
+    /// The number of items read
+    items: usize,
+    /// A bare `R` may come after a PWL function, once (golden `pwl_repeat`,
+    /// `pwl_repeat_noparen`, `pwl_ac_r`), also after `R=` (golden
+    /// `pwl_repeat_key_bare`: the last one wins).
+    repeat: bool,
+}
+
+impl SourceReader {
+    /// golden `src_order_fn_first`
+    #[cold]
+    fn fn_before_dc(&self) -> ParseErrorInner {
+        ParseErrorInner::BadSource {
+            element: self.element,
+            what: "a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first",
+        }
+    }
+
+    /// A `key=value` item (`DC=1`, `AC=1,90`, `TD=1n`), read up to `rest`;
+    /// gives where the next item starts.
+    fn key_value<'a>(
+        &mut self,
+        rest: LocatedSpan<'a>,
+        (k, kspan, (vspan, v)): (&str, Span, SpannedValue),
+    ) -> Result<LocatedSpan<'a>, ParseErrorInner> {
+        if k.eq_ignore_ascii_case("dc") {
+            if self.src.func.is_some() {
+                return Err(self.fn_before_dc());
+            }
+            self.src.dc = Some((vspan, v));
+            Ok(rest)
+        } else if k.eq_ignore_ascii_case("ac") {
+            self.src.ac_mag = Some((vspan, v));
+            let (rest, phase) = ac_phase(rest, self.element, self.repeat)?;
+            self.src.ac_phase = phase;
+            Ok(rest)
+        } else {
+            self.src.params.push(KeyValueBuilder { k: kspan, v });
+            Ok(rest)
+        }
+    }
+
+    /// A keyword item: the repeat flag `R`, `DC value`, `AC mag [phase]` or a
+    /// transient function, whose word `word` (at `wspan`) ends at `after`;
+    /// gives where the next item starts.
+    fn keyword<'a>(
+        &mut self,
+        after: LocatedSpan<'a>,
+        word: &str,
+        wspan: Span,
+    ) -> Result<LocatedSpan<'a>, ParseErrorInner> {
+        let element = self.element;
+        if word.eq_ignore_ascii_case("r") {
+            // golden `pwl_repeat`, `pwl_repeat_td`: `.option list`
+            // gives the repeat time 0 for `R` and for `R=0`
+            self.src.params.push(KeyValueBuilder {
+                k: wspan,
+                v: ValueBuilder::Num(0.0),
+            });
+            self.repeat = false;
+            Ok(after)
+        } else if word.eq_ignore_ascii_case("dc") {
+            if self.src.func.is_some() {
+                return Err(self.fn_before_dc());
+            }
+            let Ok((rest, dc)) = source_operand(after) else {
+                return Err(ParseErrorInner::BadSource {
+                    element,
+                    what: "`DC` has no value after it",
+                });
+            };
+            self.src.dc = Some(dc);
+            Ok(rest)
+        } else if word.eq_ignore_ascii_case("ac") {
+            let Ok((rest, mag)) = source_operand(after) else {
+                return Err(ParseErrorInner::BadSource {
+                    element,
+                    what: "`AC` has no magnitude after it",
+                });
+            };
+            self.src.ac_mag = Some(mag);
+            let (rest, phase) = ac_phase(rest, element, self.repeat)?;
+            self.src.ac_phase = phase;
+            Ok(rest)
+        } else {
+            self.function(after, word, wspan)
+        }
+    }
+
+    /// The transient function `word` (at `wspan`) and its arguments after
+    /// `after`; gives where the next item starts.
+    fn function<'a>(
+        &mut self,
+        after: LocatedSpan<'a>,
+        word: &str,
+        wspan: Span,
+    ) -> Result<LocatedSpan<'a>, ParseErrorInner> {
+        if self.src.func.is_some() {
+            return Err(ParseErrorInner::BadSource {
+                element: self.element,
+                what: "two transient functions. Write one",
+            });
+        }
+        self.repeat = word.eq_ignore_ascii_case("pwl");
+        let (rest, args) = match func_args(after, self.element, self.repeat) {
+            Ok(ok) => ok,
+            // not a function after all: a parameter named `exp`
+            Err(_) if self.items == 0 && statement_end(after).is_ok() => {
+                self.src.dc = Some((wspan, ValueBuilder::Expr(wspan)));
+                return Ok(after);
+            }
+            Err(e) => return Err(e),
+        };
+        self.src.func = Some(SourceFuncBuilder { name: wspan, args });
+        Ok(rest)
+    }
 }
 
 /// A V or I line after its name: its two nodes and its source, which `wrap`

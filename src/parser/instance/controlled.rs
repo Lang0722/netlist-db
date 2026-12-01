@@ -15,7 +15,7 @@ use nom::{
     IResult, Parser,
     character::char,
     combinator::{map_res, opt},
-    error::ErrorKind,
+    error::{Error, ErrorKind},
     multi::{count, many0},
     sequence::preceded,
 };
@@ -164,58 +164,37 @@ pub(super) fn controlled(
     if let Some((_, pos)) = unsupported_controlled_form_after_keyword(i) {
         return fail(pos, ErrorKind::Verify);
     }
-    let current_controlled = matches!(kind, ControlledKind::F | ControlledKind::H);
-    let mut ctrl_nodes = Vec::new();
-    let mut ctrl_sources = Vec::new();
-    let mut pwl = None;
-    let mut params = Vec::new();
+    let by_current = matches!(kind, ControlledKind::F | ControlledKind::H);
+    let mut control = Control::default();
     let (i, poly) = opt(multiline_sep(poly)).parse_complete(i)?;
     let (i, pwl_fn) = match poly {
         Some(_) => (i, None),
         None => opt(multiline_sep(pwl_function)).parse_complete(i)?,
     };
-    let (i, coeffs) = if let Some(n) = poly.or(pwl_fn.map(|(_, n)| n)) {
-        let i = if current_controlled {
-            let (i, sources) = count(preceded(node_sep, name), n).parse_complete(i)?;
-            ctrl_sources = sources;
-            i
-        } else {
-            let (i, pairs) =
-                count((preceded(node_sep, name), preceded(node_sep, name)), n).parse_complete(i)?;
-            ctrl_nodes = pairs;
-            i
-        };
-        if let Some((function, ndim)) = pwl_fn {
-            let (i, (points, pwl_params)) = pwl_points(i)?;
-            pwl = Some(Box::new(ControlledPwlBuilder {
-                function,
-                ndim,
-                points,
-            }));
-            params = pwl_params;
-            (i, Vec::new())
-        } else {
-            many0(multiline_sep(coeff)).parse_complete(i)?
+    let i = if let Some(n) = poly.or(pwl_fn.map(|(_, n)| n)) {
+        let i = control.inputs(i, n, by_current)?;
+        match pwl_fn {
+            Some((function, ndim)) => control.pwl_points(i, function, ndim)?,
+            None => {
+                let (i, coeffs) = many0(multiline_sep(coeff)).parse_complete(i)?;
+                control.coeffs = coeffs;
+                i
+            }
         }
     } else if multiline_sep(key_value).parse_complete(i).is_ok() {
         // behavioral: `VOL='...'` or `CUR='...'`
-        (i, Vec::new())
-    } else if current_controlled {
-        let (i, (vsrc, gain)) =
-            (preceded(node_sep, name), preceded(node_sep, value)).parse_complete(i)?;
-        ctrl_sources.push(vsrc);
-        (i, vec![gain])
+        i
     } else {
-        let (i, (p, n, gain)) = (
-            preceded(node_sep, name),
-            preceded(node_sep, name),
-            preceded(node_sep, value),
-        )
-            .parse_complete(i)?;
-        ctrl_nodes.push((p, n));
-        (i, vec![gain])
+        control.linear(i, by_current)?
     };
     let (i, more) = many0(multiline_sep(key_value)).parse_complete(i)?;
+    let Control {
+        ctrl_nodes,
+        ctrl_sources,
+        pwl,
+        coeffs,
+        mut params,
+    } = control;
     params.extend(more);
     Ok((
         i,
@@ -232,6 +211,85 @@ pub(super) fn controlled(
             params,
         }),
     ))
+}
+
+/// What controls a controlled source, read after its nodes and keyword
+#[derive(Default)]
+struct Control {
+    /// The controlling node pairs (E, G)
+    ctrl_nodes: Vec<(Span, Span)>,
+    /// The controlling voltage sources (F, H)
+    ctrl_sources: Vec<Span>,
+    pwl: Option<Box<ControlledPwlBuilder>>,
+    coeffs: Vec<ValueBuilder>,
+    /// The parameters among the points of a PWL
+    params: Vec<KeyValueBuilder>,
+}
+
+impl Control {
+    /// The `n` inputs of a `POLY(n)` or `PWL(n)` form: `n` voltage sources
+    /// when `by_current` (F, H), else `n` node pairs
+    fn inputs<'a>(
+        &mut self,
+        i: LocatedSpan<'a>,
+        n: usize,
+        by_current: bool,
+    ) -> Result<LocatedSpan<'a>, nom::Err<Error<LocatedSpan<'a>>>> {
+        if by_current {
+            let (i, sources) = count(preceded(node_sep, name), n).parse_complete(i)?;
+            self.ctrl_sources = sources;
+            Ok(i)
+        } else {
+            let (i, pairs) =
+                count((preceded(node_sep, name), preceded(node_sep, name)), n).parse_complete(i)?;
+            self.ctrl_nodes = pairs;
+            Ok(i)
+        }
+    }
+
+    /// The points of the PWL function `function` with `ndim` inputs, and
+    /// the parameters among them
+    fn pwl_points<'a>(
+        &mut self,
+        i: LocatedSpan<'a>,
+        function: Span,
+        ndim: usize,
+    ) -> Result<LocatedSpan<'a>, nom::Err<Error<LocatedSpan<'a>>>> {
+        let (i, (points, params)) = pwl_points(i)?;
+        self.pwl = Some(Box::new(ControlledPwlBuilder {
+            function,
+            ndim,
+            points,
+        }));
+        self.params = params;
+        Ok(i)
+    }
+
+    /// The linear form: one voltage source (F, H: `by_current`) or one node
+    /// pair (E, G), and the gain
+    fn linear<'a>(
+        &mut self,
+        i: LocatedSpan<'a>,
+        by_current: bool,
+    ) -> Result<LocatedSpan<'a>, nom::Err<Error<LocatedSpan<'a>>>> {
+        if by_current {
+            let (i, (vsrc, gain)) =
+                (preceded(node_sep, name), preceded(node_sep, value)).parse_complete(i)?;
+            self.ctrl_sources.push(vsrc);
+            self.coeffs = vec![gain];
+            Ok(i)
+        } else {
+            let (i, (p, n, gain)) = (
+                preceded(node_sep, name),
+                preceded(node_sep, name),
+                preceded(node_sep, value),
+            )
+                .parse_complete(i)?;
+            self.ctrl_nodes.push((p, n));
+            self.coeffs = vec![gain];
+            Ok(i)
+        }
+    }
 }
 
 /// The unsupported-form check of [`unsupported_controlled_form`], after the keyword

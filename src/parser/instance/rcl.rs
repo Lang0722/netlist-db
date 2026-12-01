@@ -299,24 +299,7 @@ fn classify_rcl(
     element: &'static str,
     order: RclOrder,
 ) -> Result<RclPlaces, ParseErrorInner> {
-    let text = |sp: &Span| span_text(start, *sp);
-    // a word right after the value, with no model name before it: R and C
-    // read no model name there (golden `res_value_model`,
-    // `cap_value_model`), so it is the place of `tc1`; L reads its model
-    // name there (golden `ind_value_model`)
-    let digit_first = |sp: &Span| ParseErrorInner::DigitFirstModel {
-        element,
-        name: text(sp).to_owned(),
-        or_number: true,
-        after_value: true,
-    };
-    // the first token, in the place of the model name (before a value or
-    // `r=`), is not a model name
-    let not_model = |sp: &Span, digit_first: bool| ParseErrorInner::NotModelName {
-        element,
-        token: text(sp).to_owned(),
-        digit_first,
-    };
+    let line = RclText { start, element };
     let RclTokens {
         first,
         second,
@@ -326,61 +309,124 @@ fn classify_rcl(
         (None, _) => (None, None),
         // one token alone is the value
         (Some((_, v0)), None) if !keyword => (None, Some(v0)),
-        // a word before `r=` is the model; a number or an expression there
-        // is a value that `r=` replaces
-        (Some((s0, v0)), None) => match word_kind(text(&s0), &v0) {
-            Word::Name => (Some(s0), None),
-            Word::DigitFirst => return Err(not_model(&s0, true)),
-            Word::Other | Word::Value => (None, Some(v0)),
-        },
-        (Some((s0, v0)), Some((s1, v1))) => match word_kind(text(&s0), &v0) {
-            Word::Name => (Some(s0), Some(v1)),
-            Word::DigitFirst => return Err(not_model(&s0, true)),
-            first_kind @ (Word::Other | Word::Value) => match word_kind(text(&s1), &v1) {
-                Word::DigitFirst => return Err(digit_first(&s1)),
-                Word::Name => match order {
-                    RclOrder::ModelFirst { otherwise } => {
-                        return Err(ParseErrorInner::ValueThenModel {
-                            element,
-                            model: text(&s1).to_owned(),
-                            what: otherwise,
-                        });
-                    }
-                    RclOrder::Either => (Some(s1), Some(v0)),
-                },
-                // `rmod-1 2k`: a model name with a character that model
-                // names do not have, or an expression value without quotes
-                _ if first_kind == Word::Other => return Err(not_model(&s0, false)),
-                Word::Other | Word::Value => {
-                    more.insert(0, (s1, v1));
-                    (None, Some(v0))
-                }
-            },
-        },
+        (Some(t0), None) => line.before_keyword(t0)?,
+        (Some(t0), Some(t1)) => line.first_two(t0, t1, order, &mut more)?,
     };
-    // a number, or an expression in quotes (HSPICE reads a quoted TC2 that
-    // goes on on a `+` line: golden `quoted_plus_tc`)
-    if let Some((sp, _)) = more
-        .iter()
-        .find(|(sp, v)| !matches!(v, ValueBuilder::Num(_)) && !text(sp).starts_with('\''))
-    {
-        return Err(ParseErrorInner::BadPositional {
-            element,
-            token: text(sp).to_owned(),
-            names: &RCL_POSITIONAL,
-        });
-    }
-    if more.len() > RCL_POSITIONAL.len() {
-        return Err(ParseErrorInner::TooManyValues {
-            element,
-            found: more.len(),
-            names: &RCL_POSITIONAL,
-            after: "its value",
-        });
-    }
+    line.check_positional(&more)?;
     Ok(RclPlaces {
         model,
         value,
         positional: more,
     })
+}
+
+/// The text of an R, C or L line (parsed from `start`), to tell its tokens
+/// apart and to name them in an error. `element` names the element
+/// (`a resistor`).
+#[derive(Clone, Copy)]
+struct RclText<'a> {
+    start: LocatedSpan<'a>,
+    element: &'static str,
+}
+
+impl<'a> RclText<'a> {
+    fn text(self, sp: &Span) -> &'a str {
+        span_text(self.start, *sp)
+    }
+
+    /// The model name and the value from the one token before `r=`: a word
+    /// there is the model; a number or an expression there is a value that
+    /// `r=` replaces.
+    fn before_keyword(
+        self,
+        (s0, v0): SpannedValue,
+    ) -> Result<(Option<Span>, Option<ValueBuilder>), ParseErrorInner> {
+        match word_kind(self.text(&s0), &v0) {
+            Word::Name => Ok((Some(s0), None)),
+            Word::DigitFirst => Err(self.not_model(&s0, true)),
+            Word::Other | Word::Value => Ok((None, Some(v0))),
+        }
+    }
+
+    /// The model name and the value from the first two tokens, in the
+    /// orders of `order`. When the second token is the first number after
+    /// the value, it goes to the front of `more`.
+    fn first_two(
+        self,
+        (s0, v0): SpannedValue,
+        (s1, v1): SpannedValue,
+        order: RclOrder,
+        more: &mut Vec<SpannedValue>,
+    ) -> Result<(Option<Span>, Option<ValueBuilder>), ParseErrorInner> {
+        match word_kind(self.text(&s0), &v0) {
+            Word::Name => Ok((Some(s0), Some(v1))),
+            Word::DigitFirst => Err(self.not_model(&s0, true)),
+            first_kind @ (Word::Other | Word::Value) => match word_kind(self.text(&s1), &v1) {
+                Word::DigitFirst => Err(self.digit_first_after_value(&s1)),
+                Word::Name => match order {
+                    RclOrder::ModelFirst { otherwise } => Err(ParseErrorInner::ValueThenModel {
+                        element: self.element,
+                        model: self.text(&s1).to_owned(),
+                        what: otherwise,
+                    }),
+                    RclOrder::Either => Ok((Some(s1), Some(v0))),
+                },
+                // `rmod-1 2k`: a model name with a character that model
+                // names do not have, or an expression value without quotes
+                _ if first_kind == Word::Other => Err(self.not_model(&s0, false)),
+                Word::Other | Word::Value => {
+                    more.insert(0, (s1, v1));
+                    Ok((None, Some(v0)))
+                }
+            },
+        }
+    }
+
+    /// The numbers after the value: each a number, or an expression in
+    /// quotes (HSPICE reads a quoted TC2 that goes on on a `+` line: golden
+    /// `quoted_plus_tc`), and no more than `RCL_POSITIONAL` has names for.
+    fn check_positional(self, more: &[SpannedValue]) -> Result<(), ParseErrorInner> {
+        if let Some((sp, _)) = more
+            .iter()
+            .find(|(sp, v)| !matches!(v, ValueBuilder::Num(_)) && !self.text(sp).starts_with('\''))
+        {
+            return Err(ParseErrorInner::BadPositional {
+                element: self.element,
+                token: self.text(sp).to_owned(),
+                names: &RCL_POSITIONAL,
+            });
+        }
+        if more.len() > RCL_POSITIONAL.len() {
+            return Err(ParseErrorInner::TooManyValues {
+                element: self.element,
+                found: more.len(),
+                names: &RCL_POSITIONAL,
+                after: "its value",
+            });
+        }
+        Ok(())
+    }
+
+    /// A word right after the value, with no model name before it: R and C
+    /// read no model name there (golden `res_value_model`,
+    /// `cap_value_model`), so it is the place of `tc1`; L reads its model
+    /// name there (golden `ind_value_model`).
+    fn digit_first_after_value(self, sp: &Span) -> ParseErrorInner {
+        ParseErrorInner::DigitFirstModel {
+            element: self.element,
+            name: self.text(sp).to_owned(),
+            or_number: true,
+            after_value: true,
+        }
+    }
+
+    /// The first token, in the place of the model name (before a value or
+    /// `r=`), is not a model name.
+    fn not_model(self, sp: &Span, digit_first: bool) -> ParseErrorInner {
+        ParseErrorInner::NotModelName {
+            element: self.element,
+            token: self.text(sp).to_owned(),
+            digit_first,
+        }
+    }
 }
