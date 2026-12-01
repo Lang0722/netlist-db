@@ -41,6 +41,7 @@ use netlist_db::{
 use std::{
     env,
     io::{BufWriter, ErrorKind, Write, stdout},
+    ops::AddAssign,
     path::PathBuf,
     time::Instant,
 };
@@ -144,15 +145,28 @@ fn print_usage(
     writeln!(out, "{prefix}total\t{}", usage.mosfets)
 }
 
+/// How many rows of each kind the tool wrote
+#[derive(Debug, Clone, Copy, Default)]
+struct Totals {
+    /// the MOSFETs
+    mosfets: u64,
+    /// those with a model
+    chosen: u64,
+    /// the X lines and `.if` blocks that hide MOSFETs
+    hiding: u64,
+}
+
+impl AddAssign for Totals {
+    fn add_assign(&mut self, more: Self) {
+        self.mosfets += more.mosfets;
+        self.chosen += more.chosen;
+        self.hiding += more.hiding;
+    }
+}
+
 /// The MOSFETs of `ast`, or of its subckt `name`: listed (as they are
-/// found, not kept), or counted. Returns the MOSFETs, those with a model, and
-/// the X lines and `.if` blocks that hide MOSFETs.
-fn report(
-    out: &mut impl Write,
-    ast: &AST<'_>,
-    subckt: Option<&str>,
-    summary: bool,
-) -> (u64, u64, u64) {
+/// found, not kept), or counted
+fn report(out: &mut impl Write, ast: &AST<'_>, subckt: Option<&str>, summary: bool) -> Totals {
     let no_subckt = || -> ! {
         eprintln!(
             "no subckt `{}` at the top level",
@@ -173,23 +187,25 @@ fn report(
         };
         written(print_usage(out, &prefix, &usage));
         warn(&usage.far_reads);
-        let chosen = usage.models.iter().map(|(_, n)| n).sum();
-        let missing = usage
-            .errors
-            .iter()
-            .filter(|(e, ..)| !e.is_mosfet())
-            .map(|(_, n, _)| n)
-            .sum();
-        (usage.mosfets, chosen, missing)
+        Totals {
+            mosfets: usage.mosfets,
+            chosen: usage.models.iter().map(|(_, n)| n).sum(),
+            hiding: usage
+                .errors
+                .iter()
+                .filter(|(e, ..)| !e.is_mosfet())
+                .map(|(_, n, _)| n)
+                .sum(),
+        }
     } else {
-        let (mut mosfets, mut chosen, mut missing) = (0, 0, 0);
+        let mut totals = Totals::default();
         let mut each = |m: MosfetModel<'_, '_>| {
             // (a row that stands for a line that hides MOSFETs is not one)
             if m.selection.as_ref().is_err_and(|e| !e.is_mosfet()) {
-                missing += 1;
+                totals.hiding += 1;
             } else {
-                mosfets += 1;
-                chosen += u64::from(m.selection.is_ok());
+                totals.mosfets += 1;
+                totals.chosen += u64::from(m.selection.is_ok());
             }
             written(print(out, &prefix, &m));
         };
@@ -200,45 +216,56 @@ fn report(
             None => ast.for_each_mosfet_model(&mut each),
         };
         warn(&far_reads);
-        (mosfets, chosen, missing)
+        totals
     }
 }
 
-#[tokio::main]
-async fn main() {
-    let mut args: Vec<String> = env::args().skip(1).collect();
-    let mut flag = |name: &str| {
-        args.iter()
-            .position(|a| a == name)
-            .map(|i| args.remove(i))
-            .is_some()
-    };
-    let summary = flag("--summary");
-    let subckt = match args.iter().position(|a| a == "--subckt") {
-        Some(i) if i + 1 < args.len() => {
-            args.remove(i);
-            Some(args.remove(i))
+/// What the command line asks
+struct Args {
+    summary: bool,
+    subckt: Option<String>,
+    files: Vec<String>,
+}
+
+impl Args {
+    /// The arguments of the tool; with no file, or with `--subckt` and no
+    /// name, it prints its usage and ends
+    fn parse() -> Self {
+        let mut args: Vec<String> = env::args().skip(1).collect();
+        let mut flag = |name: &str| {
+            args.iter()
+                .position(|a| a == name)
+                .map(|i| args.remove(i))
+                .is_some()
+        };
+        let summary = flag("--summary");
+        let subckt = match args.iter().position(|a| a == "--subckt") {
+            Some(i) if i + 1 < args.len() => {
+                args.remove(i);
+                Some(args.remove(i))
+            }
+            Some(_) => exit_with_usage(),
+            None => None,
+        };
+        if args.is_empty() {
+            exit_with_usage();
         }
-        Some(_) => exit_with_usage(),
-        None => None,
-    };
-    if args.is_empty() {
-        exit_with_usage();
+        Self {
+            summary,
+            subckt,
+            files: args,
+        }
     }
-    let start = Instant::now();
-    let (parsed, files) = parse_top_multi(args.iter().map(|path| FileId::Include {
-        path: PathBuf::from(path),
-    }))
-    .await;
-    let (ast, has_err) = with_messages(|| files.build(parsed));
-    let parsed_in = start.elapsed();
-    if has_err {
-        eprintln!("(the netlist has errors: see the messages above)");
-    }
-    // The mode is the selector's (`AST::scope`), which also reads the active
-    // `.if` branches. The last `.option parhier` decides, and one with no
-    // value means local, as measured in HSPICE (deck `oph_flag`). The notes
-    // look at the top-level `.option` lines only.
+}
+
+/// Notes on stderr which `parhier` rule the selector follows, when the netlist
+/// does not say it in so many words
+///
+/// The mode is the selector's (`AST::scope`), which also reads the active
+/// `.if` branches. The last `.option parhier` decides, and one with no
+/// value means local, as measured in HSPICE (deck `oph_flag`). The notes
+/// look at the top-level `.option` lines only.
+fn parhier_note(ast: &AST<'_>) {
     let local = ast.scope().parhier() == ParHier::Local;
     let parhier = ast
         .option
@@ -254,38 +281,66 @@ async fn main() {
         }
         _ => {}
     }
-    let mut out = BufWriter::new(stdout().lock());
+}
+
+/// The rows of the MOSFETs of `ast`, after the header: of the subckt
+/// `subckt`, else of the circuit, else (in a library) of each subckt
+fn run(out: &mut impl Write, ast: &AST<'_>, subckt: Option<&str>, summary: bool) -> Totals {
     if summary {
         written(writeln!(out, "model\tMOSFETs\tshare"));
     } else {
         written(writeln!(out, "path\tmodel name\tL\tW\tNF\tmodel"));
     }
-    let start = Instant::now();
-    let (mut mosfets, mut chosen, mut missing) = (0, 0, 0);
-    if subckt.is_none() && ast.is_library() {
-        // a library: each subckt, with its default parameters
-        for def in ast.subckt.values() {
-            let (n, c, x) = report(&mut out, &ast, Some(def.name), summary);
-            mosfets += n;
-            chosen += c;
-            missing += x;
-        }
-    } else {
-        (mosfets, chosen, missing) = report(&mut out, &ast, subckt.as_deref(), summary);
+    if subckt.is_some() || !ast.is_library() {
+        return report(out, ast, subckt, summary);
     }
+    // a library: each subckt, with its default parameters
+    let mut totals = Totals::default();
+    for def in ast.subckt.values() {
+        totals += report(out, ast, Some(def.name), summary);
+    }
+    totals
+}
+
+/// Whether the tool ends with the status 1: the netlist has an error, a
+/// MOSFET has no model, or a line hides MOSFETs
+fn failed(has_err: bool, totals: Totals) -> bool {
+    has_err || totals.hiding > 0 || totals.chosen != totals.mosfets
+}
+
+#[tokio::main]
+async fn main() {
+    let args = Args::parse();
+    let start = Instant::now();
+    let (parsed, files) = parse_top_multi(args.files.iter().map(|path| FileId::Include {
+        path: PathBuf::from(path),
+    }))
+    .await;
+    let (ast, has_err) = with_messages(|| files.build(parsed));
+    let parsed_in = start.elapsed();
+    if has_err {
+        eprintln!("(the netlist has errors: see the messages above)");
+    }
+    parhier_note(&ast);
+    let mut out = BufWriter::new(stdout().lock());
+    let start = Instant::now();
+    let totals = run(&mut out, &ast, args.subckt.as_deref(), args.summary);
     written(out.flush());
-    if missing > 0 {
+    if totals.hiding > 0 {
         eprintln!(
-            "error: {missing} X line(s) or `.if` block(s) have no definition or cannot be \
-             followed, so the count can be too low"
+            "error: {} X line(s) or `.if` block(s) have no definition or cannot be \
+             followed, so the count can be too low",
+            totals.hiding
         );
     }
     eprintln!(
-        "{mosfets} MOSFET(s), a model chosen for {chosen}; parsed in {:.2} s, models chosen in {:.2} s",
+        "{} MOSFET(s), a model chosen for {}; parsed in {:.2} s, models chosen in {:.2} s",
+        totals.mosfets,
+        totals.chosen,
         parsed_in.as_secs_f64(),
         start.elapsed().as_secs_f64()
     );
-    if has_err || missing > 0 || chosen != mosfets {
+    if failed(has_err, totals) {
         std::process::exit(1);
     }
 }
