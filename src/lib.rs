@@ -120,18 +120,38 @@ pub struct AST<'s> {
 /// of the level that holds it (see `models`).
 #[derive(Debug, Clone)]
 pub struct CondBlock<'s> {
-    /// How many items of the lists of the level come before the block: its
-    /// place in the netlist order
-    pub param_at: usize,
-    pub func_at: usize,
-    pub model_at: usize,
-    pub instance_at: usize,
-    pub option_at: usize,
-    pub unknown_at: usize,
+    /// The place of the block in the netlist order of its level
+    pub at: BlockPlace,
     pub branches: Vec<CondBranch<'s>>,
     /// What the row of an error in a condition of this block refers to. A row
     /// names a line of the netlist, and this one has no element.
     pub line: instance::Instance<'s>,
+}
+
+/// How many items of each list of a level come before an `.if` block: its
+/// place in the netlist order
+#[derive(Debug, Clone, Copy)]
+pub struct BlockPlace {
+    pub param: usize,
+    pub func: usize,
+    pub model: usize,
+    pub instance: usize,
+    pub option: usize,
+    pub unknown: usize,
+}
+
+impl BlockPlace {
+    /// The place of a block that comes after the items of `ast` so far
+    pub(crate) fn after(ast: &AST<'_>) -> Self {
+        Self {
+            param: ast.param.len(),
+            func: ast.param_func.len(),
+            model: ast.model.len(),
+            instance: ast.instance.len(),
+            option: ast.option.len(),
+            unknown: ast.unknown.len(),
+        }
+    }
 }
 
 /// A branch of an [`CondBlock`]: `.if`, `.elseif` or `.else`

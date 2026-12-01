@@ -1,5 +1,6 @@
 //! Numbers as `model_select` prints them: the shortest text that reads back the same.
-use super::*;
+
+use core::fmt::{self, Write as _};
 
 /// A number in scientific notation, without the noise of its last bits:
 /// `1.2e-4`, not `1.1999999999999999e-4`

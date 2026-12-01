@@ -1,6 +1,6 @@
 //! Builds the netlist of a parse: the walk of its files, `.subckt` bodies and `.if` blocks.
 use crate::{
-    AST, CondBlock, CondBranch, Files, Parsed, Subckt, ast, builder, err, instance,
+    AST, BlockPlace, CondBlock, CondBranch, Files, Parsed, Subckt, ast, builder, err, instance,
     parse_tree::{ASTBuilder, LocalAST, Segment, SubcktBuilder},
     parser::{self, IncludeStep},
     span::{FileId, ParsedId, Pos},
@@ -119,14 +119,8 @@ impl<'a, 's> Target<'a, 's> {
                 self.deep += 1;
             }
             ast::CondLine::If(cond) => {
-                let at = self.current();
                 let block = CondBlock {
-                    param_at: at.param.len(),
-                    func_at: at.param_func.len(),
-                    model_at: at.model.len(),
-                    instance_at: at.instance.len(),
-                    option_at: at.option.len(),
-                    unknown_at: at.unknown.len(),
+                    at: BlockPlace::after(self.current()),
                     branches: vec![CondBranch {
                         cond: Some(cond.build(file)),
                         ast: AST::default(),

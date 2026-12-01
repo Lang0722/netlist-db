@@ -69,7 +69,7 @@ impl<'s> AST<'s> {
         } else {
             ParHier::Global
         };
-        let commands = in_order(self, &active.branches, &|a| &a.unknown, &|b| b.unknown_at);
+        let commands = in_order(self, &active.branches, &|a| &a.unknown, &|at| at.unknown);
         let temp = commands.iter().find(|u| is_temp(u.cmd));
         let tnom = options
             .iter()
@@ -92,7 +92,7 @@ impl<'s> AST<'s> {
         &'a self,
         active: &[&'a AST<'s>],
     ) -> Vec<&'a (&'s str, Option<Value<'s>>)> {
-        in_order(self, active, &|a| &a.option, &|b| b.option_at)
+        in_order(self, active, &|a| &a.option, &|at| at.option)
     }
 
     /// The value of the `.option` named `name` (the last one, if it is set

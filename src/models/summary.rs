@@ -1,5 +1,26 @@
-//! How many MOSFETs use each model, counted through the hierarchy without a walk of each copy.
-use super::*;
+//! How many MOSFETs use each model, counted through the hierarchy without a
+//! walk of each copy.
+
+use super::{
+    error::SelectError,
+    line::SIZES,
+    path::{
+        Descent, PathLevel, below, condition_error, enter, instance_scope, is_multiplier, lines,
+        path_defs, resolve,
+    },
+    select::Selector,
+    walk::log_far_reads,
+};
+use crate::{
+    AST, Subckt,
+    ast::{KeyValue, Model},
+    eval::{Active, Binding, FarRead, HSPICE_READ_REACH, ParHier, Scope, function_name},
+    hierarchy::MAX_HIERARCHY_DEPTH,
+    instance::{self, InstanceCtx, MOSFET},
+};
+use indexmap::IndexSet;
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
+use std::{cmp::Reverse, iter::once, ptr, rc::Rc};
 
 /// How many MOSFETs of a circuit use each model, counted through the
 /// hierarchy: the summary of [`AST::mosfet_models`], for circuits too large
@@ -25,135 +46,41 @@ pub struct ModelUsage<'a, 's> {
 }
 
 impl<'s> AST<'s> {
-    /// Whether the netlist only defines things: no instance line at the top
-    /// level, also in no branch of an `.if` block
-    pub fn is_library(&self) -> bool {
-        self.instance.is_empty()
-            && self
-                .cond
-                .iter()
-                .flat_map(|block| &block.branches)
-                .all(|branch| branch.ast.is_library())
-    }
-
-    /// The subckts on a cycle of calls, and those whose lines lead to such a
-    /// cycle. A call goes by name, so this holds each subckt that an instance
-    /// path can re-enter. Only under these subckts do the counts depend on the
-    /// path above.
-    pub(crate) fn reentrant_defs(&self) -> Vec<&Subckt<'s>> {
-        let mut defs = Vec::new();
-        let mut calls = HashMap::default();
-        collect_calls(self, None, &mut defs, &mut calls);
-        let reaching = names_that_reach_a_cycle(&calls);
-        defs.retain(|def| reaching.contains(def.name.to_lowercase().as_str()));
-        defs
-    }
-
     /// How many MOSFETs of the circuit (the top level, and the subckt
     /// instances under it) use each model
     pub fn model_usage(&self) -> ModelUsage<'_, 's> {
-        let (scope, active) = self.top_level();
-        let mut usage = Usage::new(self, &active.branches, &scope);
-        let on_path = with_branches(&[], self, &active);
-        let scopes = with_scope(&[], &scope, &active);
-        let counts = usage.level(self, &active, &scopes, &on_path, 0, 0);
-        let far_reads = scope.far_reads();
-        log_far_reads(&far_reads);
-        ModelUsage {
-            far_reads,
-            ..usage.finish(&counts)
-        }
+        self.usage_from(None)
+            .expect("the count of the top level has a start")
     }
 
     /// [`AST::model_usage`] for an instance of the subckt `name` (defined at
     /// the top level) with its default parameters. `None` if there is no
     /// such subckt.
     pub fn model_usage_of(&self, name: &str) -> Option<ModelUsage<'_, 's>> {
-        let (scope, top) = self.top_level();
-        let on_top = with_branches(&[], self, &top);
-        let def = resolve(name, &on_top)?;
-        let (child, active) = instance_scope(&scope, def, &[]);
-        let mut usage = Usage::new(self, &top.branches, &scope);
-        usage.expanding.push(def);
-        let visible = usage.visible_with(0, &def.ast, &active);
-        let on_path = with_branches(&on_top, &def.ast, &active);
-        let top_scopes = with_scope(&[], &scope, &top);
-        let scopes = with_scope(&top_scopes, &child, &active);
-        let counts = usage.level(&def.ast, &active, &scopes, &on_path, 1, visible);
-        let far_reads = scope.far_reads();
-        log_far_reads(&far_reads);
-        Some(ModelUsage {
-            far_reads,
-            ..usage.finish(&counts)
-        })
+        self.usage_from(Some(name))
     }
-}
 
-/// Adds to `defs` the subckts of `ast` and of its branches, and to `calls` the
-/// lowercase names that the lines of each subckt call. `owner`: the name of the
-/// subckt that `ast` is in.
-fn collect_calls<'a, 's>(
-    ast: &'a AST<'s>,
-    owner: Option<&'a str>,
-    defs: &mut Vec<&'a Subckt<'s>>,
-    calls: &mut HashMap<&'a str, HashSet<String>>,
-) {
-    if let Some(owner) = owner {
-        for inst in &ast.instance {
-            if let InstanceCtx::Subckt(x) = &inst.ctx {
-                calls
-                    .entry(owner)
-                    .or_default()
-                    .insert(x.cktname.to_lowercase());
-            }
-        }
-    }
-    for branch in ast.cond.iter().flat_map(|block| &block.branches) {
-        collect_calls(&branch.ast, owner, defs, calls);
-    }
-    for (name, def) in &ast.subckt {
-        defs.push(def);
-        collect_calls(&def.ast, Some(name), defs, calls);
-    }
-}
-
-/// The names in `calls` that are on a cycle or lead to one. The search keeps an
-/// explicit stack, because a chain of calls can be long.
-fn names_that_reach_a_cycle<'c>(calls: &'c HashMap<&str, HashSet<String>>) -> HashSet<&'c str> {
-    let mut open = HashSet::default();
-    let mut done = HashSet::default();
-    let mut reaching = HashSet::default();
-    for (&start, callees) in calls {
-        if done.contains(start) {
-            continue;
-        }
-        open.insert(start);
-        let mut stack = vec![(start, callees.iter())];
-        while let Some((name, next)) = stack.last_mut() {
-            let name = *name;
-            let Some(callee) = next.next() else {
-                stack.pop();
-                open.remove(name);
-                done.insert(name);
-                if reaching.contains(name)
-                    && let Some((caller, _)) = stack.last()
-                {
-                    reaching.insert(*caller);
-                }
-                continue;
+    /// The counts from the top level, or from the subckt `subckt`
+    fn usage_from(&self, subckt: Option<&str>) -> Option<ModelUsage<'_, 's>> {
+        let (usage, far_reads) = self.with_start(subckt, |start| {
+            let parhier = start.path[0].scope.parhier();
+            let mut usage = Usage::new(self, start.top_branches, parhier, start.def);
+            let ctx = match start.def {
+                None => LevelCtx {
+                    context: 0,
+                    visible: 0,
+                },
+                Some(_) => LevelCtx {
+                    context: 1,
+                    visible: usage.visible_with(0, start.ast, start.active),
+                },
             };
-            let callee = callee.as_str();
-            if open.contains(callee) || reaching.contains(callee) {
-                reaching.insert(name);
-            } else if !done.contains(callee)
-                && let Some((&key, more)) = calls.get_key_value(callee)
-            {
-                open.insert(key);
-                stack.push((key, more.iter()));
-            }
-        }
+            let counts = usage.level(start.ast, start.active, start.path, ctx);
+            usage.finish(&counts)
+        })?;
+        log_far_reads(&far_reads);
+        Some(ModelUsage { far_reads, ..usage })
     }
-    reaching
 }
 
 /// What a MOSFET uses: a model (by address), or an error (by number)
@@ -220,6 +147,32 @@ enum MemoKey {
 /// that can read past [`HSPICE_READ_REACH`]
 type KeptKey = (MemoKey, Option<usize>);
 
+/// The counts that a level adds up, as kept in `Usage::memo`
+type Kept = Rc<[(Use, u64)]>;
+
+/// What the counts of a level depend on, besides its parameters
+#[derive(Debug, Clone, Copy)]
+struct LevelCtx {
+    /// the context of the level: see [`Usage::next_context`]
+    context: usize,
+    /// the number of the definitions that its lines see: see
+    /// [`Usage::visible_below`]
+    visible: usize,
+}
+
+/// A subckt instance that a line enters
+#[derive(Debug, Clone, Copy)]
+struct Entry<'a, 's> {
+    def: &'a Subckt<'s>,
+    /// the address of `def`
+    addr: usize,
+    /// the level of the line: how many subckts are being expanded
+    level: usize,
+    /// how many levels the instances of `def` held so far (see
+    /// [`Usage::heights`])
+    height: usize,
+}
+
 /// The counting walk of [`AST::model_usage`]
 struct Usage<'a, 's> {
     sel: Selector<'a, 's>,
@@ -229,7 +182,7 @@ struct Usage<'a, 's> {
     errors: Vec<(SelectError, String)>,
     error_numbers: HashMap<String, usize>,
     /// the counts of the subckt instances evaluated
-    memo: HashMap<KeptKey, Rc<[(Use, u64)]>>,
+    memo: HashMap<KeptKey, Kept>,
     /// how many levels the instances of a definition (by address) hold, at most:
     /// their own and those below it. An instance that can read past
     /// [`HSPICE_READ_REACH`] has its level in the key of `memo`, so that each such
@@ -260,15 +213,21 @@ struct Usage<'a, 's> {
     reads: HashMap<(usize, usize), Option<Rc<Reads>>>,
     /// the definitions whose reads are being found
     reading: Vec<usize>,
-    path: Vec<&'a str>,
-    expanding: Vec<&'a Subckt<'s>>,
+    descent: Descent<'a, 's>,
 }
 
 impl<'a, 's> Usage<'a, 's> {
-    fn new(ast: &'a AST<'s>, active: &[&'a AST<'s>], scope: &Scope<'_>) -> Self {
+    /// For the netlist `ast`, whose top level has the active branches `active`
+    /// and the rule `parhier`, from the top level or an instance of `start`
+    fn new(
+        ast: &'a AST<'s>,
+        active: &[&'a AST<'s>],
+        parhier: ParHier,
+        start: Option<&'a Subckt<'s>>,
+    ) -> Self {
         Self {
             sel: Selector::new(ast, active),
-            parhier: scope.parhier(),
+            parhier,
             models: HashMap::default(),
             errors: Vec::new(),
             error_numbers: HashMap::default(),
@@ -285,8 +244,7 @@ impl<'a, 's> Usage<'a, 's> {
             visible: HashMap::default(),
             reads: HashMap::default(),
             reading: Vec::new(),
-            path: Vec::new(),
-            expanding: Vec::new(),
+            descent: Descent::new(start),
         }
     }
 
@@ -342,6 +300,22 @@ impl<'a, 's> Usage<'a, 's> {
         visible
     }
 
+    /// [`Usage::reads`] for an instance of `def` under the level at the end of
+    /// `path`
+    fn reads_on_path(
+        &mut self,
+        def: &'a Subckt<'s>,
+        path: &[PathLevel<'_, 'a, 's>],
+        visible: usize,
+    ) -> Option<Rc<Reads>> {
+        let addr = ptr::from_ref(def) as usize;
+        if let Some(reads) = self.reads.get(&(addr, visible)) {
+            return reads.clone();
+        }
+        let above: Vec<_> = path_defs(path).collect();
+        self.reads(def, &above, visible)
+    }
+
     /// What the contents of `def` read, for an instance of it under a level
     /// with the definitions `on_path` and the number `visible`; `None` if not
     /// known
@@ -380,7 +354,7 @@ impl<'a, 's> Usage<'a, 's> {
             .chain(&def.ast.param)
             .filter(|kv| function_name(kv.k).is_none());
         for kv in definitions.clone() {
-            extend(&mut all, &self.sel.names(&kv.v)?);
+            all.extend(self.sel.names(&kv.v)?.iter().cloned());
         }
         let inner: Vec<_> = on_path.iter().copied().chain(once(&def.ast)).collect();
         let inner_visible = self.visible_below(visible, &def.ast);
@@ -424,40 +398,14 @@ impl<'a, 's> Usage<'a, 's> {
     ) -> Option<()> {
         for inst in &ast.instance {
             match &inst.ctx {
-                InstanceCtx::MOSFET(m) => {
-                    for kv in &m.params {
-                        if SIZES.iter().any(|k| kv.k.eq_ignore_ascii_case(k)) {
-                            extend(all, &self.sel.names(&kv.v)?);
-                        }
-                    }
-                    let line = self.sel.read_line(m, inner);
-                    for v in line.values() {
-                        extend(all, &self.sel.names(&v)?);
-                    }
-                    // the ranges of the bins it may use, read where each is
-                    // defined: those of the top level read the top level's
-                    // parameters (the same everywhere), those of this subckt
-                    // its own; those of an instance above it the parameters
-                    // of that instance, which are not followed: unknown
-                    let name = line.name().to_ascii_lowercase();
-                    let last = inner.len() - 1;
-                    for (depth, &level) in inner.iter().enumerate().skip(1) {
-                        let index = self.sel.index(level);
-                        for bin in index.bins.get(&name).into_iter().flatten() {
-                            let names = self.sel.limit_names(bin.model)?;
-                            if depth < last && !names.is_empty() {
-                                return None;
-                            }
-                            extend(all, &names);
-                        }
-                    }
-                }
+                InstanceCtx::MOSFET(m) => self.mosfet_reads(m, inner, all)?,
                 InstanceCtx::Subckt(x) => {
                     for kv in &x.params {
-                        extend(all, &self.sel.names(&kv.v)?);
+                        all.extend(self.sel.names(&kv.v)?.iter().cloned());
                     }
-                    if let Some(child) = resolve(x.cktname, inner) {
-                        extend(all, &self.reads(child, inner, inner_visible)?.outside);
+                    if let Some(child) = resolve(x.cktname, inner.iter().copied()) {
+                        let reads = self.reads(child, inner, inner_visible)?;
+                        all.extend(reads.outside.iter().cloned());
                     }
                 }
                 _ => {}
@@ -470,14 +418,14 @@ impl<'a, 's> Usage<'a, 's> {
                     return None;
                 }
                 if let Some(cond) = &branch.cond {
-                    extend(all, &self.sel.text_names(cond)?);
+                    all.extend(self.sel.text_names(cond)?.iter().cloned());
                 }
                 for kv in inside
                     .param
                     .iter()
                     .filter(|kv| function_name(kv.k).is_none())
                 {
-                    extend(all, &self.sel.names(&kv.v)?);
+                    all.extend(self.sel.names(&kv.v)?.iter().cloned());
                 }
                 self.lines_read(inside, inner, inner_visible, all)?;
             }
@@ -485,159 +433,203 @@ impl<'a, 's> Usage<'a, 's> {
         Some(())
     }
 
-    /// The counts of the instances of `ast` (context `context`, seeing the
-    /// definitions numbered `visible`); `active`, `scopes` and `on_path` as in
-    /// [`Walk::ast`]
+    /// Adds to `all` what the MOSFET line `m` reads, at a level whose lines see
+    /// the definitions `inner`. `None` if not known.
+    fn mosfet_reads(
+        &mut self,
+        m: &MOSFET<'_>,
+        inner: &[&'a AST<'s>],
+        all: &mut IndexSet<String>,
+    ) -> Option<()> {
+        for kv in &m.params {
+            if SIZES.iter().any(|k| kv.k.eq_ignore_ascii_case(k)) {
+                all.extend(self.sel.names(&kv.v)?.iter().cloned());
+            }
+        }
+        let line = self.sel.read_line(m, inner.iter().copied());
+        for v in line.values() {
+            all.extend(self.sel.names(&v)?.iter().cloned());
+        }
+        // the ranges of the bins it may use, read where each is defined: those
+        // of the top level read the top level's parameters (the same
+        // everywhere), those of this subckt its own; those of an instance above
+        // it the parameters of that instance, which are not followed: unknown
+        let name = line.name().to_ascii_lowercase();
+        let last = inner.len() - 1;
+        for (depth, &level) in inner.iter().enumerate().skip(1) {
+            let index = self.sel.index(level);
+            for bin in index.bins.get(&name).into_iter().flatten() {
+                let names = self.sel.limit_names(bin.model)?;
+                if depth < last && !names.is_empty() {
+                    return None;
+                }
+                all.extend(names.iter().cloned());
+            }
+        }
+        Some(())
+    }
+
+    /// The counts of the instances of `ast`; `active` what its `.if` blocks
+    /// give, `path` its instance path (itself last), and `ctx` what else its
+    /// counts depend on
     fn level(
         &mut self,
         ast: &'a AST<'s>,
         active: &Active<'a, 's>,
-        scopes: &[&Scope<'_>],
-        on_path: &[&'a AST<'s>],
-        context: usize,
-        visible: usize,
+        path: &[PathLevel<'_, 'a, 's>],
+        ctx: LevelCtx,
     ) -> Counts {
-        let scope = *scopes.last().expect("the top level at least");
         let mut counts = Counts::default();
         for e in &active.errors {
             let used = Use::Error(self.error_number(condition_error(e), e.block.line.name));
             *counts.entry(used).or_default() += 1;
         }
-        if ast.cond.is_empty() {
-            for inst in &ast.instance {
-                self.line(inst, scope, scopes, on_path, context, visible, &mut counts);
-            }
-        } else {
-            let lines = in_order(ast, &active.branches, &|a| &a.instance, &|b| b.instance_at);
-            for inst in lines {
-                self.line(inst, scope, scopes, on_path, context, visible, &mut counts);
+        for inst in lines(ast, active) {
+            match &inst.ctx {
+                InstanceCtx::MOSFET(m) => {
+                    let used = self.mosfet_use(m, inst.name, path);
+                    *counts.entry(used).or_default() += 1;
+                }
+                InstanceCtx::Subckt(x) => self.subckt(inst.name, x, path, ctx, &mut counts),
+                _ => {}
             }
         }
         counts
     }
 
-    /// Adds the counts of the line `inst` of a level to `counts`
-    #[allow(clippy::too_many_arguments)]
-    fn line(
+    /// What the MOSFET line `m`, named `name`, at the end of `path` uses
+    fn mosfet_use(&mut self, m: &MOSFET<'_>, name: &str, path: &[PathLevel<'_, 'a, 's>]) -> Use {
+        match self.sel.select(m, path) {
+            Ok(s) => {
+                let addr = ptr::from_ref(s.model) as usize;
+                self.models.entry(addr).or_insert(s.model);
+                Use::Model(addr)
+            }
+            Err(e) => Use::Error(self.error_number(e, name)),
+        }
+    }
+
+    /// Adds to `counts` those of the line `x`, named `name`, of the level at the
+    /// end of `path`: from `memo` if an instance like it was counted
+    fn subckt(
         &mut self,
-        inst: &'a Instance<'s>,
-        scope: &Scope<'_>,
-        scopes: &[&Scope<'_>],
-        on_path: &[&'a AST<'s>],
-        context: usize,
-        visible: usize,
+        name: &'a str,
+        x: &instance::Subckt<'_>,
+        path: &[PathLevel<'_, 'a, 's>],
+        ctx: LevelCtx,
         counts: &mut Counts,
     ) {
-        {
-            match &inst.ctx {
-                InstanceCtx::MOSFET(m) => {
-                    let used = match self.sel.select(m, scopes, on_path) {
-                        Ok(s) => {
-                            let addr = ptr::from_ref(s.model) as usize;
-                            self.models.entry(addr).or_insert(s.model);
-                            Use::Model(addr)
-                        }
-                        Err(e) => Use::Error(self.error_number(e, inst.name)),
-                    };
-                    *counts.entry(used).or_default() += 1;
-                }
-                InstanceCtx::Subckt(x) => {
-                    let Some(def) = resolve(x.cktname, on_path) else {
-                        let e = SelectError::NoSubckt(x.cktname.to_string());
-                        let used = Use::Error(self.error_number(e, inst.name));
-                        *counts.entry(used).or_default() += 1;
-                        return;
-                    };
-                    if let Some(e) = expansion_error(x, def, &self.expanding) {
-                        let used = Use::Error(self.error_number(e, inst.name));
-                        *counts.entry(used).or_default() += 1;
-                        return;
-                    }
-                    let addr = ptr::from_ref(def) as usize;
-                    let level = self.expanding.len();
-                    let height = self.heights.get(&addr).copied().unwrap_or(0);
-                    let far = (level + height > HSPICE_READ_REACH).then_some(level);
-                    // (a line that passes nothing needs no new instance to
-                    // look in the memo)
-                    let child = (!x.params.is_empty() || !def.ast.cond.is_empty())
-                        .then(|| instance_scope(scope, def, &x.params));
-                    let key = if self.unkept.contains(&addr) {
-                        None
-                    } else {
-                        let key = match self.reads(def, on_path, visible) {
-                            Some(reads) => MemoKey::Reads(
-                                addr,
-                                visible,
-                                passed_values(
-                                    child.as_ref().map(|c| &c.0),
-                                    &x.params,
-                                    Some(&reads.all),
-                                ),
-                                reads.outside.iter().map(|n| scope.binding(n)).collect(),
-                            ),
-                            None => MemoKey::Context(
-                                addr,
-                                passed_values(child.as_ref().map(|c| &c.0), &x.params, None),
-                                context,
-                            ),
-                        };
-                        let key = (key, far);
-                        if let Some(c) = self.memo.get(&key) {
-                            add(counts, c);
-                            self.memo_use.entry(addr).or_default().0 += 1;
-                            self.deepest = self.deepest.max(level + height);
-                            return;
-                        }
-                        Some(key)
-                    };
-                    let binds = !x.params.is_empty()
-                        || !def.params.is_empty()
-                        || !def.ast.param.is_empty()
-                        || !def.ast.param_func.is_empty()
-                        || !def.ast.model.is_empty()
-                        || !def.ast.subckt.is_empty()
-                        || !def.ast.cond.is_empty();
-                    let inner_context = if binds {
-                        self.next_context += 1;
-                        self.next_context
-                    } else {
-                        context
-                    };
-                    let (child, active) = child.unwrap_or_else(|| instance_scope(scope, def, &[]));
-                    let inner_visible = self.visible_with(visible, &def.ast, &active);
-                    let inner_scopes = with_scope(scopes, &child, &active);
-                    let inner = with_branches(on_path, &def.ast, &active);
-                    self.path.push(inst.name);
-                    self.expanding.push(def);
-                    let deepest_before = core::mem::replace(&mut self.deepest, level + 1);
-                    let c = self.level(
-                        &def.ast,
-                        &active,
-                        &inner_scopes,
-                        &inner,
-                        inner_context,
-                        inner_visible,
-                    );
-                    if self.deepest - level > height {
-                        self.heights.insert(addr, self.deepest - level);
-                    }
-                    self.deepest = self.deepest.max(deepest_before);
-                    self.expanding.pop();
-                    self.path.pop();
-                    let c: Rc<[(Use, u64)]> = c.into_iter().collect();
-                    add(counts, &c);
-                    if let Some(key) = key {
-                        self.keep(addr, key, c);
-                    }
-                }
-                _ => {}
+        let def = match enter(x, path, self.descent.expanding()) {
+            Ok(def) => def,
+            Err(e) => {
+                let used = Use::Error(self.error_number(e, name));
+                *counts.entry(used).or_default() += 1;
+                return;
             }
+        };
+        let addr = ptr::from_ref(def) as usize;
+        let entry = Entry {
+            def,
+            addr,
+            level: self.descent.expanding().len(),
+            height: self.heights.get(&addr).copied().unwrap_or(0),
+        };
+        let far = (entry.level + entry.height > HSPICE_READ_REACH).then_some(entry.level);
+        // (a line that passes nothing needs no new instance to look in the memo)
+        let scope = path.last().expect("the top level at least").scope;
+        let child = (!x.params.is_empty() || !def.ast.cond.is_empty())
+            .then(|| instance_scope(scope, def, &x.params));
+        let key = self
+            .memo_key(entry, x, child.as_ref().map(|c| &c.0), path, ctx)
+            .map(|key| (key, far));
+        if let Some(key) = &key
+            && let Some(c) = self.memo.get(key)
+        {
+            add(counts, c);
+            self.memo_use.entry(addr).or_default().0 += 1;
+            self.deepest = self.deepest.max(entry.level + entry.height);
+            return;
         }
+        let c = self.expand(name, entry, x, child, path, ctx);
+        add(counts, &c);
+        if let Some(key) = key {
+            self.keep(addr, key, c);
+        }
+    }
+
+    /// What the counts of `entry` depend on, for the line `x` with the new
+    /// instance `child` (`None` if the line passes nothing); `None` if its
+    /// instances are not kept
+    fn memo_key(
+        &mut self,
+        entry: Entry<'a, 's>,
+        x: &instance::Subckt<'_>,
+        child: Option<&Scope<'_>>,
+        path: &[PathLevel<'_, 'a, 's>],
+        ctx: LevelCtx,
+    ) -> Option<MemoKey> {
+        if self.unkept.contains(&entry.addr) {
+            return None;
+        }
+        let scope = path.last().expect("the top level at least").scope;
+        Some(match self.reads_on_path(entry.def, path, ctx.visible) {
+            Some(reads) => MemoKey::Reads(
+                entry.addr,
+                ctx.visible,
+                passed_values(child, &x.params, Some(&reads.all)),
+                reads.outside.iter().map(|n| scope.binding(n)).collect(),
+            ),
+            None => MemoKey::Context(
+                entry.addr,
+                passed_values(child, &x.params, None),
+                ctx.context,
+            ),
+        })
+    }
+
+    /// The counts of the instance `entry` that the line `x`, named `name`,
+    /// makes, with the new instance `child` if one was made
+    fn expand<'p>(
+        &mut self,
+        name: &'a str,
+        entry: Entry<'a, 's>,
+        x: &instance::Subckt<'_>,
+        child: Option<(Scope<'p>, Active<'a, 's>)>,
+        path: &[PathLevel<'p, 'a, 's>],
+        ctx: LevelCtx,
+    ) -> Kept {
+        let def = entry.def;
+        let binds = !x.params.is_empty()
+            || !def.params.is_empty()
+            || !def.ast.param.is_empty()
+            || !def.ast.param_func.is_empty()
+            || !def.ast.model.is_empty()
+            || !def.ast.subckt.is_empty()
+            || !def.ast.cond.is_empty();
+        let context = if binds {
+            self.next_context += 1;
+            self.next_context
+        } else {
+            ctx.context
+        };
+        let scope = path.last().expect("the top level at least").scope;
+        let (child, active) = child.unwrap_or_else(|| instance_scope(scope, def, &[]));
+        let visible = self.visible_with(ctx.visible, &def.ast, &active);
+        let inner = below(path, PathLevel::new(&child, &def.ast, &active));
+        self.descent.enter(name, def);
+        let deepest_before = core::mem::replace(&mut self.deepest, entry.level + 1);
+        let c = self.level(&def.ast, &active, &inner, LevelCtx { context, visible });
+        if self.deepest - entry.level > entry.height {
+            self.heights.insert(entry.addr, self.deepest - entry.level);
+        }
+        self.deepest = self.deepest.max(deepest_before);
+        self.descent.leave();
+        c.into_iter().collect()
     }
 
     /// Keeps the counts `c` of an instance of the definition `addr`, unless
     /// its instances seldom repeat
-    fn keep(&mut self, addr: usize, key: KeptKey, c: Rc<[(Use, u64)]>) {
+    fn keep(&mut self, addr: usize, key: KeptKey, c: Kept) {
         /// instances of a definition evaluated before judging how often
         /// they repeat
         const TRIAL: u64 = 4096;
@@ -663,7 +655,7 @@ impl<'a, 's> Usage<'a, 's> {
             return n;
         }
         let n = self.errors.len();
-        let path = self.path.iter().copied().chain(once(name)).join(".");
+        let path = self.descent.path_of(name);
         self.errors.push((e, path));
         self.error_numbers.insert(text, n);
         n

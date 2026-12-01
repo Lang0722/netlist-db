@@ -3,7 +3,7 @@
 //! branches.
 
 use super::{error::EvalError, math::Mode, scope::Scope};
-use crate::{AST, CondBlock};
+use crate::{AST, BlockPlace, CondBlock};
 
 /// A condition of an `.if` or `.elseif` line that could not be computed
 #[derive(Debug)]
@@ -47,8 +47,8 @@ impl Scope<'_> {
                         if sets {
                             // (the plain statements after the block win)
                             self.define_all(
-                                &ast.param[block.param_at..],
-                                &ast.param_func[block.func_at..],
+                                &ast.param[block.at.param..],
+                                &ast.param_func[block.at.func..],
                             );
                         }
                     }
@@ -80,25 +80,26 @@ impl Scope<'_> {
 }
 
 /// The items of a list of `ast`, and of its active branches `active`, in
-/// netlist order. `items` chooses the list, `at` the place of a block in it.
+/// netlist order. `items` chooses the list, `at` the place of a block in it
+/// (one of the fields of [`BlockPlace`]).
 pub(crate) fn in_order<'a, 's, T>(
     ast: &'a AST<'s>,
     active: &[&'a AST<'s>],
     items: &impl Fn(&'a AST<'s>) -> &'a [T],
-    at: &impl Fn(&CondBlock<'s>) -> usize,
+    at: &impl Fn(&BlockPlace) -> usize,
 ) -> Vec<&'a T> {
     fn walk<'a, 's, T>(
         ast: &'a AST<'s>,
         active: &[&'a AST<'s>],
         next: &mut usize,
         items: &impl Fn(&'a AST<'s>) -> &'a [T],
-        at: &impl Fn(&CondBlock<'s>) -> usize,
+        at: &impl Fn(&BlockPlace) -> usize,
         out: &mut Vec<&'a T>,
     ) {
         let list = items(ast);
         let mut from = 0;
         for block in &ast.cond {
-            let to = at(block);
+            let to = at(&block.at);
             out.extend(&list[from..to]);
             from = to;
             for branch in &block.branches {
