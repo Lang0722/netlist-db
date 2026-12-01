@@ -1,5 +1,6 @@
 use super::{EvalError, ParHier, Scope};
 use crate::ast::{KeyValue, Value};
+use crate::tests::support::close_12;
 
 fn top(params: &[(&str, f64)]) -> Scope<'static> {
     let mut s = Scope::new(ParHier::Global);
@@ -7,10 +8,6 @@ fn top(params: &[(&str, f64)]) -> Scope<'static> {
         s.set(k, Ok(*v));
     }
     s
-}
-
-fn close(a: f64, b: f64) -> bool {
-    (a - b).abs() <= 1e-12 * b.abs().max(1e-30)
 }
 
 fn kv(k: &'static str, text: &'static str) -> KeyValue<'static> {
@@ -46,35 +43,35 @@ fn long_chains_of_operators() {
 fn numbers_and_operators() {
     let s = top(&[("w", 2e-6), ("l", 1e-7)]);
     let e = |x: &str| s.eval_str(x).unwrap();
-    assert!(close(e("2.5u"), 2.5e-6));
-    assert!(close(e("1meg"), 1e6));
-    assert!(close(e("1+2*3"), 7.0));
-    assert!(close(e("(1+2)*3"), 9.0));
-    assert!(close(e("2^10"), 1024.0));
+    assert!(close_12(e("2.5u"), 2.5e-6));
+    assert!(close_12(e("1meg"), 1e6));
+    assert!(close_12(e("1+2*3"), 7.0));
+    assert!(close_12(e("(1+2)*3"), 9.0));
+    assert!(close_12(e("2^10"), 1024.0));
     // (as measured on HSPICE)
-    assert!(close(e("2**3**2"), 64.0));
-    assert!(close(e("2^3^2"), 64.0));
-    assert!(close(e("2**-3**2"), 0.015625));
-    assert!(close(e("-2**2"), -4.0));
-    assert!(close(e("-2**2+10"), 6.0));
-    assert!(close(e("(-2)**3"), -8.0));
-    assert!(close(e("(-2)**1.5"), -2.0));
-    assert!(close(e("(-2)**2.5"), 4.0));
-    assert!(close(e("(-2)**0.5"), 1.0));
-    assert!(close(e("1+0**0"), 1.0));
-    assert!(close(e("1+0**-1"), 1.0));
-    assert!(close(e("1+0**0.5"), 1.0));
-    assert!(close(e("w/l"), 20.0));
-    assert!(close(e("2*W+100n"), 4.1e-6));
-    assert!(close(e("1 - 2 - 3"), -4.0));
-    assert!(close(e("8/2/2"), 2.0));
-    assert!(close(e("w > l ? 1 : 0"), 1.0));
-    assert!(close(e("1>0?0>1?4:8:9"), 8.0));
-    assert!(close(e("!(w<l) && (1 || 0)"), 1.0));
-    assert!(close(e("1 == 1"), 1.0));
-    assert!(close(e("1 != 1"), 0.0));
+    assert!(close_12(e("2**3**2"), 64.0));
+    assert!(close_12(e("2^3^2"), 64.0));
+    assert!(close_12(e("2**-3**2"), 0.015625));
+    assert!(close_12(e("-2**2"), -4.0));
+    assert!(close_12(e("-2**2+10"), 6.0));
+    assert!(close_12(e("(-2)**3"), -8.0));
+    assert!(close_12(e("(-2)**1.5"), -2.0));
+    assert!(close_12(e("(-2)**2.5"), 4.0));
+    assert!(close_12(e("(-2)**0.5"), 1.0));
+    assert!(close_12(e("1+0**0"), 1.0));
+    assert!(close_12(e("1+0**-1"), 1.0));
+    assert!(close_12(e("1+0**0.5"), 1.0));
+    assert!(close_12(e("w/l"), 20.0));
+    assert!(close_12(e("2*W+100n"), 4.1e-6));
+    assert!(close_12(e("1 - 2 - 3"), -4.0));
+    assert!(close_12(e("8/2/2"), 2.0));
+    assert!(close_12(e("w > l ? 1 : 0"), 1.0));
+    assert!(close_12(e("1>0?0>1?4:8:9"), 8.0));
+    assert!(close_12(e("!(w<l) && (1 || 0)"), 1.0));
+    assert!(close_12(e("1 == 1"), 1.0));
+    assert!(close_12(e("1 != 1"), 0.0));
     // a continuation line inside a quoted expression
-    assert!(close(e("1+\n+ 2"), 3.0));
+    assert!(close_12(e("1+\n+ 2"), 3.0));
 }
 
 /// Comparisons in an expression, as measured (decks `cmp_ternary`): two
@@ -185,14 +182,14 @@ fn truth_of_a_value_starts_at_1e_28() {
 fn division_by_zero_and_large_exponentials() {
     let s = top(&[]);
     let e = |x: &str| s.eval_str(x).unwrap();
-    assert!(close(e("1/0"), 1e28));
-    assert!(close(e("2/0"), 2e28));
-    assert!(close(e("-1/0"), -1e28));
+    assert!(close_12(e("1/0"), 1e28));
+    assert!(close_12(e("2/0"), 2e28));
+    assert!(close_12(e("-1/0"), -1e28));
     assert_eq!(e("0/0"), 0.0);
-    assert!(close(e("1/1e-30"), 1e30));
-    assert!(close(e("exp(1000)"), 80f64.exp()));
-    assert!(close(e("exp(80)"), 80f64.exp()));
-    assert!(close(e("exp(1)"), 1f64.exp()));
+    assert!(close_12(e("1/1e-30"), 1e30));
+    assert!(close_12(e("exp(1000)"), 80f64.exp()));
+    assert!(close_12(e("exp(80)"), 80f64.exp()));
+    assert!(close_12(e("exp(1)"), 1f64.exp()));
 }
 
 /// Two signs read as a binary sign and the sign of the value. Three stop.
@@ -215,26 +212,26 @@ fn functions_at_their_limits() {
     let s = top(&[]);
     let e = |x: &str| s.eval_str(x).unwrap();
     // the exponentials stop at 80 at both ends
-    assert!(close(e("exp(-100)"), (-80f64).exp()));
-    assert!(close(e("exp(-300)*1e130"), (-80f64).exp() * 1e130));
-    assert!(close(e("sinh(81)"), 80f64.sinh()));
-    assert!(close(e("sinh(-100)"), -(80f64.sinh())));
-    assert!(close(e("sinh(1000)"), 80f64.sinh()));
-    assert!(close(e("cosh(-100)"), 80f64.cosh()));
-    assert!(close(e("cosh(1000)"), 80f64.cosh()));
+    assert!(close_12(e("exp(-100)"), (-80f64).exp()));
+    assert!(close_12(e("exp(-300)*1e130"), (-80f64).exp() * 1e130));
+    assert!(close_12(e("sinh(81)"), 80f64.sinh()));
+    assert!(close_12(e("sinh(-100)"), -(80f64.sinh())));
+    assert!(close_12(e("sinh(1000)"), 80f64.sinh()));
+    assert!(close_12(e("cosh(-100)"), 80f64.cosh()));
+    assert!(close_12(e("cosh(1000)"), 80f64.cosh()));
     // (HSPICE computes these from `exp`, which shows at a small size)
-    assert!(close(e("sinh(2e-12)"), 1.999955756559757e-12));
+    assert!(close_12(e("sinh(2e-12)"), 1.999955756559757e-12));
     // `db`: as `log10`, with the negative of the result below 0
-    assert!(close(e("db(100)"), 40.0));
-    assert!(close(e("db(-100)"), -40.0));
-    assert!(close(e("db(0)"), -560.0));
-    assert!(close(e("db(-0)"), -560.0));
-    assert!(close(e("db(1e-30)"), -560.0));
-    assert!(close(e("db(-1e-30)"), 560.0));
-    assert!(close(e("db(-1e-27)"), 540.0));
+    assert!(close_12(e("db(100)"), 40.0));
+    assert!(close_12(e("db(-100)"), -40.0));
+    assert!(close_12(e("db(0)"), -560.0));
+    assert!(close_12(e("db(-0)"), -560.0));
+    assert!(close_12(e("db(1e-30)"), -560.0));
+    assert!(close_12(e("db(-1e-30)"), 560.0));
+    assert!(close_12(e("db(-1e-27)"), 540.0));
     // zero with a sign is zero
-    assert!(close(e("log(-0)"), 1e-28f64.ln()));
-    assert!(close(e("log10(-0)"), -28.0));
+    assert!(close_12(e("log(-0)"), 1e-28f64.ln()));
+    assert!(close_12(e("log10(-0)"), -28.0));
     // out of range: 0
     for x in [
         "asin(2)",
@@ -245,9 +242,9 @@ fn functions_at_their_limits() {
     ] {
         assert_eq!(e(x), 0.0, "{x}");
     }
-    assert!(close(e("acos(2)+1"), 1.0));
-    assert!(close(e("asin(1)"), 1f64.asin()));
-    assert!(close(e("acos(-1)"), (-1f64).acos()));
+    assert!(close_12(e("acos(2)+1"), 1.0));
+    assert!(close_12(e("asin(1)"), 1f64.asin()));
+    assert!(close_12(e("acos(-1)"), (-1f64).acos()));
     // zero to any power: 0
     for x in [
         "pow(0,0)",
@@ -259,8 +256,8 @@ fn functions_at_their_limits() {
     ] {
         assert_eq!(e(x), 0.0, "{x}");
     }
-    assert!(close(e("pow(2,1.5)"), 2.0));
-    assert!(close(e("pwr(-2,2)"), -4.0));
+    assert!(close_12(e("pow(2,1.5)"), 2.0));
+    assert!(close_12(e("pwr(-2,2)"), -4.0));
 }
 
 /// As measured: rounds of function names through `.meas`
@@ -279,11 +276,11 @@ fn rounding_remainder_and_inverse_hyperbolic_functions() {
     assert_eq!(e("fmod(5,-3)"), 2.0);
     assert_eq!(e("fmod(5.5,3)"), 2.5);
     assert_eq!(e("fmod(5,1e30)"), 5.0);
-    assert!(close(e("asinh(2)"), 2f64.asinh()));
-    assert!(close(e("asinh(-2)"), -(2f64.asinh())));
-    assert!(close(e("acosh(2)"), 2f64.acosh()));
+    assert!(close_12(e("asinh(2)"), 2f64.asinh()));
+    assert!(close_12(e("asinh(-2)"), -(2f64.asinh())));
+    assert!(close_12(e("acosh(2)"), 2f64.acosh()));
     assert_eq!(e("acosh(1)"), 0.0);
-    assert!(close(e("atanh(.5)"), 0.5f64.atanh()));
+    assert!(close_12(e("atanh(.5)"), 0.5f64.atanh()));
     assert!(s.eval_str("fmod(5,0)").is_err());
     assert!(s.eval_str("acosh(.5)").is_err());
     assert!(s.eval_str("atanh(2)").is_err());
@@ -324,7 +321,7 @@ fn numbers_as_measured_on_hspice() {
         ("1e-3k", 1e-3),
         ("2E3meg", 2e3),
     ] {
-        assert!(close(s.eval_str(text).unwrap(), value), "{text}");
+        assert!(close_12(s.eval_str(text).unwrap(), value), "{text}");
     }
 }
 
@@ -332,23 +329,23 @@ fn numbers_as_measured_on_hspice() {
 fn functions() {
     let s = top(&[("x", 4.0)]);
     let e = |x: &str| s.eval_str(x).unwrap();
-    assert!(close(e("sqrt(x)"), 2.0));
+    assert!(close_12(e("sqrt(x)"), 2.0));
     // (as measured on HSPICE)
-    assert!(close(e("sqrt(-4)"), -2.0));
-    assert!(close(e("log(-100)"), -100f64.abs().ln()));
-    assert!(close(e("log10(-100)"), -2.0));
-    assert!(close(e("max(1, x, 3)"), 4.0));
-    assert!(close(e("min(1, -x)"), -4.0));
-    assert!(close(e("log(exp(2))"), 2.0));
-    assert!(close(e("log10(1k)"), 3.0));
-    assert!(close(e("pow(2, 3.7)"), 8.0));
-    assert!(close(e("pwr(-2, 2)"), -4.0));
-    assert!(close(e("abs(-x)"), 4.0));
-    assert!(close(e("int(2.7) + nint(2.5)"), 5.0));
-    assert!(close(e("sin(pi/2)"), 1.0));
+    assert!(close_12(e("sqrt(-4)"), -2.0));
+    assert!(close_12(e("log(-100)"), -100f64.abs().ln()));
+    assert!(close_12(e("log10(-100)"), -2.0));
+    assert!(close_12(e("max(1, x, 3)"), 4.0));
+    assert!(close_12(e("min(1, -x)"), -4.0));
+    assert!(close_12(e("log(exp(2))"), 2.0));
+    assert!(close_12(e("log10(1k)"), 3.0));
+    assert!(close_12(e("pow(2, 3.7)"), 8.0));
+    assert!(close_12(e("pwr(-2, 2)"), -4.0));
+    assert!(close_12(e("abs(-x)"), 4.0));
+    assert!(close_12(e("int(2.7) + nint(2.5)"), 5.0));
+    assert!(close_12(e("sin(pi/2)"), 1.0));
     // statistical functions: the nominal value
-    assert!(close(e("agauss(1u, 0.1u, 3)"), 1e-6));
-    assert!(close(e("2*aunif(x, 1)"), 8.0));
+    assert!(close_12(e("agauss(1u, 0.1u, 3)"), 1e-6));
+    assert!(close_12(e("2*aunif(x, 1)"), 8.0));
     assert_eq!(
         s.eval_str("v(out)*2"),
         Err(EvalError::NotStatic("v(...)".to_owned()))

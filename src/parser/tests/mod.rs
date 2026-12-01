@@ -1,6 +1,7 @@
 //! Tests of the parser through whole files, and the helpers they share.
 use super::*;
-pub(super) use crate::tests::TempDir;
+pub(super) use crate::tests::support::TempDir;
+use crate::tests::support::init_logger;
 
 /// Whole decks: recovery from statements that fail.
 mod recover;
@@ -83,7 +84,7 @@ pub(super) fn names(instances: &[crate::instance::Instance]) -> Vec<String> {
 
 #[tokio::test]
 async fn test_top() {
-    crate::hierarchy::test::init_logger();
+    init_logger();
     let (parsed, files) = parse_top_multi(
         [FileId::Include {
             path: PathBuf::from("tests/top.sp"),

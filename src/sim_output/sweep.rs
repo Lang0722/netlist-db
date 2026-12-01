@@ -184,7 +184,7 @@ fn data_sweep_nom(i: LocatedSpan) -> IResult<LocatedSpan, HashMap<DataName, Vec<
 #[cfg(test)]
 #[tokio::test]
 async fn sim_sw0() {
-    crate::hierarchy::test::init_logger();
+    crate::tests::support::init_logger();
     const DATA: &str = include_str!("../../tests/sim.sw0");
     _ = dbg!(data_sweep_nom(DATA.into()));
     _ = dbg!(data_sweep("tests/sim.sw0".into()).await);

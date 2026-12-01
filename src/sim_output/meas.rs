@@ -130,7 +130,7 @@ pub fn data_meas_csv(path: PathBuf, s: &str) -> Option<(Vec<&str>, Vec<Vec<Optio
 
 #[test]
 fn sim_mt0_csv() {
-    crate::hierarchy::test::init_logger();
+    crate::tests::support::init_logger();
     const DATA: &str = include_str!("../../tests/sim.mt0.csv");
     let (names, value_table) = data_meas_csv(PathBuf::from("tests/sim.mt0.csv"), DATA).unwrap();
     for (k, v) in MeasCols::new(names, &value_table, Some("kcell")) {

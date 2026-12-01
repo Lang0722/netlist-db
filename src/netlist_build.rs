@@ -478,8 +478,26 @@ fn count_reads(parse: &ASTBuilder, reads: &mut [u32]) {
 }
 
 impl Files {
+    /// Builds the netlist of `parsed`, whose text is in these files. Returns it
+    /// and whether there was an error. The includes it follows can expand to
+    /// 16 copies of every file and 1 GiB more (see [`parser::IncludeLimits`]).
     #[inline]
     pub fn build(&self, parsed: Parsed) -> (AST<'_>, bool) {
+        self.build_with_limits(parsed, parser::IncludeLimits::new(self.total_len()))
+    }
+
+    /// The size of all the files, each one once
+    pub(crate) fn total_len(&self) -> usize {
+        self.inner.iter().map(String::len).sum()
+    }
+
+    /// [`Files::build`], with these limits on the includes it follows
+    #[inline]
+    pub(crate) fn build_with_limits(
+        &self,
+        parsed: Parsed,
+        limits: parser::IncludeLimits,
+    ) -> (AST<'_>, bool) {
         let (file_ids, builders): (Vec<_>, Vec<_>) = parsed.inner.into_iter().unzip();
         let mut reads = vec![0; builders.len()];
         for top_id in &parsed.top_ids {
@@ -496,7 +514,7 @@ impl Files {
             reads,
             reporter: Reporter::default(),
             reading: Vec::new(),
-            limits: parser::IncludeLimits::new(self.inner.iter().map(String::len).sum()),
+            limits,
         };
         let mut to = Target::new(&mut ast);
         let mut last = None;

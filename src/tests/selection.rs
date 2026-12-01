@@ -47,7 +47,7 @@ async fn model_bins_by_length_and_width() {
         ])
     );
     let s = ast.mosfet_models().remove(0).selection.unwrap();
-    assert!(close(s.l, 1.8e-7) && close(s.w, 1e-6) && s.nf == 1.0);
+    assert!(close_9(s.l, 1.8e-7) && close_9(s.w, 1e-6) && s.nf == 1.0);
     assert_eq!(ast.select_model("nch", 2e-6, 1e-5).unwrap().name, "nch.1");
 }
 
@@ -174,7 +174,7 @@ async fn model_selection_options_and_fingers() {
         ])
     );
     let m4 = ast.mosfet_models().remove(3).selection.unwrap();
-    assert!(close(m4.l, 5e-7) && close(m4.w, 2e-6));
+    assert!(close_9(m4.l, 5e-7) && close_9(m4.w, 2e-6));
 }
 
 /// The ranges of a bin are evaluated where the model is defined: those of a
@@ -246,7 +246,7 @@ async fn passed_values_are_computed_in_the_new_instance() {
         let (_dir, parsed, files) = parse_text(&[("top.sp", &text)]).await;
         let (ast, _) = files.build(parsed);
         let w = ast.mosfet_models().remove(0).selection.unwrap().w;
-        assert!(close(w, expected), "{option}: {w}");
+        assert!(close_9(w, expected), "{option}: {w}");
     }
 }
 
@@ -655,7 +655,10 @@ async fn model_name_is_the_first_word_that_names_a_model() {
         let m = models.iter().find(|m| m.path == name).unwrap();
         assert_eq!(m.mname, "a", "{name}");
         let s = m.selection.as_ref().expect(name);
-        assert!(close(s.l * 1e6, l) && close(s.w * 1e6, w), "{name}: {s:?}");
+        assert!(
+            close_9(s.l * 1e6, l) && close_9(s.w * 1e6, w),
+            "{name}: {s:?}"
+        );
     }
     let m = models.iter().find(|m| m.path == "M5").unwrap();
     assert!(matches!(&m.selection, Err(crate::models::SelectError::NoModel(n)) if n == "pw"));
@@ -682,7 +685,10 @@ async fn model_name_is_the_first_word_that_names_a_model() {
         let m = models.iter().find(|m| m.path == name).unwrap();
         assert_eq!(m.mname, model, "{name}");
         let s = m.selection.as_ref().expect(name);
-        assert!(close(s.l * 1e6, l) && close(s.w * 1e6, w), "{name}: {s:?}");
+        assert!(
+            close_9(s.l * 1e6, l) && close_9(s.w * 1e6, w),
+            "{name}: {s:?}"
+        );
     }
 }
 
@@ -1275,7 +1281,7 @@ async fn model_selection_in_a_deep_hierarchy() {
     let mosfets = ast.mosfet_models();
     assert_eq!(mosfets.len(), 1);
     let s = mosfets[0].selection.as_ref().unwrap();
-    assert!(close(s.w, 1e-6 + 250e-9), "{}", s.w);
+    assert!(close_9(s.w, 1e-6 + 250e-9), "{}", s.w);
     assert_eq!(
         crate::Subckt::append(
             "s0",

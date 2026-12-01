@@ -16,27 +16,27 @@ async fn resistor_capacitor_inductor_params_and_models() {
         InstanceCtx::Resistor(r) => r,
         _ => panic!(),
     };
-    assert!(close(value_of(&r("R1").value), 1e3));
+    assert!(close_9(value_of(&r("R1").value), 1e3));
     assert_eq!(r("R1").params.len(), 2);
-    assert!(close(value_of(&r("R2").value), 2e3) && r("R2").params.is_empty());
+    assert!(close_9(value_of(&r("R2").value), 2e3) && r("R2").params.is_empty());
     assert_eq!(r("R3").model, Some("rmod"));
-    assert!(close(value_of(&r("R3").value), 3e3));
+    assert!(close_9(value_of(&r("R3").value), 3e3));
     assert_eq!(r("R4").model, Some("rmod"));
-    assert!(close(value_of(&r("R4").value), 4e3) && r("R4").params.len() == 1);
+    assert!(close_9(value_of(&r("R4").value), 4e3) && r("R4").params.len() == 1);
     let InstanceCtx::Capacitor(c1) = &inst(&ast, "C1").ctx else {
         panic!()
     };
     assert_eq!(c1.model, Some("cmod"));
-    assert!(close(value_of(&c1.value), 1e-15));
+    assert!(close_9(value_of(&c1.value), 1e-15));
     let InstanceCtx::Capacitor(c2) = &inst(&ast, "C2").ctx else {
         panic!()
     };
-    assert!(close(value_of(&c2.value), 2e-15) && c2.params.len() == 1);
+    assert!(close_9(value_of(&c2.value), 2e-15) && c2.params.len() == 1);
     let InstanceCtx::Inductor(l1) = &inst(&ast, "L1").ctx else {
         panic!()
     };
     assert_eq!(l1.model, Some("lmod"));
-    assert!(close(value_of(&l1.value), 1e-9));
+    assert!(close_9(value_of(&l1.value), 1e-9));
 }
 
 /// `DC`, `AC`, transient functions and PWL without parentheses used to be
@@ -64,7 +64,7 @@ async fn independent_sources() {
         _ => panic!(),
     };
     let dc = |s: &Source<'_>| num(&s.dc.as_ref().expect("a DC value").1);
-    assert!(close(dc(v("V1")), 1.8));
+    assert!(close_9(dc(v("V1")), 1.8));
     for name in ["V2", "V3"] {
         let f = v(name).func.as_ref().expect(name);
         assert_eq!(f.name.to_uppercase(), "PULSE");
@@ -75,7 +75,7 @@ async fn independent_sources() {
     let v4 = v("V4");
     assert_eq!(dc(v4), 0.0);
     let (mag, phase) = (v4.ac_mag.as_ref().unwrap(), v4.ac_phase.as_ref().unwrap());
-    assert!(close(num(&mag.1), 1.0) && close(num(&phase.1), 90.0));
+    assert!(close_9(num(&mag.1), 1.0) && close_9(num(&phase.1), 90.0));
     assert_eq!(func_args(v4).len(), 3);
     let v5 = v("V5");
     assert_eq!(func_args(v5).len(), 4);
@@ -86,7 +86,7 @@ async fn independent_sources() {
         InstanceCtx::Current(i) => &i.source,
         _ => panic!(),
     };
-    assert!(close(dc(i("I1")), 1e-3));
+    assert!(close_9(dc(i("I1")), 1e-3));
     assert!(i("I2").ac_mag.is_some());
     let v7 = v("V7");
     assert!(matches!(&v7.dc, Some((_, Value::Expr(e))) if *e == "vsupply"));
@@ -116,10 +116,10 @@ async fn controlled_sources_and_mutual_inductors() {
         _ => panic!("{name}"),
     };
     assert_eq!(c("E1").kind, ControlledKind::E);
-    assert!(close(num(&c("E1").coeffs[0]), 10.0));
+    assert!(close_9(num(&c("E1").coeffs[0]), 10.0));
     assert_eq!(nets(inst(&ast, "E1")), ["0", "in", "out"]);
     assert_eq!(c("G1").keyword, Some("VCCS"));
-    assert!(close(num(&c("G1").coeffs[0]), 1e-3) && c("G1").params.len() == 1);
+    assert!(close_9(num(&c("G1").coeffs[0]), 1e-3) && c("G1").params.len() == 1);
     assert_eq!(c("E2").poly, Some(2));
     assert_eq!(c("E2").ctrl_nodes.len(), 2);
     assert_eq!(c("E2").coeffs.len(), 3);

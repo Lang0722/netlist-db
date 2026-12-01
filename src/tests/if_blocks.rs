@@ -234,7 +234,7 @@ async fn if_across_files_and_libraries() {
     let (ast, _) = files.build(parsed);
     let m = ast.mosfet_models().remove(0);
     let s = m.selection.unwrap();
-    assert!(close(s.l, 2e-6), "{}", s.l);
+    assert!(close_9(s.l, 2e-6), "{}", s.l);
     assert!(matches!(s.model.model_type, crate::ast::ModelType::PMOS));
 }
 
@@ -450,7 +450,7 @@ async fn short_forms_of_commands() {
         let rows = ast.mosfet_models();
         assert_eq!(rows.len(), 1, "{form}");
         let s = rows[0].selection.as_ref().unwrap();
-        assert!(close(s.l * 1e6, want), "{form}: L={}", s.l);
+        assert!(close_9(s.l * 1e6, want), "{form}: L={}", s.l);
     }
     // `.opt` is `.option`
     let text = format!("{IF_N}.opti scale=1e-6\nM1 d g 0 0 n l=2 w=1\n");
@@ -514,6 +514,6 @@ async fn short_forms_of_commands() {
         let (_dir, parsed, files) = parse_deck(&[("deck.sp", &text)]).await;
         let (ast, _) = files.build(parsed);
         let s = ast.mosfet_models().remove(0).selection.unwrap();
-        assert!(close(s.l * 1e6, temper), "{head}: L={}", s.l);
+        assert!(close_9(s.l * 1e6, temper), "{head}: L={}", s.l);
     }
 }

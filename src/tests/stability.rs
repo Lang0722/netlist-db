@@ -338,11 +338,11 @@ async fn pwl_controlled_sources() {
     let g = controlled("G_Switch");
     let pwl = g.pwl.as_ref().unwrap();
     assert_eq!((pwl.function, pwl.ndim, pwl.points.len()), ("PWL", 1, 2));
-    assert!(close(num(&pwl.points[1].1), 100e9));
+    assert!(close_9(num(&pwl.points[1].1), 100e9));
     assert_eq!(nets(inst(&ast, "G_Switch")), ["0", "be", "ctrl"]);
     let e = controlled("e1");
     assert_eq!(e.params.len(), 1);
-    assert!(close(num(&e.pwl.as_ref().unwrap().points[0].0), -0.1));
+    assert!(close_9(num(&e.pwl.as_ref().unwrap().points[0].0), -0.1));
     assert_eq!(controlled("G1").pwl.unwrap().points.len(), 2);
     let f = controlled("F1");
     assert_eq!((f.ctrl_sources.len(), f.params.len()), (2, 1));
@@ -465,7 +465,7 @@ async fn more_hspice_statements() {
     let InstanceCtx::Capacitor(c) = &inst(&ast, "cload").ctx else {
         panic!()
     };
-    assert!(close(value_of(&c.value), 1e-12));
+    assert!(close_9(value_of(&c.value), 1e-12));
 }
 
 /// A block encrypted for HSPICE (`.prot freelib`) used to give one error per
@@ -563,7 +563,10 @@ async fn more_delimiters_and_continuations() {
     assert_eq!(nets(inst(&ast, "R9")), ["a", "b"]);
     let params: Vec<_> = ast.model.iter().map(|m| m.params.len()).collect();
     assert_eq!(params, [4, 3, 2]);
-    assert!(close(num(&ast.model[0].params[2].v), 3.381601808482054e-7));
+    assert!(close_9(
+        num(&ast.model[0].params[2].v),
+        3.381601808482054e-7
+    ));
 }
 
 /// Found by fuzzing: both CDL forms of `/` at once, and a lone `+` on the

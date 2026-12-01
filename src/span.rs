@@ -224,7 +224,7 @@ impl From<LocatedSpan<'_>> for Pos {
 }
 
 #[cfg(test)]
-mod test {
+mod tests {
     use super::*;
     use nom::{
         IResult,

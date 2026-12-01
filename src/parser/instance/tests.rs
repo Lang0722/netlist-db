@@ -5,6 +5,7 @@ use crate::{
     builder::Builder as _,
     instance::{Instance, InstanceCtx, InstanceCtxBuilder},
     span::span,
+    tests::support::close,
 };
 
 /// Parses one element line (the whole text) and builds it.
@@ -51,10 +52,6 @@ fn expr<'a>(v: Option<&'a Value>) -> &'a str {
 
 fn keys(params: &[KeyValue]) -> Vec<String> {
     params.iter().map(|kv| kv.k.to_string()).collect()
-}
-
-fn close(a: f64, b: f64) -> bool {
-    a == b || (a - b).abs() <= 1e-12 * a.abs().max(b.abs())
 }
 
 /// The element as netlist text.

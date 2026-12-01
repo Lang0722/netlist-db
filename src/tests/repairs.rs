@@ -275,7 +275,7 @@ async fn include_expansion_has_a_limit() {
         .map(|(n, c)| (n.as_str(), c.as_str()))
         .collect();
     let (_dir, parsed, built) = parse_text(&refs).await;
-    let (ast, has_err) = built.build(parsed);
+    let (ast, has_err) = support::build_with_test_room(&built, parsed);
     assert!(has_err);
     assert!(ast.instance.len() < 1 << 30);
 }

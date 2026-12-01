@@ -156,7 +156,7 @@ async fn option_wl_swaps_the_values() {
     .await;
     let (ast, _) = files.build(parsed);
     let s = ast.mosfet_models().remove(0).selection.unwrap();
-    assert!(close(s.l, 2e-6), "{}", s.l);
+    assert!(close_9(s.l, 2e-6), "{}", s.l);
     // a bin is chosen with the swapped values
     let text = format!(
         "* t\n{wl}.model b.1 nmos level=54 lmin=1e-8 lmax=1u wmin=1e-8 wmax=1e-3\n\

@@ -8,12 +8,9 @@ use crate::{
     ast::{Value, ValueBuilder},
     builder::Builder as _,
     span::{FileId, span},
+    tests::support::close,
 };
 use std::path::PathBuf;
-
-fn close(a: f64, b: f64) -> bool {
-    a == b || (a - b).abs() <= 1e-12 * a.abs().max(b.abs())
-}
 
 #[test]
 fn skip_nested_moves_forward() {

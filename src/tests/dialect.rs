@@ -113,7 +113,7 @@ async fn double_backslash_joins_lines_without_white_space() {
     let (ast, _) = files.build(parsed);
     assert_eq!(names(&ast), ["R0"], "the split include path resolves");
     let param = |k: &str| &ast.param.iter().find(|kv| kv.k == k).unwrap().v;
-    assert!(close(num(param("y")), 1234.0));
+    assert!(close_9(num(param("y")), 1234.0));
     assert!(
         matches!(param("z"), Value::Expr(e) if !e.contains(['\\', '\n'])),
         "{:?}",

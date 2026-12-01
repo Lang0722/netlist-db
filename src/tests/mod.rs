@@ -3,41 +3,13 @@
 use crate::{AST, FileId, Files, Parsed, parser::parse_top_multi};
 use core::fmt::Write as _;
 use std::path::PathBuf;
+pub(crate) use support::TempDir;
+use support::{close_9, init_logger};
 
-/// A unique temporary directory, removed on drop.
-pub(crate) struct TempDir(pub(crate) PathBuf);
-
-impl TempDir {
-    pub(crate) fn new(name: &str) -> Self {
-        use std::sync::atomic::{AtomicUsize, Ordering};
-        static COUNTER: AtomicUsize = AtomicUsize::new(0);
-        let dir = std::env::temp_dir().join(format!(
-            "netlist-db-test-{}-{}-{name}",
-            std::process::id(),
-            COUNTER.fetch_add(1, Ordering::Relaxed)
-        ));
-        std::fs::create_dir_all(&dir).unwrap();
-        Self(dir)
-    }
-    pub(crate) fn write(&self, name: &str, content: &str) -> PathBuf {
-        self.write_bytes(name, content.as_bytes())
-    }
-    fn write_bytes(&self, name: &str, content: &[u8]) -> PathBuf {
-        let path = self.0.join(name);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, content).unwrap();
-        path
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        _ = std::fs::remove_dir_all(&self.0);
-    }
-}
+pub(crate) mod support;
 
 async fn parse_files(paths: &[PathBuf]) -> (Parsed, Files) {
-    crate::hierarchy::test::init_logger();
+    init_logger();
     parse_top_multi(
         paths
             .iter()
@@ -250,10 +222,6 @@ fn func_args(s: &Source<'_>) -> Vec<String> {
         .collect()
 }
 
-fn close(a: f64, b: f64) -> bool {
-    (a - b).abs() <= 1e-9 * b.abs()
-}
-
 fn nets(i: &Instance<'_>) -> Vec<String> {
     let mut map = HashMap::new();
     i.ctx.append_nodes(&mut map);
@@ -345,7 +313,7 @@ fn assert_sizes(ast: &AST<'_>, expected: &[(&str, f64, f64)], what: &str) {
     for ((path, l, w), (epath, el, ew)) in got.iter().zip(expected) {
         assert_eq!(path, epath, "{what}");
         assert!(
-            close(*l, *el) && close(*w, *ew),
+            close_9(*l, *el) && close_9(*w, *ew),
             "{what}: {path}: L={l} W={w}"
         );
     }

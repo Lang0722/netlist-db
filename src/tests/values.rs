@@ -29,7 +29,7 @@ async fn scale_factors_follow_hspice() {
         ("minute", 60.0),
         ("dot", 5e-13),
     ] {
-        assert!(close(num(param(k)), v), "{k}: {:?} != {v}", param(k));
+        assert!(close_9(num(param(k)), v), "{k}: {:?} != {v}", param(k));
     }
     // names are not NaN or infinity
     assert!(matches!(param("e"), Value::Expr(e) if *e == "nand"));

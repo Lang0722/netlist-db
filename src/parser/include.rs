@@ -46,9 +46,18 @@ pub struct IncludeLimits {
 }
 
 impl IncludeLimits {
-    /// `total`: the size of all the files, each one once
+    /// The room past 16 copies of every file that [`IncludeLimits::new`] gives
+    const ROOM: usize = 1 << 30;
+
+    /// The limits of a walk of files of `total` bytes (each file counted once):
+    /// 16 copies of every file and 1 GiB more
     pub fn new(total: usize) -> Self {
-        let room = if cfg!(test) { 1 << 20 } else { 1 << 30 };
+        Self::with_room(total, Self::ROOM)
+    }
+
+    /// The limits of a walk of files of `total` bytes (each file counted once):
+    /// 16 copies of every file and `room` bytes more
+    pub fn with_room(total: usize, room: usize) -> Self {
         Self {
             room: Some(total.saturating_mul(16).saturating_add(room)),
         }
