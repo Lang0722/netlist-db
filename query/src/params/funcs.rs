@@ -142,6 +142,17 @@ impl<'n> Ctx<'_, 'n> {
     }
 }
 
+/// A call being looked up: the function name `sym` at level `level` in a
+/// text of kind `text`, and the set of the definitions of the function
+/// (see [`ListIndex::definers`]).
+#[derive(Debug, Clone, Copy)]
+struct Asked {
+    level: usize,
+    sym: Sym,
+    set: u32,
+    text: Text,
+}
+
 /// The outcome of the built-in-shadow rule, decided from what the
 /// instance of the level finds and what the instances HSPICE creates
 /// first found (see [`decide_shadow`]).
@@ -419,17 +430,43 @@ impl<'n> FuncLookup<'n> {
                 note: Some(note),
             };
         }
-        match decide_shadow(near, any.instance(), none.instance()) {
+        let shadow = decide_shadow(near, any.instance(), none.instance());
+        let asked = Asked {
+            level,
+            sym,
+            set,
+            text,
+        };
+        self.shadow_lookup(cx, asked, &what, shadow)
+    }
+
+    /// The lookup of the outcome `shadow` of the built-in-shadow rule for
+    /// the call `asked` (the instances `what`), with its note.
+    fn shadow_lookup(
+        &mut self,
+        cx: &Ctx<'_, 'n>,
+        asked: Asked,
+        what: &str,
+        shadow: Shadow<'n>,
+    ) -> Lookup<'n> {
+        let Asked {
+            level,
+            sym,
+            set,
+            text,
+        } = asked;
+        let name = cx.net.syms.name(sym);
+        match shadow {
             Shadow::Param(j, f) => {
                 // a later instance that finds none makes HSPICE reject the
                 // deck (golden `func_shadow_more`: x8.xk.rk2 after x7.xk.rk2)
                 let note = match self.sticky(cx, level, set, text, When::After) {
                     Sticky::No => None,
                     Sticky::Instance(later) => {
-                        Some(self.note(reasons::shadow_later_rejects(name, &what, &later.path)))
+                        Some(self.note(reasons::shadow_later_rejects(name, what, &later.path)))
                     }
                     Sticky::Unknown(why) => {
-                        Some(self.note(reasons::shadow_later_unchecked(name, &what, why)))
+                        Some(self.note(reasons::shadow_later_unchecked(name, what, why)))
                     }
                 };
                 Lookup {
@@ -445,7 +482,7 @@ impl<'n> FuncLookup<'n> {
                 let note = self.note(reasons::shadow_first_builtin(
                     name,
                     near_path,
-                    &what,
+                    what,
                     &first.path,
                 ));
                 Lookup {
@@ -454,16 +491,11 @@ impl<'n> FuncLookup<'n> {
                 }
             }
             Shadow::Rejects { first, none } => {
-                let why = self.note(reasons::shadow_rejects(
-                    name,
-                    &what,
-                    &first.path,
-                    &none.path,
-                ));
+                let why = self.note(reasons::shadow_rejects(name, what, &first.path, &none.path));
                 Lookup::plain(Found::Nothing(why))
             }
             Shadow::NoneHere { first } => {
-                let why = self.note(reasons::shadow_none_here(name, &what, &first.path));
+                let why = self.note(reasons::shadow_none_here(name, what, &first.path));
                 Lookup::plain(Found::Nothing(why))
             }
         }

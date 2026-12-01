@@ -535,25 +535,9 @@ impl Netlist {
                 items.insert(0, RclItem::named(self, l.key, none));
             }
             RclForm::QuotedValue { text, rest } => {
-                let v = &params[vi];
-                let mut why = vec![self.before_key_why(v, &text, &rest, e.kind, ValueText::Quoted)];
-                if let Some(m) = e.model {
-                    why.push(if l.model_end.is_some() {
-                        format!(
-                            "`{mname}` before it is the model, as in `R1 1 0 rmod 2k` (golden `res_model`); a quoted value after a model name, then the `{}=`, was not probed",
-                            l.key
-                        )
-                    } else {
-                        format!(
-                            "`{mname}` after it is the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`); with a quoted value this was not probed"
-                        )
-                    });
-                    caveats.push(
-                        l.card(self, m)
-                            .map_or_else(|| no_card(mname), |md| self.model_caveat(md)),
-                    );
-                }
-                items = self.name_before_key(params, vi, &text, &rest, why);
+                let (quoted, caveat) = self.quoted_items(l, &text, &rest);
+                items = quoted;
+                caveats.extend(caveat);
             }
             RclForm::NameBeforeKey { tcs, then_model } => {
                 let v = &params[vi];
@@ -611,6 +595,40 @@ impl Netlist {
             caveats,
             rejected,
         }
+    }
+
+    /// The items of `R1 a b 'rval' r=5k` (the form
+    /// [`RclForm::QuotedValue`] with the quoted `text` and the words
+    /// `rest`), and the caveat on the model of the line, if it has one.
+    fn quoted_items<'n>(
+        &'n self,
+        l: &RclLine<'n>,
+        text: &str,
+        rest: &[&str],
+    ) -> (Vec<RclItem<'n>>, Option<String>) {
+        let e = l.e;
+        let vi = l.vi.expect("a quoted value replaces the value");
+        let v = &l.params[vi];
+        let mut why = vec![self.before_key_why(v, text, rest, e.kind, ValueText::Quoted)];
+        let mut caveat = None;
+        if let Some(m) = e.model {
+            let mname = self.syms.name(m);
+            why.push(if l.model_end.is_some() {
+                format!(
+                    "`{mname}` before it is the model, as in `R1 1 0 rmod 2k` (golden `res_model`); a quoted value after a model name, then the `{}=`, was not probed",
+                    l.key
+                )
+            } else {
+                format!(
+                    "`{mname}` after it is the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`); with a quoted value this was not probed"
+                )
+            });
+            caveat = Some(
+                l.card(self, m)
+                    .map_or_else(|| no_card(mname), |md| self.model_caveat(md)),
+            );
+        }
+        (self.name_before_key(l.params, vi, text, rest, why), caveat)
     }
 
     /// The caveat on a value whose element has the visible model card

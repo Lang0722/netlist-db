@@ -209,20 +209,35 @@ impl Netlist {
             },
             caveats: Vec::new(),
         };
-        let (j, md) = match choice.card {
-            Ok(found) => found,
-            Err(why) => {
-                answer.unresolved = Some(why);
-                cap_caveats(&mut caveats);
-                answer.caveats = caveats;
-                return Ok(answer);
+        match choice.card {
+            Ok((j, md)) => {
+                let card_def = r.scope(j).def;
+                caveats.extend(self.card_caveats(&self.defs[card_def.idx()], card_def, md));
+                let (card, items) = self.card_items(&mut r, (j, md), k, names, page_req)?;
+                answer.card = Some(card);
+                answer.params = items;
             }
-        };
+            Err(why) => answer.unresolved = Some(why),
+        }
+        cap_caveats(&mut caveats);
+        answer.caveats = caveats;
+        Ok(answer)
+    }
+
+    /// The card `md` at level `j` of the path of `r` (for the element at
+    /// level `k`), and the page `page_req` of its items: of the names
+    /// `names`, or all of them.
+    fn card_items(
+        &self,
+        r: &mut Resolver<'_>,
+        (j, md): (usize, &ModelDef),
+        k: usize,
+        names: &[&str],
+        page_req: &Page,
+    ) -> Result<(ModelCard, Paged<Resolved>), QueryError> {
         let card_def = r.scope(j).def;
-        let d = &self.defs[card_def.idx()];
-        let card = d.card_params(md);
+        let card = self.defs[card_def.idx()].card_params(md);
         let params: Vec<ParamDef> = card.iter().map(|cp| cp.param(md)).collect();
-        caveats.extend(self.card_caveats(d, card_def, md));
         // the items of each key, in card order
         let mut items_of: HashMap<Sym, Vec<usize>> = HashMap::new();
         for (at, p) in params.iter().enumerate() {
@@ -230,9 +245,7 @@ impl Netlist {
         }
         let entries = self.card_entries(&params, names);
         let items = page(entries.into_iter(), page_req)?.map(|entry| match entry {
-            Entry::Param(at) => {
-                self.card_item(&mut r, &params, &items_of[&params[at].name], at, j, k)
-            }
+            Entry::Param(at) => self.card_item(r, &params, &items_of[&params[at].name], at, j, k),
             Entry::Missing(name) => Resolved {
                 unresolved: Some(not_set(&name)),
                 name,
@@ -241,18 +254,15 @@ impl Netlist {
                 caveats: Vec::new(),
             },
         });
-        answer.card = Some(ModelCard {
+        let card = ModelCard {
             name: self.syms.name(md.name).to_owned(),
             r#type: self.syms.name(md.kind).to_owned(),
             def: self.def_display(card_def),
             scope: r.scope(j).path.clone(),
             loc: self.loc(md.loc),
             params_total: card.len(),
-        });
-        answer.params = items;
-        cap_caveats(&mut caveats);
-        answer.caveats = caveats;
-        Ok(answer)
+        };
+        Ok((card, items))
     }
 
     /// The answer for `params[at]`, an item of the card at level `j`, for
@@ -484,25 +494,32 @@ impl Netlist {
             caveats.extend(self.limits_below(r, j, k, d, &bins));
             seen += bins.len();
         }
-        let why = if seen == 0 {
-            format!(
+        Err(Stop {
+            why: self.no_card(name, seen, size),
+            passed: seen,
+        })
+    }
+
+    /// Why no card of the model name `name` holds a MOSFET of size `size`,
+    /// after `seen` bins.
+    fn no_card(&self, name: &str, seen: usize, size: &Size) -> String {
+        if seen == 0 {
+            return format!(
                 "no NMOS or PMOS card `{name}`, nor bins `{name}.N`, on the instance path of the MOSFET"
-            )
-        } else {
-            let mut why = format!(
-                "none of the {seen} bins `{name}.N` holds L={}, W={}",
-                fmt_num(size.l),
-                fmt_num(size.w)
             );
-            if size.wnflag.unwrap_or(opts.wnflag) && size.nf > 0.0 && size.nf != 1.0 {
-                why.push_str(&format!(
-                    " (the bins compare W/NF = {})",
-                    fmt_num(size.w / size.nf)
-                ));
-            }
-            why
-        };
-        Err(Stop { why, passed: seen })
+        }
+        let mut why = format!(
+            "none of the {seen} bins `{name}.N` holds L={}, W={}",
+            fmt_num(size.l),
+            fmt_num(size.w)
+        );
+        if size.wnflag.unwrap_or(self.bin_opts.wnflag) && size.nf > 0.0 && size.nf != 1.0 {
+            why.push_str(&format!(
+                " (the bins compare W/NF = {})",
+                fmt_num(size.w / size.nf)
+            ));
+        }
+        why
     }
 
     /// The size of MOSFET `i` of `holder`, evaluated at its level `k`, as
