@@ -29,6 +29,25 @@ fn is_ground_name(name: &str) -> bool {
     GROUND.iter().any(|g| g.eq_ignore_ascii_case(name))
 }
 
+/// The symbols of the ground names that the deck has: the rule of
+/// [`Netlist::net_key`] as a table, for the loops over all the pins of a
+/// definition. It holds the same symbols as the rule because names are
+/// interned case-insensitively (`Interner::get` finds `GND` for `gnd`).
+/// It is built when it is used: [`crate::dspf::attach_included`] interns
+/// names after the load.
+struct GroundSyms(Vec<Sym>);
+
+impl GroundSyms {
+    fn of(net: &Netlist) -> Self {
+        GroundSyms(GROUND.iter().filter_map(|g| net.syms.get(g)).collect())
+    }
+
+    /// [`Netlist::net_key`] of `s`.
+    fn key(&self, s: Sym) -> u32 {
+        if self.0.contains(&s) { GROUND_KEY } else { s.0 }
+    }
+}
+
 impl Netlist {
     /// The key of net `s` in a [`NetIndex`].
     pub(crate) fn net_key(&self, s: Sym) -> u32 {
@@ -112,18 +131,19 @@ impl NetIndex {
     /// every 4 names of the deck.
     fn build(net: &Netlist, d: &Def) -> NetIndex {
         let total: usize = live(d).map(|(_, e)| d.element_pins(e).len()).sum();
+        let ground = GroundSyms::of(net);
         if total * 4 >= net.syms.len() {
-            Self::build_dense(net, d, total)
+            Self::build_dense(net, d, total, &ground)
         } else {
-            Self::build_sparse(net, d, total)
+            Self::build_sparse(d, total, &ground)
         }
     }
 
     /// The ranges by name id, ground last: the end of each range, then a
     /// fill in reverse line order moves it to the start.
-    fn build_dense(net: &Netlist, d: &Def, total: usize) -> NetIndex {
+    fn build_dense(net: &Netlist, d: &Def, total: usize, ground: &GroundSyms) -> NetIndex {
         let names = net.syms.len();
-        let slot = |n: Sym| match net.net_key(n) {
+        let slot = |n: Sym| match ground.key(n) {
             GROUND_KEY => names,
             k => k as usize,
         };
@@ -160,12 +180,12 @@ impl NetIndex {
 
     /// A map by net key: count the pins of each net, give each net its
     /// range, then fill in line order.
-    fn build_sparse(net: &Netlist, d: &Def, total: usize) -> NetIndex {
+    fn build_sparse(d: &Def, total: usize, ground: &GroundSyms) -> NetIndex {
         let mut pins = vec![(0_u32, 0_u32); total];
         let mut nets: FxMap<u32, (u32, u32)> = FxMap::default();
         for (_, e) in live(d) {
             for &n in d.element_pins(e) {
-                nets.entry(net.net_key(n)).or_default().1 += 1;
+                nets.entry(ground.key(n)).or_default().1 += 1;
             }
         }
         let mut at = 0;
@@ -177,7 +197,7 @@ impl NetIndex {
         // the end of each range is its cursor
         for (i, e) in live(d) {
             for (k, &n) in d.element_pins(e).iter().enumerate() {
-                let range = nets.get_mut(&net.net_key(n)).expect("counted");
+                let range = nets.get_mut(&ground.key(n)).expect("counted");
                 pins[range.1 as usize] = (i as u32, k as u32);
                 range.1 += 1;
             }
@@ -198,4 +218,25 @@ fn live(d: &Def) -> impl Iterator<Item = (usize, &Element)> {
         .iter()
         .enumerate()
         .filter(|(_, e)| e.alter.is_none())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{GROUND_KEY, GroundSyms};
+    use crate::{Netlist, intern::Interner};
+
+    /// The table of the index and `net_key` agree on every name.
+    #[test]
+    fn ground_table_is_the_rule() {
+        let mut syms = Interner::default();
+        let names = ["GND", "x", "Ground", "0", "gnd!", "gnd_1", "00", "ground!"];
+        let all: Vec<_> = names.iter().map(|n| syms.intern(n)).collect();
+        let net = Netlist::empty(syms);
+        let table = GroundSyms::of(&net);
+        for s in all {
+            assert_eq!(table.key(s), net.net_key(s), "{}", net.syms.name(s));
+        }
+        assert_eq!(net.net_key(net.syms.get("gnd").unwrap()), GROUND_KEY);
+        assert_eq!(net.asked_key("GROUND"), GROUND_KEY);
+    }
 }
