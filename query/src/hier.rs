@@ -75,6 +75,12 @@ const MAX_CYCLES: usize = 20;
 /// found again through another `X` line costs its length too).
 const MAX_CYCLE_STEPS: usize = 1_000_000;
 
+/// The part of the budget of a hierarchy search that does not grow with
+/// the deck: the analysis may use 4 entries per definition and `X` line
+/// and this many more, and the walk of one path (`crate::paths`) as many
+/// per definition and element line.
+pub(crate) const BASE_BUDGET: usize = 4_000_000;
+
 /// A context longer than this has a map of the places of its definitions,
 /// and the lookups of its binds count toward the budget.
 const SHORT_CTX: usize = 8;

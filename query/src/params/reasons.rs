@@ -5,11 +5,17 @@
 use super::fmt::fmt_num;
 use crate::Netlist;
 
+/// Past [`super::budget::MAX_DEPTH`] (or `MAX_HEIGHT`). The text names the
+/// number; a test checks that the two agree.
 pub(super) const TOO_DEEP: &str = "parameter references are nested too deeply (more than 256 levels, or very large expressions): not resolved";
 
+/// Past [`super::budget::MAX_EVALS`]. The text names the number; a test
+/// checks that the two agree.
 pub(super) const TOO_MUCH: &str = "the value needs more than 100000 evaluations (functions called with very many different arguments, or very many names): not resolved";
 
-/// Why a creation-order walk was not done.
+/// Why a creation-order walk was not done: past
+/// [`super::budget::MAX_STICKY`]. The text names the number; a test checks
+/// that the two agree.
 pub(super) const TOO_LARGE: &str =
     "the walks of the hierarchy in this call read more than 4000000 `X` lines";
 
@@ -298,4 +304,18 @@ pub(super) fn source_t0(fname: &str) -> String {
     format!(
         "the line has no DC value: HSPICE's `.op` uses the value of its {fname} at t=0 (golden `src_fn_nodc`, `src_sin_t0`, `src_delay_scale`)"
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{TOO_DEEP, TOO_LARGE, TOO_MUCH};
+    use crate::params::budget::{MAX_DEPTH, MAX_EVALS, MAX_STICKY};
+
+    /// The reasons of the limits name the numbers of `budget`.
+    #[test]
+    fn limit_texts_name_the_limits() {
+        assert!(TOO_DEEP.contains(&format!("more than {MAX_DEPTH} levels")));
+        assert!(TOO_MUCH.contains(&format!("more than {MAX_EVALS} evaluations")));
+        assert!(TOO_LARGE.contains(&format!("more than {MAX_STICKY} `X` lines")));
+    }
 }

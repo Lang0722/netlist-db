@@ -31,12 +31,12 @@ const STACK: usize = 64 << 20;
 /// whose functions call each other with ever new arguments
 /// (`fi(x)='f{i-1}(2*x)+f{i-1}(2*x+1)'`) needs work that doubles with each
 /// level; this bound keeps one call to about 0.3 s and 100 MB.
-const MAX_EVALS: usize = 100_000;
+pub(super) const MAX_EVALS: usize = 100_000;
 
 /// The most `X` lines that the creation-order walks read in one call, over
 /// all of them; after that, the check is not done
 /// (`crate::params::funcs`).
-const MAX_STICKY: usize = 4_000_000;
+pub(super) const MAX_STICKY: usize = 4_000_000;
 
 /// Runs `f` on a thread with a stack of [`STACK`] bytes, and returns what
 /// it returns (a panic in `f` goes on in the caller).

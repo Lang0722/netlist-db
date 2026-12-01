@@ -11,6 +11,7 @@ use super::{
 use crate::{
     Netlist,
     api::QueryError,
+    hier::BASE_BUDGET,
     intern::Sym,
     model::{DefId, ElemIdx, ElemKind, ROOT, Root},
     names::suggest,
@@ -179,7 +180,7 @@ impl<'n> Search<'n> {
             made: Vec::new(),
             found_x: Vec::new(),
             found_dev: Vec::new(),
-            budget: 4 * (net.defs.len() + lines) + 4_000_000,
+            budget: 4 * (net.defs.len() + lines) + BASE_BUDGET,
         }
     }
 

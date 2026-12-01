@@ -15,7 +15,7 @@
 mod reentry;
 
 use super::{
-    Copies, Edge, MAX_CYCLE_STEPS, MAX_CYCLES, NONE, Node, SHORT_CTX,
+    BASE_BUDGET, Copies, Edge, MAX_CYCLE_STEPS, MAX_CYCLES, NONE, Node, SHORT_CTX,
     csr::{ByName, Csr},
 };
 use crate::{
@@ -299,9 +299,9 @@ struct Build<'n> {
 
 /// Searches the hierarchy of `net` with at most `budget` nodes, edges,
 /// context entries and lookups in long contexts (default: 4 ×
-/// (definitions + `X` lines) + 4M). Over the budget, the search stops:
-/// only nested definitions used in very many combinations along the
-/// instance paths get there. Returns what it found and the root node.
+/// (definitions + `X` lines) + [`BASE_BUDGET`]). Over the budget, the
+/// search stops: only nested definitions used in very many combinations
+/// along the instance paths get there. Returns what it found and the root node.
 pub(super) fn search(net: &Netlist, budget: Option<usize>) -> (Searched, Option<u32>) {
     let n_defs = net.defs.len();
     let (defs, called) = DefTable::new(net);
@@ -335,7 +335,7 @@ pub(super) fn search(net: &Netlist, budget: Option<usize>) -> (Searched, Option<
     };
     drop(reach);
     let scopes = Scopes::new(net, &defs.x_lines, on_paths);
-    let budget = budget.unwrap_or(4 * (n_defs + defs.x_lines.items().len()) + 4_000_000);
+    let budget = budget.unwrap_or(4 * (n_defs + defs.x_lines.items().len()) + BASE_BUDGET);
     let mut b = Build::new(net, defs, scoped, scopes, budget);
     // the root (its nodes come first), then the definitions no path from
     // the root reaches (their `X` lines are checked, and their counts are
