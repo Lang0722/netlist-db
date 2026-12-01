@@ -1243,13 +1243,14 @@ fn _source<'a>(
     Ok((i, src))
 }
 
-/// The two nodes and the source of a V or I line (`element` names it in an
-/// error)
+/// A V or I line after its name: its two nodes and its source, which `wrap`
+/// makes the element (`element` names it in an error)
 #[inline]
 fn two_node_source<'a>(
     i: LocatedSpan<'a>,
     element: &'static str,
-) -> Result<(LocatedSpan<'a>, (Span, Span, Box<SourceBuilder>)), ParseErrorInner> {
+    wrap: fn(Span, Span, Box<SourceBuilder>) -> InstanceCtxBuilder,
+) -> CtxResult<'a> {
     let (i, (n1, n2, _)) = (
         preceded(node_sep, name),
         preceded(node_sep, name),
@@ -1257,23 +1258,19 @@ fn two_node_source<'a>(
     )
         .parse_complete(i)?;
     let (i, source) = _source(i, element)?;
-    Ok((i, (n1, n2, Box::new(source))))
+    Ok((i, wrap(n1, n2, Box::new(source))))
 }
 #[inline]
 fn _voltage(i: LocatedSpan<'_>) -> CtxResult<'_> {
-    let (i, (n1, n2, source)) = two_node_source(i, "a voltage source")?;
-    Ok((
-        i,
-        InstanceCtxBuilder::Voltage(VoltageBuilder { n1, n2, source }),
-    ))
+    two_node_source(i, "a voltage source", |n1, n2, source| {
+        InstanceCtxBuilder::Voltage(VoltageBuilder { n1, n2, source })
+    })
 }
 #[inline]
 fn _current(i: LocatedSpan<'_>) -> CtxResult<'_> {
-    let (i, (n1, n2, source)) = two_node_source(i, "a current source")?;
-    Ok((
-        i,
-        InstanceCtxBuilder::Current(CurrentBuilder { n1, n2, source }),
-    ))
+    two_node_source(i, "a current source", |n1, n2, source| {
+        InstanceCtxBuilder::Current(CurrentBuilder { n1, n2, source })
+    })
 }
 
 const CONTROLLED_KEYWORDS: [&str; 6] = ["VCVS", "VCCS", "CCCS", "CCVS", "VCR", "VCCAP"];

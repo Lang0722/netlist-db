@@ -201,7 +201,7 @@ fn is_path(c: char) -> bool {
 }
 
 /// A character that stands for a byte that is not UTF-8 (see
-/// `parser::raw_byte`), or U+FFFD: it stays in its name, so the statement is
+/// `source::raw_byte`), or U+FFFD: it stays in its name, so the statement is
 /// kept.
 #[inline]
 fn is_unread(c: char) -> bool {
@@ -476,7 +476,7 @@ pub(super) fn trailing_delims(i: LocatedSpan) -> IResult<LocatedSpan, ()> {
 /// not close in its statement. A group can start the value: HSPICE reads
 /// `r1 1 0 (3k)` and `v1 1 0 (1)` (probes on P-2019.06).
 #[inline]
-pub(super) fn formula(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
+fn formula(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
     let s = i.fragment();
     // a `*` starts an inline comment
     if s.starts_with('*') {
@@ -518,7 +518,7 @@ pub(super) fn formula(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
 /// group is rejected there: "the argument "3*1k" of function "max(1k," cannot
 /// use quotation marks", except in the calls of [`QUOTED_ARG_FUNCTIONS`]. No
 /// `(` of a source function comes here, because it has no `=` before it.
-pub(super) fn assigned_formula(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
+fn assigned_formula(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
     let s: &str = i.fragment();
     if s.starts_with('*') {
         return Err(nom::Err::Error(nom::error::Error::new(
@@ -965,7 +965,7 @@ pub(super) fn i(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
     probe_node(i, 'i')
 }
 
-pub(super) fn many0_dummyfirst<'a, T, F>(
+fn many0_dummyfirst<'a, T, F>(
     mut f: F,
 ) -> impl FnMut(LocatedSpan<'a>) -> IResult<LocatedSpan<'a>, Vec<T>>
 where
