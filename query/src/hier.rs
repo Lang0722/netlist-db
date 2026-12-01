@@ -130,7 +130,8 @@ pub(crate) struct Node {
     pub(crate) def: DefId,
     /// Its edges in [`Hier::edges`]: one per first-run `X` line of `def`,
     /// in line order (so the edges of two nodes of one definition align).
-    pub(crate) edges: Range32,
+    /// [`Hier::edges_of`] reads them.
+    edges: Range32,
     /// The next node of the same definition; [`NONE`] at the end.
     next: u32,
     pub(crate) copies: Copies,
@@ -171,14 +172,14 @@ pub(crate) struct DefHier {
 /// The hierarchy analysis, computed once at load.
 #[derive(Debug, Default)]
 pub(crate) struct Hier {
-    pub(crate) nodes: Vec<Node>,
-    pub(crate) edges: Vec<Edge>,
+    nodes: Vec<Node>,
+    edges: Vec<Edge>,
     /// The nodes `0..n_reached` are on instance paths from the root; the
     /// others are imagined contexts of definitions that the root does not
     /// reach (0 copies).
     n_reached: u32,
     /// By `DefId`.
-    pub(crate) defs: Vec<DefHier>,
+    defs: Vec<DefHier>,
     pub(crate) expanded_devices: Option<BTreeMap<String, u64>>,
     /// The parasitic R and C of included DSPF files, expanded like
     /// `expanded_devices`; `None` when there are none.
@@ -197,6 +198,38 @@ pub(crate) struct Hier {
 }
 
 impl Hier {
+    /// The hierarchy facts of definition `def`.
+    #[inline]
+    pub(crate) fn def(&self, def: DefId) -> &DefHier {
+        &self.defs[def.idx()]
+    }
+
+    /// The (definition, context) nodes, by node id.
+    #[inline]
+    pub(crate) fn nodes(&self) -> &[Node] {
+        &self.nodes
+    }
+
+    /// Node `id`.
+    #[inline]
+    pub(crate) fn node(&self, id: u32) -> &Node {
+        &self.nodes[id as usize]
+    }
+
+    /// The edges of `node`: one per first-run `X` line of its definition,
+    /// in line order.
+    #[inline]
+    pub(crate) fn edges_of(&self, node: &Node) -> &[Edge] {
+        &self.edges[node.edges.range()]
+    }
+
+    /// The node that edge `e` instantiates; `None` for an `X` line with no
+    /// visible definition.
+    #[inline]
+    pub(crate) fn target(&self, e: &Edge) -> Option<&Node> {
+        self.nodes.get(e.target as usize)
+    }
+
     /// The nodes of definition `def`, with their indices, in index order.
     fn def_nodes(&self, def: DefId) -> impl Iterator<Item = (u32, &Node)> + '_ {
         let mut at = self.defs.get(def.idx()).map_or(NONE, |d| d.first_node);

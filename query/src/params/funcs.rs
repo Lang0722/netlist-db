@@ -552,7 +552,7 @@ impl<'n> FuncLookup<'n> {
         if net.root == Root::None {
             return Sticky::No;
         }
-        if net.hier.too_large || net.hier.nodes.is_empty() {
+        if net.hier.too_large || net.hier.nodes().is_empty() {
             return Sticky::Unknown(NOT_ANALYSED);
         }
         // the `X`-line indices of the instance of `level` from the root

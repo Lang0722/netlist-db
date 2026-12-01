@@ -55,7 +55,7 @@ impl BindScope {
     /// The scope of the instance of `t` that an `X` line of this instance
     /// makes.
     pub(crate) fn child(&self, net: &Netlist, t: DefId) -> BindScope {
-        let ctx = if !net.hier.defs[t.idx()].hot {
+        let ctx = if !net.hier.def(t).hot {
             Vec::new()
         } else {
             ctx_below(net, self.def, &self.ctx).unwrap_or_else(|| self.ctx.clone())
@@ -132,7 +132,7 @@ fn canon(net: &Netlist, scopes: impl Iterator<Item = DefId>) -> Vec<DefId> {
 /// a definition that is not hot binds at the top level.
 pub(super) fn bind_in(net: &Netlist, def: DefId, ctx: &[DefId], callee: Sym) -> Option<DefId> {
     let top = || net.def_index.get(&(ROOT, callee)).copied();
-    if !net.hier.defs[def.idx()].hot {
+    if !net.hier.def(def).hot {
         return top();
     }
     let own = (def != ROOT)
@@ -148,7 +148,8 @@ pub(super) fn bind_in(net: &Netlist, def: DefId, ctx: &[DefId], callee: Sym) -> 
 /// is a lookup scope, `def` and then `ctx` (see [`canon`]); `None` when it
 /// is not, and they get `ctx` itself.
 pub(super) fn ctx_below(net: &Netlist, def: DefId, ctx: &[DefId]) -> Option<Vec<DefId>> {
-    net.hier.defs[def.idx()]
+    net.hier
+        .def(def)
         .scoped
         .then(|| canon(net, std::iter::once(def).chain(ctx.iter().copied())))
 }
@@ -157,13 +158,13 @@ pub(super) fn ctx_below(net: &Netlist, def: DefId, ctx: &[DefId]) -> Option<Vec<
 /// definitions it is written inside, as if it were instantiated in an
 /// instance of each, nearest first (golden/NOTES.md, "Choices not probed").
 pub(super) fn root_ctx(net: &Netlist, root: DefId) -> Vec<DefId> {
-    if !net.hier.defs[root.idx()].hot {
+    if !net.hier.def(root).hot {
         return Vec::new();
     }
     let mut parents = Vec::new();
     let mut at = net.defs[root.idx()].parent;
     while let Some(p) = at {
-        if net.hier.defs[p.idx()].scoped {
+        if net.hier.def(p).scoped {
             parents.push(p);
         }
         at = net.defs[p.idx()].parent;

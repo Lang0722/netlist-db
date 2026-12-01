@@ -61,7 +61,7 @@ impl Netlist {
         let d = w
             .instances()
             .map(PathLevel::def)
-            .find(|d| self.hier.defs[d.idx()].copies == Copies::Cycle)?;
+            .find(|d| self.hier.def(*d).copies == Copies::Cycle)?;
         Some(format!(
             "subckt `{}` is in or below a call cycle (diagnostic `subckt_cycle`): HSPICE rejects this deck",
             self.def_display(d)

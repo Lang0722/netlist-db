@@ -195,7 +195,6 @@ impl<'n> Search<'n> {
     /// lines that make the next instances.
     fn expand(&mut self) -> Result<(), QueryError> {
         let (net, full) = (self.net, self.full);
-        let h = &net.hier.defs;
         let mut k = 0;
         while k < self.insts.len() {
             let it = self.insts[k];
@@ -223,7 +222,7 @@ impl<'n> Search<'n> {
                 let Some(t) = e.callee.and_then(|c| self.bind(&it, c)) else {
                     continue;
                 };
-                let ctx = if h[t.idx()].hot {
+                let ctx = if net.hier.def(t).hot {
                     *below.get_or_insert_with(|| {
                         match ctx_below(net, it.def, &self.ctxs.list[it.ctx as usize]) {
                             Some(ctx) => self.ctxs.id(ctx),

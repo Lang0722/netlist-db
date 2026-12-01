@@ -116,7 +116,7 @@ pub(super) fn first_instance(
     budget: &Budget,
     reached: &mut Reached,
 ) -> Outcome {
-    let Some(walk) = reached.start(net.hier.nodes.len(), budget) else {
+    let Some(walk) = reached.start(net.hier.nodes().len(), budget) else {
         return Outcome::TooLarge;
     };
     let mut w = CreationWalk {
@@ -170,8 +170,8 @@ impl CreationWalk<'_, '_> {
         let mut next = Vec::new();
         for &si in level_steps {
             let step = self.steps[si as usize];
-            let n = &hier.nodes[step.node as usize];
-            for e in &hier.edges[n.edges.range()] {
+            let n = hier.node(step.node);
+            for e in hier.edges_of(n) {
                 let order = match self.until {
                     Until::Before(seq) => step.order.then(e.elem.cmp(&seq[depth - 1])),
                     Until::End => Ordering::Equal,
@@ -185,7 +185,7 @@ impl CreationWalk<'_, '_> {
                     return Err(Outcome::TooLarge);
                 }
                 // `target` NONE: no visible definition
-                let Some(t) = hier.nodes.get(e.target as usize) else {
+                let Some(t) = hier.target(e) else {
                     continue;
                 };
                 if (self.hides)(t.def) {
@@ -221,7 +221,7 @@ fn path_of(net: &Netlist, steps: &[Step], mut at: u32, line: (DefId, ElemIdx)) -
     let mut lines = vec![line];
     while at != ROOT_STEP {
         let step = steps[at as usize];
-        let holder = hier.nodes[steps[step.prev as usize].node as usize].def;
+        let holder = hier.node(steps[step.prev as usize].node).def;
         lines.push((holder, step.elem as ElemIdx));
         at = step.prev;
     }

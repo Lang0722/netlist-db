@@ -85,7 +85,7 @@ impl Netlist {
     /// a caveat.
     fn copies_note(&self, id: DefId) -> Option<String> {
         let shown = || self.def_display(id);
-        match self.hier.defs[id.idx()].copies {
+        match self.hier.def(id).copies {
             Copies::Count(_) => self.defs[id.idx()].first_dup.map(|at| {
                 format!(
                     "HSPICE rejects this deck: `{}` is defined again at {}. The counts use this (first) definition",
@@ -128,12 +128,12 @@ impl Netlist {
     /// The `x_lines` of definition `id`; `None` when the analysis stopped
     /// (diagnostic `hierarchy_too_large`).
     fn x_lines(&self, id: DefId) -> Option<usize> {
-        (!self.hier.too_large).then(|| self.hier.defs[id.idx()].x_lines as usize)
+        (!self.hier.too_large).then(|| self.hier.def(id).x_lines as usize)
     }
 
     fn subckt_row(&self, id: DefId) -> SubcktRow {
         let def = &self.defs[id.idx()];
-        let h = &self.hier.defs[id.idx()];
+        let h = &self.hier.def(id);
         SubcktRow {
             name: self.def_display(id),
             ports: def.ports.len(),
@@ -169,11 +169,11 @@ impl Netlist {
                 _ => true,
             })
             .collect();
-        let h = &self.hier.defs;
+        let h = &self.hier;
         match sort {
             SubcktSort::Name => rows.sort_unstable(),
             SubcktSort::Copies => rows.sort_unstable_by(|a, b| {
-                let (ca, cb) = (h[a.1.idx()].copies.count(), h[b.1.idx()].copies.count());
+                let (ca, cb) = (h.def(a.1).copies.count(), h.def(b.1).copies.count());
                 match (ca, cb) {
                     (Some(x), Some(y)) => y.cmp(&x),
                     (Some(_), None) => Ordering::Less,
@@ -183,9 +183,9 @@ impl Netlist {
                 .then_with(|| a.cmp(b))
             }),
             SubcktSort::Devices => rows.sort_unstable_by(|a, b| {
-                h[b.1.idx()]
+                h.def(b.1)
                     .devices
-                    .cmp(&h[a.1.idx()].devices)
+                    .cmp(&h.def(a.1).devices)
                     .then_with(|| a.cmp(b))
             }),
         }
@@ -226,7 +226,7 @@ impl Netlist {
                 if dup_names == 1 { "names" } else { "name" }
             ));
         }
-        let h = &self.hier.defs[id.idx()];
+        let h = &self.hier.def(id);
         let params = || def.params.iter().filter(|p| p.alter.is_none());
         let funcs = || def.funcs.iter().filter(|f| f.alter.is_none());
         Ok(SubcktInfo {
@@ -441,11 +441,11 @@ impl Netlist {
             let g = &mut groups[g];
             g.x_lines += 1;
             for node in &nodes {
-                let edge = self.hier.edges[node.edges.start as usize + line];
+                let edge = self.hier.edges_of(node)[line];
                 if edge.target == NONE {
                     g.unresolved = true;
                 } else {
-                    let t = self.hier.nodes[edge.target as usize].def;
+                    let t = self.hier.node(edge.target).def;
                     if !g.defs.contains(&t) {
                         g.defs.push(t);
                     }
@@ -485,12 +485,12 @@ impl Netlist {
             ));
         }
         let mut lines: HashMap<(DefId, u32), Copies> = HashMap::new();
-        for (n, node) in self.hier.nodes.iter().enumerate() {
+        for (n, node) in self.hier.nodes().iter().enumerate() {
             if !self.hier.binding_node(n as u32) {
                 continue;
             }
-            for e in &self.hier.edges[node.edges.range()] {
-                if e.target != NONE && self.hier.nodes[e.target as usize].def == id {
+            for e in self.hier.edges_of(node) {
+                if e.target != NONE && self.hier.node(e.target).def == id {
                     lines
                         .entry((node.def, e.elem))
                         .and_modify(|c| *c = c.add(node.copies))
