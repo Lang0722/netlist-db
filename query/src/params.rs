@@ -24,6 +24,18 @@
 //!
 //! Everything is computed on demand for one path, and memoized within one
 //! call only.
+//!
+//! The model selector of `netlist-db` resolves parameters too, with its
+//! own engine (`netlist_db::eval`): it gives values only, for every
+//! instance as it expands the hierarchy, where this one gives a value with
+//! the definitions and caveats behind it for one path. The scope rules
+//! (`parhier`, the order of instance values, `.param` lines and `.subckt`
+//! defaults, a text that reads its own name) are the same HSPICE rules in
+//! both, and `query/tests/selector_agree.rs` checks that the two tools
+//! agree on the size and bin of every MOSFET. Their expression arithmetic
+//! differs in some results (the module doc of `netlist_db::eval` lists
+//! where), and the selector evaluates `.if` conditions where this engine
+//! reads every branch; so the two are kept apart for now.
 
 #[cfg(doc)]
 use crate::Netlist;
