@@ -27,11 +27,21 @@ pub(super) const STACK_BUDGET: usize = 512 * 1024;
 /// this level or one above binds it.
 pub(crate) type Binding = Option<Result<u64, String>>;
 
-/// Why an evaluation inside the outermost one gives no value
+/// Why an evaluation inside the outermost one gives no value. Only the
+/// outermost evaluation makes an [`EvalError`] of it (see [`Scope::outermost`]).
 #[derive(Debug)]
 pub(super) enum Flow {
-    /// The value cannot be computed
+    /// The value cannot be computed, wherever the evaluation started
     Fail(EvalError),
+    /// The evaluation of the parameter `0` came back to it at the level that
+    /// is evaluating it: its text leads back to it through other names. If
+    /// `0` is a value passed, the level evaluates its text above (see
+    /// [`Scope::follow`]); else it is the error [`EvalError::Recursive`].
+    Loop(String),
+    /// A call of the function `0` nested too deeply: more than `MAX_CALL_DEPTH`
+    /// calls (see `interp`), or past twice [`STACK_BUDGET`]. It is the error
+    /// [`EvalError::Recursive`] too.
+    CallTooDeep(String),
     /// The parameter `name`, which the level of height `height` binds (how
     /// many levels are above it), is out of reach of the stack: a long chain of
     /// others leads to it. The outermost evaluation settles it and starts again
@@ -39,23 +49,42 @@ pub(super) enum Flow {
     Restart { name: String, height: usize },
 }
 
+impl Flow {
+    /// The name of a [`Flow::Loop`] or of a [`Flow::CallTooDeep`]. The rule of
+    /// a value passed that leads back to it looks at the name only, so a call
+    /// too deep of a function with the name of the value counts as a loop of
+    /// it.
+    fn looped(&self) -> Option<&str> {
+        match self {
+            Flow::Loop(name) | Flow::CallTooDeep(name) => Some(name),
+            Flow::Fail(_) | Flow::Restart { .. } => None,
+        }
+    }
+}
+
 impl From<EvalError> for Flow {
+    /// An error as a flow. A parameter set to the error [`EvalError::Recursive`]
+    /// (with [`Scope::set`]) reads as the loop that the error names, as it would
+    /// if the loop were here.
     fn from(e: EvalError) -> Self {
-        Flow::Fail(e)
+        match e {
+            EvalError::Recursive(name) => Flow::Loop(name),
+            e => Flow::Fail(e),
+        }
     }
 }
 
 /// A value, or why there is none, inside the outermost evaluation
 pub(super) type Flowing = Result<f64, Flow>;
 
-/// What a cache keeps of `v`: nothing for a loop or a restart, which depend on
-/// where the evaluation started (read later, the name may have a value, and a
-/// chain gets further next time)
+/// What a cache keeps of `v`: nothing for a loop, a call too deep or a
+/// restart, which depend on where the evaluation started (read later, the name
+/// may have a value, and a chain gets further next time)
 pub(super) fn kept(v: &Flowing) -> Option<Result<f64, EvalError>> {
     match v {
         Ok(v) => Some(Ok(*v)),
-        Err(Flow::Fail(EvalError::Recursive(_)) | Flow::Restart { .. }) => None,
         Err(Flow::Fail(e)) => Some(Err(e.clone())),
+        Err(Flow::Loop(_) | Flow::CallTooDeep(_) | Flow::Restart { .. }) => None,
     }
 }
 
@@ -107,27 +136,30 @@ impl<'p> Scope<'p> {
             };
         };
         self.note_read(key, levels);
-        match scope.follow(key) {
-            // a text that reads its own name: the name at the level above
-            Err(Flow::Fail(EvalError::Recursive(looped)))
-                if looped == key
-                    && self
-                        .values
-                        .active
-                        .borrow()
-                        .last()
-                        .is_some_and(|k| **k == *key) =>
-            {
-                match self.parent.and_then(|p| p.find_at(key)) {
-                    Some((levels, above)) => {
-                        self.note_read(key, levels + 1);
-                        above.follow(key)
-                    }
-                    None => Err(EvalError::Recursive(looped).into()),
+        if self.evaluates(key) {
+            // a text that reads its own name: the name at the level above.
+            // (This level binds the name, and the parameter rule finds it here:
+            // `scope` is this level, where the name is a loop.)
+            debug_assert!(core::ptr::eq(scope, self));
+            return match self.parent.and_then(|p| p.find_at(key)) {
+                Some((levels, above)) => {
+                    self.note_read(key, levels + 1);
+                    above.follow(key)
                 }
-            }
-            result => result,
+                None => Err(Flow::Loop(key.to_owned())),
+            };
         }
+        scope.follow(key)
+    }
+
+    /// Whether the text being evaluated at this level, innermost, is that of
+    /// `key`: a read of `key` is then a read of its own name
+    fn evaluates(&self, key: &str) -> bool {
+        self.values
+            .active
+            .borrow()
+            .last()
+            .is_some_and(|k| **k == *key)
     }
 
     /// The value of the expression `expr`, at this level
@@ -162,6 +194,9 @@ impl<'p> Scope<'p> {
             match compute() {
                 Ok(v) => break Ok(v),
                 Err(Flow::Fail(e)) => break Err(e),
+                Err(Flow::Loop(name) | Flow::CallTooDeep(name)) => {
+                    break Err(EvalError::Recursive(name));
+                }
                 Err(Flow::Restart { name, height }) => {
                     if let Err(looped) = self.settle(name, height) {
                         break Err(looped);
@@ -197,10 +232,10 @@ impl<'p> Scope<'p> {
                     pending.push((next, at));
                 }
                 // (the cache does not keep a loop, so this name would come again)
-                Err(Flow::Fail(EvalError::Recursive(looped))) => {
+                Err(Flow::Loop(looped) | Flow::CallTooDeep(looped)) => {
                     return Err(EvalError::Recursive(looped));
                 }
-                _ => {
+                Ok(_) | Err(Flow::Fail(_)) => {
                     pending.pop();
                 }
             }
@@ -220,7 +255,7 @@ impl<'p> Scope<'p> {
         }
         let active = &self.values.active;
         if active.borrow().iter().any(|k| **k == *key) {
-            return Err(EvalError::Recursive(key.to_owned()).into());
+            return Err(Flow::Loop(key.to_owned()));
         }
         if active.borrow().len() >= MAX_DEPTH || self.session.stack_used() > STACK_BUDGET {
             return Err(Flow::Restart {
@@ -236,12 +271,13 @@ impl<'p> Scope<'p> {
         let mut v = self.value_of(def);
         active.borrow_mut().pop();
         // a value passed whose text leads back to it: as a whole, above
-        if matches!(&v, Err(Flow::Fail(EvalError::Recursive(looped))) if looped == key)
+        if let Err(looped) = &v
+            && looped.looped() == Some(key)
             && let (Some((_, def)), Some(parent)) = (passed, self.parent)
         {
             v = parent.value_of(def).map_err(|e| match e {
                 Flow::Restart { .. } => e,
-                Flow::Fail(_) => EvalError::Recursive(key.to_owned()).into(),
+                Flow::Fail(_) | Flow::Loop(_) | Flow::CallTooDeep(_) => Flow::Loop(key.to_owned()),
             });
         }
         if let Some(kept) = kept(&v) {

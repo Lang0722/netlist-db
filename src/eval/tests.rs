@@ -409,3 +409,33 @@ fn errors() {
     s.set("a", Err(EvalError::Undefined("q".to_owned())));
     assert_eq!(s.get("a"), Err(EvalError::Undefined("q".to_owned())));
 }
+
+/// What reads as a loop of a value passed, so that its text is evaluated at
+/// the level above: a loop through other names, a parameter set to the error
+/// of a loop, and a call too deep of a function with the name of the value
+/// (this pins the present behavior; HSPICE was not asked)
+#[test]
+fn loops_of_a_value_passed() {
+    let mut top = Scope::new(ParHier::Local);
+    top.set("v", Ok(7.0));
+    top.define(&kv("w(x)", "x"));
+    let mut child = top.child();
+    child.pass(&kv("a", "c*2"));
+    child.define(&kv("c", "a*3"));
+    // (`a='c*2'` above: `c` is not defined there)
+    assert_eq!(child.get("a"), Err(EvalError::Recursive("a".to_owned())));
+    child.pass(&kv("b", "v"));
+    child.set("v", Err(EvalError::Recursive("b".to_owned())));
+    assert_eq!(child.get("b"), Ok(7.0));
+    assert_eq!(child.get("v"), Err(EvalError::Recursive("b".to_owned())));
+    child.pass(&kv("w", "w(1)"));
+    child.define(&kv("w(x)", "w(x)"));
+    assert_eq!(child.get("w"), Ok(1.0));
+    assert_eq!(
+        child.eval_str("w(2)"),
+        Err(EvalError::Recursive("w".to_owned()))
+    );
+    // a text that reads its own name reads it above
+    child.pass(&kv("v", "v+1"));
+    assert_eq!(child.get("v"), Ok(8.0));
+}

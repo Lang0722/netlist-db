@@ -119,7 +119,7 @@ impl<'p> Scope<'p> {
         // (twice the budget: a chain of parameters stops first, at a name that
         // can be settled)
         if depth > MAX_CALL_DEPTH || self.session.stack_used() > 2 * STACK_BUDGET {
-            return Err(EvalError::Recursive(name.to_owned()).into());
+            return Err(Flow::CallTooDeep(name.to_owned()));
         }
         let values = args
             .iter()
