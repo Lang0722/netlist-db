@@ -30,6 +30,7 @@ mod budget;
 mod cards;
 mod creation_order;
 mod element;
+mod fail;
 mod fmt;
 mod funcs;
 mod graph;

@@ -43,6 +43,16 @@ pub(super) enum List {
     Overrides(DefId, ElemIdx),
 }
 
+/// The place of a definition of a name: its list and its index there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) struct DefAt {
+    pub(super) list: List,
+    pub(super) pos: u32,
+}
+
+/// A definition of a name and its place.
+pub(super) type Listed<'n> = (DefAt, &'n ParamDef);
+
 /// The functions of one definition with one name: the index of the last
 /// first-run one, and those of `.alter` blocks.
 #[derive(Debug, Default)]
@@ -91,13 +101,13 @@ impl<'n> ListIndex<'n> {
     }
 
     /// The last first-run `.param` of `n` in the body of `def`.
-    pub(super) fn local_param(&self, work: &Work, def: DefId, n: Sym) -> Option<&'n ParamDef> {
+    pub(super) fn local_param(&self, work: &Work, def: DefId, n: Sym) -> Option<Listed<'n>> {
         let params = &self.net.defs[def.idx()].params;
         self.last_of(work, List::Params(def), params, n)
     }
 
     /// The last first-run `.subckt` default of `n` of `def`.
-    pub(super) fn default(&self, work: &Work, def: DefId, n: Sym) -> Option<&'n ParamDef> {
+    pub(super) fn default(&self, work: &Work, def: DefId, n: Sym) -> Option<Listed<'n>> {
         let defaults = &self.net.defs[def.idx()].defaults;
         self.last_of(work, List::Defaults(def), defaults, n)
     }
@@ -109,25 +119,25 @@ impl<'n> ListIndex<'n> {
         holder: DefId,
         i: ElemIdx,
         n: Sym,
-    ) -> Option<&'n ParamDef> {
+    ) -> Option<Listed<'n>> {
         let d = &self.net.defs[holder.idx()];
         let list = d.element_params(&d.elements[i]);
         self.last_of(work, List::Overrides(holder, i), list, n)
     }
 
-    /// The last first-run item named `n` of `list` (the list `key`): a
-    /// linear scan, or, for a long list scanned [`SCANS`] times in this
-    /// call, an index.
-    fn last_of(
-        &self,
-        work: &Work,
-        key: List,
-        list: &'n [ParamDef],
-        n: Sym,
-    ) -> Option<&'n ParamDef> {
+    /// The last first-run item named `n` of `list` (the list `key`), with
+    /// its place: a linear scan, or, for a long list scanned [`SCANS`]
+    /// times in this call, an index.
+    fn last_of(&self, work: &Work, key: List, list: &'n [ParamDef], n: Sym) -> Option<Listed<'n>> {
+        let found = |i: usize| {
+            let pos = u32::try_from(i).expect("fewer than 2^32 items");
+            (DefAt { list: key, pos }, &list[i])
+        };
         let scan = || {
             work.step(list.len());
-            list.iter().rfind(|p| p.name == n && p.alter.is_none())
+            list.iter()
+                .rposition(|p| p.name == n && p.alter.is_none())
+                .map(found)
         };
         if list.len() < BIG_SCOPE {
             return scan();
@@ -150,7 +160,7 @@ impl<'n> ListIndex<'n> {
             *entry = Scan::Index(index);
         }
         match entry {
-            Scan::Index(index) => index.get(&n).map(|&i| &list[i as usize]),
+            Scan::Index(index) => index.get(&n).map(|&i| found(i as usize)),
             Scan::Count(_) => unreachable!("indexed above"),
         }
     }

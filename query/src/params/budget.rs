@@ -85,23 +85,9 @@ pub(super) struct Budget {
     height: usize,
     /// The `X` lines that the creation-order walks read in this call.
     sticky_visits: Cell<usize>,
-    /// How many times a limit ([`MAX_EVALS`], [`MAX_DEPTH`],
-    /// [`MAX_HEIGHT`]) stopped an evaluation. A value computed while this
-    /// grew depends on where the limit was met, so it is not memoized.
-    limits_hit: usize,
 }
 
 impl Budget {
-    /// A limit stopped an evaluation.
-    pub(super) fn hit_limit(&mut self) {
-        self.limits_hit += 1;
-    }
-
-    /// How many times a limit stopped an evaluation so far.
-    pub(super) fn limits_hit(&self) -> usize {
-        self.limits_hit
-    }
-
     /// Counts one more expression to evaluate; `false` past [`MAX_EVALS`].
     pub(super) fn take_eval(&mut self) -> bool {
         self.evals += 1;

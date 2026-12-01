@@ -3,6 +3,7 @@
 
 use super::{
     budget::on_big_stack,
+    fail::Fail,
     fmt::cap_caveats,
     graph::Frame,
     resolver::Resolver,
@@ -55,7 +56,7 @@ impl Netlist {
             deps: v.node.into_iter().collect(),
             ..Frame::with_caveats(path_caveats)
         };
-        let mut res = r.answer(shown, v.value, None, &frame);
+        let mut res = r.answer(shown, v.value.map_err(Fail::into_reason), None, &frame);
         cap_caveats(&mut res.caveats);
         Ok(res)
     }

@@ -2,7 +2,10 @@
 //! the values, the frames of the evaluations in progress, and the answer
 //! (value, chain, caveats) read from them.
 
-use super::reasons::OUT_OF_RANGE;
+use super::{
+    fail::{Fail, Taint},
+    reasons::OUT_OF_RANGE,
+};
 use crate::api::{ChainStep, MAX_LIMIT, Resolved};
 use std::collections::HashSet;
 
@@ -21,11 +24,33 @@ struct Node {
     quiet: bool,
 }
 
-/// A value and the node that gave it (`None`: no definition, or a cycle).
+/// A value and the node that gave it (`None`: no definition, or a cycle),
+/// and what its computation met.
 #[derive(Debug, Clone)]
 pub(super) struct Val {
-    pub(super) value: Result<f64, String>,
+    pub(super) value: Result<f64, Fail>,
     pub(super) node: Option<u32>,
+    pub(super) taint: Taint,
+}
+
+impl Val {
+    /// A value with no node, whose computation met nothing.
+    pub(super) fn plain(value: Result<f64, Fail>) -> Self {
+        Val {
+            value,
+            node: None,
+            taint: Taint::default(),
+        }
+    }
+
+    /// The value as a memo gives it again: its computation is not done
+    /// again, so it meets nothing.
+    pub(super) fn memoized(&self) -> Self {
+        Val {
+            taint: Taint::default(),
+            ..self.clone()
+        }
+    }
 }
 
 /// What one evaluation collects: the nodes of the names and functions that
@@ -36,9 +61,26 @@ pub(super) struct Frame {
     pub(super) caveats: Vec<String>,
     /// The notes of the function lookup (by id) already in `caveats`.
     pub(super) notes: HashSet<u32>,
+    /// What the values it read met.
+    pub(super) taint: Taint,
+    /// The failure of the value of a name or a call that stopped the
+    /// evaluation (the evaluator stops at the first one).
+    pub(super) failed: Option<Fail>,
 }
 
 impl Frame {
+    /// The frame of an evaluation that read `v`: its node, what it met
+    /// and its failure. The reason of the failure, for the evaluator.
+    pub(super) fn read(&mut self, v: Val) -> Result<f64, String> {
+        self.deps.extend(v.node);
+        self.taint.merge(v.taint);
+        v.value.map_err(|fail| {
+            let why = fail.reason().to_owned();
+            self.failed = Some(fail);
+            why
+        })
+    }
+
     /// A frame with only these caveats.
     pub(super) fn with_caveats(caveats: Vec<String>) -> Self {
         Frame {

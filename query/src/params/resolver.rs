@@ -24,10 +24,11 @@
 
 use super::{
     budget::Budget,
+    fail::{DefKey, Fail, Taint},
     fmt::{loc_str, param_text, quote, short_numbers},
     funcs::{Ctx, Found, FuncLookup, statistical},
     graph::{Frame, Graph, Val},
-    index::ListIndex,
+    index::{DefAt, ListIndex},
     reasons::{
         self, BRACES, COMMENT_LINE, DOLLAR, NO_VALUE, TEMP_USES_TEMPER, TEMPER_DEFAULT,
         TEMPER_DEFAULT_STEP, TOO_DEEP, TOO_MUCH,
@@ -61,7 +62,19 @@ pub(super) struct Cand<'n> {
     /// The level whose scope holds the definition, where its text is
     /// evaluated.
     pub(super) level: usize,
+    /// Its place in its list.
+    pub(super) at: DefAt,
     pub(super) p: &'n ParamDef,
+}
+
+impl Cand<'_> {
+    /// The identity of its evaluation.
+    fn key(&self) -> DefKey {
+        DefKey {
+            at: self.at,
+            level: self.level,
+        }
+    }
 }
 
 /// The values computed in one call.
@@ -70,7 +83,7 @@ struct Memo {
     /// By (level, name).
     by_name: HashMap<(usize, Sym), Val>,
     /// By (definition, level of evaluation).
-    by_def: HashMap<(*const ParamDef, usize), Val>,
+    by_def: HashMap<DefKey, Val>,
     /// By (level of the definition, function, the bits of the arguments).
     by_call: HashMap<(usize, Sym, Vec<u64>), Val>,
     /// The circuit temperature.
@@ -80,8 +93,7 @@ struct Memo {
 /// A definition being evaluated.
 #[derive(Debug, Clone, Copy)]
 struct Entered {
-    def: *const ParamDef,
-    level: usize,
+    key: DefKey,
     name: Sym,
     /// An `X`-line override.
     is_override: bool,
@@ -94,14 +106,6 @@ struct EvalStack {
     names: Vec<Entered>,
     /// The functions being called (level of the definition, name).
     calls: Vec<(usize, Sym)>,
-    /// A cycle was found inside the evaluation in progress. A value that
-    /// failed after a cycle depends on where the evaluation started, so it
-    /// is not memoized.
-    cycled: bool,
-    /// The `X`-line override of the last cycle found that comes first on
-    /// its line (definition, level). [`Resolver::resolve`] evaluates its
-    /// text one level up.
-    closed: Option<(*const ParamDef, usize)>,
 }
 
 impl EvalStack {
@@ -111,28 +115,27 @@ impl EvalStack {
     }
 
     /// Where the definition `key` is being evaluated, if it is.
-    fn position(&self, key: (*const ParamDef, usize)) -> Option<usize> {
-        self.names.iter().position(|e| (e.def, e.level) == key)
+    fn position(&self, key: DefKey) -> Option<usize> {
+        self.names.iter().position(|e| e.key == key)
     }
 
-    /// Records the cycle of the evaluations from `at` on, and gives its
-    /// names (the name `n` met again last).
-    fn close_cycle(&mut self, at: usize) -> Vec<Sym> {
-        self.cycled = true;
-        // src/eval.rs computes the values passed on a line in the order
-        // of the line, so the cycle closes at the first one on the line
-        // (the overrides at one level are of one `X` line, and they are
-        // in line order in memory)
+    /// The cycle of the evaluations from `at` on: its names, and the
+    /// override where it closes. src/eval.rs computes the values passed on
+    /// a line in the order of the line, so the cycle closes at the first
+    /// one on the line (the overrides at one level are of one `X` line):
+    /// of the level of the outermost override of the cycle.
+    fn cycle(&self, at: usize) -> (Vec<Sym>, Option<DefKey>) {
         let cycle = &self.names[at..];
-        self.closed = cycle.iter().find(|e| e.is_override).map(|e| {
-            let l = e.level;
-            let first = cycle
+        let closes_at = cycle.iter().find(|e| e.is_override).map(|outer| {
+            let level = outer.key.level;
+            cycle
                 .iter()
-                .filter(|e| e.is_override && e.level == l)
-                .map(|e| e.def);
-            (first.min().expect("one override"), l)
+                .filter(|e| e.is_override && e.key.level == level)
+                .map(|e| e.key)
+                .min_by_key(|k| k.at.pos)
+                .expect("one override")
         });
-        cycle.iter().map(|e| e.name).collect()
+        (cycle.iter().map(|e| e.name).collect(), closes_at)
     }
 }
 
@@ -223,26 +226,31 @@ impl<'n> Resolver<'n> {
     fn at_level(&self, j: usize, n: Sym) -> Option<Cand<'n>> {
         let work = &self.budget.work;
         let s = &self.scopes[j];
-        let cand = |kind, p| Cand { kind, level: j, p };
+        let cand = |kind, (at, p)| Cand {
+            kind,
+            level: j,
+            at,
+            p,
+        };
         if let Some((holder, i)) = s.x
             && Some(n) != self.m
-            && let Some(p) = self.index.override_of(work, holder, i, n)
+            && let Some(found) = self.index.override_of(work, holder, i, n)
         {
             // evaluated in the new instance's scope (golden
             // `ovr_scope_local`, `ovr_scope_child_global`)
-            return Some(cand(StepKind::InstanceOverride, p));
+            return Some(cand(StepKind::InstanceOverride, found));
         }
-        if let Some(p) = self.index.local_param(work, s.def, n) {
+        if let Some(found) = self.index.local_param(work, s.def, n) {
             let kind = if s.def == ROOT {
                 StepKind::GlobalParam
             } else {
                 StepKind::LocalParam
             };
-            return Some(cand(kind, p));
+            return Some(cand(kind, found));
         }
         self.index
             .default(work, s.def, n)
-            .map(|p| cand(StepKind::SubcktDefault, p))
+            .map(|found| cand(StepKind::SubcktDefault, found))
     }
 
     /// The definition of `n` that wins at level `k`: GLOBAL tries levels
@@ -257,23 +265,21 @@ impl<'n> Resolver<'n> {
     /// The value of `n` at level `k`: a memoized value, else the value of
     /// the definition that wins, evaluated, with the caveats of the
     /// definition, recorded as a node, and memoized when it does not
-    /// depend on where the evaluation started.
+    /// depend on where the evaluation started (see [`Taint`]).
     pub(super) fn resolve(&mut self, k: usize, n: Sym) -> Val {
         self.budget.work.step(1);
         if let Some(v) = self.memo.by_name.get(&(k, n)) {
-            return v.clone();
+            return v.memoized();
         }
         let Some(c) = self.find(k, n) else {
-            let v = Val {
-                value: Err(reasons::undefined(self.net, self.net.syms.name(n))),
-                node: None,
-            };
+            let why = reasons::undefined(self.net, self.net.syms.name(n));
+            let v = Val::plain(Err(Fail::Reason(why)));
             self.memo.by_name.insert((k, n), v.clone());
             return v;
         };
-        let key = (c.p as *const ParamDef, c.level);
+        let key = c.key();
         if let Some(v) = self.memo.by_def.get(&key) {
-            let v = v.clone();
+            let v = v.memoized();
             self.memo.by_name.insert((k, n), v.clone());
             return v;
         }
@@ -281,44 +287,42 @@ impl<'n> Resolver<'n> {
             // not memoized: each name in the cycle gets this reason
             return self.cycle(at, n);
         }
-        let limits = self.budget.limits_hit();
-        let (value, mut frame, cycled) = self.evaluate(c, n, key);
+        let (value, mut frame) = self.evaluate(c, n);
         frame.caveats.extend(self.definition_caveats(c, n));
         let v = self.record(c, n, value, frame);
-        if self.budget.limits_hit() == limits && (v.value.is_ok() || !cycled) {
-            self.memo.by_def.insert(key, v.clone());
-            self.memo.by_name.insert((k, n), v.clone());
+        if v.taint.memoizable(v.value.is_ok()) {
+            self.memo.by_def.insert(key, v.memoized());
+            self.memo.by_name.insert((k, n), v.memoized());
         }
         v
     }
 
     /// The value of the cycle that `n` closes, met again at place `at` of
     /// the stack.
-    fn cycle(&mut self, at: usize, n: Sym) -> Val {
-        let mut names = self.stack.close_cycle(at);
+    fn cycle(&self, at: usize, n: Sym) -> Val {
+        let (mut names, closes_at) = self.stack.cycle(at);
         names.push(n);
         let names: Vec<&str> = names.iter().map(|&s| self.net.syms.name(s)).collect();
         Val {
-            value: Err(reasons::cycle(&names)),
-            node: None,
+            taint: Taint::CYCLE,
+            ..Val::plain(Err(Fail::Cycle {
+                why: reasons::cycle(&names),
+                closes_at,
+            }))
         }
     }
 
-    /// The value of the text of `c`, the definition of `n` (`key`), and
-    /// whether a cycle was found inside it. A value passed whose text leads
-    /// back to it through other names (`a='c*k'` with `.param c='a*3'`) is
-    /// computed, as a whole, one level up. This is the measured rule (decks
-    /// `q_cycle_pass_*`, `q_cycle_text_*`), as src/eval.rs reads it.
-    fn evaluate(
-        &mut self,
-        c: Cand<'n>,
-        n: Sym,
-        key: (*const ParamDef, usize),
-    ) -> (Result<f64, String>, Frame, bool) {
+    /// The value of the text of `c`, the definition of `n`. A value passed
+    /// whose text leads back to it through other names (`a='c*k'` with
+    /// `.param c='a*3'`), so that the cycle closes at it, is computed, as a
+    /// whole, one level up. This is the measured rule (decks
+    /// `q_cycle_pass_*`, `q_cycle_text_*`), as src/eval.rs reads it. The
+    /// frame has what both evaluations met.
+    fn evaluate(&mut self, c: Cand<'n>, n: Sym) -> (Result<f64, Fail>, Frame) {
+        let key = c.key();
         let is_override = c.kind == StepKind::InstanceOverride;
         self.stack.names.push(Entered {
-            def: key.0,
-            level: key.1,
+            key,
             name: n,
             is_override,
         });
@@ -332,16 +336,20 @@ impl<'n> Resolver<'n> {
             StepKind::LocalParam | StepKind::SubcktDefault => Text::Default(n),
             _ => Text::Body,
         };
-        let outer_cycled = std::mem::take(&mut self.stack.cycled);
         let (mut value, mut frame) = self.eval_param(c.p, c.level, stat, text);
-        if value.is_err() && self.stack.closed == Some(key) && c.level > 0 {
-            self.stack.closed = None;
+        if let Err(Fail::Cycle {
+            closes_at: Some(at),
+            ..
+        }) = &value
+            && *at == key
+            && c.level > 0
+        {
+            let met = frame.taint;
             (value, frame) = self.eval_param(c.p, c.level - 1, stat, Text::Body);
+            frame.taint.merge(met);
         }
-        let cycled = self.stack.cycled;
-        self.stack.cycled |= outer_cycled;
         self.stack.names.pop();
-        (value, frame, cycled)
+        (value, frame)
     }
 
     /// The caveats of the definition `c` of `n` that do not come from its
@@ -368,8 +376,9 @@ impl<'n> Resolver<'n> {
     }
 
     /// The node of the definition `c` of `n` with the value `value`, whose
-    /// evaluation collected `frame`.
-    fn record(&mut self, c: Cand<'n>, n: Sym, value: Result<f64, String>, frame: Frame) -> Val {
+    /// evaluation collected `frame`; the value keeps what the evaluation
+    /// met.
+    fn record(&mut self, c: Cand<'n>, n: Sym, value: Result<f64, Fail>, frame: Frame) -> Val {
         let net = self.net;
         let step = ChainStep {
             kind: c.kind,
@@ -379,9 +388,11 @@ impl<'n> Resolver<'n> {
             value: value.as_ref().ok().copied(),
             loc: Some(net.loc(c.p.loc)),
         };
+        let taint = frame.taint;
         Val {
             value,
             node: Some(self.graph.add(step, frame)),
+            taint,
         }
     }
 
@@ -393,19 +404,20 @@ impl<'n> Resolver<'n> {
         level: usize,
         stat: Statistical,
         text: Text,
-    ) -> (Result<f64, String>, Frame) {
+    ) -> (Result<f64, Fail>, Frame) {
         if let Some(x) = p.num {
             // as `netlist_expr` does for a number in an expression
             let v = if x.is_finite() {
                 Ok(x)
             } else {
-                Err(reasons::number_out_of_range(&param_text(self.net, p)))
+                let why = reasons::number_out_of_range(&param_text(self.net, p));
+                Err(Fail::Reason(why))
             };
             return (v, Frame::default());
         }
         match self.net.param_text(p) {
             Some(s) => self.eval_text(&s, level, &[], stat, text),
-            None => (Err(NO_VALUE.to_owned()), Frame::default()),
+            None => (Err(Fail::Reason(NO_VALUE.to_owned())), Frame::default()),
         }
     }
 
@@ -416,7 +428,8 @@ impl<'n> Resolver<'n> {
         let top = self.graph.top();
         top.deps.extend(frame.deps);
         top.caveats.extend(frame.caveats);
-        v
+        top.taint.merge(frame.taint);
+        v.map_err(Fail::into_reason)
     }
 
     /// The value of the expression `s` at level `level`, with the
@@ -429,8 +442,15 @@ impl<'n> Resolver<'n> {
         args: &[(String, f64)],
         stat: Statistical,
         text: Text,
-    ) -> (Result<f64, String>, Frame) {
-        let fail = |why: String| (Err(why), Frame::default());
+    ) -> (Result<f64, Fail>, Frame) {
+        let fail = |why: String| (Err(Fail::Reason(why)), Frame::default());
+        let limit = |why: &'static str| {
+            let frame = Frame {
+                taint: Taint::LIMIT,
+                ..Frame::default()
+            };
+            (Err(Fail::Limit(why)), frame)
+        };
         if s.contains(['{', '}']) {
             return fail(BRACES.to_owned());
         }
@@ -442,8 +462,7 @@ impl<'n> Resolver<'n> {
             None => {}
         }
         if !self.budget.take_eval() {
-            self.budget.hit_limit();
-            return fail(TOO_MUCH.to_owned());
+            return limit(TOO_MUCH);
         }
         let e = match netlist_expr::parse(s) {
             Ok(e) => e,
@@ -454,8 +473,7 @@ impl<'n> Resolver<'n> {
         }
         let h = height(&e);
         if !self.budget.fits(self.stack.depth(), h) {
-            self.budget.hit_limit();
-            return fail(TOO_DEEP.to_owned());
+            return limit(TOO_DEEP);
         }
         self.budget.push_height(h);
         self.graph.open();
@@ -473,14 +491,27 @@ impl<'n> Resolver<'n> {
         match r {
             Ok((v, cs)) => {
                 for c in cs {
-                    let text = self.caveat_text(&c);
+                    let text = self.caveat_text(&c, &mut frame);
                     frame.caveats.push(text);
                 }
                 (Ok(v), frame)
             }
-            // `1e308 * 1e308`: the evaluator writes each number in full
-            Err(EvalError::Domain(msg)) => (Err(short_numbers(&msg)), frame),
-            Err(err) => (Err(err.to_string()), frame),
+            Err(err) => {
+                let fail = match frame.failed.take() {
+                    // the failure of a name or a call, which the evaluator
+                    // passes on as its reason
+                    Some(fail) if matches!(&err, EvalError::Unresolved(why) if why == fail.reason()) => {
+                        fail
+                    }
+                    // `1e308 * 1e308`: the evaluator writes each number in
+                    // full
+                    _ => Fail::Reason(match err {
+                        EvalError::Domain(msg) => short_numbers(&msg),
+                        err => err.to_string(),
+                    }),
+                };
+                (Err(fail), frame)
+            }
         }
     }
 
@@ -511,12 +542,13 @@ impl<'n> Resolver<'n> {
             .map(|name| reasons::not_visible(&name))
     }
 
-    /// The caveat of an evaluator note.
-    fn caveat_text(&mut self, c: &Caveat) -> String {
+    /// The caveat of an evaluator note, in the evaluation of `frame`.
+    fn caveat_text(&mut self, c: &Caveat, frame: &mut Frame) -> String {
         match c {
             Caveat::StatisticalNominal(f) => reasons::statistical_nominal(f),
             Caveat::Temper => {
                 let t = self.temperature();
+                frame.taint.merge(t.taint);
                 let net = self.net;
                 let source = match (
                     net.temps.iter().find(|p| p.alter.is_none()),
@@ -584,22 +616,24 @@ impl<'n> Resolver<'n> {
         );
         self.budget.work.step(1 + args.len());
         let v = match self.memo.by_call.get(&key) {
-            Some(v) => v.clone(),
+            Some(v) => v.memoized(),
             None if self.stack.calls.contains(&(j, sym)) => {
                 return Some(Err(EvalError::Unresolved(reasons::calls_itself(shown))));
             }
             None => {
-                let limits = self.budget.limits_hit();
                 let v = self.call_body(j, sym, f, args);
-                if self.budget.limits_hit() == limits {
-                    self.memo.by_call.insert(key, v.clone());
+                // only a limit makes the value of a call depend on where
+                // the evaluation started
+                if !v.taint.limit {
+                    self.memo.by_call.insert(key, v.memoized());
                 }
                 v
             }
         };
-        self.graph.top().deps.extend(v.node);
         Some(
-            v.value
+            self.graph
+                .top()
+                .read(v)
                 .map(|x| (x, Vec::new()))
                 .map_err(EvalError::Unresolved),
         )
@@ -640,9 +674,11 @@ impl<'n> Resolver<'n> {
             value: value.as_ref().ok().copied(),
             loc: Some(net.loc(f.loc)),
         };
+        let taint = frame.taint;
         Val {
             value,
             node: Some(self.graph.add(step, frame)),
+            taint,
         }
     }
 
@@ -651,14 +687,12 @@ impl<'n> Resolver<'n> {
     /// `temper_default`).
     pub(super) fn temperature(&mut self) -> Val {
         if let Some(t) = &self.memo.temp {
-            return t.clone();
+            return t.memoized();
         }
         let net = self.net;
         // a `.temp` value that uses `temper` gets this
-        self.memo.temp = Some(Val {
-            value: Err(TEMP_USES_TEMPER.to_owned()),
-            node: None,
-        });
+        let uses_temper = Fail::Reason(TEMP_USES_TEMPER.to_owned());
+        self.memo.temp = Some(Val::plain(Err(uses_temper)));
         let temps: Vec<&ParamDef> = net.temps.iter().filter(|p| p.alter.is_none()).collect();
         let builtin = |text: String, value: Option<f64>, loc| ChainStep {
             kind: StepKind::Builtin,
@@ -701,11 +735,13 @@ impl<'n> Resolver<'n> {
                 (value, step, frame)
             }
         };
+        let taint = frame.taint;
         let v = Val {
             value,
             node: Some(self.graph.add(step, frame)),
+            taint,
         };
-        self.memo.temp = Some(v.clone());
+        self.memo.temp = Some(v.memoized());
         v
     }
 
@@ -744,7 +780,7 @@ impl<'n> Resolver<'n> {
             loc: Some(net.loc(p.loc)),
         };
         frame.caveats.extend(caveats);
-        self.answer(name, value, Some(root), &frame)
+        self.answer(name, value.map_err(Fail::into_reason), Some(root), &frame)
     }
 
     /// The caveat of the override `p` of `n` on the `X` line that makes
@@ -771,7 +807,7 @@ impl<'n> Resolver<'n> {
             _ => format!("the `X`-line override of `{at}`"),
         };
         let val = self.resolve(level, n);
-        let used = reasons::shadow_used(name, &val.value);
+        let used = reasons::shadow_used(name, val.value.as_ref().map_err(Fail::reason));
         let mut out = vec![reasons::override_shadowed(
             &what,
             name,
@@ -895,7 +931,7 @@ impl Env for Cx<'_, '_> {
             self.r.graph.top().caveats.push(reasons::reads_zero(name));
             return Ok((0.0, Vec::new()));
         }
-        let v = if name == "temper" {
+        let v: Val = if name == "temper" {
             self.r.temperature()
         } else {
             let Some(sym) = syms.get(name) else {
@@ -926,8 +962,10 @@ impl Env for Cx<'_, '_> {
                 _ => self.r.resolve(self.level, sym),
             }
         };
-        self.r.graph.top().deps.extend(v.node);
-        v.value
+        self.r
+            .graph
+            .top()
+            .read(v)
             .map(|x| (x, Vec::new()))
             .map_err(EvalError::Unresolved)
     }

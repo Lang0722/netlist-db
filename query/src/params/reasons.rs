@@ -277,7 +277,7 @@ pub(super) fn override_shadowed(
 }
 
 /// What the instance uses instead of a shadowed override of `name`.
-pub(super) fn shadow_used(name: &str, value: &Result<f64, String>) -> String {
+pub(super) fn shadow_used(name: &str, value: Result<&f64, &str>) -> String {
     match value {
         Ok(v) => format!("the instance uses {name} = {}", fmt_num(*v)),
         Err(why) => format!("the instance's `{name}` has no value ({why})"),

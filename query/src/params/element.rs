@@ -4,6 +4,7 @@
 
 use super::{
     budget::on_big_stack,
+    fail::Fail,
     fmt::{cap_caveats, fmt_num, loc_str, param_text},
     graph::Frame,
     reasons::{self, OUT_OF_RANGE},
@@ -579,11 +580,13 @@ fn resolve_item(r: &mut Resolver<'_>, item: Item<'_>, k: usize, path: &str) -> R
                 _ => (k, Text::Body),
             };
             let (value, frame) = r.eval_param(p, level, Statistical::Rejected, text);
+            let value = value.map_err(Fail::into_reason);
             let root = step(param_text(net, p), &value, Some(p.loc));
             (value, Some(root), frame)
         }
         Src::Word(text, loc) => {
             let (value, frame) = r.eval_text(text, k, &[], Statistical::Rejected, Text::Body);
+            let value = value.map_err(Fail::into_reason);
             let root = step(text.clone(), &value, Some(*loc));
             (value, Some(root), frame)
         }
