@@ -15,7 +15,9 @@ pub enum Caveat {
     Temper,
 }
 
-/// Why an expression has no value.
+/// Why an expression has no value, as the evaluator itself finds it. A
+/// failure of the [`Env`] has the environment's own type
+/// ([`Env::Error`]).
 #[derive(Debug, Clone, PartialEq)]
 pub enum EvalError {
     /// The name is not defined in any visible scope.
@@ -24,17 +26,13 @@ pub enum EvalError {
     BadCall(String),
     /// The math has no finite result (division by zero, overflow, …).
     Domain(String),
-    /// The environment cannot give a value (for example a cycle).
-    Unresolved(String),
 }
 
 impl fmt::Display for EvalError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             EvalError::Undefined(name) => write!(f, "undefined name '{name}'"),
-            EvalError::BadCall(msg) | EvalError::Domain(msg) | EvalError::Unresolved(msg) => {
-                f.write_str(msg)
-            }
+            EvalError::BadCall(msg) | EvalError::Domain(msg) => f.write_str(msg),
         }
     }
 }
@@ -43,28 +41,38 @@ impl std::error::Error for EvalError {}
 
 /// Supplies parameter values and user `.param` functions to [`eval`].
 /// Names are ASCII lowercase.
+///
+/// The environment reports why it has no value for a name or a call (a
+/// cycle, a name it does not know, …) as a value of its own type
+/// [`Env::Error`]. [`eval`] stops at the first failure and returns it
+/// unchanged; a failure the evaluator finds itself is an [`EvalError`],
+/// which it turns into an `Error` with [`From`]. An environment with no
+/// failures of its own uses `type Error = EvalError`.
 pub trait Env {
+    /// The failure of a name or a call.
+    type Error: From<EvalError>;
     /// The value of parameter `name`. `eval` asks for `temper` here too.
-    fn var(&mut self, name: &str) -> Result<(f64, Vec<Caveat>), EvalError>;
+    fn var(&mut self, name: &str) -> Valued<Self::Error>;
     /// Calls user function `name`, or returns `None` if there is none.
     /// [`eval`] asks here first, also for the name of a built-in function:
     /// `None` then calls the built-in. HSPICE uses a `.param` function with
     /// the name of a built-in where one is visible (golden
     /// `func_shadow_top`, `func_shadow_sub`, `func_shadow_scope`).
-    fn user_fn(
-        &mut self,
-        name: &str,
-        args: &[f64],
-    ) -> Option<Result<(f64, Vec<Caveat>), EvalError>>;
+    fn user_fn(&mut self, name: &str, args: &[f64]) -> Option<Valued<Self::Error>>;
 }
+
+/// A value and its caveats, or the failure `E`.
+type Valued<E> = Result<(f64, Vec<Caveat>), E>;
 
 /// Evaluates `e`. Returns the value and its caveats (no duplicates).
 ///
 /// [`Env::user_fn`] is asked before the built-in functions. `? :`, `&&` and
 /// `||` evaluate only the side they need. A result that is not a finite
 /// number is an [`EvalError::Domain`] error, never a value. This includes a
-/// value that the [`Env`] returns for a name or a user function.
-pub fn eval(e: &Expr, env: &mut dyn Env) -> Result<(f64, Vec<Caveat>), EvalError> {
+/// value that the [`Env`] returns for a name or a user function. The first
+/// failure stops the evaluation: a failure of the [`Env`] is returned as it
+/// is, one of the evaluator as an [`EvalError`] turned into `E::Error`.
+pub fn eval<E: Env + ?Sized>(e: &Expr, env: &mut E) -> Valued<E::Error> {
     let mut caveats = Vec::new();
     let v = eval_into(e, env, &mut caveats)?;
     Ok((v, caveats))
@@ -77,7 +85,11 @@ fn add_caveat(caveats: &mut Vec<Caveat>, c: Caveat) {
     }
 }
 
-fn eval_into(e: &Expr, env: &mut dyn Env, caveats: &mut Vec<Caveat>) -> Result<f64, EvalError> {
+fn eval_into<E: Env + ?Sized>(
+    e: &Expr,
+    env: &mut E,
+    caveats: &mut Vec<Caveat>,
+) -> Result<f64, E::Error> {
     let truth = |b: bool| if b { 1.0 } else { 0.0 };
     match e {
         Expr::Num(v) => finite(*v, || "number is out of range".into()),
@@ -101,7 +113,10 @@ fn eval_into(e: &Expr, env: &mut dyn Env, caveats: &mut Vec<Caveat>) -> Result<f
                         let (v, c) = result?;
                         (v, c.into_iter().collect())
                     }
-                    None => return Err(EvalError::BadCall(format!("unknown function '{name}'"))),
+                    None => {
+                        let why = format!("unknown function '{name}'");
+                        return Err(EvalError::BadCall(why).into());
+                    }
                 },
             };
             cs.into_iter().for_each(|c| add_caveat(caveats, c));
@@ -137,7 +152,9 @@ fn eval_into(e: &Expr, env: &mut dyn Env, caveats: &mut Vec<Caveat>) -> Result<f
             let v = match op {
                 BinOp::Pow => power(a, b),
                 BinOp::Mul => a * b,
-                BinOp::Div if b == 0.0 => return Err(EvalError::Domain("division by zero".into())),
+                BinOp::Div if b == 0.0 => {
+                    return Err(EvalError::Domain("division by zero".into()).into());
+                }
                 BinOp::Div => a / b,
                 BinOp::Add => a + b,
                 BinOp::Sub => a - b,
@@ -184,11 +201,11 @@ fn power(x: f64, y: f64) -> f64 {
 }
 
 /// `Ok(v)` if `v` is finite, else a [`EvalError::Domain`] error.
-fn finite(v: f64, msg: impl FnOnce() -> String) -> Result<f64, EvalError> {
+fn finite<E: From<EvalError>>(v: f64, msg: impl FnOnce() -> String) -> Result<f64, E> {
     if v.is_finite() {
         Ok(v)
     } else {
-        Err(EvalError::Domain(msg()))
+        Err(EvalError::Domain(msg()).into())
     }
 }
 
@@ -221,6 +238,7 @@ mod tests {
         // `func_shadow_top`)
         struct Sum;
         impl crate::Env for Sum {
+            type Error = EvalError;
             fn var(&mut self, name: &str) -> Result<(f64, Vec<Caveat>), EvalError> {
                 Err(EvalError::Undefined(name.to_string()))
             }
@@ -239,6 +257,55 @@ mod tests {
                 .0,
             1.0
         );
+    }
+
+    #[test]
+    fn host_failures_pass_through_unchanged() {
+        // An environment whose failures are its own type: `bad` fails,
+        // `g(x)` fails for x < 0.
+        #[derive(Debug, PartialEq)]
+        enum Host {
+            Own(&'static str),
+            Expr(EvalError),
+        }
+        impl From<EvalError> for Host {
+            fn from(err: EvalError) -> Self {
+                Host::Expr(err)
+            }
+        }
+        struct Failing;
+        impl crate::Env for Failing {
+            type Error = Host;
+            fn var(&mut self, name: &str) -> Result<(f64, Vec<Caveat>), Host> {
+                match name {
+                    "bad" => Err(Host::Own("bad")),
+                    _ => Ok((1.0, Vec::new())),
+                }
+            }
+            fn user_fn(
+                &mut self,
+                name: &str,
+                args: &[f64],
+            ) -> Option<Result<(f64, Vec<Caveat>), Host>> {
+                (name == "g").then(|| match args {
+                    [x] if *x < 0.0 => Err(Host::Own("g")),
+                    _ => Ok((2.0, Vec::new())),
+                })
+            }
+        }
+        let eval = |src: &str| crate::eval(&crate::parse(src).unwrap(), &mut Failing);
+        // the first failure stops the evaluation, also in the argument of a
+        // built-in or a statistical function
+        assert_eq!(eval("1 + agauss(bad, 1, 3)"), Err(Host::Own("bad")));
+        assert_eq!(eval("max(g(-1), bad)"), Err(Host::Own("g")));
+        assert_eq!(eval("bad / 0"), Err(Host::Own("bad")));
+        // a failure of the evaluator is turned into the host's type
+        assert_eq!(
+            eval("ok / 0"),
+            Err(Host::Expr(EvalError::Domain("division by zero".into())))
+        );
+        // the side not taken is not evaluated
+        assert_eq!(eval("1 ? g(1) : bad"), Ok((2.0, Vec::new())));
     }
 
     #[test]

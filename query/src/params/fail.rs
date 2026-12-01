@@ -1,7 +1,8 @@
 //! Why a value has none, and what its computation met that makes it
 //! depend on where the evaluation started (so that it is not memoized).
 
-use super::index::DefAt;
+use super::{fmt::short_numbers, index::DefAt};
+use netlist_expr::EvalError;
 use std::fmt;
 
 /// A definition at the level its text is evaluated at: the identity of an
@@ -43,6 +44,18 @@ impl Fail {
             Fail::Cycle { why, .. } | Fail::Reason(why) => why,
             Fail::Limit(why) => why.to_owned(),
         }
+    }
+}
+
+/// A failure of the expression evaluator itself (a domain error, a bad
+/// call), whose text is the reason. The evaluator writes each number of a
+/// domain error in full (`1e308 * 1e308`); the reason writes it short.
+impl From<EvalError> for Fail {
+    fn from(err: EvalError) -> Self {
+        Fail::Reason(match err {
+            EvalError::Domain(msg) => short_numbers(&msg),
+            err => err.to_string(),
+        })
     }
 }
 

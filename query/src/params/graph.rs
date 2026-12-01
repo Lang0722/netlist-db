@@ -63,22 +63,15 @@ pub(super) struct Frame {
     pub(super) notes: HashSet<u32>,
     /// What the values it read met.
     pub(super) taint: Taint,
-    /// The failure of the value of a name or a call that stopped the
-    /// evaluation (the evaluator stops at the first one).
-    pub(super) failed: Option<Fail>,
 }
 
 impl Frame {
-    /// The frame of an evaluation that read `v`: its node, what it met
-    /// and its failure. The reason of the failure, for the evaluator.
-    pub(super) fn read(&mut self, v: Val) -> Result<f64, String> {
+    /// The frame of an evaluation that read `v` takes its node and what it
+    /// met; the value goes to the evaluator.
+    pub(super) fn read(&mut self, v: Val) -> Result<f64, Fail> {
         self.deps.extend(v.node);
         self.taint.merge(v.taint);
-        v.value.map_err(|fail| {
-            let why = fail.reason().to_owned();
-            self.failed = Some(fail);
-            why
-        })
+        v.value
     }
 
     /// A frame with only these caveats.

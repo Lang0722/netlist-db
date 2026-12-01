@@ -12,7 +12,9 @@
 //! - [`eval`] computes the value of an [`Expr`]. Parameter names and user
 //!   `.param` functions come from an [`Env`] that the caller provides. A
 //!   user function hides a built-in function of the same name
-//!   ([`is_builtin`]), as in HSPICE.
+//!   ([`is_builtin`]), as in HSPICE. The `Env` reports its own failures in
+//!   its own error type ([`Env::Error`]), which `eval` returns unchanged;
+//!   the evaluator's failures are [`EvalError`]s, turned into that type.
 //!
 //! The crate has no dependencies and knows nothing about netlists or scopes.
 
@@ -48,6 +50,8 @@ pub(crate) mod test_env {
     }
 
     impl Env for MapEnv {
+        type Error = EvalError;
+
         fn var(&mut self, name: &str) -> Result<(f64, Vec<Caveat>), EvalError> {
             self.calls.push(format!("var:{name}"));
             match self.vars.iter().find(|(n, _)| *n == name) {

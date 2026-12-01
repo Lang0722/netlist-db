@@ -34,9 +34,13 @@
 //! runs, the evaluator calls [`Cx::var`] for each name and `Cx::user_fn`
 //! for each call; they resolve the name or call the function (which can
 //! open and close frames of their own, nested) and write what they read
-//! into `graph.top()`: the node of the value, what it met (taint), and the
-//! failure that stops the evaluation. The closed frame goes to the node of
-//! the definition that was evaluated ([`Resolver::resolve`], `call_body`).
+//! into `graph.top()`: the node of the value and what it met (taint). The
+//! failure of a name or a call is a [`Fail`], the error type of [`Cx`] as
+//! an [`Env`]: the evaluator stops at it and returns it as it is, so a
+//! cycle keeps where it closes through any number of nested texts; a
+//! failure of the evaluator itself becomes a [`Fail::Reason`] (`From`
+//! in `super::fail`). The closed frame goes to the node of the definition
+//! that was evaluated ([`Resolver::resolve`], `call_body`).
 //! A client that wants the nodes of several evaluations in one frame opens
 //! one with [`Resolver::collect`]; [`Resolver::eval_word`] adds what one
 //! word read to the frame on top.
@@ -64,7 +68,7 @@
 use super::{
     budget::Budget,
     fail::{DefKey, Fail, Taint},
-    fmt::{quote, short_numbers},
+    fmt::quote,
     funcs::{Ctx, Found, FuncLookup},
     graph::{Frame, Graph, Val},
     index::{DefAt, ListIndex},
@@ -79,7 +83,7 @@ use crate::{
     rejects::statistical,
     text::{QuoteFault, quote_fault},
 };
-use netlist_expr::{Caveat, Env, EvalError, Expr};
+use netlist_expr::{Caveat, Env, Expr};
 use std::collections::HashMap;
 
 mod temperature;
@@ -541,22 +545,7 @@ impl<'n> Resolver<'n> {
                 }
                 (Ok(v), frame)
             }
-            Err(err) => {
-                let fail = match frame.failed.take() {
-                    // the failure of a name or a call, which the evaluator
-                    // passes on as its reason
-                    Some(fail) if matches!(&err, EvalError::Unresolved(why) if why == fail.reason()) => {
-                        fail
-                    }
-                    // `1e308 * 1e308`: the evaluator writes each number in
-                    // full
-                    _ => Fail::Reason(match err {
-                        EvalError::Domain(msg) => short_numbers(&msg),
-                        err => err.to_string(),
-                    }),
-                };
-                (Err(fail), frame)
-            }
+            Err(fail) => (Err(fail), frame),
         }
     }
 
@@ -623,11 +612,11 @@ impl<'n> Resolver<'n> {
         name: &str,
         args: &[f64],
         text: Text,
-    ) -> Option<Result<(f64, Vec<Caveat>), EvalError>> {
+    ) -> Option<Result<(f64, Vec<Caveat>), Fail>> {
         let net = self.net;
         let Some(sym) = net.syms.get(name) else {
             return (!netlist_expr::is_builtin(name))
-                .then(|| Err(EvalError::Unresolved(reasons::not_visible(name))));
+                .then(|| Err(Fail::Reason(reasons::not_visible(name))));
         };
         let (funcs, cx) = self.lookup();
         let found = funcs.find(&cx, level, sym, text);
@@ -643,12 +632,12 @@ impl<'n> Resolver<'n> {
             Found::Builtin => return None,
             Found::Nothing(why) => {
                 let why = self.funcs.note_text(why).to_owned();
-                return Some(Err(EvalError::Unresolved(why)));
+                return Some(Err(Fail::Reason(why)));
             }
         };
         let shown = net.syms.name(f.name);
         if f.args.len() != args.len() {
-            return Some(Err(EvalError::BadCall(reasons::arity(
+            return Some(Err(Fail::Reason(reasons::arity(
                 shown,
                 f.args.len(),
                 args.len(),
@@ -663,7 +652,7 @@ impl<'n> Resolver<'n> {
         let v = match self.memo.by_call.get(&key) {
             Some(v) => v.memoized(),
             None if self.stack.calls.contains(&(j, sym)) => {
-                return Some(Err(EvalError::Unresolved(reasons::calls_itself(shown))));
+                return Some(Err(Fail::Reason(reasons::calls_itself(shown))));
             }
             None => {
                 let v = self.call_body(j, sym, f, args);
@@ -675,13 +664,7 @@ impl<'n> Resolver<'n> {
                 v
             }
         };
-        Some(
-            self.graph
-                .top()
-                .read(v)
-                .map(|x| (x, Vec::new()))
-                .map_err(EvalError::Unresolved),
-        )
+        Some(self.graph.top().read(v).map(|x| (x, Vec::new())))
     }
 
     /// The value of the body of the `.param` function `f` (`sym`) of level
@@ -748,7 +731,9 @@ struct Cx<'a, 'n> {
 }
 
 impl Env for Cx<'_, '_> {
-    fn var(&mut self, name: &str) -> Result<(f64, Vec<Caveat>), EvalError> {
+    type Error = Fail;
+
+    fn var(&mut self, name: &str) -> Result<(f64, Vec<Caveat>), Fail> {
         if let Some(&(_, v)) = self.args.iter().find(|(a, _)| a == name) {
             return Ok((v, Vec::new()));
         }
@@ -768,7 +753,7 @@ impl Env for Cx<'_, '_> {
             self.r.temperature()
         } else {
             let Some(sym) = syms.get(name) else {
-                return Err(EvalError::Unresolved(reasons::undefined(net, name)));
+                return Err(Fail::Reason(reasons::undefined(net, name)));
             };
             match self.text {
                 // `x1 a b cell w='w*3'`: `w` from the parent's scope
@@ -777,7 +762,7 @@ impl Env for Cx<'_, '_> {
                 Text::Override(own) if own == sym => {
                     let up = self.level - 1;
                     if self.r.find(up, sym).is_none() {
-                        return Err(EvalError::Unresolved(reasons::override_self(name)));
+                        return Err(Fail::Reason(reasons::override_self(name)));
                     }
                     self.r.resolve(up, sym)
                 }
@@ -796,21 +781,12 @@ impl Env for Cx<'_, '_> {
                 _ => self.r.resolve(self.level, sym),
             }
         };
-        self.r
-            .graph
-            .top()
-            .read(v)
-            .map(|x| (x, Vec::new()))
-            .map_err(EvalError::Unresolved)
+        self.r.graph.top().read(v).map(|x| (x, Vec::new()))
     }
 
     /// `None`: the built-in function of the name (see
     /// `super::funcs::FuncLookup::find`).
-    fn user_fn(
-        &mut self,
-        name: &str,
-        args: &[f64],
-    ) -> Option<Result<(f64, Vec<Caveat>), EvalError>> {
+    fn user_fn(&mut self, name: &str, args: &[f64]) -> Option<Result<(f64, Vec<Caveat>), Fail>> {
         self.r.call(self.level, name, args, self.text)
     }
 }
