@@ -1,9 +1,8 @@
+//! The `.mc0` file: the names of the Monte Carlo variations.
+
 use std::path::PathBuf;
 
-use super::{
-    BEGIN_TITLE,
-    tokens::{name_str, space, space_newline},
-};
+use super::{BEGIN_TITLE, name_str, space, space_newline};
 use crate::{err::ParseError, span::LocatedSpan};
 use nom::{
     IResult, Parser,
@@ -32,7 +31,7 @@ fn data_mc0_variation<'a>(i: LocatedSpan<'a>) -> IResult<LocatedSpan<'a>, Vec<St
     .parse_complete(i)
 }
 
-#[expect(clippy::result_unit_err, reason = "the error is logged")]
+/// The variation names of the `.mc0` file at `path`. An error is logged.
 #[inline]
 pub async fn data_mc0_variation_csv(path: PathBuf) -> Result<Vec<String>, ()> {
     match read_to_string(&path).await {

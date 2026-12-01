@@ -1,3 +1,5 @@
+//! The `.sw0` file: the values of a DC sweep, one list per signal.
+
 use core::fmt;
 use std::{
     borrow::Cow,
@@ -19,7 +21,7 @@ use tokio::fs::read_to_string;
 
 use crate::{err::ParseError, span::LocatedSpan};
 
-use super::tokens::{name_str, space_newline};
+use super::{name_str, space_newline};
 
 #[derive(Debug, PartialEq, Eq, Hash, Clone, Copy)]
 pub enum DataType {
@@ -127,7 +129,8 @@ fn float(i: LocatedSpan) -> IResult<LocatedSpan, f64> {
 const SWEEP_FLAG: &str = "sweep";
 const TERMINATION: &str = "$&%#";
 
-#[expect(clippy::result_unit_err, reason = "the error is logged")]
+/// The signals of the `.sw0` file at `path`, each with its values. An error
+/// is logged.
 #[inline]
 pub async fn data_sweep(path: PathBuf) -> Result<HashMap<DataName, Vec<f64>>, ()> {
     match read_to_string(&path).await {

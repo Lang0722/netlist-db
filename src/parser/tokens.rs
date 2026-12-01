@@ -3,7 +3,7 @@
 use nom::{
     IResult, Input, Parser,
     branch::alt,
-    bytes::complete::{take_while, take_while1},
+    bytes::complete::take_while1,
     character::{char, complete::digit1},
     combinator::{map, map_res, recognize},
     error::ErrorKind,
@@ -33,8 +33,9 @@ pub(super) fn past(i: LocatedSpan<'_>, n: usize) -> LocatedSpan<'_> {
     }
 }
 
+/// Spaces and tabs (and CR), not line breaks
 #[inline]
-pub(super) fn space(i: LocatedSpan) -> IResult<LocatedSpan, LocatedSpan> {
+pub(crate) fn space(i: LocatedSpan) -> IResult<LocatedSpan, LocatedSpan> {
     let s = i.fragment().as_bytes();
     let n = s
         .iter()
@@ -45,10 +46,6 @@ pub(super) fn space(i: LocatedSpan) -> IResult<LocatedSpan, LocatedSpan> {
 #[inline]
 pub(super) fn space1(i: LocatedSpan) -> IResult<LocatedSpan, LocatedSpan> {
     take_while1(|c: char| matches!(c, '\t' | '\r' | ' ')).parse_complete(i)
-}
-#[inline]
-pub(super) fn space_newline(i: LocatedSpan) -> IResult<LocatedSpan, LocatedSpan> {
-    take_while(|c: char| matches!(c, '\t' | '\r' | ' ' | '\n')).parse_complete(i)
 }
 
 /// A line break inside a statement: the next line starts with `+`. (Lines that
@@ -101,22 +98,6 @@ pub(super) fn loss_sep(i: LocatedSpan) -> IResult<LocatedSpan, LocatedSpan> {
 #[inline]
 pub(super) fn key(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
     map(take_while1(is_key), |s: LocatedSpan| s.into()).parse_complete(i)
-}
-
-/// A plain floating-point number, without scale factors (for simulator
-/// output files).
-#[inline]
-pub(super) fn float(i: LocatedSpan) -> IResult<LocatedSpan, f64> {
-    // SPICE numbers start with a digit or a dot (after an optional sign); this
-    // keeps names such as `nand` or `info` from being read as NaN or infinity
-    let digits = i.fragment().trim_start_matches(['+', '-']);
-    if !digits.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
-        return Err(nom::Err::Error(nom::error::Error::new(i, ErrorKind::Float)));
-    }
-    match fast_float2::parse_partial(i) {
-        Ok((f, pos)) => Ok((i.take_from(pos), f)),
-        Err(_) => Err(nom::Err::Error(nom::error::Error::new(i, ErrorKind::Float))),
-    }
 }
 
 /// An HSPICE number with its scale factor or unit (`1m`, `1meg`, `10pF`,
@@ -353,7 +334,7 @@ pub(super) fn name(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
 }
 
 #[inline]
-pub(super) fn name_str(i: LocatedSpan<'_>) -> IResult<LocatedSpan<'_>, (&str, Span)> {
+pub(crate) fn name_str(i: LocatedSpan<'_>) -> IResult<LocatedSpan<'_>, (&str, Span)> {
     map(name_span, |s: LocatedSpan| {
         let _s: &str = s.fragment();
         (_s, s.into())

@@ -29,9 +29,10 @@ pub mod hierarchy;
 pub mod instance;
 pub mod models;
 pub mod parser;
+pub mod sim_output;
 
-pub mod display;
 mod builder;
+pub mod display;
 mod err;
 mod netlist_build;
 mod span;

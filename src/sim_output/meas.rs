@@ -1,10 +1,8 @@
+//! The `.mt0` file: a table of measure results, one column per measure.
 #![expect(clippy::type_complexity)]
 use std::path::PathBuf;
 
-use super::{
-    BEGIN_TITLE,
-    tokens::{name_str, space, space_newline},
-};
+use super::{BEGIN_TITLE, name_str, space, space_newline};
 use crate::{err::ParseError, span::LocatedSpan};
 use nom::{
     IResult, Parser,
@@ -20,11 +18,7 @@ const FAILED_MEAS: &str = "failed";
 
 #[inline]
 fn float(i: LocatedSpan) -> IResult<LocatedSpan, Option<f64>> {
-    alt((
-        map(super::tokens::float, Some),
-        map(tag(FAILED_MEAS), |_| None),
-    ))
-    .parse_complete(i)
+    alt((map(super::float, Some), map(tag(FAILED_MEAS), |_| None))).parse_complete(i)
 }
 
 #[inline]

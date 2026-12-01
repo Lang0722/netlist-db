@@ -1,11 +1,5 @@
 mod blocks;
 mod cmds;
-mod data_mc;
-pub use data_mc::*;
-mod data_meas;
-pub use data_meas::*;
-mod data_sweep;
-pub use data_sweep::*;
 mod include;
 mod instance;
 mod manager;
@@ -13,6 +7,8 @@ mod source;
 mod statement;
 mod tokens;
 
+/// The reader of `.mt0` tables, at its path from before [`crate::sim_output`]
+pub use crate::sim_output::MeasCols;
 use alloc::sync::Arc;
 use blocks::Blocks;
 pub use include::{IncludeLimits, IncludeStep, MAX_INCLUDE_DEPTH};
@@ -27,7 +23,7 @@ use std::{
     path::{Path, PathBuf},
     sync::OnceLock,
 };
-pub(crate) use tokens::{is_formula_text, is_number_list, number_prefix};
+pub(crate) use tokens::{is_formula_text, is_number_list, name_str, number_prefix, space};
 
 use super::{
     Files, Parsed,
@@ -37,8 +33,6 @@ use crate::{
     ast::{ASTBuilder, AfterEnd, LocalAST, Segment, SubcktBuilder, TitleLineInfo},
     span::{FileId, FileStorage, LocatedSpan, ParsedId, Pos, Span},
 };
-
-const BEGIN_TITLE: &str = ".TITLE";
 
 /// How line 1 of a top file is read. HSPICE ignores line 1 of the top
 /// file (the title line), also when it is a dot command (golden
