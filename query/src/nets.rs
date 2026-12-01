@@ -9,7 +9,8 @@
 //! instance path (see [`crate::paths`]), so its port names come from that
 //! binding. Nothing is expanded: a definition gets its net index on its
 //! first query (see [`crate::netkey`]), and a trace visits only the
-//! instances it reaches, up to its depth and [`trace::MAX_HOPS`] steps.
+//! instances it reaches, up to its depth and `MAX_HOPS` steps (module
+//! `trace`).
 
 mod trace;
 

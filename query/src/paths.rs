@@ -14,15 +14,15 @@
 //! name in it (golden `elem_dotted_name_collision`,
 //! `elem_dotted_name_collision_rev`). So a device that only a later
 //! instance with that full name holds is not found
-//! (`hier_dotted_collision_hidden`). [`walk`] searches the instances whose
+//! (`hier_dotted_collision_hidden`). [`walk()`] searches the instances whose
 //! full names are prefixes of the path in creation order. Each `X` line on
 //! the path binds to its definition along the path (see [`crate::hier`]).
 //!
-//! The modules: `walk` (what a walk gives), `search` ([`walk`] and its
+//! The modules: `walk` (what a walk gives), `search` ([`walk()`] and its
 //! search), `ctx` (the lookup contexts and the binding of an `X` line),
 //! `elem_names` (the elements of a definition by name), `scope` (the
 //! scope that a path names, [`instance_scope`]), `caveats` (the caveats of
-//! a walked path, [`Netlist::path_caveats`]) and `capped` (a caveat that
+//! a walked path, [`crate::Netlist::path_caveats`]) and `capped` (a caveat that
 //! counts the others of its kind).
 
 mod capped;

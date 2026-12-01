@@ -4,7 +4,8 @@
 //! ([`crate::hier`]), and attach the `.option sim_dspf` files.
 //!
 //! The order is fixed: [`crate::dspf::attach_included`] marks the
-//! parasitic lines before [`crate::hier::analyze`] counts the devices, and
+//! parasitic lines before [`crate::hier::analyze`] counts the devices (it
+//! gets the definitions with an included DSPF in its [`LoadFacts`]), and
 //! the diagnostics of the `.option sim_dspf` files come last (see
 //! [`Netlist::diagnostics`]).
 

@@ -1,3 +1,7 @@
+//! Tests of the lowering: what each kind of statement and element line
+//! gives in the model, the include walk and its diagnostics, and the
+//! golden decks whose answers depend on the lowering.
+
 use crate::text::{QuoteFault, one_line, quote_fault};
 use crate::{
     LoadOptions, Netlist,
@@ -665,9 +669,9 @@ fn include_cycle_guard() {
 #[test]
 fn include_cycles_deterministic() {
     // a -> b -> c -> a, and the top file includes `a` and `c`. The
-    // parser reads each file once and no longer decides where a cycle
-    // closes (that depended on the order in which the files were read).
-    // The walk does, in document order: every load gives the same
+    // parser reads each file once and does not decide where a cycle
+    // closes (that would depend on the order in which the files are
+    // read). The walk does, in document order: every load gives the same
     // elements and diagnostics.
     let deck = write_deck(
         "cycles_same",
@@ -2108,7 +2112,8 @@ fn repeated_include() {
             ),
             "{message}"
         );
-    // Two definitions on different lines keep the old message.
+    // Two definitions on different lines: the message names the first
+    // one, not include lines.
     let deck = write_deck(
         "two_defs",
         &[("main.sp", "* t\n.subckt c a\n.ends\n.subckt c a\n.ends\n")],

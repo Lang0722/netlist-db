@@ -1,7 +1,6 @@
 //! Matching names: the fast hash maps for keys made of symbols and ids
 //! ([`FxMap`], [`FxSet`]), the glob filter of the list queries and the
-//! close names that a "not found" answer suggests; also the singular or
-//! plural form of a counted word ([`plural`]).
+//! close names that a "not found" answer suggests.
 
 pub(crate) use rustc_hash::{FxHashMap as FxMap, FxHashSet as FxSet};
 
@@ -71,4 +70,36 @@ pub(crate) fn suggest<'a>(
     close.sort();
     close.dedup_by(|a, b| a.1 == b.1);
     close.into_iter().take(5).map(|(_, s)| s).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{distance, glob, suggest};
+
+    #[test]
+    fn glob_matches() {
+        assert!(glob(b"in*", b"inv"));
+        assert!(glob(b"*", b""));
+        assert!(glob(b"?nv", b"Inv"));
+        assert!(glob(b"*a*b", b"xaxxb"));
+        assert!(!glob(b"n*", b"inv"));
+        assert!(!glob(b"inv?", b"inv"));
+        assert!(glob(b"IN*X", b"inv_x"));
+    }
+
+    #[test]
+    fn edit_distance() {
+        assert_eq!(distance(b"invv", b"inv"), 1);
+        assert_eq!(distance(b"INV", b"inv"), 0);
+        assert_eq!(distance(b"", b"abc"), 3);
+        assert_eq!(distance(b"kitten", b"sitting"), 3);
+    }
+
+    #[test]
+    fn suggestions_closest_first() {
+        let names = ["inv", "nand2", "inv2", "buf"];
+        let got = suggest("invv", names.iter().map(|&n| (n, n.to_owned())));
+        assert_eq!(got, ["inv", "inv2"]);
+        assert!(suggest("zzzzzz", names.iter().map(|&n| (n, n.to_owned()))).is_empty());
+    }
 }

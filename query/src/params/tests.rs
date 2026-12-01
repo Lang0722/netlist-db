@@ -1,3 +1,6 @@
+//! Tests of the cost of parameter resolution: its work and its time grow
+//! linearly with the deck.
+
 use crate::{LoadOptions, Netlist};
 
 /// Loads `text` as the deck of test `name` (in a temporary directory,

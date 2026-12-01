@@ -12,22 +12,30 @@
 //! Names in answers keep the spelling of their first appearance in the
 //! deck; instance paths are lowercase.
 //!
-//! The modules, from the load to the queries:
-//! - the load: `load` (the pipeline), `lower` (builders to the model),
-//!   `hier` (the hierarchy analysis: bindings, copies, its diagnostics),
-//!   `rejects` (load checks of forms that HSPICE rejects), `dspf` (DSPF
-//!   files);
-//! - the model and its leaves: `model`, `intern` (names), `text` (statement
-//!   text at the byte level), `names` (matching names), `show` (how
-//!   answers write places, texts and definition names), `defs` (which
-//!   definition a name names);
+//! The modules, in layers; a module uses only modules of the layers
+//! before its own:
+//! - the leaves: `api` (the types of the answers), `intern` (names),
+//!   `names` (matching names), `text` (statement text at the byte level),
+//!   `model` (the owned model), `show` (how answers write places, texts
+//!   and definition names), `netkey` (net keys and the net index of a
+//!   definition), `defs` (which definition a name names);
+//! - the readings of a line: `rcl` (how an R, C or L line reads), and
+//!   `rejects` (the load checks of the forms that HSPICE rejects);
+//! - the lowering: `lower` (the parser's builders to the model);
+//! - the hierarchy analysis: `hier` (bindings, copies, expanded totals and
+//!   its diagnostics, once at load);
+//! - path walking: `paths` (an instance path walked as HSPICE names the
+//!   instances, the scope it names, its caveats);
+//! - what reads walked paths: `dspf` (the DSPF files: included ones, and
+//!   `.option sim_dspf` ones attached to the scope a path names) and
+//!   `other_runs` (the caveats of the `.alter` runs and sweeps);
+//! - the load: `load` (the pipeline: lowering, included DSPF files, the
+//!   hierarchy analysis, `.option sim_dspf` files);
 //! - the queries: `overview` (summary, diagnostics), `subckts` (the
-//!   definitions), `paths` (instance paths, `element_info`), `nets`
-//!   (connectivity), `params` (parameter resolution and its clients
-//!   `resolve_param`, `resolve_element`, `resolve_model`), `rcl` (how an R,
-//!   C or L line reads), `other_runs` (the caveats of the `.alter` runs
-//!   and sweeps);
-//! - `api`: the types of the answers.
+//!   definitions), `element_info` (one element by its path), `params`
+//!   (parameter resolution and its queries `resolve_param`,
+//!   `resolve_element`, `resolve_model`), `nets` (connectivity:
+//!   `net_info`, `trace_net`).
 
 mod api;
 mod defs;

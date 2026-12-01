@@ -1,5 +1,8 @@
+//! Tests of the hierarchy analysis run again on loaded decks: the nodes
+//! per context, the budget that stops it, and what a stopped analysis
+//! still checks.
+
 use super::{Copies, LoadFacts, SHORT_CTX, analyze, analyze_with};
-use crate::names::{distance, glob, suggest};
 use crate::{LoadOptions, Netlist, Page, QueryError, SubcktSort};
 
 /// The facts of a load that the analysis of a loaded `net` is run again
@@ -366,31 +369,4 @@ fn unused_definitions_are_checked_in_any_document_order() {
         seen.push(codes.len());
     }
     assert_eq!(seen[0], seen[1]);
-}
-
-#[test]
-fn glob_matches() {
-    assert!(glob(b"in*", b"inv"));
-    assert!(glob(b"*", b""));
-    assert!(glob(b"?nv", b"Inv"));
-    assert!(glob(b"*a*b", b"xaxxb"));
-    assert!(!glob(b"n*", b"inv"));
-    assert!(!glob(b"inv?", b"inv"));
-    assert!(glob(b"IN*X", b"inv_x"));
-}
-
-#[test]
-fn edit_distance() {
-    assert_eq!(distance(b"invv", b"inv"), 1);
-    assert_eq!(distance(b"INV", b"inv"), 0);
-    assert_eq!(distance(b"", b"abc"), 3);
-    assert_eq!(distance(b"kitten", b"sitting"), 3);
-}
-
-#[test]
-fn suggestions_closest_first() {
-    let names = ["inv", "nand2", "inv2", "buf"];
-    let got = suggest("invv", names.iter().map(|&n| (n, n.to_owned())));
-    assert_eq!(got, ["inv", "inv2"]);
-    assert!(suggest("zzzzzz", names.iter().map(|&n| (n, n.to_owned()))).is_empty());
 }
