@@ -1,5 +1,6 @@
 //! Connectivity: the pins on a net in one scope ([`Netlist::net_info`]),
-//! and where a net goes through ports ([`Netlist::trace_net`]).
+//! and where a net goes through ports ([`Netlist::trace_net`], in
+//! [`trace`]).
 //!
 //! A net is a name in the definition of its scope. Ground (`0`, `gnd`,
 //! `gnd!`, `ground`, any letter case: golden `ground_alias`) and the
@@ -7,28 +8,27 @@
 //! trace does not follow them through ports. An `X` line binds along the
 //! instance path (see [`crate::paths`]), so its port names come from that
 //! binding. Nothing is expanded: a definition gets its net index on its
-//! first query, and a trace visits only the instances it reaches, up to its
-//! depth and [`MAX_HOPS`] steps.
+//! first query (see [`crate::netkey`]), and a trace visits only the
+//! instances it reaches, up to its depth and [`trace::MAX_HOPS`] steps.
+
+mod trace;
 
 use crate::{
     Netlist,
-    api::{Conn, Hop, MAX_LIMIT, NetInfo, NetTrace, NetView, Page, QueryError, TraceDir, page},
+    api::{Conn, MAX_LIMIT, NetInfo, NetView, Page, QueryError, page},
     dspf::Dspf,
     intern::Sym,
     model::{Def, DefId, ElemIdx, ElemKind, PinRole, pin_role},
-    names::suggest,
+    names::{plural, suggest},
     netkey::GROUND_KEY,
-    paths::{BindScope, Capped, InstanceScope, ScopeUse, Want, instance_scope, walk},
+    paths::{BindScope, Capped, InstanceScope, ScopeUse, instance_scope},
 };
 use std::borrow::Cow;
-use std::collections::{HashSet, VecDeque};
 
-/// The most steps of one trace: a trace that would find more stops there.
-pub(crate) const MAX_HOPS: usize = 100_000;
-
-/// An instance on a walked path, or one that a trace reaches.
+/// An instance whose nets are read: on the chain of the start scope, or
+/// reached by a trace.
 #[derive(Debug, Clone)]
-struct Node {
+struct NetScope {
     scope: BindScope,
     /// Its instance path, lowercase (`""`: the root).
     path: String,
@@ -38,17 +38,111 @@ struct Node {
 }
 
 /// One instance of the chain from the root to a scope.
-struct Link {
-    node: Node,
+struct ChainLevel {
+    at: NetScope,
     /// The `X` line that makes it: (the definition of the parent, its
     /// line). `None` for the root.
     xline: Option<(DefId, ElemIdx)>,
 }
 
-/// The error of [`Netlist::net_at`] for a net that the scope does not have
-/// (it names it `net in ...`), not for a scope path that names no instance.
-fn net_missing(e: &QueryError) -> bool {
-    matches!(e, QueryError::NotFound { what, .. } if what.starts_with("net in "))
+/// The chain of instances from the root to a scope, and the caveats of its
+/// path.
+struct Chain {
+    levels: Vec<ChainLevel>,
+    caveats: Vec<String>,
+}
+
+impl Chain {
+    /// The scope at the end of the chain.
+    fn end(&self) -> &NetScope {
+        &self.levels.last().expect("the chain has the root").at
+    }
+}
+
+/// Why [`Netlist::net_at`] has no answer.
+enum NetMiss {
+    /// The scope has no net of that name (the error gives close names).
+    NoSuchNet(QueryError),
+    /// Any other error: the scope path, the net name, the page.
+    Other(QueryError),
+}
+
+impl NetMiss {
+    fn into_error(self) -> QueryError {
+        match self {
+            NetMiss::NoSuchNet(e) | NetMiss::Other(e) => e,
+        }
+    }
+}
+
+impl From<QueryError> for NetMiss {
+    fn from(e: QueryError) -> Self {
+        NetMiss::Other(e)
+    }
+}
+
+/// The answer of [`Netlist::net_at`], with what a trace starts from.
+struct NetAnswer {
+    info: NetInfo,
+    /// The net key of the answer (the logical net in the logical view).
+    key: u32,
+    /// The chain of the scope of the answer; its caveats are also in
+    /// `info.caveats`.
+    chain: Chain,
+}
+
+/// The answer of [`Netlist::full_name`].
+struct FullNameAnswer {
+    answer: NetAnswer,
+    /// The caveats that the reading of the name added (also first in
+    /// `answer.info.caveats`).
+    notes: Vec<String>,
+}
+
+/// A net found in a definition (see [`Netlist::find_net`]).
+struct FoundNet<'a> {
+    /// The key of the net as asked.
+    asked_key: u32,
+    /// The key of the answer: in the logical view, the logical net.
+    key: u32,
+    /// The DSPF `*|NET` block of the answer, and its index there.
+    block: Option<(&'a Dspf, u32)>,
+    pins: Cow<'a, [(u32, u32)]>,
+    is_ground: bool,
+    is_global: bool,
+    is_port: bool,
+    /// A node that only parasitic R and C touch (logical view).
+    only_parasitic: bool,
+}
+
+/// What makes an answer `connectivity_incomplete`: elements of types that
+/// the parser does not read, and element lines that a load error skipped.
+struct Incomplete {
+    /// The names, at most [`MAX_LIMIT`].
+    due_to: Vec<String>,
+    caveats: Vec<String>,
+    any: bool,
+}
+
+/// The notes of the pin roles of an answer: `X` lines with no port names.
+struct PinNotes {
+    /// No visible definition.
+    unbound: Capped,
+    /// A node count that is not the port count.
+    mismatch: Capped,
+}
+
+impl PinNotes {
+    fn new() -> Self {
+        PinNotes {
+            unbound: Capped::new("`X` line"),
+            mismatch: Capped::new("`X` line"),
+        }
+    }
+
+    fn done(self) -> impl Iterator<Item = String> {
+        self.unbound.done().into_iter().chain(self.mismatch.done())
+    }
 }
 
 impl Netlist {
@@ -111,24 +205,27 @@ impl Netlist {
     }
 
     /// The chain of instances from the root to the instance that
-    /// `scope_path` names, and the caveats of the path. A device, or an `X`
-    /// line with no visible definition, is not a scope.
-    fn chain(&self, scope_path: &str) -> Result<(Vec<Link>, Vec<String>), QueryError> {
+    /// `scope_path` names, and the caveats of the path (see
+    /// [`instance_scope`]).
+    fn chain(&self, scope_path: &str) -> Result<Chain, QueryError> {
         let InstanceScope { walk, caveats } = instance_scope(self, scope_path, ScopeUse::Nets)?;
         let Some(w) = walk else {
             // a bare netlist: the top level
-            let node = Node {
+            let at = NetScope {
                 scope: BindScope::top_level(),
                 path: String::new(),
                 up: Some(0),
             };
-            return Ok((vec![Link { node, xline: None }], caveats));
+            return Ok(Chain {
+                levels: vec![ChainLevel { at, xline: None }],
+                caveats,
+            });
         };
-        let links = w
+        let levels = w
             .instances()
             .enumerate()
-            .map(|(j, level)| Link {
-                node: Node {
+            .map(|(j, level)| ChainLevel {
+                at: NetScope {
                     scope: level.scope.clone(),
                     path: w.path[..level.name_len].to_owned(),
                     up: Some(j),
@@ -136,7 +233,7 @@ impl Netlist {
                 xline: level.xline,
             })
             .collect();
-        Ok((links, caveats))
+        Ok(Chain { levels, caveats })
     }
 
     /// Whether an `X` line name holds a `.` (cached).
@@ -160,57 +257,51 @@ impl Netlist {
         scope: &BindScope,
         i: usize,
         k: usize,
-        notes: &mut (Capped, Capped),
+        notes: &mut PinNotes,
     ) -> String {
         let e = &d.elements[i];
-        match pin_role(e.kind, k) {
-            PinRole::Fixed(n) => n.to_owned(),
-            PinRole::Extra(n) => format!("e{n}"),
-            PinRole::Node(n) => format!("n{n}"),
-            PinRole::Port(p) => {
-                let x = self.syms.name(e.name);
-                let callee = e.callee.map_or("", |c| self.syms.name(c));
-                match e.callee.and_then(|c| scope.bind(self, c)) {
-                    Some(t) => {
-                        let ports = &self.defs[t.idx()].ports;
-                        let nodes = d.element_pins(e).len();
-                        if ports.len() == nodes {
-                            self.syms.name(ports[p as usize]).to_owned()
-                        } else {
-                            notes.1.add(|| {
-                                format!(
-                                    "`{x}` has {nodes} nodes, but subckt `{}` has {} ports: HSPICE rejects the deck (diagnostic `port_count_mismatch`); its pins are listed as n1, n2, …",
-                                    self.def_display(t),
-                                    ports.len()
-                                )
-                            });
-                            format!("n{}", p + 1)
-                        }
-                    }
-                    None => {
-                        notes.0.add(|| {
-                            format!(
-                                "`{x}` calls subckt `{callee}`, which has no visible definition on this path (diagnostic `unresolved_subckt`); its pins are listed as n1, n2, …"
-                            )
-                        });
-                        format!("n{}", p + 1)
-                    }
-                }
-            }
+        let p = match pin_role(e.kind, k) {
+            PinRole::Fixed(n) => return n.to_owned(),
+            PinRole::Extra(n) => return format!("e{n}"),
+            PinRole::Node(n) => return format!("n{n}"),
+            PinRole::Port(p) => p,
+        };
+        let x = self.syms.name(e.name);
+        let Some(t) = e.callee.and_then(|c| scope.bind(self, c)) else {
+            let callee = e.callee.map_or("", |c| self.syms.name(c));
+            notes.unbound.add(|| {
+                format!(
+                    "`{x}` calls subckt `{callee}`, which has no visible definition on this path (diagnostic `unresolved_subckt`); its pins are listed as n1, n2, …"
+                )
+            });
+            return format!("n{}", p + 1);
+        };
+        let ports = &self.defs[t.idx()].ports;
+        let nodes = d.element_pins(e).len();
+        if ports.len() == nodes {
+            return self.syms.name(ports[p as usize]).to_owned();
         }
+        notes.mismatch.add(|| {
+            format!(
+                "`{x}` has {nodes} nodes, but subckt `{}` has {} ports: HSPICE rejects the deck (diagnostic `port_count_mismatch`); its pins are listed as n1, n2, …",
+                self.def_display(t),
+                ports.len()
+            )
+        });
+        format!("n{}", p + 1)
+    }
+
+    /// The names of the element lines of `def` that a load error skipped.
+    fn skipped_in(&self, def: DefId) -> impl Iterator<Item = &str> {
+        let at = self.skipped.partition_point(|s| s.def < def);
+        self.skipped[at..]
+            .iter()
+            .take_while(move |s| s.def == def)
+            .map(|s| s.name.as_str())
     }
 
     /// The elements of a type that the parser does not read among `pins`
     /// of `def`.
-    /// The names of the element lines of `def` that a load error skipped.
-    fn skipped_in(&self, def: DefId) -> impl Iterator<Item = &str> {
-        let at = self.skipped.partition_point(|s| s.0 < def);
-        self.skipped[at..]
-            .iter()
-            .take_while(move |s| s.0 == def)
-            .map(|s| s.1.as_str())
-    }
-
     fn unparsed_in(&self, def: DefId, pins: &[(u32, u32)]) -> Vec<ElemIdx> {
         let d = &self.defs[def.idx()];
         let mut out: Vec<ElemIdx> = pins
@@ -249,7 +340,7 @@ impl Netlist {
         page_req: &Page,
     ) -> Result<NetInfo, QueryError> {
         self.full_name(scope_path, net, view, page_req)
-            .map(|(info, _, _)| info)
+            .map(|a| a.answer.info)
     }
 
     /// [`Netlist::net_info`] for `net` in `scope_path`. When the scope has
@@ -261,66 +352,69 @@ impl Netlist {
     /// HSPICE joins the nets that have one full name into one node (golden
     /// `node_dotted_collision`, `node_dotted_two_splits_a`), which the
     /// model does not do: a caveat names the other nets with the full name
-    /// of the answer. Returns the answer, the net that it is for
-    /// (`info.scope` is its scope path), and the caveats that this reading
-    /// added (also in `info.caveats`).
+    /// of the answer.
     fn full_name(
         &self,
         scope_path: &str,
         net: &str,
         view: NetView,
         page_req: &Page,
-    ) -> Result<(NetInfo, String, Vec<String>), QueryError> {
+    ) -> Result<FullNameAnswer, QueryError> {
         let asked = net.trim();
-        let (mut info, local, mut notes) = match self.net_at(scope_path, asked, view, page_req) {
-            Ok(info) => (info, asked.to_owned(), Vec::new()),
-            Err(e) if !net_missing(&e) => return Err(e),
-            Err(err) => {
-                let scope = scope_path.trim();
-                let mut hit = None;
-                // the name has a `.` and is no net of the scope: a full
-                // name, so the errors of that reading are the useful ones
-                let mut first_err = None;
-                for (p, _) in asked.rmatch_indices('.') {
-                    let (inst, local) = (asked[..p].trim(), asked[p + 1..].trim());
-                    if inst.is_empty() || local.is_empty() {
-                        continue;
-                    }
-                    let full = if scope.is_empty() || scope == "." {
-                        inst.to_owned()
-                    } else {
-                        format!("{scope}.{inst}")
-                    };
-                    match self.net_at(&full, local, view, page_req) {
-                        Ok(info) => {
-                            hit = Some((info, local.to_owned()));
-                            break;
-                        }
-                        Err(e) => {
-                            first_err.get_or_insert(e);
-                        }
-                    }
-                }
-                let Some((info, local)) = hit else {
-                    return Err(first_err.unwrap_or(err));
-                };
-                let note = Self::full_name_note(asked, &local, &info.scope);
-                (info, local, vec![note])
+        let (mut answer, local, mut notes) = match self.net_at(scope_path, asked, view, page_req) {
+            Ok(answer) => (answer, asked.to_owned(), Vec::new()),
+            Err(NetMiss::Other(e)) => return Err(e),
+            Err(NetMiss::NoSuchNet(err)) => {
+                let (answer, local) = self
+                    .below_scope(scope_path, asked, view, page_req)
+                    .map_err(|first| first.unwrap_or(err))?;
+                let note = format!(
+                    "`{asked}` is read as an HSPICE full node name: net `{local}` of instance `{}`",
+                    answer.info.scope
+                );
+                (answer, local, vec![note])
             }
         };
-        notes.extend(self.joined_nets(&info, &local));
+        notes.extend(self.joined_nets(&answer.info, &local));
         for (k, n) in notes.iter().enumerate() {
-            info.caveats.insert(k, n.clone());
+            answer.info.caveats.insert(k, n.clone());
         }
-        Ok((info, local, notes))
+        Ok(FullNameAnswer { answer, notes })
     }
 
-    /// The caveat of [`Netlist::full_name`] for `asked` read as net
-    /// `local` of the instance `scope`.
-    fn full_name_note(asked: &str, local: &str, scope: &str) -> String {
-        format!(
-            "`{asked}` is read as an HSPICE full node name: net `{local}` of instance `{scope}`"
-        )
+    /// `asked`, which is no net of `scope_path`, read as an instance path
+    /// below the scope, a `.` and a net of that instance, at each `.` from
+    /// the last one: the first reading that names a net, and the net as
+    /// named in its instance. Else the error of the first reading (the
+    /// name has a `.` and is no net of the scope, so the errors of the full
+    /// name are the useful ones), `None` when there is no reading.
+    fn below_scope(
+        &self,
+        scope_path: &str,
+        asked: &str,
+        view: NetView,
+        page_req: &Page,
+    ) -> Result<(NetAnswer, String), Option<QueryError>> {
+        let scope = scope_path.trim();
+        let mut first_err = None;
+        for (p, _) in asked.rmatch_indices('.') {
+            let (inst, local) = (asked[..p].trim(), asked[p + 1..].trim());
+            if inst.is_empty() || local.is_empty() {
+                continue;
+            }
+            let full = if scope.is_empty() || scope == "." {
+                inst.to_owned()
+            } else {
+                format!("{scope}.{inst}")
+            };
+            match self.net_at(&full, local, view, page_req) {
+                Ok(answer) => return Ok((answer, local.to_owned())),
+                Err(e) => {
+                    first_err.get_or_insert(e.into_error());
+                }
+            }
+        }
+        Err(first_err)
     }
 
     /// A caveat for each other net with the HSPICE full name of net
@@ -341,10 +435,6 @@ impl Netlist {
         if !full.contains('.') {
             return Vec::new();
         }
-        let none = Page {
-            limit: 0,
-            cursor: None,
-        };
         let readings = std::iter::once(("", full.as_str())).chain(
             full.match_indices('.')
                 .map(|(p, _)| (&full[..p], &full[p + 1..])),
@@ -354,7 +444,7 @@ impl Netlist {
             if net.is_empty() || (inst == info.scope && net == local) {
                 continue;
             }
-            if self.net_at(inst, net, NetView::Logical, &none).is_ok() {
+            if self.has_net(inst, net) {
                 let at = if inst.is_empty() {
                     "at the top level".to_owned()
                 } else {
@@ -368,6 +458,16 @@ impl Netlist {
         out
     }
 
+    /// The instance `scope_path` has a net `net` (as written, logical
+    /// view): [`Netlist::net_at`] has an answer.
+    fn has_net(&self, scope_path: &str, net: &str) -> bool {
+        !net.trim().is_empty()
+            && self.chain(scope_path).is_ok_and(|chain| {
+                self.find_net(chain.end().scope.def, net.trim(), NetView::Logical)
+                    .is_ok()
+            })
+    }
+
     /// [`Netlist::net_info`] for `net` as written in `scope_path`.
     fn net_at(
         &self,
@@ -375,14 +475,60 @@ impl Netlist {
         net: &str,
         view: NetView,
         page_req: &Page,
-    ) -> Result<NetInfo, QueryError> {
+    ) -> Result<NetAnswer, NetMiss> {
         let asked = net.trim();
         if asked.is_empty() {
-            return Err(QueryError::BadArgument("the net name is empty".to_owned()));
+            return Err(QueryError::BadArgument("the net name is empty".to_owned()).into());
         }
-        let (links, mut caveats) = self.chain(scope_path)?;
-        let here = &links.last().expect("the chain has the root").node;
+        let chain = self.chain(scope_path)?;
+        let here = chain.end();
         let def = here.scope.def;
+        let d = &self.defs[def.idx()];
+        let found = self
+            .find_net(def, asked, view)
+            .map_err(NetMiss::NoSuchNet)?;
+        let shown = self.shown_name(&found, asked);
+        let mut caveats = chain.caveats.clone();
+        caveats.extend(self.net_caveats(&found, def, asked, &shown, view));
+        let incomplete = self.incomplete(def, &found.pins);
+        caveats.extend(incomplete.caveats);
+        let mut notes = PinNotes::new();
+        let physical = view == NetView::Physical;
+        let connections = page(found.pins.iter(), page_req)?.map(|&(i, k)| {
+            let e = &d.elements[i as usize];
+            Conn {
+                element: self.syms.name(e.name).to_owned(),
+                kind: e.kind.name().to_owned(),
+                pin_role: self.pin_role_in(d, &here.scope, i as usize, k as usize, &mut notes),
+                callee: e.callee.map(|c| self.syms.name(c).to_owned()),
+                node: physical.then(|| self.syms.name(d.element_pins(e)[k as usize]).to_owned()),
+            }
+        });
+        caveats.extend(notes.done());
+        let info = NetInfo {
+            scope: here.path.clone(),
+            def: self.def_display(def),
+            net: shown,
+            is_port: found.is_port,
+            is_global: found.is_global,
+            is_ground: found.is_ground,
+            connectivity_incomplete: incomplete.any,
+            incomplete_due_to: incomplete.due_to,
+            total: found.pins.len(),
+            connections,
+            parasitics: self.net_parasitics(&here.path, def, found.key),
+            caveats,
+        };
+        Ok(NetAnswer {
+            info,
+            key: found.key,
+            chain,
+        })
+    }
+
+    /// Net `asked` (not empty) of definition `def` in `view`, or the
+    /// `NotFound` error with close names.
+    fn find_net(&self, def: DefId, asked: &str, view: NetView) -> Result<FoundNet<'_>, QueryError> {
         let d = &self.defs[def.idx()];
         let asked_key = self.asked_key(asked);
         let physical = view == NetView::Physical;
@@ -398,84 +544,117 @@ impl Netlist {
             Some((x, i)) => self.pins_on(def, &x.nets[i as usize].nodes, physical),
             None => self.pins_on(def, &[key], physical),
         };
-        let is_ground = key == GROUND_KEY;
-        let is_global = self.is_global_key(key);
-        let is_port = d.ports.iter().any(|&p| self.net_key(p) == key);
         let index = self.net_index(def);
-        // a node that only parasitic R and C touch (logical view)
-        let only_parasitic = pins.is_empty() && !index.pins_of(asked_key).is_empty();
-        if pins.is_empty()
-            && !only_parasitic
-            && !is_port
-            && !is_global
-            && !is_ground
-            && block.is_none()
+        let found = FoundNet {
+            asked_key,
+            key,
+            block,
+            is_ground: key == GROUND_KEY,
+            is_global: self.is_global_key(key),
+            is_port: d.ports.iter().any(|&p| self.net_key(p) == key),
+            only_parasitic: pins.is_empty() && !index.pins_of(asked_key).is_empty(),
+            pins,
+        };
+        if !found.pins.is_empty()
+            || found.only_parasitic
+            || found.is_port
+            || found.is_global
+            || found.is_ground
+            || found.block.is_some()
         {
-            let keys = index.keys();
-            let names = keys
-                .iter()
-                .filter(|&&k| k != GROUND_KEY)
-                .map(|&k| Sym(k))
-                .chain(d.ports.iter().copied())
-                .map(|s| {
-                    let n = self.syms.name(s);
-                    (n, n.to_owned())
-                })
-                .filter(|(n, _)| !n.eq_ignore_ascii_case(asked));
-            return Err(QueryError::NotFound {
-                what: format!("net in `{}`", self.def_display(def)),
-                name: asked.to_owned(),
-                suggestions: suggest(asked, names),
-            });
+            return Ok(found);
         }
-        let shown = if let Some((x, i)) = block {
+        let keys = index.keys();
+        let names = keys
+            .iter()
+            .filter(|&&k| k != GROUND_KEY)
+            .map(|&k| Sym(k))
+            .chain(d.ports.iter().copied())
+            .map(|s| {
+                let n = self.syms.name(s);
+                (n, n.to_owned())
+            })
+            .filter(|(n, _)| !n.eq_ignore_ascii_case(asked));
+        Err(QueryError::NotFound {
+            what: format!("net in `{}`", self.def_display(def)),
+            name: asked.to_owned(),
+            suggestions: suggest(asked, names),
+        })
+    }
+
+    /// The name of net `found`, asked as `asked`: its DSPF block, ground as
+    /// asked, else the deck's spelling.
+    fn shown_name(&self, found: &FoundNet<'_>, asked: &str) -> String {
+        if let Some((x, i)) = found.block {
             x.nets[i as usize].name.clone()
-        } else if is_ground {
+        } else if found.is_ground {
             asked.to_owned()
         } else {
             self.syms
                 .get(asked)
                 .map_or(asked, |s| self.syms.name(s))
                 .to_owned()
-        };
-        if is_ground {
+        }
+    }
+
+    /// The caveats of what net `found` of `def` is: ground or a `.global`
+    /// name, a node of parasitics only, a port with such a name, a node of
+    /// a DSPF net.
+    fn net_caveats(
+        &self,
+        found: &FoundNet<'_>,
+        def: DefId,
+        asked: &str,
+        shown: &str,
+        view: NetView,
+    ) -> Vec<String> {
+        let mut caveats = Vec::new();
+        if found.is_ground {
             caveats.push("ground (`0`, `gnd`, `gnd!`, `ground`) is one net at every level (golden `ground_alias`): these are its pins in this scope only".to_owned());
-        } else if is_global {
+        } else if found.is_global {
             caveats.push(format!("`{shown}` is a `.global` net: the same net at every level (golden `global_net`); these are its pins in this scope only"));
         }
-        if only_parasitic {
+        if found.only_parasitic {
             caveats.push(format!("only parasitic R and C of a DSPF touch `{shown}`: the logical view lists no pin; the physical view lists them"));
         }
-        if is_port && (is_global || is_ground) {
+        if found.is_port && (found.is_global || found.is_ground) {
             caveats.push(format!("`{shown}` is a port of `{}` and a name that is one net at every level: the answer reads it as that net, not as the net that each `X` line connects to the port (this conflict was not probed in HSPICE)", self.def_display(def)));
         }
-        if let Some((x, _)) = block
-            && !physical
-            && key != asked_key
+        if let Some((x, _)) = found.block
+            && view == NetView::Logical
+            && found.key != found.asked_key
         {
             caveats.push(format!(
                 "`{asked}` is a node of the DSPF net `{shown}` (its `*|NET` block in `{}`): the answer is for that net; the physical view lists the pins of the node itself",
                 x.file
             ));
         }
-        let unparsed = self.unparsed_in(def, &pins);
-        let mut incomplete_due_to: Vec<String> = unparsed
+        caveats
+    }
+
+    /// The elements on `pins` of `def` of types that the parser does not
+    /// read, and the lines of `def` that a load error skipped.
+    fn incomplete(&self, def: DefId, pins: &[(u32, u32)]) -> Incomplete {
+        let d = &self.defs[def.idx()];
+        let unparsed = self.unparsed_in(def, pins);
+        let mut due_to: Vec<String> = unparsed
             .iter()
             .take(MAX_LIMIT)
             .map(|&i| self.syms.name(d.elements[i].name).to_owned())
             .collect();
+        let mut caveats = Vec::new();
         let skipped: Vec<&str> = self.skipped_in(def).collect();
         if !skipped.is_empty() {
+            let n = skipped.len();
             caveats.push(format!(
-                "{} element line{} of this definition {} skipped by a load error (`diagnostics`): {} pins are not known, so {} can touch this net",
-                skipped.len(),
-                if skipped.len() == 1 { "" } else { "s" },
-                if skipped.len() == 1 { "was" } else { "were" },
-                if skipped.len() == 1 { "its" } else { "their" },
-                if skipped.len() == 1 { "it" } else { "they" },
+                "{n} element line{} of this definition {} skipped by a load error (`diagnostics`): {} pins are not known, so {} can touch this net",
+                plural(n, "", "s"),
+                plural(n, "was", "were"),
+                plural(n, "its", "their"),
+                plural(n, "it", "they"),
             ));
-            let room = MAX_LIMIT.saturating_sub(incomplete_due_to.len());
-            incomplete_due_to.extend(skipped.iter().take(room).map(|s| (*s).to_owned()));
+            let room = MAX_LIMIT.saturating_sub(due_to.len());
+            due_to.extend(skipped.iter().take(room).map(|s| (*s).to_owned()));
         }
         if unparsed.len() > MAX_LIMIT {
             caveats.push(format!(
@@ -483,275 +662,10 @@ impl Netlist {
                 unparsed.len()
             ));
         }
-        let mut notes = (Capped::new("`X` line"), Capped::new("`X` line"));
-        let connections = page(pins.iter(), page_req)?.map(|&(i, k)| {
-            let e = &d.elements[i as usize];
-            Conn {
-                element: self.syms.name(e.name).to_owned(),
-                kind: e.kind.name().to_owned(),
-                pin_role: self.pin_role_in(d, &here.scope, i as usize, k as usize, &mut notes),
-                callee: e.callee.map(|c| self.syms.name(c).to_owned()),
-                node: physical.then(|| self.syms.name(d.element_pins(e)[k as usize]).to_owned()),
-            }
-        });
-        caveats.extend(notes.0.done());
-        caveats.extend(notes.1.done());
-        Ok(NetInfo {
-            scope: here.path.clone(),
-            def: self.def_display(def),
-            net: shown,
-            is_port,
-            is_global,
-            is_ground,
-            connectivity_incomplete: !unparsed.is_empty() || !skipped.is_empty(),
-            incomplete_due_to,
-            total: pins.len(),
-            connections,
-            parasitics: self.net_parasitics(&here.path, def, key),
+        Incomplete {
+            due_to,
             caveats,
-        })
-    }
-
-    /// Where net `net` of the instance `scope_path` goes through ports, up
-    /// to `depth` steps: `Down` into the instances whose `X` lines have a
-    /// pin on it (to the port of that pin), `Up` from a port of the scope to
-    /// the net of the parent on that pin, `Both` from every net reached.
-    /// Breadth-first, nearest first; each (instance, net) once. Ground and
-    /// the `.global` names connect at every level by name, so the trace
-    /// does not follow them. At most [`MAX_HOPS`] steps: more gives
-    /// `truncated`.
-    pub fn trace_net(
-        &self,
-        scope_path: &str,
-        net: &str,
-        dir: TraceDir,
-        depth: u32,
-        page_req: &Page,
-    ) -> Result<NetTrace, QueryError> {
-        // the start net must exist in the scope; it can be a full node name
-        let (info, local, notes) = self.full_name(
-            scope_path,
-            net,
-            NetView::Logical,
-            &Page {
-                limit: 0,
-                cursor: None,
-            },
-        )?;
-        let asked = local.as_str();
-        let (links, mut caveats) = self.chain(&info.scope)?;
-        caveats.splice(0..0, notes);
-        let start = links.last().expect("the chain has the root").node.clone();
-        let key = self.logical(start.scope.def, self.asked_key(asked)).0;
-        let (down, up) = match dir {
-            TraceDir::Down => (true, false),
-            TraceDir::Up => (false, true),
-            TraceDir::Both => (true, true),
-        };
-        // A path with no call cycle holds each definition at most once, so it
-        // goes at most this far up and then down. Only a call cycle (which
-        // HSPICE rejects, diagnostic `subckt_cycle`) goes further, with a
-        // longer path at each step: the cap bounds the memory.
-        let cap = u32::try_from(2 * self.defs.len() + 2).unwrap_or(u32::MAX);
-        let mut cut = false;
-        let mut hops: Vec<Hop> = Vec::new();
-        let mut truncated = false;
-        let mut incomplete: Vec<String> = Vec::new();
-        let mut incomplete_total = 0_usize;
-        let mut record_incomplete = |node: &Node, key: u32, out: &mut Vec<String>| -> bool {
-            let d = &self.defs[node.scope.def.idx()];
-            let mut any = false;
-            let pins = self.logical_pins(node.scope.def, key);
-            let unparsed = self.unparsed_in(node.scope.def, &pins);
-            let names = unparsed
-                .iter()
-                .map(|&i| self.syms.name(d.elements[i].name).to_ascii_lowercase())
-                .chain(self.skipped_in(node.scope.def).map(str::to_owned));
-            for name in names {
-                any = true;
-                incomplete_total += 1;
-                if out.len() < MAX_LIMIT {
-                    out.push(if node.path.is_empty() {
-                        name
-                    } else {
-                        format!("{}.{name}", node.path)
-                    });
-                }
-            }
-            any
-        };
-        let mut start_incomplete = record_incomplete(&start, key, &mut incomplete);
-        if key == GROUND_KEY || self.is_global_key(key) {
-            caveats.push(format!(
-                "`{}` is {}: it is one net at every level by its name, so the trace does not follow it through ports",
-                info.net,
-                if key == GROUND_KEY { "ground" } else { "a `.global` net" }
-            ));
-        } else {
-            let mut seen: HashSet<(String, DefId, u32)> = HashSet::new();
-            seen.insert((start.path.clone(), start.scope.def, key));
-            let mut queue: VecDeque<(Node, u32, u32)> = VecDeque::new();
-            queue.push_back((start, key, 0));
-            let mut unbound = Capped::new("`X` line");
-            let mut mismatch = Capped::new("`X` line");
-            let mut stopped = Capped::new("net");
-            let mut renamed = Capped::new("step");
-            'search: while let Some((node, key, at)) = queue.pop_front() {
-                if at >= depth {
-                    continue;
-                }
-                if at >= cap {
-                    cut = true;
-                    continue;
-                }
-                let from_net = self.syms.name(Sym(key)).to_owned();
-                let d = &self.defs[node.scope.def.idx()];
-                // the next steps: (hop, the node it reaches, its net key)
-                let mut next: Vec<(Hop, Node, u32)> = Vec::new();
-                if down {
-                    for &(i, k) in self.logical_pins(node.scope.def, key).iter() {
-                        let e = &d.elements[i as usize];
-                        if e.kind != ElemKind::Instance {
-                            continue;
-                        }
-                        let x = self.syms.name(e.name).to_ascii_lowercase();
-                        let child_path = if node.path.is_empty() {
-                            x.clone()
-                        } else {
-                            format!("{}.{x}", node.path)
-                        };
-                        let Some(t) = e.callee.and_then(|c| node.scope.bind(self, c)) else {
-                            unbound.add(|| format!("`{child_path}` calls subckt `{}`, which has no visible definition on this path (diagnostic `unresolved_subckt`): the trace stops there", e.callee.map_or("", |c| self.syms.name(c))));
-                            continue;
-                        };
-                        let ports = &self.defs[t.idx()].ports;
-                        let nodes = d.element_pins(e).len();
-                        if ports.len() != nodes {
-                            mismatch.add(|| format!("`{child_path}` has {nodes} nodes, but subckt `{}` has {} ports: HSPICE rejects the deck (diagnostic `port_count_mismatch`); the trace stops there", self.def_display(t), ports.len()));
-                            continue;
-                        }
-                        // with `.` in instance names, the joined path can be
-                        // the full name of an instance that HSPICE creates
-                        // first: then it names that one, not this one
-                        if self.dotted_instances() {
-                            let same = walk(self, &child_path, Want::Instance).is_ok_and(|w| {
-                                w.element() == Some((node.scope.def, i as usize))
-                                    && w.binding() == Some(t)
-                            });
-                            if !same {
-                                renamed.add(|| format!("`{child_path}` is the full name of another instance, which HSPICE creates first: HSPICE lists the instance of this step (`{x}` in `{}`) as circuit `.` (golden `hier_dotted_collision`), so a query with this path answers for the other instance", self.def_display(node.scope.def)));
-                            }
-                        }
-                        let port = ports[k as usize];
-                        let to_key = self.logical(t, self.net_key(port)).0;
-                        let child = Node {
-                            scope: node.scope.child(self, t),
-                            path: child_path.clone(),
-                            up: None,
-                        };
-                        let hop = Hop {
-                            from_scope: node.path.clone(),
-                            from_net: from_net.clone(),
-                            via_instance: child_path,
-                            to_scope: child.path.clone(),
-                            to_net: self.logical_name(to_key, port).to_owned(),
-                            direction: "down".to_owned(),
-                            depth: at + 1,
-                            connectivity_incomplete: false,
-                        };
-                        next.push((hop, child, to_key));
-                    }
-                }
-                if up
-                    && let Some(j) = node.up
-                    && j > 0
-                    && let Some((holder, xi)) = links[j].xline
-                {
-                    let parent = &links[j - 1].node;
-                    let hd = &self.defs[holder.idx()];
-                    let x = &hd.elements[xi];
-                    let pins = hd.element_pins(x);
-                    let on_port = d
-                        .ports
-                        .iter()
-                        .any(|&port| self.logical(node.scope.def, self.net_key(port)).0 == key);
-                    // as down: an `X` line whose node count is not the port
-                    // count binds no port
-                    let bound = if pins.len() == d.ports.len() {
-                        d.ports.as_slice()
-                    } else {
-                        &[]
-                    };
-                    if on_port && bound.is_empty() {
-                        mismatch.add(|| format!("`{}` has {} nodes, but subckt `{}` has {} ports: HSPICE rejects the deck (diagnostic `port_count_mismatch`); the trace stops there", node.path, pins.len(), self.def_display(node.scope.def), d.ports.len()));
-                    }
-                    for (p, &port) in bound.iter().enumerate() {
-                        if self.logical(node.scope.def, self.net_key(port)).0 != key {
-                            continue;
-                        }
-                        let m = pins[p];
-                        let to_key = self.logical(parent.scope.def, self.net_key(m)).0;
-                        let hop = Hop {
-                            from_scope: node.path.clone(),
-                            from_net: from_net.clone(),
-                            via_instance: node.path.clone(),
-                            to_scope: parent.path.clone(),
-                            to_net: self.logical_name(to_key, m).to_owned(),
-                            direction: "up".to_owned(),
-                            depth: at + 1,
-                            connectivity_incomplete: false,
-                        };
-                        next.push((hop, parent.clone(), to_key));
-                    }
-                }
-                for (mut hop, to, to_key) in next {
-                    if !seen.insert((to.path.clone(), to.scope.def, to_key)) {
-                        continue;
-                    }
-                    if hops.len() >= MAX_HOPS {
-                        truncated = true;
-                        break 'search;
-                    }
-                    hop.connectivity_incomplete = record_incomplete(&to, to_key, &mut incomplete);
-                    if to_key == GROUND_KEY || self.is_global_key(to_key) {
-                        stopped.add(|| format!("`{}` in `{}` is {}: one net at every level by its name, so the trace does not follow it further", hop.to_net, hop.to_scope, if to_key == GROUND_KEY { "ground" } else { "a `.global` net" }));
-                    } else {
-                        queue.push_back((to, to_key, at + 1));
-                    }
-                    hops.push(hop);
-                }
-            }
-            caveats.extend(unbound.done());
-            caveats.extend(mismatch.done());
-            caveats.extend(stopped.done());
-            caveats.extend(renamed.done());
-            if truncated {
-                caveats.push(format!(
-                    "the trace stopped at {MAX_HOPS} steps before depth {depth}: trace from a deeper scope or with a smaller depth"
-                ));
-            }
-            if cut {
-                truncated = true;
-                caveats.push(format!(
-                    "the trace stopped at depth {cap}: only a call cycle (diagnostic `subckt_cycle`, which HSPICE rejects) goes deeper"
-                ));
-            }
+            any: !unparsed.is_empty() || !skipped.is_empty(),
         }
-        if incomplete_total > incomplete.len() {
-            caveats.push(format!(
-                "{incomplete_total} elements of types that the parser does not read, or element lines that a load error skipped, can touch the nets of the trace; `incomplete_due_to` lists {}",
-                incomplete.len()
-            ));
-        }
-        start_incomplete |= incomplete_total > 0;
-        Ok(NetTrace {
-            scope: info.scope,
-            net: info.net,
-            hops: page(hops.into_iter(), page_req)?,
-            truncated,
-            connectivity_incomplete: start_incomplete,
-            incomplete_due_to: incomplete,
-            caveats,
-        })
     }
 }

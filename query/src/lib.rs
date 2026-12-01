@@ -127,7 +127,7 @@ pub struct Netlist {
     /// The element lines (first run) that a load error skipped: their
     /// definition and name, sorted by definition. Their pins are unknown
     /// (see `crate::nets`).
-    pub(crate) skipped: Vec<(model::DefId, String)>,
+    pub(crate) skipped: Vec<model::SkippedLine>,
     /// The deck has a `.prot` region, which the loader does not read: a
     /// name can be defined there.
     pub(crate) protected: bool,

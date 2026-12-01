@@ -467,6 +467,16 @@ pub(crate) struct Swept {
     pub(crate) data: Option<(Sym, LocIdx)>,
 }
 
+/// An element line of the first run that a load error skipped: its pins
+/// are unknown (see `crate::nets`). Ordered by definition, then name.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct SkippedLine {
+    /// The definition that holds the line.
+    pub(crate) def: DefId,
+    /// The element name, lowercase.
+    pub(crate) name: String,
+}
+
 /// The root of the instance paths.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Root {

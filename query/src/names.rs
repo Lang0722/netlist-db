@@ -1,6 +1,7 @@
 //! Matching names: the fast hash maps for keys made of symbols and ids
-//! ([`FxMap`], [`FxSet`]), the glob filter of the list queries, and the
-//! close names that a "not found" answer suggests.
+//! ([`FxMap`], [`FxSet`]), the glob filter of the list queries and the
+//! close names that a "not found" answer suggests; also the singular or
+//! plural form of a counted word ([`plural`]).
 
 pub(crate) use rustc_hash::{FxHashMap as FxMap, FxHashSet as FxSet};
 
@@ -70,4 +71,9 @@ pub(crate) fn suggest<'a>(
     close.sort();
     close.dedup_by(|a, b| a.1 == b.1);
     close.into_iter().take(5).map(|(_, s)| s).collect()
+}
+
+/// `one` when `n` is 1, else `many`.
+pub(crate) fn plural<'a>(n: usize, one: &'a str, many: &'a str) -> &'a str {
+    if n == 1 { one } else { many }
 }

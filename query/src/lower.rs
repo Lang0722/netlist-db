@@ -22,7 +22,7 @@ use crate::{
     DefLookup, LoadOptions, Netlist,
     api::{Level, LoadError},
     intern::{Interner, Sym},
-    model::{Def, DefId, Diag, LocIdx, ParamDef, ROOT, Range32, Root, TextRef},
+    model::{Def, DefId, Diag, LocIdx, ParamDef, ROOT, Range32, Root, SkippedLine, TextRef},
     text::{line_at, num_token, shorten, value_start},
 };
 use netlist_db::{
@@ -416,7 +416,10 @@ impl<'p> Lower<'p> {
             if line.starts_with(|c: char| c.is_ascii_alphabetic())
                 && let Some(name) = line.split_whitespace().next()
             {
-                self.net.skipped.push((def, name.to_ascii_lowercase()));
+                self.net.skipped.push(SkippedLine {
+                    def,
+                    name: name.to_ascii_lowercase(),
+                });
             }
         }
     }
