@@ -1,3 +1,7 @@
+//! The `Builder` trait: a type whose texts are [`Span`]s moves into its
+//! built form, whose texts are `&str`s of the file. The derive in
+//! `netlist-macros` writes the built twin of each `XBuilder` type.
+
 use crate::span::Span;
 pub trait Builder<'s> {
     type Out: 's;

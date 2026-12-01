@@ -1,3 +1,9 @@
+//! The element lines of a netlist (R, C, L, V, I, M, Q, D, X, E/F/G/H, K),
+//! as builder types and, through the `Builder` derive, as built types; the
+//! names of the numbers after a model name or value; and the word rules
+//! that the parser, the printer and the model selection share (`OFF`, a
+//! lone `+`, plain numbers, source arguments).
+
 use crate::{
     ast::{KeyValueBuilder, Value, ValueBuilder},
     self_builder,

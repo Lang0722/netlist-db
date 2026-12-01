@@ -1,8 +1,7 @@
 //! Builds the netlist of a parse: the walk of its files, `.subckt` bodies and `.if` blocks.
 use crate::{
-    AST, CondBlock, CondBranch, Files, Parsed, Subckt, ast,
-    ast::ASTBuilder,
-    builder, err, instance,
+    AST, CondBlock, CondBranch, Files, Parsed, Subckt, ast, builder, err, instance,
+    parse_tree::{ASTBuilder, LocalAST, Segment, SubcktBuilder},
     parser::{self, IncludeStep},
     span::{FileId, ParsedId, Pos},
 };
@@ -64,7 +63,7 @@ impl Reporter {
     }
 }
 
-/// Where [`ast::ASTBuilder::build`] adds statements: a level, or the current
+/// Where [`ASTBuilder::build`] adds statements: a level, or the current
 /// branch of the innermost open `.if` block of that level. A block can open in
 /// one file and close in another, so this is passed through the includes. Each
 /// `.subckt` body has its own.
@@ -190,7 +189,7 @@ impl<'a, 's> Target<'a, 's> {
     }
 }
 
-/// What [`ast::ASTBuilder::build`] reads from the whole parse, and what it
+/// What [`ASTBuilder::build`] reads from the whole parse, and what it
 /// reports to.
 struct BuildCtx<'s, 'p> {
     files: &'s Files,
@@ -209,7 +208,7 @@ struct BuildCtx<'s, 'p> {
     limits: parser::IncludeLimits,
 }
 
-impl ast::ASTBuilder {
+impl ASTBuilder {
     /// Adds the statements of this file (or `.subckt` body) to `ast`.
     /// `depth` is the number of `.subckt` bodies around it, counted across
     /// `.include` lines: an included file is inside the body that includes
@@ -243,22 +242,22 @@ impl ast::ASTBuilder {
         // only counted.
         let mut after_alter = false;
         for seg in &mut self.segments {
-            if after_alter && !matches!(seg, ast::Segment::Alter { .. }) {
+            if after_alter && !matches!(seg, Segment::Alter { .. }) {
                 continue;
             }
             match seg {
                 // (the statements of a block that is nested too deep)
-                ast::Segment::Local(_) | ast::Segment::Include { .. } if to.deep > 0 => {}
-                ast::Segment::Local(local_ast) => {
+                Segment::Local(_) | Segment::Include { .. } if to.deep > 0 => {}
+                Segment::Local(local_ast) => {
                     let depth = depth + to.open.len();
                     build_subckts(local_ast, to, cx, file_id, parsed_id, depth, once);
                     let reporter = &mut cx.reporter;
                     build_statements(local_ast, to.current(), reporter, file, file_id, once);
                 }
-                ast::Segment::Cond { line, pos } => {
+                Segment::Cond { line, pos } => {
                     to.line(line, *pos, depth, &mut cx.reporter, file, file_id);
                 }
-                ast::Segment::Include { res, pos } => match res.get() {
+                Segment::Include { res, pos } => match res.get() {
                     Some(Ok(id)) => follow_include(*id, *pos, to, cx, file_id, file, depth, once),
                     Some(Err(e)) => cx.reporter.report(e, file_id, file),
                     None => {
@@ -270,7 +269,7 @@ impl ast::ASTBuilder {
                         cx.reporter.report(&e, file_id, file);
                     }
                 },
-                ast::Segment::Alter { stmt, pos, .. } => {
+                Segment::Alter { stmt, pos, .. } => {
                     // (HSPICE stops at an `.alter` line in an `.if` block)
                     to.close_all(*pos, &mut cx.reporter, file, file_id);
                     let ast = to.current();
@@ -290,7 +289,7 @@ impl ast::ASTBuilder {
 /// into the level that takes statements now, each body with its own
 /// [`Target`]. `depth`: the `.subckt` bodies and `.if` blocks around them.
 fn build_subckts<'s, 'p>(
-    local_ast: &mut ast::LocalAST,
+    local_ast: &mut LocalAST,
     to: &mut Target<'_, 's>,
     cx: &mut BuildCtx<'s, 'p>,
     file_id: &'p FileId,
@@ -372,7 +371,7 @@ fn follow_include<'s, 'p>(
 }
 
 /// The position of the name of a `.subckt` definition
-fn name_pos(s: &ast::SubcktBuilder) -> Pos {
+fn name_pos(s: &SubcktBuilder) -> Pos {
     Pos {
         start: s.name.start,
         line_num: s.name.line_num.get(),
@@ -386,7 +385,7 @@ fn name_pos(s: &ast::SubcktBuilder) -> Pos {
 #[inline(never)]
 fn new_subckt<'s, 'a>(
     subckt: &'a mut IndexMap<String, Subckt<'s>>,
-    s: &ast::SubcktBuilder,
+    s: &SubcktBuilder,
     file: &'s str,
     reporter: &mut Reporter,
     file_id: &FileId,
@@ -415,7 +414,7 @@ fn new_subckt<'s, 'a>(
 /// in the frame of the recursive `ASTBuilder::build`.
 #[inline(never)]
 fn build_statements<'s>(
-    local_ast: &mut ast::LocalAST,
+    local_ast: &mut LocalAST,
     ast: &mut AST<'s>,
     reporter: &mut Reporter,
     file: &'s str,
@@ -469,17 +468,17 @@ fn add_statements<'s, B: builder::Builder<'s> + Clone>(
 fn count_reads(parse: &ASTBuilder, reads: &mut [u32]) {
     for seg in &parse.segments {
         match seg {
-            ast::Segment::Local(local_ast) => {
+            Segment::Local(local_ast) => {
                 for s in &local_ast.subckt {
                     count_reads(&s.ast, reads);
                 }
             }
-            ast::Segment::Include { res, .. } => {
+            Segment::Include { res, .. } => {
                 if let Some(Ok(id)) = res.get() {
                     reads[id.0] += 1;
                 }
             }
-            ast::Segment::Cond { .. } | ast::Segment::Alter { .. } => {}
+            Segment::Cond { .. } | Segment::Alter { .. } => {}
         }
     }
 }

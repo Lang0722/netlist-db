@@ -1,3 +1,7 @@
+//! Positions in the files of a parse: [`Span`] (a text), [`Pos`] (a
+//! place), [`FileId`] (a file or a `.lib` section), [`ParsedId`] (its
+//! parse), and the table of the files that the parse manager fills.
+
 use core::{fmt, num::NonZeroU32, ops::Index};
 use std::{
     collections::{HashMap, hash_map::Entry},

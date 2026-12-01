@@ -1,3 +1,7 @@
+//! A concurrent parser of HSPICE netlists: [`parser`] reads the files into
+//! a [`parse_tree`], [`Files::build`] makes the netlist ([`AST`]) of it,
+//! and [`models`] and [`eval`] select models and evaluate parameters.
+
 #[expect(unused_imports)]
 #[cfg(not(feature = "tracing"))]
 use log::{debug, error, info, trace, warn};
@@ -24,15 +28,16 @@ where
 
 extern crate alloc;
 pub mod ast;
+pub mod display;
 pub mod eval;
 pub mod hierarchy;
 pub mod instance;
 pub mod models;
+pub mod parse_tree;
 pub mod parser;
 pub mod sim_output;
 
 mod builder;
-pub mod display;
 mod err;
 mod netlist_build;
 mod span;
@@ -50,7 +55,7 @@ use std::collections::HashMap;
 pub struct Parsed {
     pub top_ids: Vec<span::ParsedId>,
     pub id2idx: HashMap<span::FileId, span::ParsedId>,
-    pub inner: Vec<(span::FileId, ast::ASTBuilder)>,
+    pub inner: Vec<(span::FileId, parse_tree::ASTBuilder)>,
     /// One entry for each `ParseOptions::lib_override`, in order: `true`
     /// when it changed the section of at least one `.lib` call.
     pub lib_override_matched: Vec<bool>,

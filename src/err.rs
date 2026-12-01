@@ -1,3 +1,7 @@
+//! The diagnostics of a parse and of the netlist build: [`ParseError`],
+//! their one classification ([`Severity`]) and their log lines (target
+//! `netlist_db::err`).
+
 use crate::span::{FileId, LocatedSpan, Pos, Span};
 
 use core::fmt;
