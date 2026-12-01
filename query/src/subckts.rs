@@ -1,5 +1,23 @@
-//! The queries of the hierarchy, and the paging and name matching that they use.
-use super::*;
+//! The subckt queries: the list of definitions with their counts, one
+//! definition in detail, its text, and the `X` lines that instantiate it.
+//! They read the model and the hierarchy analysis ([`crate::hier`]).
+
+use crate::{
+    DefLookup, Netlist,
+    api::{
+        self, ChildCall, DeviceGroup, ElementBrief, InstanceRef, MAX_LIMIT, NameText, Page, Paged,
+        QueryError, SubcktInfo, SubcktRow, SubcktSort, SubcktText,
+    },
+    hier::{Copies, NONE, Node},
+    intern::Sym,
+    model::{Def, DefId, ElemKind, Element, LocIdx},
+    names::{glob, suggest},
+};
+use std::{
+    borrow::Cow,
+    cmp::Ordering,
+    collections::{HashMap, HashSet},
+};
 
 /// An iterator whose length is known, for [`api::page`].
 struct Known<I> {
@@ -22,74 +40,6 @@ impl<I: Iterator> Iterator for Known<I> {
 }
 
 impl<I: Iterator> ExactSizeIterator for Known<I> {}
-
-/// Case-insensitive glob match (`*`, `?`) of the whole `text`.
-pub(super) fn glob(pattern: &[u8], text: &[u8]) -> bool {
-    let (mut p, mut t) = (0, 0);
-    let mut star: Option<(usize, usize)> = None;
-    while t < text.len() {
-        if p < pattern.len() && (pattern[p] == b'?' || pattern[p].eq_ignore_ascii_case(&text[t])) {
-            p += 1;
-            t += 1;
-        } else if p < pattern.len() && pattern[p] == b'*' {
-            star = Some((p, t));
-            p += 1;
-        } else if let Some((sp, st)) = star {
-            p = sp + 1;
-            t = st + 1;
-            star = Some((sp, st + 1));
-        } else {
-            return false;
-        }
-    }
-    pattern[p..].iter().all(|&c| c == b'*')
-}
-
-/// The edit distance of `a` and `b`, ignoring ASCII letter case.
-pub(super) fn distance(a: &[u8], b: &[u8]) -> usize {
-    let mut row: Vec<usize> = (0..=b.len()).collect();
-    for (i, ca) in a.iter().enumerate() {
-        let mut diag = row[0];
-        row[0] = i + 1;
-        for (j, cb) in b.iter().enumerate() {
-            let next = if ca.eq_ignore_ascii_case(cb) {
-                diag
-            } else {
-                1 + diag.min(row[j]).min(row[j + 1])
-            };
-            diag = row[j + 1];
-            row[j + 1] = next;
-        }
-    }
-    row[b.len()]
-}
-
-/// The names among `names` that are close to `wanted`, closest first (at
-/// most 5).
-pub(crate) fn suggest<'a>(
-    wanted: &str,
-    names: impl Iterator<Item = (&'a str, String)>,
-) -> Vec<String> {
-    let wanted = wanted.trim();
-    let w = wanted.as_bytes();
-    let limit = (w.len() / 3).max(1);
-    let lower = wanted.to_ascii_lowercase();
-    // a name that holds the wanted text comes after the close names
-    let holds = |key: &str| w.len() >= 3 && key.to_ascii_lowercase().contains(&lower);
-    let mut close: Vec<(usize, String)> = names
-        .filter_map(|(key, shown)| {
-            let near = key.len().abs_diff(w.len()) <= limit;
-            match near.then(|| distance(w, key.as_bytes())) {
-                Some(d) if d <= limit => Some((d, shown)),
-                _ if holds(key) => Some((limit + 1, shown)),
-                _ => None,
-            }
-        })
-        .collect();
-    close.sort();
-    close.dedup_by(|a, b| a.1 == b.1);
-    close.into_iter().take(5).map(|(_, s)| s).collect()
-}
 
 impl Netlist {
     /// The definition that `name` names (the rule of `find_def`), or a
@@ -129,48 +79,6 @@ impl Netlist {
                 })
             }
         }
-    }
-
-    /// The text of `p` for answers (`param_text`, or its number).
-    pub(crate) fn name_text(&self, p: &ParamDef) -> NameText {
-        NameText {
-            name: self.syms.name(p.name).to_owned(),
-            text: self
-                .param_text(p)
-                .map(Cow::into_owned)
-                .or_else(|| p.num.map(|n| n.to_string()))
-                .unwrap_or_default(),
-        }
-    }
-
-    /// The text of the `m` of element `e` of `def` (`m` is the `Sym` of
-    /// `m`), when it is a number <= 0 (with its sign, as written). An
-    /// expression is not evaluated here. HSPICE rejects such an R or `X`
-    /// line on an instance path (golden `elem_m_zero`, `hier_m_zero`); the
-    /// other types the parser reads (C, L, M, Q, D) get the same check.
-    pub(crate) fn m_not_positive(&self, def: &Def, e: &Element, m: Sym) -> Option<String> {
-        if matches!(
-            e.kind,
-            ElemKind::Vsource | ElemKind::Isource | ElemKind::Other(_)
-        ) {
-            return None;
-        }
-        let p = def.element_params(e).iter().find(|p| p.name == m)?;
-        let text = self.param_text(p);
-        let value = p.num.or_else(|| {
-            let t = text.as_deref()?.trim();
-            let (sign, rest) = match t.strip_prefix('-') {
-                Some(rest) => (-1.0, rest),
-                None => (1.0, t.strip_prefix('+').unwrap_or(t)),
-            };
-            netlist_expr::scan_number(rest)
-                .filter(|&(_, n)| n == rest.len())
-                .map(|(x, _)| sign * x)
-        })?;
-        (value <= 0.0).then(|| {
-            text.map(Cow::into_owned)
-                .unwrap_or_else(|| value.to_string())
-        })
     }
 
     /// `path:line` of `loc`.
@@ -315,12 +223,7 @@ impl Netlist {
         let mut caveats: Vec<String> = self.dup_def_caveat(id).into_iter().collect();
         caveats.extend(self.def_alter_caveats(id));
         // the names of more than one element line of the definition
-        let dup_names = self
-            .hier
-            .dup_elems
-            .iter()
-            .filter(|&&(d, _)| d == id)
-            .count();
+        let dup_names = self.hier.dup_element_names(id);
         if dup_names > 0 {
             caveats.push(format!(
                 "{dup_names} element name{} of `{}` {} more than one line (diagnostic `duplicate_element`): HSPICE rejects the deck when an instance path reaches it. Queries use the first line",

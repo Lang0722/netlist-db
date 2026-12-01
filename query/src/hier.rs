@@ -1,5 +1,7 @@
-//! `X`-line binding along instance paths, the counts of the expanded
-//! hierarchy (without expanding it), and the subckt queries.
+//! The hierarchy analysis, done once at load: `X`-line binding along
+//! instance paths, the counts of the expanded hierarchy (without expanding
+//! it), and the diagnostics of the hierarchy. The queries read its result,
+//! [`Hier`].
 //!
 //! HSPICE finds the definition of an `X` line along the instance path
 //! (golden `nested_def`, `nested_def_dynamic`, `nested_def_reach`): for an
@@ -50,35 +52,22 @@
 //! reached nodes only.
 
 use crate::{
-    DefLookup, Netlist,
-    api::{
-        self, ChildCall, DeviceGroup, ElementBrief, InstanceRef, Level, MAX_LIMIT, NameText, Page,
-        Paged, QueryError, SubcktInfo, SubcktRow, SubcktSort, SubcktText,
-    },
+    Netlist,
     intern::Sym,
-    model::{Def, DefId, Diag, ElemKind, Element, LocIdx, ParamDef, ROOT, Range32, Root},
+    model::{DefId, Diag, LocIdx, Range32},
 };
-use std::{
-    borrow::Cow,
-    cmp::Ordering,
-    collections::{BTreeMap, HashMap, HashSet},
-};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
-pub(crate) use rustc_hash::{FxHashMap as FxMap, FxHashSet as FxSet};
+// shim: remove when params/paths/nets/dspf import from the new place
+pub(crate) use crate::names::{FxMap, FxSet, suggest};
 
 mod diags;
-use diags::{
-    Reach, Va, builtin_model_type, cycle_diag, dup_elem_diag, m_diag, port_diag, unresolved_diag,
-};
-
-mod queries;
-pub(crate) use queries::suggest;
 
 mod build;
 use build::analyze_with;
 
 /// No node: an `X` line with no visible definition, or the end of a list.
-const NONE: u32 = u32::MAX;
+pub(crate) const NONE: u32 = u32::MAX;
 
 /// The most call cycles reported, each once.
 const MAX_CYCLES: usize = 20;
@@ -117,7 +106,7 @@ impl Copies {
     }
 
     /// The copies of two sets of instances together.
-    fn add(self, other: Copies) -> Copies {
+    pub(crate) fn add(self, other: Copies) -> Copies {
         use Copies::*;
         match (self, other) {
             (Count(a), Count(b)) => a.checked_add(b).map_or(Overflow, Count),
@@ -192,7 +181,7 @@ pub(crate) struct Hier {
     pub(crate) expanded_instances: Option<u64>,
     pub(crate) expanded_note: Option<String>,
     /// For a definition with a duplicate: the line of its first duplicate.
-    dup_at: HashMap<DefId, LocIdx>,
+    pub(crate) dup_at: HashMap<DefId, LocIdx>,
     /// The (definition, name) of the names of more than one first-run
     /// element line of an active definition (diagnostic
     /// `duplicate_element`).
@@ -226,7 +215,7 @@ impl Hier {
     /// The nodes whose bindings the answers use for definition `def`: its
     /// reached nodes when the root reaches it, else all its nodes (as if
     /// instantiated at the top level).
-    fn binding_nodes(&self, def: DefId) -> impl Iterator<Item = (u32, &Node)> + '_ {
+    pub(crate) fn binding_nodes(&self, def: DefId) -> impl Iterator<Item = (u32, &Node)> + '_ {
         let reached = self.reached(def);
         let n_reached = self.n_reached;
         self.def_nodes(def)
@@ -235,7 +224,7 @@ impl Hier {
 
     /// Node `id` is used for the bindings of its definition (see
     /// [`Hier::binding_nodes`]).
-    fn binding_node(&self, id: u32) -> bool {
+    pub(crate) fn binding_node(&self, id: u32) -> bool {
         id < self.n_reached || !self.reached(self.nodes[id as usize].def)
     }
 
@@ -243,6 +232,12 @@ impl Hier {
     /// `name` (diagnostic `duplicate_element`).
     pub(crate) fn dup_element(&self, def: DefId, name: Sym) -> bool {
         self.dup_elems.contains(&(def, name))
+    }
+
+    /// The number of names of more than one first-run element line of
+    /// definition `def` (see [`Hier::dup_element`]).
+    pub(crate) fn dup_element_names(&self, def: DefId) -> usize {
+        self.dup_elems.iter().filter(|&&(d, _)| d == def).count()
     }
 }
 

@@ -1,5 +1,5 @@
-use super::queries::{distance, glob};
-use super::{Copies, SHORT_CTX, analyze, analyze_with, suggest};
+use super::{Copies, SHORT_CTX, analyze, analyze_with};
+use crate::names::{distance, glob, suggest};
 use crate::{LoadOptions, Netlist, Page, QueryError, SubcktSort};
 
 /// Loads `text` as the deck of test `name` (in a temporary directory,

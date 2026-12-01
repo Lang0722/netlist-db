@@ -13,16 +13,49 @@
 
 use crate::Netlist;
 use crate::api::Level;
-use crate::hier::FxSet;
 use crate::intern::Sym;
 use crate::model::{Def, DefId, Diag, ElemKind, Element, LocIdx, ModelDef, ROOT};
+use crate::names::{FxMap, FxSet};
 use crate::params::{STATISTICAL, statistical};
 use netlist_expr::{Expr, is_builtin, parse};
+use std::borrow::Cow;
 
 /// Names that an expression can use with no `.param`. Only `temper` was
 /// probed. `hertz` and `time` are HSPICE names for frequency- and
 /// time-dependent values: the checks do not report them.
 const KNOWN: [&str; 3] = ["temper", "hertz", "time"];
+
+impl Netlist {
+    /// The text of the `m` of element `e` of `def` (`m` is the `Sym` of
+    /// `m`), when it is a number <= 0 (with its sign, as written). An
+    /// expression is not evaluated here. HSPICE rejects such an R or `X`
+    /// line on an instance path (golden `elem_m_zero`, `hier_m_zero`); the
+    /// other types the parser reads (C, L, M, Q, D) get the same check.
+    pub(crate) fn m_not_positive(&self, def: &Def, e: &Element, m: Sym) -> Option<String> {
+        if matches!(
+            e.kind,
+            ElemKind::Vsource | ElemKind::Isource | ElemKind::Other(_)
+        ) {
+            return None;
+        }
+        let p = def.element_params(e).iter().find(|p| p.name == m)?;
+        let text = self.param_text(p);
+        let value = p.num.or_else(|| {
+            let t = text.as_deref()?.trim();
+            let (sign, rest) = match t.strip_prefix('-') {
+                Some(rest) => (-1.0, rest),
+                None => (1.0, t.strip_prefix('+').unwrap_or(t)),
+            };
+            netlist_expr::scan_number(rest)
+                .filter(|&(_, n)| n == rest.len())
+                .map(|(x, _)| sign * x)
+        })?;
+        (value <= 0.0).then(|| {
+            text.map(Cow::into_owned)
+                .unwrap_or_else(|| value.to_string())
+        })
+    }
+}
 
 /// Adds the diagnostics of the checks to `diags` (all of them Errors) and
 /// returns their count. `on_path`: an instance path from the root reaches
@@ -203,7 +236,7 @@ fn top_params(net: &Netlist, sets: &Sets, out: &mut Vec<Diag>) {
     top.extend(net.swept.iter().map(|s| s.name));
     // the last definition of each name in the first run wins (golden
     // `dup_param`): only its text is checked
-    let mut last: crate::hier::FxMap<Sym, usize> = crate::hier::FxMap::default();
+    let mut last: FxMap<Sym, usize> = FxMap::default();
     for (i, p) in root.params.iter().enumerate() {
         if p.alter.is_none() {
             last.insert(p.name, i);
@@ -274,7 +307,7 @@ fn top_override_self(
 /// The checks of element line `j` of definition `id` (not an `X` line).
 /// The card of an `L` line by its definition, model word and value word
 /// (the card does not depend on the other words of the line).
-type Cards<'n> = crate::hier::FxMap<(DefId, Option<Sym>, Option<Sym>), Option<&'n ModelDef>>;
+type Cards<'n> = FxMap<(DefId, Option<Sym>, Option<Sym>), Option<&'n ModelDef>>;
 
 fn element<'n>(
     net: &'n Netlist,

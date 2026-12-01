@@ -1,5 +1,17 @@
-//! Words and spans in the text of a line: the lowering reads the values that the parser left as text.
-use super::*;
+//! The text of a statement, read again at the byte level: the tokens,
+//! `key=value` words and values that the parser keeps only as numbers or
+//! spans, the text of a value on one line (the `+` lines joined), and the
+//! quote and brace forms that HSPICE rejects. The loader and parameter
+//! resolution both read statements this way.
+//!
+//! [`one_line`] is a quote-aware superset of
+//! `netlist_db::instance::source_args`: the two differ where HSPICE rejects
+//! a deck (see [`QuoteFault`]), so both stay.
+
+use std::borrow::Cow;
+
+/// The longest statement text quoted in a diagnostic, in characters.
+const QUOTE_MAX: usize = 120;
 
 /// The text `t` on one line: without the `+` markers, the `$` comments and
 /// the `*` comment lines of the file, as
@@ -110,7 +122,7 @@ pub(crate) fn quote_fault(s: &str) -> Option<QuoteFault> {
 /// `quote_fault(&one_line(t, quoted))`, with no copy of `t`, and with
 /// [`QuoteFault::ParenCommentLine`] for a `*` comment line inside open
 /// parentheses outside quotes.
-pub(super) fn raw_quote_fault(t: &str, quoted: bool) -> Option<QuoteFault> {
+pub(crate) fn raw_quote_fault(t: &str, quoted: bool) -> Option<QuoteFault> {
     let mut inside = quoted;
     let mut depth = 0_usize;
     let mut dollar = false;
@@ -145,7 +157,7 @@ pub(super) fn raw_quote_fault(t: &str, quoted: bool) -> Option<QuoteFault> {
 /// outside its `$` comments (a `$` starts a comment, as in the parser) and
 /// its `*` comment lines, also inside quotes: HSPICE rejects both (golden
 /// `param_braces`, `brace_quoted_elem`).
-pub(super) fn has_braces(text: &str, start: usize) -> bool {
+pub(crate) fn has_braces(text: &str, start: usize) -> bool {
     let (s, e) = statement_rest(text, start);
     text[s..e].lines().any(|line| {
         let code = line.trim_start();
@@ -155,7 +167,7 @@ pub(super) fn has_braces(text: &str, start: usize) -> bool {
 
 /// The text of the line of `text` that holds byte `pos`, trimmed and
 /// shortened.
-pub(super) fn line_at(text: &str, pos: usize) -> String {
+pub(crate) fn line_at(text: &str, pos: usize) -> String {
     let mut pos = pos.min(text.len());
     while !text.is_char_boundary(pos) {
         pos -= 1;
@@ -166,7 +178,7 @@ pub(super) fn line_at(text: &str, pos: usize) -> String {
 }
 
 /// `s`, cut to [`QUOTE_MAX`] characters.
-pub(super) fn shorten(s: &str) -> String {
+pub(crate) fn shorten(s: &str) -> String {
     match s.char_indices().nth(QUOTE_MAX) {
         Some((cut, _)) => format!("{}...", &s[..cut]),
         None => s.to_owned(),
@@ -174,7 +186,7 @@ pub(super) fn shorten(s: &str) -> String {
 }
 
 /// The byte after the `=` that follows a key ending at byte `key_end`.
-pub(super) fn value_start(text: &str, key_end: usize) -> Option<usize> {
+pub(crate) fn value_start(text: &str, key_end: usize) -> Option<usize> {
     let b = text.as_bytes();
     let at = skip_spaces(b, key_end);
     (b.get(at) == Some(&b'=')).then_some(at + 1)
@@ -184,7 +196,7 @@ pub(super) fn value_start(text: &str, key_end: usize) -> Option<usize> {
 /// number `x`: its byte range. The token ends at a space or at a `$` (a
 /// comment, also right after a number, as in the parser). See
 /// [`next_token`] for what comes before it.
-pub(super) fn num_token(text: &str, from: usize, x: f64) -> Option<(usize, usize)> {
+pub(crate) fn num_token(text: &str, from: usize, x: f64) -> Option<(usize, usize)> {
     let b = text.as_bytes();
     let start = next_token(b, from)?;
     let mut end = start;
@@ -296,7 +308,7 @@ pub(crate) fn arg_words(args: &str) -> Vec<&str> {
 /// its line, and the `+` lines after it (blank lines and `*` and `$`
 /// comment lines between them are passed over, as the parser does).
 /// Trailing spaces are not in it.
-pub(super) fn statement_rest(text: &str, from: usize) -> (usize, usize) {
+pub(crate) fn statement_rest(text: &str, from: usize) -> (usize, usize) {
     let b = text.as_bytes();
     let start = skip_spaces(b, from);
     let mut end = line_end(b, start);
@@ -324,7 +336,7 @@ pub(super) fn statement_rest(text: &str, from: usize) -> (usize, usize) {
 /// one (its value wins, golden `elem_dup_kw`). `None` when there is none.
 /// Quoted texts, `{…}` groups, `$` comments and `*` comment lines are
 /// passed over.
-pub(super) fn keywords(text: &str, from: usize, key: &str) -> Option<((usize, usize), usize)> {
+pub(crate) fn keywords(text: &str, from: usize, key: &str) -> Option<((usize, usize), usize)> {
     let (start, end) = statement_rest(text, from);
     let b = &text.as_bytes()[..end];
     let mut first = None;
@@ -383,7 +395,7 @@ pub(super) fn keywords(text: &str, from: usize, key: &str) -> Option<((usize, us
 /// the value token that starts at byte `at` of `text`: `key=value`, with
 /// spaces around `=` and a `'` before the value allowed, or also
 /// `key value` when `eq` is false (`DC 1`). `None` otherwise.
-pub(super) fn keyword_before<'t>(text: &'t str, at: usize, key: &str, eq: bool) -> Option<&'t str> {
+pub(crate) fn keyword_before<'t>(text: &'t str, at: usize, key: &str, eq: bool) -> Option<&'t str> {
     let b = text.as_bytes();
     let back = |mut p: usize| {
         while p > 0 && matches!(b[p - 1], b' ' | b'\t') {

@@ -1,5 +1,20 @@
 //! The build of the hierarchy: the walk of the definitions, the contexts, and the copies.
-use super::*;
+
+use super::{
+    Copies, DefHier, Edge, Hier, MAX_CYCLE_STEPS, MAX_CYCLES, NONE, Node, SHORT_CTX,
+    diags::{
+        Reach, Va, builtin_model_type, cycle_diag, dup_elem_diag, m_diag, port_diag,
+        unresolved_diag,
+    },
+};
+use crate::{
+    Netlist,
+    api::Level,
+    intern::Sym,
+    model::{DefId, Diag, ElemKind, ROOT, Range32, Root},
+    names::{FxMap, FxSet},
+};
+use std::collections::{BTreeMap, HashSet};
 
 /// Lists of definitions by name, in compressed rows.
 #[derive(Default)]

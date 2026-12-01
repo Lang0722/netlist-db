@@ -40,17 +40,16 @@ use netlist_db::{
     parser::{IncludeLimits, IncludeStep, MAX_NESTING, canonical_cmd, parse_top_multi_with},
 };
 use std::{
-    borrow::Cow,
     collections::{HashMap, HashSet, VecDeque, hash_map::Entry},
     iter::once,
     slice,
 };
 
-mod text;
-pub(crate) use text::{
+// shim: remove when params/paths/nets/dspf import from the new place
+pub(crate) use crate::text::{
     QuoteFault, after_eq, arg_words, next_token, one_line, pwl_values, quote_fault,
 };
-use text::{
+use crate::text::{
     has_braces, keyword_before, keywords, line_at, num_token, raw_quote_fault, shorten,
     statement_rest, value_start,
 };
@@ -69,9 +68,6 @@ const ANALYSIS: [&str; 15] = [
 /// caveat (spec 6.2a). Not `.step`: HSPICE P-2019.06 ignores it (golden
 /// `step_param`, `step_plain`, `step_lin`).
 const SWEEPING: [&str; 4] = ["dc", "tran", "ac", "noise"];
-
-/// The longest statement text quoted in a diagnostic, in characters.
-const QUOTE_MAX: usize = 120;
 
 /// The model types that the parser knows (see [`model_type`]).
 const MODEL_TYPES: [&str; 16] = [
@@ -92,28 +88,6 @@ fn builtin_names() -> impl Iterator<Item = &'static str> {
         .chain(DIODE_POSITIONAL)
         .chain(BJT_POSITIONAL)
         .chain(MODEL_TYPES)
-}
-
-impl Netlist {
-    /// The text of parameter `p` as answers show it, on one line: without
-    /// the `+` markers, `$` comments and `*` comment lines of the file,
-    /// except inside quotes (see [`one_line`]; no copy for a text on one
-    /// line with no `$`). The
-    /// stored text of a source function keeps them (`SIN` = `0 1\n+ 1k`),
-    /// so every answer that shows a parameter text takes it from here.
-    /// `None`: the parameter has no text.
-    pub(crate) fn param_text(&self, p: &ParamDef) -> Option<Cow<'_, str>> {
-        p.text.map(|t| self.span_text(t))
-    }
-
-    /// The text `t` on one line, as [`Netlist::param_text`] gives it. A
-    /// text right after a `'` (the text of a quoted value, stored without
-    /// its quotes) starts inside quotes.
-    pub(crate) fn span_text(&self, t: TextRef) -> Cow<'_, str> {
-        let file = &self.files[t.file as usize].text;
-        let quoted = t.start > 0 && file.as_bytes()[t.start as usize - 1] == b'\'';
-        one_line(self.text(t), quoted)
-    }
 }
 
 /// Parses and lowers the deck of `opts`.

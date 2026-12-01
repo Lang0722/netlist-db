@@ -1,5 +1,12 @@
 //! The diagnostics of the hierarchy: cycles, names with no definition, and x lines that do not fit.
-use super::*;
+
+use super::Copies;
+use crate::{
+    Netlist,
+    api::Level,
+    intern::Sym,
+    model::{DefId, Diag, Element, ROOT, Root},
+};
 
 /// The diagnostic of a call cycle (`a` (`xb`) -> `b` (`xa`) -> `a`). On an
 /// instance path from the root (`reached`), HSPICE rejects the deck
