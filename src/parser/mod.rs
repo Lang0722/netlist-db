@@ -16,8 +16,6 @@ mod subckt;
 mod title;
 mod tokens;
 
-/// The reader of `.mt0` tables, at its path from before [`crate::sim_output`]
-pub use crate::sim_output::MeasCols;
 pub use commands::canonical_cmd;
 pub use include::{IncludeLimits, IncludeStep, MAX_INCLUDE_DEPTH};
 use include::{read_include, search_includes};

@@ -316,7 +316,7 @@ async fn include_of_a_device_is_an_error() {
 /// A row of a table that has fewer values than the header has no value there.
 #[test]
 fn short_row_of_a_measure_table() {
-    use crate::parser::MeasCols;
+    use crate::sim_output::MeasCols;
     let table = vec![vec![Some(1.0), Some(2.0)], vec![Some(3.0)]];
     let mut cols = MeasCols::new(vec!["a", "b"], &table, None);
     let (_, a) = cols.next().unwrap();
