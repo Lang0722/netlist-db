@@ -1,12 +1,19 @@
 //! The internal nodes of a subckt and the subckts it uses, walked through its
 //! hierarchy ([`Subckt::append`]).
+//!
+//! `Subckt::append` is an older public entry point, kept for the users of the
+//! crate: nothing in this repository calls it but its tests. It does not look
+//! inside `.if` blocks and reads no parameters; the model selector
+//! ([`crate::models`]) and the query tool walk the hierarchy their own way.
+//! The selector shares only [`MAX_HIERARCHY_DEPTH`] with it.
 
 use crate::{Subckt, instance::InstanceCtx};
 use indexmap::IndexMap;
 use itertools::Itertools as _;
 use std::{collections::HashMap, iter::once, ptr};
 
-/// [`Subckt::append`] follows the instance hierarchy at most this deep
+/// How deep [`Subckt::append`] and the model selector follow the instance
+/// hierarchy
 pub const MAX_HIERARCHY_DEPTH: usize = 256;
 
 impl<'s> Subckt<'s> {
@@ -14,9 +21,11 @@ impl<'s> Subckt<'s> {
     /// nodes (with their instance paths) and the top-level subckts it uses.
     /// This walk does not look inside `.if` blocks.
     ///
-    /// Errors: the instance path of a subckt that is not defined, or of a
-    /// subckt that instantiates itself (directly or through other subckts),
-    /// which used to recurse until the stack overflowed.
+    /// Errors: the instance path of a subckt that is not defined; of a subckt
+    /// that instantiates itself (directly or through other subckts), with the
+    /// cycle; or of a subckt more than [`MAX_HIERARCHY_DEPTH`] levels down. So a
+    /// cycle or a very deep hierarchy ends the walk with an error, not with a
+    /// stack overflow.
     pub fn append<'a>(
         cktname: &str,
         need_skip: impl Copy + Fn(&str) -> bool,

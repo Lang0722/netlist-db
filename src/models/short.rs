@@ -3,7 +3,11 @@
 use core::fmt::{self, Write as _};
 
 /// A number in scientific notation, without the noise of its last bits:
-/// `1.2e-4`, not `1.1999999999999999e-4`
+/// `1.2e-4`, not `1.1999999999999999e-4`. The messages of [`SelectError`]
+/// write their numbers with it. It is public only for the `model_select`
+/// example, whose listing writes L and W the same way.
+///
+/// [`SelectError`]: super::SelectError
 #[derive(Debug, Clone, Copy)]
 pub struct Short(pub f64);
 
