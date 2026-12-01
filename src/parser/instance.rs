@@ -162,10 +162,13 @@ fn word_kind(text: &str, v: &ValueBuilder) -> Word {
     }
 }
 
+/// A bare token with its text
+type SpannedValue = (Span, ValueBuilder);
+
 /// One item after the first token of an R, C or L line (see `_rcl`).
 enum RclItem<'a> {
     /// A bare token (see `bare_token`), with its text.
-    Token((Span, ValueBuilder)),
+    Token(SpannedValue),
     /// A `key=value` parameter, with the text of its key.
     Param(&'a str, KeyValueBuilder),
 }
@@ -179,18 +182,67 @@ fn rcl_item(i: LocatedSpan) -> IResult<LocatedSpan, RclItem> {
     }
 }
 
+/// The orders of the model name and the value that an element reads: R and C
+/// read the model name first, L reads either order.
+#[derive(Debug, Clone, Copy)]
+enum RclOrder {
+    /// A value before the model name is not read: `otherwise` is what HSPICE
+    /// does instead (R and C).
+    ModelFirst { otherwise: &'static str },
+    /// The model name may come before or after the value (L).
+    Either,
+}
+
+/// The bare tokens after the nodes of an R, C or L line, before its first
+/// `key=value` parameter
+struct RclTokens {
+    first: Option<SpannedValue>,
+    second: Option<SpannedValue>,
+    more: Vec<SpannedValue>,
+}
+
+/// The items after the nodes of an R, C or L line, as read
+struct RclItems {
+    tokens: RclTokens,
+    /// The value of the `key=` parameter of the element's letter (`r=`; the
+    /// last one wins)
+    keyword: Option<ValueBuilder>,
+    /// The other `key=value` parameters
+    params: Vec<KeyValueBuilder>,
+}
+
+impl RclItems {
+    /// Adds the parameter `kv`, whose key is `k`; `key` is the element's
+    /// letter.
+    fn add(&mut self, key: &str, k: &str, kv: KeyValueBuilder) {
+        if k.eq_ignore_ascii_case(key) {
+            // the last one wins
+            self.keyword = Some(kv.v);
+        } else {
+            self.params.push(kv);
+        }
+    }
+}
+
+/// The model name, the value and the numbers after the value of an R, C or L
+/// line
+struct RclPlaces {
+    model: Option<Span>,
+    value: Option<ValueBuilder>,
+    positional: Vec<SpannedValue>,
+}
+
 /// The two nodes, the model, the value, the numbers after the value and
 /// the parameters of an R, C or L element (see `RclBuilder` for the
 /// orders that are read). `key` is the element's letter (`r`, `c`, `l`),
-/// and `element` names the element in an error (`a resistor`).
-/// `value_then_model` is what HSPICE does with a value before the model
-/// name (R and C), or `None` when it reads that order (L).
+/// and `element` names the element in an error (`a resistor`). `order` is
+/// what HSPICE does with a value before the model name.
 #[inline]
 fn _rcl<'a>(
     i: LocatedSpan<'a>,
     key: &'static str,
     element: &'static str,
-    value_then_model: Option<&'static str>,
+    order: RclOrder,
 ) -> Result<(LocatedSpan<'a>, RclBuilder), ParseErrorInner> {
     // (the nodes may be in parentheses: `R1 (a b) 1k`)
     let (i, (n1, n2, _)) = (
@@ -200,7 +252,7 @@ fn _rcl<'a>(
     )
         .parse_complete(i)?;
     let start = i;
-    let (mut i, first) = opt(bare_token).parse_complete(i)?;
+    let (i, first) = opt(bare_token).parse_complete(i)?;
     if let Some((_, v)) = first
         && no_continuation(i.fragment())
     {
@@ -218,64 +270,111 @@ fn _rcl<'a>(
             },
         ));
     }
-    // One pass over the rest of the statement: the tokens after `first`
-    // (only when there is a `first`), then the `key=value` parameters.
-    // Each separator (spaces, `$` comments, `+` lines) is read once, and
-    // `no_continuation` ends the pass without a parse that fails.
-    let mut second = None;
+    let (i, items) = read_rcl_items(i, first, key);
+    let RclPlaces {
+        model,
+        mut value,
+        positional,
+    } = classify_rcl(start, items.tokens, items.keyword.is_some(), element, order)?;
+    if items.keyword.is_some() {
+        value = items.keyword;
+    }
+    if value.is_none() && items.params.is_empty() {
+        return Err(no_value(i, element, key));
+    }
+    Ok((
+        i,
+        RclBuilder {
+            n1,
+            n2,
+            model,
+            value,
+            positional,
+            params: items.params,
+        },
+    ))
+}
+
+/// The items of an R, C or L line at `i`, after the token `first` (`key` is
+/// the element's letter). One pass over the rest of the statement: the tokens
+/// after `first` (only when there is a `first`), then the `key=value`
+/// parameters. Each separator (spaces, `$` comments, `+` lines) is read once,
+/// and `no_continuation` ends the pass without a parse that fails.
+fn read_rcl_items<'a>(
+    mut i: LocatedSpan<'a>,
+    first: Option<SpannedValue>,
+    key: &'static str,
+) -> (LocatedSpan<'a>, RclItems) {
     // `Vec::new` does not allocate: most lines have at most two tokens and
     // no parameters
-    let mut more = Vec::new();
-    let mut params = Vec::new();
-    let mut keyword = None;
-    let mut add = |k: &str, kv: KeyValueBuilder| {
-        if k.eq_ignore_ascii_case(key) {
-            // the last one wins
-            keyword = Some(kv.v);
-        } else {
-            params.push(kv);
-        }
+    let mut items = RclItems {
+        tokens: RclTokens {
+            first,
+            second: None,
+            more: Vec::new(),
+        },
+        keyword: None,
+        params: Vec::new(),
     };
     // the first `no_continuation` after `first` is known to be false
     let mut check = first.is_none();
-    let mut done = false;
     if first.is_some() {
         loop {
             if check && no_continuation(i.fragment()) {
-                done = true;
-                break;
+                return (i, items);
             }
             check = true;
             let Ok((rest, item)) = multiline_sep(rcl_item).parse_complete(i) else {
-                done = true;
-                break;
+                return (i, items);
             };
             i = rest;
+            let tokens = &mut items.tokens;
             match item {
-                RclItem::Token(t) if second.is_none() => second = Some(t),
-                RclItem::Token(t) => more.push(t),
+                RclItem::Token(t) if tokens.second.is_none() => tokens.second = Some(t),
+                RclItem::Token(t) => tokens.more.push(t),
                 RclItem::Param(k, kv) => {
-                    add(k, kv);
+                    items.add(key, k, kv);
                     break;
                 }
             }
         }
     }
     // the parameters
-    if !done {
-        loop {
-            if check && no_continuation(i.fragment()) {
-                break;
-            }
-            check = true;
-            let Ok((rest, (k, kv))) = multiline_sep(key_value_str).parse_complete(i) else {
-                break;
-            };
-            i = rest;
-            add(k, kv);
+    loop {
+        if check && no_continuation(i.fragment()) {
+            break;
         }
+        check = true;
+        let Ok((rest, (k, kv))) = multiline_sep(key_value_str).parse_complete(i) else {
+            break;
+        };
+        i = rest;
+        items.add(key, k, kv);
     }
-    let text = |sp: &Span| text_of(&start, sp);
+    (i, items)
+}
+
+/// Which of the `tokens` (parsed from `start`) is the model name, the value,
+/// and the numbers after the value, for an element (`element`) that reads
+/// the orders of `order`. `keyword`: the line has the `key=` parameter of the
+/// element's letter (`r=`), which gives the value.
+///
+/// A name that starts with a digit is an error in each place where a model
+/// name can be: before `r=` or a value, and right after the value when no
+/// model name came before it. In the other places (`tc1` after a model name
+/// and a value, and `tc2`), a number with letters after it is read as HSPICE
+/// reads a number, without the letters (golden `mos_suffix_letters`,
+/// `units2`). An expression without quotes that is not one word (`rmod-1`)
+/// is an error before a value, where a model name goes. `word_kind` runs
+/// only where its result decides.
+fn classify_rcl(
+    start: LocatedSpan<'_>,
+    tokens: RclTokens,
+    keyword: bool,
+    element: &'static str,
+    order: RclOrder,
+) -> Result<RclPlaces, ParseErrorInner> {
+    let text = |sp: &Span| span_text(start, *sp);
     // a word right after the value, with no model name before it: R and C
     // read no model name there (golden `res_value_model`,
     // `cap_value_model`), so it is the place of `tc1`; L reads its model
@@ -293,53 +392,50 @@ fn _rcl<'a>(
         token: text(sp).to_owned(),
         digit_first,
     };
-    // A name that starts with a digit is an error in each place where a
-    // model name can be: before `r=` or a value, and right after the value
-    // when no model name came before it. In the other places (`tc1` after
-    // a model name and a value, and `tc2`), a number with letters after it
-    // is read as HSPICE reads a number, without the letters (golden
-    // `mos_suffix_letters`, `units2`). An expression without quotes that
-    // is not one word (`rmod-1`) is an error before a value, where a model
-    // name goes. `word_kind` runs only where its result decides.
-    let (model, mut value, rest) = match (first, second) {
-        (None, _) => (None, None, more),
+    let RclTokens {
+        first,
+        second,
+        mut more,
+    } = tokens;
+    let (model, value) = match (first, second) {
+        (None, _) => (None, None),
         // one token alone is the value
-        (Some((_, v0)), None) if keyword.is_none() => (None, Some(v0), more),
+        (Some((_, v0)), None) if !keyword => (None, Some(v0)),
         // a word before `r=` is the model; a number or an expression there
         // is a value that `r=` replaces
         (Some((s0, v0)), None) => match word_kind(text(&s0), &v0) {
-            Word::Name => (Some(s0), None, more),
+            Word::Name => (Some(s0), None),
             Word::DigitFirst => return Err(not_model(&s0, true)),
-            Word::Other | Word::Value => (None, Some(v0), more),
+            Word::Other | Word::Value => (None, Some(v0)),
         },
         (Some((s0, v0)), Some((s1, v1))) => match word_kind(text(&s0), &v0) {
-            Word::Name => (Some(s0), Some(v1), more),
+            Word::Name => (Some(s0), Some(v1)),
             Word::DigitFirst => return Err(not_model(&s0, true)),
             first_kind @ (Word::Other | Word::Value) => match word_kind(text(&s1), &v1) {
                 Word::DigitFirst => return Err(digit_first(&s1)),
-                Word::Name => match value_then_model {
-                    Some(what) => {
+                Word::Name => match order {
+                    RclOrder::ModelFirst { otherwise } => {
                         return Err(ParseErrorInner::ValueThenModel {
                             element,
                             model: text(&s1).to_owned(),
-                            what,
+                            what: otherwise,
                         });
                     }
-                    None => (Some(s1), Some(v0), more),
+                    RclOrder::Either => (Some(s1), Some(v0)),
                 },
                 // `rmod-1 2k`: a model name with a character that model
                 // names do not have, or an expression value without quotes
                 _ if first_kind == Word::Other => return Err(not_model(&s0, false)),
                 Word::Other | Word::Value => {
                     more.insert(0, (s1, v1));
-                    (None, Some(v0), more)
+                    (None, Some(v0))
                 }
             },
         },
     };
     // a number, or an expression in quotes (HSPICE reads a quoted TC2 that
     // goes on on a `+` line: golden `quoted_plus_tc`)
-    if let Some((sp, _)) = rest
+    if let Some((sp, _)) = more
         .iter()
         .find(|(sp, v)| !matches!(v, ValueBuilder::Num(_)) && !text(sp).starts_with('\''))
     {
@@ -349,31 +445,19 @@ fn _rcl<'a>(
             names: &RCL_POSITIONAL,
         });
     }
-    if rest.len() > RCL_POSITIONAL.len() {
+    if more.len() > RCL_POSITIONAL.len() {
         return Err(ParseErrorInner::TooManyValues {
             element,
-            found: rest.len(),
+            found: more.len(),
             names: &RCL_POSITIONAL,
             after: "its value",
         });
     }
-    if keyword.is_some() {
-        value = keyword;
-    }
-    if value.is_none() && params.is_empty() {
-        return Err(no_value(i, element, key));
-    }
-    Ok((
-        i,
-        RclBuilder {
-            n1,
-            n2,
-            model,
-            value,
-            positional: rest,
-            params,
-        },
-    ))
+    Ok(RclPlaces {
+        model,
+        value,
+        positional: more,
+    })
 }
 
 /// The error of an R, C, L, V or I line with no value and no parameters,
@@ -441,21 +525,25 @@ fn no_continuation(s: &str) -> bool {
 #[inline]
 fn _resistor(i: LocatedSpan<'_>) -> CtxResult<'_> {
     // golden `res_value_model`
-    let what = "reads the value as a third node and rejects the line";
-    let (i, r) = _rcl(i, "r", "a resistor", Some(what))?;
+    let order = RclOrder::ModelFirst {
+        otherwise: "reads the value as a third node and rejects the line",
+    };
+    let (i, r) = _rcl(i, "r", "a resistor", order)?;
     Ok((i, InstanceCtxBuilder::Resistor(r)))
 }
 #[inline]
 fn _capacitor(i: LocatedSpan<'_>) -> CtxResult<'_> {
     // golden `cap_value_model`
-    let what = "does not read the value in this order and uses a capacitance of 0";
-    let (i, c) = _rcl(i, "c", "a capacitor", Some(what))?;
+    let order = RclOrder::ModelFirst {
+        otherwise: "does not read the value in this order and uses a capacitance of 0",
+    };
+    let (i, c) = _rcl(i, "c", "a capacitor", order)?;
     Ok((i, InstanceCtxBuilder::Capacitor(c)))
 }
 #[inline]
 fn _inductor(i: LocatedSpan<'_>) -> CtxResult<'_> {
     // golden `ind_value_model`: L reads "value, then model"
-    let (i, l) = _rcl(i, "l", "an inductor", None)?;
+    let (i, l) = _rcl(i, "l", "an inductor", RclOrder::Either)?;
     Ok((i, InstanceCtxBuilder::Inductor(l)))
 }
 
