@@ -33,11 +33,6 @@ use netlist_db::{
 };
 use std::collections::{HashMap, HashSet, hash_map::Entry};
 
-// shim: remove when params/paths/nets/dspf import from the new place
-pub(crate) use crate::text::{
-    QuoteFault, after_eq, arg_words, next_token, one_line, pwl_values, quote_fault,
-};
-
 mod diagnose;
 mod elements;
 mod include;

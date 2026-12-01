@@ -17,28 +17,6 @@ use crate::{
 use netlist_expr::Expr;
 use std::{collections::HashMap, rc::Rc};
 
-/// The statistical functions of `netlist_expr`.
-pub(crate) const STATISTICAL: [&str; 5] = ["agauss", "gauss", "aunif", "unif", "limit"];
-
-/// The first statistical function that `e` calls (`user`: the name is a
-/// visible `.param` function, which hides the built-in).
-pub(crate) fn statistical<'e>(e: &'e Expr, user: &mut dyn FnMut(&str) -> bool) -> Option<&'e str> {
-    match e {
-        Expr::Num(_) | Expr::Ident(_) => None,
-        Expr::Call { name, args } => {
-            if STATISTICAL.contains(&name.as_str()) && !user(name) {
-                return Some(name);
-            }
-            args.iter().find_map(|a| statistical(a, user))
-        }
-        Expr::Unary { e, .. } => statistical(e, user),
-        Expr::Binary { l, r, .. } => statistical(l, user).or_else(|| statistical(r, user)),
-        Expr::Ternary { c, t, f } => statistical(c, user)
-            .or_else(|| statistical(t, user))
-            .or_else(|| statistical(f, user)),
-    }
-}
-
 /// What a call of a function name uses (see [`FuncLookup::find`]).
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Found<'n> {

@@ -89,13 +89,13 @@
 //! `path` (the instance path), `walk` (the list and the entry points),
 //! `summary` (the counts) and `cycles` (the subckts a path can re-enter).
 
-mod bin_rules;
+pub mod bin_rules;
 mod bins;
 mod cycles;
 mod error;
 mod index;
 mod line;
-mod options;
+pub mod options;
 mod path;
 mod select;
 mod short;

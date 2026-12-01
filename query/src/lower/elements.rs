@@ -21,8 +21,9 @@ use netlist_db::{
     ParseErrorInner, Pos, Span,
     ast::{KeyValueBuilder, ValueBuilder},
     instance::{
-        ControlledKind, CurrentBuilder, InstanceBuilder, InstanceCtxBuilder, MOSFETBuilder,
-        RclBuilder, SourceBuilder, VoltageBuilder, gives_no_value,
+        ControlledKind, ControlledSourceBuilder, CurrentBuilder, InstanceBuilder,
+        InstanceCtxBuilder, MOSFETBuilder, RclBuilder, SourceBuilder, VoltageBuilder,
+        gives_no_value,
     },
 };
 use std::{collections::HashSet, iter::once, slice};
@@ -46,12 +47,35 @@ impl<'p> Lower<'p> {
         {
             return;
         }
-        let texts = self.texts;
-        let text: &'p str = &texts[pid];
+        let text: &'p str = &self.texts[pid];
         let loc = LocIdx {
             file: pid as u32,
             line: inst.name.line_num.get(),
         };
+        let check = self.push_element(inst, reread.as_ref(), def, loc, report);
+        for (t, at) in check {
+            self.quote_check(t, at);
+        }
+        if let InstanceCtxBuilder::Voltage(VoltageBuilder { source, .. })
+        | InstanceCtxBuilder::Current(CurrentBuilder { source, .. }) = &inst.ctx
+        {
+            self.pwl_warnings(source, text, loc);
+        }
+    }
+
+    /// Adds the element line `inst` (on line `loc`; `reread`: see
+    /// [`reread_mosfet`]) to `def`: its pins and parameters, then the
+    /// element, with its name interned last (see the module doc). Returns
+    /// the value texts that `quote_check` reads when `report`.
+    fn push_element(
+        &mut self,
+        inst: &InstanceBuilder,
+        reread: Option<&MOSFETBuilder>,
+        def: DefId,
+        loc: LocIdx,
+        report: bool,
+    ) -> Vec<(TextRef, LocIdx)> {
+        let text: &'p str = &self.texts[loc.file as usize];
         let d = &mut self.net.defs[def.idx()];
         let pins_start = d.pins.len();
         let params_start = d.elem_params.len();
@@ -64,36 +88,10 @@ impl<'p> Lower<'p> {
             line: loc.line,
             alter: self.alter,
         };
-        let parts = cx.lower(&inst.ctx, reread.as_ref(), self.mos.wl);
-        // the element name last (see the module doc)
+        let parts = cx.lower(&inst.ctx, reread, self.mos.wl);
         let name = cx.sym(&inst.name);
         let d = cx.def;
-        let params = &d.elem_params[params_start..];
-        // the value texts of the line for `quote_check`, also one that a
-        // later `key=` replaces
-        let mut check = if report {
-            texts_to_check(params, text)
-        } else {
-            Vec::new()
-        };
-        // an R, C or L value from a `key=` (the first parameter): the
-        // parser keeps no token of a value after the nodes that it replaces
-        let key_value = report
-            && parts.rcl_nodes_end.is_some()
-            && params.first().is_some_and(|p| written_as_key(p, text));
-        keep_last(&mut d.elem_params, params_start);
-        if let Some(end) = parts.rcl_nodes_end
-            && record_rcl_end(d, index, end, parts.model.is_some(), params_start, text)
-            && key_value
-        {
-            // also the tokens that the parser does not keep: a quoted value
-            // that a later `r=` replaces (`R1 a b 'rval $ c' r=5k`), which
-            // parameter resolution reads again. The rest of the statement
-            // holds every value text of the line, so it is the one text to
-            // check.
-            let (start, end) = statement_rest(text, end as usize);
-            check = vec![(tref(loc.file, start, end), loc)];
-        }
+        let check = settle_params(d, index, &parts, params_start, text, loc, report);
         d.elements.push(Element {
             name,
             kind: parts.kind,
@@ -105,14 +103,7 @@ impl<'p> Lower<'p> {
             alter: self.alter,
             parasitic: false,
         });
-        for (t, at) in check {
-            self.quote_check(t, at);
-        }
-        if let InstanceCtxBuilder::Voltage(VoltageBuilder { source, .. })
-        | InstanceCtxBuilder::Current(CurrentBuilder { source, .. }) = &inst.ctx
-        {
-            self.pwl_warnings(source, text, loc);
-        }
+        check
     }
 
     /// True when the MOSFET line `inst`, read as `m`, has more nodes than
@@ -195,6 +186,48 @@ impl<'p> Lower<'p> {
     }
 }
 
+/// Settles the parameters `d.elem_params[params_start..]` of element line
+/// `index` of `d` (in file `text`, on line `loc`, lowered as `parts`):
+/// the last value of a repeated name stays ([`keep_last`]), and an R, C or
+/// L line records the end of its nodes ([`record_rcl_end`]). Returns the
+/// value texts of the line that `quote_check` reads when `report`, also
+/// one that a later `key=` replaces.
+fn settle_params(
+    d: &mut Def,
+    index: usize,
+    parts: &ElemParts,
+    params_start: usize,
+    text: &str,
+    loc: LocIdx,
+    report: bool,
+) -> Vec<(TextRef, LocIdx)> {
+    let params = &d.elem_params[params_start..];
+    let mut check = if report {
+        texts_to_check(params, text)
+    } else {
+        Vec::new()
+    };
+    // an R, C or L value from a `key=` (the first parameter): the parser
+    // keeps no token of a value after the nodes that it replaces
+    let key_value = report
+        && parts.rcl_nodes_end.is_some()
+        && params.first().is_some_and(|p| written_as_key(p, text));
+    keep_last(&mut d.elem_params, params_start);
+    if let Some(end) = parts.rcl_nodes_end
+        && record_rcl_end(d, index, end, parts.model.is_some(), params_start, text)
+        && key_value
+    {
+        // also the tokens that the parser does not keep: a quoted value
+        // that a later `r=` replaces (`R1 a b 'rval $ c' r=5k`), which
+        // parameter resolution reads again. The rest of the statement
+        // holds every value text of the line, so it is the one text to
+        // check.
+        let (start, end) = statement_rest(text, end as usize);
+        check = vec![(tref(loc.file, start, end), loc)];
+    }
+    check
+}
+
 /// The value texts among `params` (of file `text`) that `quote_check` reads:
 /// those with a line end or a `$`.
 fn texts_to_check(params: &[ParamDef], text: &str) -> Vec<(TextRef, LocIdx)> {
@@ -253,6 +286,18 @@ struct ElemParts {
     rcl_nodes_end: Option<u32>,
 }
 
+impl ElemParts {
+    /// An element line of type `kind` with no model, callee or R/C/L end.
+    fn of(kind: ElemKind) -> Self {
+        ElemParts {
+            kind,
+            model: None,
+            callee: None,
+            rcl_nodes_end: None,
+        }
+    }
+}
+
 /// What one element line adds to its definition: pins and parameters in
 /// the arenas of `def`.
 struct ElemCx<'a> {
@@ -276,74 +321,43 @@ impl ElemCx<'_> {
         reread: Option<&MOSFETBuilder>,
         wl: bool,
     ) -> ElemParts {
-        let mut model = None;
-        let mut callee = None;
-        let mut rcl_nodes_end = None;
-        let kind = match ctx {
+        match ctx {
             // the key of the value is `r=`, `c=` or `l=`
-            InstanceCtxBuilder::Resistor(r) => {
-                rcl_nodes_end = Some(nodes_end(r));
-                model = self.rcl("r", r);
-                ElemKind::Resistor
-            }
-            InstanceCtxBuilder::Capacitor(r) => {
-                rcl_nodes_end = Some(nodes_end(r));
-                model = self.rcl("c", r);
-                ElemKind::Capacitor
-            }
-            InstanceCtxBuilder::Inductor(r) => {
-                rcl_nodes_end = Some(nodes_end(r));
-                model = self.rcl("l", r);
-                ElemKind::Inductor
-            }
+            InstanceCtxBuilder::Resistor(r) => self.rcl_parts(ElemKind::Resistor, "r", r),
+            InstanceCtxBuilder::Capacitor(r) => self.rcl_parts(ElemKind::Capacitor, "c", r),
+            InstanceCtxBuilder::Inductor(r) => self.rcl_parts(ElemKind::Inductor, "l", r),
             InstanceCtxBuilder::Voltage(v) => {
-                self.pin(&v.n1);
-                self.pin(&v.n2);
-                self.source(&v.source);
-                ElemKind::Vsource
+                self.source_parts(ElemKind::Vsource, [&v.n1, &v.n2], &v.source)
             }
             InstanceCtxBuilder::Current(i) => {
-                self.pin(&i.n1);
-                self.pin(&i.n2);
-                self.source(&i.source);
-                ElemKind::Isource
+                self.source_parts(ElemKind::Isource, [&i.n1, &i.n2], &i.source)
             }
-            InstanceCtxBuilder::MOSFET(m) => {
-                let m = reread.unwrap_or(m);
-                for n in [&m.nd, &m.ng, &m.ns].into_iter().chain(&m.nb) {
-                    self.pin(n);
-                }
-                for n in &m.extra_nodes {
-                    self.pin(n);
-                }
-                model = Some(self.sym(&m.mname));
-                self.mosfet_values(m, wl);
-                ElemKind::Mosfet
-            }
+            InstanceCtxBuilder::MOSFET(m) => self.mosfet_parts(reread.unwrap_or(m), wl),
             InstanceCtxBuilder::BJT(b) => {
-                for n in [&b.nc, &b.nb, &b.ne].into_iter().chain(&b.ns) {
-                    self.pin(n);
-                }
-                model = Some(self.sym(&b.mname));
-                self.positional(b.positional_params());
-                self.kvs(&b.params);
-                ElemKind::Bjt
+                let nodes = [&b.nc, &b.nb, &b.ne].into_iter().chain(&b.ns);
+                self.device_parts(
+                    ElemKind::Bjt,
+                    nodes,
+                    &b.mname,
+                    b.positional_params(),
+                    &b.params,
+                )
             }
             InstanceCtxBuilder::Diode(dd) => {
-                self.pin(&dd.nplus);
-                self.pin(&dd.nminus);
-                model = Some(self.sym(&dd.mname));
-                self.positional(dd.positional_params());
-                self.kvs(&dd.params);
-                ElemKind::Diode
+                let nodes = [&dd.nplus, &dd.nminus].into_iter();
+                let positional = dd.positional_params();
+                self.device_parts(ElemKind::Diode, nodes, &dd.mname, positional, &dd.params)
             }
             InstanceCtxBuilder::Subckt(x) => {
                 for n in &x.nodes {
                     self.pin(n);
                 }
-                callee = Some(self.sym(&x.cktname));
+                let callee = Some(self.sym(&x.cktname));
                 self.kvs(&x.params);
-                ElemKind::Instance
+                ElemParts {
+                    callee,
+                    ..ElemParts::of(ElemKind::Instance)
+                }
             }
             InstanceCtxBuilder::Unknown {
                 r#type,
@@ -354,37 +368,98 @@ impl ElemCx<'_> {
                     self.pin(n);
                 }
                 self.kvs(params);
-                ElemKind::Other(*r#type)
+                ElemParts::of(ElemKind::Other(*r#type))
             }
-            // the nodes only: the gain is no node, and an `F` or `H` line
-            // names its controlling sources, which are elements
-            InstanceCtxBuilder::ControlledSource(e) => {
-                self.pin(&e.n1);
-                self.pin(&e.n2);
-                for (p, n) in &e.ctrl_nodes {
-                    self.pin(p);
-                    self.pin(n);
-                }
-                self.kvs(&e.params);
-                ElemKind::Other(match e.kind {
-                    ControlledKind::E => b'e',
-                    ControlledKind::F => b'f',
-                    ControlledKind::G => b'g',
-                    ControlledKind::H => b'h',
-                })
-            }
+            InstanceCtxBuilder::ControlledSource(e) => self.controlled_parts(e),
             // (it names two inductors, which are elements, and no node)
             InstanceCtxBuilder::MutualInductor(k) => {
                 self.kvs(&k.params);
-                ElemKind::Other(b'k')
+                ElemParts::of(ElemKind::Other(b'k'))
             }
-        };
-        ElemParts {
-            kind,
-            model,
-            callee,
-            rcl_nodes_end,
         }
+    }
+
+    /// An R, C or L line `r` of type `kind` whose value is named `key`.
+    fn rcl_parts(&mut self, kind: ElemKind, key: &str, r: &RclBuilder) -> ElemParts {
+        let rcl_nodes_end = Some(nodes_end(r));
+        let model = self.rcl(key, r);
+        ElemParts {
+            model,
+            rcl_nodes_end,
+            ..ElemParts::of(kind)
+        }
+    }
+
+    /// A V or I line of type `kind` with the nodes `nodes` and the source
+    /// `source`.
+    fn source_parts(
+        &mut self,
+        kind: ElemKind,
+        nodes: [&Span; 2],
+        source: &SourceBuilder,
+    ) -> ElemParts {
+        for n in nodes {
+            self.pin(n);
+        }
+        self.source(source);
+        ElemParts::of(kind)
+    }
+
+    /// A MOSFET line `m` (`wl`: `.option wl`).
+    fn mosfet_parts(&mut self, m: &MOSFETBuilder, wl: bool) -> ElemParts {
+        for n in [&m.nd, &m.ng, &m.ns].into_iter().chain(&m.nb) {
+            self.pin(n);
+        }
+        for n in &m.extra_nodes {
+            self.pin(n);
+        }
+        let model = Some(self.sym(&m.mname));
+        self.mosfet_values(m, wl);
+        ElemParts {
+            model,
+            ..ElemParts::of(ElemKind::Mosfet)
+        }
+    }
+
+    /// A Q or D line of type `kind`: the nodes `nodes`, the model `mname`,
+    /// the numbers after it `positional` and the parameters `params`.
+    fn device_parts<'v>(
+        &mut self,
+        kind: ElemKind,
+        nodes: impl Iterator<Item = &'v Span>,
+        mname: &Span,
+        positional: impl Iterator<Item = (&'static str, &'v Span, &'v ValueBuilder)>,
+        params: &[KeyValueBuilder],
+    ) -> ElemParts {
+        for n in nodes {
+            self.pin(n);
+        }
+        let model = Some(self.sym(mname));
+        self.positional(positional);
+        self.kvs(params);
+        ElemParts {
+            model,
+            ..ElemParts::of(kind)
+        }
+    }
+
+    /// An E, F, G or H line `e`: the nodes only. The gain is no node, and
+    /// an `F` or `H` line names its controlling sources, which are
+    /// elements.
+    fn controlled_parts(&mut self, e: &ControlledSourceBuilder) -> ElemParts {
+        self.pin(&e.n1);
+        self.pin(&e.n2);
+        for (p, n) in &e.ctrl_nodes {
+            self.pin(p);
+            self.pin(n);
+        }
+        self.kvs(&e.params);
+        ElemParts::of(ElemKind::Other(match e.kind {
+            ControlledKind::E => b'e',
+            ControlledKind::F => b'f',
+            ControlledKind::G => b'g',
+            ControlledKind::H => b'h',
+        }))
     }
 
     fn sym(&mut self, sp: &Span) -> Sym {

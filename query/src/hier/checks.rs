@@ -20,7 +20,8 @@ use crate::{
     api::Level,
     intern::Sym,
     model::{DefId, Diag, ROOT},
-    names::{FxMap, plural},
+    names::FxMap,
+    show::plural,
 };
 use std::collections::HashSet;
 
@@ -399,11 +400,24 @@ pub(super) struct Rejections {
     protected: usize,
 }
 
+/// `s` for the plural of a count of `n`.
+fn s(n: usize) -> &'static str {
+    plural(n, "", "s")
+}
+
 impl Rejections {
     /// The note of the expanded totals: a lower bound, and caveats.
     pub(super) fn note(&self) -> Option<String> {
+        let mut notes = self.unresolved_notes();
+        self.rejected_line_caveats(&mut notes);
+        self.load_caveats(&mut notes);
+        (!notes.is_empty()).then(|| notes.join("; "))
+    }
+
+    /// The notes on the `X` lines with no visible definition: lower bounds,
+    /// or lines counted as nothing.
+    fn unresolved_notes(&self) -> Vec<String> {
         let mut notes = Vec::new();
-        let s = |n: usize| plural(n, "", "s");
         let Unresolved {
             rejected: unresolved,
             prot,
@@ -431,6 +445,12 @@ impl Rejections {
                 plural(va, "it is", "they are")
             ));
         }
+        notes
+    }
+
+    /// The caveats on the lines that make HSPICE reject the deck and that
+    /// the totals count, added to `notes`.
+    fn rejected_line_caveats(&self, notes: &mut Vec<String>) {
         let ports = self.ports;
         if ports > 0 {
             notes.push(format!(
@@ -467,6 +487,10 @@ impl Rejections {
                 plural(forms, "has", "have")
             ));
         }
+    }
+
+    /// The caveats on what the load did not read, added to `notes`.
+    fn load_caveats(&self, notes: &mut Vec<String>) {
         let load_errors = self.load_errors;
         if load_errors > 0 {
             notes.push(format!(
@@ -481,7 +505,6 @@ impl Rejections {
                 s(protected)
             ));
         }
-        (!notes.is_empty()).then(|| notes.join("; "))
     }
 }
 

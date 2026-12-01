@@ -58,9 +58,6 @@ use crate::{
 };
 use std::collections::{BTreeMap, HashSet};
 
-// shim: remove when params/paths/nets/dspf import from the new place
-pub(crate) use crate::names::{FxMap, FxSet, suggest};
-
 mod build;
 mod checks;
 mod csr;

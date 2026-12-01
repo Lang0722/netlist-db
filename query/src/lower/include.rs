@@ -7,6 +7,7 @@ use super::Lower;
 use crate::{
     api::Level,
     model::{DefId, LocIdx},
+    show::file_line,
 };
 use netlist_db::{
     FileId, ParseError, ParsedId, Pos,
@@ -151,7 +152,7 @@ impl IncludeWalk {
 
 /// `path:line` of `loc` (`paths`: the file paths).
 pub(super) fn loc_str(paths: &[String], loc: LocIdx) -> String {
-    format!("{}:{}", paths[loc.file as usize], loc.line)
+    file_line(&paths[loc.file as usize], loc.line)
 }
 
 impl<'p> Lower<'p> {

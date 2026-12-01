@@ -10,18 +10,6 @@ use crate::{
     model::{DefId, Diag, Element, ROOT, Root},
 };
 
-impl Netlist {
-    /// Where a line of definition `def` is, in a diagnostic: `at the top
-    /// level`, or ``in subckt `x` ``.
-    pub(crate) fn place(&self, def: DefId) -> String {
-        if def == ROOT {
-            "at the top level".to_owned()
-        } else {
-            format!("in subckt `{}`", self.def_display(def))
-        }
-    }
-}
-
 /// The diagnostic of a call cycle (`a` (`xb`) -> `b` (`xa`) -> `a`). On an
 /// instance path from the root (`reached`), HSPICE rejects the deck
 /// ("subcircuit a is defined recursively", golden `hier_reentry`): an

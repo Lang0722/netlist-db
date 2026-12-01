@@ -35,9 +35,10 @@ use crate::{
     DefLookup, Netlist,
     api::{DefParasitics, DspfFile, Level, Parasitics},
     model::{DefId, Diag, ElemKind, LocIdx, ROOT, Root},
-    names::{FxMap, plural},
+    names::FxMap,
     netkey::GROUND_KEY,
     paths::{Want, walk},
+    show::plural,
 };
 use scan::{DspfScan, is_dspf, scan};
 use std::path::Path;

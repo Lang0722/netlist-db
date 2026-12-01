@@ -21,9 +21,9 @@
 //! (`scripts/hspice_kit/README.md`): the first MOSFET that looks at a bin
 //! (breadth-first) evaluates them in its own instance.
 use super::{
-    bins::{Across, Limits, Size, bin_of, is_limit},
+    bins::{Across, BadSize, Limits, Size, bad_multiplier, bin_of, is_limit, ranges},
     budget::on_big_stack,
-    fmt::{cap_caveats, fmt_num, loc_str},
+    fmt::{cap_caveats, fmt_num},
     reasons::OUT_OF_RANGE,
     resolver::{Resolver, Statistical},
     scope::{LastLine, Text, scopes},
@@ -362,7 +362,7 @@ impl Netlist {
                     caveats.push(format!(
                         "the card is looked up along the instance path, as HSPICE looks up the card of a MOSFET (deck `q_model_dynamic` of `scripts/hspice_kit`); for a {} this was not probed, and the card `{name}` that the definition of the line sees is the one at {}",
                         kind.name(),
-                        loc_str(self, seen.loc)
+                        self.loc_string(seen.loc)
                     ));
                 }
                 Ok((j, md))
@@ -481,12 +481,12 @@ impl Netlist {
                     why,
                     passed: seen + n,
                 })?;
-                if let Some(ranges) = limits.hold(size, &opts) {
+                if limits.hold(size, opts.wnflag) {
                     caveats.extend(self.limits_below(r, j, k, d, &bins[..=n]));
                     return Ok(CardFound {
                         j,
                         md,
-                        by: By::Bin(ranges),
+                        by: By::Bin(ranges(&limits, size, opts.wnflag)),
                         passed: seen + n,
                     });
                 }
@@ -513,7 +513,7 @@ impl Netlist {
             fmt_num(size.l),
             fmt_num(size.w)
         );
-        if size.wnflag.unwrap_or(self.bin_opts.wnflag) && size.nf > 0.0 && size.nf != 1.0 {
+        if size.per_finger(self.bin_opts.wnflag) && size.nf > 0.0 && size.nf != 1.0 {
             why.push_str(&format!(
                 " (the bins compare W/NF = {})",
                 fmt_num(size.w / size.nf)
@@ -569,21 +569,18 @@ impl Netlist {
             nfin: value("nfin")?.unwrap_or(1.0),
             wsheet: value("wsheet")?.unwrap_or(0.0) * opts.scale,
         };
-        let bad = |what: &str, v: f64| -> Result<Size, String> {
-            Err(format!("{what}={}: HSPICE stops at this size", fmt_num(v)))
+        let stop = |BadSize { what, value }| -> Result<Size, String> {
+            Err(format!(
+                "{what}={}: HSPICE stops at this size",
+                fmt_num(value)
+            ))
         };
-        if size.l <= 0.0 {
-            return bad("L", size.l);
+        if let Some(bad) = size.bad() {
+            return stop(bad);
         }
-        if size.w < 0.0 {
-            return bad("W", size.w);
-        }
-        if size.nf < 0.0 {
-            return bad("NF", size.nf);
-        }
-        match value("m")? {
-            Some(m) if m <= 0.0 => bad("M", m),
-            _ => Ok(size),
+        match value("m")?.and_then(bad_multiplier) {
+            Some(bad) => stop(bad),
+            None => Ok(size),
         }
     }
 
@@ -611,19 +608,10 @@ impl Netlist {
     /// number) reads `nfin*` and `wsheet*`, not `wmin` and `wmax` (decks
     /// `k_lw`, `h_six_w_out`).
     fn across(&self, d: &Def, md: &ModelDef) -> Option<Across> {
-        let sets = |key: &str| self.card_key(d, md, key).is_some();
-        if !sets("lmin") || !sets("lmax") {
-            return None;
-        }
         let finfet = self
             .card_key(d, md, "level")
             .is_some_and(|cp| self.plain_number(md, cp) == Some(72.0));
-        let across = Across {
-            width: !finfet && sets("wmin") && sets("wmax"),
-            fins: finfet && sets("nfinmin") && sets("nfinmax"),
-            sheet: finfet && sets("wsheetmin") && sets("wsheetmax"),
-        };
-        (across.width || across.fins || across.sheet).then_some(across)
+        Across::of(|key| self.card_key(d, md, key).is_some(), finfet)
     }
 
     /// The ranges of the bin `md` of `d`, evaluated at level `j`: each
@@ -654,7 +642,8 @@ impl Netlist {
                 Err(why) => Err(format!("{what} of model `{card}`: {why}")),
             }
         };
-        let l = (param("lmin", scalm)?, param("lmax", scalm)?);
+        let lmin = param("lmin", scalm)?;
+        let lmax = param("lmax", scalm)?;
         let width = if across.width {
             Some((param("wmin", scalm)?, param("wmax", scalm)?))
         } else {
@@ -671,7 +660,8 @@ impl Netlist {
             None
         };
         Ok(Limits {
-            l,
+            lmin,
+            lmax,
             width,
             fins,
             sheet,
@@ -789,7 +779,7 @@ impl Netlist {
             if let Some(a) = o.alter {
                 out.push(format!(
                     "`.alter #{a}` at {} defines the card `{name}` again: this answer describes the first run",
-                    loc_str(self, o.loc)
+                    self.loc_string(o.loc)
                 ));
             }
         }

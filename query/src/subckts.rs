@@ -519,7 +519,7 @@ impl Netlist {
                 dups.dedup();
                 let mut caveats: Vec<String> = dups
                     .into_iter()
-                    .filter(|&x| self.defs[x.idx()].has_dup)
+                    .filter(|&x| self.defs[x.idx()].first_dup.is_some())
                     .map(dup_caveat)
                     .collect();
                 if let Some(text) = m.and_then(|m| self.m_not_positive(d, e, m)) {
@@ -549,7 +549,7 @@ impl Netlist {
                     m: params
                         .iter()
                         .find(|p| Some(p.name) == m)
-                        .map(|p| self.name_text(p).text),
+                        .map(|p| self.param_shown(p)),
                     copies: copies.count(),
                     caveats,
                 }

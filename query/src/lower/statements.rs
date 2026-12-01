@@ -7,6 +7,7 @@ use crate::{
     api::Level,
     intern::Sym,
     model::{BinOptions, CardParam, DefId, Diag, FuncDef, LocIdx, ModelDef, ParamDef, Parhier},
+    show::plural,
     text::{has_braces, line_at, next_token, value_start},
 };
 use netlist_db::{
@@ -15,6 +16,7 @@ use netlist_db::{
         ModelBuilder, ModelTypeBuilder, ParamFuncBuilder, TokenBuilder, UnknownBuilder,
         ValueBuilder,
     },
+    models::options::{OptionItem, bin_number, wnflag_item},
     parser::canonical_cmd,
 };
 
@@ -45,10 +47,10 @@ pub(super) struct BinOptionReader {
 
 impl BinOptionReader {
     /// Reads the top-level first-run `.option` item `key` (with `value`, in
-    /// file `text`) as the model selector does (`src/models/bins.rs`,
-    /// `Options::new`): only a plain number sets `scale`, `scalm`, `defl`
-    /// and `defw`, and `wnflag` is set by a bare item, a number, or a
-    /// number in quotes.
+    /// file `text`) with the rules of the model selector
+    /// (`netlist_db::models::options`): only a plain number sets `scale`,
+    /// `scalm`, `defl` and `defw`, and `wnflag` is set by a bare item, a
+    /// number, or a number in quotes.
     fn read(&mut self, key: &str, value: Option<&ValueBuilder>, text: &str) {
         let numbers = [
             ("scale", &mut self.scale),
@@ -64,14 +66,7 @@ impl BinOptionReader {
                 *number = Some(x);
             }
         } else if key.eq_ignore_ascii_case("wnflag") {
-            let flag = match value {
-                None => Some(true),
-                Some(&ValueBuilder::Num(x)) => Some(x != 0.0),
-                Some(&ValueBuilder::Expr(sp)) => text[sp.start..sp.end()]
-                    .parse::<f64>()
-                    .ok()
-                    .map(|x| x != 0.0),
-            };
+            let flag = wnflag_item(option_item(value, text));
             if flag.is_some() {
                 self.wnflag = flag;
             }
@@ -82,14 +77,23 @@ impl BinOptionReader {
     /// default back.
     pub(super) fn options(&self) -> BinOptions {
         let d = BinOptions::default();
-        let number = |n: Option<f64>, default: f64| n.filter(|&x| x > 0.0).unwrap_or(default);
         BinOptions {
-            scale: number(self.scale, d.scale),
-            scalm: number(self.scalm, d.scalm),
-            defl: number(self.defl, d.defl),
-            defw: number(self.defw, d.defw),
+            scale: bin_number(self.scale, d.scale),
+            scalm: bin_number(self.scalm, d.scalm),
+            defl: bin_number(self.defl, d.defl),
+            defw: bin_number(self.defw, d.defw),
             wnflag: self.wnflag.unwrap_or(d.wnflag),
         }
+    }
+}
+
+/// The value of an `.option` item (in file `text`) as the option rules of
+/// the model selector read it.
+pub(super) fn option_item<'t>(value: Option<&ValueBuilder>, text: &'t str) -> OptionItem<'t> {
+    match value {
+        None => OptionItem::Bare,
+        Some(&ValueBuilder::Num(x)) => OptionItem::Number(x),
+        Some(&ValueBuilder::Expr(sp)) => OptionItem::Text(&text[sp.start..sp.end()]),
     }
 }
 
@@ -133,7 +137,7 @@ impl AnalysisCounts {
         // the commands are in the order of their first lines, and each
         // diagnostic before goes in first
         for (k, c) in self.commands.into_iter().enumerate() {
-            let lines = if c.count == 1 { "line" } else { "lines" };
+            let lines = plural(c.count, "line", "lines");
             let note = if c.cmd == "temp" {
                 " (its first value is the temperature that `temper` gives)"
             } else {

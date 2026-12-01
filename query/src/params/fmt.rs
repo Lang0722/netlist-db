@@ -1,11 +1,8 @@
-//! How the answers write numbers, texts and places, and the cap on the
-//! caveats of one answer.
+//! How the answers of parameter resolution write numbers and texts, and
+//! the cap on the caveats of one answer (places and parameter texts:
+//! `crate::show`).
 
-use crate::{
-    Netlist,
-    api::DEFAULT_LIMIT,
-    model::{LocIdx, ParamDef},
-};
+use crate::api::DEFAULT_LIMIT;
 use std::borrow::Cow;
 
 /// The longest expression text quoted in a reason, in characters.
@@ -25,20 +22,6 @@ pub(super) fn cap_caveats(c: &mut Vec<String>) {
             "{more} more caveats are not listed (an answer lists at most {MAX_CAVEATS})"
         ));
     }
-}
-
-/// The text of `p` for answers.
-pub(crate) fn param_text(net: &Netlist, p: &ParamDef) -> String {
-    net.param_text(p)
-        .map(Cow::into_owned)
-        .or_else(|| p.num.map(|n| n.to_string()))
-        .unwrap_or_default()
-}
-
-/// The place `loc` as `file:line`.
-pub(crate) fn loc_str(net: &Netlist, loc: LocIdx) -> String {
-    let l = net.loc(loc);
-    format!("{}:{}", l.file, l.line)
 }
 
 /// `msg` with each word that is a number of more than 12 characters

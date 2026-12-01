@@ -4,6 +4,18 @@
 //! quote and brace forms that HSPICE rejects. The loader and parameter
 //! resolution both read statements this way.
 //!
+//! A statement is read token by token in three ways, all from
+//! [`next_token`] (which passes over spaces, comments and `+` line
+//! starts):
+//! - [`token_at`]: a word or a number; a space or a `$` ends it (the
+//!   number of a value, the word after a value);
+//! - [`positional_token`]: a token of an R, C or L line before its
+//!   `key=value` words (`crate::rcl`): a quoted expression is one token,
+//!   a `=` also ends a token, and a `key=` word ends the scan;
+//! - [`keywords`], [`keyword_before`] and [`after_eq`]: the `key=value`
+//!   words themselves, where quoted texts and `{…}` groups are passed
+//!   over.
+//!
 //! [`one_line`] is a quote-aware superset of
 //! `netlist_db::instance::source_args`: the two differ where HSPICE rejects
 //! a deck (see [`QuoteFault`]), so both stay.
@@ -197,17 +209,63 @@ pub(crate) fn value_start(text: &str, key_end: usize) -> Option<usize> {
 /// comment, also right after a number, as in the parser). See
 /// [`next_token`] for what comes before it.
 pub(crate) fn num_token(text: &str, from: usize, x: f64) -> Option<(usize, usize)> {
-    let b = text.as_bytes();
-    let start = next_token(b, from)?;
-    let mut end = start;
-    while end < b.len() && !b[end].is_ascii_whitespace() && b[end] != b'$' {
-        end += 1;
-    }
+    let (start, end) = token_at(text.as_bytes(), from)?;
     let token = text.get(start..end)?;
     match netlist_expr::scan_number(token) {
         Some((v, n)) if n == token.len() && v == x => Some((start, end)),
         _ => None,
     }
+}
+
+/// The next token of the statement at or after byte `from`: its byte
+/// range. It starts as [`next_token`] says and ends at a space or at a `$`
+/// (a comment, also right after a word, as in the parser).
+pub(crate) fn token_at(b: &[u8], from: usize) -> Option<(usize, usize)> {
+    let start = next_token(b, from)?;
+    let end = b[start..]
+        .iter()
+        .position(|&c| c.is_ascii_whitespace() || c == b'$')
+        .map_or(b.len(), |n| start + n);
+    Some((start, end))
+}
+
+/// The token of an R, C or L line that starts first at or after byte `at`,
+/// before the first `key=value`: its byte range. Unlike [`token_at`], a
+/// quoted expression is one token (with its quotes), and an unquoted token
+/// also ends at a `=`; `None` when the next token is a `key=` word
+/// (`r=5k`, `r = 5k`: the keywords start) or the statement ends.
+pub(crate) fn positional_token(b: &[u8], at: usize) -> Option<(usize, usize)> {
+    let start = next_token(b, at)?;
+    let end = if b[start] == b'\'' {
+        b[start + 1..]
+            .iter()
+            .position(|&c| c == b'\'')
+            .map_or(b.len(), |n| start + n + 2)
+    } else {
+        b[start..]
+            .iter()
+            .position(|&c| c.is_ascii_whitespace() || matches!(c, b'$' | b'='))
+            .map_or(b.len(), |n| start + n)
+    };
+    if end == start || b.get(end) == Some(&b'=') || next_token(b, end).is_some_and(|n| b[n] == b'=')
+    {
+        return None;
+    }
+    Some((start, end))
+}
+
+/// The tokens of [`positional_token`] from byte `at` of `text`, at most
+/// `max` (`R1 a b rval 0.004 1e-5 r=5k` gives `0.004`, `1e-5` after
+/// `rval`).
+pub(crate) fn positional_words(text: &str, mut at: usize, max: usize) -> Vec<&str> {
+    let mut out = Vec::new();
+    while out.len() < max
+        && let Some((start, end)) = positional_token(text.as_bytes(), at)
+    {
+        out.push(&text[start..end]);
+        at = end;
+    }
+    out
 }
 
 /// The start of the next token at or after byte `at` in its statement:

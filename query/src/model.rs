@@ -8,6 +8,7 @@
 //! arenas of that definition, so an element owns no heap memory.
 
 use crate::{api::Level, intern::Sym};
+use netlist_db::models::options;
 
 /// A definition: the top level ([`ROOT`]) or one `.subckt`/`.macro`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -172,7 +173,7 @@ impl CardParam {
 }
 
 /// The `.option` items that choose the bin of a MOSFET, read as the model
-/// selector reads them (`src/models/bins.rs`, `Options::new`): those of the
+/// selector reads them (`netlist_db::models::options`): those of the
 /// top level of the first run, the last plain number of each, where a value
 /// of 0 or less gives the default back. HSPICE ignores other values (`'7u'`,
 /// a name, an expression: decks `opt_scale_*`, `opd_*`, `os_*`, `zd_*`,
@@ -196,11 +197,11 @@ pub(crate) struct BinOptions {
 impl Default for BinOptions {
     fn default() -> Self {
         BinOptions {
-            scale: 1.0,
-            scalm: 1.0,
-            defl: 1e-4,
-            defw: 1e-4,
-            wnflag: true,
+            scale: options::DEFAULT_SCALE,
+            scalm: options::DEFAULT_SCALM,
+            defl: options::DEFAULT_DEFL,
+            defw: options::DEFAULT_DEFW,
+            wnflag: options::DEFAULT_WNFLAG,
         }
     }
 }
@@ -374,10 +375,12 @@ pub(crate) struct Def {
     /// scope (HSPICE rejects the deck, golden `dup_subckt`): the earlier,
     /// active one.
     pub(crate) dup_of: Option<DefId>,
-    /// A later definition in the same scope has this name.
+    /// A later definition in the same scope has this name: the same as
+    /// `first_dup.is_some()`, which `crate::paths` and the lowering tests
+    /// read.
     pub(crate) has_dup: bool,
     /// The line of the first later definition in the same scope with this
-    /// name (set with `has_dup`).
+    /// name.
     pub(crate) first_dup: Option<LocIdx>,
     /// The body holds an `.if` block: two lines with one name can be in
     /// different branches (`duplicate_element` is then a Warning).
@@ -463,8 +466,17 @@ pub(crate) struct Swept {
     /// The analysis line.
     pub(crate) loc: LocIdx,
     /// The `.data` block that holds the name, when the analysis sweeps a
-    /// `.data` block (`.dc data=d1`): its name and line.
-    pub(crate) data: Option<(Sym, LocIdx)>,
+    /// `.data` block (`.dc data=d1`).
+    pub(crate) data: Option<SweptBlock>,
+}
+
+/// A `.data` block that an analysis sweeps (see [`Swept::data`]).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SweptBlock {
+    /// Its name.
+    pub(crate) name: Sym,
+    /// Its `.data` line.
+    pub(crate) loc: LocIdx,
 }
 
 /// An element line of the first run that a load error skipped: its pins

@@ -16,9 +16,8 @@ use crate::{
     Netlist,
     api::NameText,
     intern::Sym,
-    lower::{after_eq, next_token, one_line},
     model::{DefId, ElemIdx, ElemKind, Element, LocIdx, ModelDef, ParamDef, ROOT},
-    params::{loc_str, param_text},
+    text::{after_eq, one_line, positional_token, positional_words, token_at},
 };
 use netlist_expr::Expr;
 use std::borrow::Cow;
@@ -210,7 +209,8 @@ impl Netlist {
         })
     }
 
-    /// The token right after the text of `p` on its statement.
+    /// The token right after the text of `p` on its statement (see
+    /// [`token_at`]).
     fn word_after(&self, p: &ParamDef) -> Option<&str> {
         let t = p.text?;
         let text = &self.files[t.file as usize].text;
@@ -219,54 +219,20 @@ impl Netlist {
         if b.get(at) == Some(&b'\'') {
             at += 1;
         }
-        let start = next_token(b, at)?;
-        let end = b[start..]
-            .iter()
-            .position(|&c| c.is_ascii_whitespace() || c == b'$')
-            .map_or(b.len(), |n| start + n);
+        let (start, end) = token_at(b, at)?;
         text.get(start..end)
     }
 
     /// The token of the R, C or L line `e` that starts first at or after
-    /// byte `at`, before the first `key=value`: its start and end. A quoted
-    /// expression is one token.
+    /// byte `at`, before the first `key=value` (see [`positional_token`]).
     fn token_from(&self, e: &Element, at: usize) -> Option<(usize, usize)> {
-        let b = self.files[e.loc.file as usize].text.as_bytes();
-        let start = next_token(b, at)?;
-        let end = if b[start] == b'\'' {
-            b[start + 1..]
-                .iter()
-                .position(|&c| c == b'\'')
-                .map_or(b.len(), |n| start + n + 2)
-        } else {
-            b[start..]
-                .iter()
-                .position(|&c| c.is_ascii_whitespace() || matches!(c, b'$' | b'='))
-                .map_or(b.len(), |n| start + n)
-        };
-        // `r=5k`, `r = 5k`: the keywords start
-        if end == start
-            || b.get(end) == Some(&b'=')
-            || next_token(b, end).is_some_and(|n| b[n] == b'=')
-        {
-            return None;
-        }
-        Some((start, end))
+        positional_token(self.files[e.loc.file as usize].text.as_bytes(), at)
     }
 
     /// The tokens of the R, C or L line `e` from byte `at`, before the
-    /// first `key=value`, at most 4 (`R1 a b rval 0.004 1e-5 r=5k` gives
-    /// `0.004`, `1e-5` after `rval`).
-    fn words_from(&self, e: &Element, mut at: usize) -> Vec<&str> {
-        let text = &self.files[e.loc.file as usize].text;
-        let mut out = Vec::new();
-        while out.len() < 4
-            && let Some((start, end)) = self.token_from(e, at)
-        {
-            out.push(&text[start..end]);
-            at = end;
-        }
-        out
+    /// first `key=value`, at most 4 (see [`positional_words`]).
+    fn words_from(&self, e: &Element, at: usize) -> Vec<&str> {
+        positional_words(&self.files[e.loc.file as usize].text, at, 4)
     }
 
     /// The end of the model token of the R, C or L line `e`, whose second
@@ -379,11 +345,11 @@ impl Netlist {
         let mut why = Vec::new();
         for it in reading.items {
             let text = match it.src {
-                RclSrc::Param(p) => Some(self.name_text(p).text),
+                RclSrc::Param(p) => Some(self.param_shown(p)),
                 RclSrc::Word(w, _) => Some(w),
                 RclSrc::Fail(reason, p) => {
                     why.push(reason);
-                    p.map(|p| self.name_text(p).text)
+                    p.map(|p| self.param_shown(p))
                 }
             };
             if let Some(text) = text {
@@ -515,85 +481,110 @@ impl Netlist {
         let e = l.e;
         let params = l.params;
         let mname = e.model.map_or("", |m| self.syms.name(m));
-        let mut items: Vec<RclItem<'n>> = params.iter().map(|p| RclItem::param(self, p)).collect();
-        let mut model = e.model;
-        let mut caveats = Vec::new();
-        let mut rejected = None;
+        let mut r = RclReading {
+            items: params.iter().map(|p| RclItem::param(self, p)).collect(),
+            model: e.model,
+            caveats: Vec::new(),
+            rejected: None,
+        };
         let vi = l.vi.unwrap_or_default();
         match form {
             RclForm::Plain => {}
-            RclForm::ModelCard(md) => items[vi].caveats.push(self.model_caveat(md)),
+            RclForm::ModelCard(md) => r.items[vi].caveats.push(self.model_caveat(md)),
             RclForm::ModelOnly(md) => {
-                model = Some(md.name);
-                items[vi].src = RclSrc::Fail(self.model_only(md), Some(&params[vi]));
+                r.model = Some(md.name);
+                r.items[vi].src = RclSrc::Fail(self.model_only(md), Some(&params[vi]));
             }
             RclForm::NoValue => {
                 if e.model.is_some() {
-                    caveats.push(no_card(mname));
+                    r.caveats.push(no_card(mname));
                 }
                 let none = RclSrc::Fail(NO_VALUE.to_owned(), None);
-                items.insert(0, RclItem::named(self, l.key, none));
+                r.items.insert(0, RclItem::named(self, l.key, none));
             }
             RclForm::QuotedValue { text, rest } => {
                 let (quoted, caveat) = self.quoted_items(l, &text, &rest);
-                items = quoted;
-                caveats.extend(caveat);
+                r.items = quoted;
+                r.caveats.extend(caveat);
             }
             RclForm::NameBeforeKey { tcs, then_model } => {
-                let v = &params[vi];
-                let mut why = vec![self.before_key_why(v, mname, &tcs, e.kind, ValueText::Name)];
-                model = None;
-                if let Some((w, card)) = then_model {
-                    model = card.map(|md| md.name);
-                    why.push(format!(
-                        "`{w}` after it is the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`)"
-                    ));
-                    caveats.push(card.map_or_else(|| no_card(w), |md| self.model_caveat(md)));
-                }
-                items = self.name_before_key(params, vi, mname, &tcs, why);
+                self.read_name_before_key(l, &mut r, &tcs, then_model);
             }
-            RclForm::ValueThenModel => caveats.push(no_card(mname)),
+            RclForm::ValueThenModel => r.caveats.push(no_card(mname)),
             RclForm::NameModel { word, card } => {
-                model = Some(card.name);
+                r.model = Some(card.name);
                 let why = name_then_model(e.kind, mname, word);
                 if e.kind == ElemKind::Resistor {
-                    rejected = Some(why.clone());
+                    r.rejected = Some(why.clone());
                 }
-                items[vi].src = RclSrc::Fail(why, Some(&params[vi]));
+                r.items[vi].src = RclSrc::Fail(why, Some(&params[vi]));
             }
-            RclForm::InductorValueModel { word } => {
-                let v = &params[vi];
-                items[vi] = RclItem {
-                    src: RclSrc::Word(mname.to_owned(), v.loc),
-                    caveats: vec![format!(
-                        "`{mname}` names no visible `.model` card, so it is read as the value and `{word}` as the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`; with a parameter name as the value, golden `ind_name_model`)"
-                    )],
-                    ..RclItem::param(self, v)
-                };
-                model = self.syms.get(word);
-                match model.and_then(|m| l.card(self, m)) {
-                    Some(md) => items[vi].caveats.push(self.model_caveat(md)),
-                    None => caveats.push(no_card(word)),
-                }
-            }
+            RclForm::InductorValueModel { word } => self.read_inductor_value_model(l, &mut r, word),
             RclForm::ShiftedTc => {
-                model = None;
-                items = self.shifted_tc(params, vi, mname);
+                r.model = None;
+                r.items = self.shifted_tc(params, vi, mname);
             }
         }
         // the value has a fixed name, whatever the deck's spelling of
         // `r=` or of a `.param R`
         let ksym = self.syms.get(l.key);
-        for it in &mut items {
+        for it in &mut r.items {
             if it.sym.is_some() && it.sym == ksym {
                 l.key.clone_into(&mut it.name);
             }
         }
-        RclReading {
-            items,
-            model,
-            caveats,
-            rejected,
+        r
+    }
+
+    /// The reading `r` of the line `l` in the form
+    /// [`RclForm::NameBeforeKey`] (the words `tcs` after the value, and the
+    /// model word after it, with its visible card).
+    fn read_name_before_key<'n>(
+        &'n self,
+        l: &RclLine<'n>,
+        r: &mut RclReading<'n>,
+        tcs: &[&str],
+        then_model: Option<(&str, Option<&'n ModelDef>)>,
+    ) {
+        let e = l.e;
+        let mname = e.model.map_or("", |m| self.syms.name(m));
+        let vi = l.vi.unwrap_or_default();
+        let v = &l.params[vi];
+        let mut why = vec![self.before_key_why(v, mname, tcs, e.kind, ValueText::Name)];
+        r.model = None;
+        if let Some((w, card)) = then_model {
+            r.model = card.map(|md| md.name);
+            why.push(format!(
+                "`{w}` after it is the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`)"
+            ));
+            r.caveats
+                .push(card.map_or_else(|| no_card(w), |md| self.model_caveat(md)));
+        }
+        r.items = self.name_before_key(l.params, vi, mname, tcs, why);
+    }
+
+    /// The reading `r` of the line `l` in the form
+    /// [`RclForm::InductorValueModel`] (the model word `word`).
+    fn read_inductor_value_model<'n>(
+        &'n self,
+        l: &RclLine<'n>,
+        r: &mut RclReading<'n>,
+        word: &str,
+    ) {
+        let mname = l.e.model.map_or("", |m| self.syms.name(m));
+        let vi = l.vi.unwrap_or_default();
+        let v = &l.params[vi];
+        r.items[vi] = RclItem {
+            src: RclSrc::Word(mname.to_owned(), v.loc),
+            caveats: vec![format!(
+                "`{mname}` names no visible `.model` card, so it is read as the value and `{word}` as the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`; with a parameter name as the value, golden `ind_name_model`)"
+            )],
+            ..RclItem::param(self, v)
+        };
+        r.model = self.syms.get(word);
+        match r.model.and_then(|m| l.card(self, m)) {
+            Some(md) => r.items[vi].caveats.push(self.model_caveat(md)),
+            None => r.caveats.push(no_card(word)),
         }
     }
 
@@ -637,7 +628,7 @@ impl Netlist {
         let mut c = format!(
             "the element has the model `{}` (`.model` at {}): some parameters of the card (a scale, a TC) can change the effective value, and this value does not use them (resolve_model gives the card's parameters)",
             self.syms.name(md.name),
-            loc_str(self, md.loc)
+            self.loc_string(md.loc)
         );
         for o in self.defs[ROOT.idx()]
             .models
@@ -647,7 +638,7 @@ impl Netlist {
             if let Some(a) = o.alter {
                 c.push_str(&format!(
                     ". `.alter #{a}` at {} defines the model again (this is the first run)",
-                    loc_str(self, o.loc)
+                    self.loc_string(o.loc)
                 ));
             }
         }
@@ -661,7 +652,7 @@ impl Netlist {
         format!(
             "`{name}` is a model (`.model {name} {}` at {}): the value comes from the model card, which this query does not read (resolve_model gives the card's parameters)",
             self.syms.name(md.kind),
-            loc_str(self, md.loc)
+            self.loc_string(md.loc)
         )
     }
 
@@ -679,7 +670,7 @@ impl Netlist {
         form: ValueText,
     ) -> String {
         let quoted = form == ValueText::Quoted;
-        let kv = format!("{}={}", self.syms.name(v.name), param_text(self, v));
+        let kv = format!("{}={}", self.syms.name(v.name), self.param_shown(v));
         let mut why = if quoted {
             format!(
                 "the quoted expression `'{value}'` in the place of the value is the value: HSPICE uses it and not the `{kv}` after it, on R, C and L lines (golden `rcl_quoted_sticky_local`, `rcl_quoted_more`); a number there gives the `{kv}` value (golden `elem_dup_kw`)"
@@ -794,14 +785,14 @@ impl Netlist {
                 .map(str::to_owned),
         };
         let third = params.iter().find(|p| is_tc(p, tc2) && positional(p));
-        let vtext = param_text(self, v);
+        let vtext = self.param_shown(v);
         let mut why = format!(
             "`{mname}` names no visible `.model` card, so it is read as the value and `{vtext}` as TC1, as in `R1 1 0 1k 0.004` (golden `res_tc_positional`, `cl_tc_positional`; with a parameter name as the value, golden `rcl_param_tc`, `rcl_name_first_cl`)"
         );
         if let Some(p) = third {
             why.push_str(&format!(
                 ". The third number after the value (`{}`) has no place and is not used",
-                param_text(self, p)
+                self.param_shown(p)
             ));
         }
         let mut out: Vec<RclItem<'n>> = Vec::with_capacity(params.len() + 1);

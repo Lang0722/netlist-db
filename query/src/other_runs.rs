@@ -1,9 +1,9 @@
 //! The caveats of the runs other than the first: the `.alter` blocks that
 //! change a definition, an element, an option or the temperature, and the
 //! analyses that sweep a name. The answers describe the first run, with
-//! these caveats. `crate::hier` and `crate::element_info` use them too.
+//! these caveats: parameter resolution (`crate::params`),
+//! `crate::element_info` and `crate::subckts` add them.
 
-use super::fmt::loc_str;
 use crate::{
     Netlist,
     intern::Sym,
@@ -15,7 +15,7 @@ impl Netlist {
     /// The caveats of `.alter` blocks that set `.option parhier`, or that
     /// redefine a definition of the path `w`, an `X` line of the path or
     /// the element at its end.
-    pub(super) fn alter_caveats(&self, w: &Walk) -> Vec<String> {
+    pub(crate) fn alter_caveats(&self, w: &Walk) -> Vec<String> {
         let mut out = Vec::new();
         if self.alters.is_empty() {
             return out;
@@ -25,7 +25,7 @@ impl Netlist {
             if let Some(a) = p.alter {
                 out.push(format!(
                     "`.option parhier` is set again by .alter #{a} at {}: this answer uses the first run's parhier ({}), and a later run can take other definitions (golden `alter`: the changes of the `.alter` blocks accumulate over the runs)",
-                    loc_str(self, p.loc),
+                    self.loc_string(p.loc),
                     match self.parhier {
                         Parhier::Local => "local",
                         Parhier::Global => "global",
@@ -67,7 +67,7 @@ impl Netlist {
                     format!(
                         "subckt `{}` is defined again by .alter #{a} at {}: this answer describes the first run",
                         self.def_display(d),
-                        loc_str(self, o.loc)
+                        self.loc_string(o.loc)
                     )
                 })
             })
@@ -90,7 +90,7 @@ impl Netlist {
                     format!(
                         "`{}` is changed by .alter #{a} at {}: this answer describes the first run (golden `alter`: the changes of the `.alter` blocks accumulate over the runs)",
                         self.syms.name(name),
-                        loc_str(self, o.loc)
+                        self.loc_string(o.loc)
                     )
                 })
             })
@@ -101,25 +101,25 @@ impl Netlist {
     /// `n` (a parameter, a source, `temp`): the answer gives the value of
     /// the deck, the nominal one, which is the `.op` value (golden
     /// `sweep_op`).
-    pub(super) fn swept_caveats(&self, n: Sym) -> Vec<String> {
+    pub(crate) fn swept_caveats(&self, n: Sym) -> Vec<String> {
         // `swept` is sorted by name
         let at = self.swept.partition_point(|s| s.name < n);
         self.swept[at..]
             .iter()
             .take_while(|s| s.name == n)
             .map(|s| {
-                let via = s.data.map_or(String::new(), |(d, at)| {
+                let via = s.data.map_or(String::new(), |block| {
                     format!(
                         " (a parameter of the `.data` block `{}` at {})",
-                        self.syms.name(d),
-                        loc_str(self, at)
+                        self.syms.name(block.name),
+                        self.loc_string(block.loc)
                     )
                 });
                 format!(
                     "`{}` is swept by .{} at {}{via}; this is the nominal value, the one of the deck, which is the `.op` value",
                     self.syms.name(n),
                     s.cmd,
-                    loc_str(self, s.loc)
+                    self.loc_string(s.loc)
                 )
             })
             .collect()
@@ -127,14 +127,14 @@ impl Netlist {
 
     /// The caveats of the `.temp` lines of `.alter` blocks: they set the
     /// temperature of the later runs.
-    pub(super) fn temp_alter_caveats(&self) -> Vec<String> {
+    pub(crate) fn temp_alter_caveats(&self) -> Vec<String> {
         self.temps
             .iter()
             .filter_map(|p| {
                 p.alter.map(|a| {
                     format!(
                         "the temperature is set again by .alter #{a} at {}: this is the first run's temperature",
-                        loc_str(self, p.loc)
+                        self.loc_string(p.loc)
                     )
                 })
             })
@@ -142,7 +142,7 @@ impl Netlist {
     }
 
     /// The caveats of the `.option <name>` items of `.alter` blocks.
-    pub(super) fn option_alter_caveats(&self, name: &str) -> Vec<String> {
+    pub(crate) fn option_alter_caveats(&self, name: &str) -> Vec<String> {
         let Some(sym) = self.syms.get(name) else {
             return Vec::new();
         };
@@ -153,7 +153,7 @@ impl Netlist {
                 p.alter.map(|a| {
                     format!(
                         "`.option {name}` is set again by .alter #{a} at {}: this is the first run's value",
-                        loc_str(self, p.loc)
+                        self.loc_string(p.loc)
                     )
                 })
             })

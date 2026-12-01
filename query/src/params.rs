@@ -16,9 +16,8 @@
 //!
 //! Its clients are the queries [`Netlist::resolve_param`] (`param`),
 //! [`Netlist::resolve_element`] (`element`) and [`Netlist::resolve_model`]
-//! (`cards`, with the bin rules in `bins`). `other_runs` holds the caveats
-//! of the `.alter` blocks and sweeps, which `crate::hier` and
-//! `crate::paths` use too.
+//! (`cards`, with the bin rules in `bins`). They add the caveats of the
+//! `.alter` blocks and sweeps of `crate::other_runs`.
 //!
 //! Everything is computed on demand for one path, and memoized within one
 //! call only.
@@ -36,15 +35,11 @@ mod fmt;
 mod funcs;
 mod graph;
 mod index;
-mod other_runs;
 mod param;
 mod reasons;
 mod resolver;
 mod scope;
 mod source_t0;
-
-pub(crate) use fmt::{loc_str, param_text};
-pub(crate) use funcs::{STATISTICAL, statistical};
 
 #[cfg(test)]
 mod tests;

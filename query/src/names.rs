@@ -72,8 +72,3 @@ pub(crate) fn suggest<'a>(
     close.dedup_by(|a, b| a.1 == b.1);
     close.into_iter().take(5).map(|(_, s)| s).collect()
 }
-
-/// `one` when `n` is 1, else `many`.
-pub(crate) fn plural<'a>(n: usize, one: &'a str, many: &'a str) -> &'a str {
-    if n == 1 { one } else { many }
-}

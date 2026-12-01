@@ -19,9 +19,10 @@ use crate::{
     dspf::Dspf,
     intern::Sym,
     model::{Def, DefId, ElemIdx, ElemKind, PinRole, pin_role},
-    names::{plural, suggest},
+    names::suggest,
     netkey::GROUND_KEY,
     paths::{BindScope, Capped, InstanceScope, ScopeUse, instance_scope},
+    show::plural,
 };
 use std::borrow::Cow;
 
