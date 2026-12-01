@@ -38,7 +38,7 @@ impl Span {
     /// first line is 1). A span holds at most 4 GiB. Only two texts can be
     /// longer, and only in a file over 4 GiB: the text of a `.subckt` and the
     /// rest of the file after `.alter`. The parser cuts them with
-    /// [`Span::capped_len`].
+    /// `Span::capped_len`.
     #[inline]
     pub fn new(start: usize, end: usize, line_num: u32) -> Self {
         Self {

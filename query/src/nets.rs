@@ -333,7 +333,7 @@ impl Netlist {
     /// scope).
     ///
     /// `net` can also be an HSPICE full node name below the scope
-    /// (`x1.xm1.n1`, see [`Netlist::full_name`]).
+    /// (`x1.xm1.n1`, see `Netlist::full_name`).
     pub fn net_info(
         &self,
         scope_path: &str,

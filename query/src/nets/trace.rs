@@ -96,7 +96,7 @@ impl Netlist {
     /// the net of the parent on that pin, `Both` from every net reached.
     /// Breadth-first, nearest first; each (instance, net) once. Ground and
     /// the `.global` names connect at every level by name, so the trace
-    /// does not follow them. At most [`MAX_HOPS`] steps: more gives
+    /// does not follow them. At most `MAX_HOPS` steps: more gives
     /// `truncated`.
     pub fn trace_net(
         &self,

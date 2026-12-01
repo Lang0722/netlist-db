@@ -38,7 +38,7 @@
 //!   ones), the values passed, and the active branches of earlier blocks. The
 //!   statements of the active branch take their place in the file, so a later
 //!   plain `.param` wins over a branch, and a branch over an earlier one. A value
-//!   passed hides them all. (See [`Scope::activate`].)
+//!   passed hides them all. (See `Scope::activate`.)
 //!
 //! Comparisons and truth, as measured (decks `cmp_*`, `eq_edge`, `tr_*`, `xo_*`):
 //! - Two values within a relative 1e-13 are equal, for all six comparisons.

@@ -375,7 +375,7 @@ states its one job; this table says where to start looking.
 | The choice of a model for one MOSFET | `src/models/select.rs` |
 | Bin rules on numbers; a bin's card; `.option` values; L and W of a line | `src/models/bin_rules.rs`, `bins.rs`, `options.rs`, `line.rs` |
 | Every MOSFET with its model (the list) | `src/models/walk.rs`, `src/models/path.rs` |
-| Model counts through the hierarchy (`--summary`) | `src/models/summary.rs` |
+| Model counts through the hierarchy (`--summary`): the result, the memo, the counting walk | `src/models/summary.rs`, `src/models/summary/` |
 | The walk of internal nodes (`Subckt::append`) | `src/hierarchy.rs` |
 | The command-line tools | `examples/model_select.rs`, `examples/parser_multi.rs` |
 | **The query tool (`netlist-query`, `query/src/`)** | |

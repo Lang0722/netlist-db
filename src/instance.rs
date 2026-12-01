@@ -230,7 +230,7 @@ pub struct MOSFETBuilder {
     /// The numbers after the model name (`M1 d g s b nch 2u 1u`): the
     /// values of [`MOS_POSITIONAL`] in that order, `l` first (golden
     /// `mos_positional`, `mos_positional_all`). A bare `OFF` holds a place
-    /// here, see [`is_off`]. See [`MOSFETBuilder::positional_params`].
+    /// here, see `is_off`. See [`MOSFETBuilder::positional_params`].
     pub positional: Vec<(Span, ValueBuilder)>,
     pub params: Vec<KeyValueBuilder>,
 }
@@ -284,7 +284,7 @@ impl MOSFETBuilder {
 
 impl<'s> MOSFET<'s> {
     /// The numbers after the model name, with their parameter names
-    /// (`l`, `w`, …). A bare `OFF` gives no value, see [`is_off`].
+    /// (`l`, `w`, …). A bare `OFF` gives no value, see `is_off`.
     pub fn positional_params(&self) -> impl Iterator<Item = (&'static str, &Value<'s>)> {
         named_positional(&MOS_POSITIONAL, &self.positional)
             .map(|(name, _, v)| (name, v))

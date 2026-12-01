@@ -24,7 +24,7 @@ pub enum EvalError {
     NotStatic(String),
     /// A result that is not a finite number (a division by zero, ...)
     NotFinite(String),
-    /// An evaluation that computes more than [`MAX_CALLS`] different calls of
+    /// An evaluation that computes more than `MAX_CALLS` different calls of
     /// functions: calls that each call the next ones with new values take
     /// exponential time. The name is the function of the last call.
     TooManyCalls(String),
