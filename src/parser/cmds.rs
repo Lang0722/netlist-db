@@ -123,47 +123,6 @@ pub(super) fn data(i: LocatedSpan) -> IResult<LocatedSpan, DataBuilder> {
     } else {
         item_sep
     };
-    #[inline]
-    fn data_files(i: LocatedSpan, sep: DataSep) -> IResult<LocatedSpan, DataFilesBuilder> {
-        let keyed = move |key: &'static str| {
-            map_res(
-                (preceded(sep, name_str), equal(path)),
-                move |((k, _), path)| {
-                    if k.eq_ignore_ascii_case(key) {
-                        Ok(path)
-                    } else {
-                        Err(())
-                    }
-                },
-            )
-        };
-        let pname_col_num = map_res(
-            (preceded(sep, name_str), equal(integer)),
-            |((pname_str, pname), col_num)| {
-                if pname_str.eq_ignore_ascii_case("FILE") || pname_str.eq_ignore_ascii_case("OUT") {
-                    Err(())
-                } else {
-                    Ok(PnameColNumBuilder { pname, col_num })
-                }
-            },
-        );
-        map(
-            (
-                many1(map(
-                    (keyed("FILE"), many1(pname_col_num)),
-                    |(file, pname_col_num)| DataFileBuilder {
-                        file,
-                        pname_col_num,
-                    },
-                )),
-                opt(keyed("OUT")),
-                sep,
-                enddata,
-            ),
-            |(files, out, _, _)| DataFilesBuilder { files, out },
-        )
-        .parse_complete(i)
-    }
     // (the name is on the `.data` line)
     let (i, name) = preceded(item_sep, key).parse_complete(i)?;
     let (i, (first_str, first)) = preceded(sep, name_str).parse_complete(i)?;
@@ -180,6 +139,63 @@ pub(super) fn data(i: LocatedSpan) -> IResult<LocatedSpan, DataBuilder> {
         };
         return Ok((i, DataBuilder { name, values }));
     }
+    let (end, values) = inline_data(i, first, sep);
+    Ok((end, DataBuilder { name, values }))
+}
+
+/// The `FILE=` items of a `.data MER` or `.data LAM` block, each with its
+/// column numbers, and its `OUT=` item, up to `.enddata`
+#[inline]
+fn data_files(i: LocatedSpan, sep: DataSep) -> IResult<LocatedSpan, DataFilesBuilder> {
+    let keyed = move |key: &'static str| {
+        map_res(
+            (preceded(sep, name_str), equal(path)),
+            move |((k, _), path)| {
+                if k.eq_ignore_ascii_case(key) {
+                    Ok(path)
+                } else {
+                    Err(())
+                }
+            },
+        )
+    };
+    let pname_col_num = map_res(
+        (preceded(sep, name_str), equal(integer)),
+        |((pname_str, pname), col_num)| {
+            if pname_str.eq_ignore_ascii_case("FILE") || pname_str.eq_ignore_ascii_case("OUT") {
+                Err(())
+            } else {
+                Ok(PnameColNumBuilder { pname, col_num })
+            }
+        },
+    );
+    map(
+        (
+            many1(map(
+                (keyed("FILE"), many1(pname_col_num)),
+                |(file, pname_col_num)| DataFileBuilder {
+                    file,
+                    pname_col_num,
+                },
+            )),
+            opt(keyed("OUT")),
+            sep,
+            enddata,
+        ),
+        |(files, out, _, _)| DataFilesBuilder { files, out },
+    )
+    .parse_complete(i)
+}
+
+/// The rows of a `.data` block written in the netlist, at `i` after its first
+/// parameter name `first`: the parameter names, up to the first number (or
+/// `DATAFORM`, after which the values are expressions), then the values, up to
+/// `.enddata`. Never fails.
+fn inline_data(
+    i: LocatedSpan<'_>,
+    first: Span,
+    sep: DataSep,
+) -> (LocatedSpan<'_>, DataValuesBuilder) {
     // the parameter names, up to the first number (or `DATAFORM`)
     let mut params = vec![first];
     let mut end = i;
@@ -227,7 +243,7 @@ pub(super) fn data(i: LocatedSpan) -> IResult<LocatedSpan, DataBuilder> {
             values: nums,
         }
     };
-    Ok((end, DataBuilder { name, values }))
+    (end, values)
 }
 
 #[inline]
