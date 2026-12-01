@@ -294,7 +294,7 @@ fn no_continuation_agrees_with_parser() {
         lines::statement_end,
         tokens::{key_value_str, multiline_sep},
     };
-    use super::{no_continuation, rcl_item};
+    use super::{rcl::rcl_item, shared::no_continuation};
     use nom::Parser as _;
     for (rest, want) in [
         ("", true),
