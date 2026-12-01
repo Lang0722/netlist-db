@@ -242,6 +242,12 @@ impl Netlist {
         }
     }
 
+    /// `path:line` of `loc`.
+    pub(crate) fn loc_string(&self, loc: LocIdx) -> String {
+        let l = self.loc(loc);
+        format!("{}:{}", l.file, l.line)
+    }
+
     /// The text `t`.
     pub(crate) fn text(&self, t: TextRef) -> &str {
         &self.files[t.file as usize].text[t.start as usize..t.end as usize]

@@ -64,7 +64,8 @@ impl<'p> Lower<'p> {
             line: loc.line,
             alter: self.alter,
         };
-        let lowered = cx.lower(&inst.ctx, reread.as_ref(), self.mos.wl);
+        let parts = cx.lower(&inst.ctx, reread.as_ref(), self.mos.wl);
+        // the element name last (see the module doc)
         let name = cx.sym(&inst.name);
         let d = cx.def;
         let params = &d.elem_params[params_start..];
@@ -78,11 +79,11 @@ impl<'p> Lower<'p> {
         // an R, C or L value from a `key=` (the first parameter): the
         // parser keeps no token of a value after the nodes that it replaces
         let key_value = report
-            && lowered.rcl_nodes_end.is_some()
+            && parts.rcl_nodes_end.is_some()
             && params.first().is_some_and(|p| written_as_key(p, text));
         keep_last(&mut d.elem_params, params_start);
-        if let Some(end) = lowered.rcl_nodes_end
-            && record_rcl_end(d, index, end, lowered.model.is_some(), params_start, text)
+        if let Some(end) = parts.rcl_nodes_end
+            && record_rcl_end(d, index, end, parts.model.is_some(), params_start, text)
             && key_value
         {
             // also the tokens that the parser does not keep: a quoted value
@@ -95,9 +96,9 @@ impl<'p> Lower<'p> {
         }
         d.elements.push(Element {
             name,
-            kind: lowered.kind,
-            model: lowered.model,
-            callee: lowered.callee,
+            kind: parts.kind,
+            model: parts.model,
+            callee: parts.callee,
             pins: range32(pins_start, d.pins.len()),
             params: range32(params_start, d.elem_params.len()),
             loc,
@@ -567,7 +568,7 @@ impl ElemCx<'_> {
     /// The source of a V or I line: the DC value as `dc`, the function by
     /// its name (as written) with its arguments as written, the AC
     /// magnitude and phase as `ac` and `acphase`, then the parameters.
-    /// [`Netlist::param_text`] gives the arguments on one line.
+    /// [`crate::Netlist::param_text`] gives the arguments on one line.
     fn source(&mut self, src: &SourceBuilder) {
         if let Some((sp, v)) = &src.dc {
             let name = self.key_sym("dc", sp.start, false);

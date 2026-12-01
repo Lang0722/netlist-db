@@ -188,7 +188,7 @@ pub(crate) struct Hier {
     dup_elems: HashSet<(DefId, Sym)>,
     /// The analysis stopped: too many lookup contexts.
     pub(crate) too_large: bool,
-    /// The lookups of the binds in long contexts (see [`Build::bind`]).
+    /// The lookups of the binds in long contexts (see `Build::bind`).
     #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) bind_steps: usize,
 }

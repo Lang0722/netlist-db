@@ -81,12 +81,6 @@ impl Netlist {
         }
     }
 
-    /// `path:line` of `loc`.
-    fn loc_string(&self, loc: LocIdx) -> String {
-        let l = self.loc(loc);
-        format!("{}:{}", l.file, l.line)
-    }
-
     /// The note on the copies of definition `id`: why they are `None`, or
     /// a caveat.
     fn copies_note(&self, id: DefId) -> Option<String> {
@@ -356,40 +350,53 @@ impl Netlist {
     /// The devices of `elements` by type, most first.
     fn devices_by_type(&self, id: DefId, elements: &[(usize, &Element)]) -> Vec<DeviceGroup> {
         const MAX_MODELS: usize = 50;
-        // (type, count, models, models seen)
-        let mut groups: Vec<(&'static str, usize, Vec<Sym>, HashSet<Sym>)> = Vec::new();
+        /// The devices of one type.
+        struct Group {
+            kind: &'static str,
+            count: usize,
+            /// The models, in the order of their first line.
+            models: Vec<Sym>,
+            seen: HashSet<Sym>,
+        }
+        let mut groups: Vec<Group> = Vec::new();
         for &(i, e) in elements
             .iter()
             .filter(|(_, e)| e.kind != ElemKind::Instance)
         {
-            let name = e.kind.name();
-            let g = match groups.iter().position(|g| g.0 == name) {
+            let kind = e.kind.name();
+            let g = match groups.iter().position(|g| g.kind == kind) {
                 Some(g) => g,
                 None => {
-                    groups.push((name, 0, Vec::new(), HashSet::new()));
+                    groups.push(Group {
+                        kind,
+                        count: 0,
+                        models: Vec::new(),
+                        seen: HashSet::new(),
+                    });
                     groups.len() - 1
                 }
             };
             let g = &mut groups[g];
-            g.1 += 1;
+            g.count += 1;
             if let Some(m) = self.elem_model(id, i)
-                && g.3.insert(m)
+                && g.seen.insert(m)
             {
-                g.2.push(m);
+                g.models.push(m);
             }
         }
-        groups.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+        groups.sort_by(|a, b| b.count.cmp(&a.count).then(a.kind.cmp(b.kind)));
         groups
             .into_iter()
-            .map(|(name, count, models, seen)| DeviceGroup {
-                r#type: name.to_owned(),
-                count,
-                models: models
+            .map(|g| DeviceGroup {
+                r#type: g.kind.to_owned(),
+                count: g.count,
+                models: g
+                    .models
                     .iter()
                     .take(MAX_MODELS)
                     .map(|&m| self.syms.name(m).to_owned())
                     .collect(),
-                models_total: seen.len(),
+                models_total: g.seen.len(),
             })
             .collect()
     }
@@ -398,8 +405,16 @@ impl Netlist {
     /// the order of the first line (at most [`MAX_LIMIT`]), and the number
     /// of names.
     fn children(&self, id: DefId, def: &Def) -> (Vec<ChildCall>, usize) {
-        // (callee, x_lines, bound definitions, unresolved)
-        let mut groups: Vec<(Sym, usize, Vec<DefId>, bool)> = Vec::new();
+        /// The `X` lines that call one name.
+        struct Group {
+            callee: Sym,
+            x_lines: usize,
+            /// The definitions they bind to.
+            defs: Vec<DefId>,
+            /// One of them has no visible definition in a binding node.
+            unresolved: bool,
+        }
+        let mut groups: Vec<Group> = Vec::new();
         let mut index: HashMap<Sym, usize> = HashMap::new();
         // a stopped analysis left nodes without edges: no bindings then
         let nodes: Vec<&Node> = if self.hier.too_large {
@@ -415,19 +430,24 @@ impl Netlist {
         {
             let Some(callee) = e.callee else { continue };
             let g = *index.entry(callee).or_insert_with(|| {
-                groups.push((callee, 0, Vec::new(), false));
+                groups.push(Group {
+                    callee,
+                    x_lines: 0,
+                    defs: Vec::new(),
+                    unresolved: false,
+                });
                 groups.len() - 1
             });
             let g = &mut groups[g];
-            g.1 += 1;
+            g.x_lines += 1;
             for node in &nodes {
                 let edge = self.hier.edges[node.edges.start as usize + line];
                 if edge.target == NONE {
-                    g.3 = true;
+                    g.unresolved = true;
                 } else {
                     let t = self.hier.nodes[edge.target as usize].def;
-                    if !g.2.contains(&t) {
-                        g.2.push(t);
+                    if !g.defs.contains(&t) {
+                        g.defs.push(t);
                     }
                 }
             }
@@ -438,14 +458,14 @@ impl Netlist {
         let children = groups
             .into_iter()
             .take(MAX_LIMIT)
-            .map(|(callee, x_lines, mut defs, unresolved)| {
-                defs.sort_unstable();
+            .map(|mut g| {
+                g.defs.sort_unstable();
                 ChildCall {
-                    subckt: self.syms.name(callee).to_owned(),
-                    x_lines,
+                    subckt: self.syms.name(g.callee).to_owned(),
+                    x_lines: g.x_lines,
                     binds_to: analysed
-                        .then(|| defs.into_iter().map(|d| self.def_display(d)).collect()),
-                    unresolved: analysed.then_some(unresolved),
+                        .then(|| g.defs.into_iter().map(|d| self.def_display(d)).collect()),
+                    unresolved: analysed.then_some(g.unresolved),
                 }
             })
             .collect();
