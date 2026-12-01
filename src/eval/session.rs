@@ -59,6 +59,7 @@ impl Session {
 
     /// Keeps a read of `name` `levels` above its reader if it is past
     /// [`HSPICE_READ_REACH`]
+    #[inline]
     pub(super) fn note_read(&self, name: &str, levels: usize) {
         if levels <= HSPICE_READ_REACH {
             return;

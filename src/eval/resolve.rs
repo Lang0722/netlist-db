@@ -124,6 +124,7 @@ pub(super) type Flowing = Result<f64, Flow>;
 /// What a cache keeps of `v`: nothing for a loop, a call too deep or a
 /// restart, which depend on where the evaluation started (read later, the name
 /// may have a value, and a chain gets further next time)
+#[inline]
 pub(super) fn kept(v: &Flowing) -> Option<Result<f64, EvalError>> {
     match v {
         Ok(v) => Some(Ok(*v)),

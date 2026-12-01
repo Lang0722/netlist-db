@@ -47,6 +47,7 @@ pub(super) enum Mode {
 
 /// Whether `v` is true: from [`TRUE_FROM`] in a value, any value but 0 in a
 /// condition
+#[inline]
 pub(super) fn truth(v: f64, mode: Mode) -> bool {
     match mode {
         Mode::Condition => v != 0.0,
@@ -55,12 +56,14 @@ pub(super) fn truth(v: f64, mode: Mode) -> bool {
 }
 
 /// 1 for true, 0 for false
+#[inline]
 pub(super) fn flag(b: bool) -> f64 {
     if b { 1.0 } else { 0.0 }
 }
 
 /// `x op y`. Two values within a relative 1e-13 are equal; in a condition `<`
 /// and `>` compare exactly.
+#[inline]
 pub(super) fn binary(op: Op, x: f64, y: f64, mode: Mode) -> f64 {
     let exact = mode == Mode::Condition;
     match op {

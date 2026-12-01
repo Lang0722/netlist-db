@@ -48,6 +48,7 @@ impl fmt::Display for FarRead {
 
 impl<'p> Scope<'p> {
     /// This level, then the levels above it
+    #[inline]
     pub(super) fn levels(&self) -> impl Iterator<Item = &Scope<'p>> {
         let mut level = Some(self);
         core::iter::from_fn(move || {
@@ -58,6 +59,7 @@ impl<'p> Scope<'p> {
     }
 
     /// How many levels are above this one
+    #[inline]
     pub(super) fn height(&self) -> usize {
         self.levels().count() - 1
     }
@@ -69,6 +71,7 @@ impl<'p> Scope<'p> {
 
     /// The level whose binding of `key` is used, and how many levels it is above
     /// this one
+    #[inline]
     pub(super) fn find_at(&self, key: &str) -> Option<(usize, &Scope<'p>)> {
         let mut levels = self.levels().enumerate().filter(|(_, s)| s.binds(key));
         match self.parhier {
@@ -92,6 +95,7 @@ impl<'p> Scope<'p> {
     }
 
     /// Keeps a read `levels` above this level if it is past [`HSPICE_READ_REACH`]
+    #[inline]
     pub(super) fn note_read(&self, name: &str, levels: usize) {
         self.session.note_read(name, levels);
     }

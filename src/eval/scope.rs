@@ -220,6 +220,7 @@ impl<'p> Scope<'p> {
     }
 
     /// Whether this level (not one above) binds `key`, a lowercase name
+    #[inline]
     pub(super) fn binds(&self, key: &str) -> bool {
         self.passed.contains_key(key) || self.statements.params.contains_key(key)
     }
