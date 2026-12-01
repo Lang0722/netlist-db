@@ -1,5 +1,5 @@
-use super::recover_tests::{TempDir, error_msgs, errors, names, opts};
 use super::*;
+use super::{TempDir, error_msgs, errors, names, opts};
 use crate::{TitleLine, ast::Value};
 use std::path::Path;
 
@@ -471,11 +471,7 @@ async fn block_scan_reads_as_main_parse() {
     ] {
         std::fs::write(&main, text).unwrap();
         let (parsed, files) = parse_path(&main, TitleLine::Auto).await;
-        assert_eq!(
-            super::recover_tests::error_lines(&parsed),
-            errors,
-            "{text:?}"
-        );
+        assert_eq!(super::error_lines(&parsed), errors, "{text:?}");
         let (ast, _) = files.build(parsed);
         assert_eq!(names(&ast.instance), want, "{text:?}");
     }
@@ -525,7 +521,7 @@ async fn end_line_with_text_ends_file() {
     ] {
         std::fs::write(&main, &text).unwrap();
         let (parsed, _) = parse_path(&main, TitleLine::Auto).await;
-        let errors = super::recover_tests::errors(&parsed);
+        let errors = super::errors(&parsed);
         assert_eq!(errors.len(), missing, "{text:?}");
         assert!(
             errors
@@ -546,7 +542,7 @@ async fn end_line_with_text_ends_file() {
     )
     .unwrap();
     let (parsed, files) = parse_path(&main, TitleLine::Auto).await;
-    assert_eq!(super::recover_tests::error_lines(&parsed), [2]);
+    assert_eq!(super::error_lines(&parsed), [2]);
     let got = top(&parsed).after_end.map(|e| (e.line, e.lines));
     assert_eq!(got, Some((4, 3)));
     let (ast, _) = files.build(parsed);
@@ -569,7 +565,7 @@ async fn braces_in_quoted_param() {
     // (golden `param_braces_param`), and gives no parameter.
     let path = PathBuf::from("golden/cases/brace_quoted_param/deck.sp");
     let (parsed, files) = parse_path(&path, TitleLine::Auto).await;
-    assert_eq!(super::recover_tests::error_lines(&parsed), [2]);
+    assert_eq!(super::error_lines(&parsed), [2]);
     let (ast, _) = files.build(parsed);
     assert!(ast.param.is_empty());
     let tmp = TempDir::new("brace_param");
@@ -583,7 +579,7 @@ async fn braces_in_quoted_param() {
     ] {
         std::fs::write(&main, text).unwrap();
         let (parsed, files) = parse_path(&main, TitleLine::Auto).await;
-        assert_eq!(super::recover_tests::error_lines(&parsed), [2], "{text:?}");
+        assert_eq!(super::error_lines(&parsed), [2], "{text:?}");
         let (ast, _) = files.build(parsed);
         assert!(
             ast.param.is_empty() && ast.param_func.is_empty(),
@@ -591,5 +587,46 @@ async fn braces_in_quoted_param() {
         );
         assert!(ast.subckt.is_empty(), "{text:?}");
         assert_eq!(names(&ast.instance), ["R1"], "{text:?}");
+    }
+}
+
+/// The notes on the text of a file come first in its first segment, in this
+/// order: bytes that are not UTF-8, a lone CR, then the title line.
+#[tokio::test]
+async fn file_notes_in_order() {
+    let tmp = TempDir::new("file_notes");
+    let main = tmp.0.join("main.sp");
+    let kinds = |parsed: &Parsed| -> Vec<String> {
+        errors(parsed)
+            .iter()
+            .map(|e| {
+                let debug = format!("{:?}", e.err);
+                let end = debug
+                    .find(|c: char| !c.is_alphanumeric())
+                    .unwrap_or(debug.len());
+                debug[..end].to_owned()
+            })
+            .collect()
+    };
+    for (text, mode, want) in [
+        (
+            &b"R1 a b 1\rR2 a b 2\n* \xB5\n"[..],
+            TitleLine::NotDot,
+            ["Encoding", "LoneCr", "TitleIsElement"],
+        ),
+        (
+            b"* title\r+ x\nR2 a b 2\n* \xB5\n",
+            TitleLine::Auto,
+            ["Encoding", "LoneCr", "PlusAfterTitle"],
+        ),
+        (
+            b"* title\r+ x\nR2 a b 2\n* \xB5\n",
+            TitleLine::Yes,
+            ["Encoding", "LoneCr", "PlusAfterTitle"],
+        ),
+    ] {
+        std::fs::write(&main, text).unwrap();
+        let (parsed, _) = parse_path(&main, mode).await;
+        assert_eq!(kinds(&parsed), want, "{text:?} {mode:?}");
     }
 }

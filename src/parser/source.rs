@@ -1,7 +1,5 @@
 //! The text of a file before it is parsed: its bytes as text, and its lines.
-use super::statement::canonical_cmd;
-use crate::span::LocatedSpan;
-use nom::Input as _;
+use super::commands::canonical_cmd;
 
 /// The character that stands for `byte`, a byte that is not UTF-8 (0x80 or
 /// above). Each value has its own character in a private range, so that two
@@ -25,9 +23,15 @@ fn with_raw_bytes(bytes: &[u8]) -> String {
     text
 }
 
-/// A file as text, as [`decode`] reads it: the text, its first line with bytes
-/// that are not UTF-8, and the lines that a lone CR ends, in order
-pub(super) type Decoded = (String, Option<u32>, Vec<u32>);
+/// A file as text, as [`decode`] reads it
+#[derive(Debug)]
+pub(super) struct Decoded {
+    pub(super) text: String,
+    /// The first line with bytes that are not UTF-8
+    pub(super) first_non_utf8: Option<u32>,
+    /// The lines that a lone CR ends, in order
+    pub(super) lone_cr: Vec<u32>,
+}
 
 /// Read a netlist as text: remove UTF-8 byte order marks (also from inside a
 /// file, e.g. one made by joining files), and turn lone CR line ends (classic
@@ -82,7 +86,11 @@ pub(super) fn decode(bytes: Vec<u8>) -> Decoded {
         let at = text.find(is_raw_byte).unwrap_or(0);
         u32::try_from(text[..at].matches('\n').count() + 1).unwrap_or(u32::MAX)
     });
-    (text, line, lone_cr)
+    Decoded {
+        text,
+        first_non_utf8: line,
+        lone_cr,
+    }
 }
 
 /// HSPICE reads a word that starts with `//` as the start of a comment, on every
@@ -159,27 +167,6 @@ pub(super) fn statement_lines(text: &str) -> u32 {
         }
     }
     u32::try_from(n).unwrap_or(u32::MAX)
-}
-
-/// The first line at or after `i` (at the start of a line) that is not
-/// empty and not a `*` or `$` comment line, after its spaces. Unlike
-/// `skip_blank`, it stops at every `+` line, also at a `+` line with only
-/// a comment.
-pub(super) fn skip_comment_lines(i: LocatedSpan<'_>) -> LocatedSpan<'_> {
-    let b = i.fragment().as_bytes();
-    let mut k = 0;
-    loop {
-        while b.get(k).is_some_and(|c| matches!(c, b' ' | b'\t' | b'\r')) {
-            k += 1;
-        }
-        match b.get(k) {
-            Some(b'*' | b'$' | b'\n') => match b[k..].iter().position(|&c| c == b'\n') {
-                Some(n) => k += n + 1,
-                None => return i.take_from(b.len()),
-            },
-            _ => return i.take_from(k),
-        }
-    }
 }
 
 /// HSPICE continues a statement with a `\` at the end of a line (the line

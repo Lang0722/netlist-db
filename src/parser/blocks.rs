@@ -6,10 +6,11 @@ use nom::{Input, Parser, character::char};
 
 use crate::span::LocatedSpan;
 
-use super::statement::{
-    Body, canonical_cmd, dot_cmd, encrypted_block, lib, skip_blank, skip_statement, statement_end,
-    unprot,
-};
+use super::commands::{canonical_cmd, dot_cmd};
+use super::lib_line::lib;
+use super::lines::{skip_blank, skip_statement, statement_end};
+use super::prot::{encrypted_block, unprot};
+use super::subckt::Body;
 use super::tokens::{key, name_str, path_str, space1};
 
 /// A block statement: a first line, a body, and a closing command.
@@ -90,7 +91,7 @@ fn lib_section(i: LocatedSpan<'_>) -> bool {
 /// does not read the text of a `.prot` region or of a `.lib <section>`
 /// definition that parses (see `unparsed`): a `.end`, `.subckt` or `.ends`
 /// line there is not a statement.
-pub struct Blocks<'a> {
+pub(super) struct Blocks<'a> {
     /// The whole file.
     file: LocatedSpan<'a>,
     /// The file is a top file: the blocks end at its `.end`.
@@ -127,7 +128,7 @@ struct BlockLine<'a> {
 
 impl<'a> Blocks<'a> {
     /// The blocks of `file`, which is not a top file.
-    pub fn new(file: LocatedSpan<'a>) -> Self {
+    pub(super) fn new(file: LocatedSpan<'a>) -> Self {
         Self {
             file,
             top: false,
@@ -137,7 +138,7 @@ impl<'a> Blocks<'a> {
     }
 
     /// The blocks of the top file `file`, up to its `.end`.
-    pub fn new_top(file: LocatedSpan<'a>) -> Self {
+    pub(super) fn new_top(file: LocatedSpan<'a>) -> Self {
         Self {
             top: true,
             ..Self::new(file)
@@ -145,7 +146,7 @@ impl<'a> Blocks<'a> {
     }
 
     /// The blocks with `ParseOptions::skip_prot` set to `skip_prot`.
-    pub fn skip_prot(self, skip_prot: bool) -> Self {
+    pub(super) fn skip_prot(self, skip_prot: bool) -> Self {
         Self { skip_prot, ..self }
     }
 

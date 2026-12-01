@@ -1,16 +1,250 @@
-use crate::{
-    ast::ValueBuilder,
-    span::{LocatedSpan, Span},
-};
+//! The bodies of the dot commands that become records: `.model`, `.data`,
+//! `.ic` and `.nodeset`.
+use regex::Regex;
+use std::sync::LazyLock;
 
-use super::tokens::{loss_sep, multiline_sep, name, name_str, v, value};
 use nom::{
-    IResult, Parser,
+    IResult, Input as _, Parser,
     branch::alt,
     character::char,
     combinator::{map, map_res, opt},
-    multi::many1,
+    error::ErrorKind,
+    multi::{many0, many1},
+    sequence::preceded,
 };
+
+use super::commands::canonical_cmd;
+use super::tokens::{
+    equal, float_unit, integer, item_sep, key, key_str, key_value, loss_sep, multiline_sep, name,
+    name_str, node_sep, path, trailing_delims, v, value,
+};
+use crate::{
+    ast::{
+        DataBuilder, DataFileBuilder, DataFilesBuilder, DataValuesBuilder, ModelBuilder,
+        PnameColNumBuilder, ValueBuilder,
+    },
+    span::{LocatedSpan, Span},
+};
+
+/// ``` spice
+/// .MODEL mname ModelType ([level=val]
+/// + [keyword1=val1][keyword2=val2]
+/// + [keyword3=val3][LOT distribution value]
+/// + [DEV distribution value]...)
+/// ```
+/// The parameters are optional: `.model rmod r` (golden `res_model`).
+#[inline]
+pub(super) fn model(i: LocatedSpan) -> IResult<LocatedSpan, ModelBuilder> {
+    map(
+        (
+            // binned model names have dots: `nch.1`
+            multiline_sep(name),
+            multiline_sep(key_str),
+            // the parameters may be in parentheses and separated by commas
+            // (HSPICE delimiters); there may be none (`.model dmod d`)
+            many0(preceded(node_sep, key_value)),
+            opt(trailing_delims),
+        ),
+        |(name, model_type_ctx, params, _)| ModelBuilder {
+            name,
+            model_type: model_type_ctx.into(),
+            params,
+        },
+    )
+    .parse_complete(i)
+}
+
+/// Between the items of a `.data` block that ends with `.enddata`: white
+/// space, comments and line breaks. Its rows do not need a leading `+`
+/// (HSPICE reads them up to `.enddata`). (In a block with no `.enddata`, only
+/// `+` continuation lines belong to it: see [`item_sep`].)
+fn enddata_sep(i: LocatedSpan) -> IResult<LocatedSpan, ()> {
+    let s: &str = i.fragment();
+    let mut idx = 0;
+    let mut line_start = false;
+    while let Some(c) = s[idx..].chars().next() {
+        match c {
+            ' ' | '\t' | '\r' => idx += 1,
+            '\n' => {
+                idx += 1;
+                line_start = true;
+            }
+            '+' if line_start => {
+                idx += 1;
+                line_start = false;
+            }
+            '*' | '$' => idx += s[idx..].find('\n').unwrap_or(s.len() - idx),
+            _ => break,
+        }
+    }
+    if idx == 0 {
+        Err(nom::Err::Error(nom::error::Error::new(i, ErrorKind::Space)))
+    } else {
+        Ok((i.take_from(idx), ()))
+    }
+}
+
+/// A separator of a `.data` block
+type DataSep = for<'a> fn(LocatedSpan<'a>) -> IResult<LocatedSpan<'a>, ()>;
+
+/// Whether `.enddata` closes the `.data` block at `i` (before any other `.data`)
+fn has_enddata(i: LocatedSpan) -> bool {
+    static RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?im)^[ \t+]*\.(endd(?:ata|at|a)?|dat?a?)\b").unwrap());
+    RE.captures(i.fragment())
+        .is_some_and(|caps| caps[1].to_ascii_lowercase().starts_with("end"))
+}
+
+#[inline]
+fn enddata(i: LocatedSpan) -> IResult<LocatedSpan, ()> {
+    map_res((char('.'), key_str), |(_, (key, _))| {
+        if canonical_cmd(&key.to_ascii_lowercase()) == "enddata" {
+            Ok(())
+        } else {
+            Err(())
+        }
+    })
+    .parse_complete(i)
+}
+
+/// ``` spice
+/// .DATA name pname1 pname2 ...
+/// + val11 val12 ...
+/// .ENDDATA
+/// .DATA name MER|LAM
+/// + FILE='file1' p1=1 p2=3 [OUT='out']
+/// .ENDDATA
+/// ```
+/// The rows may also be written without `+`.
+#[inline]
+pub(super) fn data(i: LocatedSpan) -> IResult<LocatedSpan, DataBuilder> {
+    let sep: DataSep = if has_enddata(i) {
+        enddata_sep
+    } else {
+        item_sep
+    };
+    // (the name is on the `.data` line)
+    let (i, name) = preceded(item_sep, key).parse_complete(i)?;
+    let (i, (first_str, first)) = preceded(sep, name_str).parse_complete(i)?;
+    if first_str.starts_with('.') {
+        // a command, not a parameter
+        return Err(nom::Err::Error(nom::error::Error::new(i, ErrorKind::Tag)));
+    }
+    if first_str.eq_ignore_ascii_case("MER") || first_str.eq_ignore_ascii_case("LAM") {
+        let (i, files) = data_files(i, sep)?;
+        let values = if first_str.eq_ignore_ascii_case("MER") {
+            DataValuesBuilder::MER(files)
+        } else {
+            DataValuesBuilder::LAM(files)
+        };
+        return Ok((i, DataBuilder { name, values }));
+    }
+    let (end, values) = inline_data(i, first, sep);
+    Ok((end, DataBuilder { name, values }))
+}
+
+/// The `FILE=` items of a `.data MER` or `.data LAM` block, each with its
+/// column numbers, and its `OUT=` item, up to `.enddata`
+#[inline]
+fn data_files(i: LocatedSpan, sep: DataSep) -> IResult<LocatedSpan, DataFilesBuilder> {
+    let keyed = move |key: &'static str| {
+        map_res(
+            (preceded(sep, name_str), equal(path)),
+            move |((k, _), path)| {
+                if k.eq_ignore_ascii_case(key) {
+                    Ok(path)
+                } else {
+                    Err(())
+                }
+            },
+        )
+    };
+    let pname_col_num = map_res(
+        (preceded(sep, name_str), equal(integer)),
+        |((pname_str, pname), col_num)| {
+            if pname_str.eq_ignore_ascii_case("FILE") || pname_str.eq_ignore_ascii_case("OUT") {
+                Err(())
+            } else {
+                Ok(PnameColNumBuilder { pname, col_num })
+            }
+        },
+    );
+    map(
+        (
+            many1(map(
+                (keyed("FILE"), many1(pname_col_num)),
+                |(file, pname_col_num)| DataFileBuilder {
+                    file,
+                    pname_col_num,
+                },
+            )),
+            opt(keyed("OUT")),
+            sep,
+            enddata,
+        ),
+        |(files, out, _, _)| DataFilesBuilder { files, out },
+    )
+    .parse_complete(i)
+}
+
+/// The rows of a `.data` block written in the netlist, at `i` after its first
+/// parameter name `first`: the parameter names, up to the first number (or
+/// `DATAFORM`, after which the values are expressions), then the values, up to
+/// `.enddata`. Never fails.
+fn inline_data(
+    i: LocatedSpan<'_>,
+    first: Span,
+    sep: DataSep,
+) -> (LocatedSpan<'_>, DataValuesBuilder) {
+    // the parameter names, up to the first number (or `DATAFORM`)
+    let mut params = vec![first];
+    let mut end = i;
+    let mut dataform = false;
+    while let Ok((j, ())) = sep(end) {
+        if j.fragment().starts_with('.') || float_unit(j).is_ok() {
+            break;
+        }
+        let Ok((k, (param_str, param))) = name_str(j) else {
+            break;
+        };
+        end = k;
+        if param_str.eq_ignore_ascii_case("DATAFORM") {
+            dataform = true;
+            break;
+        }
+        params.push(param);
+    }
+    // the values, up to `.enddata`
+    let mut nums = Vec::new();
+    let mut exprs = Vec::new();
+    while let Ok((j, ())) = sep(end) {
+        if let Ok((k, ())) = enddata(j) {
+            end = k;
+            break;
+        }
+        if dataform {
+            let Ok((k, v)) = value(j) else { break };
+            exprs.push(v);
+            end = k;
+        } else {
+            let Ok((k, v)) = float_unit(j) else { break };
+            nums.push(v);
+            end = k;
+        }
+    }
+    let values = if dataform {
+        DataValuesBuilder::InlineExpr {
+            params,
+            values: exprs,
+        }
+    } else {
+        DataValuesBuilder::InlineNum {
+            params,
+            values: nums,
+        }
+    };
+    (end, values)
+}
 
 #[inline]
 fn subckt(i: LocatedSpan) -> IResult<LocatedSpan, Span> {

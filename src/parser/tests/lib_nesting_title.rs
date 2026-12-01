@@ -1,5 +1,5 @@
-use super::recover_tests::{TempDir, error_lines, error_msgs, errors, names, parse_text};
 use super::*;
+use super::{TempDir, error_lines, error_msgs, errors, names, parse_text};
 use crate::{AST, LibOverride, ParseOptions, TitleLine, ast::Value};
 use std::{collections::BTreeMap, path::Path};
 
