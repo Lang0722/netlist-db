@@ -188,46 +188,14 @@ pub(super) fn join_continued_lines(text: String) -> String {
     // quote state of the statement being joined
     let mut in_quote = false;
     for line in text.split_inclusive('\n') {
-        let (mut body, eol) = match line.strip_suffix('\n') {
-            Some(b) => match b.strip_suffix('\r') {
-                Some(b) => (b, "\r\n"),
-                None => (b, "\n"),
-            },
-            None => (line, ""),
-        };
+        let (mut body, eol) = split_line_end(line);
         let comment_line = !continuing && body.trim_start().starts_with('*');
         if continuing {
-            if squeeze {
-                body = body.trim_start();
-            }
-            // (inside quotes a leading `+` is an operator, and is kept)
-            let plus = if in_quote {
-                None
-            } else {
-                body.trim_start().strip_prefix('+')
-            };
-            if let Some(rest) = plus {
-                body = if squeeze { rest.trim_start() } else { rest };
-            }
+            body = continued_body(body, squeeze, in_quote);
         } else {
             in_quote = false;
         }
-        let mut dollar_comment = false;
-        // whether the word here starts with a letter: a `$` in such a word is
-        // in a name (see `tokens::values::dollar_in_name`)
-        let mut in_name = None;
-        for c in body.chars() {
-            match c {
-                '\'' => in_quote = !in_quote,
-                '$' if !in_quote && in_name != Some(true) => {
-                    dollar_comment = true;
-                    break;
-                }
-                _ => {}
-            }
-            in_name = (c.is_alphanumeric() || "_.$".contains(c))
-                .then(|| in_name.unwrap_or(c.is_alphabetic() || c == '_'));
-        }
+        let dollar_comment = has_dollar_comment(body, &mut in_quote);
         let trimmed = body.trim_end();
         let backslashes = if comment_line || dollar_comment {
             0
@@ -261,4 +229,54 @@ pub(super) fn join_continued_lines(text: String) -> String {
     }
     out.extend(std::iter::repeat_n('\n', moved_newlines));
     out
+}
+
+/// A line (with its line break, if any) without its line break, and the
+/// line break: `\r\n`, `\n`, or none at the end of the text
+fn split_line_end(line: &str) -> (&str, &str) {
+    match line.strip_suffix('\n') {
+        Some(b) => match b.strip_suffix('\r') {
+            Some(b) => (b, "\r\n"),
+            None => (b, "\n"),
+        },
+        None => (line, ""),
+    }
+}
+
+/// The text of a line that a `\` (or, when `squeeze`, a `\\`) continues:
+/// without a `+` that also starts it (outside quotes), and after `\\`
+/// without the spaces at its start.
+fn continued_body(mut body: &str, squeeze: bool, in_quote: bool) -> &str {
+    if squeeze {
+        body = body.trim_start();
+    }
+    // (inside quotes a leading `+` is an operator, and is kept)
+    let plus = if in_quote {
+        None
+    } else {
+        body.trim_start().strip_prefix('+')
+    };
+    if let Some(rest) = plus {
+        body = if squeeze { rest.trim_start() } else { rest };
+    }
+    body
+}
+
+/// Whether `body` has a `$` comment, outside quotes and not in a name;
+/// `in_quote` is the quote state at its start, and after it the state up to
+/// the comment or the end of the line.
+fn has_dollar_comment(body: &str, in_quote: &mut bool) -> bool {
+    // whether the word here starts with a letter: a `$` in such a word is
+    // in a name (see `tokens::values::dollar_in_name`)
+    let mut in_name = None;
+    for c in body.chars() {
+        match c {
+            '\'' => *in_quote = !*in_quote,
+            '$' if !*in_quote && in_name != Some(true) => return true,
+            _ => {}
+        }
+        in_name = (c.is_alphanumeric() || "_.$".contains(c))
+            .then(|| in_name.unwrap_or(c.is_alphabetic() || c == '_'));
+    }
+    false
 }

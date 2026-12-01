@@ -16,6 +16,7 @@ mod subckt;
 mod title;
 mod tokens;
 
+use alloc::sync::Arc;
 pub use command_names::canonical_cmd;
 pub(crate) use file_text::is_raw_byte;
 pub use include::{IncludeLimits, IncludeStep, MAX_INCLUDE_DEPTH};
@@ -107,8 +108,8 @@ impl Default for ParseOptions {
     }
 }
 
-/// When ParseError come form the included file,
-/// also return the ASTBuilder, to recover the error
+/// The parse structure of a top file that could not be read: its error
+/// alone, so that it is reported and the other top files are still built
 fn error2ast(err: ParseError) -> ASTBuilder {
     let mut ast = ASTBuilder::new();
     let mut local = LocalAST::default();
@@ -129,19 +130,45 @@ pub async fn parse_top_multi_with<I: Iterator<Item = FileId>>(
     opts: &ParseOptions,
 ) -> (Parsed, Files) {
     let file_ids: Vec<FileId> = file_ids.collect();
+    let (manager, done_rx) = ParseManager::with_options(opts, include_roots(&file_ids));
+    // Hold a guard while the top-level files are parsed: the includes of one
+    // file may all finish while another top-level file has not spawned its
+    // includes yet, and the count must not reach zero (the "done" signal)
+    // before every top-level file has been parsed.
+    let top_guard = manager.task_guard();
+    let tops = parse_tops(&manager, file_ids, opts.title_line).await;
+    drop(top_guard);
+    manager.wait(done_rx).await;
+    let top_files: Vec<ParsedId> = tops
+        .iter()
+        .filter_map(|top| top.as_ref().ok().copied())
+        .collect();
+    search_includes(&manager, &top_files).await;
+    let storage = mem::take(&mut *manager.file_storage.lock().await);
+    into_parsed(storage, tops, manager.lib_override_matched())
+}
+
+/// The folders where an include that is not found next to the file that
+/// includes it is looked for: those of the top files `file_ids`, then the
+/// working folder of this program
+fn include_roots(file_ids: &[FileId]) -> Vec<PathBuf> {
     let mut roots: Vec<PathBuf> = file_ids
         .iter()
         .filter_map(|id| id.path().parent().map(Path::to_path_buf))
         .collect();
     roots.dedup();
     roots.extend(std::env::current_dir());
-    let (manager, done_rx) = ParseManager::with_options(opts, roots);
-    let title = opts.title_line;
-    // Hold a guard while the top-level files are parsed: the includes of one
-    // file may all finish while another top-level file has not spawned its
-    // includes yet, and the count must not reach zero (the "done" signal)
-    // before every top-level file has been parsed.
-    let top_guard = manager.task_guard();
+    roots
+}
+
+/// The parse of each top file of `file_ids`, each in its own task, with the
+/// title-line mode `title`; the files they include are parsed in tasks of
+/// their own, which this does not wait for.
+async fn parse_tops(
+    manager: &Arc<ParseManager>,
+    file_ids: Vec<FileId>,
+    title: TitleLine,
+) -> Vec<Result<ParsedId, Box<(FileId, ParseError)>>> {
     let handles: Vec<_> = file_ids
         .into_iter()
         .map(|file_id| {
@@ -163,19 +190,21 @@ pub async fn parse_top_multi_with<I: Iterator<Item = FileId>>(
             ))),
         });
     }
-    drop(top_guard);
-    manager.wait(done_rx).await;
-    let top_files: Vec<ParsedId> = tops
-        .iter()
-        .filter_map(|top| top.as_ref().ok().copied())
-        .collect();
-    search_includes(&manager, &top_files).await;
-    let mut guard = manager.file_storage.lock().await;
+    tops
+}
+
+/// The parse structure from the files read (`storage`), the results of the
+/// top files (`tops`) and which `.lib` overrides matched a call
+fn into_parsed(
+    storage: FileStorage<ASTBuilder>,
+    tops: Vec<Result<ParsedId, Box<(FileId, ParseError)>>>,
+    lib_override_matched: Vec<bool>,
+) -> (Parsed, Files) {
     let FileStorage {
         file: mut files,
         parsed: mut inner,
         id2idx,
-    } = mem::take(&mut *guard);
+    } = storage;
     // A top-level file that failed to load becomes an error-only entry: the
     // error is reported, and the other top-level files are still built.
     let top_ids = tops
@@ -196,7 +225,7 @@ pub async fn parse_top_multi_with<I: Iterator<Item = FileId>>(
             top_ids,
             id2idx,
             inner,
-            lib_override_matched: manager.lib_override_matched(),
+            lib_override_matched,
         },
         Files { inner: files },
     )
