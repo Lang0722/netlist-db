@@ -1,3 +1,4 @@
+//! The `Builder` derive of `netlist-db`: the built twin of each builder type.
 use proc_macro::TokenStream;
 use syn::{DeriveInput, parse_macro_input};
 mod builder;

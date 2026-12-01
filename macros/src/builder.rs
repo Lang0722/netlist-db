@@ -147,7 +147,7 @@ fn impl_struct(
     }
 }
 
-pub fn extract_docs(attrs: &[Attribute]) -> Vec<Attribute> {
+fn extract_docs(attrs: &[Attribute]) -> Vec<Attribute> {
     attrs
         .iter()
         .filter_map(|attr| {
