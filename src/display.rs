@@ -1,8 +1,16 @@
+//! The printer of a built netlist as SPICE text: [`SpiceFmt`], whose
+//! methods print each kind of item and can be overridden one by one, and
+//! [`DefaultFmt`], which `AST` and `Subckt` use for `Display`.
+
 use core::fmt;
-use std::{borrow::Borrow as _, fmt::Display};
+use std::borrow::Borrow as _;
 
-use super::*;
+use crate::{
+    AST, Subckt, ast, instance,
+    parser::{is_formula_text, is_number_list},
+};
 
+/// A number as the printer writes it
 #[derive(Debug, Clone, Copy)]
 pub struct FloatDisplay(pub f64);
 impl fmt::Display for FloatDisplay {
@@ -19,11 +27,11 @@ impl fmt::Display for FloatDisplay {
     }
 }
 
-pub struct OptionDispaly<'a, T, F: Fn(&T, &mut fmt::Formatter<'_>) -> fmt::Result>(
-    pub &'a Option<T>,
-    pub F,
-);
-impl<T, F: Fn(&T, &mut fmt::Formatter<'_>) -> fmt::Result> Display for OptionDispaly<'_, T, F> {
+/// `Some` value written by the closure, or nothing
+struct OptionDisplay<'a, T, F: Fn(&T, &mut fmt::Formatter<'_>) -> fmt::Result>(&'a Option<T>, F);
+impl<T, F: Fn(&T, &mut fmt::Formatter<'_>) -> fmt::Result> fmt::Display
+    for OptionDisplay<'_, T, F>
+{
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         if let Some(t) = self.0 {
             self.1(t, f)
@@ -33,7 +41,8 @@ impl<T, F: Fn(&T, &mut fmt::Formatter<'_>) -> fmt::Result> Display for OptionDis
     }
 }
 
-pub fn display_wrap<
+/// The items, `wrap_size` a line, each line after a line break and `line_sep`
+fn display_wrap<
     W: fmt::Write,
     T,
     I: Iterator<Item = T>,
@@ -61,12 +70,8 @@ pub fn display_wrap<
     Ok(())
 }
 
-pub fn display_inline<
-    W: fmt::Write,
-    T,
-    I: Iterator<Item = T>,
-    F: FnMut(T, &mut W) -> fmt::Result,
->(
+/// The items, each after `sep` (but the first one with `skip_first_sep`)
+fn display_inline<W: fmt::Write, T, I: Iterator<Item = T>, F: FnMut(T, &mut W) -> fmt::Result>(
     f: &mut W,
     iter: I,
     mut fmt_one: F,
@@ -84,7 +89,8 @@ pub fn display_inline<
     Ok(())
 }
 
-pub fn display_multiline<
+/// The items, each on a new line
+fn display_multiline<
     W: fmt::Write,
     T,
     I: Iterator<Item = T>,
@@ -146,12 +152,12 @@ pub trait SpiceFmt: Sized {
         match t {
             ast::Value::Num(float) => write!(f, "{}", FloatDisplay(*float)),
             // a list of numbers (`TC=0,0`) or an optimization parameter
-            ast::Value::Expr(expr) if parser::is_number_list(expr) || is_opt_call(expr) => {
+            ast::Value::Expr(expr) if is_number_list(expr) || is_opt_call(expr) => {
                 write!(f, "{expr}")
             }
             // a quote inside (`agauss(0,0,'2*p1')`): not in single quotes
             ast::Value::Expr(expr) if expr.contains('\'') => {
-                if parser::is_formula_text(expr) {
+                if is_formula_text(expr) {
                     write!(f, "{expr}")
                 } else {
                     write!(f, "\"{expr}\"")
@@ -194,7 +200,7 @@ pub trait SpiceFmt: Sized {
         write!(
             f,
             "{}",
-            OptionDispaly(&t.out, |out, f| write!(f, "\n+ OUT={}", QuotedPath(out))),
+            OptionDisplay(&t.out, |out, f| write!(f, "\n+ OUT={}", QuotedPath(out))),
         )
     }
     fn data<W: fmt::Write>(&self, t: &ast::Data<'_>, f: &mut W) -> fmt::Result {
@@ -403,7 +409,7 @@ pub trait SpiceFmt: Sized {
             t.nd,
             t.ng,
             t.ns,
-            OptionDispaly(&t.nb, |nb, f| write!(f, " {nb}")),
+            OptionDisplay(&t.nb, |nb, f| write!(f, " {nb}")),
         )?;
         // the nodes after the 4th node come before the model name
         display_inline(f, t.extra_nodes.iter(), |t, f| write!(f, "{t}"), ' ', false)?;
@@ -437,7 +443,7 @@ pub trait SpiceFmt: Sized {
             t.nc,
             t.nb,
             t.ne,
-            OptionDispaly(&t.ns, |ns, f| write!(f, " {ns}")),
+            OptionDisplay(&t.ns, |ns, f| write!(f, " {ns}")),
             t.mname,
         )?;
         // the number after the model name: `area`
