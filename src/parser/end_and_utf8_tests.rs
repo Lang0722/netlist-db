@@ -593,3 +593,44 @@ async fn braces_in_quoted_param() {
         assert_eq!(names(&ast.instance), ["R1"], "{text:?}");
     }
 }
+
+/// The notes on the text of a file come first in its first segment, in this
+/// order: bytes that are not UTF-8, a lone CR, then the title line.
+#[tokio::test]
+async fn file_notes_in_order() {
+    let tmp = TempDir::new("file_notes");
+    let main = tmp.0.join("main.sp");
+    let kinds = |parsed: &Parsed| -> Vec<String> {
+        errors(parsed)
+            .iter()
+            .map(|e| {
+                let debug = format!("{:?}", e.err);
+                let end = debug
+                    .find(|c: char| !c.is_alphanumeric())
+                    .unwrap_or(debug.len());
+                debug[..end].to_owned()
+            })
+            .collect()
+    };
+    for (text, mode, want) in [
+        (
+            &b"R1 a b 1\rR2 a b 2\n* \xB5\n"[..],
+            TitleLine::NotDot,
+            ["Encoding", "LoneCr", "TitleIsElement"],
+        ),
+        (
+            b"* title\r+ x\nR2 a b 2\n* \xB5\n",
+            TitleLine::Auto,
+            ["Encoding", "LoneCr", "PlusAfterTitle"],
+        ),
+        (
+            b"* title\r+ x\nR2 a b 2\n* \xB5\n",
+            TitleLine::Yes,
+            ["Encoding", "LoneCr", "PlusAfterTitle"],
+        ),
+    ] {
+        std::fs::write(&main, text).unwrap();
+        let (parsed, _) = parse_path(&main, mode).await;
+        assert_eq!(kinds(&parsed), want, "{text:?} {mode:?}");
+    }
+}
