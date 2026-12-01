@@ -43,7 +43,6 @@ mod resolver;
 mod scope;
 mod source_t0;
 
-pub(crate) use fmt::{loc_str, param_text};
 pub(crate) use funcs::{STATISTICAL, statistical};
 
 #[cfg(test)]

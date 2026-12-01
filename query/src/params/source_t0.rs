@@ -1,7 +1,7 @@
 //! The value at t=0 of the function of a V or I source with no DC value
 //! (golden `src_fn_nodc`, `src_sin_t0`, `pwl_*`).
 
-use super::{fmt::param_text, resolver::Resolver};
+use super::resolver::Resolver;
 use crate::{
     lower::{arg_words, pwl_values},
     model::ParamDef,
@@ -50,7 +50,7 @@ pub(super) fn source_t0(
             let delay = match (td_word, td) {
                 (Some(w), _) => word(r, Some(&w), k)?,
                 (None, Some(p)) => {
-                    let text = param_text(net, p);
+                    let text = net.param_shown(p);
                     word(r, Some(&text.as_str()), k)?
                 }
                 (None, None) => 0.0,

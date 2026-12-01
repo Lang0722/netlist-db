@@ -23,7 +23,7 @@
 use super::{
     bins::{Across, BadSize, Limits, Size, bad_multiplier, bin_of, is_limit, ranges},
     budget::on_big_stack,
-    fmt::{cap_caveats, fmt_num, loc_str},
+    fmt::{cap_caveats, fmt_num},
     reasons::OUT_OF_RANGE,
     resolver::{Resolver, Statistical},
     scope::{LastLine, Text, scopes},
@@ -362,7 +362,7 @@ impl Netlist {
                     caveats.push(format!(
                         "the card is looked up along the instance path, as HSPICE looks up the card of a MOSFET (deck `q_model_dynamic` of `scripts/hspice_kit`); for a {} this was not probed, and the card `{name}` that the definition of the line sees is the one at {}",
                         kind.name(),
-                        loc_str(self, seen.loc)
+                        self.loc_string(seen.loc)
                     ));
                 }
                 Ok((j, md))
@@ -779,7 +779,7 @@ impl Netlist {
             if let Some(a) = o.alter {
                 out.push(format!(
                     "`.alter #{a}` at {} defines the card `{name}` again: this answer describes the first run",
-                    loc_str(self, o.loc)
+                    self.loc_string(o.loc)
                 ));
             }
         }

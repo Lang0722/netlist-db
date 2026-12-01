@@ -5,7 +5,7 @@
 use super::{
     budget::on_big_stack,
     fail::Fail,
-    fmt::{cap_caveats, fmt_num, loc_str, param_text},
+    fmt::{cap_caveats, fmt_num},
     graph::Frame,
     reasons::{self, OUT_OF_RANGE},
     resolver::{Resolver, Statistical},
@@ -518,7 +518,7 @@ impl Netlist {
             if let Some(i) = v.at(self.syms.get(name)) {
                 v.out[i].caveats.push(format!(
                     "`.option scale` is set ({}): HSPICE multiplies this geometric parameter by it; the value here is as written",
-                    loc_str(self, p.loc)
+                    self.loc_string(p.loc)
                 ));
                 v.out[i].caveats.extend(self.option_alter_caveats("scale"));
             }
@@ -581,7 +581,7 @@ fn resolve_item(r: &mut Resolver<'_>, item: Item<'_>, k: usize, path: &str) -> R
             };
             let (value, frame) = r.eval_param(p, level, Statistical::Rejected, text);
             let value = value.map_err(Fail::into_reason);
-            let root = step(param_text(net, p), &value, Some(p.loc));
+            let root = step(net.param_shown(p), &value, Some(p.loc));
             (value, Some(root), frame)
         }
         Src::Word(text, loc) => {
@@ -592,7 +592,7 @@ fn resolve_item(r: &mut Resolver<'_>, item: Item<'_>, k: usize, path: &str) -> R
         }
         Src::Fail(why, p) => {
             let value = Err(why.clone());
-            let root = p.map(|p| step(param_text(net, p), &value, Some(p.loc)));
+            let root = p.map(|p| step(net.param_shown(p), &value, Some(p.loc)));
             (value, root, Frame::default())
         }
         Src::Builtin(v, text) => {
@@ -609,7 +609,7 @@ fn resolve_item(r: &mut Resolver<'_>, item: Item<'_>, k: usize, path: &str) -> R
             frame.caveats.push(reasons::source_t0(fname));
             let root = ChainStep {
                 name: fname.to_owned(),
-                ..step(param_text(net, func), &value, Some(func.loc))
+                ..step(net.param_shown(func), &value, Some(func.loc))
             };
             (value, Some(root), frame)
         }

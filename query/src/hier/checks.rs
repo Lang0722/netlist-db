@@ -21,6 +21,7 @@ use crate::{
     intern::Sym,
     model::{DefId, Diag, ROOT},
     names::FxMap,
+    show::plural,
 };
 use std::collections::HashSet;
 
@@ -397,11 +398,6 @@ pub(super) struct Rejections {
     load_errors: usize,
     /// `.prot` regions.
     protected: usize,
-}
-
-/// `one` when `n` is 1, else `many`.
-fn plural<'a>(n: usize, one: &'a str, many: &'a str) -> &'a str {
-    if n == 1 { one } else { many }
 }
 
 impl Rejections {

@@ -3,7 +3,6 @@
 //! analyses that sweep a name. The answers describe the first run, with
 //! these caveats. `crate::hier` and `crate::paths` use them too.
 
-use super::fmt::loc_str;
 use crate::{
     Netlist,
     intern::Sym,
@@ -25,7 +24,7 @@ impl Netlist {
             if let Some(a) = p.alter {
                 out.push(format!(
                     "`.option parhier` is set again by .alter #{a} at {}: this answer uses the first run's parhier ({}), and a later run can take other definitions (golden `alter`: the changes of the `.alter` blocks accumulate over the runs)",
-                    loc_str(self, p.loc),
+                    self.loc_string(p.loc),
                     match self.parhier {
                         Parhier::Local => "local",
                         Parhier::Global => "global",
@@ -67,7 +66,7 @@ impl Netlist {
                     format!(
                         "subckt `{}` is defined again by .alter #{a} at {}: this answer describes the first run",
                         self.def_display(d),
-                        loc_str(self, o.loc)
+                        self.loc_string(o.loc)
                     )
                 })
             })
@@ -90,7 +89,7 @@ impl Netlist {
                     format!(
                         "`{}` is changed by .alter #{a} at {}: this answer describes the first run (golden `alter`: the changes of the `.alter` blocks accumulate over the runs)",
                         self.syms.name(name),
-                        loc_str(self, o.loc)
+                        self.loc_string(o.loc)
                     )
                 })
             })
@@ -112,14 +111,14 @@ impl Netlist {
                     format!(
                         " (a parameter of the `.data` block `{}` at {})",
                         self.syms.name(d),
-                        loc_str(self, at)
+                        self.loc_string(at)
                     )
                 });
                 format!(
                     "`{}` is swept by .{} at {}{via}; this is the nominal value, the one of the deck, which is the `.op` value",
                     self.syms.name(n),
                     s.cmd,
-                    loc_str(self, s.loc)
+                    self.loc_string(s.loc)
                 )
             })
             .collect()
@@ -134,7 +133,7 @@ impl Netlist {
                 p.alter.map(|a| {
                     format!(
                         "the temperature is set again by .alter #{a} at {}: this is the first run's temperature",
-                        loc_str(self, p.loc)
+                        self.loc_string(p.loc)
                     )
                 })
             })
@@ -153,7 +152,7 @@ impl Netlist {
                 p.alter.map(|a| {
                     format!(
                         "`.option {name}` is set again by .alter #{a} at {}: this is the first run's value",
-                        loc_str(self, p.loc)
+                        self.loc_string(p.loc)
                     )
                 })
             })

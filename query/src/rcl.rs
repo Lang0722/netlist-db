@@ -18,7 +18,6 @@ use crate::{
     intern::Sym,
     lower::{after_eq, next_token, one_line},
     model::{DefId, ElemIdx, ElemKind, Element, LocIdx, ModelDef, ParamDef, ROOT},
-    params::{loc_str, param_text},
 };
 use netlist_expr::Expr;
 use std::borrow::Cow;
@@ -379,11 +378,11 @@ impl Netlist {
         let mut why = Vec::new();
         for it in reading.items {
             let text = match it.src {
-                RclSrc::Param(p) => Some(self.name_text(p).text),
+                RclSrc::Param(p) => Some(self.param_shown(p)),
                 RclSrc::Word(w, _) => Some(w),
                 RclSrc::Fail(reason, p) => {
                     why.push(reason);
-                    p.map(|p| self.name_text(p).text)
+                    p.map(|p| self.param_shown(p))
                 }
             };
             if let Some(text) = text {
@@ -637,7 +636,7 @@ impl Netlist {
         let mut c = format!(
             "the element has the model `{}` (`.model` at {}): some parameters of the card (a scale, a TC) can change the effective value, and this value does not use them (resolve_model gives the card's parameters)",
             self.syms.name(md.name),
-            loc_str(self, md.loc)
+            self.loc_string(md.loc)
         );
         for o in self.defs[ROOT.idx()]
             .models
@@ -647,7 +646,7 @@ impl Netlist {
             if let Some(a) = o.alter {
                 c.push_str(&format!(
                     ". `.alter #{a}` at {} defines the model again (this is the first run)",
-                    loc_str(self, o.loc)
+                    self.loc_string(o.loc)
                 ));
             }
         }
@@ -661,7 +660,7 @@ impl Netlist {
         format!(
             "`{name}` is a model (`.model {name} {}` at {}): the value comes from the model card, which this query does not read (resolve_model gives the card's parameters)",
             self.syms.name(md.kind),
-            loc_str(self, md.loc)
+            self.loc_string(md.loc)
         )
     }
 
@@ -679,7 +678,7 @@ impl Netlist {
         form: ValueText,
     ) -> String {
         let quoted = form == ValueText::Quoted;
-        let kv = format!("{}={}", self.syms.name(v.name), param_text(self, v));
+        let kv = format!("{}={}", self.syms.name(v.name), self.param_shown(v));
         let mut why = if quoted {
             format!(
                 "the quoted expression `'{value}'` in the place of the value is the value: HSPICE uses it and not the `{kv}` after it, on R, C and L lines (golden `rcl_quoted_sticky_local`, `rcl_quoted_more`); a number there gives the `{kv}` value (golden `elem_dup_kw`)"
@@ -794,14 +793,14 @@ impl Netlist {
                 .map(str::to_owned),
         };
         let third = params.iter().find(|p| is_tc(p, tc2) && positional(p));
-        let vtext = param_text(self, v);
+        let vtext = self.param_shown(v);
         let mut why = format!(
             "`{mname}` names no visible `.model` card, so it is read as the value and `{vtext}` as TC1, as in `R1 1 0 1k 0.004` (golden `res_tc_positional`, `cl_tc_positional`; with a parameter name as the value, golden `rcl_param_tc`, `rcl_name_first_cl`)"
         );
         if let Some(p) = third {
             why.push_str(&format!(
                 ". The third number after the value (`{}`) has no place and is not used",
-                param_text(self, p)
+                self.param_shown(p)
             ));
         }
         let mut out: Vec<RclItem<'n>> = Vec::with_capacity(params.len() + 1);

@@ -7,6 +7,7 @@ use crate::{
     api::Level,
     intern::Sym,
     model::{BinOptions, CardParam, DefId, Diag, FuncDef, LocIdx, ModelDef, ParamDef, Parhier},
+    show::plural,
     text::{has_braces, line_at, next_token, value_start},
 };
 use netlist_db::{
@@ -136,7 +137,7 @@ impl AnalysisCounts {
         // the commands are in the order of their first lines, and each
         // diagnostic before goes in first
         for (k, c) in self.commands.into_iter().enumerate() {
-            let lines = if c.count == 1 { "line" } else { "lines" };
+            let lines = plural(c.count, "line", "lines");
             let note = if c.cmd == "temp" {
                 " (its first value is the temperature that `temper` gives)"
             } else {

@@ -25,7 +25,7 @@
 use super::{
     budget::Budget,
     fail::{DefKey, Fail, Taint},
-    fmt::{loc_str, param_text, quote, short_numbers},
+    fmt::{quote, short_numbers},
     funcs::{Ctx, Found, FuncLookup, statistical},
     graph::{Frame, Graph, Val},
     index::{DefAt, ListIndex},
@@ -366,7 +366,7 @@ impl<'n> Resolver<'n> {
         };
         let mut out: Vec<String> = alters
             .into_iter()
-            .map(|(a, at)| reasons::param_altered(name, a, &loc_str(net, at)))
+            .map(|(a, at)| reasons::param_altered(name, a, &net.loc_string(at)))
             .collect();
         // a sweep changes the top-level `.param`
         if c.kind == StepKind::GlobalParam {
@@ -384,7 +384,7 @@ impl<'n> Resolver<'n> {
             kind: c.kind,
             scope: self.scopes[c.level].path.clone(),
             name: net.syms.name(n).to_owned(),
-            text: param_text(net, c.p),
+            text: net.param_shown(c.p),
             value: value.as_ref().ok().copied(),
             loc: Some(net.loc(c.p.loc)),
         };
@@ -410,7 +410,7 @@ impl<'n> Resolver<'n> {
             let v = if x.is_finite() {
                 Ok(x)
             } else {
-                let why = reasons::number_out_of_range(&param_text(self.net, p));
+                let why = reasons::number_out_of_range(&self.net.param_shown(p));
                 Err(Fail::Reason(why))
             };
             return (v, Frame::default());
@@ -554,8 +554,8 @@ impl<'n> Resolver<'n> {
                     net.temps.iter().find(|p| p.alter.is_none()),
                     self.tnom_option(),
                 ) {
-                    (Some(p), _) => reasons::temper_from_temp(&loc_str(net, p.loc)),
-                    (None, Some(p)) => reasons::temper_from_tnom(&loc_str(net, p.loc)),
+                    (Some(p), _) => reasons::temper_from_temp(&net.loc_string(p.loc)),
+                    (None, Some(p)) => reasons::temper_from_tnom(&net.loc_string(p.loc)),
                     (None, None) => TEMPER_DEFAULT.to_owned(),
                 };
                 reasons::uses_temper(t.value.ok(), &source)
@@ -663,7 +663,7 @@ impl<'n> Resolver<'n> {
             if let Some(a) = g.alter {
                 frame
                     .caveats
-                    .push(reasons::func_altered(shown, a, &loc_str(net, g.loc)));
+                    .push(reasons::func_altered(shown, a, &net.loc_string(g.loc)));
             }
         }
         let step = ChainStep {
@@ -714,7 +714,7 @@ impl<'n> Resolver<'n> {
             // As measured, with no `.temp` HSPICE runs at TNOM: `.option
             // tnom=27` gives temp=27 (decks `t_tnom_op`, `p_option_tnom`)
             None if let Some(p) = self.tnom_option() => {
-                let step = builtin(param_text(net, p), p.num, Some(net.loc(p.loc)));
+                let step = builtin(net.param_shown(p), p.num, Some(net.loc(p.loc)));
                 let value = Ok(p.num.expect("a number"));
                 (value, step, Frame::with_caveats(altered))
             }
@@ -727,11 +727,11 @@ impl<'n> Resolver<'n> {
                 if temps.len() > 1 || more_on_line(net, p) {
                     frame
                         .caveats
-                        .push(reasons::more_temperatures(&loc_str(net, p.loc)));
+                        .push(reasons::more_temperatures(&net.loc_string(p.loc)));
                 }
                 frame.caveats.extend(altered);
                 let shown = value.as_ref().ok().copied();
-                let step = builtin(param_text(net, p), shown, Some(net.loc(p.loc)));
+                let step = builtin(net.param_shown(p), shown, Some(net.loc(p.loc)));
                 (value, step, frame)
             }
         };
@@ -775,7 +775,7 @@ impl<'n> Resolver<'n> {
             kind: StepKind::ModelParam,
             scope: self.scopes[level].path.clone(),
             name: name.clone(),
-            text: param_text(net, p),
+            text: net.param_shown(p),
             value: value.as_ref().ok().copied(),
             loc: Some(net.loc(p.loc)),
         };
@@ -811,8 +811,8 @@ impl<'n> Resolver<'n> {
         let mut out = vec![reasons::override_shadowed(
             &what,
             name,
-            &param_text(net, c.p),
-            &loc_str(net, c.p.loc),
+            &net.param_shown(c.p),
+            &net.loc_string(c.p.loc),
             &used,
             &self.scopes[level].path,
         )];
@@ -846,7 +846,7 @@ impl<'n> Resolver<'n> {
             {
                 out.push(reasons::m_not_positive(
                     &self.scopes[j].path,
-                    &param_text(net, p),
+                    &net.param_shown(p),
                     v,
                 ));
             }

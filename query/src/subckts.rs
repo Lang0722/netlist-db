@@ -549,7 +549,7 @@ impl Netlist {
                     m: params
                         .iter()
                         .find(|p| Some(p.name) == m)
-                        .map(|p| self.name_text(p).text),
+                        .map(|p| self.param_shown(p)),
                     copies: copies.count(),
                     caveats,
                 }

@@ -25,6 +25,7 @@ mod params;
 mod paths;
 mod rcl;
 mod rejects;
+mod show;
 mod subckts;
 mod text;
 
@@ -38,11 +39,8 @@ pub use api::{
 pub use netlist_db::{LibOverride, TitleLine};
 
 use intern::{Interner, Sym};
-use model::{
-    Def, DefId, Diag, LocIdx, ParamDef, Parhier, ROOT, ROOT_DISPLAY, Root, SourceFile, TextRef,
-};
-use std::{borrow::Cow, collections::HashMap, path::PathBuf};
-use text::one_line;
+use model::{Def, DefId, Diag, LocIdx, ParamDef, Parhier, ROOT, Root, SourceFile};
+use std::{collections::HashMap, path::PathBuf};
 
 /// What [`Netlist::load`] reads.
 #[derive(Debug, Clone)]
@@ -233,76 +231,6 @@ impl Netlist {
             message: d.message.clone(),
             loc: d.loc.map(|l| self.loc(l)),
         }))
-    }
-
-    /// The public form of `loc`.
-    pub(crate) fn loc(&self, loc: LocIdx) -> Loc {
-        Loc {
-            file: self.files[loc.file as usize].path.clone(),
-            line: loc.line,
-        }
-    }
-
-    /// `path:line` of `loc`.
-    pub(crate) fn loc_string(&self, loc: LocIdx) -> String {
-        let l = self.loc(loc);
-        format!("{}:{}", l.file, l.line)
-    }
-
-    /// The text `t`.
-    pub(crate) fn text(&self, t: TextRef) -> &str {
-        &self.files[t.file as usize].text[t.start as usize..t.end as usize]
-    }
-
-    /// The text of parameter `p` as answers show it, on one line: without
-    /// the `+` markers, `$` comments and `*` comment lines of the file,
-    /// except inside quotes (see [`one_line`]; no copy for a text on one
-    /// line with no `$`). The stored text of a source function keeps them
-    /// (`SIN` = `0 1\n+ 1k`), so every answer that shows a parameter text
-    /// takes it from here. `None`: the parameter has no text.
-    pub(crate) fn param_text(&self, p: &ParamDef) -> Option<Cow<'_, str>> {
-        p.text.map(|t| self.span_text(t))
-    }
-
-    /// The text `t` on one line, as [`Netlist::param_text`] gives it. A
-    /// text right after a `'` (the text of a quoted value, stored without
-    /// its quotes) starts inside quotes.
-    pub(crate) fn span_text(&self, t: TextRef) -> Cow<'_, str> {
-        let file = &self.files[t.file as usize].text;
-        let quoted = t.start > 0 && file.as_bytes()[t.start as usize - 1] == b'\'';
-        one_line(self.text(t), quoted)
-    }
-
-    /// The name and the text of `p` for answers ([`Netlist::param_text`],
-    /// or its number).
-    pub(crate) fn name_text(&self, p: &ParamDef) -> NameText {
-        NameText {
-            name: self.syms.name(p.name).to_owned(),
-            text: self
-                .param_text(p)
-                .map(Cow::into_owned)
-                .or_else(|| p.num.map(|n| n.to_string()))
-                .unwrap_or_default(),
-        }
-    }
-
-    /// The name of definition `id` in answers: its name, after the names of
-    /// the definitions it is written inside, joined by `>` (`outer>cell`).
-    /// The root is `(top level)`.
-    pub(crate) fn def_display(&self, id: DefId) -> String {
-        if id == ROOT {
-            return ROOT_DISPLAY.to_owned();
-        }
-        let mut chain = vec![id];
-        while let Some(parent) = self.defs[chain[chain.len() - 1].idx()].parent {
-            chain.push(parent);
-        }
-        let names: Vec<&str> = chain
-            .iter()
-            .rev()
-            .map(|d| self.syms.name(self.defs[d.idx()].name))
-            .collect();
-        names.join(">")
     }
 
     /// True when `id` and every definition it is written inside are active:
