@@ -72,6 +72,12 @@ fn run(py: Python<'_>, f: impl FnOnce() -> String + Send) -> String {
     })
 }
 
+/// Runs query `f` as `run` does and gives the JSON of its answer or of its
+/// error.
+fn query<T: Serialize>(py: Python<'_>, f: impl FnOnce() -> Result<T, QueryError> + Send) -> String {
+    run(py, || answer(f()))
+}
+
 /// A page request; a negative `limit` is a bad argument.
 fn page(limit: i64, cursor: Option<String>) -> Result<Page, QueryError> {
     let limit = usize::try_from(limit)
@@ -84,7 +90,7 @@ impl Netlist {
     /// An overview: files, definitions, the root, expanded totals,
     /// `parhier`, diagnostic counts, DSPF files.
     fn summary(&self, py: Python<'_>) -> String {
-        run(py, || answer(Ok::<_, QueryError>(self.inner.summary())))
+        query(py, || Ok(self.inner.summary()))
     }
 
     #[pyo3(signature = (level=None, limit=50, cursor=None))]
@@ -95,14 +101,12 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        run(py, || {
-            answer((|| {
-                let level = level
-                    .as_deref()
-                    .map(netlist_query::Level::from_str)
-                    .transpose()?;
-                self.inner.diagnostics(level, &page(limit, cursor)?)
-            })())
+        query(py, || {
+            let level = level
+                .as_deref()
+                .map(netlist_query::Level::from_str)
+                .transpose()?;
+            self.inner.diagnostics(level, &page(limit, cursor)?)
         })
     }
 
@@ -115,12 +119,10 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        run(py, || {
-            answer((|| {
-                let sort = SubcktSort::from_str(sort)?;
-                self.inner
-                    .list_subckts(filter.as_deref(), sort, &page(limit, cursor)?)
-            })())
+        query(py, || {
+            let sort = SubcktSort::from_str(sort)?;
+            self.inner
+                .list_subckts(filter.as_deref(), sort, &page(limit, cursor)?)
         })
     }
 
@@ -132,9 +134,7 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        run(py, || {
-            answer(page(limit, cursor).and_then(|p| self.inner.subckt_info(name, &p)))
-        })
+        query(py, || self.inner.subckt_info(name, &page(limit, cursor)?))
     }
 
     #[pyo3(signature = (name, limit=200, cursor=None))]
@@ -145,9 +145,7 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        run(py, || {
-            answer(page(limit, cursor).and_then(|p| self.inner.subckt_text(name, &p)))
-        })
+        query(py, || self.inner.subckt_text(name, &page(limit, cursor)?))
     }
 
     #[pyo3(signature = (name, limit=50, cursor=None))]
@@ -158,21 +156,19 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        run(py, || {
-            answer(page(limit, cursor).and_then(|p| self.inner.instances_of(name, &p)))
-        })
+        query(py, || self.inner.instances_of(name, &page(limit, cursor)?))
     }
 
     fn element_info(&self, py: Python<'_>, path: &str) -> String {
-        run(py, || answer(self.inner.element_info(path)))
+        query(py, || self.inner.element_info(path))
     }
 
     fn resolve_param(&self, py: Python<'_>, scope_path: &str, name: &str) -> String {
-        run(py, || answer(self.inner.resolve_param(scope_path, name)))
+        query(py, || self.inner.resolve_param(scope_path, name))
     }
 
     fn resolve_element(&self, py: Python<'_>, path: &str) -> String {
-        run(py, || answer(self.inner.resolve_element(path)))
+        query(py, || self.inner.resolve_element(path))
     }
 
     #[pyo3(signature = (path, names=None, limit=50, cursor=None))]
@@ -184,10 +180,11 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        run(py, || {
+        query(py, || {
             let names = names.unwrap_or_default();
             let names: Vec<&str> = names.iter().map(String::as_str).collect();
-            answer(page(limit, cursor).and_then(|p| self.inner.resolve_model(path, &names, &p)))
+            self.inner
+                .resolve_model(path, &names, &page(limit, cursor)?)
         })
     }
 
@@ -201,12 +198,10 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        run(py, || {
-            answer((|| {
-                let view = NetView::from_str(view)?;
-                self.inner
-                    .net_info(scope_path, net, view, &page(limit, cursor)?)
-            })())
+        query(py, || {
+            let view = NetView::from_str(view)?;
+            self.inner
+                .net_info(scope_path, net, view, &page(limit, cursor)?)
         })
     }
 
@@ -222,19 +217,17 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        run(py, || {
-            answer((|| {
-                let dir = TraceDir::from_str(direction)?;
-                if depth < 0 {
-                    return Err(QueryError::BadArgument(format!(
-                        "depth {depth} is negative"
-                    )));
-                }
-                // a depth past the `u32` range has no bound
-                let depth = u32::try_from(depth).unwrap_or(u32::MAX);
-                self.inner
-                    .trace_net(scope_path, net, dir, depth, &page(limit, cursor)?)
-            })())
+        query(py, || {
+            let dir = TraceDir::from_str(direction)?;
+            if depth < 0 {
+                return Err(QueryError::BadArgument(format!(
+                    "depth {depth} is negative"
+                )));
+            }
+            // a depth past the `u32` range has no bound
+            let depth = u32::try_from(depth).unwrap_or(u32::MAX);
+            self.inner
+                .trace_net(scope_path, net, dir, depth, &page(limit, cursor)?)
         })
     }
 }

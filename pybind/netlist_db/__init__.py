@@ -14,7 +14,7 @@ import json
 import os
 from typing import Any, Iterable, Optional, Sequence, Tuple
 
-from . import netlist_db as _native
+from . import netlist_db as _native  # type: ignore[attr-defined]  # compiled, no stub
 
 __all__ = ["Netlist", "load"]
 
