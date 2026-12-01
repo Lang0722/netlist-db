@@ -9,8 +9,9 @@ where the results are compared (the netlist-db session).
 
 A second kit, `cards/`, checks the values of the parameters of `.model`
 cards (`resolve_model`): where HSPICE evaluates `vth0`, `rsh`, `is` of a
-card inside a subckt or at the top level. Its decks and answers are in the
-repository (`cards/kit/`), and `cards/HANDOFF.md` says how to run them.
+card inside a subckt or at the top level. Its decks, answers and HSPICE's
+results are in the repository (`cards/kit/`), and `cards/README.md` says how to
+run and compare them.
 
 ## Where things stand
 
