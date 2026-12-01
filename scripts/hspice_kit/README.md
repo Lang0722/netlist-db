@@ -13,6 +13,24 @@ card inside a subckt or at the top level. Its decks, answers and HSPICE's
 results are in the repository (`cards/kit/`), and `cards/README.md` says how to
 run and compare them.
 
+## Making the kit (in the repository)
+
+```
+cargo build --release --example model_select
+python3 scripts/hspice_kit/make_kit.py tmp/hspice_kit --random 30
+tar czf hspice_kit.tar.gz -C tmp hspice_kit
+```
+
+(`tmp/` is ignored by git.)
+
+`make_kit.py` asks `model_select` (or `$MODEL_SELECT`) for the answers. It
+takes its decks from three other scripts of `scripts/`, which must stay where
+they are: the hand-designed decks of `verify_params/torture.py` (imported), the
+probe `parhier_probe.sp` with its cases in `parhier_probe.py` (imported), and
+it copies `gen_big_netlist.py` into the kit's `bin/`. It also copies this
+README and `compare_hspice.py` into the kit. `--bin PATH` adds a static
+`model_select` to `bin/`.
+
 ## Where things stand
 
 Branch `main` of the fork (`VERSION` gives the commit the answers come from).
