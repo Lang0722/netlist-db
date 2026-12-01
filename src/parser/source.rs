@@ -1,7 +1,5 @@
 //! The text of a file before it is parsed: its bytes as text, and its lines.
-use super::statement::canonical_cmd;
-use crate::span::LocatedSpan;
-use nom::Input as _;
+use super::commands::canonical_cmd;
 
 /// The character that stands for `byte`, a byte that is not UTF-8 (0x80 or
 /// above). Each value has its own character in a private range, so that two
@@ -159,27 +157,6 @@ pub(super) fn statement_lines(text: &str) -> u32 {
         }
     }
     u32::try_from(n).unwrap_or(u32::MAX)
-}
-
-/// The first line at or after `i` (at the start of a line) that is not
-/// empty and not a `*` or `$` comment line, after its spaces. Unlike
-/// `skip_blank`, it stops at every `+` line, also at a `+` line with only
-/// a comment.
-pub(super) fn skip_comment_lines(i: LocatedSpan<'_>) -> LocatedSpan<'_> {
-    let b = i.fragment().as_bytes();
-    let mut k = 0;
-    loop {
-        while b.get(k).is_some_and(|c| matches!(c, b' ' | b'\t' | b'\r')) {
-            k += 1;
-        }
-        match b.get(k) {
-            Some(b'*' | b'$' | b'\n') => match b[k..].iter().position(|&c| c == b'\n') {
-                Some(n) => k += n + 1,
-                None => return i.take_from(b.len()),
-            },
-            _ => return i.take_from(k),
-        }
-    }
 }
 
 /// HSPICE continues a statement with a `\` at the end of a line (the line

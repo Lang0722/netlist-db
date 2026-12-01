@@ -1,9 +1,12 @@
-//! The files of a netlist: its include lines, their limits, and how a file is found and read.
+//! The files of a netlist: its include lines, their limits, and how a file is found, read
+//! and parsed.
+use super::TitleLine;
 use super::blocks::Blocks;
+use super::levels::{IncludeResult, parse_file_levels};
+use super::lines::{skip_comment_lines, skip_statement};
 use super::manager::{Include, ParseManager};
-use super::source::{Decoded, decode, is_raw_byte, join_continued_lines, skip_comment_lines};
-use super::statement::skip_statement;
-use super::{TitleLine, ast, title_line};
+use super::source::{Decoded, decode, is_raw_byte, join_continued_lines};
+use super::title::{title_mode_line, title_statement};
 use crate::err::{ParseError, ParseErrorInner};
 use crate::{
     ast::{ASTBuilder, LocalAST, Segment, ValueBuilder},
@@ -98,7 +101,7 @@ async fn read_source(
 }
 
 /// Starts the parse of a file that `include` reads
-pub(super) fn spawn_include(manager: &Arc<ParseManager>, include_line: Include) {
+fn spawn_include(manager: &Arc<ParseManager>, include_line: Include) {
     let manager_clone = manager.clone();
     manager.spawn_parse(async move {
         let Include {
@@ -112,13 +115,42 @@ pub(super) fn spawn_include(manager: &Arc<ParseManager>, include_line: Include) 
     });
 }
 
+/// Starts the parse of the file that an include line in a file in `work_dir`
+/// names: `file_name`, and its `.lib` section `section`, at `pos`. Gives the
+/// cell of its result. A file that is not found waits for the folders of
+/// `.option search` (see [`search_includes`]).
+fn start_include(
+    manager: &Arc<ParseManager>,
+    work_dir: &Path,
+    file_name: &Path,
+    section: Option<String>,
+    pos: Option<Pos>,
+) -> IncludeResult {
+    // `lib_override` can choose another section
+    let section = section.map(|section| manager.lib_section(file_name, section));
+    let res = Arc::new(OnceLock::new());
+    let include = Include {
+        file_name: file_name.to_path_buf(),
+        path: include_path(&manager.roots, work_dir, file_name),
+        section,
+        pos,
+        res: res.clone(),
+    };
+    if include.path.exists() {
+        spawn_include(manager, include);
+    } else {
+        manager.defer(include);
+    }
+    res
+}
+
 /// The path of an included file: in `work_dir`, the folder of the file that
 /// includes it, else in the first of `roots` that has it, else in `work_dir`
 /// (the error names that path). HSPICE looks in the folder of the file and then in
 /// its working folder (decks `inc_nested_rel_cwd`, `cwd_probe`). Here the folders
 /// of the top files stand first for that folder, so the result does not depend
 /// on where this program runs.
-pub(super) fn include_path(roots: &[PathBuf], work_dir: &Path, file_name: &Path) -> PathBuf {
+fn include_path(roots: &[PathBuf], work_dir: &Path, file_name: &Path) -> PathBuf {
     let path = path_in(work_dir, file_name);
     if path.exists() || file_name.is_absolute() {
         return path;
@@ -411,7 +443,7 @@ pub(super) async fn read_include(
     // Only a whole file has a title line, not a `.lib` section.
     let title = title.filter(|_| matches!(file_id, FileId::Include { .. }));
     let not_dot_title = title == Some(TitleLine::NotDot);
-    let title = title.and_then(|mode| title_line(&file_ctx, mode));
+    let title = title.and_then(|mode| title_mode_line(&file_ctx, mode));
     let mut i = span(&file_ctx, line_off_set);
     let mut plus_after_title = None;
     if title.as_ref().is_some_and(|t| t.skipped) {
@@ -435,7 +467,7 @@ pub(super) async fn read_include(
     head.errors.extend(encoding_note);
     head.errors.extend(lone_cr_note);
     head.errors.extend(plus_after_title);
-    if not_dot_title && let Some((rest, title, element)) = super::statement::title_line(i) {
+    if not_dot_title && let Some((rest, title, element)) = title_statement(i) {
         if element {
             head.errors.push(ParseErrorInner::TitleIsElement.record(i));
         }
@@ -450,7 +482,9 @@ pub(super) async fn read_include(
             Blocks::new(i)
         }
         .skip_prot(manager.skip_prot());
-        ast(manager.clone(), file_path, &blocks, i, top)
+        parse_file_levels(&blocks, i, top, |file_name, section, pos| {
+            start_include(&manager, &file_path, file_name, section, pos)
+        })
     };
     res.title = title;
     res.non_utf8 = non_utf8;
@@ -466,12 +500,12 @@ pub(super) async fn read_include(
 }
 
 #[inline]
-pub(super) async fn include(
+async fn include(
     manager: Arc<ParseManager>,
     file_path: PathBuf,
     section: Option<String>,
     include_pos: Option<Pos>,
-    res: Arc<OnceLock<Result<ParsedId, ParseError>>>,
+    res: IncludeResult,
 ) {
     let file_id = if let Some(section) = section {
         FileId::Section {

@@ -44,7 +44,7 @@ fn skip_nested_moves_forward() {
 #[test]
 fn comment_space_newline_matches_combinators() {
     // The byte scan gives the result of the nom parser it replaces.
-    use super::{comment_space_newline, space};
+    use crate::parser::{lines::comment_space_newline, tokens::space};
     use crate::span::LocatedSpan;
     use nom::{
         IResult, Parser as _,

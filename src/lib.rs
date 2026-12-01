@@ -8,22 +8,6 @@ use log::{debug, error, info, trace, warn};
 #[cfg(feature = "tracing")]
 use tracing::{debug, error, info, trace, warn};
 
-fn spawn<F>(future: F) -> tokio::task::JoinHandle<F::Output>
-where
-    F: Future + Send + 'static,
-    F::Output: Send + 'static,
-{
-    #[cfg(feature = "tracing")]
-    {
-        use tracing::instrument::WithSubscriber;
-        tokio::spawn(future.with_current_subscriber())
-    }
-    #[cfg(not(feature = "tracing"))]
-    {
-        tokio::spawn(future)
-    }
-}
-
 extern crate alloc;
 pub mod ast;
 pub mod eval;

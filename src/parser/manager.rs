@@ -1,3 +1,5 @@
+//! The shared state of one parse: the files read so far, the count of the
+//! tasks that read them, and the options that every task uses.
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::{
     collections::HashMap,
@@ -8,17 +10,37 @@ use std::{
 use tokio::sync::{Mutex, OnceCell, Semaphore, oneshot};
 
 use super::ParseOptions;
+use super::include::MAX_OPEN_FILES;
+use super::source::Decoded;
 use crate::{
     ast::ASTBuilder,
     err::ParseError,
     span::{FileStorage, ParsedId, Pos},
 };
 
+/// Spawns `future` on the tokio runtime, with the current `tracing`
+/// subscriber when the `tracing` feature is on.
+pub(super) fn spawn<F>(future: F) -> tokio::task::JoinHandle<F::Output>
+where
+    F: Future + Send + 'static,
+    F::Output: Send + 'static,
+{
+    #[cfg(feature = "tracing")]
+    {
+        use tracing::instrument::WithSubscriber;
+        tokio::spawn(future.with_current_subscriber())
+    }
+    #[cfg(not(feature = "tracing"))]
+    {
+        tokio::spawn(future)
+    }
+}
+
 #[derive(Debug)]
-pub struct ParseManager {
+pub(super) struct ParseManager {
     active_tasks: AtomicUsize,
     done_tx: StdMutex<Option<oneshot::Sender<()>>>,
-    pub file_storage: Mutex<FileStorage<ASTBuilder>>,
+    pub(super) file_storage: Mutex<FileStorage<ASTBuilder>>,
     /// The text of each library file whose sections are loaded (read once
     /// for all its sections), with what [`decode`](super::source::decode)
     /// found in it; or why it could not be read
@@ -54,7 +76,7 @@ pub(super) struct Include {
     pub(super) res: Arc<std::sync::OnceLock<Result<ParsedId, ParseError>>>,
 }
 
-pub(super) type SharedText = Result<Arc<super::source::Decoded>, (std::io::ErrorKind, String)>;
+pub(super) type SharedText = Result<Arc<Decoded>, (std::io::ErrorKind, String)>;
 
 /// One unit of outstanding work: [`ParseManager::wait`] does not return while
 /// a guard is alive. It is released on drop, so a task that panics still
@@ -107,7 +129,7 @@ impl ParseManager {
                 done_tx: StdMutex::new(Some(tx)),
                 file_storage: Mutex::new(FileStorage::default()),
                 lib_text: Mutex::new(HashMap::new()),
-                open_files: Semaphore::new(super::include::MAX_OPEN_FILES),
+                open_files: Semaphore::new(MAX_OPEN_FILES),
                 lib_override,
                 lib_override_matched,
                 skip_prot: opts.skip_prot,
@@ -194,14 +216,14 @@ impl ParseManager {
     }
 
     /// start a new async parse task
-    pub fn spawn_parse<F>(self: &Arc<Self>, fut: F)
+    pub(super) fn spawn_parse<F>(self: &Arc<Self>, fut: F)
     where
         F: core::future::Future<Output = ()> + Send + 'static,
     {
         // Count the task before spawning it, while the caller (which holds its
         // own guard) is still running, so the count cannot drop to zero early.
         let guard = self.task_guard();
-        crate::spawn(async move {
+        spawn(async move {
             let _guard = guard;
             fut.await;
         });
@@ -293,7 +315,7 @@ mod tests {
         {
             let manager = manager.clone();
             let finished = finished.clone();
-            crate::spawn(async move {
+            spawn(async move {
                 // finishes right away: without the guard the count hits zero here
                 manager.spawn_parse(async {});
                 sleep(Duration::from_millis(50)).await;

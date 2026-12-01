@@ -293,7 +293,7 @@ fn no_continuation_agrees_with_parser() {
     // `no_continuation` is a quick test. When it is true, no token and
     // no `key=value` parameter follows, and the statement ends there.
     use super::super::{
-        statement::statement_end,
+        lines::statement_end,
         tokens::{key_value_str, multiline_sep},
     };
     use super::{no_continuation, rcl_item};

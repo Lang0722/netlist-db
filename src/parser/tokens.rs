@@ -5,12 +5,14 @@ use nom::{
     branch::alt,
     bytes::complete::{take_while, take_while1},
     character::{char, complete::digit1},
-    combinator::{map, map_res, recognize},
+    combinator::{map, map_res, opt, recognize},
     error::ErrorKind,
-    multi::{many0, separated_list0},
+    multi::{many0, many1, separated_list0},
     sequence::{delimited, preceded},
 };
 
+use super::lines::{comment_space_newline, plus_line_after};
+use super::source::is_raw_byte;
 use crate::{
     ast::{KeyValueBuilder, ParamFuncBuilder, TokenBuilder, ValueBuilder},
     span::{LocatedSpan, Span},
@@ -59,6 +61,12 @@ pub(super) fn continuation(i: LocatedSpan) -> IResult<LocatedSpan, ()> {
         return Err(nom::Err::Error(nom::error::Error::new(i, ErrorKind::Char)));
     }
     map((comment_space_newline, char('+'), space), |_| ()).parse_complete(i)
+}
+
+/// Between the items of a line: a continuation (`+`) line, else spaces.
+#[inline]
+pub(super) fn item_sep(i: LocatedSpan) -> IResult<LocatedSpan, ()> {
+    alt((continuation, map(space1, |_| ()))).parse_complete(i)
 }
 
 /// A quick test, true whenever [`continuation`] may match at `s`: after the
@@ -196,7 +204,7 @@ fn is_path(c: char) -> bool {
 /// kept.
 #[inline]
 fn is_unread(c: char) -> bool {
-    c == '\u{FFFD}' || super::is_raw_byte(c)
+    c == '\u{FFFD}' || is_raw_byte(c)
 }
 
 /// The ASCII letters and digits, and `others`: a table for each ASCII character
@@ -616,36 +624,6 @@ fn paren_group_len(s: &str) -> Option<usize> {
     None
 }
 
-/// The length of the text at the start of `s`, which starts at a line end,
-/// up to the text of the next `+` line of the statement, after its `+` and
-/// its spaces. Blank lines and `*` and `$` comment lines before it are
-/// passed over, as [`comment_space_newline`] does. `None` when the
-/// statement ends first: the next line that is not blank and not a comment
-/// line is not a `+` line, or the input ends.
-pub(super) fn plus_line_after(s: &str) -> Option<usize> {
-    let b = s.as_bytes();
-    let mut k = 0;
-    while b.get(k) == Some(&b'\n') {
-        k += 1;
-        while matches!(b.get(k), Some(b' ' | b'\t' | b'\r')) {
-            k += 1;
-        }
-        match b.get(k) {
-            Some(b'+') => {
-                k += 1;
-                while matches!(b.get(k), Some(b' ' | b'\t' | b'\r')) {
-                    k += 1;
-                }
-                return Some(k);
-            }
-            Some(b'*' | b'$') => k += s[k..].find('\n')?,
-            Some(b'\n') => {}
-            _ => return None,
-        }
-    }
-    None
-}
-
 /// An expression in `'…'`: the text between the quotes. It fails when the
 /// text has a `{` or a `}`: HSPICE reads them as `[` and `]` also inside
 /// quotes (`'{a}'` is the name `[a]`) and rejects the deck (golden
@@ -659,60 +637,6 @@ pub(super) fn unquote(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
         return Err(nom::Err::Error(nom::error::Error::new(i, ErrorKind::Char)));
     }
     Ok((rest, text.into()))
-}
-
-/// Spaces (` `, tab, CR), comments (from `*` or `$` to the end of the line)
-/// and line ends, any number of them. After a line end, `+` lines with
-/// only spaces and a comment (`+ $Y=0.2`, as extraction tools write), each
-/// ended by a line end or by the end of the input, are passed over too,
-/// any number of them. Never fails; returns the rest and the text passed
-/// over.
-///
-/// A scan of the bytes: it is on the path of every statement end. It
-/// reads as the parser `many0((space, opt(comment), opt(('\n',
-/// many0((space, '+', space, opt(comment), '\n' | eof))))))`, where
-/// `comment` is `('*' | '$')` and the rest of the line.
-#[inline]
-pub(super) fn comment_space_newline(i: LocatedSpan) -> IResult<LocatedSpan, LocatedSpan> {
-    let b = i.fragment().as_bytes();
-    let skip_space = |mut k: usize| {
-        while b.get(k).is_some_and(|c| matches!(c, b' ' | b'\t' | b'\r')) {
-            k += 1;
-        }
-        k
-    };
-    // from a `*` or `$` to the line end (or the end of the input)
-    let skip_comment = |k: usize| match b.get(k) {
-        Some(b'*' | b'$') => b[k..]
-            .iter()
-            .position(|&c| c == b'\n')
-            .map_or(b.len(), |n| k + n),
-        _ => k,
-    };
-    let mut k = 0;
-    loop {
-        k = skip_comment(skip_space(k));
-        if b.get(k) != Some(&b'\n') {
-            break;
-        }
-        k += 1;
-        // comment-only `+` lines, each with its line end (or the end of
-        // the input)
-        loop {
-            let j = skip_space(k);
-            if b.get(j) != Some(&b'+') {
-                break;
-            }
-            let j = skip_comment(skip_space(j + 1));
-            match b.get(j) {
-                Some(b'\n') => k = j + 1,
-                None => k = j,
-                Some(_) => break,
-            }
-        }
-    }
-    let (rest, taken) = i.take_split(k);
-    Ok((rest, taken))
 }
 
 #[inline]
@@ -1067,6 +991,37 @@ where
             }
         }
     }
+}
+
+/// The nodes (ports) and `key=value` parameters of an element or `.subckt`
+/// line: names up to the first one that has `=` after it, which is the key
+/// of the first parameter.
+#[inline]
+pub(super) fn ports_params(
+    i: LocatedSpan,
+) -> IResult<LocatedSpan, (Vec<Span>, Vec<KeyValueBuilder>)> {
+    map(
+        (
+            many1(preceded(node_sep, name)),
+            opt((
+                equal(assigned_value),
+                many0_dummyfirst(preceded(node_sep, key_value)),
+            )),
+            opt(trailing_delims),
+        ),
+        |(mut ports, _params, _)| match _params {
+            Some((first_value, mut params)) => {
+                let first_key = ports.pop().unwrap();
+                params[0] = KeyValueBuilder {
+                    k: first_key,
+                    v: first_value,
+                };
+                (ports, params)
+            }
+            None => (ports, Vec::new()),
+        },
+    )
+    .parse_complete(i)
 }
 
 /// The text of `span`, which was parsed from `base` (or from input after it)

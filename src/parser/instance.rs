@@ -1,8 +1,9 @@
-use super::statement::{ports_params, statement_end};
+//! Element lines: R, C, L, V, I, M, Q, D, X, E, F, G, H and K.
+use super::lines::{plus_line_after, statement_end};
 use super::tokens::{
     assigned_value, close_parens, continuation, equal, group_value, integer, key_str, key_value,
     key_value_str, loss_sep, mos_sep, multiline_sep, name, name_char, name_str, node_sep,
-    plus_line_after, space, space1, span_text, trailing_delims, value,
+    ports_params, space, space1, span_text, trailing_delims, value,
 };
 use crate::{
     ast::{KeyValueBuilder, ValueBuilder},
