@@ -451,8 +451,9 @@ impl Def {
     }
 }
 
-/// A name that an analysis of the first run sweeps (spec 6.2a): a
-/// parameter, a source, or `temp`.
+/// A name that an analysis of the first run sweeps: a parameter, a source,
+/// or `temp`. An answer that uses it gives the deck value, which is the `.op`
+/// value (golden `sweep_op`), with a caveat.
 #[derive(Debug, Clone)]
 pub(crate) struct Swept {
     /// The swept name.

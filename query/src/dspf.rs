@@ -1,4 +1,4 @@
-//! DSPF parasitic files (spec 6.1a).
+//! DSPF parasitic files (section "DSPF" of `golden/NOTES.md`).
 //!
 //! A DSPF is SPICE text with structured `*|` comment lines. It arrives in
 //! two ways:

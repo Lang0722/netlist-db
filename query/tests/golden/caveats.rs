@@ -132,8 +132,8 @@ fn alter_more_caveats() {
 
 /// A name that a first-run analysis sweeps (`.dc`, a `sweep` of `.tran`,
 /// `.ac` or `.noise`, a `.data` block that they name) gives a caveat on an
-/// answer that uses it: the value is the nominal one (spec 6.2a). Not
-/// probed. HSPICE P-2019.06 ignores `.step` with a warning (golden
+/// answer that uses it: the value is the nominal one, the deck's, which is
+/// the `.op` value (golden `sweep_op`). The caveat is not probed. HSPICE P-2019.06 ignores `.step` with a warning (golden
 /// `step_param`, `step_plain`, `step_lin`), so it sweeps nothing.
 #[test]
 fn sweep_caveat() {

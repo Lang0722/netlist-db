@@ -51,7 +51,7 @@ at the close-out of the step it names. The plan is no longer in the tree: commit
 `git show 214b481:docs/superpowers/plans/2026-10-31-llm-netlist-query.md`.
 
 `spec 6.1a`, `Spec 6.2a` and the like name sections of the design spec
-`docs/superpowers/specs/2026-10-31-llm-netlist-query-design.md`. The spec is
+`docs/history/2026-10-31-llm-netlist-query-design.md`. The spec is
 history: it describes the tree of 2026-10-31, and this file and `README.md`
 hold the current behaviour.
 
@@ -734,7 +734,7 @@ Decks `sw_dc1`, `sw_dc2`, `sw_dc_alter`, `sw_tran_alter`, `sw_dc_param` and
   go on over the line ends.
 - `.alter` writes one file for each run (`.sw0` and `.sw1`, `.tr0` and `.tr1`), each
   in the form of a single sweep.
-- `src/parser/data_sweep.rs` reads none of these files. It reads only one table whose
+- `src/sim_output/sweep.rs` reads none of these files. It reads only one table whose
   independent variable is named `sweep`, the form of `tests/sim.sw0`. With `VOLTS`
   changed to `sweep`, it reads `sw_dc1`. For a second sweep it also fails: the outer
   name is not a `v(`, `i(` or `p(` name, and the outer values and the

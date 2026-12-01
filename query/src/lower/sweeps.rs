@@ -1,7 +1,8 @@
-//! What the analyses of the first run sweep (spec 6.2a): the names that a
-//! `.dc` line, a `sweep` of `.tran`/`.ac`/`.noise` or a `data=` names, and
-//! the parameters of the `.data` blocks. Parameter resolution names them in
-//! a caveat (`Netlist::swept`).
+//! What the analyses of the first run sweep: the names that a `.dc` line, a
+//! `sweep` of `.tran`/`.ac`/`.noise` or a `data=` names, and the parameters
+//! of the `.data` blocks. Parameter resolution gives such a name its deck
+//! value, which is the `.op` value (golden `sweep_op`), and names it in a
+//! caveat (`Netlist::swept`).
 
 use super::Lower;
 use crate::{
@@ -15,7 +16,7 @@ use netlist_db::{
 use std::collections::{HashMap, HashSet};
 
 /// The analysis commands whose sweeps parameter resolution names in a
-/// caveat (spec 6.2a). Not `.step`: HSPICE P-2019.06 ignores it (golden
+/// caveat (golden `sweep_op`). Not `.step`: HSPICE P-2019.06 ignores it (golden
 /// `step_param`, `step_plain`, `step_lin`).
 pub(super) const SWEEPING: [&str; 4] = ["dc", "tran", "ac", "noise"];
 
@@ -160,7 +161,7 @@ impl Lower<'_> {
 }
 
 /// What the analysis line `cmd` (one of [`SWEEPING`]) with the tokens
-/// `tokens` sweeps (spec 6.2a): the names (a parameter, a source, `temp`)
+/// `tokens` sweeps: the names (a parameter, a source, `temp`)
 /// and the `.data` blocks (`data=d1`). `.dc` sweeps its first word and a
 /// second word after the values of the first sweep: three values
 /// (`.dc v1 0 1 0.1 v2 0 1 0.5`), a type and three values (`lin`, `dec`,
