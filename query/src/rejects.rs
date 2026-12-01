@@ -72,39 +72,7 @@ pub(crate) fn check(
     diags: &mut Vec<Diag>,
 ) -> usize {
     let mut out = Vec::new();
-    // the names defined anywhere (see `Sets`)
-    let mut anywhere: FxSet<Sym> = FxSet::default();
-    let mut models: FxSet<Sym> = FxSet::default();
-    let mut funcs: FxSet<Sym> = FxSet::default();
-    let mut odd_l: FxSet<Sym> = FxSet::default();
-    for d in &net.defs {
-        anywhere.extend(d.defaults.iter().chain(&d.params).map(|p| p.name));
-        funcs.extend(d.funcs.iter().map(|f| f.name));
-        models.extend(d.models.iter().map(|m| m.name));
-        odd_l.extend(
-            d.models
-                .iter()
-                .filter(|m| {
-                    net.syms.name(m.kind).eq_ignore_ascii_case("l") && m.level != Some(Some(3.0))
-                })
-                .map(|m| m.name),
-        );
-        // an `X`-line override defines its name in the new instance, also
-        // a name that the subckt does not declare (golden `pe_scope_local`)
-        for e in d.elements.iter().filter(|e| e.kind == ElemKind::Instance) {
-            anywhere.extend(d.element_params(e).iter().map(|p| p.name));
-        }
-    }
-    anywhere.extend(&models);
-    anywhere.extend(&funcs);
-    anywhere.extend(net.swept.iter().map(|s| s.name));
-    let sets = Sets {
-        anywhere,
-        models,
-        funcs,
-        odd_l,
-        names,
-    };
+    let sets = Sets::new(net, names);
     if names {
         top_params(net, &sets, &mut out);
     }
@@ -151,6 +119,47 @@ struct Sets {
     odd_l: FxSet<Sym>,
     /// The checks of undefined names are on (no load Error, no `.prot`).
     names: bool,
+}
+
+impl Sets {
+    /// The names defined in `net`; `names`: the checks of undefined names
+    /// are on.
+    fn new(net: &Netlist, names: bool) -> Sets {
+        let mut anywhere: FxSet<Sym> = FxSet::default();
+        let mut models: FxSet<Sym> = FxSet::default();
+        let mut funcs: FxSet<Sym> = FxSet::default();
+        let mut odd_l: FxSet<Sym> = FxSet::default();
+        for d in &net.defs {
+            anywhere.extend(d.defaults.iter().chain(&d.params).map(|p| p.name));
+            funcs.extend(d.funcs.iter().map(|f| f.name));
+            models.extend(d.models.iter().map(|m| m.name));
+            odd_l.extend(
+                d.models
+                    .iter()
+                    .filter(|m| {
+                        net.syms.name(m.kind).eq_ignore_ascii_case("l")
+                            && m.level != Some(Some(3.0))
+                    })
+                    .map(|m| m.name),
+            );
+            // an `X`-line override defines its name in the new instance,
+            // also a name that the subckt does not declare (golden
+            // `pe_scope_local`)
+            for e in d.elements.iter().filter(|e| e.kind == ElemKind::Instance) {
+                anywhere.extend(d.element_params(e).iter().map(|p| p.name));
+            }
+        }
+        anywhere.extend(&models);
+        anywhere.extend(&funcs);
+        anywhere.extend(net.swept.iter().map(|s| s.name));
+        Sets {
+            anywhere,
+            models,
+            funcs,
+            odd_l,
+            names,
+        }
+    }
 }
 
 fn error(code: &'static str, message: String, e_loc: LocIdx) -> Diag {
@@ -300,11 +309,11 @@ fn top_override_self(
     }
 }
 
-/// The checks of element line `j` of definition `id` (not an `X` line).
 /// The card of an `L` line by its definition, model word and value word
 /// (the card does not depend on the other words of the line).
 type Cards<'n> = FxMap<(DefId, Option<Sym>, Option<Sym>), Option<&'n ModelDef>>;
 
+/// The checks of element line `j` of definition `id` (not an `X` line).
 fn element<'n>(
     net: &'n Netlist,
     id: DefId,
@@ -316,13 +325,7 @@ fn element<'n>(
     let d = &net.defs[id.idx()];
     let e = &d.elements[j];
     let x = net.syms.name(e.name);
-    let place = || {
-        if id == ROOT {
-            "at the top level".to_owned()
-        } else {
-            format!("in subckt `{}`", net.def_display(id))
-        }
-    };
+    let place = || net.place(id);
     let rcl = matches!(
         e.kind,
         ElemKind::Resistor | ElemKind::Capacitor | ElemKind::Inductor
@@ -330,22 +333,19 @@ fn element<'n>(
     // an R, C or L line with only nodes, a value and TC numbers: its
     // parameters are expressions (a line with a model word or `key=` is
     // read again by parameter resolution)
-    let simple = rcl
-        && e.model.is_none()
-        && d.rcl_ends
-            .binary_search_by_key(&(j as u32), |r| r.0)
-            .is_err();
+    let simple = rcl && e.model.is_none() && d.nodes_end(j).is_none();
+    // the name of the value of R or L
+    let key = match e.kind {
+        ElemKind::Resistor => "r",
+        ElemKind::Inductor => "l",
+        _ => "",
+    };
     // the value of R or L, as written, when it is one word that names a
     // `.model` card (`R1 1 0 rval rmod`, `L1 1 2 lval lmod`)
     let mut value_word: Option<Sym> = None;
     for p in d.element_params(e).iter().filter(|p| p.num.is_none()) {
         let Some(text) = net.param_text(p) else {
             continue;
-        };
-        let key = match e.kind {
-            ElemKind::Resistor => "r",
-            ElemKind::Inductor => "l",
-            _ => "",
         };
         if !key.is_empty() && net.syms.name(p.name).eq_ignore_ascii_case(key) {
             value_word = net

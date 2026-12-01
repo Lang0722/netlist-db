@@ -1,4 +1,6 @@
-//! The diagnostics of the hierarchy: cycles, names with no definition, and x lines that do not fit.
+//! The messages of the diagnostics of the hierarchy: call cycles, `X`
+//! lines with no visible definition, port counts, `m` <= 0 and duplicate
+//! element names.
 
 use super::Copies;
 use crate::{
@@ -7,6 +9,18 @@ use crate::{
     intern::Sym,
     model::{DefId, Diag, Element, ROOT, Root},
 };
+
+impl Netlist {
+    /// Where a line of definition `def` is, in a diagnostic: `at the top
+    /// level`, or ``in subckt `x` ``.
+    pub(crate) fn place(&self, def: DefId) -> String {
+        if def == ROOT {
+            "at the top level".to_owned()
+        } else {
+            format!("in subckt `{}`", self.def_display(def))
+        }
+    }
+}
 
 /// The diagnostic of a call cycle (`a` (`xb`) -> `b` (`xa`) -> `a`). On an
 /// instance path from the root (`reached`), HSPICE rejects the deck
@@ -99,113 +113,61 @@ pub(super) enum Reach {
     Imagined { alone: bool },
 }
 
+/// Where an `X` line with no visible definition was checked.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct UnresolvedSite {
+    /// The copies of the definition of the line where the name has no
+    /// definition.
+    pub(super) missing: Copies,
+    /// The copies of the definition of the line.
+    pub(super) total: Copies,
+    /// The binding contexts of that definition where the name has no
+    /// definition.
+    pub(super) failing_contexts: usize,
+    /// The binding contexts of that definition.
+    pub(super) contexts: usize,
+}
+
+/// The names in the message of an `X` line with no visible definition.
+struct XLine<'n> {
+    /// The `X` line.
+    x: &'n str,
+    /// The subckt it calls.
+    callee: &'n str,
+    /// Its definition, for answers.
+    shown: String,
+    /// See [`Netlist::place`].
+    place: String,
+}
+
 /// The diagnostic of `X` line `elem` of `def`, which has no visible
-/// definition in `contexts.0` of the `contexts.1` binding contexts of
-/// `def`, for `copies.0` of the `copies.1` copies of `def`. On an instance
-/// path from the root, HSPICE rejects the deck (golden
-/// `hier_top_nested_only`, `hier_unres_in_subckt`): an Error. In a
-/// definition that the root does not reach, HSPICE does not check the line
-/// (golden `hier_unused_cycle_unres`, `hier_unused_nested_unres`): a
-/// Warning. The message is short (the summary notes that the totals leave
-/// these instances out): a deck loaded without its cell library has one
-/// for each `X` line.
+/// definition at `site`. On an instance path from the root, HSPICE rejects
+/// the deck (golden `hier_top_nested_only`, `hier_unres_in_subckt`): an
+/// Error. In a definition that the root does not reach, HSPICE does not
+/// check the line (golden `hier_unused_cycle_unres`,
+/// `hier_unused_nested_unres`): a Warning. The message is short (the
+/// summary notes that the totals leave these instances out): a deck loaded
+/// without its cell library has one for each `X` line.
 pub(super) fn unresolved_diag(
     net: &Netlist,
     def: DefId,
     elem: u32,
-    (missing, total): (Copies, Copies),
-    contexts: (usize, usize),
+    site: UnresolvedSite,
     reach: Reach,
 ) -> Diag {
     let e = &net.defs[def.idx()].elements[elem as usize];
-    let callee = e.callee.map_or("", |c| net.syms.name(c));
-    let x = net.syms.name(e.name);
-    let shown = net.def_display(def);
-    let place = if def == ROOT {
-        "at the top level".to_owned()
-    } else {
-        format!("in subckt `{shown}`")
+    let line = XLine {
+        x: net.syms.name(e.name),
+        callee: e.callee.map_or("", |c| net.syms.name(c)),
+        shown: net.def_display(def),
+        place: net.place(def),
     };
-    let (level, message) = if let Reach::Imagined { alone } = reach {
-        let why = if net.root == Root::None {
-            "the deck has no top-level instances".to_owned()
-        } else if def == ROOT {
-            "the top level is not on the instance paths: `top` names the root".to_owned()
-        } else {
-            format!("`{shown}` has no instances")
-        };
-        let own = match net.defs[def.idx()].parent {
-            _ if def == ROOT => "at the top level".to_owned(),
-            None => "as if instantiated at the top level".to_owned(),
-            Some(p) => format!(
-                "as if instantiated inside an instance of `{}`, the definition it is written in",
-                net.def_display(p)
-            ),
-        };
-        let callers = "as called from definitions with no instances";
-        let checked = match (alone, contexts) {
-            (true, (_, 1)) => format!("when checked {own}"),
-            (true, (k, m)) => {
-                format!("in {k} of the {m} contexts where it was checked ({own}, and {callers})")
-            }
-            (false, (_, 1)) => {
-                "when checked as called from a definition with no instances".to_owned()
-            }
-            (false, (k, m)) => {
-                format!("in {k} of the {m} contexts where it was checked ({callers})")
-            }
-        };
-        (
+    let (level, message) = match reach {
+        Reach::Imagined { alone } => (
             Level::Warning,
-            format!(
-                "`{x}` {place} calls subckt `{callee}`, which has no visible definition {checked} ({why}). HSPICE does not check a line that no instance path reaches"
-            ),
-        )
-    } else {
-        let va = match reach {
-            Reach::Path { va } => va,
-            Reach::Imagined { .. } => Va::No,
-        };
-        let scope = match (missing, total) {
-            (Copies::Count(m), Copies::Count(t)) if def != ROOT => match (m, t) {
-                (1, 1) => format!(" on the one instance path of `{shown}`"),
-                _ if m == t => format!(" on all {t} instance paths of `{shown}`"),
-                _ => format!(" on {m} of the {t} instance paths of `{shown}`"),
-            },
-            (Copies::Count(_), Copies::Count(_)) => String::new(),
-            _ if contexts.1 > 1 => format!(
-                " in {} of the {} lookup contexts of `{shown}`",
-                contexts.0, contexts.1
-            ),
-            _ => String::new(),
-        };
-        if va == Va::Prot {
-            (
-                Level::Warning,
-                format!(
-                    "`{x}` {place} calls subckt `{callee}`, which has no visible definition{scope}: a `.prot` region, which is not parsed, can define it (golden `prot_subckt`: HSPICE runs the deck)"
-                ),
-            )
-        } else if va != Va::No {
-            // short, with no scope: a deck loaded without its cell library
-            // has one for each `X` line, and the summary note gives the
-            // rule and the counts
-            let why = match va {
-                Va::Model(kind) => format!("`.model` type `{}`", net.syms.name(kind)),
-                _ => "`.hdl` line".to_owned(),
-            };
-            (
-                Level::Warning,
-                format!("`{x}` {place} calls `{callee}`: no subckt; can be Verilog-A ({why})"),
-            )
-        } else {
-            (
-                Level::Error,
-                format!(
-                    "`{x}` {place} calls subckt `{callee}`, which has no visible definition{scope}: HSPICE rejects the deck"
-                ),
-            )
-        }
+            imagined_message(net, def, &line, alone, site),
+        ),
+        Reach::Path { va } => path_message(net, def, &line, va, site),
     };
     Diag {
         level,
@@ -216,16 +178,117 @@ pub(super) fn unresolved_diag(
     }
 }
 
+/// The message of `X` line `line` of `def`, a definition that no instance
+/// path from the root reaches, checked in imagined contexts (`alone`: in
+/// its own one too).
+fn imagined_message(
+    net: &Netlist,
+    def: DefId,
+    line: &XLine,
+    alone: bool,
+    site: UnresolvedSite,
+) -> String {
+    let XLine {
+        x,
+        callee,
+        shown,
+        place,
+    } = line;
+    let why = if net.root == Root::None {
+        "the deck has no top-level instances".to_owned()
+    } else if def == ROOT {
+        "the top level is not on the instance paths: `top` names the root".to_owned()
+    } else {
+        format!("`{shown}` has no instances")
+    };
+    let own = match net.defs[def.idx()].parent {
+        _ if def == ROOT => "at the top level".to_owned(),
+        None => "as if instantiated at the top level".to_owned(),
+        Some(p) => format!(
+            "as if instantiated inside an instance of `{}`, the definition it is written in",
+            net.def_display(p)
+        ),
+    };
+    let callers = "as called from definitions with no instances";
+    let (k, m) = (site.failing_contexts, site.contexts);
+    let checked = match (alone, m) {
+        (true, 1) => format!("when checked {own}"),
+        (true, _) => {
+            format!("in {k} of the {m} contexts where it was checked ({own}, and {callers})")
+        }
+        (false, 1) => "when checked as called from a definition with no instances".to_owned(),
+        (false, _) => format!("in {k} of the {m} contexts where it was checked ({callers})"),
+    };
+    format!(
+        "`{x}` {place} calls subckt `{callee}`, which has no visible definition {checked} ({why}). HSPICE does not check a line that no instance path reaches"
+    )
+}
+
+/// The level and message of `X` line `line` of `def`, on the instance
+/// paths from the root (`va`: the callee can be a Verilog-A module or a
+/// model of one).
+fn path_message(
+    net: &Netlist,
+    def: DefId,
+    line: &XLine,
+    va: Va,
+    site: UnresolvedSite,
+) -> (Level, String) {
+    let XLine {
+        x,
+        callee,
+        shown,
+        place,
+    } = line;
+    let scope = match (site.missing, site.total) {
+        (Copies::Count(m), Copies::Count(t)) if def != ROOT => match (m, t) {
+            (1, 1) => format!(" on the one instance path of `{shown}`"),
+            _ if m == t => format!(" on all {t} instance paths of `{shown}`"),
+            _ => format!(" on {m} of the {t} instance paths of `{shown}`"),
+        },
+        (Copies::Count(_), Copies::Count(_)) => String::new(),
+        _ if site.contexts > 1 => format!(
+            " in {} of the {} lookup contexts of `{shown}`",
+            site.failing_contexts, site.contexts
+        ),
+        _ => String::new(),
+    };
+    match va {
+        Va::Prot => (
+            Level::Warning,
+            format!(
+                "`{x}` {place} calls subckt `{callee}`, which has no visible definition{scope}: a `.prot` region, which is not parsed, can define it (golden `prot_subckt`: HSPICE runs the deck)"
+            ),
+        ),
+        // short, with no scope: a deck loaded without its cell library
+        // has one for each `X` line, and the summary note gives the rule
+        // and the counts
+        Va::Model(kind) => (
+            Level::Warning,
+            format!(
+                "`{x}` {place} calls `{callee}`: no subckt; can be Verilog-A (`.model` type `{}`)",
+                net.syms.name(kind)
+            ),
+        ),
+        Va::Hdl => (
+            Level::Warning,
+            format!("`{x}` {place} calls `{callee}`: no subckt; can be Verilog-A (`.hdl` line)"),
+        ),
+        Va::No => (
+            Level::Error,
+            format!(
+                "`{x}` {place} calls subckt `{callee}`, which has no visible definition{scope}: HSPICE rejects the deck"
+            ),
+        ),
+    }
+}
+
 /// The diagnostic of element `e` of `def`, whose `m` is `text`, a number
 /// <= 0: an Error on an instance path from the root (`on_path`), else a
 /// Warning.
 pub(super) fn m_diag(net: &Netlist, def: DefId, e: &Element, text: &str, on_path: bool) -> Diag {
     let x = net.syms.name(e.name);
-    let place = if def == ROOT {
-        "at the top level".to_owned()
-    } else {
-        format!("in subckt `{}`", net.def_display(def))
-    };
+    let place = net.place(def);
     let rule = "HSPICE rejects an element or `X` line whose multiplier is zero or less (\"Multiplication factor(M) ... cannot be < or = zero\", golden `elem_m_zero`, `hier_m_zero`)";
     let (level, message) = if on_path {
         (
@@ -266,6 +329,8 @@ pub(super) fn dup_elem_diag(
     on_path: bool,
 ) -> Diag {
     let x = net.syms.name(e.name);
+    // shorter than `Netlist::place`: a file included twice gives one for
+    // each of its lines
     let place = if def == ROOT {
         "at the top level".to_owned()
     } else {
@@ -321,11 +386,7 @@ pub(super) fn port_diag(
 ) -> Diag {
     let d = &net.defs[def.idx()];
     let e = &d.elements[elem as usize];
-    let place = if def == ROOT {
-        "at the top level".to_owned()
-    } else {
-        format!("in subckt `{}`", net.def_display(def))
-    };
+    let place = net.place(def);
     let head = format!(
         "`{}` {place} has {} nodes, but subckt `{}` has {} ports",
         net.syms.name(e.name),

@@ -61,10 +61,12 @@ use std::collections::{BTreeMap, HashSet};
 // shim: remove when params/paths/nets/dspf import from the new place
 pub(crate) use crate::names::{FxMap, FxSet, suggest};
 
-mod diags;
-
 mod build;
-use build::analyze_with;
+mod checks;
+mod csr;
+mod diags;
+mod expanded;
+mod finish;
 
 /// No node: an `X` line with no visible definition, or the end of a list.
 pub(crate) const NONE: u32 = u32::MAX;
@@ -255,6 +257,12 @@ pub(crate) struct LoadFacts {
 /// diagnostics (call cycles, `X` lines with no visible definition).
 pub(crate) fn analyze(net: &Netlist, facts: LoadFacts) -> (Hier, Vec<Diag>) {
     analyze_with(net, facts, None)
+}
+
+/// [`analyze`] with a budget of the search (see [`build::search`]).
+fn analyze_with(net: &Netlist, facts: LoadFacts, budget: Option<usize>) -> (Hier, Vec<Diag>) {
+    let (searched, root_node) = build::search(net, budget);
+    finish::finish(net, searched, root_node, facts)
 }
 
 #[cfg(test)]
