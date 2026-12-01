@@ -38,13 +38,13 @@ pub async fn data_mc0_variation_csv(path: PathBuf) -> Result<Vec<String>, ()> {
         Ok(s) => {
             let (_, out) = data_mc0_variation(s.as_str().into()).map_err(|e| {
                 let err: ParseError = e.into();
-                err.report(&mut true, &crate::FileId::Include { path }, &s);
+                err.report(&crate::FileId::Include { path }, &s);
             })?;
             Ok(out)
         }
         Err(e) => {
             let err: ParseError = e.into();
-            err.report(&mut true, &crate::FileId::Include { path }, "");
+            err.report(&crate::FileId::Include { path }, "");
             Err(())
         }
     }

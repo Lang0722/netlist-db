@@ -137,13 +137,13 @@ pub async fn data_sweep(path: PathBuf) -> Result<HashMap<DataName, Vec<f64>>, ()
         Ok(s) => {
             let (_, out) = data_sweep_nom(s.as_str().into()).map_err(|e| {
                 let err: ParseError = e.into();
-                err.report(&mut true, &crate::FileId::Include { path }, &s);
+                err.report(&crate::FileId::Include { path }, &s);
             })?;
             Ok(out)
         }
         Err(e) => {
             let err: ParseError = e.into();
-            err.report(&mut true, &crate::FileId::Include { path }, "");
+            err.report(&crate::FileId::Include { path }, "");
             Err(())
         }
     }

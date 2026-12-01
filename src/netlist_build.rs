@@ -22,19 +22,25 @@ pub(crate) struct Reporter {
 }
 
 impl Reporter {
+    /// Logs `e`, unless its file has had `MAX_DIAGNOSTICS_PER_FILE` already
+    /// (then it is only counted). Any diagnostic that is not a warning
+    /// makes the build fail.
     pub(crate) fn report(&mut self, e: &err::ParseError, file_id: &FileId, file: &str) {
+        let warning = e.is_warning();
+        if !warning {
+            self.has_err = true;
+        }
         let counts = match self.counts.get_mut(file_id) {
             Some(counts) => counts,
             None => self.counts.entry(file_id.clone()).or_default(),
         };
         if counts.0 < MAX_DIAGNOSTICS_PER_FILE {
             counts.0 += 1;
-            e.report(&mut self.has_err, file_id, file);
-        } else if e.is_warning() {
+            e.report(file_id, file);
+        } else if warning {
             counts.2 += 1;
         } else {
             counts.1 += 1;
-            self.has_err = true;
         }
     }
     /// Log what was not reported; returns whether there was any error

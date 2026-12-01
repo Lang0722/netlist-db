@@ -4,7 +4,7 @@ use core::fmt;
 use indexmap::IndexMap;
 use nom::error::ErrorKind;
 use nu_ansi_term::{Color, Style};
-use std::{io, path::PathBuf};
+use std::{borrow::Cow, io, path::PathBuf};
 
 impl From<nom::Err<nom::error::Error<LocatedSpan<'_>>>> for ParseError {
     #[inline]
@@ -304,6 +304,31 @@ pub(crate) fn def_keyword(file: &str, name_start: usize) -> &'static str {
     if is_macro { "macro" } else { "subckt" }
 }
 
+/// How a diagnostic counts, and the label of its log line
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Severity {
+    /// A file or a part of the netlist could not be read
+    Error,
+    /// A statement that is not valid: it is skipped
+    SyntaxError,
+    /// Reported, but not counted as an error: nothing was dropped from the
+    /// netlist
+    Warning,
+    /// A parser task failed
+    Internal,
+}
+
+impl Severity {
+    fn label(self) -> &'static str {
+        match self {
+            Severity::Error => "Error",
+            Severity::SyntaxError => "SyntaxError",
+            Severity::Warning => "Warning",
+            Severity::Internal => "InternalError",
+        }
+    }
+}
+
 impl ParseErrorInner {
     pub fn record(self, i: LocatedSpan) -> ParseError {
         ParseError {
@@ -314,42 +339,96 @@ impl ParseErrorInner {
     pub fn with(self, pos: Option<Pos>) -> ParseError {
         ParseError { pos, err: self }
     }
+    /// The one classification of the diagnostics: whether one counts as an
+    /// error, and the label of its log line.
+    pub(crate) fn severity(&self) -> Severity {
+        match self {
+            Self::IO(_)
+            | Self::NoLibSection { .. }
+            | Self::Unsupported(_)
+            | Self::IncludeLimit(_)
+            | Self::CircularDefinition(..) => Severity::Error,
+            Self::Unknown(_)
+            | Self::DuplicateSubckt(_)
+            | Self::NonHspice(_)
+            | Self::Encrypted { .. }
+            | Self::Encoding(_)
+            | Self::LoneCr { .. }
+            | Self::TitleIsElement => Severity::Warning,
+            Self::Internal(_) => Severity::Internal,
+            Self::Nom(_)
+            | Self::StrayCond { .. }
+            | Self::AfterElse { .. }
+            | Self::MissingEndif
+            | Self::OrphanContinuation
+            | Self::StrayEnds { .. }
+            | Self::MissingEnds { .. }
+            | Self::TrailingText
+            | Self::AlterInSubckt
+            | Self::MissingUnprot
+            | Self::NestingTooDeep { .. }
+            | Self::PlusAfterTitle
+            | Self::LineInQuotes
+            | Self::NodeCount { .. }
+            | Self::NoModel { .. }
+            | Self::NoSubcktName
+            | Self::TooManyValues { .. }
+            | Self::ValueThenModel { .. }
+            | Self::BadPositional { .. }
+            | Self::DigitFirstModel { .. }
+            | Self::NotModelName { .. }
+            | Self::BadSource { .. }
+            | Self::NoValue { .. }
+            | Self::BadValue { .. } => Severity::SyntaxError,
+        }
+    }
     /// Warnings are reported, but do not count as errors:
     /// nothing was dropped from the netlist.
     pub fn is_warning(&self) -> bool {
-        matches!(
-            self,
-            Self::Unknown(_)
-                | Self::DuplicateSubckt(_)
-                | Self::NonHspice(_)
-                | Self::Encrypted { .. }
-                | Self::Encoding(_)
-                | Self::LoneCr { .. }
-                | Self::TitleIsElement
-        )
+        self.severity() == Severity::Warning
     }
-}
-#[derive(Debug, Clone, Copy)]
-struct Styles {
-    msg: Style,
-    typ: Style,
-    err: Style,
-}
-
-impl Styles {
-    fn current() -> Self {
-        if colored::control::SHOULD_COLORIZE.should_colorize() {
-            Styles {
-                msg: Style::new().fg(Color::LightMagenta),
-                typ: Style::new().fg(Color::LightMagenta).bold(),
-                err: Style::new().fg(Color::LightRed).bold(),
+    /// The message of the log line: the text of the error, and for some
+    /// kinds what the parse did with the line. (`file` is the text that the
+    /// spans point into.) The log line of a [`Self::CircularDefinition`]
+    /// shows its include chain instead, see [`Report::write_cycle`].
+    fn report_message(&self, file: &str) -> Cow<'_, str> {
+        use crate::builder::Builder as _;
+        match self {
+            Self::NoLibSection { path, section } => format!(
+                "Can NOT find section `{section}` in file \"{}\"",
+                path.display()
+            )
+            .into(),
+            Self::Nom(e) => format!("Can NOT parse this statement ({e:?}); it is skipped").into(),
+            Self::StrayCond { keyword } => {
+                format!("`.{keyword}` with no open `.if`; the line is skipped").into()
             }
-        } else {
-            Styles {
-                msg: Style::new(),
-                typ: Style::new(),
-                err: Style::new(),
+            Self::AfterElse { keyword } => {
+                format!("`.{keyword}` after the `.else` of the block; the line is skipped").into()
             }
+            Self::MissingEndif => {
+                "An `.if` block has no `.endif` before this point; it ends here".into()
+            }
+            Self::Unknown(span) => {
+                format!("Unknown command `{}`, kept as-is", span.build(file)).into()
+            }
+            Self::OrphanContinuation => {
+                "Continuation line (`+`) without a statement; it is skipped".into()
+            }
+            Self::DuplicateSubckt(name) => {
+                format!("Duplicate definition of subckt `{name}`; it replaces the earlier one")
+                    .into()
+            }
+            Self::Encrypted { lines } => format!(
+                "Encrypted block (`.prot freelib`) of {lines} line(s) skipped: \
+                 only HSPICE can read it"
+            )
+            .into(),
+            Self::TitleIsElement => "HSPICE reads the first line of the netlist as its title, \
+                 so this element is not part of the circuit; start the file with a comment \
+                 line (`*`) if it should be"
+                .into(),
+            _ => self.to_string().into(),
         }
     }
 }
@@ -365,19 +444,16 @@ impl ParseError {
     pub fn is_warning(&self) -> bool {
         self.err.is_warning()
     }
-    /// Log this diagnostic. Errors set `has_err`; warnings do not.
-    pub fn report(&self, has_err: &mut bool, file_id: &FileId, file: &str) {
-        let warning = self.is_warning();
-        if !warning {
-            *has_err = true;
-        }
+    /// Log this diagnostic: a warning at level `warn`, any other at level
+    /// `error`, with the target `netlist_db::err`.
+    pub fn report(&self, file_id: &FileId, file: &str) {
         // (not inlined in the format string: `tracing`'s macros shadow some names)
-        let report = ReportDisplay {
+        let report = Report {
             err: self,
             file_id,
             file,
         };
-        if warning {
+        if self.is_warning() {
             crate::warn!("{}", report)
         } else {
             crate::error!("{}", report)
@@ -385,46 +461,73 @@ impl ParseError {
     }
 }
 
-struct ReportDisplay<'a> {
+/// The colors of a log line
+#[derive(Debug, Clone, Copy)]
+struct Styles {
+    msg: Style,
+    typ: Style,
+    err: Style,
+}
+
+impl Styles {
+    fn plain() -> Self {
+        Self {
+            msg: Style::new(),
+            typ: Style::new(),
+            err: Style::new(),
+        }
+    }
+    /// Colors when the output is a terminal (as the `colored` crate decides)
+    fn current() -> Self {
+        if colored::control::SHOULD_COLORIZE.should_colorize() {
+            Styles {
+                msg: Style::new().fg(Color::LightMagenta),
+                typ: Style::new().fg(Color::LightMagenta).bold(),
+                err: Style::new().fg(Color::LightRed).bold(),
+            }
+        } else {
+            Self::plain()
+        }
+    }
+}
+
+/// The log line of a diagnostic: where it is (the file, the line and a
+/// marker under its column), then its label and message.
+struct Report<'a> {
     err: &'a ParseError,
     file_id: &'a FileId,
+    /// The text of the file, which the position points into
     file: &'a str,
 }
-impl fmt::Display for ReportDisplay<'_> {
+
+impl fmt::Display for Report<'_> {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.write(f, Styles::current())
     }
 }
-struct FileDisplay<'a>(&'a FileId, &'a Option<Pos>);
-impl fmt::Display for FileDisplay<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.0 {
-            FileId::Include { path } => {
-                write!(f, "File \"{}\"", path.display())?;
-                if let Some(pos) = self.1 {
-                    write!(f, ", line {}", pos.line_num)?;
-                }
-                Ok(())
-            }
-            FileId::Section { path, section } => {
-                write!(f, "File \"{}\"", path.display())?;
-                if let Some(pos) = self.1 {
-                    write!(f, ", line {}", pos.line_num)?;
-                }
-                write!(f, ", section {section}")
-            }
-        }
-    }
-}
-impl<'s> FileDisplay<'s> {
-    fn new(f: (&'s FileId, &'s Option<Pos>)) -> Self {
-        Self(f.0, f.1)
-    }
-}
-impl ReportDisplay<'_> {
+
+impl Report<'_> {
     fn write(&self, f: &mut impl fmt::Write, styles: Styles) -> fmt::Result {
-        use super::builder::Builder as _;
+        self.write_location(f, styles)?;
+        if let ParseErrorInner::CircularDefinition(chain, idx) = &self.err.err {
+            return Self::write_cycle(f, styles, chain, *idx);
+        }
+        let label = self.err.err.severity().label();
+        let msg = self.err.err.report_message(self.file);
+        writeln!(
+            f,
+            "{}{label}{}: {}{msg}{}",
+            styles.typ.prefix(),
+            styles.typ.suffix(),
+            styles.msg.prefix(),
+            styles.msg.suffix()
+        )
+    }
+
+    /// The file, and with a position, its line number, the text of that
+    /// line and a `<-` under the column
+    fn write_location(&self, f: &mut impl fmt::Write, styles: Styles) -> fmt::Result {
         write!(
             f,
             "\nFile {}\"{}\"{}",
@@ -458,125 +561,71 @@ impl ReportDisplay<'_> {
                 }
             }
         }
-        writeln!(f)?;
-        let (typ, msg) = match &self.err.err {
-            ParseErrorInner::IO(error) => ("Error", error.to_string()),
-            ParseErrorInner::NoLibSection { path, section } => (
-                "Error",
-                format!(
-                    "Can NOT find section `{section}` in file \"{}\"",
-                    path.display()
-                ),
-            ),
-            ParseErrorInner::Nom(e) => (
-                "SyntaxError",
-                format!("Can NOT parse this statement ({e:?}); it is skipped"),
-            ),
-            ParseErrorInner::StrayCond { keyword } => (
-                "SyntaxError",
-                format!("`.{keyword}` with no open `.if`; the line is skipped"),
-            ),
-            ParseErrorInner::AfterElse { keyword } => (
-                "SyntaxError",
-                format!("`.{keyword}` after the `.else` of the block; the line is skipped"),
-            ),
-            ParseErrorInner::MissingEndif => (
-                "SyntaxError",
-                "An `.if` block has no `.endif` before this point; it ends here".to_owned(),
-            ),
-            ParseErrorInner::Unknown(span) => (
-                "Warning",
-                format!("Unknown command `{}`, kept as-is", span.build(self.file)),
-            ),
-            ParseErrorInner::OrphanContinuation => (
-                "SyntaxError",
-                "Continuation line (`+`) without a statement; it is skipped".to_owned(),
-            ),
-            ParseErrorInner::DuplicateSubckt(name) => (
-                "Warning",
-                format!("Duplicate definition of subckt `{name}`; it replaces the earlier one"),
-            ),
-            ParseErrorInner::Unsupported(msg) | ParseErrorInner::IncludeLimit(msg) => {
-                ("Error", msg.clone())
-            }
-            ParseErrorInner::NonHspice(msg) => ("Warning", msg.clone()),
-            ParseErrorInner::Internal(msg) => ("InternalError", msg.clone()),
-            ParseErrorInner::Encrypted { lines } => (
-                "Warning",
-                format!(
-                    "Encrypted block (`.prot freelib`) of {lines} line(s) skipped: \
-                     only HSPICE can read it"
-                ),
-            ),
-            ParseErrorInner::Encoding(msg) => ("Warning", msg.clone()),
-            ParseErrorInner::LoneCr { .. } => ("Warning", self.err.err.to_string()),
-            ParseErrorInner::TitleIsElement => (
-                "Warning",
-                "HSPICE reads the first line of the netlist as its title, so this \
-                 element is not part of the circuit; start the file with a comment \
-                 line (`*`) if it should be"
-                    .to_owned(),
-            ),
-            ParseErrorInner::StrayEnds { .. }
-            | ParseErrorInner::MissingEnds { .. }
-            | ParseErrorInner::TrailingText
-            | ParseErrorInner::AlterInSubckt
-            | ParseErrorInner::MissingUnprot
-            | ParseErrorInner::NestingTooDeep { .. }
-            | ParseErrorInner::PlusAfterTitle
-            | ParseErrorInner::LineInQuotes
-            | ParseErrorInner::NodeCount { .. }
-            | ParseErrorInner::NoModel { .. }
-            | ParseErrorInner::NoSubcktName
-            | ParseErrorInner::TooManyValues { .. }
-            | ParseErrorInner::ValueThenModel { .. }
-            | ParseErrorInner::BadPositional { .. }
-            | ParseErrorInner::DigitFirstModel { .. }
-            | ParseErrorInner::NotModelName { .. }
-            | ParseErrorInner::BadSource { .. }
-            | ParseErrorInner::NoValue { .. }
-            | ParseErrorInner::BadValue { .. } => ("SyntaxError", self.err.err.to_string()),
-            ParseErrorInner::CircularDefinition(index_set, idx) => {
-                let circular_file = index_set.get_index(*idx).unwrap();
-                writeln!(
-                    f,
-                    "{}CircularDefinition{}: {}Detect circular definition in {}{}",
-                    styles.typ.prefix(),
-                    styles.typ.suffix(),
-                    styles.msg.prefix(),
-                    FileDisplay::new(circular_file),
-                    styles.msg.suffix()
-                )?;
-                for (i, file) in index_set.iter().enumerate() {
-                    if *idx == i {
-                        writeln!(
-                            f,
-                            "{} * {}{}\n     ↓",
-                            styles.err.prefix(),
-                            FileDisplay::new(file),
-                            styles.err.suffix()
-                        )?;
-                    } else {
-                        writeln!(f, "   {}\n     ↓", FileDisplay::new(file))?;
-                    }
-                }
-                return writeln!(
-                    f,
-                    "{} * {}{}",
-                    styles.err.prefix(),
-                    FileDisplay::new(circular_file),
-                    styles.err.suffix()
-                );
-            }
-        };
+        writeln!(f)
+    }
+
+    /// The include chain of a cycle, one file a line with an arrow between
+    /// them: the file at `idx`, which comes again, is starred, and is
+    /// repeated at the end.
+    fn write_cycle(
+        f: &mut impl fmt::Write,
+        styles: Styles,
+        chain: &IndexMap<FileId, Option<Pos>>,
+        idx: usize,
+    ) -> fmt::Result {
+        let circular_file = chain.get_index(idx).unwrap();
         writeln!(
             f,
-            "{}{typ}{}: {}{msg}{}",
+            "{}CircularDefinition{}: {}Detect circular definition in {}{}",
             styles.typ.prefix(),
             styles.typ.suffix(),
             styles.msg.prefix(),
+            ChainLink::new(circular_file),
             styles.msg.suffix()
+        )?;
+        for (i, file) in chain.iter().enumerate() {
+            if idx == i {
+                writeln!(
+                    f,
+                    "{} * {}{}\n     ↓",
+                    styles.err.prefix(),
+                    ChainLink::new(file),
+                    styles.err.suffix()
+                )?;
+            } else {
+                writeln!(f, "   {}\n     ↓", ChainLink::new(file))?;
+            }
+        }
+        writeln!(
+            f,
+            "{} * {}{}",
+            styles.err.prefix(),
+            ChainLink::new(circular_file),
+            styles.err.suffix()
         )
+    }
+}
+
+/// A file of an include chain, with the line of its include (as the
+/// `Display` of [`FileId`], with the line before the section)
+struct ChainLink<'a>(&'a FileId, &'a Option<Pos>);
+
+impl<'a> ChainLink<'a> {
+    fn new((file_id, pos): (&'a FileId, &'a Option<Pos>)) -> Self {
+        Self(file_id, pos)
+    }
+}
+
+impl fmt::Display for ChainLink<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "File \"{}\"", self.0.path().display())?;
+        if let Some(pos) = self.1 {
+            write!(f, ", line {}", pos.line_num)?;
+        }
+        match self.0 {
+            FileId::Include { .. } => Ok(()),
+            FileId::Section { section, .. } => write!(f, ", section {section}"),
+        }
     }
 }
 
@@ -585,14 +634,9 @@ mod tests {
     use super::*;
 
     fn plain_report(err: &ParseError, file_id: &FileId, file: &str) -> String {
-        let styles = Styles {
-            msg: Style::new(),
-            typ: Style::new(),
-            err: Style::new(),
-        };
         let mut out = String::new();
-        ReportDisplay { err, file_id, file }
-            .write(&mut out, styles)
+        Report { err, file_id, file }
+            .write(&mut out, Styles::plain())
             .unwrap();
         out
     }

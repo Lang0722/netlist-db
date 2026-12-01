@@ -122,7 +122,7 @@ pub fn data_meas_csv(path: PathBuf, s: &str) -> Option<(Vec<&str>, Vec<Vec<Optio
         Ok((_, out)) => Some(out),
         Err(e) => {
             let err: ParseError = e.into();
-            err.report(&mut true, &crate::FileId::Include { path }, s);
+            err.report(&crate::FileId::Include { path }, s);
             None
         }
     }
