@@ -376,8 +376,8 @@ pub(crate) struct Def {
     /// active one.
     pub(crate) dup_of: Option<DefId>,
     /// A later definition in the same scope has this name: the same as
-    /// `first_dup.is_some()`, which `crate::paths` and the lowering tests
-    /// read.
+    /// `first_dup.is_some()`, which the queries read. Only the lowering
+    /// tests read this flag.
     pub(crate) has_dup: bool,
     /// The line of the first later definition in the same scope with this
     /// name.

@@ -115,7 +115,7 @@ impl Netlist {
     fn dup_subckt_caveat(&self, w: &Walk) -> Option<String> {
         let mut defs = Capped::new("subckt");
         for on_path in w.instances().map(PathLevel::def) {
-            if self.defs[on_path.idx()].has_dup {
+            if self.defs[on_path.idx()].first_dup.is_some() {
                 defs.add(|| {
                     format!(
                         "HSPICE rejects this deck: subckt `{}` is defined more than once (golden `dup_subckt`). Queries use the first definition",
