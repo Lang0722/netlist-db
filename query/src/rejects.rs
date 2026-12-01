@@ -334,6 +334,24 @@ fn top_override_self(
 /// (the card does not depend on the other words of the line).
 type Cards<'n> = FxMap<(DefId, Option<Sym>, Option<Sym>), Option<&'n ModelDef>>;
 
+/// Element line `j` of definition `id`, as its checks read it.
+struct Line<'n> {
+    net: &'n Netlist,
+    id: DefId,
+    j: usize,
+    d: &'n Def,
+    e: &'n Element,
+    /// The element name.
+    x: &'n str,
+}
+
+impl Line<'_> {
+    /// Where the line is, in a message (see [`Netlist::place`]).
+    fn place(&self) -> String {
+        self.net.place(self.id)
+    }
+}
+
 /// The checks of element line `j` of definition `id` (not an `X` line).
 fn element<'n>(
     net: &'n Netlist,
@@ -345,8 +363,32 @@ fn element<'n>(
 ) {
     let d = &net.defs[id.idx()];
     let e = &d.elements[j];
-    let x = net.syms.name(e.name);
-    let place = || net.place(id);
+    let line = Line {
+        net,
+        id,
+        j,
+        d,
+        e,
+        x: net.syms.name(e.name),
+    };
+    let value_word = expression_checks(&line, sets, out);
+    if e.model.is_none() {
+        return;
+    }
+    match e.kind {
+        ElemKind::Resistor => value_then_model(&line, value_word, out),
+        ElemKind::Inductor => inductor_level(&line, value_word, sets, cards, out),
+        _ => {}
+    }
+}
+
+/// The checks of the expressions of the parameters of `line`: a
+/// statistical function called directly, and (on a simple R, C or L line)
+/// an undefined name. Returns the value of R or L, as written, when it is
+/// one word that names a `.model` card (`R1 1 0 rval rmod`, `L1 1 2 lval
+/// lmod`).
+fn expression_checks(line: &Line<'_>, sets: &Sets, out: &mut Vec<Diag>) -> Option<Sym> {
+    let Line { net, d, e, x, .. } = *line;
     let rcl = matches!(
         e.kind,
         ElemKind::Resistor | ElemKind::Capacitor | ElemKind::Inductor
@@ -354,15 +396,13 @@ fn element<'n>(
     // an R, C or L line with only nodes, a value and TC numbers: its
     // parameters are expressions (a line with a model word or `key=` is
     // read again by parameter resolution)
-    let simple = rcl && e.model.is_none() && d.nodes_end(j).is_none();
+    let simple = rcl && e.model.is_none() && d.nodes_end(line.j).is_none();
     // the name of the value of R or L
     let key = match e.kind {
         ElemKind::Resistor => "r",
         ElemKind::Inductor => "l",
         _ => "",
     };
-    // the value of R or L, as written, when it is one word that names a
-    // `.model` card (`R1 1 0 rval rmod`, `L1 1 2 lval lmod`)
     let mut value_word: Option<Sym> = None;
     for p in d.element_params(e).iter().filter(|p| p.num.is_none()) {
         let Some(text) = net.param_text(p) else {
@@ -386,7 +426,7 @@ fn element<'n>(
                 "statistical_in_element",
                 format!(
                     "`{x}` {} calls `{f}()` in `{}` = `{text}`: HSPICE rejects a statistical function directly in an element expression (\"cannot be defined in expressions directly\", golden `stat_direct`, `stat_in_mos`); it belongs in a `.param`",
-                    place(),
+                    line.place(),
                     net.syms.name(p.name).to_ascii_lowercase(),
                 ),
                 e.loc,
@@ -399,47 +439,57 @@ fn element<'n>(
                 "undefined_param",
                 format!(
                     "`{x}` {} uses `{name}`, which no `.param`, subckt default, `X`-line override or `.model` card of the deck defines: HSPICE rejects the deck (\"Undefined parameter or function definition\", golden `unquoted_space`)",
-                    place()
+                    line.place()
                 ),
                 e.loc,
             ));
         }
     }
-    if e.model.is_none() {
-        return;
+    value_word
+}
+
+/// An R line with a model word whose value `value_word` names a model
+/// card too (`res_name_model`). `rcl_check` looks the cards up: only for a
+/// line that can fail.
+fn value_then_model(line: &Line<'_>, value_word: Option<Sym>, out: &mut Vec<Diag>) {
+    if value_word.is_some()
+        && let (Some(why), _) = line.net.rcl_check(line.id, line.j)
+    {
+        out.push(error(
+            "name_then_model",
+            format!("`{}` {}: {why}", line.x, line.place()),
+            line.e.loc,
+        ));
     }
-    // `rcl_check` looks the cards up: only for a line that can fail. An R
-    // line with a model name as its value (`res_name_model`)
-    if e.kind == ElemKind::Resistor {
-        if value_word.is_some()
-            && let (Some(why), _) = net.rcl_check(id, j)
-        {
-            out.push(error(
-                "name_then_model",
-                format!("`{x}` {}: {why}", place()),
-                e.loc,
-            ));
-        }
-        return;
-    }
-    // `L1 1 2 1n lmod` with `.model lmod l` and no `level=3` (a `level`
-    // that is an expression is not checked). HSPICE reads a name, then a
-    // model name, on an L line as a value and a model (`ind_name_model`),
-    // so the line has no other reason to fail
+}
+
+/// `L1 1 2 1n lmod` with `.model lmod l` and no `level=3` (a `level` that
+/// is an expression is not checked). HSPICE reads a name, then a model
+/// name, on an L line as a value and a model (`ind_name_model`), so the
+/// line has no other reason to fail. `value_word`: see
+/// [`expression_checks`].
+fn inductor_level<'n>(
+    line: &Line<'n>,
+    value_word: Option<Sym>,
+    sets: &Sets,
+    cards: &mut Cards<'n>,
+    out: &mut Vec<Diag>,
+) {
+    let Line { net, id, e, .. } = *line;
     let odd = |s: Option<Sym>| s.is_some_and(|s| sets.odd_l.contains(&s));
-    if e.kind == ElemKind::Inductor
-        && (odd(e.model) || odd(value_word))
+    if (odd(e.model) || odd(value_word))
         && let Some(md) = *cards
             .entry((id, e.model, value_word))
-            .or_insert_with(|| net.rcl_check(id, j).1)
+            .or_insert_with(|| net.rcl_check(id, line.j).1)
         && net.syms.name(md.kind).eq_ignore_ascii_case("l")
         && md.level.is_none_or(|l| l.is_some_and(|l| l != 3.0))
     {
         out.push(error(
             "inductor_model_level",
             format!(
-                "`{x}` {} uses the model `{}`, an `l` card whose `level` is not 3 (the last `level` key counts): HSPICE rejects the deck (\"is not for L_element, its level must be 3\", golden `ind_model_nolevel`, `ind_level_twice`)",
-                place(),
+                "`{}` {} uses the model `{}`, an `l` card whose `level` is not 3 (the last `level` key counts): HSPICE rejects the deck (\"is not for L_element, its level must be 3\", golden `ind_model_nolevel`, `ind_level_twice`)",
+                line.x,
+                line.place(),
                 net.syms.name(md.name)
             ),
             e.loc,

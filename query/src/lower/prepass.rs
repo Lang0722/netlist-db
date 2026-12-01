@@ -4,7 +4,7 @@
 use super::statements::option_item;
 use netlist_db::{
     Parsed,
-    ast::{ASTBuilder, ModelTypeBuilder, Segment},
+    ast::{ASTBuilder, LocalAST, ModelTypeBuilder, Segment},
     models::{bin_rules::bin_base, options::wl_item},
 };
 use std::collections::{HashSet, VecDeque};
@@ -35,8 +35,6 @@ impl MosPrepass {
     /// `Files::build` reads the first run. A file is read once. The subckts
     /// are read breadth first.
     pub(super) fn read(parsed: &Parsed, texts: &[String]) -> MosPrepass {
-        let mut names = HashSet::new();
-        let (mut wl_top, mut wl_sub) = (None, None);
         let mut seen = vec![false; parsed.inner.len()];
         let tops: Vec<(&ASTBuilder, usize)> = parsed
             .top_ids
@@ -44,62 +42,17 @@ impl MosPrepass {
             .inspect(|id| seen[id.0] = true)
             .map(|id| (&parsed.inner[id.0].1, id.0))
             .collect();
-        // breadth first: the top level, then the subckts
-        let mut queue: VecDeque<(Vec<(&ASTBuilder, usize)>, bool)> = VecDeque::from([(tops, true)]);
-        while let Some((files, top)) = queue.pop_front() {
-            let mut wl = None;
-            // the files of this level that are being read, the last one on top
-            let mut stack: Vec<_> = files
-                .iter()
-                .rev()
-                .map(|&(ast, pid)| (ast.segments.iter(), pid))
-                .collect();
-            while let Some((segments, pid)) = stack.last_mut() {
-                let pid = *pid;
-                let local = match segments.next() {
-                    None => {
-                        stack.pop();
-                        continue;
-                    }
-                    Some(Segment::Local(local)) => local,
-                    Some(Segment::Include { res, .. }) => {
-                        if let Some(Ok(id)) = res.get()
-                            && !std::mem::replace(&mut seen[id.0], true)
-                        {
-                            stack.push((parsed.inner[id.0].1.segments.iter(), id.0));
-                        }
-                        continue;
-                    }
-                    // the statements of the `.alter` runs come after this
-                    Some(Segment::Alter { .. }) => {
-                        stack.pop();
-                        continue;
-                    }
-                    Some(Segment::Cond { .. }) => continue,
-                };
-                let text = &texts[pid];
-                for (k, v) in &local.option {
-                    if text[k.start..k.end()].eq_ignore_ascii_case("wl") {
-                        wl = Some(wl_item(option_item(v.as_ref(), text)));
-                    }
-                }
-                for m in &local.model {
-                    if !matches!(
-                        m.model_type,
-                        ModelTypeBuilder::NMOS | ModelTypeBuilder::PMOS
-                    ) {
-                        continue;
-                    }
-                    let name = text[m.name.start..m.name.end()].to_ascii_lowercase();
-                    if !name.contains('.') {
-                        names.insert(name);
-                    } else if let Some(base) = bin_base(&name) {
-                        // a bin of `base`; `a.b.1` names no model
-                        names.insert(base.to_owned());
-                    }
-                }
-                queue.extend(local.subckt.iter().map(|s| (vec![(&s.ast, pid)], false)));
-            }
+        let mut reader = Reader {
+            parsed,
+            texts,
+            seen,
+            names: HashSet::new(),
+            // breadth first: the top level, then the subckts
+            queue: VecDeque::from([(tops, true)]),
+        };
+        let (mut wl_top, mut wl_sub) = (None, None);
+        while let Some((files, top)) = reader.queue.pop_front() {
+            let wl = reader.level(&files);
             if top {
                 wl_top = wl;
             } else {
@@ -107,8 +60,83 @@ impl MosPrepass {
             }
         }
         MosPrepass {
-            models: names,
+            models: reader.names,
             wl: wl_top.or(wl_sub).unwrap_or(false),
         }
+    }
+}
+
+/// The state of [`MosPrepass::read`].
+struct Reader<'p> {
+    parsed: &'p Parsed,
+    texts: &'p [String],
+    /// The files read so far, by `ParsedId`.
+    seen: Vec<bool>,
+    /// See [`MosPrepass::models`].
+    names: HashSet<String>,
+    /// The levels to read: the files of a level (the top files, or the body
+    /// of a subckt with its file), and whether it is the top level.
+    queue: VecDeque<(Vec<(&'p ASTBuilder, usize)>, bool)>,
+}
+
+impl<'p> Reader<'p> {
+    /// Reads the level made of `files` (with their `ParsedId`s) in deck
+    /// order, and queues its subckts. Returns the last `.option wl` of the
+    /// level.
+    fn level(&mut self, files: &[(&'p ASTBuilder, usize)]) -> Option<bool> {
+        let parsed = self.parsed;
+        let mut wl = None;
+        // the files of this level that are being read, the last one on top
+        let mut stack: Vec<_> = files
+            .iter()
+            .rev()
+            .map(|&(ast, pid)| (ast.segments.iter(), pid))
+            .collect();
+        while let Some((segments, pid)) = stack.last_mut() {
+            let pid = *pid;
+            match segments.next() {
+                None => _ = stack.pop(),
+                Some(Segment::Local(local)) => self.local(local, pid, &mut wl),
+                Some(Segment::Include { res, .. }) => {
+                    if let Some(Ok(id)) = res.get()
+                        && !std::mem::replace(&mut self.seen[id.0], true)
+                    {
+                        stack.push((parsed.inner[id.0].1.segments.iter(), id.0));
+                    }
+                }
+                // the statements of the `.alter` runs come after this
+                Some(Segment::Alter { .. }) => _ = stack.pop(),
+                Some(Segment::Cond { .. }) => {}
+            }
+        }
+        wl
+    }
+
+    /// Reads the statements `local` of file `pid`: its `.option wl` items
+    /// into `wl`, its MOSFET model names, and its subckts into the queue.
+    fn local(&mut self, local: &'p LocalAST, pid: usize, wl: &mut Option<bool>) {
+        let text = &self.texts[pid];
+        for (k, v) in &local.option {
+            if text[k.start..k.end()].eq_ignore_ascii_case("wl") {
+                *wl = Some(wl_item(option_item(v.as_ref(), text)));
+            }
+        }
+        for m in &local.model {
+            if !matches!(
+                m.model_type,
+                ModelTypeBuilder::NMOS | ModelTypeBuilder::PMOS
+            ) {
+                continue;
+            }
+            let name = text[m.name.start..m.name.end()].to_ascii_lowercase();
+            if !name.contains('.') {
+                self.names.insert(name);
+            } else if let Some(base) = bin_base(&name) {
+                // a bin of `base`; `a.b.1` names no model
+                self.names.insert(base.to_owned());
+            }
+        }
+        self.queue
+            .extend(local.subckt.iter().map(|s| (vec![(&s.ast, pid)], false)));
     }
 }

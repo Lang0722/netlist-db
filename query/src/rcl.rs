@@ -481,85 +481,110 @@ impl Netlist {
         let e = l.e;
         let params = l.params;
         let mname = e.model.map_or("", |m| self.syms.name(m));
-        let mut items: Vec<RclItem<'n>> = params.iter().map(|p| RclItem::param(self, p)).collect();
-        let mut model = e.model;
-        let mut caveats = Vec::new();
-        let mut rejected = None;
+        let mut r = RclReading {
+            items: params.iter().map(|p| RclItem::param(self, p)).collect(),
+            model: e.model,
+            caveats: Vec::new(),
+            rejected: None,
+        };
         let vi = l.vi.unwrap_or_default();
         match form {
             RclForm::Plain => {}
-            RclForm::ModelCard(md) => items[vi].caveats.push(self.model_caveat(md)),
+            RclForm::ModelCard(md) => r.items[vi].caveats.push(self.model_caveat(md)),
             RclForm::ModelOnly(md) => {
-                model = Some(md.name);
-                items[vi].src = RclSrc::Fail(self.model_only(md), Some(&params[vi]));
+                r.model = Some(md.name);
+                r.items[vi].src = RclSrc::Fail(self.model_only(md), Some(&params[vi]));
             }
             RclForm::NoValue => {
                 if e.model.is_some() {
-                    caveats.push(no_card(mname));
+                    r.caveats.push(no_card(mname));
                 }
                 let none = RclSrc::Fail(NO_VALUE.to_owned(), None);
-                items.insert(0, RclItem::named(self, l.key, none));
+                r.items.insert(0, RclItem::named(self, l.key, none));
             }
             RclForm::QuotedValue { text, rest } => {
                 let (quoted, caveat) = self.quoted_items(l, &text, &rest);
-                items = quoted;
-                caveats.extend(caveat);
+                r.items = quoted;
+                r.caveats.extend(caveat);
             }
             RclForm::NameBeforeKey { tcs, then_model } => {
-                let v = &params[vi];
-                let mut why = vec![self.before_key_why(v, mname, &tcs, e.kind, ValueText::Name)];
-                model = None;
-                if let Some((w, card)) = then_model {
-                    model = card.map(|md| md.name);
-                    why.push(format!(
-                        "`{w}` after it is the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`)"
-                    ));
-                    caveats.push(card.map_or_else(|| no_card(w), |md| self.model_caveat(md)));
-                }
-                items = self.name_before_key(params, vi, mname, &tcs, why);
+                self.read_name_before_key(l, &mut r, &tcs, then_model);
             }
-            RclForm::ValueThenModel => caveats.push(no_card(mname)),
+            RclForm::ValueThenModel => r.caveats.push(no_card(mname)),
             RclForm::NameModel { word, card } => {
-                model = Some(card.name);
+                r.model = Some(card.name);
                 let why = name_then_model(e.kind, mname, word);
                 if e.kind == ElemKind::Resistor {
-                    rejected = Some(why.clone());
+                    r.rejected = Some(why.clone());
                 }
-                items[vi].src = RclSrc::Fail(why, Some(&params[vi]));
+                r.items[vi].src = RclSrc::Fail(why, Some(&params[vi]));
             }
-            RclForm::InductorValueModel { word } => {
-                let v = &params[vi];
-                items[vi] = RclItem {
-                    src: RclSrc::Word(mname.to_owned(), v.loc),
-                    caveats: vec![format!(
-                        "`{mname}` names no visible `.model` card, so it is read as the value and `{word}` as the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`; with a parameter name as the value, golden `ind_name_model`)"
-                    )],
-                    ..RclItem::param(self, v)
-                };
-                model = self.syms.get(word);
-                match model.and_then(|m| l.card(self, m)) {
-                    Some(md) => items[vi].caveats.push(self.model_caveat(md)),
-                    None => caveats.push(no_card(word)),
-                }
-            }
+            RclForm::InductorValueModel { word } => self.read_inductor_value_model(l, &mut r, word),
             RclForm::ShiftedTc => {
-                model = None;
-                items = self.shifted_tc(params, vi, mname);
+                r.model = None;
+                r.items = self.shifted_tc(params, vi, mname);
             }
         }
         // the value has a fixed name, whatever the deck's spelling of
         // `r=` or of a `.param R`
         let ksym = self.syms.get(l.key);
-        for it in &mut items {
+        for it in &mut r.items {
             if it.sym.is_some() && it.sym == ksym {
                 l.key.clone_into(&mut it.name);
             }
         }
-        RclReading {
-            items,
-            model,
-            caveats,
-            rejected,
+        r
+    }
+
+    /// The reading `r` of the line `l` in the form
+    /// [`RclForm::NameBeforeKey`] (the words `tcs` after the value, and the
+    /// model word after it, with its visible card).
+    fn read_name_before_key<'n>(
+        &'n self,
+        l: &RclLine<'n>,
+        r: &mut RclReading<'n>,
+        tcs: &[&str],
+        then_model: Option<(&str, Option<&'n ModelDef>)>,
+    ) {
+        let e = l.e;
+        let mname = e.model.map_or("", |m| self.syms.name(m));
+        let vi = l.vi.unwrap_or_default();
+        let v = &l.params[vi];
+        let mut why = vec![self.before_key_why(v, mname, tcs, e.kind, ValueText::Name)];
+        r.model = None;
+        if let Some((w, card)) = then_model {
+            r.model = card.map(|md| md.name);
+            why.push(format!(
+                "`{w}` after it is the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`)"
+            ));
+            r.caveats
+                .push(card.map_or_else(|| no_card(w), |md| self.model_caveat(md)));
+        }
+        r.items = self.name_before_key(l.params, vi, mname, tcs, why);
+    }
+
+    /// The reading `r` of the line `l` in the form
+    /// [`RclForm::InductorValueModel`] (the model word `word`).
+    fn read_inductor_value_model<'n>(
+        &'n self,
+        l: &RclLine<'n>,
+        r: &mut RclReading<'n>,
+        word: &str,
+    ) {
+        let mname = l.e.model.map_or("", |m| self.syms.name(m));
+        let vi = l.vi.unwrap_or_default();
+        let v = &l.params[vi];
+        r.items[vi] = RclItem {
+            src: RclSrc::Word(mname.to_owned(), v.loc),
+            caveats: vec![format!(
+                "`{mname}` names no visible `.model` card, so it is read as the value and `{word}` as the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`; with a parameter name as the value, golden `ind_name_model`)"
+            )],
+            ..RclItem::param(self, v)
+        };
+        r.model = self.syms.get(word);
+        match r.model.and_then(|m| l.card(self, m)) {
+            Some(md) => r.items[vi].caveats.push(self.model_caveat(md)),
+            None => r.caveats.push(no_card(word)),
         }
     }
 
