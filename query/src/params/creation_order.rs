@@ -74,6 +74,33 @@ struct Step {
 /// The step of the root.
 const ROOT_STEP: u32 = 0;
 
+impl Reached {
+    /// Starts a walk over `nodes` nodes: its number, with only the root
+    /// node reached; `None` when the budget of the call cannot pay for a
+    /// new list of the nodes.
+    fn start(&mut self, nodes: usize, budget: &Budget) -> Option<u32> {
+        self.walks += 1;
+        if self.by_node.len() != nodes {
+            if budget.sticky_over(nodes / 64) {
+                return None;
+            }
+            self.by_node = vec![0; nodes];
+        }
+        self.by_node[0] = self.walks;
+        Some(self.walks)
+    }
+}
+
+impl Until<'_> {
+    /// The walk goes on below depth `depth`.
+    fn below(self, depth: usize) -> bool {
+        match self {
+            Until::Before(seq) => depth < seq.len(),
+            Until::End => true,
+        }
+    }
+}
+
 /// A breadth-first walk of the hierarchy graph from the root, through the
 /// nodes whose definitions `hides` does not take (the definitions of the
 /// function), each node once (the first instance of a node comes before
@@ -89,68 +116,93 @@ pub(super) fn first_instance(
     budget: &Budget,
     reached: &mut Reached,
 ) -> Outcome {
-    let hier = &net.hier;
-    let mut steps: Vec<Step> = vec![Step {
-        node: 0,
-        prev: u32::MAX,
-        elem: 0,
-        order: Ordering::Equal,
-    }];
+    let Some(walk) = reached.start(net.hier.nodes.len(), budget) else {
+        return Outcome::TooLarge;
+    };
+    let mut w = CreationWalk {
+        net,
+        until,
+        hides,
+        evaluates,
+        budget,
+        reached,
+        walk,
+        steps: vec![Step {
+            node: 0,
+            prev: u32::MAX,
+            elem: 0,
+            order: Ordering::Equal,
+        }],
+    };
     let mut level_steps: Vec<u32> = vec![ROOT_STEP];
-    reached.walks += 1;
-    let walk = reached.walks;
-    if reached.by_node.len() != hier.nodes.len() {
-        if budget.sticky_over(hier.nodes.len() / 64) {
-            return Outcome::TooLarge;
-        }
-        reached.by_node = vec![0; hier.nodes.len()];
-    }
-    reached.by_node[0] = walk;
     let mut depth = 0;
-    while !level_steps.is_empty()
-        && match until {
-            Until::Before(seq) => depth < seq.len(),
-            Until::End => true,
-        }
-    {
+    while !level_steps.is_empty() && until.below(depth) {
         depth += 1;
-        let last = matches!(until, Until::Before(seq) if depth == seq.len());
+        level_steps = match w.level(&level_steps, depth) {
+            Ok(next) => next,
+            Err(outcome) => return outcome,
+        };
+    }
+    Outcome::None
+}
+
+/// The state of one walk of [`first_instance`].
+struct CreationWalk<'w, 'n> {
+    net: &'n Netlist,
+    until: Until<'w>,
+    hides: &'w dyn Fn(DefId) -> bool,
+    evaluates: &'w mut dyn FnMut(DefId, ElemIdx, DefId) -> Option<bool>,
+    budget: &'w Budget,
+    reached: &'w mut Reached,
+    /// The number of this walk (see [`Reached`]).
+    walk: u32,
+    /// The instances reached so far, the root first.
+    steps: Vec<Step>,
+}
+
+impl CreationWalk<'_, '_> {
+    /// Reads the `X` lines of the instances `level_steps`, at depth
+    /// `depth - 1`: the steps of the instances at depth `depth` that the
+    /// walk goes on with, or the outcome of the walk when it ends here.
+    fn level(&mut self, level_steps: &[u32], depth: usize) -> Result<Vec<u32>, Outcome> {
+        let hier = &self.net.hier;
+        let last = matches!(self.until, Until::Before(seq) if depth == seq.len());
         let mut next = Vec::new();
-        for &si in &level_steps {
-            let step = steps[si as usize];
+        for &si in level_steps {
+            let step = self.steps[si as usize];
             let n = &hier.nodes[step.node as usize];
             for e in &hier.edges[n.edges.range()] {
-                let order = match until {
+                let order = match self.until {
                     Until::Before(seq) => step.order.then(e.elem.cmp(&seq[depth - 1])),
                     Until::End => Ordering::Equal,
                 };
                 // as deep as the instance of `until`: the instances from
                 // here on come after it
                 if last && order != Ordering::Less {
-                    return Outcome::None;
+                    return Err(Outcome::None);
                 }
-                if budget.sticky_over(1) {
-                    return Outcome::TooLarge;
+                if self.budget.sticky_over(1) {
+                    return Err(Outcome::TooLarge);
                 }
                 // `target` NONE: no visible definition
                 let Some(t) = hier.nodes.get(e.target as usize) else {
                     continue;
                 };
-                if hides(t.def) {
+                if (self.hides)(t.def) {
                     continue;
                 }
-                match evaluates(n.def, e.elem as ElemIdx, t.def) {
-                    None => return Outcome::TooLarge,
+                match (self.evaluates)(n.def, e.elem as ElemIdx, t.def) {
+                    None => return Err(Outcome::TooLarge),
                     Some(true) => {
                         let line = (n.def, e.elem as ElemIdx);
-                        return Outcome::First(path_of(net, &steps, si, line));
+                        return Err(Outcome::First(path_of(self.net, &self.steps, si, line)));
                     }
                     Some(false) => {}
                 }
-                if !last && reached.by_node[e.target as usize] != walk {
-                    reached.by_node[e.target as usize] = walk;
-                    next.push(u32::try_from(steps.len()).expect("fewer than 2^32 steps"));
-                    steps.push(Step {
+                if !last && self.reached.by_node[e.target as usize] != self.walk {
+                    self.reached.by_node[e.target as usize] = self.walk;
+                    next.push(u32::try_from(self.steps.len()).expect("fewer than 2^32 steps"));
+                    self.steps.push(Step {
                         node: e.target,
                         prev: si,
                         elem: e.elem,
@@ -159,9 +211,8 @@ pub(super) fn first_instance(
                 }
             }
         }
-        level_steps = next;
+        Ok(next)
     }
-    Outcome::None
 }
 
 /// The instance made by `X` line `line` in the instance of step `at`.
