@@ -1,3 +1,8 @@
+//! The derive of `Builder`: for a type `XBuilder` whose texts are `Span`s,
+//! it writes the built type `X<'s>`, the same type with each field of type
+//! `T` changed to `<T as Builder<'s>>::Out` (a `Span` becomes a `&'s str`),
+//! and the `Builder` impl that moves an `XBuilder` into an `X`.
+
 use proc_macro2::Ident;
 use quote::quote;
 use syn::{
@@ -5,19 +10,23 @@ use syn::{
     punctuated::Punctuated, spanned::Spanned, token::Comma,
 };
 
+/// The derive for the type `ast`, whose name ends with `Builder`.
 pub(crate) fn inner(ast: &DeriveInput) -> syn::Result<proc_macro2::TokenStream> {
     let builder_ident = &ast.ident;
-    if !builder_ident.to_string().contains("Builder") {
+    let builder_name = builder_ident.to_string();
+    let Some(name) = builder_name.strip_suffix("Builder") else {
         return Err(syn::Error::new(
             builder_ident.span(),
-            format!("{builder_ident}: should contains `Builder`"),
+            format!("{builder_ident}: the name of a builder type ends with `Builder`"),
         ));
+    };
+    let mut docs = extract_docs(&ast.attrs);
+    let link = format!(" The built form of [`{builder_ident}`], with the text of each span.");
+    if !docs.is_empty() {
+        docs.push(parse_quote!(#[doc = ""]));
     }
-    let docs = extract_docs(&ast.attrs);
-    let ident = Ident::new(
-        &builder_ident.to_string().replace("Builder", ""),
-        builder_ident.span(),
-    );
+    docs.push(parse_quote!(#[doc = #link]));
+    let ident = Ident::new(name, builder_ident.span());
     match &ast.data {
         Data::Struct(data) => impl_struct(&ident, builder_ident, data, docs),
         Data::Enum(data) => impl_enum(&ident, builder_ident, data, docs),
@@ -48,7 +57,7 @@ fn impl_enum(
                 let mut f_builds = Punctuated::<proc_macro2::TokenStream, Comma>::new();
                 for field in named.named.iter_mut() {
                     let ty = &field.ty;
-                    let id = field.ident.as_ref().expect("1111");
+                    let id = field.ident.as_ref().expect("a named field has a name");
                     field.ty = parse_quote!(<#ty as crate::builder::Builder<'s>>::Out);
                     f_ids.push(id.clone());
                     f_builds.push(quote! {#id: #id.build(file)});
@@ -103,7 +112,7 @@ fn impl_struct(
             let mut builds = Punctuated::<proc_macro2::TokenStream, Comma>::new();
             let mut fields = Punctuated::<Field, Comma>::new();
             for mut field in named.named.clone() {
-                let id = field.ident.as_ref().expect("3333");
+                let id = field.ident.as_ref().expect("a named field has a name");
                 let ty = &field.ty;
                 builds.push(quote! {#id: self.#id.build(file)});
                 field.ty = parse_quote!(<#ty as crate::builder::Builder<'s>>::Out);

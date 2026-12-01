@@ -134,6 +134,21 @@ pub struct RclBuilder {
     pub params: Vec<KeyValueBuilder>,
 }
 
+/// The numbers after the model name (or the value) of an element line,
+/// `positional`, each with its parameter name from `names` and its token
+/// as written.
+#[inline]
+fn named_positional<'a, S, V>(
+    names: &'static [&'static str],
+    positional: &'a [(S, V)],
+) -> impl Iterator<Item = (&'static str, &'a S, &'a V)> {
+    names
+        .iter()
+        .copied()
+        .zip(positional)
+        .map(|(name, (token, value))| (name, token, value))
+}
+
 /// The parameter names of the numbers after the value of an R, C or L
 /// line, in order (golden `res_tc_positional` for R; C and L have the same
 /// syntax in the HSPICE manual, `[[TC1=]val] [[TC2=]val]`, not probed).
@@ -143,20 +158,14 @@ impl RclBuilder {
     /// The numbers after the value, with their parameter names
     /// (`tc1`, `tc2`) and their tokens as written.
     pub fn positional_params(&self) -> impl Iterator<Item = (&'static str, &Span, &ValueBuilder)> {
-        RCL_POSITIONAL
-            .into_iter()
-            .zip(&self.positional)
-            .map(|(name, (sp, v))| (name, sp, v))
+        named_positional(&RCL_POSITIONAL, &self.positional)
     }
 }
 impl<'s> Rcl<'s> {
     /// The numbers after the value, with their parameter names
     /// (`tc1`, `tc2`).
     pub fn positional_params(&self) -> impl Iterator<Item = (&'static str, &Value<'s>)> {
-        RCL_POSITIONAL
-            .into_iter()
-            .zip(&self.positional)
-            .map(|(name, (_, v))| (name, v))
+        named_positional(&RCL_POSITIONAL, &self.positional).map(|(name, _, v)| (name, v))
     }
 }
 
@@ -190,20 +199,14 @@ impl BJTBuilder {
     /// The number after the model name, with its parameter name (`area`)
     /// and its token as written.
     pub fn positional_params(&self) -> impl Iterator<Item = (&'static str, &Span, &ValueBuilder)> {
-        BJT_POSITIONAL
-            .into_iter()
-            .zip(&self.positional)
-            .map(|(name, (sp, v))| (name, sp, v))
+        named_positional(&BJT_POSITIONAL, &self.positional)
     }
 }
 
 impl<'s> BJT<'s> {
     /// The number after the model name, with its parameter name (`area`).
     pub fn positional_params(&self) -> impl Iterator<Item = (&'static str, &Value<'s>)> {
-        BJT_POSITIONAL
-            .into_iter()
-            .zip(&self.positional)
-            .map(|(name, (_, v))| (name, v))
+        named_positional(&BJT_POSITIONAL, &self.positional).map(|(name, _, v)| (name, v))
     }
 }
 #[derive(Debug, Clone, Builder)]
@@ -269,10 +272,7 @@ impl MOSFETBuilder {
     /// The numbers after the model name, with their parameter names
     /// (`l`, `w`, …) and their tokens as written. A bare `OFF` is one of them.
     pub fn positional_params(&self) -> impl Iterator<Item = (&'static str, &Span, &ValueBuilder)> {
-        MOS_POSITIONAL
-            .into_iter()
-            .zip(&self.positional)
-            .map(|(name, (sp, v))| (name, sp, v))
+        named_positional(&MOS_POSITIONAL, &self.positional)
     }
 }
 
@@ -280,10 +280,8 @@ impl<'s> MOSFET<'s> {
     /// The numbers after the model name, with their parameter names
     /// (`l`, `w`, …). A bare `OFF` gives no value, see [`is_off`].
     pub fn positional_params(&self) -> impl Iterator<Item = (&'static str, &Value<'s>)> {
-        MOS_POSITIONAL
-            .into_iter()
-            .zip(&self.positional)
-            .map(|(name, (_, v))| (name, v))
+        named_positional(&MOS_POSITIONAL, &self.positional)
+            .map(|(name, _, v)| (name, v))
             .filter(|(_, v)| !is_off(v))
     }
 }
@@ -310,10 +308,7 @@ impl DiodeBuilder {
     /// The numbers after the model name, with their parameter names
     /// (`area`, `pj`) and their tokens as written.
     pub fn positional_params(&self) -> impl Iterator<Item = (&'static str, &Span, &ValueBuilder)> {
-        DIODE_POSITIONAL
-            .into_iter()
-            .zip(&self.positional)
-            .map(|(name, (sp, v))| (name, sp, v))
+        named_positional(&DIODE_POSITIONAL, &self.positional)
     }
 }
 
@@ -321,10 +316,7 @@ impl<'s> Diode<'s> {
     /// The numbers after the model name, with their parameter names
     /// (`area`, `pj`).
     pub fn positional_params(&self) -> impl Iterator<Item = (&'static str, &Value<'s>)> {
-        DIODE_POSITIONAL
-            .into_iter()
-            .zip(&self.positional)
-            .map(|(name, (_, v))| (name, v))
+        named_positional(&DIODE_POSITIONAL, &self.positional).map(|(name, _, v)| (name, v))
     }
 }
 #[derive(Debug, Clone, Builder)]
