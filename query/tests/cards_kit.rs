@@ -6,15 +6,11 @@
 
 mod common;
 
-use common::{load, repo};
+use common::{close, load, repo};
 use netlist_query::Page;
 use serde_json::Value;
 
 const STALE: &str = "the answers of the card kit are not resolve_model's: run `cargo build --release -p netlist-query --example resolve_model && python3 scripts/hspice_kit/cards/make_cards_kit.py scripts/hspice_kit/cards/kit`";
-
-fn close(a: f64, b: f64) -> bool {
-    (a - b).abs() <= 1e-12 * a.abs().max(b.abs())
-}
 
 #[test]
 fn kit_answers_are_current() {

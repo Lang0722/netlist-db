@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{load, load_text, write_deck};
+use common::{close, load, load_text, write_deck};
 use netlist_query::{
     LibOverride, LoadOptions, ModelParams, Netlist, Page, QueryError, Resolved, StepKind,
 };
@@ -33,10 +33,6 @@ Cgd d g cgd_par\n\
 const TOP: &str = "* circuit\n.lib 'pdk.lib' tt\n.param wp=2u\n\
 .subckt amp in out\nX1 out in 0 0 nch_mac l=60n w=wp nf=2\nX2 out in 0 0 nch_mac l=500n w=1u\n\
 .ends amp\nXamp in out amp\nV1 in 0 1\n.end\n";
-
-fn close(a: f64, b: f64) -> bool {
-    (a - b).abs() <= 1e-12 * a.abs().max(b.abs())
-}
 
 /// The item `name` of `m`.
 fn item<'m>(m: &'m ModelParams, name: &str) -> &'m Resolved {

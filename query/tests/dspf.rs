@@ -1,52 +1,42 @@
 //! DSPF files: the included form and `.option sim_dspf`.
 
 mod common;
-use common::*;
+use common::{Deck, all_page, close_rel, expected, load, owned, pins, repo, write_deck};
 
 use netlist_query::{Diagnostic, NetInfo, NetView, Netlist, Page, Parasitics, TraceDir};
 
-fn all() -> Page {
-    Page {
-        limit: 500,
-        cursor: None,
-    }
-}
-
 fn info(net: &Netlist, scope: &str, name: &str, view: NetView) -> NetInfo {
-    net.net_info(scope, name, view, &all())
+    net.net_info(scope, name, view, &all_page())
         .unwrap_or_else(|e| panic!("net_info({scope:?}, {name:?}): {e}"))
 }
 
 fn diags(net: &Netlist) -> Vec<Diagnostic> {
-    net.diagnostics(None, &all()).unwrap().items
+    net.diagnostics(None, &all_page()).unwrap().items
 }
 
 /// The `extra.nets` of a golden case.
 fn golden_nets(case: &str) -> serde_json::Value {
-    let text =
-        std::fs::read_to_string(repo(&format!("golden/cases/{case}/expected.json"))).unwrap();
-    let v: serde_json::Value = serde_json::from_str(&text).unwrap();
-    v["extra"]["nets"].clone()
-}
-
-fn close(a: f64, b: f64) -> bool {
-    (a - b).abs() <= 1e-9 * a.abs().max(b.abs())
+    expected(case)["extra"]["nets"].clone()
 }
 
 /// `p` matches the golden numbers of one net.
 fn check_sums(p: &Parasitics, want: &serde_json::Value) {
     assert!(
-        close(p.total_cap.unwrap(), want["total_cap"].as_f64().unwrap()),
+        close_rel(
+            p.total_cap.unwrap(),
+            want["total_cap"].as_f64().unwrap(),
+            1e-9
+        ),
         "{p:?}"
     );
     assert_eq!(p.r_count, want["r_count"].as_u64().unwrap(), "{p:?}");
     assert!(
-        close(p.r_sum.unwrap(), want["r_sum"].as_f64().unwrap()),
+        close_rel(p.r_sum.unwrap(), want["r_sum"].as_f64().unwrap(), 1e-9),
         "{p:?}"
     );
     assert_eq!(p.c_count, want["c_count"].as_u64().unwrap(), "{p:?}");
     assert!(
-        close(p.c_sum.unwrap(), want["c_sum"].as_f64().unwrap()),
+        close_rel(p.c_sum.unwrap(), want["c_sum"].as_f64().unwrap(), 1e-9),
         "{p:?}"
     );
     assert_eq!(p.pins as u64, want["pins"].as_u64().unwrap(), "{p:?}");
@@ -132,7 +122,7 @@ fn dspf_not_in_device_totals() {
     );
     assert_eq!((f.nets, f.resistors, f.capacitors), (2, 5, 3));
     // the subckt lists its devices without the parasitics
-    let inv = net.subckt_info("inv", &all()).unwrap();
+    let inv = net.subckt_info("inv", &all_page()).unwrap();
     let types: Vec<(&str, usize)> = inv
         .devices_by_type
         .iter()
@@ -142,7 +132,9 @@ fn dspf_not_in_device_totals() {
     let p = inv.parasitics.unwrap();
     assert_eq!((p.nets, p.resistors, p.capacitors), (2, 5, 3));
     assert_eq!(inv.elements.total, 2);
-    let rows = net.list_subckts(None, Default::default(), &all()).unwrap();
+    let rows = net
+        .list_subckts(None, Default::default(), &all_page())
+        .unwrap();
     assert_eq!(rows.items[0].devices, 2);
 }
 
@@ -367,7 +359,7 @@ fn dspf_physical_view_pages() {
 fn dspf_trace_uses_logical_nets() {
     let net = load(repo("golden/cases/dspf_included/deck.sp"));
     let up = net
-        .trace_net("xi", "MN1:G", TraceDir::Up, 2, &all())
+        .trace_net("xi", "MN1:G", TraceDir::Up, 2, &all_page())
         .unwrap();
     let to: Vec<(String, String)> = up
         .hops
@@ -376,7 +368,9 @@ fn dspf_trace_uses_logical_nets() {
         .map(|h| (h.from_net.clone(), h.to_net.clone()))
         .collect();
     assert_eq!(to, owned(&[("A", "in")]));
-    let down = net.trace_net("", "out", TraceDir::Down, 2, &all()).unwrap();
+    let down = net
+        .trace_net("", "out", TraceDir::Down, 2, &all_page())
+        .unwrap();
     assert_eq!(down.hops.items[0].to_net, "Y");
 }
 
@@ -396,14 +390,16 @@ X1 X1:A X1:Z buf\n.ENDS\n";
     let d = info(&net, "x0", "d<0>", NetView::Logical);
     assert_eq!(pins(&d), owned(&[("x1", "a")]));
     let p = d.parasitics.unwrap();
-    assert!(close(p.total_cap.unwrap(), 0.02e-12), "{p:?}");
+    assert!(close_rel(p.total_cap.unwrap(), 0.02e-12, 1e-9), "{p:?}");
     assert_eq!((p.r_count, p.c_count, p.pins), (2, 1, 2));
     assert!(
-        close(p.r_sum.unwrap(), 10.0) && close(p.c_sum.unwrap(), 1e-15),
+        close_rel(p.r_sum.unwrap(), 10.0, 1e-9) && close_rel(p.c_sum.unwrap(), 1e-15, 1e-9),
         "{p:?}"
     );
     // the `X` line of the instance section is a device of the subckt
-    let t = net.trace_net("", "n1", TraceDir::Down, 3, &all()).unwrap();
+    let t = net
+        .trace_net("", "n1", TraceDir::Down, 3, &all_page())
+        .unwrap();
     let to: Vec<(String, String)> = t
         .hops
         .items
@@ -431,7 +427,7 @@ M1 M1:D A VSS VSS n\nM2 Y M2:G VSS VSS n\n.ENDS\n";
     assert_eq!(pins(&mid), owned(&[("m1", "d"), ("m2", "g")]));
     let p = mid.parasitics.unwrap();
     assert_eq!((p.r_count, p.c_count, p.pins), (3, 1, 2));
-    assert!(close(p.r_sum.unwrap(), 6.0), "{p:?}");
+    assert!(close_rel(p.r_sum.unwrap(), 6.0, 1e-9), "{p:?}");
     // a sub-node answers for `mid`, with its parasitics
     let sub = info(&net, "x1", "MID:2", NetView::Logical);
     assert_eq!(sub.net, "mid");
@@ -482,7 +478,7 @@ X1 X1:IN X1:VSS buf
     );
     let net = load(&d.main);
     let up = net
-        .trace_net("x0.x1", "vss", TraceDir::Up, 3, &all())
+        .trace_net("x0.x1", "vss", TraceDir::Up, 3, &all_page())
         .unwrap();
     let hops: Vec<_> = up
         .hops

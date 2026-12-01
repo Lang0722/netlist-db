@@ -7,7 +7,7 @@ use netlist_query::{Diagnostic, Level, LoadOptions, Netlist, Page};
 use std::path::{Path, PathBuf};
 
 mod common;
-use common::*;
+use common::{load_text, repo};
 
 /// The codes of the load checks of `query/src/rejects.rs`.
 const CODES: [&str; 5] = [

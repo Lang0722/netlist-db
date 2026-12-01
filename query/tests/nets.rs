@@ -3,17 +3,10 @@
 use netlist_query::{NetInfo, NetView, Netlist, Page, QueryError, TraceDir};
 
 mod common;
-use common::*;
-
-fn all() -> Page {
-    Page {
-        limit: 500,
-        cursor: None,
-    }
-}
+use common::{all_page, load, load_text, owned, pins, repo};
 
 fn info(net: &Netlist, scope: &str, name: &str) -> NetInfo {
-    net.net_info(scope, name, NetView::Logical, &all())
+    net.net_info(scope, name, NetView::Logical, &all_page())
         .unwrap_or_else(|e| panic!("net_info({scope:?}, {name:?}): {e}"))
 }
 
@@ -57,7 +50,9 @@ fn net_info_inverter() {
 #[test]
 fn trace_down_through_ports() {
     let (_deck, net) = load_text("trace_down", BUF);
-    let t = net.trace_net("", "n1", TraceDir::Down, 5, &all()).unwrap();
+    let t = net
+        .trace_net("", "n1", TraceDir::Down, 5, &all_page())
+        .unwrap();
     let hops: Vec<(String, String, String, String, u32)> = t
         .hops
         .items
@@ -83,10 +78,14 @@ fn trace_down_through_ports() {
     assert_eq!(t.hops.items[0].via_instance, "xb1");
     assert!(!t.truncated);
     // the depth bounds the trace
-    let one = net.trace_net("", "n1", TraceDir::Down, 1, &all()).unwrap();
+    let one = net
+        .trace_net("", "n1", TraceDir::Down, 1, &all_page())
+        .unwrap();
     assert_eq!(one.hops.total, 1);
     // a supply goes into every instance, one level per step
-    let vdd = net.trace_net("", "vdd", TraceDir::Down, 2, &all()).unwrap();
+    let vdd = net
+        .trace_net("", "vdd", TraceDir::Down, 2, &all_page())
+        .unwrap();
     let to: Vec<&str> = vdd.hops.items.iter().map(|h| h.to_scope.as_str()).collect();
     assert_eq!(to, ["xb1", "xb2", "xb1.x1", "xb1.x2", "xb2.x1", "xb2.x2"]);
 }
@@ -102,7 +101,7 @@ fn trace_depth_bounded_on_call_cycle() {
         "* t\n.subckt aa p\nxa p aa\nR1 p 0 1k\n.ends\nx1 n aa\nV1 n 0 1\n.end\n",
     );
     let t = net
-        .trace_net("", "n", TraceDir::Down, 1000, &all())
+        .trace_net("", "n", TraceDir::Down, 1000, &all_page())
         .unwrap();
     assert!(t.truncated);
     assert_eq!(t.hops.total, 6);
@@ -112,7 +111,9 @@ fn trace_depth_bounded_on_call_cycle() {
         t.caveats
     );
     // a depth below the bound is not cut
-    let t = net.trace_net("", "n", TraceDir::Down, 3, &all()).unwrap();
+    let t = net
+        .trace_net("", "n", TraceDir::Down, 3, &all_page())
+        .unwrap();
     assert!(!t.truncated);
     assert_eq!(t.hops.total, 3);
 }
@@ -121,7 +122,7 @@ fn trace_depth_bounded_on_call_cycle() {
 fn trace_up_from_port() {
     let (_deck, net) = load_text("trace_up", BUF);
     let t = net
-        .trace_net("xb1.x1", "in", TraceDir::Up, 5, &all())
+        .trace_net("xb1.x1", "in", TraceDir::Up, 5, &all_page())
         .unwrap();
     let hops: Vec<(String, String, String, String)> = t
         .hops
@@ -146,12 +147,12 @@ fn trace_up_from_port() {
     );
     // a net that is not a port does not go up
     let mid = net
-        .trace_net("xb1", "mid", TraceDir::Up, 5, &all())
+        .trace_net("xb1", "mid", TraceDir::Up, 5, &all_page())
         .unwrap();
     assert_eq!(mid.hops.total, 0);
     // both ways: up to `n2` at the top, then down into `xb2`, never back
     let both = net
-        .trace_net("xb1.x2", "out", TraceDir::Both, 3, &all())
+        .trace_net("xb1.x2", "out", TraceDir::Both, 3, &all_page())
         .unwrap();
     let got: Vec<(String, String, String)> = both
         .hops
@@ -183,7 +184,9 @@ fn global_and_ground() {
     let sub = info(&net, "xg", "0");
     assert_eq!(pins(&sub), owned(&[("rs", "2")]));
     // ground is not traced through ports
-    let t = net.trace_net("", "0", TraceDir::Both, 4, &all()).unwrap();
+    let t = net
+        .trace_net("", "0", TraceDir::Both, 4, &all_page())
+        .unwrap();
     assert_eq!(t.hops.total, 0);
     assert!(
         t.caveats.iter().any(|c| c.contains("ground")),
@@ -202,11 +205,15 @@ fn global_and_ground() {
     let vss = info(&net, "x1", "vss");
     assert!(!vss.is_global);
     assert_eq!(pins(&vss), owned(&[("rv", "1")]));
-    let t = net.trace_net("", "vdd", TraceDir::Down, 3, &all()).unwrap();
+    let t = net
+        .trace_net("", "vdd", TraceDir::Down, 3, &all_page())
+        .unwrap();
     assert_eq!(t.hops.total, 0);
     assert!(t.caveats.iter().any(|c| c.contains(".global")));
     // `a` of `x1` goes up to `n1`
-    let up = net.trace_net("x1", "a", TraceDir::Up, 1, &all()).unwrap();
+    let up = net
+        .trace_net("x1", "a", TraceDir::Up, 1, &all_page())
+        .unwrap();
     assert_eq!(up.hops.items[0].to_net, "n1");
 }
 
@@ -225,7 +232,9 @@ fn unknown_letter_incomplete() {
     // the pins of the unparsed type are `n1`, `n2`, …
     assert!(pins(&out).contains(&("e1".to_owned(), "n1".to_owned())));
     // a trace that reaches it says so
-    let t = net.trace_net("", "x", TraceDir::Down, 2, &all()).unwrap();
+    let t = net
+        .trace_net("", "x", TraceDir::Down, 2, &all_page())
+        .unwrap();
     assert!(t.connectivity_incomplete);
     assert_eq!(t.incomplete_due_to, ["xa.e2"]);
     assert!(t.hops.items[0].connectivity_incomplete);
@@ -285,7 +294,9 @@ fn port_names_follow_the_binding() {
     );
     assert_eq!(pins(&info(&net, "x1.xt", "a")), owned(&[("xn", "p")]));
     assert_eq!(pins(&info(&net, "x2.xt", "a")), owned(&[("xn", "u")]));
-    let t = net.trace_net("x2", "a", TraceDir::Down, 2, &all()).unwrap();
+    let t = net
+        .trace_net("x2", "a", TraceDir::Down, 2, &all_page())
+        .unwrap();
     let to: Vec<(String, String)> = t
         .hops
         .items
@@ -313,7 +324,9 @@ fn unbound_and_mismatched_x_lines() {
         "{:?}",
         n.caveats
     );
-    let t = net.trace_net("", "n", TraceDir::Down, 2, &all()).unwrap();
+    let t = net
+        .trace_net("", "n", TraceDir::Down, 2, &all_page())
+        .unwrap();
     assert_eq!(t.hops.total, 0);
     assert!(t.caveats.iter().any(|c| c.contains("port_count_mismatch")));
     assert!(t.caveats.iter().any(|c| c.contains("unresolved_subckt")));
@@ -335,24 +348,27 @@ fn net_names_and_errors() {
     );
     // a net name with a `.` is a plain name
     assert_eq!(pins(&info(&net, "", "x1.n")), owned(&[("r3", "1")]));
-    match net.net_info("", "net<4>", NetView::Logical, &all()) {
+    match net.net_info("", "net<4>", NetView::Logical, &all_page()) {
         Err(QueryError::NotFound { suggestions, .. }) => {
             assert!(suggestions.iter().any(|s| s == "net<3>"), "{suggestions:?}")
         }
         other => panic!("{other:?}"),
     }
     assert!(matches!(
-        net.net_info("", " ", NetView::Logical, &all()),
+        net.net_info("", " ", NetView::Logical, &all_page()),
         Err(QueryError::BadArgument(_))
     ));
     // a device is not a scope
-    match net.net_info("r2", "a", NetView::Logical, &all()) {
+    match net.net_info("r2", "a", NetView::Logical, &all_page()) {
         Err(QueryError::BadArgument(msg)) => {
             assert!(msg.contains("not a subckt instance"), "{msg}")
         }
         other => panic!("{other:?}"),
     }
-    assert!(net.net_info("x9", "a", NetView::Logical, &all()).is_err());
+    assert!(
+        net.net_info("x9", "a", NetView::Logical, &all_page())
+            .is_err()
+    );
     // the instance `x1.n` is a scope
     assert_eq!(pins(&info(&net, "x1.n", "a")), owned(&[("r1", "1")]));
 }
@@ -363,11 +379,13 @@ fn bare_netlist_top_level() {
         "bare",
         ".subckt cell a b\nr1 a b 1\n.ends\n.subckt top p\nx1 p 0 cell\n.ends\n",
     );
-    match net.net_info("", "p", NetView::Logical, &all()) {
+    match net.net_info("", "p", NetView::Logical, &all_page()) {
         Err(QueryError::NotFound { .. }) => {}
         other => panic!("{other:?}"),
     }
-    let t = net.trace_net("", "0", TraceDir::Down, 1, &all()).unwrap();
+    let t = net
+        .trace_net("", "0", TraceDir::Down, 1, &all_page())
+        .unwrap();
     assert_eq!(t.hops.total, 0);
 }
 
@@ -403,7 +421,7 @@ fn golden_angle_names() {
     );
     assert_eq!(pins(&info(&net, "x1", "D<1>")), owned(&[("rc", "1")]));
     let up = net
-        .trace_net("x1", "d<1>", TraceDir::Up, 1, &all())
+        .trace_net("x1", "d<1>", TraceDir::Up, 1, &all_page())
         .unwrap();
     assert_eq!(up.hops.items[0].to_net, "a<0>");
 }
@@ -424,7 +442,9 @@ fn skipped_lines_make_nets_incomplete() {
             .iter()
             .any(|c| c.contains("skipped by a load error"))
     );
-    let t = net.trace_net("", "in", TraceDir::Down, 3, &all()).unwrap();
+    let t = net
+        .trace_net("", "in", TraceDir::Down, 3, &all_page())
+        .unwrap();
     assert!(t.connectivity_incomplete);
     // a definition with no skipped line is not marked
     let (_d, net) = load_text(
@@ -441,7 +461,9 @@ fn trace_up_stops_at_a_mismatched_x_line() {
         "mismatch_up",
         "* t\n.subckt cell a b\nr1 a b 1\n.ends\nx2 n1 cell\nv1 n1 0 1\n.end\n",
     );
-    let up = net.trace_net("x2", "a", TraceDir::Up, 3, &all()).unwrap();
+    let up = net
+        .trace_net("x2", "a", TraceDir::Up, 3, &all_page())
+        .unwrap();
     assert!(up.hops.items.is_empty(), "{:?}", up.hops.items);
     assert!(
         up.caveats
@@ -491,7 +513,7 @@ fn full_node_names() {
     // a name of the scope as written is not split
     assert!(info(&net, "x1.xm1", "n1").caveats.is_empty());
     // the errors of the full-name reading
-    match net.net_info("", "x1.xm1.n9", NetView::Logical, &all()) {
+    match net.net_info("", "x1.xm1.n9", NetView::Logical, &all_page()) {
         Err(QueryError::NotFound {
             what, suggestions, ..
         }) => {
@@ -501,10 +523,10 @@ fn full_node_names() {
         other => panic!("{other:?}"),
     }
     assert!(matches!(
-        net.net_info("", "x1.xm9.n1", NetView::Logical, &all()),
+        net.net_info("", "x1.xm9.n1", NetView::Logical, &all_page()),
         Err(QueryError::NotFound { .. })
     ));
-    match net.net_info("", "x1.rs1.n1", NetView::Logical, &all()) {
+    match net.net_info("", "x1.rs1.n1", NetView::Logical, &all_page()) {
         Err(QueryError::BadArgument(msg)) => {
             assert!(msg.contains("not a subckt instance"), "{msg}")
         }
@@ -512,7 +534,7 @@ fn full_node_names() {
     }
     // a name with no instance part, or no net part, is not split
     for bad in [".n1", "x1."] {
-        match net.net_info("", bad, NetView::Logical, &all()) {
+        match net.net_info("", bad, NetView::Logical, &all_page()) {
             Err(QueryError::NotFound { what, .. }) => assert_eq!(what, "net in `(top level)`"),
             other => panic!("{bad}: {other:?}"),
         }
@@ -552,11 +574,11 @@ fn full_node_names_with_dotted_instances() {
 fn trace_from_a_full_node_name() {
     let net = load(repo("golden/cases/hier_counts/deck.sp"));
     let t = net
-        .trace_net("", "x1.xm1.xl1.a", TraceDir::Up, 3, &all())
+        .trace_net("", "x1.xm1.xl1.a", TraceDir::Up, 3, &all_page())
         .unwrap();
     assert_eq!((t.scope.as_str(), t.net.as_str()), ("x1.xm1.xl1", "a"));
     let local = net
-        .trace_net("x1.xm1.xl1", "a", TraceDir::Up, 3, &all())
+        .trace_net("x1.xm1.xl1", "a", TraceDir::Up, 3, &all_page())
         .unwrap();
     assert_eq!(t.hops, local.hops);
     assert_eq!(t.hops.total, 3);
@@ -568,17 +590,17 @@ fn trace_from_a_full_node_name() {
     );
     assert_eq!(t.caveats[1..], local.caveats[..]);
     let rel = net
-        .trace_net("x1", "xm1.a", TraceDir::Down, 1, &all())
+        .trace_net("x1", "xm1.a", TraceDir::Down, 1, &all_page())
         .unwrap();
     assert_eq!(rel.scope, "x1.xm1");
     assert_eq!(rel.hops.total, 3);
     assert!(
-        net.trace_net("", "x1.xm1.n9", TraceDir::Up, 3, &all())
+        net.trace_net("", "x1.xm1.n9", TraceDir::Up, 3, &all_page())
             .is_err()
     );
 }
 
-// ---- bug-hunt round 2: HSPICE full node names (golden `node_dotted_*`) ----
+// ---- full node names with more than one reading (golden `node_dotted_*`) ----
 
 #[test]
 fn full_node_name_with_a_dot_in_the_net() {
@@ -593,7 +615,7 @@ fn full_node_name_with_a_dot_in_the_net() {
         i.caveats
     );
     let t = net
-        .trace_net("", "x1.n.1", TraceDir::Up, 1, &all())
+        .trace_net("", "x1.n.1", TraceDir::Up, 1, &all_page())
         .unwrap();
     assert!(
         t.caveats[0].contains("net `n.1` of instance `x1`"),
@@ -601,7 +623,7 @@ fn full_node_name_with_a_dot_in_the_net() {
         t.caveats
     );
     // the errors come from the last-dot reading (no instance `x1.n`)
-    match net.net_info("", "x1.n.9", NetView::Logical, &all()) {
+    match net.net_info("", "x1.n.9", NetView::Logical, &all_page()) {
         Err(QueryError::NotFound { what, name, .. }) => {
             assert_eq!((what.as_str(), name.as_str()), ("element", "x1.n"))
         }
@@ -626,7 +648,9 @@ fn nets_with_one_full_name_are_joined_by_hspice() {
         "{:?}",
         inner.caveats
     );
-    let t = net.trace_net("x1", "n", TraceDir::Up, 1, &all()).unwrap();
+    let t = net
+        .trace_net("x1", "n", TraceDir::Up, 1, &all_page())
+        .unwrap();
     assert!(
         t.caveats.iter().any(|c| c.contains("joins")),
         "{:?}",
@@ -662,7 +686,9 @@ fn trace_into_an_instance_whose_full_name_is_taken() {
     // first: the `xq` line of `wrap` under `x0` does not get that name
     // (golden `hier_dotted_collision`)
     let net = load(repo("golden/cases/hier_dotted_collision/deck.sp"));
-    let t = net.trace_net("", "1", TraceDir::Down, 2, &all()).unwrap();
+    let t = net
+        .trace_net("", "1", TraceDir::Down, 2, &all_page())
+        .unwrap();
     let to: Vec<&str> = t.hops.items.iter().map(|h| h.to_scope.as_str()).collect();
     assert_eq!(to, ["x0", "x0.xq", "x0.xq"]);
     let renamed: Vec<&String> = t
@@ -675,7 +701,7 @@ fn trace_into_an_instance_whose_full_name_is_taken() {
     // no dotted `X` line names: no such caveat
     let (_deck, plain) = load_text("trace_plain", BUF);
     let t = plain
-        .trace_net("", "n1", TraceDir::Down, 5, &all())
+        .trace_net("", "n1", TraceDir::Down, 5, &all_page())
         .unwrap();
     assert!(!t.caveats.iter().any(|c| c.contains("another instance")));
 }

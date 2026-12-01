@@ -6,21 +6,7 @@ use netlist_query::{
 use std::path::Path;
 
 mod common;
-use common::*;
-
-fn all_diags(net: &Netlist, level: Option<Level>) -> Vec<Diagnostic> {
-    let page = Page {
-        limit: 500,
-        cursor: None,
-    };
-    let p = net.diagnostics(level, &page).unwrap();
-    assert!(p.next_cursor.is_none(), "more than 500 diagnostics");
-    p.items
-}
-
-fn with_code<'a>(diags: &'a [Diagnostic], code: &str) -> Vec<&'a Diagnostic> {
-    diags.iter().filter(|d| d.code == code).collect()
-}
+use common::{all_diags, diags_of_level, load, of_code, repo, write_deck};
 
 #[test]
 fn load_counts_tests_top_sp() {
@@ -31,8 +17,8 @@ fn load_counts_tests_top_sp() {
     assert_eq!(s.root, "top-level");
     // X0.AAA, and X0.BBB from inc1.sp
     assert_eq!(s.top_level_instances, 2);
-    let diags = all_diags(&net, Some(Level::Error));
-    let io = with_code(&diags, "file_unreadable");
+    let diags = diags_of_level(&net, Level::Error);
+    let io = of_code(&diags, "file_unreadable");
     assert_eq!(io.len(), 1, "{diags:#?}");
     assert!(io[0].message.contains("inc0.sp"), "{}", io[0].message);
     let loc = io[0].loc.as_ref().unwrap();
@@ -40,7 +26,7 @@ fn load_counts_tests_top_sp() {
     assert_eq!(loc.line, 5);
     // inc2.sp -> lib.sp (section pre_layout) -> cycle_ref0.sp ->
     // cycle_ref1.sp -> cycle_ref0.sp
-    let cycle = with_code(&diags, "include_cycle");
+    let cycle = of_code(&diags, "include_cycle");
     assert_eq!(cycle.len(), 1, "{diags:#?}");
     assert!(
         cycle[0].message.contains("cycle_ref0.sp") && cycle[0].message.contains("cycle_ref1.sp"),
@@ -51,10 +37,10 @@ fn load_counts_tests_top_sp() {
     assert!(loc.file.ends_with("cycle_ref1.sp"), "{loc:?}");
     assert_eq!(loc.line, 2);
     // `.lib 'lib.sp' tt`: lib.sp has no section tt
-    let missing = with_code(&diags, "lib_section_missing");
+    let missing = of_code(&diags, "lib_section_missing");
     assert_eq!(missing.len(), 1, "{diags:#?}");
     assert!(missing[0].message.contains("tt"), "{}", missing[0].message);
-    assert_eq!(s.diagnostics_count, all_diags(&net, None).len());
+    assert_eq!(s.diagnostics_count, all_diags(&net).len());
 }
 
 #[test]
@@ -67,7 +53,7 @@ fn diagnostic_has_file_and_line() {
         ],
     );
     let net = load(main);
-    let diags = all_diags(&net, Some(Level::Error));
+    let diags = diags_of_level(&net, Level::Error);
     assert_eq!(diags.len(), 1, "{diags:#?}");
     let d = &diags[0];
     let loc = d.loc.as_ref().unwrap();
@@ -88,7 +74,7 @@ fn every_error_message_is_plain_english() {
         )],
     );
     let net = load(main);
-    let diags = all_diags(&net, Some(Level::Error));
+    let diags = diags_of_level(&net, Level::Error);
     assert!(diags.len() >= 5, "{diags:#?}");
     for d in &diags {
         assert!(d.loc.is_some(), "{d:?}");
@@ -96,7 +82,7 @@ fn every_error_message_is_plain_english() {
             assert!(!d.message.contains(bad), "{d:?}");
         }
     }
-    let unknown = with_code(&diags, "unknown_command");
+    let unknown = of_code(&diags, "unknown_command");
     assert_eq!(unknown.len(), 1, "{diags:#?}");
     assert!(
         unknown[0].message.contains(".foo"),
@@ -122,8 +108,8 @@ fn duplicate_subckt_diagnosed() {
     let net = load(main);
     // both `inv`, `cell`, `outer` and `outer>cell`
     assert_eq!(net.summary().definitions, 5);
-    let diags = all_diags(&net, None);
-    let dups = with_code(&diags, "duplicate_subckt");
+    let diags = all_diags(&net);
+    let dups = of_code(&diags, "duplicate_subckt");
     // the nested `cell` is not a duplicate of the top-level `cell`
     assert_eq!(dups.len(), 1, "{diags:#?}");
     let d = dups[0];
@@ -140,8 +126,8 @@ fn duplicate_subckt_diagnosed() {
 #[test]
 fn golden_dup_subckt_diagnosed() {
     let net = load(repo("golden/cases/dup_subckt/deck.sp"));
-    let diags = all_diags(&net, Some(Level::Error));
-    let dups = with_code(&diags, "duplicate_subckt");
+    let diags = diags_of_level(&net, Level::Error);
+    let dups = of_code(&diags, "duplicate_subckt");
     assert_eq!(dups.len(), 1, "{diags:#?}");
     assert_eq!(dups[0].loc.as_ref().unwrap().line, 5);
 }
@@ -157,8 +143,8 @@ fn nested_same_name_twice_is_duplicate() {
         )],
     );
     let net = load(main);
-    let diags = all_diags(&net, None);
-    assert_eq!(with_code(&diags, "duplicate_subckt").len(), 1, "{diags:#?}");
+    let diags = all_diags(&net);
+    assert_eq!(of_code(&diags, "duplicate_subckt").len(), 1, "{diags:#?}");
 }
 
 #[test]
@@ -253,13 +239,13 @@ fn analysis_commands_counted_once_per_name() {
         )],
     );
     let net = load(main);
-    let diags = all_diags(&net, Some(Level::Info));
-    let cmds = with_code(&diags, "analysis_commands");
+    let diags = diags_of_level(&net, Level::Info);
+    let cmds = of_code(&diags, "analysis_commands");
     assert_eq!(cmds.len(), 3, "{diags:#?}");
     let meas = cmds.iter().find(|d| d.message.contains(".meas")).unwrap();
     assert!(meas.message.contains('3'), "{}", meas.message);
     assert_eq!(meas.loc.as_ref().unwrap().line, 4);
-    assert!(all_diags(&net, Some(Level::Error)).is_empty());
+    assert!(diags_of_level(&net, Level::Error).is_empty());
 }
 
 #[test]
@@ -272,8 +258,8 @@ fn protected_region_warned() {
         )],
     );
     let net = load(main);
-    let diags = all_diags(&net, Some(Level::Warning));
-    let prot = with_code(&diags, "protected_region");
+    let diags = diags_of_level(&net, Level::Warning);
+    let prot = of_code(&diags, "protected_region");
     assert_eq!(prot.len(), 1, "{diags:#?}");
     assert!(prot[0].message.contains("lines 3-5"), "{}", prot[0].message);
     assert!(prot[0].message.contains("main.sp"), "{}", prot[0].message);
@@ -292,14 +278,14 @@ fn lib_override_unused_warned() {
         ..LoadOptions::new(dir_deck.clone())
     };
     let net = Netlist::load(&opts("tt")).unwrap();
-    let diags = all_diags(&net, None);
+    let diags = all_diags(&net);
     assert!(
-        with_code(&diags, "lib_override_unused").is_empty(),
+        of_code(&diags, "lib_override_unused").is_empty(),
         "{diags:#?}"
     );
     let net = Netlist::load(&opts("ss")).unwrap();
-    let diags = all_diags(&net, Some(Level::Warning));
-    let unused = with_code(&diags, "lib_override_unused");
+    let diags = diags_of_level(&net, Level::Warning);
+    let unused = of_code(&diags, "lib_override_unused");
     assert_eq!(unused.len(), 1, "{diags:#?}");
     assert!(unused[0].message.contains("ss"), "{}", unused[0].message);
 }
@@ -307,8 +293,8 @@ fn lib_override_unused_warned() {
 #[test]
 fn title_line_info() {
     let net = load(repo("golden/cases/title_line/deck.sp"));
-    let diags = all_diags(&net, Some(Level::Info));
-    let title = with_code(&diags, "title_line");
+    let diags = diags_of_level(&net, Level::Info);
+    let title = of_code(&diags, "title_line");
     assert_eq!(title.len(), 1, "{diags:#?}");
     assert_eq!(title[0].loc.as_ref().unwrap().line, 1);
     assert!(
@@ -322,7 +308,7 @@ fn title_line_info() {
         ..LoadOptions::new(repo("golden/cases/title_line/deck.sp"))
     })
     .unwrap();
-    assert!(with_code(&all_diags(&net, None), "title_line").is_empty());
+    assert!(of_code(&all_diags(&net), "title_line").is_empty());
 }
 
 #[test]
@@ -339,8 +325,8 @@ fn alter_blocks_renumbered_across_files() {
     );
     let net = load(main);
     assert_eq!(net.summary().alter_runs, 2);
-    let diags = all_diags(&net, Some(Level::Info));
-    let alters = with_code(&diags, "alter_block");
+    let diags = diags_of_level(&net, Level::Info);
+    let alters = of_code(&diags, "alter_block");
     assert_eq!(alters.len(), 2, "{diags:#?}");
     assert!(alters[0].message.contains("#1"), "{}", alters[0].message);
     assert!(alters[0].loc.as_ref().unwrap().file.ends_with("b.sp"));
@@ -469,8 +455,8 @@ fn interner_single_copy() {
     })
     .unwrap();
     assert_eq!(net.summary().root, "subckt:INV");
-    let diags = all_diags(&net, Some(Level::Error));
-    let dup = with_code(&diags, "duplicate_subckt");
+    let diags = diags_of_level(&net, Level::Error);
+    let dup = of_code(&diags, "duplicate_subckt");
     assert_eq!(dup.len(), 1, "{diags:#?}");
     assert!(dup[0].message.contains("`INV`"), "{}", dup[0].message);
 }
@@ -490,9 +476,9 @@ fn alter_in_included_subckt() {
     let net = load(main);
     let s = net.summary();
     assert_eq!(s.alter_runs, 0);
-    let diags = all_diags(&net, None);
-    assert!(with_code(&diags, "alter_block").is_empty(), "{diags:#?}");
-    let errs = with_code(&diags, "alter_in_subckt");
+    let diags = all_diags(&net);
+    assert!(of_code(&diags, "alter_block").is_empty(), "{diags:#?}");
+    let errs = of_code(&diags, "alter_in_subckt");
     assert_eq!(errs.len(), 1, "{diags:#?}");
     assert_eq!(errs[0].level, Level::Error);
     let loc = errs[0].loc.as_ref().unwrap();
@@ -521,7 +507,7 @@ fn include_cycle_guard() {
     let dir = main.parent().unwrap().display().to_string();
     let run = || {
         let net = load(&main);
-        let diags: Vec<String> = all_diags(&net, None)
+        let diags: Vec<String> = all_diags(&net)
             .iter()
             .map(|d| {
                 let at = d
@@ -576,7 +562,7 @@ fn diagnostics_document_order() {
         ],
     );
     let net = load(main);
-    let got = code_file_line(&all_diags(&net, None));
+    let got = code_file_line(&all_diags(&net));
     let want: Vec<(&str, String, u32)> = [
         ("title_line", "main.sp", 1),
         ("bad_option_value", "main.sp", 2),
@@ -591,7 +577,7 @@ fn diagnostics_document_order() {
     .map(|(c, f, l)| (c, f.to_owned(), l))
     .collect();
     assert_eq!(got, want);
-    let op = all_diags(&net, Some(Level::Info))
+    let op = diags_of_level(&net, Level::Info)
         .into_iter()
         .find(|d| d.code == "analysis_commands")
         .unwrap();

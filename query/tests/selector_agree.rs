@@ -7,7 +7,7 @@
 
 mod common;
 
-use common::{load, write_deck};
+use common::{close, load, write_deck};
 use netlist_db::{FileId, models::SelectError, parser::parse_top_multi};
 use netlist_query::Page;
 use std::path::Path;
@@ -409,10 +409,6 @@ fn query_kind(why: &str) -> &'static str {
     } else {
         "other"
     }
-}
-
-fn close(a: f64, b: f64) -> bool {
-    (a - b).abs() <= 1e-12 * a.abs().max(b.abs())
 }
 
 #[test]
