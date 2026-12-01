@@ -417,6 +417,7 @@ pub async fn parse_top_multi_with<I: Iterator<Item = FileId>>(
     )
 }
 
+#[cfg(test)]
 #[tokio::test]
 async fn test_top() {
     crate::hierarchy::test::init_logger();

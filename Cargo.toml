@@ -15,7 +15,7 @@ description = "Concurrent/Parallel SPICE (HSPICE) parser."
 [workspace.dependencies]
 serde_json = "1.0"
 pyo3 = "0.27"
-tokio = { version = "1.47", features = ["fs", "sync", "rt", "rt-multi-thread", "macros", "time"] }
+tokio = { version = "1.47", features = ["fs", "sync", "rt"] }
 simple_logger = "5.0.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4.28"
@@ -69,6 +69,8 @@ tracing = { workspace = true, optional = true }
 
 [dev-dependencies]
 simple_logger.workspace = true
+# `#[tokio::main]` in the examples, `#[tokio::test]` and timeouts in the tests
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
 tracing-subscriber.workspace = true
 
 [target.'cfg(target_env = "musl")'.dependencies]

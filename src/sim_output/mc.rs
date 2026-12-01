@@ -50,6 +50,7 @@ pub async fn data_mc0_variation_csv(path: PathBuf) -> Result<Vec<String>, ()> {
     }
 }
 
+#[cfg(test)]
 #[tokio::test]
 async fn test_data_mc0_variation_csv() {
     crate::hierarchy::test::init_logger();

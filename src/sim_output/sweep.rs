@@ -181,6 +181,7 @@ fn data_sweep_nom(i: LocatedSpan) -> IResult<LocatedSpan, HashMap<DataName, Vec<
     .parse_complete(i)
 }
 
+#[cfg(test)]
 #[tokio::test]
 async fn sim_sw0() {
     crate::hierarchy::test::init_logger();
