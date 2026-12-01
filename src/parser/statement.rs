@@ -26,7 +26,7 @@ use super::tokens::{
     path_str, raw_span, space, space1, span_text, token, trailing_commas,
 };
 use crate::{
-    ast::{CondLine, LocalAST, UnknownBuilder},
+    ast::{CondLine, LocalAST, UnknownBuilder, ValueBuilder},
     err::{ParseError, ParseErrorInner},
     span::{LocatedSpan, Pos, Span},
 };
@@ -215,6 +215,10 @@ fn line_in_quotes(s: &str) -> bool {
     false
 }
 
+/// What a statement gives: the input at the next statement, and the step
+/// when the statement ends the `LocalAST`.
+type StatementResult<'a> = Result<(LocatedSpan<'a>, Option<Step<'a>>), ParseErrorInner>;
+
 /// Parses one statement into `ast`.
 /// Returns `Some(step)` when the statement ends this `LocalAST`.
 /// `body` is the `.subckt` body that `ast` is part of.
@@ -230,294 +234,388 @@ fn line_in_quotes(s: &str) -> bool {
 /// at the end of its line, which is the position of the include).
 #[inline]
 pub(super) fn statement<'a>(
-    mut i: LocatedSpan<'a>,
+    i: LocatedSpan<'a>,
     body: Option<Body<'a>>,
     skip_prot: bool,
     ast: &mut LocalAST,
-) -> Result<(LocatedSpan<'a>, Option<Step<'a>>), ParseErrorInner> {
-    let start = i;
+) -> StatementResult<'a> {
     if i.fragment().starts_with('+') {
         // a continuation line without a statement before it
         return Err(ParseErrorInner::OrphanContinuation);
     }
-    match char('.').parse_complete(i) {
-        Err(nom::Err::Error(_)) => {
-            if let Some((rest, e)) = simulator_lang(i) {
-                ast.errors.push(e);
-                return Ok((skip_blank(rest), None));
-            }
-            if let Some((keyword, pos)) = unsupported_controlled_form(i) {
-                ast.errors.push(
-                    ParseErrorInner::Unsupported(format!(
-                        "Controlled source form `{keyword}` is not supported yet; the statement \
-                         is skipped"
-                    ))
-                    .record(pos),
-                );
-                return Ok((skip_blank(skip_statement(i)), None));
-            }
-            let inst;
-            (i, inst) = instance(i)?;
-            i = statement_end(i)?;
-            ast.instance.push(inst);
+    match char::<_, nom::error::Error<_>>('.').parse_complete(i) {
+        Ok((after_dot, _)) => dot_command(i, after_dot, body, skip_prot, ast),
+        Err(_) => element_line(i, ast),
+    }
+}
+
+/// A line that is not a dot command: an element, or a form that is reported
+/// and skipped (`simulator lang=`, a controlled source form that is not
+/// supported).
+#[inline]
+fn element_line<'a>(mut i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult<'a> {
+    if let Some((rest, e)) = simulator_lang(i) {
+        ast.errors.push(e);
+        return Ok((skip_blank(rest), None));
+    }
+    if let Some((keyword, pos)) = unsupported_controlled_form(i) {
+        ast.errors.push(
+            ParseErrorInner::Unsupported(format!(
+                "Controlled source form `{keyword}` is not supported yet; the statement \
+                 is skipped"
+            ))
+            .record(pos),
+        );
+        return Ok((skip_blank(skip_statement(i)), None));
+    }
+    let inst;
+    (i, inst) = instance(i)?;
+    i = statement_end(i)?;
+    ast.instance.push(inst);
+    Ok((i, None))
+}
+
+/// A dot command: `start` is at its `.`, `i` after the `.`.
+#[inline]
+fn dot_command<'a>(
+    start: LocatedSpan<'a>,
+    i: LocatedSpan<'a>,
+    body: Option<Body<'a>>,
+    skip_prot: bool,
+    ast: &mut LocalAST,
+) -> StatementResult<'a> {
+    let (i, (cmd_str, cmd)) = key_str(i)?;
+    let cmd_lower = cmd_str.to_lowercase();
+    match canonical_cmd(&cmd_lower) {
+        "lib" => dot_lib(i),
+        "include" => dot_include(i),
+        "model" => dot_model(start, i, ast),
+        // `.macro`/`.eom` are `.subckt`/`.ends` (golden `macro_eom`)
+        kw @ ("subckt" | "macro") => dot_subckt(start, i, kw, body),
+        "data" => dot_data(i, ast),
+        "option" => dot_option(i, ast),
+        "param" => dot_param(i, ast),
+        "global" => dot_global(i, ast),
+        "protect" if !skip_prot => dot_protect_read(i, cmd, ast),
+        "protect" => dot_protect_skipped(start, i, ast),
+        "alter" => dot_alter(start, i, cmd, body),
+        kw @ ("tran" | "op" | "dc" | "ac" | "temp" | "print" | "probe" | "meas" | "measure"
+        | "hdl" | "save" | "tf" | "noise" | "sens" | "four") => {
+            dot_analysis(start, i, kw, cmd, ast)
         }
-        Err(e) => return Err(e.into()),
-        Ok((_i, _)) => {
-            i = _i;
-            let cmd;
-            let cmd_str;
-            (i, (cmd_str, cmd)) = key_str(i)?;
-            let cmd_lower = cmd_str.to_lowercase();
-            let cmd_lower = canonical_cmd(&cmd_lower);
-            match cmd_lower {
-                "lib" => {
-                    let lib_info;
-                    (i, (_, lib_info)) = (loss_sep, lib).parse_complete(i)?;
-                    let next = statement_end(i)?;
-                    if let Some((file_name_str, section_str)) = lib_info {
-                        return Ok((
-                            i,
-                            Some(Step::Include {
-                                file_name: Path::new(file_name_str),
-                                section: Some(section_str),
-                            }),
-                        ));
-                    }
-                    i = next;
-                }
-                "include" => {
-                    let file_name;
-                    (i, (_, file_name)) = (loss_sep, path_str).parse_complete(i)?;
-                    statement_end(i)?;
-                    return Ok((
-                        i,
-                        Some(Step::Include {
-                            file_name: Path::new(file_name),
-                            section: None,
-                        }),
-                    ));
-                }
-                "model" => {
-                    let _model;
-                    (i, _model) = model(i)?;
-                    i = statement_end(i)?;
-                    let name = span_text(start, _model.name);
-                    if name.starts_with(|c: char| c.is_ascii_digit()) {
-                        // golden `mos_digit_model`
-                        return Err(ParseErrorInner::DigitFirstModel {
-                            element: "a `.model`",
-                            name: name.to_owned(),
-                            or_number: false,
-                            after_value: false,
-                        });
-                    }
-                    ast.model.push(_model);
-                }
-                // `.macro`/`.eom` are `.subckt`/`.ends` (golden `macro_eom`)
-                kw @ ("subckt" | "macro") => {
-                    let keyword = if kw == "macro" { "macro" } else { "subckt" };
-                    // `subckt_header` checks the end of the header line, and
-                    // the `.ends` arm below checks the end of the `.ends`
-                    // line.
-                    let (i, open) = subckt_header(i, start, keyword, body)?;
-                    return Ok((i, Some(Step::Open(open))));
-                }
-                "data" => {
-                    let _data;
-                    (i, _data) = data(i)?;
-                    i = statement_end(i)?;
-                    ast.data.push(_data);
-                }
-                "option" => {
-                    let options;
-                    (i, options) = many0(preceded(list_sep, option)).parse_complete(i)?;
-                    i = opt(trailing_commas).parse_complete(i)?.0;
-                    i = statement_end(i)?;
-                    ast.option.extend(options);
-                }
-                "param" => {
-                    let items;
-                    (i, items) = many0(preceded(list_sep, param_item)).parse_complete(i)?;
-                    i = opt(trailing_commas).parse_complete(i)?.0;
-                    i = statement_end(i)?;
-                    for item in items {
-                        match item {
-                            ParamItem::Func(f) => ast.param_func.push(f),
-                            ParamItem::Value(kv) => ast.param.push(kv),
-                        }
-                    }
-                }
-                "global" => {
-                    let names;
-                    // (HSPICE also takes commas: `.global vdd,vss`, probes)
-                    (i, names) = many1(preceded(node_sep, name)).parse_complete(i)?;
-                    i = statement_end(i)?;
-                    ast.global.extend(names);
-                }
-                "protect" if !skip_prot => {
-                    i = match encrypted_block(i) {
-                        Some((rest, e)) => {
-                            ast.errors.push(e);
-                            skip_blank(rest)
-                        }
-                        None => keep_verbatim(i, cmd, true, ast),
-                    };
-                }
-                "protect" => {
-                    // The region ends at the `.unprot` line. Its text,
-                    // including the rest of the `.prot` line, is not parsed.
-                    let first = start.location_line();
-                    match unprot(i) {
-                        Some((next, last)) => {
-                            ast.protected.push((first, last));
-                            i = next;
-                        }
-                        None => {
-                            // The region takes the rest of the input.
-                            let end = i.take_from(i.len());
-                            let mut last = end.location_line();
-                            if i.fragment().ends_with('\n') && last > first {
-                                last -= 1;
-                            }
-                            ast.protected.push((first, last));
-                            ast.errors
-                                .push(ParseErrorInner::MissingUnprot.record(start));
-                            i = end;
-                        }
-                    }
-                }
-                "alter" => {
-                    if body.is_some() {
-                        return Err(ParseErrorInner::AlterInSubckt);
-                    }
-                    // The rest of the line is the title of the run.
-                    let next = skip_blank(skip_statement(i));
-                    let stmt = UnknownBuilder {
-                        cmd,
-                        tokens: Vec::new(),
-                        raw: raw_span(i, i.take_from(i.len())),
-                    };
-                    return Ok((
-                        next,
-                        Some(Step::Alter {
-                            pos: Pos::new(start),
-                            stmt,
-                        }),
-                    ));
-                }
-                // Analysis and output commands: kept as raw tokens, not
-                // reported as errors. When their text does not read as
-                // tokens (`.meas … when v(a)=0.5`, `.hdl "x.va"`), the
-                // command is kept without tokens.
-                kw @ ("tran" | "op" | "dc" | "ac" | "temp" | "print" | "probe" | "meas"
-                | "measure" | "hdl" | "save" | "tf" | "noise" | "sens" | "four") => {
-                    // A `{` or `}`, also inside quotes, fails the statement:
-                    // HSPICE rejects it (golden `brace_temp`,
-                    // `brace_quoted_temp`, `brace_meas`), and it must not
-                    // lose its value with no error. HSPICE only ignores a
-                    // `.print` or `.probe` output with braces, with a
-                    // warning (golden `brace_print`, `brace_probe`,
-                    // `brace_probe_quoted`): that line is kept, and the
-                    // lowering gives the warning.
-                    if !matches!(kw, "print" | "probe") && has_braces(start) {
-                        return Err(ParseErrorInner::Nom(ErrorKind::Char));
-                    }
-                    let end = skip_statement(i);
-                    // HSPICE rejects a group in a `.temp` line (probes
-                    // `.temp (50)`, `.temp (25+25)`, `.temp 25 (50)`: "syntax
-                    // error at or before "("").
-                    let len = end.location_offset() - i.location_offset();
-                    if kw == "temp" && group_outside_quotes(&i.fragment()[..len]) {
-                        return Err(ParseErrorInner::Nom(ErrorKind::Char));
-                    }
-                    let raw = raw_span(i, end);
-                    let tokens = match many0(multiline_sep(token)).parse_complete(i) {
-                        Ok((rest, tokens)) if statement_end(rest).is_ok() => tokens,
-                        _ => Vec::new(),
-                    };
-                    i = skip_blank(end);
-                    ast.unknown.push(UnknownBuilder { cmd, tokens, raw });
-                }
-                "if" | "elseif" => {
-                    let cond;
-                    (i, cond) = condition(i)?;
-                    let next = statement_end(i)?;
-                    let line = if cmd_lower == "if" {
-                        CondLine::If(cond)
-                    } else {
-                        CondLine::ElseIf(cond)
-                    };
-                    let pos = Pos::new(start);
-                    return Ok((next, Some(Step::Cond { line, pos })));
-                }
-                kw @ ("else" | "endif") => {
-                    let next = statement_end(i)?;
-                    let line = if kw == "else" {
-                        CondLine::Else
-                    } else {
-                        CondLine::EndIf
-                    };
-                    let pos = Pos::new(start);
-                    return Ok((next, Some(Step::Cond { line, pos })));
-                }
-                "ic" => {
-                    let _init_condition;
-                    (i, _init_condition) = node_volts(i)?;
-                    i = statement_end(i)?;
-                    ast.init_condition.extend(_init_condition);
-                }
-                "nodeset" => {
-                    let _nodeset;
-                    (i, _nodeset) = node_volts(i)?;
-                    i = statement_end(i)?;
-                    ast.nodeset.extend(_nodeset);
-                }
-                kw @ ("ends" | "eom") => {
-                    if body.is_none() {
-                        // A `.ends` with no open `.subckt` (HSPICE rejects
-                        // it) fails, so it does not end the file.
-                        let keyword = if kw == "eom" { "eom" } else { "ends" };
-                        return Err(ParseErrorInner::StrayEnds { keyword });
-                    }
-                    // (the name may be in parentheses, as in `.subckt (via) a b`,
-                    // and a comma is a delimiter there too: `.ends,c1`, probes)
-                    (i, _) = opt((node_sep, name)).parse_complete(i)?;
-                    (i, _) = opt(many1(one_of("),"))).parse_complete(i)?;
-                    // the end of the statement, with its `+` lines
-                    let end = skip_statement(i).location_offset();
-                    i = match statement_end(i) {
-                        Ok(next) => next,
-                        Err(e) => {
-                            // Keep the `.ends` and record the error here: if
-                            // the `.ends` failed, the body would take the
-                            // rest of the parent.
-                            ast.errors.push(e.record(start));
-                            skip_blank(skip_statement(i))
-                        }
-                    };
-                    return Ok((i, Some(Step::Close { end })));
-                }
-                "end" => {
-                    // HSPICE ends the deck at a `.end` line also when other
-                    // text follows the keyword, and it reads none of that
-                    // text (golden `end_quoted_arg`, `end_kv_arg`).
-                    // `BlockLines::scan` stops at every `.end` line too.
-                    let next = skip_blank(skip_statement(i));
-                    return Ok((
-                        next,
-                        Some(Step::End {
-                            pos: Pos::new(start),
-                        }),
-                    ));
-                }
-                // keep the statement verbatim; tokens are best-effort
-                cmd_name => {
-                    i = keep_verbatim(i, cmd, KNOWN_COMMANDS.contains(&cmd_name), ast);
-                }
-            }
+        kw @ ("if" | "elseif") => dot_if(start, i, kw),
+        kw @ ("else" | "endif") => dot_else(start, i, kw),
+        "ic" => dot_node_volts(i, &mut ast.init_condition),
+        "nodeset" => dot_node_volts(i, &mut ast.nodeset),
+        kw @ ("ends" | "eom") => dot_ends(start, i, kw, body, ast),
+        "end" => dot_end(start, i),
+        // keep the statement verbatim; tokens are best-effort
+        cmd_name => Ok((
+            keep_verbatim(i, cmd, KNOWN_COMMANDS.contains(&cmd_name), ast),
+            None,
+        )),
+    }
+}
+
+/// `.lib '<file>' <section>` includes a section; `.lib <section>` defines one,
+/// which is skipped to its `.endl`.
+fn dot_lib(mut i: LocatedSpan<'_>) -> StatementResult<'_> {
+    let lib_info;
+    (i, (_, lib_info)) = (loss_sep, lib).parse_complete(i)?;
+    let next = statement_end(i)?;
+    if let Some((file_name_str, section_str)) = lib_info {
+        return Ok((
+            i,
+            Some(Step::Include {
+                file_name: Path::new(file_name_str),
+                section: Some(section_str),
+            }),
+        ));
+    }
+    Ok((next, None))
+}
+
+/// `.include '<file>'`
+fn dot_include(mut i: LocatedSpan<'_>) -> StatementResult<'_> {
+    let file_name;
+    (i, (_, file_name)) = (loss_sep, path_str).parse_complete(i)?;
+    statement_end(i)?;
+    Ok((
+        i,
+        Some(Step::Include {
+            file_name: Path::new(file_name),
+            section: None,
+        }),
+    ))
+}
+
+/// `.model`: see [`model`]
+fn dot_model<'a>(
+    start: LocatedSpan<'a>,
+    mut i: LocatedSpan<'a>,
+    ast: &mut LocalAST,
+) -> StatementResult<'a> {
+    let _model;
+    (i, _model) = model(i)?;
+    i = statement_end(i)?;
+    let name = span_text(start, _model.name);
+    if name.starts_with(|c: char| c.is_ascii_digit()) {
+        // golden `mos_digit_model`
+        return Err(ParseErrorInner::DigitFirstModel {
+            element: "a `.model`",
+            name: name.to_owned(),
+            or_number: false,
+            after_value: false,
+        });
+    }
+    ast.model.push(_model);
+    Ok((i, None))
+}
+
+/// `.subckt` or `.macro` (`kw`): its header opens a body.
+fn dot_subckt<'a>(
+    start: LocatedSpan<'a>,
+    i: LocatedSpan<'a>,
+    kw: &str,
+    body: Option<Body<'a>>,
+) -> StatementResult<'a> {
+    let keyword = if kw == "macro" { "macro" } else { "subckt" };
+    // `subckt_header` checks the end of the header line, and `dot_ends`
+    // checks the end of the `.ends` line.
+    let (i, open) = subckt_header(i, start, keyword, body)?;
+    Ok((i, Some(Step::Open(open))))
+}
+
+/// `.data`: see [`data`]
+fn dot_data<'a>(mut i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult<'a> {
+    let _data;
+    (i, _data) = data(i)?;
+    i = statement_end(i)?;
+    ast.data.push(_data);
+    Ok((i, None))
+}
+
+/// `.option`
+fn dot_option<'a>(mut i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult<'a> {
+    let options;
+    (i, options) = many0(preceded(list_sep, option)).parse_complete(i)?;
+    i = opt(trailing_commas).parse_complete(i)?.0;
+    i = statement_end(i)?;
+    ast.option.extend(options);
+    Ok((i, None))
+}
+
+/// `.param`: values and function definitions
+fn dot_param<'a>(mut i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult<'a> {
+    let items;
+    (i, items) = many0(preceded(list_sep, param_item)).parse_complete(i)?;
+    i = opt(trailing_commas).parse_complete(i)?.0;
+    i = statement_end(i)?;
+    for item in items {
+        match item {
+            ParamItem::Func(f) => ast.param_func.push(f),
+            ParamItem::Value(kv) => ast.param.push(kv),
         }
     }
     Ok((i, None))
+}
+
+/// `.global`
+fn dot_global<'a>(mut i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult<'a> {
+    let names;
+    // (HSPICE also takes commas: `.global vdd,vss`, probes)
+    (i, names) = many1(preceded(node_sep, name)).parse_complete(i)?;
+    i = statement_end(i)?;
+    ast.global.extend(names);
+    Ok((i, None))
+}
+
+/// `.prot` when its region is read (`ParseOptions::skip_prot` is off): only a
+/// `.prot freelib` block is skipped (see [`encrypted_block`]).
+fn dot_protect_read<'a>(i: LocatedSpan<'a>, cmd: Span, ast: &mut LocalAST) -> StatementResult<'a> {
+    let i = match encrypted_block(i) {
+        Some((rest, e)) => {
+            ast.errors.push(e);
+            skip_blank(rest)
+        }
+        None => keep_verbatim(i, cmd, true, ast),
+    };
+    Ok((i, None))
+}
+
+/// `.prot` when its region is skipped (`ParseOptions::skip_prot`): the region
+/// ends at the `.unprot` line. Its text, including the rest of the `.prot`
+/// line, is not parsed.
+fn dot_protect_skipped<'a>(
+    start: LocatedSpan<'a>,
+    i: LocatedSpan<'a>,
+    ast: &mut LocalAST,
+) -> StatementResult<'a> {
+    let first = start.location_line();
+    let i = match unprot(i) {
+        Some((next, last)) => {
+            ast.protected.push((first, last));
+            next
+        }
+        None => {
+            // The region takes the rest of the input.
+            let end = i.take_from(i.len());
+            let mut last = end.location_line();
+            if i.fragment().ends_with('\n') && last > first {
+                last -= 1;
+            }
+            ast.protected.push((first, last));
+            ast.errors
+                .push(ParseErrorInner::MissingUnprot.record(start));
+            end
+        }
+    };
+    Ok((i, None))
+}
+
+/// `.alter`: the statements after it belong to an `.alter` run.
+fn dot_alter<'a>(
+    start: LocatedSpan<'a>,
+    i: LocatedSpan<'a>,
+    cmd: Span,
+    body: Option<Body<'a>>,
+) -> StatementResult<'a> {
+    if body.is_some() {
+        return Err(ParseErrorInner::AlterInSubckt);
+    }
+    // The rest of the line is the title of the run.
+    let next = skip_blank(skip_statement(i));
+    let stmt = UnknownBuilder {
+        cmd,
+        tokens: Vec::new(),
+        raw: raw_span(i, i.take_from(i.len())),
+    };
+    Ok((
+        next,
+        Some(Step::Alter {
+            pos: Pos::new(start),
+            stmt,
+        }),
+    ))
+}
+
+/// Analysis and output commands (`kw`): kept as raw tokens, not reported as
+/// errors. When their text does not read as tokens (`.meas … when v(a)=0.5`,
+/// `.hdl "x.va"`), the command is kept without tokens.
+fn dot_analysis<'a>(
+    start: LocatedSpan<'a>,
+    i: LocatedSpan<'a>,
+    kw: &str,
+    cmd: Span,
+    ast: &mut LocalAST,
+) -> StatementResult<'a> {
+    // A `{` or `}`, also inside quotes, fails the statement: HSPICE rejects
+    // it (golden `brace_temp`, `brace_quoted_temp`, `brace_meas`), and it
+    // must not lose its value with no error. HSPICE only ignores a `.print`
+    // or `.probe` output with braces, with a warning (golden `brace_print`,
+    // `brace_probe`, `brace_probe_quoted`): that line is kept, and the
+    // lowering gives the warning.
+    if !matches!(kw, "print" | "probe") && has_braces(start) {
+        return Err(ParseErrorInner::Nom(ErrorKind::Char));
+    }
+    let end = skip_statement(i);
+    // HSPICE rejects a group in a `.temp` line (probes `.temp (50)`,
+    // `.temp (25+25)`, `.temp 25 (50)`: "syntax error at or before "("").
+    let len = end.location_offset() - i.location_offset();
+    if kw == "temp" && group_outside_quotes(&i.fragment()[..len]) {
+        return Err(ParseErrorInner::Nom(ErrorKind::Char));
+    }
+    let raw = raw_span(i, end);
+    let tokens = match many0(multiline_sep(token)).parse_complete(i) {
+        Ok((rest, tokens)) if statement_end(rest).is_ok() => tokens,
+        _ => Vec::new(),
+    };
+    ast.unknown.push(UnknownBuilder { cmd, tokens, raw });
+    Ok((skip_blank(end), None))
+}
+
+/// `.if` or `.elseif` (`kw`) with its condition
+fn dot_if<'a>(start: LocatedSpan<'a>, mut i: LocatedSpan<'a>, kw: &str) -> StatementResult<'a> {
+    let cond;
+    (i, cond) = condition(i)?;
+    let next = statement_end(i)?;
+    let line = if kw == "if" {
+        CondLine::If(cond)
+    } else {
+        CondLine::ElseIf(cond)
+    };
+    let pos = Pos::new(start);
+    Ok((next, Some(Step::Cond { line, pos })))
+}
+
+/// `.else` or `.endif` (`kw`)
+fn dot_else<'a>(start: LocatedSpan<'a>, i: LocatedSpan<'a>, kw: &str) -> StatementResult<'a> {
+    let next = statement_end(i)?;
+    let line = if kw == "else" {
+        CondLine::Else
+    } else {
+        CondLine::EndIf
+    };
+    let pos = Pos::new(start);
+    Ok((next, Some(Step::Cond { line, pos })))
+}
+
+/// `.ic` or `.nodeset`: the node voltages go to `into`
+fn dot_node_volts<'a>(
+    mut i: LocatedSpan<'a>,
+    into: &mut Vec<(Span, ValueBuilder, Option<Span>)>,
+) -> StatementResult<'a> {
+    let volts;
+    (i, volts) = node_volts(i)?;
+    i = statement_end(i)?;
+    into.extend(volts);
+    Ok((i, None))
+}
+
+/// `.ends` or `.eom` (`kw`): the body ends.
+fn dot_ends<'a>(
+    start: LocatedSpan<'a>,
+    mut i: LocatedSpan<'a>,
+    kw: &str,
+    body: Option<Body<'a>>,
+    ast: &mut LocalAST,
+) -> StatementResult<'a> {
+    if body.is_none() {
+        // A `.ends` with no open `.subckt` (HSPICE rejects it) fails, so it
+        // does not end the file.
+        let keyword = if kw == "eom" { "eom" } else { "ends" };
+        return Err(ParseErrorInner::StrayEnds { keyword });
+    }
+    // (the name may be in parentheses, as in `.subckt (via) a b`, and a comma
+    // is a delimiter there too: `.ends,c1`, probes)
+    (i, _) = opt((node_sep, name)).parse_complete(i)?;
+    (i, _) = opt(many1(one_of("),"))).parse_complete(i)?;
+    // the end of the statement, with its `+` lines
+    let end = skip_statement(i).location_offset();
+    i = match statement_end(i) {
+        Ok(next) => next,
+        Err(e) => {
+            // Keep the `.ends` and record the error here: if the `.ends`
+            // failed, the body would take the rest of the parent.
+            ast.errors.push(e.record(start));
+            skip_blank(skip_statement(i))
+        }
+    };
+    Ok((i, Some(Step::Close { end })))
+}
+
+/// `.end`
+fn dot_end<'a>(start: LocatedSpan<'a>, i: LocatedSpan<'a>) -> StatementResult<'a> {
+    // HSPICE ends the deck at a `.end` line also when other text follows the
+    // keyword, and it reads none of that text (golden `end_quoted_arg`,
+    // `end_kv_arg`). `BlockLines::scan` stops at every `.end` line too.
+    let next = skip_blank(skip_statement(i));
+    Ok((
+        next,
+        Some(Step::End {
+            pos: Pos::new(start),
+        }),
+    ))
 }
 
 /// True when the statement at `i` has a `{` or a `}` outside its `$`
