@@ -210,33 +210,5 @@ pub async fn parse_top_multi_with<I: Iterator<Item = FileId>>(
     )
 }
 
-#[tokio::test]
-async fn test_top() {
-    crate::hierarchy::test::init_logger();
-    let (parsed, files) = parse_top_multi(
-        [FileId::Include {
-            path: PathBuf::from("tests/top.sp"),
-        }]
-        .into_iter(),
-    )
-    .await;
-    println!("{parsed:?}");
-    println!("{files:?}");
-}
 #[cfg(test)]
-mod recover_tests;
-
-/// Statements and parse options: `.param` functions,
-/// `.global`, `.prot` regions, `.alter`, the title line, `.lib` overrides
-/// and analysis commands.
-#[cfg(test)]
-mod statement_tests;
-
-/// `.lib` override triples, `.endl` in
-/// comments, deep `.subckt` nesting, `.macro`/`.eom`, and the title line.
-#[cfg(test)]
-mod lib_nesting_title_tests;
-
-/// The lines after `.end`, and files that are not valid UTF-8.
-#[cfg(test)]
-mod end_and_utf8_tests;
+mod tests;

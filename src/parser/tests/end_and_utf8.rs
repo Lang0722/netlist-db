@@ -1,5 +1,5 @@
-use super::recover_tests::{TempDir, error_msgs, errors, names, opts};
 use super::*;
+use super::{TempDir, error_msgs, errors, names, opts};
 use crate::{TitleLine, ast::Value};
 use std::path::Path;
 
@@ -471,11 +471,7 @@ async fn block_scan_reads_as_main_parse() {
     ] {
         std::fs::write(&main, text).unwrap();
         let (parsed, files) = parse_path(&main, TitleLine::Auto).await;
-        assert_eq!(
-            super::recover_tests::error_lines(&parsed),
-            errors,
-            "{text:?}"
-        );
+        assert_eq!(super::error_lines(&parsed), errors, "{text:?}");
         let (ast, _) = files.build(parsed);
         assert_eq!(names(&ast.instance), want, "{text:?}");
     }
@@ -525,7 +521,7 @@ async fn end_line_with_text_ends_file() {
     ] {
         std::fs::write(&main, &text).unwrap();
         let (parsed, _) = parse_path(&main, TitleLine::Auto).await;
-        let errors = super::recover_tests::errors(&parsed);
+        let errors = super::errors(&parsed);
         assert_eq!(errors.len(), missing, "{text:?}");
         assert!(
             errors
@@ -546,7 +542,7 @@ async fn end_line_with_text_ends_file() {
     )
     .unwrap();
     let (parsed, files) = parse_path(&main, TitleLine::Auto).await;
-    assert_eq!(super::recover_tests::error_lines(&parsed), [2]);
+    assert_eq!(super::error_lines(&parsed), [2]);
     let got = top(&parsed).after_end.map(|e| (e.line, e.lines));
     assert_eq!(got, Some((4, 3)));
     let (ast, _) = files.build(parsed);
@@ -569,7 +565,7 @@ async fn braces_in_quoted_param() {
     // (golden `param_braces_param`), and gives no parameter.
     let path = PathBuf::from("golden/cases/brace_quoted_param/deck.sp");
     let (parsed, files) = parse_path(&path, TitleLine::Auto).await;
-    assert_eq!(super::recover_tests::error_lines(&parsed), [2]);
+    assert_eq!(super::error_lines(&parsed), [2]);
     let (ast, _) = files.build(parsed);
     assert!(ast.param.is_empty());
     let tmp = TempDir::new("brace_param");
@@ -583,7 +579,7 @@ async fn braces_in_quoted_param() {
     ] {
         std::fs::write(&main, text).unwrap();
         let (parsed, files) = parse_path(&main, TitleLine::Auto).await;
-        assert_eq!(super::recover_tests::error_lines(&parsed), [2], "{text:?}");
+        assert_eq!(super::error_lines(&parsed), [2], "{text:?}");
         let (ast, _) = files.build(parsed);
         assert!(
             ast.param.is_empty() && ast.param_func.is_empty(),

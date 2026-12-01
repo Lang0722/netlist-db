@@ -1,82 +1,5 @@
 use super::*;
 
-/// A temp path that no other call in any test of this process uses: the
-/// tests run at the same time, and two of them can use one `tag`.
-pub(super) fn unique_temp_path(tag: &str, suffix: &str) -> PathBuf {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let pid = std::process::id();
-    std::env::temp_dir().join(format!("netlist_db_{tag}_{pid}_{n}{suffix}"))
-}
-
-/// The options of the tests here, which are those of `netlist-query`
-pub(super) fn opts(title_line: TitleLine) -> ParseOptions {
-    ParseOptions {
-        title_line,
-        lib_override: Vec::new(),
-        skip_prot: true,
-    }
-}
-
-/// Writes `text` to a temp file, parses it as a top file.
-pub(super) async fn parse_text(tag: &str, text: &str) -> (Parsed, Files) {
-    let path = unique_temp_path(tag, ".sp");
-    std::fs::write(&path, text).unwrap();
-    let opts = opts(TitleLine::No);
-    let res =
-        parse_top_multi_with([FileId::Include { path: path.clone() }].into_iter(), &opts).await;
-    _ = std::fs::remove_file(&path);
-    res
-}
-
-/// Every recorded error, including subckt bodies.
-pub(super) fn errors(parsed: &Parsed) -> Vec<&ParseError> {
-    fn walk<'p>(ast: &'p ASTBuilder, out: &mut Vec<&'p ParseError>) {
-        for seg in &ast.segments {
-            if let Segment::Local(local) = seg {
-                out.extend(local.errors.iter());
-                for s in &local.subckt {
-                    walk(&s.ast, out);
-                }
-            }
-        }
-    }
-    let mut out = Vec::new();
-    for (_, ast) in &parsed.inner {
-        walk(ast, &mut out);
-    }
-    out
-}
-
-/// `(line, byte offset)` of every recorded error, including subckt bodies.
-pub(super) fn error_pos(parsed: &Parsed) -> Vec<(u32, usize)> {
-    errors(parsed)
-        .into_iter()
-        .map(|e| e.pos.map_or((0, usize::MAX), |p| (p.line_num, p.start)))
-        .collect()
-}
-
-/// The message of every recorded error, including subckt bodies.
-pub(super) fn error_msgs(parsed: &Parsed) -> Vec<String> {
-    errors(parsed)
-        .into_iter()
-        .map(|e| e.err.to_string())
-        .collect()
-}
-
-/// Line numbers of every recorded error, including subckt bodies.
-pub(super) fn error_lines(parsed: &Parsed) -> Vec<u32> {
-    error_pos(parsed)
-        .into_iter()
-        .map(|(line, _)| line)
-        .collect()
-}
-
-pub(super) fn names(instances: &[crate::instance::Instance]) -> Vec<String> {
-    instances.iter().map(|x| x.name.to_string()).collect()
-}
-
 #[tokio::test]
 async fn recover_bad_mosfet_keeps_neighbors() {
     let (parsed, files) = parse_text(
@@ -491,24 +414,6 @@ async fn clear_error_text() {
     ] {
         let (parsed, _) = parse_text(tag, text).await;
         assert_eq!(error_msgs(&parsed), [msg], "{tag}");
-    }
-}
-
-/// A temp dir that is removed when it is dropped, also when a test fails.
-pub(super) struct TempDir(pub(super) PathBuf);
-
-impl TempDir {
-    pub(super) fn new(tag: &str) -> Self {
-        let dir = unique_temp_path(tag, "");
-        _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        Self(dir)
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        _ = std::fs::remove_dir_all(&self.0);
     }
 }
 

@@ -1,13 +1,12 @@
 use super::local_ast;
 use crate::parser::{
     blocks::Blocks,
+    tests::parse_text,
     tokens::{float_unit, option, value},
 };
 use crate::{
-    Files, Parsed,
     ast::{Value, ValueBuilder},
     builder::Builder as _,
-    parser::{ParseOptions, TitleLine, parse_top_multi_with},
     span::{FileId, span},
 };
 use std::path::PathBuf;
@@ -491,28 +490,10 @@ async fn golden_res_model_parses() {
     assert_eq!(rs, [r("R1", 2e3), r("R2", 3e3)]);
 }
 
-/// A temp path that no other call in any test of this process uses.
-fn unique_temp_path(tag: &str) -> PathBuf {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-    static NEXT: AtomicUsize = AtomicUsize::new(0);
-    let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let pid = std::process::id();
-    std::env::temp_dir().join(format!("netlist_db_utils_{tag}_{pid}_{n}.sp"))
-}
-
 /// Parses `text` as a top file. Returns the built AST as text and the
 /// number of recorded errors.
 async fn parse_display(tag: &str, text: &str) -> (String, bool) {
-    let path = unique_temp_path(tag);
-    std::fs::write(&path, text).unwrap();
-    let opts = ParseOptions {
-        title_line: TitleLine::No,
-        lib_override: Vec::new(),
-        skip_prot: true,
-    };
-    let (parsed, files): (Parsed, Files) =
-        parse_top_multi_with([FileId::Include { path: path.clone() }].into_iter(), &opts).await;
-    _ = std::fs::remove_file(&path);
+    let (parsed, files) = parse_text(tag, text).await;
     let (ast, has_err) = files.build(parsed);
     (ast.to_string(), has_err)
 }

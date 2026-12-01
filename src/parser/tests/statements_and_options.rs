@@ -1,5 +1,5 @@
-use super::recover_tests::{TempDir, error_lines, error_msgs, errors, names, opts, parse_text};
 use super::*;
+use super::{TempDir, error_lines, error_msgs, errors, names, opts, parse_text};
 use crate::{
     ParseOptions, Span, TitleLine,
     ast::{Token, Value},
