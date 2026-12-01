@@ -108,11 +108,11 @@ impl Netlist {
             .iter()
             .take_while(|s| s.name == n)
             .map(|s| {
-                let via = s.data.map_or(String::new(), |(d, at)| {
+                let via = s.data.map_or(String::new(), |block| {
                     format!(
                         " (a parameter of the `.data` block `{}` at {})",
-                        self.syms.name(d),
-                        self.loc_string(at)
+                        self.syms.name(block.name),
+                        self.loc_string(block.loc)
                     )
                 });
                 format!(

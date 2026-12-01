@@ -17,7 +17,7 @@ use crate::{
     api::NameText,
     intern::Sym,
     model::{DefId, ElemIdx, ElemKind, Element, LocIdx, ModelDef, ParamDef, ROOT},
-    text::{after_eq, next_token, one_line},
+    text::{after_eq, one_line, positional_token, positional_words, token_at},
 };
 use netlist_expr::Expr;
 use std::borrow::Cow;
@@ -209,7 +209,8 @@ impl Netlist {
         })
     }
 
-    /// The token right after the text of `p` on its statement.
+    /// The token right after the text of `p` on its statement (see
+    /// [`token_at`]).
     fn word_after(&self, p: &ParamDef) -> Option<&str> {
         let t = p.text?;
         let text = &self.files[t.file as usize].text;
@@ -218,54 +219,20 @@ impl Netlist {
         if b.get(at) == Some(&b'\'') {
             at += 1;
         }
-        let start = next_token(b, at)?;
-        let end = b[start..]
-            .iter()
-            .position(|&c| c.is_ascii_whitespace() || c == b'$')
-            .map_or(b.len(), |n| start + n);
+        let (start, end) = token_at(b, at)?;
         text.get(start..end)
     }
 
     /// The token of the R, C or L line `e` that starts first at or after
-    /// byte `at`, before the first `key=value`: its start and end. A quoted
-    /// expression is one token.
+    /// byte `at`, before the first `key=value` (see [`positional_token`]).
     fn token_from(&self, e: &Element, at: usize) -> Option<(usize, usize)> {
-        let b = self.files[e.loc.file as usize].text.as_bytes();
-        let start = next_token(b, at)?;
-        let end = if b[start] == b'\'' {
-            b[start + 1..]
-                .iter()
-                .position(|&c| c == b'\'')
-                .map_or(b.len(), |n| start + n + 2)
-        } else {
-            b[start..]
-                .iter()
-                .position(|&c| c.is_ascii_whitespace() || matches!(c, b'$' | b'='))
-                .map_or(b.len(), |n| start + n)
-        };
-        // `r=5k`, `r = 5k`: the keywords start
-        if end == start
-            || b.get(end) == Some(&b'=')
-            || next_token(b, end).is_some_and(|n| b[n] == b'=')
-        {
-            return None;
-        }
-        Some((start, end))
+        positional_token(self.files[e.loc.file as usize].text.as_bytes(), at)
     }
 
     /// The tokens of the R, C or L line `e` from byte `at`, before the
-    /// first `key=value`, at most 4 (`R1 a b rval 0.004 1e-5 r=5k` gives
-    /// `0.004`, `1e-5` after `rval`).
-    fn words_from(&self, e: &Element, mut at: usize) -> Vec<&str> {
-        let text = &self.files[e.loc.file as usize].text;
-        let mut out = Vec::new();
-        while out.len() < 4
-            && let Some((start, end)) = self.token_from(e, at)
-        {
-            out.push(&text[start..end]);
-            at = end;
-        }
-        out
+    /// first `key=value`, at most 4 (see [`positional_words`]).
+    fn words_from(&self, e: &Element, at: usize) -> Vec<&str> {
+        positional_words(&self.files[e.loc.file as usize].text, at, 4)
     }
 
     /// The end of the model token of the R, C or L line `e`, whose second

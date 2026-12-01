@@ -375,10 +375,12 @@ pub(crate) struct Def {
     /// scope (HSPICE rejects the deck, golden `dup_subckt`): the earlier,
     /// active one.
     pub(crate) dup_of: Option<DefId>,
-    /// A later definition in the same scope has this name.
+    /// A later definition in the same scope has this name: the same as
+    /// `first_dup.is_some()`, which `crate::paths` and the lowering tests
+    /// read.
     pub(crate) has_dup: bool,
     /// The line of the first later definition in the same scope with this
-    /// name (set with `has_dup`).
+    /// name.
     pub(crate) first_dup: Option<LocIdx>,
     /// The body holds an `.if` block: two lines with one name can be in
     /// different branches (`duplicate_element` is then a Warning).
@@ -464,8 +466,17 @@ pub(crate) struct Swept {
     /// The analysis line.
     pub(crate) loc: LocIdx,
     /// The `.data` block that holds the name, when the analysis sweeps a
-    /// `.data` block (`.dc data=d1`): its name and line.
-    pub(crate) data: Option<(Sym, LocIdx)>,
+    /// `.data` block (`.dc data=d1`).
+    pub(crate) data: Option<SweptBlock>,
+}
+
+/// A `.data` block that an analysis sweeps (see [`Swept::data`]).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SweptBlock {
+    /// Its name.
+    pub(crate) name: Sym,
+    /// Its `.data` line.
+    pub(crate) loc: LocIdx,
 }
 
 /// The root of the instance paths.

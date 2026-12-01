@@ -7,7 +7,7 @@
 use super::Lower;
 use crate::{
     intern::Sym,
-    model::{LocIdx, Swept},
+    model::{LocIdx, Swept, SweptBlock},
 };
 use netlist_db::{
     Span,
@@ -95,7 +95,10 @@ impl Sweeps {
                     name: p,
                     cmd,
                     loc,
-                    data: Some((name, block.loc)),
+                    data: Some(SweptBlock {
+                        name,
+                        loc: block.loc,
+                    }),
                 }));
             }
         }
