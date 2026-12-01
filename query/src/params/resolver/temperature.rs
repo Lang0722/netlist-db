@@ -47,15 +47,17 @@ impl<'n> Resolver<'n> {
         let (value, step, frame) = match temps.first() {
             // As measured, with no `.temp` HSPICE runs at TNOM: `.option
             // tnom=27` gives temp=27 (decks `t_tnom_op`, `p_option_tnom`)
-            None if let Some(p) = self.tnom_option() => {
-                let step = builtin(net.param_shown(p), p.num, Some(net.loc(p.loc)));
-                let value = Ok(p.num.expect("a number"));
-                (value, step, Frame::with_caveats(altered))
-            }
-            None => {
-                let step = builtin(TEMPER_DEFAULT_STEP.to_owned(), Some(25.0), None);
-                (Ok(25.0), step, Frame::with_caveats(altered))
-            }
+            None => match self.tnom_option() {
+                Some(p) => {
+                    let step = builtin(net.param_shown(p), p.num, Some(net.loc(p.loc)));
+                    let value = Ok(p.num.expect("a number"));
+                    (value, step, Frame::with_caveats(altered))
+                }
+                None => {
+                    let step = builtin(TEMPER_DEFAULT_STEP.to_owned(), Some(25.0), None);
+                    (Ok(25.0), step, Frame::with_caveats(altered))
+                }
+            },
             Some(&p) => {
                 let (value, mut frame) = self.eval_param(p, 0, Statistical::Allowed, Text::Body);
                 if temps.len() > 1 || more_on_line(net, p) {
