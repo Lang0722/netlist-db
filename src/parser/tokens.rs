@@ -194,9 +194,10 @@ pub(super) fn key_str(i: LocatedSpan<'_>) -> IResult<LocatedSpan<'_>, (&str, Spa
     .parse_complete(i)
 }
 
+/// A character of a file path without quotes: anything but white space
 #[inline]
 fn is_path(c: char) -> bool {
-    c.is_alphanumeric() || !c.is_whitespace()
+    !c.is_whitespace()
 }
 
 /// A character that stands for a byte that is not UTF-8 (see

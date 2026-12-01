@@ -1,9 +1,9 @@
 //! Element lines: R, C, L, V, I, M, Q, D, X, E, F, G, H and K.
 use super::lines::{plus_line_after, statement_end};
 use super::tokens::{
-    assigned_value, close_parens, continuation, equal, group_value, integer, key_str, key_value,
+    assigned_value, close_parens, equal, group_value, integer, item_sep, key_str, key_value,
     key_value_str, loss_sep, mos_sep, multiline_sep, name, name_char, name_str, node_sep,
-    ports_params, space, space1, span_text, trailing_delims, value,
+    ports_params, space, span_text, trailing_delims, value,
 };
 use crate::{
     ast::{KeyValueBuilder, ValueBuilder},
@@ -107,13 +107,6 @@ fn spanned<'a>(
 #[inline]
 fn bare_token(i: LocatedSpan) -> IResult<LocatedSpan, (Span, ValueBuilder)> {
     terminated(multiline_sep(spanned_value), not((space, char('=')))).parse_complete(i)
-}
-
-/// The text of `sp`, a span in `src`.
-#[inline]
-fn text_of<'a>(src: &LocatedSpan<'a>, sp: &Span) -> &'a str {
-    let from = src.location_offset();
-    &src.fragment()[sp.start - from..sp.end() - from]
 }
 
 /// What a bare token after the nodes of an R, C or L line can be.
@@ -620,7 +613,7 @@ fn split_model(
     names: &'static [&'static str],
     full_nodes: usize,
 ) -> Result<Split, ParseErrorInner> {
-    let text = |s: &Span| text_of(&start, s);
+    let text = |s: &Span| span_text(start, *s);
     let off = gives_no_value;
     let digit_first = |name: &str| ParseErrorInner::DigitFirstModel {
         element,
@@ -780,7 +773,7 @@ fn mos_key_value<'a>(
     i: LocatedSpan<'a>,
 ) -> IResult<LocatedSpan<'a>, KeyValueBuilder> {
     let (i, k) = name(i)?;
-    let (i, v) = if text_of(&src, &k).eq_ignore_ascii_case("ic") {
+    let (i, v) = if span_text(src, k).eq_ignore_ascii_case("ic") {
         equal(assigned_value).parse_complete(i)?
     } else {
         equal(mos_value).parse_complete(i)?
@@ -823,7 +816,7 @@ fn mos_arg<'a>(src: LocatedSpan<'a>, i: LocatedSpan<'a>) -> IResult<LocatedSpan<
 fn read_plain_word(src: &LocatedSpan<'_>, v: &mut ValueBuilder) {
     if let ValueBuilder::Expr(sp) = *v
         && !src.fragment()[..sp.start - src.location_offset()].ends_with(['\'', '"'])
-        && let Some(number) = plain_word(text_of(src, &sp))
+        && let Some(number) = plain_word(span_text(*src, sp))
     {
         *v = ValueBuilder::Num(number);
     }
@@ -837,7 +830,7 @@ fn mixed_args<'a>(
     positional: &mut Vec<(Span, ValueBuilder)>,
     params: &mut Vec<KeyValueBuilder>,
 ) -> LocatedSpan<'a> {
-    let is_ic = |kv: &KeyValueBuilder| text_of(&start, &kv.k).eq_ignore_ascii_case("ic");
+    let is_ic = |kv: &KeyValueBuilder| span_text(start, kv.k).eq_ignore_ascii_case("ic");
     let mut place = positional.len();
     // the values after `ic=` belong to it (decks `lt_ic_*`)
     let mut after_ic = false;
@@ -974,7 +967,7 @@ fn source_keyword(t: &str) -> bool {
 fn source_value(i: LocatedSpan) -> IResult<LocatedSpan, (Span, ValueBuilder)> {
     let (rest, (sp, v)) = spanned_value(i)?;
     if matches!(v, ValueBuilder::Expr(_)) {
-        let t = text_of(&i, &sp);
+        let t = span_text(i, sp);
         if source_keyword(t.split_once('(').map_or(t, |(name, _)| name)) {
             return Err(nom::Err::Error(nom::error::Error::new(i, ErrorKind::Tag)));
         }
@@ -1001,7 +994,7 @@ fn ac_phase<'a>(
     repeat: bool,
 ) -> Result<(LocatedSpan<'a>, Option<(Span, ValueBuilder)>), ParseErrorInner> {
     let flag =
-        |at: &LocatedSpan<'a>, sp: &Span| repeat && text_of(at, sp).eq_ignore_ascii_case("r");
+        |at: &LocatedSpan<'a>, sp: &Span| repeat && span_text(*at, *sp).eq_ignore_ascii_case("r");
     if let Ok((after, _)) = (space, char(',')).parse_complete(i) {
         let Some((rest, phase)) = alt((source_operand, preceded(space, source_value)))
             .parse_complete(after)
@@ -1077,7 +1070,7 @@ fn func_args<'a>(
                 .ok(),
             Err::<_, nom::Err<Error<_>>>(_) => source_operand(at).ok(),
         }
-        .filter(|(_, (sp, _))| !(pwl && text_of(&at, sp).eq_ignore_ascii_case("r")))
+        .filter(|(_, (sp, _))| !(pwl && span_text(at, *sp).eq_ignore_ascii_case("r")))
     };
     let Some((mut rest, (first, _))) = arg(i) else {
         if pwl
@@ -1250,47 +1243,37 @@ fn _source<'a>(
     Ok((i, src))
 }
 
+/// The two nodes and the source of a V or I line (`element` names it in an
+/// error)
 #[inline]
-fn _voltage(i: LocatedSpan<'_>) -> CtxResult<'_> {
+fn two_node_source<'a>(
+    i: LocatedSpan<'a>,
+    element: &'static str,
+) -> Result<(LocatedSpan<'a>, (Span, Span, Box<SourceBuilder>)), ParseErrorInner> {
     let (i, (n1, n2, _)) = (
         preceded(node_sep, name),
         preceded(node_sep, name),
         opt(close_parens),
     )
         .parse_complete(i)?;
-    let (i, source) = _source(i, "a voltage source")?;
+    let (i, source) = _source(i, element)?;
+    Ok((i, (n1, n2, Box::new(source))))
+}
+#[inline]
+fn _voltage(i: LocatedSpan<'_>) -> CtxResult<'_> {
+    let (i, (n1, n2, source)) = two_node_source(i, "a voltage source")?;
     Ok((
         i,
-        InstanceCtxBuilder::Voltage(VoltageBuilder {
-            n1,
-            n2,
-            source: Box::new(source),
-        }),
+        InstanceCtxBuilder::Voltage(VoltageBuilder { n1, n2, source }),
     ))
 }
 #[inline]
 fn _current(i: LocatedSpan<'_>) -> CtxResult<'_> {
-    let (i, (n1, n2, _)) = (
-        preceded(node_sep, name),
-        preceded(node_sep, name),
-        opt(close_parens),
-    )
-        .parse_complete(i)?;
-    let (i, source) = _source(i, "a current source")?;
+    let (i, (n1, n2, source)) = two_node_source(i, "a current source")?;
     Ok((
         i,
-        InstanceCtxBuilder::Current(CurrentBuilder {
-            n1,
-            n2,
-            source: Box::new(source),
-        }),
+        InstanceCtxBuilder::Current(CurrentBuilder { n1, n2, source }),
     ))
-}
-
-/// Separator between items: spaces, or a line continuation
-#[inline]
-fn item_sep(i: LocatedSpan) -> IResult<LocatedSpan, ()> {
-    alt((continuation, map(space1, |_| ()))).parse_complete(i)
 }
 
 const CONTROLLED_KEYWORDS: [&str; 6] = ["VCVS", "VCCS", "CCCS", "CCVS", "VCR", "VCCAP"];
@@ -1317,33 +1300,12 @@ fn controlled_keyword(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
     .parse_complete(i)
 }
 
-/// `POLY(ndim)`
+/// `NAME(n)`, where `accept` takes the word `NAME`: the word and `n`
 #[inline]
-fn poly(i: LocatedSpan) -> IResult<LocatedSpan, usize> {
-    map_res(
-        (
-            key_str,
-            loss_sep,
-            char('('),
-            loss_sep,
-            integer,
-            loss_sep,
-            char(')'),
-        ),
-        |((word, _), _, _, _, n, _, _)| {
-            if word.eq_ignore_ascii_case("POLY") {
-                Ok(n)
-            } else {
-                Err(())
-            }
-        },
-    )
-    .parse_complete(i)
-}
-
-/// `PWL(n)`, `NPWL(n)`, `PPWL(n)`, `AND(n)`, ...: the function and `n`
-#[inline]
-fn pwl_function(i: LocatedSpan) -> IResult<LocatedSpan, (Span, usize)> {
+fn counted_function(
+    i: LocatedSpan,
+    accept: fn(&str) -> bool,
+) -> IResult<LocatedSpan, (Span, usize)> {
     map_res(
         (
             key_str,
@@ -1355,14 +1317,25 @@ fn pwl_function(i: LocatedSpan) -> IResult<LocatedSpan, (Span, usize)> {
             char(')'),
         ),
         |((word, span), _, _, _, n, _, _)| {
-            if PWL_FUNCTIONS.iter().any(|k| word.eq_ignore_ascii_case(k)) {
-                Ok((span, n))
-            } else {
-                Err(())
-            }
+            if accept(word) { Ok((span, n)) } else { Err(()) }
         },
     )
     .parse_complete(i)
+}
+
+/// `POLY(ndim)`
+#[inline]
+fn poly(i: LocatedSpan) -> IResult<LocatedSpan, usize> {
+    let (i, (_, n)) = counted_function(i, |word| word.eq_ignore_ascii_case("POLY"))?;
+    Ok((i, n))
+}
+
+/// `PWL(n)`, `NPWL(n)`, `PPWL(n)`, `AND(n)`, ...: the function and `n`
+#[inline]
+fn pwl_function(i: LocatedSpan) -> IResult<LocatedSpan, (Span, usize)> {
+    counted_function(i, |word| {
+        PWL_FUNCTIONS.iter().any(|k| word.eq_ignore_ascii_case(k))
+    })
 }
 
 type Points = Vec<(ValueBuilder, ValueBuilder)>;
