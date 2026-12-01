@@ -251,36 +251,7 @@ impl ast::ASTBuilder {
                 ast::Segment::Local(_) | ast::Segment::Include { .. } if to.deep > 0 => {}
                 ast::Segment::Local(local_ast) => {
                     let depth = depth + to.open.len();
-                    for s in &mut local_ast.subckt {
-                        if depth >= parser::MAX_NESTING {
-                            let err = err::ParseErrorInner::NestingTooDeep {
-                                keyword: err::def_keyword(file, s.name.start),
-                                subckt: file[&s.name].to_owned(),
-                                limit: parser::MAX_NESTING,
-                            };
-                            let pos = Pos {
-                                start: s.name.start,
-                                line_num: s.name.line_num.get(),
-                            };
-                            cx.reporter.report(&err.with(Some(pos)), file_id, file);
-                            continue;
-                        }
-                        let child = new_subckt(
-                            &mut to.current().subckt,
-                            s,
-                            file,
-                            &mut cx.reporter,
-                            file_id,
-                        );
-                        let mut body = Target::new(child);
-                        s.ast
-                            .build(&mut body, cx, file_id, parsed_id, depth + 1, once);
-                        let end = Some(Pos {
-                            start: s.name.start,
-                            line_num: s.name.line_num.get(),
-                        });
-                        body.close_all(end, &mut cx.reporter, file, file_id);
-                    }
+                    build_subckts(local_ast, to, cx, file_id, parsed_id, depth, once);
                     let reporter = &mut cx.reporter;
                     build_statements(local_ast, to.current(), reporter, file, file_id, once);
                 }
@@ -288,42 +259,7 @@ impl ast::ASTBuilder {
                     to.line(line, *pos, depth, &mut cx.reporter, file, file_id);
                 }
                 ast::Segment::Include { res, pos } => match res.get() {
-                    Some(Ok(id)) => {
-                        let size = cx.files.inner[id.0].len();
-                        match cx.limits.step(cx.reading.len(), size) {
-                            IncludeStep::Follow => {}
-                            IncludeStep::SkipQuietly => continue,
-                            IncludeStep::Skip(message) => {
-                                let e = err::ParseErrorInner::IncludeLimit(message).with(*pos);
-                                cx.reporter.report(&e, file_id, file);
-                                continue;
-                            }
-                        }
-                        if let Some(last) = cx.reading.last_mut() {
-                            last.1 = *pos;
-                        }
-                        // The parser reads a file once, so it does not see
-                        // a cycle: this walk does, and does not follow it.
-                        if let Some(k) = cx.reading.iter().position(|&(r, _)| r == id.0) {
-                            let chain = cx
-                                .reading
-                                .iter()
-                                .map(|&(r, at)| (cx.file_ids[r].clone(), at))
-                                .collect();
-                            let e = err::ParseErrorInner::CircularDefinition(chain, k).with(*pos);
-                            cx.reporter.report(&e, file_id, file);
-                            continue;
-                        }
-                        cx.reading.push((id.0, None));
-                        let file_ids = cx.file_ids;
-                        let once = once && cx.reads[id.0] == 1;
-                        let mut parse = mem::take(&mut cx.builders[id.0]);
-                        parse.build(to, cx, &file_ids[id.0], *id, depth, once);
-                        if !once {
-                            cx.builders[id.0] = parse;
-                        }
-                        cx.reading.pop();
-                    }
+                    Some(Ok(id)) => follow_include(*id, *pos, to, cx, file_id, file, depth, once),
                     Some(Err(e)) => cx.reporter.report(e, file_id, file),
                     None => {
                         let e = err::ParseErrorInner::Internal(
@@ -350,6 +286,99 @@ impl ast::ASTBuilder {
     }
 }
 
+/// Builds the `.subckt` definitions of `local_ast` (of the file `parsed_id`)
+/// into the level that takes statements now, each body with its own
+/// [`Target`]. `depth`: the `.subckt` bodies and `.if` blocks around them.
+fn build_subckts<'s, 'p>(
+    local_ast: &mut ast::LocalAST,
+    to: &mut Target<'_, 's>,
+    cx: &mut BuildCtx<'s, 'p>,
+    file_id: &'p FileId,
+    parsed_id: ParsedId,
+    depth: usize,
+    once: bool,
+) {
+    let file: &'s str = &cx.files.inner[parsed_id.0];
+    for s in &mut local_ast.subckt {
+        if depth >= parser::MAX_NESTING {
+            let err = err::ParseErrorInner::NestingTooDeep {
+                keyword: err::def_keyword(file, s.name.start),
+                subckt: file[&s.name].to_owned(),
+                limit: parser::MAX_NESTING,
+            };
+            cx.reporter
+                .report(&err.with(Some(name_pos(s))), file_id, file);
+            continue;
+        }
+        let child = new_subckt(&mut to.current().subckt, s, file, &mut cx.reporter, file_id);
+        let mut body = Target::new(child);
+        s.ast
+            .build(&mut body, cx, file_id, parsed_id, depth + 1, once);
+        body.close_all(Some(name_pos(s)), &mut cx.reporter, file, file_id);
+    }
+}
+
+/// Follows the include (at `pos` in `file`) of the parsed file `id`: adds
+/// its statements to `to`, unless an include limit or an include cycle
+/// stops it (with a diagnostic, but for a limit that skips quietly).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the walk state of `ASTBuilder::build`, passed on"
+)]
+fn follow_include<'s, 'p>(
+    id: ParsedId,
+    pos: Option<Pos>,
+    to: &mut Target<'_, 's>,
+    cx: &mut BuildCtx<'s, 'p>,
+    file_id: &'p FileId,
+    file: &'s str,
+    depth: usize,
+    once: bool,
+) {
+    let size = cx.files.inner[id.0].len();
+    match cx.limits.step(cx.reading.len(), size) {
+        IncludeStep::Follow => {}
+        IncludeStep::SkipQuietly => return,
+        IncludeStep::Skip(message) => {
+            let e = err::ParseErrorInner::IncludeLimit(message).with(pos);
+            cx.reporter.report(&e, file_id, file);
+            return;
+        }
+    }
+    if let Some(last) = cx.reading.last_mut() {
+        last.1 = pos;
+    }
+    // The parser reads a file once, so it does not see a cycle: this walk
+    // does, and does not follow it.
+    if let Some(k) = cx.reading.iter().position(|&(r, _)| r == id.0) {
+        let chain = cx
+            .reading
+            .iter()
+            .map(|&(r, at)| (cx.file_ids[r].clone(), at))
+            .collect();
+        let e = err::ParseErrorInner::CircularDefinition(chain, k).with(pos);
+        cx.reporter.report(&e, file_id, file);
+        return;
+    }
+    cx.reading.push((id.0, None));
+    let file_ids = cx.file_ids;
+    let once = once && cx.reads[id.0] == 1;
+    let mut parse = mem::take(&mut cx.builders[id.0]);
+    parse.build(to, cx, &file_ids[id.0], id, depth, once);
+    if !once {
+        cx.builders[id.0] = parse;
+    }
+    cx.reading.pop();
+}
+
+/// The position of the name of a `.subckt` definition
+fn name_pos(s: &ast::SubcktBuilder) -> Pos {
+    Pos {
+        start: s.name.start,
+        line_num: s.name.line_num.get(),
+    }
+}
+
 /// Adds `s` to `subckt` with an empty AST (a later definition with the same
 /// name, in any letter case, replaces an earlier one), and returns that AST.
 /// It is not inlined, so the `Subckt` value is not in the frame of the
@@ -366,10 +395,7 @@ fn new_subckt<'s, 'a>(
     let name = s.name.build(file);
     let key = name.to_lowercase();
     if subckt.contains_key(&key) {
-        let e = err::ParseErrorInner::DuplicateSubckt(name.to_string()).with(Some(Pos {
-            start: s.name.start,
-            line_num: s.name.line_num.get(),
-        }));
+        let e = err::ParseErrorInner::DuplicateSubckt(name.to_string()).with(Some(name_pos(s)));
         reporter.report(&e, file_id, file);
     }
     let (idx, _) = subckt.insert_full(
