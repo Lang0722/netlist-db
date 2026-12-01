@@ -117,7 +117,7 @@ struct FoundNet<'a> {
 
 /// What makes an answer `connectivity_incomplete`: elements of types that
 /// the parser does not read, and element lines that a load error skipped.
-struct Incomplete {
+struct NetIncomplete {
     /// The names, at most [`MAX_LIMIT`].
     due_to: Vec<String>,
     caveats: Vec<String>,
@@ -634,7 +634,7 @@ impl Netlist {
 
     /// The elements on `pins` of `def` of types that the parser does not
     /// read, and the lines of `def` that a load error skipped.
-    fn incomplete(&self, def: DefId, pins: &[(u32, u32)]) -> Incomplete {
+    fn incomplete(&self, def: DefId, pins: &[(u32, u32)]) -> NetIncomplete {
         let d = &self.defs[def.idx()];
         let unparsed = self.unparsed_in(def, pins);
         let mut due_to: Vec<String> = unparsed
@@ -662,7 +662,7 @@ impl Netlist {
                 unparsed.len()
             ));
         }
-        Incomplete {
+        NetIncomplete {
             due_to,
             caveats,
             any: !unparsed.is_empty() || !skipped.is_empty(),

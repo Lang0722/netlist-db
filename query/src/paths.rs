@@ -100,7 +100,7 @@ impl PathLevel {
 
 /// What a walked path ends at.
 #[derive(Debug, Clone)]
-pub(crate) enum PathEnd {
+enum PathEnd {
     /// The path is empty: it names the root.
     Root,
     /// Element `i` of the last level, which makes no instance: a device, or
@@ -115,7 +115,7 @@ pub(crate) enum PathEnd {
 pub(crate) struct Walk {
     /// The instances on the path that hold its elements, the root first.
     pub(crate) levels: Vec<PathLevel>,
-    pub(crate) end: PathEnd,
+    end: PathEnd,
     /// The path, lowercase.
     pub(crate) path: String,
     /// Other instances or elements with a full name on the path.

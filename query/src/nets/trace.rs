@@ -47,7 +47,7 @@ struct TraceNotes {
 /// The elements of types that the parser does not read, and the element
 /// lines that a load error skipped, on the nets of a trace.
 #[derive(Default)]
-struct Incomplete {
+struct TraceIncomplete {
     /// Their full names, at most [`MAX_LIMIT`].
     names: Vec<String>,
     /// All of them.
@@ -59,7 +59,7 @@ struct Finished {
     hops: Vec<Hop>,
     /// It stopped at [`MAX_HOPS`] steps or at its depth cap.
     truncated: bool,
-    incomplete: Incomplete,
+    incomplete: TraceIncomplete,
     caveats: Vec<String>,
 }
 
@@ -82,7 +82,7 @@ struct Trace<'n> {
     queue: VecDeque<Step>,
     hops: Vec<Hop>,
     notes: TraceNotes,
-    incomplete: Incomplete,
+    incomplete: TraceIncomplete,
     /// The trace stopped at [`MAX_HOPS`] steps.
     full: bool,
     /// The trace stopped at `cap` steps from the start.
@@ -168,7 +168,7 @@ impl<'n> Trace<'n> {
                 stopped: Capped::new("net"),
                 renamed: Capped::new("step"),
             },
-            incomplete: Incomplete::default(),
+            incomplete: TraceIncomplete::default(),
             full: false,
             cut: false,
         }
