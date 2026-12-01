@@ -336,6 +336,24 @@ struct Styles {
     err: Style,
 }
 
+impl Styles {
+    fn current() -> Self {
+        if colored::control::SHOULD_COLORIZE.should_colorize() {
+            Styles {
+                msg: Style::new().fg(Color::LightMagenta),
+                typ: Style::new().fg(Color::LightMagenta).bold(),
+                err: Style::new().fg(Color::LightRed).bold(),
+            }
+        } else {
+            Styles {
+                msg: Style::new(),
+                typ: Style::new(),
+                err: Style::new(),
+            }
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct ParseError {
     pub pos: Option<Pos>,
@@ -353,210 +371,6 @@ impl ParseError {
         if !warning {
             *has_err = true;
         }
-        struct ReportDisplay<'a> {
-            err: &'a ParseError,
-            file_id: &'a FileId,
-            file: &'a str,
-        }
-        impl fmt::Display for ReportDisplay<'_> {
-            #[inline]
-            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                use super::builder::Builder as _;
-                let styles = if colored::control::SHOULD_COLORIZE.should_colorize() {
-                    Styles {
-                        msg: Style::new().fg(Color::LightMagenta),
-                        typ: Style::new().fg(Color::LightMagenta).bold(),
-                        err: Style::new().fg(Color::LightRed).bold(),
-                    }
-                } else {
-                    Styles {
-                        msg: Style::new(),
-                        typ: Style::new(),
-                        err: Style::new(),
-                    }
-                };
-                write!(
-                    f,
-                    "\nFile {}\"{}\"{}",
-                    styles.msg.prefix(),
-                    self.file_id.path().display(),
-                    styles.msg.suffix()
-                )?;
-                if let Some(pos) = self.err.pos {
-                    write!(
-                        f,
-                        ", line {}{}{}",
-                        styles.msg.prefix(),
-                        pos.line_num,
-                        styles.msg.suffix()
-                    )?;
-                    if pos.start <= self.file.len() {
-                        let span = unsafe {
-                            LocatedSpan::new_from_raw_offset(
-                                pos.start,
-                                pos.line_num,
-                                &self.file[pos.start..],
-                                (),
-                            )
-                        };
-                        if let Ok(s) = core::str::from_utf8(span.get_line_beginning()) {
-                            write!(f, "\n{s}\n")?;
-                            for _ in 0..span.get_column() - 1 {
-                                write!(f, " ")?;
-                            }
-                            write!(f, "{}<-{}", styles.err.prefix(), styles.err.suffix())?;
-                        }
-                    }
-                }
-                writeln!(f)?;
-                let (typ, msg) = match &self.err.err {
-                    ParseErrorInner::IO(error) => ("Error", error.to_string()),
-                    ParseErrorInner::NoLibSection { path, section } => (
-                        "Error",
-                        format!(
-                            "Can NOT find section `{section}` in file \"{}\"",
-                            path.display()
-                        ),
-                    ),
-                    ParseErrorInner::Nom(e) => (
-                        "SyntaxError",
-                        format!("Can NOT parse this statement ({e:?}); it is skipped"),
-                    ),
-                    ParseErrorInner::StrayCond { keyword } => (
-                        "SyntaxError",
-                        format!("`.{keyword}` with no open `.if`; the line is skipped"),
-                    ),
-                    ParseErrorInner::AfterElse { keyword } => (
-                        "SyntaxError",
-                        format!("`.{keyword}` after the `.else` of the block; the line is skipped"),
-                    ),
-                    ParseErrorInner::MissingEndif => (
-                        "SyntaxError",
-                        "An `.if` block has no `.endif` before this point; it ends here".to_owned(),
-                    ),
-                    ParseErrorInner::Unknown(span) => (
-                        "Warning",
-                        format!("Unknown command `{}`, kept as-is", span.build(self.file)),
-                    ),
-                    ParseErrorInner::OrphanContinuation => (
-                        "SyntaxError",
-                        "Continuation line (`+`) without a statement; it is skipped".to_owned(),
-                    ),
-                    ParseErrorInner::DuplicateSubckt(name) => (
-                        "Warning",
-                        format!(
-                            "Duplicate definition of subckt `{name}`; it replaces the earlier one"
-                        ),
-                    ),
-                    ParseErrorInner::Unsupported(msg) | ParseErrorInner::IncludeLimit(msg) => {
-                        ("Error", msg.clone())
-                    }
-                    ParseErrorInner::NonHspice(msg) => ("Warning", msg.clone()),
-                    ParseErrorInner::Internal(msg) => ("InternalError", msg.clone()),
-                    ParseErrorInner::Encrypted { lines } => (
-                        "Warning",
-                        format!(
-                            "Encrypted block (`.prot freelib`) of {lines} line(s) skipped: \
-                             only HSPICE can read it"
-                        ),
-                    ),
-                    ParseErrorInner::Encoding(msg) => ("Warning", msg.clone()),
-                    ParseErrorInner::LoneCr { .. } => ("Warning", self.err.err.to_string()),
-                    ParseErrorInner::TitleIsElement => (
-                        "Warning",
-                        "HSPICE reads the first line of the netlist as its title, so this \
-                         element is not part of the circuit; start the file with a comment \
-                         line (`*`) if it should be"
-                            .to_owned(),
-                    ),
-                    ParseErrorInner::StrayEnds { .. }
-                    | ParseErrorInner::MissingEnds { .. }
-                    | ParseErrorInner::TrailingText
-                    | ParseErrorInner::AlterInSubckt
-                    | ParseErrorInner::MissingUnprot
-                    | ParseErrorInner::NestingTooDeep { .. }
-                    | ParseErrorInner::PlusAfterTitle
-                    | ParseErrorInner::LineInQuotes
-                    | ParseErrorInner::NodeCount { .. }
-                    | ParseErrorInner::NoModel { .. }
-                    | ParseErrorInner::NoSubcktName
-                    | ParseErrorInner::TooManyValues { .. }
-                    | ParseErrorInner::ValueThenModel { .. }
-                    | ParseErrorInner::BadPositional { .. }
-                    | ParseErrorInner::DigitFirstModel { .. }
-                    | ParseErrorInner::NotModelName { .. }
-                    | ParseErrorInner::BadSource { .. }
-                    | ParseErrorInner::NoValue { .. }
-                    | ParseErrorInner::BadValue { .. } => ("SyntaxError", self.err.err.to_string()),
-                    ParseErrorInner::CircularDefinition(index_set, idx) => {
-                        struct FileDisplay<'a>(&'a FileId, &'a Option<Pos>);
-                        impl fmt::Display for FileDisplay<'_> {
-                            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                                match self.0 {
-                                    FileId::Include { path } => {
-                                        write!(f, "File \"{}\"", path.display())?;
-                                        if let Some(pos) = self.1 {
-                                            write!(f, ", line {}", pos.line_num)?;
-                                        }
-                                        Ok(())
-                                    }
-                                    FileId::Section { path, section } => {
-                                        write!(f, "File \"{}\"", path.display())?;
-                                        if let Some(pos) = self.1 {
-                                            write!(f, ", line {}", pos.line_num)?;
-                                        }
-                                        write!(f, ", section {section}")
-                                    }
-                                }
-                            }
-                        }
-                        impl<'s> FileDisplay<'s> {
-                            fn new(f: (&'s FileId, &'s Option<Pos>)) -> Self {
-                                Self(f.0, f.1)
-                            }
-                        }
-                        let circular_file = index_set.get_index(*idx).unwrap();
-                        writeln!(
-                            f,
-                            "{}CircularDefinition{}: {}Detect circular definition in {}{}",
-                            styles.typ.prefix(),
-                            styles.typ.suffix(),
-                            styles.msg.prefix(),
-                            FileDisplay::new(circular_file),
-                            styles.msg.suffix()
-                        )?;
-                        for (i, file) in index_set.iter().enumerate() {
-                            if *idx == i {
-                                writeln!(
-                                    f,
-                                    "{} * {}{}\n     ↓",
-                                    styles.err.prefix(),
-                                    FileDisplay::new(file),
-                                    styles.err.suffix()
-                                )?;
-                            } else {
-                                writeln!(f, "   {}\n     ↓", FileDisplay::new(file))?;
-                            }
-                        }
-                        return writeln!(
-                            f,
-                            "{} * {}{}",
-                            styles.err.prefix(),
-                            FileDisplay::new(circular_file),
-                            styles.err.suffix()
-                        );
-                    }
-                };
-                writeln!(
-                    f,
-                    "{}{typ}{}: {}{msg}{}",
-                    styles.typ.prefix(),
-                    styles.typ.suffix(),
-                    styles.msg.prefix(),
-                    styles.msg.suffix()
-                )
-            }
-        }
         // (not inlined in the format string: `tracing`'s macros shadow some names)
         let report = ReportDisplay {
             err: self,
@@ -571,9 +385,306 @@ impl ParseError {
     }
 }
 
+struct ReportDisplay<'a> {
+    err: &'a ParseError,
+    file_id: &'a FileId,
+    file: &'a str,
+}
+impl fmt::Display for ReportDisplay<'_> {
+    #[inline]
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.write(f, Styles::current())
+    }
+}
+struct FileDisplay<'a>(&'a FileId, &'a Option<Pos>);
+impl fmt::Display for FileDisplay<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.0 {
+            FileId::Include { path } => {
+                write!(f, "File \"{}\"", path.display())?;
+                if let Some(pos) = self.1 {
+                    write!(f, ", line {}", pos.line_num)?;
+                }
+                Ok(())
+            }
+            FileId::Section { path, section } => {
+                write!(f, "File \"{}\"", path.display())?;
+                if let Some(pos) = self.1 {
+                    write!(f, ", line {}", pos.line_num)?;
+                }
+                write!(f, ", section {section}")
+            }
+        }
+    }
+}
+impl<'s> FileDisplay<'s> {
+    fn new(f: (&'s FileId, &'s Option<Pos>)) -> Self {
+        Self(f.0, f.1)
+    }
+}
+impl ReportDisplay<'_> {
+    fn write(&self, f: &mut impl fmt::Write, styles: Styles) -> fmt::Result {
+        use super::builder::Builder as _;
+        write!(
+            f,
+            "\nFile {}\"{}\"{}",
+            styles.msg.prefix(),
+            self.file_id.path().display(),
+            styles.msg.suffix()
+        )?;
+        if let Some(pos) = self.err.pos {
+            write!(
+                f,
+                ", line {}{}{}",
+                styles.msg.prefix(),
+                pos.line_num,
+                styles.msg.suffix()
+            )?;
+            if pos.start <= self.file.len() {
+                let span = unsafe {
+                    LocatedSpan::new_from_raw_offset(
+                        pos.start,
+                        pos.line_num,
+                        &self.file[pos.start..],
+                        (),
+                    )
+                };
+                if let Ok(s) = core::str::from_utf8(span.get_line_beginning()) {
+                    write!(f, "\n{s}\n")?;
+                    for _ in 0..span.get_column() - 1 {
+                        write!(f, " ")?;
+                    }
+                    write!(f, "{}<-{}", styles.err.prefix(), styles.err.suffix())?;
+                }
+            }
+        }
+        writeln!(f)?;
+        let (typ, msg) = match &self.err.err {
+            ParseErrorInner::IO(error) => ("Error", error.to_string()),
+            ParseErrorInner::NoLibSection { path, section } => (
+                "Error",
+                format!(
+                    "Can NOT find section `{section}` in file \"{}\"",
+                    path.display()
+                ),
+            ),
+            ParseErrorInner::Nom(e) => (
+                "SyntaxError",
+                format!("Can NOT parse this statement ({e:?}); it is skipped"),
+            ),
+            ParseErrorInner::StrayCond { keyword } => (
+                "SyntaxError",
+                format!("`.{keyword}` with no open `.if`; the line is skipped"),
+            ),
+            ParseErrorInner::AfterElse { keyword } => (
+                "SyntaxError",
+                format!("`.{keyword}` after the `.else` of the block; the line is skipped"),
+            ),
+            ParseErrorInner::MissingEndif => (
+                "SyntaxError",
+                "An `.if` block has no `.endif` before this point; it ends here".to_owned(),
+            ),
+            ParseErrorInner::Unknown(span) => (
+                "Warning",
+                format!("Unknown command `{}`, kept as-is", span.build(self.file)),
+            ),
+            ParseErrorInner::OrphanContinuation => (
+                "SyntaxError",
+                "Continuation line (`+`) without a statement; it is skipped".to_owned(),
+            ),
+            ParseErrorInner::DuplicateSubckt(name) => (
+                "Warning",
+                format!("Duplicate definition of subckt `{name}`; it replaces the earlier one"),
+            ),
+            ParseErrorInner::Unsupported(msg) | ParseErrorInner::IncludeLimit(msg) => {
+                ("Error", msg.clone())
+            }
+            ParseErrorInner::NonHspice(msg) => ("Warning", msg.clone()),
+            ParseErrorInner::Internal(msg) => ("InternalError", msg.clone()),
+            ParseErrorInner::Encrypted { lines } => (
+                "Warning",
+                format!(
+                    "Encrypted block (`.prot freelib`) of {lines} line(s) skipped: \
+                     only HSPICE can read it"
+                ),
+            ),
+            ParseErrorInner::Encoding(msg) => ("Warning", msg.clone()),
+            ParseErrorInner::LoneCr { .. } => ("Warning", self.err.err.to_string()),
+            ParseErrorInner::TitleIsElement => (
+                "Warning",
+                "HSPICE reads the first line of the netlist as its title, so this \
+                 element is not part of the circuit; start the file with a comment \
+                 line (`*`) if it should be"
+                    .to_owned(),
+            ),
+            ParseErrorInner::StrayEnds { .. }
+            | ParseErrorInner::MissingEnds { .. }
+            | ParseErrorInner::TrailingText
+            | ParseErrorInner::AlterInSubckt
+            | ParseErrorInner::MissingUnprot
+            | ParseErrorInner::NestingTooDeep { .. }
+            | ParseErrorInner::PlusAfterTitle
+            | ParseErrorInner::LineInQuotes
+            | ParseErrorInner::NodeCount { .. }
+            | ParseErrorInner::NoModel { .. }
+            | ParseErrorInner::NoSubcktName
+            | ParseErrorInner::TooManyValues { .. }
+            | ParseErrorInner::ValueThenModel { .. }
+            | ParseErrorInner::BadPositional { .. }
+            | ParseErrorInner::DigitFirstModel { .. }
+            | ParseErrorInner::NotModelName { .. }
+            | ParseErrorInner::BadSource { .. }
+            | ParseErrorInner::NoValue { .. }
+            | ParseErrorInner::BadValue { .. } => ("SyntaxError", self.err.err.to_string()),
+            ParseErrorInner::CircularDefinition(index_set, idx) => {
+                let circular_file = index_set.get_index(*idx).unwrap();
+                writeln!(
+                    f,
+                    "{}CircularDefinition{}: {}Detect circular definition in {}{}",
+                    styles.typ.prefix(),
+                    styles.typ.suffix(),
+                    styles.msg.prefix(),
+                    FileDisplay::new(circular_file),
+                    styles.msg.suffix()
+                )?;
+                for (i, file) in index_set.iter().enumerate() {
+                    if *idx == i {
+                        writeln!(
+                            f,
+                            "{} * {}{}\n     ↓",
+                            styles.err.prefix(),
+                            FileDisplay::new(file),
+                            styles.err.suffix()
+                        )?;
+                    } else {
+                        writeln!(f, "   {}\n     ↓", FileDisplay::new(file))?;
+                    }
+                }
+                return writeln!(
+                    f,
+                    "{} * {}{}",
+                    styles.err.prefix(),
+                    FileDisplay::new(circular_file),
+                    styles.err.suffix()
+                );
+            }
+        };
+        writeln!(
+            f,
+            "{}{typ}{}: {}{msg}{}",
+            styles.typ.prefix(),
+            styles.typ.suffix(),
+            styles.msg.prefix(),
+            styles.msg.suffix()
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{ParseErrorInner, def_keyword};
+    use super::*;
+
+    fn plain_report(err: &ParseError, file_id: &FileId, file: &str) -> String {
+        let styles = Styles {
+            msg: Style::new(),
+            typ: Style::new(),
+            err: Style::new(),
+        };
+        let mut out = String::new();
+        ReportDisplay { err, file_id, file }
+            .write(&mut out, styles)
+            .unwrap();
+        out
+    }
+
+    const EXPECTED_REPORTS: &str = r#"
+File "tests/top.sp"
+Error: No such file
+----
+
+File "tests/top.sp", line 2
+.lib 'lib.sp' tt
+              <-
+Error: Can NOT find section `tt` in file "tests/lib.sp"
+----
+
+File "tests/top.sp", line 1
+.params flag=1
+<-
+Warning: Unknown command `params`, kept as-is
+----
+
+File "tests/top.sp", line 2
++ junk
+  <-
+SyntaxError: Can NOT parse this statement (Char); it is skipped
+----
+
+File "tests/top.sp", line 1
+R1 a b 1k
+       <-
+SyntaxError: text after the end of the statement
+----
+
+File "tests/top.sp", line 1
+R1 a b 1k
+<-
+SyntaxError: `.endif` with no open `.if`; the line is skipped
+----
+
+File "tests/top.sp"
+InternalError: a task failed
+----
+
+File "tests/top.sp"
+Warning: Encrypted block (`.prot freelib`) of 3 line(s) skipped: only HSPICE can read it
+----
+
+File "tests/top.sp"
+Warning: Lone CR line ends were read as line ends (the first one ends line 1). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line
+----
+
+File "tests/top.sp"
+Warning: HSPICE reads the first line of the netlist as its title, so this element is not part of the circuit; start the file with a comment line (`*`) if it should be
+----
+
+File "tests/top.sp"
+Warning: Duplicate definition of subckt `inv`; it replaces the earlier one
+----
+
+File "tests/top.sp"
+Error: too deep
+----
+
+File "tests/top.sp", line 2
+.if (1)
+       <-
+SyntaxError: An `.if` block has no `.endif` before this point; it ends here
+----
+
+File "tests/top.sp", line 2
+
+<-
+SyntaxError: An `.if` block has no `.endif` before this point; it ends here
+----
+
+File "tests/top.sp", line 7
+SyntaxError: `.prot` has no `.unprot`
+----
+
+File "tests/inc/inc2.sp", line 2
+.lib 'lib.sp' pre_layout
+              <-
+CircularDefinition: Detect circular definition in File "tests/inc/inc2.sp", line 2
+   File "tests/top.sp", line 6
+     ↓
+ * File "tests/inc/inc2.sp", line 2
+     ↓
+   File "tests/lib.sp", section pre_layout
+     ↓
+ * File "tests/inc/inc2.sp", line 2
+----
+"#;
 
     #[test]
     fn macro_keyword_in_messages() {
@@ -593,5 +704,144 @@ mod tests {
             msg,
             "`.macro b` is nested deeper than 256 levels: its definition is skipped"
         );
+    }
+
+    /// The text of the log line of each kind of diagnostic, without colors
+    /// (the README shows these lines).
+    #[test]
+    fn report_text() {
+        let top = FileId::Include {
+            path: "tests/top.sp".into(),
+        };
+        let at = |file: &str, needle: &str, line_num: u32| Pos {
+            start: file.find(needle).unwrap(),
+            line_num,
+        };
+        let mut out = String::new();
+        let mut push = |e: ParseError, file_id: &FileId, file: &str| {
+            out.push_str(&plain_report(&e, file_id, file));
+            out.push_str("----\n");
+        };
+        // an error with no position
+        push(
+            ParseError::from(io::Error::new(io::ErrorKind::NotFound, "No such file")),
+            &top,
+            "",
+        );
+        // an error on line 2, with the marker under its column
+        let file = "* title\n.lib 'lib.sp' tt\n.end\n";
+        push(
+            ParseErrorInner::NoLibSection {
+                path: "tests/lib.sp".into(),
+                section: "tt".to_owned(),
+            }
+            .with(Some(at(file, "tt\n", 2))),
+            &top,
+            file,
+        );
+        // a warning that quotes the text of the file
+        let file = ".params flag=1\n";
+        let span = Span::new(1, 7, 1);
+        push(
+            ParseErrorInner::Unknown(span).with(Some(at(file, ".params", 1))),
+            &top,
+            file,
+        );
+        // syntax errors
+        let file = "R1 a b 1k\n+ junk\n";
+        push(
+            ParseErrorInner::Nom(ErrorKind::Char).with(Some(at(file, "junk", 2))),
+            &top,
+            file,
+        );
+        push(
+            ParseErrorInner::TrailingText.with(Some(at(file, "1k", 1))),
+            &top,
+            file,
+        );
+        push(
+            ParseErrorInner::StrayCond { keyword: "endif" }.with(Some(at(file, "R1", 1))),
+            &top,
+            file,
+        );
+        // the other labels
+        push(
+            ParseErrorInner::Internal("a task failed".to_owned()).with(None),
+            &top,
+            file,
+        );
+        push(
+            ParseErrorInner::Encrypted { lines: 3 }.with(None),
+            &top,
+            file,
+        );
+        push(ParseErrorInner::LoneCr { line: 1 }.with(None), &top, file);
+        push(ParseErrorInner::TitleIsElement.with(None), &top, file);
+        push(
+            ParseErrorInner::DuplicateSubckt("inv".to_owned()).with(None),
+            &top,
+            file,
+        );
+        push(
+            ParseErrorInner::IncludeLimit("too deep".to_owned()).with(None),
+            &top,
+            file,
+        );
+        // errors at the end of the input, with and without a last line end
+        for file in ["R1 a b\n.if (1)", "R1 a b\n.if (1)\n"] {
+            push(
+                ParseErrorInner::MissingEndif.with(Some(Pos {
+                    start: file.len(),
+                    line_num: 2,
+                })),
+                &top,
+                file,
+            );
+        }
+        // a position past the end of the text: no line is quoted
+        push(
+            ParseErrorInner::MissingUnprot.with(Some(Pos {
+                start: 99,
+                line_num: 7,
+            })),
+            &top,
+            "x\n",
+        );
+        // the include chain of a cycle: the file that comes again is starred
+        let file = "* inc2\n.lib 'lib.sp' pre_layout\n";
+        let chain: IndexMap<FileId, Option<Pos>> = [
+            (
+                top.clone(),
+                Some(Pos {
+                    start: 0,
+                    line_num: 6,
+                }),
+            ),
+            (
+                FileId::Include {
+                    path: "tests/inc/inc2.sp".into(),
+                },
+                Some(Pos {
+                    start: 0,
+                    line_num: 2,
+                }),
+            ),
+            (
+                FileId::Section {
+                    path: "tests/lib.sp".into(),
+                    section: "pre_layout".to_owned(),
+                },
+                None,
+            ),
+        ]
+        .into_iter()
+        .collect();
+        let inc2 = chain.get_index(1).unwrap().0.clone();
+        push(
+            ParseErrorInner::CircularDefinition(chain, 1).with(Some(at(file, "pre_layout", 2))),
+            &inc2,
+            file,
+        );
+        assert_eq!(out, EXPECTED_REPORTS);
     }
 }
