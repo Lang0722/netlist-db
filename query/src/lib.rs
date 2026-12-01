@@ -20,6 +20,7 @@ mod load;
 mod lower;
 mod model;
 mod names;
+mod netkey;
 mod nets;
 mod params;
 mod paths;
@@ -116,7 +117,7 @@ pub struct Netlist {
     /// The name index of each definition, built on first use (paths).
     pub(crate) elem_names: std::sync::OnceLock<Vec<std::sync::OnceLock<paths::ElemNames>>>,
     /// The net index of each definition, built on first use (connectivity).
-    pub(crate) net_index: std::sync::OnceLock<Vec<std::sync::OnceLock<nets::NetIndex>>>,
+    pub(crate) net_index: std::sync::OnceLock<Vec<std::sync::OnceLock<netkey::NetIndex>>>,
     /// An `X` line name holds a `.`: two instances can get one full name
     /// (see [`crate::paths`]). Built on first use.
     pub(crate) dotted_instances: std::sync::OnceLock<bool>,

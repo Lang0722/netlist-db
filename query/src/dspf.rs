@@ -32,9 +32,9 @@
 use crate::{
     DefLookup, Netlist,
     api::{DefParasitics, DspfFile, Level, Parasitics},
-    hier::{FxMap, FxSet},
     model::{DefId, Diag, ElemKind, LocIdx, ROOT, Root},
-    nets::{GROUND as GROUND_NAMES, GROUND_KEY},
+    names::{FxMap, FxSet},
+    netkey::{GROUND as GROUND_NAMES, GROUND_KEY},
     paths::{Want, walk},
 };
 use std::{borrow::Cow, path::Path};
