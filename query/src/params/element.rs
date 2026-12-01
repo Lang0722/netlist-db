@@ -424,13 +424,7 @@ impl Netlist {
 
     /// The index of the R/C/L value `r`, `c` or `l` among `v`.
     fn rcl_value(&self, v: &Values<'_>) -> Option<usize> {
-        let key = match v.kind {
-            ElemKind::Resistor => "r",
-            ElemKind::Capacitor => "c",
-            ElemKind::Inductor => "l",
-            _ => return None,
-        };
-        v.at(self.syms.get(key))
+        v.at(self.syms.get(rcl_key(v.kind)?))
     }
 
     /// The caveat on an R/C/L value with TC1/TC2 at a temperature other
@@ -438,11 +432,7 @@ impl Netlist {
     /// runs and sweeps that change the temperature.
     fn tc_caveats(&self, r: &mut Resolver<'_>, v: &mut Values<'_>) {
         let Some(vi) = self.rcl_value(v) else { return };
-        let key = match v.kind {
-            ElemKind::Resistor => "r",
-            ElemKind::Capacitor => "c",
-            _ => "l",
-        };
+        let key = rcl_key(v.kind).expect("an R, C or L value");
         let tc = |name: &str| v.at(self.syms.get(name)).map(|i| &v.out[i]);
         let (tc1, tc2, dtemp) = (tc("tc1"), tc("tc2"), tc("dtemp"));
         let set = |t: Option<&Resolved>| t.is_some_and(|t| t.value != Some(0.0));
@@ -533,6 +523,16 @@ impl Netlist {
                 v.out[i].caveats.extend(self.option_alter_caveats("scale"));
             }
         }
+    }
+}
+
+/// The name of the value of an R, C or L line.
+fn rcl_key(kind: ElemKind) -> Option<&'static str> {
+    match kind {
+        ElemKind::Resistor => Some("r"),
+        ElemKind::Capacitor => Some("c"),
+        ElemKind::Inductor => Some("l"),
+        _ => None,
     }
 }
 

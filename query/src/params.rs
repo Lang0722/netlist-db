@@ -9,6 +9,7 @@
 //! - `index`: lookups by name in long lists;
 //! - `budget`: the bounds of one call and its work;
 //! - `graph`: the nodes behind a value and the answer read from them;
+//! - `fail`: why a value has none, and whether it may be memoized;
 //! - `scope`: the scopes of a path and the kinds of text;
 //! - `source_t0`: the value of a source function at t=0;
 //! - `reasons` and `fmt`: the texts of the answers.
