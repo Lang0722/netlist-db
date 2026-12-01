@@ -33,7 +33,7 @@ pub(super) fn check(
     net: &Netlist,
     hier: &mut Hier,
     s: &mut Searched,
-    facts: LoadFacts,
+    facts: &LoadFacts,
     infinite: bool,
     diags: &mut Vec<Diag>,
 ) -> Rejections {

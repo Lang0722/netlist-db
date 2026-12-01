@@ -16,6 +16,7 @@ fn load_facts(net: &Netlist) -> LoadFacts {
             .iter()
             .filter(|d| d.code == "protected_region")
             .count(),
+        dspf_defs: net.included_dspf_defs(),
     }
 }
 

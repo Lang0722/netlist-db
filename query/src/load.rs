@@ -67,6 +67,7 @@ pub(crate) fn build(
     let facts = LoadFacts {
         errors: net.diags.iter().filter(|d| d.level == Level::Error).count(),
         protected_regions,
+        dspf_defs: net.included_dspf_defs(),
     };
     let (analysis, diags) = hier::analyze(&net, facts);
     net.hier = analysis;

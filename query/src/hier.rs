@@ -238,8 +238,9 @@ impl Hier {
     }
 }
 
-/// What the load found that the analysis reports with the totals.
-#[derive(Debug, Clone, Copy, Default)]
+/// What the load found that the analysis reads: the facts it reports with
+/// the totals, and the definitions with an included DSPF.
+#[derive(Debug, Clone, Default)]
 pub(crate) struct LoadFacts {
     /// The Error diagnostics of the load: a statement that an error skipped
     /// is not counted, and it can define a name.
@@ -247,6 +248,9 @@ pub(crate) struct LoadFacts {
     /// The `.prot` regions (diagnostic `protected_region`), which are not
     /// parsed: a name can be defined there.
     pub(crate) protected_regions: usize,
+    /// By definition: an included DSPF file gives it parasitics (see
+    /// `Netlist::included_dspf`), which the expanded totals count.
+    pub(crate) dspf_defs: Vec<bool>,
 }
 
 /// Analyses the hierarchy of `net` (with the facts `facts` of its load):

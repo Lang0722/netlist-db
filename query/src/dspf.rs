@@ -513,6 +513,17 @@ impl Netlist {
             .find(|d| d.mode == Mode::Included && d.target == Target::Def(def))
     }
 
+    /// By definition: it has an included DSPF ([`Netlist::included_dspf`]).
+    pub(crate) fn included_dspf_defs(&self) -> Vec<bool> {
+        let mut has = vec![false; self.defs.len()];
+        for d in self.dspf.iter().filter(|d| d.mode == Mode::Included) {
+            if let Target::Def(def) = d.target {
+                has[def.idx()] = true;
+            }
+        }
+        has
+    }
+
     /// The parasitics of net `key` (a logical net key) in the scope `path`
     /// with definition `def`.
     pub(crate) fn net_parasitics(&self, path: &str, def: DefId, key: u32) -> Option<Parasitics> {

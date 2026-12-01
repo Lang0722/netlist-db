@@ -5,7 +5,7 @@
 use super::Hier;
 use crate::{
     Netlist,
-    model::{DefId, ElemKind, ROOT, Root},
+    model::{ElemKind, ROOT, Root},
 };
 use std::collections::BTreeMap;
 
@@ -36,8 +36,9 @@ fn slot(kind: ElemKind) -> Option<usize> {
 }
 
 /// The expanded totals of `net`; `None` on overflow. All copies in `hier`
-/// are counts.
-pub(super) fn totals(net: &Netlist, hier: &Hier) -> Option<Totals> {
+/// are counts. `dspf_defs`: by definition, an included DSPF gives it
+/// parasitics.
+pub(super) fn totals(net: &Netlist, hier: &Hier, dspf_defs: &[bool]) -> Option<Totals> {
     let mut parasitics: BTreeMap<String, u64> = BTreeMap::new();
     let mut totals = [0_u64; 35];
     let mut names: [&str; 35] = [""; 35];
@@ -50,7 +51,7 @@ pub(super) fn totals(net: &Netlist, hier: &Hier) -> Option<Totals> {
         if i != ROOT.idx() {
             instances = instances.checked_add(c)?;
         }
-        if hier.defs[i].devices == 0 && net.included_dspf(DefId(i as u32)).is_none() {
+        if hier.defs[i].devices == 0 && !dspf_defs[i] {
             continue;
         }
         for e in d.elements.iter().filter(|e| e.alter.is_none()) {

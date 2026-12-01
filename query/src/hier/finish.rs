@@ -40,7 +40,7 @@ pub(super) fn finish(
         count_x_lines(&mut hier);
     }
     let mut diags = Vec::new();
-    let rejections = checks::check(net, &mut hier, &mut s, facts, infinite, &mut diags);
+    let rejections = checks::check(net, &mut hier, &mut s, &facts, infinite, &mut diags);
     if s.too_large {
         diags.push(Diag {
             level: Level::Warning,
@@ -52,7 +52,7 @@ pub(super) fn finish(
             loc: None,
         });
     }
-    set_expanded(net, &mut hier, &rejections);
+    set_expanded(net, &mut hier, &rejections, &facts.dspf_defs);
     (hier, diags)
 }
 
@@ -164,8 +164,9 @@ fn count_x_lines(hier: &mut Hier) {
 }
 
 /// Sets the expanded totals of `hier`, with their note: why they are not
-/// given, or the caveats of `rejections`.
-fn set_expanded(net: &Netlist, hier: &mut Hier, rejections: &Rejections) {
+/// given, or the caveats of `rejections`. `dspf_defs`: by definition, an
+/// included DSPF gives it parasitics.
+fn set_expanded(net: &Netlist, hier: &mut Hier, rejections: &Rejections, dspf_defs: &[bool]) {
     let why_none = if hier.too_large {
         Some("too many lookup contexts (diagnostic `hierarchy_too_large`)")
     } else if net.root == Root::None {
@@ -181,7 +182,7 @@ fn set_expanded(net: &Netlist, hier: &mut Hier, rejections: &Rejections) {
     };
     let totals = match why_none {
         Some(why) => Err(why),
-        None => expanded::totals(net, hier).ok_or("overflow: more than 2^64 devices"),
+        None => expanded::totals(net, hier, dspf_defs).ok_or("overflow: more than 2^64 devices"),
     };
     match totals {
         Err(why) => hier.expanded_note = Some(why.to_owned()),
