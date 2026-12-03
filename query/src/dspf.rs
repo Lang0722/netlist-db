@@ -173,7 +173,7 @@ impl DspfBlocks {
         if unread > 0 {
             let count = usize::try_from(unread).unwrap_or(usize::MAX);
             caveats.push(format!(
-                "{unread} parasitic value{} of `{}` {} not read as a number (a parameter name, or a value on a `+` line): the sum of {} is not given",
+                "{unread} parasitic value{} of `{}` {} not read as a number (a parameter name, an expression, or a value on a `+` line): the sum of {} is not given",
                 plural(count, "", "s"),
                 n.name,
                 plural(count, "was", "were"),

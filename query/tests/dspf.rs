@@ -633,16 +633,16 @@ fn dspf_unread_values() {
             ),
             (
                 "blk.dspf",
-                "*|DSPF 1.0\n.SUBCKT blk A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nR1 A A:1 10\nR2 A:1 A:2\n+ 5\nR3 A:2 A:3 rpar\nC5 A:5 B 1e-16\nR4 A:3 B 1\nC7 A:1 zz 1f\n.ENDS\n",
+                "*|DSPF 1.0\n.SUBCKT blk A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nR1 A A:1 10\nR2 A:1 A:2\n+ 5\nR3 A:2 A:3 rpar\nC5 A:5 B 1e-16\nR6 A:3 A:4 2*rpar\nR4 A:3 B 1\nC7 A:1 zz 1f\n.ENDS\n",
             ),
         ],
     );
     let net = load(&d.main);
     let a = info(&net, "xi", "a", NetView::Logical);
     let p = a.parasitics.as_ref().unwrap();
-    assert_eq!((p.r_count, p.r_sum, p.c_count), (3, None, 2), "{p:?}");
+    assert_eq!((p.r_count, p.r_sum, p.c_count), (4, None, 2), "{p:?}");
     assert!(
-        p.caveats[0].contains("2 parasitic values"),
+        p.caveats[0].contains("3 parasitic values"),
         "{:?}",
         p.caveats
     );

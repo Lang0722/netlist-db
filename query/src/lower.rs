@@ -655,6 +655,16 @@ fn kv_param(
     value_param(name, &kv.v, text, at, kv.k.line_num.get(), from, alter)
 }
 
+/// The value of the text `s` of a parameter when all of it is one number
+/// (with a scale factor or letters after it, which HSPICE ignores:
+/// `1f`, `10pF`), as the queries read the value of a parameter: `2*k` is
+/// no number. The DSPF reader sums the R and C values so too.
+pub(crate) fn whole_number(s: &str) -> Option<f64> {
+    netlist_expr::scan_number(s)
+        .filter(|&(_, n)| n == s.len())
+        .map(|(x, _)| x)
+}
+
 /// The parameter `name` with the value `v`. For a number, its text is
 /// looked for at byte `from` (after spaces), and kept only when it reads
 /// as the same number.
@@ -669,10 +679,7 @@ fn value_param(
 ) -> ParamDef {
     match *v {
         ValueBuilder::Expr(sp) => {
-            let s = &text[sp.start..sp.end()];
-            let num = netlist_expr::scan_number(s)
-                .filter(|&(_, n)| n == s.len())
-                .map(|(x, _)| x);
+            let num = whole_number(&text[sp.start..sp.end()]);
             ParamDef {
                 name,
                 text: Some(tref(at.file, sp.start, sp.end())),

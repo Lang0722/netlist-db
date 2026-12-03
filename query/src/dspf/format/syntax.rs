@@ -271,8 +271,9 @@ impl<'l> RcWords<'l> {
     }
 }
 
-/// The number that a value word `s` reads as (quotes removed).
+/// The number that a value word `s` reads as (quotes removed), as the
+/// parameter of the element reads it ([`crate::lower::whole_number`]):
+/// an expression (`2*k`) is no number.
 pub(crate) fn plain_number(s: &str) -> Option<f64> {
-    let s = s.trim_matches(|c| c == '\'' || c == '"');
-    netlist_expr::scan_number(s).map(|(v, _)| v)
+    crate::lower::whole_number(s.trim_matches(|c| c == '\'' || c == '"'))
 }
