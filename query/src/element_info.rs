@@ -47,7 +47,7 @@ impl Netlist {
         let written = self.written(def, i);
         caveats.extend(written.caveats);
         let pins = self.pin_nets(def, i, port_names);
-        caveats.extend(self.joined_pins_caveat(e, &pins));
+        caveats.extend(self.pin_connect_caveats(def, i, &pins));
         let binds_to = w.binding().map(|t| self.def_display(t));
         Ok(ElementInfo {
             path: w.path,
@@ -71,6 +71,7 @@ impl Netlist {
     /// to a node that HSPICE keeps names that net too.
     fn pin_nets(&self, def: DefId, i: ElemIdx, ports: Option<&Def>) -> Vec<PinNet> {
         let e = self.element(def, i);
+        let nets = self.def_nets(def);
         self.pins_of(def, i)
             .iter()
             .take(MAX_LIMIT)
@@ -85,33 +86,41 @@ impl Netlist {
                     PinRole::Node(n) => format!("n{n}"),
                 },
                 net: self.syms.name(net).to_owned(),
-                joined_net: {
-                    let k = self.net_key(net);
-                    let joined = self.joined_key(def, k);
-                    (joined != k).then(|| self.joined_name(joined).to_owned())
-                },
+                joined_net: nets.moved_to(net).map(str::to_owned),
             })
             .collect()
     }
 
-    /// The caveat of the pins `pins` of element `e` whose nodes `.connect`
-    /// joins to a node that HSPICE keeps.
-    fn joined_pins_caveat(&self, e: &Element, pins: &[PinNet]) -> Option<String> {
-        let moved: Vec<String> = pins
-            .iter()
-            .filter_map(|p| {
-                let to = p.joined_net.as_deref()?;
-                Some(format!("{} on `{}` is on `{to}`", p.role, p.net))
-            })
-            .collect();
-        if moved.is_empty() {
-            return None;
+    /// The caveats of the pins `pins` of element `i` of `def` that come
+    /// from `.connect`, as `net_info` gives them for their nets: the pins
+    /// that it moves to another net, then for each net of a pin (in pin
+    /// order, each once) its statements in `.if` branches and in `.alter`
+    /// blocks.
+    fn pin_connect_caveats(&self, def: DefId, i: ElemIdx, pins: &[PinNet]) -> Vec<String> {
+        if self.defs[def.idx()].connects.is_empty() {
+            return Vec::new();
         }
-        Some(format!(
-            "`.connect` joins nodes of `{}` to other nodes, so HSPICE evaluates them as the nodes it keeps: {} (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed). `net` is the node as written; `joined_net` is the net that `net_info` answers for",
-            self.syms.name(e.name),
-            moved.join(", ")
-        ))
+        let nets = self.def_nets(def);
+        let mut out: Vec<String> = self
+            .connect_pins_caveat(self.element(def, i), pins)
+            .into_iter()
+            .collect();
+        let mut seen: Vec<u32> = Vec::new();
+        for &node in self.pins_of(def, i).iter().take(MAX_LIMIT) {
+            let key = nets.key(node);
+            if seen.contains(&key) {
+                continue;
+            }
+            seen.push(key);
+            if let Some(cn) = nets.connected(key) {
+                out.extend(self.connect_if_caveat(def, cn));
+            }
+            out.extend(self.connect_alter_caveats(&nets, key, self.net_key(node)));
+        }
+        // two nets can name one `.alter` statement
+        let mut said = std::collections::HashSet::new();
+        out.retain(|c| said.insert(c.clone()));
+        out
     }
 
     /// The caveats of element `e` at the end of the walked path `w`: a type

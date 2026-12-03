@@ -1,7 +1,8 @@
 //! How answers and diagnostics write what the model holds: places
 //! (`file:line`), the text of a parameter on one line, the name of a
 //! definition, the place of a line (`at the top level`, ``in subckt `x` ``),
-//! the `.connect` statements of a definition, and the plural of a word.
+//! the `.connect` statements of a definition, the plural of a word, and a
+//! capped list inside a sentence.
 
 use crate::{
     Netlist,
@@ -19,6 +20,17 @@ pub(crate) fn file_line(path: &str, line: u32) -> String {
 /// `one` when `n` is 1, else `many`.
 pub(crate) fn plural<'a>(n: usize, one: &'a str, many: &'a str) -> &'a str {
     if n == 1 { one } else { many }
+}
+
+/// `items` joined by `, `, at most `max` of them, then how many more there
+/// are (`and 3 more`): a list inside a sentence.
+pub(crate) fn capped_list(items: impl ExactSizeIterator<Item = String>, max: usize) -> String {
+    let total = items.len();
+    let mut out: Vec<String> = items.take(max).collect();
+    if total > max {
+        out.push(format!("and {} more", total - max));
+    }
+    out.join(", ")
 }
 
 impl Netlist {

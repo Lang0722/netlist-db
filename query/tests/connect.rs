@@ -437,6 +437,129 @@ fn dspf_and_connect_meet() {
 }
 
 #[test]
+fn two_dspf_nets_joined_answer_alike() {
+    // `.connect A Y` joins the nets of two `*|NET` blocks: every node of
+    // either answers for one net, the first block in the file, with the
+    // pins of both and a caveat that names the other block
+    let text = std::fs::read_to_string(repo("golden/cases/dspf_included/deck.sp")).unwrap();
+    let text = text.replacen(".ENDS", ".connect A Y\n.ENDS", 1);
+    let (_deck, net) = load_text("two_blocks", &text);
+    let both = owned(&[("mn1", "d"), ("mn1", "g"), ("mp1", "d"), ("mp1", "g")]);
+    for asked in ["A", "Y", "A:1", "mn1:d", "MP1:G"] {
+        let n = info(&net, "xi", asked);
+        assert_eq!(n.net, "A", "{asked}");
+        let mut got = pins(&n);
+        got.sort();
+        assert_eq!(got, both, "{asked}");
+        assert!(n.is_port, "{asked}");
+        assert_eq!(n.parasitics.as_ref().map(|p| p.r_count), Some(3), "{asked}");
+        assert!(
+            n.caveats.iter().any(|c| c.starts_with(
+                "`.connect` joins nodes of the DSPF nets `A`, `Y` (2 R, 1 C) (their `*|NET` blocks in "
+            )),
+            "{asked}: {:?}",
+            n.caveats
+        );
+    }
+    // the physical view of either block name: both blocks too
+    for asked in ["A", "Y"] {
+        let p = net
+            .net_info("xi", asked, NetView::Physical, &all_page())
+            .unwrap();
+        assert_eq!(p.net, "A", "{asked}");
+        // the device pins and the parasitic R and C of both blocks
+        assert_eq!(p.total, 17, "{asked}: {:?}", p.connections.items);
+    }
+}
+
+#[test]
+fn two_ports_joined_climb_both() {
+    // the walk up to the block of a net above goes through both ports
+    // that `.connect` joins: `p1` and `p2` of `x1` are `a` and `b` of the
+    // top level, and only `b` has a block
+    let deck = common::write_deck(
+        "climb_both",
+        &[
+            (
+                "main.sp",
+                "* t\n.option sim_dspf=\"top.dspf\"\n.subckt s p1 p2\n.connect p1 p2\nR1 p1 0 1\n.ends\n\
+                 X1 a b s\nRa a 0 1\nRb b 0 1\n.end\n",
+            ),
+            (
+                "top.dspf",
+                "*|DSPF 1.0\n*|DIVIDER /\n*|DELIMITER :\n*|NET b 1e-15\n*|P (b I 0 0 0)\n\
+                 R1 b b:1 5\nC1 b:1 0 1e-15\n",
+            ),
+        ],
+    );
+    let net = common::load(&deck.main);
+    for asked in ["p1", "p2"] {
+        let p = info(&net, "x1", asked)
+            .parasitics
+            .unwrap_or_else(|| panic!("{asked}"));
+        assert_eq!(
+            (p.dspf_net.as_deref(), p.dspf_scope.as_deref()),
+            (Some("b"), Some(""))
+        );
+    }
+}
+
+#[test]
+fn a_block_named_for_a_joined_port() {
+    // a `*|NET` block of a back-annotated file names a node that
+    // `.connect` joins to a port, with no pin: it is a net of the scope,
+    // as the port is, whichever node is asked
+    let deck = common::write_deck(
+        "joined_port_block",
+        &[
+            (
+                "main.sp",
+                "* t\n.option sim_dspf=\"s s.dspf\"\n.subckt s p\n.connect q p\n.ends\n\
+                 X1 a s\nRa a 0 1\n.end\n",
+            ),
+            (
+                "s.dspf",
+                "*|DSPF 1.0\n*|DIVIDER /\n*|DELIMITER :\n.SUBCKT s p\n*|NET q 1e-15\n\
+                 *|P (q I 0 0 0)\nR1 q q:1 5\nC1 q:1 0 1e-15\n.ENDS\n",
+            ),
+        ],
+    );
+    let net = common::load(&deck.main);
+    assert!(with_code(&net, "dspf_net_unmatched").is_empty());
+    for asked in ["p", "q"] {
+        let n = info(&net, "x1", asked);
+        assert!(n.is_port, "{asked}");
+        assert_eq!(n.parasitics.map(|p| p.r_count), Some(1), "{asked}");
+    }
+}
+
+#[test]
+fn every_answer_gives_the_if_and_alter_caveats() {
+    // `element_info` and `trace_net` give the caveats of the `.if` and
+    // `.alter` statements of the nets they answer for, as `net_info` does
+    let (_deck, net) = load_text(
+        "if_alter_all",
+        "* t\n.if (1)\n.connect a b\n.endif\nR1 a 0 1\nR2 b 0 1\nR3 c 0 1\n.alter\n.connect a c\n",
+    );
+    let if_text = "the `.connect` line at main.sp:3 is in a branch of an `.if` block: the query layer reads every branch (diagnostic `if_block`), so the nodes are joined whatever the condition";
+    let alter_text = "`.connect a c` of .alter #1 at main.sp:9 joins these nodes in the later runs: this answer describes the first run";
+    let a = connect_caveats(&info(&net, "", "a").caveats);
+    assert!(a.contains(&if_text.to_owned()) && a.contains(&alter_text.to_owned()));
+    let r2 = connect_caveats(&net.element_info("r2").unwrap().caveats);
+    assert_eq!(r2[1..], [if_text.to_owned(), alter_text.to_owned()]);
+    let r3 = connect_caveats(&net.element_info("r3").unwrap().caveats);
+    assert_eq!(r3, [alter_text]);
+    let t = net
+        .trace_net("", "b", TraceDir::Both, 3, &all_page())
+        .unwrap();
+    let t = connect_caveats(&t.caveats);
+    assert!(
+        t.contains(&if_text.to_owned()) && t.contains(&alter_text.to_owned()),
+        "{t:?}"
+    );
+}
+
+#[test]
 fn dense_and_sparse_index_join_alike() {
     // many pins for the names of the deck: the index is an array by name
     // id (see `netkey`); few: a map. Both file the joined pins under the

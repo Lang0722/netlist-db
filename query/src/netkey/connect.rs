@@ -1,5 +1,7 @@
-//! The nets that the `.connect` statements of a definition join: the net
-//! key that each joined node takes, and what each joined net holds.
+//! The nets that the `.connect` statements of a definition join
+//! ([`ConnectUnion`]): the net key that each joined node takes, and what
+//! each joined net holds; and what is wrong with the form of one statement
+//! ([`connect_problem`]).
 //!
 //! `.connect node1 node2` makes HSPICE evaluate the two nodes as one node,
 //! `node1` replacing `node2`. This is the HSPICE manual's rule, as far as
@@ -28,37 +30,64 @@
 //! The statements of `.alter` blocks are not applied (answers describe the
 //! first run); those of every `.if` branch are (the query layer reads all
 //! branches). The work is linear in the statements.
+//!
+//! This module and its parent use each other: it takes [`GROUND_KEY`] and
+//! the key of a name ([`Netlist::net_key`]) from `netkey`, which keeps
+//! the union of each definition and reads it in [`super::DefNets`] and the
+//! net index.
 
 use crate::{
     Netlist,
     intern::Sym,
-    model::Def,
+    model::{ConnectDef, Def, DefId},
     names::{FxMap, FxSet},
     netkey::GROUND_KEY,
 };
 
-/// The joined nets of one definition (see the module doc).
+/// The joined nets of one definition (see the module doc). What the
+/// readers rely on:
+///
+/// - every value of `to` is a key of `nets`;
+/// - a key of `nets` is never a key of `to` (the key of a joined net is
+///   its own key);
+/// - the key of a joined net is ground when it holds a name of ground,
+///   else a `.global` name when it holds one, else the key of the node
+///   that HSPICE keeps.
 #[derive(Debug, Default)]
-pub(crate) struct Joined {
+pub(crate) struct ConnectUnion {
     /// The key of the joined net of each joined node whose own key is not
     /// the key of that net.
     to: FxMap<u32, u32>,
     /// The joined nets, by their key.
-    nets: FxMap<u32, JoinedNet>,
+    nets: FxMap<u32, ConnectedNet>,
 }
 
 /// One net that `.connect` statements join.
 #[derive(Debug, Default)]
-pub(crate) struct JoinedNet {
+pub(crate) struct ConnectedNet {
+    nodes: Vec<Sym>,
+    stmts: Vec<u32>,
+    conflict: bool,
+}
+
+impl ConnectedNet {
     /// The names of its nodes, each once (by key), in the order of the
     /// statements (`node1` before `node2`).
-    pub(crate) nodes: Vec<Sym>,
+    pub(crate) fn nodes(&self) -> &[Sym] {
+        &self.nodes
+    }
+
     /// The statements that name its nodes: indexes into `Def::connects`,
     /// in document order.
-    pub(crate) stmts: Vec<u32>,
+    pub(crate) fn stmts(&self) -> &[u32] {
+        &self.stmts
+    }
+
     /// It holds two names that are one net at every level: two `.global`
     /// names, or one and a name of ground.
-    pub(crate) conflict: bool,
+    pub(crate) fn conflict(&self) -> bool {
+        self.conflict
+    }
 }
 
 /// The net of each key, as a union-find: the root of a set is the key of
@@ -96,10 +125,10 @@ impl Sets {
     }
 }
 
-impl Joined {
+impl ConnectUnion {
     /// The joined nets of definition `d` (in `net`): `None` when no
     /// first-run statement joins two nodes.
-    pub(crate) fn of(net: &Netlist, d: &Def) -> Option<Joined> {
+    pub(crate) fn of(net: &Netlist, d: &Def) -> Option<ConnectUnion> {
         let mut sets = Sets::default();
         // the statements that join something: (index, key of node1)
         let mut used: Vec<(u32, u32)> = Vec::new();
@@ -122,7 +151,7 @@ impl Joined {
         if used.is_empty() {
             return None;
         }
-        let mut by_root: FxMap<u32, JoinedNet> = FxMap::default();
+        let mut by_root: FxMap<u32, ConnectedNet> = FxMap::default();
         for &(k, s) in &nodes {
             by_root.entry(sets.find(k)).or_default().nodes.push(s);
         }
@@ -133,18 +162,18 @@ impl Joined {
                 .stmts
                 .push(i);
         }
-        let mut joined = Joined::default();
-        for (root, mut jn) in by_root {
-            let key = net_key_of(net, root, &mut jn);
-            for &s in &jn.nodes {
+        let mut union = ConnectUnion::default();
+        for (root, mut cn) in by_root {
+            let key = net_key_of(net, root, &mut cn);
+            for &s in &cn.nodes {
                 let k = net.net_key(s);
                 if k != key {
-                    joined.to.insert(k, key);
+                    union.to.insert(k, key);
                 }
             }
-            joined.nets.insert(key, jn);
+            union.nets.insert(key, cn);
         }
-        Some(joined)
+        Some(union)
     }
 
     /// The key of the joined net of a node with key `k` (`k` itself when no
@@ -155,23 +184,24 @@ impl Joined {
     }
 
     /// The joined net with key `key`, if a statement joins its nodes.
-    pub(crate) fn net(&self, key: u32) -> Option<&JoinedNet> {
+    pub(crate) fn net(&self, key: u32) -> Option<&ConnectedNet> {
         self.nets.get(&key)
     }
 }
 
-/// The key of the joined net `jn`, whose kept node has the key `root`:
-/// ground, else a `.global` name, else the kept node (see the module doc).
-/// Marks `jn` when it holds two names that are one net at every level.
-fn net_key_of(net: &Netlist, root: u32, jn: &mut JoinedNet) -> u32 {
-    let keys: Vec<u32> = jn.nodes.iter().map(|&s| net.net_key(s)).collect();
+/// The key of the joined net `cn`, whose kept node has the key `root`:
+/// ground, else a `.global` name, else the kept node (see
+/// [`ConnectUnion`]). Marks `cn` when it holds two names that are one net
+/// at every level.
+fn net_key_of(net: &Netlist, root: u32, cn: &mut ConnectedNet) -> u32 {
+    let keys: Vec<u32> = cn.nodes.iter().map(|&s| net.net_key(s)).collect();
     let ground = keys.contains(&GROUND_KEY);
     let globals: Vec<u32> = keys
         .iter()
         .copied()
-        .filter(|&k| k != GROUND_KEY && net.globals.iter().any(|g| g.0 == k))
+        .filter(|&k| net.is_global_key(k))
         .collect();
-    jn.conflict = globals.len() + usize::from(ground) > 1;
+    cn.conflict = globals.len() + usize::from(ground) > 1;
     if ground {
         GROUND_KEY
     } else if globals.contains(&root) {
@@ -181,9 +211,44 @@ fn net_key_of(net: &Netlist, root: u32, jn: &mut JoinedNet) -> u32 {
     }
 }
 
+/// What is wrong with the form of a `.connect` statement. When a statement
+/// has more than one of these, it has the first in this order: a statement
+/// that joins nothing joins no ports, and the manual's rejection of two
+/// ports says more than its rule on names with a `.`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ConnectProblem {
+    /// Two names that are one node: nothing to join (a Warning of the
+    /// lowering, `connect_same_node`).
+    SameNode,
+    /// Two ports of the definition: the manual says that HSPICE rejects
+    /// the definition (an Error on instance paths, `connect_ports`, see
+    /// `crate::rejects`).
+    TwoPorts,
+    /// A name with a `.`: a node of another level, which the manual
+    /// forbids (`node`, the first such name; a Warning of the lowering,
+    /// `connect_hier_name`).
+    Hierarchical { node: Sym },
+}
+
+/// The problem of statement `c` of definition `def`, if it has one (the
+/// first of [`ConnectProblem`]'s order).
+pub(crate) fn connect_problem(net: &Netlist, def: DefId, c: &ConnectDef) -> Option<ConnectProblem> {
+    let ports = &net.defs[def.idx()].ports;
+    if net.net_key(c.node1) == net.net_key(c.node2) {
+        Some(ConnectProblem::SameNode)
+    } else if ports.contains(&c.node1) && ports.contains(&c.node2) {
+        Some(ConnectProblem::TwoPorts)
+    } else {
+        [c.node1, c.node2]
+            .into_iter()
+            .find(|&n| net.syms.name(n).contains('.'))
+            .map(|node| ConnectProblem::Hierarchical { node })
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Joined;
+    use super::ConnectUnion;
     use crate::{
         Netlist,
         intern::{Interner, Sym},
@@ -191,10 +256,10 @@ mod tests {
         netkey::GROUND_KEY,
     };
 
-    /// The kept name of each of `names` after the statements `stmts`
-    /// (`node1 node2`, a `+` before a statement of an `.alter` block), with
-    /// the `.global` names `globals`.
-    fn kept(stmts: &[&str], globals: &[&str], names: &[&str]) -> Vec<String> {
+    /// The union of the statements `stmts` (`node1 node2`, a `+` before a
+    /// statement of an `.alter` block), with the `.global` names
+    /// `globals`, and the netlist of its names.
+    fn union(stmts: &[&str], globals: &[&str]) -> (Netlist, Option<ConnectUnion>) {
         let mut syms = Interner::default();
         let loc = LocIdx { file: 0, line: 1 };
         let root = syms.intern("");
@@ -213,15 +278,37 @@ mod tests {
                 in_if: false,
             });
         }
-        let asked: Vec<Sym> = names.iter().map(|n| syms.intern(n)).collect();
+        for n in ["a", "b", "c", "n", "m", "vdd", "vss"] {
+            syms.intern(n);
+        }
         let mut net = Netlist::empty(syms);
         net.globals = globals.iter().map(|g| net.syms.get(g).unwrap()).collect();
-        let j = Joined::of(&net, &d);
-        asked
+        let u = ConnectUnion::of(&net, &d);
+        if let Some(u) = &u {
+            invariants(u);
+        }
+        (net, u)
+    }
+
+    /// The invariants that the doc of [`ConnectUnion`] states.
+    fn invariants(u: &ConnectUnion) {
+        for to in u.to.values() {
+            assert!(u.nets.contains_key(to), "{u:?}");
+        }
+        for key in u.nets.keys() {
+            assert!(!u.to.contains_key(key), "{u:?}");
+        }
+    }
+
+    /// The kept name of each of `names` after the statements `stmts`, with
+    /// the `.global` names `globals` (see [`union`]).
+    fn kept(stmts: &[&str], globals: &[&str], names: &[&str]) -> Vec<String> {
+        let (net, u) = union(stmts, globals);
+        names
             .iter()
-            .map(|&s| {
-                let k = net.net_key(s);
-                match j.as_ref().map_or(k, |j| j.key(k)) {
+            .map(|n| {
+                let k = net.net_key(net.syms.get(n).unwrap());
+                match u.as_ref().map_or(k, |u| u.key(k)) {
                     GROUND_KEY => "0".to_owned(),
                     k => net.syms.name(Sym(k)).to_owned(),
                 }
@@ -240,6 +327,7 @@ mod tests {
         assert_eq!(kept(&["a b", "a b", "b a"], &[], &abc), ["a", "a", "c"]);
         // nothing to join
         assert_eq!(kept(&["a a", "A a"], &[], &abc), ["a", "b", "c"]);
+        assert!(union(&["a a"], &[]).1.is_none());
         // `.alter` statements are not applied
         assert_eq!(kept(&["a b", "+a c"], &[], &abc), ["a", "a", "c"]);
     }
@@ -267,5 +355,13 @@ mod tests {
             ["vss", "m", "vss", "vss"]
         );
         assert_eq!(kept(&["vdd 0"], &["vdd"], &names), ["n", "m", "0", "vss"]);
+        // two names that are one net at every level: marked
+        let (net, u) = union(&["vdd 0"], &["vdd"]);
+        let u = u.unwrap();
+        assert!(
+            u.net(net.net_key(net.syms.get("0").unwrap()))
+                .unwrap()
+                .conflict()
+        );
     }
 }

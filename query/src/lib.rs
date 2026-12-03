@@ -17,9 +17,11 @@
 //! - the leaves: `api` (the types of the answers), `intern` (names),
 //!   `names` (matching names), `text` (statement text at the byte level),
 //!   `model` (the owned model), `show` (how answers write places, texts
-//!   and definition names), `netkey` (net keys, the nodes that `.connect`
-//!   joins, and the net index of a definition), `defs` (which definition a
-//!   name names), `flat` (the definitions that an included DSPF flattens),
+//!   and definition names), `netkey` (net keys, and the nets of a
+//!   definition: ground, the nodes that `.connect` joins, ports, `.global`
+//!   names, the net index), `connect_notes` (the sentences about
+//!   `.connect`), `defs` (which definition a name names), `flat` (the
+//!   definitions that an included DSPF flattens),
 //!   `arena` (a list that grows through a shared reference), `line_map`
 //!   (the lines of a text that left lines out), `overlay` (the elements
 //!   that queries read again from a file after the load), `parse` (the
@@ -33,7 +35,8 @@
 //! - path walking: `paths` (an instance path walked as HSPICE names the
 //!   instances, the scope it names, its caveats);
 //! - what reads walked paths: `dspf` (the DSPF files: included ones, and
-//!   `.option sim_dspf` ones attached to the scope a path names) and
+//!   `.option sim_dspf` ones attached to the scope a path names, and the
+//!   net of a node where `*|NET` blocks and `.connect` meet) and
 //!   `other_runs` (the caveats of the `.alter` runs and sweeps);
 //! - the load: `load` (the pipeline: lowering, included DSPF files, the
 //!   hierarchy analysis, `.option sim_dspf` files);
@@ -45,6 +48,7 @@
 
 mod api;
 mod arena;
+mod connect_notes;
 mod defs;
 mod dspf;
 mod dspf_file;
@@ -162,6 +166,10 @@ pub struct Netlist {
     pub(crate) elem_names: std::sync::OnceLock<Vec<std::sync::OnceLock<paths::ElemNames>>>,
     /// The net index of each definition, built on first use (connectivity).
     pub(crate) net_index: std::sync::OnceLock<Vec<std::sync::OnceLock<netkey::NetIndex>>>,
+    /// The nets that the `.connect` statements of each definition join,
+    /// built on first use (see [`crate::netkey`]).
+    pub(crate) connect_unions:
+        std::sync::OnceLock<Vec<std::sync::OnceLock<Option<Box<netkey::ConnectUnion>>>>>,
     /// An `X` line name holds a `.`: two instances can get one full name
     /// (see [`crate::paths`]). Built on first use.
     pub(crate) dotted_instances: std::sync::OnceLock<bool>,
@@ -218,6 +226,7 @@ impl Netlist {
             swept: Vec::new(),
             elem_names: Default::default(),
             net_index: Default::default(),
+            connect_unions: Default::default(),
             dotted_instances: Default::default(),
             dspf: Vec::new(),
             flattened: Vec::new(),

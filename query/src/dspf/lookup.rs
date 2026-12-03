@@ -9,7 +9,6 @@ use crate::{
     Netlist,
     api::Parasitics,
     model::{DefId, ElemIdx},
-    netkey::GROUND_KEY,
 };
 
 /// One instance of the chain from the root to the scope of a query.
@@ -37,10 +36,12 @@ impl Netlist {
     /// The parasitics of net `key` of the last instance of `levels` that
     /// the asked level does not give ([`Netlist::net_parasitics`]): from
     /// the asked level up, the block of the net under each scope of a DSPF
-    /// above it (by its path below that scope), then the same for the net
-    /// of the parent that the port joins it to, while it is a port (not
-    /// ground, not a `.global` name). At most the depth of the path, for
-    /// each level.
+    /// above it (by its path below that scope), then the same for the nets
+    /// of the parent that the ports join it to, while it is a port (not
+    /// ground, not a `.global` name). A net on two ports (two ports that
+    /// `.connect` joins) goes up through both, in port order, and the
+    /// first block found answers. At most the depth of the path, for each
+    /// level and net.
     pub(crate) fn parasitics_above(
         &self,
         levels: &[ScopeLevel<'_>],
@@ -50,16 +51,28 @@ impl Netlist {
             return None;
         }
         let asked = levels.len() - 1;
-        let (mut lvl, mut key) = (asked, key);
+        let (mut lvl, mut keys) = (asked, vec![key]);
         loop {
-            if let Some(hit) = self.block_at(levels, lvl, key, lvl != asked) {
-                return Some(self.hit_parasitics(levels, &hit));
+            for &key in &keys {
+                if let Some(hit) = self.block_at(levels, lvl, key, lvl != asked) {
+                    return Some(self.hit_parasitics(levels, &hit));
+                }
             }
             if lvl == 0 {
                 return None;
             }
-            key = self.port_above(&levels[lvl], key)?;
-            lvl -= 1;
+            let mut above: Vec<u32> = Vec::new();
+            for &key in &keys {
+                for k in self.ports_above(&levels[lvl], key) {
+                    if !above.contains(&k) {
+                        above.push(k);
+                    }
+                }
+            }
+            if above.is_empty() {
+                return None;
+            }
+            (lvl, keys) = (lvl - 1, above);
         }
     }
 
@@ -114,22 +127,24 @@ impl Netlist {
         None
     }
 
-    /// The net key, in the parent, of the net that net `key` of instance
-    /// `level` is joined to through its port: `None` when it is no port,
-    /// ground or a `.global` name, or the `X` line has too few nodes.
-    fn port_above(&self, level: &ScopeLevel<'_>, key: u32) -> Option<u32> {
-        if key == GROUND_KEY || self.globals.iter().any(|g| g.0 == key) {
-            return None;
+    /// The net keys, in the parent, of the nets that net `key` of
+    /// instance `level` is joined to through its ports, in port order:
+    /// none when it is no port, ground or a `.global` name, or for a port
+    /// past the nodes of the `X` line.
+    fn ports_above(&self, level: &ScopeLevel<'_>, key: u32) -> Vec<u32> {
+        let nets = self.def_nets(level.def);
+        let Some((parent, x)) = level.xline else {
+            return Vec::new();
+        };
+        if nets.is_ground(key) || nets.is_global(key) {
+            return Vec::new();
         }
-        let (parent, x) = level.xline?;
-        let def = level.def;
-        let port = self.defs[def.idx()]
-            .ports
-            .iter()
-            .position(|&p| self.joined_key(def, self.net_key(p)) == key)?;
         let holder = &self.defs[parent.idx()];
-        let node = *holder.element_pins(&holder.elements[x]).get(port)?;
-        Some(self.joined_key(parent, self.net_key(node)))
+        let nodes = holder.element_pins(&holder.elements[x]);
+        let above = self.def_nets(parent);
+        nets.ports_on(key)
+            .filter_map(|port| nodes.get(port).map(|&node| above.key(node)))
+            .collect()
     }
 
     /// The parasitics of `hit`, which say where the file has the net.

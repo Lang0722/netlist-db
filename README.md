@@ -477,8 +477,9 @@ states its one job; this table says where to start looking.
 | `summary`, `diagnostics` | `query/src/overview.rs` |
 | `list_subckts`, `subckt_info`, `subckt_text`, `instances_of` | `query/src/subckts.rs` |
 | `element_info` | `query/src/element_info.rs` |
-| `net_info`, `trace_net`; net keys and the net index | `query/src/nets.rs`, `query/src/nets/trace.rs`, `query/src/netkey.rs` |
-| The nets that `.connect` joins: the rule, and the caveats of the answers | `query/src/netkey/joined.rs`, `query/src/nets/joined.rs` |
+| `net_info`, `trace_net` | `query/src/nets.rs`, `query/src/nets/trace.rs` |
+| Net keys and the nets of a definition (`DefNets`: ground, ports, `.global` names, the net index) | `query/src/netkey.rs` |
+| The nets that `.connect` joins: the rule; where they meet DSPF blocks; the sentences of the answers | `query/src/netkey/connect.rs`, `query/src/dspf/logical.rs`, `query/src/connect_notes.rs` |
 | DSPF parasitic files | `query/src/dspf.rs`, `query/src/dspf/` (`scan`, names below a scope `below`, `terminal`, `fit_diags`, `lookup`), `query/src/paths/below.rs`; flattened paths: `query/src/flat.rs`, `query/src/paths/flattened.rs` |
 | Parameter resolution: the engine | `query/src/params/resolver.rs`, `funcs.rs`, `creation_order.rs`, `index.rs`, `budget.rs`, `graph.rs`, `fail.rs` |
 | `resolve_param`, `resolve_element`, `resolve_model` | `query/src/params/param.rs`, `element.rs`, `cards.rs` |

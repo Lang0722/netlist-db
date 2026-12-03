@@ -7,25 +7,27 @@
 //! `.global` names (golden `global_net`) are one net at every level, so a
 //! trace does not follow them through ports. The nodes that the `.connect`
 //! statements of a definition join are one net, named by the node that
-//! HSPICE keeps (see [`crate::netkey`]; the manual's rule, not probed); the
-//! caveats that say so are in module `joined`. An `X` line binds along the
+//! HSPICE keeps: the nets of a definition are read through its
+//! [`crate::netkey::DefNets`], and with an included DSPF through
+//! `Netlist::logical_net` ([`crate::dspf`]); the caveats that say so are
+//! in [`crate::connect_notes`]. An `X` line binds along the
 //! instance path (see [`crate::paths`]), so its port names come from that
 //! binding. Nothing is expanded: a definition gets its net index on its
 //! first query (see [`crate::netkey`]), and a trace visits only the
 //! instances it reaches, up to its depth and `MAX_HOPS` steps (module
 //! `trace`).
 
-mod joined;
 mod trace;
 
 use crate::{
     Netlist,
     api::{Conn, MAX_LIMIT, NetInfo, NetView, Page, QueryError, page},
+    connect_notes::AskedNet,
     dspf::{Dspf, ParasiticPin, ScopeLevel},
     intern::Sym,
     model::{Def, DefId, ElemIdx, ElemKind, PinRole, pin_role},
     names::suggest,
-    netkey::{GROUND_KEY, JoinedNet},
+    netkey::{ConnectedNet, DefNets, GROUND_KEY},
     paths::{BindScope, Capped, InstanceScope, ScopeUse, instance_scope},
     show::plural,
 };
@@ -135,8 +137,11 @@ struct FoundNet<'a> {
     asked_key: u32,
     /// The key of the answer: in the logical view, the logical net.
     key: u32,
-    /// The DSPF `*|NET` block of the answer, and its index there.
+    /// The DSPF `*|NET` block of the answer, and its index there (the
+    /// first one in the file, see `Netlist::logical_net`).
     block: Option<(&'a Dspf, u32)>,
+    /// The other blocks of the answer, which `.connect` joins to it.
+    more_blocks: Vec<u32>,
     pins: Cow<'a, [(u32, u32)]>,
     /// The pins of parasitic lines (physical view), in line order.
     parasitic: Vec<ParasiticPin>,
@@ -147,8 +152,8 @@ struct FoundNet<'a> {
     is_port: bool,
     /// A node that only parasitic R and C touch (logical view).
     only_parasitic: bool,
-    /// The net that `.connect` statements join, when they join its nodes.
-    joined: Option<&'a JoinedNet>,
+    /// The nets that `.connect` statements join in it.
+    connected: Vec<&'a ConnectedNet>,
 }
 
 /// A pin of the physical view: of an element of the model (its index and
@@ -189,76 +194,37 @@ impl PinNotes {
 }
 
 impl Netlist {
-    /// The logical net of net `key` of `def`: with an included DSPF, the
-    /// `*|NET` block that names the node, or else the node that `.connect`
-    /// joins it to (and the net key of the block); else the net that
-    /// `.connect` joins the node to; else `key`.
-    fn logical(&self, def: DefId, key: u32) -> (u32, Option<(&Dspf, u32)>) {
-        let joined = self.joined_key(def, key);
-        if let Some(d) = self.included_dspf(def) {
-            let block = d
-                .by_node
-                .get(&key)
-                .or_else(|| (joined != key).then(|| d.by_node.get(&joined)).flatten());
-            if let Some(&i) = block {
-                return (d.nets[i as usize].key.unwrap_or(key), Some((d, i)));
-            }
-        }
-        (joined, None)
-    }
-
-    /// The pins on `nodes` of `def`, in line order. In a definition with an
-    /// included DSPF, without its parasitic R and C unless `physical`. A
-    /// node that `.connect` joins gives the pins of its joined net.
-    fn pins_on<'a>(&'a self, def: DefId, nodes: &[u32], physical: bool) -> Cow<'a, [(u32, u32)]> {
-        let index = self.net_index(def);
-        let filter = !physical && self.included_dspf(def).is_some();
-        let joined = self.joined(def);
+    /// The pins on `nodes` (keys before `.connect`) of the definition of
+    /// `nets`, in line order. In a definition with an included DSPF,
+    /// without its parasitic R and C unless `physical`. A node that
+    /// `.connect` joins gives the pins of its joined net.
+    fn pins_on<'a>(
+        &'a self,
+        nets: &DefNets<'a>,
+        nodes: &[u32],
+        physical: bool,
+    ) -> Cow<'a, [(u32, u32)]> {
+        let filter = !physical && self.included_dspf(nets.def()).is_some();
         if let [one] = nodes
             && !filter
         {
-            let one = joined.map_or(*one, |j| j.key(*one));
-            return Cow::Borrowed(index.pins_of(one));
+            return Cow::Borrowed(nets.pins(nets.joined(*one)));
         }
-        let mut keys: Vec<u32> = nodes.to_vec();
-        if let Some(j) = joined {
+        let mut keys: Vec<u32> = nodes.iter().map(|&k| nets.joined(k)).collect();
+        if nets.has_connect() {
             // two nodes of a DSPF net can be in one joined net
-            keys.iter_mut().for_each(|k| *k = j.key(*k));
             keys.sort_unstable();
             keys.dedup();
         }
-        let mut out: Vec<(u32, u32)> = keys
-            .iter()
-            .flat_map(|&n| index.pins_of(n))
-            .copied()
-            .collect();
+        let mut out: Vec<(u32, u32)> = keys.iter().flat_map(|&n| nets.pins(n)).copied().collect();
         out.sort_unstable();
         Cow::Owned(out)
     }
 
-    /// The pins of the logical net `key` of `def` (see [`Self::logical`]).
-    fn logical_pins(&self, def: DefId, key: u32) -> Cow<'_, [(u32, u32)]> {
-        match self.logical(def, key) {
-            (_, Some((d, i))) => self.pins_on(def, &d.nets[i as usize].nodes, false),
-            (k, None) => self.pins_on(def, &[k], false),
-        }
-    }
-
-    /// The name of logical net `lkey`, for the node `node` that it holds
-    /// (`0` for ground: a DSPF block named `gnd` holds other nodes).
-    fn logical_name(&self, lkey: u32, node: Sym) -> &str {
-        if lkey == self.net_key(node) {
-            self.syms.name(node)
-        } else if lkey == GROUND_KEY {
-            "0"
-        } else {
-            self.syms.name(Sym(lkey))
-        }
-    }
-
-    /// The `.global` names: by key.
-    fn is_global_key(&self, key: u32) -> bool {
-        key != GROUND_KEY && self.globals.iter().any(|g| g.0 == key)
+    /// The pins of the logical net of the node with key `key` (see
+    /// `Netlist::logical_net`).
+    fn logical_pins<'a>(&'a self, nets: &DefNets<'a>, key: u32) -> Cow<'a, [(u32, u32)]> {
+        self.pins_on(nets, self.logical_net(nets, key).nodes(), false)
     }
 
     /// The chain of instances from the root to the instance that
@@ -445,7 +411,7 @@ impl Netlist {
                 (answer, local, vec![note])
             }
         };
-        notes.extend(self.joined_nets(&answer.info, &local));
+        notes.extend(self.full_name_collisions(&answer.info, &local));
         for (k, n) in notes.iter().enumerate() {
             answer.info.caveats.insert(k, n.clone());
         }
@@ -495,7 +461,7 @@ impl Netlist {
     /// and also a top-level net written `x1.n`): HSPICE joins them into one
     /// node, so their pins are on this net too. Ground and the `.global`
     /// names are one net already.
-    fn joined_nets(&self, info: &NetInfo, local: &str) -> Vec<String> {
+    fn full_name_collisions(&self, info: &NetInfo, local: &str) -> Vec<String> {
         if info.is_ground || info.is_global {
             return Vec::new();
         }
@@ -566,7 +532,7 @@ impl Netlist {
         let found = self
             .find_net(def, asked, view)
             .map_err(NetMiss::NoSuchNet)?;
-        let shown = self.shown_name(&found, asked);
+        let shown = self.shown_name(&found, def, asked);
         let parasitics = self.net_parasitics(&here.path, def, found.key).or_else(|| {
             // no DSPF: no work
             (!self.dspf.is_empty())
@@ -575,8 +541,7 @@ impl Netlist {
         });
         let mut caveats = chain.caveats.clone();
         caveats.extend(self.net_caveats(&found, def, asked, &shown, view));
-        let dspf = parasitics.is_some() || self.included_dspf(def).is_some();
-        caveats.extend(self.joined_caveats(&found, def, asked, &shown, dspf));
+        caveats.extend(self.connect_caveats(&found, def, asked, &shown, parasitics.is_some()));
         let incomplete = self.incomplete(def, &found.pins);
         caveats.extend(incomplete.caveats);
         let mut notes = PinNotes::new();
@@ -694,25 +659,16 @@ impl Netlist {
     /// both read the file again (see `crate::dspf`).
     fn find_net(&self, def: DefId, asked: &str, view: NetView) -> Result<FoundNet<'_>, QueryError> {
         let d = &self.defs[def.idx()];
+        let nets = self.def_nets(def);
         let asked_key = self.asked_key(asked);
         let physical = view == NetView::Physical;
-        let (mut key, mut block) = if physical {
-            let block = self
-                .included_dspf(def)
-                .and_then(|x| Some((x, *x.by_name.get(&asked_key)?)));
-            let key = match block {
-                Some(_) => asked_key,
-                None => self.joined_key(def, asked_key),
-            };
-            (key, block)
+        let mut net = if physical {
+            self.physical_net(&nets, asked_key)
         } else {
-            self.logical(def, asked_key)
+            self.logical_net(&nets, asked_key)
         };
-        let mut pins = match block {
-            Some((x, i)) => self.pins_on(def, &x.nets[i as usize].nodes, physical),
-            None => self.pins_on(def, &[key], physical),
-        };
-        let index = self.net_index(def);
+        let (mut key, mut block) = (net.key, net.block);
+        let mut pins = self.pins_on(&nets, net.nodes(), physical);
         let mut facts = crate::dspf::NodeFacts::default();
         let mut parasitic = Vec::new();
         if let Some(x) = self.included_dspf(def) {
@@ -722,9 +678,9 @@ impl Netlist {
                     && block.is_none()
                     && let Some(i) = facts.block
                 {
-                    key = x.nets[i as usize].key.unwrap_or(key);
-                    block = Some((x, i));
-                    pins = self.pins_on(def, &x.nets[i as usize].nodes, false);
+                    net = self.block_net(&nets, x, i, key);
+                    (key, block) = (net.key, net.block);
+                    pins = self.pins_on(&nets, net.nodes(), false);
                 }
             }
             if physical {
@@ -732,17 +688,7 @@ impl Netlist {
                     Some((x, i)) => x.block_nodes(i)?,
                     None => std::iter::once(asked.to_ascii_lowercase().into()).collect(),
                 };
-                // the nodes that `.connect` joins to them are on the net
-                if let Some(j) = self.joined(def) {
-                    let more: Vec<Box<str>> = nodes
-                        .iter()
-                        .filter_map(|n| self.syms.get(n))
-                        .filter_map(|s| j.net(j.key(self.net_key(s))))
-                        .flat_map(|jn| jn.nodes.iter())
-                        .map(|&s| self.syms.name(s).to_ascii_lowercase().into())
-                        .collect();
-                    nodes.extend(more);
-                }
+                self.add_joined_nodes(&nets, &net, &mut nodes)?;
                 parasitic = self.parasitic_pins(def, &nodes)?;
             }
         }
@@ -750,16 +696,18 @@ impl Netlist {
             asked_key,
             key,
             block,
-            is_ground: key == GROUND_KEY,
-            is_global: self.is_global_key(key),
-            is_port: d
-                .ports
-                .iter()
-                .any(|&p| self.joined_key(def, self.net_key(p)) == key),
+            more_blocks: net.more_blocks,
+            is_ground: nets.is_ground(key),
+            is_global: nets.is_global(key),
+            is_port: nets.is_port(key),
             only_parasitic: pins.is_empty()
                 && parasitic.is_empty()
-                && (!index.pins_of(asked_key).is_empty() || facts.touched),
-            joined: self.joined(def).and_then(|j| j.net(key)),
+                && (!nets.pins(asked_key).is_empty() || facts.touched),
+            connected: net
+                .connected
+                .iter()
+                .filter_map(|&k| nets.connected(k))
+                .collect(),
             pins,
             parasitic,
             spelled: facts.spelled,
@@ -771,11 +719,11 @@ impl Netlist {
             || found.is_global
             || found.is_ground
             || found.block.is_some()
-            || found.joined.is_some()
+            || !found.connected.is_empty()
         {
             return Ok(found);
         }
-        let keys = index.keys();
+        let keys = nets.keys();
         let names = keys
             .iter()
             .filter(|&&k| k != GROUND_KEY)
@@ -798,13 +746,13 @@ impl Netlist {
     /// asked (`0` for a node that `.connect` joins to ground), the node that
     /// HSPICE keeps for a node that `.connect` replaces, else the deck's
     /// spelling.
-    fn shown_name(&self, found: &FoundNet<'_>, asked: &str) -> String {
+    fn shown_name(&self, found: &FoundNet<'_>, def: DefId, asked: &str) -> String {
         if let Some((x, i)) = found.block {
             x.nets[i as usize].name.clone()
         } else if found.is_ground && found.asked_key == GROUND_KEY {
             asked.to_owned()
         } else if found.key != found.asked_key {
-            self.joined_name(found.key).to_owned()
+            self.def_nets(def).name(found.key).to_owned()
         } else {
             self.syms.get(asked).map_or_else(
                 || found.spelled.clone().unwrap_or_else(|| asked.to_owned()),
@@ -846,6 +794,38 @@ impl Netlist {
             ));
         }
         caveats
+    }
+
+    /// The caveats of net `found` of `def` (asked as `asked`, shown as
+    /// `shown`) that come from `.connect`: its joined nets, the DSPF blocks
+    /// that they join, and the `.connect` statements of `.alter` blocks
+    /// that name its nodes. `sim_dspf`: a `.option sim_dspf` file gives the
+    /// net parasitics.
+    fn connect_caveats(
+        &self,
+        found: &FoundNet<'_>,
+        def: DefId,
+        asked: &str,
+        shown: &str,
+        sim_dspf: bool,
+    ) -> Vec<String> {
+        if self.defs[def.idx()].connects.is_empty() {
+            return Vec::new();
+        }
+        let nets = self.def_nets(def);
+        let net = AskedNet {
+            asked,
+            asked_key: found.asked_key,
+            shown,
+            key: found.key,
+            in_block: found.block.is_some(),
+            dspf: sim_dspf || self.included_dspf(def).is_some(),
+            pins: &found.pins,
+        };
+        let mut out = self.connect_net_caveats(&nets, &net, &found.connected);
+        out.extend(self.joined_blocks_caveat(found.block, &found.more_blocks));
+        out.extend(self.connect_alter_caveats(&nets, found.key, found.asked_key));
+        out
     }
 
     /// The elements on `pins` of `def` of types that the parser does not

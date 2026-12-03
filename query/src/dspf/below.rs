@@ -174,17 +174,12 @@ impl NameFit {
     }
 }
 
-/// The definition `def` has net `key`: a pin on it, or a port.
+/// The definition `def` has the net of the node with key `key` (before
+/// `.connect`): a pin on it, or a port.
 fn def_has_net(net: &Netlist, def: DefId, key: u32) -> bool {
-    key != NO_KEY
-        && (!net
-            .net_index(def)
-            .pins_of(net.joined_key(def, key))
-            .is_empty()
-            || net.defs[def.idx()]
-                .ports
-                .iter()
-                .any(|&p| net.net_key(p) == key))
+    let nets = net.def_nets(def);
+    let key = nets.joined(key);
+    key != NO_KEY && (!nets.pins(key).is_empty() || nets.is_port(key))
 }
 
 /// Resolves the names of a back-annotated file below the instance of its
@@ -254,8 +249,9 @@ impl<'n> Resolver<'n> {
                 .add(false, || format!("`{name}` (no net `{local}` in {place})"));
             return;
         }
-        let key = self.net.joined_key(def, key);
-        self.fit.below.add(at, key, b);
+        self.fit
+            .below
+            .add(at, self.net.def_nets(def).joined(key), b);
     }
 
     /// The `*|I` record of the pin `pin` of the instance path `inst`, as

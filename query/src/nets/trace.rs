@@ -8,7 +8,6 @@ use crate::{
     api::{Hop, MAX_LIMIT, NetTrace, NetView, Page, QueryError, TraceDir, page},
     intern::Sym,
     model::{DefId, ElemKind},
-    netkey::GROUND_KEY,
     paths::{Capped, Want, walk},
 };
 use std::collections::{HashSet, VecDeque};
@@ -44,6 +43,10 @@ struct TraceNotes {
     renamed: Capped,
     /// A net that `.connect` statements join.
     joined: Capped,
+    /// A `.connect` statement of such a net in an `.if` branch.
+    joined_if: Capped,
+    /// A `.connect` statement of an `.alter` block on a net reached.
+    joined_alter: Capped,
 }
 
 /// The elements of types that the parser does not read, and the element
@@ -125,11 +128,12 @@ impl Netlist {
         let mut trace = Trace::new(self, &chain.levels, dir, depth);
         trace.record_incomplete(&from, key);
         trace.note_joined(&from, key, &info.net);
-        if key == GROUND_KEY || self.is_global_key(key) {
+        let nets = self.def_nets(from.scope.def);
+        if nets.is_ground(key) || nets.is_global(key) {
             caveats.push(format!(
                 "`{}` is {}: it is one net at every level by its name, so the trace does not follow it through ports",
                 info.net,
-                if key == GROUND_KEY { "ground" } else { "a `.global` net" }
+                if nets.is_ground(key) { "ground" } else { "a `.global` net" }
             ));
         } else {
             trace.run(from, key);
@@ -171,6 +175,8 @@ impl<'n> Trace<'n> {
                 stopped: Capped::new("net"),
                 renamed: Capped::new("step"),
                 joined: Capped::new("net"),
+                joined_if: Capped::new("net"),
+                joined_alter: Capped::new("net"),
             },
             incomplete: TraceIncomplete::default(),
             full: false,
@@ -224,13 +230,14 @@ impl<'n> Trace<'n> {
         }
         hop.connectivity_incomplete = self.record_incomplete(&to, key);
         self.note_joined(&to, key, &hop.to_net);
-        if key == GROUND_KEY || self.net.is_global_key(key) {
+        let nets = self.net.def_nets(to.scope.def);
+        if nets.is_ground(key) || nets.is_global(key) {
             self.notes.stopped.add(|| {
                 format!(
                     "`{}` in `{}` is {}: one net at every level by its name, so the trace does not follow it further",
                     hop.to_net,
                     hop.to_scope,
-                    if key == GROUND_KEY { "ground" } else { "a `.global` net" }
+                    if nets.is_ground(key) { "ground" } else { "a `.global` net" }
                 )
             });
         } else {
@@ -247,7 +254,8 @@ impl<'n> Trace<'n> {
         let node = &step.at;
         let from_net = net.syms.name(Sym(step.key));
         let d = &net.defs[node.scope.def.idx()];
-        for &(i, k) in net.logical_pins(node.scope.def, step.key).iter() {
+        let nets = net.def_nets(node.scope.def);
+        for &(i, k) in net.logical_pins(&nets, step.key).iter() {
             let e = &d.elements[i as usize];
             if e.kind != ElemKind::Instance {
                 continue;
@@ -280,7 +288,8 @@ impl<'n> Trace<'n> {
                 }
             }
             let port = ports[k as usize];
-            let to_key = net.logical(t, net.net_key(port)).0;
+            let child = net.def_nets(t);
+            let to_key = net.logical_net(&child, net.net_key(port)).key;
             let to = NetScope {
                 scope: node.scope.child(net, t),
                 path: child_path.clone(),
@@ -291,7 +300,7 @@ impl<'n> Trace<'n> {
                 from_net: from_net.to_owned(),
                 via_instance: child_path,
                 to_scope: to.path.clone(),
-                to_net: net.logical_name(to_key, port).to_owned(),
+                to_net: child.name_for(to_key, port).to_owned(),
                 direction: "down".to_owned(),
                 depth: step.depth + 1,
                 connectivity_incomplete: false,
@@ -321,7 +330,8 @@ impl<'n> Trace<'n> {
         let hd = &net.defs[holder.idx()];
         let x = &hd.elements[xi];
         let pins = hd.element_pins(x);
-        let on_net = |port: Sym| net.logical(node.scope.def, net.net_key(port)).0 == step.key;
+        let (nets, above) = (net.def_nets(node.scope.def), net.def_nets(parent.scope.def));
+        let on_net = |port: Sym| net.logical_net(&nets, net.net_key(port)).key == step.key;
         let on_port = d.ports.iter().any(|&port| on_net(port));
         // as down: an `X` line whose node count is not the port count binds
         // no port
@@ -339,13 +349,13 @@ impl<'n> Trace<'n> {
                 continue;
             }
             let m = pins[p];
-            let to_key = net.logical(parent.scope.def, net.net_key(m)).0;
+            let to_key = net.logical_net(&above, net.net_key(m)).key;
             let hop = Hop {
                 from_scope: node.path.clone(),
                 from_net: from_net.to_owned(),
                 via_instance: node.path.clone(),
                 to_scope: parent.path.clone(),
-                to_net: net.logical_name(to_key, m).to_owned(),
+                to_net: above.name_for(to_key, m).to_owned(),
                 direction: "up".to_owned(),
                 depth: step.depth + 1,
                 connectivity_incomplete: false,
@@ -365,7 +375,7 @@ impl<'n> Trace<'n> {
         let net = self.net;
         let def = at.scope.def;
         let d = &net.defs[def.idx()];
-        let pins = net.logical_pins(def, key);
+        let pins = net.logical_pins(&net.def_nets(def), key);
         let unparsed = net.unparsed_in(def, &pins);
         let names = unparsed
             .iter()
@@ -387,21 +397,28 @@ impl<'n> Trace<'n> {
     }
 
     /// Notes net `key` of `at` (named `name`) when `.connect` statements
-    /// of its definition join its nodes: the trace goes on from all of
-    /// them.
+    /// of its definition join its nodes (the trace goes on from all of
+    /// them), with the caveats of those statements in `.if` branches and
+    /// in `.alter` blocks.
     fn note_joined(&mut self, at: &NetScope, key: u32, name: &str) {
         let net = self.net;
-        let Some(jn) = net.joined(at.scope.def).and_then(|j| j.net(key)) else {
+        let def = at.scope.def;
+        if net.defs[def.idx()].connects.is_empty() {
             return;
-        };
-        self.notes.joined.add(|| {
-            let nodes: Vec<&str> = jn.nodes.iter().map(|&s| net.syms.name(s)).collect();
-            format!(
-                "`{name}` in `{}` joins the nodes {} by `.connect`: HSPICE evaluates them as one node (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed), so the trace goes on from all of them",
-                at.path,
-                nodes.join(", ")
-            )
-        });
+        }
+        let nets = net.def_nets(def);
+        let logical = net.logical_net(&nets, key);
+        for cn in logical.connected.iter().filter_map(|&k| nets.connected(k)) {
+            self.notes
+                .joined
+                .add(|| net.connect_trace_note(cn, name, &at.path));
+            if let Some(c) = net.connect_if_caveat(def, cn) {
+                self.notes.joined_if.add(|| c);
+            }
+        }
+        for c in net.connect_alter_caveats(&nets, key, key) {
+            self.notes.joined_alter.add(|| c);
+        }
     }
 
     /// The answer of the trace: its hops, and the caveats of where it
@@ -415,6 +432,8 @@ impl<'n> Trace<'n> {
             stopped,
             renamed,
             joined,
+            joined_if,
+            joined_alter,
         } = self.notes;
         let mut caveats: Vec<String> = [unbound, mismatch, stopped, renamed]
             .into_iter()
@@ -440,7 +459,11 @@ impl<'n> Trace<'n> {
                 incomplete.names.len()
             ));
         }
-        caveats.extend(joined.done());
+        caveats.extend(
+            [joined, joined_if, joined_alter]
+                .into_iter()
+                .filter_map(Capped::done),
+        );
         Finished {
             hops: self.hops,
             truncated: self.full || self.cut,

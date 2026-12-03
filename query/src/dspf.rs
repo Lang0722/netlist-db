@@ -83,11 +83,19 @@
 //!   (`dspf_device_missing`), a pin that names no terminal
 //!   (`dspf_pin_unknown`), and the records read without their letter
 //!   (Info `dspf_device_letter`).
+//!
+//! The net of a node in a definition with an included DSPF (its block,
+//! and the blocks and nodes that `.connect` joins to it) is decided in
+//! module `logical`, on top of the nets of the definition that
+//! [`crate::netkey::DefNets`] gives; the queries and the lookup above a
+//! level ask it, and the ports and `.global` names of a net, of
+//! `DefNets`.
 
 mod below;
 mod detail;
 mod fit_diags;
 mod kept;
+mod logical;
 mod lookup;
 mod terminal;
 

@@ -1,13 +1,15 @@
 //! The caveats of the runs other than the first: the `.alter` blocks that
-//! change a definition, an element, an option or the temperature, and the
-//! analyses that sweep a name. The answers describe the first run, with
-//! these caveats: parameter resolution (`crate::params`),
-//! `crate::element_info` and `crate::subckts` add them.
+//! change a definition, an element, an option, the temperature or the
+//! nodes that `.connect` joins, and the analyses that sweep a name. The
+//! answers describe the first run, with these caveats: parameter
+//! resolution (`crate::params`), `crate::element_info`, `crate::subckts`
+//! and the net queries (`crate::nets`) add them.
 
 use crate::{
     Netlist,
     intern::Sym,
-    model::{DefId, ElemIdx, Parhier, ROOT},
+    model::{ConnectDef, DefId, ElemIdx, Parhier, ROOT},
+    netkey::DefNets,
     paths::Walk,
 };
 
@@ -137,6 +139,38 @@ impl Netlist {
                         self.loc_string(p.loc)
                     )
                 })
+            })
+            .collect()
+    }
+
+    /// The caveats of the `.connect` statements of `.alter` blocks of the
+    /// definition of `nets` that name a node of net `key` (asked with the
+    /// key `asked`, before `.connect`): they are not applied (see
+    /// `crate::netkey`).
+    pub(crate) fn connect_alter_caveats(
+        &self,
+        nets: &DefNets<'_>,
+        key: u32,
+        asked: u32,
+    ) -> Vec<String> {
+        let on_net = |c: &ConnectDef| {
+            [c.node1, c.node2].iter().any(|&s| {
+                let k = self.net_key(s);
+                k == asked || nets.joined(k) == key
+            })
+        };
+        self.defs[nets.def().idx()]
+            .connects
+            .iter()
+            .filter(|c| on_net(c))
+            .filter_map(|c| {
+                let a = c.alter?;
+                Some(format!(
+                    "`.connect {} {}` of .alter #{a} at {} joins these nodes in the later runs: this answer describes the first run",
+                    self.syms.name(c.node1),
+                    self.syms.name(c.node2),
+                    self.loc_string(c.loc)
+                ))
             })
             .collect()
     }

@@ -1,31 +1,20 @@
 //! The lowering of `.connect` statements, and the load diagnostics of
 //! their forms: two ports of one definition, a node connected to itself,
-//! and a hierarchical name. None of these forms was run in HSPICE: the
-//! rule of each is the manual's, as far as it is known (`golden/NOTES.md`,
-//! "Choices not probed", `.connect`; the decks of
-//! `scripts/hspice_kit/connect/` ask HSPICE).
+//! and a hierarchical name ([`connect_problem`], which also orders them).
+//! None of these forms was run in HSPICE: the rule of each is the
+//! manual's, as far as it is known (`golden/NOTES.md`, "Choices not
+//! probed", `.connect`; the decks of `scripts/hspice_kit/connect/` ask
+//! HSPICE).
 
 use super::Lower;
 use crate::{
     api::Level,
+    connect_notes::MANUAL,
     model::{ConnectDef, DefId, LocIdx},
+    netkey::{ConnectProblem, connect_problem},
     text::line_at,
 };
 use netlist_db::ast::ConnectBuilder;
-
-/// What is wrong with the form of a `.connect` statement, if anything.
-enum ConnectForm {
-    /// Two names that are one node: nothing to join.
-    SameNode,
-    /// Two ports of the definition: the manual says that HSPICE rejects
-    /// the definition.
-    TwoPorts,
-    /// A name with a `.`: a node of another level, which the manual
-    /// forbids (`node`, the first such name).
-    Hierarchical { node: String },
-    /// Two node names of this level.
-    Plain,
-}
 
 impl<'p> Lower<'p> {
     /// Adds the `.connect` statement `c` of file `pid` to `def`: its two
@@ -47,40 +36,18 @@ impl<'p> Lower<'p> {
             alter: self.alter,
             in_if: self.open_ifs > 0,
         };
-        let form = self.connect_form(&stmt, def);
+        let problem = connect_problem(&self.net, def, &stmt);
         self.net.defs[def.idx()].connects.push(stmt);
-        if report {
-            self.report_connect(form, def, loc, &line_at(text, c.node1.start));
+        if report && let Some(problem) = problem {
+            self.report_connect(problem, def, loc, &line_at(text, c.node1.start));
         }
     }
 
-    /// The form of `c`, a statement of `def`.
-    fn connect_form(&self, c: &ConnectDef, def: DefId) -> ConnectForm {
-        let syms = &self.net.syms;
-        let ports = &self.net.defs[def.idx()].ports;
-        if self.net.net_key(c.node1) == self.net.net_key(c.node2) {
-            ConnectForm::SameNode
-        } else if ports.contains(&c.node1) && ports.contains(&c.node2) {
-            ConnectForm::TwoPorts
-        } else if let Some(&n) = [c.node1, c.node2]
-            .iter()
-            .find(|&&n| syms.name(n).contains('.'))
-        {
-            ConnectForm::Hierarchical {
-                node: syms.name(n).to_owned(),
-            }
-        } else {
-            ConnectForm::Plain
-        }
-    }
-
-    /// The diagnostic of a `.connect` statement of `def` of the form
-    /// `form`, on line `loc` (with the text `line`).
-    fn report_connect(&mut self, form: ConnectForm, def: DefId, loc: LocIdx, line: &str) {
-        const MANUAL: &str = "the rule is the HSPICE manual's, not probed";
-        let (level, code, what) = match form {
-            ConnectForm::Plain => return,
-            ConnectForm::SameNode => (
+    /// The diagnostic of a `.connect` statement of `def` with the problem
+    /// `problem`, on line `loc` (with the text `line`).
+    fn report_connect(&mut self, problem: ConnectProblem, def: DefId, loc: LocIdx, line: &str) {
+        let (level, code, what) = match problem {
+            ConnectProblem::SameNode => (
                 Level::Warning,
                 "connect_same_node",
                 format!(
@@ -88,7 +55,7 @@ impl<'p> Lower<'p> {
                     self.net.place(def)
                 ),
             ),
-            ConnectForm::TwoPorts => (
+            ConnectProblem::TwoPorts => (
                 Level::Error,
                 "connect_ports",
                 format!(
@@ -96,14 +63,17 @@ impl<'p> Lower<'p> {
                     self.net.def_display(def)
                 ),
             ),
-            ConnectForm::Hierarchical { node } => (
-                Level::Warning,
-                "connect_hier_name",
-                format!(
-                    "`.connect` names `{node}`, a name with a `.` {}: the HSPICE manual allows only nodes of one level (the main circuit or one subckt), so HSPICE can reject it. Answers read `{node}` as a node name of this level, as written ({MANUAL})",
-                    self.net.place(def)
-                ),
-            ),
+            ConnectProblem::Hierarchical { node } => {
+                let node = self.net.syms.name(node);
+                (
+                    Level::Warning,
+                    "connect_hier_name",
+                    format!(
+                        "`.connect` names `{node}`, a name with a `.` {}: the HSPICE manual allows only nodes of one level (the main circuit or one subckt), so HSPICE can reject it. Answers read `{node}` as a node name of this level, as written ({MANUAL})",
+                        self.net.place(def)
+                    ),
+                )
+            }
         };
         let message = format!("{what}. Line: `{line}`");
         self.diag(level, code, message, Some(loc));

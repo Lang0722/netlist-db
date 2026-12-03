@@ -1,18 +1,29 @@
-//! Net keys and the per-definition net index: the one place that decides
-//! which names are ground, which nodes `.connect` joins, and the pins of
-//! each net of a definition.
+//! Net keys, and the nets of a definition as the answers read them: the
+//! one place that decides which names are ground, which nodes `.connect`
+//! joins, whether a net is a port or a `.global` net, and the pins of each
+//! net of a definition.
 //!
 //! A net key is the symbol id of a net name, except that every name that
-//! HSPICE reads as ground has the one key [`GROUND_KEY`]. Connectivity
-//! ([`crate::nets`]) and the DSPF reader ([`crate::dspf`]) both key nets
-//! this way. In a definition with `.connect` statements, the nodes that
-//! they join are one net, with the key of the node that HSPICE keeps
-//! ([`joined`]): the index files their pins under that key, and
-//! [`Netlist::joined_key`] gives it.
+//! HSPICE reads as ground has the one key [`GROUND_KEY`]. In a definition
+//! with `.connect` statements, the nodes that they join are one net, with
+//! the key of the node that HSPICE keeps (module `connect`, which holds
+//! the rule and the invariants of its result). [`Netlist::def_nets`] gives
+//! the view of one definition that the queries ask ([`DefNets`]): the key
+//! of a node, whether a net is ground, a `.global` net or a port, the
+//! `.connect` net of a key, the name of a net and its pins. Connectivity
+//! ([`crate::nets`]), `element_info` and the DSPF reader ([`crate::dspf`],
+//! which adds the `*|NET` blocks of a definition to this view:
+//! `Netlist::logical_net`) read nets only through it.
+//!
+//! The joined nets of a definition ([`ConnectUnion`]) are computed on
+//! their first use, apart from its pin index: the key of one node does
+//! not need the pins. The index ([`NetIndex`]) files the pins of the
+//! joined nodes under the key of their net; a definition with no
+//! `.connect` does no more work per pin for it.
 
-mod joined;
+mod connect;
 
-pub(crate) use joined::{Joined, JoinedNet};
+pub(crate) use connect::{ConnectProblem, ConnectUnion, ConnectedNet, connect_problem};
 
 use crate::{
     Netlist,
@@ -57,7 +68,8 @@ impl GroundSyms {
 }
 
 impl Netlist {
-    /// The key of net `s` in a [`NetIndex`].
+    /// The key of net `s` in a [`NetIndex`], before `.connect` (see
+    /// [`DefNets::key`]).
     pub(crate) fn net_key(&self, s: Sym) -> u32 {
         if is_ground_name(self.syms.name(s)) {
             GROUND_KEY
@@ -76,38 +88,151 @@ impl Netlist {
         }
     }
 
+    /// The net with key `key` has a `.global` name (ground is not one).
+    pub(crate) fn is_global_key(&self, key: u32) -> bool {
+        key != GROUND_KEY && self.globals.iter().any(|g| g.0 == key)
+    }
+
+    /// The nets of definition `def` (see [`DefNets`]).
+    pub(crate) fn def_nets(&self, def: DefId) -> DefNets<'_> {
+        DefNets {
+            net: self,
+            def,
+            union: self.connect_union(def),
+        }
+    }
+
     /// The joined nets of the `.connect` statements of definition `def`
-    /// (`None` when it has none that join two nodes).
-    pub(crate) fn joined(&self, def: DefId) -> Option<&Joined> {
+    /// (`None` when it has none that join two nodes), computed on first
+    /// use. A deck with no `.connect` allocates nothing for them.
+    fn connect_union(&self, def: DefId) -> Option<&ConnectUnion> {
         if self.defs[def.idx()].connects.is_empty() {
             return None;
         }
-        self.net_index(def).joined.as_deref()
-    }
-
-    /// The key of the net of a node with key `key` in definition `def`:
-    /// the joined net when `.connect` joins the node to others, else `key`.
-    pub(crate) fn joined_key(&self, def: DefId, key: u32) -> u32 {
-        self.joined(def).map_or(key, |j| j.key(key))
-    }
-
-    /// The name in answers of the net with key `key` that a node takes
-    /// (see [`Netlist::joined_key`]): `0` for ground, else the name of the
-    /// node that HSPICE keeps.
-    pub(crate) fn joined_name(&self, key: u32) -> &str {
-        if key == GROUND_KEY {
-            "0"
-        } else {
-            self.syms.name(Sym(key))
-        }
+        let all = self
+            .connect_unions
+            .get_or_init(|| (0..self.defs.len()).map(|_| OnceLock::new()).collect());
+        all[def.idx()]
+            .get_or_init(|| ConnectUnion::of(self, &self.defs[def.idx()]).map(Box::new))
+            .as_deref()
     }
 
     /// The net index of definition `def` (built on first use).
-    pub(crate) fn net_index(&self, def: DefId) -> &NetIndex {
+    fn net_index(&self, def: DefId) -> &NetIndex {
         let all = self
             .net_index
             .get_or_init(|| (0..self.defs.len()).map(|_| OnceLock::new()).collect());
-        all[def.idx()].get_or_init(|| NetIndex::build(self, &self.defs[def.idx()]))
+        all[def.idx()]
+            .get_or_init(|| NetIndex::build(self, &self.defs[def.idx()], self.connect_union(def)))
+    }
+}
+
+/// The nets of one definition, as every query reads them: the net of a
+/// node is ground for a name of ground, else the net that `.connect` joins
+/// it to (see [`ConnectUnion`]), else its own. Ports and `.global` names
+/// are asked of the key of a net, so a port that `.connect` joins to a
+/// node makes the net of both a port. Cheap to make: the pin index is
+/// built on the first [`DefNets::pins`].
+#[derive(Clone, Copy)]
+pub(crate) struct DefNets<'n> {
+    net: &'n Netlist,
+    def: DefId,
+    union: Option<&'n ConnectUnion>,
+}
+
+impl<'n> DefNets<'n> {
+    /// The definition.
+    pub(crate) fn def(&self) -> DefId {
+        self.def
+    }
+
+    /// The `.connect` statements of the definition join two nodes.
+    pub(crate) fn has_connect(&self) -> bool {
+        self.union.is_some()
+    }
+
+    /// The key of the net of node `s`.
+    pub(crate) fn key(&self, s: Sym) -> u32 {
+        self.joined(self.net.net_key(s))
+    }
+
+    /// The key of the net of a node whose own key is `k` (as
+    /// [`Netlist::net_key`] or [`Netlist::asked_key`] give it).
+    pub(crate) fn joined(&self, k: u32) -> u32 {
+        self.union.map_or(k, |u| u.key(k))
+    }
+
+    /// The net `key` is ground.
+    pub(crate) fn is_ground(&self, key: u32) -> bool {
+        key == GROUND_KEY
+    }
+
+    /// The net `key` is a `.global` net.
+    pub(crate) fn is_global(&self, key: u32) -> bool {
+        self.net.is_global_key(key)
+    }
+
+    /// The net `key` is a port of the definition.
+    pub(crate) fn is_port(&self, key: u32) -> bool {
+        self.ports_on(key).next().is_some()
+    }
+
+    /// The positions of the ports of the definition on net `key`, in
+    /// order.
+    pub(crate) fn ports_on(&self, key: u32) -> impl Iterator<Item = usize> + use<'n> {
+        let nets = *self;
+        self.net.defs[self.def.idx()]
+            .ports
+            .iter()
+            .enumerate()
+            .filter(move |&(_, &p)| nets.key(p) == key)
+            .map(|(i, _)| i)
+    }
+
+    /// The net with key `key`, when `.connect` statements join its nodes.
+    pub(crate) fn connected(&self, key: u32) -> Option<&'n ConnectedNet> {
+        self.union?.net(key)
+    }
+
+    /// The name in answers of the net with key `key`: `0` for ground, else
+    /// the name of the node that HSPICE keeps.
+    pub(crate) fn name(&self, key: u32) -> &'n str {
+        if key == GROUND_KEY {
+            "0"
+        } else {
+            self.net.syms.name(Sym(key))
+        }
+    }
+
+    /// The name of the net with key `key` that node `node` is on: the
+    /// node's own spelling when the key is the node's, else
+    /// [`DefNets::name`] (`0` for ground: a DSPF block named `gnd` holds
+    /// other nodes).
+    pub(crate) fn name_for(&self, key: u32, node: Sym) -> &'n str {
+        if key == self.net.net_key(node) {
+            self.net.syms.name(node)
+        } else {
+            self.name(key)
+        }
+    }
+
+    /// The name of the net that `.connect` joins node `s` to, when that is
+    /// not the node's own net.
+    pub(crate) fn moved_to(&self, s: Sym) -> Option<&'n str> {
+        let own = self.net.net_key(s);
+        let key = self.joined(own);
+        (key != own).then(|| self.name(key))
+    }
+
+    /// The pins on net `key`: (element, pin of the element), in line
+    /// order. The first call builds the pin index of the definition.
+    pub(crate) fn pins(&self, key: u32) -> &'n [(u32, u32)] {
+        self.net.net_index(self.def).pins_of(key)
+    }
+
+    /// The keys of the nets with pins.
+    pub(crate) fn keys(&self) -> Vec<u32> {
+        self.net.net_index(self.def).keys()
     }
 }
 
@@ -117,8 +242,7 @@ impl Netlist {
 /// definition with many pins for the number of names in the deck keeps the
 /// ranges in an array by name id (`dense`, 4 bytes per name); the others in
 /// a map (one entry per net). The pins of the nodes that `.connect` joins
-/// are under the key of their joined net (`joined`); a definition with no
-/// `.connect` pays nothing for this.
+/// are under the key of their joined net.
 #[derive(Debug, Default)]
 pub(crate) struct NetIndex {
     /// By name id, the start of its range, and ground at the end; empty when
@@ -127,13 +251,11 @@ pub(crate) struct NetIndex {
     nets: FxMap<u32, (u32, u32)>,
     /// (element, pin of the element)
     pins: Vec<(u32, u32)>,
-    /// The nets that `.connect` joins.
-    joined: Option<Box<Joined>>,
 }
 
 impl NetIndex {
     /// The pins on net `key`: (element, pin of the element), in line order.
-    pub(crate) fn pins_of(&self, key: u32) -> &[(u32, u32)] {
+    fn pins_of(&self, key: u32) -> &[(u32, u32)] {
         if self.dense.is_empty() {
             return self
                 .nets
@@ -154,7 +276,7 @@ impl NetIndex {
     }
 
     /// The keys of the nets with pins.
-    pub(crate) fn keys(&self) -> Vec<u32> {
+    fn keys(&self) -> Vec<u32> {
         if self.dense.is_empty() {
             return self.nets.keys().copied().collect();
         }
@@ -165,36 +287,33 @@ impl NetIndex {
             .collect()
     }
 
-    /// The index of definition `d`: dense when it has at least one pin for
-    /// every 4 names of the deck. The key of a pin is the key of its node,
-    /// or of the joined net of its node when `.connect` joins it: two
-    /// copies of the passes, so that a definition with no `.connect` does
-    /// no more work per pin.
-    fn build(net: &Netlist, d: &Def) -> NetIndex {
+    /// The index of definition `d`, whose `.connect` statements join the
+    /// nets of `union`: dense when it has at least one pin for every 4
+    /// names of the deck. The key of a pin is the key of its node, or of
+    /// the joined net of its node: two copies of the passes, so that a
+    /// definition with no `.connect` does no more work per pin.
+    fn build(net: &Netlist, d: &Def, union: Option<&ConnectUnion>) -> NetIndex {
         let total: usize = live(d).map(|(_, e)| d.element_pins(e).len()).sum();
         let ground = GroundSyms::of(net);
         let dense = total * 4 >= net.syms.len();
-        let joined = if d.connects.is_empty() {
-            None
-        } else {
-            Joined::of(net, d)
-        };
-        let Some(joined) = joined else {
-            let key = |n: Sym| ground.key(n);
-            return if dense {
-                Self::build_dense(net, d, total, key)
-            } else {
-                Self::build_sparse(d, total, key)
-            };
-        };
-        let key = |n: Sym| joined.key(ground.key(n));
-        let mut index = if dense {
-            Self::build_dense(net, d, total, key)
-        } else {
-            Self::build_sparse(d, total, key)
-        };
-        index.joined = Some(Box::new(joined));
-        index
+        match union {
+            None => {
+                let key = |n: Sym| ground.key(n);
+                if dense {
+                    Self::build_dense(net, d, total, key)
+                } else {
+                    Self::build_sparse(d, total, key)
+                }
+            }
+            Some(union) => {
+                let key = |n: Sym| union.key(ground.key(n));
+                if dense {
+                    Self::build_dense(net, d, total, key)
+                } else {
+                    Self::build_sparse(d, total, key)
+                }
+            }
+        }
     }
 
     /// The ranges by name id, ground last: the end of each range, then a
@@ -234,7 +353,6 @@ impl NetIndex {
             dense,
             nets: FxMap::default(),
             pins,
-            joined: None,
         }
     }
 
@@ -267,7 +385,6 @@ impl NetIndex {
             dense: Vec::new(),
             nets,
             pins,
-            joined: None,
         }
     }
 }
