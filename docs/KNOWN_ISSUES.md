@@ -109,8 +109,10 @@ The choices that were made without an HSPICE run are not here: they are in
     `.param x=a$b*2` reads `a` there and `a$b*2` in the parser.
 28. **On an `M` line, `w=2<3` shows `2` as its text in the chain**, not
     `2<3` (read): a word that starts with a number is read as that number.
-29. **`.connect` diagnostics are given for every definition**, not only for
-    those that the top level reaches (read). Not probed.
+29. **The Warnings of a `.connect` form** (`connect_same_node`,
+    `connect_hier_name`) **are given for every definition**, not only for
+    those that the top level reaches (read; the Error `connect_ports` is
+    given on instance paths only). Not probed.
 
 ## Scripts and CI
 

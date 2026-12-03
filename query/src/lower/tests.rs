@@ -2229,13 +2229,17 @@ fn connect_statements() {
 #[test]
 fn connect_forms() {
     // The forms that the manual forbids or that join nothing: each one
-    // diagnostic, at its line (none of them probed).
+    // diagnostic, at its line (none of them probed). Two ports are an
+    // Error of the checks of the rejected forms, on instance paths only
+    // (`unused` has no instance); a statement of an `.alter` block, which
+    // answers do not apply, gets none.
     let deck = write_deck(
         "connect_forms",
         &[(
             "main.sp",
             "* t\n.subckt s p q\n.connect p q\n.connect n n\n.connect n x1.m\nR1 n q 1\n.ends\n\
-             .connect 0 GND\n.connect a\nX1 a b s\n",
+             .connect 0 GND\n.connect a\nX1 a b s\n.subckt unused u v\n.connect u v\n.ends\n\
+             .alter\n.connect c c\n.connect c y.z\n.connect a b\n",
         )],
     );
     let net = load(deck.main.clone());
@@ -2247,7 +2251,18 @@ fn connect_forms() {
     );
     assert_eq!(
         ports[0].2,
-        "`.connect` of two ports of subckt `s`: the HSPICE manual says that it makes the definition repeat a port and that HSPICE rejects it (\"subcircuit definition duplicates node\"). Answers still join the two ports into one net (the rule is the HSPICE manual's, not probed). Line: `.connect p q`"
+        "`.connect p q` joins two ports of subckt `s`: the HSPICE manual says that it makes the definition repeat a port and that HSPICE rejects it (\"subcircuit definition duplicates node\"). Answers still join the two ports into one net (the rule is the HSPICE manual's, not probed)"
+    );
+    // counted in the note of the expanded totals
+    assert!(
+        net.hier
+            .expanded_note
+            .as_deref()
+            .is_some_and(|n| n.contains(
+                "caveat: 1 `.connect` statement on instance paths joins two ports of its subckt"
+            )),
+        "{:?}",
+        net.hier.expanded_note
     );
     let same = diags_of(&net, "connect_same_node");
     let at: Vec<&str> = same.iter().map(|d| d.1.as_str()).collect();

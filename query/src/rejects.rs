@@ -1,6 +1,8 @@
 //! Load checks for forms that HSPICE rejects and that parameter resolution
-//! otherwise finds only when a query reaches them. Each
-//! check reads each line once. An `L` line looks its model card up once
+//! otherwise finds only when a query reaches them, and a `.connect` of two
+//! ports of one definition (which the HSPICE manual says HSPICE rejects;
+//! not probed: see `crate::netkey`, module `connect`). Each check reads
+//! each line once, and only the lines of the first run. An `L` line looks its model card up once
 //! for each definition and pair of words, so the cost is linear in the
 //! input; only an R line whose value names a model card (a form that
 //! HSPICE rejects) looks its cards up on each line.
@@ -13,9 +15,13 @@
 
 use crate::Netlist;
 use crate::api::Level;
+use crate::connect_notes::MANUAL;
 use crate::intern::Sym;
-use crate::model::{Def, DefId, Diag, ElemKind, Element, LocIdx, ModelDef, ParamDef, ROOT};
+use crate::model::{
+    ConnectDef, Def, DefId, Diag, ElemKind, Element, LocIdx, ModelDef, ParamDef, ROOT,
+};
 use crate::names::{FxMap, FxSet};
+use crate::netkey::{ConnectProblem, connect_problem};
 use netlist_expr::{Expr, is_builtin, parse};
 use std::borrow::Cow;
 
@@ -89,20 +95,32 @@ impl Netlist {
     }
 }
 
+/// The counts of the diagnostics of [`check`], for the note of the
+/// expanded totals.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Counts {
+    /// The lines of the forms of element lines and `.param` statements.
+    pub(crate) forms: usize,
+    /// The `.connect` statements of two ports (`connect_ports`).
+    pub(crate) connect_ports: usize,
+}
+
 /// Adds the diagnostics of the checks to `diags` (all of them Errors) and
-/// returns their count. `on_path`: an instance path from the root reaches
+/// returns their counts. `on_path`: an instance path from the root reaches
 /// the definition. `names`: the checks of undefined names are on. A load
 /// Error can skip a statement that defines a name (golden
 /// `brace_quoted_param`), and the loader does not read a `.prot` region
 /// (Warning `protected_region`; PDK files define names there): then they
-/// are off, so that they do not report a name that the deck defines.
+/// are off, so that they do not report a name that the deck defines. The
+/// diagnostics come in this order: the top-level `.param` statements, then
+/// by definition its element lines, then its `.connect` statements.
 pub(crate) fn check(
     net: &Netlist,
     active: &[bool],
     names: bool,
     on_path: impl Fn(DefId) -> bool,
     diags: &mut Vec<Diag>,
-) -> usize {
+) -> Counts {
     let mut out = Vec::new();
     let sets = Sets::new(net, names);
     if names {
@@ -111,6 +129,7 @@ pub(crate) fn check(
     let root = &net.defs[ROOT.idx()];
     let top_names: FxSet<Sym> = root.params.iter().map(|p| p.name).collect();
     let mut cards = Cards::default();
+    let mut connect_ports = 0;
     for (i, d) in net.defs.iter().enumerate() {
         let id = DefId(i as u32);
         if !active[i] || !on_path(id) {
@@ -130,10 +149,35 @@ pub(crate) fn check(
                 _ => element(net, id, j, &sets, &mut cards, &mut out),
             }
         }
+        for c in d.connects.iter().filter(|c| c.alter.is_none()) {
+            if connect_problem(net, id, c) == Some(ConnectProblem::TwoPorts) {
+                out.push(two_ports(net, id, c));
+                connect_ports += 1;
+            }
+        }
     }
-    let n = out.len();
+    let counts = Counts {
+        forms: out.len() - connect_ports,
+        connect_ports,
+    };
     diags.append(&mut out);
-    n
+    counts
+}
+
+/// `.connect` statement `c` of definition `id` joins two of its ports: the
+/// HSPICE manual says that HSPICE rejects the definition. Answers still
+/// join the two ports (see `crate::netkey`).
+fn two_ports(net: &Netlist, id: DefId, c: &ConnectDef) -> Diag {
+    error(
+        "connect_ports",
+        format!(
+            "`.connect {} {}` joins two ports of subckt `{}`: the HSPICE manual says that it makes the definition repeat a port and that HSPICE rejects it (\"subcircuit definition duplicates node\"). Answers still join the two ports into one net ({MANUAL})",
+            net.syms.name(c.node1),
+            net.syms.name(c.node2),
+            net.def_display(id)
+        ),
+        c.loc,
+    )
 }
 
 /// Names defined in the deck.

@@ -66,7 +66,7 @@ diagnostics, and `net_info` of the nodes.
 | `connect_global` | A node of a subckt connected to a `.global` name | the node is the `.global` net (`is_global`), at every level |
 | `connect_two_globals` | `.connect vdd vss` (both `.global`) in a subckt: one net at every level? | one net `vdd` in that subckt only, with a caveat that HSPICE can join them everywhere |
 | `connect_port_internal` | `.connect n p`, `p` a port, `n` internal: is `n` the port's net? | `n` is the port's net (`is_port`); the trace goes up through the port |
-| `connect_two_ports` | Two ports of one subckt (`.connect p q`): does HSPICE reject the definition ("subcircuit definition duplicates node")? | Error `connect_ports`; the answers still join the two ports |
+| `connect_two_ports` | Two ports of one subckt (`.connect p q`): does HSPICE reject the definition ("subcircuit definition duplicates node")? | Error `connect_ports` (on instance paths, first run, counted in the note of the expanded totals); the answers still join the two ports |
 | `connect_unused_node` | `.connect a zz`, with `zz` on no element line | `zz` joins `a`; a caveat says that nothing uses `zz` |
 | `connect_hier_name` | `.connect m x1.n` at the top level (a node of instance `x1`, which the manual forbids) | Warning `connect_hier_name`; `x1.n` is read as a top-level name, so `m` is not joined to the node `n` of `x1` |
 | `connect_subckt_twice` | A `.connect` in a subckt that two instances use | each instance joins its own nodes (`x1.n`, `x2.n` are the port `p` of each) |
