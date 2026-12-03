@@ -76,7 +76,12 @@ impl DspfNet {
     }
 }
 
-/// The size and the modification time of a file.
+/// The size and the modification time of a file: what tells the reads of
+/// a file apart from a later version of it (the two passes of the load,
+/// and the reads again on demand, which use the places that the load
+/// found). It does not see a rewrite of the same size within the
+/// resolution of the file system's modification time (a second on some):
+/// such a file is read as the one that the load read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Stamp {
     len: u64,
@@ -91,6 +96,15 @@ impl Stamp {
             modified: meta.modified().ok(),
         })
     }
+
+    /// The file at `path` is still the one of this stamp.
+    pub(crate) fn check(&self, path: &Path) -> Result<(), ReadError> {
+        match Stamp::of(path) {
+            Ok(s) if s == *self => Ok(()),
+            Ok(_) => Err(ReadError::Changed),
+            Err(e) => Err(ReadError::Io(e)),
+        }
+    }
 }
 
 /// A DSPF file as the load read it, to read it again.
@@ -102,24 +116,56 @@ pub(crate) struct Source {
     pub(crate) facts: FileFacts,
 }
 
-/// Why a DSPF cannot be read again.
+/// Why a read of a DSPF failed.
 #[derive(Debug)]
-pub(crate) enum Reread {
-    /// The file is not the one that the load read (its size or its
-    /// modification time).
+pub(crate) enum ReadError {
+    /// The file is not the one that the read started with, or that the
+    /// load read (its size or its modification time: see [`Stamp`]).
     Changed,
     Io(io::Error),
+}
+
+impl From<io::Error> for ReadError {
+    fn from(e: io::Error) -> Self {
+        ReadError::Io(e)
+    }
+}
+
+impl std::fmt::Display for ReadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ReadError::Changed => f.write_str(
+                "the file changed while the loader read it (its size or its modification time)",
+            ),
+            ReadError::Io(e) => write!(f, "{e}"),
+        }
+    }
 }
 
 impl Source {
     /// The lines of the file from `at`, when it is the file that the load
     /// read.
-    pub(crate) fn lines_at(&self, at: LineStart, ahead: Ahead) -> Result<Lines, Reread> {
-        match Stamp::of(&self.path) {
-            Ok(s) if s == self.stamp => {}
-            Ok(_) => return Err(Reread::Changed),
-            Err(e) => return Err(Reread::Io(e)),
-        }
-        Lines::open(&self.path, at, ahead).map_err(Reread::Io)
+    pub(crate) fn lines_at(&self, at: LineStart, ahead: Ahead) -> Result<Lines, ReadError> {
+        self.stamp.check(&self.path)?;
+        Ok(Lines::open(&self.path, at, ahead)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ReadError, Stamp};
+
+    /// A stamp sees a file of another size.
+    #[test]
+    fn stamp_sees_another_size() {
+        let dir = std::env::temp_dir().join(format!("dspf-stamp-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("f.dspf");
+        std::fs::write(&path, "*|DSPF\n").unwrap();
+        let stamp = Stamp::of(&path).unwrap();
+        assert!(stamp.check(&path).is_ok());
+        std::fs::write(&path, "*|DSPF\n* more\n").unwrap();
+        assert!(matches!(stamp.check(&path), Err(ReadError::Changed)));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

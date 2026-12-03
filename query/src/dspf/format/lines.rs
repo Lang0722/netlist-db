@@ -6,10 +6,11 @@
 //!
 //! A chunk is cut after a line end (a LF, or a CR that no LF follows) that
 //! ends no `\` join, at least [`CHUNK`] bytes in when the lines allow it.
-//! A chunk with no such cut in its first [`MAX_CHUNK`] bytes (a line that
-//! long, or a run of lines that `\` joins) is an error
-//! (`io::ErrorKind::InvalidData`), not a chunk without bound, so a line is
-//! at most [`MAX_CHUNK`] bytes and the offsets in a chunk fit a `u32`.
+//! Bytes with no such cut in [`MAX_CHUNK`] (a line that long, or a run of
+//! lines that `\` joins) are an error (`io::ErrorKind::InvalidData`), not
+//! a chunk without bound; the end of the file is one chunk. So a chunk,
+//! and a line, is at most [`MAX_CHUNK`] plus [`CHUNK`] bytes, and the
+//! offsets in a chunk fit a `u32`.
 //! Line numbers are `u32`: a file of more lines is an error too.
 //!
 //! [`Ahead::Thread`]: a thread reads and decodes the next chunk while the

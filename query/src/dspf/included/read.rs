@@ -89,6 +89,14 @@ pub(crate) fn read_included_with(
     };
     let mut lines = Lines::open(path, LineStart::FILE, Ahead::Thread)?;
     let mut k = Scanner::new(&heads.facts, sink, limit).run(&mut lines)?;
+    // the two passes read one file: the blocks of the second are those
+    // that the first named
+    stamp.check(path).map_err(|e| {
+        io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("{e}: load the deck again"),
+        )
+    })?;
     k.lines.shrink();
     k.text.shrink_to_fit();
     let decoded = DecodedText {

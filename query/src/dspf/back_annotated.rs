@@ -10,16 +10,17 @@ pub(super) use names::{BlocksBelow, EXAMPLES, Misses, NameFit, PinCounts, Reason
 
 use super::{
     Dspf, Mode, Target,
-    diags::{FitPlace, fit_diags, too_large, unmatched_diag},
+    diags::{
+        FitPlace, file_missing, fit_diags, read_failed, scope_unknown, too_large, unmatched_diag,
+    },
     format::{
-        Ahead, BLOCK_LIMIT, BlockLimit, DspfNet, LineStart, Lines, ReadBlock, Scanner, Sink,
-        Source, Stamp, WantWords, read_facts,
+        Ahead, BLOCK_LIMIT, BlockLimit, DspfNet, LineStart, Lines, ReadBlock, ReadError, Scanner,
+        Sink, Source, Stamp, WantWords, read_facts,
     },
     found_def,
 };
 use crate::{
     Netlist,
-    api::Level,
     model::{Diag, LocIdx, ROOT, Root},
     paths::{BindScope, Want, walk},
 };
@@ -42,34 +43,15 @@ pub(crate) fn attach_sim_dspf(net: &mut Netlist) -> Vec<Diag> {
             .parent()
             .unwrap_or(Path::new(""))
             .join(file);
-        let missing = |diags: &mut Vec<Diag>| {
-            diags.push(Diag {
-                level: Level::Warning,
-                code: "dspf_file_missing",
-                message: format!(
-                    "`.option sim_dspf` names `{file}`, which cannot be read (looked for `{}`): its parasitics are not given",
-                    path.display()
-                ),
-                loc: Some(loc),
-            });
-        };
         let Ok(stamp) = Stamp::of(&path).and_then(|s| {
             std::fs::File::open(&path)?;
             Ok(s)
         }) else {
-            missing(&mut diags);
+            diags.push(file_missing(file, &path, loc));
             continue;
         };
         let Some(scoped) = sim_dspf_target(net, scope) else {
-            diags.push(Diag {
-                level: Level::Warning,
-                code: "dspf_scope_unknown",
-                message: format!(
-                    "`.option sim_dspf` scope `{}` names no subckt and no instance (HSPICE: \"Wrong instance or subckt name\"): the parasitics of `{file}` are not given",
-                    scope.unwrap_or("")
-                ),
-                loc: Some(loc),
-            });
+            diags.push(scope_unknown(scope, file, loc));
             continue;
         };
         let option = SimDspfOption { file, scope, loc };
@@ -80,7 +62,8 @@ pub(crate) fn attach_sim_dspf(net: &mut Netlist) -> Vec<Diag> {
                 dspf.rail = rail;
                 net.dspf.push(dspf);
             }
-            Err(_) => missing(&mut diags),
+            // (the diagnostics of the names come once the file is read)
+            Err(e) => diags.push(read_failed(file, &e, loc)),
         }
     }
     diags
@@ -125,7 +108,7 @@ fn back_annotate(
     path: &Path,
     stamp: Stamp,
     diags: &mut Vec<Diag>,
-) -> std::io::Result<Dspf> {
+) -> Result<Dspf, ReadError> {
     let heads = read_facts(path, WantWords::No)?;
     let chars = heads.facts.chars;
     let def = scoped.target.def();
@@ -149,6 +132,12 @@ fn back_annotate(
         nets: Vec::with_capacity(keys.len()),
     };
     let sink = Scanner::new(&source.facts, sink, BlockLimit(BLOCK_LIMIT)).run(&mut lines)?;
+    // the second pass read the blocks that the first named: the keys of
+    // the first go with them
+    stamp.check(path)?;
+    if sink.nets.len() != keys.len() {
+        return Err(ReadError::Changed);
+    }
     let BackAnnotSink { resolver, mut nets } = sink;
     for (n, k) in nets.iter_mut().zip(keys) {
         n.key = k;

@@ -11,7 +11,7 @@ use crate::{
     Netlist,
     api::QueryError,
     dspf::format::{
-        Ahead, BLOCK_LIMIT, BlockLimit, LineStart, RcLetter, ReadBlock, Reread, Scanner, Sink,
+        Ahead, BLOCK_LIMIT, BlockLimit, LineStart, RcLetter, ReadBlock, ReadError, Scanner, Sink,
         StopAt, rc_words,
     },
     model::{DefId, ElemKind},
@@ -83,13 +83,13 @@ impl<F: FnMut(u32, &mut ReadBlock<'_, '_>) -> bool> Sink for Each<'_, F> {
 }
 
 /// The error of a DSPF that cannot be read again.
-fn reread_error(d: &Dspf, e: Reread) -> QueryError {
+fn reread_error(d: &Dspf, e: ReadError) -> QueryError {
     match e {
-        Reread::Changed => QueryError::SourceChanged(format!(
+        ReadError::Changed => QueryError::SourceChanged(format!(
             "the DSPF `{}` changed since the load (its size or its modification time): the lines of its blocks cannot be read again. Load the deck again",
             d.file
         )),
-        Reread::Io(e) => QueryError::SourceChanged(format!(
+        ReadError::Io(e) => QueryError::SourceChanged(format!(
             "the DSPF `{}` cannot be read again ({e}): the lines of its blocks are not given",
             d.file
         )),
@@ -128,7 +128,7 @@ impl Dspf {
         };
         Scanner::new(&self.source.facts, sink, BlockLimit(BLOCK_LIMIT))
             .run_to(&mut lines, first.index, StopAt::Block(last.index))
-            .map_err(|e| reread_error(self, Reread::Io(e)))?;
+            .map_err(|e| reread_error(self, ReadError::Io(e)))?;
         Ok(())
     }
 
@@ -373,7 +373,7 @@ impl Netlist {
         let mut out = Vec::with_capacity(offsets.len());
         while let Some(l) = lines
             .next_line()
-            .map_err(|e| reread_error(d, Reread::Io(e)))?
+            .map_err(|e| reread_error(d, ReadError::Io(e)))?
         {
             if l.number > to {
                 break;

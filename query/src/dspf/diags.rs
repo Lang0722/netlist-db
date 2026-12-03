@@ -6,7 +6,7 @@
 
 use super::{
     back_annotated::{EXAMPLES, Misses, NameFit, Reason},
-    format::{BLOCK_LIMIT, DspfNet},
+    format::{BLOCK_LIMIT, DspfNet, ReadError},
     included::IncludedRead,
 };
 use crate::{
@@ -15,6 +15,7 @@ use crate::{
     model::{DefId, Diag, LocIdx},
     show::plural,
 };
+use std::path::Path;
 
 /// The file and the `.option sim_dspf` line that the diagnostics are for.
 pub(super) struct FitPlace<'a> {
@@ -212,6 +213,50 @@ pub(super) fn unmatched_diag(
         ),
         loc: Some(loc),
     })
+}
+
+/// The warning of a `.option sim_dspf` file that cannot be opened (looked
+/// for at `path`).
+pub(super) fn file_missing(file: &str, path: &Path, loc: LocIdx) -> Diag {
+    Diag {
+        level: Level::Warning,
+        code: "dspf_file_missing",
+        message: format!(
+            "`.option sim_dspf` names `{file}`, which cannot be read (looked for `{}`): its parasitics are not given",
+            path.display()
+        ),
+        loc: Some(loc),
+    }
+}
+
+/// The warning of a `.option sim_dspf` file that failed to be read to its
+/// end (`e`).
+pub(super) fn read_failed(file: &str, e: &ReadError, loc: LocIdx) -> Diag {
+    let again = match e {
+        ReadError::Changed => "; load the deck again",
+        ReadError::Io(_) => "",
+    };
+    Diag {
+        level: Level::Warning,
+        code: "dspf_read_failed",
+        message: format!(
+            "`.option sim_dspf` file `{file}` was not read to its end ({e}): its parasitics are not given{again}"
+        ),
+        loc: Some(loc),
+    }
+}
+
+/// The warning of a `.option sim_dspf` whose scope names nothing.
+pub(super) fn scope_unknown(scope: Option<&str>, file: &str, loc: LocIdx) -> Diag {
+    Diag {
+        level: Level::Warning,
+        code: "dspf_scope_unknown",
+        message: format!(
+            "`.option sim_dspf` scope `{}` names no subckt and no instance (HSPICE: \"Wrong instance or subckt name\"): the parasitics of `{file}` are not given",
+            scope.unwrap_or("")
+        ),
+        loc: Some(loc),
+    }
 }
 
 #[cfg(test)]
