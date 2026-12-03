@@ -1,9 +1,45 @@
 //! Values: a number, an expression in quotes, or an expression without
 //! quotes with its groups in parentheses, and the value after the `=` of
 //! `key=value`, which reads more forms.
+//!
+//! # Conditional values without quotes
+//!
+//! After the `=` of `key=value`, an unquoted value can also be a
+//! conditional expression ([`conditional_end`]): `x=a>b?1:2`,
+//! `y = a > b ? 10 : 20`, `z=(a>b)?100:200`, `a>b?1:c>d?2:3`. It is read
+//! as a list of parts joined by operators:
+//! - a part is what an unquoted value holds today (formula characters,
+//!   `$` in a name, `( … )` groups that close on the line, see
+//!   [`assigned_formula`]), except `:`, after any number of `!`;
+//! - an operator is `?`, a `:` that closes an open `?`, a comparison
+//!   (`<`, `>`, `<=`, `>=`, `==`, `!=`) or `&&`, `||`. Its `=` is part of
+//!   it: a lone `=` ends the value (it is the next `key=value`).
+//!
+//! The value is read this way only when the value that is read today is
+//! followed by an operator (or starts with `!`): every value without one
+//! is read as before, with one byte test more. Spaces and tabs can stand
+//! around the operators and after a `!`, but only in a conditional, that
+//! is, when the value has a `?` outside parentheses: without one, the text
+//! after the space can be a deck that is read today (`.param x = a >= b`
+//! defines `x` and a parameter `>`, and on an `M` line `l=a > b` gives two
+//! positional words), so the value ends at the space, as before. Inside a
+//! part, spaces still end the value, so arithmetic with spaces needs
+//! parentheses (`a > b ? (c * 2) : d`).
+//!
+//! The value ends after the last part that is followed by no operator.
+//! When the text cannot be read whole as a conditional (a `?` with no `:`,
+//! an operator with no part after it, `a > b ? c * 2 : d`, a quoted part,
+//! a part on the next `+` line), the value is the longest beginning
+//! without spaces that is one, else what is read today; the text after it
+//! then gives the error that it gives today ("text after the end of the
+//! statement"). After a whole conditional, the rest of the line is read as
+//! after any value: ` * 2` is a comment on a `.param` line (golden
+//! `unquoted_space_val`), a `$` starts a comment, and a `key=value` goes
+//! on. What HSPICE does with these forms is not measured (`golden/NOTES.md`,
+//! "Choices not probed"; probes in `scripts/hspice_kit/unquoted_ternary/`).
 use super::super::lines::plus_line_after;
-use super::raw_span;
 use super::words::{dquote, float_unit, is_formula, quoted};
+use super::{past, raw_span};
 use crate::{
     ast::ValueBuilder,
     span::{LocatedSpan, Span},
@@ -112,6 +148,168 @@ pub(super) fn assigned_formula(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
         )))
     } else {
         Ok((i.take_from(end), i.take(end).into()))
+    }
+}
+
+/// An operator of a conditional value (see the module doc)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CondOp {
+    /// `?`
+    Question,
+    /// the `:` of an open `?`
+    Colon,
+    /// a comparison, `&&` or `||`
+    Binary,
+}
+
+/// The operator of a conditional value at the start of `b`, and its length.
+/// `open`: the number of `?` with no `:` yet. The longest operator wins
+/// (`<=` before `<`).
+#[inline]
+fn cond_operator(b: &[u8], open: usize) -> Option<(CondOp, usize)> {
+    match (b.first()?, b.get(1)) {
+        (b'?', _) => Some((CondOp::Question, 1)),
+        (b':', _) if open > 0 => Some((CondOp::Colon, 1)),
+        (b'<' | b'>' | b'=' | b'!', Some(b'=')) | (b'&', Some(b'&')) | (b'|', Some(b'|')) => {
+            Some((CondOp::Binary, 2))
+        }
+        (b'<' | b'>', _) => Some((CondOp::Binary, 1)),
+        _ => None,
+    }
+}
+
+/// Whether the text after a value, `s`, starts with an operator of a
+/// conditional value, after spaces: the one test that a value without one
+/// pays.
+#[inline]
+fn continues_as_condition(s: &str) -> bool {
+    let b = s.as_bytes();
+    let at = spaces_len(b);
+    matches!(
+        b.get(at),
+        Some(b'?' | b'<' | b'>' | b'=' | b'!' | b'&' | b'|')
+    ) && cond_operator(&b[at..], 0).is_some()
+}
+
+/// The number of spaces, tabs and CRs at the start of `b`
+#[inline]
+fn spaces_len(b: &[u8]) -> usize {
+    b.iter()
+        .position(|c| !matches!(c, b' ' | b'\t' | b'\r'))
+        .unwrap_or(b.len())
+}
+
+/// A part of a conditional value (see the module doc)
+#[derive(Debug, Clone, Copy)]
+struct Part {
+    len: usize,
+    /// it starts with `!`
+    negated: bool,
+    /// it has a space (after a `!`)
+    spaced: bool,
+}
+
+/// The part of a conditional value at the start of `s` (see the module
+/// doc). `None` when there is none: no formula character, no group, only
+/// signs and arithmetic operators (`a > -` is not a part), or a `*` first
+/// (a comment).
+fn cond_part(s: &str) -> Option<Part> {
+    // the `!`s before it, each with the spaces after it
+    let b = s.as_bytes();
+    let (mut at, mut spaced) = (0, false);
+    while b.get(at) == Some(&b'!') && b.get(at + 1) != Some(&b'=') {
+        let gap = spaces_len(&b[at + 1..]);
+        spaced |= gap > 0;
+        at += 1 + gap;
+    }
+    // then what an unquoted value holds, without `:`
+    let body = &s[at..];
+    let (mut end, mut named) = (0, 0);
+    while let Some(c) = body[end..].chars().next() {
+        if c == '$' && dollar_in_name(body, named, end) {
+            end += 1;
+            named = end;
+        } else if c == '(' {
+            match balanced_group(&body[end..]) {
+                Some(len) => end += len,
+                None => break,
+            }
+        } else if c != ':' && is_formula(c) {
+            end += c.len_utf8();
+        } else {
+            break;
+        }
+    }
+    let operand = body[..end].contains(|c: char| !"+-*/^".contains(c));
+    (operand && !body.starts_with('*')).then_some(Part {
+        len: at + end,
+        negated: at > 0,
+        spaced,
+    })
+}
+
+/// The end of the conditional value at the start of `s` (see the module
+/// doc), whose first part ends at `first`: 0 when the value starts with `!`
+/// (its first part is read here), else the end of the value that is read
+/// without conditionals, which has no quote and no line break. `None` when
+/// no beginning of `s` longer than that is a conditional value.
+fn conditional_end(s: &str, first: usize) -> Option<usize> {
+    let b = s.as_bytes();
+    // the first part
+    let (mut at, mut spaced, mut operator, mut unspaced_end) = (first, false, false, None);
+    if first == 0 {
+        let part = cond_part(s)?;
+        (at, spaced, operator) = (part.len, part.spaced, part.negated);
+        if operator && !spaced {
+            unspaced_end = Some(at);
+        }
+    } else if s[..first].contains(['\'', '"', '\n']) {
+        return None;
+    }
+    // the operators and the parts after them
+    let (mut open, mut question) = (0_usize, false);
+    loop {
+        let before = spaces_len(&b[at..]);
+        let Some((op, len)) = cond_operator(&b[at + before..], open) else {
+            break;
+        };
+        let from = at + before + len;
+        let after = spaces_len(&b[from..]);
+        let Some(part) = cond_part(&s[from + after..]) else {
+            break;
+        };
+        match op {
+            CondOp::Question => (open, question) = (open + 1, true),
+            CondOp::Colon => open -= 1,
+            CondOp::Binary => {}
+        }
+        operator = true;
+        spaced |= before > 0 || after > 0 || part.spaced;
+        at = from + after + part.len;
+        if !spaced && open == 0 {
+            unspaced_end = Some(at);
+        }
+    }
+    // the whole text, when it is one; else its beginning without spaces
+    if operator && open == 0 && (question || !spaced) {
+        Some(at)
+    } else {
+        unspaced_end
+    }
+}
+
+/// The conditional value at the start of `start` (see the module doc), when
+/// it has an operator outside parentheses: `(a>b)?1u:2u`, `!a`. It fails
+/// for a value with no operator, such as `(2u + 3u)`.
+pub(in crate::parser) fn conditional_value(
+    start: LocatedSpan,
+) -> IResult<LocatedSpan, ValueBuilder> {
+    match conditional_end(start.fragment(), 0) {
+        Some(end) => Ok((past(start, end), ValueBuilder::Expr(start.take(end).into()))),
+        None => Err(nom::Err::Error(nom::error::Error::new(
+            start,
+            ErrorKind::Verify,
+        ))),
     }
 }
 
@@ -302,10 +500,29 @@ pub(in crate::parser) fn assigned_value(start: LocatedSpan) -> IResult<LocatedSp
     Ok((i, v))
 }
 
-/// A value after a `=`: see [`value`] and [`assigned_formula`], and a call of
-/// [`QUOTED_ARG_FUNCTIONS`].
+/// A value after a `=`: see [`value`] and [`assigned_formula`], a call of
+/// [`QUOTED_ARG_FUNCTIONS`], and a conditional value (see the module doc).
 #[inline]
 pub(in crate::parser) fn group_value(start: LocatedSpan) -> IResult<LocatedSpan, ValueBuilder> {
+    let (i, v) = match plain_group_value(start) {
+        Ok(ok) => ok,
+        Err(e) if start.fragment().starts_with('!') => {
+            return conditional_value(start).map_err(|_| e);
+        }
+        Err(e) => return Err(e),
+    };
+    // (one byte test for a value that is not a conditional)
+    if continues_as_condition(i.fragment())
+        && let first = i.location_offset() - start.location_offset()
+        && let Some(end) = conditional_end(start.fragment(), first)
+    {
+        return Ok((past(start, end), ValueBuilder::Expr(start.take(end).into())));
+    }
+    Ok((i, v))
+}
+
+/// [`group_value`] without conditional values
+fn plain_group_value(start: LocatedSpan) -> IResult<LocatedSpan, ValueBuilder> {
     let (mut i, mut v) = match value(start) {
         Ok(ok) => ok,
         Err(e) if start.fragment().starts_with('(') => {
@@ -339,3 +556,6 @@ pub(in crate::parser) fn group_value(start: LocatedSpan) -> IResult<LocatedSpan,
     }
     Ok((i, v))
 }
+
+#[cfg(test)]
+mod tests;

@@ -16,7 +16,7 @@ pub(super) use separators::{
     trailing_commas, trailing_delims,
 };
 pub(crate) use values::is_formula_text;
-pub(super) use values::{assigned_value, group_value, value};
+pub(super) use values::{assigned_value, conditional_value, group_value, value};
 pub(super) use words::{
     float_unit, integer, is_key, key, key_str, name, name_char, path, path_str,
 };

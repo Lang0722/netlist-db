@@ -1,7 +1,8 @@
 //! M lines: 3 to 7 nodes, the model name, then values, `OFF` and
 //! `key=value` parameters mixed in the order HSPICE reads them.
 use super::super::tokens::{
-    assigned_value, equal, group_value, loss_sep, mos_sep, name, span_text, trailing_delims,
+    assigned_value, conditional_value, equal, group_value, loss_sep, mos_sep, name, span_text,
+    trailing_delims,
 };
 use super::shared::{Arg, CtxResult, SpannedValue, no_continuation, spanned_value};
 use super::split_model::{Split, split_model};
@@ -107,14 +108,17 @@ fn mos_key_value<'a>(
 }
 
 /// The value after `key=` on a MOSFET line. `(` and `)` only separate words here, so
-/// the value is the first word in them: `w=(2u + 3u)` is 2u, `w=(2u+3u)` is 5u.
+/// the value is the first word in them: `w=(2u + 3u)` is 2u, `w=(2u+3u)` is 5u. A
+/// conditional value whose condition is in parentheses is one value:
+/// `l=(a>b)?1u:2u` (see [`conditional_value`]).
 fn mos_value(i: LocatedSpan) -> IResult<LocatedSpan, ValueBuilder> {
-    let i = if i.fragment().starts_with('(') {
-        mos_sep(i)?.0
-    } else {
-        i
-    };
-    group_value(i)
+    if !i.fragment().starts_with('(') {
+        return group_value(i);
+    }
+    if let Ok(ok) = conditional_value(i) {
+        return Ok(ok);
+    }
+    group_value(mos_sep(i)?.0)
 }
 
 /// One item after the model name of a MOSFET line. A word can be no value at all,
