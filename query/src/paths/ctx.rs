@@ -46,6 +46,16 @@ impl BindScope {
         }
     }
 
+    /// An instance of `def` that stands for every instance of it: it sees
+    /// the definitions it is written inside, as a nested root does (see
+    /// [`root_ctx`]).
+    pub(crate) fn of_definition(net: &Netlist, def: DefId) -> Self {
+        BindScope {
+            def,
+            ctx: root_ctx(net, def),
+        }
+    }
+
     /// The definition that an `X` line calling `callee` in this instance
     /// binds to (see [`bind_in`]).
     pub(crate) fn bind(&self, net: &Netlist, callee: Sym) -> Option<DefId> {

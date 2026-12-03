@@ -1,7 +1,8 @@
-//! The DSPF text scanner: the `*|NET` blocks of a file, and which R and C
-//! lines of each block are its parasitics (the rules are in the doc of
-//! [`crate::dspf`]). It reads text only; the caller maps the lines to the
-//! elements of the deck.
+//! The DSPF text scanner: the header characters of a file (`*|DIVIDER`,
+//! `*|DELIMITER`), its `*|NET` blocks, which R and C lines of each block are
+//! its parasitics (the rules are in the doc of [`crate::dspf`]), and for a
+//! back-annotated file its `*|I` records ([`scan_back_annotation`]). It
+//! reads text only; the caller maps the lines to the elements of the deck.
 
 use super::DspfNet;
 use crate::{
@@ -16,11 +17,22 @@ const DETECT_LINES: usize = 50;
 /// The net key of a node name that the deck has.
 pub(super) type KeyOf<'a> = &'a dyn Fn(&str) -> Option<u32>;
 
+/// The hierarchy divider when the file sets none (`*|DIVIDER`).
+pub(super) const DEFAULT_DIVIDER: char = '/';
+
+/// The delimiter between an instance and a pin name when the file sets
+/// none (`*|DELIMITER`).
+pub(super) const DEFAULT_DELIMITER: char = ':';
+
 /// What [`scan`] reads from one file.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(super) struct DspfScan {
     /// The name on the first `.SUBCKT` line.
     pub(super) subckt: Option<String>,
+    /// `*|DIVIDER`: between the levels of a hierarchical name.
+    pub(super) divider: char,
+    /// `*|DELIMITER`: between an instance name and a pin name.
+    pub(super) delimiter: char,
     pub(super) nets: Vec<DspfNet>,
     /// The parasitic R and C, in line order.
     pub(super) lines: Vec<ParasiticLine>,
@@ -28,6 +40,38 @@ pub(super) struct DspfScan {
     /// and the first of them.
     pub(super) stray: usize,
     pub(super) stray_line: Option<u32>,
+}
+
+impl Default for DspfScan {
+    fn default() -> Self {
+        DspfScan {
+            subckt: None,
+            divider: DEFAULT_DIVIDER,
+            delimiter: DEFAULT_DELIMITER,
+            nets: Vec::new(),
+            lines: Vec::new(),
+            stray: 0,
+            stray_line: None,
+        }
+    }
+}
+
+/// One `*|I` record: a pin of an instance, by the instance path as the file
+/// writes it (levels joined by the divider) and the pin name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct InstPin<'t> {
+    /// The index of its block.
+    pub(super) block: u32,
+    /// The instance path, as written.
+    pub(super) instance: &'t str,
+    /// The pin name, as written.
+    pub(super) pin: &'t str,
+}
+
+/// What [`scan_back_annotation`] reads: the scan, and the `*|I` records.
+pub(super) struct BackAnnotScan<'t> {
+    pub(super) scan: DspfScan,
+    pub(super) pins: Vec<InstPin<'t>>,
 }
 
 /// A parasitic R or C line of a [`DspfScan`].
@@ -136,7 +180,8 @@ struct Scanner<'t, 'k> {
     key_of: Option<KeyOf<'k>>,
     /// The block that the lines are in.
     cur: Option<usize>,
-    delim: char,
+    /// `Some`: the `*|I` records are kept (a back-annotated file).
+    pins: Option<Vec<InstPin<'t>>>,
     /// The ports of the first `.SUBCKT` (lowercase).
     ports: Vec<String>,
     /// The node names of each block from its records (lowercase): the net
@@ -149,11 +194,26 @@ struct Scanner<'t, 'k> {
 /// node name that the deck has), it also gives the nodes of each block
 /// that the deck has. The caller adds the block keys.
 pub(super) fn scan(text: &str, key_of: Option<KeyOf<'_>>) -> DspfScan {
+    scan_text(text, key_of, None).scan
+}
+
+/// Reads the `*|NET` blocks of the back-annotated file `text` (as [`scan`]
+/// with no `key_of`) and its `*|I` records.
+pub(super) fn scan_back_annotation(text: &str) -> BackAnnotScan<'_> {
+    scan_text(text, None, Some(Vec::new()))
+}
+
+/// [`scan`], and the `*|I` records when `pins` is `Some`.
+fn scan_text<'t>(
+    text: &'t str,
+    key_of: Option<KeyOf<'_>>,
+    pins: Option<Vec<InstPin<'t>>>,
+) -> BackAnnotScan<'t> {
     let mut s = Scanner {
         out: DspfScan::default(),
         key_of,
         cur: None,
-        delim: ':',
+        pins,
         ports: Vec::new(),
         named: Vec::new(),
         lines: Vec::new(),
@@ -183,19 +243,23 @@ pub(super) fn scan(text: &str, key_of: Option<KeyOf<'_>>) -> DspfScan {
         mut out,
         ports,
         named,
-        delim,
         lines,
+        pins,
         ..
     } = s;
+    let delim = out.delimiter;
     classify(&mut out, &named, &ports, delim, &lines);
-    out
+    BackAnnotScan {
+        scan: out,
+        pins: pins.unwrap_or_default(),
+    }
 }
 
 impl<'t> Scanner<'t, '_> {
     /// A `*|` record (`rec` is after the `*|`): `*|NET` starts a block,
-    /// `*|DELIMITER` sets the delimiter, and the `*|P`, `*|I` and `*|S`
-    /// records of a block name its nodes.
-    fn record(&mut self, rec: &str) {
+    /// `*|DIVIDER` and `*|DELIMITER` set those characters, and the `*|P`,
+    /// `*|I` and `*|S` records of a block name its nodes.
+    fn record(&mut self, rec: &'t str) {
         let end = rec
             .find(|c: char| c.is_whitespace() || c == '(')
             .unwrap_or(rec.len());
@@ -213,7 +277,9 @@ impl<'t> Scanner<'t, '_> {
             self.named.push(vec![name.to_ascii_lowercase()]);
             self.cur = Some(self.out.nets.len() - 1);
         } else if kw.eq_ignore_ascii_case("delimiter") {
-            self.delim = rest.trim().chars().next().unwrap_or(':');
+            self.out.delimiter = rest.trim().chars().next().unwrap_or(DEFAULT_DELIMITER);
+        } else if kw.eq_ignore_ascii_case("divider") {
+            self.out.divider = rest.trim().chars().next().unwrap_or(DEFAULT_DIVIDER);
         } else if let Some(b) = self.cur
             && ["p", "i", "s"].iter().any(|k| kw.eq_ignore_ascii_case(k))
         {
@@ -229,6 +295,11 @@ impl<'t> Scanner<'t, '_> {
             if let Some(node) = node {
                 self.named[b].push(node.to_ascii_lowercase());
                 net.nodes.extend(self.key_of.and_then(|k| k(node)));
+            }
+            if kw.eq_ignore_ascii_case("i")
+                && let Some(pins) = &mut self.pins
+            {
+                pins.extend(inst_pin(b as u32, rest, self.out.delimiter));
             }
         }
     }
@@ -268,6 +339,28 @@ impl<'t> Scanner<'t, '_> {
             });
         }
     }
+}
+
+/// The `*|I` record of block `block` whose text after `*|I` is `rest`:
+/// `(<instance><delimiter><pin> <instance> <pin> <type> …)`. The second and
+/// third fields give the instance and the pin; a record with fewer fields
+/// splits the first at its last `delimiter`.
+fn inst_pin(block: u32, rest: &str, delimiter: char) -> Option<InstPin<'_>> {
+    let mut fields = rest
+        .trim_start()
+        .trim_start_matches('(')
+        .split(|c: char| c.is_whitespace() || c == ')')
+        .filter(|s| !s.is_empty());
+    let first = fields.next()?;
+    let (instance, pin) = match (fields.next(), fields.next()) {
+        (Some(i), Some(p)) => (i, p),
+        _ => first.rsplit_once(delimiter)?,
+    };
+    (!instance.is_empty() && !pin.is_empty()).then_some(InstPin {
+        block,
+        instance,
+        pin,
+    })
 }
 
 /// A union-find over node names, cleared for each block.
@@ -466,8 +559,28 @@ fn classify(
 
 #[cfg(test)]
 mod tests {
-    use super::{ParasiticLine, Pin, is_dspf, scan};
+    use super::{InstPin, ParasiticLine, Pin, is_dspf, scan, scan_back_annotation};
     use crate::netkey::GROUND_KEY;
+
+    #[test]
+    fn scan_header_and_instance_pins() {
+        let text = "*|DSPF 1.0\n*|DIVIDER .\n*|DELIMITER #\n*|I (X9#A X9 A I 0 0 0)\n\
+*|NET X0.n 1e-15\n*|I (X0.M1#G X0.M1 G I 1e-16 0 0)\n*|I (X0.M2#D)\n*|I ()\nC1 X0.n#1 0 1f\n";
+        let s = scan_back_annotation(text);
+        assert_eq!((s.scan.divider, s.scan.delimiter), ('.', '#'));
+        // a record before the first block is not read
+        let pin = |instance, pin| InstPin {
+            block: 0,
+            instance,
+            pin,
+        };
+        assert_eq!(s.pins, [pin("X0.M1", "G"), pin("X0.M2", "D")]);
+        // `X0.n#1` is a node of `X0.n` by the delimiter
+        assert_eq!(s.scan.nets[0].c_count, 1);
+        // the defaults, and no records from `scan`
+        let plain = scan("*|DSPF\n*|NET a\n*|I (M1:G M1 G I 0 0 0)\n", None);
+        assert_eq!((plain.divider, plain.delimiter), ('/', ':'));
+    }
 
     fn line(line: u32, block: u32, pin: Pin) -> ParasiticLine {
         ParasiticLine { line, block, pin }

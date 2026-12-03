@@ -25,6 +25,7 @@
 //! a walked path, [`crate::Netlist::path_caveats`]) and `capped` (a caveat that
 //! counts the others of its kind).
 
+mod below;
 mod capped;
 mod caveats;
 mod ctx;
@@ -33,6 +34,7 @@ mod scope;
 mod search;
 mod walk;
 
+pub(crate) use below::{BelowElement, BelowMiss, MissKind, PathsBelow};
 pub(crate) use capped::Capped;
 pub(crate) use ctx::BindScope;
 pub(crate) use elem_names::ElemNames;

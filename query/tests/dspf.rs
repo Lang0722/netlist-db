@@ -635,3 +635,360 @@ fn dspf_unread_values() {
     );
     assert_eq!(info(&net, "xi", "zz", NetView::Physical).total, 1);
 }
+
+// Hierarchical DSPF names: a StarRC-style flat extraction of `top`
+// (`top` → `buf` ×2 → `inv` ×2) whose names are paths (`XB0/mid`,
+// `XB0/XI0/MN1:G`), back-annotated on the pre-layout hierarchy
+// (`dspf_hier/pre.sp`) and included as the netlist of `top`
+// (`dspf_hier/post.sp`). Not probed in HSPICE
+// (`scripts/hspice_kit/dspf_hier/`).
+
+/// A file of `query/tests/dspf_hier/`.
+fn hier_file(name: &str) -> String {
+    std::fs::read_to_string(repo(&format!("query/tests/dspf_hier/{name}"))).unwrap()
+}
+
+/// `pre.sp` with `edit` applied, and `top.dspf` with `edit_dspf` applied.
+fn hier_pre(
+    name: &str,
+    edit: impl Fn(String) -> String,
+    edit_dspf: impl Fn(String) -> String,
+) -> (Deck, Netlist) {
+    let pre = edit(hier_file("pre.sp"));
+    let dspf = edit_dspf(hier_file("top.dspf"));
+    let deck = write_deck(name, &[("pre.sp", &pre), ("top.dspf", &dspf)]);
+    let net = load(&deck.main);
+    (deck, net)
+}
+
+/// The parasitics of a net.
+fn par(net: &Netlist, scope: &str, name: &str) -> Option<Parasitics> {
+    info(net, scope, name, NetView::Logical).parasitics
+}
+
+/// The block name and the level of `p`.
+fn located(p: &Parasitics) -> (Option<&str>, Option<&str>) {
+    (p.dspf_net.as_deref(), p.dspf_scope.as_deref())
+}
+
+/// The codes of the DSPF diagnostics, in order.
+fn codes(net: &Netlist) -> Vec<String> {
+    diags(net)
+        .into_iter()
+        .filter(|d| d.code.starts_with("dspf"))
+        .map(|d| d.code.to_string())
+        .collect()
+}
+
+fn diag_text(net: &Netlist, code: &str) -> String {
+    diags(net)
+        .into_iter()
+        .find(|d| d.code == code)
+        .unwrap_or_else(|| panic!("no {code}: {:?}", diags(net)))
+        .message
+}
+
+#[test]
+fn dspf_hier_blocks_below_the_scope() {
+    let net = load(repo("query/tests/dspf_hier/pre.sp"));
+    // `*|NET XB0/mid`: net `mid` of `xb0` below the scope `top`
+    let mid = par(&net, "xtop.xb0", "mid").expect("parasitics");
+    assert_eq!((mid.r_count, mid.c_count, mid.pins), (4, 1, 4));
+    assert!(close_rel(mid.r_sum.unwrap(), 50.0, 1e-9), "{mid:?}");
+    assert_eq!(located(&mid), (Some("XB0/mid"), Some("xtop")));
+    assert!(mid.caveats[0].contains("a path below `xtop`"), "{mid:?}");
+    let mid1 = par(&net, "xtop.xb1", "MID").expect("parasitics");
+    assert_eq!(located(&mid1), (Some("XB1/mid"), Some("xtop")));
+    assert_eq!(mid1.r_count, 2);
+    // the nets of the scope itself, as before: no location
+    let n1 = par(&net, "xtop", "n1").unwrap();
+    assert_eq!(located(&n1), (None, None));
+    let s = net.summary();
+    let f = &s.dspf[0];
+    assert_eq!((f.nets, f.unmatched_nets, f.nets_below), (5, 0, 2));
+    let pins = f.instance_pins.clone().unwrap();
+    assert_eq!(
+        (pins.records, pins.resolved, pins.by_device_letter),
+        (11, 11, 0)
+    );
+    assert!(codes(&net).is_empty(), "{:?}", diags(&net));
+    // the JSON of a flat file that fits has neither field
+    let flat = load(repo("golden/cases/dspf_backannot/deck.sp"));
+    let json = serde_json::to_string(&flat.summary().dspf).unwrap();
+    assert!(!json.contains("nets_below") && !json.contains("instance_pins"));
+}
+
+#[test]
+fn dspf_hier_net_named_from_above() {
+    let net = load(repo("query/tests/dspf_hier/pre.sp"));
+    // `A` of `xb0` and `A` of `xb0.xi0` are the net `IN` of `top`
+    for scope in ["xtop.xb0", "xtop.xb0.xi0"] {
+        let p = par(&net, scope, "a").unwrap_or_else(|| panic!("{scope}"));
+        assert_eq!(located(&p), (Some("IN"), Some("xtop")), "{scope}");
+        assert_eq!(p.r_count, 3);
+        assert!(p.caveats[0].contains("top-most name"), "{p:?}");
+    }
+    // `Y` of `xb0.xi0` is `mid` of `xb0`; `Y` of `xb1.xi1` is `OUT`
+    let y = par(&net, "xtop.xb0.xi0", "y").unwrap();
+    assert_eq!(located(&y), (Some("XB0/mid"), Some("xtop")));
+    let y = par(&net, "xtop.xb1.xi1", "Y").unwrap();
+    assert_eq!(located(&y), (Some("OUT"), Some("xtop")));
+    // `A` of `xb1.xi1` is `mid` of `xb1`
+    let a = par(&net, "xtop.xb1.xi1", "a").unwrap();
+    assert_eq!(located(&a), (Some("XB1/mid"), Some("xtop")));
+    // a net with no block, at any level, and the levels above the scope
+    assert!(par(&net, "xtop.xb0.xi0", "vdd").is_none());
+    assert!(par(&net, "xtop", "vdd").is_none());
+    assert!(par(&net, "", "in").is_none());
+    // the physical view too
+    let p = info(&net, "xtop.xb0", "mid", NetView::Physical);
+    assert_eq!(p.parasitics.unwrap().dspf_net.as_deref(), Some("XB0/mid"));
+}
+
+#[test]
+fn dspf_hier_scope_instance_and_definition_used_twice() {
+    let twice = |t: String| {
+        t.replace(
+            "xtop in out vdd 0 top\n",
+            "xtop in out vdd 0 top\nxtop2 in out2 vdd 0 top\n",
+        )
+    };
+    // the scope is a definition used twice: both instances
+    let (_d, net) = hier_pre("hier_twice", twice, |t| t);
+    for (scope, top) in [("xtop.xb0", "xtop"), ("xtop2.xb0", "xtop2")] {
+        let p = par(&net, scope, "mid").unwrap_or_else(|| panic!("{scope}"));
+        assert_eq!(located(&p).1, Some(top));
+    }
+    assert!(par(&net, "xtop2.xb1.xi0", "a").is_some());
+    // the scope is one instance: that one only
+    let (_d, net) = hier_pre(
+        "hier_instance",
+        |t| twice(t).replace("sim_dspf=\"top top.dspf\"", "sim_dspf=\"xtop top.dspf\""),
+        |t| t,
+    );
+    assert!(par(&net, "xtop.xb0", "mid").is_some());
+    assert!(par(&net, "xtop.xb0.xi0", "a").is_some());
+    assert!(par(&net, "xtop2.xb0", "mid").is_none());
+    assert!(par(&net, "xtop2.xb0.xi0", "a").is_none());
+    assert_eq!(net.summary().dspf[0].nets_below, 2);
+}
+
+#[test]
+fn dspf_hier_subckt_inside_and_outside_the_scope() {
+    // `buf` is also used at the top level, outside the scope `top`
+    let (_d, net) = hier_pre(
+        "hier_outside",
+        |t| {
+            t.replace(
+                "xtop in out vdd 0 top\n",
+                "xtop in out vdd 0 top\nxbuf in o3 vdd 0 buf\n",
+            )
+        },
+        |t| t,
+    );
+    assert!(par(&net, "xtop.xb0", "mid").is_some());
+    assert!(par(&net, "xbuf", "mid").is_none());
+    assert!(par(&net, "xbuf.xi0", "a").is_none());
+    let buf = net.subckt_info("buf", &all_page()).unwrap();
+    assert!(buf.parasitics.is_none());
+    let c = buf
+        .caveats
+        .iter()
+        .find(|c| c.contains("sim_dspf"))
+        .expect("caveat");
+    assert!(
+        c.contains(
+            "names 2 instances of `buf` below every instance of `top` (`xb0`, `xb1`), and 2 `*|NET` blocks"
+        ),
+        "{c}"
+    );
+    assert!(c.contains("an instance of `buf` elsewhere has none"), "{c}");
+    let inv = net.subckt_info("inv", &all_page()).unwrap();
+    assert!(
+        inv.caveats
+            .iter()
+            .any(|c| c.contains("names 4 instances of `inv`")),
+        "{:?}",
+        inv.caveats
+    );
+    // the scope itself has no such caveat
+    let top = net.subckt_info("top", &all_page()).unwrap();
+    assert!(top.caveats.is_empty(), "{:?}", top.caveats);
+}
+
+#[test]
+fn dspf_hier_literal_name_first() {
+    // a net of `top` written `XB0/mid` in the pre-layout netlist: the
+    // block is that net, as before
+    let (_d, net) = hier_pre(
+        "hier_literal",
+        |t| {
+            t.replace(
+                "XB1 n1 OUT VDD VSS buf\n",
+                "XB1 n1 OUT VDD VSS buf\nR9 XB0/mid 0 1k\n",
+            )
+        },
+        |t| t,
+    );
+    let p = par(&net, "xtop", "xb0/mid").unwrap();
+    assert_eq!(located(&p), (None, None));
+    assert!(par(&net, "xtop.xb0", "mid").is_none());
+    assert_eq!(net.summary().dspf[0].nets_below, 1);
+}
+
+#[test]
+fn dspf_hier_names_that_do_not_fit() {
+    let (_d, net) = hier_pre(
+        "hier_misses",
+        |t| t,
+        |t| {
+            t.replace(
+                "*|NET OUT 8e-16\n",
+                "*|NET XB9/mid 1e-15\nR20 XB9/mid XB9/mid:1 1\n\
+*|NET XB0/nosuch 1e-15\nR21 XB0/nosuch XB0/nosuch:1 1\n\
+*|NET XB0/XI0/MN1/z 1e-15\nR22 XB0/XI0/MN1/z XB0/XI0/MN1/z:1 1\n\
+*|NET floating 1e-15\nR23 floating floating:1 1\n\
+*|NET OUT 8e-16\n\
+*|I (XB0/XI0/MN9:G XB0/XI0/MN9 G I 0 0 0)\n\
+*|I (XB0/XI0/MN1:Q XB0/XI0/MN1 Q I 0 0 0)\n\
+*|I (XB0/XQ/MN1:G XB0/XQ/MN1 G I 0 0 0)\n\
+*|I (XB0/XI1:A XB0/XI1 A I 0 0 0)\n\
+*|I (XB0/XI1:Z XB0/XI1 Z I 0 0 0)\n",
+            )
+        },
+    );
+    assert_eq!(
+        codes(&net),
+        [
+            "dspf_net_unmatched",
+            "dspf_path_instance_missing",
+            "dspf_path_net_missing",
+            "dspf_device_missing",
+            "dspf_pin_unknown"
+        ]
+    );
+    // the existing diagnostic: a name with no divider
+    assert_eq!(
+        diag_text(&net, "dspf_net_unmatched"),
+        "1 of the 9 `*|NET` blocks of `top.dspf` name no net of `top` (`floating`): they give no parasitics (HSPICE: \"no match for net\")"
+    );
+    assert_eq!(
+        diag_text(&net, "dspf_path_instance_missing"),
+        "2 `*|NET` blocks and 1 `*|I` record of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`), `XB0/XI0/MN1/z` (`MN1` in `inv` at `xb0.xi0` is a mosfet, not an instance), `XB0/XQ/MN1` (no `XQ` in `buf` at `xb0`): a block gives no parasitics, a record names no pin"
+    );
+    assert_eq!(
+        diag_text(&net, "dspf_path_net_missing"),
+        "1 `*|NET` block of `top.dspf` names a net that the instance at the end of the path does not have: `XB0/nosuch` (no net `nosuch` in `buf` at `xb0`): they give no parasitics"
+    );
+    assert!(
+        diag_text(&net, "dspf_device_missing")
+            .contains("`XB0/XI0/MN9` (no `MN9` in `inv` at `xb0.xi0`)")
+    );
+    let pin = diag_text(&net, "dspf_pin_unknown");
+    assert!(pin.starts_with("2 `*|I` records"), "{pin}");
+    assert!(
+        pin.contains("`XB0/XI0/MN1:Q` (a mosfet with 4 pins; default terminal names D, G, S, B)"),
+        "{pin}"
+    );
+    assert!(
+        pin.contains("`XB0/XI1:Z` (subckt `inv` has no port `Z`)"),
+        "{pin}"
+    );
+    let f = &net.summary().dspf[0];
+    assert_eq!((f.nets, f.unmatched_nets, f.nets_below), (9, 4, 2));
+    let p = f.instance_pins.clone().unwrap();
+    // 11 + 5 records: the port `A` of `XB0/XI1` fits
+    assert_eq!((p.records, p.resolved), (16, 12));
+    // the blocks that fit still give parasitics
+    assert!(par(&net, "xtop.xb0", "mid").is_some());
+}
+
+#[test]
+fn dspf_hier_header_characters() {
+    // `*|DIVIDER .` and `*|DELIMITER #`, per file
+    let (_d, net) = hier_pre(
+        "hier_header",
+        |t| t,
+        |t| {
+            t.replace('/', ".").replace(':', "#").replace(
+                "C5 OUT VSS 5e-16\n",
+                "C5 OUT VSS 5e-16\nC6 OUT#7 VSS 1e-16\n",
+            )
+        },
+    );
+    let mid = par(&net, "xtop.xb0", "mid").unwrap();
+    assert_eq!(located(&mid), (Some("XB0.mid"), Some("xtop")));
+    assert!(mid.caveats[0].contains("the divider is `.`"), "{mid:?}");
+    // `OUT#7` is a node of `OUT` by the delimiter `#`
+    let out = par(&net, "xtop", "out").unwrap();
+    assert_eq!(out.c_count, 2);
+    let f = &net.summary().dspf[0];
+    assert_eq!((f.unmatched_nets, f.nets_below), (0, 2));
+    assert_eq!(f.instance_pins.clone().unwrap().resolved, 11);
+    assert!(codes(&net).is_empty(), "{:?}", diags(&net));
+    // a `*|I` record with its first field only: split at the delimiter
+    let (_d, net) = hier_pre(
+        "hier_delimiter_split",
+        |t| t,
+        |t| {
+            t.replace("*|DELIMITER :", "*|DELIMITER #").replace(
+                "*|I (XB1/XI1/MN1:D XB1/XI1/MN1 D B 0 0 0)",
+                "*|I (XB1/XI1/MN1#D)",
+            )
+        },
+    );
+    let p = net.summary().dspf[0].instance_pins.clone().unwrap();
+    assert_eq!((p.records, p.resolved), (11, 11));
+}
+
+#[test]
+fn dspf_hier_letter_case() {
+    let (_d, net) = hier_pre(
+        "hier_case",
+        |t| t.replace("XB0 IN n1", "xB0 IN n1"),
+        |t| {
+            t.replace("XB0/mid", "Xb0/MiD")
+                .replace("XB0/XI0/MN1", "xb0/Xi0/mN1")
+        },
+    );
+    let mid = par(&net, "XTOP.XB0", "Mid").unwrap();
+    assert_eq!(located(&mid), (Some("Xb0/MiD"), Some("xtop")));
+    let f = &net.summary().dspf[0];
+    assert_eq!((f.unmatched_nets, f.nets_below), (0, 2));
+    assert_eq!(f.instance_pins.clone().unwrap().resolved, 11);
+}
+
+#[test]
+fn dspf_hier_device_letter() {
+    // `*|I` records that put the element letter in front of the path, as
+    // the instance section does
+    let (_d, net) = hier_pre(
+        "hier_letter",
+        |t| t,
+        |t| {
+            t.replace(
+                "*|I (XB0/XI0/MN1:G XB0/XI0/MN1 G I 1e-16 0 0)",
+                "*|I (MXB0/XI0/MN1:G MXB0/XI0/MN1 G I 1e-16 0 0)",
+            )
+            .replace(
+                "*|I (XB1/XI1/MN1:D XB1/XI1/MN1 D B 0 0 0)",
+                "*|I (MXB1/XI1/MN1:D MXB1/XI1/MN1 D B 0 0 0)",
+            )
+        },
+    );
+    let p = net.summary().dspf[0].instance_pins.clone().unwrap();
+    assert_eq!((p.records, p.resolved, p.by_device_letter), (11, 11, 2));
+    assert_eq!(codes(&net), ["dspf_device_letter"]);
+    let d = diags(&net)
+        .into_iter()
+        .find(|d| d.code == "dspf_device_letter")
+        .unwrap();
+    assert_eq!(d.level, netlist_query::Level::Info);
+    assert!(
+        d.message.starts_with(
+            "2 `*|I` records of `top.dspf` name a device with its element letter in front of the instance path (`MXB0/XI0/MN1`, read as `XB0/XI0/MN1`)"
+        ),
+        "{}",
+        d.message
+    );
+}

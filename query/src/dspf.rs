@@ -27,20 +27,67 @@
 //! lines are devices (Warning `dspf_device_in_block`). The nodes of a block
 //! are the net, the record names, both nodes of each parasitic resistor and
 //! the block node of each parasitic capacitor; a block named for ground
-//! (`gnd`) holds ground.
+//! (`gnd`) holds ground. The header lines `*|DIVIDER` (between the levels
+//! of a name, `/` when absent) and `*|DELIMITER` (between an instance and a
+//! pin name, `:` when absent) are read per file, wherever they are.
+//!
+//! Names below the scope of `.option sim_dspf` (module `below`; not probed
+//! in HSPICE, see `golden/NOTES.md`, "Choices not probed"):
+//!
+//! - A `*|NET` name that is a net of the scope's definition (a pin or a
+//!   port) is that net, as written, even when it holds the divider (`a/b`
+//!   written in the pre-layout netlist). Else, when it holds the divider,
+//!   it is a path: instance names, then a net (`XB0/XI1/mid`), resolved
+//!   from the scope through the `X` lines with the binding rule of the walk
+//!   ([`crate::paths::PathsBelow`], each prefix once), in any letter case.
+//!   A scope that is a definition binds as an instance of it that sees the
+//!   definitions it is written inside. The block then belongs to (the
+//!   instance path below the scope, the net of its definition), and
+//!   matches that path below every instance of the scope.
+//! - A net asked at a level that has no block of it gets the block of the
+//!   net above that the ports of the instances on the path join it to (a
+//!   net that crosses levels has one block, under its top-most name:
+//!   StarRC's convention, assumed), not through ground or a `.global`
+//!   name ([`Netlist::parasitics_above`]); the answer names the block and
+//!   its level (`Parasitics::dspf_net`, `dspf_scope`).
+//! - Each `*|I` record (`(<inst><delimiter><pin> <inst> <pin> …)`) is
+//!   resolved to an element below the scope: an instance path, then the
+//!   element; when the path fails at its first name, holds the divider and
+//!   its last name starts with the same letter, it is read again without
+//!   that letter (`MXB0/XI0/MN1` for `XB0/XI0/MN1`, as an instance section
+//!   writes a device). The pin is a terminal of a device by HSPICE's
+//!   default `BA_TERMINAL` names (module `terminal`) or a port of an `X`
+//!   line. Records only report how the file fits the netlist.
+//! - What does not resolve is reported by reason, one diagnostic per file
+//!   and reason, with counts and the first names (module `fit_diags`): a
+//!   name with no divider that is no net (`dspf_net_unmatched`, as
+//!   before), a path through an instance that is not there
+//!   (`dspf_path_instance_missing`), a net that the instance does not have
+//!   (`dspf_path_net_missing`), an element that is not there
+//!   (`dspf_device_missing`), a pin that names no terminal
+//!   (`dspf_pin_unknown`), and the records read without their letter
+//!   (Info `dspf_device_letter`).
 
+mod below;
+mod fit_diags;
+mod lookup;
 mod scan;
+mod terminal;
+
+pub(crate) use lookup::ScopeLevel;
 
 use crate::{
     DefLookup, Netlist,
-    api::{DefParasitics, DspfFile, Level, Parasitics},
+    api::{DefParasitics, DspfFile, DspfPins, Level, Parasitics},
     model::{DefId, Diag, ElemKind, LocIdx, ROOT, Root},
     names::FxMap,
     netkey::GROUND_KEY,
-    paths::{Want, walk},
+    paths::{BindScope, Want, walk},
     show::plural,
 };
-use scan::{DspfScan, is_dspf, scan};
+use below::{BlocksBelow, Chars, NameFit, PinCounts, resolve_names};
+use fit_diags::{FitPlace, fit_diags};
+use scan::{BackAnnotScan, DspfScan, is_dspf, scan, scan_back_annotation};
 use std::path::Path;
 
 /// How a DSPF arrives.
@@ -132,6 +179,14 @@ pub(crate) struct Dspf {
     unmatched: usize,
     /// [`Mode::SimDspf`]: the deck sets `.option sim_dspf_rail=on`.
     rail: bool,
+    /// `*|DIVIDER`: between the levels of a name.
+    pub(crate) divider: char,
+    /// [`Mode::SimDspf`]: the blocks that name a net below the scope.
+    below: BlocksBelow,
+    /// [`Mode::SimDspf`]: how the `*|I` records fit, and whether a name
+    /// holds the divider.
+    pins: PinCounts,
+    hierarchical: bool,
 }
 
 impl Dspf {
@@ -140,6 +195,7 @@ impl Dspf {
         mode: Mode,
         scope: Option<String>,
         target: Target,
+        chars: Chars,
         nets: Vec<DspfNet>,
     ) -> Self {
         let mut by_name = FxMap::default();
@@ -164,6 +220,10 @@ impl Dspf {
             by_node,
             unmatched: 0,
             rail: false,
+            divider: chars.divider,
+            below: BlocksBelow::default(),
+            pins: PinCounts::default(),
+            hierarchical: false,
         }
     }
 
@@ -198,7 +258,23 @@ impl Dspf {
             c_sum: (n.c_unread == 0).then_some(n.c_sum),
             pins: n.pins,
             caveats,
+            dspf_net: None,
+            dspf_scope: None,
         }
+    }
+
+    /// How the `*|I` records fit the netlist, for the summary: given when
+    /// a name holds the divider or a record does not resolve (so a flat
+    /// file that fits has none).
+    fn pins_fit(&self) -> Option<DspfPins> {
+        let p = self.pins;
+        (self.mode == Mode::SimDspf && (self.hierarchical || p.resolved < p.records)).then_some(
+            DspfPins {
+                records: p.records,
+                resolved: p.resolved,
+                by_device_letter: p.by_letter,
+            },
+        )
     }
 }
 
@@ -227,12 +303,17 @@ pub(crate) fn attach_included(net: &mut Netlist) -> Vec<Diag> {
         };
         diags.extend(stray_diag(f, &s));
         let file = net.files[f].path.clone();
+        let chars = Chars {
+            divider: s.divider,
+            delimiter: s.delimiter,
+        };
         for (def, nets) in group_blocks(net, s, &defs) {
             net.dspf.push(Dspf::new(
                 file.clone(),
                 Mode::Included,
                 None,
                 Target::Def(def),
+                chars,
                 nets,
             ));
         }
@@ -378,7 +459,7 @@ pub(crate) fn attach_sim_dspf(net: &mut Netlist) -> Vec<Diag> {
             });
             continue;
         };
-        let Some(target) = sim_dspf_target(net, scope) else {
+        let Some(scoped) = sim_dspf_target(net, scope) else {
             diags.push(Diag {
                 level: Level::Warning,
                 code: "dspf_scope_unknown",
@@ -390,33 +471,74 @@ pub(crate) fn attach_sim_dspf(net: &mut Netlist) -> Vec<Diag> {
             });
             continue;
         };
-        let mut s = scan(&String::from_utf8_lossy(&bytes), None);
-        for n in &mut s.nets {
-            n.key = net.syms.get(&n.name).map(|s| net.net_key(s));
-        }
-        let def = target.def();
-        let unmatched = unmatched_nets(net, def, &s.nets);
-        diags.extend(unmatched_diag(
-            net,
-            def,
-            file,
-            loc,
-            &unmatched,
-            s.nets.len(),
-        ));
-        let unmatched = unmatched.len();
-        let mut dspf = Dspf::new(
-            file.to_owned(),
-            Mode::SimDspf,
-            scope.map(str::to_owned),
-            target,
-            s.nets,
-        );
-        dspf.unmatched = unmatched;
+        let option = SimDspfOption { file, scope, loc };
+        let text = String::from_utf8_lossy(&bytes);
+        let mut dspf = back_annotate(net, &option, scoped, &text, &mut diags);
         dspf.rail = rail;
         net.dspf.push(dspf);
     }
     diags
+}
+
+/// One `.option sim_dspf`: the file and the scope as written, and its line.
+struct SimDspfOption<'a> {
+    file: &'a str,
+    scope: Option<&'a str>,
+    loc: LocIdx,
+}
+
+/// The back-annotated file `text` of `option`, whose scope is `scoped`:
+/// scans it, matches each `*|NET` name to a net of the scope (as written,
+/// else as a path below the scope) and each `*|I` record to a pin, and
+/// adds the diagnostics of the names that do not fit to `diags`.
+fn back_annotate(
+    net: &Netlist,
+    option: &SimDspfOption<'_>,
+    scoped: Scoped,
+    text: &str,
+    diags: &mut Vec<Diag>,
+) -> Dspf {
+    let BackAnnotScan { mut scan, pins } = scan_back_annotation(text);
+    for n in &mut scan.nets {
+        n.key = net.syms.get(&n.name).map(|s| net.net_key(s));
+    }
+    let chars = Chars {
+        divider: scan.divider,
+        delimiter: scan.delimiter,
+    };
+    let def = scoped.target.def();
+    let fit: NameFit = resolve_names(net, scoped.bind, chars, &scan.nets, &pins);
+    let unmatched: Vec<&str> = fit.unmatched.iter().map(String::as_str).collect();
+    diags.extend(unmatched_diag(
+        net,
+        def,
+        option.file,
+        option.loc,
+        &unmatched,
+        scan.nets.len(),
+    ));
+    let scope_name = net.def_display(def);
+    diags.extend(fit_diags(
+        &fit,
+        &FitPlace {
+            file: option.file,
+            loc: option.loc,
+            scope: &scope_name,
+        },
+    ));
+    let mut dspf = Dspf::new(
+        option.file.to_owned(),
+        Mode::SimDspf,
+        option.scope.map(str::to_owned),
+        scoped.target,
+        chars,
+        scan.nets,
+    );
+    dspf.unmatched = fit.unmatched_blocks();
+    dspf.pins = fit.pins;
+    dspf.hierarchical = fit.hierarchical;
+    dspf.below = fit.below;
+    dspf
 }
 
 /// `.option sim_dspf_rail=on` (the last one of the first run).
@@ -446,36 +568,38 @@ fn sim_dspf_options(net: &Netlist) -> Vec<(String, LocIdx)> {
 /// The scopes that the scope of a `.option sim_dspf` names: the root with
 /// no scope, else a definition, else an instance path (`/` or `.` between
 /// the names). `None`: it names neither.
-fn sim_dspf_target(net: &Netlist, scope: Option<&str>) -> Option<Target> {
+fn sim_dspf_target(net: &Netlist, scope: Option<&str>) -> Option<Scoped> {
     let Some(s) = scope else {
         let root = match net.root {
             Root::Subckt(id) => id,
             _ => ROOT,
         };
-        return Some(Target::Instance(String::new(), root));
+        return Some(Scoped {
+            target: Target::Instance(String::new(), root),
+            bind: BindScope::of_definition(net, root),
+        });
     };
     if let Some(d) = found_def(net, s) {
-        return Some(Target::Def(d));
+        return Some(Scoped {
+            target: Target::Def(d),
+            bind: BindScope::of_definition(net, d),
+        });
     }
     let p = s.to_ascii_lowercase().replace('/', ".");
     let w = walk(net, &p, Want::Instance).ok()?;
-    Some(Target::Instance(w.path.clone(), w.end_instance()?.def()))
+    let end = w.end_instance()?;
+    Some(Scoped {
+        target: Target::Instance(w.path.clone(), end.def()),
+        bind: end.scope.clone(),
+    })
 }
 
-/// The names of the blocks `nets` that name no net of `def` (no pin and
-/// no port).
-fn unmatched_nets<'a>(net: &Netlist, def: DefId, nets: &'a [DspfNet]) -> Vec<&'a str> {
-    let d = &net.defs[def.idx()];
-    let index = net.net_index(def);
-    nets.iter()
-        .filter(|n| {
-            !n.key.is_some_and(|k| {
-                !index.pins_of(net.joined_key(def, k)).is_empty()
-                    || d.ports.iter().any(|&p| net.net_key(p) == k)
-            })
-        })
-        .map(|n| n.name.as_str())
-        .collect()
+/// The scopes of a `.option sim_dspf`, and the instance that the `X` lines
+/// below them bind in: the instance of an instance path, else an instance
+/// of the definition that sees the definitions it is written inside.
+struct Scoped {
+    target: Target,
+    bind: BindScope,
 }
 
 /// The warning of the blocks `unmatched` among the `blocks` of `file`
@@ -553,9 +677,44 @@ impl Netlist {
                     resistors: d.nets.iter().map(|n| n.r_count).sum(),
                     capacitors: d.nets.iter().map(|n| n.c_count).sum(),
                     unmatched_nets: d.unmatched,
+                    nets_below: d.below.len(),
+                    instance_pins: d.pins_fit(),
                 }
             })
             .collect()
+    }
+
+    /// The caveats of definition `def` for `subckt_info`: each
+    /// back-annotated file whose names reach instances of `def` below its
+    /// scope (by their paths).
+    pub(crate) fn below_scope_caveats(&self, def: DefId) -> Vec<String> {
+        let mut out = Vec::new();
+        for d in self.dspf.iter().filter(|d| d.mode == Mode::SimDspf) {
+            let reached = || d.below.instances().iter().filter(|p| p.def == def);
+            let count = reached().count();
+            if count == 0 {
+                continue;
+            }
+            let blocks: u32 = reached().map(|p| p.blocks).sum();
+            let shown: Vec<String> = reached().take(5).map(|p| format!("`{}`", p.path)).collect();
+            let scope = match &d.target {
+                Target::Def(s) => format!("every instance of `{}`", self.def_display(*s)),
+                Target::Instance(p, _) if p.is_empty() => "the top level".to_owned(),
+                Target::Instance(p, _) => format!("the instance `{p}`"),
+            };
+            let name = self.def_display(def);
+            out.push(format!(
+                "`.option sim_dspf` file `{}` names {count} instance{} of `{name}` below {scope} ({}{}), and {blocks} `*|NET` block{} of {} own nets: `net_info` gives parasitics to {} only (a port net that is joined to a net above gets the block of that net), and an instance of `{name}` elsewhere has none (not probed in HSPICE); `parasitics` counts the included DSPF files only",
+                d.file,
+                plural(count, "", "s"),
+                shown.join(", "),
+                if count > 5 { ", …" } else { "" },
+                plural(blocks as usize, "", "s"),
+                plural(count, "its", "their"),
+                plural(count, "that instance", "those instances"),
+            ));
+        }
+        out
     }
 
     /// The included DSPF parasitics of definition `def`.

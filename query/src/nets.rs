@@ -21,7 +21,7 @@ mod trace;
 use crate::{
     Netlist,
     api::{Conn, MAX_LIMIT, NetInfo, NetView, Page, QueryError, page},
-    dspf::Dspf,
+    dspf::{Dspf, ScopeLevel},
     intern::Sym,
     model::{Def, DefId, ElemIdx, ElemKind, PinRole, pin_role},
     names::suggest,
@@ -62,6 +62,18 @@ impl Chain {
     /// The scope at the end of the chain.
     fn end(&self) -> &NetScope {
         &self.levels.last().expect("the chain has the root").at
+    }
+
+    /// The instances of the chain, for the DSPF lookup above a level.
+    fn scope_levels(&self) -> Vec<ScopeLevel<'_>> {
+        self.levels
+            .iter()
+            .map(|l| ScopeLevel {
+                path: &l.at.path,
+                def: l.at.scope.def,
+                xline: l.xline,
+            })
+            .collect()
     }
 }
 
@@ -512,7 +524,12 @@ impl Netlist {
             .find_net(def, asked, view)
             .map_err(NetMiss::NoSuchNet)?;
         let shown = self.shown_name(&found, asked);
-        let parasitics = self.net_parasitics(&here.path, def, found.key);
+        let parasitics = self.net_parasitics(&here.path, def, found.key).or_else(|| {
+            // no DSPF: no work
+            (!self.dspf.is_empty())
+                .then(|| self.parasitics_above(&chain.scope_levels(), found.key))
+                .flatten()
+        });
         let mut caveats = chain.caveats.clone();
         caveats.extend(self.net_caveats(&found, def, asked, &shown, view));
         let dspf = parasitics.is_some() || self.included_dspf(def).is_some();

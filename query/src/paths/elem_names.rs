@@ -1,5 +1,6 @@
-//! The name index of the elements of each definition, and the elements
-//! whose names are prefixes of the rest of a path.
+//! The name index of the elements of each definition: the element of a
+//! name ([`element_named`]), and the elements whose names are prefixes of
+//! the rest of a path.
 
 use crate::{
     Netlist,
@@ -36,6 +37,13 @@ impl Netlist {
             names
         })
     }
+}
+
+/// The first-run element of definition `def` named `name` (any letter
+/// case; the first line of the name).
+pub(crate) fn element_named(net: &Netlist, def: DefId, name: &str) -> Option<ElemIdx> {
+    let s = net.syms.get(name)?;
+    net.elem_names(def).index.get(&s).map(|&i| i as ElemIdx)
 }
 
 /// The elements of definition `def` whose name is a prefix of `rest` that

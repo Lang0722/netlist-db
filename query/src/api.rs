@@ -622,6 +622,33 @@ pub struct Parasitics {
     pub pins: u32,
     /// What makes these numbers less certain.
     pub caveats: Vec<String>,
+    /// The name of the `*|NET` block as the file writes it, when the block
+    /// is not that of the asked net at the asked level: a path below the
+    /// scope of a `.option sim_dspf` (`XB0/mid`), or the top-most name of
+    /// a net that ports join across levels. Not in the JSON otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dspf_net: Option<String>,
+    /// With `dspf_net`: the instance path of the level that the file has
+    /// the block at (`""`: the root).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dspf_scope: Option<String>,
+}
+
+/// How the `*|I` records of a back-annotated DSPF fit the netlist, in
+/// [`DspfFile::instance_pins`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DspfPins {
+    /// The `*|I` records of the `*|NET` blocks.
+    pub records: usize,
+    /// Those whose instance path names an element below the scope and
+    /// whose pin names a terminal of it (diagnostics
+    /// `dspf_path_instance_missing`, `dspf_device_missing` and
+    /// `dspf_pin_unknown` give the others).
+    pub resolved: usize,
+    /// Those resolved without the element letter in front of the path
+    /// (`MXB0/XI0/MN1` read as `XB0/XI0/MN1`, diagnostic
+    /// `dspf_device_letter`).
+    pub by_device_letter: usize,
 }
 
 /// One DSPF file, in [`Summary::dspf`].
@@ -645,9 +672,20 @@ pub struct DspfFile {
     /// The parasitic resistors and capacitors of the blocks.
     pub resistors: u64,
     pub capacitors: u64,
-    /// The `*|NET` blocks whose net is not a net of that definition
-    /// (diagnostic `dspf_net_unmatched`).
+    /// The `*|NET` blocks that give no parasitics: a name with no divider
+    /// that is no net of that definition (diagnostic `dspf_net_unmatched`),
+    /// or a path below it that names no instance or no net (diagnostics
+    /// `dspf_path_instance_missing`, `dspf_path_net_missing`).
     pub unmatched_nets: usize,
+    /// The `*|NET` blocks whose name is a path below the scope that names
+    /// a net of an instance there (`XB0/mid`). Not in the JSON when 0.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub nets_below: usize,
+    /// `sim_dspf`: how its `*|I` records fit the netlist. Given when a
+    /// name of the file holds its divider or a record does not resolve;
+    /// not in the JSON otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instance_pins: Option<DspfPins>,
 }
 
 /// The DSPF parasitics of one definition, in [`SubcktInfo::parasitics`].

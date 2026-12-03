@@ -226,6 +226,7 @@ impl Netlist {
                 if dup_names == 1 { "names" } else { "name" }
             ));
         }
+        caveats.extend(self.below_scope_caveats(id));
         let h = &self.hier.def(id);
         let params = || def.params.iter().filter(|p| p.alter.is_none());
         let funcs = || def.funcs.iter().filter(|f| f.alter.is_none());
