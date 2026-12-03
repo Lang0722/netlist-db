@@ -330,6 +330,7 @@ graph LR
     m_prot --> m_lines
     m_prot --> m_tokens
     m_record_commands --> m_command_names
+    m_record_commands --> m_lines
     m_record_commands --> m_tokens
     m_statement --> m_blocks
     m_statement --> m_command_names
@@ -365,7 +366,7 @@ Use each other in a circle: `include`, `manager`.
 | `lines` | — |
 | `manager` | `file_text`, `include` |
 | `prot` | `command_names`, `lines`, `tokens` |
-| `record_commands` | `command_names`, `tokens` |
+| `record_commands` | `command_names`, `lines`, `tokens` |
 | `statement` | `blocks`, `command_names`, `instance`, `lib_line`, `lines`, `prot`, `record_commands`, `subckt`, `tokens` |
 | `subckt` | `lines`, `tokens` |
 | `title` | `command_names`, `instance`, `lines`, `tokens` |
@@ -498,7 +499,7 @@ graph LR
     m_lower[[lower]]
     m_model[model]
     m_names[names]
-    m_netkey[netkey]
+    m_netkey[[netkey]]
     m_nets[[nets]]
     m_other_runs[other_runs]
     m_overview[overview]
@@ -595,6 +596,7 @@ No circle.
 
 ```mermaid
 graph LR
+    m_connect[connect]
     m_diagnose[diagnose]
     m_elements[[elements]]
     m_include[include]
@@ -610,6 +612,7 @@ No circle.
 
 | Module | Uses |
 |---|---|
+| `connect` | — |
 | `diagnose` | — |
 | `elements` | — |
 | `include` | — |
@@ -617,6 +620,21 @@ No circle.
 | `prepass` | `statements` |
 | `statements` | `sweeps` |
 | `sweeps` | — |
+
+#### `query/src/nets/`
+
+```mermaid
+graph LR
+    m_joined[joined]
+    m_trace[trace]
+```
+
+No circle.
+
+| Module | Uses |
+|---|---|
+| `joined` | — |
+| `trace` | — |
 
 #### `query/src/params/`
 
