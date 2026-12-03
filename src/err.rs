@@ -2,12 +2,14 @@
 //! their one classification ([`Severity`]) and their log lines (target
 //! `netlist_db::err`).
 
+mod styles;
+
 use crate::span::{FileId, LocatedSpan, Pos, Span};
+use styles::Styles;
 
 use core::fmt;
 use indexmap::IndexMap;
 use nom::error::ErrorKind;
-use nu_ansi_term::{Color, Style};
 use std::{borrow::Cow, io, path::PathBuf};
 
 impl From<nom::Err<nom::error::Error<LocatedSpan<'_>>>> for ParseError {
@@ -600,36 +602,6 @@ impl ParseError {
     }
 }
 
-/// The colors of a log line
-#[derive(Debug, Clone, Copy)]
-struct Styles {
-    msg: Style,
-    typ: Style,
-    err: Style,
-}
-
-impl Styles {
-    fn plain() -> Self {
-        Self {
-            msg: Style::new(),
-            typ: Style::new(),
-            err: Style::new(),
-        }
-    }
-    /// Colors when the output is a terminal (as the `colored` crate decides)
-    fn current() -> Self {
-        if colored::control::SHOULD_COLORIZE.should_colorize() {
-            Styles {
-                msg: Style::new().fg(Color::LightMagenta),
-                typ: Style::new().fg(Color::LightMagenta).bold(),
-                err: Style::new().fg(Color::LightRed).bold(),
-            }
-        } else {
-            Self::plain()
-        }
-    }
-}
-
 /// The log line of a diagnostic: where it is (the file, the line and a
 /// marker under its column), then its label and message.
 struct Report<'a> {
@@ -1085,6 +1057,42 @@ a capacitor line has text after its two nodes that is not a value, a model name 
         let text: String = errors.iter().map(|e| format!("{e}\n")).collect();
         // (the text starts after the first line end of the raw string)
         assert_eq!(text, EXPECTED_DISPLAY[1..]);
+    }
+
+    /// A log line with colors: the codes around the file, the line number,
+    /// the marker, the label and the message, and around the files of a
+    /// cycle
+    #[test]
+    fn report_colors() {
+        let top = FileId::Include {
+            path: "tests/top.sp".into(),
+        };
+        let file = "R1 a b 1k\n";
+        let err = ParseErrorInner::TrailingText.with(Some(Pos {
+            start: 7,
+            line_num: 1,
+        }));
+        let mut out = String::new();
+        Report {
+            err: &err,
+            file_id: &top,
+            file,
+        }
+        .write(&mut out, Styles::colored())
+        .unwrap();
+        let chain: IndexMap<FileId, Option<Pos>> = [(top.clone(), None)].into_iter().collect();
+        let err = ParseErrorInner::CircularDefinition(chain, 0).with(None);
+        Report {
+            err: &err,
+            file_id: &top,
+            file,
+        }
+        .write(&mut out, Styles::colored())
+        .unwrap();
+        assert_eq!(
+            out,
+            "\nFile \u{1b}[95m\"tests/top.sp\"\u{1b}[0m, line \u{1b}[95m1\u{1b}[0m\nR1 a b 1k\n       \u{1b}[1;91m<-\u{1b}[0m\n\u{1b}[1;95mSyntaxError\u{1b}[0m: \u{1b}[95mtext after the end of the statement\u{1b}[0m\n\nFile \u{1b}[95m\"tests/top.sp\"\u{1b}[0m\n\u{1b}[1;95mCircularDefinition\u{1b}[0m: \u{1b}[95mDetect circular definition in File \"tests/top.sp\"\u{1b}[0m\n\u{1b}[1;91m * File \"tests/top.sp\"\u{1b}[0m\n     ↓\n\u{1b}[1;91m * File \"tests/top.sp\"\u{1b}[0m\n"
+        );
     }
 
     /// The text of the log line of each kind of diagnostic, without colors

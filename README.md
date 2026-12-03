@@ -388,7 +388,7 @@ states its one job; this table says where to start looking.
 |---|---|
 | **The parser (`netlist-db`, `src/`)** | |
 | Spans, file ids, positions | `src/span.rs` |
-| Parse errors, their severity and how they are printed | `src/err.rs` |
+| Parse errors, their severity and how they are printed; the colors of the printed lines | `src/err.rs`, `src/err/styles.rs` |
 | The types of parsed statements: values, `key=value`, `.model`, `.connect`, `.data` | `src/ast.rs` |
 | Element lines as parsed: R, C, L, sources, M, Q, D, X, E/F/G/H, K | `src/instance.rs` |
 | The parse of one file: segments, `.subckt` bodies, title and `.end` | `src/parse_tree.rs` |
