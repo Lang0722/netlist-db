@@ -1,12 +1,15 @@
 //! The subckt queries: the list of definitions with their counts, one
-//! definition in detail, its text, and the `X` lines that instantiate it.
+//! definition in detail (with the lists of its statements: ports, defaults,
+//! parameters, functions, `.connect` statements; `summary` takes the
+//! `.connect` statements of the top level from here), its text, and the
+//! `X` lines that instantiate it.
 //! They read the model and the hierarchy analysis ([`crate::hier`]).
 
 use crate::{
     DefLookup, Netlist,
     api::{
-        self, ChildCall, DeviceGroup, ElementBrief, InstanceRef, MAX_LIMIT, NameText, Page, Paged,
-        QueryError, SubcktInfo, SubcktRow, SubcktSort, SubcktText,
+        self, ChildCall, ConnectStmt, DeviceGroup, ElementBrief, InstanceRef, MAX_LIMIT, NameText,
+        Page, Paged, QueryError, SubcktInfo, SubcktRow, SubcktSort, SubcktText,
     },
     hier::{Copies, NONE, Node},
     intern::Sym,
@@ -275,6 +278,23 @@ impl Netlist {
             connects: self.connect_stmts(id),
             connects_total: def.connects.len(),
         })
+    }
+
+    /// The `.connect` statements of definition `id`, in document order, at
+    /// most [`MAX_LIMIT`] (`summary` lists those of the top level).
+    pub(crate) fn connect_stmts(&self, id: DefId) -> Vec<ConnectStmt> {
+        self.defs[id.idx()]
+            .connects
+            .iter()
+            .take(MAX_LIMIT)
+            .map(|c| ConnectStmt {
+                node1: self.syms.name(c.node1).to_owned(),
+                node2: self.syms.name(c.node2).to_owned(),
+                loc: self.loc(c.loc),
+                alter: c.alter,
+                in_if: c.in_if,
+            })
+            .collect()
     }
 
     /// The caveat of a definition `id` that is defined again in its scope

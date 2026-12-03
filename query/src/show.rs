@@ -1,12 +1,11 @@
 //! How answers and diagnostics write what the model holds: places
 //! (`file:line`), the text of a parameter on one line, the name of a
 //! definition, the place of a line (`at the top level`, ``in subckt `x` ``),
-//! the `.connect` statements of a definition, the plural of a word, and a
-//! capped list inside a sentence.
+//! the plural of a word, and a capped list inside a sentence.
 
 use crate::{
     Netlist,
-    api::{ConnectStmt, Loc, MAX_LIMIT, NameText},
+    api::{Loc, NameText},
     model::{DefId, LocIdx, ParamDef, ROOT, ROOT_DISPLAY, TextRef},
     text::one_line,
 };
@@ -118,22 +117,5 @@ impl Netlist {
         } else {
             format!("in subckt `{}`", self.def_display(def))
         }
-    }
-
-    /// The `.connect` statements of definition `id`, in document order, at
-    /// most [`MAX_LIMIT`].
-    pub(crate) fn connect_stmts(&self, id: DefId) -> Vec<ConnectStmt> {
-        self.defs[id.idx()]
-            .connects
-            .iter()
-            .take(MAX_LIMIT)
-            .map(|c| ConnectStmt {
-                node1: self.syms.name(c.node1).to_owned(),
-                node2: self.syms.name(c.node2).to_owned(),
-                loc: self.loc(c.loc),
-                alter: c.alter,
-                in_if: c.in_if,
-            })
-            .collect()
     }
 }
