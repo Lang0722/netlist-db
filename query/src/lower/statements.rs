@@ -166,8 +166,9 @@ impl<'p> Lower<'p> {
     pub(super) fn model(&mut self, m: &ModelBuilder, pid: usize, def: DefId) {
         let text: &'p str = &self.texts[pid];
         let first = self.net.defs[def.idx()].card_params.len();
+        let at = self.at(pid);
         for kv in &m.params {
-            let p = kv_param(&mut self.net.syms, text, pid as u32, kv, self.alter);
+            let p = kv_param(&mut self.net.syms, text, at, kv, self.alter);
             self.net.defs[def.idx()]
                 .card_params
                 .push(CardParam::new(&p));
@@ -191,10 +192,7 @@ impl<'p> Lower<'p> {
         let model = ModelDef {
             name: syms.intern(&text[m.name.start..m.name.end()]),
             kind,
-            loc: LocIdx {
-                file: pid as u32,
-                line: m.name.line_num.get(),
-            },
+            loc: self.at(pid).loc(m.name.line_num.get()),
             alter: self.alter,
             // the last `level` key wins (golden `ind_level_twice`)
             level: m
@@ -240,7 +238,7 @@ impl<'p> Lower<'p> {
     /// is false on a later visit of the file.
     pub(super) fn func(&mut self, f: &ParamFuncBuilder, pid: usize, def: DefId, report: bool) {
         let text: &'p str = &self.texts[pid];
-        let file = pid as u32;
+        let at = self.at(pid);
         let syms = &mut self.net.syms;
         let func = FuncDef {
             name: syms.intern(&text[f.name.start..f.name.end()]),
@@ -249,11 +247,8 @@ impl<'p> Lower<'p> {
                 .iter()
                 .map(|a| syms.intern(&text[a.start..a.end()]))
                 .collect(),
-            body: tref(file, f.body.start, f.body.end()),
-            loc: LocIdx {
-                file,
-                line: f.name.line_num.get(),
-            },
+            body: tref(at.file, f.body.start, f.body.end()),
+            loc: at.loc(f.name.line_num.get()),
             alter: self.alter,
         };
         if report {
@@ -283,18 +278,15 @@ impl<'p> Lower<'p> {
     ) {
         let texts = self.texts;
         let text: &'p str = &texts[pid];
-        let file = pid as u32;
         let name = self.net.syms.intern(&text[key.start..key.end()]);
-        let loc = LocIdx {
-            file,
-            line: key.line_num.get(),
-        };
+        let at = self.at(pid);
+        let loc = at.loc(key.line_num.get());
         let p = match value {
             Some(v) => value_param(
                 name,
                 v,
                 text,
-                file,
+                at,
                 key.line_num.get(),
                 value_start(text, key.end()),
                 self.alter,
@@ -347,10 +339,7 @@ impl<'p> Lower<'p> {
         let texts = self.texts;
         let text: &'p str = &texts[pid];
         let name = &text[cmd.cmd.start..cmd.cmd.end()];
-        let loc = LocIdx {
-            file: pid as u32,
-            line: cmd.cmd.line_num.get(),
-        };
+        let loc = self.at(pid).loc(cmd.cmd.line_num.get());
         if self.alter.is_none()
             && let Some(&swept) = SWEEPING.iter().find(|c| c.eq_ignore_ascii_case(name))
         {
@@ -403,7 +392,9 @@ impl<'p> Lower<'p> {
             // `.TEMP` spells the name `temp`
             let temp = self.net.syms.intern(name);
             let from = Some(cmd.cmd.end());
-            let p = value_param(temp, v, text, loc.file, loc.line, from, self.alter);
+            let line = cmd.cmd.line_num.get();
+            let at = self.at(loc.file as usize);
+            let p = value_param(temp, v, text, at, line, from, self.alter);
             self.net.temps.push(p);
         } else if report {
             // `.temp` with no value: the line is kept, but it gives no

@@ -2,7 +2,7 @@
 //! first, and what the path ends at.
 
 use super::ctx::BindScope;
-use crate::model::{DefId, ElemIdx};
+use crate::model::{DefId, ElemIdx, ElemRef};
 
 /// One instance on a walked path.
 #[derive(Debug, Clone)]
@@ -28,7 +28,7 @@ pub(super) enum PathEnd {
     Root,
     /// Element `i` of the last level, which makes no instance: a device, or
     /// an `X` line with no visible definition.
-    Element(ElemIdx),
+    Element(ElemRef),
     /// An `X` line of the last level that binds to a definition, and the
     /// instance it makes.
     Instance(PathLevel),
@@ -48,11 +48,11 @@ pub(crate) struct Walk {
 impl Walk {
     /// The element that the path names: the definition that holds it and
     /// its index there. `None` for the root.
-    pub(crate) fn element(&self) -> Option<(DefId, ElemIdx)> {
+    pub(crate) fn element(&self) -> Option<(DefId, ElemRef)> {
         match &self.end {
             PathEnd::Root => None,
             PathEnd::Element(i) => Some((self.last_level().def(), *i)),
-            PathEnd::Instance(end) => end.xline,
+            PathEnd::Instance(end) => end.xline.map(|(d, i)| (d, ElemRef::Line(i))),
         }
     }
 
@@ -79,7 +79,7 @@ impl Walk {
 
     /// The elements of the path in order (the `X` lines, then the element
     /// at the end): the definition that holds each and its index there.
-    pub(crate) fn elements(&self) -> impl Iterator<Item = (DefId, ElemIdx)> + '_ {
+    pub(crate) fn elements(&self) -> impl Iterator<Item = (DefId, ElemRef)> + '_ {
         self.lines_with_bindings().map(|(x, _)| x)
     }
 
@@ -88,14 +88,17 @@ impl Walk {
     /// definition).
     pub(crate) fn lines_with_bindings(
         &self,
-    ) -> impl Iterator<Item = ((DefId, ElemIdx), Option<DefId>)> + '_ {
+    ) -> impl Iterator<Item = ((DefId, ElemRef), Option<DefId>)> + '_ {
+        let line = |(d, i): (DefId, ElemIdx)| (d, ElemRef::Line(i));
         let below = self.levels[1..]
             .iter()
-            .map(|l| (l.xline.expect("below the root"), Some(l.def())));
+            .map(move |l| (line(l.xline.expect("below the root")), Some(l.def())));
         let last = match &self.end {
             PathEnd::Root => None,
             PathEnd::Element(i) => Some(((self.last_level().def(), *i), None)),
-            PathEnd::Instance(end) => Some((end.xline.expect("an `X` line"), Some(end.def()))),
+            PathEnd::Instance(end) => {
+                Some((line(end.xline.expect("an `X` line")), Some(end.def())))
+            }
         };
         below.chain(last)
     }
@@ -117,7 +120,7 @@ impl Walk {
     /// The walk to element `i` (named `name`) of the instance (or the
     /// root) that this walk names; `None` when it names an element that
     /// makes no instance.
-    pub(crate) fn into_element(mut self, i: ElemIdx, name: &str) -> Option<Walk> {
+    pub(crate) fn into_element(mut self, i: ElemRef, name: &str) -> Option<Walk> {
         match std::mem::replace(&mut self.end, PathEnd::Root) {
             PathEnd::Root => {}
             PathEnd::Instance(level) => self.levels.push(level),

@@ -22,8 +22,9 @@ use crate::{
     DefLookup, LoadOptions, Netlist,
     api::{Level, LoadError},
     intern::{Interner, Sym},
-    line_map::LineMap,
-    model::{Def, DefId, Diag, LocIdx, ParamDef, ROOT, Range32, Root, SkippedLine, TextRef},
+    model::{
+        Def, DefId, Diag, LineMap, LocIdx, ParamDef, ROOT, Range32, Root, SkippedLine, TextRef,
+    },
     text::{line_at, num_token, shorten, value_start},
 };
 use netlist_db::{
@@ -40,9 +41,12 @@ mod diagnose;
 mod elements;
 mod include;
 mod merge;
+mod parse;
 mod prepass;
 mod statements;
 mod sweeps;
+
+pub(crate) use parse::run_parser;
 
 use include::{IncludeWalk, loc_str};
 use merge::{Kind, LineMerge, LineNote, Note, notes};
@@ -79,9 +83,9 @@ pub(crate) struct Lowered {
 }
 
 /// Lowers the parser's output `parsed` (with the file texts `texts` and
-/// paths `paths`, by `ParsedId`) for the deck of `opts`. The lines of the
-/// model are those of the texts; `maps` has the line map of each text that
-/// left lines out, for the messages that write a line. Fails only for a
+/// paths `paths`, by `ParsedId`) for the deck of `opts`. `maps` has the
+/// line map of each text that left lines out: the lines of the model, and
+/// of its messages, are those of the files ([`FileAt`]). Fails only for a
 /// bad `opts.top`.
 pub(crate) fn lower(
     parsed: &Parsed,
@@ -135,7 +139,42 @@ struct WarnedFiles<'p> {
     lone_cr: HashSet<&'p str>,
 }
 
+/// A file of the parse, to make the places of its lines: its index, and
+/// the line map of its text when the text left lines out (an included
+/// DSPF, see [`LineMap`]). Every `LocIdx` that the lowering makes is made
+/// here ([`FileAt::loc`]), so a place names the line of the file, and a
+/// file whose text left no lines out costs one branch.
+#[derive(Clone, Copy)]
+pub(super) struct FileAt<'p> {
+    pub(super) file: u32,
+    map: Option<&'p LineMap>,
+}
+
+impl FileAt<'_> {
+    /// The line of the file of line `text_line` of the text (0, no line,
+    /// stays 0).
+    pub(super) fn line(self, text_line: u32) -> u32 {
+        self.map.map_or(text_line, |m| m.file_line(text_line))
+    }
+
+    /// The place of line `text_line` of the text.
+    pub(super) fn loc(self, text_line: u32) -> LocIdx {
+        LocIdx {
+            file: self.file,
+            line: self.line(text_line),
+        }
+    }
+}
+
 impl<'p> Lower<'p> {
+    /// File `pid` of the parse, to make places in it.
+    pub(super) fn at(&self, pid: usize) -> FileAt<'p> {
+        FileAt {
+            file: pid as u32,
+            map: self.maps.get(pid).and_then(Option::as_ref),
+        }
+    }
+
     fn new(
         parsed: &'p Parsed,
         texts: &'p [String],
@@ -199,10 +238,7 @@ impl<'p> Lower<'p> {
     /// the title line when the parser read line 1 as a statement.
     fn start_root(&mut self, top: usize) {
         let name = self.net.syms.intern("");
-        let loc = LocIdx {
-            file: top as u32,
-            line: 1,
-        };
+        let loc = self.at(top).loc(1);
         self.net.defs.push(Def::new(name, None, loc, None));
         self.includes.add_def();
         if let Some(title) = &self.parsed.inner[top].1.title {
@@ -243,10 +279,7 @@ impl<'p> Lower<'p> {
             "{} {lines} after `.end` {were} not read: {they} not join this deck, as in HSPICE. A second deck after `.end` (HSPICE runs it as a second job) is not loaded",
             end.lines
         );
-        let loc = LocIdx {
-            file: top as u32,
-            line: end.line,
-        };
+        let loc = self.at(top).loc(end.line);
         self.diag(Level::Info, "after_end", message, Some(loc));
     }
 
@@ -318,10 +351,7 @@ impl<'p> Lower<'p> {
     /// after it belong to it.
     fn alter_block(&mut self, pos: Option<Pos>, pid: usize) {
         let n = self.net.alters.len() as u32 + 1;
-        let loc = LocIdx {
-            file: pid as u32,
-            line: pos.map_or(0, |p| p.line_num),
-        };
+        let loc = self.at(pid).loc(pos.map_or(0, |p| p.line_num));
         self.net.alters.push(loc);
         self.alter = Some(n);
         let message = format!(
@@ -352,10 +382,7 @@ impl<'p> Lower<'p> {
         }
         self.net.defs[def.idx()].has_if = true;
         if report {
-            let loc = LocIdx {
-                file: pid as u32,
-                line: pos.map_or(0, |p| p.line_num),
-            };
+            let loc = self.at(pid).loc(pos.map_or(0, |p| p.line_num));
             let message =
                 ".if block: the query layer does not evaluate conditions, so its answers \
                            hold the statements of all branches"
@@ -377,10 +404,7 @@ impl<'p> Lower<'p> {
                 "\"{}\" has bytes that are not UTF-8 (the first that was read is on this line): each one was read as a private character, one for each byte value, and the statements were kept",
                 paths[pid]
             );
-            let loc = LocIdx {
-                file: pid as u32,
-                line,
-            };
+            let loc = self.at(pid).loc(line);
             self.diag(Level::Warning, "non_utf8", message, Some(loc));
         }
     }
@@ -389,10 +413,7 @@ impl<'p> Lower<'p> {
     /// the body of `def`, once per line. The line is ignored: the
     /// statements after it stay in the run they are in.
     fn alter_in_subckt(&mut self, pos: Option<Pos>, pid: usize, def: DefId) {
-        let loc = LocIdx {
-            file: pid as u32,
-            line: pos.map_or(0, |p| p.line_num),
-        };
+        let loc = self.at(pid).loc(pos.map_or(0, |p| p.line_num));
         if self.alter_errors.contains(&loc) {
             return;
         }
@@ -454,10 +475,7 @@ impl<'p> Lower<'p> {
 
     /// Reports the note `n` of file `pid`.
     fn note(&mut self, n: &LineNote<'_>, pid: usize) {
-        let loc = LocIdx {
-            file: pid as u32,
-            line: n.line,
-        };
+        let loc = self.at(pid).loc(n.line);
         match n.note {
             Note::Error(e) => self.parse_error(e, pid),
             Note::EndInInclude => {
@@ -484,7 +502,8 @@ impl<'p> Lower<'p> {
     /// Lowers the `.param` statement `kv` of file `pid` into `def`.
     fn param(&mut self, kv: &KeyValueBuilder, pid: usize, def: DefId, report: bool) {
         let text: &'p str = &self.texts[pid];
-        let p = kv_param(&mut self.net.syms, text, pid as u32, kv, self.alter);
+        let at = self.at(pid);
+        let p = kv_param(&mut self.net.syms, text, at, kv, self.alter);
         if report && let Some(t) = p.text {
             self.quote_check(t, p.loc);
         }
@@ -515,10 +534,7 @@ impl<'p> Lower<'p> {
         let texts = self.texts;
         let text: &'p str = &texts[pid];
         let name_str = &text[s.name.start..s.name.end()];
-        let loc = LocIdx {
-            file: pid as u32,
-            line: s.name.line_num.get(),
-        };
+        let loc = self.at(pid).loc(s.name.line_num.get());
         if depth >= MAX_NESTING {
             // only an include chain gets here: the parser limits each file
             if report {
@@ -533,16 +549,17 @@ impl<'p> Lower<'p> {
         let id = DefId(u32::try_from(self.net.defs.len()).expect("fewer than 2^32 definitions"));
         let mut d = Def::new(name, (parent != ROOT).then_some(parent), loc, self.alter);
         d.text = tref(pid as u32, s.text.start, s.text.end());
-        d.text_line = s.text.line_num.get();
+        d.text_line = self.at(pid).line(s.text.line_num.get());
         d.ports = s
             .ports
             .iter()
             .map(|p| self.net.syms.intern(&text[p.start..p.end()]))
             .collect();
+        let at = self.at(pid);
         d.defaults = s
             .params
             .iter()
-            .map(|kv| kv_param(&mut self.net.syms, text, pid as u32, kv, self.alter))
+            .map(|kv| kv_param(&mut self.net.syms, text, at, kv, self.alter))
             .collect();
         if report {
             for p in &d.defaults {
@@ -629,13 +646,23 @@ fn find_top(net: &Netlist, name: &str) -> Result<DefId, LoadError> {
 fn kv_param(
     syms: &mut Interner,
     text: &str,
-    file: u32,
+    at: FileAt<'_>,
     kv: &KeyValueBuilder,
     alter: Option<u32>,
 ) -> ParamDef {
     let name = syms.intern(&text[kv.k.start..kv.k.end()]);
     let from = value_start(text, kv.k.end());
-    value_param(name, &kv.v, text, file, kv.k.line_num.get(), from, alter)
+    value_param(name, &kv.v, text, at, kv.k.line_num.get(), from, alter)
+}
+
+/// The value of the text `s` of a parameter when all of it is one number
+/// (with a scale factor or letters after it, which HSPICE ignores:
+/// `1f`, `10pF`), as the queries read the value of a parameter: `2*k` is
+/// no number. The DSPF reader sums the R and C values so too.
+pub(crate) fn whole_number(s: &str) -> Option<f64> {
+    netlist_expr::scan_number(s)
+        .filter(|&(_, n)| n == s.len())
+        .map(|(x, _)| x)
 }
 
 /// The parameter `name` with the value `v`. For a number, its text is
@@ -645,25 +672,19 @@ fn value_param(
     name: Sym,
     v: &ValueBuilder,
     text: &str,
-    file: u32,
+    at: FileAt<'_>,
     line: u32,
     from: Option<usize>,
     alter: Option<u32>,
 ) -> ParamDef {
     match *v {
         ValueBuilder::Expr(sp) => {
-            let s = &text[sp.start..sp.end()];
-            let num = netlist_expr::scan_number(s)
-                .filter(|&(_, n)| n == s.len())
-                .map(|(x, _)| x);
+            let num = whole_number(&text[sp.start..sp.end()]);
             ParamDef {
                 name,
-                text: Some(tref(file, sp.start, sp.end())),
+                text: Some(tref(at.file, sp.start, sp.end())),
                 num,
-                loc: LocIdx {
-                    file,
-                    line: sp.line_num.get(),
-                },
+                loc: at.loc(sp.line_num.get()),
                 alter,
             }
         }
@@ -671,9 +692,9 @@ fn value_param(
             let found = from.and_then(|from| num_token(text, from, x));
             ParamDef {
                 name,
-                text: found.map(|(s, e)| tref(file, s, e)),
+                text: found.map(|(s, e)| tref(at.file, s, e)),
                 num: Some(x),
-                loc: LocIdx { file, line },
+                loc: at.loc(line),
                 alter,
             }
         }

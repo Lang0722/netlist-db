@@ -326,7 +326,9 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   them apart. `net_info` and `trace_net` give a caveat that names the
   other net when the full name of their net has another reading.
 - The DSPF scanner reads lines: a `*|` record or a parasitic value on a `+`
-  line is not read (the sum of the values is then `null`, with a caveat).
+  line is not read, nor a value that is an expression (the sum of the
+  values is then `null`, with a caveat). A line, or a run of lines that
+  `\` joins, longer than 64 MiB is a read error of the file.
   An R or C line after a `*|NET` block that touches no node of the block is
   a device (Warning `dspf_device_in_block`).
 - A DSPF costs memory for its blocks, its `*|I` records and its devices,
@@ -341,11 +343,16 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   name, the close names of a "not found" answer, and the text of a
   definition (`subckt_text`, from the nearest block). On a file of 305 MB
   these take 1-3 s; a parasitic element found once is found again at
-  once. When the file changed since the load (its size or modification
-  time) or cannot be read, these answers fail with `SourceChanged`
-  (`source_changed` in Python) instead of answering from another file;
-  the answers from what the load kept (totals, logical nets, diagnostics)
-  still come. A DSPF in a `.lib` section, and a compressed file, are read
+  once, and a name that named none is not looked for again. When the
+  file changed since the load (its size or modification time) these
+  answers fail with `SourceChanged` (`source_changed` in Python) instead
+  of answering from another file, when it cannot be read with
+  `SourceUnreadable` (`source_unreadable`); the lines of a block too large
+  to hold give `OverLimit` (`over_limit`), as do more than 2^20 parasitic
+  elements read again. The answers from what the load kept (totals,
+  logical nets, diagnostics) still come. A file that changes while the
+  load reads it is a read error (an included file is not read; a
+  `.option sim_dspf` file gives Warning `dspf_read_failed`). A DSPF in a `.lib` section, and a compressed file, are read
   as plain netlist text.
 - DSPF names that are paths are not measured in HSPICE (only the flat case
   is, golden `dspf_backannot`); `scripts/hspice_kit/dspf_hier/` holds the
@@ -486,7 +493,9 @@ states its one job; this table says where to start looking.
 | `net_info`, `trace_net` | `query/src/nets.rs`, `query/src/nets/trace.rs` |
 | Net keys and the nets of a definition (`DefNets`: ground, ports, `.global` names, the net index) | `query/src/netkey.rs` |
 | The nets that `.connect` joins: the rule; where they meet DSPF blocks; the sentences of the answers | `query/src/netkey/connect.rs`, `query/src/dspf/logical.rs`, `query/src/connect_notes.rs` |
-| DSPF parasitic files | `query/src/dspf.rs`, `query/src/dspf/` (`scan`, names below a scope `below`, `terminal`, `fit_diags`, `lookup`), `query/src/paths/below.rs`; flattened paths: `query/src/flat.rs`, `query/src/paths/flattened.rs` |
+| DSPF parasitic files: the life of a file (the doc of `dspf.rs`), the reader of the format (`format/`: `lines`, `syntax`, `edges`, `facts`, `block`, `classify`, `scanner`), the load of an included file (`included`, `included/read`) and of a `.option sim_dspf` one (`back_annotated`, its names below a scope `back_annotated/names`, `terminal`, `fit`), the diagnostics (`diags`), the reads again (`reread`, `element`), the lookup above a level (`lookup`) | `query/src/dspf.rs`, `query/src/dspf/`, `query/src/paths/below.rs` |
+| The elements read again after the load, and the lines of a text that left lines out | `query/src/model/on_demand.rs`, `query/src/model/line_map.rs`, `query/src/append_only.rs` |
+| Flattened paths (the levels that an included DSPF flattens), and `walk()` | `query/src/paths/flat.rs`, `query/src/paths.rs` |
 | Parameter resolution: the engine | `query/src/params/resolver.rs`, `funcs.rs`, `creation_order.rs`, `index.rs`, `budget.rs`, `graph.rs`, `fail.rs` |
 | `resolve_param`, `resolve_element`, `resolve_model` | `query/src/params/param.rs`, `element.rs`, `cards.rs` |
 | How an R, C or L line reads | `query/src/rcl.rs` |

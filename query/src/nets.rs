@@ -21,9 +21,9 @@ mod trace;
 
 use crate::{
     Netlist,
-    api::{Conn, MAX_LIMIT, NetInfo, NetView, Page, QueryError, page},
+    api::{Conn, MAX_LIMIT, NetInfo, NetView, Page, Paged, QueryError, page},
     connect_notes::AskedNet,
-    dspf::{Dspf, ParasiticPin, ScopeLevel},
+    dspf::{IncludedDspf, LogicalNet, NodeFacts, ParasiticPin, ScopeLevel},
     intern::Sym,
     model::{Def, DefId, ElemIdx, ElemKind, PinRole, pin_role},
     names::suggest,
@@ -139,7 +139,7 @@ struct FoundNet<'a> {
     key: u32,
     /// The DSPF `*|NET` block of the answer, and its index there (the
     /// first one in the file, see `Netlist::logical_net`).
-    block: Option<(&'a Dspf, u32)>,
+    block: Option<(&'a IncludedDspf, u32)>,
     /// The other blocks of the answer, which `.connect` joins to it.
     more_blocks: Vec<u32>,
     pins: Cow<'a, [(u32, u32)]>,
@@ -156,10 +156,34 @@ struct FoundNet<'a> {
     connected: Vec<&'a ConnectedNet>,
 }
 
+impl FoundNet<'_> {
+    /// It names a net of the definition: a net with pins (also only of
+    /// parasitic lines), a port, a name that is one net at every level,
+    /// a DSPF net, or nodes that `.connect` joins.
+    fn is_a_net(&self) -> bool {
+        !self.pins.is_empty()
+            || !self.parasitic.is_empty()
+            || self.only_parasitic
+            || self.is_port
+            || self.is_global
+            || self.is_ground
+            || self.block.is_some()
+            || !self.connected.is_empty()
+    }
+}
+
+/// The net of a node in a view, with its pins and what the parasitic
+/// lines say of the node (see [`Netlist::find_net`]).
+struct ViewNet<'a> {
+    net: LogicalNet<'a>,
+    pins: Cow<'a, [(u32, u32)]>,
+    facts: NodeFacts,
+}
+
 /// A pin of the physical view: of an element of the model (its index and
 /// the pin), or of a parasitic line (its index in `FoundNet::parasitic`).
 enum Merged {
-    Device(u32, u32),
+    Device { elem: u32, pin: u32 },
     Parasitic(usize),
 }
 
@@ -528,7 +552,6 @@ impl Netlist {
         let asked = local.as_ref();
         let here = chain.end();
         let def = here.scope.def;
-        let d = &self.defs[def.idx()];
         let found = self
             .find_net(def, asked, view)
             .map_err(NetMiss::NoSuchNet)?;
@@ -545,55 +568,8 @@ impl Netlist {
         let incomplete = self.incomplete(def, &found.pins);
         caveats.extend(incomplete.caveats);
         let mut notes = PinNotes::new();
-        let physical = view == NetView::Physical;
-        let connections = page(found.pins.iter(), page_req)?.map(|&(i, k)| {
-            let e = &d.elements[i as usize];
-            Conn {
-                element: self.syms.name(e.name).to_owned(),
-                kind: e.kind.name().to_owned(),
-                pin_role: self.pin_role_in(d, &here.scope, i as usize, k as usize, &mut notes),
-                callee: e.callee.map(|c| self.syms.name(c).to_owned()),
-                node: physical.then(|| self.syms.name(d.element_pins(e)[k as usize]).to_owned()),
-            }
-        });
+        let connections = self.connections(def, &here.scope, &found, view, page_req, &mut notes)?;
         caveats.extend(notes.done());
-        let total = found.pins.len() + found.parasitic.len();
-        let connections = if found.parasitic.is_empty() {
-            connections
-        } else {
-            let merged = self.merged_pins(def, &found.pins, &found.parasitic);
-            let mut notes = PinNotes::new();
-            let paged = page(merged.into_iter(), page_req)?.map(|p| match p {
-                Merged::Device(i, k) => {
-                    let e = &d.elements[i as usize];
-                    Conn {
-                        element: self.syms.name(e.name).to_owned(),
-                        kind: e.kind.name().to_owned(),
-                        pin_role: self.pin_role_in(
-                            d,
-                            &here.scope,
-                            i as usize,
-                            k as usize,
-                            &mut notes,
-                        ),
-                        callee: e.callee.map(|c| self.syms.name(c).to_owned()),
-                        node: Some(self.syms.name(d.element_pins(e)[k as usize]).to_owned()),
-                    }
-                }
-                Merged::Parasitic(j) => {
-                    let p = &found.parasitic[j];
-                    Conn {
-                        element: p.element.clone(),
-                        kind: p.kind.name().to_owned(),
-                        pin_role: (p.pin + 1).to_string(),
-                        callee: None,
-                        node: Some(p.node.clone()),
-                    }
-                }
-            });
-            caveats.extend(notes.done());
-            paged
-        };
         let info = NetInfo {
             scope: here.path.clone(),
             def: self.def_display(def),
@@ -603,7 +579,7 @@ impl Netlist {
             is_ground: found.is_ground,
             connectivity_incomplete: incomplete.any,
             incomplete_due_to: incomplete.due_to,
-            total,
+            total: found.pins.len() + found.parasitic.len(),
             connections,
             parasitics,
             caveats,
@@ -613,6 +589,50 @@ impl Netlist {
             key: found.key,
             chain,
         })
+    }
+
+    /// Page `page_req` of the pins of net `found` of `def`, whose `X`
+    /// lines bind in `scope`: the device pins, and in the physical view
+    /// with their nodes, and the parasitic pins in line order. The notes
+    /// of the pin roles go to `notes`.
+    fn connections(
+        &self,
+        def: DefId,
+        scope: &BindScope,
+        found: &FoundNet<'_>,
+        view: NetView,
+        page_req: &Page,
+        notes: &mut PinNotes,
+    ) -> Result<Paged<Conn>, QueryError> {
+        let d = &self.defs[def.idx()];
+        let physical = view == NetView::Physical;
+        let mut device = |i: u32, k: u32| {
+            let e = &d.elements[i as usize];
+            Conn {
+                element: self.syms.name(e.name).to_owned(),
+                kind: e.kind.name().to_owned(),
+                pin_role: self.pin_role_in(d, scope, i as usize, k as usize, notes),
+                callee: e.callee.map(|c| self.syms.name(c).to_owned()),
+                node: physical.then(|| self.syms.name(d.element_pins(e)[k as usize]).to_owned()),
+            }
+        };
+        if found.parasitic.is_empty() {
+            return Ok(page(found.pins.iter(), page_req)?.map(|&(i, k)| device(i, k)));
+        }
+        let merged = self.merged_pins(def, &found.pins, &found.parasitic);
+        Ok(page(merged.into_iter(), page_req)?.map(|p| match p {
+            Merged::Device { elem, pin } => device(elem, pin),
+            Merged::Parasitic(j) => {
+                let p = &found.parasitic[j];
+                Conn {
+                    element: p.element.clone(),
+                    kind: p.kind.name().to_owned(),
+                    pin_role: (p.pin + 1).to_string(),
+                    callee: None,
+                    node: Some(p.node.clone()),
+                }
+            }
+        }))
     }
 
     /// The device pins `pins` and the parasitic pins `parasitic` of
@@ -643,12 +663,12 @@ impl Netlist {
                 if pos[i as usize] > p.line {
                     break;
                 }
-                out.push(Merged::Device(i, k));
+                out.push(Merged::Device { elem: i, pin: k });
                 dev.next();
             }
             out.push(Merged::Parasitic(j));
         }
-        out.extend(dev.map(|&(i, k)| Merged::Device(i, k)));
+        out.extend(dev.map(|&(i, k)| Merged::Device { elem: i, pin: k }));
         out
     }
 
@@ -658,48 +678,22 @@ impl Netlist {
     /// parasitic lines, and the physical view lists the parasitic pins:
     /// both read the file again (see `crate::dspf`).
     fn find_net(&self, def: DefId, asked: &str, view: NetView) -> Result<FoundNet<'_>, QueryError> {
-        let d = &self.defs[def.idx()];
         let nets = self.def_nets(def);
         let asked_key = self.asked_key(asked);
-        let physical = view == NetView::Physical;
-        let mut net = if physical {
-            self.physical_net(&nets, asked_key)
-        } else {
-            self.logical_net(&nets, asked_key)
+        let ViewNet { net, pins, facts } = self.view_net(&nets, asked, asked_key, view)?;
+        let parasitic = match view {
+            NetView::Physical if self.included_dspf(def).is_some() => {
+                self.parasitic_pins_of(&nets, &net, asked)?
+            }
+            _ => Vec::new(),
         };
-        let (mut key, mut block) = (net.key, net.block);
-        let mut pins = self.pins_on(&nets, net.nodes(), physical);
-        let mut facts = crate::dspf::NodeFacts::default();
-        let mut parasitic = Vec::new();
-        if let Some(x) = self.included_dspf(def) {
-            if pins.is_empty() && (block.is_none() || !physical) {
-                facts = self.node_facts(def, asked)?;
-                if !physical
-                    && block.is_none()
-                    && let Some(i) = facts.block
-                {
-                    net = self.block_net(&nets, x, i, key);
-                    (key, block) = (net.key, net.block);
-                    pins = self.pins_on(&nets, net.nodes(), false);
-                }
-            }
-            if physical {
-                let mut nodes = match block {
-                    Some((x, i)) => x.block_nodes(i)?,
-                    None => std::iter::once(asked.to_ascii_lowercase().into()).collect(),
-                };
-                self.add_joined_nodes(&nets, &net, &mut nodes)?;
-                parasitic = self.parasitic_pins(def, &nodes)?;
-            }
-        }
         let found = FoundNet {
             asked_key,
-            key,
-            block,
-            more_blocks: net.more_blocks,
-            is_ground: nets.is_ground(key),
-            is_global: nets.is_global(key),
-            is_port: nets.is_port(key),
+            key: net.key,
+            block: net.block,
+            is_ground: nets.is_ground(net.key),
+            is_global: nets.is_global(net.key),
+            is_port: !self.ports_on_net(&nets, view, net.key).is_empty(),
             only_parasitic: pins.is_empty()
                 && parasitic.is_empty()
                 && (!nets.pins(asked_key).is_empty() || facts.touched),
@@ -708,38 +702,94 @@ impl Netlist {
                 .iter()
                 .filter_map(|&k| nets.connected(k))
                 .collect(),
+            more_blocks: net.more_blocks,
             pins,
             parasitic,
             spelled: facts.spelled,
         };
-        if !found.pins.is_empty()
-            || !found.parasitic.is_empty()
-            || found.only_parasitic
-            || found.is_port
-            || found.is_global
-            || found.is_ground
-            || found.block.is_some()
-            || !found.connected.is_empty()
-        {
+        if found.is_a_net() {
             return Ok(found);
         }
+        Err(self.no_such_net(&nets, asked, &facts.close))
+    }
+
+    /// The net of the node `asked` (with key `asked_key`) of the definition
+    /// of `nets` in `view`, and its pins. In a definition with an included
+    /// DSPF, a node with no pin (that no block holds, in the logical view)
+    /// is looked for among the parasitic lines: in the logical view it is
+    /// then on the net of the first block that holds it.
+    fn view_net<'a>(
+        &'a self,
+        nets: &DefNets<'a>,
+        asked: &str,
+        asked_key: u32,
+        view: NetView,
+    ) -> Result<ViewNet<'a>, QueryError> {
+        let physical = view == NetView::Physical;
+        let net = match view {
+            NetView::Physical => self.physical_net(nets, asked_key),
+            NetView::Logical => self.logical_net(nets, asked_key),
+        };
+        let pins = self.pins_on(nets, net.nodes(), physical);
+        let read_facts = pins.is_empty() && (net.block.is_none() || !physical);
+        let Some(x) = self.included_dspf(nets.def()).filter(|_| read_facts) else {
+            return Ok(ViewNet {
+                net,
+                pins,
+                facts: NodeFacts::default(),
+            });
+        };
+        let facts = self.node_facts(nets.def(), asked)?;
+        if !physical
+            && net.block.is_none()
+            && let Some(i) = facts.block
+        {
+            let net = self.block_net(nets, x, i, net.key);
+            let pins = self.pins_on(nets, net.nodes(), false);
+            return Ok(ViewNet { net, pins, facts });
+        }
+        Ok(ViewNet { net, pins, facts })
+    }
+
+    /// The parasitic pins of `net` (the physical view of node `asked` of
+    /// the definition of `nets`): on the nodes of its block, or on the
+    /// node itself, and on the nodes that `.connect` joins to them.
+    fn parasitic_pins_of(
+        &self,
+        nets: &DefNets<'_>,
+        net: &LogicalNet<'_>,
+        asked: &str,
+    ) -> Result<Vec<ParasiticPin>, QueryError> {
+        let mut nodes = match net.block {
+            Some((x, i)) => x.block_nodes(i)?,
+            None => std::iter::once(asked.to_ascii_lowercase().into()).collect(),
+        };
+        self.add_joined_nodes(nets, net, &mut nodes)?;
+        self.parasitic_pins(nets.def(), &nodes)
+    }
+
+    /// The `NotFound` error of net `asked` of the definition of `nets`,
+    /// with the close names of its nets, its ports and `close` (the close
+    /// names of the parasitic lines).
+    fn no_such_net(&self, nets: &DefNets<'_>, asked: &str, close: &[String]) -> QueryError {
+        let def = nets.def();
         let keys = nets.keys();
         let names = keys
             .iter()
             .filter(|&&k| k != GROUND_KEY)
             .map(|&k| Sym(k))
-            .chain(d.ports.iter().copied())
+            .chain(self.defs[def.idx()].ports.iter().copied())
             .map(|s| {
                 let n = self.syms.name(s);
                 (n, n.to_owned())
             })
-            .chain(facts.close.iter().map(|n| (n.as_str(), n.clone())))
+            .chain(close.iter().map(|n| (n.as_str(), n.clone())))
             .filter(|(n, _)| !n.eq_ignore_ascii_case(asked));
-        Err(QueryError::NotFound {
+        QueryError::NotFound {
             what: format!("net in `{}`", self.def_display(def)),
             name: asked.to_owned(),
             suggestions: suggest(asked, names),
-        })
+        }
     }
 
     /// The name of net `found`, asked as `asked`: its DSPF block, ground as
@@ -748,7 +798,7 @@ impl Netlist {
     /// spelling.
     fn shown_name(&self, found: &FoundNet<'_>, def: DefId, asked: &str) -> String {
         if let Some((x, i)) = found.block {
-            x.nets[i as usize].name.clone()
+            x.blocks.nets[i as usize].name.clone()
         } else if found.is_ground && found.asked_key == GROUND_KEY {
             asked.to_owned()
         } else if found.key != found.asked_key {
@@ -790,7 +840,7 @@ impl Netlist {
         {
             caveats.push(format!(
                 "`{asked}` is a node of the DSPF net `{shown}` (its `*|NET` block in `{}`): the answer is for that net; the physical view lists the pins of the node itself",
-                x.file
+                x.blocks.file
             ));
         }
         caveats

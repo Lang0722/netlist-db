@@ -19,11 +19,13 @@
 //! the path binds to its definition along the path (see [`crate::hier`]).
 //! A path that names nothing is read again through the levels that an
 //! included DSPF flattens (`xtop.xb0.xi0.mn1` as `xtop.mxb0/xi0/mn1`;
-//! module `flattened`, which says the order of the readings).
+//! module `flat`, which says the order of the readings).
 //!
-//! The modules: `walk` (what a walk gives), `search` (the literal walk and
-//! its search), `flattened` ([`walk()`]: the literal walk, then the names
-//! that a DSPF flattens), `ctx` (the lookup contexts and the binding of an
+//! [`walk()`], here, is the entry: the literal walk, then the names that a
+//! DSPF flattens. The modules: `walk` (what a walk gives), `search` (the
+//! literal walk and its search), `flat` (the definitions that a DSPF
+//! flattens, [`Flattened`], and the reading of a path through them), `ctx`
+//! (the lookup contexts and the binding of an
 //! `X` line), `elem_names` (the elements of a definition by name), `scope`
 //! (the scope that a path names, [`instance_scope`]), `caveats` (the
 //! caveats of a walked path, [`crate::Netlist::path_caveats`]), `capped` (a
@@ -35,7 +37,7 @@ mod capped;
 mod caveats;
 mod ctx;
 mod elem_names;
-mod flattened;
+mod flat;
 mod scope;
 mod search;
 mod walk;
@@ -44,22 +46,34 @@ pub(crate) use below::{BelowElement, BelowMiss, MissKind, PathsBelow};
 pub(crate) use capped::Capped;
 pub(crate) use ctx::BindScope;
 pub(crate) use elem_names::ElemNames;
-pub(crate) use flattened::walk;
+pub(crate) use flat::{Flattened, add_prefixes, scope_cuts, without_device_letter};
 pub(crate) use scope::{InstanceScope, ScopeUse, instance_scope};
 pub(crate) use walk::{Walk, Want};
+
+use crate::{Netlist, api::QueryError};
+
+/// Walks instance path `path` from the root: as written, else (in a deck
+/// that includes a DSPF) through the levels that a DSPF flattens (module
+/// `flat`).
+pub(crate) fn walk(net: &Netlist, path: &str, want: Want) -> Result<Walk, QueryError> {
+    match search::walk_literal(net, path, want) {
+        Err(e) if !net.flattened.is_empty() => flat::reread(net, path, want).ok_or(e),
+        found => found,
+    }
+}
 
 #[cfg(test)]
 mod tests {
     use super::{Want, walk};
     use crate::{
         LoadOptions, Netlist, QueryError,
-        model::{DefId, ElemIdx, ROOT},
+        model::{DefId, ElemRef, ROOT},
     };
     use std::path::Path;
 
     /// The elements of instance path `path`: for each, the definition that
     /// holds it and its index there. `""` or `"."` is the root (no elements).
-    fn split_path(net: &Netlist, path: &str) -> Result<Vec<(DefId, ElemIdx)>, QueryError> {
+    fn split_path(net: &Netlist, path: &str) -> Result<Vec<(DefId, ElemRef)>, QueryError> {
         walk(net, path, Want::Element).map(|w| w.elements().collect())
     }
 
@@ -80,7 +94,7 @@ mod tests {
             [ROOT, def("outer"), def("outer>deep"), def("outer>cell")]
         );
         let (d, i) = got[3];
-        assert_eq!(net.syms.name(net.defs[d.idx()].elements[i].name), "rc");
+        assert_eq!(net.syms.name(net.element(d, i).name), "rc");
         assert!(matches!(
             split_path(&net, "x1.nosuch"),
             Err(QueryError::NotFound { .. })

@@ -28,10 +28,7 @@ impl<'p> Lower<'p> {
         let text: &'p str = &self.texts[pid];
         let node1 = self.net.syms.intern(&text[c.node1.start..c.node1.end()]);
         let node2 = self.net.syms.intern(&text[c.node2.start..c.node2.end()]);
-        let loc = LocIdx {
-            file: pid as u32,
-            line: c.node1.line_num.get(),
-        };
+        let loc = self.at(pid).loc(c.node1.line_num.get());
         let stmt = ConnectDef {
             node1,
             node2,

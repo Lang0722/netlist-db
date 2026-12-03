@@ -83,7 +83,8 @@ pub struct LibOverride {
 /// top file, or an include that is not a `.lib` section), after the parser
 /// checked that an include names a regular file. It gives `None` for a
 /// file that the parser reads as usual, else the text of the file as
-/// [`decode_text`] gives it (or why the file cannot be read). It runs on a
+/// [`decode_text`] gives it, with its `\` joins made (the parser does not
+/// join it again), or why the file cannot be read. It runs on a
 /// thread of the blocking pool, so a slow one does not hold the parse of
 /// the other files. The positions of the parse (lines, byte offsets) are
 /// those of the supplied text: a caller that leaves lines out maps them to

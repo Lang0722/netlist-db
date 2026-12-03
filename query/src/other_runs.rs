@@ -8,7 +8,7 @@
 use crate::{
     Netlist,
     intern::Sym,
-    model::{ConnectDef, DefId, ElemIdx, Parhier, ROOT},
+    model::{ConnectDef, DefId, ElemRef, Parhier, ROOT},
     netkey::DefNets,
     paths::Walk,
 };
@@ -78,7 +78,7 @@ impl Netlist {
 
     /// The caveat of each `.alter` line that changes element `i` of
     /// `holder`.
-    pub(crate) fn elem_alter_caveats(&self, holder: DefId, i: ElemIdx) -> Vec<String> {
+    pub(crate) fn elem_alter_caveats(&self, holder: DefId, i: ElemRef) -> Vec<String> {
         if self.alters.is_empty() {
             return Vec::new();
         }

@@ -108,3 +108,30 @@ async fn decode_text_reads_as_the_parser() {
     let lines: Vec<&str> = d.text.lines().collect();
     assert_eq!(part.text.lines().collect::<Vec<_>>(), lines[2..4]);
 }
+
+/// A supplied text is the text after the `\` joins (`decode_text` makes
+/// them): the parser does not join it again. A `\` at the end of a line of
+/// a supplied text joins nothing.
+#[tokio::test]
+async fn supplied_text_is_joined_once() {
+    let tmp = TempDir::new("supply_joined");
+    let main = tmp.write("main.sp", "* t\n.inc 'a.sp'\nR1 a b 1\n");
+    tmp.write("a.sp", "R2 a b 2\n");
+    let supply = SupplyText(Arc::new(move |path: &Path| {
+        let name = path.file_name()?.to_string_lossy().into_owned();
+        (name == "a.sp").then(|| {
+            Ok(DecodedText {
+                text: "R5 a b \\\nR6 c d 6\n".to_owned(),
+                first_non_utf8: None,
+                lone_cr: Vec::new(),
+            })
+        })
+    }));
+    let (parsed, files) = parse_supplied(&main, supply).await;
+    let a = parsed
+        .inner
+        .iter()
+        .position(|(id, _)| id.path().ends_with("a.sp"))
+        .unwrap();
+    assert_eq!(files.inner[a], "R5 a b \\\nR6 c d 6\n");
+}

@@ -436,6 +436,30 @@ M1 M1:D A VSS VSS n\nM2 Y M2:G VSS VSS n\n.ENDS\n";
     assert_eq!(info(&net, "x1", "mid", NetView::Physical).total, 9);
 }
 
+/// The ports of the first definition of a DSPF are nets of the file also
+/// when they go on on a `+` line, and when the definition is a `.MACRO`:
+/// a resistor to such a port is a device, not a parasitic of the block.
+#[test]
+fn dspf_ports_of_the_first_definition() {
+    for (name, head, end) in [
+        ("ports_plus", ".SUBCKT blk A\n+ B", ".ENDS"),
+        ("ports_macro", ".MACRO blk A B", ".EOM"),
+    ] {
+        let dspf = format!(
+            "*|DSPF 1.0\n{head}\n*|NET A 1e-15\n*|P (A I 0 0 0)\nR1 A A:1 10\nRX A:1 B 5\nC1 A:1 0 1f\n{end}\n"
+        );
+        let main = "* t\n.include 'blk.dspf'\nxi in out blk\nv1 in 0 1\n.end\n";
+        let d = write_deck(name, &[("main.sp", main), ("blk.dspf", &dspf)]);
+        let net = load(&d.main);
+        let p = info(&net, "xi", "a", NetView::Logical).parasitics.unwrap();
+        assert_eq!((p.r_count, p.c_count), (1, 1), "{name}: {p:?}");
+        assert!(
+            diags(&net).iter().any(|d| d.code == "dspf_device_in_block"),
+            "{name}"
+        );
+    }
+}
+
 #[test]
 fn dspf_ground_block() {
     // a hierarchical DSPF with a block named `gnd` (review: a trace up
@@ -609,16 +633,16 @@ fn dspf_unread_values() {
             ),
             (
                 "blk.dspf",
-                "*|DSPF 1.0\n.SUBCKT blk A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nR1 A A:1 10\nR2 A:1 A:2\n+ 5\nR3 A:2 A:3 rpar\nC5 A:5 B 1e-16\nR4 A:3 B 1\nC7 A:1 zz 1f\n.ENDS\n",
+                "*|DSPF 1.0\n.SUBCKT blk A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nR1 A A:1 10\nR2 A:1 A:2\n+ 5\nR3 A:2 A:3 rpar\nC5 A:5 B 1e-16\nR6 A:3 A:4 2*rpar\nR4 A:3 B 1\nC7 A:1 zz 1f\n.ENDS\n",
             ),
         ],
     );
     let net = load(&d.main);
     let a = info(&net, "xi", "a", NetView::Logical);
     let p = a.parasitics.as_ref().unwrap();
-    assert_eq!((p.r_count, p.r_sum, p.c_count), (3, None, 2), "{p:?}");
+    assert_eq!((p.r_count, p.r_sum, p.c_count), (4, None, 2), "{p:?}");
     assert!(
-        p.caveats[0].contains("2 parasitic values"),
+        p.caveats[0].contains("3 parasitic values"),
         "{:?}",
         p.caveats
     );
@@ -1137,4 +1161,57 @@ fn dspf_flat_other_divider() {
     let mid = info(&net, "xtop.xb1", "mid", NetView::Logical);
     assert_eq!(mid.net, "XB1|mid");
     assert!(mid.parasitics.is_some());
+}
+
+/// A DSPF of top-level lines included into two definitions: both hold its
+/// blocks, as both count its parasitics.
+#[test]
+fn dspf_included_into_two_definitions() {
+    let dspf: String = inv_dspf()
+        .lines()
+        .filter(|l| !l.starts_with(".SUBCKT") && !l.starts_with(".ENDS"))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    let main = "* t\n.model nch nmos level=1\n.model pch pmos level=1\n.subckt inv A Y VDD VSS\n.include 'f.dspf'\n.ends\n.subckt inv2 A Y VDD VSS\n.include 'f.dspf'\n.ends\nxi in out vdd 0 inv\nxj out o2 vdd 0 inv2\nvdd vdd 0 1\n.end\n";
+    let d = write_deck("two_defs", &[("main.sp", main), ("f.dspf", &dspf)]);
+    let net = load(&d.main);
+    for (scope, def) in [("xi", "inv"), ("xj", "inv2")] {
+        let a = info(&net, scope, "A", NetView::Logical);
+        let p = a
+            .parasitics
+            .unwrap_or_else(|| panic!("{scope}: no parasitics"));
+        assert_eq!((p.r_count, p.c_count), (3, 2), "{scope}");
+        let sub = net.subckt_info(def, &all_page()).unwrap();
+        let counts = sub.parasitics.unwrap();
+        assert_eq!((counts.resistors, counts.capacitors), (5, 3), "{scope}");
+    }
+}
+
+/// A port that is a node of a DSPF net of another name: `net_info` and
+/// `trace_net` agree that the net is on the port (the trace goes up
+/// through it, and `is_port` says so).
+#[test]
+fn dspf_port_on_a_net_of_another_name() {
+    let dspf = "*|DSPF 1.0\n.SUBCKT blk A Y\n*|NET n1 1e-15\n*|P (A I 0 0 0)\nR1 A n1:1 10\nR2 n1:1 M1:G 5\n* Instance Section\nM1 Y M1:G 0 0 n\n.ENDS\n";
+    let main = "* t\n.model n nmos level=1\n.include 'blk.dspf'\nxi in out blk\nv1 in 0 1\n.end\n";
+    let d = write_deck("port_other_name", &[("main.sp", main), ("blk.dspf", dspf)]);
+    let net = load(&d.main);
+    let n1 = info(&net, "xi", "n1", NetView::Logical);
+    let up = net
+        .trace_net("xi", "n1", TraceDir::Up, 3, &all_page())
+        .unwrap();
+    assert_eq!(up.hops.items.len(), 1, "{up:?}");
+    assert!(n1.is_port, "{n1:?}");
+}
+
+/// The device-letter form is one rule, the letter of the last name by the
+/// divider: a path that writes the levels with the file's divider in one
+/// name reads as the path with dots does.
+#[test]
+fn dspf_device_letter_of_a_name_with_the_divider() {
+    let net = load(repo("query/tests/dspf_hier/post.sp"));
+    for asked in ["xtop.xb0.xi0.mn1", "xtop.XB0/XI0/MN1"] {
+        let e = net.element_info(asked).unwrap();
+        assert_eq!(e.path, "xtop.mxb0/xi0/mn1", "{asked}");
+    }
 }

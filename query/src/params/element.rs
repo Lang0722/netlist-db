@@ -17,7 +17,7 @@ use crate::{
     Netlist,
     api::{ChainStep, ElementParams, MAX_LIMIT, QueryError, Resolved, StepKind},
     intern::Sym,
-    model::{DefId, ElemIdx, ElemKind, LocIdx, ParamDef, ROOT},
+    model::{DefId, ElemKind, ElemRef, LocIdx, ParamDef, ROOT},
     rcl::{RclItem, RclSrc},
 };
 use std::collections::HashSet;
@@ -247,7 +247,7 @@ impl Netlist {
     /// The items of element `i` of `holder` by the kind of the element.
     /// `last`: whether the scopes go on into the instance that an `X` line
     /// makes (see [`Netlist::x_items`]).
-    fn element_items(&self, holder: DefId, i: ElemIdx, last: LastLine) -> ElementItems<'_> {
+    fn element_items(&self, holder: DefId, i: ElemRef, last: LastLine) -> ElementItems<'_> {
         let e = self.element(holder, i);
         let params = self.params_of(holder, i);
         let (items, model, caveats) = match e.kind {

@@ -6,7 +6,7 @@ use crate::{
     Netlist,
     api::{ElementInfo, MAX_LIMIT, NameText, PinNet, QueryError},
     intern::Sym,
-    model::{Def, DefId, ElemIdx, ElemKind, Element, PinRole, pin_role},
+    model::{Def, DefId, ElemKind, ElemRef, Element, PinRole, pin_role},
     paths::Walk,
 };
 
@@ -69,7 +69,7 @@ impl Netlist {
     /// [`MAX_LIMIT`]): the port names of `ports` for an `X` line, when its
     /// node count is the port count. A pin on a node that `.connect` joins
     /// to a node that HSPICE keeps names that net too.
-    fn pin_nets(&self, def: DefId, i: ElemIdx, ports: Option<&Def>) -> Vec<PinNet> {
+    fn pin_nets(&self, def: DefId, i: ElemRef, ports: Option<&Def>) -> Vec<PinNet> {
         let e = self.element(def, i);
         let nets = self.def_nets(def);
         self.pins_of(def, i)
@@ -96,7 +96,7 @@ impl Netlist {
     /// that it moves to another net, then for each net of a pin (in pin
     /// order, each once) its statements in `.if` branches and in `.alter`
     /// blocks.
-    fn pin_connect_caveats(&self, def: DefId, i: ElemIdx, pins: &[PinNet]) -> Vec<String> {
+    fn pin_connect_caveats(&self, def: DefId, i: ElemRef, pins: &[PinNet]) -> Vec<String> {
         if self.defs[def.idx()].connects.is_empty() {
             return Vec::new();
         }
@@ -153,7 +153,7 @@ impl Netlist {
 
     /// The model and parameters of element `i` of `def` as written: for an
     /// R, C or L line, as HSPICE reads the tokens after the nodes.
-    fn written(&self, def: DefId, i: ElemIdx) -> Written {
+    fn written(&self, def: DefId, i: ElemRef) -> Written {
         if let Some((model, params, caveats)) = self.rcl_reading(def, i) {
             let params_total = params.len();
             return Written {

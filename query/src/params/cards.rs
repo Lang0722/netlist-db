@@ -38,7 +38,7 @@ use crate::{
     Netlist,
     api::{ChainStep, ModelCard, ModelParams, Page, Paged, QueryError, Resolved, StepKind, page},
     intern::Sym,
-    model::{Def, DefId, ElemIdx, ElemKind, ModelDef, ParamDef},
+    model::{Def, DefId, ElemKind, ElemRef, ModelDef, ParamDef},
 };
 use std::collections::{HashMap, HashSet};
 
@@ -282,7 +282,7 @@ impl Netlist {
     /// is a model only when a card of that name is visible, also when it is
     /// the only word: `R1 a b rmod l=10u w=1u`, golden `res_model`). A bad
     /// argument for an element with none.
-    fn line_model(&self, path: &str, holder: DefId, i: ElemIdx) -> Result<Sym, QueryError> {
+    fn line_model(&self, path: &str, holder: DefId, i: ElemRef) -> Result<Sym, QueryError> {
         let e = self.element(holder, i);
         let kind = e.kind.name();
         let model = match e.kind {

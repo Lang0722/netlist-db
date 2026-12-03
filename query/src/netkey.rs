@@ -43,8 +43,8 @@ pub(crate) const GROUND_KEY: u32 = u32::MAX;
 /// A key that no net has.
 pub(crate) const NO_KEY: u32 = u32::MAX - 1;
 
-/// `name` is a name of ground (see [`GROUND`]).
-fn is_ground_name(name: &str) -> bool {
+/// `name` is a name of ground (see [`GROUND`]), in any letter case.
+pub(crate) fn is_ground_name(name: &str) -> bool {
     GROUND.iter().any(|g| g.eq_ignore_ascii_case(name))
 }
 

@@ -3,10 +3,10 @@
 //! model or callee, in the order of the module doc of `super` (pins,
 //! model, parameters).
 
-use super::super::{kv_param, tref, value_param};
+use super::super::{FileAt, kv_param, tref, value_param};
 use crate::{
     intern::{Interner, Sym},
-    model::{Def, ElemKind, LocIdx, ParamDef},
+    model::{Def, ElemKind, ParamDef},
     text::{keyword_before, keywords, num_token},
 };
 use netlist_db::{
@@ -55,8 +55,8 @@ pub(super) struct ElemCx<'a> {
     pub(super) syms: &'a mut Interner,
     pub(super) def: &'a mut Def,
     pub(super) text: &'a str,
-    pub(super) file: u32,
-    /// The line of the element name.
+    pub(super) at: FileAt<'a>,
+    /// The line of the element name, in the text.
     pub(super) line: u32,
     pub(super) alter: Option<u32>,
 }
@@ -224,7 +224,7 @@ impl ElemCx<'_> {
 
     fn kvs(&mut self, kvs: &[KeyValueBuilder]) {
         for kv in kvs {
-            let p = kv_param(self.syms, self.text, self.file, kv, self.alter);
+            let p = kv_param(self.syms, self.text, self.at, kv, self.alter);
             self.def.elem_params.push(p);
         }
     }
@@ -244,12 +244,9 @@ impl ElemCx<'_> {
     fn raw(&mut self, name: Sym, start: usize, end: usize, line: u32) {
         self.def.elem_params.push(ParamDef {
             name,
-            text: Some(tref(self.file, start, end)),
+            text: Some(tref(self.at.file, start, end)),
             num: None,
-            loc: LocIdx {
-                file: self.file,
-                line,
-            },
+            loc: self.at.loc(line),
             alter: self.alter,
         });
     }
@@ -301,12 +298,9 @@ impl ElemCx<'_> {
                     let name = first_key.unwrap_or_else(|| self.key_sym(key, start, true));
                     self.def.elem_params.push(ParamDef {
                         name,
-                        text: Some(tref(self.file, start, end)),
+                        text: Some(tref(self.at.file, start, end)),
                         num: Some(x),
-                        loc: LocIdx {
-                            file: self.file,
-                            line: nodes[1].line_num.get() + lines as u32,
-                        },
+                        loc: self.at.loc(nodes[1].line_num.get() + lines as u32),
                         alter: self.alter,
                     });
                 }
@@ -316,7 +310,7 @@ impl ElemCx<'_> {
                         (None, ValueBuilder::Expr(sp)) => self.key_sym(key, sp.start, true),
                         (None, ValueBuilder::Num(_)) => self.syms.builtin(key),
                     };
-                    let p = value_param(name, v, self.text, self.file, self.line, None, self.alter);
+                    let p = value_param(name, v, self.text, self.at, self.line, None, self.alter);
                     self.def.elem_params.push(p);
                 }
             }
@@ -420,19 +414,16 @@ impl ElemCx<'_> {
         let p = match *v {
             ValueBuilder::Num(x) => ParamDef {
                 name,
-                text: Some(tref(self.file, sp.start, sp.end())),
+                text: Some(tref(self.at.file, sp.start, sp.end())),
                 num: Some(x),
-                loc: LocIdx {
-                    file: self.file,
-                    line: sp.line_num.get(),
-                },
+                loc: self.at.loc(sp.line_num.get()),
                 alter: self.alter,
             },
             ValueBuilder::Expr(_) => value_param(
                 name,
                 v,
                 self.text,
-                self.file,
+                self.at,
                 sp.line_num.get(),
                 None,
                 self.alter,

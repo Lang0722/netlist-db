@@ -2,6 +2,7 @@
 //! is in the doc of [`crate::dspf`]): a union-find over the node names of
 //! the block's resistors, for one block at a time.
 
+use super::syntax::RcLetter;
 use crate::names::{FxMap, FxSet};
 
 /// Which nodes of a parasitic line are nodes of its block.
@@ -25,10 +26,10 @@ impl Pin {
 }
 
 /// An R or C line of a block, as the classification reads it: its letter
-/// (`r` or `c`) and its two nodes, in lowercase.
+/// and its two nodes, in lowercase.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct RcNodes<'a> {
-    pub(crate) letter: char,
+    pub(crate) letter: RcLetter,
     pub(crate) nodes: [&'a str; 2],
 }
 
@@ -113,11 +114,10 @@ pub(crate) fn classify<'a>(
         sets.slot(n);
     }
     let named = sets.len();
-    let other = |n: &str| n != own && nets.contains(n);
     let mut r_first: Vec<Option<usize>> = Vec::new();
-    for c in lines.iter().filter(|c| c.letter == 'r') {
+    for c in lines.iter().filter(|c| c.letter == RcLetter::R) {
         let [n0, n1] = c.nodes;
-        if other(n0) || other(n1) {
+        if touches_other(c.nodes, own, nets) {
             r_first.push(None);
             continue;
         }
@@ -134,7 +134,7 @@ pub(crate) fn classify<'a>(
     pins.clear();
     let mut rs = r_first.into_iter();
     for c in lines {
-        let pin = if c.letter == 'r' {
+        let pin = if c.letter == RcLetter::R {
             match rs.next() {
                 Some(Some(a)) => {
                     let r = block.sets.root(a);
@@ -157,14 +157,40 @@ pub(crate) fn classify<'a>(
     block
 }
 
+/// A node of `nodes` is another net than `own` (`nets`: the block names of
+/// the file, the ports of its `.SUBCKT`, ground; all lowercase).
+fn touches_other(nodes: [&str; 2], own: &str, nets: &FxSet<Box<str>>) -> bool {
+    nodes.iter().any(|&n| n != own && nets.contains(n))
+}
+
+/// The pin of an R or C line (`letter`, `nodes` in lowercase) of a block of
+/// net `own` that is not held (over the limit), with no connectivity
+/// check: a resistor that touches no other net, and every capacitor, are
+/// parasitics.
+pub(crate) fn unchecked_pin(
+    letter: RcLetter,
+    nodes: [&str; 2],
+    own: &str,
+    nets: &FxSet<Box<str>>,
+) -> Option<Pin> {
+    match letter {
+        RcLetter::C => Some(Pin::First),
+        RcLetter::R => (!touches_other(nodes, own, nets)).then_some(Pin::Both),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Pin, RcNodes, classify};
-    use crate::names::FxSet;
+    use crate::{dspf::format::syntax::RcLetter, names::FxSet};
 
     fn rc(letter: char, a: &'static str, z: &'static str) -> RcNodes<'static> {
         RcNodes {
-            letter,
+            letter: if letter == 'r' {
+                RcLetter::R
+            } else {
+                RcLetter::C
+            },
             nodes: [a, z],
         }
     }

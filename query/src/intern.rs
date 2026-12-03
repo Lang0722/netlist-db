@@ -12,7 +12,7 @@
 //! the first spelling from the deck replaces theirs.
 //!
 //! A query that reads a line of a file again after the load (a parasitic
-//! line of a DSPF, see `crate::overlay`) adds the names of that line that
+//! line of a DSPF, see `crate::model`, module `on_demand`) adds the names of that line that
 //! the deck does not have with [`Interner::add_later`]: they get `Sym`s
 //! from [`LATER`] up, which [`Interner::name`] spells and
 //! [`Interner::get`] never gives, so what a query adds does not change the
@@ -23,12 +23,12 @@
 //! time without a lowercase copy, and each step mixes every byte into all
 //! the bits of the hash, also into the bits that the table uses.
 
-use crate::{arena::Arena, names::FxMap};
+use crate::{append_only::AppendOnly, names::FxMap};
 use hashbrown::{HashTable, hash_table::Entry};
 use std::{fmt, sync::Mutex};
 
 /// The first `Sym` of a name added after the load.
-pub(crate) const LATER: u32 = 1 << 31;
+const LATER: u32 = 1 << 31;
 
 /// An interned name: an index into [`Interner`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -54,7 +54,7 @@ pub(crate) struct Interner {
 /// The names added after the load: `Sym(LATER + k)` is `names[k]`.
 #[derive(Default)]
 struct Later {
-    names: Arena<Box<str>>,
+    names: AppendOnly<Box<str>>,
     /// By name in lowercase: `k`.
     index: Mutex<FxMap<Box<str>, u32>>,
 }

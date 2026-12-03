@@ -13,7 +13,7 @@ use crate::{
     },
     hier::{Copies, NONE, Node},
     intern::Sym,
-    model::{Def, DefId, ElemKind, Element, LocIdx},
+    model::{Def, DefId, ElemKind, ElemRef, Element, LocIdx},
     names::{glob, suggest},
 };
 use std::{
@@ -212,7 +212,9 @@ impl Netlist {
         let elements = api::page(first_run.iter(), page)?.map(|&(i, e)| ElementBrief {
             name: self.syms.name(e.name).to_owned(),
             kind: e.kind.name().to_owned(),
-            model: self.elem_model(id, i).map(|m| self.syms.name(m).to_owned()),
+            model: self
+                .elem_model(id, ElemRef::Line(i))
+                .map(|m| self.syms.name(m).to_owned()),
             callee: e.callee.map(|c| self.syms.name(c).to_owned()),
             loc: self.loc(e.loc),
         });
@@ -418,7 +420,7 @@ impl Netlist {
             };
             let g = &mut groups[g];
             g.count += 1;
-            if let Some(m) = self.elem_model(id, i)
+            if let Some(m) = self.elem_model(id, ElemRef::Line(i))
                 && g.seen.insert(m)
             {
                 g.models.push(m);
@@ -575,7 +577,7 @@ impl Netlist {
                     ));
                 }
                 caveats.extend(self.def_alter_caveats(def));
-                caveats.extend(self.elem_alter_caveats(def, elem as usize));
+                caveats.extend(self.elem_alter_caveats(def, ElemRef::Line(elem as usize)));
                 let overrides = || params.iter().filter(|p| Some(p.name) != m);
                 InstanceRef {
                     parent: self.def_display(def),

@@ -97,7 +97,7 @@ The choices that were made without an HSPICE run are not here: they are in
     different order by the two (read): they can disagree when two levels or
     a top-level `.if` branch set it.
 25. **The parasitics of a block count in one definition** (inferred,
-    `query/src/dspf.rs`): a block whose lines a `.SUBCKT` line inside it
+    `query/src/dspf/included.rs`): a block whose lines a `.SUBCKT` line inside it
     splits between two definitions counts all its parasitics in the
     definition of its first parasitic line (before the stream, the
     expanded totals counted each line where it was, and the block's
@@ -135,7 +135,7 @@ The choices that were made without an HSPICE run are not here: they are in
 
 ## Query tool: what the DSPF stream does not keep
 
-Since an included DSPF is read as a stream (`query/src/dspf_file.rs`), the
+Since an included DSPF is read as a stream (`query/src/dspf/`), the
 model holds no parasitic element. Some answers needed one element per
 parasitic line, which the load no longer keeps; these are left as they are
 (none of the decks of the repository or of `query/tests/dspf.rs` shows
@@ -155,13 +155,18 @@ them).
     letter case, on a line that the parser reads now takes the second
     spelling. A name that only parasitic lines write takes the spelling of
     the line that a query reads.
-39. **A node named by a parasitic line and by another file of the deck**
-    (inferred): the logical net of a name maps to its block when a line of
-    the DSPF that the parser reads names it, or when the model has no net
-    of that name; a sub-node of a block that only another file names is
-    answered as that file's net. A device line inside a block on a node
-    that only an earlier block's parasitic lines name is not mapped to that
-    block either.
+39. **Which nodes of a block are nodes of the netlist depends on the
+    order of the file** (inferred, `query/src/dspf/included/read.rs`): a
+    node of a parasitic line is held as a node of the block (so the
+    logical net of the name is the block) when a line that the parser
+    reads names it before the block ends: a line outside the blocks
+    (anywhere in the file: the first pass reads them), or a device line
+    inside this block or an earlier one. A node that only a device line of
+    a later block names is not held, and its name answers as its own net.
+    The first pass cannot collect those words: which R and C lines are
+    devices is known only once a block is classified, in the second.
+    Likewise a sub-node of a block that only another file of the deck
+    names is answered as that file's net.
 40. **The close names of a "not found" answer** (inferred) include the
     nodes and elements of the parasitic lines that the deck has nowhere
     else; a name that the deck has elsewhere but that only parasitic lines
@@ -171,3 +176,19 @@ them).
     at LF only, so a file with lone CR line ends, `\` joins, `//` comments
     or bytes that are not UTF-8 in its names reads differently now (as an
     included DSPF always did).
+42. **A block with no parasitic line belongs to the file's first
+    definition** (read, `query/src/dspf/included.rs`): a block whose lines
+    are all records goes to the definition of the first `.SUBCKT` of the
+    file, or to the top level, not to the definition that holds its
+    `*|NET` line (a DSPF of top-level lines included in a subckt gives
+    such a block to the top level).
+43. **A remembered miss outlives a change of the file** (read,
+    `query/src/model/on_demand.rs`): a name that named no parasitic line
+    is answered "not found" again from memory, also after the file
+    changed, where a new read would give `SourceChanged`.
+44. **The parasitics above a level climb by the `.connect` net of a port**
+    (read, `query/src/dspf/lookup.rs`): `trace_net` and `is_port` read a
+    port as on the logical net that holds it, but the lookup of the block
+    of a net at the level above goes up through the ports on the net's own
+    `.connect` net: a port that is a node of a DSPF net of another name
+    does not lead that net to the block above.

@@ -2,7 +2,8 @@
 //! queries that read the parameters or the nets of an instance.
 
 use super::{
-    flattened::{flat_scope, shown_at, walk},
+    flat::flat_scope,
+    walk,
     walk::{Walk, Want},
 };
 use crate::{
@@ -30,7 +31,7 @@ pub(crate) struct InstanceScope {
     pub(crate) caveats: Vec<String>,
     /// A level that an included DSPF flattens: the start of the names of
     /// the scope in the instance of `walk` (`xb0/`; see module
-    /// `flattened`).
+    /// `flat`).
     pub(crate) flat_prefix: Option<String>,
 }
 
@@ -55,7 +56,7 @@ pub(crate) fn instance_scope(
         Err(e) => return flattened_scope(net, p, used).unwrap_or(Err(e)),
     };
     if let Some((holder, i)) = w.element() {
-        let e = &net.defs[holder.idx()].elements[i];
+        let e = net.element(holder, i);
         if e.kind != ElemKind::Instance {
             let instead = match used {
                 ScopeUse::Params => "resolve_element for its parameters",
@@ -98,7 +99,7 @@ fn flattened_scope(
 ) -> Option<Result<InstanceScope, QueryError>> {
     let flat = flat_scope(net, p)?;
     if used == ScopeUse::Params {
-        let at = shown_at(&flat.at);
+        let at = crate::show::instance_at(&flat.at);
         return Some(Err(QueryError::BadArgument(format!(
             "`{}` is no instance: {}, so this level has no parameter scope of its own: its devices are elements of {at} whose names hold the path `{}…` (resolve_element reads them), and the parameters there are those of {at}",
             p.to_ascii_lowercase(),

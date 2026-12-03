@@ -17,12 +17,17 @@
 //! keeps its own parasitics, which a caveat gives
 //! ([`Netlist::joined_blocks_caveat`]). None of this was probed in HSPICE.
 //!
-//! It reads the blocks of its parent's [`Dspf`] (`by_node`, `by_name`, the
+//! It reads the blocks of its parent's [`IncludedDspf`] (`by_node`, `by_name`, the
 //! nodes of each block), and the parent keeps it as a module of its own
 //! because the rule reads the nets of `crate::netkey` too.
 
-use super::Dspf;
-use crate::{Netlist, api::QueryError, names::FxSet, netkey::DefNets};
+use super::IncludedDspf;
+use crate::{
+    Netlist,
+    api::{NetView, QueryError},
+    names::FxSet,
+    netkey::DefNets,
+};
 use std::borrow::Cow;
 
 /// The net of a node (see the module doc).
@@ -32,7 +37,7 @@ pub(crate) struct LogicalNet<'d> {
     pub(crate) key: u32,
     /// The included DSPF of the definition and the block of the net there,
     /// the first in the file.
-    pub(crate) block: Option<(&'d Dspf, u32)>,
+    pub(crate) block: Option<(&'d IncludedDspf, u32)>,
     /// The other blocks that `.connect` joins to it, in file order.
     pub(crate) more_blocks: Vec<u32>,
     /// The keys of its nodes, before `.connect` (the pins of each are
@@ -77,8 +82,8 @@ impl LogicalNet<'_> {
     /// The net of block `i` of `d` in a definition with no `.connect`
     /// (`key`: the key of the node asked, for a block whose name the deck
     /// does not have).
-    fn block(d: &Dspf, i: u32, key: u32) -> LogicalNet<'_> {
-        let b = &d.nets[i as usize];
+    fn block(d: &IncludedDspf, i: u32, key: u32) -> LogicalNet<'_> {
+        let b = &d.blocks.nets[i as usize];
         LogicalNet {
             key: b.key.unwrap_or(key),
             block: Some((d, i)),
@@ -111,7 +116,7 @@ impl Netlist {
     pub(crate) fn physical_net<'d>(&'d self, nets: &DefNets<'d>, key: u32) -> LogicalNet<'d> {
         let block = self
             .included_dspf(nets.def())
-            .and_then(|d| Some((d, *d.by_name.get(&key)?)));
+            .and_then(|d| Some((d, *d.blocks.by_name.get(&key)?)));
         match block {
             Some((d, i)) => self.block_net(nets, d, i, key),
             None => LogicalNet::plain(nets, key),
@@ -124,7 +129,7 @@ impl Netlist {
     pub(crate) fn block_net<'d>(
         &'d self,
         nets: &DefNets<'d>,
-        d: &'d Dspf,
+        d: &'d IncludedDspf,
         i: u32,
         key: u32,
     ) -> LogicalNet<'d> {
@@ -133,6 +138,23 @@ impl Netlist {
         } else {
             LogicalNet::block(d, i, key)
         }
+    }
+
+    /// The positions of the ports of the definition of `nets` on the net
+    /// with key `key`, in order, as `view` reads the nets: in the logical
+    /// view, the ports whose logical net it is (a port that is a node of a
+    /// DSPF net is on that net); in the physical view, those whose node,
+    /// or `.connect` net, it is. `net_info` and `trace_net` both ask this.
+    pub(crate) fn ports_on_net(&self, nets: &DefNets<'_>, view: NetView, key: u32) -> Vec<usize> {
+        // with no included DSPF, the logical net of a port is its
+        // `.connect` net: no work per port
+        if view == NetView::Physical || self.included_dspf(nets.def()).is_none() {
+            return nets.ports_on(key).collect();
+        }
+        let ports = &self.defs[nets.def().idx()].ports;
+        (0..ports.len())
+            .filter(|&p| self.logical_net(nets, self.net_key(ports[p])).key == key)
+            .collect()
     }
 
     /// Adds to `nodes` (lowercase names, the nodes whose parasitic lines
@@ -169,7 +191,7 @@ impl Netlist {
     /// its own.
     pub(crate) fn joined_blocks_caveat(
         &self,
-        block: Option<(&Dspf, u32)>,
+        block: Option<(&IncludedDspf, u32)>,
         more_blocks: &[u32],
     ) -> Option<String> {
         let (d, first) = block?;
@@ -179,16 +201,16 @@ impl Netlist {
         let others: Vec<String> = more_blocks
             .iter()
             .map(|&i| {
-                let b = &d.nets[i as usize];
+                let b = &d.blocks.nets[i as usize];
                 format!("`{}` ({} R, {} C)", b.name, b.r.count, b.c.count)
             })
             .collect();
         Some(format!(
             "`.connect` joins nodes of the DSPF nets `{}`, {} (their `*|NET` blocks in `{}`) into this net: the answer lists the pins of all their nodes, and `parasitics` is the block of `{}` only; the others have their own parasitics (not probed)",
-            d.nets[first as usize].name,
+            d.blocks.nets[first as usize].name,
             others.join(", "),
-            d.file,
-            d.nets[first as usize].name,
+            d.blocks.file,
+            d.blocks.nets[first as usize].name,
         ))
     }
 }
@@ -199,7 +221,7 @@ impl Netlist {
 fn joined_blocks<'d>(
     net: &Netlist,
     nets: &DefNets<'d>,
-    d: &'d Dspf,
+    d: &'d IncludedDspf,
     key: u32,
     start: Option<u32>,
 ) -> LogicalNet<'d> {
@@ -211,7 +233,7 @@ fn joined_blocks<'d>(
     let mut add_block = |b: u32, keys: &mut Vec<(u32, bool)>, seen: &mut FxSet<u32>| {
         if !blocks.contains(&b) {
             blocks.push(b);
-            for &n in &d.nets[b as usize].nodes {
+            for &n in &d.blocks.nets[b as usize].nodes {
                 if seen.insert(n) {
                     keys.push((n, false));
                 }
@@ -248,7 +270,7 @@ fn joined_blocks<'d>(
     let Some((&first, more_blocks)) = blocks.split_first() else {
         return LogicalNet::plain(nets, key);
     };
-    let net_key = d.nets[first as usize]
+    let net_key = d.blocks.nets[first as usize]
         .key
         .or_else(|| connected.first().copied())
         .unwrap_or_else(|| nets.joined(key));

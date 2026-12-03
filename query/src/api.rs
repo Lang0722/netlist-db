@@ -105,8 +105,15 @@ pub enum QueryError {
     /// An argument has a value that the query does not accept.
     BadArgument(String),
     /// The answer needs to read a file again (the lines of a DSPF block),
-    /// and the file changed since the load or cannot be read.
+    /// and the file changed since the load.
     SourceChanged(String),
+    /// The answer needs to read a file again, and it cannot be read (an
+    /// I/O error).
+    SourceUnreadable(String),
+    /// The answer needs more than a limit of the loader holds (a DSPF
+    /// block over the size that is held, more elements read again than
+    /// a netlist keeps).
+    OverLimit(String),
 }
 
 impl fmt::Display for QueryError {
@@ -123,7 +130,10 @@ impl fmt::Display for QueryError {
                 }
                 Ok(())
             }
-            QueryError::BadArgument(msg) | QueryError::SourceChanged(msg) => f.write_str(msg),
+            QueryError::BadArgument(msg)
+            | QueryError::SourceChanged(msg)
+            | QueryError::SourceUnreadable(msg)
+            | QueryError::OverLimit(msg) => f.write_str(msg),
         }
     }
 }

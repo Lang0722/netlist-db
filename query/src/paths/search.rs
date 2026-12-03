@@ -13,7 +13,7 @@ use crate::{
     api::QueryError,
     hier::BASE_BUDGET,
     intern::Sym,
-    model::{DefId, ElemIdx, ElemKind, ROOT, Root},
+    model::{DefId, ElemIdx, ElemKind, ElemRef, ROOT, Root},
     names::suggest,
 };
 use std::collections::HashMap;
@@ -462,7 +462,7 @@ impl<'n> Search<'n> {
                 xline: Some((it.def, found.elem)),
                 name_len: self.full.len(),
             }),
-            None => PathEnd::Element(found.elem),
+            None => PathEnd::Element(ElemRef::Line(found.elem)),
         };
         Walk {
             levels,

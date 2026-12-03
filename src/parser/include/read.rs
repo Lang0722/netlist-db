@@ -67,7 +67,11 @@ pub(in crate::parser) async fn read_include(
         ))
         .with(None)
     });
-    let file_ctx = join_continued_lines(source.text);
+    // (a supplied text is joined already: `decode_text` joins)
+    let file_ctx = match source.joins {
+        Joins::Done => source.text,
+        Joins::ToDo => join_continued_lines(source.text),
+    };
     let top = title.is_some();
     // Only a whole file has a title line, not a `.lib` section.
     let mode = title
@@ -163,15 +167,23 @@ enum Source {
     Supplied(DecodedText),
 }
 
-/// The text of `path`: with `whole` (the file is read as a whole, not for a
-/// `.lib` section), the text that `ParseOptions::supply` gives for it, else
-/// its bytes. An include line must name a regular file: a device or a FIFO
+/// How much of a file a read is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReadFor {
+    /// The whole file: its text can be supplied (`ParseOptions::supply`).
+    Whole,
+    /// The `.lib` sections of a library file.
+    Sections,
+}
+
+/// The text of `path`: for a [`ReadFor::Whole`] read, the text that
+/// `ParseOptions::supply` gives for it, else its bytes. An include line must name a regular file: a device or a FIFO
 /// can give text with no end, or no text.
 async fn read_source(
     manager: &ParseManager,
     path: &Path,
     reader: Reader,
-    whole: bool,
+    read_for: ReadFor,
 ) -> std::io::Result<Source> {
     let _open = manager
         .open_files
@@ -184,7 +196,9 @@ async fn read_source(
             "not a regular file",
         ));
     }
-    if whole && let Some(supply) = &manager.supply {
+    if read_for == ReadFor::Whole
+        && let Some(supply) = &manager.supply
+    {
         let supply = supply.0.clone();
         let at = path.to_path_buf();
         let supplied = tokio::task::spawn_blocking(move || supply(&at))
@@ -198,17 +212,26 @@ async fn read_source(
 }
 
 /// The text of `source`: its bytes decoded, or the text supplied for it.
-fn decoded(source: Source) -> DecodedText {
+fn decoded(source: Source) -> (DecodedText, Joins) {
     match source {
-        Source::Bytes(bytes) => decode(bytes),
-        Source::Supplied(text) => text,
+        Source::Bytes(bytes) => (decode(bytes), Joins::ToDo),
+        Source::Supplied(text) => (text, Joins::Done),
     }
 }
 
-/// The text of a file read, as [`decode`] gives it: its own, or shared by the
-/// sections loaded from a library file
+/// Whether the `\` joins of a text are made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Joins {
+    /// The text that the caller supplied (`decode_text` joins).
+    Done,
+    /// The text that [`decode`] gives.
+    ToDo,
+}
+
+/// The text of a file read, as [`decode`] gives it: its own (read here,
+/// or supplied), or shared by the sections loaded from a library file
 enum LibText {
-    Own(DecodedText),
+    Own(DecodedText, Joins),
     Shared(Arc<DecodedText>),
 }
 
@@ -217,17 +240,17 @@ impl Deref for LibText {
 
     fn deref(&self) -> &DecodedText {
         match self {
-            Self::Own(decoded) => decoded,
+            Self::Own(decoded, _) => decoded,
             Self::Shared(shared) => shared,
         }
     }
 }
 
 impl LibText {
-    fn into_text(self) -> String {
+    fn into_text(self) -> (String, Joins) {
         match self {
-            Self::Own(decoded) => decoded.text,
-            Self::Shared(shared) => shared.text.clone(),
+            Self::Own(decoded, joins) => (decoded.text, joins),
+            Self::Shared(shared) => (shared.text.clone(), Joins::ToDo),
         }
     }
 }
@@ -250,9 +273,9 @@ async fn load_text(
                 .or_default()
                 .clone();
             cell.get_or_init(|| async {
-                read_source(manager, file_path, Reader::Include, false)
+                read_source(manager, file_path, Reader::Include, ReadFor::Sections)
                     .await
-                    .map(|source| Arc::new(decoded(source)))
+                    .map(|source| Arc::new(decoded(source).0))
                     .map_err(|e| (e.kind(), e.to_string()))
             })
             .await
@@ -260,9 +283,12 @@ async fn load_text(
             .map(LibText::Shared)
             .map_err(|(kind, msg)| std::io::Error::new(kind, msg))
         }
-        FileId::Include { .. } => read_source(manager, file_path, reader, true)
+        FileId::Include { .. } => read_source(manager, file_path, reader, ReadFor::Whole)
             .await
-            .map(|source| LibText::Own(decoded(source))),
+            .map(|source| {
+                let (text, joins) = decoded(source);
+                LibText::Own(text, joins)
+            }),
     }
 }
 
@@ -270,6 +296,7 @@ async fn load_text(
 /// lines of the file where [`decode`] found something to report.
 struct SourceText {
     text: String,
+    joins: Joins,
     /// The number of lines of the file before `text` (from 0)
     line_offset: u32,
     /// The first line that a lone CR ends
@@ -290,8 +317,10 @@ async fn load_source(
     let FileId::Section { path, section } = file_id else {
         let lone_cr = text.lone_cr.first().copied();
         let non_utf8 = text.first_non_utf8;
+        let (text, joins) = text.into_text();
         return Ok(SourceText {
-            text: text.into_text(),
+            text,
+            joins,
             line_offset: 0,
             lone_cr,
             non_utf8,
@@ -322,6 +351,7 @@ async fn load_source(
     });
     Ok(SourceText {
         text: body,
+        joins: Joins::ToDo,
         line_offset,
         lone_cr,
         non_utf8,

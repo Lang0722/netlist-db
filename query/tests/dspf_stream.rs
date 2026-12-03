@@ -74,3 +74,25 @@ fn dspf_changed_since_the_load() {
         Err(QueryError::SourceChanged(_))
     ));
 }
+
+/// A `.option sim_dspf` file that fails in the middle of its read (here,
+/// a run of lines that `\` joins with no end in 64 MiB) is a read error,
+/// with its reason, not a file that is missing.
+#[test]
+fn dspf_read_failed_is_not_missing() {
+    let pre = "* t\n.option sim_dspf=\"inv inv.dspf\"\n.subckt inv A Y VDD VSS\nMN1 Y A VSS VSS nch\n.ends\nxi in out vdd 0 inv\n.end\n";
+    let line = format!("* {} \\\n", "x".repeat(1000));
+    let tail = line.repeat((72 << 20) / line.len());
+    let deck = write_deck(
+        "stream_read_failed",
+        &[
+            ("pre.sp", pre),
+            ("inv.dspf", &format!("{}{tail}", inv_dspf())),
+        ],
+    );
+    let net = load(&deck.main);
+    let diags = net.diagnostics(None, &all_page()).unwrap().items;
+    let codes: Vec<&str> = diags.iter().map(|d| d.code).collect();
+    assert!(codes.contains(&"dspf_read_failed"), "{codes:?}");
+    assert!(!codes.contains(&"dspf_file_missing"), "{codes:?}");
+}

@@ -6,8 +6,19 @@
 //! are byte ranges ([`TextRef`]) of the file texts, which the model keeps.
 //! The pins and the parameters of the elements of a definition are in two
 //! arenas of that definition, so an element owns no heap memory.
+//!
+//! Two modules extend it: `line_map` (the lines of a file whose text the
+//! parser read with lines left out: [`LineMap`]) and `on_demand` (the
+//! elements that queries read again from a file after the load, kept for
+//! the life of the netlist: [`OnDemand`]).
 
-use crate::{api::Level, intern::Sym, line_map::LineMap};
+mod line_map;
+mod on_demand;
+
+pub(crate) use line_map::LineMap;
+pub(crate) use on_demand::{KeepError, MAX_ELEMENTS, OnDemand, OnDemandElement, OnDemandId};
+
+use crate::{api::Level, intern::Sym};
 use netlist_db::models::options;
 
 /// A definition: the top level ([`ROOT`]) or one `.subckt`/`.macro`.
@@ -16,6 +27,19 @@ pub(crate) struct DefId(pub(crate) u32);
 
 /// An element of a definition: an index into [`Def::elements`].
 pub(crate) type ElemIdx = usize;
+
+/// An element of a definition that a walk names: a line of the model
+/// (`Def::elements`), or a parasitic line that a query read again from an
+/// included DSPF ([`OnDemand`]). An on-demand element is an R or C line:
+/// it ends a path and is never an `X` line, so the lines of a path above
+/// its end, the `X` lines that bind, and the pins of a net are always
+/// lines of the model. Read either with the accessors of `on_demand`
+/// (`Netlist::element`, `pins_of`, `params_of`, `nodes_end_of`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum ElemRef {
+    Line(ElemIdx),
+    OnDemand(OnDemandId),
+}
 
 /// The top-level statements: an implicit definition with no name.
 pub(crate) const ROOT: DefId = DefId(0);

@@ -1,8 +1,8 @@
 //! The load pipeline of [`Netlist::load`]: parse the deck (the parser gets
 //! each included DSPF without its parasitic lines, read as a stream by
-//! [`crate::dspf_file::read_included`]), lower the parser's builders into
-//! the model ([`crate::lower`]) and move its lines to the lines of the
-//! files ([`crate::line_map`]), keep the file texts, attach the blocks of
+//! [`crate::dspf::read_included`]), lower the parser's builders into the
+//! model ([`crate::lower`], which names the lines of the files, also of a
+//! text that left lines out), keep the file texts, attach the blocks of
 //! the included DSPF files, analyse the hierarchy ([`crate::hier`]), and
 //! attach the `.option sim_dspf` files.
 //!
@@ -12,16 +12,13 @@
 //! [`LoadFacts`]), and the diagnostics of the `.option sim_dspf` files
 //! come last (see [`Netlist::diagnostics`]).
 
-use crate::parse::run_parser;
 use crate::{
     LoadOptions, Netlist,
     api::{Level, LoadError},
-    dspf::IncludedFiles,
-    dspf_file::{IncludedRead, is_dspf_file, read_included},
+    dspf::{IncludedFile, IncludedFiles, IncludedRead, is_dspf_file, read_included},
     hier::{self, LoadFacts},
-    line_map::{LineMap, map_model_lines},
-    lower::{self, Lowered},
-    model::SourceFile,
+    lower::{self, Lowered, run_parser},
+    model::{LineMap, SourceFile},
 };
 use netlist_db::parser::SupplyText;
 use netlist_db::{FileId, Files, ParseErrorInner, ParseOptions, Parsed, parse_tree::Segment};
@@ -108,7 +105,6 @@ fn build_with(
         protected_regions,
         file_defs,
     } = lower::lower(&parsed, &texts, &paths, &maps, opts)?;
-    map_model_lines(&mut net, &maps);
     net.distinct_files = distinct_files(&parsed);
     net.files = source_files(texts, paths, maps);
     // the parasitics of included DSPF files are not devices
@@ -132,7 +128,7 @@ fn build_with(
 fn line_maps(
     parsed: &Parsed,
     reads: Vec<(PathBuf, IncludedRead)>,
-) -> (Vec<Option<LineMap>>, Vec<(usize, IncludedRead)>) {
+) -> (Vec<Option<LineMap>>, Vec<IncludedFile>) {
     let mut maps = vec![None; parsed.inner.len()];
     let mut by_file = Vec::new();
     for (path, mut read) in reads {
@@ -144,9 +140,9 @@ fn line_maps(
             continue;
         };
         maps[i] = Some(std::mem::take(&mut read.lines));
-        by_file.push((i, read));
+        by_file.push(IncludedFile { file: i, read });
     }
-    by_file.sort_by_key(|r| r.0);
+    by_file.sort_by_key(|r| r.file);
     (maps, by_file)
 }
 

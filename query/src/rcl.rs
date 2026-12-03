@@ -16,7 +16,7 @@ use crate::{
     Netlist,
     api::NameText,
     intern::Sym,
-    model::{DefId, ElemIdx, ElemKind, Element, LocIdx, ModelDef, ParamDef, ROOT},
+    model::{DefId, ElemKind, ElemRef, Element, LocIdx, ModelDef, ParamDef, ROOT},
     text::{after_eq, one_line, positional_token, positional_words, token_at},
 };
 use netlist_expr::Expr;
@@ -96,7 +96,7 @@ struct RclLine<'n> {
 }
 
 impl<'n> RclLine<'n> {
-    fn new(net: &'n Netlist, holder: DefId, i: ElemIdx) -> Self {
+    fn new(net: &'n Netlist, holder: DefId, i: ElemRef) -> Self {
         let e = net.element(holder, i);
         let params = net.params_of(holder, i);
         let key = match e.kind {
@@ -295,7 +295,7 @@ impl Netlist {
     pub(crate) fn rcl_check(
         &self,
         holder: DefId,
-        i: ElemIdx,
+        i: ElemRef,
     ) -> (Option<String>, Option<&ModelDef>) {
         let reading = self.read_rcl(holder, i);
         let model = reading.model.and_then(|m| self.visible_model(holder, m));
@@ -307,7 +307,7 @@ impl Netlist {
     /// [`Netlist::read_rcl`] (`R1 1 0 rval 0.004` has no model when no
     /// `.model rval` is visible: `rval` is the value, golden
     /// `rcl_param_tc`); else the model word of the line.
-    pub(crate) fn elem_model(&self, holder: DefId, i: ElemIdx) -> Option<Sym> {
+    pub(crate) fn elem_model(&self, holder: DefId, i: ElemRef) -> Option<Sym> {
         let e = self.element(holder, i);
         match e.kind {
             ElemKind::Resistor | ElemKind::Capacitor | ElemKind::Inductor if e.model.is_some() => {
@@ -326,7 +326,7 @@ impl Netlist {
     pub(crate) fn rcl_reading(
         &self,
         holder: DefId,
-        i: ElemIdx,
+        i: ElemRef,
     ) -> Option<(Option<Sym>, Vec<NameText>, Vec<String>)> {
         let e = self.element(holder, i);
         if !matches!(
@@ -360,7 +360,7 @@ impl Netlist {
     /// R, C or L line `i` of `holder`, read as HSPICE reads the tokens
     /// after the nodes: the line is classified into a form, and the items
     /// are built from it.
-    pub(crate) fn read_rcl(&self, holder: DefId, i: ElemIdx) -> RclReading<'_> {
+    pub(crate) fn read_rcl(&self, holder: DefId, i: ElemRef) -> RclReading<'_> {
         let line = RclLine::new(self, holder, i);
         let form = self.classify(&line);
         self.build(&line, form)
