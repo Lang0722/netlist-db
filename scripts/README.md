@@ -9,6 +9,7 @@ the `model_select` example (`cargo build --release --example model_select`).
 |---|---|---|
 | `hspice_kit/` | the HSPICE comparison kit of the model selector: `make_kit.py` writes decks and netlist-db's answers, HSPICE runs them on another machine, `compare_hspice.py` compares | `hspice_kit/README.md` |
 | `hspice_kit/cards/` | the HSPICE kit of the values of `.model` cards (`resolve_model`); its results are stored, and `query/tests/cards_kit.rs` checks its answers | `hspice_kit/cards/README.md` |
+| `hspice_kit/connect/` | the HSPICE probes of `.connect` (25 decks, one folder each, not run yet): each asks one choice that netlist-db took from the manual | `hspice_kit/connect/README.md` |
 | `hspice_kit/rounds/` | the record of the comparison rounds against HSPICE (frozen; not a test suite) | `hspice_kit/rounds/README.md` |
 | `verify_params/` | random decks checked against `pref.py`, a separate model of the rules (and ngspice), and hand-designed decks with known answers (`torture.py`) | `verify_params/README.md` |
 | `parhier_probe.sp`, `parhier_probe.py` | a deck of numbered cases of parameter scope and binning, and the script that prints netlist-db's answer to each case and, given HSPICE's `.mt0` files, compares | the docstring of `parhier_probe.py` |

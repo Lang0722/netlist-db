@@ -471,3 +471,69 @@ fn dense_and_sparse_index_join_alike() {
     assert_eq!(info(&sparse, "", "b").total, 4);
     assert_eq!(info(&sparse, "", "c").total, 2);
 }
+
+/// The probe decks of `scripts/hspice_kit/connect` load, and give the
+/// answers that its README lists under "Today".
+#[test]
+fn probe_kit_answers() {
+    let kit = repo("scripts/hspice_kit/connect");
+    let deck = |name: &str| common::load(kit.join(name).join("deck.sp"));
+    let codes = |net: &Netlist| -> Vec<&'static str> {
+        common::all_diags(net)
+            .iter()
+            .map(|d| d.code)
+            .filter(|c| c.starts_with("connect") || *c == "unknown_command")
+            .collect()
+    };
+    let mut decks = 0;
+    for entry in std::fs::read_dir(&kit).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            decks += 1;
+            assert!(path.join("deck.sp").is_file(), "{}", path.display());
+        }
+    }
+    assert_eq!(decks, 25);
+    for (name, asked, kept) in [
+        ("connect_basic", "b", "a"),
+        ("connect_chain", "c", "a"),
+        ("connect_chain_rev", "c", "a"),
+        ("connect_second_kept", "a", "c"),
+        ("connect_first_replaced", "b", "c"),
+        ("connect_repeated", "b", "a"),
+        ("connect_ground_first", "n", "0"),
+        ("connect_ground_second", "n", "0"),
+        ("connect_unused_node", "zz", "a"),
+        ("connect_if_false", "b", "a"),
+        ("connect_if_true", "b", "a"),
+    ] {
+        let net = deck(name);
+        assert_eq!(info(&net, "", asked).net, kept, "{name}");
+        assert!(codes(&net).is_empty(), "{name}: {:?}", codes(&net));
+    }
+    for (name, scope, asked, kept) in [
+        ("connect_global", "x1", "n", "vdd"),
+        ("connect_two_globals", "x1", "vss", "vdd"),
+        ("connect_port_internal", "x1", "p", "n"),
+        ("connect_subckt_twice", "x2", "p", "n"),
+        ("connect_dspf", "xi", "yy", "Y"),
+    ] {
+        assert_eq!(info(&deck(name), scope, asked).net, kept, "{name}");
+    }
+    for (name, code) in [
+        ("connect_same_node", "connect_same_node"),
+        ("connect_case", "connect_same_node"),
+        ("connect_two_ports", "connect_ports"),
+        ("connect_hier_name", "connect_hier_name"),
+        ("connect_one_name", "connect_form"),
+        ("connect_three_names", "connect_form"),
+        ("connect_key_value", "connect_form"),
+        ("connect_short_form", "unknown_command"),
+    ] {
+        assert_eq!(codes(&deck(name)), [code], "{name}");
+    }
+    // the `.alter` statement is not applied
+    let alter = deck("connect_alter");
+    assert_eq!(info(&alter, "", "cc").total, 1);
+    assert_eq!(info(&alter, "", "1").net, "1");
+}
