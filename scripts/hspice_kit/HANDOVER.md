@@ -93,12 +93,26 @@ ground and `.global` names on either side, two ports of one subckt
 
 ### 3. Hierarchical DSPF — `scripts/hspice_kit/dspf_hier/`
 
-The query tool resolves the names of a DSPF below the scope of
-`.option sim_dspf` (a `*|NET` or `*|I` name with the `*|DIVIDER` in it is a
-path of instances). HSPICE was measured only for a flat DSPF
-(`golden/cases/dspf_backannot`). The README of the kit has the questions
-and where the listing answers them (the back-annotation summary of the
-listing: nets matched, "no match for net", nets expanded).
+9 folders (`hier_*`), each a pre-layout `deck.sp` with `.option sim_dspf`
+and its `.dspf` file. The query tool resolves the names of a DSPF below the
+scope of `.option sim_dspf`: a `*|NET` or `*|I` name with the `*|DIVIDER`
+in it is a path of instances (`query/src/dspf.rs`, `query/src/paths/below.rs`),
+and a net that crosses levels is found under its top-most name. HSPICE was
+measured only for a flat DSPF (`golden/cases/dspf_backannot`). The README
+of the kit has one row per deck with the question and where the listing
+answers it ("Nets expanded", the "no match for net" warnings, the node
+table of `.option node`). The questions: a path of one and of two levels
+(`hier_one_level`, `hier_two_levels`), the scope as an instance and as a
+definition used twice (`hier_scope_instance`, `hier_scope_twice`), a path
+through an instance that is not there (`hier_missing_instance`), a divider
+other than `/` (`hier_divider`), letter case (`hier_case`), a device letter
+in front of a path (`hier_device_letter`), and a net named from above and
+asked below (`hier_net_from_above`).
+
+The query tool also answers a hierarchical path in a DSPF that is included
+as the netlist (`xtop.xb0.xi0.mn1` for the flattened `xtop.mxb0/xi0/mn1`,
+`query/src/paths/flattened.rs`). That is a convenience of the tool, not an
+HSPICE rule, so no deck asks about it.
 
 If the owner can give a few lines of a real StarRC file (the header, one
 `*|NET` block of a net inside a sub-instance, and its lines of the instance

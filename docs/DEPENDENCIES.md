@@ -467,6 +467,7 @@ graph LR
     m_defs[defs]
     m_dspf[[dspf]]
     m_element_info[element_info]
+    m_flat[flat]
     m_hier[[hier]]
     m_intern[intern]
     m_load[load]
@@ -488,6 +489,8 @@ graph LR
     m_dspf --> m_netkey
     m_dspf --> m_paths
     m_element_info --> m_paths
+    m_flat --> m_model
+    m_flat --> m_names
     m_hier --> m_rejects
     m_hier --> m_show
     m_load --> m_dspf
@@ -502,6 +505,7 @@ graph LR
     m_overview --> m_model
     m_params --> m_paths
     m_params --> m_rcl
+    m_paths --> m_flat
     m_paths --> m_hier
     m_rcl --> m_model
     m_rcl --> m_text
@@ -518,8 +522,9 @@ No circle.
 |---|---|
 | `api` | — |
 | `defs` | `model` |
-| `dspf` | `api`, `model`, `names`, `netkey`, `paths`, `show` |
+| `dspf` | `api`, `flat`, `model`, `names`, `netkey`, `paths`, `show` |
 | `element_info` | `api`, `intern`, `model`, `paths` |
+| `flat` | `intern`, `model`, `names` |
 | `hier` | `api`, `intern`, `model`, `names`, `rejects`, `show` |
 | `intern` | — |
 | `load` | `api`, `dspf`, `hier`, `lower`, `model` |
@@ -531,12 +536,36 @@ No circle.
 | `other_runs` | `intern`, `model`, `paths` |
 | `overview` | `api`, `model` |
 | `params` | `api`, `intern`, `model`, `names`, `paths`, `rcl`, `rejects`, `text` |
-| `paths` | `api`, `hier`, `intern`, `model`, `names` |
+| `paths` | `api`, `flat`, `hier`, `intern`, `model`, `names` |
 | `rcl` | `api`, `intern`, `model`, `text` |
 | `rejects` | `api`, `intern`, `model`, `names` |
 | `show` | `api`, `model`, `text` |
 | `subckts` | `api`, `hier`, `intern`, `model`, `names` |
 | `text` | — |
+
+#### `query/src/dspf/`
+
+```mermaid
+graph LR
+    m_below[below]
+    m_fit_diags[fit_diags]
+    m_lookup[lookup]
+    m_scan[scan]
+    m_terminal[terminal]
+    m_below --> m_scan
+    m_below --> m_terminal
+    m_fit_diags --> m_below
+```
+
+No circle.
+
+| Module | Uses |
+|---|---|
+| `below` | `scan`, `terminal` |
+| `fit_diags` | `below` |
+| `lookup` | — |
+| `scan` | — |
+| `terminal` | — |
 
 #### `query/src/hier/`
 
@@ -677,16 +706,21 @@ No circle.
 
 ```mermaid
 graph LR
+    m_below[below]
     m_capped[capped]
     m_caveats[caveats]
     m_ctx[ctx]
     m_elem_names[elem_names]
+    m_flattened[flattened]
     m_scope[scope]
     m_search[search]
     m_walk[walk]
+    m_below --> m_ctx
+    m_below --> m_elem_names
     m_caveats --> m_capped
     m_caveats --> m_walk
-    m_scope --> m_search
+    m_flattened --> m_search
+    m_scope --> m_flattened
     m_search --> m_elem_names
     m_search --> m_walk
     m_walk --> m_ctx
@@ -696,11 +730,13 @@ No circle.
 
 | Module | Uses |
 |---|---|
+| `below` | `ctx`, `elem_names` |
 | `capped` | — |
 | `caveats` | `capped`, `walk` |
 | `ctx` | — |
 | `elem_names` | — |
-| `scope` | `search`, `walk` |
+| `flattened` | `search`, `walk` |
+| `scope` | `flattened`, `walk` |
 | `search` | `ctx`, `elem_names`, `walk` |
 | `walk` | `ctx` |
 
