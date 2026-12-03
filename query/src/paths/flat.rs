@@ -164,22 +164,45 @@ struct Split<'p> {
     rest: Vec<&'p str>,
 }
 
-/// The splits of `full` at each `.`, the deepest first, then at the root.
-fn splits(full: &str) -> impl Iterator<Item = Split<'_>> {
+/// The places where a path `full` can leave the instances for the names
+/// of a definition: at each `.`, the deepest first, then at the root. Each
+/// is the instance path before it (`""`: the root) and where the rest
+/// starts. The readings through a flattened level and the parasitic
+/// elements of an included DSPF (`crate::dspf`) both split so.
+pub(crate) fn scope_cuts(full: &str) -> impl Iterator<Item = (&str, usize)> {
     full.rmatch_indices('.')
         .map(|(p, _)| p)
         .chain(std::iter::once(0))
-        .filter_map(move |p| {
-            let (at, rest) = if p == 0 {
-                ("", full)
-            } else {
-                (&full[..p], &full[p + 1..])
-            };
-            let rest: Vec<&str> = rest.split('.').collect();
-            rest.iter()
-                .all(|r| !r.is_empty())
-                .then_some(Split { at, rest })
-        })
+        .map(move |p| if p == 0 { ("", 0) } else { (&full[..p], p + 1) })
+}
+
+/// The splits of `full` (see [`scope_cuts`]) whose rest has no empty name.
+fn splits(full: &str) -> impl Iterator<Item = Split<'_>> {
+    scope_cuts(full).filter_map(move |(at, start)| {
+        let rest: Vec<&str> = full[start..].split('.').collect();
+        rest.iter()
+            .all(|r| !r.is_empty())
+            .then_some(Split { at, rest })
+    })
+}
+
+/// The device-letter form of an instance section: a device below `X`
+/// instances is written with its element letter in front of its path
+/// (`MXB0/XI0/MN1` for the device `MN1` of `XB0/XI0`). `names` (names
+/// joined by the divider) with that letter (the first letter of its last
+/// name) in front.
+pub(crate) fn with_device_letter(names: &str, divider: char) -> Option<String> {
+    let last = names.rsplit(divider).next()?;
+    last.chars().next().map(|c| format!("{c}{names}"))
+}
+
+/// `path` (names joined by `divider`) without its device letter (see
+/// [`with_device_letter`]): when it holds the divider, and its first
+/// letter is the first letter of its last name.
+pub(crate) fn without_device_letter(path: &str, divider: char) -> Option<&str> {
+    let (_, last) = path.rsplit_once(divider)?;
+    let letter = path.chars().next()?;
+    (letter.is_ascii_alphabetic() && last.starts_with(letter)).then(|| &path[letter.len_utf8()..])
 }
 
 /// The instance (or the root) that `at` names when a DSPF flattens its
@@ -207,10 +230,7 @@ pub(super) fn reread(net: &Netlist, full: &str, want: Want) -> Option<Walk> {
         let div = f.divider.to_string();
         for j in (1..=split.rest.len()).rev() {
             let joined = split.rest[..j].join(&div);
-            let letter = split.rest[j - 1]
-                .chars()
-                .next()
-                .map(|c| format!("{c}{joined}"));
+            let letter = with_device_letter(&joined, f.divider);
             for name in std::iter::once(joined.clone()).chain(letter) {
                 let mut parts: Vec<&str> = Vec::new();
                 if !split.at.is_empty() {

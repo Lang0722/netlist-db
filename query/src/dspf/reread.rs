@@ -16,7 +16,7 @@ use crate::{
     },
     model::{DefId, ElemKind},
     names::{FxMap, FxSet, near},
-    netkey::GROUND,
+    netkey::is_ground_name,
 };
 
 /// The pin of a parasitic line on a node: element `element` (as
@@ -189,8 +189,8 @@ impl IncludedDspf {
             )));
         }
         let own = self.blocks.nets[i as usize].name.to_ascii_lowercase();
-        if !GROUND.contains(&own.as_str()) {
-            out.retain(|n| !is_ground(n));
+        if !is_ground_name(&own) {
+            out.retain(|n| !is_ground_name(n));
         }
         Ok(out)
     }
@@ -393,11 +393,6 @@ impl Netlist {
             .map_or(written, |s| self.syms.name(s))
             .to_owned()
     }
-}
-
-/// `n` (lowercase) is a name of ground.
-fn is_ground(n: &str) -> bool {
-    GROUND.contains(&n)
 }
 
 /// The type of an element of letter `letter`.

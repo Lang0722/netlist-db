@@ -13,7 +13,7 @@ use crate::{
     model::{DefId, ElemKind},
     names::FxMap,
     netkey::NO_KEY,
-    paths::{BelowElement, BelowMiss, BindScope, MissKind, PathsBelow},
+    paths::{BelowElement, BelowMiss, BindScope, MissKind, PathsBelow, without_device_letter},
 };
 use std::collections::hash_map::Entry;
 
@@ -318,12 +318,8 @@ impl<'n> Resolver<'n> {
     /// name starts with that letter (`MXB0/XI0/MN1` for `XB0/XI0/MN1`, as an
     /// instance section writes a device below an `X` path).
     fn without_letter(&mut self, lower: &str, miss: BelowMiss) -> Option<BelowElement> {
-        let div = self.chars.divider;
-        let (_, last) = lower.rsplit_once(div)?;
-        let letter = lower.chars().next()?;
-        (miss.start == 0 && letter.is_ascii_alphabetic() && last.starts_with(letter))
-            .then(|| self.tree.element(&lower[1..]).ok())
-            .flatten()
+        let read = without_device_letter(lower, self.chars.divider).filter(|_| miss.start == 0)?;
+        self.tree.element(read).ok()
     }
 
     /// Why pin `pin` of element `found` names no terminal, when it does

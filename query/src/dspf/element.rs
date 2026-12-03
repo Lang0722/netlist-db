@@ -22,7 +22,7 @@ use crate::{
         Range32, TextRef,
     },
     names::suggest,
-    paths::{Walk, Want, walk},
+    paths::{Walk, Want, scope_cuts, walk},
 };
 use netlist_db::{
     FileId, ParseOptions, TitleLine,
@@ -111,19 +111,10 @@ impl Netlist {
     /// whose definition has an included DSPF: its walk, where the rest
     /// starts, and the definition.
     fn dspf_scope_of(&self, full: &str) -> Option<DspfScope> {
-        let mut at = None;
-        for (p, _) in full.rmatch_indices('.') {
-            if let Ok(w) = walk(self, &full[..p], Want::Instance)
-                && w.scope_def().is_some()
-            {
-                at = Some((w, p + 1));
-                break;
-            }
-        }
-        let (w, pos) = match at {
-            Some(found) => found,
-            None => (walk(self, "", Want::Instance).ok()?, 0),
-        };
+        let (w, pos) = scope_cuts(full).find_map(|(at, start)| {
+            let w = walk(self, at, Want::Instance).ok()?;
+            w.scope_def().map(|_| (w, start))
+        })?;
         let def = w.scope_def()?;
         self.included_dspf(def)?;
         Some(DspfScope {

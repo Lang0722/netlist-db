@@ -1203,3 +1203,15 @@ fn dspf_port_on_a_net_of_another_name() {
     assert_eq!(up.hops.items.len(), 1, "{up:?}");
     assert!(n1.is_port, "{n1:?}");
 }
+
+/// The device-letter form is one rule, the letter of the last name by the
+/// divider: a path that writes the levels with the file's divider in one
+/// name reads as the path with dots does.
+#[test]
+fn dspf_device_letter_of_a_name_with_the_divider() {
+    let net = load(repo("query/tests/dspf_hier/post.sp"));
+    for asked in ["xtop.xb0.xi0.mn1", "xtop.XB0/XI0/MN1"] {
+        let e = net.element_info(asked).unwrap();
+        assert_eq!(e.path, "xtop.mxb0/xi0/mn1", "{asked}");
+    }
+}
