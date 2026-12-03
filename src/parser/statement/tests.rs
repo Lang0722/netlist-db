@@ -549,3 +549,28 @@ C1 out 0 10f";
         assert!(want.contains(part), "{part} missing in {want}");
     }
 }
+
+#[test]
+fn back_to_spice_line() {
+    use super::back_to_spice as at;
+    assert_eq!(at("\nr1 a b 1\nsimulator lang=spice\n"), Some(10));
+    assert_eq!(at("\n \tSIMULATOR\tLANG = SPICE\r\n"), Some(1));
+    assert_eq!(at("simulator lang=spice"), Some(0));
+    // the first such line
+    assert_eq!(
+        at("\nsimulator lang=spectre\nsimulator lang=spice x\nsimulator lang=spice"),
+        Some(24)
+    );
+    for not in [
+        "",
+        "\nsimulatorlang=spice",
+        "\nsimulator lang=spicex",
+        "\nsimulator lang=spice_1",
+        "\nsimulator lang=spice\u{b2}",
+        "\nx simulator lang=spice",
+        "\nsimulator lang",
+        "\nsimulator lang==spice",
+    ] {
+        assert_eq!(at(not), None, "{not:?}");
+    }
+}

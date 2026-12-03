@@ -1,8 +1,5 @@
 //! The parsers of the dot commands that become records: the text after the
 //! command name of `.model`, `.data`, `.ic`, `.nodeset` and `.connect`.
-use regex::Regex;
-use std::sync::LazyLock;
-
 use nom::{
     IResult, Input as _, Parser,
     branch::alt,
@@ -89,12 +86,33 @@ fn enddata_sep(i: LocatedSpan) -> IResult<LocatedSpan, ()> {
 /// A separator of a `.data` block
 type DataSep = for<'a> fn(LocatedSpan<'a>) -> IResult<LocatedSpan<'a>, ()>;
 
-/// Whether `.enddata` closes the `.data` block at `i` (before any other `.data`)
-fn has_enddata(i: LocatedSpan) -> bool {
-    static RE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?im)^[ \t+]*\.(endd(?:ata|at|a)?|dat?a?)\b").unwrap());
-    RE.captures(i.fragment())
-        .is_some_and(|caps| caps[1].to_ascii_lowercase().starts_with("end"))
+/// Whether `.enddata` closes the `.data` block that `text` follows: whether
+/// the first line that is a `.data` or an `.enddata` (after spaces, tabs and
+/// `+`, in any ASCII letter case) is the `.enddata`.
+///
+/// The forms of `.data` are `.da`, `.dat`, `.daa` and `.data` (`.daa` is not
+/// a `.data` to [`canonical_cmd`]: `docs/KNOWN_ISSUES.md`, item 6), and those
+/// of `.enddata` are `.endd`, `.endda`, `.enddat` and `.enddata`. As in
+/// `match_lib`, a word ends where `char::is_alphanumeric` and `_` end, so
+/// `.data²` is not `.data`.
+fn has_enddata(text: &str) -> bool {
+    const ENDDATA: [&str; 4] = ["endd", "endda", "enddat", "enddata"];
+    const DATA: [&str; 4] = ["da", "dat", "daa", "data"];
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    for line in text.split('\n') {
+        let Some(t) = line.trim_start_matches([' ', '\t', '+']).strip_prefix('.') else {
+            continue;
+        };
+        let word = &t[..t.find(|c| !is_word(c)).unwrap_or(t.len())];
+        let is_one_of = |forms: &[&str]| forms.iter().any(|f| word.eq_ignore_ascii_case(f));
+        if is_one_of(&ENDDATA) {
+            return true;
+        }
+        if is_one_of(&DATA) {
+            return false;
+        }
+    }
+    false
 }
 
 #[inline]
@@ -120,7 +138,7 @@ fn enddata(i: LocatedSpan) -> IResult<LocatedSpan, ()> {
 /// The rows may also be written without `+`.
 #[inline]
 pub(super) fn data(i: LocatedSpan) -> IResult<LocatedSpan, DataBuilder> {
-    let sep: DataSep = if has_enddata(i) {
+    let sep: DataSep = if has_enddata(i.fragment()) {
         enddata_sep
     } else {
         item_sep
@@ -323,4 +341,25 @@ pub(super) fn connect(
             other: next.is_err(),
         }),
     }
+}
+
+#[test]
+fn enddata_before_the_next_data() {
+    // the first `.data` or `.enddata` line decides; short forms and any case
+    assert!(has_enddata("1 2\n.enddata\n.data b"));
+    assert!(has_enddata("1 2\r\n + .ENDD\r\n"));
+    assert!(has_enddata(".endda"));
+    assert!(has_enddata(" \t.enddat x"));
+    assert!(!has_enddata("1 2\n.data b\n.enddata"));
+    assert!(!has_enddata(".DAT\n.enddata"));
+    assert!(!has_enddata(".da\n.enddata"));
+    assert!(!has_enddata(".daa\n.enddata"));
+    assert!(!has_enddata(""));
+    assert!(!has_enddata("1 2\n3 4"));
+    // not these: a longer word, a line that starts with another word
+    assert!(has_enddata(".datas\n.enddata_x\n.endd1\n.enddata"));
+    assert!(!has_enddata("x .enddata\n* .enddata\n..enddata"));
+    assert!(has_enddata(".enddata$ comment"));
+    // a word ends where `char::is_alphanumeric` and `_` end
+    assert!(has_enddata(".data\u{b2}\n.enddata"));
 }

@@ -1,7 +1,6 @@
 //! The statements of a level: the loop that reads them, and what each dot
 //! command and element line does to the parse.
-use regex::Regex;
-use std::{path::Path, sync::LazyLock};
+use std::path::Path;
 
 use nom::{
     Input as _, Parser,
@@ -85,14 +84,11 @@ fn simulator_lang(i: LocatedSpan) -> Option<(LocatedSpan, ParseError)> {
         let msg = "`simulator lang=spice` is a Spectre directive, not HSPICE; it is ignored";
         return Some((rest, ParseErrorInner::NonHspice(msg.to_owned()).record(i)));
     }
-    static BACK_TO_SPICE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?im)^[ \t]*simulator[ \t]+lang[ \t]*=[ \t]*spice\b").unwrap()
-    });
     let text: &str = rest.fragment();
-    let (end, until) = match BACK_TO_SPICE.find(text) {
+    let (end, until) = match back_to_spice(text) {
         // stop at the newline before that line, which is the next statement
-        Some(m) => (
-            rest.take_from(m.start() - 1),
+        Some(start) => (
+            rest.take_from(start - 1),
             "up to the next `simulator lang=spice`",
         ),
         None => (rest.take_from(text.len()), "to the end of the file"),
@@ -100,6 +96,36 @@ fn simulator_lang(i: LocatedSpan) -> Option<(LocatedSpan, ParseError)> {
     let msg =
         format!("`simulator lang={lang}` sections (not HSPICE) are not supported; skipped {until}");
     Some((end, ParseErrorInner::Unsupported(msg).record(i)))
+}
+
+/// Where the first line of `text` that is `simulator lang=spice` starts: the
+/// words in any ASCII letter case, spaces and tabs before them and around
+/// `=`, at least one between `simulator` and `lang`, and any text after
+/// `spice` once its word ends. As in `match_lib`, a word ends where
+/// `char::is_alphanumeric` and `_` end, so `spice²` is not `spice`.
+fn back_to_spice(text: &str) -> Option<usize> {
+    /// `s` after its start `word`, in any ASCII letter case
+    fn after<'a>(s: &'a str, word: &str) -> Option<&'a str> {
+        let head = s.get(..word.len())?;
+        head.eq_ignore_ascii_case(word).then(|| &s[word.len()..])
+    }
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let is_spice_line = |line: &str| {
+        let s = after(line.trim_start_matches([' ', '\t']), "simulator")?;
+        let t = s.trim_start_matches([' ', '\t']);
+        let s = after(t, "lang").filter(|_| t.len() < s.len())?;
+        let s = s.trim_start_matches([' ', '\t']).strip_prefix('=')?;
+        let s = after(s.trim_start_matches([' ', '\t']), "spice")?;
+        (!s.starts_with(is_word)).then_some(())
+    };
+    let mut start = 0;
+    for line in text.split('\n') {
+        if is_spice_line(line).is_some() {
+            return Some(start);
+        }
+        start += line.len() + 1;
+    }
+    None
 }
 
 /// Keeps the statement at `i` (after its keyword `cmd`) verbatim, with the
