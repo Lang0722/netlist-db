@@ -204,7 +204,10 @@ questions about it, in JSON, in pages:
   subckt (`nch_mac`) gets the parameters of that instance, and of the corner
   that the `.lib` line (or `lib_override`) picks.
 - Which pins are on a net, and where the net goes through ports
-  (`net_info`, `trace_net`).
+  (`net_info`, `trace_net`). The nodes that a `.connect` statement joins
+  are one net, named by the node that HSPICE keeps; `subckt_info` and
+  `summary` list the `.connect` statements, and `element_info` gives the
+  net that HSPICE uses for a pin on a node that `.connect` replaces.
 - DSPF parasitic files: included as netlist text, or given with
   `.option sim_dspf`. Parasitic R and C are not devices. A DSPF net is one
   logical net, with its parasitic sums.
@@ -306,6 +309,16 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   line is not read (the sum of the values is then `null`, with a caveat).
   An R or C line after a `*|NET` block that touches no node of the block is
   a device (Warning `dspf_device_in_block`).
+- `.connect` follows the HSPICE manual (`node1` replaces `node2`; two
+  ports of one subckt are an Error; nodes of different levels are not
+  allowed), not measured HSPICE runs, and the tool chooses where the
+  manual is silent: the kept name of a chain in each order, ground and
+  `.global` names on either side, a name that nothing uses, `.if`
+  branches (all read), letter case, short forms (`.conn` is an unknown
+  command). Every answer that depends on it says so in a caveat. A
+  `.connect` of an `.alter` block is not applied (answers describe the
+  first run). `golden/NOTES.md`, "Choices not probed", lists each choice;
+  the decks of `scripts/hspice_kit/connect` would settle them.
 - Some decks that HSPICE rejects load with no Error. `golden/NOTES.md`,
   "Known differences", lists them with the reason for each. A query that
   reaches such a line usually gives the reason.
@@ -349,7 +362,7 @@ states its one job; this table says where to start looking.
 | **The parser (`netlist-db`, `src/`)** | |
 | Spans, file ids, positions | `src/span.rs` |
 | Parse errors, their severity and how they are printed | `src/err.rs` |
-| The types of parsed statements: values, `key=value`, `.model`, `.data` | `src/ast.rs` |
+| The types of parsed statements: values, `key=value`, `.model`, `.connect`, `.data` | `src/ast.rs` |
 | Element lines as parsed: R, C, L, sources, M, Q, D, X, E/F/G/H, K | `src/instance.rs` |
 | The parse of one file: segments, `.subckt` bodies, title and `.end` | `src/parse_tree.rs` |
 | The entry of a parse and its options (`parse_top_multi_with`) | `src/parser/mod.rs` |
@@ -359,7 +372,7 @@ states its one job; this table says where to start looking.
 | Words of a line: separators, names, numbers, values, `key=value` | `src/parser/tokens/` |
 | The statement loop and what each dot command does | `src/parser/statement.rs` |
 | Dot-command names and short forms (`canonical_cmd`) | `src/parser/command_names.rs` |
-| `.model`, `.data`, `.ic`, `.nodeset` | `src/parser/record_commands.rs` |
+| `.model`, `.data`, `.ic`, `.nodeset`, `.connect` | `src/parser/record_commands.rs` |
 | `.subckt` headers, the title line, `.lib` lines, `.prot` regions | `src/parser/subckt.rs`, `title.rs`, `lib_line.rs`, `prot.rs` |
 | The structure of a file (segments, nested levels); blocks that a failed statement skips | `src/parser/levels.rs`, `src/parser/blocks.rs` |
 | Element lines, one module per family (R/C/L, M, Q/D, V/I, E/F/G/H, X, K) | `src/parser/instance/` |
@@ -386,6 +399,7 @@ states its one job; this table says where to start looking.
 | The owned model that the queries read; names in any letter case (`Sym`) | `query/src/model.rs`, `query/src/intern.rs` |
 | The load pipeline | `query/src/load.rs` |
 | From a parse to the model: statements, element lines, includes, sweeps, diagnostics | `query/src/lower.rs`, `query/src/lower/` |
+| `.connect` statements and the diagnostics of their forms | `query/src/lower/connect.rs` |
 | The hierarchy analysis: bindings, copies, expanded totals, its diagnostics | `query/src/hier.rs`, `query/src/hier/` |
 | Load checks for forms that HSPICE rejects | `query/src/rejects.rs` |
 | Instance paths (`x1.x2.m3`): the walk and its lookup contexts | `query/src/paths.rs`, `query/src/paths/` |
@@ -393,6 +407,7 @@ states its one job; this table says where to start looking.
 | `list_subckts`, `subckt_info`, `subckt_text`, `instances_of` | `query/src/subckts.rs` |
 | `element_info` | `query/src/element_info.rs` |
 | `net_info`, `trace_net`; net keys and the net index | `query/src/nets.rs`, `query/src/nets/trace.rs`, `query/src/netkey.rs` |
+| The nets that `.connect` joins: the rule, and the caveats of the answers | `query/src/netkey/joined.rs`, `query/src/nets/joined.rs` |
 | DSPF parasitic files | `query/src/dspf.rs`, `query/src/dspf/scan.rs` |
 | Parameter resolution: the engine | `query/src/params/resolver.rs`, `funcs.rs`, `creation_order.rs`, `index.rs`, `budget.rs`, `graph.rs`, `fail.rs` |
 | `resolve_param`, `resolve_element`, `resolve_model` | `query/src/params/param.rs`, `element.rs`, `cards.rs` |

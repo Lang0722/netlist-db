@@ -17,8 +17,9 @@
 //! - the leaves: `api` (the types of the answers), `intern` (names),
 //!   `names` (matching names), `text` (statement text at the byte level),
 //!   `model` (the owned model), `show` (how answers write places, texts
-//!   and definition names), `netkey` (net keys and the net index of a
-//!   definition), `defs` (which definition a name names);
+//!   and definition names), `netkey` (net keys, the nodes that `.connect`
+//!   joins, and the net index of a definition), `defs` (which definition a
+//!   name names);
 //! - the readings of a line: `rcl` (how an R, C or L line reads), and
 //!   `rejects` (the load checks of the forms that HSPICE rejects);
 //! - the lowering: `lower` (the parser's builders to the model);
