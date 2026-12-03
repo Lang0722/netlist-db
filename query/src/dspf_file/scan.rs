@@ -11,7 +11,8 @@ use super::{
     lines::{DecodeNotes, Line, LineStart, Lines},
 };
 use crate::{names::FxSet, netkey::GROUND as GROUND_NAMES};
-use std::{hash::BuildHasher, io, path::Path};
+use netlist_db::parser::decode_text;
+use std::{hash::BuildHasher, io, io::Read, path::Path};
 
 /// A file is a DSPF when one of its first lines starts with `*|DSPF`.
 pub(crate) const DETECT_LINES: usize = 50;
@@ -207,15 +208,28 @@ fn starts_dspf(l: &str) -> bool {
 /// The file at `path` has a `*|DSPF` line in its first [`DETECT_LINES`]
 /// lines (as the parser reads them).
 pub(crate) fn is_dspf_file(path: &Path) -> io::Result<bool> {
-    let mut lines = Lines::open(path, LineStart::FILE)?;
-    for _ in 0..DETECT_LINES {
-        match lines.next_line()? {
-            Some(l) if starts_dspf(l.body) => return Ok(true),
-            Some(_) => {}
-            None => break,
+    // the head of the file: its first lines, or 1 MiB (a netlist with
+    // longer lines is no DSPF), read in steps so that a netlist costs a
+    // small read
+    let mut file = std::fs::File::open(path)?;
+    let mut head = Vec::new();
+    let mut step = 64 << 10;
+    loop {
+        let got = std::io::Read::by_ref(&mut file)
+            .take(step as u64)
+            .read_to_end(&mut head)?;
+        let lines = head.iter().filter(|&&b| b == b'\n').count();
+        if got == 0 || lines > DETECT_LINES || head.len() >= 1 << 20 {
+            break;
         }
+        step *= 2;
     }
-    Ok(false)
+    // whole lines only, so that the decoding reads them as the parser does
+    if let Some(lf) = head.iter().rposition(|&b| b == b'\n') {
+        head.truncate(lf + 1);
+    }
+    let text = decode_text(head).text;
+    Ok(text.lines().take(DETECT_LINES).any(starts_dspf))
 }
 
 /// The text before an inline `$` comment (a `$` at the start or after a

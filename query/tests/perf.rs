@@ -150,13 +150,13 @@ fn perf_dspf_gate() {
     let mut report = Vec::new();
     for deck in ["post.sp", "pre.sp"] {
         let (a, b) = (few.join(deck), many.join(deck));
-        let net = Netlist::load(&LoadOptions::new(b.clone())).unwrap();
-        let f = &net.summary().dspf[0];
-        assert_eq!(
-            (f.nets, f.resistors, f.capacitors),
-            (50_000, 2_000_000, 2_000_000)
+        // (nothing is loaded here: a child keeps the peak of this process
+        // across its exec on Linux, so this one must stay small)
+        let size = |d: &Path| std::fs::metadata(d.join("big.dspf")).unwrap().len();
+        assert!(
+            size(&many) > 5 * size(&few),
+            "the files differ in their parasitics"
         );
-        drop(net);
         let (rss_a, rss_b) = (child_rss(&a), child_rss(&b));
         report.push(format!(
             "{deck}: 8 per net {:.0} MB, 80 per net {:.0} MB ({:.2}x)",
