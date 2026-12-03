@@ -230,9 +230,9 @@ fn before_comment(l: &str) -> &str {
 
 /// The value of an R or C line whose words are `tokens` (`R1 a b 10`,
 /// `R1 a b r=10`, `C1 a b '1f'`).
-fn element_value(tokens: &[&str], letter: char) -> Option<f64> {
+fn element_value<'t>(tokens: impl Iterator<Item = &'t str>, letter: char) -> Option<f64> {
     let mut bare = None;
-    for t in tokens.iter().skip(3) {
+    for t in tokens {
         match t.split_once('=') {
             Some((k, v))
                 if k.len() == 1 && k.starts_with(|c: char| c.eq_ignore_ascii_case(&letter)) =>
@@ -240,7 +240,7 @@ fn element_value(tokens: &[&str], letter: char) -> Option<f64> {
                 return number(v);
             }
             Some(_) => {}
-            None if bare.is_none() => bare = Some(*t),
+            None if bare.is_none() => bare = Some(t),
             None => {}
         }
     }
@@ -255,6 +255,32 @@ pub(crate) fn number(s: &str) -> Option<f64> {
 /// The words of an R or C line before its `$` comment.
 pub(crate) fn rc_words(l: &str) -> Vec<&str> {
     before_comment(l).split_whitespace().collect()
+}
+
+/// The name and the two nodes of an R or C line (before its `$` comment),
+/// and the words after them.
+struct RcWords<'l> {
+    name: &'l str,
+    nodes: [&'l str; 2],
+    rest: std::str::SplitWhitespace<'l>,
+}
+
+impl<'l> RcWords<'l> {
+    /// The words of `l`, when it has a name and two nodes.
+    fn of(l: &'l str) -> Option<Self> {
+        let mut words = before_comment(l).split_whitespace();
+        let (name, a, z) = (words.next()?, words.next()?, words.next()?);
+        Some(RcWords {
+            name,
+            nodes: [a, z],
+            rest: words,
+        })
+    }
+
+    /// The value of the line, as an element of type `letter`.
+    fn value(self, letter: char) -> Option<f64> {
+        element_value(self.rest, letter)
+    }
 }
 
 /// Reads the facts of the file at `path` (see [`FileFacts`]); with
@@ -304,7 +330,7 @@ pub(crate) fn read_facts(path: &Path, words: bool) -> io::Result<Heads> {
             }
             Kind::Element(letter, l) => {
                 let parasitic =
-                    in_block && (letter == 'r' || letter == 'c') && rc_words(l).len() >= 3;
+                    in_block && (letter == 'r' || letter == 'c') && RcWords::of(l).is_some();
                 if !(in_block && (letter == 'r' || letter == 'c')) {
                     in_block = false;
                 }
@@ -437,12 +463,12 @@ impl BlockBuf {
     }
 
     fn push_name(&mut self, s: &str, lower: bool) -> NameAt {
-        let start = self.names.len() as u32;
+        let start = self.names.len();
+        self.names.push_str(s);
         if lower {
-            self.names.extend(s.chars().map(|c| c.to_ascii_lowercase()));
-        } else {
-            self.names.push_str(s);
+            self.names[start..].make_ascii_lowercase();
         }
+        let start = start as u32;
         NameAt {
             start,
             end: self.names.len() as u32,
@@ -730,11 +756,11 @@ impl<'f, S: Sink> Scanner<'f, S> {
         let def_line = self.open.last().copied().unwrap_or(0);
         let facts = self.facts;
         let b = self.cur.as_mut().expect("in a block");
-        let tokens = rc_words(l);
-        let [name, a, z, ..] = tokens.as_slice() else {
+        let Some(words) = RcWords::of(l) else {
             self.hold(line, Held::Statement);
             return;
         };
+        let (name, [a, z]) = (words.name, words.nodes);
         if b.unchecked {
             // past the limit: counted now, not held
             let own = b.record_name(&b.records[0]);
@@ -746,7 +772,7 @@ impl<'f, S: Sink> Scanner<'f, S> {
                 facts,
             );
             if pin.is_some() {
-                let value = element_value(&tokens, letter);
+                let value = words.value(letter);
                 let sum = if letter == 'r' {
                     &mut b.tally.r
                 } else {
@@ -767,7 +793,7 @@ impl<'f, S: Sink> Scanner<'f, S> {
             letter,
             name,
             nodes: [a, z],
-            value: element_value(&tokens, letter),
+            value: words.value(letter),
             def_line,
         });
         let k = b.rc.len() as u32 - 1;

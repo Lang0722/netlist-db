@@ -2,13 +2,15 @@
 //! whole lines and each chunk is decoded as the parser decodes a file
 //! (`netlist_db::parser::decode_text`), so a line here is the line that the
 //! parser reads, with its number in the file and the byte offset where it
-//! starts. Memory: one chunk (and the longest line).
+//! starts. A thread reads and decodes the next chunk while the lines of
+//! one are read. Memory: three chunks (and the longest line).
 
 use netlist_db::parser::decode_text;
 use std::{
     fs::File,
     io::{self, Read, Seek, SeekFrom},
     path::Path,
+    sync::mpsc::{Receiver, sync_channel},
 };
 
 /// The bytes read at a time.
@@ -49,96 +51,39 @@ pub(crate) struct DecodeNotes {
     pub(crate) first_lone_cr: Option<u32>,
 }
 
-/// A file read line by line.
-pub(crate) struct Lines {
-    file: File,
-    /// Bytes read after the current chunk.
-    pending: Vec<u8>,
-    eof: bool,
-    /// The decoded text of the current chunk, and the next line in it.
+/// One chunk of whole lines, decoded.
+struct Chunk {
     text: String,
-    pos: usize,
-    /// The line number of the next line.
-    line: u32,
-    /// The file offset of the current chunk, and the offset in the chunk
-    /// of the start of each of its lines.
-    chunk_offset: u64,
+    /// The offset of the start of each of its lines in the file bytes of
+    /// the chunk (empty when the chunk decodes to its own bytes: the
+    /// offsets are those of its text).
     starts: Vec<u32>,
-    /// The line number of the first line of the current chunk.
-    chunk_line: u32,
-    /// The bytes of the current chunk.
-    consumed: u64,
-    notes: DecodeNotes,
+    /// The file bytes of the chunk.
+    len: u64,
+    /// What its decoding reported, by line of the chunk (from 1).
+    first_non_utf8: Option<u32>,
+    first_lone_cr: Option<u32>,
 }
 
-impl Lines {
-    /// Reads `path` from `at`.
-    pub(crate) fn open(path: &Path, at: LineStart) -> io::Result<Lines> {
-        let mut file = File::open(path)?;
-        if at.offset > 0 {
-            file.seek(SeekFrom::Start(at.offset))?;
-        }
-        Ok(Lines {
-            file,
-            pending: Vec::new(),
-            eof: false,
-            text: String::new(),
-            pos: 0,
-            line: at.line,
-            chunk_offset: at.offset,
-            starts: Vec::new(),
-            chunk_line: at.line,
-            consumed: 0,
-            notes: DecodeNotes::default(),
-        })
-    }
+/// Reads a file in chunks of whole lines.
+struct Chunker {
+    file: File,
+    /// Bytes read after the last chunk.
+    pending: Vec<u8>,
+    eof: bool,
+}
 
-    /// The notes of the decoding of the lines read so far.
-    pub(crate) fn notes(&self) -> DecodeNotes {
-        self.notes
-    }
-
-    /// The next line, `None` at the end of the file.
-    pub(crate) fn next_line(&mut self) -> io::Result<Option<Line<'_>>> {
-        if self.pos >= self.text.len() && !self.next_chunk()? {
-            return Ok(None);
-        }
-        let rest = &self.text[self.pos..];
-        let len = rest.find('\n').map_or(rest.len(), |n| n + 1);
-        let full = &rest[..len];
-        let body = full.strip_suffix('\n').unwrap_or(full);
-        let body = body.strip_suffix('\r').unwrap_or(body);
-        let number = self.line;
-        let k = (number - self.chunk_line) as usize;
-        let start = LineStart {
-            offset: self.chunk_offset + u64::from(self.starts.get(k).copied().unwrap_or(0)),
-            line: number,
-        };
-        self.pos += len;
-        self.line += 1;
-        Ok(Some(Line {
-            number,
-            body,
-            full,
-            start,
-        }))
-    }
-
-    /// Reads and decodes the next chunk: whole lines, cut after a LF that
-    /// ends no `\` join. `false` at the end of the file.
-    fn next_chunk(&mut self) -> io::Result<bool> {
-        self.chunk_offset += self.consumed;
-        self.consumed = 0;
+impl Chunker {
+    /// The next chunk: whole lines, cut after a LF that ends no `\` join;
+    /// `None` at the end of the file.
+    fn next(&mut self) -> io::Result<Option<Chunk>> {
         let cut = loop {
             if let Some(cut) = cut_point(&self.pending) {
                 break cut;
             }
             if self.eof {
                 if self.pending.is_empty() {
-                    self.text.clear();
-                    self.pos = 0;
-                    self.starts.clear();
-                    return Ok(false);
+                    return Ok(None);
                 }
                 break self.pending.len();
             }
@@ -146,21 +91,20 @@ impl Lines {
         };
         let rest = self.pending.split_off(cut);
         let bytes = std::mem::replace(&mut self.pending, rest);
-        self.starts.clear();
-        line_starts(&bytes, &mut self.starts);
-        self.consumed = bytes.len() as u64;
-        self.chunk_line = self.line;
+        let len = bytes.len() as u64;
+        let raw = bytes.clone();
         let decoded = decode_text(bytes);
-        let first = self.line - 1;
-        if self.notes.first_non_utf8.is_none() {
-            self.notes.first_non_utf8 = decoded.first_non_utf8.map(|l| first + l);
+        let mut starts = Vec::new();
+        if decoded.text.as_bytes() != raw {
+            line_starts(&raw, &mut starts);
         }
-        if self.notes.first_lone_cr.is_none() {
-            self.notes.first_lone_cr = decoded.lone_cr.first().map(|l| first + l);
-        }
-        self.text = decoded.text;
-        self.pos = 0;
-        Ok(true)
+        Ok(Some(Chunk {
+            text: decoded.text,
+            starts,
+            len,
+            first_non_utf8: decoded.first_non_utf8,
+            first_lone_cr: decoded.lone_cr.first().copied(),
+        }))
     }
 
     /// Reads more bytes into `pending`.
@@ -181,6 +125,120 @@ impl Lines {
         }
         self.pending.truncate(at + got);
         Ok(())
+    }
+}
+
+/// A file read line by line. A thread of its own reads and decodes the
+/// file a chunk ahead of the lines given.
+pub(crate) struct Lines {
+    chunks: Receiver<io::Result<Chunk>>,
+    /// The current chunk, and the next line in it.
+    chunk: Chunk,
+    pos: usize,
+    /// The line number of the next line.
+    line: u32,
+    /// The file offset and the line number of the first line of the
+    /// current chunk.
+    chunk_offset: u64,
+    chunk_line: u32,
+    notes: DecodeNotes,
+}
+
+impl Lines {
+    /// Reads `path` from `at`.
+    pub(crate) fn open(path: &Path, at: LineStart) -> io::Result<Lines> {
+        let mut file = File::open(path)?;
+        if at.offset > 0 {
+            file.seek(SeekFrom::Start(at.offset))?;
+        }
+        let (tx, chunks) = sync_channel(1);
+        let mut chunker = Chunker {
+            file,
+            pending: Vec::new(),
+            eof: false,
+        };
+        std::thread::spawn(move || {
+            loop {
+                let next = chunker.next().transpose();
+                let last = !matches!(next, Some(Ok(_)));
+                // (the lines were dropped when the send fails)
+                if next.is_none_or(|n| tx.send(n).is_err()) || last {
+                    return;
+                }
+            }
+        });
+        Ok(Lines {
+            chunks,
+            chunk: Chunk {
+                text: String::new(),
+                starts: Vec::new(),
+                len: 0,
+                first_non_utf8: None,
+                first_lone_cr: None,
+            },
+            pos: 0,
+            line: at.line,
+            chunk_offset: at.offset,
+            chunk_line: at.line,
+            notes: DecodeNotes::default(),
+        })
+    }
+
+    /// The notes of the decoding of the lines read so far.
+    pub(crate) fn notes(&self) -> DecodeNotes {
+        self.notes
+    }
+
+    /// The next line, `None` at the end of the file.
+    pub(crate) fn next_line(&mut self) -> io::Result<Option<Line<'_>>> {
+        if self.pos >= self.chunk.text.len() && !self.next_chunk()? {
+            return Ok(None);
+        }
+        let rest = &self.chunk.text[self.pos..];
+        let len = rest.find('\n').map_or(rest.len(), |n| n + 1);
+        let full = &rest[..len];
+        let body = full.strip_suffix('\n').unwrap_or(full);
+        let body = body.strip_suffix('\r').unwrap_or(body);
+        let number = self.line;
+        let at = if self.chunk.starts.is_empty() {
+            self.pos as u64
+        } else {
+            let k = (number - self.chunk_line) as usize;
+            u64::from(self.chunk.starts.get(k).copied().unwrap_or(0))
+        };
+        let start = LineStart {
+            offset: self.chunk_offset + at,
+            line: number,
+        };
+        self.pos += len;
+        self.line += 1;
+        Ok(Some(Line {
+            number,
+            body,
+            full,
+            start,
+        }))
+    }
+
+    /// Takes the next chunk from the reading thread. `false` at the end of
+    /// the file.
+    fn next_chunk(&mut self) -> io::Result<bool> {
+        let Ok(chunk) = self.chunks.recv() else {
+            return Ok(false);
+        };
+        let chunk = chunk?;
+        self.chunk_offset += self.chunk.len;
+        self.chunk_line = self.line;
+        let first = self.line - 1;
+        if self.notes.first_non_utf8.is_none() {
+            self.notes.first_non_utf8 = chunk.first_non_utf8.map(|l| first + l);
+        }
+        if self.notes.first_lone_cr.is_none() {
+            self.notes.first_lone_cr = chunk.first_lone_cr.map(|l| first + l);
+        }
+        self.chunk = chunk;
+        self.pos = 0;
+        Ok(true)
     }
 }
 
