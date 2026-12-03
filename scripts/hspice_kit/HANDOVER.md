@@ -120,7 +120,19 @@ section), check the names of that file against what the tool resolves
 first: StarRC's own naming rules were not read (its manual could not be
 fetched), and a real file shows them.
 
-### 4. Not a kit: the two expression engines
+### 4. A `.param` item with no value — `scripts/hspice_kit/param_no_value/`
+
+6 decks (`pn_*`). The owner asked that a `.param` item with a name and no
+value (`.param a`, `.param a=`, `a` of `.param b=2k a= c=3k`) be skipped
+with a warning, not make its statement an error that loses every item of
+it. The parser now does so (`src/parser/tokens/assignments.rs`, module
+doc), and reads a word that a lone `=` follows as the key of the next
+item. The README has one row per deck: the question and the resistor
+values that netlist-db gives. Read whether HSPICE stops, its warnings, and
+the `.op` values of `rb` and `rc`; `pn_used` asks whether the name is
+defined (as 0) or the deck stops when a resistor reads it.
+
+### 5. Not a kit: the two expression engines
 
 The query tool evaluates expressions with `expr/`, the model selector with
 `src/eval/`, and they differ in results for `x/0`, the truth of a tiny
