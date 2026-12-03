@@ -2,41 +2,60 @@
 //! quotes with its groups in parentheses, and the value after the `=` of
 //! `key=value`, which reads more forms.
 //!
-//! # Conditional values without quotes
+//! # The forms
 //!
-//! After the `=` of `key=value`, an unquoted value can also be a
-//! conditional expression ([`conditional_end`]): `x=a>b?1:2`,
-//! `y = a > b ? 10 : 20`, `z=(a>b)?100:200`, `a>b?1:c>d?2:3`. It is read
-//! as a list of parts joined by operators:
-//! - a part is what an unquoted value holds today (formula characters,
-//!   `$` in a name, `( … )` groups that close on the line, see
-//!   [`assigned_formula`]), except `:`, after any number of `!`;
-//! - an operator is `?`, a `:` that closes an open `?`, a comparison
-//!   (`<`, `>`, `<=`, `>=`, `==`, `!=`) or `&&`, `||`. Its `=` is part of
-//!   it: a lone `=` ends the value (it is the next `key=value`).
+//! A value ([`value`]) is a number with its scale (`1k`), an expression in
+//! `'…'` or `"…"`, or an expression without quotes ([`formula`]): formula
+//! characters, a `$` in a name, and groups in parentheses.
 //!
-//! The value is read this way only when the value that is read today is
-//! followed by an operator (or starts with `!`): every value without one
-//! is read as before, with one byte test more. Spaces and tabs can stand
-//! around the operators and after a `!`, but only in a conditional, that
-//! is, when the value has a `?` outside parentheses: without one, the text
-//! after the space can be a deck that is read today (`.param x = a >= b`
-//! defines `x` and a parameter `>`, and on an `M` line `l=a > b` gives two
-//! positional words), so the value ends at the space, as before. Inside a
-//! part, spaces still end the value, so arithmetic with spaces needs
-//! parentheses (`a > b ? (c * 2) : d`).
+//! After the `=` of `key=value` ([`group_value`]), a value can also be:
+//! - an expression without quotes whose groups hold spaces
+//!   ([`assigned_formula`]): `max(1k, 3k)`, `(1+2)*1k`;
+//! - a call of one of [`QUOTED_ARG_FUNCTIONS`], whose arguments can hold
+//!   quotes: `agauss(0,0,'2*p')`;
+//! - a list of numbers ([`assigned_value`]): `tc=0,0`;
+//! - a conditional value ([`conditional_end`]): parts joined by operators,
+//!   `a>b?1:2`, `a>b?1:c>d?2:3`, `(a>b)?1u:2u`, `a<=b&&!c`. A part is any
+//!   number of `!`, then an expression without quotes that a `:` ends
+//!   ([`unquoted_len`]), which is not only signs and arithmetic operators
+//!   and does not start with `*`. An operator is `?`, the `:` of an open
+//!   `?`, a comparison (`<`, `>`, `<=`, `>=`, `==`, `!=`), `&&` or `||`
+//!   ([`cond_operator`]); a lone `=` is not one: it starts the next
+//!   `key=value`.
 //!
-//! The value ends after the last part that is followed by no operator.
-//! When the text cannot be read whole as a conditional (a `?` with no `:`,
-//! an operator with no part after it, `a > b ? c * 2 : d`, a quoted part,
-//! a part on the next `+` line), the value is the longest beginning
-//! without spaces that is one, else what is read today; the text after it
-//! then gives the error that it gives today ("text after the end of the
-//! statement"). After a whole conditional, the rest of the line is read as
-//! after any value: ` * 2` is a comment on a `.param` line (golden
-//! `unquoted_space_val`), a `$` starts a comment, and a `key=value` goes
-//! on. What HSPICE does with these forms is not measured (`golden/NOTES.md`,
-//! "Choices not probed"; probes in `scripts/hspice_kit/unquoted_ternary/`).
+//! # Where a value ends
+//!
+//! At the first character that its form does not read: a space, a `,`, a
+//! lone `=`, a quote that starts no quoted form, a `$` after a number (a
+//! comment, decks `cm_dollar_*`), or the end of the line. A group in
+//! parentheses closes on its line, except in [`formula`], where it goes on
+//! on the next `+` line. A conditional value ends after the last part that
+//! no operator follows.
+//!
+//! A value goes on across spaces only in a conditional value: around `?`,
+//! `:`, the comparisons and the logical operators, and after a `!`, when
+//! the value has a `?` and each `?` its `:` (`a > b ? 10 : 20`). Without a
+//! `?`, the text after a space can be read otherwise (`.param x = a >= b`
+//! defines `x` and a parameter `>`; on an `M` line `l=a > b` gives two
+//! positional words), so the value ends at the space. Arithmetic with
+//! spaces is not read inside a part (`a > b ? c : d * 2` is the value
+//! `a > b ? c : d`), as it is not read in any value without quotes: HSPICE
+//! reads `.param b = a * 2` as `a` (golden `unquoted_space_val`). It needs
+//! parentheses: `a > b ? (c * 2) : d`.
+//!
+//! # Errors
+//!
+//! A text that is not one conditional value as a whole (a `?` with no `:`,
+//! an operator with no part after it, a quoted part, a part on the next `+`
+//! line, `a > b ? c * 2 : d`) gives its longest beginning without spaces
+//! that is one (`a>b` of `a>b?c * 2:d`), else the value of the other forms
+//! (`a`); the statement cannot place the text after it, which is the error
+//! "text after the end of the statement". A `{` or a `}` in quotes is an
+//! error too (see [`unquote`]).
+//!
+//! No HSPICE run has confirmed the conditional values without quotes
+//! (`golden/NOTES.md`, "Choices not probed"; probes in
+//! `scripts/hspice_kit/unquoted_ternary/`).
 use super::super::lines::plus_line_after;
 use super::separators::spaces_len;
 use super::words::{dquote, float_unit, is_formula, quoted};
@@ -576,7 +595,6 @@ pub(in crate::parser) fn group_value(start: LocatedSpan) -> IResult<LocatedSpan,
         }
         Err(e) => return Err(e),
     };
-    // (one byte test for a value that is not a conditional)
     let first = FirstPart::EndsAt(i.location_offset() - start.location_offset());
     if continues_as_condition(i.fragment())
         && let Some(end) = conditional_end(start.fragment(), first)
