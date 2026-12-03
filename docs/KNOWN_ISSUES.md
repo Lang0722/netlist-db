@@ -96,9 +96,12 @@ The choices that were made without an HSPICE run are not here: they are in
     tool, not by the selector (read); **`.option wl`** is searched in a
     different order by the two (read): they can disagree when two levels or
     a top-level `.if` branch set it.
-25. **Expanded totals can skip parasitics** (inferred,
-    `query/src/hier/expanded.rs`) when the R/C lines of one `*|NET` block
-    fall in two definitions.
+25. **The parasitics of a block count in one definition** (inferred,
+    `query/src/dspf.rs`): a block whose lines a `.SUBCKT` line inside it
+    splits between two definitions counts all its parasitics in the
+    definition of its first parasitic line (before the stream, the
+    expanded totals counted each line where it was, and the block's
+    totals went to the first one).
 26. **A quoted `.temp '25'`** keeps its quotes in the stored text
     (inferred, not verified).
 
@@ -127,3 +130,42 @@ The choices that were made without an HSPICE run are not here: they are in
     excludes a `dev/` folder that does not exist.
 35. **`cargo regression`** (README, `tests/*.toml`) is not run by CI;
     `tests/test.ic0` is referenced by nothing.
+
+## Query tool: what the DSPF stream does not keep
+
+Since an included DSPF is read as a stream (`query/src/dspf_file.rs`), the
+model holds no parasitic element. Some answers needed one element per
+parasitic line, which the load no longer keeps; these are left as they are
+(none of the decks of the repository or of `query/tests/dspf.rs` shows
+them).
+
+36. **No `duplicate_element` or `m_not_positive` for a parasitic line**
+    (read): two parasitic lines with one name, a parasitic line with the
+    name of a device, or one with `m=0`, are not reported; the walk of a
+    name that is both a device and an earlier parasitic line gives the
+    device. Each needs a set of the parasitic names.
+37. **No parse error for a malformed parasitic line** (read): the parser
+    never sees a parasitic line, so a line it would reject (`C1 a b {x}`)
+    gives no diagnostic and is counted as a parasitic.
+38. **The spelling of a name that only parasitic lines and a later line
+    write** (inferred): a name is spelled as its first appearance; a node
+    or element named first on a parasitic line and again, in another
+    letter case, on a line that the parser reads now takes the second
+    spelling. A name that only parasitic lines write takes the spelling of
+    the line that a query reads.
+39. **A node named by a parasitic line and by another file of the deck**
+    (inferred): the logical net of a name maps to its block when a line of
+    the DSPF that the parser reads names it, or when the model has no net
+    of that name; a sub-node of a block that only another file names is
+    answered as that file's net. A device line inside a block on a node
+    that only an earlier block's parasitic lines name is not mapped to that
+    block either.
+40. **The close names of a "not found" answer** (inferred) include the
+    nodes and elements of the parasitic lines that the deck has nowhere
+    else; a name that the deck has elsewhere but that only parasitic lines
+    touch in the definition is not among them.
+41. **A back-annotated DSPF is decoded as the parser decodes a file**
+    (read): before the stream it was read with `from_utf8_lossy` and split
+    at LF only, so a file with lone CR line ends, `\` joins, `//` comments
+    or bytes that are not UTF-8 in its names reads differently now (as an
+    included DSPF always did).

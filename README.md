@@ -226,7 +226,11 @@ questions about it, in JSON, in pages:
   it was extracted from answer too: `element_info("xtop.xb0.xi0.mn1")`
   is the device `MXB0/XI0/MN1` of `xtop`, and `net_info("xtop.xb0", "mid")`
   its net `XB0/mid`, each with a caveat; a path that resolves as written
-  is read as written.
+  is read as written. A DSPF is read as a stream, a `*|NET` block at a
+  time: the load keeps the totals of each block, not its parasitic lines,
+  and an answer that needs them (the physical view of a net, a parasitic
+  element by name, the text of the definition) reads them again from the
+  file.
 
 The same queries are available in Rust (`netlist_query::Netlist`), in Python
 (`pybind/`, module `netlist_db`) and as an MCP server (`mcp_server/`). The
@@ -325,6 +329,24 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   line is not read (the sum of the values is then `null`, with a caveat).
   An R or C line after a `*|NET` block that touches no node of the block is
   a device (Warning `dspf_device_in_block`).
+- A DSPF costs memory for its blocks, its `*|I` records and its devices,
+  not for its parasitic lines: the load reads the file twice as a stream
+  and keeps one entry per `*|NET` block. A block larger than 256 MiB is
+  not held: its R and C lines are counted as parasitics without the check
+  that they connect to the net (Warning `dspf_block_too_large`, and a
+  caveat on its parasitics). What needs the parasitic lines reads the file
+  again, a read of the blocks of the definition: the physical view of a
+  net (every block, since a coupling capacitor of another block can be on
+  its nodes), a node or a parasitic element that only the parasitic lines
+  name, the close names of a "not found" answer, and the text of a
+  definition (`subckt_text`, from the nearest block). On a file of 305 MB
+  these take 1-3 s; a parasitic element found once is found again at
+  once. When the file changed since the load (its size or modification
+  time) or cannot be read, these answers fail with `SourceChanged`
+  (`source_changed` in Python) instead of answering from another file;
+  the answers from what the load kept (totals, logical nets, diagnostics)
+  still come. A DSPF in a `.lib` section, and a compressed file, are read
+  as plain netlist text.
 - DSPF names that are paths are not measured in HSPICE (only the flat case
   is, golden `dspf_backannot`); `scripts/hspice_kit/dspf_hier/` holds the
   probes. StarRC's conventions that the tool assumes (a net that crosses
@@ -376,6 +398,26 @@ flat deck of 1M resistors loads in 0.5 s with 405 MB. A generated 33 MB
 DSPF (100,000 nets, 400,000 parasitic R, 400,000 parasitic C, 100,000
 MOSFETs) loads in 0.84 s. The same text with no `*|DSPF` line loads in
 0.53 s.
+
+The same test file has a DSPF gate: two files of `query/benches/gen_dspf.py`
+with the same 50,000 nets and devices, with 8 and with 80 parasitic
+elements per net (25 and 170 MB), included and back-annotated, each in a
+child process. On this VM (a Linux container with 4 cores, not the M1
+above) the peak memory is 105 and 106 MB included, 78 and 78 MB
+back-annotated (1.00-1.01x; the gate is < 1.15x). StarRC-style files with
+200,000 or 600,000 nets, a MOSFET per net, on this VM (release build; the
+numbers before are those of the loader that held the whole file):
+
+| File | Included: peak / after load / time | Back-annotated: peak / after load / time |
+|---|---|---|
+| 99 MB, 8 parasitics per net, before | 1,018 / 577 MB / 3.8-4.5 s | 516 / 233 MB / 1.3-1.6 s |
+| 99 MB, 8 parasitics per net | 294 / 231 MB / 1.7-1.9 s | 210 / 170 MB / 1.2-1.5 s |
+| 305 MB, 8 parasitics per net, before | 3,083 / 1,719 MB / 13-15 s | 1,555 / 712 MB / 4.3-6.0 s |
+| 305 MB, 8 parasitics per net | 835 / 638 MB / 6.2 s | 591 / 465 MB / 4.1-4.7 s |
+| 677 MB, 80 parasitics per net (200,000 nets) | 286 / 224 MB / 8.3 s | 211 / 165 MB / 6.4-6.8 s |
+
+The memory follows the nets and devices: the 677 MB file with ten times
+the parasitic lines of the 99 MB one takes the same memory.
 
 ## Where the code is
 

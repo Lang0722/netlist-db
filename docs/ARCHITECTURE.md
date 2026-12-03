@@ -27,7 +27,9 @@ In the whole workspace only two modules use each other: `resolve` and
 
 ```text
             deck.sp, included files, .lib sections
-                           │
+                           │                   (an included DSPF: the query loader
+                           │                   streams it and supplies its text
+                           │                   without the parasitic lines)
                  netlist_db::parser            reads each file once, in parallel
                            │
                  netlist_db::parse_tree        per file: statements in segments,
@@ -58,6 +60,16 @@ Two consumers read the same parse:
   the parse and stay small: memory follows the input lines, not the expanded
   hierarchy. The hierarchy is analysed once at load (`query/src/hier/`) and
   never expanded; a query walks one instance path (`query/src/paths/`).
+- **A DSPF** does not reach the model line by line. The query loader
+  gives the parser each included DSPF through `ParseOptions::supply`:
+  `query/src/dspf_file/` streams the file (a first pass for the block
+  names, then a block at a time), hands the parser the text without the
+  parasitic lines with a `LineMap` that `query/src/line_map.rs` applies to
+  the lowered model, and keeps one `DspfNet` per block. A back-annotated
+  file goes through the same reader. The answers that need the parasitic
+  lines (`query/src/dspf/detail.rs`, `kept.rs`) read the blocks again from
+  the file; a parasitic element that a query names is lowered then and
+  kept in `query/src/overlay.rs`.
 
 ### Two forms of every statement
 
