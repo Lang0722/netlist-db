@@ -18,10 +18,13 @@ that states its one job; this file says how they fit together.
 
 Dependencies point one way: a crate never reaches into the internals of the
 crate it uses, and inside `netlist-query` no module cycle exists (the module
-map in `query/src/lib.rs` lists the modules in layer order).
-In the whole workspace only two modules use each other: `resolve` and
-`interp` of `src/eval/`, the recursion of the evaluator (the module doc of
-`src/eval.rs` says why).
+map in `query/src/lib.rs` lists the modules in layer order). A parent
+module and its children use each other where the children read the types
+that the parent holds and the parent re-exports their entry points (`dspf`
+and its modules, `model` and `on_demand`, `paths` and `scope`); no two
+other modules do. In the whole workspace only two modules use each other
+otherwise: `resolve` and `interp` of `src/eval/`, the recursion of the
+evaluator (the module doc of `src/eval.rs` says why).
 
 ## From a file to an answer
 
@@ -62,14 +65,21 @@ Two consumers read the same parse:
   never expanded; a query walks one instance path (`query/src/paths/`).
 - **A DSPF** does not reach the model line by line. The query loader
   gives the parser each included DSPF through `ParseOptions::supply`:
-  `query/src/dspf_file/` streams the file (a first pass for the block
-  names, then a block at a time), hands the parser the text without the
-  parasitic lines with a `LineMap` that `query/src/line_map.rs` applies to
-  the lowered model, and keeps one `DspfNet` per block. A back-annotated
-  file goes through the same reader. The answers that need the parasitic
-  lines (`query/src/dspf/detail.rs`, `kept.rs`) read the blocks again from
-  the file; a parasitic element that a query names is lowered then and
-  kept in `query/src/overlay.rs`.
+  `query/src/dspf/format/` streams the file (a first pass for the block
+  names, then a block at a time), `dspf/included/` hands the parser the
+  text without the parasitic lines with a `LineMap` (`model/line_map.rs`)
+  that the lowering applies where it makes a place, and holds one
+  `DspfNet` per block. A back-annotated file (`dspf/back_annotated/`) goes
+  through the same reader. The answers that need the parasitic lines
+  (`dspf/reread.rs`, `dspf/element.rs`) read the blocks again from the
+  file; a parasitic element that a query names is lowered then and kept
+  in the model (`model/on_demand.rs`). The module doc of
+  `query/src/dspf.rs` tells this life whole: the format, the two passes
+  and their invariant, the sink's contract, what is held, what is read
+  again, and the invariants of the on-demand store. The DSPF code sits in
+  the layers of the module map: its reader and its load are in `dspf`,
+  above the path walk; the model holds only the two extensions that
+  every reading of an element needs (`line_map`, `on_demand`).
 
 ### Two forms of every statement
 
