@@ -5,6 +5,8 @@ use std::path::PathBuf;
 
 /// Prints each log line of the library on stdout: its level, its target and
 /// its message
+// (a copy of the logger of `examples/parser_multi.rs`: an example cannot use
+// the test support, and the library exports no logger)
 #[cfg(not(feature = "tracing"))]
 struct Messages;
 

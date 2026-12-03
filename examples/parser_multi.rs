@@ -10,6 +10,8 @@ use std::{env, path::PathBuf, process::exit, time::Instant};
 
 /// Prints each log line of the library on stdout: its level, its target and
 /// its message
+// (a copy of the logger of `src/tests/support.rs`: an example cannot use the
+// test support, and the library exports no logger)
 #[cfg(not(feature = "tracing"))]
 struct Messages;
 
