@@ -128,10 +128,7 @@ impl Lower<'_> {
                 .into_iter()
                 .map(|sp| self.net.syms.intern(&text[sp.start..sp.end()]))
                 .collect();
-            let loc = LocIdx {
-                file: pid as u32,
-                line: d.name.line_num.get(),
-            };
+            let loc = self.at(pid).loc(d.name.line_num.get());
             self.sweeps
                 .data_blocks
                 .push(DataBlock { name, params, loc });

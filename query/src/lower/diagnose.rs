@@ -176,28 +176,17 @@ impl<'p> Lower<'p> {
                 // `.lib` sections, at the line that the first lone CR ends
                 let paths = self.paths;
                 if self.warned.lone_cr.insert(&paths[pid]) {
-                    // the line of the file, when the text left lines out
-                    let message = match self.maps.get(pid) {
-                        Some(Some(m)) => {
-                            let err = ParseErrorInner::LoneCr {
-                                line: m.file_line(line),
-                            };
-                            format!("\"{}\": {err}", paths[pid])
-                        }
-                        _ => format!("\"{}\": {}", paths[pid], e.err),
+                    // the line of the file, also when the text left lines out
+                    let err = ParseErrorInner::LoneCr {
+                        line: self.at(pid).line(line),
                     };
-                    let loc = LocIdx {
-                        file: pid as u32,
-                        line,
-                    };
+                    let message = format!("\"{}\": {err}", paths[pid]);
+                    let loc = self.at(pid).loc(line);
                     self.diag(Level::Warning, "lone_cr", message, Some(loc));
                 }
             }
             Disposition::Report { level, code, what } => {
-                let loc = e.pos.map(|p| LocIdx {
-                    file: pid as u32,
-                    line: p.line_num,
-                });
+                let loc = e.pos.map(|p| self.at(pid).loc(p.line_num));
                 if let ParseErrorInner::MissingEnds { .. } = e.err
                     && let Some(loc) = loc
                 {

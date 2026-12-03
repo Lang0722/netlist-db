@@ -191,12 +191,9 @@ impl<'p> Lower<'p> {
     /// Lowers the included file `id` into `def`: its include line is at
     /// `pos` of file `pid`.
     fn read_included(&mut self, id: usize, pid: usize, pos: Option<Pos>, def: DefId, depth: usize) {
+        let line = self.at(pid).loc(pos.map_or(0, |p| p.line_num));
         let walk = &mut self.includes;
         let first = !std::mem::replace(&mut walk.reported[id], true);
-        let line = LocIdx {
-            file: pid as u32,
-            line: pos.map_or(0, |p| p.line_num),
-        };
         let outer = walk.site;
         let n = u32::try_from(walk.sites.len()).expect("fewer than 2^32 includes");
         walk.sites.push(Site { line, outer });
@@ -221,10 +218,7 @@ impl<'p> Lower<'p> {
             IncludeStep::Follow => true,
             IncludeStep::SkipQuietly => false,
             IncludeStep::Skip(message) => {
-                let loc = pos.map(|p| LocIdx {
-                    file: pid as u32,
-                    line: p.line_num,
-                });
+                let loc = pos.map(|p| self.at(pid).loc(p.line_num));
                 self.diag(Level::Error, "include_limit", message, loc);
                 false
             }
@@ -249,10 +243,7 @@ impl<'p> Lower<'p> {
             shown(again),
             shown(pid)
         );
-        let loc = pos.map(|p| LocIdx {
-            file: pid as u32,
-            line: p.line_num,
-        });
+        let loc = pos.map(|p| self.at(pid).loc(p.line_num));
         self.diag(Level::Error, "include_cycle", message, loc);
     }
 }

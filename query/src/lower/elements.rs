@@ -47,10 +47,7 @@ impl<'p> Lower<'p> {
             return;
         }
         let text: &'p str = &self.texts[pid];
-        let loc = LocIdx {
-            file: pid as u32,
-            line: inst.name.line_num.get(),
-        };
+        let loc = self.at(pid).loc(inst.name.line_num.get());
         let check = self.push_element(inst, reread.as_ref(), def, loc, report);
         for (t, at) in check {
             self.quote_check(t, at);
@@ -75,6 +72,7 @@ impl<'p> Lower<'p> {
         report: bool,
     ) -> Vec<(TextRef, LocIdx)> {
         let text: &'p str = &self.texts[loc.file as usize];
+        let at = self.at(loc.file as usize);
         let d = &mut self.net.defs[def.idx()];
         let pins_start = d.pins.len();
         let params_start = d.elem_params.len();
@@ -83,8 +81,8 @@ impl<'p> Lower<'p> {
             syms: &mut self.net.syms,
             def: d,
             text,
-            file: loc.file,
-            line: loc.line,
+            at,
+            line: inst.name.line_num.get(),
             alter: self.alter,
         };
         let parts = cx.lower(&inst.ctx, reread, self.mos.wl);

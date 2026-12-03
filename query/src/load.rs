@@ -1,8 +1,8 @@
 //! The load pipeline of [`Netlist::load`]: parse the deck (the parser gets
 //! each included DSPF without its parasitic lines, read as a stream by
 //! [`crate::dspf::read_included`]), lower the parser's builders into the
-//! model ([`crate::lower`]) and move its lines to the lines of the files
-//! ([`map_model_lines`]), keep the file texts, attach the blocks of
+//! model ([`crate::lower`], which names the lines of the files, also of a
+//! text that left lines out), keep the file texts, attach the blocks of
 //! the included DSPF files, analyse the hierarchy ([`crate::hier`]), and
 //! attach the `.option sim_dspf` files.
 //!
@@ -18,7 +18,7 @@ use crate::{
     dspf::{IncludedFile, IncludedFiles, IncludedRead, is_dspf_file, read_included},
     hier::{self, LoadFacts},
     lower::{self, Lowered, run_parser},
-    model::{Def, LineMap, LocIdx, ParamDef, SourceFile},
+    model::{LineMap, SourceFile},
 };
 use netlist_db::parser::SupplyText;
 use netlist_db::{FileId, Files, ParseErrorInner, ParseOptions, Parsed, parse_tree::Segment};
@@ -105,7 +105,6 @@ fn build_with(
         protected_regions,
         file_defs,
     } = lower::lower(&parsed, &texts, &paths, &maps, opts)?;
-    map_model_lines(&mut net, &maps);
     net.distinct_files = distinct_files(&parsed);
     net.files = source_files(texts, paths, maps);
     // the parasitics of included DSPF files are not devices
@@ -173,73 +172,6 @@ fn source_files(
         .zip(maps)
         .map(|((text, path), lines)| SourceFile { path, text, lines })
         .collect()
-}
-
-/// Moves every line of the lowered model `net` from the lines of the
-/// texts that the parser read to the lines of the files: `maps` has the
-/// map of each file (by `ParsedId`) whose text left lines out.
-pub(crate) fn map_model_lines(net: &mut Netlist, maps: &[Option<LineMap>]) {
-    if maps.iter().all(Option::is_none) {
-        return;
-    }
-    let line = |loc: &mut LocIdx| {
-        if let Some(Some(m)) = maps.get(loc.file as usize) {
-            loc.line = m.file_line(loc.line);
-        }
-    };
-    let param = |p: &mut ParamDef| line(&mut p.loc);
-    for d in &mut net.defs {
-        map_def(d, &line, &param, maps);
-    }
-    net.options.iter_mut().for_each(param);
-    net.tnom.iter_mut().for_each(param);
-    net.temps.iter_mut().for_each(param);
-    net.alters.iter_mut().for_each(line);
-    net.missing_ends.iter_mut().for_each(line);
-    for d in &mut net.diags {
-        d.loc.iter_mut().for_each(line);
-    }
-    for s in &mut net.swept {
-        line(&mut s.loc);
-        if let Some(b) = &mut s.data {
-            line(&mut b.loc);
-        }
-    }
-}
-
-/// [`map_model_lines`] for the lines of definition `d`.
-fn map_def(
-    d: &mut Def,
-    line: &impl Fn(&mut LocIdx),
-    param: &impl Fn(&mut ParamDef),
-    maps: &[Option<LineMap>],
-) {
-    line(&mut d.loc);
-    if let Some(Some(m)) = maps.get(d.text.file as usize) {
-        d.text_line = m.file_line(d.text_line);
-    }
-    d.first_dup.iter_mut().for_each(line);
-    d.defaults.iter_mut().for_each(param);
-    d.params.iter_mut().for_each(param);
-    d.elem_params.iter_mut().for_each(param);
-    for f in &mut d.funcs {
-        line(&mut f.loc);
-    }
-    for e in &mut d.elements {
-        line(&mut e.loc);
-    }
-    for c in &mut d.connects {
-        line(&mut c.loc);
-    }
-    for md in &mut d.models {
-        line(&mut md.loc);
-        if let Some(Some(m)) = maps.get(md.loc.file as usize) {
-            // (the card's lines are those of its file)
-            for cp in &mut d.card_params[md.params.range()] {
-                cp.line = m.file_line(cp.line);
-            }
-        }
-    }
 }
 
 /// Appends `later` to `diags`. The longer list takes the other, so the two
