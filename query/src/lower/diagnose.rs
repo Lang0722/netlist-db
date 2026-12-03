@@ -71,7 +71,13 @@ fn classify(e: &ParseError, text: &str) -> Disposition {
         (Level::Warning, "unknown_command", STEP.to_owned())
     } else {
         let (code, what) = describe(&e.err, text, line.as_deref());
-        (Level::Error, code, what)
+        // (an item that the parser skipped with a warning)
+        let level = if let E::ParamNoValue { .. } = e.err {
+            Level::Warning
+        } else {
+            Level::Error
+        };
+        (level, code, what)
     };
     let what = match &line {
         Some(line) => format!("{what}. Line: `{line}`"),
@@ -162,6 +168,10 @@ fn describe(err: &ParseErrorInner, text: &str, line: Option<&str>) -> (&'static 
         E::NoValue { .. } => ("no_value", format!("{err}. {SKIPPED}")),
         E::BadValue { .. } => ("bad_value", format!("{err}. {SKIPPED}")),
         E::ConnectNodes { .. } => ("connect_form", format!("{err}. {SKIPPED}")),
+        E::ParamNoValue { .. } => (
+            "param_no_value",
+            format!("{err}. Only this item was skipped"),
+        ),
     }
 }
 

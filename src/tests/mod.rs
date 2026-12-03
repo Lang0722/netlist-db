@@ -115,6 +115,7 @@ fn kind(e: &ParseErrorInner) -> &'static str {
         ParseErrorInner::NoValue { .. } => "NoValue",
         ParseErrorInner::BadValue { .. } => "BadValue",
         ParseErrorInner::ConnectNodes { .. } => "ConnectNodes",
+        ParseErrorInner::ParamNoValue { .. } => "ParamNoValue",
     }
 }
 

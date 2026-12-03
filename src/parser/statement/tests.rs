@@ -301,17 +301,17 @@ fn values_on_plus_lines() {
         .collect();
     let s = |a: &str, b: &str| (a.to_string(), b.to_string());
     assert_eq!(params, [s("a", "5000"), s("b", "a*2"), s("c", "3")]);
-    // a `=` with no value on its statement is still an error
+    // a `=` with no value on its statement gives no item, and a warning
     for text in [
         ".param a=\n",
         ".param a=\nr1 1 0 1k\n",
         ".param a= $ c\n* c\n",
     ] {
-        let i = span(text, 0);
-        let blocks = Blocks::new(i);
-        let mut ast = Default::default();
-        local_ast(i, None, &blocks, &mut ast);
-        assert!(!ast.errors.is_empty(), "{text:?}");
+        assert_eq!(
+            param_reading(text),
+            ["warning at `a=`: `.param a` has no value: the parameter is not defined"],
+            "{text:?}"
+        );
     }
 }
 
@@ -651,6 +651,56 @@ fn param_item_edges() {
         (".param a='{x}'\n", &[TRAILING]),
         (".param a='x' =3\n", &[TRAILING]),
         (".param a=b ==c\n", &[TRAILING]),
+    ];
+    for (text, want) in cases {
+        assert_eq!(param_reading(text), *want, "{text:?}");
+    }
+}
+
+#[test]
+fn param_item_without_value() {
+    // A name with no value is skipped with a warning at the name, and the
+    // other items of the statement are read: a name alone, a name and `=`
+    // at the end of the statement or before the next item (a word that
+    // an `=` follows is the next key), on a `+` line, before a comment.
+    let warn = |name: &str, at: &str| {
+        format!("warning at `{at}`: `.param {name}` has no value: the parameter is not defined")
+    };
+    let cases: &[(&str, &[String])] = &[
+        (".param a\n", &[warn("a", "a")]),
+        (".param b=\n", &[warn("b", "b=")]),
+        (".param j =\n", &[warn("j", "j")]),
+        (
+            ".param c=1 d e=2\n",
+            &["c=1".into(), "e=2".into(), warn("d", "d")],
+        ),
+        (".param f= g=3\n", &["g=3".into(), warn("f", "f=")]),
+        (".param f = g = 3\n", &["g=3".into(), warn("f", "f")]),
+        (".param f= g\n+ =3\n", &["g=3".into(), warn("f", "f=")]),
+        (".param f= 5=3\n", &["5=3".into(), warn("f", "f=")]),
+        (".param h=4\n+ i\n", &["h=4".into(), warn("i", "i")]),
+        (".param a\n+ b=1\n", &["b=1".into(), warn("a", "a")]),
+        (".param t=1 u\n+ $ c\n", &["t=1".into(), warn("u", "u")]),
+        (".param m1 $ c\n", &[warn("m1", "m1")]),
+        (".param m2 * c\n", &[warn("m2", "m2")]),
+        (".param m3= $ c\n", &[warn("m3", "m3=")]),
+        (".param s=1,u\n", &["s=1".into(), warn("u", "u")]),
+        (".param u , s=2\n", &["s=2".into(), warn("u", "u")]),
+        (".param a$b _x\n", &[warn("a$b", "a$b"), warn("_x", "_x")]),
+        (
+            ".param f(x)='x' a g=1\n",
+            &["g=1".into(), "f(x)=x".into(), warn("a", "a")],
+        ),
+        // `a >= b` reads as after `=`: `a`, then a parameter `>`
+        (
+            ".param n a >= b\n",
+            &[">='b'".into(), warn("n", "n"), warn("a", "a")],
+        ),
+        // the statement fails after the item: no warning, an error
+        (
+            ".param a 'x'\n",
+            &["error at `.param`: text after the end of the statement".into()],
+        ),
     ];
     for (text, want) in cases {
         assert_eq!(param_reading(text), *want, "{text:?}");

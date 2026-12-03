@@ -435,19 +435,28 @@ fn dot_option<'a>(mut i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult
     Ok((i, None))
 }
 
-/// `.param`: values and function definitions
-fn dot_param<'a>(mut i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult<'a> {
-    let items;
-    (i, items) = many0(preceded(list_sep, param_item)).parse_complete(i)?;
-    i = opt(trailing_commas).parse_complete(i)?.0;
-    i = statement_end(i)?;
+/// `.param`: values and function definitions. An item with no value is
+/// skipped with a warning at its name, and the other items are read.
+fn dot_param<'a>(i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult<'a> {
+    let (mut next, items) = many0(preceded(list_sep, param_item)).parse_complete(i)?;
+    next = opt(trailing_commas).parse_complete(next)?.0;
+    next = statement_end(next)?;
     for item in items {
         match item {
             ParamItem::Func(f) => ast.param_func.push(f),
             ParamItem::Value(kv) => ast.param.push(kv),
+            ParamItem::NoValue(k) => {
+                let name = span_text(i, k).to_owned();
+                let pos = Pos {
+                    start: k.start,
+                    line_num: k.line_num.get(),
+                };
+                ast.errors
+                    .push(ParseErrorInner::ParamNoValue { name }.with(Some(pos)));
+            }
         }
     }
-    Ok((i, None))
+    Ok((next, None))
 }
 
 /// `.global`

@@ -230,6 +230,13 @@ pub enum ParseErrorInner {
         /// What the line has instead.
         found: ConnectFound,
     },
+    /// A `.param` item with a name and no value: a name alone (`.param a`),
+    /// or a name and `=` with no value after it (`.param a=`, `a` of
+    /// `.param a= b=1`). The item is skipped, so the parameter is not
+    /// defined; the other items of the statement are read.
+    ParamNoValue {
+        name: String,
+    },
 }
 
 /// What a `.connect` line that is not two node names has
@@ -393,6 +400,10 @@ impl fmt::Display for ParseErrorInner {
             Self::ConnectNodes { found } => write!(
                 f,
                 "`.connect` takes two node names (`.connect node1 node2`), but this line has {found}"
+            ),
+            Self::ParamNoValue { name } => write!(
+                f,
+                "`.param {name}` has no value: the parameter is not defined"
             ),
         }
     }
@@ -569,7 +580,8 @@ impl ParseErrorInner {
             | Self::Encrypted { .. }
             | Self::Encoding(_)
             | Self::LoneCr { .. }
-            | Self::TitleIsElement => Severity::Warning,
+            | Self::TitleIsElement
+            | Self::ParamNoValue { .. } => Severity::Warning,
             Self::Internal(_) => Severity::Internal,
             Self::Nom(_)
             | Self::StrayCond { .. }
@@ -870,6 +882,12 @@ CircularDefinition: Detect circular definition in File "tests/inc/inc2.sp", line
      ↓
  * File "tests/inc/inc2.sp", line 2
 ----
+
+File "tests/top.sp", line 1
+.param c=1 d e=2
+           <-
+Warning: `.param d` has no value: the parameter is not defined
+----
 "#;
 
     const EXPECTED_DISPLAY: &str = r#"
@@ -921,6 +939,7 @@ a capacitor line has text after its two nodes that is not a value, a model name 
 `.connect` takes two node names (`.connect node1 node2`), but this line has 3 node names
 `.connect` takes two node names (`.connect node1 node2`), but this line has a first word that is not a node name (a `key=value`, a quoted text, …)
 `.connect` takes two node names (`.connect node1 node2`), but this line has one node name and then a word that is not a node name (a `key=value`, a quoted text, …)
+`.param a` has no value: the parameter is not defined
 "#;
 
     #[test]
@@ -1078,6 +1097,9 @@ a capacitor line has text after its two nodes that is not a value, a model name 
             },
             E::ConnectNodes {
                 found: ConnectFound::NotAName { after: 1 },
+            },
+            E::ParamNoValue {
+                name: "a".to_owned(),
             },
         ];
         let text: String = errors.iter().map(|e| format!("{e}\n")).collect();
@@ -1255,6 +1277,16 @@ a capacitor line has text after its two nodes that is not a value, a model name 
         push(
             ParseErrorInner::CircularDefinition(chain, 1).with(Some(at(file, "pre_layout", 2))),
             &inc2,
+            file,
+        );
+        // a warning at a word inside its statement
+        let file = ".param c=1 d e=2\n";
+        push(
+            ParseErrorInner::ParamNoValue {
+                name: "d".to_owned(),
+            }
+            .with(Some(at(file, "d ", 1))),
+            &top,
             file,
         );
         assert_eq!(out, EXPECTED_REPORTS);
