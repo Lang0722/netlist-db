@@ -11,9 +11,11 @@ The file holds, as Mermaid diagrams (GitHub renders them):
 - the same inside each module that is a folder.
 
 Test code is left out (files named `tests.rs`, folders named `tests`, and
-`#[cfg(test)]` modules at the end of a file). A call of a method that
-another module adds to a shared type (`impl Netlist` in `query/src`) is a
-dependency that no `use` line shows: the graphs do not have it.
+`#[cfg(test)]` modules at the end of a file). Two kinds of use are not
+drawn: a call of a method that another module adds to a shared type
+(`impl Netlist` in `query/src`, `impl Scope` in `src/eval`), which no `use`
+line shows, and the use, by a module of a folder, of an item that the root
+file of that folder holds (`super::X`).
 
 `--check` writes nothing and exits 1 if the file is not up to date.
 """
@@ -340,8 +342,10 @@ def main():
         "script again after a change of the modules or of a `Cargo.toml`",
         "(`--check` tells whether it is up to date). `docs/ARCHITECTURE.md`",
         "says what the crates and layers are for; this file shows what uses",
-        "what. Test code is left out, and so is a call of a method that",
-        "another module adds to a shared type, which no `use` line shows.",
+        "what. Test code is left out. Two kinds of use are not drawn: a call",
+        "of a method that another module adds to a shared type (no `use` line",
+        "shows it), and the use, by a module of a folder, of an item that the",
+        "root file of that folder holds.",
         "",
     ]
     lines += crates_section(workspace())

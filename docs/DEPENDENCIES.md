@@ -5,8 +5,10 @@ from the `use` lines of the source. Do not edit it by hand: run the
 script again after a change of the modules or of a `Cargo.toml`
 (`--check` tells whether it is up to date). `docs/ARCHITECTURE.md`
 says what the crates and layers are for; this file shows what uses
-what. Test code is left out, and so is a call of a method that
-another module adds to a shared type, which no `use` line shows.
+what. Test code is left out. Two kinds of use are not drawn: a call
+of a method that another module adds to a shared type (no `use` line
+shows it), and the use, by a module of a folder, of an item that the
+root file of that folder holds.
 
 ## The crates
 
@@ -162,6 +164,7 @@ graph LR
     m_error[error]
     m_identity[identity]
     m_interp[interp]
+    m_limits[limits]
     m_lookup[lookup]
     m_math[math]
     m_names[names]
@@ -169,60 +172,70 @@ graph LR
     m_resolve[resolve]
     m_scope[scope]
     m_session[session]
+    m_statements[statements]
     m_top[top]
     m_activate --> m_error
     m_activate --> m_interp
     m_activate --> m_math
     m_activate --> m_scope
-    m_error --> m_interp
+    m_error --> m_limits
     m_interp --> m_error
     m_interp --> m_identity
+    m_interp --> m_limits
     m_interp --> m_math
     m_interp --> m_parse
     m_interp --> m_resolve
     m_interp --> m_scope
+    m_interp --> m_statements
     m_lookup --> m_scope
+    m_lookup --> m_session
+    m_lookup --> m_statements
     m_math --> m_error
     m_names --> m_parse
     m_parse --> m_error
+    m_parse --> m_limits
     m_parse --> m_math
     m_resolve --> m_error
     m_resolve --> m_interp
+    m_resolve --> m_limits
     m_resolve --> m_math
     m_resolve --> m_names
     m_resolve --> m_scope
+    m_resolve --> m_statements
     m_scope --> m_error
     m_scope --> m_identity
-    m_scope --> m_lookup
     m_scope --> m_math
     m_scope --> m_names
     m_scope --> m_session
+    m_scope --> m_statements
     m_session --> m_error
     m_session --> m_identity
-    m_session --> m_lookup
     m_session --> m_parse
-    m_session --> m_scope
+    m_session --> m_statements
+    m_statements --> m_error
+    m_statements --> m_names
     m_top --> m_activate
-    m_top --> m_lookup
     m_top --> m_scope
 ```
 
-Use each other in a circle: `error`, `interp`, `lookup`, `math`, `names`, `parse`, `resolve`, `scope`, `session`.
+Use each other in a circle: `interp`, `resolve`.
 
 | Module | Uses |
 |---|---|
 | `activate` | `error`, `interp`, `math`, `scope` |
-| `error` | `interp` |
+| `error` | `limits` |
 | `identity` | — |
-| `interp` | `error`, `identity`, `math`, `parse`, `resolve`, `scope` |
-| `lookup` | `scope` |
+| `interp` | `error`, `identity`, `limits`, `math`, `parse`, `resolve`, `scope`, `statements` |
+| `limits` | — |
+| `lookup` | `scope`, `session`, `statements` |
 | `math` | `error` |
 | `names` | `parse` |
-| `parse` | `error`, `math` |
-| `resolve` | `error`, `interp`, `math`, `names`, `scope` |
-| `scope` | `error`, `identity`, `lookup`, `math`, `names`, `session` |
-| `session` | `error`, `identity`, `lookup`, `parse`, `scope` |
-| `top` | `activate`, `lookup`, `scope` |
+| `parse` | `error`, `limits`, `math` |
+| `resolve` | `error`, `interp`, `limits`, `math`, `names`, `scope`, `statements` |
+| `scope` | `error`, `identity`, `math`, `names`, `session`, `statements` |
+| `session` | `error`, `identity`, `parse`, `statements` |
+| `statements` | `error`, `names` |
+| `top` | `activate`, `scope` |
 
 #### `src/models/`
 
@@ -382,18 +395,16 @@ graph LR
     m_count[count]
     m_memo[memo]
     m_reads[reads]
-    m_count --> m_memo
     m_count --> m_reads
-    m_memo --> m_count
     m_reads --> m_memo
 ```
 
-Use each other in a circle: `count`, `memo`, `reads`.
+No circle.
 
 | Module | Uses |
 |---|---|
 | `count` | `memo`, `reads` |
-| `memo` | `count` |
+| `memo` | — |
 | `reads` | `memo` |
 
 #### `src/parser/include/`
@@ -721,20 +732,22 @@ No circle.
 ```mermaid
 graph LR
     m_builtins[builtins]
+    m_error[error]
     m_eval[eval]
     m_number[number]
     m_parse[parse]
-    m_builtins --> m_eval
+    m_builtins --> m_error
     m_eval --> m_builtins
     m_eval --> m_parse
     m_parse --> m_number
 ```
 
-Use each other in a circle: `builtins`, `eval`.
+No circle.
 
 | Module | Uses |
 |---|---|
-| `builtins` | `eval` |
-| `eval` | `builtins`, `parse` |
+| `builtins` | `error` |
+| `error` | — |
+| `eval` | `builtins`, `error`, `parse` |
 | `number` | — |
 | `parse` | `number` |
