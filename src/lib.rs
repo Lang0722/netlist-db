@@ -47,7 +47,7 @@ mod span;
 #[cfg(test)]
 mod tests;
 
-pub use err::{ParseError, ParseErrorInner};
+pub use err::{ConnectFound, ParseError, ParseErrorInner};
 use indexmap::IndexMap;
 pub use level_order::BlockPlace;
 pub use netlist_build::MAX_DIAGNOSTICS_PER_FILE;

@@ -227,12 +227,20 @@ pub enum ParseErrorInner {
     /// two, or a word that is not a node name (a `key=value`, a quoted
     /// text). The statement is skipped (as a `.global` with no name).
     ConnectNodes {
-        /// The node names read before the end of the line, or before the
-        /// first word that is not a node name.
-        names: usize,
-        /// A word that is not a node name follows them.
-        other: bool,
+        /// What the line has instead.
+        found: ConnectFound,
     },
+}
+
+/// What a `.connect` line that is not two node names has
+/// ([`ParseErrorInner::ConnectNodes`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConnectFound {
+    /// Node names only, and not two: their number.
+    Names(usize),
+    /// A word that is not a node name (a `key=value`, a quoted text),
+    /// after `after` node names.
+    NotAName { after: usize },
 }
 
 impl fmt::Display for ParseErrorInner {
@@ -382,10 +390,9 @@ impl fmt::Display for ParseErrorInner {
                 f,
                 "{element} line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
             ),
-            Self::ConnectNodes { names, other } => write!(
+            Self::ConnectNodes { found } => write!(
                 f,
-                "`.connect` takes two node names (`.connect node1 node2`), but this line has {}",
-                connect_found(*names, *other)
+                "`.connect` takes two node names (`.connect node1 node2`), but this line has {found}"
             ),
         }
     }
@@ -407,22 +414,24 @@ impl From<io::Error> for ParseErrorInner {
     }
 }
 
-/// What a `.connect` line with `names` node names has (`other`: then a word
-/// that is not a node name), for [`ParseErrorInner::ConnectNodes`].
-fn connect_found(names: usize, other: bool) -> String {
-    let count = match names {
-        0 => "no node name".to_owned(),
-        1 => "one node name".to_owned(),
-        n => format!("{n} node names"),
-    };
-    match (other, names) {
-        (false, _) => count,
-        (true, 0) => {
-            "a first word that is not a node name (a `key=value`, a quoted text, …)".to_owned()
+/// What the line has, as the message of
+/// [`ParseErrorInner::ConnectNodes`] says it.
+impl fmt::Display for ConnectFound {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        const OTHER: &str = "word that is not a node name (a `key=value`, a quoted text, …)";
+        let names = |f: &mut fmt::Formatter<'_>, n: usize| match n {
+            0 => f.write_str("no node name"),
+            1 => f.write_str("one node name"),
+            n => write!(f, "{n} node names"),
+        };
+        match *self {
+            Self::Names(n) => names(f, n),
+            Self::NotAName { after: 0 } => write!(f, "a first {OTHER}"),
+            Self::NotAName { after } => {
+                names(f, after)?;
+                write!(f, " and then a {OTHER}")
+            }
         }
-        (true, _) => format!(
-            "{count} and then a word that is not a node name (a `key=value`, a quoted text, …)"
-        ),
     }
 }
 
@@ -1034,24 +1043,19 @@ a capacitor line has text after its two nodes that is not a value, a model name 
                 element: "a capacitor",
             },
             E::ConnectNodes {
-                names: 0,
-                other: false,
+                found: ConnectFound::Names(0),
             },
             E::ConnectNodes {
-                names: 1,
-                other: false,
+                found: ConnectFound::Names(1),
             },
             E::ConnectNodes {
-                names: 3,
-                other: false,
+                found: ConnectFound::Names(3),
             },
             E::ConnectNodes {
-                names: 0,
-                other: true,
+                found: ConnectFound::NotAName { after: 0 },
             },
             E::ConnectNodes {
-                names: 1,
-                other: true,
+                found: ConnectFound::NotAName { after: 1 },
             },
         ];
         let text: String = errors.iter().map(|e| format!("{e}\n")).collect();
