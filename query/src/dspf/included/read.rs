@@ -7,8 +7,8 @@
 
 use crate::{
     dspf::format::{
-        BLOCK_LIMIT, BlockLimit, DefLine, DspfNet, LineStart, Lines, NodeRecord, ParserReads,
-        ReadBlock, Scanner, Sink, Source, Stamp, WantWords, Words, read_facts,
+        Ahead, BLOCK_LIMIT, BlockLimit, DefLine, DspfNet, LineStart, Lines, NodeRecord,
+        ParserReads, ReadBlock, Scanner, Sink, Source, Stamp, WantWords, Words, read_facts,
     },
     model::LineMap,
     names::{FxMap, FxSet},
@@ -87,7 +87,7 @@ pub(crate) fn read_included_with(
         seen: FxSet::default(),
         last_prefix: LastPrefix::default(),
     };
-    let mut lines = Lines::open(path, LineStart::FILE)?;
+    let mut lines = Lines::open(path, LineStart::FILE, Ahead::Thread)?;
     let mut k = Scanner::new(&heads.facts, sink, limit).run(&mut lines)?;
     k.lines.shrink();
     k.text.shrink_to_fit();

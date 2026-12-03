@@ -12,8 +12,8 @@ use super::{
     Dspf, Mode, Target,
     diags::{FitPlace, fit_diags, too_large, unmatched_diag},
     format::{
-        BLOCK_LIMIT, BlockLimit, DspfNet, LineStart, Lines, ReadBlock, Scanner, Sink, Source,
-        Stamp, WantWords, read_facts,
+        Ahead, BLOCK_LIMIT, BlockLimit, DspfNet, LineStart, Lines, ReadBlock, Scanner, Sink,
+        Source, Stamp, WantWords, read_facts,
     },
     found_def,
 };
@@ -143,7 +143,7 @@ fn back_annotate(
         stamp,
         facts: heads.facts,
     });
-    let mut lines = Lines::open(path, LineStart::FILE)?;
+    let mut lines = Lines::open(path, LineStart::FILE, Ahead::Thread)?;
     let sink = BackAnnotSink {
         resolver,
         nets: Vec::with_capacity(keys.len()),

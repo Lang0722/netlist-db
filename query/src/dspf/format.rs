@@ -22,7 +22,7 @@ mod syntax;
 pub(crate) use block::{ReadBlock, Sum};
 pub(crate) use edges::DefLine;
 pub(crate) use facts::{FileFacts, WantWords, Words, is_dspf_file, read_facts};
-pub(crate) use lines::{LineStart, Lines};
+pub(crate) use lines::{Ahead, LineStart, Lines};
 pub(crate) use scanner::{BLOCK_LIMIT, BlockLimit, ParserReads, Scanner, Sink, StopAt};
 pub(crate) use syntax::{Chars, NodeRecord, RcLetter, rc_words};
 
@@ -114,12 +114,12 @@ pub(crate) enum Reread {
 impl Source {
     /// The lines of the file from `at`, when it is the file that the load
     /// read.
-    pub(crate) fn lines_at(&self, at: LineStart) -> Result<Lines, Reread> {
+    pub(crate) fn lines_at(&self, at: LineStart, ahead: Ahead) -> Result<Lines, Reread> {
         match Stamp::of(&self.path) {
             Ok(s) if s == self.stamp => {}
             Ok(_) => return Err(Reread::Changed),
             Err(e) => return Err(Reread::Io(e)),
         }
-        Lines::open(&self.path, at).map_err(Reread::Io)
+        Lines::open(&self.path, at, ahead).map_err(Reread::Io)
     }
 }

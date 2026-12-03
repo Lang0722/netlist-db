@@ -5,7 +5,7 @@
 
 use super::{
     edges::{BlockEdges, Edge},
-    lines::{DecodeNotes, LineStart, Lines},
+    lines::{Ahead, DecodeNotes, LineStart, Lines},
     syntax::{Chars, Kind, RcWords, Record, ports_in},
 };
 use crate::{names::FxSet, netkey::GROUND as GROUND_NAMES};
@@ -125,7 +125,7 @@ pub(crate) enum WantWords {
 /// Reads the facts of the file at `path` (see [`FileFacts`]), and with
 /// [`WantWords::Yes`] the words of its lines outside the blocks.
 pub(crate) fn read_facts(path: &Path, want: WantWords) -> io::Result<Heads> {
-    let mut lines = Lines::open(path, LineStart::FILE)?;
+    let mut lines = Lines::open(path, LineStart::FILE, Ahead::Thread)?;
     let mut chars = Chars::default();
     let mut subckt = None;
     let mut ports = Vec::new();

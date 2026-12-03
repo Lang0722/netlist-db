@@ -11,8 +11,8 @@ use crate::{
     Netlist,
     api::QueryError,
     dspf::format::{
-        BLOCK_LIMIT, BlockLimit, LineStart, RcLetter, ReadBlock, Reread, Scanner, Sink, StopAt,
-        rc_words,
+        Ahead, BLOCK_LIMIT, BlockLimit, LineStart, RcLetter, ReadBlock, Reread, Scanner, Sink,
+        StopAt, rc_words,
     },
     model::{DefId, ElemKind},
     names::{FxMap, FxSet, near},
@@ -111,9 +111,15 @@ impl Dspf {
         ) else {
             return Ok(());
         };
+        // one block: read on this thread; more: the next chunk on a thread
+        let ahead = if first.index == last.index {
+            Ahead::No
+        } else {
+            Ahead::Thread
+        };
         let mut lines = self
             .source
-            .lines_at(first.at)
+            .lines_at(first.at, ahead)
             .map_err(|e| reread_error(self, e))?;
         let sink = Each {
             dspf: self,
@@ -360,7 +366,10 @@ impl Netlist {
             .filter(|at| at.line <= from)
             .max_by_key(|at| at.line)
             .unwrap_or(LineStart::FILE);
-        let mut lines = d.source.lines_at(start).map_err(|e| reread_error(d, e))?;
+        let mut lines = d
+            .source
+            .lines_at(start, Ahead::No)
+            .map_err(|e| reread_error(d, e))?;
         let mut out = Vec::with_capacity(offsets.len());
         while let Some(l) = lines
             .next_line()

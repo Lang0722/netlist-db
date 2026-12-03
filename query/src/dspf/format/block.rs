@@ -12,7 +12,7 @@ use super::{
 
 /// A range of [`BlockBuf::names`] or [`BlockBuf::text`]. Both are under
 /// [`super::BLOCK_LIMIT`] plus one line (a line is at most
-/// [`super::lines::MAX_LINE`]), so the offsets fit a `u32`.
+/// [`super::lines::MAX_CHUNK`]), so the offsets fit a `u32`.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct NameAt {
     start: u32,
