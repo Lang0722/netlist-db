@@ -102,7 +102,9 @@ mod reread;
 
 pub(crate) use back_annotated::attach_sim_dspf;
 pub(crate) use format::is_dspf_file;
-pub(crate) use included::{IncludedFiles, IncludedRead, attach_included, read_included};
+pub(crate) use included::{
+    IncludedFile, IncludedFiles, IncludedRead, attach_included, read_included,
+};
 pub(crate) use lookup::ScopeLevel;
 pub(crate) use reread::{NodeFacts, ParasiticPin};
 
@@ -111,125 +113,58 @@ use crate::{
     api::{DefParasitics, DspfFile, DspfPins, Parasitics},
     model::{DefId, ROOT},
     names::FxMap,
-    show::plural,
+    show::{instance_at, plural},
 };
 use back_annotated::{BlocksBelow, PinCounts};
+use diags::first_names;
 use format::{BLOCK_LIMIT, DspfNet, Source};
 use std::sync::Arc;
 
-/// How a DSPF arrives.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Mode {
-    /// The file is read as netlist text.
-    Included,
-    /// `.option sim_dspf`: only its `*|NET` blocks are read.
-    SimDspf,
-}
-
-/// The scopes whose nets get the parasitics of one DSPF.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum Target {
-    /// Every instance of the definition.
-    Def(DefId),
-    /// One instance path (lowercase; `""`: the root), and its definition.
-    Instance(String, DefId),
-}
-
-impl Target {
-    fn def(&self) -> DefId {
-        match self {
-            Target::Def(d) | Target::Instance(_, d) => *d,
-        }
-    }
-
-    /// The scope `path` with definition `def` is one of the target.
-    fn matches(&self, path: &str, def: DefId) -> bool {
-        match self {
-            Target::Def(d) => *d == def,
-            Target::Instance(p, _) => p == path,
-        }
-    }
-}
-
-/// One DSPF file, for one definition: its blocks there.
+/// The blocks of one DSPF file that the load holds: what both kinds of
+/// [`Dspf`] have.
 #[derive(Debug)]
-pub(crate) struct Dspf {
+pub(crate) struct DspfBlocks {
     /// The file, as the deck names it.
     pub(crate) file: String,
-    mode: Mode,
-    /// The scope of `.option sim_dspf`, as written.
-    scope: Option<String>,
-    target: Target,
-    /// The file, to read its blocks again, and its index in
-    /// `Netlist::files` ([`Mode::Included`]).
+    /// The file, to read its blocks again.
     pub(crate) source: Arc<Source>,
-    pub(crate) file_idx: u32,
     pub(crate) nets: Vec<DspfNet>,
-    /// The net key of each block name: its index in `nets`.
+    /// The net key of each block name: its index in `nets` (the first
+    /// block of the name).
     pub(crate) by_name: FxMap<u32, u32>,
-    /// [`Mode::Included`]: the net key of each node of a block that the
-    /// deck has: its index in `nets` (the first block that names it).
-    pub(crate) by_node: FxMap<u32, u32>,
-    /// The blocks that name no net of the target.
-    unmatched: usize,
-    /// [`Mode::SimDspf`]: the deck sets `.option sim_dspf_rail=on`.
-    rail: bool,
-    /// `*|DIVIDER`: between the levels of a name.
-    pub(crate) divider: char,
-    /// [`Mode::SimDspf`]: the blocks that name a net below the scope.
-    below: BlocksBelow,
-    /// [`Mode::SimDspf`]: how the `*|I` records fit, and whether a name
-    /// holds the divider.
-    pins: PinCounts,
-    hierarchical: bool,
-    /// [`Mode::Included`]: the length of the longest parasitic element
-    /// name of its blocks.
-    pub(crate) longest: usize,
 }
 
-impl Dspf {
-    fn new(
-        file: String,
-        mode: Mode,
-        scope: Option<String>,
-        target: Target,
-        source: Arc<Source>,
-        nets: Vec<DspfNet>,
-    ) -> Self {
+impl DspfBlocks {
+    fn new(file: String, source: Arc<Source>, nets: Vec<DspfNet>) -> Self {
         let mut by_name = FxMap::default();
-        let mut by_node = FxMap::default();
         for (i, n) in nets.iter().enumerate() {
             if let Some(k) = n.key {
                 by_name.entry(k).or_insert(i as u32);
             }
-            if mode == Mode::Included {
-                for &k in &n.nodes {
-                    by_node.entry(k).or_insert(i as u32);
-                }
-            }
         }
-        let divider = source.facts.chars.divider;
-        Dspf {
+        DspfBlocks {
             file,
-            mode,
-            scope,
-            target,
             source,
-            file_idx: 0,
             nets,
             by_name,
-            by_node,
-            unmatched: 0,
-            rail: false,
-            divider,
-            below: BlocksBelow::default(),
-            pins: PinCounts::default(),
-            hierarchical: false,
-            longest: 0,
         }
     }
 
-    /// The parasitics of block `i`.
+    /// `*|DIVIDER`: between the levels of a name.
+    pub(crate) fn divider(&self) -> char {
+        self.source.facts.chars.divider
+    }
+
+    /// The numbers of its parasitic R and C.
+    fn counts(&self) -> RcCounts {
+        let mut c = RcCounts::default();
+        for n in &self.nets {
+            c.add(n);
+        }
+        c
+    }
+
+    /// The parasitics of block `i`, with the caveats of its numbers.
     fn parasitics(&self, i: u32) -> Parasitics {
         let n = &self.nets[i as usize];
         let mut caveats = Vec::new();
@@ -255,9 +190,6 @@ impl Dspf {
                 BLOCK_LIMIT >> 20
             ));
         }
-        if self.mode == Mode::SimDspf && !self.rail {
-            caveats.push("the numbers are those of the file: in a DC-only deck HSPICE skips each net as a power rail net, and expands no parasitics, unless `.option sim_dspf_rail=on` is set (golden `dspf_backannot`); other analyses were not probed".to_owned());
-        }
         Parasitics {
             file: self.file.clone(),
             total_cap: n.total_cap,
@@ -271,32 +203,183 @@ impl Dspf {
             dspf_scope: None,
         }
     }
+}
 
+/// The numbers of parasitic R and C (of a file, of a definition).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct RcCounts {
+    pub(crate) resistors: u64,
+    pub(crate) capacitors: u64,
+}
+
+impl RcCounts {
+    /// Adds the parasitics of block `n`.
+    fn add(&mut self, n: &DspfNet) {
+        self.resistors += n.r.count;
+        self.capacitors += n.c.count;
+    }
+}
+
+/// A DSPF that the deck includes, as the netlist of one definition: the
+/// blocks of the definition there.
+#[derive(Debug)]
+pub(crate) struct IncludedDspf {
+    pub(crate) blocks: DspfBlocks,
+    pub(crate) def: DefId,
+    /// Its index in `Netlist::files`.
+    pub(crate) file_idx: u32,
+    /// The net key of each node of a block that the deck has: its index in
+    /// `blocks.nets` (the first block that names it).
+    pub(crate) by_node: FxMap<u32, u32>,
+}
+
+impl IncludedDspf {
+    fn new(blocks: DspfBlocks, def: DefId, file_idx: u32) -> Self {
+        let mut by_node = FxMap::default();
+        for (i, n) in blocks.nets.iter().enumerate() {
+            for &k in &n.nodes {
+                by_node.entry(k).or_insert(i as u32);
+            }
+        }
+        IncludedDspf {
+            blocks,
+            def,
+            file_idx,
+            by_node,
+        }
+    }
+}
+
+/// The scopes whose nets get the parasitics of a back-annotated DSPF.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Target {
+    /// Every instance of the definition.
+    Def(DefId),
+    /// One instance path (lowercase; `""`: the root), and its definition.
+    Instance(String, DefId),
+}
+
+impl Target {
+    fn def(&self) -> DefId {
+        match self {
+            Target::Def(d) | Target::Instance(_, d) => *d,
+        }
+    }
+
+    /// The scope `path` with definition `def` is one of the target.
+    fn matches(&self, path: &str, def: DefId) -> bool {
+        match self {
+            Target::Def(d) => *d == def,
+            Target::Instance(p, _) => p == path,
+        }
+    }
+}
+
+/// How the names of a back-annotated DSPF fit the netlist, for the
+/// summary and the lookup below the scope.
+#[derive(Debug, Default)]
+struct FitSummary {
+    /// The blocks that name no net of the target.
+    unmatched: usize,
+    /// The blocks that name a net below the scope.
+    below: BlocksBelow,
+    /// How the `*|I` records fit.
+    pins: PinCounts,
+    /// A name holds the divider.
+    hierarchical: bool,
+}
+
+/// A DSPF of `.option sim_dspf`: its blocks give parasitics to the nets of
+/// its scope.
+#[derive(Debug)]
+pub(crate) struct BackAnnotatedDspf {
+    pub(crate) blocks: DspfBlocks,
+    /// The scope of `.option sim_dspf`, as written.
+    scope: Option<String>,
+    target: Target,
+    /// The deck sets `.option sim_dspf_rail=on`.
+    rail: bool,
+    fit: FitSummary,
+}
+
+impl BackAnnotatedDspf {
+    /// The parasitics of block `i`, with the caveat of the rail nets.
+    fn parasitics(&self, i: u32) -> Parasitics {
+        let mut p = self.blocks.parasitics(i);
+        if !self.rail {
+            p.caveats.push("the numbers are those of the file: in a DC-only deck HSPICE skips each net as a power rail net, and expands no parasitics, unless `.option sim_dspf_rail=on` is set (golden `dspf_backannot`); other analyses were not probed".to_owned());
+        }
+        p
+    }
+}
+
+/// One DSPF file, of one of the two kinds.
+#[derive(Debug)]
+pub(crate) enum Dspf {
+    Included(IncludedDspf),
+    BackAnnotated(BackAnnotatedDspf),
+}
+
+impl Dspf {
+    /// Its blocks.
+    pub(crate) fn blocks(&self) -> &DspfBlocks {
+        match self {
+            Dspf::Included(d) => &d.blocks,
+            Dspf::BackAnnotated(d) => &d.blocks,
+        }
+    }
+
+    /// Its blocks give parasitics to the scope `path` with definition
+    /// `def`.
+    fn matches(&self, path: &str, def: DefId) -> bool {
+        match self {
+            Dspf::Included(d) => d.def == def,
+            Dspf::BackAnnotated(d) => d.target.matches(path, def),
+        }
+    }
+
+    /// The parasitics of block `i`.
+    fn parasitics(&self, i: u32) -> Parasitics {
+        match self {
+            Dspf::Included(d) => d.blocks.parasitics(i),
+            Dspf::BackAnnotated(d) => d.parasitics(i),
+        }
+    }
+
+    /// The row of the summary.
+    fn summary_row(&self, net: &Netlist) -> DspfFile {
+        let b = self.blocks();
+        let counts = b.counts();
+        let (mode, scope, def, fit) = match self {
+            Dspf::Included(d) => ("included", None, d.def, None),
+            Dspf::BackAnnotated(d) => ("sim_dspf", d.scope.clone(), d.target.def(), Some(&d.fit)),
+        };
+        DspfFile {
+            file: b.file.clone(),
+            mode: mode.to_owned(),
+            scope,
+            subckt: (def != ROOT).then(|| net.def_display(def)),
+            nets: b.nets.len(),
+            resistors: counts.resistors,
+            capacitors: counts.capacitors,
+            unmatched_nets: fit.map_or(0, |f| f.unmatched),
+            nets_below: fit.map_or(0, |f| f.below.len()),
+            instance_pins: fit.and_then(FitSummary::pins_fit),
+        }
+    }
+}
+
+impl FitSummary {
     /// How the `*|I` records fit the netlist, for the summary: given when
     /// a name holds the divider or a record does not resolve (so a flat
     /// file that fits has none).
     fn pins_fit(&self) -> Option<DspfPins> {
         let p = self.pins;
-        (self.mode == Mode::SimDspf && (self.hierarchical || p.resolved < p.records)).then_some(
-            DspfPins {
-                records: p.records,
-                resolved: p.resolved,
-                by_device_letter: p.by_letter,
-            },
-        )
-    }
-
-    /// The file is included in the netlist (not `.option sim_dspf`).
-    pub(crate) fn is_included(&self) -> bool {
-        self.mode == Mode::Included
-    }
-
-    /// The numbers of its parasitic R and C.
-    fn counts(&self) -> (u64, u64) {
-        (
-            self.nets.iter().map(|n| n.r.count).sum(),
-            self.nets.iter().map(|n| n.c.count).sum(),
-        )
+        (self.hierarchical || p.resolved < p.records).then_some(DspfPins {
+            records: p.records,
+            resolved: p.resolved,
+            by_device_letter: p.by_letter,
+        })
     }
 }
 
@@ -309,20 +392,42 @@ fn found_def(net: &Netlist, name: &str) -> Option<DefId> {
 }
 
 impl Netlist {
+    /// The included DSPF files.
+    fn included(&self) -> impl Iterator<Item = &IncludedDspf> {
+        self.dspf.iter().filter_map(|d| match d {
+            Dspf::Included(d) => Some(d),
+            Dspf::BackAnnotated(_) => None,
+        })
+    }
+
+    /// The `.option sim_dspf` files.
+    fn back_annotated(&self) -> impl Iterator<Item = &BackAnnotatedDspf> {
+        self.dspf.iter().filter_map(|d| match d {
+            Dspf::BackAnnotated(d) => Some(d),
+            Dspf::Included(_) => None,
+        })
+    }
+
+    /// The DSPF files included in definition `def`, in load order.
+    fn included_in(&self, def: DefId) -> impl Iterator<Item = &IncludedDspf> {
+        self.included().filter(move |d| d.def == def)
+    }
+
     /// The included DSPF of definition `def` (the first one).
-    pub(crate) fn included_dspf(&self, def: DefId) -> Option<&Dspf> {
-        self.dspf
-            .iter()
-            .find(|d| d.mode == Mode::Included && d.target == Target::Def(def))
+    pub(crate) fn included_dspf(&self, def: DefId) -> Option<&IncludedDspf> {
+        self.included_in(def).next()
+    }
+
+    /// The deck includes a DSPF.
+    pub(crate) fn has_included_dspf(&self) -> bool {
+        self.included().next().is_some()
     }
 
     /// By definition: it has an included DSPF ([`Netlist::included_dspf`]).
     pub(crate) fn included_dspf_defs(&self) -> Vec<bool> {
         let mut has = vec![false; self.defs.len()];
-        for d in self.dspf.iter().filter(|d| d.mode == Mode::Included) {
-            if let Target::Def(def) = d.target {
-                has[def.idx()] = true;
-            }
+        for d in self.included() {
+            has[d.def.idx()] = true;
         }
         has
     }
@@ -332,34 +437,13 @@ impl Netlist {
     pub(crate) fn net_parasitics(&self, path: &str, def: DefId, key: u32) -> Option<Parasitics> {
         self.dspf
             .iter()
-            .filter(|d| d.target.matches(path, def))
-            .find_map(|d| d.by_name.get(&key).map(|&i| d.parasitics(i)))
+            .filter(|d| d.matches(path, def))
+            .find_map(|d| d.blocks().by_name.get(&key).map(|&i| d.parasitics(i)))
     }
 
     /// The DSPF files, for [`crate::Summary::dspf`].
     pub(crate) fn dspf_files(&self) -> Vec<DspfFile> {
-        self.dspf
-            .iter()
-            .map(|d| {
-                let def = d.target.def();
-                DspfFile {
-                    file: d.file.clone(),
-                    mode: match d.mode {
-                        Mode::Included => "included",
-                        Mode::SimDspf => "sim_dspf",
-                    }
-                    .to_owned(),
-                    scope: d.scope.clone(),
-                    subckt: (def != ROOT).then(|| self.def_display(def)),
-                    nets: d.nets.len(),
-                    resistors: d.counts().0,
-                    capacitors: d.counts().1,
-                    unmatched_nets: d.unmatched,
-                    nets_below: d.below.len(),
-                    instance_pins: d.pins_fit(),
-                }
-            })
-            .collect()
+        self.dspf.iter().map(|d| d.summary_row(self)).collect()
     }
 
     /// The caveats of definition `def` for `subckt_info`: each
@@ -367,26 +451,24 @@ impl Netlist {
     /// scope (by their paths).
     pub(crate) fn below_scope_caveats(&self, def: DefId) -> Vec<String> {
         let mut out = Vec::new();
-        for d in self.dspf.iter().filter(|d| d.mode == Mode::SimDspf) {
-            let reached = || d.below.instances().iter().filter(|p| p.def == def);
+        for d in self.back_annotated() {
+            let reached = || d.fit.below.instances().iter().filter(|p| p.def == def);
             let count = reached().count();
             if count == 0 {
                 continue;
             }
             let blocks: u32 = reached().map(|p| p.blocks).sum();
-            let shown: Vec<String> = reached().take(5).map(|p| format!("`{}`", p.path)).collect();
+            let shown = first_names(reached().map(|p| format!("`{}`", p.path)), count);
             let scope = match &d.target {
                 Target::Def(s) => format!("every instance of `{}`", self.def_display(*s)),
-                Target::Instance(p, _) if p.is_empty() => "the top level".to_owned(),
-                Target::Instance(p, _) => format!("the instance `{p}`"),
+                Target::Instance(p, _) if p.is_empty() => instance_at(p),
+                Target::Instance(p, _) => format!("the instance {}", instance_at(p)),
             };
             let name = self.def_display(def);
             out.push(format!(
-                "`.option sim_dspf` file `{}` names {count} instance{} of `{name}` below {scope} ({}{}), and {blocks} `*|NET` block{} of {} own nets: `net_info` gives parasitics to {} only (a port net that is joined to a net above gets the block of that net), and an instance of `{name}` elsewhere has none (not probed in HSPICE); `parasitics` counts the included DSPF files only",
-                d.file,
+                "`.option sim_dspf` file `{}` names {count} instance{} of `{name}` below {scope} ({shown}), and {blocks} `*|NET` block{} of {} own nets: `net_info` gives parasitics to {} only (a port net that is joined to a net above gets the block of that net), and an instance of `{name}` elsewhere has none (not probed in HSPICE); `parasitics` counts the included DSPF files only",
+                d.blocks.file,
                 plural(count, "", "s"),
-                shown.join(", "),
-                if count > 5 { ", …" } else { "" },
                 plural(blocks as usize, "", "s"),
                 plural(count, "its", "their"),
                 plural(count, "that instance", "those instances"),
@@ -398,11 +480,11 @@ impl Netlist {
     /// The included DSPF parasitics of definition `def`.
     pub(crate) fn def_parasitics(&self, def: DefId) -> Option<DefParasitics> {
         let d = self.included_dspf(def)?;
-        let (resistors, capacitors) = d.counts();
+        let counts = d.blocks.counts();
         Some(DefParasitics {
-            nets: d.nets.len(),
-            resistors,
-            capacitors,
+            nets: d.blocks.nets.len(),
+            resistors: counts.resistors,
+            capacitors: counts.capacitors,
         })
     }
 }

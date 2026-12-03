@@ -30,7 +30,7 @@ use super::{
     search::walk_literal,
     walk::{Walk, Want},
 };
-use crate::{Netlist, intern::Sym, model::DefId, names::FxSet};
+use crate::{Netlist, intern::Sym, model::DefId, names::FxSet, show::instance_at};
 use std::sync::OnceLock;
 
 /// One definition whose netlist is an included DSPF.
@@ -139,7 +139,7 @@ impl FlatScope {
             "the DSPF `{}`, included as the netlist of `{}`, flattens the levels below {}",
             self.file,
             self.def,
-            shown_at(&self.at)
+            instance_at(&self.at)
         )
     }
 
@@ -149,18 +149,9 @@ impl FlatScope {
             "`{}` is no instance: {}, so the answer is in {} with the names that start with `{}` (not probed in HSPICE)",
             asked.trim().to_ascii_lowercase(),
             self.source(),
-            shown_at(&self.at),
+            instance_at(&self.at),
             self.prefix
         )
-    }
-}
-
-/// An instance path as answers name it.
-pub(crate) fn shown_at(at: &str) -> String {
-    if at.is_empty() {
-        "the top level".to_owned()
-    } else {
-        format!("`{at}`")
     }
 }
 
@@ -237,7 +228,7 @@ pub(super) fn reread(net: &Netlist, full: &str, want: Want) -> Option<Walk> {
                             w.path,
                             f.file,
                             net.def_display(f.def),
-                            shown_at(&split.at.to_ascii_lowercase()),
+                            instance_at(&split.at.to_ascii_lowercase()),
                             f.divider
                         ),
                     );

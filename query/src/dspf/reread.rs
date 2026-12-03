@@ -6,7 +6,7 @@
 //! of the definition from the file, a block at a time, and keeps only
 //! what it looks for; the file must be the one that the load read.
 
-use super::{Dspf, Mode, Target};
+use super::IncludedDspf;
 use crate::{
     Netlist,
     api::QueryError,
@@ -50,7 +50,7 @@ pub(crate) struct NodeFacts {
 /// index in the DSPF), its line, and its statement (with its `+` lines).
 #[derive(Debug)]
 pub(crate) struct NamedLine<'d> {
-    pub(crate) dspf: &'d Dspf,
+    pub(crate) dspf: &'d IncludedDspf,
     pub(crate) line: u32,
     pub(crate) statement: String,
 }
@@ -59,7 +59,7 @@ pub(crate) struct NamedLine<'d> {
 /// `each` gets the index of each block in the DSPF, and the block; it
 /// gives `true` to stop.
 struct Each<'d, F> {
-    dspf: &'d Dspf,
+    dspf: &'d IncludedDspf,
     each: F,
     stop: bool,
 }
@@ -72,7 +72,12 @@ impl<F: FnMut(u32, &mut ReadBlock<'_, '_>) -> bool> Sink for Each<'_, F> {
             return;
         }
         let index = rb.buf.index;
-        if let Ok(i) = self.dspf.nets.binary_search_by_key(&index, |n| n.index) {
+        if let Ok(i) = self
+            .dspf
+            .blocks
+            .nets
+            .binary_search_by_key(&index, |n| n.index)
+        {
             self.stop = (self.each)(i as u32, &mut rb);
         }
     }
@@ -83,20 +88,20 @@ impl<F: FnMut(u32, &mut ReadBlock<'_, '_>) -> bool> Sink for Each<'_, F> {
 }
 
 /// The error of a DSPF that cannot be read again.
-fn reread_error(d: &Dspf, e: ReadError) -> QueryError {
+fn reread_error(d: &IncludedDspf, e: ReadError) -> QueryError {
     match e {
         ReadError::Changed => QueryError::SourceChanged(format!(
             "the DSPF `{}` changed since the load (its size or its modification time): the lines of its blocks cannot be read again. Load the deck again",
-            d.file
+            d.blocks.file
         )),
         ReadError::Io(e) => QueryError::SourceChanged(format!(
             "the DSPF `{}` cannot be read again ({e}): the lines of its blocks are not given",
-            d.file
+            d.blocks.file
         )),
     }
 }
 
-impl Dspf {
+impl IncludedDspf {
     /// Reads the blocks `blocks` (indices in `nets`, in order) from the
     /// file: `each` gets each one (its index here and the block), and
     /// stops the read with `true`.
@@ -106,8 +111,8 @@ impl Dspf {
         each: impl FnMut(u32, &mut ReadBlock<'_, '_>) -> bool,
     ) -> Result<(), QueryError> {
         let (Some(first), Some(last)) = (
-            self.nets.get(*blocks.start() as usize),
-            self.nets.get(*blocks.end() as usize),
+            self.blocks.nets.get(*blocks.start() as usize),
+            self.blocks.nets.get(*blocks.end() as usize),
         ) else {
             return Ok(());
         };
@@ -118,6 +123,7 @@ impl Dspf {
             Ahead::Thread
         };
         let mut lines = self
+            .blocks
             .source
             .lines_at(first.at, ahead)
             .map_err(|e| reread_error(self, e))?;
@@ -126,7 +132,7 @@ impl Dspf {
             each,
             stop: false,
         };
-        Scanner::new(&self.source.facts, sink, BlockLimit(BLOCK_LIMIT))
+        Scanner::new(&self.blocks.source.facts, sink, BlockLimit(BLOCK_LIMIT))
             .run_to(&mut lines, first.index, StopAt::Block(last.index))
             .map_err(|e| reread_error(self, ReadError::Io(e)))?;
         Ok(())
@@ -137,7 +143,7 @@ impl Dspf {
         &self,
         each: impl FnMut(u32, &mut ReadBlock<'_, '_>) -> bool,
     ) -> Result<(), QueryError> {
-        match self.nets.len() {
+        match self.blocks.nets.len() {
             0 => Ok(()),
             n => self.read_blocks(0..=(n as u32 - 1), each),
         }
@@ -168,12 +174,12 @@ impl Dspf {
         if unchecked {
             return Err(QueryError::BadArgument(format!(
                 "the `*|NET {}` block of `{}` is larger than the {} MiB that the loader holds for one block (diagnostic `dspf_block_too_large`): its lines are not listed",
-                self.nets[i as usize].name,
-                self.file,
+                self.blocks.nets[i as usize].name,
+                self.blocks.file,
                 BLOCK_LIMIT >> 20
             )));
         }
-        let own = self.nets[i as usize].name.to_ascii_lowercase();
+        let own = self.blocks.nets[i as usize].name.to_ascii_lowercase();
         if !GROUND.contains(&own.as_str()) {
             out.retain(|n| !is_ground(n));
         }
@@ -182,13 +188,6 @@ impl Dspf {
 }
 
 impl Netlist {
-    /// The DSPF files included in definition `def`.
-    fn included_in(&self, def: DefId) -> impl Iterator<Item = &Dspf> {
-        self.dspf
-            .iter()
-            .filter(move |d| d.mode == Mode::Included && d.target == Target::Def(def))
-    }
-
     /// The parasitic pins of definition `def` on the nodes `nodes`
     /// (lowercase), in line order.
     pub(crate) fn parasitic_pins(
@@ -353,20 +352,18 @@ impl Netlist {
             return Ok(Vec::new());
         };
         let (from, to) = (first + a as u32, first + z as u32);
-        let mut dspfs = self
-            .dspf
-            .iter()
-            .filter(|d| d.is_included() && d.file_idx == file);
+        let mut dspfs = self.included().filter(|d| d.file_idx == file);
         let Some(d) = dspfs.next() else {
             return Ok(Vec::new());
         };
         let start = std::iter::once(d)
             .chain(dspfs)
-            .flat_map(|d| d.nets.iter().map(|n| n.at))
+            .flat_map(|d| d.blocks.nets.iter().map(|n| n.at))
             .filter(|at| at.line <= from)
             .max_by_key(|at| at.line)
             .unwrap_or(LineStart::FILE);
         let mut lines = d
+            .blocks
             .source
             .lines_at(start, Ahead::No)
             .map_err(|e| reread_error(d, e))?;

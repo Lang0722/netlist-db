@@ -1162,3 +1162,27 @@ fn dspf_flat_other_divider() {
     assert_eq!(mid.net, "XB1|mid");
     assert!(mid.parasitics.is_some());
 }
+
+/// A DSPF of top-level lines included into two definitions: both hold its
+/// blocks, as both count its parasitics.
+#[test]
+fn dspf_included_into_two_definitions() {
+    let dspf: String = inv_dspf()
+        .lines()
+        .filter(|l| !l.starts_with(".SUBCKT") && !l.starts_with(".ENDS"))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    let main = "* t\n.model nch nmos level=1\n.model pch pmos level=1\n.subckt inv A Y VDD VSS\n.include 'f.dspf'\n.ends\n.subckt inv2 A Y VDD VSS\n.include 'f.dspf'\n.ends\nxi in out vdd 0 inv\nxj out o2 vdd 0 inv2\nvdd vdd 0 1\n.end\n";
+    let d = write_deck("two_defs", &[("main.sp", main), ("f.dspf", &dspf)]);
+    let net = load(&d.main);
+    for (scope, def) in [("xi", "inv"), ("xj", "inv2")] {
+        let a = info(&net, scope, "A", NetView::Logical);
+        let p = a
+            .parasitics
+            .unwrap_or_else(|| panic!("{scope}: no parasitics"));
+        assert_eq!((p.r_count, p.c_count), (3, 2), "{scope}");
+        let sub = net.subckt_info(def, &all_page()).unwrap();
+        let counts = sub.parasitics.unwrap();
+        assert_eq!((counts.resistors, counts.capacitors), (5, 3), "{scope}");
+    }
+}

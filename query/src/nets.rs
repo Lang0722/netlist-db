@@ -23,7 +23,7 @@ use crate::{
     Netlist,
     api::{Conn, MAX_LIMIT, NetInfo, NetView, Page, QueryError, page},
     connect_notes::AskedNet,
-    dspf::{Dspf, ParasiticPin, ScopeLevel},
+    dspf::{IncludedDspf, ParasiticPin, ScopeLevel},
     intern::Sym,
     model::{Def, DefId, ElemIdx, ElemKind, PinRole, pin_role},
     names::suggest,
@@ -139,7 +139,7 @@ struct FoundNet<'a> {
     key: u32,
     /// The DSPF `*|NET` block of the answer, and its index there (the
     /// first one in the file, see `Netlist::logical_net`).
-    block: Option<(&'a Dspf, u32)>,
+    block: Option<(&'a IncludedDspf, u32)>,
     /// The other blocks of the answer, which `.connect` joins to it.
     more_blocks: Vec<u32>,
     pins: Cow<'a, [(u32, u32)]>,
@@ -748,7 +748,7 @@ impl Netlist {
     /// spelling.
     fn shown_name(&self, found: &FoundNet<'_>, def: DefId, asked: &str) -> String {
         if let Some((x, i)) = found.block {
-            x.nets[i as usize].name.clone()
+            x.blocks.nets[i as usize].name.clone()
         } else if found.is_ground && found.asked_key == GROUND_KEY {
             asked.to_owned()
         } else if found.key != found.asked_key {
@@ -790,7 +790,7 @@ impl Netlist {
         {
             caveats.push(format!(
                 "`{asked}` is a node of the DSPF net `{shown}` (its `*|NET` block in `{}`): the answer is for that net; the physical view lists the pins of the node itself",
-                x.file
+                x.blocks.file
             ));
         }
         caveats

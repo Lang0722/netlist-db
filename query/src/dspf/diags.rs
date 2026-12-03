@@ -5,7 +5,7 @@
 //! not resolve).
 
 use super::{
-    back_annotated::{EXAMPLES, Misses, NameFit, Reason},
+    back_annotated::{Misses, NameFit, Reason},
     format::{BLOCK_LIMIT, DspfNet, ReadError},
     included::IncludedRead,
 };
@@ -16,6 +16,19 @@ use crate::{
     show::plural,
 };
 use std::path::Path;
+
+/// The examples that a diagnostic or a caveat shows of a list of names.
+pub(super) const EXAMPLES: usize = 5;
+
+/// The first [`EXAMPLES`] of `shown` (names as answers show them) joined
+/// by `, `, then `, …` when there are more (`total` in all).
+pub(super) fn first_names(shown: impl Iterator<Item = String>, total: usize) -> String {
+    let mut out: Vec<String> = shown.take(EXAMPLES).collect();
+    if total > EXAMPLES {
+        out.push("…".to_owned());
+    }
+    out.join(", ")
+}
 
 /// The file and the `.option sim_dspf` line that the diagnostics are for.
 pub(super) struct FitPlace<'a> {
@@ -105,14 +118,13 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
             ": the pins are not matched",
         ),
     };
-    let more = if total > EXAMPLES { ", …" } else { "" };
     Some(Diag {
         level: Level::Warning,
         code,
         message: format!(
-            "{what} of `{}` {verb}: {}{more}{after}",
+            "{what} of `{}` {verb}: {}{after}",
             place.file,
-            m.examples.join(", ")
+            first_names(m.examples.iter().cloned(), total)
         ),
         loc: Some(place.loc),
     })
@@ -164,21 +176,15 @@ pub(super) fn too_large(big: &[&DspfNet], loc: LocIdx) -> Option<Diag> {
     if n == 0 {
         return None;
     }
-    let shown: Vec<String> = big
-        .iter()
-        .take(5)
-        .map(|b| format!("`{}`", b.name))
-        .collect();
+    let shown = first_names(big.iter().map(|b| format!("`{}`", b.name)), n);
     Some(Diag {
         level: Level::Warning,
         code: "dspf_block_too_large",
         message: format!(
-            "{n} `*|NET` block{} of this DSPF {} larger than the {} MiB that the loader holds for one block ({}{}): {} R and C lines were counted as parasitics without checking that they connect to the net, so a device line in {} counts as a parasitic, and {} lines are not listed by the physical view",
+            "{n} `*|NET` block{} of this DSPF {} larger than the {} MiB that the loader holds for one block ({shown}): {} R and C lines were counted as parasitics without checking that they connect to the net, so a device line in {} counts as a parasitic, and {} lines are not listed by the physical view",
             plural(n, "", "s"),
             plural(n, "is", "are"),
             BLOCK_LIMIT >> 20,
-            shown.join(", "),
-            if n > 5 { ", …" } else { "" },
             plural(n, "its", "their"),
             plural(n, "it", "them"),
             plural(n, "its", "their"),
@@ -200,16 +206,14 @@ pub(super) fn unmatched_diag(
     if unmatched.is_empty() {
         return None;
     }
-    let shown: Vec<String> = unmatched.iter().take(5).map(|n| format!("`{n}`")).collect();
+    let shown = first_names(unmatched.iter().map(|n| format!("`{n}`")), unmatched.len());
     Some(Diag {
         level: Level::Warning,
         code: "dspf_net_unmatched",
         message: format!(
-            "{} of the {blocks} `*|NET` blocks of `{file}` name no net of `{}` ({}{}): they give no parasitics (HSPICE: \"no match for net\")",
+            "{} of the {blocks} `*|NET` blocks of `{file}` name no net of `{}` ({shown}): they give no parasitics (HSPICE: \"no match for net\")",
             unmatched.len(),
             net.def_display(def),
-            shown.join(", "),
-            if unmatched.len() > 5 { ", …" } else { "" }
         ),
         loc: Some(loc),
     })

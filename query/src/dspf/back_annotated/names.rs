@@ -6,6 +6,7 @@
 //! [`crate::dspf`].
 
 use super::terminal::{names as terminal_names, terminal};
+use crate::dspf::diags::EXAMPLES;
 use crate::{
     Netlist,
     dspf::format::Chars,
@@ -15,9 +16,6 @@ use crate::{
     paths::{BelowElement, BelowMiss, BindScope, MissKind, PathsBelow},
 };
 use std::collections::hash_map::Entry;
-
-/// The examples that a diagnostic shows for one reason.
-pub(in crate::dspf) const EXAMPLES: usize = 5;
 
 /// An instance below the scope that a name of the file reaches.
 #[derive(Debug)]

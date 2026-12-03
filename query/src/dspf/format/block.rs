@@ -126,8 +126,6 @@ impl RcSums {
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub(crate) struct Tally {
     pub(crate) sums: RcSums,
-    /// The longest element name.
-    pub(crate) longest: usize,
     /// The definition of the first one, when there is one.
     pub(crate) def_line: Option<DefLine>,
 }

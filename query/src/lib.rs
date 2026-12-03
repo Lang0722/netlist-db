@@ -187,7 +187,7 @@ pub struct Netlist {
     pub(crate) missing_ends: Vec<LocIdx>,
     /// By definition: the parasitic R and C of the included DSPF files in
     /// it (empty when the deck includes none).
-    pub(crate) parasitic_counts: Vec<[u64; 2]>,
+    pub(crate) parasitic_counts: Vec<dspf::RcCounts>,
     /// The parasitic elements that queries read again from the files.
     pub(crate) on_demand: model::OnDemand,
 }

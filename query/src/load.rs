@@ -15,7 +15,7 @@
 use crate::{
     LoadOptions, Netlist,
     api::{Level, LoadError},
-    dspf::{IncludedFiles, IncludedRead, is_dspf_file, read_included},
+    dspf::{IncludedFile, IncludedFiles, IncludedRead, is_dspf_file, read_included},
     hier::{self, LoadFacts},
     lower::{self, Lowered, run_parser},
     model::{Def, LineMap, LocIdx, ParamDef, SourceFile},
@@ -129,7 +129,7 @@ fn build_with(
 fn line_maps(
     parsed: &Parsed,
     reads: Vec<(PathBuf, IncludedRead)>,
-) -> (Vec<Option<LineMap>>, Vec<(usize, IncludedRead)>) {
+) -> (Vec<Option<LineMap>>, Vec<IncludedFile>) {
     let mut maps = vec![None; parsed.inner.len()];
     let mut by_file = Vec::new();
     for (path, mut read) in reads {
@@ -141,9 +141,9 @@ fn line_maps(
             continue;
         };
         maps[i] = Some(std::mem::take(&mut read.lines));
-        by_file.push((i, read));
+        by_file.push(IncludedFile { file: i, read });
     }
-    by_file.sort_by_key(|r| r.0);
+    by_file.sort_by_key(|r| r.file);
     (maps, by_file)
 }
 

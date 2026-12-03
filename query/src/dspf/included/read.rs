@@ -57,8 +57,6 @@ pub(crate) struct ParasiticNames {
     /// The prefixes of the names of its parasitic lines that end at the
     /// divider (see [`crate::paths::Flattened`]).
     pub(crate) prefixes: FxSet<Box<str>>,
-    /// The length of its longest parasitic element name.
-    pub(crate) longest: usize,
 }
 
 /// Reads the DSPF at `path` for the parser: the text it reads, and what
@@ -172,12 +170,6 @@ impl IncludedSink {
             self.seen.insert(name.into());
         }
     }
-
-    /// Notes the longest parasitic element name of `def`.
-    fn longest(&mut self, def: DefLine, len: usize) {
-        let longest = &mut self.defs.entry(def).or_default().longest;
-        *longest = (*longest).max(len);
-    }
 }
 
 /// Whether a node name of a block can be a node of the netlist.
@@ -217,18 +209,13 @@ impl Sink for IncludedSink {
         }
         for (_, l, pin) in rb.parasitics() {
             first_def.get_or_insert(l.def_line);
-            let name = b.rc_name(l);
-            self.longest(l.def_line, name.len());
-            self.prefixes_of(l.def_line, name);
+            self.prefixes_of(l.def_line, b.rc_name(l));
             for (k, n) in b.rc_nodes(l).into_iter().enumerate() {
                 self.prefixes_of(l.def_line, n);
                 if pin.holds(k) {
                     self.node(n, MayBeNode::IfNamed);
                 }
             }
-        }
-        if b.unchecked {
-            self.longest(first_def.unwrap_or(DefLine::TopLevel), b.tally.longest);
         }
         let node_names: Vec<Box<str>> = self.seen.drain().collect();
         self.blocks.push(IncludedBlock {

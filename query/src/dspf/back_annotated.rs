@@ -6,10 +6,10 @@
 mod names;
 mod terminal;
 
-pub(super) use names::{BlocksBelow, EXAMPLES, Misses, NameFit, PinCounts, Reason};
+pub(super) use names::{BlocksBelow, Misses, NameFit, PinCounts, Reason};
 
 use super::{
-    Dspf, Mode, Target,
+    BackAnnotatedDspf, Dspf, DspfBlocks, FitSummary, Target,
     diags::{
         FitPlace, file_missing, fit_diags, read_failed, scope_unknown, too_large, unmatched_diag,
     },
@@ -54,13 +54,17 @@ pub(crate) fn attach_sim_dspf(net: &mut Netlist) -> Vec<Diag> {
             diags.push(scope_unknown(scope, file, loc));
             continue;
         };
-        let option = SimDspfOption { file, scope, loc };
+        let option = SimDspfOption {
+            file,
+            scope,
+            loc,
+            rail,
+        };
         let mut found = Vec::new();
         match back_annotate(net, &option, scoped, &path, stamp, &mut found) {
-            Ok(mut dspf) => {
+            Ok(dspf) => {
                 diags.append(&mut found);
-                dspf.rail = rail;
-                net.dspf.push(dspf);
+                net.dspf.push(Dspf::BackAnnotated(dspf));
             }
             // (the diagnostics of the names come once the file is read)
             Err(e) => diags.push(read_failed(file, &e, loc)),
@@ -69,11 +73,13 @@ pub(crate) fn attach_sim_dspf(net: &mut Netlist) -> Vec<Diag> {
     diags
 }
 
-/// One `.option sim_dspf`: the file and the scope as written, and its line.
+/// One `.option sim_dspf`: the file and the scope as written, its line,
+/// and whether the deck sets `.option sim_dspf_rail=on`.
 struct SimDspfOption<'a> {
     file: &'a str,
     scope: Option<&'a str>,
     loc: LocIdx,
+    rail: bool,
 }
 
 /// The sink of a back-annotated file: the blocks, with their `*|I`
@@ -108,7 +114,7 @@ fn back_annotate(
     path: &Path,
     stamp: Stamp,
     diags: &mut Vec<Diag>,
-) -> Result<Dspf, ReadError> {
+) -> Result<BackAnnotatedDspf, ReadError> {
     let heads = read_facts(path, WantWords::No)?;
     let chars = heads.facts.chars;
     let def = scoped.target.def();
@@ -163,19 +169,18 @@ fn back_annotate(
     ));
     let big: Vec<&DspfNet> = nets.iter().filter(|n| n.unchecked).collect();
     diags.extend(too_large(big.as_slice(), option.loc));
-    let mut dspf = Dspf::new(
-        option.file.to_owned(),
-        Mode::SimDspf,
-        option.scope.map(str::to_owned),
-        scoped.target,
-        source,
-        nets,
-    );
-    dspf.unmatched = fit.unmatched_blocks();
-    dspf.pins = fit.pins;
-    dspf.hierarchical = fit.hierarchical;
-    dspf.below = fit.below;
-    Ok(dspf)
+    Ok(BackAnnotatedDspf {
+        blocks: DspfBlocks::new(option.file.to_owned(), source, nets),
+        scope: option.scope.map(str::to_owned),
+        target: scoped.target,
+        rail: option.rail,
+        fit: FitSummary {
+            unmatched: fit.unmatched_blocks(),
+            below: fit.below,
+            pins: fit.pins,
+            hierarchical: fit.hierarchical,
+        },
+    })
 }
 
 /// `.option sim_dspf_rail=on` (the last one of the first run).

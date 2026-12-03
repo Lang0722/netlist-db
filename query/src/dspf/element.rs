@@ -7,7 +7,7 @@
 //! element. A path that names nothing gets the error of the walk, with the
 //! parasitic names among its suggestions.
 
-use super::{Dspf, reread::NamedLine};
+use super::{IncludedDspf, reread::NamedLine};
 use crate::{
     LoadOptions, Netlist,
     api::QueryError,
@@ -33,7 +33,7 @@ impl Netlist {
             Ok(w) => return Ok(w),
             Err(e) => e,
         };
-        if self.dspf.iter().all(|d| !d.is_included()) {
+        if !self.has_included_dspf() {
             return Err(err);
         }
         let full = path.trim();
@@ -65,7 +65,7 @@ impl Netlist {
     /// a parasitic element, and the close names among the suggestions.
     pub(crate) fn dspf_walk_error(&self, path: &str, err: QueryError) -> QueryError {
         let full = path.trim();
-        if self.dspf.iter().all(|d| !d.is_included()) {
+        if !self.has_included_dspf() {
             return err;
         }
         let Some((_, pos, def)) = self.dspf_scope_of(full) else {
@@ -170,7 +170,7 @@ impl Netlist {
             .ok_or_else(|| {
                 QueryError::BadArgument(format!(
                     "line {} of `{}`, a parasitic line, cannot be read as an element",
-                    found.line, found.dspf.file
+                    found.line, found.dspf.blocks.file
                 ))
             })
     }
@@ -178,7 +178,13 @@ impl Netlist {
     /// The parasitic statement `text` (at `at`, a line of `d`)
     /// lowered as the load lowers a line, its texts and lines those of
     /// file `file` (see `crate::model`, module `on_demand`).
-    fn lower_line(&self, d: &Dspf, text: &str, at: LocIdx, file: u32) -> Option<OnDemandElement> {
+    fn lower_line(
+        &self,
+        d: &IncludedDspf,
+        text: &str,
+        at: LocIdx,
+        file: u32,
+    ) -> Option<OnDemandElement> {
         let path = PathBuf::from(&self.files[d.file_idx as usize].path);
         let owned = text.to_owned();
         let supply = SupplyText(Arc::new(move |_: &std::path::Path| {

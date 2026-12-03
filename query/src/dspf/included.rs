@@ -1,34 +1,40 @@
 //! An included DSPF at the load: the read of the file for the parser
 //! (module `read`: the text without its parasitic lines, and what is held
 //! of each block), then [`attach_included`], which gives each block to the
-//! definition that holds it.
+//! definitions that hold it.
 
 mod read;
 
 pub(crate) use read::{IncludedRead, read_included};
 
 use super::{
-    Dspf, Mode, Target,
+    Dspf, DspfBlocks, IncludedDspf, RcCounts,
     diags::{stray_diag, too_large_diag},
-    format::{DefLine, DspfNet},
+    format::{DefLine, DspfNet, Source},
     found_def,
 };
 use crate::{
     Netlist,
-    model::{DefId, Diag, LocIdx, ROOT},
+    model::{DefId, Diag, ROOT},
     names::FxMap,
     netkey::GROUND_KEY,
     paths::Flattened,
 };
+use read::IncludedBlock;
 use std::sync::Arc;
 
-/// The included DSPF files that the parser read (see
-/// [`read_included`]), by file (`ParsedId`).
+/// The included DSPF files that the parser read (see [`read_included`]).
 pub(crate) struct IncludedFiles {
-    pub(crate) reads: Vec<(usize, IncludedRead)>,
-    /// By file: the definitions that its top-level lines were lowered
-    /// into.
+    pub(crate) reads: Vec<IncludedFile>,
+    /// By file (`ParsedId`): the definitions that its top-level lines were
+    /// lowered into (one for each place that includes it).
     pub(crate) file_defs: Vec<Vec<DefId>>,
+}
+
+/// One included DSPF: its file (`ParsedId`) and what its read holds.
+pub(crate) struct IncludedFile {
+    pub(crate) file: usize,
+    pub(crate) read: IncludedRead,
 }
 
 /// Attaches the blocks of the included DSPF files to the definitions that
@@ -36,119 +42,189 @@ pub(crate) struct IncludedFiles {
 /// hierarchy analysis, which counts the parasitics apart from the devices
 /// (`Netlist::parasitic_counts`), and before any query, because it adds the
 /// block names that the deck does not have to the names.
+///
+/// A block belongs to every definition that the lines of the file it is
+/// in were lowered into: a file included in two definitions gives its
+/// blocks, and counts its parasitics, to both. The phases, for each file:
+/// its diagnostics, the definitions of its lines ([`DefsByLine`]), the
+/// keys of the block nodes ([`held_block`]), the counts by definition, the
+/// blocks grouped by definition ([`group_by_def`]), and one
+/// [`IncludedDspf`] (with its [`Flattened`]) for each group.
 pub(crate) fn attach_included(net: &mut Netlist, files: IncludedFiles) -> Vec<Diag> {
     let mut diags = Vec::new();
     if files.reads.is_empty() {
         return diags;
     }
-    let mut def_at: FxMap<LocIdx, DefId> = FxMap::default();
-    for (i, d) in net.defs.iter().enumerate().rev() {
-        def_at.insert(d.loc, DefId(i as u32));
-    }
-    net.parasitic_counts = vec![[0; 2]; net.defs.len()];
-    for (f, read) in files.reads {
+    net.parasitic_counts = vec![RcCounts::default(); net.defs.len()];
+    for IncludedFile { file: f, read } in files.reads {
         diags.extend(stray_diag(f, &read));
         diags.extend(too_large_diag(f, &read));
-        let file = net.files[f].path.clone();
-        let source = Arc::new(read.source);
+        let top = files.file_defs.get(f).map_or(&[][..], Vec::as_slice);
+        let defs = DefsByLine::new(net, f, top);
+        let IncludedRead {
+            source,
+            blocks,
+            defs: names,
+            ..
+        } = read;
+        let source = Arc::new(source);
         let fallback = source
             .facts
             .subckt
             .as_deref()
             .and_then(|n| found_def(net, n))
             .unwrap_or(ROOT);
-        // the definitions of a `.SUBCKT` line of the file (0: of its
-        // top-level lines), the first one for the blocks
-        let defs_of = |at: DefLine| -> Vec<DefId> {
-            let DefLine::Subckt(line) = at else {
-                let mut v = files.file_defs.get(f).cloned().unwrap_or_default();
-                v.sort_unstable();
-                v.dedup();
-                return v;
-            };
-            {
-                let mut v: Vec<DefId> = net
-                    .defs
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, d)| {
-                        d.loc
-                            == LocIdx {
-                                file: f as u32,
-                                line,
-                            }
-                    })
-                    .map(|(i, _)| DefId(i as u32))
-                    .collect();
-                if v.is_empty() {
-                    v.extend(def_at.get(&LocIdx {
-                        file: f as u32,
-                        line,
-                    }));
-                }
-                v
-            }
-        };
-        let mut groups: Vec<(DefId, Vec<DspfNet>, usize, DefLine)> = Vec::new();
-        for b in read.blocks {
-            let mut n = b.net;
-            let defs = b.def.map(defs_of).unwrap_or_default();
-            for &d in &defs {
-                let c = &mut net.parasitic_counts[d.idx()];
-                c[0] += n.r.count;
-                c[1] += n.c.count;
-            }
-            // an internal net is often named only on its `*|NET` line
-            let sym = net.syms.intern(&n.name);
-            let k = net.net_key(sym);
-            n.key = Some(k);
-            n.nodes = b
-                .node_names
-                .iter()
-                .filter_map(|name| net.syms.get(name).map(|s| net.net_key(s)))
-                .collect();
-            n.nodes.push(k);
-            // ground maps to a block named for it only
-            n.nodes.retain(|&x| x != GROUND_KEY || k == GROUND_KEY);
-            n.nodes.sort_unstable();
-            n.nodes.dedup();
-            let def = defs.first().copied().unwrap_or(fallback);
-            let def_line = b.def.unwrap_or(DefLine::TopLevel);
-            let longest = read.defs.get(&def_line).map_or(0, |p| p.longest);
-            match groups.iter_mut().find(|g| g.0 == def) {
-                Some(g) => {
-                    g.1.push(n);
-                    g.2 = g.2.max(longest);
-                }
-                None => groups.push((def, vec![n], longest, def_line)),
+        let blocks: Vec<HeldBlock> = blocks.into_iter().map(|b| held_block(net, b)).collect();
+        for b in &blocks {
+            for &d in defs.of(b.def) {
+                net.parasitic_counts[d.idx()].add(&b.net);
             }
         }
-        for (def, nets, longest, def_line) in groups {
-            if net.flattened(def).is_none() {
-                let prefixes = read
-                    .defs
-                    .get(&def_line)
-                    .map(|p| p.prefixes.clone())
-                    .unwrap_or_default();
-                net.flattened.push(Flattened::new(
-                    def,
-                    file.clone(),
-                    source.facts.chars.divider,
-                    prefixes,
-                ));
-            }
-            let mut d = Dspf::new(
-                file.clone(),
-                Mode::Included,
-                None,
-                Target::Def(def),
-                source.clone(),
-                nets,
-            );
-            d.longest = longest;
-            d.file_idx = f as u32;
-            net.dspf.push(d);
+        for g in group_by_def(&defs, fallback, blocks) {
+            let prefixes = names
+                .get(&g.def_line)
+                .map(|p| p.prefixes.clone())
+                .unwrap_or_default();
+            attach_group(net, f, &source, g, prefixes);
         }
     }
     diags
+}
+
+/// The definitions that the lines of one file were lowered into, by the
+/// line of their `.SUBCKT` (built once for the file: a lookup is a hash).
+struct DefsByLine {
+    /// The definitions of its top-level lines, sorted.
+    top: Vec<DefId>,
+    /// By the line of a `.SUBCKT` of the file: its definitions (one for
+    /// each place that includes the file), in order.
+    subckt: FxMap<u32, Vec<DefId>>,
+}
+
+impl DefsByLine {
+    /// The definitions of the lines of file `f`; `top`: those of its
+    /// top-level lines.
+    fn new(net: &Netlist, f: usize, top: &[DefId]) -> Self {
+        let mut subckt: FxMap<u32, Vec<DefId>> = FxMap::default();
+        for (i, d) in net.defs.iter().enumerate() {
+            if d.loc.file as usize == f {
+                subckt.entry(d.loc.line).or_default().push(DefId(i as u32));
+            }
+        }
+        let mut top = top.to_vec();
+        top.sort_unstable();
+        top.dedup();
+        DefsByLine { top, subckt }
+    }
+
+    /// The definitions that the lines in `at` were lowered into (none for
+    /// a block with no parasitic line).
+    fn of(&self, at: Option<DefLine>) -> &[DefId] {
+        match at {
+            None => &[],
+            Some(DefLine::TopLevel) => &self.top,
+            Some(DefLine::Subckt(line)) => self.subckt.get(&line).map_or(&[], Vec::as_slice),
+        }
+    }
+}
+
+/// A block with the keys of its net and nodes.
+struct HeldBlock {
+    net: DspfNet,
+    /// The definition of its first parasitic line.
+    def: Option<DefLine>,
+}
+
+/// Block `b` with the keys of its net and of its nodes that the deck has.
+/// The name of the block is interned: an internal net is often named only
+/// on its `*|NET` line.
+fn held_block(net: &mut Netlist, b: IncludedBlock) -> HeldBlock {
+    let mut n = b.net;
+    let sym = net.syms.intern(&n.name);
+    let k = net.net_key(sym);
+    n.key = Some(k);
+    n.nodes = b
+        .node_names
+        .iter()
+        .filter_map(|name| net.syms.get(name).map(|s| net.net_key(s)))
+        .collect();
+    n.nodes.push(k);
+    // ground maps to a block named for it only
+    n.nodes.retain(|&x| x != GROUND_KEY || k == GROUND_KEY);
+    n.nodes.sort_unstable();
+    n.nodes.dedup();
+    HeldBlock { net: n, def: b.def }
+}
+
+/// The blocks of one definition, from one file.
+struct DefGroup {
+    def: DefId,
+    /// The definition line of its first block (the names of its parasitic
+    /// lines: the prefixes of `crate::paths::Flattened`).
+    def_line: DefLine,
+    nets: Vec<DspfNet>,
+}
+
+/// The blocks grouped by definition, in the order of their first block: a
+/// block goes to each definition of its lines, a block with none (no
+/// parasitic line, or lines of no definition) to `fallback`.
+fn group_by_def(defs: &DefsByLine, fallback: DefId, blocks: Vec<HeldBlock>) -> Vec<DefGroup> {
+    let mut groups: Vec<DefGroup> = Vec::new();
+    let mut by_def: FxMap<DefId, usize> = FxMap::default();
+    for b in blocks {
+        let def_line = b.def.unwrap_or(DefLine::TopLevel);
+        let targets = match defs.of(b.def) {
+            [] => std::slice::from_ref(&fallback),
+            some => some,
+        };
+        let (last, others) = targets.split_last().expect("one definition at least");
+        for &def in others {
+            add_to_group(&mut groups, &mut by_def, def, def_line, b.net.clone());
+        }
+        add_to_group(&mut groups, &mut by_def, *last, def_line, b.net);
+    }
+    groups
+}
+
+/// Adds block `n` to the group of `def`, a new one when it has none.
+fn add_to_group(
+    groups: &mut Vec<DefGroup>,
+    by_def: &mut FxMap<DefId, usize>,
+    def: DefId,
+    def_line: DefLine,
+    n: DspfNet,
+) {
+    let g = *by_def.entry(def).or_insert_with(|| {
+        groups.push(DefGroup {
+            def,
+            def_line,
+            nets: Vec::new(),
+        });
+        groups.len() - 1
+    });
+    groups[g].nets.push(n);
+}
+
+/// Attaches group `g` of file `f`: its definition is flattened by the
+/// file (`prefixes`: of the names of its parasitic lines), and gets the
+/// blocks.
+fn attach_group(
+    net: &mut Netlist,
+    f: usize,
+    source: &Arc<Source>,
+    g: DefGroup,
+    prefixes: crate::names::FxSet<Box<str>>,
+) {
+    let file = net.files[f].path.clone();
+    if net.flattened(g.def).is_none() {
+        net.flattened.push(Flattened::new(
+            g.def,
+            file.clone(),
+            source.facts.chars.divider,
+            prefixes,
+        ));
+    }
+    let blocks = DspfBlocks::new(file, source.clone(), g.nets);
+    net.dspf
+        .push(Dspf::Included(IncludedDspf::new(blocks, g.def, f as u32)));
 }

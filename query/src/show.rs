@@ -32,6 +32,16 @@ pub(crate) fn capped_list(items: impl ExactSizeIterator<Item = String>, max: usi
     out.join(", ")
 }
 
+/// An instance path as answers name it: "the top level" for the root
+/// (`""`), else the path in backticks.
+pub(crate) fn instance_at(path: &str) -> String {
+    if path.is_empty() {
+        "the top level".to_owned()
+    } else {
+        format!("`{path}`")
+    }
+}
+
 impl Netlist {
     /// The public form of `loc`.
     pub(crate) fn loc(&self, loc: LocIdx) -> Loc {

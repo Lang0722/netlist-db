@@ -33,7 +33,7 @@ use std::{
 };
 
 /// One `*|NET` block, as the load holds it.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct DspfNet {
     /// The net name, as the DSPF writes it.
     pub(crate) name: String,

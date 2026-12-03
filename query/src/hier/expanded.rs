@@ -56,7 +56,10 @@ pub(super) fn totals(net: &Netlist, hier: &Hier, dspf_defs: &[bool]) -> Option<T
         }
         // the parasitics of the included DSPF files in it
         let counts = net.parasitic_counts.get(i).copied().unwrap_or_default();
-        for (kind, n) in ["resistor", "capacitor"].into_iter().zip(counts) {
+        for (kind, n) in [
+            ("resistor", counts.resistors),
+            ("capacitor", counts.capacitors),
+        ] {
             if n > 0 {
                 let t = parasitics.entry(kind.to_owned()).or_default();
                 *t = t.checked_add(n.checked_mul(c)?)?;

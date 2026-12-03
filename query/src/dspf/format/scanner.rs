@@ -258,7 +258,6 @@ impl<'f, S: Sink> Scanner<'f, S> {
             let pin = unchecked_pin(letter, [&a, &z], b.own(), &facts.nets);
             if pin.is_some() {
                 b.tally.sums.add(letter, words.value(letter));
-                b.tally.longest = b.tally.longest.max(name.len());
                 b.tally.def_line.get_or_insert(def_line);
             }
             let role = if pin.is_some() {
@@ -327,7 +326,6 @@ impl<'f, S: Sink> Scanner<'f, S> {
             let pin = unchecked_pin(l.letter, b.rc_nodes(l), b.own(), &self.facts.nets);
             if pin.is_some() {
                 b.tally.sums.add(l.letter, l.value);
-                b.tally.longest = b.tally.longest.max(b.rc_name(l).len());
                 b.tally.def_line.get_or_insert(l.def_line);
             }
             pins.push(pin);
