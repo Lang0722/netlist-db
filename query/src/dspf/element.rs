@@ -13,7 +13,10 @@ use crate::{
     api::QueryError,
     intern::Sym,
     lower::{self, Lowered, run_parser},
-    model::{DefId, ElemIdx, Element, LocIdx, OnDemandElement, ParamDef, ROOT, Range32, TextRef},
+    model::{
+        DefId, ElemRef, Element, KeepError, LocIdx, MAX_ELEMENTS, OnDemandElement, ParamDef, ROOT,
+        Range32, TextRef,
+    },
     names::suggest,
     paths::{Walk, Want, walk},
 };
@@ -45,12 +48,20 @@ impl Netlist {
         if let Some(i) = self.on_demand.named(def, &lower) {
             return w.into_element(i, rest).ok_or(err);
         }
-        let (line, close) = self.parasitic_named(def, rest)?;
-        if let Some(found) = line {
-            let i = self.keep_parasitic(def, &found)?;
-            self.on_demand.name(def, &lower, i);
-            return w.into_element(i, rest).ok_or(err);
-        }
+        // a name asked again that named nothing is not looked for again
+        let close = match self.on_demand.missed(def, &lower) {
+            Some(close) => close,
+            None => {
+                let (line, close) = self.parasitic_named(def, rest)?;
+                if let Some(found) = line {
+                    let i = self.keep_parasitic(def, &found)?;
+                    self.on_demand.name(def, &lower, i);
+                    return w.into_element(i, rest).ok_or(err);
+                }
+                self.on_demand.miss(def, &lower, &close);
+                close
+            }
+        };
         let segment = rest.split('.').next().unwrap_or(rest);
         let close = if segment.len() < rest.len() {
             None
@@ -158,7 +169,7 @@ impl Netlist {
 
     /// The kept element of the parasitic line `found` of definition `def`
     /// (lowered on its first use).
-    fn keep_parasitic(&self, def: DefId, found: &NamedLine<'_>) -> Result<ElemIdx, QueryError> {
+    fn keep_parasitic(&self, def: DefId, found: &NamedLine<'_>) -> Result<ElemRef, QueryError> {
         let at = LocIdx {
             file: found.dspf.file_idx,
             line: found.line,
@@ -167,11 +178,14 @@ impl Netlist {
             .keep(def, at, |file| {
                 self.lower_line(found.dspf, &found.statement, at, file)
             })
-            .ok_or_else(|| {
-                QueryError::BadArgument(format!(
+            .map_err(|e| match e {
+                KeepError::Full => QueryError::OverLimit(format!(
+                    "{MAX_ELEMENTS} parasitic elements were read again from the DSPF files since the load, the most that a netlist keeps: load the deck again to read more"
+                )),
+                KeepError::NotAnElement => QueryError::BadArgument(format!(
                     "line {} of `{}`, a parasitic line, cannot be read as an element",
                     found.line, found.dspf.blocks.file
-                ))
+                )),
             })
     }
 

@@ -16,7 +16,7 @@ mod line_map;
 mod on_demand;
 
 pub(crate) use line_map::LineMap;
-pub(crate) use on_demand::{OnDemand, OnDemandElement};
+pub(crate) use on_demand::{KeepError, MAX_ELEMENTS, OnDemand, OnDemandElement, OnDemandId};
 
 use crate::{api::Level, intern::Sym};
 use netlist_db::models::options;
@@ -27,6 +27,19 @@ pub(crate) struct DefId(pub(crate) u32);
 
 /// An element of a definition: an index into [`Def::elements`].
 pub(crate) type ElemIdx = usize;
+
+/// An element of a definition that a walk names: a line of the model
+/// (`Def::elements`), or a parasitic line that a query read again from an
+/// included DSPF ([`OnDemand`]). An on-demand element is an R or C line:
+/// it ends a path and is never an `X` line, so the lines of a path above
+/// its end, the `X` lines that bind, and the pins of a net are always
+/// lines of the model. Read either with the accessors of `on_demand`
+/// (`Netlist::element`, `pins_of`, `params_of`, `nodes_end_of`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum ElemRef {
+    Line(ElemIdx),
+    OnDemand(OnDemandId),
+}
 
 /// The top-level statements: an implicit definition with no name.
 pub(crate) const ROOT: DefId = DefId(0);

@@ -56,7 +56,7 @@ pub(crate) fn instance_scope(
         Err(e) => return flattened_scope(net, p, used).unwrap_or(Err(e)),
     };
     if let Some((holder, i)) = w.element() {
-        let e = &net.defs[holder.idx()].elements[i];
+        let e = net.element(holder, i);
         if e.kind != ElemKind::Instance {
             let instead = match used {
                 ScopeUse::Params => "resolve_element for its parameters",

@@ -28,7 +28,7 @@ use hashbrown::{HashTable, hash_table::Entry};
 use std::{fmt, sync::Mutex};
 
 /// The first `Sym` of a name added after the load.
-pub(crate) const LATER: u32 = 1 << 31;
+const LATER: u32 = 1 << 31;
 
 /// An interned name: an index into [`Interner`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

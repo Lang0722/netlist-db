@@ -29,6 +29,8 @@ fn error_json(e: &QueryError) -> String {
         QueryError::NotFound { suggestions, .. } => ("not_found", suggestions.clone()),
         QueryError::BadArgument(_) => ("bad_argument", Vec::new()),
         QueryError::SourceChanged(_) => ("source_changed", Vec::new()),
+        QueryError::SourceUnreadable(_) => ("source_unreadable", Vec::new()),
+        QueryError::OverLimit(_) => ("over_limit", Vec::new()),
     };
     serde_json::json!({
         "error": {"kind": kind, "message": e.to_string(), "suggestions": suggestions}

@@ -94,7 +94,7 @@ fn reread_error(d: &IncludedDspf, e: ReadError) -> QueryError {
             "the DSPF `{}` changed since the load (its size or its modification time): the lines of its blocks cannot be read again. Load the deck again",
             d.blocks.file
         )),
-        ReadError::Io(e) => QueryError::SourceChanged(format!(
+        ReadError::Io(e) => QueryError::SourceUnreadable(format!(
             "the DSPF `{}` cannot be read again ({e}): the lines of its blocks are not given",
             d.blocks.file
         )),
@@ -172,7 +172,7 @@ impl IncludedDspf {
             true
         })?;
         if unchecked {
-            return Err(QueryError::BadArgument(format!(
+            return Err(QueryError::OverLimit(format!(
                 "the `*|NET {}` block of `{}` is larger than the {} MiB that the loader holds for one block (diagnostic `dspf_block_too_large`): its lines are not listed",
                 self.blocks.nets[i as usize].name,
                 self.blocks.file,

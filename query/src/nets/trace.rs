@@ -7,7 +7,7 @@ use crate::{
     Netlist,
     api::{Hop, MAX_LIMIT, NetTrace, NetView, Page, QueryError, TraceDir, page},
     intern::Sym,
-    model::{DefId, ElemKind},
+    model::{DefId, ElemKind, ElemRef},
     paths::{Capped, Want, walk},
 };
 use std::collections::{HashSet, VecDeque};
@@ -281,7 +281,8 @@ impl<'n> Trace<'n> {
             // that one, not this one
             if net.dotted_instances() {
                 let same = walk(net, &child_path, Want::Instance).is_ok_and(|w| {
-                    w.element() == Some((node.scope.def, i as usize)) && w.binding() == Some(t)
+                    w.element() == Some((node.scope.def, ElemRef::Line(i as usize)))
+                        && w.binding() == Some(t)
                 });
                 if !same {
                     self.notes.renamed.add(|| format!("`{child_path}` is the full name of another instance, which HSPICE creates first: HSPICE lists the instance of this step (`{x}` in `{}`) as circuit `.` (golden `hier_dotted_collision`), so a query with this path answers for the other instance", net.def_display(node.scope.def)));

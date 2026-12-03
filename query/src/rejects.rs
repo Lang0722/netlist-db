@@ -508,7 +508,9 @@ fn expression_checks(line: &Line<'_>, sets: &Sets, out: &mut Vec<Diag>) -> Optio
 /// line that can fail.
 fn value_then_model(line: &Line<'_>, value_word: Option<Sym>, out: &mut Vec<Diag>) {
     if value_word.is_some()
-        && let (Some(why), _) = line.net.rcl_check(line.id, line.j)
+        && let (Some(why), _) = line
+            .net
+            .rcl_check(line.id, crate::model::ElemRef::Line(line.j))
     {
         out.push(error(
             "name_then_model",
@@ -535,7 +537,7 @@ fn inductor_level<'n>(
     if (odd(e.model) || odd(value_word))
         && let Some(md) = *cards
             .entry((id, e.model, value_word))
-            .or_insert_with(|| net.rcl_check(id, line.j).1)
+            .or_insert_with(|| net.rcl_check(id, crate::model::ElemRef::Line(line.j)).1)
         && net.syms.name(md.kind).eq_ignore_ascii_case("l")
         && md.level.is_none_or(|l| l.is_some_and(|l| l != 3.0))
     {

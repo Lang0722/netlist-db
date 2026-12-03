@@ -9,7 +9,7 @@ use crate::{
     Netlist,
     api::{BinChoice, BinRange},
     intern::Sym,
-    model::{CardParam, Def, DefId, ElemIdx, ElemKind, ModelDef, ParamDef},
+    model::{CardParam, Def, DefId, ElemKind, ElemRef, ModelDef, ParamDef},
     params::{
         bins::{Across, BadSize, Limits, Size, bad_multiplier, bin_of, is_limit, ranges},
         fmt::fmt_num,
@@ -134,7 +134,7 @@ impl Netlist {
         r: &mut Resolver<'n>,
         k: usize,
         holder: DefId,
-        i: ElemIdx,
+        i: ElemRef,
         model: Sym,
     ) -> Choice<'n> {
         let mut seen = SizeSeen::default();
@@ -279,7 +279,7 @@ impl Netlist {
         r: &mut Resolver<'_>,
         k: usize,
         holder: DefId,
-        i: ElemIdx,
+        i: ElemRef,
         seen: &mut SizeSeen,
     ) -> Result<Size, String> {
         let opts = self.bin_opts;

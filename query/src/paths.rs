@@ -67,13 +67,13 @@ mod tests {
     use super::{Want, walk};
     use crate::{
         LoadOptions, Netlist, QueryError,
-        model::{DefId, ElemIdx, ROOT},
+        model::{DefId, ElemRef, ROOT},
     };
     use std::path::Path;
 
     /// The elements of instance path `path`: for each, the definition that
     /// holds it and its index there. `""` or `"."` is the root (no elements).
-    fn split_path(net: &Netlist, path: &str) -> Result<Vec<(DefId, ElemIdx)>, QueryError> {
+    fn split_path(net: &Netlist, path: &str) -> Result<Vec<(DefId, ElemRef)>, QueryError> {
         walk(net, path, Want::Element).map(|w| w.elements().collect())
     }
 
@@ -94,7 +94,7 @@ mod tests {
             [ROOT, def("outer"), def("outer>deep"), def("outer>cell")]
         );
         let (d, i) = got[3];
-        assert_eq!(net.syms.name(net.defs[d.idx()].elements[i].name), "rc");
+        assert_eq!(net.syms.name(net.element(d, i).name), "rc");
         assert!(matches!(
             split_path(&net, "x1.nosuch"),
             Err(QueryError::NotFound { .. })

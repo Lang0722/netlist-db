@@ -97,11 +97,13 @@ impl Stamp {
         })
     }
 
-    /// The file at `path` is still the one of this stamp.
+    /// The file at `path` is still the one of this stamp (a file that is
+    /// gone changed).
     pub(crate) fn check(&self, path: &Path) -> Result<(), ReadError> {
         match Stamp::of(path) {
             Ok(s) if s == *self => Ok(()),
             Ok(_) => Err(ReadError::Changed),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Err(ReadError::Changed),
             Err(e) => Err(ReadError::Io(e)),
         }
     }
