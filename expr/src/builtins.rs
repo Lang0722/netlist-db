@@ -11,7 +11,7 @@
 //! `fmod`, `atan2`, `hypot`, `asinh`, `acosh`, `atanh` and `limit` give the
 //! values that HSPICE P-2019.06 gives in a `.param`.
 
-use crate::eval::{Caveat, EvalError};
+use crate::error::{Caveat, EvalError};
 
 /// The names of the built-in functions, lowercase.
 pub(crate) const NAMES: [&str; 39] = [

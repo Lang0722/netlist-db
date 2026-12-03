@@ -33,12 +33,14 @@
 //! that list and against HSPICE before making it.
 
 mod builtins;
+mod error;
 mod eval;
 mod number;
 mod parse;
 
 pub use builtins::is_builtin;
-pub use eval::{Caveat, Env, EvalError, eval, near};
+pub use error::{Caveat, EvalError};
+pub use eval::{Env, eval, near};
 pub use number::{exact_number, scan_number, scan_number_exact};
 pub use parse::{BinOp, Expr, ExprError, UnOp, free_names, parse};
 
