@@ -874,7 +874,7 @@ fn dspf_hier_names_that_do_not_fit() {
     );
     assert_eq!(
         diag_text(&net, "dspf_path_instance_missing"),
-        "2 `*|NET` blocks and 1 `*|I` record of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`), `XB0/XI0/MN1/z` (`MN1` in `inv` at `xb0.xi0` is a mosfet, not an instance), `XB0/XQ/MN1` (no `XQ` in `buf` at `xb0`): a block gives no parasitics, a record names no pin"
+        "2 `*|NET` blocks and 1 `*|I` record of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`), `XB0/XI0/MN1/z` (`MN1` in `inv` at `xb0.xi0` is a mosfet, not an instance), `XB0/XQ/MN1` (no `XQ` in `buf` at `xb0`): the blocks give no parasitics, and the pins of the records are not matched"
     );
     assert_eq!(
         diag_text(&net, "dspf_path_net_missing"),

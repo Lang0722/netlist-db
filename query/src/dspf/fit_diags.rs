@@ -66,7 +66,11 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
                 plural(total, "s", ""),
                 place.scope
             ),
-            ": a block gives no parasitics, a record names no pin",
+            match (m.blocks, m.records) {
+                (_, 0) => ": they give no parasitics",
+                (0, _) => ": the pins are not matched",
+                _ => ": the blocks give no parasitics, and the pins of the records are not matched",
+            },
         ),
         Reason::NetMissing => (
             "dspf_path_net_missing",
@@ -143,7 +147,7 @@ mod tests {
         );
         assert_eq!(
             d[0].message,
-            "1 `*|NET` block and 2 `*|I` records of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`): a block gives no parasitics, a record names no pin"
+            "1 `*|NET` block and 2 `*|I` records of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`): the blocks give no parasitics, and the pins of the records are not matched"
         );
         assert!(
             d[2].message
