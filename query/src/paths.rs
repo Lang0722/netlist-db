@@ -17,19 +17,25 @@
 //! (`hier_dotted_collision_hidden`). [`walk()`] searches the instances whose
 //! full names are prefixes of the path in creation order. Each `X` line on
 //! the path binds to its definition along the path (see [`crate::hier`]).
+//! A path that names nothing is read again through the levels that an
+//! included DSPF flattens (`xtop.xb0.xi0.mn1` as `xtop.mxb0/xi0/mn1`;
+//! module `flattened`, which says the order of the readings).
 //!
-//! The modules: `walk` (what a walk gives), `search` ([`walk()`] and its
-//! search), `ctx` (the lookup contexts and the binding of an `X` line),
-//! `elem_names` (the elements of a definition by name), `scope` (the
-//! scope that a path names, [`instance_scope`]), `caveats` (the caveats of
-//! a walked path, [`crate::Netlist::path_caveats`]) and `capped` (a caveat that
-//! counts the others of its kind).
+//! The modules: `walk` (what a walk gives), `search` (the literal walk and
+//! its search), `flattened` ([`walk()`]: the literal walk, then the names
+//! that a DSPF flattens), `ctx` (the lookup contexts and the binding of an
+//! `X` line), `elem_names` (the elements of a definition by name), `scope`
+//! (the scope that a path names, [`instance_scope`]), `caveats` (the
+//! caveats of a walked path, [`crate::Netlist::path_caveats`]), `capped` (a
+//! caveat that counts the others of its kind) and `below` (paths below a
+//! scope written with another divider, [`PathsBelow`]).
 
 mod below;
 mod capped;
 mod caveats;
 mod ctx;
 mod elem_names;
+mod flattened;
 mod scope;
 mod search;
 mod walk;
@@ -38,8 +44,8 @@ pub(crate) use below::{BelowElement, BelowMiss, MissKind, PathsBelow};
 pub(crate) use capped::Capped;
 pub(crate) use ctx::BindScope;
 pub(crate) use elem_names::ElemNames;
+pub(crate) use flattened::walk;
 pub(crate) use scope::{InstanceScope, ScopeUse, instance_scope};
-pub(crate) use search::walk;
 pub(crate) use walk::{Walk, Want};
 
 #[cfg(test)]

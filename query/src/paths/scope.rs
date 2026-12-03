@@ -2,7 +2,7 @@
 //! queries that read the parameters or the nets of an instance.
 
 use super::{
-    search::walk,
+    flattened::{flat_scope, shown_at, walk},
     walk::{Walk, Want},
 };
 use crate::{
@@ -28,6 +28,10 @@ pub(crate) struct InstanceScope {
     /// The caveats of the path: those of the walk, then
     /// [`Netlist::path_caveats`].
     pub(crate) caveats: Vec<String>,
+    /// A level that an included DSPF flattens: the start of the names of
+    /// the scope in the instance of `walk` (`xb0/`; see module
+    /// `flattened`).
+    pub(crate) flat_prefix: Option<String>,
 }
 
 /// The instance that `scope_path` names (`""`: the root; in a bare
@@ -43,9 +47,13 @@ pub(crate) fn instance_scope(
         return Ok(InstanceScope {
             walk: None,
             caveats: Vec::new(),
+            flat_prefix: None,
         });
     }
-    let mut w = walk(net, p, Want::Instance)?;
+    let mut w = match walk(net, p, Want::Instance) {
+        Ok(w) => w,
+        Err(e) => return flattened_scope(net, p, used).unwrap_or(Err(e)),
+    };
     if let Some((holder, i)) = w.element() {
         let e = &net.defs[holder.idx()].elements[i];
         if e.kind != ElemKind::Instance {
@@ -76,5 +84,33 @@ pub(crate) fn instance_scope(
     Ok(InstanceScope {
         walk: Some(w),
         caveats,
+        flat_prefix: None,
     })
+}
+
+/// The scope `p`, which names no instance, as a level that an included
+/// DSPF flattens: for the nets, the instance that holds its names; for
+/// the parameters, an error that says why. `None`: it is no such level.
+fn flattened_scope(
+    net: &Netlist,
+    p: &str,
+    used: ScopeUse,
+) -> Option<Result<InstanceScope, QueryError>> {
+    let flat = flat_scope(net, p)?;
+    if used == ScopeUse::Params {
+        let at = shown_at(&flat.at);
+        return Some(Err(QueryError::BadArgument(format!(
+            "`{}` is no instance: {}, so this level has no parameter scope of its own: its devices are elements of {at} whose names hold the path `{}…` (resolve_element reads them), and the parameters there are those of {at}",
+            p.to_ascii_lowercase(),
+            flat.source(),
+            flat.prefix
+        ))));
+    }
+    let mut caveats = vec![flat.caveat(p)];
+    caveats.extend(net.path_caveats(&flat.walk));
+    Some(Ok(InstanceScope {
+        caveats,
+        flat_prefix: Some(flat.prefix),
+        walk: Some(flat.walk),
+    }))
 }

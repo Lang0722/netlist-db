@@ -56,12 +56,24 @@ struct ChainLevel {
 struct Chain {
     levels: Vec<ChainLevel>,
     caveats: Vec<String>,
+    /// The scope is a level that an included DSPF flattens: the start of
+    /// its net names in the instance at the end (see
+    /// [`InstanceScope::flat_prefix`]).
+    flat_prefix: Option<String>,
 }
 
 impl Chain {
     /// The scope at the end of the chain.
     fn end(&self) -> &NetScope {
         &self.levels.last().expect("the chain has the root").at
+    }
+
+    /// Net `asked` of the scope as named in the instance at the end.
+    fn local<'a>(&self, asked: &'a str) -> Cow<'a, str> {
+        match &self.flat_prefix {
+            Some(p) => Cow::Owned(format!("{p}{asked}")),
+            None => Cow::Borrowed(asked),
+        }
     }
 
     /// The instances of the chain, for the DSPF lookup above a level.
@@ -244,7 +256,11 @@ impl Netlist {
     /// `scope_path` names, and the caveats of the path (see
     /// [`instance_scope`]).
     fn chain(&self, scope_path: &str) -> Result<Chain, QueryError> {
-        let InstanceScope { walk, caveats } = instance_scope(self, scope_path, ScopeUse::Nets)?;
+        let InstanceScope {
+            walk,
+            caveats,
+            flat_prefix,
+        } = instance_scope(self, scope_path, ScopeUse::Nets)?;
         let Some(w) = walk else {
             // a bare netlist: the top level
             let at = NetScope {
@@ -255,6 +271,7 @@ impl Netlist {
             return Ok(Chain {
                 levels: vec![ChainLevel { at, xline: None }],
                 caveats,
+                flat_prefix,
             });
         };
         let levels = w
@@ -269,7 +286,11 @@ impl Netlist {
                 xline: level.xline,
             })
             .collect();
-        Ok(Chain { levels, caveats })
+        Ok(Chain {
+            levels,
+            caveats,
+            flat_prefix,
+        })
     }
 
     /// Whether an `X` line name holds a `.` (cached).
@@ -398,7 +419,10 @@ impl Netlist {
     ) -> Result<FullNameAnswer, QueryError> {
         let asked = net.trim();
         let (mut answer, local, mut notes) = match self.net_at(scope_path, asked, view, page_req) {
-            Ok(answer) => (answer, asked.to_owned(), Vec::new()),
+            Ok(answer) => {
+                let local = answer.chain.local(asked).into_owned();
+                (answer, local, Vec::new())
+            }
             Err(NetMiss::Other(e)) => return Err(e),
             Err(NetMiss::NoSuchNet(err)) => {
                 let (answer, local) = self
@@ -444,7 +468,10 @@ impl Netlist {
                 format!("{scope}.{inst}")
             };
             match self.net_at(&full, local, view, page_req) {
-                Ok(answer) => return Ok((answer, local.to_owned())),
+                Ok(answer) => {
+                    let local = answer.chain.local(local).into_owned();
+                    return Ok((answer, local));
+                }
                 Err(e) => {
                     first_err.get_or_insert(e.into_error());
                 }
@@ -499,8 +526,12 @@ impl Netlist {
     fn has_net(&self, scope_path: &str, net: &str) -> bool {
         !net.trim().is_empty()
             && self.chain(scope_path).is_ok_and(|chain| {
-                self.find_net(chain.end().scope.def, net.trim(), NetView::Logical)
-                    .is_ok()
+                self.find_net(
+                    chain.end().scope.def,
+                    &chain.local(net.trim()),
+                    NetView::Logical,
+                )
+                .is_ok()
             })
     }
 
@@ -517,6 +548,8 @@ impl Netlist {
             return Err(QueryError::BadArgument("the net name is empty".to_owned()).into());
         }
         let chain = self.chain(scope_path)?;
+        let local = chain.local(asked);
+        let asked = local.as_ref();
         let here = chain.end();
         let def = here.scope.def;
         let d = &self.defs[def.idx()];

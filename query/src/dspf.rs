@@ -79,6 +79,7 @@ pub(crate) use lookup::ScopeLevel;
 use crate::{
     DefLookup, Netlist,
     api::{DefParasitics, DspfFile, DspfPins, Level, Parasitics},
+    flat::Flattened,
     model::{DefId, Diag, ElemKind, LocIdx, ROOT, Root},
     names::FxMap,
     netkey::GROUND_KEY,
@@ -308,6 +309,10 @@ pub(crate) fn attach_included(net: &mut Netlist) -> Vec<Diag> {
             delimiter: s.delimiter,
         };
         for (def, nets) in group_blocks(net, s, &defs) {
+            if net.flattened(def).is_none() {
+                net.flattened
+                    .push(Flattened::new(def, file.clone(), chars.divider));
+            }
             net.dspf.push(Dspf::new(
                 file.clone(),
                 Mode::Included,

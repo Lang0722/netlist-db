@@ -65,8 +65,10 @@ impl Netlist {
     /// The scopes of the instance path `scope_path` (`""`: the top level,
     /// also in a bare netlist), and the caveats of the path.
     fn param_scopes(&self, scope_path: &str) -> Result<(Vec<Scope>, Vec<String>), QueryError> {
-        let InstanceScope { walk, mut caveats } =
-            instance_scope(self, scope_path, ScopeUse::Params)?;
+        // a level that a DSPF flattens is an error for the parameters
+        let InstanceScope {
+            walk, mut caveats, ..
+        } = instance_scope(self, scope_path, ScopeUse::Params)?;
         let Some(w) = walk else {
             return Ok((vec![Scope::top()], caveats));
         };

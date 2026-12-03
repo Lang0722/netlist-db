@@ -992,3 +992,149 @@ fn dspf_hier_device_letter() {
         d.message
     );
 }
+
+/// `post.sp` (the DSPF included as the netlist of `top`) with `edit_dspf`
+/// applied to `top.dspf` and `edit` to `post.sp`.
+fn hier_post(
+    name: &str,
+    edit: impl Fn(String) -> String,
+    edit_dspf: impl Fn(String) -> String,
+) -> (Deck, Netlist) {
+    let post = edit(hier_file("post.sp"));
+    let dspf = edit_dspf(hier_file("top.dspf"));
+    let deck = write_deck(name, &[("post.sp", &post), ("top.dspf", &dspf)]);
+    let net = load(&deck.main);
+    (deck, net)
+}
+
+#[test]
+fn dspf_flat_answers_hierarchical_element_paths() {
+    let net = load(repo("query/tests/dspf_hier/post.sp"));
+    // the literal name answers as before
+    let lit = net.element_info("xtop.mxb0/xi0/mn1").unwrap();
+    assert!(lit.caveats.is_empty(), "{:?}", lit.caveats);
+    // the path of the hierarchy the names came from: the device-letter form
+    for asked in ["xtop.xb0.xi0.mn1", "XTOP.Xb0.XI0.mN1"] {
+        let e = net.element_info(asked).unwrap();
+        assert_eq!(e.path, "xtop.mxb0/xi0/mn1", "{asked}");
+        assert_eq!(e.kind, "mosfet");
+        assert_eq!(e.pins, lit.pins);
+        assert!(
+            e.caveats[0].starts_with(&format!(
+                "`{}` names no element as written: it is read as `xtop.mxb0/xi0/mn1`, because the DSPF `",
+                asked.to_ascii_lowercase()
+            )),
+            "{:?}",
+            e.caveats
+        );
+        assert!(
+            e.caveats[0].contains("included as the netlist of `top`, flattens the levels below `xtop` into names joined by `/`"),
+            "{:?}",
+            e.caveats
+        );
+    }
+    let r = net.resolve_element("xtop.xb1.xi1.mp1").unwrap();
+    assert_eq!(r.path, "xtop.mxb1/xi1/mp1");
+    let m = net
+        .resolve_model("xtop.xb1.xi1.mp1", &[], &all_page())
+        .unwrap();
+    assert_eq!(m.path, "xtop.mxb1/xi1/mp1");
+    // a path that names nothing either way: the error as before
+    let err = net
+        .element_info("xtop.xb0.xi9.mn1")
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("no element named `xtop.xb0.xi9.mn1`"), "{err}");
+}
+
+#[test]
+fn dspf_flat_answers_hierarchical_scopes() {
+    let net = load(repo("query/tests/dspf_hier/post.sp"));
+    let mid = info(&net, "xtop.xb0", "mid", NetView::Logical);
+    assert_eq!((mid.scope.as_str(), mid.net.as_str()), ("xtop", "XB0/mid"));
+    let lit = info(&net, "xtop", "XB0/mid", NetView::Logical);
+    assert_eq!(pins(&mid), pins(&lit));
+    assert_eq!(mid.parasitics, lit.parasitics);
+    assert!(
+        mid.caveats[0].starts_with("`xtop.xb0` is no instance: the DSPF `"),
+        "{:?}",
+        mid.caveats
+    );
+    assert!(mid.caveats[0].contains("names that start with `xb0/`"));
+    // a pin node of a level below: the net of its block
+    let g = info(&net, "xtop.xb0.xi0", "MN1:G", NetView::Logical);
+    assert_eq!(g.net, "IN");
+    // a full node name below the scope
+    let full = info(&net, "xtop", "xb0.mid", NetView::Logical);
+    assert_eq!(full.net, "XB0/mid");
+    // a trace starts there
+    let t = net
+        .trace_net("xtop.xb0", "mid", TraceDir::Up, 2, &all_page())
+        .unwrap();
+    assert_eq!(t.scope, "xtop");
+    // a level that is not there, and the parameters of a flattened level
+    let err = net
+        .net_info("xtop.nosuch", "mid", NetView::Logical, &all_page())
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("no element named `xtop.nosuch`"), "{err}");
+    let err = net.resolve_param("xtop.xb0", "w").unwrap_err().to_string();
+    assert!(
+        err.contains("`xtop.xb0` is no instance") && err.contains("no parameter scope of its own"),
+        "{err}"
+    );
+    // a net that the level does not have
+    let err = net
+        .net_info("xtop.xb0", "nosuch", NetView::Logical, &all_page())
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("xb0/nosuch"), "{err}");
+}
+
+#[test]
+fn dspf_flat_kept_cell_and_literal_first() {
+    // the instance section keeps `inv` as a cell at `XB0/XI1`, and `top`
+    // has a literal instance `XB1` of a cell whose `MN1` is also a
+    // flattened device `MXB1/MN1`
+    let (_d, net) = hier_post(
+        "flat_cell",
+        |t| {
+            t.replace(
+                ".include 'top.dspf'\n",
+                ".include 'top.dspf'\n.subckt inv A Y VDD VSS\nMN1 Y A VSS VSS nch W=1u L=0.1u\nMP1 Y A VDD VDD pch W=2u L=0.1u\n.ends\n.subckt one a\nMN1 a a 0 0 nch\n.ends\n",
+            )
+        },
+        |t| {
+            t.replace(
+                "MXB0/XI1/MN1 XB0/XI1/MN1:D XB0/XI1/MN1:G VSS VSS nch W=1u L=0.1u\nMXB0/XI1/MP1 XB0/mid XB0/XI1/MP1:G VDD VDD pch W=2u L=0.1u\n",
+                "XB0/XI1 XB0/XI1/MN1:G XB0/XI1/MN1:D VDD VSS inv\n",
+            )
+            .replace(".ENDS", "XB1 n1 one\nMXB1/MN1 n1 n1 VSS VSS nch\n.ENDS")
+        },
+    );
+    let e = net.element_info("xtop.xb0.xi1.mn1").unwrap();
+    assert_eq!(
+        (e.path.as_str(), e.def.as_str()),
+        ("xtop.xb0/xi1.mn1", "inv")
+    );
+    assert!(
+        e.caveats[0].contains("read as `xtop.xb0/xi1.mn1`"),
+        "{:?}",
+        e.caveats
+    );
+    // the literal reading first: `XB1` of `top`, then its `MN1`
+    let e = net.element_info("xtop.xb1.mn1").unwrap();
+    assert_eq!((e.path.as_str(), e.def.as_str()), ("xtop.xb1.mn1", "one"));
+    assert!(e.caveats.is_empty(), "{:?}", e.caveats);
+}
+
+#[test]
+fn dspf_flat_other_divider() {
+    let (_d, net) = hier_post("flat_pipe", |t| t, |t| t.replace('/', "|"));
+    let e = net.element_info("xtop.xb0.xi0.mn1").unwrap();
+    assert_eq!(e.path, "xtop.mxb0|xi0|mn1");
+    assert!(e.caveats[0].contains("joined by `|`"), "{:?}", e.caveats);
+    let mid = info(&net, "xtop.xb1", "mid", NetView::Logical);
+    assert_eq!(mid.net, "XB1|mid");
+    assert!(mid.parasitics.is_some());
+}

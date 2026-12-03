@@ -19,7 +19,7 @@
 //!   `model` (the owned model), `show` (how answers write places, texts
 //!   and definition names), `netkey` (net keys, the nodes that `.connect`
 //!   joins, and the net index of a definition), `defs` (which definition a
-//!   name names);
+//!   name names), `flat` (the definitions that an included DSPF flattens);
 //! - the readings of a line: `rcl` (how an R, C or L line reads), and
 //!   `rejects` (the load checks of the forms that HSPICE rejects);
 //! - the lowering: `lower` (the parser's builders to the model);
@@ -42,6 +42,7 @@ mod api;
 mod defs;
 mod dspf;
 mod element_info;
+mod flat;
 mod hier;
 mod intern;
 mod load;
@@ -156,6 +157,8 @@ pub struct Netlist {
     pub(crate) dotted_instances: std::sync::OnceLock<bool>,
     /// The DSPF files: included ones, then `.option sim_dspf` ones.
     pub(crate) dspf: Vec<dspf::Dspf>,
+    /// The definitions whose netlist is an included DSPF, with its divider.
+    pub(crate) flattened: Vec<flat::Flattened>,
     /// The element lines (first run) that a load error skipped: their
     /// definition and name, sorted by definition. Their pins are unknown
     /// (see `crate::nets`).
@@ -202,6 +205,7 @@ impl Netlist {
             net_index: Default::default(),
             dotted_instances: Default::default(),
             dspf: Vec::new(),
+            flattened: Vec::new(),
             skipped: Vec::new(),
             protected: false,
             bin_opts: model::BinOptions::default(),

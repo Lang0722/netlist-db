@@ -1,4 +1,4 @@
-//! The search of [`walk`]: the instances whose full names are prefixes of
+//! The search of [`walk_literal`]: the instances whose full names are prefixes of
 //! the path, in HSPICE's creation order, the element that the path names,
 //! the caveats of a shared full name, and the errors of a path that names
 //! no element.
@@ -53,8 +53,9 @@ fn path_root(net: &Netlist) -> Result<DefId, QueryError> {
 /// at most one instance for each `.` of the path. When more than one
 /// instance or element gets a full name on the path, the answer has a
 /// caveat. With no element, the error comes from the first instance with
-/// the longest full name.
-pub(crate) fn walk(net: &Netlist, path: &str, want: Want) -> Result<Walk, QueryError> {
+/// the longest full name. [`crate::paths::walk()`] reads a path that names
+/// nothing again as names that an included DSPF flattens.
+pub(super) fn walk_literal(net: &Netlist, path: &str, want: Want) -> Result<Walk, QueryError> {
     let root = path_root(net)?;
     let full = path.trim();
     let mut ctxs = Ctxs::new();
@@ -133,7 +134,7 @@ struct Pick {
     by: PickedBy,
 }
 
-/// The search of [`walk`] through the instances whose full names are
+/// The search of [`walk_literal`] through the instances whose full names are
 /// prefixes of the path.
 struct Search<'n> {
     net: &'n Netlist,
