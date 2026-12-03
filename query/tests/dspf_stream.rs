@@ -1,0 +1,76 @@
+//! A DSPF read as a stream: the answers that read its blocks again, and a
+//! file that changed since the load.
+
+mod common;
+use common::{all_page, load, repo, write_deck};
+
+use netlist_query::{NetView, QueryError};
+
+const MAIN: &str = "* t\n.include 'inv.dspf'\n.model nch nmos level=1\n.model pch pmos level=1\nxi in out vdd 0 inv\nvdd vdd 0 1\nvin in 0 0.5\n.end\n";
+
+fn inv_dspf() -> String {
+    std::fs::read_to_string(repo("golden/cases/dspf_backannot/inv.dspf")).unwrap()
+}
+
+#[test]
+fn dspf_parasitic_lines_read_again() {
+    let deck = write_deck(
+        "stream_again",
+        &[("main.sp", MAIN), ("inv.dspf", &inv_dspf())],
+    );
+    let net = load(&deck.main);
+    // a parasitic element: its line, read from the file
+    let r2 = net.element_info("xi.r2").unwrap();
+    assert_eq!((r2.kind.as_str(), r2.loc.line), ("resistor", 14));
+    assert!(r2.loc.file.ends_with("inv.dspf"), "{}", r2.loc.file);
+    let nets: Vec<&str> = r2.pins.iter().map(|p| p.net.as_str()).collect();
+    assert_eq!(nets, ["A:1", "MN1:G"]);
+    let v = net.resolve_element("xi.r2").unwrap();
+    assert_eq!(v.params[0].value, Some(5.0));
+    // the text of the definition is the file's, with its parasitic lines
+    let text = net.subckt_text("inv", &all_page()).unwrap();
+    assert!(text.lines.items.iter().any(|l| l == "R2 A:1 MN1:G 5"));
+    assert_eq!(text.first_line, 7);
+    // the diagnostics name the lines of the file
+    let p = net
+        .net_info("xi", "A", NetView::Physical, &all_page())
+        .unwrap();
+    assert_eq!(p.total, 10);
+}
+
+#[test]
+fn dspf_changed_since_the_load() {
+    let deck = write_deck(
+        "stream_changed",
+        &[("main.sp", MAIN), ("inv.dspf", &inv_dspf())],
+    );
+    let net = load(&deck.main);
+    std::fs::write(
+        deck.dir.join("inv.dspf"),
+        format!("{}* edited\n", inv_dspf()),
+    )
+    .unwrap();
+    // what the load kept still answers
+    let a = net
+        .net_info("xi", "A", NetView::Logical, &all_page())
+        .unwrap();
+    assert_eq!(a.parasitics.unwrap().r_count, 3);
+    // what reads the file again says that it changed
+    let err = net
+        .net_info("xi", "A", NetView::Physical, &all_page())
+        .unwrap_err();
+    assert!(
+        matches!(&err, QueryError::SourceChanged(m) if m.contains("changed since the load")),
+        "{err:?}"
+    );
+    assert!(matches!(
+        net.element_info("xi.r1"),
+        Err(QueryError::SourceChanged(_))
+    ));
+    // a file that is gone
+    std::fs::remove_file(deck.dir.join("inv.dspf")).unwrap();
+    assert!(matches!(
+        net.subckt_text("inv", &all_page()),
+        Err(QueryError::SourceChanged(_))
+    ));
+}

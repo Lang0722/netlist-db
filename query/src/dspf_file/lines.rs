@@ -14,7 +14,7 @@ use std::{
 };
 
 /// The bytes read at a time.
-const CHUNK: usize = 4 << 20;
+const CHUNK: usize = 1 << 20;
 
 /// A place to start reading at: the byte offset of the start of a line,
 /// and its number (from 1).

@@ -238,3 +238,40 @@ impl Sink for Keep {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{BlockLimit, read_included_with};
+
+    /// The text that the parser reads, and a block over the limit.
+    #[test]
+    fn kept_text_and_a_block_too_large() {
+        let dir = std::env::temp_dir().join(format!("dspf-included-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.dspf");
+        let text = "*|DSPF 1.0\n.SUBCKT t A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nR1 A A:1 10\n+ $ comment\nC1 A:1 0 1f\n*|NET B 2e-15\n*|P (B I 0 0 0)\nR2 B B:1 1\nR3 B:1 B:2 2\nRX B:2 A 5\nC2 B:2 0 1f\n* Instance Section\nM1 A B 0 0 n\n.ENDS\n";
+        std::fs::write(&path, text).unwrap();
+        let (kept, read) = read_included_with(&path, BlockLimit(1 << 20)).unwrap();
+        // the records of the first block follow a line that the parser
+        // reads; `RX` touches the net `A`: a device
+        assert_eq!(
+            kept.text,
+            "*|DSPF 1.0\n.SUBCKT t A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nRX B:2 A 5\n* Instance Section\nM1 A B 0 0 n\n.ENDS\n"
+        );
+        let lines: Vec<u32> = (1..=8).map(|t| read.lines.file_line(t)).collect();
+        assert_eq!(lines, [1, 2, 3, 4, 12, 14, 15, 16]);
+        assert_eq!((read.stray, read.stray_line), (1, Some(12)));
+        let b = &read.blocks[1].net;
+        assert_eq!(
+            (b.r.count, b.r.sum, b.c.count, b.unchecked),
+            (2, 3.0, 1, false)
+        );
+        // over the limit: counted with no connectivity check, not held
+        let (kept, read) = read_included_with(&path, BlockLimit(8)).unwrap();
+        let b = &read.blocks[1].net;
+        assert_eq!((b.r.count, b.c.count, b.unchecked), (2, 1, true));
+        assert!(!kept.text.contains("R3 "), "{}", kept.text);
+        assert!(kept.text.contains("RX B:2 A 5"), "{}", kept.text);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

@@ -4,9 +4,10 @@
 //! timeout 180 cargo test --release -p netlist-query --test perf -- --ignored --test-threads=1 --nocapture
 //! ```
 //!
-//! The decks come from `query/benches/gen_big.py` (python3). Peak memory is
-//! measured in a child process for each deck (`perf_child`), so that the two
-//! decks do not share one peak.
+//! The decks come from `query/benches/gen_big.py` and, for the DSPF gate,
+//! `query/benches/gen_dspf.py` (python3). Peak memory is measured in a
+//! child process for each deck (`perf_child`), so that the two decks do not
+//! share one peak.
 
 use netlist_query::{LoadOptions, NetView, Netlist, Page, SubcktSort};
 use std::path::{Path, PathBuf};
@@ -42,6 +43,36 @@ fn deck(levels: u32, unused: bool) -> PathBuf {
             .unwrap()
             .success();
         assert!(ok, "gen_big.py failed");
+        std::fs::rename(&part, &path).unwrap();
+    }
+    path
+}
+
+/// The folder of the decks of `gen_dspf.py` with `nets` nets and
+/// `parasitics` parasitic elements per net (`post.sp` includes the DSPF,
+/// `pre.sp` back-annotates it), named with a hash of the script and
+/// written under a temporary name first, as [`deck`].
+fn dspf_decks(nets: u32, parasitics: u32) -> PathBuf {
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("benches/gen_dspf.py");
+    let mut h = std::hash::DefaultHasher::new();
+    std::hash::Hash::hash(&std::fs::read(&script).unwrap(), &mut h);
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("perf");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join(format!(
+        "dspf_{nets}_{parasitics}_{:016x}",
+        std::hash::Hasher::finish(&h)
+    ));
+    if !path.exists() {
+        let part = path.with_extension("part");
+        _ = std::fs::remove_dir_all(&part);
+        let ok = Command::new("python3")
+            .arg(&script)
+            .args([nets.to_string(), parasitics.to_string()])
+            .arg(&part)
+            .status()
+            .unwrap()
+            .success();
+        assert!(ok, "gen_dspf.py failed");
         std::fs::rename(&part, &path).unwrap();
     }
     path
@@ -96,6 +127,49 @@ fn perf_child() {
     let net = Netlist::load(&LoadOptions::new(PathBuf::from(path))).unwrap();
     assert!(net.summary().expanded_devices.is_some());
     println!("PERF_RSS {}", peak_rss());
+}
+
+/// The memory of a DSPF does not grow with its parasitic lines: two files
+/// with the same 50,000 nets, records and devices, with 8 and with 80
+/// parasitic elements per net (about 25 MB and 170 MB), included and
+/// back-annotated. The sizes are modest on purpose: the gate compares the
+/// two counts, it does not need a big file, and even a loader that holds
+/// the whole file (about 10x its size, as before the stream) stays under
+/// 2 GB, so the gate is safe on a small machine. Measured on the
+/// development VM: 1.00-1.02x in both modes (the load holds one block at a
+/// time); the gate allows 1.15x for the noise of the allocator.
+#[test]
+#[ignore]
+fn perf_dspf_gate() {
+    if cfg!(debug_assertions) {
+        panic!("the perf gate runs in release: cargo test --release ...");
+    }
+    let few = dspf_decks(50_000, 8);
+    let many = dspf_decks(50_000, 80);
+    let mb = |b: u64| b as f64 / 1e6;
+    let mut report = Vec::new();
+    for deck in ["post.sp", "pre.sp"] {
+        let (a, b) = (few.join(deck), many.join(deck));
+        let net = Netlist::load(&LoadOptions::new(b.clone())).unwrap();
+        let f = &net.summary().dspf[0];
+        assert_eq!(
+            (f.nets, f.resistors, f.capacitors),
+            (50_000, 2_000_000, 2_000_000)
+        );
+        drop(net);
+        let (rss_a, rss_b) = (child_rss(&a), child_rss(&b));
+        report.push(format!(
+            "{deck}: 8 per net {:.0} MB, 80 per net {:.0} MB ({:.2}x)",
+            mb(rss_a),
+            mb(rss_b),
+            rss_b as f64 / rss_a as f64
+        ));
+        assert!(
+            (rss_b as f64) < 1.15 * rss_a as f64,
+            "{deck}: memory grows with the parasitic lines: {rss_a} -> {rss_b}"
+        );
+    }
+    println!("PERF DSPF peak RSS {}", report.join("; "));
 }
 
 fn timed<T>(f: impl FnOnce() -> T) -> (T, Duration) {
