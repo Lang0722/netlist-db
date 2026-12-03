@@ -49,6 +49,9 @@ pub(crate) struct Overlay {
     kept: Arena<Kept>,
     /// By (definition, the file and line of the statement): its index.
     by_line: Mutex<FxMap<(DefId, LocIdx), usize>>,
+    /// By (definition, element name in lowercase): its index (with
+    /// [`KEPT`]), so that a name asked again is not looked for again.
+    by_name: Mutex<FxMap<(DefId, Box<str>), ElemIdx>>,
 }
 
 impl Overlay {
@@ -75,6 +78,25 @@ impl Overlay {
         let k = self.kept.push(kept);
         by_line.insert((holder, at), k);
         Some(KEPT | k)
+    }
+
+    /// The kept element named `name` (lowercase) in `holder`, when a query
+    /// found it already.
+    pub(crate) fn named(&self, holder: DefId, name: &str) -> Option<ElemIdx> {
+        let by_name = self
+            .by_name
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        by_name.get(&(holder, Box::from(name))).copied()
+    }
+
+    /// Notes that the kept element `i` of `holder` is named `name`
+    /// (lowercase).
+    pub(crate) fn name(&self, holder: DefId, name: &str, i: ElemIdx) {
+        self.by_name
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert((holder, name.into()), i);
     }
 
     fn get(&self, i: ElemIdx) -> &Kept {

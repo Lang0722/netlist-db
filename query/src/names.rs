@@ -75,7 +75,11 @@ pub(crate) fn suggest<'a>(
 /// `key` holds `lower` (the wanted name `w`, lowercase), of 3 bytes or
 /// more.
 fn holds_wanted(w: &[u8], lower: &str, key: &str) -> bool {
-    w.len() >= 3 && key.to_ascii_lowercase().contains(lower)
+    w.len() >= 3
+        && key
+            .as_bytes()
+            .windows(lower.len())
+            .any(|k| k.eq_ignore_ascii_case(lower.as_bytes()))
 }
 
 /// [`suggest`] can give `key` for `wanted`: it is close to it, or holds it.

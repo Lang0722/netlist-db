@@ -278,7 +278,8 @@ impl Netlist {
                         }
                     }
                 }
-                false
+                // found: the close names are not needed
+                facts.block.is_some() && facts.touched
             })?;
         }
         facts.close = close.into_values().collect();
@@ -314,7 +315,7 @@ impl Netlist {
                         close.insert(n.into(), written.unwrap_or_else(|| n.to_owned()));
                     }
                 }
-                false
+                found.is_some()
             })?;
             if let Some((line, statement)) = found.take() {
                 return Ok((

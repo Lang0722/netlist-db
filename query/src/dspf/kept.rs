@@ -43,9 +43,14 @@ impl Netlist {
             return Err(err);
         };
         let rest = &full[pos..];
+        let lower = rest.to_ascii_lowercase();
+        if let Some(i) = self.kept.named(def, &lower) {
+            return w.into_element(i, rest).ok_or(err);
+        }
         let (line, close) = self.parasitic_named(def, rest)?;
         if let Some(found) = line {
             let i = self.keep_parasitic(def, &found)?;
+            self.kept.name(def, &lower, i);
             return w.into_element(i, rest).ok_or(err);
         }
         let segment = rest.split('.').next().unwrap_or(rest);
