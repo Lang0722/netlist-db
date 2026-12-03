@@ -22,7 +22,12 @@
 //! because the rule reads the nets of `crate::netkey` too.
 
 use super::IncludedDspf;
-use crate::{Netlist, api::QueryError, names::FxSet, netkey::DefNets};
+use crate::{
+    Netlist,
+    api::{NetView, QueryError},
+    names::FxSet,
+    netkey::DefNets,
+};
 use std::borrow::Cow;
 
 /// The net of a node (see the module doc).
@@ -132,6 +137,21 @@ impl Netlist {
             joined_blocks(self, nets, d, key, Some(i))
         } else {
             LogicalNet::block(d, i, key)
+        }
+    }
+
+    /// The positions of the ports of the definition of `nets` on the net
+    /// with key `key`, in order, as `view` reads the nets: in the logical
+    /// view, the ports whose logical net it is (a port that is a node of a
+    /// DSPF net is on that net); in the physical view, those whose node,
+    /// or `.connect` net, it is. `net_info` and `trace_net` both ask this.
+    pub(crate) fn ports_on_net(&self, nets: &DefNets<'_>, view: NetView, key: u32) -> Vec<usize> {
+        let ports = &self.defs[nets.def().idx()].ports;
+        match view {
+            NetView::Physical => nets.ports_on(key).collect(),
+            NetView::Logical => (0..ports.len())
+                .filter(|&p| self.logical_net(nets, self.net_key(ports[p])).key == key)
+                .collect(),
         }
     }
 

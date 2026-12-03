@@ -105,6 +105,7 @@ pub(crate) use format::is_dspf_file;
 pub(crate) use included::{
     IncludedFile, IncludedFiles, IncludedRead, attach_included, read_included,
 };
+pub(crate) use logical::LogicalNet;
 pub(crate) use lookup::ScopeLevel;
 pub(crate) use reread::{NodeFacts, ParasiticPin};
 

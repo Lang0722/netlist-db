@@ -332,8 +332,8 @@ impl<'n> Trace<'n> {
         let x = &hd.elements[xi];
         let pins = hd.element_pins(x);
         let (nets, above) = (net.def_nets(node.scope.def), net.def_nets(parent.scope.def));
-        let on_net = |port: Sym| net.logical_net(&nets, net.net_key(port)).key == step.key;
-        let on_port = d.ports.iter().any(|&port| on_net(port));
+        let on_net = net.ports_on_net(&nets, NetView::Logical, step.key);
+        let on_port = !on_net.is_empty();
         // as down: an `X` line whose node count is not the port count binds
         // no port
         let bound = if pins.len() == d.ports.len() {
@@ -345,10 +345,7 @@ impl<'n> Trace<'n> {
             self.notes.mismatch.add(|| format!("`{}` has {} nodes, but subckt `{}` has {} ports: HSPICE rejects the deck (diagnostic `port_count_mismatch`); the trace stops there", node.path, pins.len(), net.def_display(node.scope.def), d.ports.len()));
         }
         let from_net = net.syms.name(Sym(step.key));
-        for (p, &port) in bound.iter().enumerate() {
-            if !on_net(port) {
-                continue;
-            }
+        for &p in on_net.iter().filter(|&&p| p < bound.len()) {
             let m = pins[p];
             let to_key = net.logical_net(&above, net.net_key(m)).key;
             let hop = Hop {

@@ -1186,3 +1186,20 @@ fn dspf_included_into_two_definitions() {
         assert_eq!((counts.resistors, counts.capacitors), (5, 3), "{scope}");
     }
 }
+
+/// A port that is a node of a DSPF net of another name: `net_info` and
+/// `trace_net` agree that the net is on the port (the trace goes up
+/// through it, and `is_port` says so).
+#[test]
+fn dspf_port_on_a_net_of_another_name() {
+    let dspf = "*|DSPF 1.0\n.SUBCKT blk A Y\n*|NET n1 1e-15\n*|P (A I 0 0 0)\nR1 A n1:1 10\nR2 n1:1 M1:G 5\n* Instance Section\nM1 Y M1:G 0 0 n\n.ENDS\n";
+    let main = "* t\n.model n nmos level=1\n.include 'blk.dspf'\nxi in out blk\nv1 in 0 1\n.end\n";
+    let d = write_deck("port_other_name", &[("main.sp", main), ("blk.dspf", dspf)]);
+    let net = load(&d.main);
+    let n1 = info(&net, "xi", "n1", NetView::Logical);
+    let up = net
+        .trace_net("xi", "n1", TraceDir::Up, 3, &all_page())
+        .unwrap();
+    assert_eq!(up.hops.items.len(), 1, "{up:?}");
+    assert!(n1.is_port, "{n1:?}");
+}
