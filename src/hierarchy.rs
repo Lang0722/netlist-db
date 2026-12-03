@@ -9,7 +9,6 @@
 
 use crate::{Subckt, instance::InstanceCtx};
 use indexmap::IndexMap;
-use itertools::Itertools as _;
 use std::{collections::HashMap, iter::once, ptr};
 
 /// How deep [`Subckt::append`] and the model selector follow the instance
@@ -74,6 +73,7 @@ impl<'a, 's, F: Fn(&str) -> bool> Appender<'_, 'a, 's, F> {
                 .iter()
                 .map(|s| s.name)
                 .chain(once(ckt.name))
+                .collect::<Vec<_>>()
                 .join(" -> ");
             return Err(format!(
                 "{}: subckt `{}` instantiates itself ({cycle})",
@@ -123,6 +123,7 @@ impl<'a, 's, F: Fn(&str) -> bool> Appender<'_, 'a, 's, F> {
             .iter()
             .map(|inst| **inst)
             .chain(once(cktname))
+            .collect::<Vec<_>>()
             .join(".")
     }
 
@@ -141,11 +142,10 @@ impl<'a, 's, F: Fn(&str) -> bool> Appender<'_, 'a, 's, F> {
             _ = nodes_map.remove(&port.to_lowercase());
         }
         let inst_path = &*self.inst_path;
-        self.internal_nodes.extend(
-            nodes_map
-                .into_values()
-                .map(|n| inst_path.iter().copied().chain(once(n)).join(".")),
-        );
+        self.internal_nodes.extend(nodes_map.into_values().map(|n| {
+            let path = inst_path.iter().copied().chain(once(n));
+            path.copied().collect::<Vec<_>>().join(".")
+        }));
     }
 }
 

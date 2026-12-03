@@ -12,7 +12,6 @@ use crate::{
     instance::{self, Instance},
     level_order::in_order,
 };
-use itertools::Either;
 use std::{iter::once, ptr};
 
 /// One level of an instance path: the top level, or a subckt instance
@@ -134,13 +133,15 @@ pub(super) fn lines<'a, 's>(
     ast: &'a AST<'s>,
     active: &Active<'a, 's>,
 ) -> impl Iterator<Item = &'a Instance<'s>> {
-    if ast.cond.is_empty() {
-        Either::Left(ast.instance.iter())
+    // the lines as they are, or in the order of the active branches (one of
+    // the two is empty)
+    let (plain, ordered) = if ast.cond.is_empty() {
+        (&ast.instance[..], Vec::new())
     } else {
-        Either::Right(
-            in_order(ast, &active.branches, &|a| &a.instance, &|at| at.instance).into_iter(),
-        )
-    }
+        let ordered = in_order(ast, &active.branches, &|a| &a.instance, &|at| at.instance);
+        (&[][..], ordered)
+    };
+    plain.iter().chain(ordered)
 }
 
 /// The error of a condition that could not be computed
