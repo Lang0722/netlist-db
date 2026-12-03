@@ -85,10 +85,13 @@ fn simulator_lang(i: LocatedSpan) -> Option<(LocatedSpan, ParseError)> {
         return Some((rest, ParseErrorInner::NonHspice(msg.to_owned()).record(i)));
     }
     let text: &str = rest.fragment();
-    let (end, until) = match back_to_spice(text) {
-        // stop at the newline before that line, which is the next statement
+    // `rest` is at the line end of this statement (or the end of the
+    // input): the lines after it start one byte later
+    let (end, until) = match text.strip_prefix('\n').and_then(back_to_spice) {
+        // stop at the line end before that line (at `start` of `text`),
+        // so that the line is the next statement
         Some(start) => (
-            rest.take_from(start - 1),
+            rest.take_from(start),
             "up to the next `simulator lang=spice`",
         ),
         None => (rest.take_from(text.len()), "to the end of the file"),
@@ -101,22 +104,21 @@ fn simulator_lang(i: LocatedSpan) -> Option<(LocatedSpan, ParseError)> {
 /// Where the first line of `text` that is `simulator lang=spice` starts: the
 /// words in any ASCII letter case, spaces and tabs before them and around
 /// `=`, at least one between `simulator` and `lang`, and any text after
-/// `spice` once its word ends. As in `match_lib`, a word ends where
-/// `char::is_alphanumeric` and `_` end, so `spice²` is not `spice`.
+/// `spice` once its word ends. As in `match_lib`, a word ends where the
+/// characters of `tokens::is_key` (`char::is_alphanumeric` and `_`) end, so
+/// `spice²` is not `spice`.
 fn back_to_spice(text: &str) -> Option<usize> {
-    /// `s` after its start `word`, in any ASCII letter case
-    fn after<'a>(s: &'a str, word: &str) -> Option<&'a str> {
-        let head = s.get(..word.len())?;
-        head.eq_ignore_ascii_case(word).then(|| &s[word.len()..])
-    }
-    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    use super::{lines::strip_prefix_ci, tokens::is_key};
+    const SPACES: [char; 2] = [' ', '\t'];
     let is_spice_line = |line: &str| {
-        let s = after(line.trim_start_matches([' ', '\t']), "simulator")?;
-        let t = s.trim_start_matches([' ', '\t']);
-        let s = after(t, "lang").filter(|_| t.len() < s.len())?;
-        let s = s.trim_start_matches([' ', '\t']).strip_prefix('=')?;
-        let s = after(s.trim_start_matches([' ', '\t']), "spice")?;
-        (!s.starts_with(is_word)).then_some(())
+        let s = strip_prefix_ci(line.trim_start_matches(SPACES), "simulator")?;
+        // at least one space between `simulator` and `lang`
+        let s = s.strip_prefix(SPACES)?.trim_start_matches(SPACES);
+        let s = strip_prefix_ci(s, "lang")?;
+        let s = s.trim_start_matches(SPACES).strip_prefix('=')?;
+        let s = strip_prefix_ci(s.trim_start_matches(SPACES), "spice")?;
+        // and the word `spice` ends
+        (!s.starts_with(is_key)).then_some(())
     };
     let mut start = 0;
     for line in text.split('\n') {

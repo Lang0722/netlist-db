@@ -1,5 +1,6 @@
 //! Scans at the level of lines: where a blank region, a line, a logical line
-//! (a statement with its `+` lines) or the text after a line break ends.
+//! (a statement with its `+` lines) or the text after a line break ends,
+//! and the words that a scan of lines looks for ([`strip_prefix_ci`]).
 //!
 //! These are byte scans on the path of every statement: each one reads the
 //! bytes once, without a parser combinator.
@@ -176,6 +177,16 @@ pub(super) fn plus_line_after(s: &str) -> Option<usize> {
         }
     }
     None
+}
+
+/// `s` after `prefix`, when `s` starts with `prefix` in any ASCII letter
+/// case. (Whether a word ends there is the test `!rest.starts_with(is_key)`
+/// of `tokens::is_key`.)
+#[inline]
+pub(super) fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    let head = s.get(..prefix.len())?;
+    head.eq_ignore_ascii_case(prefix)
+        .then(|| &s[prefix.len()..])
 }
 
 /// The end of the line of `i` (before its newline)

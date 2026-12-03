@@ -1,6 +1,8 @@
 //! The text of one section of a `.lib` library file: a single pass over
 //! its lines that finds the section, and the blanking of the `.lib` lines
 //! of the sections inside it.
+use super::super::{lines::strip_prefix_ci, tokens::is_key};
+
 /// The section `section` of a library file: the text after `.lib section`,
 /// up to the next line that starts with `.endl` (the last such section, if
 /// there are several), and the number of the line where it starts (from 0).
@@ -8,12 +10,8 @@
 /// A library file is scanned once per section loaded from it, so this is a
 /// single pass over its lines (PDK model files are tens of MB).
 pub(super) fn match_lib(text: &str, section: &str) -> Option<(String, u32)> {
-    let starts_with = |s: &str, prefix: &str| {
-        s.get(..prefix.len())
-            .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
-    };
-    let is_word = |c: char| c.is_alphanumeric() || c == '_';
-    let last_is_word = section.chars().last().is_some_and(is_word);
+    // (a word ends where the characters of `is_key` end)
+    let last_is_word = section.ends_with(is_key);
     let mut found = None;
     // in a section: where its text starts, and where the run of blank lines
     // before the current line starts
@@ -28,7 +26,7 @@ pub(super) fn match_lib(text: &str, section: &str) -> Option<(String, u32)> {
             if t.is_empty() {
                 blank_from.get_or_insert(start);
             } else {
-                if starts_with(t, ".endl") && !t[5..].chars().next().is_some_and(is_word) {
+                if strip_prefix_ci(t, ".endl").is_some_and(|after| !after.starts_with(is_key)) {
                     found = Some((body, blank_from.unwrap_or(start)));
                     open = None;
                 }
@@ -36,17 +34,17 @@ pub(super) fn match_lib(text: &str, section: &str) -> Option<(String, u32)> {
             }
             continue;
         }
-        // `.lib section`, the name followed by the end of a word
-        if !section.is_empty() && starts_with(t, ".lib") {
-            let rest = &t[4..];
-            let name = rest.trim_start();
-            if name.len() < rest.len()
-                && starts_with(name, section)
-                && last_is_word != name[section.len()..].chars().next().is_some_and(is_word)
-            {
-                open = Some(end - name.len() + section.len());
-                blank_from = None;
-            }
+        // `.lib`, at least one space, and `section` at a word boundary: a
+        // word ends after it, or, when `section` does not end with a word
+        // character, a word starts
+        if !section.is_empty()
+            && let Some(rest) = strip_prefix_ci(t, ".lib")
+            && let Some(name) = rest.strip_prefix(char::is_whitespace)
+            && let Some(after) = strip_prefix_ci(name.trim_start(), section)
+            && last_is_word != after.starts_with(is_key)
+        {
+            open = Some(end - after.len());
+            blank_from = None;
         }
     }
     found.map(|(body, body_end)| {

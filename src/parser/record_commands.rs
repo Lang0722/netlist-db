@@ -93,17 +93,17 @@ type DataSep = for<'a> fn(LocatedSpan<'a>) -> IResult<LocatedSpan<'a>, ()>;
 /// The forms of `.data` are `.da`, `.dat`, `.daa` and `.data` (`.daa` is not
 /// a `.data` to [`canonical_cmd`]: `docs/KNOWN_ISSUES.md`, item 6), and those
 /// of `.enddata` are `.endd`, `.endda`, `.enddat` and `.enddata`. As in
-/// `match_lib`, a word ends where `char::is_alphanumeric` and `_` end, so
-/// `.data²` is not `.data`.
+/// `match_lib`, a word ends where the characters of `tokens::is_key`
+/// (`char::is_alphanumeric` and `_`) end, so `.data²` is not `.data`.
 fn has_enddata(text: &str) -> bool {
+    use super::tokens::is_key;
     const ENDDATA: [&str; 4] = ["endd", "endda", "enddat", "enddata"];
     const DATA: [&str; 4] = ["da", "dat", "daa", "data"];
-    let is_word = |c: char| c.is_alphanumeric() || c == '_';
     for line in text.split('\n') {
         let Some(t) = line.trim_start_matches([' ', '\t', '+']).strip_prefix('.') else {
             continue;
         };
-        let word = &t[..t.find(|c| !is_word(c)).unwrap_or(t.len())];
+        let word = &t[..t.find(|c| !is_key(c)).unwrap_or(t.len())];
         let is_one_of = |forms: &[&str]| forms.iter().any(|f| word.eq_ignore_ascii_case(f));
         if is_one_of(&ENDDATA) {
             return true;
