@@ -8,7 +8,8 @@ use std::sync::{Arc, OnceLock};
 
 use crate::{
     ast::{
-        DataBuilder, KeyValueBuilder, ModelBuilder, ParamFuncBuilder, UnknownBuilder, ValueBuilder,
+        ConnectBuilder, DataBuilder, KeyValueBuilder, ModelBuilder, ParamFuncBuilder,
+        UnknownBuilder, ValueBuilder,
     },
     err::ParseError,
     instance::InstanceBuilder,
@@ -48,6 +49,8 @@ pub struct LocalAST {
     pub param_func: Vec<ParamFuncBuilder>,
     /// `.global` node names
     pub global: Vec<Span>,
+    /// `.connect` statements, in line order
+    pub connect: Vec<ConnectBuilder>,
     /// The first and the last line of each `.prot`/`.protect` …
     /// `.unprot`/`.unprotect` region. The text in it is not parsed.
     pub protected: Vec<(u32, u32)>,
@@ -73,6 +76,7 @@ impl LocalAST {
             && self.param.is_empty()
             && self.param_func.is_empty()
             && self.global.is_empty()
+            && self.connect.is_empty()
             && self.protected.is_empty()
             && self.option.is_empty()
             && self.data.is_empty()

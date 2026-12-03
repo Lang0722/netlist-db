@@ -71,6 +71,7 @@ J1 d g s jmod
 + 3 4
 .enddata
 .global vdd
+.connect vdd vdd2
 .tran 1p 10n
 .meas tran t1 trig v(in) val=0.9 rise=1
 + targ v(out) val=0.9 fall=1

@@ -97,6 +97,8 @@ pub struct AST<'s> {
     pub param_func: Vec<ast::ParamFunc<'s>>,
     /// `.global` node names
     pub global: Vec<&'s str>,
+    /// `.connect` statements, in netlist order
+    pub connect: Vec<ast::Connect<'s>>,
     /// The first and the last line of each `.prot` … `.unprot` region (the
     /// text in it is not parsed)
     pub protected: Vec<(u32, u32)>,

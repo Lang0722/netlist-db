@@ -18,7 +18,6 @@ pub(super) const KNOWN_COMMANDS: &[&str] = &[
     "appendmodel",
     "biaschk",
     "check",
-    "connect",
     "dc",
     "dcmatch",
     "dcvolt",

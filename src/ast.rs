@@ -1,7 +1,7 @@
 //! The statements of a netlist other than element lines (values, models,
-//! `.param` functions, `.data`, unknown commands), as builder types (texts
-//! are [`Span`]s) and, through the `Builder` derive, as built types (texts
-//! are `&str`).
+//! `.param` functions, `.connect`, `.data`, unknown commands), as builder
+//! types (texts are [`Span`]s) and, through the `Builder` derive, as built
+//! types (texts are `&str`).
 //!
 //! The parse structure (the segments of a file, `.subckt` bodies, title
 //! and `.end` lines) is in [`crate::parse_tree`].
@@ -36,6 +36,15 @@ pub struct ParamFuncBuilder {
     pub args: Vec<Span>,
     /// The expression, without its quotes.
     pub body: Span,
+}
+
+/// A `.connect node1 node2` statement: HSPICE evaluates the two nodes as
+/// one node, `node1` replacing `node2`. The parser keeps the names as
+/// written; what the statement does to the nets is the reader's job.
+#[derive(Debug, Clone, Copy, Builder)]
+pub struct ConnectBuilder {
+    pub node1: Span,
+    pub node2: Span,
 }
 
 /// A dot-command that is not modeled (e.g. `.tran`, `.meas`, `.global`).

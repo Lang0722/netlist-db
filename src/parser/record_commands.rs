@@ -1,5 +1,5 @@
 //! The parsers of the dot commands that become records: the text after the
-//! command name of `.model`, `.data`, `.ic` and `.nodeset`.
+//! command name of `.model`, `.data`, `.ic`, `.nodeset` and `.connect`.
 use regex::Regex;
 use std::sync::LazyLock;
 
@@ -14,15 +14,17 @@ use nom::{
 };
 
 use super::command_names::canonical_cmd;
+use super::lines::statement_end;
 use super::tokens::{
     equal, float_unit, integer, item_sep, key, key_str, key_value, loss_sep, multiline_sep, name,
     name_str, node_sep, path, trailing_delims, v, value,
 };
 use crate::{
     ast::{
-        DataBuilder, DataFileBuilder, DataFilesBuilder, DataValuesBuilder, ModelBuilder,
-        PnameColNumBuilder, ValueBuilder,
+        ConnectBuilder, DataBuilder, DataFileBuilder, DataFilesBuilder, DataValuesBuilder,
+        ModelBuilder, PnameColNumBuilder, ValueBuilder,
     },
+    err::ParseErrorInner,
     span::{LocatedSpan, Span},
 };
 
@@ -301,4 +303,24 @@ pub(super) fn node_volts(
         },
     )
     .parse_complete(i)
+}
+
+/// ``` spice
+/// .CONNECT node1 node2
+/// ```
+/// Exactly two node names (separated as the names of `.global`), and
+/// nothing after them. Anything else fails with
+/// [`ParseErrorInner::ConnectNodes`], so the statement is skipped.
+pub(super) fn connect(
+    i: LocatedSpan<'_>,
+) -> Result<(LocatedSpan<'_>, ConnectBuilder), ParseErrorInner> {
+    let (rest, names) = many0(preceded(node_sep, name)).parse_complete(i)?;
+    let next = statement_end(rest);
+    match (names.as_slice(), next) {
+        (&[node1, node2], Ok(next)) => Ok((next, ConnectBuilder { node1, node2 })),
+        (_, next) => Err(ParseErrorInner::ConnectNodes {
+            names: names.len(),
+            other: next.is_err(),
+        }),
+    }
 }

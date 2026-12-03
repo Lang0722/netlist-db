@@ -563,6 +563,9 @@ pub trait SpiceFmt: Sized {
             write!(f, "\n.GLOBAL")?;
             display_inline(f, t.global.iter(), |t, f| write!(f, "{t}"), ' ', false)?;
         }
+        display_multiline(f, t.connect.iter(), |c, f| {
+            write!(f, ".CONNECT {} {}", c.node1, c.node2)
+        })?;
         display_multiline(f, t.model.iter(), |t, f| self.model(t, f))?;
         display_multiline(f, t.subckt.values(), |t, f| self.subckt(t, f))?;
         display_multiline(f, t.instance.iter(), |t, f| self.instance(t, f))?;

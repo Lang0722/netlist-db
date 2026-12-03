@@ -161,6 +161,7 @@ fn describe(err: &ParseErrorInner, text: &str, line: Option<&str>) -> (&'static 
         E::BadSource { .. } => ("bad_source", format!("{err}. {SKIPPED}")),
         E::NoValue { .. } => ("no_value", format!("{err}. {SKIPPED}")),
         E::BadValue { .. } => ("bad_value", format!("{err}. {SKIPPED}")),
+        E::ConnectNodes { .. } => ("connect_form", format!("{err}. {SKIPPED}")),
     }
 }
 

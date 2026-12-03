@@ -288,6 +288,39 @@ pub enum ParseErrorInner {
         /// `a resistor`, `a capacitor`, `an inductor`
         element: &'static str,
     },
+    /// A `.connect` line that is not two node names: none, one, more than
+    /// two, or a word that is not a node name (a `key=value`, a quoted
+    /// text). The statement is skipped (as a `.global` with no name).
+    #[error(
+        "`.connect` takes two node names (`.connect node1 node2`), but this line has {}",
+        connect_found(*names, *other)
+    )]
+    ConnectNodes {
+        /// The node names read before the end of the line, or before the
+        /// first word that is not a node name.
+        names: usize,
+        /// A word that is not a node name follows them.
+        other: bool,
+    },
+}
+
+/// What a `.connect` line with `names` node names has (`other`: then a word
+/// that is not a node name), for [`ParseErrorInner::ConnectNodes`].
+fn connect_found(names: usize, other: bool) -> String {
+    let count = match names {
+        0 => "no node name".to_owned(),
+        1 => "one node name".to_owned(),
+        n => format!("{n} node names"),
+    };
+    match (other, names) {
+        (false, _) => count,
+        (true, 0) => {
+            "a first word that is not a node name (a `key=value`, a quoted text, …)".to_owned()
+        }
+        (true, _) => format!(
+            "{count} and then a word that is not a node name (a `key=value`, a quoted text, …)"
+        ),
+    }
 }
 
 /// The keyword that usually closes a definition that `keyword` (`subckt`
@@ -383,7 +416,8 @@ impl ParseErrorInner {
             | Self::NotModelName { .. }
             | Self::BadSource { .. }
             | Self::NoValue { .. }
-            | Self::BadValue { .. } => Severity::SyntaxError,
+            | Self::BadValue { .. }
+            | Self::ConnectNodes { .. } => Severity::SyntaxError,
         }
     }
     /// Warnings are reported, but do not count as errors:

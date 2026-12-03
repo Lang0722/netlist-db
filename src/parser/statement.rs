@@ -19,7 +19,7 @@ use super::instance::{instance, unsupported_controlled_form};
 use super::lib_line::lib;
 use super::lines::{line_end, skip_blank, skip_statement, statement_end};
 use super::prot::{encrypted_block, unprot};
-use super::record_commands::{data, model, node_volts};
+use super::record_commands::{connect, data, model, node_volts};
 use super::subckt::{Body, Open, subckt_header};
 use super::tokens::{
     ParamItem, key_str, list_sep, loss_sep, multiline_sep, name, node_sep, option, param_item,
@@ -297,6 +297,7 @@ fn dot_command<'a>(
         "option" => dot_option(i, ast),
         "param" => dot_param(i, ast),
         "global" => dot_global(i, ast),
+        "connect" => dot_connect(i, ast),
         "protect" if !skip_prot => dot_protect_read(i, cmd, ast),
         "protect" => dot_protect_skipped(start, i, ast),
         "alter" => dot_alter(start, i, cmd, body),
@@ -429,6 +430,13 @@ fn dot_global<'a>(mut i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult
     i = statement_end(i)?;
     ast.global.extend(names);
     Ok((i, None))
+}
+
+/// `.connect`: see [`connect`]
+fn dot_connect<'a>(i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult<'a> {
+    let (next, c) = connect(i)?;
+    ast.connect.push(c);
+    Ok((next, None))
 }
 
 /// `.prot` when its region is read (`ParseOptions::skip_prot` is off): only a

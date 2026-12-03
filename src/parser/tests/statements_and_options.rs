@@ -1,4 +1,4 @@
-//! Whole decks: `.param` functions, `.global`, `.prot` regions, `.alter`,
+//! Whole decks: `.param` functions, `.global`, `.connect`, `.prot` regions, `.alter`,
 //! the title line, `.lib` overrides and analysis commands.
 use super::*;
 use super::{TempDir, error_lines, error_msgs, errors, names, opts, parse_text};
@@ -125,6 +125,90 @@ async fn global_parsed() {
     assert_eq!(error_lines(&parsed), [1]);
     let (ast, _) = files.build(parsed);
     assert!(ast.global.is_empty());
+    assert_eq!(names(&ast.instance), ["R1"]);
+}
+
+/// The `(node1, node2)` texts of `.connect` statements.
+fn connects<'a>(file: &'a str, c: &[crate::ast::ConnectBuilder]) -> Vec<(&'a str, &'a str)> {
+    c.iter()
+        .map(|c| (&file[&c.node1], &file[&c.node2]))
+        .collect()
+}
+
+#[tokio::test]
+async fn connect_parsed() {
+    // in its level: the top level, a `.subckt` body, an `.if` branch; any
+    // letter case, a `+` line, commas
+    let (parsed, files) = parse_text(
+        "connect",
+        ".connect a b\n.CONNECT B\n+ c\n.subckt s p q\n.connect p n1\nR1 n1 q 1\n.ends\n\
+         .if (1)\n.connect x,y\n.endif\nR1 a 0 1\n",
+    )
+    .await;
+    assert!(error_msgs(&parsed).is_empty(), "{:?}", error_msgs(&parsed));
+    let file = top_text(&parsed, &files);
+    let locals = top_locals(&parsed);
+    let top: Vec<_> = locals
+        .iter()
+        .flat_map(|l| connects(file, &l.connect))
+        .collect();
+    assert_eq!(top, [("a", "b"), ("B", "c"), ("x", "y")]);
+    assert_eq!(locals[0].connect[1].node2.line_num.get(), 3);
+    let (ast, has_err) = files.build(parsed);
+    assert!(!has_err);
+    let pairs = |c: &[crate::ast::Connect]| -> Vec<(String, String)> {
+        c.iter()
+            .map(|c| (c.node1.to_owned(), c.node2.to_owned()))
+            .collect()
+    };
+    let p = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+    assert_eq!(pairs(&ast.connect), [p("a", "b"), p("B", "c")]);
+    assert_eq!(pairs(&ast.subckt["s"].ast.connect), [p("p", "n1")]);
+    assert_eq!(pairs(&ast.cond[0].branches[0].ast.connect), [p("x", "y")]);
+    // not an unknown command any more
+    assert!(ast.unknown.is_empty(), "{:?}", ast.unknown);
+    let text = ast.to_string();
+    for line in [
+        ".CONNECT a b\n",
+        ".CONNECT B c\n",
+        ".CONNECT p n1\n",
+        ".CONNECT x y\n",
+    ] {
+        assert!(text.contains(line), "missing `{line}` in:\n{text}");
+    }
+}
+
+#[tokio::test]
+async fn connect_malformed() {
+    // not two node names: none, one, three, a `key=value`, a quoted text.
+    // Each line is one error and is skipped, as a `.global` with no name.
+    let (parsed, files) = parse_text(
+        "connect_bad",
+        ".connect\n.connect a\n.connect a b c\n.connect a=b\n.connect a 'b'\n.connect a b\nR1 a 0 1\n",
+    )
+    .await;
+    assert_eq!(error_lines(&parsed), [1, 2, 3, 4, 5]);
+    let msgs: Vec<String> = errors(&parsed).iter().map(|e| e.err.to_string()).collect();
+    let head = "`.connect` takes two node names (`.connect node1 node2`), but this line has";
+    assert_eq!(
+        msgs,
+        [
+            format!("{head} no node name"),
+            format!("{head} one node name"),
+            format!("{head} 3 node names"),
+            format!(
+                "{head} one node name and then a word that is not a node name (a `key=value`, a quoted text, …)"
+            ),
+            format!(
+                "{head} one node name and then a word that is not a node name (a `key=value`, a quoted text, …)"
+            ),
+        ]
+    );
+    assert!(errors(&parsed).iter().all(|e| !e.is_warning()));
+    let (ast, has_err) = files.build(parsed);
+    assert!(has_err);
+    assert_eq!(ast.connect.len(), 1);
+    assert_eq!((ast.connect[0].node1, ast.connect[0].node2), ("a", "b"));
     assert_eq!(names(&ast.instance), ["R1"]);
 }
 
