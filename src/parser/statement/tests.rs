@@ -574,3 +574,85 @@ fn back_to_spice_line() {
         assert_eq!(at(not), None, "{not:?}");
     }
 }
+
+/// What the `.param` statements of `text` (file-level statements) give: the
+/// items as `name=value` (a number, or a text in quotes), the functions as
+/// `name(args)=body`, then each diagnostic, with the word at its position.
+fn param_reading(text: &str) -> Vec<String> {
+    let i = span(text, 0);
+    let blocks = Blocks::new(i);
+    let mut ast = Default::default();
+    local_ast(i, None, &blocks, &mut ast);
+    let values = ast.param.iter().map(|kv| {
+        let kv = kv.build(text);
+        match kv.v {
+            Value::Num(f) => format!("{}={f}", kv.k),
+            Value::Expr(e) => format!("{}='{e}'", kv.k),
+        }
+    });
+    let funcs = ast.param_func.iter().map(|f| {
+        let args: Vec<&str> = f.args.iter().map(|a| &text[a]).collect();
+        format!("{}({})={}", &text[&f.name], args.join(","), &text[&f.body])
+    });
+    let diags = ast.errors.iter().map(|e| {
+        let at = e.pos.map_or("", |p| {
+            let rest = &text[p.start..];
+            &rest[..rest.find(char::is_whitespace).unwrap_or(rest.len())]
+        });
+        let label = if e.is_warning() { "warning" } else { "error" };
+        format!("{label} at `{at}`: {}", e.err)
+    });
+    values.chain(funcs).chain(diags).collect()
+}
+
+#[test]
+fn param_item_edges() {
+    // The forms next to an item without a value, as they are read: a
+    // function, a quoted empty value, values with operators and spaces,
+    // a `=` or a value on a `+` line, comments, and the forms that are
+    // errors.
+    const TRAILING: &str = "error at `.param`: text after the end of the statement";
+    let cases: &[(&str, &[&str])] = &[
+        (".param f1(x)='x*2'\n", &["f1(x)=x*2"]),
+        // a malformed function
+        (".param f2(x)=\n", &[TRAILING]),
+        (".param f3(x)\n", &[TRAILING]),
+        (".param f4(x\n", &[TRAILING]),
+        (".param f5(x)= g=1\n", &[TRAILING]),
+        // a quoted empty value is a value
+        (".param q1='' q2=\"\"\n", &["q1=''", "q2=''"]),
+        // the values of `values.rs` that hold spaces or operators
+        (".param x1 = a > b ? 1 : 2\n", &["x1='a > b ? 1 : 2'"]),
+        (".param z1 = a >= b\n", &["z1='a'", ">='b'"]),
+        (".param z2=a>=b\n", &["z2='a>=b'"]),
+        (".param z3=a>b?1:2 z4=1\n", &["z3='a>b?1:2'", "z4=1"]),
+        (".param p=max(1k, 3k)\n", &["p='max(1k, 3k)'"]),
+        // the `=` or the value on a `+` line
+        (".param u1 =\n+ 2\n", &["u1=2"]),
+        (".param u2\n+ =3\n", &["u2=3"]),
+        (".param u3= $ c\n+ 4\n", &["u3=4"]),
+        // no item
+        (".param\n", &[]),
+        (".param $ c\n", &[]),
+        // a comment after an item
+        (".param a=1 * c\n", &["a=1"]),
+        (".param a=1 $ c\n", &["a=1"]),
+        // a number as the key
+        (".param 5=1\n", &["5=1"]),
+        // errors
+        (".param 5\n", &[TRAILING]),
+        (".param 5a\n", &[TRAILING]),
+        (".param 5=\n", &[TRAILING]),
+        (".param y1 'abc'\n", &[TRAILING]),
+        (".param y2 (3)\n", &[TRAILING]),
+        (".param 'w3'=4\n", &[TRAILING]),
+        (".param n1 a > b ? 1 : 2\n", &[TRAILING]),
+        (".param a={x}\n", &[TRAILING]),
+        (".param a='{x}'\n", &[TRAILING]),
+        (".param a='x' =3\n", &[TRAILING]),
+        (".param a=b ==c\n", &[TRAILING]),
+    ];
+    for (text, want) in cases {
+        assert_eq!(param_reading(text), *want, "{text:?}");
+    }
+}
