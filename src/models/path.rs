@@ -129,19 +129,33 @@ pub(super) fn is_multiplier(kv: &KeyValue<'_>) -> bool {
 }
 
 /// The lines of `ast` and of its active branches, in netlist order
-pub(super) fn lines<'a, 's>(
-    ast: &'a AST<'s>,
-    active: &Active<'a, 's>,
-) -> impl Iterator<Item = &'a Instance<'s>> {
-    // the lines as they are, or in the order of the active branches (one of
-    // the two is empty)
-    let (plain, ordered) = if ast.cond.is_empty() {
-        (&ast.instance[..], Vec::new())
+pub(super) fn lines<'a, 's>(ast: &'a AST<'s>, active: &Active<'a, 's>) -> Lines<'a, 's> {
+    if ast.cond.is_empty() {
+        Lines::Plain(ast.instance.iter())
     } else {
         let ordered = in_order(ast, &active.branches, &|a| &a.instance, &|at| at.instance);
-        (&[][..], ordered)
-    };
-    plain.iter().chain(ordered)
+        Lines::Ordered(ordered.into_iter())
+    }
+}
+
+/// The lines of a level (see [`lines`])
+pub(super) enum Lines<'a, 's> {
+    /// A level with no `.if` block: its lines as they are
+    Plain(std::slice::Iter<'a, Instance<'s>>),
+    /// The lines of a level and of its active branches, in netlist order
+    Ordered(std::vec::IntoIter<&'a Instance<'s>>),
+}
+
+impl<'a, 's> Iterator for Lines<'a, 's> {
+    type Item = &'a Instance<'s>;
+
+    #[inline]
+    fn next(&mut self) -> Option<Self::Item> {
+        match self {
+            Lines::Plain(lines) => lines.next(),
+            Lines::Ordered(lines) => lines.next(),
+        }
+    }
 }
 
 /// The error of a condition that could not be computed
