@@ -26,6 +26,7 @@ async fn parse_path(
     let opts = ParseOptions {
         title_line,
         skip_prot: true,
+        supply: None,
         lib_override: lib_override
             .iter()
             .map(|(file, from, to)| LibOverride {

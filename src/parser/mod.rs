@@ -19,11 +19,12 @@ mod tokens;
 use alloc::sync::Arc;
 pub use command_names::canonical_cmd;
 pub(crate) use file_text::is_raw_byte;
+pub use file_text::{DecodedText, decode_text};
 pub use include::{IncludeLimits, IncludeStep, MAX_INCLUDE_DEPTH};
 use include::{read_include, search_includes};
 use manager::{ParseManager, spawn};
 use std::{
-    mem,
+    fmt, io, mem,
     path::{Path, PathBuf},
 };
 pub use subckt::MAX_NESTING;
@@ -77,6 +78,29 @@ pub struct LibOverride {
     pub to: String,
 }
 
+/// The texts that a caller supplies instead of the parser reading the
+/// files. The function gets the path of a file that is read as a whole (a
+/// top file, or an include that is not a `.lib` section), after the parser
+/// checked that an include names a regular file. It gives `None` for a
+/// file that the parser reads as usual, else the text of the file as
+/// [`decode_text`] gives it (or why the file cannot be read). It runs on a
+/// thread of the blocking pool, so a slow one does not hold the parse of
+/// the other files. The positions of the parse (lines, byte offsets) are
+/// those of the supplied text: a caller that leaves lines out maps them to
+/// the lines of the file itself.
+#[derive(Clone)]
+pub struct SupplyText(pub Arc<SupplyFn>);
+
+/// The function of a [`SupplyText`]: the text of the file at a path, or
+/// `None` for a file that the parser reads.
+pub type SupplyFn = dyn Fn(&Path) -> Option<io::Result<DecodedText>> + Send + Sync;
+
+impl fmt::Debug for SupplyText {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("SupplyText(..)")
+    }
+}
+
 /// Options of [`parse_top_multi_with`].
 #[derive(Debug, Clone)]
 pub struct ParseOptions {
@@ -92,18 +116,22 @@ pub struct ParseOptions {
     /// `Encrypted` warning. `true`: the text of every `.prot` region is
     /// skipped, and `LocalAST::protected` records its lines.
     pub skip_prot: bool,
+    /// The texts that the caller supplies (see [`SupplyText`]); `None`:
+    /// the parser reads every file.
+    pub supply: Option<SupplyText>,
 }
 
 impl Default for ParseOptions {
     /// The options of [`parse_top_multi`]: line 1 follows
-    /// [`TitleLine::NotDot`], no `.lib` section is overridden, and a plain
-    /// `.prot` region is read.
+    /// [`TitleLine::NotDot`], no `.lib` section is overridden, a plain
+    /// `.prot` region is read, and the parser reads every file.
     #[inline]
     fn default() -> Self {
         Self {
             title_line: TitleLine::NotDot,
             lib_override: Vec::new(),
             skip_prot: false,
+            supply: None,
         }
     }
 }

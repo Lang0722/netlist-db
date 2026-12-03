@@ -128,6 +128,7 @@ fn parse(opts: &LoadOptions) -> Result<(Parsed, Files), LoadError> {
         lib_override: opts.lib_override.clone(),
         // the loader reports a `.prot` region, and reads none of it
         skip_prot: true,
+        supply: None,
     };
     let file_id = FileId::Include {
         path: opts.path.clone(),

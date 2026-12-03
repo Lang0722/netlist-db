@@ -482,6 +482,7 @@ async fn lib_corner_params(lib_override: &[(&str, &str, &str)]) -> Vec<(String, 
     let opts = ParseOptions {
         title_line: TitleLine::Auto,
         skip_prot: true,
+        supply: None,
         lib_override: lib_override
             .iter()
             .map(|(file, from, to)| crate::LibOverride {

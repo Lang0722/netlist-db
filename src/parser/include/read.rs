@@ -4,7 +4,7 @@
 use super::super::{
     TitleLine,
     blocks::Blocks,
-    file_text::{Decoded, decode, is_raw_byte, join_continued_lines},
+    file_text::{DecodedText, decode, is_raw_byte, join_continued_lines},
     levels::{IncludeResult, parse_file_levels},
     manager::ParseManager,
     title::read_title,
@@ -156,13 +156,23 @@ enum Reader {
     Include,
 }
 
-/// The text of `path`. An include line must name a regular file: a device or a
-/// FIFO can give text with no end, or no text.
+/// What [`read_source`] gives: the bytes of a file, or the text that the
+/// caller supplied for it (`ParseOptions::supply`).
+enum Source {
+    Bytes(Vec<u8>),
+    Supplied(DecodedText),
+}
+
+/// The text of `path`: with `whole` (the file is read as a whole, not for a
+/// `.lib` section), the text that `ParseOptions::supply` gives for it, else
+/// its bytes. An include line must name a regular file: a device or a FIFO
+/// can give text with no end, or no text.
 async fn read_source(
     manager: &ParseManager,
     path: &Path,
     reader: Reader,
-) -> std::io::Result<Vec<u8>> {
+    whole: bool,
+) -> std::io::Result<Source> {
     let _open = manager
         .open_files
         .acquire()
@@ -174,20 +184,38 @@ async fn read_source(
             "not a regular file",
         ));
     }
-    tokio::fs::read(path).await
+    if whole && let Some(supply) = &manager.supply {
+        let supply = supply.0.clone();
+        let at = path.to_path_buf();
+        let supplied = tokio::task::spawn_blocking(move || supply(&at))
+            .await
+            .map_err(std::io::Error::other)?;
+        if let Some(text) = supplied {
+            return text.map(Source::Supplied);
+        }
+    }
+    tokio::fs::read(path).await.map(Source::Bytes)
+}
+
+/// The text of `source`: its bytes decoded, or the text supplied for it.
+fn decoded(source: Source) -> DecodedText {
+    match source {
+        Source::Bytes(bytes) => decode(bytes),
+        Source::Supplied(text) => text,
+    }
 }
 
 /// The text of a file read, as [`decode`] gives it: its own, or shared by the
 /// sections loaded from a library file
 enum LibText {
-    Own(Decoded),
-    Shared(Arc<Decoded>),
+    Own(DecodedText),
+    Shared(Arc<DecodedText>),
 }
 
 impl Deref for LibText {
-    type Target = Decoded;
+    type Target = DecodedText;
 
-    fn deref(&self) -> &Decoded {
+    fn deref(&self) -> &DecodedText {
         match self {
             Self::Own(decoded) => decoded,
             Self::Shared(shared) => shared,
@@ -222,9 +250,9 @@ async fn load_text(
                 .or_default()
                 .clone();
             cell.get_or_init(|| async {
-                read_source(manager, file_path, Reader::Include)
+                read_source(manager, file_path, Reader::Include, false)
                     .await
-                    .map(|bytes| Arc::new(decode(bytes)))
+                    .map(|source| Arc::new(decoded(source)))
                     .map_err(|e| (e.kind(), e.to_string()))
             })
             .await
@@ -232,9 +260,9 @@ async fn load_text(
             .map(LibText::Shared)
             .map_err(|(kind, msg)| std::io::Error::new(kind, msg))
         }
-        FileId::Include { .. } => read_source(manager, file_path, reader)
+        FileId::Include { .. } => read_source(manager, file_path, reader, true)
             .await
-            .map(|bytes| LibText::Own(decode(bytes))),
+            .map(|source| LibText::Own(decoded(source))),
     }
 }
 

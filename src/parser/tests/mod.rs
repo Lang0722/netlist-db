@@ -7,6 +7,7 @@ mod end_and_utf8;
 mod lib_nesting_title;
 mod recover;
 mod statements_and_options;
+mod supply;
 
 /// The options of the tests here, which are those of `netlist-query`
 pub(super) fn opts(title_line: TitleLine) -> ParseOptions {
@@ -14,6 +15,7 @@ pub(super) fn opts(title_line: TitleLine) -> ParseOptions {
         title_line,
         lib_override: Vec::new(),
         skip_prot: true,
+        supply: None,
     }
 }
 

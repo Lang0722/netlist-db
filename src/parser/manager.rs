@@ -10,7 +10,8 @@ use std::{
 use tokio::sync::{Mutex, OnceCell, Semaphore, oneshot};
 
 use super::ParseOptions;
-use super::file_text::Decoded;
+use super::SupplyText;
+use super::file_text::DecodedText;
 use crate::{
     err::ParseError,
     parse_tree::ASTBuilder,
@@ -59,6 +60,8 @@ pub(super) struct ParseManager {
     lib_override_matched: Vec<AtomicBool>,
     /// `ParseOptions::skip_prot`
     skip_prot: bool,
+    /// `ParseOptions::supply`
+    pub(super) supply: Option<SupplyText>,
     /// Where a relative include is looked for, after the folder of the file
     /// that includes it: the folders of the top files, then the working folder
     pub(super) roots: Vec<PathBuf>,
@@ -78,7 +81,7 @@ pub(super) struct Include {
     pub(super) res: Arc<std::sync::OnceLock<Result<ParsedId, ParseError>>>,
 }
 
-pub(super) type SharedText = Result<Arc<Decoded>, (std::io::ErrorKind, String)>;
+pub(super) type SharedText = Result<Arc<DecodedText>, (std::io::ErrorKind, String)>;
 
 /// One unit of outstanding work: [`ParseManager::wait`] does not return while
 /// a guard is alive. It is released on drop, so a task that panics still
@@ -135,6 +138,7 @@ impl ParseManager {
                 lib_override,
                 lib_override_matched,
                 skip_prot: opts.skip_prot,
+                supply: opts.supply.clone(),
                 roots,
                 deferred: StdMutex::new(Vec::new()),
             }),

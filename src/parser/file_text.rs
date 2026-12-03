@@ -23,14 +23,35 @@ fn with_raw_bytes(bytes: &[u8]) -> String {
     text
 }
 
-/// A file as text, as [`decode`] reads it
-#[derive(Debug)]
-pub(super) struct Decoded {
-    pub(super) text: String,
+/// A file as text, as the parser reads it ([`decode_text`]), and the lines
+/// where the reading found something to report. A caller that supplies the
+/// text of a file ([`super::SupplyText`]) gives it in this form.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DecodedText {
+    pub text: String,
     /// The first line with bytes that are not UTF-8
-    pub(super) first_non_utf8: Option<u32>,
+    pub first_non_utf8: Option<u32>,
     /// The lines that a lone CR ends, in order
-    pub(super) lone_cr: Vec<u32>,
+    pub lone_cr: Vec<u32>,
+}
+
+/// `bytes` as the parser reads a file before it parses it: byte order
+/// marks removed, form feeds as spaces, lone CR line ends as LF, each byte
+/// that is not UTF-8 as a private character, `//` comments as `$`
+/// comments, then the `\` line joins. Line `n` of the text is line `n` of
+/// the file, so the text of a run of whole lines (cut after a LF that ends
+/// no `\` join) reads as those lines of the text of the whole file.
+pub fn decode_text(bytes: Vec<u8>) -> DecodedText {
+    let DecodedText {
+        text,
+        first_non_utf8,
+        lone_cr,
+    } = decode(bytes);
+    DecodedText {
+        text: join_continued_lines(text),
+        first_non_utf8,
+        lone_cr,
+    }
 }
 
 /// Read a netlist as text: remove UTF-8 byte order marks (also from inside a
@@ -39,7 +60,7 @@ pub(super) struct Decoded {
 /// are read with [`raw_byte`], instead of rejecting the whole file. Also returns
 /// the first line with such bytes, and the lines that a lone CR ends (the
 /// lines of the text that this gives).
-pub(super) fn decode(bytes: Vec<u8>) -> Decoded {
+pub(super) fn decode(bytes: Vec<u8>) -> DecodedText {
     let (mut text, lossy) = match String::from_utf8(bytes) {
         Ok(text) => (text, false),
         Err(e) => (with_raw_bytes(e.as_bytes()), true),
@@ -86,7 +107,7 @@ pub(super) fn decode(bytes: Vec<u8>) -> Decoded {
         let at = text.find(is_raw_byte).unwrap_or(0);
         u32::try_from(text[..at].matches('\n').count() + 1).unwrap_or(u32::MAX)
     });
-    Decoded {
+    DecodedText {
         text,
         first_non_utf8: line,
         lone_cr,
