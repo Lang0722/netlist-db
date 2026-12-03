@@ -211,7 +211,22 @@ questions about it, in JSON, in pages:
   net that HSPICE uses for a pin on a node that `.connect` replaces.
 - DSPF parasitic files: included as netlist text, or given with
   `.option sim_dspf`. Parasitic R and C are not devices. A DSPF net is one
-  logical net, with its parasitic sums.
+  logical net, with its parasitic sums. DSPF names can be paths, with the
+  file's `*|DIVIDER` between the levels and its `*|DELIMITER` before a pin
+  (`*|NET XB0/mid`, `*|I (XB0/XI0/MN1:G XB0/XI0/MN1 G …)`). With
+  `.option sim_dspf`, a `*|NET` path below the scope gives parasitics to
+  that net of that instance (`net_info("xtop.xb0", "mid")`), a net asked
+  below the level where the file names it gets the block of the net that
+  the ports join it to (`net_info("xtop.xb0.xi0", "a")` for `*|NET IN`),
+  and the answer names the block (`dspf_net`, `dspf_scope`). The `*|I`
+  records are matched to devices and terminals; the names that do not fit
+  are reported by reason (`dspf_path_instance_missing`,
+  `dspf_path_net_missing`, `dspf_device_missing`, `dspf_pin_unknown`). In
+  a DSPF included as the netlist of a subckt, the paths of the hierarchy
+  it was extracted from answer too: `element_info("xtop.xb0.xi0.mn1")`
+  is the device `MXB0/XI0/MN1` of `xtop`, and `net_info("xtop.xb0", "mid")`
+  its net `XB0/mid`, each with a caveat; a path that resolves as written
+  is read as written.
 
 The same queries are available in Rust (`netlist_query::Netlist`), in Python
 (`pybind/`, module `netlist_db`) and as an MCP server (`mcp_server/`). The
@@ -310,6 +325,15 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   line is not read (the sum of the values is then `null`, with a caveat).
   An R or C line after a `*|NET` block that touches no node of the block is
   a device (Warning `dspf_device_in_block`).
+- DSPF names that are paths are not measured in HSPICE (only the flat case
+  is, golden `dspf_backannot`); `scripts/hspice_kit/dspf_hier/` holds the
+  probes. StarRC's conventions that the tool assumes (a net that crosses
+  levels has one `*|NET` block under its top-most name; a device below an
+  `X` path is written with its element letter in front, `MXB0/XI0/MN1`)
+  were not checked against the StarRC manual. A `.option sim_dspf` scope
+  that is a subckt gives the blocks below it to every instance of the
+  subckt; an instance of a subckt below the scope that is also used
+  elsewhere has parasitics only under the scope.
 - `.connect` follows the HSPICE manual (`node1` replaces `node2`; two
   ports of one subckt are an Error; nodes of different levels are not
   allowed), not measured HSPICE runs, and the tool chooses where the
@@ -413,7 +437,7 @@ states its one job; this table says where to start looking.
 | `element_info` | `query/src/element_info.rs` |
 | `net_info`, `trace_net`; net keys and the net index | `query/src/nets.rs`, `query/src/nets/trace.rs`, `query/src/netkey.rs` |
 | The nets that `.connect` joins: the rule, and the caveats of the answers | `query/src/netkey/joined.rs`, `query/src/nets/joined.rs` |
-| DSPF parasitic files | `query/src/dspf.rs`, `query/src/dspf/scan.rs` |
+| DSPF parasitic files | `query/src/dspf.rs`, `query/src/dspf/` (`scan`, names below a scope `below`, `terminal`, `fit_diags`, `lookup`), `query/src/paths/below.rs`; flattened paths: `query/src/flat.rs`, `query/src/paths/flattened.rs` |
 | Parameter resolution: the engine | `query/src/params/resolver.rs`, `funcs.rs`, `creation_order.rs`, `index.rs`, `budget.rs`, `graph.rs`, `fail.rs` |
 | `resolve_param`, `resolve_element`, `resolve_model` | `query/src/params/param.rs`, `element.rs`, `cards.rs` |
 | How an R, C or L line reads | `query/src/rcl.rs` |

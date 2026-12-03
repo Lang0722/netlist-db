@@ -73,6 +73,13 @@ Rules for all tools:
   is the HSPICE manual's, not measured: a caveat says so. The `.connect`
   fields (`connects`, `top_level_connects`, `joined_net`) are absent when
   there is nothing to report.
+- DSPF names can be paths (`XB0/mid`). With `.option sim_dspf`, a net
+  below the scope, or a net that ports join to a net that the file names
+  above it, has the parasitics of that `*|NET` block; `parasitics` then
+  gives `dspf_net` and `dspf_scope` (absent otherwise). In a subckt whose
+  netlist is a DSPF, a path of the hierarchy it was extracted from
+  (`xtop.xb0.xi0.mn1`, or the scope `xtop.xb0`) answers for the flattened
+  device or net (`mxb0/xi0/mn1`, `XB0/mid` of `xtop`), with a caveat.
 - A list comes in pages. Give `next_cursor` back as `cursor`. `limit` is at
   most 500.
 - An error is a JSON object with one key, `error`, that holds `kind`,
