@@ -81,7 +81,7 @@ impl Netlist {
             return Vec::new();
         }
         let elements = &self.defs[holder.idx()].elements;
-        let name = elements[i].name;
+        let name = self.element(holder, i).name;
         elements
             .iter()
             .filter(|o| o.name == name)

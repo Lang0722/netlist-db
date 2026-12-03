@@ -54,12 +54,15 @@ pub(super) fn totals(net: &Netlist, hier: &Hier, dspf_defs: &[bool]) -> Option<T
         if hier.defs[i].devices == 0 && !dspf_defs[i] {
             continue;
         }
-        for e in d.elements.iter().filter(|e| e.alter.is_none()) {
-            if e.parasitic {
-                let n = parasitics.entry(e.kind.name().to_owned()).or_default();
-                *n = n.checked_add(c)?;
-                continue;
+        // the parasitics of the included DSPF files in it
+        let counts = net.parasitic_counts.get(i).copied().unwrap_or_default();
+        for (kind, n) in ["resistor", "capacitor"].into_iter().zip(counts) {
+            if n > 0 {
+                let t = parasitics.entry(kind.to_owned()).or_default();
+                *t = t.checked_add(n.checked_mul(c)?)?;
             }
+        }
+        for e in d.elements.iter().filter(|e| e.alter.is_none()) {
             if let Some(k) = slot(e.kind) {
                 totals[k] = totals[k].checked_add(c)?;
                 names[k] = e.kind.name();

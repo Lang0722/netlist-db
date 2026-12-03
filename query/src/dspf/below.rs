@@ -5,13 +5,10 @@
 //! that do not resolve ([`NameFit`]). The rules are in the doc of
 //! [`crate::dspf`].
 
-use super::{
-    DspfNet,
-    scan::InstPin,
-    terminal::{names as terminal_names, terminal},
-};
+use super::terminal::{names as terminal_names, terminal};
 use crate::{
     Netlist,
+    dspf_file::Chars,
     model::{DefId, ElemKind},
     names::FxMap,
     netkey::NO_KEY,
@@ -190,55 +187,45 @@ fn def_has_net(net: &Netlist, def: DefId, key: u32) -> bool {
                 .any(|&p| net.net_key(p) == key))
 }
 
-/// The characters of a file.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct Chars {
-    pub(super) divider: char,
-    pub(super) delimiter: char,
-}
-
-/// Resolves the names of a back-annotated file: the blocks `nets` (their
-/// `key` is set when the deck has the name) and the `*|I` records `pins`,
-/// below the instance `scope`.
-pub(super) fn resolve_names(
-    net: &Netlist,
-    scope: BindScope,
-    chars: Chars,
-    nets: &[DspfNet],
-    pins: &[InstPin<'_>],
-) -> NameFit {
-    let def = scope.def;
-    let mut r = Resolver {
-        net,
-        tree: PathsBelow::new(net, scope, chars.divider),
-        chars,
-        fit: NameFit::default(),
-    };
-    for (b, n) in nets.iter().enumerate() {
-        if n.key.is_some_and(|k| def_has_net(net, def, k)) {
-            continue;
-        }
-        r.block(b as u32, &n.name);
-    }
-    for p in pins {
-        r.record(p);
-    }
-    let Resolver { tree, mut fit, .. } = r;
-    fit.below.finish(&tree);
-    fit
-}
-
-/// The state of [`resolve_names`].
-struct Resolver<'n> {
+/// Resolves the names of a back-annotated file below the instance of its
+/// scope: every block first, in order ([`Resolver::block`]), then each
+/// `*|I` record as the file is read ([`Resolver::record`]); only the
+/// counts and the first names of each reason are kept.
+pub(super) struct Resolver<'n> {
     net: &'n Netlist,
+    /// The definition of the scope.
+    def: DefId,
     tree: PathsBelow<'n>,
     chars: Chars,
     fit: NameFit,
 }
 
-impl Resolver<'_> {
-    /// Block `b` named `name`, which is no net of the scope.
-    fn block(&mut self, b: u32, name: &str) {
+impl<'n> Resolver<'n> {
+    /// A resolver below the instance `scope` for a file with `chars`.
+    pub(super) fn new(net: &'n Netlist, scope: BindScope, chars: Chars) -> Self {
+        Resolver {
+            net,
+            def: scope.def,
+            tree: PathsBelow::new(net, scope, chars.divider),
+            chars,
+            fit: NameFit::default(),
+        }
+    }
+
+    /// What the names resolved to.
+    pub(super) fn finish(self) -> NameFit {
+        let Resolver { tree, mut fit, .. } = self;
+        fit.below.finish(&tree);
+        fit
+    }
+
+    /// Block `b` named `name`, whose net key is `key` when the deck has
+    /// the name: nothing when it is a net of the scope, else a path below
+    /// the scope.
+    pub(super) fn block(&mut self, b: u32, name: &str, key: Option<u32>) {
+        if key.is_some_and(|k| def_has_net(self.net, self.def, k)) {
+            return;
+        }
         let div = self.chars.divider;
         let Some((above, local)) = name
             .rsplit_once(div)
@@ -271,11 +258,11 @@ impl Resolver<'_> {
         self.fit.below.add(at, key, b);
     }
 
-    /// The `*|I` record `p`.
-    fn record(&mut self, p: &InstPin<'_>) {
+    /// The `*|I` record of the pin `pin` of the instance path `inst`, as
+    /// written.
+    pub(super) fn record(&mut self, inst: &str, pin: &str) {
         self.fit.pins.records += 1;
         let div = self.chars.divider;
-        let inst = p.instance;
         self.fit.hierarchical |= inst.contains(div);
         let lower = inst.to_ascii_lowercase();
         let found = match self.tree.element(&lower) {
@@ -301,12 +288,12 @@ impl Resolver<'_> {
                 }
             },
         };
-        match self.pin_problem(found, p.pin) {
+        match self.pin_problem(found, pin) {
             None => self.fit.pins.resolved += 1,
             Some(why) => {
                 let d = self.chars.delimiter;
                 self.fit.misses[Reason::PinUnknown.idx()]
-                    .add(true, || format!("`{inst}{d}{}` ({why})", p.pin));
+                    .add(true, || format!("`{inst}{d}{pin}` ({why})"));
             }
         }
     }

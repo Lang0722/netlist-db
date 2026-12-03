@@ -204,6 +204,7 @@ impl<'p> Lower<'p> {
         walk.reading.push(id);
         let parsed = self.parsed;
         let file = &parsed.inner[id].1;
+        self.file_defs[id].push(def);
         if first {
             self.non_utf8(file, id);
         }

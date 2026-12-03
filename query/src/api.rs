@@ -104,6 +104,9 @@ pub enum QueryError {
     },
     /// An argument has a value that the query does not accept.
     BadArgument(String),
+    /// The answer needs to read a file again (the lines of a DSPF block),
+    /// and the file changed since the load or cannot be read.
+    SourceChanged(String),
 }
 
 impl fmt::Display for QueryError {
@@ -120,7 +123,7 @@ impl fmt::Display for QueryError {
                 }
                 Ok(())
             }
-            QueryError::BadArgument(msg) => f.write_str(msg),
+            QueryError::BadArgument(msg) | QueryError::SourceChanged(msg) => f.write_str(msg),
         }
     }
 }

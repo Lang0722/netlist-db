@@ -1,23 +1,38 @@
-//! The load pipeline of [`Netlist::load`]: parse the deck, lower the
-//! parser's builders into the model ([`crate::lower`]), keep the file
-//! texts, attach the included DSPF files, analyse the hierarchy
-//! ([`crate::hier`]), and attach the `.option sim_dspf` files.
+//! The load pipeline of [`Netlist::load`]: parse the deck (the parser gets
+//! each included DSPF without its parasitic lines, read as a stream by
+//! [`crate::dspf_file::read_included`]), lower the parser's builders into
+//! the model ([`crate::lower`]) and move its lines to the lines of the
+//! files ([`crate::line_map`]), keep the file texts, attach the blocks of
+//! the included DSPF files, analyse the hierarchy ([`crate::hier`]), and
+//! attach the `.option sim_dspf` files.
 //!
-//! The order is fixed: [`crate::dspf::attach_included`] marks the
-//! parasitic lines before [`crate::hier::analyze`] counts the devices (it
-//! gets the definitions with an included DSPF in its [`LoadFacts`]), and
-//! the diagnostics of the `.option sim_dspf` files come last (see
-//! [`Netlist::diagnostics`]).
+//! The order is fixed: [`crate::dspf::attach_included`] counts the
+//! parasitics of each definition before [`crate::hier::analyze`] counts
+//! the devices (it gets the definitions with an included DSPF in its
+//! [`LoadFacts`]), and the diagnostics of the `.option sim_dspf` files
+//! come last (see [`Netlist::diagnostics`]).
 
+use crate::parse::run_parser;
 use crate::{
     LoadOptions, Netlist,
     api::{Level, LoadError},
+    dspf::IncludedFiles,
+    dspf_file::{IncludedRead, is_dspf_file, read_included},
     hier::{self, LoadFacts},
+    line_map::{LineMap, map_model_lines},
     lower::{self, Lowered},
     model::SourceFile,
 };
-use netlist_db::parser::parse_top_multi_with;
+use netlist_db::parser::SupplyText;
 use netlist_db::{FileId, Files, ParseErrorInner, ParseOptions, Parsed, parse_tree::Segment};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+};
+
+/// The included DSPF files that the parser got from
+/// [`read_included`], by path.
+type Reads = Arc<Mutex<Vec<(PathBuf, IncludedRead)>>>;
 
 /// Parses and loads the deck of `opts`.
 pub(crate) fn load(opts: &LoadOptions) -> Result<Netlist, LoadError> {
@@ -31,17 +46,48 @@ pub(crate) fn load(opts: &LoadOptions) -> Result<Netlist, LoadError> {
         Ok(_) => {}
         Err(e) => return Err(LoadError::Io(format!("cannot read \"{shown}\": {e}"))),
     }
-    let (parsed, files) = parse(opts)?;
+    let reads = Reads::default();
+    let (parsed, files) = parse(opts, supply(reads.clone()))?;
     if let Some(e) = top_io_error(&parsed) {
         return Err(LoadError::Io(format!("cannot read \"{shown}\": {e}")));
     }
-    build(parsed, files, opts)
+    let reads = std::mem::take(&mut *reads.lock().unwrap_or_else(|p| p.into_inner()));
+    build_with(parsed, files, reads, opts)
+}
+
+/// What the parser reads of each included DSPF: [`read_included`] gives
+/// the text without the parasitic lines, and keeps the rest in `reads`.
+fn supply(reads: Reads) -> SupplyText {
+    SupplyText(Arc::new(move |path: &Path| {
+        if !is_dspf_file(path).unwrap_or(false) {
+            return None;
+        }
+        Some(read_included(path).map(|(text, read)| {
+            reads
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .push((path.to_path_buf(), read));
+            text
+        }))
+    }))
 }
 
 /// Builds the netlist from the parser's output for the deck of `opts`.
+#[cfg(test)]
 pub(crate) fn build(
     parsed: Parsed,
     files: Files,
+    opts: &LoadOptions,
+) -> Result<Netlist, LoadError> {
+    build_with(parsed, files, Vec::new(), opts)
+}
+
+/// [`build`], with the included DSPF files `reads` that the parser read
+/// without their parasitic lines.
+fn build_with(
+    parsed: Parsed,
+    files: Files,
+    reads: Vec<(PathBuf, IncludedRead)>,
     opts: &LoadOptions,
 ) -> Result<Netlist, LoadError> {
     let Files { inner: texts } = files;
@@ -56,14 +102,17 @@ pub(crate) fn build(
         .iter()
         .map(|(id, _)| id.path().display().to_string())
         .collect();
+    let (maps, reads) = line_maps(&parsed, reads);
     let Lowered {
         mut net,
         protected_regions,
-    } = lower::lower(&parsed, &texts, &paths, opts)?;
+        file_defs,
+    } = lower::lower(&parsed, &texts, &paths, &maps, opts)?;
+    map_model_lines(&mut net, &maps);
     net.distinct_files = distinct_files(&parsed);
-    net.files = source_files(&parsed, texts, paths);
+    net.files = source_files(texts, paths, maps);
     // the parasitics of included DSPF files are not devices
-    let dspf_diags = crate::dspf::attach_included(&mut net);
+    let dspf_diags = crate::dspf::attach_included(&mut net, IncludedFiles { reads, file_defs });
     net.diags.extend(dspf_diags);
     let facts = LoadFacts {
         errors: net.diags.iter().filter(|d| d.level == Level::Error).count(),
@@ -76,6 +125,29 @@ pub(crate) fn build(
     let dspf_diags = crate::dspf::attach_sim_dspf(&mut net);
     net.diags.extend(dspf_diags);
     Ok(net)
+}
+
+/// The line map of each file of `parsed` that the parser read without its
+/// parasitic lines, and the reads of those files, by `ParsedId`.
+fn line_maps(
+    parsed: &Parsed,
+    reads: Vec<(PathBuf, IncludedRead)>,
+) -> (Vec<Option<LineMap>>, Vec<(usize, IncludedRead)>) {
+    let mut maps = vec![None; parsed.inner.len()];
+    let mut by_file = Vec::new();
+    for (path, mut read) in reads {
+        let Some(i) = parsed
+            .inner
+            .iter()
+            .position(|(id, _)| matches!(id, FileId::Include { path: p } if *p == path))
+        else {
+            continue;
+        };
+        maps[i] = Some(std::mem::take(&mut read.lines));
+        by_file.push((i, read));
+    }
+    by_file.sort_by_key(|r| r.0);
+    (maps, by_file)
 }
 
 /// The number of distinct files of `parsed`: `a/../b.sp` and `b.sp` are
@@ -91,21 +163,18 @@ fn distinct_files(parsed: &Parsed) -> usize {
     canon.len()
 }
 
-/// The loaded files, by the parser's `ParsedId`: their paths, `.lib`
-/// sections and texts.
-fn source_files(parsed: &Parsed, texts: Vec<String>, paths: Vec<String>) -> Vec<SourceFile> {
+/// The loaded files, by the parser's `ParsedId`: their paths, texts, and
+/// the line maps of the texts that left lines out.
+fn source_files(
+    texts: Vec<String>,
+    paths: Vec<String>,
+    maps: Vec<Option<LineMap>>,
+) -> Vec<SourceFile> {
     texts
         .into_iter()
-        .zip(&parsed.inner)
         .zip(paths)
-        .map(|((text, (id, _)), path)| SourceFile {
-            path,
-            section: match id {
-                FileId::Section { section, .. } => Some(section.clone()),
-                FileId::Include { .. } => None,
-            },
-            text,
-        })
+        .zip(maps)
+        .map(|((text, path), lines)| SourceFile { path, text, lines })
         .collect()
 }
 
@@ -120,32 +189,19 @@ fn append_diags<T>(diags: &mut Vec<T>, mut later: Vec<T>) {
     }
 }
 
-/// Runs the parser on a tokio current-thread runtime. Inside a runtime
-/// (where `block_on` panics) it runs on a thread of its own.
-fn parse(opts: &LoadOptions) -> Result<(Parsed, Files), LoadError> {
+/// Parses the deck of `opts`, the included DSPF files from `supply`.
+fn parse(opts: &LoadOptions, supply: SupplyText) -> Result<(Parsed, Files), LoadError> {
     let popts = ParseOptions {
         title_line: opts.title_line,
         lib_override: opts.lib_override.clone(),
         // the loader reports a `.prot` region, and reads none of it
         skip_prot: true,
-        supply: None,
+        supply: Some(supply),
     };
     let file_id = FileId::Include {
         path: opts.path.clone(),
     };
-    let run = move || {
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|e| LoadError::Io(format!("cannot start the parser: {e}")))?;
-        Ok(rt.block_on(parse_top_multi_with(std::iter::once(file_id), &popts)))
-    };
-    if tokio::runtime::Handle::try_current().is_ok() {
-        std::thread::scope(|s| s.spawn(run).join())
-            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-    } else {
-        run()
-    }
+    run_parser(file_id, &popts)
 }
 
 /// The error of a top file that could not be read (the parser then gives a

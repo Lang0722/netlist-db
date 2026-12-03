@@ -17,17 +17,28 @@ pub(crate) struct Flattened {
     pub(crate) divider: char,
     /// The prefixes of the names of the definition that end at a divider
     /// (lowercase, with the divider): of its node names and its element
-    /// names, also without their first letter. Built on first use.
+    /// names, also without their first letter. Those of its parasitic
+    /// lines come from the read of the file; the others are added on first
+    /// use.
     prefixes: OnceLock<FxSet<Box<str>>>,
+    parasitic_prefixes: FxSet<Box<str>>,
 }
 
 impl Flattened {
-    pub(crate) fn new(def: DefId, file: String, divider: char) -> Self {
+    /// The definition `def` whose netlist is the DSPF `file`, with its
+    /// divider and the prefixes of the names of its parasitic lines.
+    pub(crate) fn new(
+        def: DefId,
+        file: String,
+        divider: char,
+        parasitic_prefixes: FxSet<Box<str>>,
+    ) -> Self {
         Flattened {
             def,
             file,
             divider,
             prefixes: OnceLock::new(),
+            parasitic_prefixes,
         }
     }
 
@@ -44,7 +55,7 @@ impl Flattened {
         let d = &net.defs[self.def.idx()];
         let mut names: FxSet<Sym> = d.pins.iter().copied().collect();
         names.extend(d.elements.iter().map(|e| e.name));
-        let mut out = FxSet::default();
+        let mut out = self.parasitic_prefixes.clone();
         for s in names {
             let name = net.syms.name(s).to_ascii_lowercase();
             let mut add = |n: &str| {

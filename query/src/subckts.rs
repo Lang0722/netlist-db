@@ -204,7 +204,7 @@ impl Netlist {
             .elements
             .iter()
             .enumerate()
-            .filter(|(_, e)| e.alter.is_none() && !e.parasitic)
+            .filter(|(_, e)| e.alter.is_none())
             .collect();
         let elements = api::page(first_run.iter(), page)?.map(|&(i, e)| ElementBrief {
             name: self.syms.name(e.name).to_owned(),
@@ -296,18 +296,35 @@ impl Netlist {
     pub fn subckt_text(&self, name: &str, page: &Page) -> Result<SubcktText, QueryError> {
         let id = self.subckt_by_name(name)?;
         let def = &self.defs[id.idx()];
-        let file = &self.files[def.text.file as usize].text;
+        let source = &self.files[def.text.file as usize];
+        let file = &source.text;
         let (from, to) = (def.text.start as usize, def.text.end as usize);
         let start = file[..from].rfind('\n').map_or(0, |n| n + 1);
         let last = from + file[from..to].trim_end().len();
         let end = file[last..].find('\n').map_or(file.len(), |n| last + n);
         let text = &file[start..end];
-        let total = text.matches('\n').count() + 1;
-        let lines = Known {
-            it: text.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)),
-            left: total,
+        let lines = match &source.lines {
+            // an included DSPF: the lines of the file, read again
+            Some(map) if !map.is_identity() => {
+                let last_line = map.file_line(1 + file[..last].matches('\n').count() as u32);
+                let total = (last_line + 1).saturating_sub(def.text_line) as usize;
+                let idx = api::page(0..total, page)?;
+                let read = self.file_lines(def.text.file, def.text_line, &idx.items)?;
+                api::Paged {
+                    items: read,
+                    total: idx.total,
+                    next_cursor: idx.next_cursor,
+                }
+            }
+            _ => {
+                let total = text.matches('\n').count() + 1;
+                let lines = Known {
+                    it: text.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)),
+                    left: total,
+                };
+                api::page(lines, page)?.map(str::to_owned)
+            }
         };
-        let lines = api::page(lines, page)?.map(str::to_owned);
         // `api::page` checked the cursor
         let offset = page
             .cursor

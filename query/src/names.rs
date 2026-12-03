@@ -56,7 +56,7 @@ pub(crate) fn suggest<'a>(
     let limit = (w.len() / 3).max(1);
     let lower = wanted.to_ascii_lowercase();
     // a name that holds the wanted text comes after the close names
-    let holds = |key: &str| w.len() >= 3 && key.to_ascii_lowercase().contains(&lower);
+    let holds = |key: &str| holds_wanted(w, &lower, key);
     let mut close: Vec<(usize, String)> = names
         .filter_map(|(key, shown)| {
             let near = key.len().abs_diff(w.len()) <= limit;
@@ -70,6 +70,21 @@ pub(crate) fn suggest<'a>(
     close.sort();
     close.dedup_by(|a, b| a.1 == b.1);
     close.into_iter().take(5).map(|(_, s)| s).collect()
+}
+
+/// `key` holds `lower` (the wanted name `w`, lowercase), of 3 bytes or
+/// more.
+fn holds_wanted(w: &[u8], lower: &str, key: &str) -> bool {
+    w.len() >= 3 && key.to_ascii_lowercase().contains(lower)
+}
+
+/// [`suggest`] can give `key` for `wanted`: it is close to it, or holds it.
+pub(crate) fn near(wanted: &str, key: &str) -> bool {
+    let wanted = wanted.trim();
+    let w = wanted.as_bytes();
+    let limit = (w.len() / 3).max(1);
+    (key.len().abs_diff(w.len()) <= limit && distance(w, key.as_bytes()) <= limit)
+        || holds_wanted(w, &wanted.to_ascii_lowercase(), key)
 }
 
 #[cfg(test)]

@@ -46,7 +46,7 @@ impl DefTable {
                         continue;
                     }
                     if e.kind != ElemKind::Instance {
-                        devices[i] += u32::from(!e.parasitic);
+                        devices[i] += 1;
                     } else if active[i] {
                         x_lines.push(j as u32);
                         called.extend(e.callee);

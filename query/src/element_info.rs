@@ -7,7 +7,7 @@ use crate::{
     api::{ElementInfo, MAX_LIMIT, NameText, PinNet, QueryError},
     intern::Sym,
     model::{Def, DefId, ElemIdx, ElemKind, Element, PinRole, pin_role},
-    paths::{Walk, Want, walk},
+    paths::Walk,
 };
 
 /// The model and the parameters of an element as written.
@@ -26,15 +26,14 @@ impl Netlist {
     /// pins and nets, model, the definition an `X` line binds to on this
     /// path, and its parameters as written.
     pub fn element_info(&self, path: &str) -> Result<ElementInfo, QueryError> {
-        let mut w = walk(self, path, Want::Element)?;
+        let mut w = self.walk_element(path)?;
         let Some((def, i)) = w.element() else {
             return Err(QueryError::BadArgument(
                 "the path is empty: it names the root, not an element".to_owned(),
             ));
         };
-        let d = &self.defs[def.idx()];
-        let e = &d.elements[i];
-        let pins_total = d.element_pins(e).len();
+        let e = self.element(def, i);
+        let pins_total = self.pins_of(def, i).len();
         // port names only when the node count is the port count, as in
         // `net_info`: else `n1`, `n2`, …
         let port_names = w
@@ -47,7 +46,7 @@ impl Netlist {
         caveats.extend(self.path_alter_caveats(&w));
         let written = self.written(def, i);
         caveats.extend(written.caveats);
-        let pins = self.pin_nets(def, e, port_names);
+        let pins = self.pin_nets(def, i, port_names);
         caveats.extend(self.joined_pins_caveat(e, &pins));
         let binds_to = w.binding().map(|t| self.def_display(t));
         Ok(ElementInfo {
@@ -70,9 +69,9 @@ impl Netlist {
     /// [`MAX_LIMIT`]): the port names of `ports` for an `X` line, when its
     /// node count is the port count. A pin on a node that `.connect` joins
     /// to a node that HSPICE keeps names that net too.
-    fn pin_nets(&self, def: DefId, e: &Element, ports: Option<&Def>) -> Vec<PinNet> {
-        let d = &self.defs[def.idx()];
-        d.element_pins(e)
+    fn pin_nets(&self, def: DefId, i: ElemIdx, ports: Option<&Def>) -> Vec<PinNet> {
+        let e = self.element(def, i);
+        self.pins_of(def, i)
             .iter()
             .take(MAX_LIMIT)
             .enumerate()
@@ -155,17 +154,16 @@ impl Netlist {
                 caveats,
             };
         }
-        let d = &self.defs[def.idx()];
-        let e = &d.elements[i];
+        let e = self.element(def, i);
+        let params = self.params_of(def, i);
         Written {
             model: e.model,
-            params: d
-                .element_params(e)
+            params: params
                 .iter()
                 .take(MAX_LIMIT)
                 .map(|p| self.name_text(p))
                 .collect(),
-            params_total: d.element_params(e).len(),
+            params_total: params.len(),
             caveats: Vec::new(),
         }
     }

@@ -18,7 +18,6 @@ use crate::{
     api::{ChainStep, ElementParams, MAX_LIMIT, QueryError, Resolved, StepKind},
     intern::Sym,
     model::{DefId, ElemIdx, ElemKind, LocIdx, ParamDef, ROOT},
-    paths::{Want, walk},
     rcl::{RclItem, RclSrc},
 };
 use std::collections::HashSet;
@@ -167,13 +166,13 @@ impl Netlist {
     }
 
     fn resolve_element_here(&self, path: &str) -> Result<(ElementParams, u64), QueryError> {
-        let w = walk(self, path, Want::Element)?;
+        let w = self.walk_element(path)?;
         let Some((holder, i)) = w.element() else {
             return Err(QueryError::BadArgument(
                 "the path is empty: it names the root, not an element".to_owned(),
             ));
         };
-        let e = &self.defs[holder.idx()].elements[i];
+        let e = self.element(holder, i);
         let mut caveats = w.caveats.clone();
         match e.kind {
             ElemKind::Other(_) => caveats.push(
@@ -249,9 +248,8 @@ impl Netlist {
     /// `last`: whether the scopes go on into the instance that an `X` line
     /// makes (see [`Netlist::x_items`]).
     fn element_items(&self, holder: DefId, i: ElemIdx, last: LastLine) -> ElementItems<'_> {
-        let d = &self.defs[holder.idx()];
-        let e = &d.elements[i];
-        let params = d.element_params(e);
+        let e = self.element(holder, i);
+        let params = self.params_of(holder, i);
         let (items, model, caveats) = match e.kind {
             ElemKind::Resistor | ElemKind::Capacitor | ElemKind::Inductor => {
                 let reading = self.read_rcl(holder, i);

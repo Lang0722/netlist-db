@@ -97,16 +97,15 @@ struct RclLine<'n> {
 
 impl<'n> RclLine<'n> {
     fn new(net: &'n Netlist, holder: DefId, i: ElemIdx) -> Self {
-        let d = &net.defs[holder.idx()];
-        let e = &d.elements[i];
-        let params = d.element_params(e);
+        let e = net.element(holder, i);
+        let params = net.params_of(holder, i);
         let key = match e.kind {
             ElemKind::Resistor => "r",
             ElemKind::Capacitor => "c",
             _ => "l",
         };
         let ksym = net.syms.get(key);
-        let nodes_end = d.nodes_end(i);
+        let nodes_end = net.nodes_end_of(holder, i);
         RclLine {
             holder,
             e,
@@ -201,19 +200,15 @@ impl Netlist {
     /// The parameter `p` of an element line is written as `key=value` (a
     /// `=` before its text, also before a quote), not as a bare token.
     pub(crate) fn after_eq(&self, p: &ParamDef) -> bool {
-        p.text.is_some_and(|t| {
-            after_eq(
-                self.files[t.file as usize].text.as_bytes(),
-                t.start as usize,
-            )
-        })
+        p.text
+            .is_some_and(|t| after_eq(self.file_text(t.file).as_bytes(), t.start as usize))
     }
 
     /// The token right after the text of `p` on its statement (see
     /// [`token_at`]).
     fn word_after(&self, p: &ParamDef) -> Option<&str> {
         let t = p.text?;
-        let text = &self.files[t.file as usize].text;
+        let text = self.file_text(t.file);
         let b = text.as_bytes();
         let mut at = t.end as usize;
         if b.get(at) == Some(&b'\'') {
@@ -226,13 +221,13 @@ impl Netlist {
     /// The token of the R, C or L line `e` that starts first at or after
     /// byte `at`, before the first `key=value` (see [`positional_token`]).
     fn token_from(&self, e: &Element, at: usize) -> Option<(usize, usize)> {
-        positional_token(self.files[e.loc.file as usize].text.as_bytes(), at)
+        positional_token(self.file_text(e.loc.file).as_bytes(), at)
     }
 
     /// The tokens of the R, C or L line `e` from byte `at`, before the
     /// first `key=value`, at most 4 (see [`positional_words`]).
     fn words_from(&self, e: &Element, at: usize) -> Vec<&str> {
-        positional_words(&self.files[e.loc.file as usize].text, at, 4)
+        positional_words(self.file_text(e.loc.file), at, 4)
     }
 
     /// The end of the model token of the R, C or L line `e`, whose second
@@ -241,7 +236,7 @@ impl Netlist {
     fn model_end(&self, e: &Element, nodes_end: Option<usize>) -> Option<usize> {
         let m = self.syms.name(e.model?);
         let (start, end) = self.token_from(e, nodes_end?)?;
-        let text = &self.files[e.loc.file as usize].text;
+        let text = self.file_text(e.loc.file);
         text[start..end].eq_ignore_ascii_case(m).then_some(end)
     }
 
@@ -253,7 +248,7 @@ impl Netlist {
     /// `crate::lower::one_line`), and the end of the token.
     fn quoted_at(&self, e: &Element, at: usize) -> Option<(Cow<'_, str>, usize)> {
         let (start, end) = self.token_from(e, at)?;
-        let token = &self.files[e.loc.file as usize].text[start..end];
+        let token = &self.file_text(e.loc.file)[start..end];
         let inner = token.strip_prefix('\'')?;
         let inner = inner.strip_suffix('\'').unwrap_or(inner);
         Some((one_line(inner, true), end))
@@ -266,7 +261,7 @@ impl Netlist {
         if p.num.is_some() {
             return None;
         }
-        let text = &self.files[t.file as usize].text;
+        let text = self.file_text(t.file);
         if t.start > 0 && text.as_bytes()[t.start as usize - 1] == b'\'' {
             return None;
         }
@@ -313,7 +308,7 @@ impl Netlist {
     /// `.model rval` is visible: `rval` is the value, golden
     /// `rcl_param_tc`); else the model word of the line.
     pub(crate) fn elem_model(&self, holder: DefId, i: ElemIdx) -> Option<Sym> {
-        let e = &self.defs[holder.idx()].elements[i];
+        let e = self.element(holder, i);
         match e.kind {
             ElemKind::Resistor | ElemKind::Capacitor | ElemKind::Inductor if e.model.is_some() => {
                 self.read_rcl(holder, i).model
@@ -333,7 +328,7 @@ impl Netlist {
         holder: DefId,
         i: ElemIdx,
     ) -> Option<(Option<Sym>, Vec<NameText>, Vec<String>)> {
-        let e = &self.defs[holder.idx()].elements[i];
+        let e = self.element(holder, i);
         if !matches!(
             e.kind,
             ElemKind::Resistor | ElemKind::Capacitor | ElemKind::Inductor

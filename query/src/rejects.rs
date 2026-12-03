@@ -14,7 +14,7 @@
 use crate::Netlist;
 use crate::api::Level;
 use crate::intern::Sym;
-use crate::model::{Def, DefId, Diag, ElemKind, Element, LocIdx, ModelDef, ROOT};
+use crate::model::{Def, DefId, Diag, ElemKind, Element, LocIdx, ModelDef, ParamDef, ROOT};
 use crate::names::{FxMap, FxSet};
 use netlist_expr::{Expr, is_builtin, parse};
 use std::borrow::Cow;
@@ -53,13 +53,24 @@ impl Netlist {
     /// line on an instance path (golden `elem_m_zero`, `hier_m_zero`); the
     /// other types the parser reads (C, L, M, Q, D) get the same check.
     pub(crate) fn m_not_positive(&self, def: &Def, e: &Element, m: Sym) -> Option<String> {
+        self.m_not_positive_in(e, def.element_params(e), m)
+    }
+
+    /// [`Netlist::m_not_positive`] for element `e` with the parameters
+    /// `params`.
+    pub(crate) fn m_not_positive_in(
+        &self,
+        e: &Element,
+        params: &[ParamDef],
+        m: Sym,
+    ) -> Option<String> {
         if matches!(
             e.kind,
             ElemKind::Vsource | ElemKind::Isource | ElemKind::Other(_)
         ) {
             return None;
         }
-        let p = def.element_params(e).iter().find(|p| p.name == m)?;
+        let p = params.iter().find(|p| p.name == m)?;
         let text = self.param_text(p);
         let value = p.num.or_else(|| {
             let t = text.as_deref()?.trim();
@@ -106,7 +117,7 @@ pub(crate) fn check(
             continue;
         }
         for (j, e) in d.elements.iter().enumerate() {
-            if e.alter.is_some() || e.parasitic {
+            if e.alter.is_some() {
                 continue;
             }
             match e.kind {

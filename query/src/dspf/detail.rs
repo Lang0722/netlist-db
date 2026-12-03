@@ -1,0 +1,397 @@
+//! The lines of the blocks of an included DSPF, read again from the file
+//! when a query needs them (the load keeps only the totals of a block,
+//! see `crate::dspf_file`): the parasitic pins on a set of nodes (the
+//! physical view of a net), the block of a node that only parasitic lines
+//! name, and a parasitic element by its name. Each read streams the blocks
+//! of the definition from the file, a block at a time, and keeps only
+//! what it looks for; the file must be the one that the load read.
+
+use super::{Dspf, Mode, Target};
+use crate::{
+    Netlist,
+    api::QueryError,
+    dspf_file::{BLOCK_LIMIT, BlockLimit, LineStart, ReadBlock, Reread, Scanner, Sink, rc_words},
+    model::{DefId, ElemKind},
+    names::{FxMap, FxSet, near},
+    netkey::GROUND,
+};
+
+/// The pin of a parasitic line on a node: element `element` (as
+/// written) of type `kind`, pin `pin` (from 0), on `node` (as written), on
+/// line `line` of the file.
+#[derive(Debug, Clone)]
+pub(crate) struct ParasiticPin {
+    pub(crate) line: u32,
+    pub(crate) pin: u32,
+    pub(crate) element: String,
+    pub(crate) kind: ElemKind,
+    pub(crate) node: String,
+}
+
+/// What the parasitic lines of a definition say of a node name.
+#[derive(Debug, Default)]
+pub(crate) struct NodeFacts {
+    /// The first block that holds the node (by its index in the
+    /// definition's DSPF, see [`Netlist::included_dspf`]).
+    pub(crate) block: Option<u32>,
+    /// A parasitic line has a pin on it.
+    pub(crate) touched: bool,
+    /// Its spelling on the first parasitic line that names it.
+    pub(crate) spelled: Option<String>,
+    /// The names (in their first spelling) of the nodes of the parasitic
+    /// lines that are close to it, for a "not found" answer.
+    pub(crate) close: Vec<String>,
+}
+
+/// A parasitic line found by its element name: its DSPF, its block (by
+/// index in the DSPF), its line, and its statement (with its `+` lines).
+#[derive(Debug)]
+pub(crate) struct NamedLine<'d> {
+    pub(crate) dspf: &'d Dspf,
+    pub(crate) line: u32,
+    pub(crate) statement: String,
+}
+
+/// The sink of a read of the blocks of one DSPF for one definition:
+/// `each` gets the index of each block in the DSPF, and the block; it
+/// gives `true` to stop.
+struct Each<'d, F> {
+    dspf: &'d Dspf,
+    each: F,
+    stop: bool,
+}
+
+impl<F: FnMut(u32, &mut ReadBlock<'_, '_>) -> bool> Sink for Each<'_, F> {
+    const TEXT: bool = true;
+
+    fn block(&mut self, mut rb: ReadBlock<'_, '_>) {
+        if self.stop {
+            return;
+        }
+        let index = rb.buf.index;
+        if let Ok(i) = self.dspf.nets.binary_search_by_key(&index, |n| n.index) {
+            self.stop = (self.each)(i as u32, &mut rb);
+        }
+    }
+
+    fn done(&self) -> bool {
+        self.stop
+    }
+}
+
+/// The error of a DSPF that cannot be read again.
+fn reread_error(d: &Dspf, e: Reread) -> QueryError {
+    match e {
+        Reread::Changed => QueryError::SourceChanged(format!(
+            "the DSPF `{}` changed since the load (its size or its modification time): the lines of its blocks cannot be read again. Load the deck again",
+            d.file
+        )),
+        Reread::Io(e) => QueryError::SourceChanged(format!(
+            "the DSPF `{}` cannot be read again ({e}): the lines of its blocks are not given",
+            d.file
+        )),
+    }
+}
+
+impl Dspf {
+    /// Reads the blocks `blocks` (indices in `nets`, in order) from the
+    /// file: `each` gets each one (its index here and the block), and
+    /// stops the read with `true`.
+    fn read_blocks(
+        &self,
+        blocks: std::ops::RangeInclusive<u32>,
+        each: impl FnMut(u32, &mut ReadBlock<'_, '_>) -> bool,
+    ) -> Result<(), QueryError> {
+        let (Some(first), Some(last)) = (
+            self.nets.get(*blocks.start() as usize),
+            self.nets.get(*blocks.end() as usize),
+        ) else {
+            return Ok(());
+        };
+        let mut lines = self
+            .source
+            .lines_at(first.at)
+            .map_err(|e| reread_error(self, e))?;
+        let sink = Each {
+            dspf: self,
+            each,
+            stop: false,
+        };
+        Scanner::new(&self.source.facts, sink, BlockLimit(BLOCK_LIMIT))
+            .run_blocks(&mut lines, first.index, last.index)
+            .map_err(|e| reread_error(self, Reread::Io(e)))?;
+        Ok(())
+    }
+
+    /// Reads every block from the file (see [`Dspf::read_blocks`]).
+    fn read_all(
+        &self,
+        each: impl FnMut(u32, &mut ReadBlock<'_, '_>) -> bool,
+    ) -> Result<(), QueryError> {
+        match self.nets.len() {
+            0 => Ok(()),
+            n => self.read_blocks(0..=(n as u32 - 1), each),
+        }
+    }
+
+    /// The nodes of block `i` (lowercase): its records and the nodes that
+    /// its parasitic lines join to them, without ground unless the block is
+    /// ground's.
+    pub(crate) fn block_nodes(&self, i: u32) -> Result<FxSet<Box<str>>, QueryError> {
+        let mut out: FxSet<Box<str>> = FxSet::default();
+        let mut unchecked = false;
+        self.read_blocks(i..=i, |_, rb| {
+            unchecked = rb.buf.unchecked;
+            let b = rb.buf;
+            for r in &b.records {
+                out.insert(b.record_name(r).into());
+            }
+            for (l, pin) in b.rc.iter().zip(rb.pins) {
+                let Some(pin) = pin else { continue };
+                for (k, n) in b.rc_nodes(l).into_iter().enumerate() {
+                    if pin.holds(k) {
+                        out.insert(n.into());
+                    }
+                }
+            }
+            true
+        })?;
+        if unchecked {
+            return Err(QueryError::BadArgument(format!(
+                "the `*|NET {}` block of `{}` is larger than the {} MiB that the loader holds for one block (diagnostic `dspf_block_too_large`): its lines are not listed",
+                self.nets[i as usize].name,
+                self.file,
+                BLOCK_LIMIT >> 20
+            )));
+        }
+        let own = self.nets[i as usize].name.to_ascii_lowercase();
+        if !GROUND.contains(&own.as_str()) {
+            out.retain(|n| !is_ground(n));
+        }
+        Ok(out)
+    }
+}
+
+impl Netlist {
+    /// The DSPF files included in definition `def`.
+    fn included_in(&self, def: DefId) -> impl Iterator<Item = &Dspf> {
+        self.dspf
+            .iter()
+            .filter(move |d| d.mode == Mode::Included && d.target == Target::Def(def))
+    }
+
+    /// The parasitic pins of definition `def` on the nodes `nodes`
+    /// (lowercase), in line order.
+    pub(crate) fn parasitic_pins(
+        &self,
+        def: DefId,
+        nodes: &FxSet<Box<str>>,
+    ) -> Result<Vec<ParasiticPin>, QueryError> {
+        let mut out = Vec::new();
+        for d in self.included_in(def) {
+            d.read_all(|_, rb| {
+                let b = rb.buf;
+                for (k, (l, pin)) in b.rc.iter().zip(rb.pins).enumerate() {
+                    if pin.is_none() {
+                        continue;
+                    }
+                    let n = b.rc_nodes(l);
+                    if !nodes.contains(n[0]) && !nodes.contains(n[1]) {
+                        continue;
+                    }
+                    let Some(text) = b.statement(k) else { continue };
+                    let words = rc_words(text.lines().next().unwrap_or(""));
+                    let [name, a, z, ..] = words.as_slice() else {
+                        continue;
+                    };
+                    for (p, (lower, written)) in n.iter().zip([a, z]).enumerate() {
+                        if nodes.contains(*lower) {
+                            out.push(ParasiticPin {
+                                line: l.line,
+                                pin: p as u32,
+                                element: self.spelled(name),
+                                kind: kind_of(l.letter),
+                                node: self.spelled(written),
+                            });
+                        }
+                    }
+                }
+                false
+            })?;
+        }
+        Ok(out)
+    }
+
+    /// What the parasitic lines of definition `def` say of the node
+    /// `asked` (any letter case): the first block of its DSPF that holds
+    /// it, whether a parasitic line has a pin on it, its spelling there,
+    /// and the close names of the nodes of the parasitic lines.
+    pub(crate) fn node_facts(&self, def: DefId, asked: &str) -> Result<NodeFacts, QueryError> {
+        let lower = asked.to_ascii_lowercase();
+        let mut facts = NodeFacts::default();
+        let mut close: FxMap<Box<str>, String> = FxMap::default();
+        for (n, d) in self.included_in(def).enumerate() {
+            let is_first = n == 0;
+            d.read_all(|i, rb| {
+                let b = rb.buf;
+                // a node of the block: joined to it by its resistors, or the
+                // block node of one of its capacitors
+                if is_first
+                    && facts.block.is_none()
+                    && let Some(nodes) = rb.nodes.as_deref_mut()
+                    && (nodes.holds(&lower)
+                        || b.rc.iter().zip(rb.pins).any(|(l, pin)| {
+                            pin.is_some_and(|p| {
+                                b.rc_nodes(l)
+                                    .iter()
+                                    .enumerate()
+                                    .any(|(k, n)| p.holds(k) && *n == lower)
+                            })
+                        }))
+                {
+                    facts.block = Some(i);
+                }
+                for (k, (l, pin)) in b.rc.iter().zip(rb.pins).enumerate() {
+                    if pin.is_none() {
+                        continue;
+                    }
+                    let n = b.rc_nodes(l);
+                    let hit = n.contains(&lower.as_str());
+                    let near_any = n
+                        .iter()
+                        .any(|x| near(asked, x) && self.syms.get(x).is_none());
+                    if !hit && !near_any {
+                        continue;
+                    }
+                    let Some(text) = b.statement(k) else { continue };
+                    let words = rc_words(text.lines().next().unwrap_or(""));
+                    let [_, a, z, ..] = words.as_slice() else {
+                        continue;
+                    };
+                    for (x, w) in n.iter().zip([a, z]) {
+                        if *x == lower {
+                            facts.touched = true;
+                            facts.spelled.get_or_insert_with(|| (*w).to_owned());
+                        }
+                        if near(asked, x) && self.syms.get(x).is_none() {
+                            close.entry((*x).into()).or_insert_with(|| (*w).to_owned());
+                        }
+                    }
+                }
+                false
+            })?;
+        }
+        facts.close = close.into_values().collect();
+        Ok(facts)
+    }
+
+    /// The first parasitic line of definition `def` whose element is named
+    /// `name` (any letter case), and the close element names of its
+    /// parasitic lines (as written) for a "not found" answer.
+    pub(crate) fn parasitic_named(
+        &self,
+        def: DefId,
+        name: &str,
+    ) -> Result<(Option<NamedLine<'_>>, Vec<String>), QueryError> {
+        let lower = name.to_ascii_lowercase();
+        let mut found = None;
+        let mut close: FxMap<Box<str>, String> = FxMap::default();
+        for d in self.included_in(def) {
+            d.read_all(|_, rb| {
+                let b = rb.buf;
+                for (k, (l, pin)) in b.rc.iter().zip(rb.pins).enumerate() {
+                    if pin.is_none() {
+                        continue;
+                    }
+                    let n = b.rc_name(l);
+                    if found.is_none() && n == lower {
+                        found = b.statement(k).map(|s| (l.line, s.to_owned()));
+                    }
+                    if near(name, n) && !close.contains_key(n) {
+                        let written = b.statement(k).and_then(|s| {
+                            rc_words(s.lines().next()?).first().map(|w| (*w).to_owned())
+                        });
+                        close.insert(n.into(), written.unwrap_or_else(|| n.to_owned()));
+                    }
+                }
+                false
+            })?;
+            if let Some((line, statement)) = found.take() {
+                return Ok((
+                    Some(NamedLine {
+                        dspf: d,
+                        line,
+                        statement,
+                    }),
+                    Vec::new(),
+                ));
+            }
+        }
+        Ok((None, close.into_values().collect()))
+    }
+
+    /// Lines `first + k` for each `k` of `offsets` (consecutive, in order)
+    /// of the included DSPF `file` (an index in `Netlist::files`), read
+    /// again from the file from the nearest block start before them.
+    pub(crate) fn file_lines(
+        &self,
+        file: u32,
+        first: u32,
+        offsets: &[usize],
+    ) -> Result<Vec<String>, QueryError> {
+        let (Some(&a), Some(&z)) = (offsets.first(), offsets.last()) else {
+            return Ok(Vec::new());
+        };
+        let (from, to) = (first + a as u32, first + z as u32);
+        let mut dspfs = self
+            .dspf
+            .iter()
+            .filter(|d| d.is_included() && d.file_idx == file);
+        let Some(d) = dspfs.next() else {
+            return Ok(Vec::new());
+        };
+        let start = std::iter::once(d)
+            .chain(dspfs)
+            .flat_map(|d| d.nets.iter().map(|n| n.at))
+            .filter(|at| at.line <= from)
+            .max_by_key(|at| at.line)
+            .unwrap_or(LineStart::FILE);
+        let mut lines = d.source.lines_at(start).map_err(|e| reread_error(d, e))?;
+        let mut out = Vec::with_capacity(offsets.len());
+        while let Some(l) = lines
+            .next_line()
+            .map_err(|e| reread_error(d, Reread::Io(e)))?
+        {
+            if l.number > to {
+                break;
+            }
+            if l.number >= from {
+                out.push(l.body.to_owned());
+            }
+        }
+        Ok(out)
+    }
+
+    /// The spelling of a name of a parasitic line written `written`: that
+    /// of the deck when it has the name.
+    fn spelled(&self, written: &str) -> String {
+        self.syms
+            .get(written)
+            .map_or(written, |s| self.syms.name(s))
+            .to_owned()
+    }
+}
+
+/// `n` (lowercase) is a name of ground.
+fn is_ground(n: &str) -> bool {
+    GROUND.contains(&n)
+}
+
+/// The type of an element of letter `letter` (`r` or `c`).
+fn kind_of(letter: char) -> ElemKind {
+    if letter == 'r' {
+        ElemKind::Resistor
+    } else {
+        ElemKind::Capacitor
+    }
+}

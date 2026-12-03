@@ -283,8 +283,7 @@ impl Netlist {
         seen: &mut SizeSeen,
     ) -> Result<Size, String> {
         let opts = self.bin_opts;
-        let d = &self.defs[holder.idx()];
-        let params = d.element_params(&d.elements[i]);
+        let params = self.params_of(holder, i);
         let mut value = |key: &str| -> Result<Option<f64>, String> {
             let Some(sym) = self.syms.get(key) else {
                 return Ok(None);

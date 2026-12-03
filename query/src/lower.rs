@@ -22,6 +22,7 @@ use crate::{
     DefLookup, LoadOptions, Netlist,
     api::{Level, LoadError},
     intern::{Interner, Sym},
+    line_map::LineMap,
     model::{Def, DefId, Diag, LocIdx, ParamDef, ROOT, Range32, Root, SkippedLine, TextRef},
     text::{line_at, num_token, shorten, value_start},
 };
@@ -72,18 +73,24 @@ pub(crate) struct Lowered {
     pub(crate) net: Netlist,
     /// The number of `.prot` regions (diagnostic `protected_region`).
     pub(crate) protected_regions: usize,
+    /// By `ParsedId`: the definitions that the top-level statements of the
+    /// file were lowered into (one for each read of it).
+    pub(crate) file_defs: Vec<Vec<DefId>>,
 }
 
 /// Lowers the parser's output `parsed` (with the file texts `texts` and
-/// paths `paths`, by `ParsedId`) for the deck of `opts`. Fails only for a
+/// paths `paths`, by `ParsedId`) for the deck of `opts`. The lines of the
+/// model are those of the texts; `maps` has the line map of each text that
+/// left lines out, for the messages that write a line. Fails only for a
 /// bad `opts.top`.
 pub(crate) fn lower(
     parsed: &Parsed,
     texts: &[String],
     paths: &[String],
+    maps: &[Option<LineMap>],
     opts: &LoadOptions,
 ) -> Result<Lowered, LoadError> {
-    let mut lower = Lower::new(parsed, texts, paths);
+    let mut lower = Lower::new(parsed, texts, paths, maps);
     lower.run(opts)?;
     Ok(lower.finish())
 }
@@ -95,6 +102,10 @@ struct Lower<'p> {
     texts: &'p [String],
     /// The file paths, by `ParsedId`.
     paths: &'p [String],
+    /// The line maps of the texts that left lines out, by `ParsedId`.
+    maps: &'p [Option<LineMap>],
+    /// By `ParsedId`: see [`Lowered::file_defs`].
+    file_defs: Vec<Vec<DefId>>,
     net: Netlist,
     includes: IncludeWalk,
     /// The first `.model` card of each name in each scope.
@@ -125,7 +136,12 @@ struct WarnedFiles<'p> {
 }
 
 impl<'p> Lower<'p> {
-    fn new(parsed: &'p Parsed, texts: &'p [String], paths: &'p [String]) -> Self {
+    fn new(
+        parsed: &'p Parsed,
+        texts: &'p [String],
+        paths: &'p [String],
+        maps: &'p [Option<LineMap>],
+    ) -> Self {
         let mos = MosPrepass::read(parsed, texts);
         let total_len: usize = texts.iter().map(String::len).sum();
         let mut net = Netlist::empty(Interner::with_builtins(builtin_names()));
@@ -137,6 +153,8 @@ impl<'p> Lower<'p> {
             parsed,
             texts,
             paths,
+            maps,
+            file_defs: vec![Vec::new(); texts.len()],
             net,
             includes: IncludeWalk::new(parsed.inner.len(), total_len),
             model_first: HashMap::new(),
@@ -173,6 +191,7 @@ impl<'p> Lower<'p> {
         Lowered {
             net,
             protected_regions: self.protected_regions,
+            file_defs: self.file_defs,
         }
     }
 
@@ -199,6 +218,7 @@ impl<'p> Lower<'p> {
         let parsed = self.parsed;
         let top_ast = &parsed.inner[top].1;
         self.includes.enter_top(top);
+        self.file_defs[top].push(ROOT);
         self.non_utf8(top_ast, top);
         self.walk(top_ast, top, ROOT, 0, true);
         self.includes.leave_top();

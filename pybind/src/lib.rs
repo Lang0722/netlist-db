@@ -28,6 +28,7 @@ fn error_json(e: &QueryError) -> String {
     let (kind, suggestions) = match e {
         QueryError::NotFound { suggestions, .. } => ("not_found", suggestions.clone()),
         QueryError::BadArgument(_) => ("bad_argument", Vec::new()),
+        QueryError::SourceChanged(_) => ("source_changed", Vec::new()),
     };
     serde_json::json!({
         "error": {"kind": kind, "message": e.to_string(), "suggestions": suggestions}

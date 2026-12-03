@@ -11,13 +11,24 @@
 //! from the deck: [`Interner::with_builtins`] adds these names first, and
 //! the first spelling from the deck replaces theirs.
 //!
+//! A query that reads a line of a file again after the load (a parasitic
+//! line of a DSPF, see `crate::overlay`) adds the names of that line that
+//! the deck does not have with [`Interner::add_later`]: they get `Sym`s
+//! from [`LATER`] up, which [`Interner::name`] spells and
+//! [`Interner::get`] never gives, so what a query adds does not change the
+//! answer of another query.
+//!
 //! The names are in one `String` arena. The hash table holds only the
 //! `Sym`s; its hash of the ASCII lowercase name is computed 8 bytes at a
 //! time without a lowercase copy, and each step mixes every byte into all
 //! the bits of the hash, also into the bits that the table uses.
 
+use crate::{arena::Arena, names::FxMap};
 use hashbrown::{HashTable, hash_table::Entry};
-use std::fmt;
+use std::{fmt, sync::Mutex};
+
+/// The first `Sym` of a name added after the load.
+pub(crate) const LATER: u32 = 1 << 31;
 
 /// An interned name: an index into [`Interner`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -36,6 +47,16 @@ pub(crate) struct Interner {
     /// The built-in names whose spelling is not from the deck yet: bit `k`
     /// for `Sym(k)` (the built-in names are the first `Sym`s).
     provisional: u64,
+    /// The names added after the load.
+    later: Later,
+}
+
+/// The names added after the load: `Sym(LATER + k)` is `names[k]`.
+#[derive(Default)]
+struct Later {
+    names: Arena<Box<str>>,
+    /// By name in lowercase: `k`.
+    index: Mutex<FxMap<Box<str>, u32>>,
 }
 
 impl fmt::Debug for Interner {
@@ -118,7 +139,10 @@ impl Interner {
         match entry {
             Entry::Occupied(o) => *o.get(),
             Entry::Vacant(v) => {
-                let sym = Sym(u32::try_from(ends.len()).expect("fewer than 2^32 names"));
+                let sym = Sym(u32::try_from(ends.len())
+                    .ok()
+                    .filter(|&n| n < LATER)
+                    .expect("fewer than 2^31 names"));
                 text.push_str(name);
                 ends.push(u32::try_from(text.len()).expect("less than 4 GiB of distinct names"));
                 v.insert(sym);
@@ -142,7 +166,38 @@ impl Interner {
     /// The name of `sym`, in the spelling it was first interned with. For
     /// output only: compare `Sym`s, not these strings.
     pub(crate) fn name(&self, sym: Sym) -> &str {
+        if sym.0 >= LATER {
+            return self
+                .later
+                .names
+                .get((sym.0 - LATER) as usize)
+                .map_or("", |n| n);
+        }
         spelled(&self.text, &self.ends, sym)
+    }
+
+    /// The `Sym` of `name` (in any letter case) for a line that a query
+    /// reads after the load: the name of the deck, else a name added
+    /// after the load (see the module doc), in this spelling when new.
+    pub(crate) fn add_later(&self, name: &str) -> Sym {
+        if let Some(s) = self.get(name) {
+            return s;
+        }
+        let mut index = self
+            .later
+            .index
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let lower: Box<str> = name.to_ascii_lowercase().into();
+        if let Some(&k) = index.get(&lower) {
+            return Sym(LATER + k);
+        }
+        let k = u32::try_from(self.later.names.push(name.into()))
+            .ok()
+            .filter(|&k| k < LATER)
+            .expect("fewer than 2^31 names added after the load");
+        index.insert(lower, k);
+        Sym(LATER + k)
     }
 
     /// The number of distinct names.

@@ -24,6 +24,7 @@ pub(crate) fn plural<'a>(n: usize, one: &'a str, many: &'a str) -> &'a str {
 impl Netlist {
     /// The public form of `loc`.
     pub(crate) fn loc(&self, loc: LocIdx) -> Loc {
+        let loc = self.file_loc(loc);
         Loc {
             file: self.files[loc.file as usize].path.clone(),
             line: loc.line,
@@ -32,12 +33,13 @@ impl Netlist {
 
     /// `path:line` of `loc` (see [`file_line`]).
     pub(crate) fn loc_string(&self, loc: LocIdx) -> String {
+        let loc = self.file_loc(loc);
         file_line(&self.files[loc.file as usize].path, loc.line)
     }
 
     /// The text `t`.
     pub(crate) fn text(&self, t: TextRef) -> &str {
-        &self.files[t.file as usize].text[t.start as usize..t.end as usize]
+        &self.file_text(t.file)[t.start as usize..t.end as usize]
     }
 
     /// The text of parameter `p` as answers show it, on one line: without
@@ -54,7 +56,7 @@ impl Netlist {
     /// text right after a `'` (the text of a quoted value, stored without
     /// its quotes) starts inside quotes.
     pub(crate) fn span_text(&self, t: TextRef) -> Cow<'_, str> {
-        let file = &self.files[t.file as usize].text;
+        let file = self.file_text(t.file);
         let quoted = t.start > 0 && file.as_bytes()[t.start as usize - 1] == b'\'';
         one_line(self.text(t), quoted)
     }

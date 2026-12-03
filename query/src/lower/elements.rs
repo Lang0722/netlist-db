@@ -100,7 +100,6 @@ impl<'p> Lower<'p> {
             params: range32(params_start, d.elem_params.len()),
             loc,
             alter: self.alter,
-            parasitic: false,
         });
         check
     }

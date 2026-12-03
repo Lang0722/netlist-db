@@ -39,7 +39,6 @@ use crate::{
     api::{ChainStep, ModelCard, ModelParams, Page, Paged, QueryError, Resolved, StepKind, page},
     intern::Sym,
     model::{Def, DefId, ElemIdx, ElemKind, ModelDef, ParamDef},
-    paths::{Want, walk},
 };
 use std::collections::{HashMap, HashSet};
 
@@ -153,13 +152,13 @@ impl Netlist {
         names: &[&str],
         page_req: &Page,
     ) -> Result<ModelParams, QueryError> {
-        let w = walk(self, path, Want::Element)?;
+        let w = self.walk_element(path)?;
         let Some((holder, i)) = w.element() else {
             return Err(QueryError::BadArgument(
                 "the path is empty: it names the root, not an element".to_owned(),
             ));
         };
-        let e = &self.defs[holder.idx()].elements[i];
+        let e = self.element(holder, i);
         let model = self.line_model(&w.path, holder, i)?;
         let mut caveats = w.caveats.clone();
         caveats.extend(self.path_caveats(&w));
@@ -284,7 +283,7 @@ impl Netlist {
     /// the only word: `R1 a b rmod l=10u w=1u`, golden `res_model`). A bad
     /// argument for an element with none.
     fn line_model(&self, path: &str, holder: DefId, i: ElemIdx) -> Result<Sym, QueryError> {
-        let e = &self.defs[holder.idx()].elements[i];
+        let e = self.element(holder, i);
         let kind = e.kind.name();
         let model = match e.kind {
             ElemKind::Mosfet | ElemKind::Diode | ElemKind::Bjt => e.model,

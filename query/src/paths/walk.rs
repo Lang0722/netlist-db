@@ -103,6 +103,33 @@ impl Walk {
     fn last_level(&self) -> &PathLevel {
         self.levels.last().expect("the root is on the path")
     }
+
+    /// The definition of the instance (or the root) that the path names:
+    /// `None` when it names an element that makes no instance.
+    pub(crate) fn scope_def(&self) -> Option<DefId> {
+        match &self.end {
+            PathEnd::Root => Some(self.last_level().def()),
+            PathEnd::Instance(end) => Some(end.def()),
+            PathEnd::Element(_) => None,
+        }
+    }
+
+    /// The walk to element `i` (named `name`) of the instance (or the
+    /// root) that this walk names; `None` when it names an element that
+    /// makes no instance.
+    pub(crate) fn into_element(mut self, i: ElemIdx, name: &str) -> Option<Walk> {
+        match std::mem::replace(&mut self.end, PathEnd::Root) {
+            PathEnd::Root => {}
+            PathEnd::Instance(level) => self.levels.push(level),
+            PathEnd::Element(_) => return None,
+        }
+        self.end = PathEnd::Element(i);
+        if !self.path.is_empty() {
+            self.path.push('.');
+        }
+        self.path.push_str(&name.to_ascii_lowercase());
+        Some(self)
+    }
 }
 
 /// What a path names when it names more than one element.

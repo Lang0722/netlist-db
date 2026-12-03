@@ -21,7 +21,7 @@ mod trace;
 use crate::{
     Netlist,
     api::{Conn, MAX_LIMIT, NetInfo, NetView, Page, QueryError, page},
-    dspf::{Dspf, ScopeLevel},
+    dspf::{Dspf, ParasiticPin, ScopeLevel},
     intern::Sym,
     model::{Def, DefId, ElemIdx, ElemKind, PinRole, pin_role},
     names::suggest,
@@ -138,6 +138,10 @@ struct FoundNet<'a> {
     /// The DSPF `*|NET` block of the answer, and its index there.
     block: Option<(&'a Dspf, u32)>,
     pins: Cow<'a, [(u32, u32)]>,
+    /// The pins of parasitic lines (physical view), in line order.
+    parasitic: Vec<ParasiticPin>,
+    /// The spelling of a node that only parasitic lines name.
+    spelled: Option<String>,
     is_ground: bool,
     is_global: bool,
     is_port: bool,
@@ -145,6 +149,13 @@ struct FoundNet<'a> {
     only_parasitic: bool,
     /// The net that `.connect` statements join, when they join its nodes.
     joined: Option<&'a JoinedNet>,
+}
+
+/// A pin of the physical view: of an element of the model (its index and
+/// the pin), or of a parasitic line (its index in `FoundNet::parasitic`).
+enum Merged {
+    Device(u32, u32),
+    Parasitic(usize),
 }
 
 /// What makes an answer `connectivity_incomplete`: elements of types that
@@ -209,7 +220,6 @@ impl Netlist {
             let one = joined.map_or(*one, |j| j.key(*one));
             return Cow::Borrowed(index.pins_of(one));
         }
-        let d = &self.defs[def.idx()];
         let mut keys: Vec<u32> = nodes.to_vec();
         if let Some(j) = joined {
             // two nodes of a DSPF net can be in one joined net
@@ -220,7 +230,6 @@ impl Netlist {
         let mut out: Vec<(u32, u32)> = keys
             .iter()
             .flat_map(|&n| index.pins_of(n))
-            .filter(|&&(i, _)| !filter || !d.elements[i as usize].parasitic)
             .copied()
             .collect();
         out.sort_unstable();
@@ -260,7 +269,8 @@ impl Netlist {
             walk,
             caveats,
             flat_prefix,
-        } = instance_scope(self, scope_path, ScopeUse::Nets)?;
+        } = instance_scope(self, scope_path, ScopeUse::Nets)
+            .map_err(|e| self.dspf_walk_error(scope_path, e))?;
         let Some(w) = walk else {
             // a bare netlist: the top level
             let at = NetScope {
@@ -582,6 +592,43 @@ impl Netlist {
             }
         });
         caveats.extend(notes.done());
+        let total = found.pins.len() + found.parasitic.len();
+        let connections = if found.parasitic.is_empty() {
+            connections
+        } else {
+            let merged = self.merged_pins(def, &found.pins, &found.parasitic);
+            let mut notes = PinNotes::new();
+            let paged = page(merged.into_iter(), page_req)?.map(|p| match p {
+                Merged::Device(i, k) => {
+                    let e = &d.elements[i as usize];
+                    Conn {
+                        element: self.syms.name(e.name).to_owned(),
+                        kind: e.kind.name().to_owned(),
+                        pin_role: self.pin_role_in(
+                            d,
+                            &here.scope,
+                            i as usize,
+                            k as usize,
+                            &mut notes,
+                        ),
+                        callee: e.callee.map(|c| self.syms.name(c).to_owned()),
+                        node: Some(self.syms.name(d.element_pins(e)[k as usize]).to_owned()),
+                    }
+                }
+                Merged::Parasitic(j) => {
+                    let p = &found.parasitic[j];
+                    Conn {
+                        element: p.element.clone(),
+                        kind: p.kind.name().to_owned(),
+                        pin_role: (p.pin + 1).to_string(),
+                        callee: None,
+                        node: Some(p.node.clone()),
+                    }
+                }
+            });
+            caveats.extend(notes.done());
+            paged
+        };
         let info = NetInfo {
             scope: here.path.clone(),
             def: self.def_display(def),
@@ -591,7 +638,7 @@ impl Netlist {
             is_ground: found.is_ground,
             connectivity_incomplete: incomplete.any,
             incomplete_due_to: incomplete.due_to,
-            total: found.pins.len(),
+            total,
             connections,
             parasitics,
             caveats,
@@ -603,13 +650,53 @@ impl Netlist {
         })
     }
 
+    /// The device pins `pins` and the parasitic pins `parasitic` of
+    /// definition `def` in line order (the order of its elements before
+    /// the load left the parasitic lines out).
+    fn merged_pins(
+        &self,
+        def: DefId,
+        pins: &[(u32, u32)],
+        parasitic: &[ParasiticPin],
+    ) -> Vec<Merged> {
+        let d = &self.defs[def.idx()];
+        let file = self.included_dspf(def).map(|x| x.file_idx);
+        // the line of each element in the DSPF (an element of another file
+        // takes the line of the one before it)
+        let mut pos = Vec::with_capacity(d.elements.len());
+        let mut last = 0;
+        for e in &d.elements {
+            if Some(e.loc.file) == file {
+                last = e.loc.line;
+            }
+            pos.push(last);
+        }
+        let mut out = Vec::with_capacity(pins.len() + parasitic.len());
+        let mut dev = pins.iter().peekable();
+        for (j, p) in parasitic.iter().enumerate() {
+            while let Some(&&(i, k)) = dev.peek() {
+                if pos[i as usize] > p.line {
+                    break;
+                }
+                out.push(Merged::Device(i, k));
+                dev.next();
+            }
+            out.push(Merged::Parasitic(j));
+        }
+        out.extend(dev.map(|&(i, k)| Merged::Device(i, k)));
+        out
+    }
+
     /// Net `asked` (not empty) of definition `def` in `view`, or the
-    /// `NotFound` error with close names.
+    /// `NotFound` error with close names. In a definition with an included
+    /// DSPF, a name that the model does not have can be a node of its
+    /// parasitic lines, and the physical view lists the parasitic pins:
+    /// both read the file again (see `crate::dspf`).
     fn find_net(&self, def: DefId, asked: &str, view: NetView) -> Result<FoundNet<'_>, QueryError> {
         let d = &self.defs[def.idx()];
         let asked_key = self.asked_key(asked);
         let physical = view == NetView::Physical;
-        let (key, block) = if physical {
+        let (mut key, mut block) = if physical {
             let block = self
                 .included_dspf(def)
                 .and_then(|x| Some((x, *x.by_name.get(&asked_key)?)));
@@ -621,11 +708,44 @@ impl Netlist {
         } else {
             self.logical(def, asked_key)
         };
-        let pins = match block {
+        let mut pins = match block {
             Some((x, i)) => self.pins_on(def, &x.nets[i as usize].nodes, physical),
             None => self.pins_on(def, &[key], physical),
         };
         let index = self.net_index(def);
+        let mut facts = crate::dspf::NodeFacts::default();
+        let mut parasitic = Vec::new();
+        if let Some(x) = self.included_dspf(def) {
+            if pins.is_empty() && (block.is_none() || !physical) {
+                facts = self.node_facts(def, asked)?;
+                if !physical
+                    && block.is_none()
+                    && let Some(i) = facts.block
+                {
+                    key = x.nets[i as usize].key.unwrap_or(key);
+                    block = Some((x, i));
+                    pins = self.pins_on(def, &x.nets[i as usize].nodes, false);
+                }
+            }
+            if physical {
+                let mut nodes = match block {
+                    Some((x, i)) => x.block_nodes(i)?,
+                    None => std::iter::once(asked.to_ascii_lowercase().into()).collect(),
+                };
+                // the nodes that `.connect` joins to them are on the net
+                if let Some(j) = self.joined(def) {
+                    let more: Vec<Box<str>> = nodes
+                        .iter()
+                        .filter_map(|n| self.syms.get(n))
+                        .filter_map(|s| j.net(j.key(self.net_key(s))))
+                        .flat_map(|jn| jn.nodes.iter())
+                        .map(|&s| self.syms.name(s).to_ascii_lowercase().into())
+                        .collect();
+                    nodes.extend(more);
+                }
+                parasitic = self.parasitic_pins(def, &nodes)?;
+            }
+        }
         let found = FoundNet {
             asked_key,
             key,
@@ -636,11 +756,16 @@ impl Netlist {
                 .ports
                 .iter()
                 .any(|&p| self.joined_key(def, self.net_key(p)) == key),
-            only_parasitic: pins.is_empty() && !index.pins_of(asked_key).is_empty(),
+            only_parasitic: pins.is_empty()
+                && parasitic.is_empty()
+                && (!index.pins_of(asked_key).is_empty() || facts.touched),
             joined: self.joined(def).and_then(|j| j.net(key)),
             pins,
+            parasitic,
+            spelled: facts.spelled,
         };
         if !found.pins.is_empty()
+            || !found.parasitic.is_empty()
             || found.only_parasitic
             || found.is_port
             || found.is_global
@@ -660,6 +785,7 @@ impl Netlist {
                 let n = self.syms.name(s);
                 (n, n.to_owned())
             })
+            .chain(facts.close.iter().map(|n| (n.as_str(), n.clone())))
             .filter(|(n, _)| !n.eq_ignore_ascii_case(asked));
         Err(QueryError::NotFound {
             what: format!("net in `{}`", self.def_display(def)),
@@ -680,10 +806,10 @@ impl Netlist {
         } else if found.key != found.asked_key {
             self.joined_name(found.key).to_owned()
         } else {
-            self.syms
-                .get(asked)
-                .map_or(asked, |s| self.syms.name(s))
-                .to_owned()
+            self.syms.get(asked).map_or_else(
+                || found.spelled.clone().unwrap_or_else(|| asked.to_owned()),
+                |s| self.syms.name(s).to_owned(),
+            )
         }
     }
 

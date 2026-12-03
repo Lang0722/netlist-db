@@ -19,9 +19,14 @@
 //!   `model` (the owned model), `show` (how answers write places, texts
 //!   and definition names), `netkey` (net keys, the nodes that `.connect`
 //!   joins, and the net index of a definition), `defs` (which definition a
-//!   name names), `flat` (the definitions that an included DSPF flattens);
-//! - the readings of a line: `rcl` (how an R, C or L line reads), and
-//!   `rejects` (the load checks of the forms that HSPICE rejects);
+//!   name names), `flat` (the definitions that an included DSPF flattens),
+//!   `arena` (a list that grows through a shared reference), `line_map`
+//!   (the lines of a text that left lines out), `overlay` (the elements
+//!   that queries read again from a file after the load), `parse` (the
+//!   parser on a runtime of its own);
+//! - the readings of a line: `rcl` (how an R, C or L line reads),
+//!   `rejects` (the load checks of the forms that HSPICE rejects), and
+//!   `dspf_file` (a DSPF file read as a stream, a block at a time);
 //! - the lowering: `lower` (the parser's builders to the model);
 //! - the hierarchy analysis: `hier` (bindings, copies, expanded totals and
 //!   its diagnostics, once at load);
@@ -39,12 +44,15 @@
 //!   `net_info`, `trace_net`).
 
 mod api;
+mod arena;
 mod defs;
 mod dspf;
+mod dspf_file;
 mod element_info;
 mod flat;
 mod hier;
 mod intern;
+mod line_map;
 mod load;
 mod lower;
 mod model;
@@ -52,8 +60,10 @@ mod names;
 mod netkey;
 mod nets;
 mod other_runs;
+mod overlay;
 mod overview;
 mod params;
+mod parse;
 mod paths;
 mod rcl;
 mod rejects;
@@ -171,6 +181,11 @@ pub struct Netlist {
     /// The lines of the `.subckt` statements with no `.ends` (diagnostic
     /// `missing_ends`).
     pub(crate) missing_ends: Vec<LocIdx>,
+    /// By definition: the parasitic R and C of the included DSPF files in
+    /// it (empty when the deck includes none).
+    pub(crate) parasitic_counts: Vec<[u64; 2]>,
+    /// The parasitic elements that queries read again from the files.
+    pub(crate) kept: overlay::Overlay,
 }
 
 impl Netlist {
@@ -210,6 +225,8 @@ impl Netlist {
             protected: false,
             bin_opts: model::BinOptions::default(),
             missing_ends: Vec::new(),
+            parasitic_counts: Vec::new(),
+            kept: overlay::Overlay::default(),
         }
     }
 

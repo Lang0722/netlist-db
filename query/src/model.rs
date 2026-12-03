@@ -7,7 +7,7 @@
 //! The pins and the parameters of the elements of a definition are in two
 //! arenas of that definition, so an element owns no heap memory.
 
-use crate::{api::Level, intern::Sym};
+use crate::{api::Level, intern::Sym, line_map::LineMap};
 use netlist_db::models::options;
 
 /// A definition: the top level ([`ROOT`]) or one `.subckt`/`.macro`.
@@ -66,11 +66,12 @@ impl Range32 {
 pub(crate) struct SourceFile {
     /// The path, as the parser opened it.
     pub(crate) path: String,
-    /// The `.lib` section, for a section.
-    pub(crate) section: Option<String>,
     /// The text that the parser read: the whole file, or the body of the
-    /// section.
+    /// section (for an included DSPF, without its parasitic lines).
     pub(crate) text: String,
+    /// For a text that left lines out (an included DSPF): the line of the
+    /// file of each line of the text.
+    pub(crate) lines: Option<LineMap>,
 }
 
 /// `name=value`: a `.param`, a header default, an `X` override, an element
@@ -322,9 +323,6 @@ pub(crate) struct Element {
     pub(crate) loc: LocIdx,
     /// The `.alter` block that holds this line; `None` for the first run.
     pub(crate) alter: Option<u32>,
-    /// A parasitic R or C of an included DSPF (a line of a `*|NET` block):
-    /// not a device in counts and lists (see `crate::dspf`).
-    pub(crate) parasitic: bool,
 }
 
 /// A `.connect node1 node2` statement of a definition: HSPICE evaluates

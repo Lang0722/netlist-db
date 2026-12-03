@@ -176,7 +176,16 @@ impl<'p> Lower<'p> {
                 // `.lib` sections, at the line that the first lone CR ends
                 let paths = self.paths;
                 if self.warned.lone_cr.insert(&paths[pid]) {
-                    let message = format!("\"{}\": {}", paths[pid], e.err);
+                    // the line of the file, when the text left lines out
+                    let message = match self.maps.get(pid) {
+                        Some(Some(m)) => {
+                            let err = ParseErrorInner::LoneCr {
+                                line: m.file_line(line),
+                            };
+                            format!("\"{}\": {err}", paths[pid])
+                        }
+                        _ => format!("\"{}\": {}", paths[pid], e.err),
+                    };
                     let loc = LocIdx {
                         file: pid as u32,
                         line,

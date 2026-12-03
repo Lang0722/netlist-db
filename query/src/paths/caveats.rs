@@ -33,14 +33,12 @@ impl Netlist {
     fn port_count_caveat(&self, w: &Walk) -> Option<String> {
         let mut ports = Capped::new("`X` line");
         for ((at, j), binding) in w.lines_with_bindings() {
-            let holder = &self.defs[at.idx()];
-            let x = &holder.elements[j];
+            let x = self.element(at, j);
             if x.kind != ElemKind::Instance {
                 continue;
             }
             if let Some(b) = binding {
-                let (nodes, ports_n) =
-                    (holder.element_pins(x).len(), self.defs[b.idx()].ports.len());
+                let (nodes, ports_n) = (self.pins_of(at, j).len(), self.defs[b.idx()].ports.len());
                 if nodes != ports_n {
                     ports.add(|| {
                         format!(
@@ -73,9 +71,8 @@ impl Netlist {
         let m = self.syms.get("m")?;
         let mut ms = Capped::new("line");
         for (at, k) in w.elements() {
-            let holder = &self.defs[at.idx()];
-            let x = &holder.elements[k];
-            if let Some(text) = self.m_not_positive(holder, x, m) {
+            let x = self.element(at, k);
+            if let Some(text) = self.m_not_positive_in(x, self.params_of(at, k), m) {
                 ms.add(|| {
                     format!(
                         "`{}` has `m={text}`: HSPICE rejects a multiplier of zero or less on an instance path (diagnostic `m_not_positive`)",
@@ -92,7 +89,7 @@ impl Netlist {
     fn dup_element_caveat(&self, w: &Walk) -> Option<String> {
         let mut dups = Capped::new("name");
         for (at, k) in w.elements() {
-            let x = &self.defs[at.idx()].elements[k];
+            let x = self.element(at, k);
             if self.hier.dup_element(at, x.name) {
                 let why = if self.defs[at.idx()].has_if {
                     "the lines can be in different `.if` branches"
