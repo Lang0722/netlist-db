@@ -6,7 +6,6 @@ mod lib_section;
 mod limits;
 mod read;
 
-pub(super) use limits::MAX_OPEN_FILES;
 pub use limits::{IncludeLimits, IncludeStep, MAX_INCLUDE_DEPTH};
 pub(super) use read::read_include;
 

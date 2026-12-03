@@ -304,67 +304,41 @@ graph LR
     m_subckt[subckt]
     m_title[title]
     m_tokens[[tokens]]
-    m_blocks --> m_command_names
     m_blocks --> m_lib_line
-    m_blocks --> m_lines
     m_blocks --> m_prot
     m_blocks --> m_subckt
-    m_blocks --> m_tokens
-    m_command_names --> m_tokens
     m_file_text --> m_command_names
-    m_include --> m_blocks
-    m_include --> m_file_text
     m_include --> m_levels
     m_include --> m_manager
     m_include --> m_title
-    m_instance --> m_lines
     m_instance --> m_tokens
-    m_levels --> m_blocks
-    m_levels --> m_file_text
     m_levels --> m_statement
-    m_levels --> m_subckt
     m_lib_line --> m_tokens
     m_manager --> m_file_text
-    m_manager --> m_include
-    m_prot --> m_command_names
-    m_prot --> m_lines
     m_prot --> m_tokens
-    m_record_commands --> m_command_names
-    m_record_commands --> m_lines
     m_record_commands --> m_tokens
     m_statement --> m_blocks
-    m_statement --> m_command_names
     m_statement --> m_instance
-    m_statement --> m_lib_line
-    m_statement --> m_lines
-    m_statement --> m_prot
     m_statement --> m_record_commands
-    m_statement --> m_subckt
-    m_statement --> m_tokens
-    m_subckt --> m_lines
     m_subckt --> m_tokens
-    m_title --> m_command_names
     m_title --> m_instance
-    m_title --> m_lines
-    m_title --> m_tokens
     m_tokens --> m_file_text
     m_tokens --> m_lines
 ```
 
-Use each other in a circle: `command_names`, `file_text`, `tokens`.
-Use each other in a circle: `include`, `manager`.
+No circle.
 
 | Module | Uses |
 |---|---|
 | `blocks` | `command_names`, `lib_line`, `lines`, `prot`, `subckt`, `tokens` |
-| `command_names` | `tokens` |
+| `command_names` | — |
 | `file_text` | `command_names` |
 | `include` | `blocks`, `file_text`, `levels`, `manager`, `title` |
 | `instance` | `lines`, `tokens` |
 | `levels` | `blocks`, `file_text`, `statement`, `subckt` |
 | `lib_line` | `tokens` |
 | `lines` | — |
-| `manager` | `file_text`, `include` |
+| `manager` | `file_text` |
 | `prot` | `command_names`, `lines`, `tokens` |
 | `record_commands` | `command_names`, `lines`, `tokens` |
 | `statement` | `blocks`, `command_names`, `instance`, `lib_line`, `lines`, `prot`, `record_commands`, `subckt`, `tokens` |

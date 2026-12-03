@@ -1,10 +1,5 @@
 //! The names of dot commands: the short forms HSPICE reads, and the commands it
 //! knows.
-use nom::{Parser, character::char};
-
-use super::tokens::key_str;
-use crate::span::LocatedSpan;
-
 /// HSPICE commands kept verbatim (in [`LocalAST::unknown`]) without a warning,
 /// including the short forms `.mea`, `.prot` and `.unpr` used in vendor model
 /// kits. Other unknown commands are kept as well, with a warning.
@@ -134,13 +129,4 @@ pub fn canonical_cmd(cmd: &str) -> &str {
         .iter()
         .find(|(_, shortest, longest)| cmd.len() >= *shortest && longest.starts_with(cmd))
         .map_or(cmd, |(word, ..)| word)
-}
-
-/// The dot-command keyword at the start of `i` (`.SUBCKT x` → `SUBCKT`).
-#[inline]
-pub(super) fn dot_cmd(i: LocatedSpan<'_>) -> Option<&str> {
-    (char('.'), key_str)
-        .parse_complete(i)
-        .ok()
-        .map(|(_, (_, (cmd, _)))| cmd)
 }

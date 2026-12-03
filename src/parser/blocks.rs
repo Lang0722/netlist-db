@@ -6,12 +6,21 @@ use nom::{Input, Parser, character::char};
 
 use crate::span::LocatedSpan;
 
-use super::command_names::{canonical_cmd, dot_cmd};
+use super::command_names::canonical_cmd;
 use super::lib_line::lib;
 use super::lines::{skip_blank, skip_statement, statement_end};
 use super::prot::{encrypted_block, unprot};
 use super::subckt::Body;
-use super::tokens::{key, name_str, path_str, space1};
+use super::tokens::{key, key_str, name_str, path_str, space1};
+
+/// The dot-command keyword at the start of `i` (`.SUBCKT x` → `SUBCKT`).
+#[inline]
+fn dot_cmd(i: LocatedSpan<'_>) -> Option<&str> {
+    (char('.'), key_str)
+        .parse_complete(i)
+        .ok()
+        .map(|(_, (_, (cmd, _)))| cmd)
+}
 
 /// A block statement: a first line, a body, and a closing command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -11,7 +11,6 @@ use tokio::sync::{Mutex, OnceCell, Semaphore, oneshot};
 
 use super::ParseOptions;
 use super::file_text::Decoded;
-use super::include::MAX_OPEN_FILES;
 use crate::{
     err::ParseError,
     parse_tree::ASTBuilder,
@@ -35,6 +34,9 @@ where
         tokio::spawn(future)
     }
 }
+
+/// How many files are open at one time
+const MAX_OPEN_FILES: usize = 64;
 
 #[derive(Debug)]
 pub(super) struct ParseManager {

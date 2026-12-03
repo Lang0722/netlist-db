@@ -1,14 +1,10 @@
-//! The limits on includes: how many files are open at one time, how long a
-//! chain of includes is followed, and how much text a walk that follows the
-//! include lines may take in.
+//! The limits on includes: how long a chain of includes is followed, and how
+//! much text a walk that follows the include lines may take in.
 
 /// The longest chain of includes that is followed. The walks that follow includes
 /// recurse. HSPICE reads a chain of 1000 files (deck `i_chain_1000`), and a real deck
 /// has a short chain.
 pub const MAX_INCLUDE_DEPTH: usize = 1100;
-
-/// How many files are open at one time
-pub(in crate::parser) const MAX_OPEN_FILES: usize = 64;
 
 /// What a walk does at an include line
 pub enum IncludeStep {
