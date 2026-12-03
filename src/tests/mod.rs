@@ -234,6 +234,7 @@ fn nets(i: &Instance<'_>) -> Vec<String> {
 }
 
 mod commands;
+mod conditionals;
 mod dialect;
 mod elements;
 const IF_N: &str = "* t\n.model n nmos level=54\n";
