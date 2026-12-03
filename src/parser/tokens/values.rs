@@ -512,8 +512,8 @@ pub(in crate::parser) fn group_value(start: LocatedSpan) -> IResult<LocatedSpan,
         Err(e) => return Err(e),
     };
     // (one byte test for a value that is not a conditional)
+    let first = i.location_offset() - start.location_offset();
     if continues_as_condition(i.fragment())
-        && let first = i.location_offset() - start.location_offset()
         && let Some(end) = conditional_end(start.fragment(), first)
     {
         return Ok((past(start, end), ValueBuilder::Expr(start.take(end).into())));
