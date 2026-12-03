@@ -768,6 +768,57 @@ CircularDefinition: Detect circular definition in File "tests/inc/inc2.sp", line
 ----
 "#;
 
+    const EXPECTED_DISPLAY: &str = r#"
+No such file
+Can NOT find section [tt] in file tests/lib.sp
+Syntax error
+`.endif` with no open `.if`
+`.elseif` after the `.else` of the block
+`.endif` is missing
+Span { start: 1, len: 6, line_num: 1 }
+Circular definition
+Continuation line without a statement
+Duplicate definition of subckt `inv`
+not yet
+spectre
+a task failed
+Encrypted block of 3 line(s) skipped
+not UTF-8
+Lone CR line ends were read as line ends (the first one ends line 4). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line
+The title line is also an element
+`.eom` without an open `.subckt` or `.macro`
+`.subckt inv` has no `.ends`
+`.macro inv` has no `.eom`
+text after the end of the statement
+`.alter` inside a `.subckt`
+too deep
+`.prot` has no `.unprot`
+`.subckt inv` is nested deeper than 256 levels: its definition is skipped
+a `+` line right after the title line: HSPICE rejects the deck
+a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck
+a MOSFET needs 3 to 7 nodes before its model name, but this line has 2
+a diode line has no model name
+an `X` line has no subcircuit name
+a resistor line has 3 numbers after its value, but at most 1 is read (tc1)
+a MOSFET line has 9 numbers after its model name, but at most 2 are read (l w)
+a resistor line has a value and then a model name (`rmod`): HSPICE rejects the line. Write the model name first
+a capacitor line has `x` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow
+a MOSFET line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)
+a `.model` line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit
+an inductor line has `2umos` right after its value, with no model name before it: L takes "value, then model" there, and HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)
+a resistor line has `2umos` right after its value, with no model name before it: R and C take "model, then value", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored
+an inductor line has `10pF` before its value: L takes "model, then value" or "value, then model", so `10pF` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)
+a resistor line has `rmod-1` before its value: R and C take "model, then value", so `rmod-1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)
+a voltage source line: the function comes first
+an inductor line has no value: write it after the two nodes, or as `l=`
+a capacitor line has text after its two nodes that is not a value, a model name or a `key=value` parameter
+`.connect` takes two node names (`.connect node1 node2`), but this line has no node name
+`.connect` takes two node names (`.connect node1 node2`), but this line has one node name
+`.connect` takes two node names (`.connect node1 node2`), but this line has 3 node names
+`.connect` takes two node names (`.connect node1 node2`), but this line has a first word that is not a node name (a `key=value`, a quoted text, …)
+`.connect` takes two node names (`.connect node1 node2`), but this line has one node name and then a word that is not a node name (a `key=value`, a quoted text, …)
+"#;
+
     #[test]
     fn macro_keyword_in_messages() {
         // The keyword before a definition name, found from the file text
@@ -786,6 +837,153 @@ CircularDefinition: Detect circular definition in File "tests/inc/inc2.sp", line
             msg,
             "`.macro b` is nested deeper than 256 levels: its definition is skipped"
         );
+    }
+
+    /// The `Display` text of each kind of diagnostic (and of each wording
+    /// of the kinds whose text depends on their fields)
+    #[test]
+    fn display_text() {
+        use ParseErrorInner as E;
+        let lcr = &["l", "w"][..];
+        let errors = [
+            E::IO(io::Error::new(io::ErrorKind::NotFound, "No such file")),
+            E::NoLibSection {
+                path: "tests/lib.sp".into(),
+                section: "tt".to_owned(),
+            },
+            E::Nom(ErrorKind::Char),
+            E::StrayCond { keyword: "endif" },
+            E::AfterElse { keyword: "elseif" },
+            E::MissingEndif,
+            E::Unknown(Span::new(1, 7, 1)),
+            E::CircularDefinition(IndexMap::new(), 0),
+            E::OrphanContinuation,
+            E::DuplicateSubckt("inv".to_owned()),
+            E::Unsupported("not yet".to_owned()),
+            E::NonHspice("spectre".to_owned()),
+            E::Internal("a task failed".to_owned()),
+            E::Encrypted { lines: 3 },
+            E::Encoding("not UTF-8".to_owned()),
+            E::LoneCr { line: 4 },
+            E::TitleIsElement,
+            E::StrayEnds { keyword: "eom" },
+            E::MissingEnds {
+                keyword: "subckt",
+                subckt: "inv".to_owned(),
+            },
+            E::MissingEnds {
+                keyword: "macro",
+                subckt: "inv".to_owned(),
+            },
+            E::TrailingText,
+            E::AlterInSubckt,
+            E::IncludeLimit("too deep".to_owned()),
+            E::MissingUnprot,
+            E::NestingTooDeep {
+                keyword: "subckt",
+                subckt: "inv".to_owned(),
+                limit: 256,
+            },
+            E::PlusAfterTitle,
+            E::LineInQuotes,
+            E::NodeCount {
+                element: "a MOSFET",
+                want: "3 to 7",
+                found: 2,
+            },
+            E::NoModel { element: "a diode" },
+            E::NoSubcktName,
+            E::TooManyValues {
+                element: "a resistor",
+                found: 3,
+                names: &["tc1"],
+                after: "its value",
+            },
+            E::TooManyValues {
+                element: "a MOSFET",
+                found: 9,
+                names: lcr,
+                after: "its model name",
+            },
+            E::ValueThenModel {
+                element: "a resistor",
+                model: "rmod".to_owned(),
+                what: "rejects the line",
+            },
+            E::BadPositional {
+                element: "a capacitor",
+                token: "x".to_owned(),
+                names: &["tc1", "tc2"],
+            },
+            E::DigitFirstModel {
+                element: "a MOSFET",
+                name: "5vnmos".to_owned(),
+                or_number: true,
+                after_value: false,
+            },
+            E::DigitFirstModel {
+                element: "a `.model`",
+                name: "5vnmos".to_owned(),
+                or_number: false,
+                after_value: false,
+            },
+            E::DigitFirstModel {
+                element: "an inductor",
+                name: "2umos".to_owned(),
+                or_number: true,
+                after_value: true,
+            },
+            E::DigitFirstModel {
+                element: "a resistor",
+                name: "2umos".to_owned(),
+                or_number: true,
+                after_value: true,
+            },
+            E::NotModelName {
+                element: "an inductor",
+                token: "10pF".to_owned(),
+                digit_first: true,
+            },
+            E::NotModelName {
+                element: "a resistor",
+                token: "rmod-1".to_owned(),
+                digit_first: false,
+            },
+            E::BadSource {
+                element: "a voltage source",
+                what: "the function comes first",
+            },
+            E::NoValue {
+                element: "an inductor",
+                key: "l",
+            },
+            E::BadValue {
+                element: "a capacitor",
+            },
+            E::ConnectNodes {
+                names: 0,
+                other: false,
+            },
+            E::ConnectNodes {
+                names: 1,
+                other: false,
+            },
+            E::ConnectNodes {
+                names: 3,
+                other: false,
+            },
+            E::ConnectNodes {
+                names: 0,
+                other: true,
+            },
+            E::ConnectNodes {
+                names: 1,
+                other: true,
+            },
+        ];
+        let text: String = errors.iter().map(|e| format!("{e}\n")).collect();
+        // (the text starts after the first line end of the raw string)
+        assert_eq!(text, EXPECTED_DISPLAY[1..]);
     }
 
     /// The text of the log line of each kind of diagnostic, without colors
