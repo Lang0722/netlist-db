@@ -121,13 +121,13 @@ status is 1. Here the `INFO` line for each file that is loaded is left out.
 The times change from run to run.
 
 ``` text
-2026-11-07T10:06:26.057Z ERROR [netlist_db::err] 
+ERROR [netlist_db::err] 
 File "tests/top.sp", line 5
 .inc 'inc/inc0.sp'
                   <-
 Error: No such file or directory (os error 2)
 
-2026-11-07T10:06:26.057Z ERROR [netlist_db::err] 
+ERROR [netlist_db::err] 
 File "tests/inc/../cycle_ref1.sp", line 2
 .inc 'cycle_ref0.sp'
                     <-
@@ -144,13 +144,13 @@ CircularDefinition: Detect circular definition in File "tests/inc/../cycle_ref0.
      ↓
  * File "tests/inc/../cycle_ref0.sp", line 2
 
-2026-11-07T10:06:26.057Z WARN  [netlist_db::err] 
+WARN  [netlist_db::err] 
 File "tests/inc/../lib.sp", line 7
 .params flag=1
        <-
 Warning: Unknown command `params`, kept as-is
 
-2026-11-07T10:06:26.057Z ERROR [netlist_db::err] 
+ERROR [netlist_db::err] 
 File "tests/top.sp", line 8
 .lib 'lib.sp' tt
                 <-
