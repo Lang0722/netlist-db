@@ -16,7 +16,6 @@ the `model_select` example (`cargo build --release --example model_select`).
 | `verify_params/` | random decks checked against `pref.py`, a separate model of the rules (and ngspice), and hand-designed decks with known answers (`torture.py`) | `verify_params/README.md` |
 | `parhier_probe.sp`, `parhier_probe.py` | a deck of numbered cases of parameter scope and binning, and the script that prints netlist-db's answer to each case and, given HSPICE's `.mt0` files, compares | the docstring of `parhier_probe.py` |
 | `gen_big_netlist.py`, `check_model_usage.py` | a deck of 300 million MOSFETs (30 MB) with its model counts computed by the generator, and the check of `model_select --summary` against those counts | the docstrings |
-| `dep_graph.py` | writes `docs/DEPENDENCIES.md`: the crates, the external crates of each, and which module uses which, as diagrams; `--check` tells whether the file is up to date | the docstring |
 
 How they connect:
 

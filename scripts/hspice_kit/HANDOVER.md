@@ -140,7 +140,6 @@ cargo fmt --all -- --check
 cargo clippy --all-features -p netlist-db -p netlist-query -p netlist-expr
 cargo doc --no-deps -p netlist-db -p netlist-query -p netlist-expr
 timeout 300 cargo test --release -p netlist-query --test perf -- --ignored --test-threads=1 --nocapture
-python3 scripts/dep_graph.py --check
 ```
 
 CI pins Rust 1.88 (`.github/workflows/build.yml`): no language feature

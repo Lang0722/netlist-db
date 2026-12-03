@@ -19,10 +19,9 @@ that states its one job; this file says how they fit together.
 Dependencies point one way: a crate never reaches into the internals of the
 crate it uses, and inside `netlist-query` no module cycle exists (the module
 map in `query/src/lib.rs` lists the modules in layer order).
-`docs/DEPENDENCIES.md` draws all of it — the crates with the external crates
-each one uses, and the modules of each crate — and lists the modules that
-still use each other in a circle. It is generated from the code by
-`scripts/dep_graph.py`.
+In the whole workspace only two modules use each other: `resolve` and
+`interp` of `src/eval/`, the recursion of the evaluator (the module doc of
+`src/eval.rs` says why).
 
 ## From a file to an answer
 
