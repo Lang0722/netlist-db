@@ -1,6 +1,6 @@
 //! [`Netlist::element_info`]: one element by its instance path, as written
 //! (type, pins and nets, model, binding, parameters), with the caveats of
-//! its path.
+//! its path and the nets that `.connect` joins its pins to.
 
 use crate::{
     Netlist,
@@ -47,12 +47,14 @@ impl Netlist {
         caveats.extend(self.path_alter_caveats(&w));
         let written = self.written(def, i);
         caveats.extend(written.caveats);
+        let pins = self.pin_nets(def, e, port_names);
+        caveats.extend(self.joined_pins_caveat(e, &pins));
         let binds_to = w.binding().map(|t| self.def_display(t));
         Ok(ElementInfo {
             path: w.path,
             kind: e.kind.name().to_owned(),
             def: self.def_display(def),
-            pins: self.pin_nets(d, e, port_names),
+            pins,
             pins_total,
             model: written.model.map(|m| self.syms.name(m).to_owned()),
             callee: e.callee.map(|c| self.syms.name(c).to_owned()),
@@ -64,10 +66,12 @@ impl Netlist {
         })
     }
 
-    /// The pins of element `e` of `d` with their roles (at most
+    /// The pins of element `e` of `def` with their roles (at most
     /// [`MAX_LIMIT`]): the port names of `ports` for an `X` line, when its
-    /// node count is the port count.
-    fn pin_nets(&self, d: &Def, e: &Element, ports: Option<&Def>) -> Vec<PinNet> {
+    /// node count is the port count. A pin on a node that `.connect` joins
+    /// to a node that HSPICE keeps names that net too.
+    fn pin_nets(&self, def: DefId, e: &Element, ports: Option<&Def>) -> Vec<PinNet> {
+        let d = &self.defs[def.idx()];
         d.element_pins(e)
             .iter()
             .take(MAX_LIMIT)
@@ -82,8 +86,33 @@ impl Netlist {
                     PinRole::Node(n) => format!("n{n}"),
                 },
                 net: self.syms.name(net).to_owned(),
+                joined_net: {
+                    let k = self.net_key(net);
+                    let joined = self.joined_key(def, k);
+                    (joined != k).then(|| self.joined_name(joined).to_owned())
+                },
             })
             .collect()
+    }
+
+    /// The caveat of the pins `pins` of element `e` whose nodes `.connect`
+    /// joins to a node that HSPICE keeps.
+    fn joined_pins_caveat(&self, e: &Element, pins: &[PinNet]) -> Option<String> {
+        let moved: Vec<String> = pins
+            .iter()
+            .filter_map(|p| {
+                let to = p.joined_net.as_deref()?;
+                Some(format!("{} on `{}` is on `{to}`", p.role, p.net))
+            })
+            .collect();
+        if moved.is_empty() {
+            return None;
+        }
+        Some(format!(
+            "`.connect` joins nodes of `{}` to other nodes, so HSPICE evaluates them as the nodes it keeps: {} (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed). `net` is the node as written; `joined_net` is the net that `net_info` answers for",
+            self.syms.name(e.name),
+            moved.join(", ")
+        ))
     }
 
     /// The caveats of element `e` at the end of the walked path `w`: a type

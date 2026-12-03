@@ -470,7 +470,8 @@ fn unmatched_nets<'a>(net: &Netlist, def: DefId, nets: &'a [DspfNet]) -> Vec<&'a
     nets.iter()
         .filter(|n| {
             !n.key.is_some_and(|k| {
-                !index.pins_of(k).is_empty() || d.ports.iter().any(|&p| net.net_key(p) == k)
+                !index.pins_of(net.joined_key(def, k)).is_empty()
+                    || d.ports.iter().any(|&p| net.net_key(p) == k)
             })
         })
         .map(|n| n.name.as_str())

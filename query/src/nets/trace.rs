@@ -42,6 +42,8 @@ struct TraceNotes {
     stopped: Capped,
     /// A step whose instance path names another instance.
     renamed: Capped,
+    /// A net that `.connect` statements join.
+    joined: Capped,
 }
 
 /// The elements of types that the parser does not read, and the element
@@ -122,6 +124,7 @@ impl Netlist {
         caveats.extend(chain.caveats);
         let mut trace = Trace::new(self, &chain.levels, dir, depth);
         trace.record_incomplete(&from, key);
+        trace.note_joined(&from, key, &info.net);
         if key == GROUND_KEY || self.is_global_key(key) {
             caveats.push(format!(
                 "`{}` is {}: it is one net at every level by its name, so the trace does not follow it through ports",
@@ -167,6 +170,7 @@ impl<'n> Trace<'n> {
                 mismatch: Capped::new("`X` line"),
                 stopped: Capped::new("net"),
                 renamed: Capped::new("step"),
+                joined: Capped::new("net"),
             },
             incomplete: TraceIncomplete::default(),
             full: false,
@@ -219,6 +223,7 @@ impl<'n> Trace<'n> {
             return ControlFlow::Break(());
         }
         hop.connectivity_incomplete = self.record_incomplete(&to, key);
+        self.note_joined(&to, key, &hop.to_net);
         if key == GROUND_KEY || self.net.is_global_key(key) {
             self.notes.stopped.add(|| {
                 format!(
@@ -381,15 +386,35 @@ impl<'n> Trace<'n> {
         any
     }
 
+    /// Notes net `key` of `at` (named `name`) when `.connect` statements
+    /// of its definition join its nodes: the trace goes on from all of
+    /// them.
+    fn note_joined(&mut self, at: &NetScope, key: u32, name: &str) {
+        let net = self.net;
+        let Some(jn) = net.joined(at.scope.def).and_then(|j| j.net(key)) else {
+            return;
+        };
+        self.notes.joined.add(|| {
+            let nodes: Vec<&str> = jn.nodes.iter().map(|&s| net.syms.name(s)).collect();
+            format!(
+                "`{name}` in `{}` joins the nodes {} by `.connect`: HSPICE evaluates them as one node (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed), so the trace goes on from all of them",
+                at.path,
+                nodes.join(", ")
+            )
+        });
+    }
+
     /// The answer of the trace: its hops, and the caveats of where it
     /// stopped (one of each kind, then the step and depth limits, then the
-    /// elements that can touch its nets beyond those listed).
+    /// elements that can touch its nets beyond those listed), and of the
+    /// nets that `.connect` joins.
     fn finish(self) -> Finished {
         let TraceNotes {
             unbound,
             mismatch,
             stopped,
             renamed,
+            joined,
         } = self.notes;
         let mut caveats: Vec<String> = [unbound, mismatch, stopped, renamed]
             .into_iter()
@@ -415,6 +440,7 @@ impl<'n> Trace<'n> {
                 incomplete.names.len()
             ));
         }
+        caveats.extend(joined.done());
         Finished {
             hops: self.hops,
             truncated: self.full || self.cut,

@@ -5,13 +5,17 @@
 //! A net is a name in the definition of its scope. Ground (`0`, `gnd`,
 //! `gnd!`, `ground`, any letter case: golden `ground_alias`) and the
 //! `.global` names (golden `global_net`) are one net at every level, so a
-//! trace does not follow them through ports. An `X` line binds along the
+//! trace does not follow them through ports. The nodes that the `.connect`
+//! statements of a definition join are one net, named by the node that
+//! HSPICE keeps (see [`crate::netkey`]; the manual's rule, not probed); the
+//! caveats that say so are in module `joined`. An `X` line binds along the
 //! instance path (see [`crate::paths`]), so its port names come from that
 //! binding. Nothing is expanded: a definition gets its net index on its
 //! first query (see [`crate::netkey`]), and a trace visits only the
 //! instances it reaches, up to its depth and `MAX_HOPS` steps (module
 //! `trace`).
 
+mod joined;
 mod trace;
 
 use crate::{
@@ -21,7 +25,7 @@ use crate::{
     intern::Sym,
     model::{Def, DefId, ElemIdx, ElemKind, PinRole, pin_role},
     names::suggest,
-    netkey::GROUND_KEY,
+    netkey::{GROUND_KEY, JoinedNet},
     paths::{BindScope, Capped, InstanceScope, ScopeUse, instance_scope},
     show::plural,
 };
@@ -115,6 +119,8 @@ struct FoundNet<'a> {
     is_port: bool,
     /// A node that only parasitic R and C touch (logical view).
     only_parasitic: bool,
+    /// The net that `.connect` statements join, when they join its nodes.
+    joined: Option<&'a JoinedNet>,
 }
 
 /// What makes an answer `connectivity_incomplete`: elements of types that
@@ -149,29 +155,45 @@ impl PinNotes {
 
 impl Netlist {
     /// The logical net of net `key` of `def`: with an included DSPF, the
-    /// `*|NET` block that names the node (and the net key of the block);
-    /// else `key`.
+    /// `*|NET` block that names the node, or else the node that `.connect`
+    /// joins it to (and the net key of the block); else the net that
+    /// `.connect` joins the node to; else `key`.
     fn logical(&self, def: DefId, key: u32) -> (u32, Option<(&Dspf, u32)>) {
-        if let Some(d) = self.included_dspf(def)
-            && let Some(&i) = d.by_node.get(&key)
-        {
-            return (d.nets[i as usize].key.unwrap_or(key), Some((d, i)));
+        let joined = self.joined_key(def, key);
+        if let Some(d) = self.included_dspf(def) {
+            let block = d
+                .by_node
+                .get(&key)
+                .or_else(|| (joined != key).then(|| d.by_node.get(&joined)).flatten());
+            if let Some(&i) = block {
+                return (d.nets[i as usize].key.unwrap_or(key), Some((d, i)));
+            }
         }
-        (key, None)
+        (joined, None)
     }
 
     /// The pins on `nodes` of `def`, in line order. In a definition with an
-    /// included DSPF, without its parasitic R and C unless `physical`.
+    /// included DSPF, without its parasitic R and C unless `physical`. A
+    /// node that `.connect` joins gives the pins of its joined net.
     fn pins_on<'a>(&'a self, def: DefId, nodes: &[u32], physical: bool) -> Cow<'a, [(u32, u32)]> {
         let index = self.net_index(def);
         let filter = !physical && self.included_dspf(def).is_some();
+        let joined = self.joined(def);
         if let [one] = nodes
             && !filter
         {
-            return Cow::Borrowed(index.pins_of(*one));
+            let one = joined.map_or(*one, |j| j.key(*one));
+            return Cow::Borrowed(index.pins_of(one));
         }
         let d = &self.defs[def.idx()];
-        let mut out: Vec<(u32, u32)> = nodes
+        let mut keys: Vec<u32> = nodes.to_vec();
+        if let Some(j) = joined {
+            // two nodes of a DSPF net can be in one joined net
+            keys.iter_mut().for_each(|k| *k = j.key(*k));
+            keys.sort_unstable();
+            keys.dedup();
+        }
+        let mut out: Vec<(u32, u32)> = keys
             .iter()
             .flat_map(|&n| index.pins_of(n))
             .filter(|&&(i, _)| !filter || !d.elements[i as usize].parasitic)
@@ -490,8 +512,11 @@ impl Netlist {
             .find_net(def, asked, view)
             .map_err(NetMiss::NoSuchNet)?;
         let shown = self.shown_name(&found, asked);
+        let parasitics = self.net_parasitics(&here.path, def, found.key);
         let mut caveats = chain.caveats.clone();
         caveats.extend(self.net_caveats(&found, def, asked, &shown, view));
+        let dspf = parasitics.is_some() || self.included_dspf(def).is_some();
+        caveats.extend(self.joined_caveats(&found, def, asked, &shown, dspf));
         let incomplete = self.incomplete(def, &found.pins);
         caveats.extend(incomplete.caveats);
         let mut notes = PinNotes::new();
@@ -518,7 +543,7 @@ impl Netlist {
             incomplete_due_to: incomplete.due_to,
             total: found.pins.len(),
             connections,
-            parasitics: self.net_parasitics(&here.path, def, found.key),
+            parasitics,
             caveats,
         };
         Ok(NetAnswer {
@@ -538,7 +563,11 @@ impl Netlist {
             let block = self
                 .included_dspf(def)
                 .and_then(|x| Some((x, *x.by_name.get(&asked_key)?)));
-            (asked_key, block)
+            let key = match block {
+                Some(_) => asked_key,
+                None => self.joined_key(def, asked_key),
+            };
+            (key, block)
         } else {
             self.logical(def, asked_key)
         };
@@ -553,8 +582,12 @@ impl Netlist {
             block,
             is_ground: key == GROUND_KEY,
             is_global: self.is_global_key(key),
-            is_port: d.ports.iter().any(|&p| self.net_key(p) == key),
+            is_port: d
+                .ports
+                .iter()
+                .any(|&p| self.joined_key(def, self.net_key(p)) == key),
             only_parasitic: pins.is_empty() && !index.pins_of(asked_key).is_empty(),
+            joined: self.joined(def).and_then(|j| j.net(key)),
             pins,
         };
         if !found.pins.is_empty()
@@ -563,6 +596,7 @@ impl Netlist {
             || found.is_global
             || found.is_ground
             || found.block.is_some()
+            || found.joined.is_some()
         {
             return Ok(found);
         }
@@ -585,12 +619,16 @@ impl Netlist {
     }
 
     /// The name of net `found`, asked as `asked`: its DSPF block, ground as
-    /// asked, else the deck's spelling.
+    /// asked (`0` for a node that `.connect` joins to ground), the node that
+    /// HSPICE keeps for a node that `.connect` replaces, else the deck's
+    /// spelling.
     fn shown_name(&self, found: &FoundNet<'_>, asked: &str) -> String {
         if let Some((x, i)) = found.block {
             x.nets[i as usize].name.clone()
-        } else if found.is_ground {
+        } else if found.is_ground && found.asked_key == GROUND_KEY {
             asked.to_owned()
+        } else if found.key != found.asked_key {
+            self.joined_name(found.key).to_owned()
         } else {
             self.syms
                 .get(asked)

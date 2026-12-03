@@ -3,10 +3,10 @@
 //! not run on these forms: the rules are the manual's (see
 //! `golden/NOTES.md`, "Choices not probed", `.connect`).
 
-use netlist_query::ConnectStmt;
+use netlist_query::{ConnectStmt, NetInfo, NetTrace, NetView, Netlist, QueryError, TraceDir};
 
 mod common;
-use common::{all_page, load_text};
+use common::{all_page, load_text, owned, pins, repo, with_code};
 
 /// (node1, node2, line, alter, in_if) of `c`.
 fn stmts(c: &[ConnectStmt]) -> Vec<(&str, &str, u32, Option<u32>, bool)> {
@@ -70,4 +70,404 @@ fn statements_capped() {
     let none = json(&none.summary());
     assert!(none.get("top_level_connects").is_none());
     assert!(none.get("top_level_connects_total").is_none());
+}
+
+fn info(net: &Netlist, scope: &str, name: &str) -> NetInfo {
+    net.net_info(scope, name, NetView::Logical, &all_page())
+        .unwrap_or_else(|e| panic!("net_info({scope:?}, {name:?}): {e}"))
+}
+
+/// The caveats that mention `.connect`, with the directories of the
+/// places taken out (`main.sp:2`).
+fn connect_caveats(caveats: &[String]) -> Vec<String> {
+    caveats
+        .iter()
+        .filter(|c| c.contains(".connect"))
+        .map(|c| no_dirs(c))
+        .collect()
+}
+
+/// `text` with the directory of each `main.sp` path taken out.
+fn no_dirs(text: &str) -> String {
+    text.split(' ')
+        .map(|word| match (word.find('/'), word.rfind("/main.sp")) {
+            (Some(a), Some(b)) => format!("{}{}", &word[..a], &word[b + 1..]),
+            _ => word.to_owned(),
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The (from_net, to_scope, to_net, direction) of each hop of a trace.
+fn hops(t: &NetTrace) -> Vec<(String, String, String, String)> {
+    t.hops
+        .items
+        .iter()
+        .map(|h| {
+            (
+                h.from_net.clone(),
+                h.to_scope.clone(),
+                h.to_net.clone(),
+                h.direction.clone(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn joined_nodes_are_one_net() {
+    // `.connect a b`: one net, named `a`; asking for `b` answers for `a`
+    let (_deck, net) = load_text("basic", "* t\n.connect a b\nR1 a 0 1\nR2 b 0 1\nR3 c 0 1\n");
+    let a = info(&net, "", "a");
+    assert_eq!(pins(&a), owned(&[("r1", "1"), ("r2", "1")]));
+    assert_eq!((a.net.as_str(), a.total), ("a", 2));
+    assert_eq!(
+        connect_caveats(&a.caveats),
+        [
+            "net `a` joins 2 nodes by `.connect` (main.sp:2): `a`, `b`. HSPICE evaluates them as one node (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed), so the pins of all of them are listed"
+        ]
+    );
+    let b = info(&net, "", "b");
+    assert_eq!(pins(&b), pins(&a));
+    assert_eq!(b.net, "a");
+    assert_eq!(
+        connect_caveats(&b.caveats)[0],
+        "`b` is joined to `a` by `.connect` (main.sp:2): HSPICE evaluates the joined nodes as one node, `a` (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed). This answer is for that net"
+    );
+    assert_eq!(connect_caveats(&b.caveats).len(), 2);
+    // a net that no statement joins has no such caveat
+    let c = info(&net, "", "c");
+    assert!(connect_caveats(&c.caveats).is_empty(), "{:?}", c.caveats);
+    assert_eq!(pins(&c), owned(&[("r3", "1")]));
+}
+
+#[test]
+fn kept_node_by_statement_order() {
+    // node1 replaces node2, statements applied in order: the joined net
+    // keeps the name that the net of node1 has
+    let deck = |name: &str, stmts: &str| {
+        load_text(name, &format!("* t\n{stmts}R1 a 0 1\nR2 b 0 1\nR3 c 0 1\n"))
+    };
+    for (name, stmts, kept) in [
+        ("chain", ".connect a b\n.connect b c\n", "a"),
+        ("chain_rev", ".connect b c\n.connect a b\n", "a"),
+        ("second_kept", ".connect a b\n.connect c b\n", "c"),
+        ("first_replaced", ".connect a b\n.connect c a\n", "c"),
+        (
+            "repeated",
+            ".connect a b\n.connect a b\n.connect b c\n",
+            "a",
+        ),
+    ] {
+        let (_deck, net) = deck(name, stmts);
+        for asked in ["a", "b", "c"] {
+            let i = info(&net, "", asked);
+            assert_eq!(i.net, kept, "{name}: {asked}");
+            assert_eq!(i.total, 3, "{name}: {asked}");
+        }
+    }
+    // a repeated statement is listed with the others
+    let (_deck, net) = deck("repeated_places", ".connect a b\n.connect a b\n");
+    let a = info(&net, "", "a");
+    assert!(
+        connect_caveats(&a.caveats)[0]
+            .starts_with("net `a` joins 2 nodes by `.connect` (main.sp:2, main.sp:3): `a`, `b`."),
+        "{:?}",
+        a.caveats
+    );
+    // `.connect a a` and `.connect A a` join nothing (a warning)
+    let (_deck, net) = deck("self", ".connect a a\n.connect A a\n");
+    let a = info(&net, "", "a");
+    assert_eq!(a.total, 1);
+    assert!(connect_caveats(&a.caveats).is_empty(), "{:?}", a.caveats);
+    assert_eq!(with_code(&net, "connect_same_node").len(), 2);
+}
+
+#[test]
+fn ground_and_global_keep_their_names() {
+    // a name of ground makes the joined net ground, on either side
+    for (name, stmt) in [
+        ("ground_first", ".connect 0 n\n"),
+        ("ground_second", ".connect n gnd\n"),
+    ] {
+        let (_deck, net) = load_text(name, &format!("* t\n{stmt}R1 n x 1\nR2 x 0 1\n"));
+        let n = info(&net, "", "n");
+        assert!(n.is_ground, "{name}");
+        assert_eq!(n.net, "0", "{name}");
+        assert_eq!(pins(&n), owned(&[("r1", "1"), ("r2", "2")]), "{name}");
+        let c = connect_caveats(&n.caveats);
+        assert!(
+            c[0].starts_with("`n` is joined to ground by `.connect`"),
+            "{c:?}"
+        );
+        assert!(
+            c[1].contains("A name of ground makes the joined net ground, whichever side of `.connect` ground is on (not probed)"),
+            "{c:?}"
+        );
+        // asked by a name of ground: shown as asked
+        assert_eq!(info(&net, "", "GND").net, "GND");
+    }
+    // a `.global` name: the joined net is that net at every level, so a
+    // trace stops there
+    let (_deck, net) = load_text(
+        "global",
+        "* t\n.global vdd\n.subckt s p\n.connect n vdd\nR1 n p 1\n.ends\nX1 a s\nV1 vdd 0 1\n",
+    );
+    let n = info(&net, "x1", "n");
+    assert!(n.is_global);
+    assert_eq!(n.net, "vdd");
+    assert_eq!(pins(&n), owned(&[("r1", "1")]));
+    let t = net
+        .trace_net("x1", "n", TraceDir::Both, 5, &all_page())
+        .unwrap();
+    assert!(t.hops.items.is_empty());
+    assert_eq!(t.net, "vdd");
+    // two names that are one net at every level: marked
+    let (_deck, net) = load_text(
+        "two_globals",
+        "* t\n.global vdd vss\n.connect vdd vss\nR1 vdd vss 1\n",
+    );
+    let v = info(&net, "", "vss");
+    assert_eq!(v.net, "vdd");
+    assert!(
+        connect_caveats(&v.caveats)[1]
+            .contains("It holds two names that are one net at every level"),
+        "{:?}",
+        v.caveats
+    );
+}
+
+#[test]
+fn port_joined_to_internal_node() {
+    // `.connect n p` in a subckt: `n` is kept, and it is the port's net,
+    // so a trace goes up and down through the port
+    let (_deck, net) = load_text(
+        "port",
+        "* t\n.subckt s p q\n.connect n p\nR1 n q 1\n.ends\nX1 a b s\nR9 a 0 1\n",
+    );
+    let n = info(&net, "x1", "n");
+    assert!(n.is_port);
+    assert_eq!(n.net, "n");
+    assert_eq!(pins(&n), owned(&[("r1", "1")]));
+    let p = info(&net, "x1", "p");
+    assert_eq!(p.net, "n");
+    assert!(p.is_port);
+    let up = net
+        .trace_net("x1", "n", TraceDir::Up, 5, &all_page())
+        .unwrap();
+    assert_eq!(
+        hops(&up),
+        [("n".into(), "".into(), "a".into(), "up".into())]
+    );
+    assert!(
+        up.caveats.iter().any(|c| c.starts_with(
+            "`n` in `x1` joins the nodes n, p by `.connect`: HSPICE evaluates them as one node"
+        )),
+        "{:?}",
+        up.caveats
+    );
+    let down = net
+        .trace_net("", "a", TraceDir::Down, 5, &all_page())
+        .unwrap();
+    assert_eq!(
+        hops(&down),
+        [("a".into(), "x1".into(), "n".into(), "down".into())]
+    );
+    // the trace from the top net notes the joined net it reaches
+    assert!(
+        down.caveats
+            .iter()
+            .any(|c| c.contains("joins the nodes n, p")),
+        "{:?}",
+        down.caveats
+    );
+}
+
+#[test]
+fn two_ports_joined() {
+    // the manual: HSPICE rejects the definition; the answer still joins
+    let (_deck, net) = load_text(
+        "two_ports",
+        "* t\n.subckt s p q\n.connect p q\nR1 p 0 1\nR2 q 0 1\n.ends\nX1 a b s\n",
+    );
+    assert_eq!(with_code(&net, "connect_ports").len(), 1);
+    let q = info(&net, "x1", "q");
+    assert_eq!(q.net, "p");
+    assert_eq!(q.total, 2);
+    assert!(
+        connect_caveats(&q.caveats)[1].contains(
+            "It joins 2 ports of `s`, and the HSPICE manual says that HSPICE rejects such a definition (diagnostic `connect_ports`)"
+        ),
+        "{:?}",
+        q.caveats
+    );
+    // up from the joined net: both ports, to both nets of the parent
+    let up = net
+        .trace_net("x1", "p", TraceDir::Up, 1, &all_page())
+        .unwrap();
+    assert_eq!(
+        hops(&up),
+        [
+            ("p".into(), "".into(), "a".into(), "up".into()),
+            ("p".into(), "".into(), "b".into(), "up".into())
+        ]
+    );
+}
+
+#[test]
+fn names_that_nothing_uses() {
+    // a node that no element line and no port uses: named in the caveat,
+    // and found by its name
+    let (_deck, net) = load_text("unused", "* t\n.connect a zz\n.connect p q\nR1 a 0 1\n");
+    let zz = info(&net, "", "zz");
+    assert_eq!((zz.net.as_str(), zz.total), ("a", 1));
+    assert!(
+        connect_caveats(&zz.caveats)[1]
+            .ends_with("No element line and no port of `(top level)` uses `zz`"),
+        "{:?}",
+        zz.caveats
+    );
+    // neither node is used: a net with no pins
+    let p = info(&net, "", "q");
+    assert_eq!((p.net.as_str(), p.total), ("p", 0));
+    assert!(
+        connect_caveats(&p.caveats)[1]
+            .ends_with("No element line and no port of `(top level)` uses `p`, `q`"),
+        "{:?}",
+        p.caveats
+    );
+    // a name in no statement and on no line is still not found
+    assert!(matches!(
+        net.net_info("", "nope", NetView::Logical, &all_page()),
+        Err(QueryError::NotFound { .. })
+    ));
+}
+
+#[test]
+fn hierarchical_name_read_as_written() {
+    // the manual forbids it: a warning, and the name is a node of this
+    // level, as written
+    let (_deck, net) = load_text(
+        "hier_name",
+        "* t\n.subckt s p\nR1 p n 1\n.ends\n.connect a x1.n\nX1 a s\nR2 a 0 1\n",
+    );
+    assert_eq!(with_code(&net, "connect_hier_name").len(), 1);
+    let a = info(&net, "", "a");
+    assert_eq!(pins(&a), owned(&[("x1", "p"), ("r2", "1")]));
+    assert!(
+        connect_caveats(&a.caveats)[0]
+            .ends_with("No element line and no port of `(top level)` uses `x1.n`"),
+        "{:?}",
+        a.caveats
+    );
+    // the net `n` of `x1` is not joined
+    let n = info(&net, "x1", "n");
+    assert_eq!(pins(&n), owned(&[("r1", "2")]));
+}
+
+#[test]
+fn if_branch_and_alter() {
+    let (_deck, net) = load_text(
+        "if_alter",
+        "* t\n.if (1)\n.connect a b\n.endif\nR1 a 0 1\nR2 b 0 1\nR3 c 0 1\n.alter\n.connect a c\n",
+    );
+    let a = info(&net, "", "a");
+    assert_eq!(a.total, 2);
+    let c = connect_caveats(&a.caveats);
+    assert_eq!(
+        c[1],
+        "the `.connect` line at main.sp:3 is in a branch of an `.if` block: the query layer reads every branch (diagnostic `if_block`), so the nodes are joined whatever the condition"
+    );
+    assert_eq!(
+        c[2],
+        "`.connect a c` of .alter #1 at main.sp:9 joins these nodes in the later runs: this answer describes the first run"
+    );
+    // the `.alter` statement is not applied: `c` stays its own net
+    let cn = info(&net, "", "c");
+    assert_eq!((cn.net.as_str(), cn.total), ("c", 1));
+    assert_eq!(
+        connect_caveats(&cn.caveats),
+        [
+            "`.connect a c` of .alter #1 at main.sp:9 joins these nodes in the later runs: this answer describes the first run"
+        ]
+    );
+}
+
+#[test]
+fn element_pins_name_the_joined_net() {
+    let (_deck, net) = load_text("element", "* t\n.connect a b\nR1 a b 1\nR2 b 0 1\n");
+    let e = net.element_info("r2").unwrap();
+    assert_eq!(e.pins[0].net, "b");
+    assert_eq!(e.pins[0].joined_net.as_deref(), Some("a"));
+    assert_eq!(e.pins[1].joined_net, None);
+    assert_eq!(
+        no_dirs(e.caveats.last().unwrap()),
+        "`.connect` joins nodes of `R2` to other nodes, so HSPICE evaluates them as the nodes it keeps: 1 on `b` is on `a` (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed). `net` is the node as written; `joined_net` is the net that `net_info` answers for"
+    );
+    let json = serde_json::to_value(&e).unwrap();
+    assert_eq!(json["pins"][0]["joined_net"], "a");
+    assert!(json["pins"][1].get("joined_net").is_none());
+    // the kept node itself is not moved
+    let r1 = net.element_info("r1").unwrap();
+    assert_eq!(r1.pins[0].joined_net, None);
+    assert_eq!(r1.pins[1].joined_net.as_deref(), Some("a"));
+}
+
+#[test]
+fn dspf_and_connect_meet() {
+    // the DSPF nets are read first; a caveat says that both meet
+    let text = std::fs::read_to_string(repo("golden/cases/dspf_included/deck.sp")).unwrap();
+    let text = text.replacen(".ENDS", ".connect Y yy\nRL yy VSS 1k\n.ENDS", 1);
+    let (_deck, net) = load_text("dspf", &text);
+    let y = info(&net, "xi", "y");
+    assert!(
+        pins(&y).contains(&("rl".to_owned(), "1".to_owned())),
+        "{:?}",
+        pins(&y)
+    );
+    assert!(
+        y.caveats.iter().any(|c| c
+            == "`inv` has a DSPF and `.connect` joins nodes of this net: the answer reads the DSPF nets first and then joins the `.connect` nodes (not probed)"),
+        "{:?}",
+        y.caveats
+    );
+    let yy = info(&net, "xi", "yy");
+    assert_eq!(yy.net, "Y");
+    assert_eq!(yy.total, y.total);
+}
+
+#[test]
+fn dense_and_sparse_index_join_alike() {
+    // many pins for the names of the deck: the index is an array by name
+    // id (see `netkey`); few: a map. Both file the joined pins under the
+    // kept node, in line order.
+    let mut dense = String::from("* t\n.connect a b\n.connect 0 c\n");
+    for k in 0..200 {
+        dense.push_str(&format!(
+            "R{k} {} {} 1\n",
+            ["a", "b", "c"][k % 3],
+            ["b", "c", "a"][k % 3]
+        ));
+    }
+    let (_deck, net) = load_text("dense", &dense);
+    let a = info(&net, "", "b");
+    assert_eq!((a.net.as_str(), a.total), ("a", 267));
+    let c = info(&net, "", "c");
+    assert!(c.is_ground);
+    assert_eq!(c.total, 133);
+    let order: Vec<String> = a
+        .connections
+        .items
+        .iter()
+        .map(|c| c.element.clone())
+        .collect();
+    let mut sorted = order.clone();
+    sorted.sort_by_key(|n| n[1..].parse::<u32>().unwrap());
+    assert_eq!(order, sorted);
+    let (_deck, sparse) = load_text(
+        "sparse",
+        "* t\n.connect a b\n.connect 0 c\nR0 a b 1\nR1 b c 1\nR2 c a 1\n",
+    );
+    assert_eq!(info(&sparse, "", "b").total, 4);
+    assert_eq!(info(&sparse, "", "c").total, 2);
 }

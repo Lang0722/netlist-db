@@ -509,7 +509,14 @@ pub struct PinNet {
     /// (`X` line), or `n1`, `n2`, … (a type that the parser does not
     /// read).
     pub role: String,
+    /// The node as written on the line.
     pub net: String,
+    /// The net that HSPICE uses for this pin when a `.connect` statement
+    /// of the definition joins `net` to a node that HSPICE keeps (`0` for
+    /// ground): `net_info` answers for that net. Not in the JSON
+    /// otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub joined_net: Option<String>,
 }
 
 /// The answer of [`crate::Netlist::element_info`].

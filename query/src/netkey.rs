@@ -1,10 +1,18 @@
 //! Net keys and the per-definition net index: the one place that decides
-//! which names are ground, and the pins of each net of a definition.
+//! which names are ground, which nodes `.connect` joins, and the pins of
+//! each net of a definition.
 //!
 //! A net key is the symbol id of a net name, except that every name that
 //! HSPICE reads as ground has the one key [`GROUND_KEY`]. Connectivity
 //! ([`crate::nets`]) and the DSPF reader ([`crate::dspf`]) both key nets
-//! this way.
+//! this way. In a definition with `.connect` statements, the nodes that
+//! they join are one net, with the key of the node that HSPICE keeps
+//! ([`joined`]): the index files their pins under that key, and
+//! [`Netlist::joined_key`] gives it.
+
+mod joined;
+
+pub(crate) use joined::{Joined, JoinedNet};
 
 use crate::{
     Netlist,
@@ -68,6 +76,32 @@ impl Netlist {
         }
     }
 
+    /// The joined nets of the `.connect` statements of definition `def`
+    /// (`None` when it has none that join two nodes).
+    pub(crate) fn joined(&self, def: DefId) -> Option<&Joined> {
+        if self.defs[def.idx()].connects.is_empty() {
+            return None;
+        }
+        self.net_index(def).joined.as_deref()
+    }
+
+    /// The key of the net of a node with key `key` in definition `def`:
+    /// the joined net when `.connect` joins the node to others, else `key`.
+    pub(crate) fn joined_key(&self, def: DefId, key: u32) -> u32 {
+        self.joined(def).map_or(key, |j| j.key(key))
+    }
+
+    /// The name in answers of the net with key `key` that a node takes
+    /// (see [`Netlist::joined_key`]): `0` for ground, else the name of the
+    /// node that HSPICE keeps.
+    pub(crate) fn joined_name(&self, key: u32) -> &str {
+        if key == GROUND_KEY {
+            "0"
+        } else {
+            self.syms.name(Sym(key))
+        }
+    }
+
     /// The net index of definition `def` (built on first use).
     pub(crate) fn net_index(&self, def: DefId) -> &NetIndex {
         let all = self
@@ -82,7 +116,9 @@ impl Netlist {
 /// each net are a range of `pins`, in line order (8 bytes per pin). A
 /// definition with many pins for the number of names in the deck keeps the
 /// ranges in an array by name id (`dense`, 4 bytes per name); the others in
-/// a map (one entry per net).
+/// a map (one entry per net). The pins of the nodes that `.connect` joins
+/// are under the key of their joined net (`joined`); a definition with no
+/// `.connect` pays nothing for this.
 #[derive(Debug, Default)]
 pub(crate) struct NetIndex {
     /// By name id, the start of its range, and ground at the end; empty when
@@ -91,6 +127,8 @@ pub(crate) struct NetIndex {
     nets: FxMap<u32, (u32, u32)>,
     /// (element, pin of the element)
     pins: Vec<(u32, u32)>,
+    /// The nets that `.connect` joins.
+    joined: Option<Box<Joined>>,
 }
 
 impl NetIndex {
@@ -128,22 +166,43 @@ impl NetIndex {
     }
 
     /// The index of definition `d`: dense when it has at least one pin for
-    /// every 4 names of the deck.
+    /// every 4 names of the deck. The key of a pin is the key of its node,
+    /// or of the joined net of its node when `.connect` joins it: two
+    /// copies of the passes, so that a definition with no `.connect` does
+    /// no more work per pin.
     fn build(net: &Netlist, d: &Def) -> NetIndex {
         let total: usize = live(d).map(|(_, e)| d.element_pins(e).len()).sum();
         let ground = GroundSyms::of(net);
-        if total * 4 >= net.syms.len() {
-            Self::build_dense(net, d, total, &ground)
+        let dense = total * 4 >= net.syms.len();
+        let joined = if d.connects.is_empty() {
+            None
         } else {
-            Self::build_sparse(d, total, &ground)
-        }
+            Joined::of(net, d)
+        };
+        let Some(joined) = joined else {
+            let key = |n: Sym| ground.key(n);
+            return if dense {
+                Self::build_dense(net, d, total, key)
+            } else {
+                Self::build_sparse(d, total, key)
+            };
+        };
+        let key = |n: Sym| joined.key(ground.key(n));
+        let mut index = if dense {
+            Self::build_dense(net, d, total, key)
+        } else {
+            Self::build_sparse(d, total, key)
+        };
+        index.joined = Some(Box::new(joined));
+        index
     }
 
     /// The ranges by name id, ground last: the end of each range, then a
-    /// fill in reverse line order moves it to the start.
-    fn build_dense(net: &Netlist, d: &Def, total: usize, ground: &GroundSyms) -> NetIndex {
+    /// fill in reverse line order moves it to the start. `key` gives the
+    /// net key of a node.
+    fn build_dense(net: &Netlist, d: &Def, total: usize, key: impl Fn(Sym) -> u32) -> NetIndex {
         let names = net.syms.len();
-        let slot = |n: Sym| match ground.key(n) {
+        let slot = |n: Sym| match key(n) {
             GROUND_KEY => names,
             k => k as usize,
         };
@@ -175,17 +234,18 @@ impl NetIndex {
             dense,
             nets: FxMap::default(),
             pins,
+            joined: None,
         }
     }
 
     /// A map by net key: count the pins of each net, give each net its
-    /// range, then fill in line order.
-    fn build_sparse(d: &Def, total: usize, ground: &GroundSyms) -> NetIndex {
+    /// range, then fill in line order. `key` gives the net key of a node.
+    fn build_sparse(d: &Def, total: usize, key: impl Fn(Sym) -> u32) -> NetIndex {
         let mut pins = vec![(0_u32, 0_u32); total];
         let mut nets: FxMap<u32, (u32, u32)> = FxMap::default();
         for (_, e) in live(d) {
             for &n in d.element_pins(e) {
-                nets.entry(ground.key(n)).or_default().1 += 1;
+                nets.entry(key(n)).or_default().1 += 1;
             }
         }
         let mut at = 0;
@@ -197,7 +257,7 @@ impl NetIndex {
         // the end of each range is its cursor
         for (i, e) in live(d) {
             for (k, &n) in d.element_pins(e).iter().enumerate() {
-                let range = nets.get_mut(&ground.key(n)).expect("counted");
+                let range = nets.get_mut(&key(n)).expect("counted");
                 pins[range.1 as usize] = (i as u32, k as u32);
                 range.1 += 1;
             }
@@ -207,6 +267,7 @@ impl NetIndex {
             dense: Vec::new(),
             nets,
             pins,
+            joined: None,
         }
     }
 }
