@@ -424,6 +424,8 @@ states its one job; this table says where to start looking.
 | The Python module and the MCP server | `pybind/`, `mcp_server/` |
 | HSPICE findings and the golden cases | `golden/NOTES.md`, `golden/cases/` |
 | HSPICE kits, comparison rounds, generators | `scripts/` (`scripts/README.md`) |
+| The HSPICE runs that are owed, and how to do them | `scripts/hspice_kit/HANDOVER.md` |
+| Defects that were seen and left alone | `docs/KNOWN_ISSUES.md` |
 
 Tests: the unit tests of a module are next to it, in a `tests.rs` in the
 folder named after the file (`src/models/tests.rs`) or in a `mod tests` at

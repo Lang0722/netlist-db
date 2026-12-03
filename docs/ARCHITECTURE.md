@@ -165,8 +165,11 @@ and `netlist-expr`.
 
 ## Known design debts
 
-These are structural, known, and were left because fixing them changes a
-public type or the data model, not only the structure:
+`docs/KNOWN_ISSUES.md` lists the defects that were seen in the code and left
+alone, and `golden/NOTES.md` ("Choices not probed") the rules that no HSPICE
+run has confirmed yet. The debts below are structural, known, and were left
+because fixing them changes a public type or the data model, not only the
+structure:
 
 - **Netlist order is rebuilt in three places.** The parser keeps one list
   per kind of statement in a level, so the order of statements of different
