@@ -2171,3 +2171,105 @@ fn duplicate_model() {
         "duplicated model definition `m` (the first is at main.sp:2): HSPICE rejects this deck. Queries use the first definition"
     );
 }
+
+/// (node1, node2, line, alter, in an `.if` branch) of the `.connect`
+/// statements of `d`.
+fn connects(net: &Netlist, d: &Def) -> Vec<(String, String, u32, Option<u32>, bool)> {
+    d.connects
+        .iter()
+        .map(|c| {
+            (
+                net.syms.name(c.node1).to_owned(),
+                net.syms.name(c.node2).to_owned(),
+                c.loc.line,
+                c.alter,
+                c.in_if,
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn connect_statements() {
+    // In the level that holds them, in document order, with their `.alter`
+    // block and whether they are in an `.if` branch; the `.if` blocks of
+    // the parent are not open in a body. A name gets the spelling of its
+    // first appearance, which can be a `.connect` line.
+    let deck = write_deck(
+        "connect",
+        &[(
+            "main.sp",
+            "* t\n.connect Aa b\nR1 aa b 1\n.if (1)\n.subckt s p q\n.connect p n\nR1 n q 1\n.ends\n\
+             .connect c d\n.endif\n.connect e f\nX1 aa b s\n.alter\n.connect aa e\n",
+        )],
+    );
+    let net = load(deck.main.clone());
+    let root = &net.defs[ROOT.idx()];
+    let c = |a: &str, b: &str, line, alter, in_if| (a.to_owned(), b.to_owned(), line, alter, in_if);
+    assert_eq!(
+        connects(&net, root),
+        [
+            c("Aa", "b", 2, None, false),
+            c("c", "d", 9, None, true),
+            c("e", "f", 11, None, false),
+            c("Aa", "e", 14, Some(1), false),
+        ]
+    );
+    assert_eq!(
+        connects(&net, top_def(&net, "s")),
+        [c("p", "n", 6, None, false)]
+    );
+    assert!(
+        net.diags.iter().all(|d| !d.code.starts_with("connect")),
+        "{:#?}",
+        net.diags
+    );
+}
+
+#[test]
+fn connect_forms() {
+    // The forms that the manual forbids or that join nothing: each one
+    // diagnostic, at its line (none of them probed).
+    let deck = write_deck(
+        "connect_forms",
+        &[(
+            "main.sp",
+            "* t\n.subckt s p q\n.connect p q\n.connect n n\n.connect n x1.m\nR1 n q 1\n.ends\n\
+             .connect 0 GND\n.connect a\nX1 a b s\n",
+        )],
+    );
+    let net = load(deck.main.clone());
+    let ports = diags_of(&net, "connect_ports");
+    assert_eq!(ports.len(), 1, "{:#?}", net.diags);
+    assert_eq!(
+        (ports[0].0, ports[0].1.as_str()),
+        (crate::api::Level::Error, "main.sp:3")
+    );
+    assert_eq!(
+        ports[0].2,
+        "`.connect` of two ports of subckt `s`: the HSPICE manual says that it makes the definition repeat a port and that HSPICE rejects it (\"subcircuit definition duplicates node\"). Answers still join the two ports into one net (the rule is the HSPICE manual's, not probed). Line: `.connect p q`"
+    );
+    let same = diags_of(&net, "connect_same_node");
+    let at: Vec<&str> = same.iter().map(|d| d.1.as_str()).collect();
+    assert_eq!(at, ["main.sp:4", "main.sp:8"]);
+    assert!(same.iter().all(|d| d.0 == crate::api::Level::Warning));
+    assert_eq!(
+        same[1].2,
+        "`.connect` of a node to itself at the top level: it joins nothing, and answers ignore it (the rule is the HSPICE manual's, not probed). Line: `.connect 0 GND`"
+    );
+    let hier = diags_of(&net, "connect_hier_name");
+    assert_eq!(hier.len(), 1);
+    assert_eq!(
+        hier[0].2,
+        "`.connect` names `x1.m`, a name with a `.` in subckt `s`: the HSPICE manual allows only nodes of one level (the main circuit or one subckt), so HSPICE can reject it. Answers read `x1.m` as a node name of this level, as written (the rule is the HSPICE manual's, not probed). Line: `.connect n x1.m`"
+    );
+    let form = diags_of(&net, "connect_form");
+    assert_eq!(
+        form,
+        [(
+            crate::api::Level::Error,
+            "main.sp:9".to_owned(),
+            "`.connect` takes two node names (`.connect node1 node2`), but this line has one node name. The statement was skipped. Line: `.connect a`".to_owned()
+        )]
+    );
+}

@@ -248,6 +248,39 @@ pub struct Summary {
     /// The DSPF files: included ones (detected by a `*|DSPF` line in their
     /// first 50 lines) and `.option sim_dspf` ones.
     pub dspf: Vec<DspfFile>,
+    /// The `.connect` statements of the top level, in document order, those
+    /// of `.alter` blocks included (at most [`MAX_LIMIT`]; see
+    /// `top_level_connects_total`). Not in the JSON when there are none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub top_level_connects: Vec<ConnectStmt>,
+    /// The number of `.connect` statements of the top level. Not in the
+    /// JSON when it is 0.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub top_level_connects_total: usize,
+}
+
+/// `n` is 0 (an added count stays out of the JSON then).
+fn is_zero(n: &usize) -> bool {
+    *n == 0
+}
+
+/// A `.connect node1 node2` statement: HSPICE evaluates the two nodes as
+/// one node, `node1` replacing `node2` (as the HSPICE manual says; not
+/// probed). See [`NetInfo`] for how the connectivity answers read it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ConnectStmt {
+    /// The node that HSPICE keeps, as written.
+    pub node1: String,
+    /// The node that it replaces, as written.
+    pub node2: String,
+    pub loc: Loc,
+    /// The `.alter` block (from 1) that holds the statement: it joins the
+    /// nodes in the later runs only. `None`: the first run.
+    pub alter: Option<u32>,
+    /// The statement is in a branch of an `.if` block. The query layer
+    /// reads every branch (diagnostic `if_block`), so the answers join the
+    /// nodes whatever the condition.
+    pub in_if: bool,
 }
 
 /// The order of [`crate::Netlist::list_subckts`].
@@ -410,6 +443,15 @@ pub struct SubcktInfo {
     /// The parasitics of an included DSPF whose `*|NET` blocks are in this
     /// definition.
     pub parasitics: Option<DefParasitics>,
+    /// The `.connect` statements of the body, in document order, those of
+    /// `.alter` blocks included (at most [`MAX_LIMIT`]; see
+    /// `connects_total`). Not in the JSON when there are none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub connects: Vec<ConnectStmt>,
+    /// The number of `.connect` statements of the body. Not in the JSON
+    /// when it is 0.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub connects_total: usize,
 }
 
 /// The answer of [`crate::Netlist::subckt_text`]: the text of a

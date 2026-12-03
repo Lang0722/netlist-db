@@ -35,6 +35,8 @@ pub(crate) fn summary(net: &Netlist) -> Summary {
         alter_runs: net.alters.len(),
         expanded_parasitics: net.hier.expanded_parasitics.clone(),
         dspf: net.dspf_files(),
+        top_level_connects: net.connect_stmts(ROOT),
+        top_level_connects_total: root.connects.len(),
     }
 }
 

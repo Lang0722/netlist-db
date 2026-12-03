@@ -34,6 +34,7 @@ use netlist_db::{
 };
 use std::collections::{HashMap, HashSet, hash_map::Entry};
 
+mod connect;
 mod diagnose;
 mod elements;
 mod include;
@@ -105,6 +106,9 @@ struct Lower<'p> {
     alter: Option<u32>,
     /// The `.alter` lines reported as inside a `.subckt`.
     alter_errors: Vec<LocIdx>,
+    /// The `.if` blocks open in the level being lowered (its `.subckt`
+    /// bodies have their own count).
+    open_ifs: u32,
     analysis: AnalysisCounts,
     sweeps: Sweeps,
     protected_regions: usize,
@@ -141,6 +145,7 @@ impl<'p> Lower<'p> {
             warned: WarnedFiles::default(),
             alter: None,
             alter_errors: Vec::new(),
+            open_ifs: 0,
             analysis: AnalysisCounts::default(),
             sweeps: Sweeps::default(),
             protected_regions: 0,
@@ -307,7 +312,8 @@ impl<'p> Lower<'p> {
 
     /// The query layer does not evaluate `.if` blocks: it reads all branches.
     /// One note for each block says so. It also marks `def` as holding an
-    /// `.if` block (`Def::has_if`).
+    /// `.if` block (`Def::has_if`), and counts the open blocks of the level
+    /// (`Lower::open_ifs`).
     fn cond_line(
         &mut self,
         line: &CondLine,
@@ -316,6 +322,11 @@ impl<'p> Lower<'p> {
         def: DefId,
         report: bool,
     ) {
+        match line {
+            CondLine::If(_) => self.open_ifs += 1,
+            CondLine::EndIf => self.open_ifs = self.open_ifs.saturating_sub(1),
+            CondLine::ElseIf(_) | CondLine::Else => {}
+        }
         if !matches!(line, CondLine::If(_)) {
             return;
         }
@@ -392,6 +403,7 @@ impl<'p> Lower<'p> {
                 Kind::Param => self.param(&local.param[i], pid, def, report),
                 Kind::Func => self.func(&local.param_func[i], pid, def, report),
                 Kind::Global => self.global(&local.global[i], pid),
+                Kind::Connect => self.connect(&local.connect[i], pid, def, report),
                 Kind::Option => {
                     let (key, value) = &local.option[i];
                     self.option(key, value.as_ref(), pid, def == ROOT, report);
@@ -534,7 +546,10 @@ impl<'p> Lower<'p> {
                 }
             }
         }
+        // the `.if` blocks of the parent are not open in the body
+        let parent_ifs = std::mem::take(&mut self.open_ifs);
         self.walk(&s.ast, pid, id, depth + 1, report);
+        self.open_ifs = parent_ifs;
         self.net.defs[id.idx()].shrink();
     }
 

@@ -327,6 +327,22 @@ pub(crate) struct Element {
     pub(crate) parasitic: bool,
 }
 
+/// A `.connect node1 node2` statement of a definition: HSPICE evaluates
+/// the two nodes as one node, `node1` replacing `node2` (the rule of the
+/// nets it joins is in `crate::netkey::joined`).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ConnectDef {
+    pub(crate) node1: Sym,
+    pub(crate) node2: Sym,
+    pub(crate) loc: LocIdx,
+    /// The `.alter` block that holds the statement; `None` for the first
+    /// run.
+    pub(crate) alter: Option<u32>,
+    /// The statement is in a branch of an `.if` block, which the query
+    /// layer does not evaluate (diagnostic `if_block`).
+    pub(crate) in_if: bool,
+}
+
 /// A definition: the top level ([`ROOT`]) or a `.subckt`/`.macro`.
 #[derive(Debug, Clone)]
 pub(crate) struct Def {
@@ -343,6 +359,9 @@ pub(crate) struct Def {
     /// The arena of the `key=value` items of `models`.
     pub(crate) card_params: Vec<CardParam>,
     pub(crate) elements: Vec<Element>,
+    /// The `.connect` statements of the body (top-level ones for the
+    /// root), in document order, with those of `.alter` blocks.
+    pub(crate) connects: Vec<ConnectDef>,
     /// For the R, C and L lines of `elements` with a model word or a
     /// `key=value`: the element index and the byte right after its second
     /// node token in the text of its file, by element index. Parameter
@@ -401,6 +420,7 @@ impl Def {
             models: Vec::new(),
             card_params: Vec::new(),
             elements: Vec::new(),
+            connects: Vec::new(),
             rcl_ends: Vec::new(),
             pins: Vec::new(),
             elem_params: Vec::new(),

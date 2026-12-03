@@ -16,11 +16,12 @@ pub(super) enum Kind {
     Param,
     Func,
     Global,
+    Connect,
     Option,
     Command,
 }
 
-const KINDS: [Kind; 9] = [
+const KINDS: [Kind; 10] = [
     Kind::Note,
     Kind::Subckt,
     Kind::Element,
@@ -28,6 +29,7 @@ const KINDS: [Kind; 9] = [
     Kind::Param,
     Kind::Func,
     Kind::Global,
+    Kind::Connect,
     Kind::Option,
     Kind::Command,
 ];
@@ -105,6 +107,7 @@ impl<'a> LineMerge<'a> {
             Kind::Param => local.param.get(i).map(|kv| kv.k.line_num.get()),
             Kind::Func => local.param_func.get(i).map(|f| f.name.line_num.get()),
             Kind::Global => local.global.get(i).map(|g| g.line_num.get()),
+            Kind::Connect => local.connect.get(i).map(|c| c.node1.line_num.get()),
             Kind::Option => local.option.get(i).map(|(k, _)| k.line_num.get()),
             Kind::Command => local.unknown.get(i).map(|c| c.cmd.line_num.get()),
         }

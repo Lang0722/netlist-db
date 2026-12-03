@@ -60,11 +60,11 @@ mod subckts;
 mod text;
 
 pub use api::{
-    BinChoice, BinRange, ChainStep, ChildCall, Conn, DEFAULT_LIMIT, DefParasitics, DeviceGroup,
-    Diagnostic, DspfFile, ElementBrief, ElementInfo, ElementParams, Hop, InstanceRef, Level,
-    LoadError, Loc, MAX_LIMIT, ModelCard, ModelParams, NameText, NetInfo, NetTrace, NetView, Page,
-    Paged, Parasitics, PinNet, QueryError, Resolved, StepKind, SubcktInfo, SubcktRow, SubcktSort,
-    SubcktText, Summary, TraceDir,
+    BinChoice, BinRange, ChainStep, ChildCall, Conn, ConnectStmt, DEFAULT_LIMIT, DefParasitics,
+    DeviceGroup, Diagnostic, DspfFile, ElementBrief, ElementInfo, ElementParams, Hop, InstanceRef,
+    Level, LoadError, Loc, MAX_LIMIT, ModelCard, ModelParams, NameText, NetInfo, NetTrace, NetView,
+    Page, Paged, Parasitics, PinNet, QueryError, Resolved, StepKind, SubcktInfo, SubcktRow,
+    SubcktSort, SubcktText, Summary, TraceDir,
 };
 pub use netlist_db::{LibOverride, TitleLine};
 

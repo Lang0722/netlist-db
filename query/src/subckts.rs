@@ -271,6 +271,8 @@ impl Netlist {
             caveats,
             elements,
             parasitics: self.def_parasitics(id),
+            connects: self.connect_stmts(id),
+            connects_total: def.connects.len(),
         })
     }
 
