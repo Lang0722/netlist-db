@@ -16,6 +16,10 @@
 //! the key and the name of its first block in the file; each other block
 //! keeps its own parasitics, which a caveat gives
 //! ([`Netlist::joined_blocks_caveat`]). None of this was probed in HSPICE.
+//!
+//! It reads the blocks of its parent's [`Dspf`] (`by_node`, `by_name`, the
+//! nodes of each block), and the parent keeps it as a module of its own
+//! because the rule reads the nets of `crate::netkey` too.
 
 use super::Dspf;
 use crate::{Netlist, api::QueryError, names::FxSet, netkey::DefNets};
