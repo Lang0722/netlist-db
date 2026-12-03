@@ -121,6 +121,55 @@ fn texts_that_are_not_read_whole() {
     assert_eq!(read("*a"), None);
 }
 
+/// Where a value ends at the edges of the grammar: an operator that is not
+/// one, a part that is not one, spaces after a whole conditional, and the
+/// characters that the plain reader leaves.
+#[test]
+fn edges_of_the_grammar() {
+    for (s, value, rest) in [
+        // a `:` with no `?` before it, and a `?` that is still open
+        ("a>b:c", "a>b", ":c"),
+        ("a?b?c:d", "a", "?b?c:d"),
+        // a whole conditional without spaces, then operators with spaces:
+        // the value goes on while it stays whole
+        ("a>b?1:2 ? 3 : 4", "a>b?1:2 ? 3 : 4", ""),
+        ("a>b?1:2 > c d", "a>b?1:2 > c", " d"),
+        ("a>b?1:2>", "a>b?1:2", ">"),
+        // `!`: with spaces, many, and before `=`
+        ("! !a?1:2", "! !a?1:2", ""),
+        ("a&&!=b", "a", "&&!=b"),
+        // the text after an operator is not a part
+        ("a>*b", "a", ">*b"),
+        ("a>(b", "a", ">(b"),
+        ("a>$b", "a", ">$b"),
+        ("a=>b", "a", "=>b"),
+        ("a<>b", "a", "<>b"),
+        ("a<<b", "a", "<<b"),
+        ("a&&&b", "a", "&&&b"),
+        // `$` in a name inside a part
+        ("a>b$c?1:2", "a>b$c?1:2", ""),
+        // CR is a space; a space that is not ASCII is not
+        ("a\r>\rb\r?\r1\r:\r2", "a\r>\rb\r?\r1\r:\r2", ""),
+        ("a\u{a0}>b?1:2", "a", "\u{a0}>b?1:2"),
+        // a first part in double quotes, or that goes on on a `+` line
+        ("\"a\">b?1:2", "a", ">b?1:2"),
+        ("max(1,\n+ 2)>1?1:2", "max(1,\n+ 2)", ">1?1:2"),
+    ] {
+        assert_eq!(read(s), Some((value.to_owned(), rest)), "{s:?}");
+    }
+    assert_eq!(read("!!=a"), None);
+    // a first part in parentheses (an `M` line), with spaces around the
+    // operators
+    let end = |s: &str| {
+        conditional_value(span(s, 0))
+            .ok()
+            .map(|(rest, _)| s.len() - rest.fragment().len())
+    };
+    assert_eq!(end("(a>b) ? 1u : 2u w=1u"), Some(15));
+    assert_eq!(end("(a>b)>c w=1u"), Some(7));
+    assert_eq!(end("(a>b) > c w=1u"), None);
+}
+
 /// The values without the new characters are read as before: numbers stay
 /// numbers, and a list of numbers is one value.
 #[test]
