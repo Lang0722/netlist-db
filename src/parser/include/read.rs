@@ -67,7 +67,11 @@ pub(in crate::parser) async fn read_include(
         ))
         .with(None)
     });
-    let file_ctx = join_continued_lines(source.text);
+    // (a supplied text is joined already: `decode_text` joins)
+    let file_ctx = match source.joins {
+        Joins::Done => source.text,
+        Joins::ToDo => join_continued_lines(source.text),
+    };
     let top = title.is_some();
     // Only a whole file has a title line, not a `.lib` section.
     let mode = title
@@ -198,17 +202,26 @@ async fn read_source(
 }
 
 /// The text of `source`: its bytes decoded, or the text supplied for it.
-fn decoded(source: Source) -> DecodedText {
+fn decoded(source: Source) -> (DecodedText, Joins) {
     match source {
-        Source::Bytes(bytes) => decode(bytes),
-        Source::Supplied(text) => text,
+        Source::Bytes(bytes) => (decode(bytes), Joins::ToDo),
+        Source::Supplied(text) => (text, Joins::Done),
     }
 }
 
-/// The text of a file read, as [`decode`] gives it: its own, or shared by the
-/// sections loaded from a library file
+/// Whether the `\` joins of a text are made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Joins {
+    /// The text that the caller supplied (`decode_text` joins).
+    Done,
+    /// The text that [`decode`] gives.
+    ToDo,
+}
+
+/// The text of a file read, as [`decode`] gives it: its own (read here,
+/// or supplied), or shared by the sections loaded from a library file
 enum LibText {
-    Own(DecodedText),
+    Own(DecodedText, Joins),
     Shared(Arc<DecodedText>),
 }
 
@@ -217,17 +230,17 @@ impl Deref for LibText {
 
     fn deref(&self) -> &DecodedText {
         match self {
-            Self::Own(decoded) => decoded,
+            Self::Own(decoded, _) => decoded,
             Self::Shared(shared) => shared,
         }
     }
 }
 
 impl LibText {
-    fn into_text(self) -> String {
+    fn into_text(self) -> (String, Joins) {
         match self {
-            Self::Own(decoded) => decoded.text,
-            Self::Shared(shared) => shared.text.clone(),
+            Self::Own(decoded, joins) => (decoded.text, joins),
+            Self::Shared(shared) => (shared.text.clone(), Joins::ToDo),
         }
     }
 }
@@ -252,7 +265,7 @@ async fn load_text(
             cell.get_or_init(|| async {
                 read_source(manager, file_path, Reader::Include, false)
                     .await
-                    .map(|source| Arc::new(decoded(source)))
+                    .map(|source| Arc::new(decoded(source).0))
                     .map_err(|e| (e.kind(), e.to_string()))
             })
             .await
@@ -260,9 +273,14 @@ async fn load_text(
             .map(LibText::Shared)
             .map_err(|(kind, msg)| std::io::Error::new(kind, msg))
         }
-        FileId::Include { .. } => read_source(manager, file_path, reader, true)
-            .await
-            .map(|source| LibText::Own(decoded(source))),
+        FileId::Include { .. } => {
+            read_source(manager, file_path, reader, true)
+                .await
+                .map(|source| {
+                    let (text, joins) = decoded(source);
+                    LibText::Own(text, joins)
+                })
+        }
     }
 }
 
@@ -270,6 +288,7 @@ async fn load_text(
 /// lines of the file where [`decode`] found something to report.
 struct SourceText {
     text: String,
+    joins: Joins,
     /// The number of lines of the file before `text` (from 0)
     line_offset: u32,
     /// The first line that a lone CR ends
@@ -290,8 +309,10 @@ async fn load_source(
     let FileId::Section { path, section } = file_id else {
         let lone_cr = text.lone_cr.first().copied();
         let non_utf8 = text.first_non_utf8;
+        let (text, joins) = text.into_text();
         return Ok(SourceText {
-            text: text.into_text(),
+            text,
+            joins,
             line_offset: 0,
             lone_cr,
             non_utf8,
@@ -322,6 +343,7 @@ async fn load_source(
     });
     Ok(SourceText {
         text: body,
+        joins: Joins::ToDo,
         line_offset,
         lone_cr,
         non_utf8,
