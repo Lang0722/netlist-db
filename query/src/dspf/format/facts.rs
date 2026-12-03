@@ -6,7 +6,7 @@
 use super::{
     edges::{BlockEdges, Edge},
     lines::{Ahead, DecodeNotes, LineStart, Lines},
-    syntax::{Chars, Kind, RcWords, Record, ports_in},
+    syntax::{Chars, Kind, RcWords, Record, is_subckt, ports_in},
 };
 use crate::{names::FxSet, netkey::GROUND as GROUND_NAMES};
 use netlist_db::parser::decode_text;
@@ -21,10 +21,10 @@ pub(crate) const DETECT_LINES: usize = 50;
 pub(crate) struct FileFacts {
     /// The last `*|DIVIDER` and `*|DELIMITER` of the file.
     pub(crate) chars: Chars,
-    /// The name on the first `.SUBCKT` line.
+    /// The name of the first definition (`.SUBCKT` or `.MACRO`).
     pub(crate) subckt: Option<String>,
     /// The names of nets, in lowercase: the blocks, the ports of the first
-    /// `.SUBCKT`, ground.
+    /// definition (also on its `+` lines), ground.
     pub(crate) nets: FxSet<Box<str>>,
 }
 
@@ -132,6 +132,8 @@ pub(crate) fn read_facts(path: &Path, want: WantWords) -> io::Result<Heads> {
     let mut names = Vec::new();
     let mut found = (want == WantWords::Yes).then(Words::default);
     let mut edges = BlockEdges::default();
+    // the ports of the first definition go on on its `+` lines
+    let mut more_ports = false;
     // the words of a `+` line go with the statement before it
     let mut plus = WordsOf::Statement;
     while let Some(line) = lines.next_line()? {
@@ -141,16 +143,20 @@ pub(crate) fn read_facts(path: &Path, want: WantWords) -> io::Result<Heads> {
             names.push(name.to_owned());
         }
         match kind {
-            Kind::Record(rec) => match Record::of(rec) {
-                Record::Delimiter(c) => chars.delimiter = c,
-                Record::Divider(c) => chars.divider = c,
-                _ => {}
-            },
+            Kind::Record(rec) => {
+                more_ports = false;
+                match Record::of(rec) {
+                    Record::Delimiter(c) => chars.delimiter = c,
+                    Record::Divider(c) => chars.divider = c,
+                    _ => {}
+                }
+            }
             Kind::Dot(word, l) => {
-                if word.eq_ignore_ascii_case(".subckt") && subckt.is_none() {
+                more_ports = false;
+                if is_subckt(word) && subckt.is_none() {
                     let mut words = l.split_whitespace().skip(1);
                     subckt = words.next().map(str::to_owned);
-                    ports_in(words, &mut ports);
+                    more_ports = ports_in(words, &mut ports);
                 }
                 plus = WordsOf::Statement;
                 if let Some(w) = &mut found {
@@ -158,6 +164,7 @@ pub(crate) fn read_facts(path: &Path, want: WantWords) -> io::Result<Heads> {
                 }
             }
             Kind::Element(_, l) => {
+                more_ports = false;
                 let parasitic =
                     edge == Edge::Inside && kind.rc_letter().is_some() && RcWords::of(l).is_some();
                 plus = if parasitic {
@@ -170,6 +177,10 @@ pub(crate) fn read_facts(path: &Path, want: WantWords) -> io::Result<Heads> {
                 }
             }
             Kind::Plus => {
+                if more_ports {
+                    let words = line.body.trim_start()[1..].split_whitespace();
+                    more_ports = ports_in(words, &mut ports);
+                }
                 if plus == WordsOf::Statement
                     && let Some(w) = &mut found
                 {

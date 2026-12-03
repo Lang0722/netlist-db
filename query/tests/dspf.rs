@@ -436,6 +436,30 @@ M1 M1:D A VSS VSS n\nM2 Y M2:G VSS VSS n\n.ENDS\n";
     assert_eq!(info(&net, "x1", "mid", NetView::Physical).total, 9);
 }
 
+/// The ports of the first definition of a DSPF are nets of the file also
+/// when they go on on a `+` line, and when the definition is a `.MACRO`:
+/// a resistor to such a port is a device, not a parasitic of the block.
+#[test]
+fn dspf_ports_of_the_first_definition() {
+    for (name, head, end) in [
+        ("ports_plus", ".SUBCKT blk A\n+ B", ".ENDS"),
+        ("ports_macro", ".MACRO blk A B", ".EOM"),
+    ] {
+        let dspf = format!(
+            "*|DSPF 1.0\n{head}\n*|NET A 1e-15\n*|P (A I 0 0 0)\nR1 A A:1 10\nRX A:1 B 5\nC1 A:1 0 1f\n{end}\n"
+        );
+        let main = "* t\n.include 'blk.dspf'\nxi in out blk\nv1 in 0 1\n.end\n";
+        let d = write_deck(name, &[("main.sp", main), ("blk.dspf", &dspf)]);
+        let net = load(&d.main);
+        let p = info(&net, "xi", "a", NetView::Logical).parasitics.unwrap();
+        assert_eq!((p.r_count, p.c_count), (1, 1), "{name}: {p:?}");
+        assert!(
+            diags(&net).iter().any(|d| d.code == "dspf_device_in_block"),
+            "{name}"
+        );
+    }
+}
+
 #[test]
 fn dspf_ground_block() {
     // a hierarchical DSPF with a block named `gnd` (review: a trace up
