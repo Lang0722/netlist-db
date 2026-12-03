@@ -184,6 +184,16 @@ const BIN_DECKS: &[(&str, &str)] = &[
          M6 d g 0 0 nch l=5m w=1u\nM7 d g 0 0 nch 0.5u 5u\n",
     ),
     (
+        "bins_unquoted_conditional",
+        ".param long=1\n.param ll = long > 0 ? 5u : 0.5u\n\
+         .model nch.1 nmos level=54 lmin=1e-8 lmax=1e-6 wmin=1e-8 wmax=1e-3\n\
+         .model nch.2 nmos level=54 lmin=1e-6 lmax=1e-3 wmin=1e-8 wmax=1e-3\n\
+         .subckt inv d g s sel=1 lx=sel>0?0.5u:5u\n\
+         M1 d g s s nch l=lx w=1u\nM2 d g s s nch l = sel < 1 ? 0.5u : 5u w=1u\n\
+         M3 d g s s nch l=(sel>0)?0.5u:5u w=1u\n.ends inv\n\
+         M0 d g 0 0 nch l=ll w=1u\nX1 d g 0 inv\nX2 d g 0 inv sel = long > 1 ? 1 : 0\n",
+    ),
+    (
         "bins_nf",
         ".model nch.1 nmos level=54 lmin=1e-8 lmax=1e-6 wmin=1e-8 wmax=1e-6\n\
          .model nch.3 nmos level=54 lmin=1e-8 lmax=1e-6 wmin=1e-6 wmax=1e-3\n\

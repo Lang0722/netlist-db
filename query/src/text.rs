@@ -393,7 +393,8 @@ pub(crate) fn statement_rest(text: &str, from: usize) -> (usize, usize) {
 /// word (its spelling on the line), and the byte after the `=` of the last
 /// one (its value wins, golden `elem_dup_kw`). `None` when there is none.
 /// Quoted texts, `{…}` groups, `$` comments and `*` comment lines are
-/// passed over.
+/// passed over, and so is the `==` of a conditional value without quotes
+/// (`netlist_db`'s parser reads it in a value, never as a `key=`).
 pub(crate) fn keywords(text: &str, from: usize, key: &str) -> Option<((usize, usize), usize)> {
     let (start, end) = statement_rest(text, from);
     let b = &text.as_bytes()[..end];
@@ -424,6 +425,8 @@ pub(crate) fn keywords(text: &str, from: usize, key: &str) -> Option<((usize, us
                     .position(|&d| d == close)
                     .map_or(end, |n| at + 2 + n);
             }
+            // the `==` of a conditional value without quotes (`m=r==1k?1:2`)
+            b'=' if b.get(at + 1) == Some(&b'=') => at += 2,
             b'=' => {
                 // the word before the `=`
                 let mut word_end = at;
