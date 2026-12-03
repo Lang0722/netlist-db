@@ -6,7 +6,7 @@ use netlist_query::{
 use std::path::Path;
 
 mod common;
-use common::{all_diags, diags_of_level, load, of_code, repo, write_deck};
+use common::{all_diags, diags_of_level, load, load_text, of_code, repo, write_deck};
 
 #[test]
 fn load_counts_tests_top_sp() {
@@ -643,4 +643,48 @@ fn find_top_rule() {
     let alter = "* t\nR1 1 0 1\n.alter\n.subckt late a\n.subckt inner a\n.ends\n.ends\n";
     assert!(matches!(top("inner", alter), Err(LoadError::NoTopLevel(_))));
     assert!(matches!(top("late", alter), Err(LoadError::NoTopLevel(_))));
+}
+
+/// A `.param` item with no value is the Warning `param_no_value` at its
+/// line, and no Error: the other items of its statement are defined, and
+/// the name is not (no HSPICE run confirms the choice: `golden/NOTES.md`,
+/// "Choices not probed").
+#[test]
+fn param_without_value_is_a_warning() {
+    let (_deck, net) = load_text(
+        "param_no_value",
+        "* t\n.param c=1 d e=2\n.param f= g=3\nr1 1 0 c\n.end\n",
+    );
+    assert!(
+        diags_of_level(&net, Level::Error).is_empty(),
+        "{:#?}",
+        all_diags(&net)
+    );
+    let warnings = diags_of_level(&net, Level::Warning);
+    let skipped = of_code(&warnings, "param_no_value");
+    let lines: Vec<u32> = skipped
+        .iter()
+        .map(|d| d.loc.as_ref().unwrap().line)
+        .collect();
+    assert_eq!(lines, [2, 3], "{warnings:#?}");
+    assert_eq!(
+        skipped[0].message,
+        "`.param d` has no value: the parameter is not defined. Only this item was skipped. Line: `.param c=1 d e=2`"
+    );
+    for (name, value) in [("c", 1.0), ("e", 2.0), ("g", 3.0)] {
+        assert_eq!(
+            net.resolve_param("", name).unwrap().value,
+            Some(value),
+            "{name}"
+        );
+    }
+    for name in ["d", "f"] {
+        assert!(
+            matches!(
+                net.resolve_param("", name),
+                Err(QueryError::NotFound { .. })
+            ),
+            "{name}"
+        );
+    }
 }

@@ -99,6 +99,28 @@ fn warning_is_shown_and_exits_with_0() {
     assert!(stderr.contains("not valid UTF-8"), "{stderr}");
 }
 
+/// A `.param` item with no value is a warning: the tool shows it, reads the
+/// other items of the statement, and exits with 0.
+#[test]
+fn param_without_value_is_a_warning() {
+    let deck = format!("{MODEL}.param a w=2u\nM1 d g s b n l=1u w=w\n.end\n");
+    for (name, args) in [
+        ("param_no_value", &[][..]),
+        ("param_no_value_summary", &["--summary"][..]),
+    ] {
+        let (out, stdout, stderr) = run(name, args, deck.as_bytes());
+        assert_eq!(out.status.code(), Some(0), "{stderr}");
+        assert!(
+            stderr.contains("`.param a` has no value: the parameter is not defined"),
+            "{stderr}"
+        );
+        assert!(!stderr.contains("the netlist has errors"), "{stderr}");
+        if args.is_empty() {
+            assert!(stdout.contains("M1\tn\t1e-6\t2e-6"), "{stdout}");
+        }
+    }
+}
+
 /// The library logs a read past 31 levels, and the tool prints it: once.
 #[test]
 fn far_read_is_shown_once() {
