@@ -4,6 +4,7 @@ name = "netlist-macros"
 description = "`netlist` macros"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 keywords.workspace = true
 authors.workspace = true

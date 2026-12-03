@@ -3,6 +3,9 @@ members = ["pybind", "macros", "expr", "query"]
 [workspace.package]
 version = "0.4.10"
 edition = "2024"
+# The toolchain of the CI (`RUST_VERSION` in `.github/workflows`), so that
+# cargo locks versions that it builds
+rust-version = "1.88"
 license = "MIT"
 authors = ["Junzhuo <zhou@junzhuo.site>"]
 keywords = ["eda", "spice", "netlist", "database", "parser"]
@@ -30,6 +33,7 @@ tracing-subscriber = { version = "0.3.0", default-features = false, features = [
 name = "netlist-db"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 keywords.workspace = true
@@ -61,5 +65,6 @@ tracing = { workspace = true, optional = true }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
 tracing-subscriber.workspace = true
 
-[target.'cfg(target_env = "musl")'.dependencies]
+# the allocator of the example `parser_multi`
+[target.'cfg(target_env = "musl")'.dev-dependencies]
 mimalloc = "0.1.43"
