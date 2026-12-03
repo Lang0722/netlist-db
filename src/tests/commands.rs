@@ -71,7 +71,6 @@ J1 d g s jmod
 + 3 4
 .enddata
 .global vdd
-.connect vdd vdd2
 .tran 1p 10n
 .meas tran t1 trig v(in) val=0.9 rise=1
 + targ v(out) val=0.9 fall=1
@@ -102,4 +101,37 @@ async fn text_after_ends_and_end_is_ignored() {
     let (ast, _) = files.build(parsed);
     assert!(ast.subckt.contains_key("pm_inv%a"));
     assert_eq!(names(&ast), ["R2"]);
+}
+
+/// `.connect` is printed back as a statement of its level (the top level,
+/// a `.subckt` body, an `.if` branch), and the printed netlist parses to the
+/// same output.
+#[tokio::test]
+async fn connect_round_trips() {
+    const DECK: &str = "\
+.subckt cell a y
+.connect a n1
+R1 n1 y 1k
+.ends cell
+.param p=1
+.if (p>0)
+.connect y2 y3
+.endif
+X1 in out cell
+.connect in
++ ,IN2
+";
+    let (_dir, parsed, files) = parse_text(&[("top.sp", DECK)]).await;
+    assert_eq!(diagnostics(&parsed), []);
+    let (ast, has_err) = files.build(parsed);
+    assert!(!has_err);
+    let first = ast.to_string();
+    for line in [".CONNECT a n1\n", ".CONNECT y2 y3\n", "\n.CONNECT in IN2"] {
+        assert!(first.contains(line), "missing `{line}` in:\n{first}");
+    }
+    let (_dir2, parsed2, files2) = parse_text(&[("top.sp", &first)]).await;
+    assert_eq!(diagnostics(&parsed2), [], "printed netlist:\n{first}");
+    let (ast2, has_err2) = files2.build(parsed2);
+    assert!(!has_err2);
+    assert_eq!(ast2.to_string(), first);
 }
