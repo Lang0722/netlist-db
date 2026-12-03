@@ -352,12 +352,12 @@ impl fmt::Display for ParseErrorInner {
                 "{element} line has `{name}` {}{}",
                 if !*after_value {
                     "in the place of its model name: HSPICE rejects a model name that starts with a digit"
-                } else if *element == "an inductor" {
+                } else if reads_value_first(element) {
                     "right after its value, with no model name before it: L takes \"value, then model\" there, and HSPICE rejects a model name that starts with a digit"
                 } else {
                     "right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
                 },
-                if *or_number && (!*after_value || *element == "an inductor") {
+                if *or_number && (!*after_value || reads_value_first(element)) {
                     " (a number in this place has no letters after its scale: `2u`, not `2umos`)"
                 } else {
                     ""
@@ -370,7 +370,7 @@ impl fmt::Display for ParseErrorInner {
             } => write!(
                 f,
                 "{element} line has `{token}` before its value: {}, so `{token}` is in the place of a model name, {}",
-                if *element == "an inductor" {
+                if reads_value_first(element) {
                     "L takes \"model, then value\" or \"value, then model\""
                 } else {
                     "R and C take \"model, then value\""
@@ -394,6 +394,57 @@ impl fmt::Display for ParseErrorInner {
                 f,
                 "`.connect` takes two node names (`.connect node1 node2`), but this line has {found}"
             ),
+        }
+    }
+}
+
+/// The message of the log line ([`Report`]), the second rendering of a
+/// diagnostic, next to the first (`Display`, above): for the kinds below,
+/// the text of the error worded for the log, with what the parse did with
+/// the line; for the others, the `Display` text. Both texts are read by
+/// users and pinned by tests (`display_text`, `report_text`).
+impl ParseErrorInner {
+    /// (`file` is the text that the spans point into.) The log line of a
+    /// [`Self::CircularDefinition`] shows its include chain instead, see
+    /// [`Report::write_cycle`].
+    fn report_message(&self, file: &str) -> Cow<'_, str> {
+        use crate::builder::Builder as _;
+        match self {
+            Self::NoLibSection { path, section } => format!(
+                "Can NOT find section `{section}` in file \"{}\"",
+                path.display()
+            )
+            .into(),
+            Self::Nom(e) => format!("Can NOT parse this statement ({e:?}); it is skipped").into(),
+            Self::StrayCond { keyword } => {
+                format!("`.{keyword}` with no open `.if`; the line is skipped").into()
+            }
+            Self::AfterElse { keyword } => {
+                format!("`.{keyword}` after the `.else` of the block; the line is skipped").into()
+            }
+            Self::MissingEndif => {
+                "An `.if` block has no `.endif` before this point; it ends here".into()
+            }
+            Self::Unknown(span) => {
+                format!("Unknown command `{}`, kept as-is", span.build(file)).into()
+            }
+            Self::OrphanContinuation => {
+                "Continuation line (`+`) without a statement; it is skipped".into()
+            }
+            Self::DuplicateSubckt(name) => {
+                format!("Duplicate definition of subckt `{name}`; it replaces the earlier one")
+                    .into()
+            }
+            Self::Encrypted { lines } => format!(
+                "Encrypted block (`.prot freelib`) of {lines} line(s) skipped: \
+                 only HSPICE can read it"
+            )
+            .into(),
+            Self::TitleIsElement => "HSPICE reads the first line of the netlist as its title, \
+                 so this element is not part of the circuit; start the file with a comment \
+                 line (`*`) if it should be"
+                .into(),
+            _ => self.to_string().into(),
         }
     }
 }
@@ -451,6 +502,21 @@ pub(crate) fn def_keyword(file: &str, name_start: usize) -> &'static str {
         .strip_prefix('.')
         .is_some_and(|k| k.eq_ignore_ascii_case("macro"));
     if is_macro { "macro" } else { "subckt" }
+}
+
+/// The `element` of an inductor line (`rcl::inductor`)
+pub(crate) const AN_INDUCTOR: &str = "an inductor";
+
+/// Whether the R, C or L line of `element` reads its value before its model
+/// name: L reads "model, then value" and "value, then model" (golden
+/// `ind_value_model`), R and C only "model, then value" (golden
+/// `res_value_model`, `cap_value_model`). The texts of
+/// [`ParseErrorInner::DigitFirstModel`] and
+/// [`ParseErrorInner::NotModelName`] say which. (The `element` of a
+/// diagnostic is its text, the article and the noun that it prints, so the
+/// element is known by that text.)
+fn reads_value_first(element: &str) -> bool {
+    element == AN_INDUCTOR
 }
 
 /// How a diagnostic counts, and the label of its log line
@@ -536,50 +602,6 @@ impl ParseErrorInner {
     /// nothing was dropped from the netlist.
     pub fn is_warning(&self) -> bool {
         self.severity() == Severity::Warning
-    }
-    /// The message of the log line: the text of the error, and for some
-    /// kinds what the parse did with the line. (`file` is the text that the
-    /// spans point into.) The log line of a [`Self::CircularDefinition`]
-    /// shows its include chain instead, see [`Report::write_cycle`].
-    fn report_message(&self, file: &str) -> Cow<'_, str> {
-        use crate::builder::Builder as _;
-        match self {
-            Self::NoLibSection { path, section } => format!(
-                "Can NOT find section `{section}` in file \"{}\"",
-                path.display()
-            )
-            .into(),
-            Self::Nom(e) => format!("Can NOT parse this statement ({e:?}); it is skipped").into(),
-            Self::StrayCond { keyword } => {
-                format!("`.{keyword}` with no open `.if`; the line is skipped").into()
-            }
-            Self::AfterElse { keyword } => {
-                format!("`.{keyword}` after the `.else` of the block; the line is skipped").into()
-            }
-            Self::MissingEndif => {
-                "An `.if` block has no `.endif` before this point; it ends here".into()
-            }
-            Self::Unknown(span) => {
-                format!("Unknown command `{}`, kept as-is", span.build(file)).into()
-            }
-            Self::OrphanContinuation => {
-                "Continuation line (`+`) without a statement; it is skipped".into()
-            }
-            Self::DuplicateSubckt(name) => {
-                format!("Duplicate definition of subckt `{name}`; it replaces the earlier one")
-                    .into()
-            }
-            Self::Encrypted { lines } => format!(
-                "Encrypted block (`.prot freelib`) of {lines} line(s) skipped: \
-                 only HSPICE can read it"
-            )
-            .into(),
-            Self::TitleIsElement => "HSPICE reads the first line of the netlist as its title, \
-                 so this element is not part of the circuit; start the file with a comment \
-                 line (`*`) if it should be"
-                .into(),
-            _ => self.to_string().into(),
-        }
     }
 }
 

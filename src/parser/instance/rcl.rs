@@ -5,7 +5,7 @@ use super::super::tokens::{key_value_str, multiline_sep, space, span_text};
 use super::shared::{CtxResult, SpannedValue, no_continuation, no_value, spanned_value, two_nodes};
 use crate::{
     ast::{KeyValueBuilder, ValueBuilder},
-    err::ParseErrorInner,
+    err::{AN_INDUCTOR, ParseErrorInner},
     instance::{InstanceCtxBuilder, RCL_POSITIONAL, RclBuilder},
     span::{LocatedSpan, Span},
 };
@@ -39,7 +39,7 @@ pub(super) fn capacitor(i: LocatedSpan<'_>) -> CtxResult<'_> {
 #[inline]
 pub(super) fn inductor(i: LocatedSpan<'_>) -> CtxResult<'_> {
     // golden `ind_value_model`: L reads "value, then model"
-    let (i, l) = rcl_line(i, "l", "an inductor", RclOrder::Either)?;
+    let (i, l) = rcl_line(i, "l", AN_INDUCTOR, RclOrder::Either)?;
     Ok((i, InstanceCtxBuilder::Inductor(l)))
 }
 
