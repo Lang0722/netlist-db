@@ -1,54 +1,108 @@
-//! DSPF parasitic files (section "DSPF" of `golden/NOTES.md`).
+//! DSPF parasitic files (section "DSPF" of `golden/NOTES.md`): the life of
+//! a DSPF from the load to a read of its lines again. The modules of this
+//! tree point here; each holds one step.
 //!
-//! A DSPF is SPICE text with structured `*|` comment lines. It arrives in
-//! two ways:
+//! # Two ways in
 //!
 //! 1. Included (golden `dspf_included`): the DSPF is the deck, or a file of
 //!    it, read as netlist text (HSPICE treats `*|` lines as comments). A
 //!    file with a `*|DSPF` line in its first 50 lines is streamed by the
-//!    loader (module `format`), which gives the parser the file without
-//!    the R and C lines of its `*|NET` blocks that are parasitics: they are
-//!    not devices, and the model does not hold them. [`attach_included`]
-//!    gives each block to the definition that holds it, and every node of
-//!    a block that the deck has maps to the logical net of the block.
+//!    loader, which gives the parser the file without the R and C lines of
+//!    its `*|NET` blocks that are parasitics: they are not devices, and the
+//!    model does not hold them (module `included`).
 //! 2. `.option sim_dspf="[scope] file"` (golden `dspf_backannot`): the
 //!    pre-layout netlist gives the nets, and only the `*|NET` blocks of the
-//!    file are read, to give parasitics to the nets of the scope
-//!    ([`attach_sim_dspf`]). The scope is a subckt name (every instance of
-//!    it) or an instance name. No scope: the top level.
+//!    file are read, to give parasitics to the nets of the scope (module
+//!    `back_annotated`). The scope is a subckt name (every instance of it)
+//!    or an instance name. No scope: the top level.
 //!
-//! What the load keeps of a file is one [`DspfNet`] per block (its totals,
-//! its pins, the nodes of the deck that it holds, where it starts in the
-//! file) and the facts of the file: memory follows the blocks, the `*|I`
-//! records and the devices, not the parasitic lines. The answers that need
-//! the lines of a block read them again from the file (module `reread`):
-//! the physical view of a net (its block, and the parasitic lines of the
-//! definition on its nodes, a read of the blocks of the definition), a
-//! node that only parasitic lines name (the first block that holds it),
-//! a parasitic element by its name (module `element`, which lowers the line
-//! then), the text of a definition from a DSPF (`subckt_text`), and the
-//! close names of a "not found" answer. A file that changed since the
-//! load (its size or modification time) gives the error
-//! `QueryError::SourceChanged`, not an answer from another file.
+//! The load holds each file as a [`Dspf`] of one of the two kinds
+//! ([`IncludedDspf`], [`BackAnnotatedDspf`], over the [`DspfBlocks`] that
+//! both have), built whole when its file is read.
 //!
-//! The scanner (module `format`) reads lines, not statements: a `*|` record or an
-//! R/C value on a `+` or `*+` line is not read (the sum of the values is
-//! then not given). A block ends at the next `*|NET`, at `.ENDS`, at a `*`
-//! line with `Instance Section`, or at an element line that is not R or C.
-//! In a block, a resistor is a parasitic when a chain of the block's
-//! resistors joins it to the net, or to the first name of a `*|P`, `*|I` or
-//! `*|S` record, and it touches no other net (another block, a `.SUBCKT`
-//! port, ground). A capacitor is one when one of its nodes is a node of the
+//! # The format, as the reader reads it (module `format`)
+//!
+//! The reader reads lines, not statements, decoded as the parser decodes a
+//! file (`format::lines`, in chunks of whole lines, each a bounded size):
+//! a `*|` record or an R/C value on a `+` or `*+` line is not read (the sum
+//! of the values is then not given). A block starts at a `*|NET` line and
+//! ends at the next `*|NET`, at `.ENDS`, at a `*` line with `Instance
+//! Section`, or at an element line that is not R or C; one rule
+//! (`format::edges`) says so for both passes. In a block, a resistor is a
+//! parasitic when a chain of the block's resistors joins it to the net, or
+//! to the first name of a `*|P`, `*|I` or `*|S` record, and it touches no
+//! other net (another block, a port of the first `.SUBCKT` or `.MACRO`,
+//! ground). A capacitor is one when one of its nodes is a node of the
 //! block or its first node is `<net>:…` (`*|DELIMITER`). The other R and C
 //! lines are devices (Warning `dspf_device_in_block`). The nodes of a block
 //! are the net, the record names, both nodes of each parasitic resistor and
 //! the block node of each parasitic capacitor; a block named for ground
-//! (`gnd`) holds ground. The header lines `*|DIVIDER` (between the levels
-//! of a name, `/` when absent) and `*|DELIMITER` (between an instance and a
-//! pin name, `:` when absent) are read per file, wherever they are.
+//! (`gnd`) holds ground. A value is read as the parameter of the element
+//! reads it: a number with its scale, not an expression. The header lines
+//! `*|DIVIDER` (between the levels of a name, `/` when absent) and
+//! `*|DELIMITER` (between an instance and a pin name, `:` when absent) are
+//! read per file: the last one of each, wherever it is.
 //!
-//! Names below the scope of `.option sim_dspf` (module `back_annotated`; not probed
-//! in HSPICE, see `golden/NOTES.md`, "Choices not probed"):
+//! # Two passes, one file
+//!
+//! A load reads a file twice. The first pass (`format::read_facts`) reads
+//! the facts that every block is classified with: the names of the blocks,
+//! the ports of the first definition (also on its `+` lines), the header
+//! characters, and for an included file the words of its lines outside the
+//! blocks. The second (`format::Scanner`) reads the blocks in order, each
+//! held until it ends, classified, handed to a sink and dropped. The load
+//! pairs the two by the index of a block (the names resolved in the first
+//! pass, the blocks of the second), so both must read one file: the
+//! [`format::Stamp`] (size and modification time) taken before the first
+//! pass is checked after the second, and a file that changed is a read
+//! error, not blocks paired with the wrong names. A stamp does not see a
+//! rewrite of the same size within the resolution of the modification
+//! time.
+//!
+//! The sink's contract (`format::Sink`): the lines come in file order,
+//! the lines of a block before the block (a held block gives them when it
+//! ends, a block past the limit as they come); a sink that reads the text
+//! gets, for each line, whether the parser reads it (the rule of
+//! `format::scanner`'s `ParserText`: every line but the parasitic lines
+//! with their `+` lines and the comments and records after them, and
+//! line 1). A scan stops at the end of the file, or after a given block, or
+//! when the sink is done.
+//!
+//! # What the load holds
+//!
+//! Of each block, a [`format::DspfNet`]: its name and key, its totals, its
+//! pins, the keys of the nodes of the deck that it holds, and where it
+//! starts in the file. Of a file, its facts and its stamp. By definition,
+//! the counts of the parasitics (`Netlist::parasitic_counts`) and the
+//! levels that the file flattens (`crate::paths::Flattened`). A block
+//! belongs to every definition that its lines were lowered into (a file
+//! included in two definitions gives its blocks to both). Memory follows
+//! the blocks, the `*|I` records and the devices, not the parasitic lines;
+//! a block over `format::BLOCK_LIMIT` (256 MiB) is not held: its R and C
+//! lines are counted without the connectivity check (Warning
+//! `dspf_block_too_large`).
+//!
+//! # What is read again
+//!
+//! The answers that need the lines of a block read them again from the
+//! file (module `reread`): the physical view of a net (its block, and the
+//! parasitic lines of the definition on its nodes), a node that only
+//! parasitic lines name (the first block that holds it), the text of a
+//! definition from a DSPF (`subckt_text`), and the close names of a "not
+//! found" answer. A parasitic element that a query names (module `element`)
+//! is lowered then, as the load lowers a line, and kept for the life of the
+//! netlist in the model (`crate::model`, module `on_demand`, which states
+//! the invariants of that store, its locks and its bounds). Each read
+//! checks the stamp: a file that changed since the load (or is gone) gives
+//! `QueryError::SourceChanged`, one that cannot be read
+//! `QueryError::SourceUnreadable`, and a block that the load did not hold
+//! `QueryError::OverLimit`; the answers from what the load holds still
+//! come.
+//!
+//! # Names below the scope of `.option sim_dspf`
+//!
+//! Module `back_annotated`; not probed in HSPICE, see `golden/NOTES.md`,
+//! "Choices not probed":
 //!
 //! - A `*|NET` name that is a net of the scope's definition (a pin or a
 //!   port) is that net, as written, even when it holds the divider (`a/b`
@@ -71,9 +125,10 @@
 //!   element; when the path fails at its first name, holds the divider and
 //!   its last name starts with the same letter, it is read again without
 //!   that letter (`MXB0/XI0/MN1` for `XB0/XI0/MN1`, as an instance section
-//!   writes a device). The pin is a terminal of a device by HSPICE's
-//!   default `BA_TERMINAL` names (`back_annotated`, module `terminal`) or a port of an `X`
-//!   line. Records only report how the file fits the netlist.
+//!   writes a device: `crate::paths`, the device-letter form). The pin is a
+//!   terminal of a device by HSPICE's default `BA_TERMINAL` names
+//!   (`back_annotated`, module `terminal`) or a port of an `X` line.
+//!   Records only report how the file fits the netlist.
 //! - What does not resolve is reported by reason, one diagnostic per file
 //!   and reason, with counts and the first names (module `diags`): a
 //!   name with no divider that is no net (`dspf_net_unmatched`, as
@@ -84,16 +139,20 @@
 //!   (`dspf_pin_unknown`), and the records read without their letter
 //!   (Info `dspf_device_letter`).
 //!
+//! # The net of a node
+//!
 //! The net of a node in a definition with an included DSPF (its block,
 //! and the blocks and nodes that `.connect` joins to it) is decided in
 //! module `logical`, on top of the nets of the definition that
 //! [`crate::netkey::DefNets`] gives; the queries and the lookup above a
 //! level ask it, and the ports and `.global` names of a net, of
-//! `DefNets`.
+//! `DefNets` (a port is on the logical net that holds it:
+//! `Netlist::ports_on_net`).
 
 mod back_annotated;
 mod diags;
 mod element;
+mod fit;
 pub(crate) mod format;
 mod included;
 mod logical;
@@ -116,8 +175,8 @@ use crate::{
     names::FxMap,
     show::{instance_at, plural},
 };
-use back_annotated::{BlocksBelow, PinCounts};
 use diags::first_names;
+use fit::{BlocksBelow, PinCounts};
 use format::{BLOCK_LIMIT, DspfNet, Source};
 use std::sync::Arc;
 

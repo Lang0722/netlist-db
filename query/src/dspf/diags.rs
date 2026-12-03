@@ -5,9 +5,8 @@
 //! not resolve).
 
 use super::{
-    back_annotated::{LetterExample, Misses, NameFit, Reason},
+    fit::{EXAMPLES, LetterExample, Misses, NameFit, Reason},
     format::{BLOCK_LIMIT, DspfNet, ReadError},
-    included::IncludedRead,
 };
 use crate::{
     Netlist,
@@ -16,9 +15,6 @@ use crate::{
     show::plural,
 };
 use std::path::Path;
-
-/// The examples that a diagnostic or a caveat shows of a list of names.
-pub(super) const EXAMPLES: usize = 5;
 
 /// The first [`EXAMPLES`] of `shown` (names as answers show them) joined
 /// by `, `, then `, …` when there are more (`total` in all).
@@ -132,9 +128,8 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
 
 /// The warning of the R and C lines in the blocks of file `f` that are not
 /// parasitics.
-pub(super) fn stray_diag(f: usize, read: &IncludedRead) -> Option<Diag> {
-    let line = read.stray.first_line?;
-    let n = read.stray.count;
+pub(super) fn stray_diag(f: usize, n: usize, first_line: Option<u32>) -> Option<Diag> {
+    let line = first_line?;
     Some(Diag {
         level: Level::Warning,
         code: "dspf_device_in_block",
@@ -153,13 +148,11 @@ pub(super) fn stray_diag(f: usize, read: &IncludedRead) -> Option<Diag> {
 }
 
 /// The warning of the blocks of file `f` that were too large to hold.
-pub(super) fn too_large_diag(f: usize, read: &IncludedRead) -> Option<Diag> {
-    let big: Vec<&DspfNet> = read
-        .blocks
-        .iter()
-        .map(|b| &b.net)
-        .filter(|n| n.unchecked)
-        .collect();
+pub(super) fn too_large_diag<'n>(
+    f: usize,
+    blocks: impl Iterator<Item = &'n DspfNet>,
+) -> Option<Diag> {
+    let big: Vec<&DspfNet> = blocks.filter(|n| n.unchecked).collect();
     too_large(
         big.as_slice(),
         LocIdx {
@@ -267,7 +260,7 @@ pub(super) fn scope_unknown(scope: Option<&str>, file: &str, loc: LocIdx) -> Dia
 mod tests {
     use super::{FitPlace, fit_diags};
     use crate::{
-        dspf::back_annotated::{LetterExample, NameFit, Reason},
+        dspf::fit::{LetterExample, NameFit, Reason},
         model::LocIdx,
     };
 

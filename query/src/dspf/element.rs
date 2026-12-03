@@ -1,4 +1,5 @@
-//! A parasitic element named by an element query ([`Netlist::walk_element`]):
+//! A parasitic element named by an element query ([`Netlist::walk_element`];
+//! "What is read again" in the doc of [`crate::dspf`]):
 //! the load does not keep the parasitic lines of an included DSPF, so a
 //! path that names no element of the model is looked for among them (a
 //! read of the file, see module `reread`), and the line found is lowered

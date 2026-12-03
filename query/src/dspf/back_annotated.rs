@@ -6,8 +6,6 @@
 mod names;
 mod terminal;
 
-pub(super) use names::{BlocksBelow, LetterExample, Misses, NameFit, PinCounts, Reason};
-
 use super::{
     BackAnnotatedDspf, Dspf, DspfBlocks, FitSummary, Target,
     diags::{
@@ -148,7 +146,7 @@ fn back_annotate(
     for (n, k) in nets.iter_mut().zip(keys) {
         n.key = k;
     }
-    let fit: NameFit = resolver.finish();
+    let fit = resolver.finish();
     let unmatched: Vec<&str> = fit.unmatched.iter().map(String::as_str).collect();
     diags.extend(unmatched_diag(
         net,

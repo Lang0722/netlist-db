@@ -1,10 +1,10 @@
-//! The lines of the blocks of an included DSPF, read again from the file
-//! when a query needs them (the load keeps only the totals of a block,
-//! see `crate::dspf`): the parasitic pins on a set of nodes (the
-//! physical view of a net), the block of a node that only parasitic lines
-//! name, and a parasitic element by its name. Each read streams the blocks
-//! of the definition from the file, a block at a time, and keeps only
-//! what it looks for; the file must be the one that the load read.
+//! The lines of an included DSPF, read again from the file when a query
+//! needs them ("What is read again" in the doc of [`crate::dspf`]): the
+//! parasitic pins on a set of nodes (the physical view of a net), the
+//! block of a node that only parasitic lines name, a parasitic element by
+//! its name, and lines of the file for `subckt_text`. Each read streams the
+//! blocks of the definition from the file, a block at a time, and keeps
+//! only what it looks for; the file must be the one that the load read.
 
 use super::IncludedDspf;
 use crate::{

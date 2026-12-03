@@ -1,15 +1,14 @@
-//! A DSPF file read as a stream (the rules of its blocks are in the doc of
-//! `crate::dspf`). The file is read twice at the load, a line at a time
-//! (module `lines`, which decodes as the parser does): once for the facts
-//! that every block is classified with (the names of its `*|NET` blocks,
-//! the ports of its first `.SUBCKT`, its header characters: module
-//! `scan`), then block by block, each block held only until it ends
-//! (`scan::Scanner`, module `classify`). What is kept of a block is its
-//! [`DspfNet`]: its name, its totals, its pins, the nodes of the netlist
-//! that it holds, and where it starts in the file, to read it again when a
-//! query needs its lines ([`Source`]). `crate::dspf`, module `included`,
-//! gives the parser the text of an included DSPF without its parasitic
-//! lines.
+//! The DSPF format and its reader: a file read as a stream (the rules,
+//! the two passes and the sink's contract are told in the doc of
+//! [`crate::dspf`]). The modules: `lines` (the lines of a file in chunks,
+//! decoded as the parser decodes), `syntax` (the kind of a line, the
+//! records, the words and value of an R or C line), `edges` (where a block
+//! starts and ends: the one rule of both passes), `facts` (the first pass,
+//! and the detection of a DSPF), `block` (a block while it is read),
+//! `classify` (which R and C lines of a block are parasitics), `scanner`
+//! (the second pass, and what it gives a [`Sink`]). Here: what the load
+//! holds of a block ([`DspfNet`]) and of a file to read it again
+//! ([`Source`], [`Stamp`]).
 
 mod block;
 mod classify;

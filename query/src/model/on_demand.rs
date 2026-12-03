@@ -93,11 +93,14 @@ pub(crate) struct OnDemand {
     by_line: Mutex<FxMap<(DefId, LocIdx), OnDemandId>>,
     /// By (definition, element name in lowercase): its index, so that a
     /// name asked again is not looked for again.
-    by_name: Mutex<FxMap<(DefId, Box<str>), OnDemandId>>,
+    by_name: Mutex<ByName<OnDemandId>>,
     /// By (definition, name in lowercase): a name that named no
     /// parasitic line, with the close names found then.
-    misses: Mutex<FxMap<(DefId, Box<str>), Vec<String>>>,
+    misses: Mutex<ByName<Vec<String>>>,
 }
+
+/// By (definition, name in lowercase).
+type ByName<T> = FxMap<(DefId, Box<str>), T>;
 
 /// `m` locked: a lock that a panic poisoned still holds whole entries
 /// (each is inserted at once).

@@ -57,8 +57,8 @@ pub(crate) fn attach_included(net: &mut Netlist, files: IncludedFiles) -> Vec<Di
     }
     net.parasitic_counts = vec![RcCounts::default(); net.defs.len()];
     for IncludedFile { file: f, read } in files.reads {
-        diags.extend(stray_diag(f, &read));
-        diags.extend(too_large_diag(f, &read));
+        diags.extend(stray_diag(f, read.stray.count, read.stray.first_line));
+        diags.extend(too_large_diag(f, read.blocks.iter().map(|b| &b.net)));
         let top = files.file_defs.get(f).map_or(&[][..], Vec::as_slice);
         let defs = DefsByLine::new(net, f, top);
         let IncludedRead {
