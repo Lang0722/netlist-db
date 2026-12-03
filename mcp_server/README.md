@@ -43,10 +43,10 @@ claude mcp add netlist-db -- /path/to/netlist-db/.venv/bin/python -m netlist_mcp
 |---|---|
 | `load_netlist(path, top, lib_override, title_line, reload)` | A handle (`n1`, `n2`, …) and the summary |
 | `unload_netlist(handle)` | Frees the netlist |
-| `summary(handle)` | Files, definitions, root, expanded totals, `parhier`, diagnostic counts, DSPF files |
+| `summary(handle)` | Files, definitions, root, expanded totals, `parhier`, diagnostic counts, DSPF files, the top level's `.connect` statements |
 | `diagnostics(handle, level, limit, cursor)` | Load and hierarchy diagnostics |
 | `list_subckts(handle, filter, sort, limit, cursor)` | Definitions with ports, devices, `X` lines and copies |
-| `subckt_info(handle, name, limit, cursor)` | One definition and a page of its elements |
+| `subckt_info(handle, name, limit, cursor)` | One definition, a page of its elements, and its `.connect` statements |
 | `subckt_text(handle, name, limit, cursor)` | The original text of one definition, `.subckt` to `.ends`, as a page of lines |
 | `instances_of(handle, name, limit, cursor)` | The `X` lines that call a definition |
 | `element_info(handle, path)` | One element by its instance path |
@@ -67,6 +67,12 @@ Rules for all tools:
 - `net_info` and `trace_net` also take an HSPICE full node name as `net`
   (`x1.xm1.n1`, with `scope_path` `""`). The answer names the instance in
   `scope`, and a caveat says how the name was read.
+- The nodes that a `.connect` statement joins are one net in `net_info`
+  and `trace_net`, named by the node that HSPICE keeps; `element_info`
+  gives that net as `joined_net` for a pin on a replaced node. The rule
+  is the HSPICE manual's, not measured: a caveat says so. The `.connect`
+  fields (`connects`, `top_level_connects`, `joined_net`) are absent when
+  there is nothing to report.
 - A list comes in pages. Give `next_cursor` back as `cursor`. `limit` is at
   most 500.
 - An error is a JSON object with one key, `error`, that holds `kind`,

@@ -185,7 +185,7 @@ def _call(handle: str, method: str, *args: Any) -> str:
 
 @mcp.tool()
 def summary(handle: str) -> str:
-    """Overview: files, subckt definitions, the root, expanded device and instance totals (with a note when they are not exact), `parhier`, diagnostic counts, DSPF files."""
+    """Overview: files, subckt definitions, the root, expanded device and instance totals (with a note when they are not exact), `parhier`, diagnostic counts, DSPF files, and the `.connect` statements of the top level (`top_level_connects`, only when there are some)."""
     return _call(handle, "summary")
 
 
@@ -211,7 +211,7 @@ def list_subckts(
 
 @mcp.tool()
 def subckt_info(handle: str, name: str, limit: int = 50, cursor: Optional[str] = None) -> str:
-    """One subckt: ports, header defaults, `.param` lines, devices by type, the subckts it calls, copies, and a page of its element lines. `outer>inner` names a nested subckt."""
+    """One subckt: ports, header defaults, `.param` lines, devices by type, the subckts it calls, copies, a page of its element lines, and its `.connect` statements (`connects`, only when there are some). `outer>inner` names a nested subckt."""
     return _call(handle, "subckt_info", name, limit, _opt(cursor))
 
 
@@ -229,7 +229,7 @@ def instances_of(handle: str, name: str, limit: int = 50, cursor: Optional[str] 
 
 @mcp.tool()
 def element_info(handle: str, path: str) -> str:
-    """One element or instance by its instance path (`x1.xinv.m3`): type, nodes, model or callee, the parameters as written, and where it is."""
+    """One element or instance by its instance path (`x1.xinv.m3`): type, nodes, model or callee, the parameters as written, and where it is. A pin on a node that a `.connect` statement replaces also gives `joined_net`, the net that HSPICE uses."""
     return _call(handle, "element_info", path)
 
 
@@ -266,7 +266,7 @@ def net_info(
     limit: int = 50,
     cursor: Optional[str] = None,
 ) -> str:
-    """The pins on net `net` in the instance `scope_path` (`""`: the top level), with their roles (MOSFET `d g s b`, `X` lines by port name), paged; DSPF parasitics of the net. `view`: `logical` (a DSPF net as one net, without parasitic R/C) or `physical` (the nodes as written). `net` can be an HSPICE full node name such as `x1.xm1.n1` with `scope_path` `""`: the answer gives the instance in `scope`."""
+    """The pins on net `net` in the instance `scope_path` (`""`: the top level), with their roles (MOSFET `d g s b`, `X` lines by port name), paged; DSPF parasitics of the net. `view`: `logical` (a DSPF net as one net, without parasitic R/C) or `physical` (the nodes as written). `net` can be an HSPICE full node name such as `x1.xm1.n1` with `scope_path` `""`: the answer gives the instance in `scope`. The nodes that `.connect` joins are one net, named by the node that HSPICE keeps."""
     return _call(handle, "net_info", scope_path, net, _opt(view) or "logical", limit, _opt(cursor))
 
 

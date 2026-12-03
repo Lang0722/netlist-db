@@ -237,3 +237,41 @@ fn parhier_note_follows_the_rule() {
     assert!(stdout.contains("X1.M1\tn\t2e-6\t"), "{stdout}");
     assert!(!stderr.contains("parhier=global"), "{stderr}");
 }
+
+/// The model selector does not depend on nodes: `.connect` lines (in the
+/// top level, a subckt body and an `.if` branch) change nothing it prints.
+#[test]
+fn connect_changes_no_choice() {
+    let body = ".model b.1 nmos level=54 lmin=1e-8 lmax=1e-6 wmin=1e-8 wmax=1e-3\n\
+                .model b.2 nmos level=54 lmin=1e-6 lmax=1e-3 wmin=1e-8 wmax=1e-3\n\
+                .subckt s d g w=1u\nCONNECT_SUB\nM1 d g 0 0 b l=0.5u w=w\nM2 d g n 0 b l=2u w=w\n.ends\n\
+                .param p=1\n.if (p>0)\nCONNECT_IF\nX1 d g s w=2u\n.endif\nCONNECT_TOP\nM3 d g 0 0 b l=1.5u w=1u\n.end\n";
+    let plain = body
+        .replace("CONNECT_SUB\n", "")
+        .replace("CONNECT_IF\n", "")
+        .replace("CONNECT_TOP\n", "");
+    let with = body
+        .replace("CONNECT_SUB", ".connect n d")
+        .replace("CONNECT_IF", ".connect g e")
+        .replace("CONNECT_TOP", ".connect 0 d");
+    let plain = format!("top\n{plain}");
+    let with = format!("top\n{with}");
+    for (name, args) in [
+        ("connect", &[][..]),
+        ("connect_summary", &["--summary"][..]),
+    ] {
+        let (out_a, a, err_a) = run(&format!("{name}_plain"), args, plain.as_bytes());
+        let (out_b, b, err_b) = run(&format!("{name}_with"), args, with.as_bytes());
+        assert_eq!(out_a.status.code(), Some(0), "{err_a}");
+        assert_eq!(out_b.status.code(), Some(0), "{err_b}");
+        assert!(a.contains("b.1") && a.contains("b.2"), "{a}");
+        // (the timing words of the summary line differ)
+        let rows = |s: &str| -> Vec<String> {
+            s.lines()
+                .filter(|l| !l.contains(" s, models chosen in "))
+                .map(str::to_owned)
+                .collect()
+        };
+        assert_eq!(rows(&a), rows(&b));
+    }
+}
