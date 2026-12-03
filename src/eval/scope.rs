@@ -1,82 +1,19 @@
-//! [`Scope`]: the parameters of one level of the hierarchy, and how they are
-//! defined there.
+//! [`Scope`]: one level of the hierarchy, with its definitions, the values
+//! passed on its instance line and the values computed there; and the
+//! `parhier` rule ([`ParHier`]) that its hierarchy follows (applied by
+//! `lookup`).
 
 use super::{
     error::EvalError,
     identity::Identity,
-    lookup::ParHier,
     math::Mode,
-    names::{function_key, lower},
+    names::lower,
     session::Session,
+    statements::{Params, Statements},
 };
-use crate::ast::{KeyValue, ParamFunc, Value};
+use crate::ast::{KeyValue, ParamFunc};
 use rustc_hash::FxHashMap as HashMap;
 use std::{cell::RefCell, rc::Rc};
-
-/// What defines a parameter or the body of a function
-#[derive(Debug, Clone)]
-pub(super) enum Def {
-    Num(f64),
-    Expr(String),
-    Err(EvalError),
-}
-
-impl From<Result<f64, EvalError>> for Def {
-    fn from(value: Result<f64, EvalError>) -> Self {
-        match value {
-            Ok(n) => Def::Num(n),
-            Err(e) => Def::Err(e),
-        }
-    }
-}
-
-impl From<&Value<'_>> for Def {
-    fn from(value: &Value<'_>) -> Self {
-        match value {
-            Value::Num(n) => Def::Num(*n),
-            Value::Expr(e) => Def::Expr(e.to_string()),
-        }
-    }
-}
-
-/// A function defined with `.param f(a, b) = 'expr'`
-#[derive(Debug, Clone)]
-pub(super) struct Func {
-    pub(super) args: Vec<String>,
-    pub(super) body: Def,
-}
-
-/// The parameters of a level, by lowercase name
-pub(super) type Params = HashMap<Rc<str>, Def>;
-/// The functions of a level, by lowercase name
-type Funcs = HashMap<String, Func>;
-
-/// The `.param` statements, `.subckt` defaults and functions of a level. The
-/// instances of a definition share them (see [`Scope::define_shared`]).
-#[derive(Debug, Clone, Default)]
-pub(super) struct Statements {
-    pub(super) params: Rc<Params>,
-    pub(super) funcs: Rc<Funcs>,
-}
-
-impl Statements {
-    /// See [`Scope::define`]
-    fn define(&mut self, kv: &KeyValue<'_>) {
-        let body = Def::from(&kv.v);
-        if let Some((name, args)) = function_key(kv.k) {
-            Rc::make_mut(&mut self.funcs).insert(name, Func { args, body });
-        } else {
-            Rc::make_mut(&mut self.params).insert(Rc::from(&*lower(kv.k)), body);
-        }
-    }
-
-    /// See [`Scope::define_func`]
-    fn define_func(&mut self, f: &ParamFunc<'_>) {
-        let args = f.args.iter().map(|a| a.to_ascii_lowercase()).collect();
-        let body = Def::from(&Value::Expr(f.body));
-        Rc::make_mut(&mut self.funcs).insert(f.name.to_ascii_lowercase(), Func { args, body });
-    }
-}
 
 /// The values of the parameters of a level, or the errors that computing them gave
 pub(super) type Values = RefCell<HashMap<Rc<str>, Result<f64, EvalError>>>;
@@ -104,6 +41,21 @@ impl LevelValues {
             cache.get_mut().clear();
         }
     }
+}
+
+/// Which level is used for a parameter bound at several levels of the
+/// hierarchy (`.option parhier`). A level binds a name with a value passed on
+/// its instance line (`X1 a b inv w=2u`), a `.param` statement or a `.subckt`
+/// default value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ParHier {
+    /// The level closest to the top: e.g. a top-level `.param w` wins over a
+    /// `.subckt` default and over a value passed on an instance line
+    /// (HSPICE's default)
+    #[default]
+    Global,
+    /// The level closest to the element
+    Local,
 }
 
 /// The parameters of one level of the hierarchy: the top level, or one

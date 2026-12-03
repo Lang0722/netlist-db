@@ -47,12 +47,13 @@
 //! the empty stacks cannot see) or if a loop is met.
 
 use super::{
-    MAX_DEPTH,
     error::EvalError,
     interp::Frame,
+    limits::{MAX_DEPTH, STACK_BUDGET},
     math::Mode,
     names::lower,
-    scope::{Def, Scope},
+    scope::Scope,
+    statements::Def,
 };
 use crate::ast::Value;
 use std::f64::consts::PI;
@@ -60,11 +61,6 @@ use std::f64::consts::PI;
 /// How many names one level follows in a chain (`a='b'`, `b='c'`, ...) before
 /// the evaluation starts again from the far name: the public [`MAX_DEPTH`]
 const MAX_CHAIN: usize = MAX_DEPTH;
-
-/// How much stack (in bytes) one evaluation uses before it starts again from the
-/// far name, also across levels. A chain that crosses levels is longer than
-/// [`MAX_CHAIN`] counts.
-pub(super) const STACK_BUDGET: usize = 512 * 1024;
 
 /// How a parameter is bound at a level (see [`Scope::binding`]): the value it
 /// has there (the bits of a number, or the error that computing it gave), if
@@ -86,7 +82,7 @@ pub(super) enum Flow {
     /// [`Scope::follow`]); else it is the error [`EvalError::Recursive`].
     Loop(String),
     /// A call of the function `0` nested too deeply: more than `MAX_CALL_DEPTH`
-    /// calls (see `interp`), or past twice [`STACK_BUDGET`]. It is the error
+    /// calls (see `limits`), or past twice [`STACK_BUDGET`]. It is the error
     /// [`EvalError::Recursive`] too.
     CallTooDeep(String),
     /// The parameter `name`, which the level of height `height` binds (how

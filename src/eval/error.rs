@@ -1,6 +1,6 @@
 //! Why a value could not be computed.
 
-use super::interp::MAX_CALLS;
+use super::limits::MAX_CALLS;
 use core::fmt;
 
 /// Why a value could not be computed

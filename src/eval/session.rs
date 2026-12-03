@@ -5,15 +5,42 @@
 use super::{
     error::EvalError,
     identity::Identity,
-    lookup::{FarRead, HSPICE_READ_REACH},
     parse::{Expr, Parser},
-    scope::Statements,
+    statements::Statements,
 };
+use core::fmt;
 use rustc_hash::FxHashMap as HashMap;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
 };
+
+/// How many levels above the reader HSPICE finds a parameter or a function, in both
+/// `parhier` modes (decks `*_read_*`, `*_mid_*`, `*_fun_*`, `g_top_*`, `g_self_*`)
+pub const HSPICE_READ_REACH: usize = 31;
+
+/// A read of a definition past [`HSPICE_READ_REACH`]. HSPICE does not use that
+/// definition: it stops, or under `parhier=global` it takes a nearer value with no
+/// message. So the value here can differ from the value that HSPICE simulates.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FarRead {
+    /// the parameter or function, in lowercase
+    pub name: String,
+    /// how many levels the definition is above the reader, at most
+    pub levels: usize,
+}
+
+impl fmt::Display for FarRead {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "`{}` is defined {} levels above a line that reads it. HSPICE reads at most \
+             {HSPICE_READ_REACH} levels above: it stops, or it takes a nearer value with no \
+             message. So HSPICE can use a different value here",
+            self.name, self.levels
+        )
+    }
+}
 
 /// The results of calls of functions: see [`Session::calls`]
 pub(super) type Calls = HashMap<(Identity, Vec<u64>), Result<f64, EvalError>>;

@@ -1,50 +1,12 @@
-//! Which level's binding of a name is used: the `.option parhier` rule, for
-//! parameters and for functions, and the reads that HSPICE would not make.
+//! Which level's binding of a name is used: the `.option parhier` rule
+//! ([`ParHier`]), for parameters and for functions, and the reads that HSPICE
+//! would not make (kept by the [`Session`](super::session::Session)).
 
-use super::scope::{Func, Scope};
-use core::fmt;
-
-/// Which level is used for a parameter bound at several levels of the
-/// hierarchy (`.option parhier`). A level binds a name with a value passed on
-/// its instance line (`X1 a b inv w=2u`), a `.param` statement or a `.subckt`
-/// default value.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum ParHier {
-    /// The level closest to the top: e.g. a top-level `.param w` wins over a
-    /// `.subckt` default and over a value passed on an instance line
-    /// (HSPICE's default)
-    #[default]
-    Global,
-    /// The level closest to the element
-    Local,
-}
-
-/// How many levels above the reader HSPICE finds a parameter or a function, in both
-/// `parhier` modes (decks `*_read_*`, `*_mid_*`, `*_fun_*`, `g_top_*`, `g_self_*`)
-pub const HSPICE_READ_REACH: usize = 31;
-
-/// A read of a definition past [`HSPICE_READ_REACH`]. HSPICE does not use that
-/// definition: it stops, or under `parhier=global` it takes a nearer value with no
-/// message. So the value here can differ from the value that HSPICE simulates.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FarRead {
-    /// the parameter or function, in lowercase
-    pub name: String,
-    /// how many levels the definition is above the reader, at most
-    pub levels: usize,
-}
-
-impl fmt::Display for FarRead {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "`{}` is defined {} levels above a line that reads it. HSPICE reads at most \
-             {HSPICE_READ_REACH} levels above: it stops, or it takes a nearer value with no \
-             message. So HSPICE can use a different value here",
-            self.name, self.levels
-        )
-    }
-}
+use super::{
+    scope::{ParHier, Scope},
+    session::FarRead,
+    statements::Func,
+};
 
 impl<'p> Scope<'p> {
     /// This level, then the levels above it
@@ -94,13 +56,13 @@ impl<'p> Scope<'p> {
         Some((holder, f))
     }
 
-    /// Keeps a read `levels` above this level if it is past [`HSPICE_READ_REACH`]
+    /// Keeps a read `levels` above this level if it is past [`HSPICE_READ_REACH`](super::HSPICE_READ_REACH)
     #[inline]
     pub(super) fn note_read(&self, name: &str, levels: usize) {
         self.session.note_read(name, levels);
     }
 
-    /// The reads past [`HSPICE_READ_REACH`] so far, by name
+    /// The reads past [`HSPICE_READ_REACH`](super::HSPICE_READ_REACH) so far, by name
     pub fn far_reads(&self) -> Vec<FarRead> {
         self.session.far_reads()
     }

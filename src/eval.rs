@@ -97,17 +97,35 @@
 //! `query/tests/selector_agree.rs` checks that the two tools agree on the decks
 //! where they must: there every MOSFET has the same model, L and W in both.
 //!
-//! The modules: `math` (the arithmetic, as measured), `parse` (the syntax),
-//! `scope` (the definitions of a level), `lookup` (which level binds a name),
-//! `resolve` (the value of a parameter), `interp` (the value of an
-//! expression), `activate` (`.if` blocks), `names` (what an expression
-//! reads), `top` (the top level of a netlist) and `identity` (the keys that
-//! stand for a definition).
+//! The modules, in layers: each uses only the layers below it, except the two
+//! modules of the evaluation core, which use each other.
+//! - Leaves: `limits` (the limits of one evaluation), `error` (why a value
+//!   could not be computed), `identity` (the keys that stand for a
+//!   definition), `math` (the arithmetic, as measured), `parse` (the syntax)
+//!   and `names` (what an expression reads).
+//! - The levels: `statements` (the definitions of a level as its lines write
+//!   them), `session` (what all the levels of one hierarchy share: parsed
+//!   texts, shared definitions, the reads past [`HSPICE_READ_REACH`]),
+//!   `scope` ([`Scope`], one level, and the [`ParHier`] rule) and `lookup`
+//!   (which level binds a name).
+//! - The evaluation core: `resolve` (the value of a parameter) and `interp`
+//!   (the value of an expression). They are mutually recursive, and that is
+//!   the algorithm: the value of a parameter is its text interpreted at the
+//!   level that binds it, and the interpreter reads each name it meets
+//!   through `resolve`. So `interp` passes on the `Flow` of `resolve` (why an
+//!   inner evaluation gives no value) and `resolve` starts the interpreter in
+//!   a `Frame` of `interp`.
+//! - Above the core: `activate` (`.if` blocks, whose conditions the core
+//!   evaluates) and `top` (the top level of a netlist).
+//!
+//! `scope` defines [`Scope`]; `lookup`, `resolve`, `interp` and `activate`
+//! each add the methods of their layer to it.
 
 mod activate;
 mod error;
 mod identity;
 mod interp;
+mod limits;
 mod lookup;
 mod math;
 mod names;
@@ -115,24 +133,19 @@ mod parse;
 mod resolve;
 mod scope;
 mod session;
+mod statements;
 mod top;
 
 pub use error::EvalError;
-pub use lookup::{FarRead, HSPICE_READ_REACH, ParHier};
-pub use scope::Scope;
+pub use limits::MAX_DEPTH;
+pub use scope::{ParHier, Scope};
+pub use session::{FarRead, HSPICE_READ_REACH};
 pub use top::first_temp;
 
 pub(crate) use activate::{Active, CondError};
 pub(crate) use identity::Identity;
 pub(crate) use names::{expr_names, function_name, lower};
 pub(crate) use resolve::Binding;
-
-/// How many parameters one evaluation follows in a chain at one level (`a='b'`,
-/// `b='c'`, ...) before it starts again from the far name, and how deeply an
-/// expression may nest. (Inside this module the two uses have their own names,
-/// `MAX_CHAIN` and `MAX_NESTING`. The query tool's `MAX_DEPTH` is another
-/// limit.)
-pub const MAX_DEPTH: usize = 100;
 
 #[cfg(test)]
 mod tests;

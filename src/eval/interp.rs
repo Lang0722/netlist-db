@@ -4,18 +4,13 @@
 use super::{
     error::EvalError,
     identity::Identity,
+    limits::{MAX_CALL_DEPTH, MAX_CALLS, STACK_BUDGET},
     math::{Mode, Op, binary, builtin, flag, is_simulation_function, is_statistical, truth},
     parse::Expr,
-    resolve::{Flow, Flowing, STACK_BUDGET, kept},
-    scope::{Def, Func, Scope},
+    resolve::{Flow, Flowing, kept},
+    scope::Scope,
+    statements::{Def, Func},
 };
-
-/// How many different calls of functions defined with `.param f(x)` one evaluation
-/// can compute
-pub(super) const MAX_CALLS: usize = if cfg!(test) { 1 << 12 } else { 1 << 22 };
-
-/// How deeply calls of functions defined with `.param f(x)` can nest
-const MAX_CALL_DEPTH: usize = 64;
 
 /// The arguments of the function being evaluated, by lowercase name
 type Locals = [(String, f64)];

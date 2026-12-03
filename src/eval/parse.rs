@@ -1,6 +1,6 @@
 //! The parser of an expression: HSPICE's syntax, into a tree.
 
-use super::{MAX_DEPTH, error::EvalError, math::Op};
+use super::{error::EvalError, limits::MAX_DEPTH, math::Op};
 use crate::parser::{is_raw_byte, number_prefix};
 
 /// How deeply an expression nests (`?:`, signs, powers, parentheses): the
