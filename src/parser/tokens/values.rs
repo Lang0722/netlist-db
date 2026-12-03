@@ -38,6 +38,7 @@
 //! on. What HSPICE does with these forms is not measured (`golden/NOTES.md`,
 //! "Choices not probed"; probes in `scripts/hspice_kit/unquoted_ternary/`).
 use super::super::lines::plus_line_after;
+use super::separators::spaces_len;
 use super::words::{dquote, float_unit, is_formula, quoted};
 use super::{past, raw_span};
 use crate::{
@@ -110,26 +111,55 @@ pub(super) fn formula(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
 }
 
 /// An expression without quotes after the `=` of `key=value`: formula
-/// characters and `( ... )` groups that close on the line. Unlike in
-/// [`formula`], a group here can hold spaces and can start the value:
-/// HSPICE reads `.param p=max(1k, 3k)`, `w=(3k)` and `(1+2)*1k`, on `.param`,
-/// `.subckt`, `.model`, `X` and `M` lines (probes on P-2019.06). A quote in a
-/// group is rejected there: "the argument "3*1k" of function "max(1k," cannot
-/// use quotation marks", except in the calls of [`QUOTED_ARG_FUNCTIONS`]. No
-/// `(` of a source function comes here, because it has no `=` before it.
+/// characters and `( ... )` groups that close on the line (see
+/// [`unquoted_len`]). Unlike in [`formula`], a group here can hold spaces and
+/// can start the value: HSPICE reads `.param p=max(1k, 3k)`, `w=(3k)` and
+/// `(1+2)*1k`, on `.param`, `.subckt`, `.model`, `X` and `M` lines (probes on
+/// P-2019.06). A quote in a group is rejected there: "the argument "3*1k" of
+/// function "max(1k," cannot use quotation marks", except in the calls of
+/// [`QUOTED_ARG_FUNCTIONS`]. No `(` of a source function comes here, because
+/// it has no `=` before it.
 pub(super) fn assigned_formula(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
     let s: &str = i.fragment();
-    if s.starts_with('*') {
-        return Err(nom::Err::Error(nom::error::Error::new(
+    // a `*` starts an inline comment
+    let end = if s.starts_with('*') {
+        0
+    } else {
+        unquoted_len(s, Colon::InValue)
+    };
+    if end == 0 {
+        Err(nom::Err::Error(nom::error::Error::new(
             i,
             ErrorKind::TakeWhile1,
-        )));
+        )))
+    } else {
+        Ok((i.take_from(end), i.take(end).into()))
     }
+}
+
+/// What a `:` is to [`unquoted_len`]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Colon {
+    /// A character of the value (`a:b`)
+    InValue,
+    /// The end of the text: in a part of a conditional value, a `:` is an
+    /// operator
+    Ends,
+}
+
+/// The length of the expression without quotes at the start of `s`: formula
+/// characters, a `$` in a name (see [`dollar_in_name`]), and `( ... )` groups
+/// that close on the line (see [`balanced_group`]). A `:` is in it or ends
+/// it, as `colon` says.
+#[inline]
+fn unquoted_len(s: &str, colon: Colon) -> usize {
     let (mut end, mut named) = (0, 0);
     while let Some(c) = s[end..].chars().next() {
         if c == '$' && dollar_in_name(s, named, end) {
             end += 1;
             named = end;
+        } else if c == ':' && colon == Colon::Ends {
+            break;
         } else if is_formula(c) {
             end += c.len_utf8();
         } else if c == '(' {
@@ -141,14 +171,7 @@ pub(super) fn assigned_formula(i: LocatedSpan) -> IResult<LocatedSpan, Span> {
             break;
         }
     }
-    if end == 0 {
-        Err(nom::Err::Error(nom::error::Error::new(
-            i,
-            ErrorKind::TakeWhile1,
-        )))
-    } else {
-        Ok((i.take_from(end), i.take(end).into()))
-    }
+    end
 }
 
 /// An operator of a conditional value (see the module doc)
@@ -162,14 +185,14 @@ enum CondOp {
     Binary,
 }
 
-/// The operator of a conditional value at the start of `b`, and its length.
-/// `open`: the number of `?` with no `:` yet. The longest operator wins
-/// (`<=` before `<`).
+/// The operator of a conditional value at the start of `b`, and its length:
+/// the table of the operators. A `:` is one only while a `?` is open
+/// (`question_open`). The longest operator wins (`<=` before `<`).
 #[inline]
-fn cond_operator(b: &[u8], open: usize) -> Option<(CondOp, usize)> {
+fn cond_operator(b: &[u8], question_open: bool) -> Option<(CondOp, usize)> {
     match (b.first()?, b.get(1)) {
         (b'?', _) => Some((CondOp::Question, 1)),
-        (b':', _) if open > 0 => Some((CondOp::Colon, 1)),
+        (b':', _) if question_open => Some((CondOp::Colon, 1)),
         (b'<' | b'>' | b'=' | b'!', Some(b'=')) | (b'&', Some(b'&')) | (b'|', Some(b'|')) => {
             Some((CondOp::Binary, 2))
         }
@@ -184,19 +207,7 @@ fn cond_operator(b: &[u8], open: usize) -> Option<(CondOp, usize)> {
 #[inline]
 fn continues_as_condition(s: &str) -> bool {
     let b = s.as_bytes();
-    let at = spaces_len(b);
-    matches!(
-        b.get(at),
-        Some(b'?' | b'<' | b'>' | b'=' | b'!' | b'&' | b'|')
-    ) && cond_operator(&b[at..], 0).is_some()
-}
-
-/// The number of spaces, tabs and CRs at the start of `b`
-#[inline]
-fn spaces_len(b: &[u8]) -> usize {
-    b.iter()
-        .position(|c| !matches!(c, b' ' | b'\t' | b'\r'))
-        .unwrap_or(b.len())
+    cond_operator(&b[spaces_len(b)..], false).is_some()
 }
 
 /// A part of a conditional value (see the module doc)
@@ -210,36 +221,21 @@ struct Part {
 }
 
 /// The part of a conditional value at the start of `s` (see the module
-/// doc). `None` when there is none: no formula character, no group, only
-/// signs and arithmetic operators (`a > -` is not a part), or a `*` first
-/// (a comment).
+/// doc): `!`s, each with the spaces after it, then an expression without
+/// quotes that a `:` ends. `None` when there is none: no formula character,
+/// no group, only signs and arithmetic operators (`a > -` is not a part), or
+/// a `*` first (a comment).
 fn cond_part(s: &str) -> Option<Part> {
-    // the `!`s before it, each with the spaces after it
     let b = s.as_bytes();
     let (mut at, mut spaced) = (0, false);
+    // (the `!` of `!=` is an operator)
     while b.get(at) == Some(&b'!') && b.get(at + 1) != Some(&b'=') {
         let gap = spaces_len(&b[at + 1..]);
         spaced |= gap > 0;
         at += 1 + gap;
     }
-    // then what an unquoted value holds, without `:`
     let body = &s[at..];
-    let (mut end, mut named) = (0, 0);
-    while let Some(c) = body[end..].chars().next() {
-        if c == '$' && dollar_in_name(body, named, end) {
-            end += 1;
-            named = end;
-        } else if c == '(' {
-            match balanced_group(&body[end..]) {
-                Some(len) => end += len,
-                None => break,
-            }
-        } else if c != ':' && is_formula(c) {
-            end += c.len_utf8();
-        } else {
-            break;
-        }
-    }
+    let end = unquoted_len(body, Colon::Ends);
     let operand = body[..end].contains(|c: char| !"+-*/^".contains(c));
     (operand && !body.starts_with('*')).then_some(Part {
         len: at + end,
@@ -248,54 +244,123 @@ fn cond_part(s: &str) -> Option<Part> {
     })
 }
 
-/// The end of the conditional value at the start of `s` (see the module
-/// doc), whose first part ends at `first`: 0 when the value starts with `!`
-/// (its first part is read here), else the end of the value that is read
-/// without conditionals, which has no quote and no line break. `None` when
-/// no beginning of `s` longer than that is a conditional value.
-fn conditional_end(s: &str, first: usize) -> Option<usize> {
-    let b = s.as_bytes();
-    // the first part
-    let (mut at, mut spaced, mut operator, mut unspaced_end) = (first, false, false, None);
-    if first == 0 {
-        let part = cond_part(s)?;
-        (at, spaced, operator) = (part.len, part.spaced, part.negated);
-        if operator && !spaced {
-            unspaced_end = Some(at);
-        }
-    } else if s[..first].contains(['\'', '"', '\n']) {
-        return None;
-    }
-    // the operators and the parts after them
-    let (mut open, mut question) = (0_usize, false);
-    loop {
-        let before = spaces_len(&b[at..]);
-        let Some((op, len)) = cond_operator(&b[at + before..], open) else {
-            break;
+/// How the first part of a conditional value is read
+#[derive(Debug, Clone, Copy)]
+enum FirstPart {
+    /// By the conditional reader, at the start of the text: a value that
+    /// starts with `!`, or the value of an `M` line that starts with `(`.
+    Read,
+    /// By the reader of plain values ([`plain_group_value`]): it ends at
+    /// this byte.
+    EndsAt(usize),
+}
+
+/// The reading of a conditional value, one operator and the part after it
+/// at a time (see the module doc)
+struct CondScan<'s> {
+    s: &'s str,
+    /// The end of the last part read
+    at: usize,
+    /// The number of `?` with no `:` yet
+    open: usize,
+    /// A `?` was read
+    has_question: bool,
+    /// An operator or a `!` was read
+    has_operator: bool,
+    /// A space was read: around an operator, or after a `!`
+    spaced: bool,
+    /// The end of the longest text read that is a conditional value without
+    /// spaces: it has an operator and no open `?`
+    unspaced_end: Option<usize>,
+}
+
+impl<'s> CondScan<'s> {
+    /// The scan of `s` after its first part, read as `first` says. `None`
+    /// when there is no first part, or when it holds a quote or a line
+    /// break.
+    fn first_part(s: &'s str, first: FirstPart) -> Option<Self> {
+        let mut scan = CondScan {
+            s,
+            at: 0,
+            open: 0,
+            has_question: false,
+            has_operator: false,
+            spaced: false,
+            unspaced_end: None,
         };
-        let from = at + before + len;
+        match first {
+            FirstPart::Read => {
+                let part = cond_part(s)?;
+                scan.at = part.len;
+                scan.has_operator = part.negated;
+                scan.spaced = part.spaced;
+                scan.note_unspaced_end();
+            }
+            FirstPart::EndsAt(end) => {
+                if s[..end].contains(['\'', '"', '\n']) {
+                    return None;
+                }
+                scan.at = end;
+            }
+        }
+        Some(scan)
+    }
+
+    /// Reads the operator after the last part and the part after it. False
+    /// when there are not both, and then nothing is read.
+    fn step(&mut self) -> bool {
+        let b = self.s.as_bytes();
+        let before = spaces_len(&b[self.at..]);
+        let Some((op, len)) = cond_operator(&b[self.at + before..], self.open > 0) else {
+            return false;
+        };
+        let from = self.at + before + len;
         let after = spaces_len(&b[from..]);
-        let Some(part) = cond_part(&s[from + after..]) else {
-            break;
+        let Some(part) = cond_part(&self.s[from + after..]) else {
+            return false;
         };
         match op {
-            CondOp::Question => (open, question) = (open + 1, true),
-            CondOp::Colon => open -= 1,
+            CondOp::Question => {
+                self.open += 1;
+                self.has_question = true;
+            }
+            CondOp::Colon => self.open -= 1,
             CondOp::Binary => {}
         }
-        operator = true;
-        spaced |= before > 0 || after > 0 || part.spaced;
-        at = from + after + part.len;
-        if !spaced && open == 0 {
-            unspaced_end = Some(at);
+        self.at = from + after + part.len;
+        self.has_operator = true;
+        self.spaced |= before > 0 || after > 0 || part.spaced;
+        self.note_unspaced_end();
+        true
+    }
+
+    /// Keeps the end of the text read so far when it is a conditional value
+    /// without spaces
+    fn note_unspaced_end(&mut self) {
+        if self.has_operator && self.open == 0 && !self.spaced {
+            self.unspaced_end = Some(self.at);
         }
     }
-    // the whole text, when it is one; else its beginning without spaces
-    if operator && open == 0 && (question || !spaced) {
-        Some(at)
-    } else {
-        unspaced_end
+
+    /// The end of the value: the whole text read, when it has a `?` and
+    /// each `?` has its `:`; else the longest beginning that is a
+    /// conditional value without spaces, if there is one.
+    fn end(&self) -> Option<usize> {
+        if self.has_question && self.open == 0 {
+            Some(self.at)
+        } else {
+            self.unspaced_end
+        }
     }
+}
+
+/// The end of the conditional value at the start of `s` (see the module
+/// doc), whose first part is read as `first` says. `None` when no beginning
+/// of `s` that is longer than the first part is a conditional value.
+fn conditional_end(s: &str, first: FirstPart) -> Option<usize> {
+    let mut scan = CondScan::first_part(s, first)?;
+    while scan.step() {}
+    scan.end()
 }
 
 /// The conditional value at the start of `start` (see the module doc), when
@@ -304,7 +369,7 @@ fn conditional_end(s: &str, first: usize) -> Option<usize> {
 pub(in crate::parser) fn conditional_value(
     start: LocatedSpan,
 ) -> IResult<LocatedSpan, ValueBuilder> {
-    match conditional_end(start.fragment(), 0) {
+    match conditional_end(start.fragment(), FirstPart::Read) {
         Some(end) => Ok((past(start, end), ValueBuilder::Expr(start.take(end).into()))),
         None => Err(nom::Err::Error(nom::error::Error::new(
             start,
@@ -512,7 +577,7 @@ pub(in crate::parser) fn group_value(start: LocatedSpan) -> IResult<LocatedSpan,
         Err(e) => return Err(e),
     };
     // (one byte test for a value that is not a conditional)
-    let first = i.location_offset() - start.location_offset();
+    let first = FirstPart::EndsAt(i.location_offset() - start.location_offset());
     if continues_as_condition(i.fragment())
         && let Some(end) = conditional_end(start.fragment(), first)
     {

@@ -20,12 +20,17 @@ use nom::{
 /// Spaces and tabs (and CR), not line breaks
 #[inline]
 pub(crate) fn space(i: LocatedSpan) -> IResult<LocatedSpan, LocatedSpan> {
-    let s = i.fragment().as_bytes();
-    let n = s
-        .iter()
-        .position(|c| !matches!(c, b'\t' | b'\r' | b' '))
-        .unwrap_or(s.len());
+    let n = spaces_len(i.fragment().as_bytes());
     Ok((past(i, n), i.take(n)))
+}
+
+/// The number of spaces, tabs and CRs at the start of `b`: the bytes that
+/// [`space`] passes over
+#[inline]
+pub(super) fn spaces_len(b: &[u8]) -> usize {
+    b.iter()
+        .position(|c| !matches!(c, b'\t' | b'\r' | b' '))
+        .unwrap_or(b.len())
 }
 #[inline]
 pub(in crate::parser) fn space1(i: LocatedSpan) -> IResult<LocatedSpan, LocatedSpan> {
@@ -122,13 +127,7 @@ fn separator<const PARENS: bool, const LONE_PLUS: bool>(
     loop {
         let s = j.fragment().as_bytes();
         match s.first() {
-            Some(b' ' | b'\t' | b'\r') => {
-                let n = s
-                    .iter()
-                    .position(|b| !matches!(b, b' ' | b'\t' | b'\r'))
-                    .unwrap_or(s.len());
-                j = past(j, n);
-            }
+            Some(b' ' | b'\t' | b'\r') => j = past(j, spaces_len(s)),
             Some(b',') => j = past(j, 1),
             Some(b'(' | b')') if PARENS => j = past(j, 1),
             Some(b'+')
