@@ -1,7 +1,17 @@
-//! [`Arena`]: a list that grows through a shared reference and never moves
-//! or drops an item while it lives, so a reference to an item lives as
-//! long as the list. Queries use it to keep what they read again from a
-//! file after the load (see `crate::overlay`).
+//! [`AppendOnly`]: a list that grows through a shared reference and never
+//! moves or drops an item while it lives, so a reference to an item lives
+//! as long as the list. Its users: the names that a query adds after the
+//! load (`crate::intern`, [`crate::intern::Interner::add_later`]) and the
+//! elements that queries read again from a file (`crate::model`, module
+//! `on_demand`), which both grow through `&Netlist`.
+//!
+//! Soundness: an item is written once, by the call to
+//! [`AppendOnly::push`] that took its index (`fetch_add` gives each index
+//! to one call), into a `OnceLock` that is never reset, in a segment that
+//! is never freed while the list lives; so a `&T` from [`AppendOnly::get`]
+//! stays valid, and a reader sees an item only once it is written (`get`
+//! gives `None` before). The `len` is the number of indices taken, which
+//! can count an item that its push has not written yet.
 
 use std::sync::{
     OnceLock,
@@ -15,23 +25,23 @@ const FIRST: usize = 8;
 const SEGMENTS: usize = 40;
 
 /// An append-only list (see the module doc).
-pub(crate) struct Arena<T> {
+pub(crate) struct AppendOnly<T> {
     segments: [OnceLock<Box<[OnceLock<T>]>>; SEGMENTS],
     next: AtomicUsize,
 }
 
-impl<T> Default for Arena<T> {
+impl<T> Default for AppendOnly<T> {
     fn default() -> Self {
-        Arena {
+        AppendOnly {
             segments: std::array::from_fn(|_| OnceLock::new()),
             next: AtomicUsize::new(0),
         }
     }
 }
 
-impl<T> std::fmt::Debug for Arena<T> {
+impl<T> std::fmt::Debug for AppendOnly<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Arena({} items)", self.len())
+        write!(f, "AppendOnly({} items)", self.len())
     }
 }
 
@@ -41,7 +51,7 @@ fn locate(i: usize) -> (usize, usize) {
     (seg, i - FIRST * ((1 << seg) - 1))
 }
 
-impl<T> Arena<T> {
+impl<T> AppendOnly<T> {
     /// Adds `item`, and gives its index.
     pub(crate) fn push(&self, item: T) -> usize {
         let i = self.next.fetch_add(1, Ordering::Relaxed);
@@ -67,7 +77,7 @@ impl<T> Arena<T> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Arena, locate};
+    use super::{AppendOnly, locate};
 
     #[test]
     fn segments_and_items() {
@@ -76,7 +86,7 @@ mod tests {
         assert_eq!(locate(8), (1, 0));
         assert_eq!(locate(23), (1, 15));
         assert_eq!(locate(24), (2, 0));
-        let a = Arena::default();
+        let a = AppendOnly::default();
         let first: Vec<&str> = (0..100)
             .map(|k| a.get(a.push(format!("{k}"))).unwrap().as_str())
             .collect();

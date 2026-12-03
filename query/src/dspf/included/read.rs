@@ -10,15 +10,14 @@
 //! in the text, blank when they are left out, so that the warnings name
 //! them.
 
-use super::{
-    DspfNet, Source, Stamp,
-    lines::{LineStart, Lines},
-    scan::{
-        BLOCK_LIMIT, BlockLimit, ReadBlock, RecordKind, Scanner, Sink, Words, add_prefixes,
-        read_facts,
+use crate::{
+    dspf::format::{
+        BLOCK_LIMIT, BlockLimit, DspfNet, LineStart, Lines, ReadBlock, RecordKind, Scanner, Sink,
+        Source, Stamp, Words, add_prefixes, read_facts,
     },
+    model::LineMap,
+    names::{FxMap, FxSet},
 };
-use crate::{line_map::LineMap, names::FxMap, names::FxSet};
 use netlist_db::parser::DecodedText;
 use std::{io, path::Path};
 
@@ -45,7 +44,7 @@ pub(crate) struct IncludedRead {
     pub(crate) stray: usize,
     pub(crate) stray_line: Option<u32>,
     /// By the line of a `.SUBCKT` (0: none): the prefixes of the names of
-    /// its parasitic lines that end at the divider (see `crate::flat`),
+    /// its parasitic lines that end at the divider (see `crate::paths::Flattened`),
     /// and the length of its longest parasitic element name.
     pub(crate) prefixes: FxMap<u32, FxSet<Box<str>>>,
     pub(crate) longest: FxMap<u32, usize>,

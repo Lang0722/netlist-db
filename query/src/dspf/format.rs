@@ -7,19 +7,18 @@
 //! (`scan::Scanner`, module `classify`). What is kept of a block is its
 //! [`DspfNet`]: its name, its totals, its pins, the nodes of the netlist
 //! that it holds, and where it starts in the file, to read it again when a
-//! query needs its lines ([`Source`]). Module `included` gives the parser
-//! the text of an included DSPF without its parasitic lines.
+//! query needs its lines ([`Source`]). `crate::dspf`, module `included`,
+//! gives the parser the text of an included DSPF without its parasitic
+//! lines.
 
 mod classify;
-mod included;
 mod lines;
 mod scan;
 
-pub(crate) use included::{IncludedRead, read_included};
 pub(crate) use lines::{LineStart, Lines};
 pub(crate) use scan::{
-    BLOCK_LIMIT, BlockLimit, Chars, FileFacts, ReadBlock, Scanner, Sink, Sum, is_dspf_file,
-    rc_words, read_facts,
+    BLOCK_LIMIT, BlockLimit, Chars, FileFacts, ReadBlock, RecordKind, Scanner, Sink, Sum, Words,
+    add_prefixes, is_dspf_file, rc_words, read_facts,
 };
 
 use std::{

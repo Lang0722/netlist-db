@@ -1,5 +1,7 @@
-//! [`walk()`], and the reading of a path through the levels that an
-//! included DSPF flattens.
+//! The definitions that an included DSPF flattens ([`Flattened`], which
+//! `crate::dspf` records at the load), and the reading of a path through
+//! the levels that they flatten ([`crate::paths::walk()`] after a miss,
+//! [`flat_scope`] for the net queries).
 //!
 //! A DSPF included as the netlist of a definition names the devices and
 //! nets below an instance by their paths joined by its divider
@@ -28,14 +30,78 @@ use super::{
     search::walk_literal,
     walk::{Walk, Want},
 };
-use crate::{Netlist, api::QueryError, flat::Flattened, model::DefId};
+use crate::{Netlist, intern::Sym, model::DefId, names::FxSet};
+use std::sync::OnceLock;
 
-/// Walks instance path `path` from the root: as written, else (in a deck
-/// that includes a DSPF) through the levels that a DSPF flattens.
-pub(crate) fn walk(net: &Netlist, path: &str, want: Want) -> Result<Walk, QueryError> {
-    match walk_literal(net, path, want) {
-        Err(e) if !net.flattened.is_empty() => reread(net, path, want).ok_or(e),
-        found => found,
+/// One definition whose netlist is an included DSPF.
+#[derive(Debug)]
+pub(crate) struct Flattened {
+    pub(crate) def: DefId,
+    /// The DSPF file, as the deck names it.
+    pub(crate) file: String,
+    /// Its `*|DIVIDER`.
+    pub(crate) divider: char,
+    /// The prefixes of the names of the definition that end at a divider
+    /// (lowercase, with the divider): of its node names and its element
+    /// names, also without their first letter. Those of its parasitic
+    /// lines come from the read of the file; the others are added on first
+    /// use.
+    prefixes: OnceLock<FxSet<Box<str>>>,
+    parasitic_prefixes: FxSet<Box<str>>,
+}
+
+impl Flattened {
+    /// The definition `def` whose netlist is the DSPF `file`, with its
+    /// divider and the prefixes of the names of its parasitic lines.
+    pub(crate) fn new(
+        def: DefId,
+        file: String,
+        divider: char,
+        parasitic_prefixes: FxSet<Box<str>>,
+    ) -> Self {
+        Flattened {
+            def,
+            file,
+            divider,
+            prefixes: OnceLock::new(),
+            parasitic_prefixes,
+        }
+    }
+
+    /// A name of the definition starts with `prefix` (lowercase, ending
+    /// with the divider): it is a level that the file flattens.
+    pub(crate) fn has_prefix(&self, net: &Netlist, prefix: &str) -> bool {
+        self.prefixes
+            .get_or_init(|| self.collect_prefixes(net))
+            .contains(prefix)
+    }
+
+    /// The prefixes of the node and element names of the definition.
+    fn collect_prefixes(&self, net: &Netlist) -> FxSet<Box<str>> {
+        let d = &net.defs[self.def.idx()];
+        let mut names: FxSet<Sym> = d.pins.iter().copied().collect();
+        names.extend(d.elements.iter().map(|e| e.name));
+        let mut out = self.parasitic_prefixes.clone();
+        for s in names {
+            let name = net.syms.name(s).to_ascii_lowercase();
+            let mut add = |n: &str| {
+                for (p, _) in n.match_indices(self.divider) {
+                    out.insert(n[..p + self.divider.len_utf8()].into());
+                }
+            };
+            add(&name);
+            if let Some(c) = name.chars().next() {
+                add(&name[c.len_utf8()..]);
+            }
+        }
+        out
+    }
+}
+
+impl Netlist {
+    /// The included DSPF that flattens definition `def`, when there is one.
+    pub(crate) fn flattened(&self, def: DefId) -> Option<&Flattened> {
+        self.flattened.iter().find(|f| f.def == def)
     }
 }
 
@@ -128,7 +194,7 @@ fn flattened_at<'n>(net: &'n Netlist, at: &str) -> Option<(Walk, &'n Flattened)>
 /// `full`, which names nothing as written, read through the levels that a
 /// DSPF flattens (see the module doc): the walk of the first reading that
 /// names an element, with a caveat.
-fn reread(net: &Netlist, full: &str, want: Want) -> Option<Walk> {
+pub(super) fn reread(net: &Netlist, full: &str, want: Want) -> Option<Walk> {
     let full = full.trim();
     for split in splits(full) {
         let Some((_, f)) = flattened_at(net, split.at) else {

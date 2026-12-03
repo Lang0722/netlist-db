@@ -1,11 +1,18 @@
-//! The diagnostics of the names of a back-annotated DSPF that do not fit
-//! the netlist ([`fit_diags`]): one for each file and reason, with the
-//! counts and the first few names, each with why it does not resolve.
+//! The diagnostics of the DSPF files: of an included file (devices in
+//! blocks, blocks too large to hold), and of a back-annotated one (the
+//! names that do not fit the netlist, [`fit_diags`]: one for each file and
+//! reason, with the counts and the first few names, each with why it does
+//! not resolve).
 
-use super::below::{EXAMPLES, Misses, NameFit, Reason};
+use super::{
+    back_annotated::{EXAMPLES, Misses, NameFit, Reason},
+    format::{BLOCK_LIMIT, DspfNet},
+    included::IncludedRead,
+};
 use crate::{
+    Netlist,
     api::Level,
-    model::{Diag, LocIdx},
+    model::{DefId, Diag, LocIdx},
     show::plural,
 };
 
@@ -110,11 +117,108 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
     })
 }
 
+/// The warning of the R and C lines in the blocks of file `f` that are not
+/// parasitics.
+pub(super) fn stray_diag(f: usize, read: &IncludedRead) -> Option<Diag> {
+    let line = read.stray_line?;
+    let n = read.stray;
+    Some(Diag {
+        level: Level::Warning,
+        code: "dspf_device_in_block",
+        message: format!(
+            "{n} R or C line{} after a `*|NET` block of this DSPF {} not connect to the nodes of the block: {} read as {} of the netlist, not as parasitics (an instance section with no `* Instance Section` line before it)",
+            plural(n, "", "s"),
+            plural(n, "does", "do"),
+            plural(n, "it is", "they are"),
+            plural(n, "a device", "devices"),
+        ),
+        loc: Some(LocIdx {
+            file: f as u32,
+            line,
+        }),
+    })
+}
+
+/// The warning of the blocks of file `f` that were too large to hold.
+pub(super) fn too_large_diag(f: usize, read: &IncludedRead) -> Option<Diag> {
+    let big: Vec<&DspfNet> = read
+        .blocks
+        .iter()
+        .map(|b| &b.net)
+        .filter(|n| n.unchecked)
+        .collect();
+    too_large(
+        big.as_slice(),
+        LocIdx {
+            file: f as u32,
+            line: big.first()?.at.line,
+        },
+    )
+}
+
+/// The warning of the blocks `big` (the first at `loc`), when there are
+/// some.
+pub(super) fn too_large(big: &[&DspfNet], loc: LocIdx) -> Option<Diag> {
+    let n = big.len();
+    if n == 0 {
+        return None;
+    }
+    let shown: Vec<String> = big
+        .iter()
+        .take(5)
+        .map(|b| format!("`{}`", b.name))
+        .collect();
+    Some(Diag {
+        level: Level::Warning,
+        code: "dspf_block_too_large",
+        message: format!(
+            "{n} `*|NET` block{} of this DSPF {} larger than the {} MiB that the loader holds for one block ({}{}): {} R and C lines were counted as parasitics without checking that they connect to the net, so a device line in {} counts as a parasitic, and {} lines are not listed by the physical view",
+            plural(n, "", "s"),
+            plural(n, "is", "are"),
+            BLOCK_LIMIT >> 20,
+            shown.join(", "),
+            if n > 5 { ", …" } else { "" },
+            plural(n, "its", "their"),
+            plural(n, "it", "them"),
+            plural(n, "its", "their"),
+        ),
+        loc: Some(loc),
+    })
+}
+
+/// The warning of the blocks `unmatched` among the `blocks` of `file`
+/// (named by the `.option sim_dspf` at `loc`), when there is one.
+pub(super) fn unmatched_diag(
+    net: &Netlist,
+    def: DefId,
+    file: &str,
+    loc: LocIdx,
+    unmatched: &[&str],
+    blocks: usize,
+) -> Option<Diag> {
+    if unmatched.is_empty() {
+        return None;
+    }
+    let shown: Vec<String> = unmatched.iter().take(5).map(|n| format!("`{n}`")).collect();
+    Some(Diag {
+        level: Level::Warning,
+        code: "dspf_net_unmatched",
+        message: format!(
+            "{} of the {blocks} `*|NET` blocks of `{file}` name no net of `{}` ({}{}): they give no parasitics (HSPICE: \"no match for net\")",
+            unmatched.len(),
+            net.def_display(def),
+            shown.join(", "),
+            if unmatched.len() > 5 { ", …" } else { "" }
+        ),
+        loc: Some(loc),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::{FitPlace, fit_diags};
     use crate::{
-        dspf::below::{NameFit, Reason},
+        dspf::back_annotated::{NameFit, Reason},
         model::LocIdx,
     };
 

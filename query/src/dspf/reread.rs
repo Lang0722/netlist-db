@@ -1,6 +1,6 @@
 //! The lines of the blocks of an included DSPF, read again from the file
 //! when a query needs them (the load keeps only the totals of a block,
-//! see `crate::dspf_file`): the parasitic pins on a set of nodes (the
+//! see `crate::dspf`): the parasitic pins on a set of nodes (the
 //! physical view of a net), the block of a node that only parasitic lines
 //! name, and a parasitic element by its name. Each read streams the blocks
 //! of the definition from the file, a block at a time, and keeps only
@@ -10,7 +10,9 @@ use super::{Dspf, Mode, Target};
 use crate::{
     Netlist,
     api::QueryError,
-    dspf_file::{BLOCK_LIMIT, BlockLimit, LineStart, ReadBlock, Reread, Scanner, Sink, rc_words},
+    dspf::format::{
+        BLOCK_LIMIT, BlockLimit, LineStart, ReadBlock, Reread, Scanner, Sink, rc_words,
+    },
     model::{DefId, ElemKind},
     names::{FxMap, FxSet, near},
     netkey::GROUND,

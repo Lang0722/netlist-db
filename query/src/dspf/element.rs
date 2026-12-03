@@ -1,22 +1,20 @@
 //! A parasitic element named by an element query ([`Netlist::walk_element`]):
 //! the load does not keep the parasitic lines of an included DSPF, so a
 //! path that names no element of the model is looked for among them (a
-//! read of the file, see module `detail`), and the line found is lowered
+//! read of the file, see module `reread`), and the line found is lowered
 //! as the load lowers a line ([`crate::lower`], on a parse of that line
-//! alone) and kept in `crate::overlay`. The answers then read it as any
+//! alone) and kept in the model (module `on_demand` of `crate::model`). The answers then read it as any
 //! element. A path that names nothing gets the error of the walk, with the
 //! parasitic names among its suggestions.
 
-use super::{Dspf, detail::NamedLine};
+use super::{Dspf, reread::NamedLine};
 use crate::{
     LoadOptions, Netlist,
     api::QueryError,
     intern::Sym,
-    lower::{self, Lowered},
-    model::{DefId, ElemIdx, Element, LocIdx, ParamDef, ROOT, Range32, TextRef},
+    lower::{self, Lowered, run_parser},
+    model::{DefId, ElemIdx, Element, LocIdx, OnDemandElement, ParamDef, ROOT, Range32, TextRef},
     names::suggest,
-    overlay::Kept,
-    parse::run_parser,
     paths::{Walk, Want, walk},
 };
 use netlist_db::{
@@ -44,13 +42,13 @@ impl Netlist {
         };
         let rest = &full[pos..];
         let lower = rest.to_ascii_lowercase();
-        if let Some(i) = self.kept.named(def, &lower) {
+        if let Some(i) = self.on_demand.named(def, &lower) {
             return w.into_element(i, rest).ok_or(err);
         }
         let (line, close) = self.parasitic_named(def, rest)?;
         if let Some(found) = line {
             let i = self.keep_parasitic(def, &found)?;
-            self.kept.name(def, &lower, i);
+            self.on_demand.name(def, &lower, i);
             return w.into_element(i, rest).ok_or(err);
         }
         let segment = rest.split('.').next().unwrap_or(rest);
@@ -165,7 +163,7 @@ impl Netlist {
             file: found.dspf.file_idx,
             line: found.line,
         };
-        self.kept
+        self.on_demand
             .keep(def, at, |file| {
                 self.lower_line(found.dspf, &found.statement, at, file)
             })
@@ -179,8 +177,8 @@ impl Netlist {
 
     /// The parasitic statement `text` (at `at`, a line of `d`)
     /// lowered as the load lowers a line, its texts and lines those of
-    /// file `file` (see `crate::overlay`).
-    fn lower_line(&self, d: &Dspf, text: &str, at: LocIdx, file: u32) -> Option<Kept> {
+    /// file `file` (see `crate::model`, module `on_demand`).
+    fn lower_line(&self, d: &Dspf, text: &str, at: LocIdx, file: u32) -> Option<OnDemandElement> {
         let path = PathBuf::from(&self.files[d.file_idx as usize].path);
         let owned = text.to_owned();
         let supply = SupplyText(Arc::new(move |_: &std::path::Path| {
@@ -240,7 +238,7 @@ impl Netlist {
             },
             alter: None,
         };
-        Some(Kept {
+        Some(OnDemandElement {
             element,
             pins,
             params,

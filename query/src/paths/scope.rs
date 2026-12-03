@@ -2,7 +2,8 @@
 //! queries that read the parameters or the nets of an instance.
 
 use super::{
-    flattened::{flat_scope, shown_at, walk},
+    flat::{flat_scope, shown_at},
+    walk,
     walk::{Walk, Want},
 };
 use crate::{
@@ -30,7 +31,7 @@ pub(crate) struct InstanceScope {
     pub(crate) caveats: Vec<String>,
     /// A level that an included DSPF flattens: the start of the names of
     /// the scope in the instance of `walk` (`xb0/`; see module
-    /// `flattened`).
+    /// `flat`).
     pub(crate) flat_prefix: Option<String>,
 }
 

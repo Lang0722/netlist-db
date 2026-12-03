@@ -6,8 +6,19 @@
 //! are byte ranges ([`TextRef`]) of the file texts, which the model keeps.
 //! The pins and the parameters of the elements of a definition are in two
 //! arenas of that definition, so an element owns no heap memory.
+//!
+//! Two modules extend it: `line_map` (the lines of a file whose text the
+//! parser read with lines left out: [`LineMap`]) and `on_demand` (the
+//! elements that queries read again from a file after the load, kept for
+//! the life of the netlist: [`OnDemand`]).
 
-use crate::{api::Level, intern::Sym, line_map::LineMap};
+mod line_map;
+mod on_demand;
+
+pub(crate) use line_map::LineMap;
+pub(crate) use on_demand::{OnDemand, OnDemandElement};
+
+use crate::{api::Level, intern::Sym};
 use netlist_db::models::options;
 
 /// A definition: the top level ([`ROOT`]) or one `.subckt`/`.macro`.

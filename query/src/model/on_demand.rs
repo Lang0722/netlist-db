@@ -1,7 +1,7 @@
 //! Elements that a query reads again from a file after the load: the
 //! parasitic R and C of an included DSPF, which the load counts but does
-//! not keep (see `crate::dspf`). Each line that a query names is lowered
-//! then, and kept here for the life of the netlist ([`Overlay`], which a
+//! not hold (see `crate::dspf`). Each line that a query names is lowered
+//! then, and kept here for the life of the netlist ([`OnDemand`], which a
 //! query adds to through `&Netlist`): its element, pins, parameters and
 //! text. Memory follows the lines that queries named, not the file.
 //!
@@ -13,7 +13,7 @@
 
 use crate::{
     Netlist,
-    arena::Arena,
+    append_only::AppendOnly,
     intern::Sym,
     model::{DefId, ElemIdx, Element, LocIdx, ParamDef},
     names::FxMap,
@@ -28,7 +28,7 @@ pub(crate) const KEPT_FILE: u32 = 1 << 31;
 
 /// One kept element.
 #[derive(Debug)]
-pub(crate) struct Kept {
+pub(crate) struct OnDemandElement {
     /// Its pins and parameters are ranges of `pins` and `params`; its
     /// texts and lines are those of file `KEPT_FILE | k`.
     pub(crate) element: Element,
@@ -45,8 +45,8 @@ pub(crate) struct Kept {
 
 /// The kept elements.
 #[derive(Debug, Default)]
-pub(crate) struct Overlay {
-    kept: Arena<Kept>,
+pub(crate) struct OnDemand {
+    elements: AppendOnly<OnDemandElement>,
     /// By (definition, the file and line of the statement): its index.
     by_line: Mutex<FxMap<(DefId, LocIdx), usize>>,
     /// By (definition, element name in lowercase): its index (with
@@ -54,14 +54,14 @@ pub(crate) struct Overlay {
     by_name: Mutex<FxMap<(DefId, Box<str>), ElemIdx>>,
 }
 
-impl Overlay {
+impl OnDemand {
     /// The kept element of the statement at `at` in `holder`, made by
     /// `make` when it is not kept yet: its index (with [`KEPT`]).
     pub(crate) fn keep(
         &self,
         holder: DefId,
         at: LocIdx,
-        make: impl FnOnce(u32) -> Option<Kept>,
+        make: impl FnOnce(u32) -> Option<OnDemandElement>,
     ) -> Option<ElemIdx> {
         let mut by_line = self
             .by_line
@@ -71,11 +71,11 @@ impl Overlay {
             return Some(KEPT | k);
         }
         // the index that the next push gets (pushes are under the lock)
-        let next = u32::try_from(self.kept.len())
+        let next = u32::try_from(self.elements.len())
             .ok()
             .filter(|&k| k < KEPT_FILE)?;
         let kept = make(KEPT_FILE | next)?;
-        let k = self.kept.push(kept);
+        let k = self.elements.push(kept);
         by_line.insert((holder, at), k);
         Some(KEPT | k)
     }
@@ -99,8 +99,8 @@ impl Overlay {
             .insert((holder, name.into()), i);
     }
 
-    fn get(&self, i: ElemIdx) -> &Kept {
-        self.kept.get(i & !KEPT).expect("a kept element")
+    fn get(&self, i: ElemIdx) -> &OnDemandElement {
+        self.elements.get(i & !KEPT).expect("a kept element")
     }
 }
 
@@ -109,7 +109,7 @@ impl Netlist {
     /// doc).
     pub(crate) fn element(&self, holder: DefId, i: ElemIdx) -> &Element {
         if i & KEPT != 0 {
-            &self.kept.get(i).element
+            &self.on_demand.get(i).element
         } else {
             &self.defs[holder.idx()].elements[i]
         }
@@ -118,7 +118,7 @@ impl Netlist {
     /// The nodes of element `i` of `holder`.
     pub(crate) fn pins_of(&self, holder: DefId, i: ElemIdx) -> &[Sym] {
         if i & KEPT != 0 {
-            &self.kept.get(i).pins
+            &self.on_demand.get(i).pins
         } else {
             let d = &self.defs[holder.idx()];
             d.element_pins(&d.elements[i])
@@ -128,7 +128,7 @@ impl Netlist {
     /// The parameters of element `i` of `holder`.
     pub(crate) fn params_of(&self, holder: DefId, i: ElemIdx) -> &[ParamDef] {
         if i & KEPT != 0 {
-            &self.kept.get(i).params
+            &self.on_demand.get(i).params
         } else {
             let d = &self.defs[holder.idx()];
             d.element_params(&d.elements[i])
@@ -139,7 +139,7 @@ impl Netlist {
     /// of `holder` (see `crate::model::Def::rcl_ends`).
     pub(crate) fn nodes_end_of(&self, holder: DefId, i: ElemIdx) -> Option<usize> {
         if i & KEPT != 0 {
-            self.kept.get(i).nodes_end
+            self.on_demand.get(i).nodes_end
         } else {
             self.defs[holder.idx()].nodes_end(i)
         }
@@ -149,7 +149,7 @@ impl Netlist {
     /// element.
     pub(crate) fn file_text(&self, file: u32) -> &str {
         if file & KEPT_FILE != 0 {
-            &self.kept.get((file & !KEPT_FILE) as usize).text
+            &self.on_demand.get((file & !KEPT_FILE) as usize).text
         } else {
             &self.files[file as usize].text
         }
@@ -161,7 +161,7 @@ impl Netlist {
         if loc.file & KEPT_FILE == 0 {
             return loc;
         }
-        let at = self.kept.get((loc.file & !KEPT_FILE) as usize).at;
+        let at = self.on_demand.get((loc.file & !KEPT_FILE) as usize).at;
         LocIdx {
             file: at.file,
             line: at.line + loc.line.saturating_sub(1),

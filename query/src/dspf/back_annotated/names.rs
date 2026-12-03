@@ -8,7 +8,7 @@
 use super::terminal::{names as terminal_names, terminal};
 use crate::{
     Netlist,
-    dspf_file::Chars,
+    dspf::format::Chars,
     model::{DefId, ElemKind},
     names::FxMap,
     netkey::NO_KEY,
@@ -17,25 +17,25 @@ use crate::{
 use std::collections::hash_map::Entry;
 
 /// The examples that a diagnostic shows for one reason.
-pub(super) const EXAMPLES: usize = 5;
+pub(in crate::dspf) const EXAMPLES: usize = 5;
 
 /// An instance below the scope that a name of the file reaches.
 #[derive(Debug)]
-pub(super) struct PathBelow {
+pub(in crate::dspf) struct PathBelow {
     /// Lowercase element names joined by `.`.
-    pub(super) path: String,
-    pub(super) def: DefId,
+    pub(in crate::dspf) path: String,
+    pub(in crate::dspf) def: DefId,
     /// The blocks of its nets.
-    pub(super) blocks: u32,
+    pub(in crate::dspf) blocks: u32,
 }
 
 /// The blocks of a back-annotated file that name a net below its scope,
 /// and the instances there that its names reach.
 #[derive(Debug, Default)]
-pub(super) struct BlocksBelow {
+pub(in crate::dspf) struct BlocksBelow {
     /// By id: the instances of [`PathsBelow`], in the order they were
     /// found (the scope is not here).
-    pub(super) paths: Vec<PathBelow>,
+    pub(in crate::dspf) paths: Vec<PathBelow>,
     /// By path: its id.
     ids: FxMap<Box<str>, u32>,
     /// By (id, net key in its definition): the block.
@@ -44,13 +44,13 @@ pub(super) struct BlocksBelow {
 
 impl BlocksBelow {
     /// The block of net `key` of the instance `path` below the scope.
-    pub(super) fn block(&self, path: &str, key: u32) -> Option<u32> {
+    pub(in crate::dspf) fn block(&self, path: &str, key: u32) -> Option<u32> {
         let id = *self.ids.get(path)?;
         self.blocks.get(&(id, key)).copied()
     }
 
     /// The number of blocks.
-    pub(super) fn len(&self) -> usize {
+    pub(in crate::dspf) fn len(&self) -> usize {
         self.blocks.len()
     }
 
@@ -87,7 +87,7 @@ impl BlocksBelow {
     }
 
     /// The instances below the scope (not the scope itself).
-    pub(super) fn instances(&self) -> &[PathBelow] {
+    pub(in crate::dspf) fn instances(&self) -> &[PathBelow] {
         self.paths.get(1..).unwrap_or(&[])
     }
 }
@@ -95,7 +95,7 @@ impl BlocksBelow {
 /// Why a name of the file fits no part of the netlist, in the order of
 /// the diagnostics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Reason {
+pub(in crate::dspf) enum Reason {
     /// A name on the path is no instance below the scope.
     InstanceMissing,
     /// The instance has no net of the name (`*|NET`).
@@ -107,7 +107,7 @@ pub(super) enum Reason {
 }
 
 impl Reason {
-    pub(super) const ALL: [Reason; 4] = [
+    pub(in crate::dspf) const ALL: [Reason; 4] = [
         Reason::InstanceMissing,
         Reason::NetMissing,
         Reason::DeviceMissing,
@@ -121,12 +121,12 @@ impl Reason {
 
 /// The names of one reason: how many, and the first few as examples.
 #[derive(Debug, Default)]
-pub(super) struct Misses {
+pub(in crate::dspf) struct Misses {
     /// `*|NET` blocks.
-    pub(super) blocks: usize,
+    pub(in crate::dspf) blocks: usize,
     /// `*|I` records.
-    pub(super) records: usize,
-    pub(super) examples: Vec<String>,
+    pub(in crate::dspf) records: usize,
+    pub(in crate::dspf) examples: Vec<String>,
 }
 
 impl Misses {
@@ -144,32 +144,32 @@ impl Misses {
 
 /// How the `*|I` records of a file fit the netlist.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(super) struct PinCounts {
-    pub(super) records: usize,
-    pub(super) resolved: usize,
+pub(in crate::dspf) struct PinCounts {
+    pub(in crate::dspf) records: usize,
+    pub(in crate::dspf) resolved: usize,
     /// Resolved without a letter in front of the path.
-    pub(super) by_letter: usize,
+    pub(in crate::dspf) by_letter: usize,
 }
 
 /// How the names of a back-annotated file fit the netlist.
 #[derive(Debug, Default)]
-pub(super) struct NameFit {
-    pub(super) below: BlocksBelow,
+pub(in crate::dspf) struct NameFit {
+    pub(in crate::dspf) below: BlocksBelow,
     /// The names of the blocks with no divider that name no net of the
     /// scope (diagnostic `dspf_net_unmatched`).
-    pub(super) unmatched: Vec<String>,
+    pub(in crate::dspf) unmatched: Vec<String>,
     /// By [`Reason`].
-    pub(super) misses: [Misses; 4],
-    pub(super) pins: PinCounts,
+    pub(in crate::dspf) misses: [Misses; 4],
+    pub(in crate::dspf) pins: PinCounts,
     /// The first record read without its letter: as written, and as read.
-    pub(super) letter_example: Option<(String, String)>,
+    pub(in crate::dspf) letter_example: Option<(String, String)>,
     /// A `*|NET` or `*|I` name holds the divider.
-    pub(super) hierarchical: bool,
+    pub(in crate::dspf) hierarchical: bool,
 }
 
 impl NameFit {
     /// The blocks that give no parasitics.
-    pub(super) fn unmatched_blocks(&self) -> usize {
+    pub(in crate::dspf) fn unmatched_blocks(&self) -> usize {
         self.unmatched.len() + self.misses.iter().map(|m| m.blocks).sum::<usize>()
     }
 }
@@ -186,7 +186,7 @@ fn def_has_net(net: &Netlist, def: DefId, key: u32) -> bool {
 /// scope: every block first, in order ([`Resolver::block`]), then each
 /// `*|I` record as the file is read ([`Resolver::record`]); only the
 /// counts and the first names of each reason are kept.
-pub(super) struct Resolver<'n> {
+pub(in crate::dspf) struct Resolver<'n> {
     net: &'n Netlist,
     /// The definition of the scope.
     def: DefId,
@@ -197,7 +197,7 @@ pub(super) struct Resolver<'n> {
 
 impl<'n> Resolver<'n> {
     /// A resolver below the instance `scope` for a file with `chars`.
-    pub(super) fn new(net: &'n Netlist, scope: BindScope, chars: Chars) -> Self {
+    pub(in crate::dspf) fn new(net: &'n Netlist, scope: BindScope, chars: Chars) -> Self {
         Resolver {
             net,
             def: scope.def,
@@ -208,7 +208,7 @@ impl<'n> Resolver<'n> {
     }
 
     /// What the names resolved to.
-    pub(super) fn finish(self) -> NameFit {
+    pub(in crate::dspf) fn finish(self) -> NameFit {
         let Resolver { tree, mut fit, .. } = self;
         fit.below.finish(&tree);
         fit
@@ -217,7 +217,7 @@ impl<'n> Resolver<'n> {
     /// Block `b` named `name`, whose net key is `key` when the deck has
     /// the name: nothing when it is a net of the scope, else a path below
     /// the scope.
-    pub(super) fn block(&mut self, b: u32, name: &str, key: Option<u32>) {
+    pub(in crate::dspf) fn block(&mut self, b: u32, name: &str, key: Option<u32>) {
         if key.is_some_and(|k| def_has_net(self.net, self.def, k)) {
             return;
         }
@@ -256,7 +256,7 @@ impl<'n> Resolver<'n> {
 
     /// The `*|I` record of the pin `pin` of the instance path `inst`, as
     /// written.
-    pub(super) fn record(&mut self, inst: &str, pin: &str) {
+    pub(in crate::dspf) fn record(&mut self, inst: &str, pin: &str) {
         self.fit.pins.records += 1;
         let div = self.chars.divider;
         self.fit.hierarchical |= inst.contains(div);

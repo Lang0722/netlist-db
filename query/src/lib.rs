@@ -14,29 +14,30 @@
 //!
 //! The modules, in layers; a module uses only modules of the layers
 //! before its own:
-//! - the leaves: `api` (the types of the answers), `intern` (names),
-//!   `names` (matching names), `text` (statement text at the byte level),
-//!   `model` (the owned model), `show` (how answers write places, texts
-//!   and definition names), `netkey` (net keys, and the nets of a
-//!   definition: ground, the nodes that `.connect` joins, ports, `.global`
-//!   names, the net index), `connect_notes` (the sentences about
-//!   `.connect`), `defs` (which definition a name names), `flat` (the
-//!   definitions that an included DSPF flattens),
-//!   `arena` (a list that grows through a shared reference), `line_map`
-//!   (the lines of a text that left lines out), `overlay` (the elements
-//!   that queries read again from a file after the load), `parse` (the
-//!   parser on a runtime of its own);
+//! - the leaves: `api` (the types of the answers), `append_only` (a list
+//!   that grows through a shared reference), `intern` (names), `names`
+//!   (matching names), `text` (statement text at the byte level), `model`
+//!   (the owned model; with the line maps of the texts that left lines
+//!   out, and the elements that queries read again from a file after the
+//!   load), `show` (how answers write places, texts and definition names),
+//!   `netkey` (net keys, and the nets of a definition: ground, the nodes
+//!   that `.connect` joins, ports, `.global` names, the net index),
+//!   `connect_notes` (the sentences about `.connect`), `defs` (which
+//!   definition a name names);
 //! - the readings of a line: `rcl` (how an R, C or L line reads),
-//!   `rejects` (the load checks of the forms that HSPICE rejects), and
-//!   `dspf_file` (a DSPF file read as a stream, a block at a time);
-//! - the lowering: `lower` (the parser's builders to the model);
+//!   `rejects` (the load checks of the forms that HSPICE rejects);
+//! - the lowering: `lower` (the parser, run on a runtime of its own, and
+//!   its builders to the model);
 //! - the hierarchy analysis: `hier` (bindings, copies, expanded totals and
 //!   its diagnostics, once at load);
 //! - path walking: `paths` (an instance path walked as HSPICE names the
-//!   instances, the scope it names, its caveats);
-//! - what reads walked paths: `dspf` (the DSPF files: included ones, and
-//!   `.option sim_dspf` ones attached to the scope a path names, and the
-//!   net of a node where `*|NET` blocks and `.connect` meet) and
+//!   instances, the scope it names, its caveats, and the levels that an
+//!   included DSPF flattens);
+//! - what reads walked paths: `dspf` (the DSPF files from the format to
+//!   the answers: the reader of the format, the load of an included file
+//!   and of a `.option sim_dspf` one attached to the scope a path names,
+//!   the reads of its blocks again on demand, and the net of a node where
+//!   `*|NET` blocks and `.connect` meet) and
 //!   `other_runs` (the caveats of the `.alter` runs and sweeps);
 //! - the load: `load` (the pipeline: lowering, included DSPF files, the
 //!   hierarchy analysis, `.option sim_dspf` files);
@@ -47,16 +48,13 @@
 //!   `net_info`, `trace_net`).
 
 mod api;
-mod arena;
+mod append_only;
 mod connect_notes;
 mod defs;
 mod dspf;
-mod dspf_file;
 mod element_info;
-mod flat;
 mod hier;
 mod intern;
-mod line_map;
 mod load;
 mod lower;
 mod model;
@@ -64,10 +62,8 @@ mod names;
 mod netkey;
 mod nets;
 mod other_runs;
-mod overlay;
 mod overview;
 mod params;
-mod parse;
 mod paths;
 mod rcl;
 mod rejects;
@@ -176,7 +172,7 @@ pub struct Netlist {
     /// The DSPF files: included ones, then `.option sim_dspf` ones.
     pub(crate) dspf: Vec<dspf::Dspf>,
     /// The definitions whose netlist is an included DSPF, with its divider.
-    pub(crate) flattened: Vec<flat::Flattened>,
+    pub(crate) flattened: Vec<paths::Flattened>,
     /// The element lines (first run) that a load error skipped: their
     /// definition and name, sorted by definition. Their pins are unknown
     /// (see `crate::nets`).
@@ -193,7 +189,7 @@ pub struct Netlist {
     /// it (empty when the deck includes none).
     pub(crate) parasitic_counts: Vec<[u64; 2]>,
     /// The parasitic elements that queries read again from the files.
-    pub(crate) kept: overlay::Overlay,
+    pub(crate) on_demand: model::OnDemand,
 }
 
 impl Netlist {
@@ -235,7 +231,7 @@ impl Netlist {
             bin_opts: model::BinOptions::default(),
             missing_ends: Vec::new(),
             parasitic_counts: Vec::new(),
-            kept: overlay::Overlay::default(),
+            on_demand: model::OnDemand::default(),
         }
     }
 

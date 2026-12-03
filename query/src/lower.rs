@@ -22,8 +22,9 @@ use crate::{
     DefLookup, LoadOptions, Netlist,
     api::{Level, LoadError},
     intern::{Interner, Sym},
-    line_map::LineMap,
-    model::{Def, DefId, Diag, LocIdx, ParamDef, ROOT, Range32, Root, SkippedLine, TextRef},
+    model::{
+        Def, DefId, Diag, LineMap, LocIdx, ParamDef, ROOT, Range32, Root, SkippedLine, TextRef,
+    },
     text::{line_at, num_token, shorten, value_start},
 };
 use netlist_db::{
@@ -40,9 +41,12 @@ mod diagnose;
 mod elements;
 mod include;
 mod merge;
+mod parse;
 mod prepass;
 mod statements;
 mod sweeps;
+
+pub(crate) use parse::run_parser;
 
 use include::{IncludeWalk, loc_str};
 use merge::{Kind, LineMerge, LineNote, Note, notes};
