@@ -14,7 +14,7 @@ description = "Concurrent/Parallel SPICE (HSPICE) parser."
 
 [workspace.dependencies]
 serde_json = "1.0"
-pyo3 = "0.27"
+pyo3 = "0.30"
 tokio = { version = "1.47", features = ["fs", "sync", "rt"] }
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4.28"
