@@ -146,13 +146,15 @@ impl Netlist {
     /// DSPF net is on that net); in the physical view, those whose node,
     /// or `.connect` net, it is. `net_info` and `trace_net` both ask this.
     pub(crate) fn ports_on_net(&self, nets: &DefNets<'_>, view: NetView, key: u32) -> Vec<usize> {
-        let ports = &self.defs[nets.def().idx()].ports;
-        match view {
-            NetView::Physical => nets.ports_on(key).collect(),
-            NetView::Logical => (0..ports.len())
-                .filter(|&p| self.logical_net(nets, self.net_key(ports[p])).key == key)
-                .collect(),
+        // with no included DSPF, the logical net of a port is its
+        // `.connect` net: no work per port
+        if view == NetView::Physical || self.included_dspf(nets.def()).is_none() {
+            return nets.ports_on(key).collect();
         }
+        let ports = &self.defs[nets.def().idx()].ports;
+        (0..ports.len())
+            .filter(|&p| self.logical_net(nets, self.net_key(ports[p])).key == key)
+            .collect()
     }
 
     /// Adds to `nodes` (lowercase names, the nodes whose parasitic lines
