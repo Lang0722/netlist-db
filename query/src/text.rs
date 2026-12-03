@@ -393,8 +393,7 @@ pub(crate) fn statement_rest(text: &str, from: usize) -> (usize, usize) {
 /// word (its spelling on the line), and the byte after the `=` of the last
 /// one (its value wins, golden `elem_dup_kw`). `None` when there is none.
 /// Quoted texts, `{…}` groups, `$` comments and `*` comment lines are
-/// passed over, and so is the `==` of a conditional value without quotes
-/// (`netlist_db`'s parser reads it in a value, never as a `key=`).
+/// passed over, and so is the `=` of a comparison (see [`in_comparison`]).
 pub(crate) fn keywords(text: &str, from: usize, key: &str) -> Option<((usize, usize), usize)> {
     let (start, end) = statement_rest(text, from);
     let b = &text.as_bytes()[..end];
@@ -425,8 +424,7 @@ pub(crate) fn keywords(text: &str, from: usize, key: &str) -> Option<((usize, us
                     .position(|&d| d == close)
                     .map_or(end, |n| at + 2 + n);
             }
-            // the `==` of a conditional value without quotes (`m=r==1k?1:2`)
-            b'=' if b.get(at + 1) == Some(&b'=') => at += 2,
+            b'=' if in_comparison(b, at) => at += 1,
             b'=' => {
                 // the word before the `=`
                 let mut word_end = at;
@@ -450,6 +448,19 @@ pub(crate) fn keywords(text: &str, from: usize, key: &str) -> Option<((usize, us
         }
     }
     first.zip(last)
+}
+
+/// Whether the `=` at byte `at` of `b` is in a comparison, `==`, `<=`, `>=`
+/// or `!=`, and so is not the `=` of a `key=value`. In a value it is an
+/// operator of a conditional value without quotes (`m=r==1k?1:2`,
+/// `r=a<=b?1:2`): `netlist_db`'s parser reads it in the value. In the place
+/// of a key the parser reads no `key` there either: the `<`, `>` or `!`
+/// before the `=` is a character of the name (`r<=1k` is the key `r<`),
+/// and `r==1k` has no value after its `=`.
+fn in_comparison(b: &[u8], at: usize) -> bool {
+    let second = at > 0 && matches!(b[at - 1], b'<' | b'>' | b'!' | b'=');
+    let first_of_two = b.get(at + 1) == Some(&b'=');
+    second || first_of_two
 }
 
 /// The word `key` (in any letter case) as the deck writes it right before
@@ -538,4 +549,32 @@ pub(crate) fn after_eq(b: &[u8], start: usize) -> bool {
         return text.ends_with(b"=");
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::keywords;
+
+    /// The `=` of a comparison is never the `=` of `r=`, in a value (each
+    /// operator, with and without spaces) or in the place of a key.
+    #[test]
+    fn keywords_pass_over_comparisons() {
+        // the nodes end at byte 6: `r` is at 7, its `=` at 8
+        for op in ["==", "<=", ">=", "!="] {
+            for text in [
+                format!("r1 a b r=x{op}y?1:2"),
+                format!("r1 a b r=x {op} y ? 1 : 2"),
+                format!("r1 a b r=x{op}y?1:2 tc1=x{op}y"),
+            ] {
+                assert_eq!(keywords(&text, 6, "r"), Some(((7, 8), 9)), "{text:?}");
+            }
+            // the last `r=` wins
+            let text = format!("r1 a b r=x{op}y r=1k");
+            let last = text.rfind('=').unwrap() + 1;
+            assert_eq!(keywords(&text, 6, "r"), Some(((7, 8), last)), "{text:?}");
+            // in the place of a key
+            let text = format!("r1 a b r{op}1k");
+            assert_eq!(keywords(&text, 6, "r"), None, "{text:?}");
+        }
+    }
 }
