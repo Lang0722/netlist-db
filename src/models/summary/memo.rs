@@ -2,7 +2,6 @@
 //! counts depend on), the numbers that the key uses for the definitions seen
 //! and for the context, and which counts are kept.
 
-use super::count::Use;
 use crate::{
     AST, Subckt,
     ast::KeyValue,
@@ -158,6 +157,13 @@ pub(super) enum MemoKey {
 /// instance that can read past
 /// [`HSPICE_READ_REACH`](crate::eval::HSPICE_READ_REACH) (`None` for the others)
 pub(super) type KeptKey = (MemoKey, Option<usize>);
+
+/// What a MOSFET uses: a model, or an error (by number)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum Use {
+    Model(Identity),
+    Error(usize),
+}
 
 /// The counts that a level adds up, as kept in the memo
 pub(super) type Kept = Rc<[(Use, u64)]>;

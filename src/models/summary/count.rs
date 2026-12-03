@@ -4,7 +4,8 @@
 use super::{
     ModelUsage,
     memo::{
-        Context, Contexts, Kept, ListNumber, Memo, MemoKey, Visible, has_own_context, passed_values,
+        Context, Contexts, Kept, ListNumber, Memo, MemoKey, Use, Visible, has_own_context,
+        passed_values,
     },
     reads::ReadFinder,
 };
@@ -21,13 +22,6 @@ use crate::{
 };
 use rustc_hash::FxHashMap as HashMap;
 use std::cmp::Reverse;
-
-/// What a MOSFET uses: a model, or an error (by number)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub(super) enum Use {
-    Model(Identity),
-    Error(usize),
-}
 
 /// How many MOSFETs use each [`Use`]
 pub(super) type Counts = HashMap<Use, u64>;
