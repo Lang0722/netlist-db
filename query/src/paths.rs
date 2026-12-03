@@ -46,7 +46,7 @@ pub(crate) use below::{BelowElement, BelowMiss, MissKind, PathsBelow};
 pub(crate) use capped::Capped;
 pub(crate) use ctx::BindScope;
 pub(crate) use elem_names::ElemNames;
-pub(crate) use flat::Flattened;
+pub(crate) use flat::{Flattened, add_prefixes};
 pub(crate) use scope::{InstanceScope, ScopeUse, instance_scope};
 pub(crate) use walk::{Walk, Want};
 

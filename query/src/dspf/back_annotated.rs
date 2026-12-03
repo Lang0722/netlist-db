@@ -12,8 +12,8 @@ use super::{
     Dspf, Mode, Target,
     diags::{FitPlace, fit_diags, too_large, unmatched_diag},
     format::{
-        BLOCK_LIMIT, BlockLimit, Chars, DspfNet, LineStart, Lines, ReadBlock, Scanner, Sink,
-        Source, Stamp, read_facts,
+        BLOCK_LIMIT, BlockLimit, DspfNet, LineStart, Lines, ReadBlock, Scanner, Sink, Source,
+        Stamp, WantWords, read_facts,
     },
     found_def,
 };
@@ -105,29 +105,11 @@ impl Sink for BackAnnotSink<'_> {
 
     fn block(&mut self, rb: ReadBlock<'_, '_>) {
         let b = rb.buf;
-        let mut n = DspfNet {
-            name: b.name.clone(),
-            key: None,
-            total_cap: b.total_cap,
-            r: b.tally.r,
-            c: b.tally.c,
-            pins: b.pins,
-            nodes: Vec::new(),
-            index: b.index,
-            at: b.start.unwrap_or(LineStart::FILE),
-            unchecked: b.unchecked,
-        };
-        for (l, pin) in b.rc.iter().zip(rb.pins) {
-            if pin.is_some() {
-                let sum = if l.letter == 'r' { &mut n.r } else { &mut n.c };
-                sum.add(l.value);
-            }
-        }
         for p in &b.inst_pins {
             let (instance, pin) = b.inst_pin(p);
             self.resolver.record(instance, pin);
         }
-        self.nets.push(n);
+        self.nets.push(DspfNet::of(&rb));
     }
 }
 
@@ -144,11 +126,8 @@ fn back_annotate(
     stamp: Stamp,
     diags: &mut Vec<Diag>,
 ) -> std::io::Result<Dspf> {
-    let heads = read_facts(path, false)?;
-    let chars = Chars {
-        divider: heads.facts.chars.divider,
-        delimiter: heads.facts.chars.delimiter,
-    };
+    let heads = read_facts(path, WantWords::No)?;
+    let chars = heads.facts.chars;
     let def = scoped.target.def();
     let mut resolver = Resolver::new(net, scoped.bind, chars);
     let keys: Vec<Option<u32>> = heads

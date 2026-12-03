@@ -11,7 +11,8 @@ use crate::{
     Netlist,
     api::QueryError,
     dspf::format::{
-        BLOCK_LIMIT, BlockLimit, LineStart, ReadBlock, Reread, Scanner, Sink, rc_words,
+        BLOCK_LIMIT, BlockLimit, LineStart, RcLetter, ReadBlock, Reread, Scanner, Sink, StopAt,
+        rc_words,
     },
     model::{DefId, ElemKind},
     names::{FxMap, FxSet, near},
@@ -120,7 +121,7 @@ impl Dspf {
             stop: false,
         };
         Scanner::new(&self.source.facts, sink, BlockLimit(BLOCK_LIMIT))
-            .run_blocks(&mut lines, first.index, last.index)
+            .run_to(&mut lines, first.index, StopAt::Block(last.index))
             .map_err(|e| reread_error(self, Reread::Io(e)))?;
         Ok(())
     }
@@ -390,11 +391,10 @@ fn is_ground(n: &str) -> bool {
     GROUND.contains(&n)
 }
 
-/// The type of an element of letter `letter` (`r` or `c`).
-fn kind_of(letter: char) -> ElemKind {
-    if letter == 'r' {
-        ElemKind::Resistor
-    } else {
-        ElemKind::Capacitor
+/// The type of an element of letter `letter`.
+fn kind_of(letter: RcLetter) -> ElemKind {
+    match letter {
+        RcLetter::R => ElemKind::Resistor,
+        RcLetter::C => ElemKind::Capacitor,
     }
 }

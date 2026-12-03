@@ -18,7 +18,7 @@ const CHUNK: usize = 4 << 20;
 
 /// A place to start reading at: the byte offset of the start of a line,
 /// and its number (from 1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) struct LineStart {
     pub(crate) offset: u64,
     pub(crate) line: u32,

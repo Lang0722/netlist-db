@@ -120,8 +120,8 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
 /// The warning of the R and C lines in the blocks of file `f` that are not
 /// parasitics.
 pub(super) fn stray_diag(f: usize, read: &IncludedRead) -> Option<Diag> {
-    let line = read.stray_line?;
-    let n = read.stray;
+    let line = read.stray.first_line?;
+    let n = read.stray.count;
     Some(Diag {
         level: Level::Warning,
         code: "dspf_device_in_block",

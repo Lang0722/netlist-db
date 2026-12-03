@@ -83,18 +83,31 @@ impl Flattened {
         names.extend(d.elements.iter().map(|e| e.name));
         let mut out = self.parasitic_prefixes.clone();
         for s in names {
-            let name = net.syms.name(s).to_ascii_lowercase();
-            let mut add = |n: &str| {
-                for (p, _) in n.match_indices(self.divider) {
-                    out.insert(n[..p + self.divider.len_utf8()].into());
-                }
-            };
-            add(&name);
-            if let Some(c) = name.chars().next() {
-                add(&name[c.len_utf8()..]);
-            }
+            add_prefixes(
+                &net.syms.name(s).to_ascii_lowercase(),
+                self.divider,
+                &mut out,
+            );
         }
         out
+    }
+}
+
+/// Adds to `out` the prefixes of `name` (lowercase) that end at `divider`,
+/// also those of the name without its first letter (the device-letter form
+/// of an instance section, `mxb0/xi0/mn1` for the levels `xb0/xi0/`).
+pub(crate) fn add_prefixes(name: &str, divider: char, out: &mut FxSet<Box<str>>) {
+    let mut add = |n: &str| {
+        for (p, _) in n.match_indices(divider) {
+            let prefix = &n[..p + divider.len_utf8()];
+            if !out.contains(prefix) {
+                out.insert(prefix.into());
+            }
+        }
+    };
+    add(name);
+    if let Some(c) = name.chars().next() {
+        add(&name[c.len_utf8()..]);
     }
 }
 

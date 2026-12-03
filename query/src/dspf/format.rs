@@ -11,15 +11,20 @@
 //! gives the parser the text of an included DSPF without its parasitic
 //! lines.
 
+mod block;
 mod classify;
+mod edges;
+mod facts;
 mod lines;
-mod scan;
+mod scanner;
+mod syntax;
 
+pub(crate) use block::{ReadBlock, Sum};
+pub(crate) use edges::DefLine;
+pub(crate) use facts::{FileFacts, WantWords, Words, is_dspf_file, read_facts};
 pub(crate) use lines::{LineStart, Lines};
-pub(crate) use scan::{
-    BLOCK_LIMIT, BlockLimit, Chars, FileFacts, ReadBlock, RecordKind, Scanner, Sink, Sum, Words,
-    add_prefixes, is_dspf_file, rc_words, read_facts,
-};
+pub(crate) use scanner::{BLOCK_LIMIT, BlockLimit, ParserReads, Scanner, Sink, StopAt};
+pub(crate) use syntax::{Chars, NodeRecord, RcLetter, rc_words};
 
 use std::{
     fs, io,
@@ -27,7 +32,7 @@ use std::{
     time::SystemTime,
 };
 
-/// One `*|NET` block, as the load keeps it.
+/// One `*|NET` block, as the load holds it.
 #[derive(Debug)]
 pub(crate) struct DspfNet {
     /// The net name, as the DSPF writes it.
@@ -48,6 +53,27 @@ pub(crate) struct DspfNet {
     /// It was over the size that is held: its R and C were counted with no
     /// connectivity check.
     pub(crate) unchecked: bool,
+}
+
+impl DspfNet {
+    /// What the load holds of the block `rb`: its name, totals, records,
+    /// index and start (its key and its nodes are the load's to set).
+    pub(crate) fn of(rb: &ReadBlock<'_, '_>) -> Self {
+        let b = rb.buf;
+        let sums = rb.sums();
+        DspfNet {
+            name: b.name.clone(),
+            key: None,
+            total_cap: b.total_cap,
+            r: sums.r,
+            c: sums.c,
+            pins: b.pins,
+            nodes: Vec::new(),
+            index: b.index,
+            at: b.start,
+            unchecked: b.unchecked,
+        }
+    }
 }
 
 /// The size and the modification time of a file.

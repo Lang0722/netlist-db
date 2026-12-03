@@ -1,22 +1,18 @@
 //! The read of a DSPF that the deck includes ([`read_included`]): the text
 //! that the parser reads (the file without its parasitic lines, each line
-//! mapped to its line in the file), and what is kept of each block.
-//!
-//! The parser reads every line but the parasitic R and C lines with their
-//! `+` lines, and the comment and record lines of a block that follow a
-//! line it does not read (a comment between a device and its `+` line is
-//! kept). Line 1 is always read (it can be the title line). The first line
-//! with a byte that is not UTF-8 and the first line that a lone CR ends are
-//! in the text, blank when they are left out, so that the warnings name
-//! them.
+//! mapped to its line in the file; the rule is the scanner's), and what is
+//! held of each block. The first line with a byte that is not UTF-8 and
+//! the first line that a lone CR ends are in the text, blank when they are
+//! left out, so that the warnings name them.
 
 use crate::{
     dspf::format::{
-        BLOCK_LIMIT, BlockLimit, DspfNet, LineStart, Lines, ReadBlock, RecordKind, Scanner, Sink,
-        Source, Stamp, Words, add_prefixes, read_facts,
+        BLOCK_LIMIT, BlockLimit, DefLine, DspfNet, LineStart, Lines, NodeRecord, ParserReads,
+        ReadBlock, Scanner, Sink, Source, Stamp, WantWords, Words, read_facts,
     },
     model::LineMap,
     names::{FxMap, FxSet},
+    paths::add_prefixes,
 };
 use netlist_db::parser::DecodedText;
 use std::{io, path::Path};
@@ -29,31 +25,44 @@ pub(crate) struct IncludedBlock {
     /// its `*|P` and `*|I` names, and the nodes that a line outside the
     /// blocks also names. The load keeps those that the deck has.
     pub(crate) node_names: Vec<Box<str>>,
-    /// The line of the `.SUBCKT` that holds its first parasitic line (0:
-    /// none), and whether it has one.
-    pub(crate) def_line: u32,
-    pub(crate) has_parasitic: bool,
+    /// The definition that holds its first parasitic line, when it has
+    /// one.
+    pub(crate) def: Option<DefLine>,
 }
 
-/// What [`read_included`] keeps of a file.
+/// What [`read_included`] holds of a file.
 #[derive(Debug)]
 pub(crate) struct IncludedRead {
     pub(crate) source: Source,
     pub(crate) blocks: Vec<IncludedBlock>,
-    /// The R and C lines in blocks that are devices, and the first one.
-    pub(crate) stray: usize,
-    pub(crate) stray_line: Option<u32>,
-    /// By the line of a `.SUBCKT` (0: none): the prefixes of the names of
-    /// its parasitic lines that end at the divider (see `crate::paths::Flattened`),
-    /// and the length of its longest parasitic element name.
-    pub(crate) prefixes: FxMap<u32, FxSet<Box<str>>>,
-    pub(crate) longest: FxMap<u32, usize>,
+    /// The R and C lines in blocks that are devices.
+    pub(crate) stray: Stray,
+    /// By definition: what its parasitic lines name.
+    pub(crate) defs: FxMap<DefLine, ParasiticNames>,
     /// The line of the file of each line of the text.
     pub(crate) lines: LineMap,
 }
 
+/// The R and C lines in the blocks of a file that are devices: how many,
+/// and the first one.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Stray {
+    pub(crate) count: usize,
+    pub(crate) first_line: Option<u32>,
+}
+
+/// What the parasitic lines of one definition of a file name.
+#[derive(Debug, Default)]
+pub(crate) struct ParasiticNames {
+    /// The prefixes of the names of its parasitic lines that end at the
+    /// divider (see [`crate::paths::Flattened`]).
+    pub(crate) prefixes: FxSet<Box<str>>,
+    /// The length of its longest parasitic element name.
+    pub(crate) longest: usize,
+}
+
 /// Reads the DSPF at `path` for the parser: the text it reads, and what
-/// the load keeps.
+/// the load holds.
 pub(crate) fn read_included(path: &Path) -> io::Result<(DecodedText, IncludedRead)> {
     read_included_with(path, BlockLimit(BLOCK_LIMIT))
 }
@@ -64,8 +73,8 @@ pub(crate) fn read_included_with(
     limit: BlockLimit,
 ) -> io::Result<(DecodedText, IncludedRead)> {
     let stamp = Stamp::of(path)?;
-    let heads = read_facts(path, true)?;
-    let sink = Keep {
+    let heads = read_facts(path, WantWords::Yes)?;
+    let sink = IncludedSink {
         words: heads.words.unwrap_or_default(),
         divider: heads.facts.chars.divider,
         notes: [heads.notes.first_non_utf8, heads.notes.first_lone_cr],
@@ -73,12 +82,10 @@ pub(crate) fn read_included_with(
         text: String::new(),
         lines: LineMap::default(),
         blocks: Vec::with_capacity(heads.names.len()),
-        stray: 0,
-        stray_line: None,
-        prefixes: FxMap::default(),
-        longest: FxMap::default(),
+        stray: Stray::default(),
+        defs: FxMap::default(),
         seen: FxSet::default(),
-        last_prefix: (0, String::new()),
+        last_prefix: LastPrefix::default(),
     };
     let mut lines = Lines::open(path, LineStart::FILE)?;
     let mut k = Scanner::new(&heads.facts, sink, limit).run(&mut lines)?;
@@ -97,17 +104,23 @@ pub(crate) fn read_included_with(
         },
         blocks: k.blocks,
         stray: k.stray,
-        stray_line: k.stray_line,
-        prefixes: k.prefixes,
-        longest: k.longest,
+        defs: k.defs,
         lines: k.lines,
     };
     Ok((decoded, read))
 }
 
+/// The definition and the part before its last divider of the last name
+/// whose prefixes were added.
+#[derive(Debug, Default)]
+struct LastPrefix {
+    def: Option<DefLine>,
+    above: String,
+}
+
 /// The sink of [`read_included`].
-struct Keep {
-    /// The words of the lines that the parser reads (see `scan::Words`).
+struct IncludedSink {
+    /// The words of the lines that the parser reads (see [`Words`]).
     words: Words,
     divider: char,
     /// The first line with a byte that is not UTF-8 and the first line
@@ -117,58 +130,63 @@ struct Keep {
     text: String,
     lines: LineMap,
     blocks: Vec<IncludedBlock>,
-    stray: usize,
-    stray_line: Option<u32>,
-    prefixes: FxMap<u32, FxSet<Box<str>>>,
-    longest: FxMap<u32, usize>,
-    /// The node names of the block being kept, each once.
+    stray: Stray,
+    defs: FxMap<DefLine, ParasiticNames>,
+    /// The node names of the block being read, each once.
     seen: FxSet<Box<str>>,
-    /// The definition line and the part before its last divider of the
-    /// last name whose prefixes were added.
-    last_prefix: (u32, String),
+    last_prefix: LastPrefix,
 }
 
-impl Keep {
-    /// Adds the prefixes of `name` (lowercase) for definition line `def`.
-    fn prefixes_of(&mut self, def: u32, name: &str) {
+impl IncludedSink {
+    /// Adds the prefixes of `name` (lowercase) for definition `def`.
+    fn prefixes_of(&mut self, def: DefLine, name: &str) {
         let Some(p) = name.rfind(self.divider) else {
             return;
         };
         // the nodes of one net share their prefixes: once for each run
-        if self.last_prefix.0 == def && self.last_prefix.1 == name[..p] {
+        if self.last_prefix.def == Some(def) && self.last_prefix.above == name[..p] {
             return;
         }
-        self.last_prefix.0 = def;
-        self.last_prefix.1.clear();
-        self.last_prefix.1.push_str(&name[..p]);
-        add_prefixes(name, self.divider, self.prefixes.entry(def).or_default());
+        self.last_prefix.def = Some(def);
+        self.last_prefix.above.clear();
+        self.last_prefix.above.push_str(&name[..p]);
+        add_prefixes(
+            name,
+            self.divider,
+            &mut self.defs.entry(def).or_default().prefixes,
+        );
     }
 
-    /// Keeps `name` as a node of the block when the netlist can have it.
-    fn node(&mut self, name: &str, always: bool) {
-        if (always || self.words.may_hold(name)) && !self.seen.contains(name) {
+    /// Notes `name` as a node of the block when the netlist can have it
+    /// (`Always`: a record name).
+    fn node(&mut self, name: &str, may: MayBeNode) {
+        if (may == MayBeNode::Always || self.words.may_hold(name)) && !self.seen.contains(name) {
             self.seen.insert(name.into());
         }
     }
+
+    /// Notes the longest parasitic element name of `def`.
+    fn longest(&mut self, def: DefLine, len: usize) {
+        let longest = &mut self.defs.entry(def).or_default().longest;
+        *longest = (*longest).max(len);
+    }
 }
 
-impl Sink for Keep {
+/// Whether a node name of a block can be a node of the netlist.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MayBeNode {
+    /// A name of a `*|P` or `*|I` record: a node of the netlist.
+    Always,
+    /// Another name: when a line outside the blocks names it.
+    IfNamed,
+}
+
+impl Sink for IncludedSink {
     const TEXT: bool = true;
 
     fn block(&mut self, rb: ReadBlock<'_, '_>) {
         let b = rb.buf;
-        let mut net = DspfNet {
-            name: b.name.clone(),
-            key: None,
-            total_cap: b.total_cap,
-            r: b.tally.r,
-            c: b.tally.c,
-            pins: b.pins,
-            nodes: Vec::new(),
-            index: b.index,
-            at: b.start.expect("a block starts at its `*|NET` line"),
-            unchecked: b.unchecked,
-        };
+        let net = DspfNet::of(&rb);
         let mut first_def = b.tally.def_line;
         self.seen.clear();
         // the nodes of its devices are nodes of the netlist
@@ -177,54 +195,44 @@ impl Sink for Keep {
                 let [n0, n1] = b.rc_nodes(l);
                 self.words.add_line(n0);
                 self.words.add_line(n1);
+                self.stray.count += 1;
+                self.stray.first_line.get_or_insert(l.line);
             }
         }
         for r in &b.records {
-            let name = b.record_name(r);
-            self.node(name, r.kind != RecordKind::S);
-        }
-        for (l, pin) in b.rc.iter().zip(rb.pins) {
-            let [n0, n1] = b.rc_nodes(l);
-            let Some(pin) = pin else {
-                // a device: its nodes are nodes of the netlist
-                self.stray += 1;
-                self.stray_line.get_or_insert(l.line);
-                continue;
-            };
-            first_def.get_or_insert(l.def_line);
-            let sum = if l.letter == 'r' {
-                &mut net.r
+            let may = if r.kind == NodeRecord::S {
+                MayBeNode::IfNamed
             } else {
-                &mut net.c
+                MayBeNode::Always
             };
-            sum.add(l.value);
+            self.node(b.record_name(r), may);
+        }
+        for (_, l, pin) in rb.parasitics() {
+            first_def.get_or_insert(l.def_line);
             let name = b.rc_name(l);
-            let longest = self.longest.entry(l.def_line).or_default();
-            *longest = (*longest).max(name.len());
+            self.longest(l.def_line, name.len());
             self.prefixes_of(l.def_line, name);
-            for (k, n) in [n0, n1].into_iter().enumerate() {
+            for (k, n) in b.rc_nodes(l).into_iter().enumerate() {
                 self.prefixes_of(l.def_line, n);
                 if pin.holds(k) {
-                    self.node(n, false);
+                    self.node(n, MayBeNode::IfNamed);
                 }
             }
         }
         if b.unchecked {
-            let longest = self.longest.entry(first_def.unwrap_or(0)).or_default();
-            *longest = (*longest).max(b.tally.longest);
+            self.longest(first_def.unwrap_or(DefLine::TopLevel), b.tally.longest);
         }
         let node_names: Vec<Box<str>> = self.seen.drain().collect();
         self.blocks.push(IncludedBlock {
             net,
             node_names,
-            def_line: first_def.unwrap_or(0),
-            has_parasitic: first_def.is_some(),
+            def: first_def,
         });
     }
 
-    fn line(&mut self, line: u32, full: &str, keep: bool) {
+    fn line(&mut self, line: u32, full: &str, read: ParserReads) {
         let note = self.notes.iter().position(|&n| n == Some(line));
-        if keep {
+        if read == ParserReads::Yes {
             self.text.push_str(full);
         } else if note.is_some() {
             self.text.push('\n');
@@ -259,7 +267,7 @@ mod tests {
         );
         let lines: Vec<u32> = (1..=8).map(|t| read.lines.file_line(t)).collect();
         assert_eq!(lines, [1, 2, 3, 4, 12, 14, 15, 16]);
-        assert_eq!((read.stray, read.stray_line), (1, Some(12)));
+        assert_eq!((read.stray.count, read.stray.first_line), (1, Some(12)));
         let b = &read.blocks[1].net;
         assert_eq!(
             (b.r.count, b.r.sum, b.c.count, b.unchecked),

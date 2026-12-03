@@ -10,7 +10,7 @@ pub(crate) use read::{IncludedRead, read_included};
 use super::{
     Dspf, Mode, Target,
     diags::{stray_diag, too_large_diag},
-    format::DspfNet,
+    format::{DefLine, DspfNet},
     found_def,
 };
 use crate::{
@@ -59,13 +59,14 @@ pub(crate) fn attach_included(net: &mut Netlist, files: IncludedFiles) -> Vec<Di
             .unwrap_or(ROOT);
         // the definitions of a `.SUBCKT` line of the file (0: of its
         // top-level lines), the first one for the blocks
-        let defs_of = |line: u32| -> Vec<DefId> {
-            if line == 0 {
+        let defs_of = |at: DefLine| -> Vec<DefId> {
+            let DefLine::Subckt(line) = at else {
                 let mut v = files.file_defs.get(f).cloned().unwrap_or_default();
                 v.sort_unstable();
                 v.dedup();
-                v
-            } else {
+                return v;
+            };
+            {
                 let mut v: Vec<DefId> = net
                     .defs
                     .iter()
@@ -88,14 +89,10 @@ pub(crate) fn attach_included(net: &mut Netlist, files: IncludedFiles) -> Vec<Di
                 v
             }
         };
-        let mut groups: Vec<(DefId, Vec<DspfNet>, usize, u32)> = Vec::new();
+        let mut groups: Vec<(DefId, Vec<DspfNet>, usize, DefLine)> = Vec::new();
         for b in read.blocks {
             let mut n = b.net;
-            let defs = if b.has_parasitic {
-                defs_of(b.def_line)
-            } else {
-                Vec::new()
-            };
+            let defs = b.def.map(defs_of).unwrap_or_default();
             for &d in &defs {
                 let c = &mut net.parasitic_counts[d.idx()];
                 c[0] += n.r.count;
@@ -116,18 +113,23 @@ pub(crate) fn attach_included(net: &mut Netlist, files: IncludedFiles) -> Vec<Di
             n.nodes.sort_unstable();
             n.nodes.dedup();
             let def = defs.first().copied().unwrap_or(fallback);
-            let longest = read.longest.get(&b.def_line).copied().unwrap_or(0);
+            let def_line = b.def.unwrap_or(DefLine::TopLevel);
+            let longest = read.defs.get(&def_line).map_or(0, |p| p.longest);
             match groups.iter_mut().find(|g| g.0 == def) {
                 Some(g) => {
                     g.1.push(n);
                     g.2 = g.2.max(longest);
                 }
-                None => groups.push((def, vec![n], longest, b.def_line)),
+                None => groups.push((def, vec![n], longest, def_line)),
             }
         }
         for (def, nets, longest, def_line) in groups {
             if net.flattened(def).is_none() {
-                let prefixes = read.prefixes.get(&def_line).cloned().unwrap_or_default();
+                let prefixes = read
+                    .defs
+                    .get(&def_line)
+                    .map(|p| p.prefixes.clone())
+                    .unwrap_or_default();
                 net.flattened.push(Flattened::new(
                     def,
                     file.clone(),
