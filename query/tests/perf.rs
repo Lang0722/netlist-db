@@ -135,9 +135,16 @@ fn perf_child() {
 /// back-annotated. The sizes are modest on purpose: the gate compares the
 /// two counts, it does not need a big file, and even a loader that holds
 /// the whole file (about 10x its size, as before the stream) stays under
-/// 2 GB, so the gate is safe on a small machine. Measured on the
-/// development VM: 1.00-1.02x in both modes (the load holds one block at a
-/// time); the gate allows 1.15x for the noise of the allocator.
+/// 2 GB, so the gate is safe on a small machine.
+///
+/// The gate bounds the memory that the extra parasitic lines cost by the
+/// size of those lines: less than a quarter of the extra bytes of the file
+/// may show in the peak. The loader that held the whole file took 5 to 10
+/// times those bytes. Measured on the development VM over nine runs: 5 to
+/// 14 MB more for 145 MB more text (the reader's buffers and the larger
+/// blocks, a cost that does not grow with the file: at 200,000 nets the two
+/// peaks are equal). A ratio of the two peaks is not the test, because the
+/// peaks are small here and that constant moves it by 5 to 18%.
 #[test]
 #[ignore]
 fn perf_dspf_gate() {
@@ -164,9 +171,10 @@ fn perf_dspf_gate() {
             mb(rss_b),
             rss_b as f64 / rss_a as f64
         ));
+        let extra_text = size(&many) - size(&few);
         assert!(
-            (rss_b as f64) < 1.15 * rss_a as f64,
-            "{deck}: memory grows with the parasitic lines: {rss_a} -> {rss_b}"
+            4 * rss_b.saturating_sub(rss_a) < extra_text,
+            "{deck}: memory grows with the parasitic lines: {rss_a} -> {rss_b} for {extra_text} more bytes of text"
         );
     }
     println!("PERF DSPF peak RSS {}", report.join("; "));

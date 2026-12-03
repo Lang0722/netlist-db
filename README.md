@@ -403,8 +403,10 @@ The same test file has a DSPF gate: two files of `query/benches/gen_dspf.py`
 with the same 50,000 nets and devices, with 8 and with 80 parasitic
 elements per net (25 and 170 MB), included and back-annotated, each in a
 child process. On this VM (a Linux container with 4 cores, not the M1
-above) the peak memory is 105 and 106 MB included, 78 and 78 MB
-back-annotated (1.00-1.01x; the gate is < 1.15x). StarRC-style files with
+above) the peak memory is 96 to 105 MB and 110 MB included, 73 to 78 MB
+and 84 to 86 MB back-annotated: 5 to 14 MB more for 145 MB more text (the
+gate allows a quarter of the extra text; the loader that held the whole
+file took 5 to 10 times it). StarRC-style files with
 200,000 or 600,000 nets, a MOSFET per net, on this VM (release build; the
 numbers before are those of the loader that held the whole file):
 
