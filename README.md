@@ -14,6 +14,7 @@ Concurrent/Parallel SPICE (HSPICE) parser.
 + Units system
 + Circular definition detection
 + HSPICE expressions and parameters, evaluated through the subckt hierarchy (`eval`)
++ Conditional values without quotes after `key=`: `.param x=a>b?1:2`, `.param y = a > b ? 10 : 20` (spaces only around the operators of a value with a `?`)
 + HSPICE's model selector: the model bin (`nch.1`, `nch.2`, ...) each MOSFET uses (`models`)
 
 ## Model selection
@@ -319,6 +320,10 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   `.connect` of an `.alter` block is not applied (answers describe the
   first run). `golden/NOTES.md`, "Choices not probed", lists each choice;
   the decks of `scripts/hspice_kit/connect` would settle them.
+- A conditional value without quotes (`.param y = a > b ? 10 : 20`) is
+  read as the whole expression, but HSPICE was not asked about these forms:
+  `golden/NOTES.md`, "Choices not probed", says what the parser reads, and
+  `scripts/hspice_kit/unquoted_ternary/` holds the decks that would ask.
 - Some decks that HSPICE rejects load with no Error. `golden/NOTES.md`,
   "Known differences", lists them with the reason for each. A query that
   reaches such a line usually gives the reason.

@@ -11,6 +11,7 @@ the `model_select` example (`cargo build --release --example model_select`).
 | `hspice_kit/cards/` | the HSPICE kit of the values of `.model` cards (`resolve_model`); its results are stored, and `query/tests/cards_kit.rs` checks its answers | `hspice_kit/cards/README.md` |
 | `hspice_kit/connect/` | the HSPICE probes of `.connect` (25 decks, one folder each, not run yet): each asks one choice that netlist-db took from the manual | `hspice_kit/connect/README.md` |
 | `hspice_kit/rounds/` | the record of the comparison rounds against HSPICE (frozen; not a test suite) | `hspice_kit/rounds/README.md` |
+| `hspice_kit/unquoted_ternary/` | probe decks, not yet run, of conditional values without quotes (`.param x = a > b ? 1k : 2k`): one question each, with what netlist-db reads | `hspice_kit/unquoted_ternary/README.md` |
 | `verify_params/` | random decks checked against `pref.py`, a separate model of the rules (and ngspice), and hand-designed decks with known answers (`torture.py`) | `verify_params/README.md` |
 | `parhier_probe.sp`, `parhier_probe.py` | a deck of numbered cases of parameter scope and binning, and the script that prints netlist-db's answer to each case and, given HSPICE's `.mt0` files, compares | the docstring of `parhier_probe.py` |
 | `gen_big_netlist.py`, `check_model_usage.py` | a deck of 300 million MOSFETs (30 MB) with its model counts computed by the generator, and the check of `model_select --summary` against those counts | the docstrings |
