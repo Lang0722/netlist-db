@@ -22,7 +22,7 @@ mod syntax;
 pub(crate) use block::{ReadBlock, Sum};
 pub(crate) use edges::DefLine;
 pub(crate) use facts::{FileFacts, WantWords, Words, is_dspf_file, read_facts};
-pub(crate) use lines::{Ahead, LineStart, Lines};
+pub(crate) use lines::{Ahead, DecodeNotes, LineStart, Lines};
 pub(crate) use scanner::{BLOCK_LIMIT, BlockLimit, ParserReads, Scanner, Sink, StopAt};
 pub(crate) use syntax::{Chars, NodeRecord, RcLetter, rc_words};
 

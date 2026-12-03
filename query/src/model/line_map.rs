@@ -4,14 +4,21 @@
 //! the text, so that every answer and diagnostic names the lines of the
 //! file.
 
+/// Lines that follow each other in the text and in the file: from line
+/// `text` of the text, which is line `file` of the file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Run {
+    text: u32,
+    file: u32,
+}
+
 /// The line of the file of each line of a text that left lines out: runs
 /// of lines that follow each other in both, one entry per run (so one per
 /// place where lines were left out).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LineMap {
-    /// (the first line of a run in the text, its line in the file), in
-    /// order.
-    runs: Vec<(u32, u32)>,
+    /// The runs, in order.
+    runs: Vec<Run>,
     /// The lines of the text.
     lines: u32,
 }
@@ -24,9 +31,12 @@ impl LineMap {
         let follows = self
             .runs
             .last()
-            .is_some_and(|&(t, f)| f + (text_line - t) == file_line);
+            .is_some_and(|r| r.file + (text_line - r.text) == file_line);
         if !follows {
-            self.runs.push((text_line, file_line));
+            self.runs.push(Run {
+                text: text_line,
+                file: file_line,
+            });
         }
     }
 
@@ -41,16 +51,16 @@ impl LineMap {
         if text_line == 0 {
             return 0;
         }
-        let at = self.runs.partition_point(|&(t, _)| t <= text_line);
+        let at = self.runs.partition_point(|r| r.text <= text_line);
         match at.checked_sub(1).map(|k| self.runs[k]) {
-            Some((t, f)) => f + (text_line - t),
+            Some(r) => r.file + (text_line - r.text),
             None => text_line,
         }
     }
 
     /// No line was left out (line `k` of the text is line `k` of the file).
     pub(crate) fn is_identity(&self) -> bool {
-        self.runs.iter().all(|&(t, f)| t == f)
+        self.runs.iter().all(|r| r.text == r.file)
     }
 
     /// Frees the spare capacity.
@@ -61,7 +71,7 @@ impl LineMap {
 
 #[cfg(test)]
 mod tests {
-    use super::LineMap;
+    use super::{LineMap, Run};
 
     #[test]
     fn lines_of_the_file() {
@@ -69,7 +79,8 @@ mod tests {
         for f in [1, 2, 3, 7, 8, 20] {
             m.push(f);
         }
-        assert_eq!(m.runs, [(1, 1), (4, 7), (6, 20)]);
+        let run = |text, file| Run { text, file };
+        assert_eq!(m.runs, [run(1, 1), run(4, 7), run(6, 20)]);
         let got: Vec<u32> = (0..=8).map(|t| m.file_line(t)).collect();
         assert_eq!(got, [0, 1, 2, 3, 7, 8, 20, 21, 22]);
         assert_eq!(m.lines(), 6);

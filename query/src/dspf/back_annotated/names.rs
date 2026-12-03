@@ -128,8 +128,8 @@ pub(in crate::dspf) struct Misses {
 }
 
 impl Misses {
-    fn add(&mut self, record: bool, example: impl FnOnce() -> String) {
-        if record {
+    fn add(&mut self, of: NameOf, example: impl FnOnce() -> String) {
+        if of == NameOf::Record {
             self.records += 1;
         } else {
             self.blocks += 1;
@@ -149,6 +149,22 @@ pub(in crate::dspf) struct PinCounts {
     pub(in crate::dspf) by_letter: usize,
 }
 
+/// A `*|I` path read without its first letter: as written, and as read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(in crate::dspf) struct LetterExample {
+    pub(in crate::dspf) written: String,
+    pub(in crate::dspf) read: String,
+}
+
+/// What a name of the file that does not resolve is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NameOf {
+    /// The name of a `*|NET` block.
+    Block,
+    /// The instance path of a `*|I` record.
+    Record,
+}
+
 /// How the names of a back-annotated file fit the netlist.
 #[derive(Debug, Default)]
 pub(in crate::dspf) struct NameFit {
@@ -160,7 +176,7 @@ pub(in crate::dspf) struct NameFit {
     pub(in crate::dspf) misses: [Misses; 4],
     pub(in crate::dspf) pins: PinCounts,
     /// The first record read without its letter: as written, and as read.
-    pub(in crate::dspf) letter_example: Option<(String, String)>,
+    pub(in crate::dspf) letter_example: Option<LetterExample>,
     /// A `*|NET` or `*|I` name holds the divider.
     pub(in crate::dspf) hierarchical: bool,
 }
@@ -234,7 +250,7 @@ impl<'n> Resolver<'n> {
             Err(miss) => {
                 let why = self.miss_text(above, miss);
                 self.fit.misses[Reason::InstanceMissing.idx()]
-                    .add(false, || format!("`{name}` ({why})"));
+                    .add(NameOf::Block, || format!("`{name}` ({why})"));
                 return;
             }
         };
@@ -243,8 +259,9 @@ impl<'n> Resolver<'n> {
         let key = self.net.asked_key(local);
         if !def_has_net(self.net, def, key) {
             let place = self.place(at);
-            self.fit.misses[Reason::NetMissing.idx()]
-                .add(false, || format!("`{name}` (no net `{local}` in {place})"));
+            self.fit.misses[Reason::NetMissing.idx()].add(NameOf::Block, || {
+                format!("`{name}` (no net `{local}` in {place})")
+            });
             return;
         }
         self.fit
@@ -266,7 +283,10 @@ impl<'n> Resolver<'n> {
                     self.fit.pins.by_letter += 1;
                     self.fit
                         .letter_example
-                        .get_or_insert_with(|| (inst.to_owned(), inst[1..].to_owned()));
+                        .get_or_insert_with(|| LetterExample {
+                            written: inst.to_owned(),
+                            read: inst[1..].to_owned(),
+                        });
                     found
                 }
                 None => {
@@ -277,7 +297,8 @@ impl<'n> Resolver<'n> {
                         Reason::InstanceMissing
                     };
                     let why = self.miss_text(inst, miss);
-                    self.fit.misses[reason.idx()].add(true, || format!("`{inst}` ({why})"));
+                    self.fit.misses[reason.idx()]
+                        .add(NameOf::Record, || format!("`{inst}` ({why})"));
                     return;
                 }
             },
@@ -287,7 +308,7 @@ impl<'n> Resolver<'n> {
             Some(why) => {
                 let d = self.chars.delimiter;
                 self.fit.misses[Reason::PinUnknown.idx()]
-                    .add(true, || format!("`{inst}{d}{pin}` ({why})"));
+                    .add(NameOf::Record, || format!("`{inst}{d}{pin}` ({why})"));
             }
         }
     }
@@ -391,7 +412,12 @@ mod tests {
     fn misses_cap_examples() {
         let mut m = Misses::default();
         for k in 0..9 {
-            m.add(k % 2 == 0, || k.to_string());
+            let of = if k % 2 == 0 {
+                super::NameOf::Record
+            } else {
+                super::NameOf::Block
+            };
+            m.add(of, || k.to_string());
         }
         assert_eq!((m.records, m.blocks, m.examples.len()), (5, 4, EXAMPLES));
     }

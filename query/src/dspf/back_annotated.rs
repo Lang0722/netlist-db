@@ -6,7 +6,7 @@
 mod names;
 mod terminal;
 
-pub(super) use names::{BlocksBelow, Misses, NameFit, PinCounts, Reason};
+pub(super) use names::{BlocksBelow, LetterExample, Misses, NameFit, PinCounts, Reason};
 
 use super::{
     BackAnnotatedDspf, Dspf, DspfBlocks, FitSummary, Target,

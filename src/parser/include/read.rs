@@ -167,15 +167,23 @@ enum Source {
     Supplied(DecodedText),
 }
 
-/// The text of `path`: with `whole` (the file is read as a whole, not for a
-/// `.lib` section), the text that `ParseOptions::supply` gives for it, else
-/// its bytes. An include line must name a regular file: a device or a FIFO
+/// How much of a file a read is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReadFor {
+    /// The whole file: its text can be supplied (`ParseOptions::supply`).
+    Whole,
+    /// The `.lib` sections of a library file.
+    Sections,
+}
+
+/// The text of `path`: for a [`ReadFor::Whole`] read, the text that
+/// `ParseOptions::supply` gives for it, else its bytes. An include line must name a regular file: a device or a FIFO
 /// can give text with no end, or no text.
 async fn read_source(
     manager: &ParseManager,
     path: &Path,
     reader: Reader,
-    whole: bool,
+    read_for: ReadFor,
 ) -> std::io::Result<Source> {
     let _open = manager
         .open_files
@@ -188,7 +196,9 @@ async fn read_source(
             "not a regular file",
         ));
     }
-    if whole && let Some(supply) = &manager.supply {
+    if read_for == ReadFor::Whole
+        && let Some(supply) = &manager.supply
+    {
         let supply = supply.0.clone();
         let at = path.to_path_buf();
         let supplied = tokio::task::spawn_blocking(move || supply(&at))
@@ -263,7 +273,7 @@ async fn load_text(
                 .or_default()
                 .clone();
             cell.get_or_init(|| async {
-                read_source(manager, file_path, Reader::Include, false)
+                read_source(manager, file_path, Reader::Include, ReadFor::Sections)
                     .await
                     .map(|source| Arc::new(decoded(source).0))
                     .map_err(|e| (e.kind(), e.to_string()))
@@ -273,14 +283,12 @@ async fn load_text(
             .map(LibText::Shared)
             .map_err(|(kind, msg)| std::io::Error::new(kind, msg))
         }
-        FileId::Include { .. } => {
-            read_source(manager, file_path, reader, true)
-                .await
-                .map(|source| {
-                    let (text, joins) = decoded(source);
-                    LibText::Own(text, joins)
-                })
-        }
+        FileId::Include { .. } => read_source(manager, file_path, reader, ReadFor::Whole)
+            .await
+            .map(|source| {
+                let (text, joins) = decoded(source);
+                LibText::Own(text, joins)
+            }),
     }
 }
 

@@ -7,7 +7,11 @@
 //! element. A path that names nothing gets the error of the walk, with the
 //! parasitic names among its suggestions.
 
-use super::{IncludedDspf, reread::NamedLine};
+use super::{
+    IncludedDspf,
+    format::RcLetter,
+    reread::{Named, NamedLine},
+};
 use crate::{
     LoadOptions, Netlist,
     api::QueryError,
@@ -26,6 +30,15 @@ use netlist_db::{
 };
 use std::{path::PathBuf, sync::Arc};
 
+/// The instance (or the root) of a path whose definition has an included
+/// DSPF, where the parasitic names of the rest of the path are.
+struct DspfScope {
+    walk: Walk,
+    /// Where the rest of the path starts.
+    rest_at: usize,
+    def: DefId,
+}
+
 impl Netlist {
     /// Walks `path` to an element (see [`walk`]): in a deck that includes a
     /// DSPF, a path that names no element of the model can name a
@@ -40,7 +53,12 @@ impl Netlist {
             return Err(err);
         }
         let full = path.trim();
-        let Some((w, pos, def)) = self.dspf_scope_of(full) else {
+        let Some(DspfScope {
+            walk: w,
+            rest_at: pos,
+            def,
+        }) = self.dspf_scope_of(full)
+        else {
             return Err(err);
         };
         let rest = &full[pos..];
@@ -51,16 +69,17 @@ impl Netlist {
         // a name asked again that named nothing is not looked for again
         let close = match self.on_demand.missed(def, &lower) {
             Some(close) => close,
-            None => {
-                let (line, close) = self.parasitic_named(def, rest)?;
-                if let Some(found) = line {
+            None => match self.parasitic_named(def, rest)? {
+                Named::Found(found) => {
                     let i = self.keep_parasitic(def, &found)?;
                     self.on_demand.name(def, &lower, i);
                     return w.into_element(i, rest).ok_or(err);
                 }
-                self.on_demand.miss(def, &lower, &close);
-                close
-            }
+                Named::Missing(close) => {
+                    self.on_demand.miss(def, &lower, &close);
+                    close
+                }
+            },
         };
         let segment = rest.split('.').next().unwrap_or(rest);
         let close = if segment.len() < rest.len() {
@@ -68,7 +87,7 @@ impl Netlist {
         } else {
             Some(close)
         };
-        Err(self.walk_error_in(def, full, pos, err, close)?)
+        Err(self.walk_error_in(def, full, pos, err, close))
     }
 
     /// The error `err` of the walk of `path` (a walk that failed), with
@@ -79,18 +98,19 @@ impl Netlist {
         if !self.has_included_dspf() {
             return err;
         }
-        let Some((_, pos, def)) = self.dspf_scope_of(full) else {
+        let Some(DspfScope {
+            rest_at: pos, def, ..
+        }) = self.dspf_scope_of(full)
+        else {
             return err;
         };
-        match self.walk_error_in(def, full, pos, err, None) {
-            Ok(e) | Err(e) => e,
-        }
+        self.walk_error_in(def, full, pos, err, None)
     }
 
     /// The longest instance path of `full` before a `.` (or the root)
     /// whose definition has an included DSPF: its walk, where the rest
     /// starts, and the definition.
-    fn dspf_scope_of(&self, full: &str) -> Option<(Walk, usize, DefId)> {
+    fn dspf_scope_of(&self, full: &str) -> Option<DspfScope> {
         let mut at = None;
         for (p, _) in full.rmatch_indices('.') {
             if let Ok(w) = walk(self, &full[..p], Want::Instance)
@@ -106,12 +126,17 @@ impl Netlist {
         };
         let def = w.scope_def()?;
         self.included_dspf(def)?;
-        Some((w, pos, def))
+        Some(DspfScope {
+            walk: w,
+            rest_at: pos,
+            def,
+        })
     }
 
     /// [`Netlist::dspf_walk_error`] for the rest of `full` from `pos` in
     /// definition `def` (`close`: the close parasitic names of its first
-    /// name, when read already).
+    /// name, when read already). An error of the read of the file is the
+    /// answer then.
     fn walk_error_in(
         &self,
         def: DefId,
@@ -119,9 +144,9 @@ impl Netlist {
         pos: usize,
         err: QueryError,
         close: Option<Vec<String>>,
-    ) -> Result<QueryError, QueryError> {
+    ) -> QueryError {
         let QueryError::NotFound { what, name, .. } = err else {
-            return Ok(err);
+            return err;
         };
         let rest = &full[pos..];
         let lower = full.to_ascii_lowercase();
@@ -130,21 +155,24 @@ impl Netlist {
         let close = match close {
             Some(c) => c,
             None => {
-                let (device, close) = self.parasitic_named(def, segment)?;
-                if let Some(device) = device
-                    && segment.len() < rest.len()
-                {
-                    let kind = if device.statement.trim_start().starts_with(['r', 'R']) {
-                        "resistor"
-                    } else {
-                        "capacitor"
-                    };
-                    return Ok(QueryError::BadArgument(format!(
-                        "`{above}{}` is a {kind}, not a subckt instance: the path cannot go on below it",
-                        segment.to_ascii_lowercase()
-                    )));
+                let named = match self.parasitic_named(def, segment) {
+                    Ok(named) => named,
+                    Err(read) => return read,
+                };
+                match named {
+                    Named::Found(device) if segment.len() < rest.len() => {
+                        let kind = match device.letter {
+                            RcLetter::R => "resistor",
+                            RcLetter::C => "capacitor",
+                        };
+                        return QueryError::BadArgument(format!(
+                            "`{above}{}` is a {kind}, not a subckt instance: the path cannot go on below it",
+                            segment.to_ascii_lowercase()
+                        ));
+                    }
+                    Named::Found(_) => Vec::new(),
+                    Named::Missing(close) => close,
                 }
-                close
             }
         };
         let d = &self.defs[def.idx()];
@@ -160,11 +188,11 @@ impl Netlist {
             })
             .collect();
         let names = model.chain(kept.iter().map(|(n, s)| (n.as_str(), s.clone())));
-        Ok(QueryError::NotFound {
+        QueryError::NotFound {
             what,
             name,
             suggestions: suggest(segment, names),
-        })
+        }
     }
 
     /// The kept element of the parasitic line `found` of definition `def`

@@ -52,7 +52,16 @@ pub(crate) struct NodeFacts {
 pub(crate) struct NamedLine<'d> {
     pub(crate) dspf: &'d IncludedDspf,
     pub(crate) line: u32,
+    pub(crate) letter: RcLetter,
     pub(crate) statement: String,
+}
+
+/// What [`Netlist::parasitic_named`] finds.
+pub(crate) enum Named<'d> {
+    Found(NamedLine<'d>),
+    /// No parasitic line has the name: the close element names (as
+    /// written), for a "not found" answer.
+    Missing(Vec<String>),
 }
 
 /// The sink of a read of the blocks of one DSPF for one definition:
@@ -297,11 +306,7 @@ impl Netlist {
     /// The first parasitic line of definition `def` whose element is named
     /// `name` (any letter case), and the close element names of its
     /// parasitic lines (as written) for a "not found" answer.
-    pub(crate) fn parasitic_named(
-        &self,
-        def: DefId,
-        name: &str,
-    ) -> Result<(Option<NamedLine<'_>>, Vec<String>), QueryError> {
+    pub(crate) fn parasitic_named(&self, def: DefId, name: &str) -> Result<Named<'_>, QueryError> {
         let lower = name.to_ascii_lowercase();
         let mut found = None;
         let mut close: FxMap<Box<str>, String> = FxMap::default();
@@ -314,7 +319,7 @@ impl Netlist {
                     }
                     let n = b.rc_name(l);
                     if found.is_none() && n == lower {
-                        found = b.statement(k).map(|s| (l.line, s.to_owned()));
+                        found = b.statement(k).map(|s| (l.line, l.letter, s.to_owned()));
                     }
                     if near(name, n) && !close.contains_key(n) {
                         let written = b.statement(k).and_then(|s| {
@@ -325,18 +330,16 @@ impl Netlist {
                 }
                 found.is_some()
             })?;
-            if let Some((line, statement)) = found.take() {
-                return Ok((
-                    Some(NamedLine {
-                        dspf: d,
-                        line,
-                        statement,
-                    }),
-                    Vec::new(),
-                ));
+            if let Some((line, letter, statement)) = found.take() {
+                return Ok(Named::Found(NamedLine {
+                    dspf: d,
+                    line,
+                    letter,
+                    statement,
+                }));
             }
         }
-        Ok((None, close.into_values().collect()))
+        Ok(Named::Missing(close.into_values().collect()))
     }
 
     /// Lines `first + k` for each `k` of `offsets` (consecutive, in order)

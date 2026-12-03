@@ -5,7 +5,7 @@
 //! not resolve).
 
 use super::{
-    back_annotated::{Misses, NameFit, Reason},
+    back_annotated::{LetterExample, Misses, NameFit, Reason},
     format::{BLOCK_LIMIT, DspfNet, ReadError},
     included::IncludedRead,
 };
@@ -46,7 +46,7 @@ pub(super) fn fit_diags(fit: &NameFit, place: &FitPlace<'_>) -> Vec<Diag> {
         .iter()
         .filter_map(|&r| reason_diag(r, &fit.misses[r as usize], place))
         .collect();
-    if let Some((written, read)) = &fit.letter_example {
+    if let Some(LetterExample { written, read }) = &fit.letter_example {
         let n = fit.pins.by_letter;
         out.push(Diag {
             level: Level::Info,
@@ -267,7 +267,7 @@ pub(super) fn scope_unknown(scope: Option<&str>, file: &str, loc: LocIdx) -> Dia
 mod tests {
     use super::{FitPlace, fit_diags};
     use crate::{
-        dspf::back_annotated::{NameFit, Reason},
+        dspf::back_annotated::{LetterExample, NameFit, Reason},
         model::LocIdx,
     };
 
@@ -282,7 +282,10 @@ mod tests {
         p.records = 1;
         p.examples = vec!["`XB0/XI0/MN1:Q` (a mosfet)".to_owned()];
         fit.pins.by_letter = 3;
-        fit.letter_example = Some(("MXB0/XI0/MN1".to_owned(), "XB0/XI0/MN1".to_owned()));
+        fit.letter_example = Some(LetterExample {
+            written: "MXB0/XI0/MN1".to_owned(),
+            read: "XB0/XI0/MN1".to_owned(),
+        });
         let place = FitPlace {
             file: "top.dspf",
             loc: LocIdx { file: 0, line: 2 },

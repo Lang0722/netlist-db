@@ -159,7 +159,7 @@ struct FoundNet<'a> {
 /// A pin of the physical view: of an element of the model (its index and
 /// the pin), or of a parasitic line (its index in `FoundNet::parasitic`).
 enum Merged {
-    Device(u32, u32),
+    Device { elem: u32, pin: u32 },
     Parasitic(usize),
 }
 
@@ -564,7 +564,7 @@ impl Netlist {
             let merged = self.merged_pins(def, &found.pins, &found.parasitic);
             let mut notes = PinNotes::new();
             let paged = page(merged.into_iter(), page_req)?.map(|p| match p {
-                Merged::Device(i, k) => {
+                Merged::Device { elem: i, pin: k } => {
                     let e = &d.elements[i as usize];
                     Conn {
                         element: self.syms.name(e.name).to_owned(),
@@ -643,12 +643,12 @@ impl Netlist {
                 if pos[i as usize] > p.line {
                     break;
                 }
-                out.push(Merged::Device(i, k));
+                out.push(Merged::Device { elem: i, pin: k });
                 dev.next();
             }
             out.push(Merged::Parasitic(j));
         }
-        out.extend(dev.map(|&(i, k)| Merged::Device(i, k)));
+        out.extend(dev.map(|&(i, k)| Merged::Device { elem: i, pin: k }));
         out
     }
 

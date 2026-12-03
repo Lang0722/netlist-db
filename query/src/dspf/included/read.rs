@@ -7,8 +7,9 @@
 
 use crate::{
     dspf::format::{
-        Ahead, BLOCK_LIMIT, BlockLimit, DefLine, DspfNet, LineStart, Lines, NodeRecord,
-        ParserReads, ReadBlock, Scanner, Sink, Source, Stamp, WantWords, Words, read_facts,
+        Ahead, BLOCK_LIMIT, BlockLimit, DecodeNotes, DefLine, DspfNet, LineStart, Lines,
+        NodeRecord, ParserReads, ReadBlock, Scanner, Sink, Source, Stamp, WantWords, Words,
+        read_facts,
     },
     model::LineMap,
     names::{FxMap, FxSet},
@@ -75,8 +76,8 @@ pub(crate) fn read_included_with(
     let sink = IncludedSink {
         words: heads.words.unwrap_or_default(),
         divider: heads.facts.chars.divider,
-        notes: [heads.notes.first_non_utf8, heads.notes.first_lone_cr],
-        note_lines: [None, None],
+        notes: heads.notes,
+        note_lines: DecodeNotes::default(),
         text: String::new(),
         lines: LineMap::default(),
         blocks: Vec::with_capacity(heads.names.len()),
@@ -99,8 +100,8 @@ pub(crate) fn read_included_with(
     k.text.shrink_to_fit();
     let decoded = DecodedText {
         text: std::mem::take(&mut k.text),
-        first_non_utf8: k.note_lines[0],
-        lone_cr: k.note_lines[1].into_iter().collect(),
+        first_non_utf8: k.note_lines.first_non_utf8,
+        lone_cr: k.note_lines.first_lone_cr.into_iter().collect(),
     };
     let read = IncludedRead {
         source: Source {
@@ -130,9 +131,10 @@ struct IncludedSink {
     words: Words,
     divider: char,
     /// The first line with a byte that is not UTF-8 and the first line
-    /// that a lone CR ends, and their lines in the text.
-    notes: [Option<u32>; 2],
-    note_lines: [Option<u32>; 2],
+    /// that a lone CR ends (lines of the file), and their lines in the
+    /// text.
+    notes: DecodeNotes,
+    note_lines: DecodeNotes,
     text: String,
     lines: LineMap,
     blocks: Vec<IncludedBlock>,
@@ -226,17 +228,21 @@ impl Sink for IncludedSink {
     }
 
     fn line(&mut self, line: u32, full: &str, read: ParserReads) {
-        let note = self.notes.iter().position(|&n| n == Some(line));
+        let note = [self.notes.first_non_utf8, self.notes.first_lone_cr].contains(&Some(line));
         if read == ParserReads::Yes {
             self.text.push_str(full);
-        } else if note.is_some() {
+        } else if note {
             self.text.push('\n');
         } else {
             return;
         }
         self.lines.push(line);
-        if let Some(k) = note {
-            self.note_lines[k] = Some(self.lines.lines());
+        let at = Some(self.lines.lines());
+        if self.notes.first_non_utf8 == Some(line) {
+            self.note_lines.first_non_utf8 = at;
+        }
+        if self.notes.first_lone_cr == Some(line) {
+            self.note_lines.first_lone_cr = at;
         }
     }
 }
