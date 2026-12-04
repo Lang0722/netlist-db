@@ -1233,3 +1233,25 @@ fn dspf_flat_levels_of_every_block() {
         n2.caveats
     );
 }
+
+/// A block whose parasitic lines are in no definition (a `.SUBCKT` line
+/// that the parser skips) goes to the fallback, the top level here, and
+/// its parasitics are counted there.
+#[test]
+fn dspf_fallback_block_is_counted() {
+    let dspf =
+        "*|DSPF 1.5\n.SUBCKT\n*|NET A 1e-15\n*|P (A I 0 0 0)\nR1 A A:1 5\nC1 A:1 0 1f\n.ENDS\n";
+    let main = "* t\n.include 'x.dspf'\nv1 a 0 1\n.end\n";
+    let d = write_deck("fallback_count", &[("main.sp", main), ("x.dspf", dspf)]);
+    let net = load(&d.main);
+    let s = net.summary();
+    assert_eq!((s.dspf[0].resistors, s.dspf[0].capacitors), (1, 1));
+    let par = s.expanded_parasitics.clone().unwrap_or_default();
+    assert_eq!(
+        (par.get("resistor").copied(), par.get("capacitor").copied()),
+        (Some(1), Some(1)),
+        "{par:?}"
+    );
+    let a = info(&net, "", "a", NetView::Logical);
+    assert_eq!(a.parasitics.map(|p| p.r_count), Some(1));
+}

@@ -60,7 +60,6 @@ pub(crate) fn attach_included(net: &mut Netlist, files: IncludedFiles) -> Vec<Di
         diags.extend(stray_diag(f, read.stray.count, read.stray.first_line));
         diags.extend(too_large_diag(f, read.blocks.iter().map(|b| &b.net)));
         let top = files.file_defs.get(f).map_or(&[][..], Vec::as_slice);
-        let defs = DefsByLine::new(net, f, top);
         let IncludedRead {
             source,
             blocks,
@@ -74,13 +73,14 @@ pub(crate) fn attach_included(net: &mut Netlist, files: IncludedFiles) -> Vec<Di
             .as_deref()
             .and_then(|n| found_def(net, n))
             .unwrap_or(ROOT);
+        let defs = DefsByLine::new(net, f, top, fallback);
         let blocks: Vec<HeldBlock> = blocks.into_iter().map(|b| held_block(net, b)).collect();
         for b in &blocks {
-            for &d in defs.of(b.def) {
+            for &d in defs.holders(b.def) {
                 net.parasitic_counts[d.idx()].add(&b.net);
             }
         }
-        for g in group_by_def(&defs, fallback, blocks) {
+        for g in group_by_def(&defs, blocks) {
             // the levels of the parasitic lines of every block of the group
             let mut prefixes = FxSet::default();
             for p in g.def_lines.iter().filter_map(|l| names.get(l)) {
@@ -100,12 +100,15 @@ struct DefsByLine {
     /// By the line of a `.SUBCKT` of the file: its definitions (one for
     /// each place that includes the file), in order.
     subckt: FxMap<u32, Vec<DefId>>,
+    /// The definition of a block whose lines are of none: that of the
+    /// first `.SUBCKT` of the file, or the top level.
+    fallback: DefId,
 }
 
 impl DefsByLine {
     /// The definitions of the lines of file `f`; `top`: those of its
-    /// top-level lines.
-    fn new(net: &Netlist, f: usize, top: &[DefId]) -> Self {
+    /// top-level lines; `fallback`: see [`DefsByLine::holders`].
+    fn new(net: &Netlist, f: usize, top: &[DefId], fallback: DefId) -> Self {
         let mut subckt: FxMap<u32, Vec<DefId>> = FxMap::default();
         for (i, d) in net.defs.iter().enumerate() {
             if d.loc.file as usize == f {
@@ -115,7 +118,22 @@ impl DefsByLine {
         let mut top = top.to_vec();
         top.sort_unstable();
         top.dedup();
-        DefsByLine { top, subckt }
+        DefsByLine {
+            top,
+            subckt,
+            fallback,
+        }
+    }
+
+    /// The definitions that hold a block whose first parasitic line is in
+    /// `at`: those of its lines, else (no parasitic line, or lines of no
+    /// definition) the fallback. A block is attached to them and its
+    /// parasitics are counted there.
+    fn holders(&self, at: Option<DefLine>) -> &[DefId] {
+        match self.of(at) {
+            [] => std::slice::from_ref(&self.fallback),
+            some => some,
+        }
     }
 
     /// The definitions that the lines in `at` were lowered into (none for
@@ -169,18 +187,16 @@ struct DefGroup {
 }
 
 /// The blocks grouped by definition, in the order of their first block: a
-/// block goes to each definition of its lines, a block with none (no
-/// parasitic line, or lines of no definition) to `fallback`.
-fn group_by_def(defs: &DefsByLine, fallback: DefId, blocks: Vec<HeldBlock>) -> Vec<DefGroup> {
+/// block goes to each of its holders ([`DefsByLine::holders`]).
+fn group_by_def(defs: &DefsByLine, blocks: Vec<HeldBlock>) -> Vec<DefGroup> {
     let mut groups: Vec<DefGroup> = Vec::new();
     let mut by_def: FxMap<DefId, usize> = FxMap::default();
     for b in blocks {
         let def_line = b.def;
-        let targets = match defs.of(b.def) {
-            [] => std::slice::from_ref(&fallback),
-            some => some,
-        };
-        let (last, others) = targets.split_last().expect("one definition at least");
+        let (last, others) = defs
+            .holders(b.def)
+            .split_last()
+            .expect("one definition at least");
         for &def in others {
             add_to_group(&mut groups, &mut by_def, def, def_line, b.net.clone());
         }
