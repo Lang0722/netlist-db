@@ -54,6 +54,9 @@ pub(crate) struct DspfNet {
     /// It was over the size that is held: its R and C were counted with no
     /// connectivity check.
     pub(crate) unchecked: bool,
+    /// Its `*|P`, `*|I` and `*|S` records that came once it was over that
+    /// size: counted (in `pins`, but for `*|S`), not read.
+    pub(crate) records_past_limit: u32,
 }
 
 impl DspfNet {
@@ -73,6 +76,7 @@ impl DspfNet {
             index: b.index,
             at: b.start,
             unchecked: b.unchecked,
+            records_past_limit: b.records_past_limit,
         }
     }
 }

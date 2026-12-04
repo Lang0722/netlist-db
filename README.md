@@ -335,8 +335,9 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   not for its parasitic lines: the load reads the file twice as a stream
   and keeps one entry per `*|NET` block. A block larger than 256 MiB is
   not held: its R and C lines are counted as parasitics without the check
-  that they connect to the net (Warning `dspf_block_too_large`, and a
-  caveat on its parasitics). What needs the parasitic lines reads the file
+  that they connect to the net, and its `*|P`, `*|I` and `*|S` records
+  past that size are counted and not read (Warning
+  `dspf_block_too_large`, and a caveat on its parasitics). What needs the parasitic lines reads the file
   again, a read of the blocks of the definition: the physical view of a
   net (every block, since a coupling capacitor of another block can be on
   its nodes), a node or a parasitic element that only the parasitic lines

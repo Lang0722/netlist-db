@@ -12,8 +12,8 @@ use super::{
         FitPlace, file_missing, fit_diags, read_failed, scope_unknown, too_large, unmatched_diag,
     },
     format::{
-        Ahead, BLOCK_LIMIT, BlockLimit, DspfNet, LineStart, Lines, ReadBlock, ReadError, Scanner,
-        Sink, Source, Stamp, WantWords, read_facts,
+        Ahead, BlockLimit, DspfNet, LineStart, Lines, ReadBlock, ReadError, Scanner, Sink, Source,
+        Stamp, WantWords, read_facts,
     },
     found_def,
 };
@@ -135,7 +135,7 @@ fn back_annotate(
         resolver,
         nets: Vec::with_capacity(keys.len()),
     };
-    let sink = Scanner::new(&source.facts, sink, BlockLimit(BLOCK_LIMIT)).run(&mut lines)?;
+    let sink = Scanner::new(&source.facts, sink, BlockLimit::FULL).run(&mut lines)?;
     // the second pass read the blocks that the first named: the keys of
     // the first go with them
     stamp.check(path)?;

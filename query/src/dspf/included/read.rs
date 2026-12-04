@@ -7,9 +7,8 @@
 
 use crate::{
     dspf::format::{
-        Ahead, BLOCK_LIMIT, BlockLimit, DecodeNotes, DefLine, DspfNet, LineStart, Lines,
-        NodeRecord, ParserReads, ReadBlock, Scanner, Sink, Source, Stamp, WantWords, Words,
-        read_facts,
+        Ahead, BlockLimit, DecodeNotes, DefLine, DspfNet, LineStart, Lines, NodeRecord,
+        ParserReads, ReadBlock, Scanner, Sink, Source, Stamp, WantWords, Words, read_facts,
     },
     model::LineMap,
     names::{FxMap, FxSet},
@@ -63,7 +62,7 @@ pub(crate) struct ParasiticNames {
 /// Reads the DSPF at `path` for the parser: the text it reads, and what
 /// the load holds.
 pub(crate) fn read_included(path: &Path) -> io::Result<(DecodedText, IncludedRead)> {
-    read_included_with(path, BlockLimit(BLOCK_LIMIT))
+    read_included_with(path, BlockLimit::FULL)
 }
 
 /// [`read_included`] with the block limit `limit`.
@@ -259,7 +258,7 @@ mod tests {
         let path = dir.join("t.dspf");
         let text = "*|DSPF 1.0\n.SUBCKT t A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\nR1 A A:1 10\n+ $ comment\nC1 A:1 0 1f\n*|NET B 2e-15\n*|P (B I 0 0 0)\nR2 B B:1 1\nR3 B:1 B:2 2\nRX B:2 A 5\nC2 B:2 0 1f\n* Instance Section\nM1 A B 0 0 n\n.ENDS\n";
         std::fs::write(&path, text).unwrap();
-        let (kept, read) = read_included_with(&path, BlockLimit(1 << 20)).unwrap();
+        let (kept, read) = read_included_with(&path, BlockLimit::at_most(1 << 20)).unwrap();
         // the records of the first block follow a line that the parser
         // reads; `RX` touches the net `A`: a device
         assert_eq!(
@@ -275,7 +274,7 @@ mod tests {
             (2, 3.0, 1, false)
         );
         // over the limit: counted with no connectivity check, not held
-        let (kept, read) = read_included_with(&path, BlockLimit(8)).unwrap();
+        let (kept, read) = read_included_with(&path, BlockLimit::at_most(8)).unwrap();
         let b = &read.blocks[1].net;
         assert_eq!((b.r.count, b.c.count, b.unchecked), (2, 1, true));
         assert!(!kept.text.contains("R3 "), "{}", kept.text);

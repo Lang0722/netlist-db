@@ -10,9 +10,13 @@ use super::{
     syntax::{NodeRecord, RcLetter},
 };
 
-/// A range of [`BlockBuf::names`] or [`BlockBuf::text`]. Both are under
-/// [`super::BLOCK_LIMIT`] plus one line (a line is at most
-/// [`super::lines::MAX_CHUNK`]), so the offsets fit a `u32`.
+/// A range of [`BlockBuf::names`] or [`BlockBuf::text`]. Each is under
+/// the block limit (at most [`super::BLOCK_LIMIT`], 256 MiB: see
+/// [`super::BlockLimit`]) plus one line (at most
+/// [`super::lines::MAX_CHUNK`] plus 4 MiB): the scanner checks the bytes
+/// held after each line that it holds, and holds nothing of a block once
+/// it is over the limit ([`BlockBuf::unchecked`]). So the offsets fit a
+/// `u32`.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct NameAt {
     start: u32,
@@ -144,16 +148,21 @@ pub(crate) struct BlockBuf {
     pub(crate) total_cap: Option<f64>,
     /// Where its `*|NET` line starts.
     pub(crate) start: LineStart,
-    /// The `*|P` and `*|I` records.
+    /// The `*|P` and `*|I` records (all of them, held or not).
     pub(crate) pins: u32,
-    /// The record of the net (its name), then those of the block.
+    /// The record of the net (its name), then those of the block that
+    /// came before it was over the limit.
     pub(crate) records: Vec<Record>,
     pub(crate) inst_pins: Vec<InstPinAt>,
     pub(crate) rc: Vec<RcLine>,
     /// The block was over the limit: its R and C lines were counted with
-    /// no connectivity check, in `tally`, and not held.
+    /// no connectivity check, in `tally`, and not held, and its records
+    /// from then on were counted, in `records_past_limit`, and not held.
     pub(crate) unchecked: bool,
     pub(crate) tally: Tally,
+    /// The `*|P`, `*|I` and `*|S` records that came once the block was
+    /// over the limit: counted, not held.
+    pub(crate) records_past_limit: u32,
     /// The names of the records and lines (lowercase), and the names of
     /// the `*|I` records as written.
     names: String,
@@ -309,14 +318,30 @@ impl BlockBuf {
             + size_of::<RcLine>() * self.rc.len()
             + size_of::<HeldLine>() * self.lines.len()
             + size_of::<Record>() * self.records.len()
+            + size_of::<InstPinAt>() * self.inst_pins.len()
     }
 
     /// Drops the R and C lines and the held lines (the block goes on
-    /// unchecked: only its records stay).
+    /// unchecked: only the records held so far stay, with their names).
     pub(crate) fn drop_lines(&mut self) {
         self.rc.clear();
         self.lines.clear();
         self.text.clear();
+        // the names of the R and C lines come after those of the records
+        // that came before them: the names of the records held stay
+        let records_end = self
+            .records
+            .iter()
+            .map(|r| r.name.end)
+            .chain(self.inst_pins.iter().map(|p| p.pin.end))
+            .max()
+            .unwrap_or(0);
+        self.names.truncate(records_end as usize);
+    }
+
+    /// Counts a record that came once the block was over the limit.
+    pub(crate) fn count_record_past_limit(&mut self) {
+        self.records_past_limit = self.records_past_limit.saturating_add(1);
     }
 
     fn clear(&mut self) {
@@ -329,6 +354,7 @@ impl BlockBuf {
         self.rc.clear();
         self.unchecked = false;
         self.tally = Tally::default();
+        self.records_past_limit = 0;
         self.names.clear();
         self.lines.clear();
         self.text.clear();

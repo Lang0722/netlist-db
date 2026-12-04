@@ -2,9 +2,10 @@
 //! Each `*|NET` block is held in a buffer until it ends ([`BlockEdges`]
 //! says where), classified ([`classify`]), handed to a [`Sink`], and
 //! dropped. A block over [`BlockLimit`] is not held: its R and C lines are
-//! counted as they come, without the connectivity check. For a sink that
-//! reads the text ([`Sink::TEXT`]), [`ParserText`] decides which lines the
-//! parser reads.
+//! counted as they come, without the connectivity check, and so are its
+//! records from then on. So what a block holds is bounded by the limit
+//! plus one line, whatever it holds. For a sink that reads the text
+//! ([`Sink::TEXT`]), [`ParserText`] decides which lines the parser reads.
 
 use super::{
     block::{BlockBuf, Held, ReadBlock},
@@ -20,9 +21,22 @@ use std::io;
 pub(crate) const BLOCK_LIMIT: usize = 256 << 20;
 
 /// The most bytes of one block that are held: a block over it is read
-/// without the connectivity check.
+/// without the connectivity check. It is at most [`BLOCK_LIMIT`], so the
+/// offsets of a block fit a `u32` (see `block::NameAt`).
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct BlockLimit(pub(crate) usize);
+pub(crate) struct BlockLimit(usize);
+
+impl BlockLimit {
+    /// The limit of the loader and of the reads again: [`BLOCK_LIMIT`].
+    pub(crate) const FULL: BlockLimit = BlockLimit(BLOCK_LIMIT);
+
+    /// A limit of `bytes`, at most [`BLOCK_LIMIT`] (a smaller one is for
+    /// the tests of a block over the limit).
+    #[cfg(test)]
+    pub(crate) fn at_most(bytes: usize) -> BlockLimit {
+        BlockLimit(bytes.min(BLOCK_LIMIT))
+    }
+}
 
 /// What a [`Scanner`] gives its sink, in file order: the lines of the file
 /// ([`Sink::line`], with [`Sink::TEXT`]), and each block once it ends
@@ -222,21 +236,26 @@ impl<'f, S: Sink> Scanner<'f, S> {
     }
 
     /// A `*|` record in a block (`rec` is after the `*|`): the `*|P`, `*|I`
-    /// and `*|S` records name its nodes.
+    /// and `*|S` records name its nodes. Past the limit, a record is
+    /// counted and not held.
     fn record(&mut self, line: &Line<'_>, rec: &str) {
         let delimiter = self.facts.chars.delimiter;
         let b = self.cur.as_mut().expect("in a block");
         if let Record::Node(kind, rest) = Record::of(rec) {
             if kind != NodeRecord::S {
-                b.pins += 1;
+                b.pins = b.pins.saturating_add(1);
             }
-            if let Some(node) = record_node(rest) {
-                b.add_record(kind, node);
-            }
-            if kind == NodeRecord::I
-                && let Some((instance, pin)) = inst_pin(rest, delimiter)
-            {
-                b.add_inst_pin(instance, pin);
+            if b.unchecked {
+                b.count_record_past_limit();
+            } else {
+                if let Some(node) = record_node(rest) {
+                    b.add_record(kind, node);
+                }
+                if kind == NodeRecord::I
+                    && let Some((instance, pin)) = inst_pin(rest, delimiter)
+                {
+                    b.add_inst_pin(instance, pin);
+                }
             }
         }
         self.inside(line, Held::Trivia);
@@ -314,7 +333,9 @@ impl<'f, S: Sink> Scanner<'f, S> {
 
     /// The block being read is over the limit: it is not held any more.
     /// Its R and C lines so far, and the next ones, are counted with no
-    /// connectivity check; its lines so far go to the sink now.
+    /// connectivity check; its lines so far go to the sink now; its records
+    /// so far stay (they are under the limit), and the next ones are
+    /// counted.
     fn overflow(&mut self) {
         let Some(mut b) = self.cur.take() else {
             return;
@@ -390,3 +411,6 @@ impl<'f, S: Sink> Scanner<'f, S> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

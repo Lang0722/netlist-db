@@ -141,7 +141,7 @@ impl IncludedDspf {
             each,
             stop: false,
         };
-        Scanner::new(&self.blocks.source.facts, sink, BlockLimit(BLOCK_LIMIT))
+        Scanner::new(&self.blocks.source.facts, sink, BlockLimit::FULL)
             .run_to(&mut lines, first.index, StopAt::Block(last.index))
             .map_err(|e| reread_error(self, ReadError::Io(e)))?;
         Ok(())

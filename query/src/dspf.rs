@@ -79,8 +79,9 @@
 //! included in two definitions gives its blocks to both). Memory follows
 //! the blocks, the `*|I` records and the devices, not the parasitic lines;
 //! a block over `format::BLOCK_LIMIT` (256 MiB) is not held: its R and C
-//! lines are counted without the connectivity check (Warning
-//! `dspf_block_too_large`).
+//! lines are counted without the connectivity check, and its records from
+//! then on are counted and not read (Warning `dspf_block_too_large`), so
+//! what one block holds is bounded by the limit, whatever it holds.
 //!
 //! # What is read again
 //!
@@ -244,11 +245,15 @@ impl DspfBlocks {
             ));
         }
         if n.unchecked {
-            caveats.push(format!(
+            let mut caveat = format!(
                 "the `*|NET {}` block is larger than the {} MiB that the loader holds for one block: its R and C lines were counted as parasitics without checking that they connect to the net (diagnostic `dspf_block_too_large`)",
                 n.name,
                 BLOCK_LIMIT >> 20
-            ));
+            );
+            if n.records_past_limit > 0 {
+                caveat.push_str(&past_limit_records(n.records_past_limit, 1));
+            }
+            caveats.push(caveat);
         }
         Parasitics {
             file: self.file.clone(),
@@ -263,6 +268,19 @@ impl DspfBlocks {
             dspf_scope: None,
         }
     }
+}
+
+/// The clause of a caveat on the `n` records of `blocks` blocks that came
+/// past the block limit (see `format::BlockBuf::records_past_limit`).
+fn past_limit_records(n: u32, blocks: usize) -> String {
+    let count = n as usize;
+    format!(
+        "; {n} of {} `*|P`, `*|I` and `*|S` records came past that size and {} counted, not read: the loader does not know the nodes that {}, and does not match {} to pins",
+        plural(blocks, "its", "their"),
+        plural(count, "was", "were"),
+        plural(count, "it names", "they name"),
+        plural(count, "it", "them"),
+    )
 }
 
 /// The numbers of parasitic R and C (of a file, of a definition).

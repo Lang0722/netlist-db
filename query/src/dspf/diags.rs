@@ -170,18 +170,25 @@ pub(super) fn too_large(big: &[&DspfNet], loc: LocIdx) -> Option<Diag> {
         return None;
     }
     let shown = first_names(big.iter().map(|b| format!("`{}`", b.name)), n);
+    let mut message = format!(
+        "{n} `*|NET` block{} of this DSPF {} larger than the {} MiB that the loader holds for one block ({shown}): {} R and C lines were counted as parasitics without checking that they connect to the net, so a device line in {} counts as a parasitic, and {} lines are not listed by the physical view",
+        plural(n, "", "s"),
+        plural(n, "is", "are"),
+        BLOCK_LIMIT >> 20,
+        plural(n, "its", "their"),
+        plural(n, "it", "them"),
+        plural(n, "its", "their"),
+    );
+    let past: u32 = big
+        .iter()
+        .fold(0, |a, b| a.saturating_add(b.records_past_limit));
+    if past > 0 {
+        message.push_str(&super::past_limit_records(past, n));
+    }
     Some(Diag {
         level: Level::Warning,
         code: "dspf_block_too_large",
-        message: format!(
-            "{n} `*|NET` block{} of this DSPF {} larger than the {} MiB that the loader holds for one block ({shown}): {} R and C lines were counted as parasitics without checking that they connect to the net, so a device line in {} counts as a parasitic, and {} lines are not listed by the physical view",
-            plural(n, "", "s"),
-            plural(n, "is", "are"),
-            BLOCK_LIMIT >> 20,
-            plural(n, "its", "their"),
-            plural(n, "it", "them"),
-            plural(n, "its", "their"),
-        ),
+        message,
         loc: Some(loc),
     })
 }
