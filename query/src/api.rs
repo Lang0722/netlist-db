@@ -526,8 +526,9 @@ pub struct PinNet {
     pub net: String,
     /// The net that HSPICE uses for this pin when a `.connect` statement
     /// of the definition joins `net` to a node that HSPICE keeps (`0` for
-    /// ground): `net_info` answers for that net. Not in the JSON
-    /// otherwise.
+    /// ground): that node. `net_info` gives one net for `net` and for it
+    /// (named by it, or, in a definition with an included DSPF, by the
+    /// `*|NET` block that holds it). Not in the JSON otherwise.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub joined_net: Option<String>,
 }

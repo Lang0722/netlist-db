@@ -68,8 +68,10 @@ Rules for all tools:
   (`x1.xm1.n1`, with `scope_path` `""`). The answer names the instance in
   `scope`, and a caveat says how the name was read.
 - The nodes that a `.connect` statement joins are one net in `net_info`
-  and `trace_net`, named by the node that HSPICE keeps; `element_info`
-  gives that net as `joined_net` for a pin on a replaced node. The rule
+  and `trace_net`, named by the node that HSPICE keeps (in a definition
+  with an included DSPF, by the `*|NET` block that holds it);
+  `element_info` gives that node as `joined_net` for a pin on a replaced
+  node. The rule
   is the HSPICE manual's, not measured: a caveat says so. The `.connect`
   fields (`connects`, `top_level_connects`, `joined_net`) are absent when
   there is nothing to report.

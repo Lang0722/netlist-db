@@ -205,7 +205,7 @@ impl Netlist {
             return None;
         }
         Some(format!(
-            "`.connect` joins nodes of `{}` to other nodes, so HSPICE evaluates them as the nodes it keeps: {} ({RULE}). `net` is the node as written; `joined_net` is the net that `net_info` answers for",
+            "`.connect` joins nodes of `{}` to other nodes, so HSPICE evaluates them as the nodes it keeps: {} ({RULE}). `net` is the node as written; `joined_net` is the node that HSPICE keeps, and `net_info` gives one net for either name",
             self.syms.name(e.name),
             moved.join(", ")
         ))

@@ -430,7 +430,7 @@ fn element_pins_name_the_joined_net() {
     assert_eq!(e.pins[1].joined_net, None);
     assert_eq!(
         no_dirs(e.caveats.last().unwrap()),
-        "`.connect` joins nodes of `R2` to other nodes, so HSPICE evaluates them as the nodes it keeps: 1 on `b` is on `a` (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed). `net` is the node as written; `joined_net` is the net that `net_info` answers for"
+        "`.connect` joins nodes of `R2` to other nodes, so HSPICE evaluates them as the nodes it keeps: 1 on `b` is on `a` (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed). `net` is the node as written; `joined_net` is the node that HSPICE keeps, and `net_info` gives one net for either name"
     );
     let json = serde_json::to_value(&e).unwrap();
     assert_eq!(json["pins"][0]["joined_net"], "a");
@@ -462,6 +462,29 @@ fn dspf_and_connect_meet() {
     let yy = info(&net, "xi", "yy");
     assert_eq!(yy.net, "Y");
     assert_eq!(yy.total, y.total);
+}
+
+/// In a definition with an included DSPF, `joined_net` is the node that
+/// `.connect` keeps, and `net_info` gives one net, named by its block, for
+/// the node as written and for that node: what the caveat says.
+#[test]
+fn joined_net_in_a_dspf_definition() {
+    let text = std::fs::read_to_string(repo("golden/cases/dspf_included/deck.sp")).unwrap();
+    let text = text.replacen(".ENDS", ".connect MN1:D yy\nRL yy VSS 1k\n.ENDS", 1);
+    let (_deck, net) = load_text("dspf_joined_net", &text);
+    let e = net.element_info("xi.rl").unwrap();
+    assert_eq!(e.pins[0].joined_net.as_deref(), Some("MN1:D"));
+    assert!(
+        e.caveats.iter().any(|c| c.ends_with(
+            "`joined_net` is the node that HSPICE keeps, and `net_info` gives one net for either name"
+        )),
+        "{:?}",
+        e.caveats
+    );
+    let written = info(&net, "xi", "yy");
+    let kept = info(&net, "xi", "MN1:D");
+    assert_eq!((written.net.as_str(), kept.net.as_str()), ("Y", "Y"));
+    assert_eq!(pins(&written), pins(&kept));
 }
 
 #[test]
