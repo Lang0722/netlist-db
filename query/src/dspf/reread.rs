@@ -402,3 +402,6 @@ fn kind_of(letter: RcLetter) -> ElemKind {
         RcLetter::C => ElemKind::Capacitor,
     }
 }
+
+#[cfg(test)]
+mod tests;

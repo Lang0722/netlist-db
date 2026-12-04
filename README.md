@@ -434,6 +434,12 @@ numbers before are those of the loader that held the whole file):
 The memory follows the nets and devices: the 677 MB file with ten times
 the parasitic lines of the 99 MB one takes the same memory.
 
+The physical view of a large net reads its block again: the gate
+`perf_physical_view_gate` asks it of a net of 200,000 parasitic elements
+(a 32 MB file of `gen_dspf.py`, 300,003 pins) and allows 3 s. On this VM
+it takes 0.6 s with a peak of 170 MB (it took 20 s when the lookup of each
+statement searched the block from its start).
+
 ## Where the code is
 
 `docs/ARCHITECTURE.md` explains how the crates fit together: the flow from a

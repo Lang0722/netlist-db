@@ -180,6 +180,35 @@ fn perf_dspf_gate() {
     println!("PERF DSPF peak RSS {}", report.join("; "));
 }
 
+/// The physical view of a large net: the first page of the net of a
+/// block of 200,000 parasitic elements (the file of `gen_dspf.py` with 4
+/// nets, 32 MB; the view lists 300,003 pins). The view reads the block
+/// again and looks up the statement of each of its parasitic lines; a
+/// lookup that searched the block from its start made it quadratic.
+/// Measured on the development VM: 0.6 s (peak memory 170 MB, so the gate
+/// is safe on a small machine), where the quadratic lookup took 20 s, and
+/// would take about 8 minutes for a block of a million lines.
+#[test]
+#[ignore]
+fn perf_physical_view_gate() {
+    if cfg!(debug_assertions) {
+        panic!("the perf gate runs in release: cargo test --release ...");
+    }
+    let dir = dspf_decks(4, 200_000);
+    let net = Netlist::load(&LoadOptions::new(dir.join("post.sp"))).unwrap();
+    let page = Page::default();
+    let (ni, t) = timed(|| {
+        net.net_info("xtop", "n0", NetView::Physical, &page)
+            .unwrap()
+    });
+    assert_eq!(ni.total, 300_003);
+    println!(
+        "PERF physical view of a net of 200,000 parasitics {:.3} s",
+        t.as_secs_f64()
+    );
+    assert!(t < Duration::from_secs(3), "physical view {t:?}");
+}
+
 fn timed<T>(f: impl FnOnce() -> T) -> (T, Duration) {
     let t = Instant::now();
     let v = f();

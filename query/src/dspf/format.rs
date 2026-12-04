@@ -18,6 +18,8 @@ mod lines;
 mod scanner;
 mod syntax;
 
+#[cfg(test)]
+pub(crate) use block::LOOKED_AT;
 pub(crate) use block::{ReadBlock, Sum};
 pub(crate) use edges::DefLine;
 pub(crate) use facts::{FileFacts, WantWords, Words, is_dspf_file, read_facts};

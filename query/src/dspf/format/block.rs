@@ -58,6 +58,10 @@ pub(crate) struct RcLine {
     pub(crate) value: Option<f64>,
     /// The definition that holds it.
     pub(crate) def_line: DefLine,
+    /// Its line in [`BlockBuf::lines`], when the lines are held (a sink
+    /// with [`super::Sink::TEXT`]): the lookup of
+    /// [`BlockBuf::statement`].
+    held_at: Option<u32>,
 }
 
 /// What a line of a block is, for the text that the parser reads.
@@ -225,15 +229,21 @@ impl BlockBuf {
             nodes: [a, z],
             value,
             def_line,
+            held_at: None,
         });
         u32::try_from(self.rc.len() - 1).expect("a block holds less than 4 GiB")
     }
 
-    /// Holds line `line` (`full`, with its line end) as `held`.
+    /// Holds line `line` (`full`, with its line end) as `held`; an R or C
+    /// line notes where it is held.
     pub(crate) fn hold(&mut self, line: u32, full: &str, held: Held) {
         let start = self.text.len();
         self.text.push_str(full);
         let text = NameAt::of(start, self.text.len());
+        let at = u32::try_from(self.lines.len()).expect("a block holds less than 4 GiB");
+        if let Held::Rc(k) = held {
+            self.rc[k as usize].held_at = Some(at);
+        }
         self.lines.push(HeldLine { line, held, text });
     }
 
@@ -271,13 +281,17 @@ impl BlockBuf {
     /// and its `+` lines with the comment lines between them (with their
     /// line ends). `None` when the lines were not held (a sink with no
     /// [`super::Sink::TEXT`], or an unchecked block).
+    ///
+    /// The cost: the line is found where [`BlockBuf::hold`] noted it, and
+    /// the scan looks at the lines of the statement and at the comment
+    /// lines after it up to the next statement, so a read of every
+    /// statement of a block looks at each held line at most twice.
     pub(crate) fn statement(&self, k: usize) -> Option<&str> {
-        let j = self
-            .lines
-            .iter()
-            .position(|h| h.held == Held::Rc(k as u32))?;
+        let j = self.rc.get(k)?.held_at? as usize;
+        looked_at(1);
         let mut end = j;
         for (i, h) in self.lines.iter().enumerate().skip(j + 1) {
+            looked_at(1);
             match h.held {
                 Held::Plus => end = i,
                 Held::Trivia => {}
@@ -319,6 +333,22 @@ impl BlockBuf {
         self.lines.clear();
         self.text.clear();
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The held lines that [`BlockBuf::statement`] looked at on this
+    /// thread: the work that the cost test of the physical view counts.
+    pub(crate) static LOOKED_AT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// Counts `n` held lines looked at (in tests: [`LOOKED_AT`]).
+#[inline]
+fn looked_at(n: u64) {
+    #[cfg(test)]
+    LOOKED_AT.with(|c| c.set(c.get() + n));
+    #[cfg(not(test))]
+    let _ = n;
 }
 
 /// How a name is held.
