@@ -296,7 +296,19 @@ impl Lines {
         let body = body.strip_suffix('\r').unwrap_or(body);
         let number = self.line;
         let k = (number - self.chunk_line) as usize;
-        let at = u64::from(self.chunk.starts.get(k).copied().unwrap_or(0));
+        // the decoding keeps the line ends of the bytes (a lone CR is a
+        // LF, a `\` join moves its line ends after the statement), so the
+        // decoded lines of a chunk are its lines; a decoding that broke
+        // that would place the next reads at the wrong offsets
+        let Some(&at) = self.chunk.starts.get(k) else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!(
+                    "line {number}: the decoded text of the file has more lines than its bytes"
+                ),
+            ));
+        };
+        let at = u64::from(at);
         let start = LineStart {
             offset: self.chunk_offset + at,
             line: number,
@@ -342,8 +354,8 @@ impl Lines {
 
 /// Where to cut `bytes` into a chunk of whole lines: after the last line
 /// end (a LF, or a CR that a byte other than LF follows: the decoding
-/// reads it as a line end) of a line with no `\` at its end (which would
-/// join the next line).
+/// reads it as a line end) of a line that does not join the next one
+/// ([`joins_next`]).
 fn cut_point(bytes: &[u8]) -> Option<usize> {
     let mut end = bytes.len();
     while let Some(at) = bytes[..end].iter().rposition(|&b| b == b'\n' || b == b'\r') {
@@ -354,11 +366,46 @@ fn cut_point(bytes: &[u8]) -> Option<usize> {
             _ if matches!(bytes.get(at + 1), Some(&b) if b != b'\n') => &bytes[..at],
             _ => continue,
         };
-        if !line.trim_ascii_end().ends_with(b"\\") {
+        if !joins_next(line) {
             return Some(at + 1);
         }
     }
     None
+}
+
+/// The line `line` (without its line end) ends with a `\` that may join
+/// the next line: the trimming rule of the parser's join
+/// (`join_continued_lines` trims Unicode white space, after the decoding
+/// removed the byte order marks; a byte that is not UTF-8 is no white
+/// space). It reads the line from its end, a character at a time, so its
+/// cost is that of the white space at the end of the line. It does not ask
+/// whether the line is a comment, which the join does: a line that does
+/// not join may be read as one that does, which only cuts the chunk
+/// earlier.
+fn joins_next(line: &[u8]) -> bool {
+    let mut end = line.len();
+    loop {
+        // the last character: from the last byte in the last 4 that is no
+        // continuation byte
+        let Some(from) = (end.saturating_sub(4)..end)
+            .rev()
+            .find(|&i| line[i] & 0xC0 != 0x80)
+        else {
+            return false;
+        };
+        let Some(c) = std::str::from_utf8(&line[from..end])
+            .ok()
+            .and_then(|s| s.chars().next())
+        else {
+            // a byte that is not UTF-8
+            return false;
+        };
+        match c {
+            '\\' => return true,
+            c if c.is_whitespace() || c == '\u{feff}' => end = from,
+            _ => return false,
+        }
+    }
 }
 
 /// Appends to `starts` the offset of the start of each line of `bytes`: a
@@ -394,6 +441,12 @@ mod tests {
         // a lone CR ends a line; a CR at the end can be that of a CR LF
         assert_eq!(cut_point(b"a\rb\rc"), Some(4));
         assert_eq!(cut_point(b"a\rb\r"), Some(2));
+        // the trimming of the parser's join: Unicode white space (a
+        // no-break space) and a byte order mark; a byte that is not UTF-8
+        // is no white space
+        assert_eq!(cut_point(b"a\nb \\\xc2\xa0\nc"), Some(2));
+        assert_eq!(cut_point(b"a\nb \\\xef\xbb\xbf\nc"), Some(2));
+        assert_eq!(cut_point(b"a\nb \\\xff\nc"), Some(7));
         let mut s = Vec::new();
         line_starts(b"a\r\nb\rc\nd", &mut s);
         assert_eq!(s, [0, 3, 5, 7]);
