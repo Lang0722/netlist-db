@@ -1,9 +1,10 @@
 //! The sentences that answers and diagnostics write about `.connect`: how
 //! they cite its rule ([`RULE`], [`MANUAL`]), and the caveats of a net that
-//! `.connect` statements join, as `net_info` ([`Netlist::
-//! connect_net_caveats`]), `trace_net` ([`Netlist::connect_trace_note`])
-//! and `element_info` ([`Netlist::connect_pins_caveat`]) give them. Each
-//! answer that depends on `.connect` also gives the caveat of its
+//! `.connect` statements join, as `net_info`
+//! ([`Netlist::connect_net_caveats`]), `trace_net`
+//! ([`Netlist::connect_trace_note`]) and `element_info`
+//! ([`Netlist::connect_pins_caveat`]) give them. Each answer that depends
+//! on `.connect` also gives the caveat of its
 //! statements in `.if` branches ([`Netlist::connect_if_caveat`]) and of
 //! those in `.alter` blocks (`Netlist::connect_alter_caveats`, with the
 //! other caveats of the later runs in `crate::other_runs`). The rule
@@ -180,12 +181,13 @@ impl Netlist {
     }
 
     /// The note of a trace that reaches joined net `cn` (named `name`) of
-    /// the instance `path`: the trace goes on from all its nodes.
+    /// the instance `path`: the trace goes on from all its nodes (the first
+    /// [`MAX_LISTED`] named).
     pub(crate) fn connect_trace_note(&self, cn: &ConnectedNet, name: &str, path: &str) -> String {
-        let nodes: Vec<&str> = cn.nodes().iter().map(|&s| self.syms.name(s)).collect();
+        let nodes = cn.nodes().iter().map(|&s| self.syms.name(s).to_owned());
         format!(
             "`{name}` in `{path}` joins the nodes {} by `.connect`: HSPICE evaluates them as one node ({RULE}), so the trace goes on from all of them",
-            nodes.join(", ")
+            capped_list(nodes, MAX_LISTED)
         )
     }
 

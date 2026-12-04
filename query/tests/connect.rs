@@ -283,6 +283,34 @@ fn port_joined_to_internal_node() {
     );
 }
 
+/// The note of a trace lists the first 20 nodes of a joined net, as the
+/// other caveats of `.connect` do.
+#[test]
+fn trace_note_caps_the_nodes() {
+    let mut text = String::from("* t\n.subckt s p\n");
+    for k in 0..25 {
+        text.push_str(&format!(".connect p n{k}\n"));
+    }
+    text.push_str("R1 n0 0 1\n.ends\nX1 a s\nR9 a 0 1\n");
+    let (_deck, net) = load_text("trace_cap", &text);
+    let down = net
+        .trace_net("", "a", TraceDir::Down, 5, &all_page())
+        .unwrap();
+    let note = down
+        .caveats
+        .iter()
+        .find(|c| c.contains("by `.connect`"))
+        .unwrap_or_else(|| panic!("{:?}", down.caveats));
+    // 26 nodes: 20 named, then the count of the others
+    let list = note
+        .split("joins the nodes ")
+        .nth(1)
+        .and_then(|r| r.split(" by `.connect`").next())
+        .unwrap();
+    assert_eq!(list.split(", ").count(), 21, "{note}");
+    assert!(list.ends_with(", and 6 more"), "{note}");
+}
+
 #[test]
 fn two_ports_joined() {
     // the manual: HSPICE rejects the definition; the answer still joins
