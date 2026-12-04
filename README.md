@@ -490,6 +490,7 @@ states its one job; this table says where to start looking.
 | The owned model that the queries read; names in any letter case (`Sym`) | `query/src/model.rs`, `query/src/intern.rs` |
 | The load pipeline | `query/src/load.rs` |
 | From a parse to the model: statements, element lines, includes, sweeps, diagnostics | `query/src/lower.rs`, `query/src/lower/` |
+| The run of the parser for the load and for a line read again | `query/src/lower/parse.rs` |
 | `.connect` statements and the diagnostics of their forms | `query/src/lower/connect.rs` |
 | The hierarchy analysis: bindings, copies, expanded totals, its diagnostics | `query/src/hier.rs`, `query/src/hier/` |
 | Load checks for forms that HSPICE rejects | `query/src/rejects.rs` |

@@ -2,10 +2,10 @@
 //! otherwise finds only when a query reaches them, and a `.connect` of two
 //! ports of one definition (which the HSPICE manual says HSPICE rejects;
 //! not probed: see `crate::netkey`, module `connect`). Each check reads
-//! each line once, and only the lines of the first run. An `L` line looks its model card up once
-//! for each definition and pair of words, so the cost is linear in the
-//! input; only an R line whose value names a model card (a form that
-//! HSPICE rejects) looks its cards up on each line.
+//! each line once, and only the lines of the first run. An `L` line looks
+//! its model card up once for each definition and pair of words, so the
+//! cost is linear in the input; only an R line whose value names a model
+//! card (a form that HSPICE rejects) looks its cards up on each line.
 //!
 //! A line in a definition that no instance path from the root reaches gets
 //! no diagnostic: HSPICE checks such lines only on instance paths where

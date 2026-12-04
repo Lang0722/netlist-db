@@ -1,9 +1,10 @@
 //! The read of a DSPF that the deck includes ([`read_included`], see the
 //! doc of [`crate::dspf`]): the text that the parser reads (the file
 //! without its parasitic lines, each line mapped to its line in the file;
-//! the rule is the scanner's), and what is held of each block. The first line with a byte that is not UTF-8 and
-//! the first line that a lone CR ends are in the text, blank when they are
-//! left out, so that the warnings name them.
+//! the rule is the scanner's), and what is held of each block. The first
+//! line with a byte that is not UTF-8 and the first line that a lone CR
+//! ends are in the text, blank when they are left out, so that the
+//! warnings name them.
 
 use crate::{
     dspf::format::{
