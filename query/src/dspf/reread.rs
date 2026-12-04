@@ -147,7 +147,7 @@ impl IncludedDspf {
         Ok(())
     }
 
-    /// Reads every block from the file (see [`Dspf::read_blocks`]).
+    /// Reads every block from the file (see [`IncludedDspf::read_blocks`]).
     fn read_all(
         &self,
         each: impl FnMut(u32, &mut ReadBlock<'_, '_>) -> bool,
@@ -198,7 +198,20 @@ impl IncludedDspf {
 
 impl Netlist {
     /// The parasitic pins of definition `def` on the nodes `nodes`
-    /// (lowercase), in line order.
+    /// (lowercase), in line order, from every DSPF of the definition (a
+    /// coupling capacitor of another block, or of another file, can be on
+    /// a node of the net).
+    ///
+    /// The bound: the list holds every pin, because the answer's `total`
+    /// counts them and a page of the pins merged with the device pins can
+    /// start anywhere (a cursor is an offset). That is at most two pins for
+    /// each parasitic line of the definition's DSPF files on the nodes: for
+    /// the net's own block, at most the lines that fit the block limit
+    /// (`BLOCK_LIMIT`; a block over it is not read again, see
+    /// [`IncludedDspf::block_nodes`]), and for the other blocks their lines
+    /// on those nodes (coupling capacitors). A pin holds the element and
+    /// the node names: about 100 bytes, so 40 MB for the 200,000 parasitic
+    /// lines of the net of `perf_physical_view_gate`.
     pub(crate) fn parasitic_pins(
         &self,
         def: DefId,
@@ -242,65 +255,67 @@ impl Netlist {
     /// What the parasitic lines of definition `def` say of the node
     /// `asked` (any letter case): the first block of its DSPF that holds
     /// it, whether a parasitic line has a pin on it, its spelling there,
-    /// and the close names of the nodes of the parasitic lines.
+    /// and the close names of the nodes of the parasitic lines. The read
+    /// stops once the block and a pin are found (the close names are then
+    /// not needed).
     pub(crate) fn node_facts(&self, def: DefId, asked: &str) -> Result<NodeFacts, QueryError> {
         let lower = asked.to_ascii_lowercase();
         let mut facts = NodeFacts::default();
         let mut close: FxMap<Box<str>, String> = FxMap::default();
         for (n, d) in self.included_in(def).enumerate() {
+            // (the block of a node is that of the first DSPF: see
+            // `Netlist::included_dspf`)
             let is_first = n == 0;
             d.read_all(|i, rb| {
-                let b = rb.buf;
-                // a node of the block: joined to it by its resistors, or the
-                // block node of one of its capacitors
-                if is_first
-                    && facts.block.is_none()
-                    && let Some(nodes) = rb.nodes.as_deref_mut()
-                    && (nodes.holds(&lower)
-                        || b.rc.iter().zip(rb.pins).any(|(l, pin)| {
-                            pin.is_some_and(|p| {
-                                b.rc_nodes(l)
-                                    .iter()
-                                    .enumerate()
-                                    .any(|(k, n)| p.holds(k) && *n == lower)
-                            })
-                        }))
-                {
+                if is_first && facts.block.is_none() && block_holds(rb, &lower) {
                     facts.block = Some(i);
                 }
-                for (k, (l, pin)) in b.rc.iter().zip(rb.pins).enumerate() {
-                    if pin.is_none() {
-                        continue;
-                    }
-                    let n = b.rc_nodes(l);
-                    let hit = n.contains(&lower.as_str());
-                    let near_any = n
-                        .iter()
-                        .any(|x| near(asked, x) && self.syms.get(x).is_none());
-                    if !hit && !near_any {
-                        continue;
-                    }
-                    let Some(text) = b.statement(k) else { continue };
-                    let words = rc_words(text.lines().next().unwrap_or(""));
-                    let [_, a, z, ..] = words.as_slice() else {
-                        continue;
-                    };
-                    for (x, w) in n.iter().zip([a, z]) {
-                        if *x == lower {
-                            facts.touched = true;
-                            facts.spelled.get_or_insert_with(|| (*w).to_owned());
-                        }
-                        if near(asked, x) && self.syms.get(x).is_none() {
-                            close.entry((*x).into()).or_insert_with(|| (*w).to_owned());
-                        }
-                    }
-                }
-                // found: the close names are not needed
+                self.note_node(rb, asked, &lower, &mut facts, &mut close);
                 facts.block.is_some() && facts.touched
             })?;
         }
         facts.close = close.into_values().collect();
         Ok(facts)
+    }
+
+    /// Notes in `facts` whether a parasitic line of block `rb` has a pin on
+    /// the node `asked` (`lower`: lowercase) and its first spelling there,
+    /// and adds to `close` (by lowercase name) the nodes of its parasitic
+    /// lines whose names are close to it and that the deck does not have,
+    /// in their first spelling.
+    fn note_node(
+        &self,
+        rb: &ReadBlock<'_, '_>,
+        asked: &str,
+        lower: &str,
+        facts: &mut NodeFacts,
+        close: &mut FxMap<Box<str>, String>,
+    ) {
+        let b = rb.buf;
+        let is_close = |x: &str| near(asked, x) && self.syms.get(x).is_none();
+        for (k, (l, pin)) in b.rc.iter().zip(rb.pins).enumerate() {
+            if pin.is_none() {
+                continue;
+            }
+            let n = b.rc_nodes(l);
+            if !n.contains(&lower) && !n.iter().any(|x| is_close(x)) {
+                continue;
+            }
+            let Some(text) = b.statement(k) else { continue };
+            let words = rc_words(text.lines().next().unwrap_or(""));
+            let [_, a, z, ..] = words.as_slice() else {
+                continue;
+            };
+            for (x, w) in n.iter().zip([a, z]) {
+                if *x == lower {
+                    facts.touched = true;
+                    facts.spelled.get_or_insert_with(|| (*w).to_owned());
+                }
+                if is_close(x) {
+                    close.entry((*x).into()).or_insert_with(|| (*w).to_owned());
+                }
+            }
+        }
     }
 
     /// The first parasitic line of definition `def` whose element is named
@@ -393,6 +408,25 @@ impl Netlist {
             .map_or(written, |s| self.syms.name(s))
             .to_owned()
     }
+}
+
+/// Block `rb` holds the node `lower` (lowercase): its resistors join it to
+/// the block, or it is the block node of one of its capacitors.
+fn block_holds(rb: &mut ReadBlock<'_, '_>, lower: &str) -> bool {
+    let b = rb.buf;
+    let pins = rb.pins;
+    let Some(nodes) = rb.nodes.as_deref_mut() else {
+        return false;
+    };
+    nodes.holds(lower)
+        || b.rc.iter().zip(pins).any(|(l, pin)| {
+            pin.is_some_and(|p| {
+                b.rc_nodes(l)
+                    .iter()
+                    .enumerate()
+                    .any(|(k, n)| p.holds(k) && *n == lower)
+            })
+        })
 }
 
 /// The type of an element of letter `letter`.
