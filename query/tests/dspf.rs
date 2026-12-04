@@ -1215,3 +1215,21 @@ fn dspf_device_letter_of_a_name_with_the_divider() {
         assert_eq!(e.path, "xtop.mxb0/xi0/mn1", "{asked}");
     }
 }
+
+/// The levels that a DSPF flattens come from the parasitic lines of every
+/// block of the definition: a first block with no parasitic line does not
+/// hide those of the later blocks (`XB0/XQ/` here, which no device names).
+#[test]
+fn dspf_flat_levels_of_every_block() {
+    let dspf = "*|DSPF 1.5\n*|DIVIDER /\n.SUBCKT top A B\n*|NET A 1e-15\n*|P (A I 0 0 0)\n*|NET B 1e-15\n*|P (B I 0 0 0)\nR1 B XB0/XQ/n1 1\nR2 XB0/XQ/n1 XB0/XQ/n2 1\nC1 XB0/XQ/n2 0 1f\n.ENDS\n";
+    let main = "* t\n.include 'top.dspf'\nxtop a b top\n.end\n";
+    let d = write_deck("flat_levels", &[("main.sp", main), ("top.dspf", dspf)]);
+    let net = load(&d.main);
+    let n2 = info(&net, "xtop.xb0.xq", "n2", NetView::Logical);
+    assert_eq!((n2.scope.as_str(), n2.net.as_str()), ("xtop", "B"));
+    assert!(
+        n2.caveats[0].contains("names that start with `xb0/xq/`"),
+        "{:?}",
+        n2.caveats
+    );
+}

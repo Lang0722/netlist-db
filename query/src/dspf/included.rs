@@ -16,7 +16,7 @@ use super::{
 use crate::{
     Netlist,
     model::{DefId, Diag, ROOT},
-    names::FxMap,
+    names::{FxMap, FxSet},
     netkey::GROUND_KEY,
     paths::Flattened,
 };
@@ -81,10 +81,11 @@ pub(crate) fn attach_included(net: &mut Netlist, files: IncludedFiles) -> Vec<Di
             }
         }
         for g in group_by_def(&defs, fallback, blocks) {
-            let prefixes = names
-                .get(&g.def_line)
-                .map(|p| p.prefixes.clone())
-                .unwrap_or_default();
+            // the levels of the parasitic lines of every block of the group
+            let mut prefixes = FxSet::default();
+            for p in g.def_lines.iter().filter_map(|l| names.get(l)) {
+                prefixes.extend(p.prefixes.iter().cloned());
+            }
             attach_group(net, f, &source, g, prefixes);
         }
     }
@@ -159,9 +160,11 @@ fn held_block(net: &mut Netlist, b: IncludedBlock) -> HeldBlock {
 /// The blocks of one definition, from one file.
 struct DefGroup {
     def: DefId,
-    /// The definition line of its first block (the names of its parasitic
-    /// lines: the prefixes of `crate::paths::Flattened`).
-    def_line: DefLine,
+    /// The definition lines of the parasitic lines of its blocks, each
+    /// once (the names of those lines give the prefixes of
+    /// `crate::paths::Flattened`). Few: the lines of the definition, and
+    /// the top-level lines of the file when it is included there.
+    def_lines: Vec<DefLine>,
     nets: Vec<DspfNet>,
 }
 
@@ -172,7 +175,7 @@ fn group_by_def(defs: &DefsByLine, fallback: DefId, blocks: Vec<HeldBlock>) -> V
     let mut groups: Vec<DefGroup> = Vec::new();
     let mut by_def: FxMap<DefId, usize> = FxMap::default();
     for b in blocks {
-        let def_line = b.def.unwrap_or(DefLine::TopLevel);
+        let def_line = b.def;
         let targets = match defs.of(b.def) {
             [] => std::slice::from_ref(&fallback),
             some => some,
@@ -186,23 +189,30 @@ fn group_by_def(defs: &DefsByLine, fallback: DefId, blocks: Vec<HeldBlock>) -> V
     groups
 }
 
-/// Adds block `n` to the group of `def`, a new one when it has none.
+/// Adds block `n` (whose parasitic lines are in `def_line`) to the group
+/// of `def`, a new one when it has none.
 fn add_to_group(
     groups: &mut Vec<DefGroup>,
     by_def: &mut FxMap<DefId, usize>,
     def: DefId,
-    def_line: DefLine,
+    def_line: Option<DefLine>,
     n: DspfNet,
 ) {
     let g = *by_def.entry(def).or_insert_with(|| {
         groups.push(DefGroup {
             def,
-            def_line,
+            def_lines: Vec::new(),
             nets: Vec::new(),
         });
         groups.len() - 1
     });
-    groups[g].nets.push(n);
+    let g = &mut groups[g];
+    if let Some(l) = def_line
+        && !g.def_lines.contains(&l)
+    {
+        g.def_lines.push(l);
+    }
+    g.nets.push(n);
 }
 
 /// Attaches group `g` of file `f`: its definition is flattened by the
@@ -213,7 +223,7 @@ fn attach_group(
     f: usize,
     source: &Arc<Source>,
     g: DefGroup,
-    prefixes: crate::names::FxSet<Box<str>>,
+    prefixes: FxSet<Box<str>>,
 ) {
     let file = net.files[f].path.clone();
     if net.flattened(g.def).is_none() {

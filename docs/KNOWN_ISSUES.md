@@ -178,10 +178,12 @@ them).
     included DSPF always did).
 42. **A block with no parasitic line belongs to the file's first
     definition** (read, `query/src/dspf/included.rs`): a block whose lines
-    are all records goes to the definition of the first `.SUBCKT` of the
-    file, or to the top level, not to the definition that holds its
-    `*|NET` line (a DSPF of top-level lines included in a subckt gives
-    such a block to the top level).
+    are all records, or whose R and C lines are all devices, goes to the
+    definition of the first `.SUBCKT` of the file, or to the top level,
+    not to the definition that holds its `*|NET` line (a DSPF of top-level
+    lines included in a subckt gives such a block to the top level). The
+    levels that the file flattens in a definition come from the parasitic
+    lines of all its blocks, so such a block hides none of them.
 43. **A remembered miss outlives a change of the file** (read,
     `query/src/model/on_demand.rs`): a name that named no parasitic line
     is answered "not found" again from memory, also after the file
