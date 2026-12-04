@@ -6,7 +6,10 @@
 //! b=1`), or a name and `=` with nothing after it, or with the next item
 //! after it (`a` of `.param a= b=1`: a word that an `=` follows is a key).
 //! It is [`ParamItem::NoValue`]: the statement skips the item with a
-//! warning and reads the other items (see [`param_assignment`]). No HSPICE
+//! warning and reads the other items (see [`param_assignment`]). A name
+//! after a `+` in the middle of a line is not one (`.param x = a + b` is
+//! arithmetic with spaces, an error as before: the `.param` statement
+//! decides, where it reads the separator). No HSPICE
 //! run has confirmed this choice (`golden/NOTES.md`, "Choices not probed";
 //! probes in `scripts/hspice_kit/param_no_value/`). On element, `X` and
 //! `.subckt` lines and in `.option`, a `key=` with no value is not read

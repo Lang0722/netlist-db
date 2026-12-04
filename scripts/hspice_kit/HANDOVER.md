@@ -122,7 +122,7 @@ fetched), and a real file shows them.
 
 ### 4. A `.param` item with no value — `scripts/hspice_kit/param_no_value/`
 
-6 decks (`pn_*`). The owner asked that a `.param` item with a name and no
+7 decks (`pn_*`). The owner asked that a `.param` item with a name and no
 value (`.param a`, `.param a=`, `a` of `.param b=2k a= c=3k`) be skipped
 with a warning, not make its statement an error that loses every item of
 it. The parser now does so (`src/parser/tokens/assignments.rs`, module
@@ -130,7 +130,8 @@ doc), and reads a word that a lone `=` follows as the key of the next
 item. The README has one row per deck: the question and the resistor
 values that netlist-db gives. Read whether HSPICE stops, its warnings, and
 the `.op` values of `rb` and `rc`; `pn_used` asks whether the name is
-defined (as 0) or the deck stops when a resistor reads it.
+defined (as 0) or the deck stops when a resistor reads it; `pn_plus_mid`
+asks about `.param x = b + c`, which stays an Error in netlist-db.
 
 ### 5. Not a kit: the two expression engines
 

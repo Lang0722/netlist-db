@@ -651,6 +651,15 @@ fn param_item_edges() {
         (".param a='{x}'\n", &[TRAILING]),
         (".param a='x' =3\n", &[TRAILING]),
         (".param a=b ==c\n", &[TRAILING]),
+        // arithmetic with spaces: a `+` in the middle of a line is not a
+        // continuation line, so the name after it is not an item with no
+        // value (the statement fails, as for `a + 2` and `a - b`)
+        (".param s1 = a + b\n", &[TRAILING]),
+        (".param s2 = a + 2\n", &[TRAILING]),
+        (".param s3 = a - b\n", &[TRAILING]),
+        (".param s4=1 + b\n", &[TRAILING]),
+        (".param + b\n", &[TRAILING]),
+        (".param s5 = a +\n+ b\n", &[TRAILING]),
     ];
     for (text, want) in cases {
         assert_eq!(param_reading(text), *want, "{text:?}");
@@ -679,6 +688,10 @@ fn param_item_without_value() {
         (".param f= g\n+ =3\n", &["g=3".into(), warn("f", "f=")]),
         (".param f= 5=3\n", &["5=3".into(), warn("f", "f=")]),
         (".param h=4\n+ i\n", &["h=4".into(), warn("i", "i")]),
+        // (a `+` that starts a line continues the statement; one in the
+        // middle of a line does not: see `param_item_edges`)
+        (".param h=4 $ c + d\n+ i\n", &["h=4".into(), warn("i", "i")]),
+        (".param h=4\n  + i\n", &["h=4".into(), warn("i", "i")]),
         (".param a\n+ b=1\n", &["b=1".into(), warn("a", "a")]),
         (".param t=1 u\n+ $ c\n", &["t=1".into(), warn("u", "u")]),
         (".param m1 $ c\n", &[warn("m1", "m1")]),

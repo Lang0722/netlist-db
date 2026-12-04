@@ -45,6 +45,7 @@ for each resistor.
 | `pn_plus_line` | A name alone on the `+` line of a statement, before an item (`.param b=2k` / `+ a c=3k`) | the warning for `a`; rb=2k, rc=3k |
 | `pn_eq_next` | A name and `=` before the next item (`.param b=2k a= c=3k`): is `c` a key, or the value of `a` (then `=3k` is left over)? | the warning for `a`; rb=2k, rc=3k (`c` is a key) |
 | `pn_used` | A resistor that reads a name with no value (`.param a`, `ra 1 0 'a+1k'`): is `a` defined (as 0: ra=1k), or does HSPICE stop on it? | the warning for `a`; `ra` has no value, and the Error `undefined_param` says that HSPICE rejects the deck; rb=2k |
+| `pn_plus_mid` | A `+` in the middle of a line, before a name (`.param x = b + c`): is it arithmetic without quotes (rx=5k), `x=b` and then a name with no value (rx=2k), or does HSPICE stop? | the Error "text after the end of the statement": `x` is not defined and `rx` has no value; rb=2k, rc=3k. A `+` in a line does not start a continuation line, so `c` is not an item with no value |
 
 One deck of an old round has this form: `ab_short_pa` of round f4
 (`scripts/hspice_kit/rounds/forms4.py`), `.pa x`, which asked whether

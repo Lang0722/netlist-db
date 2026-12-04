@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use nom::{
-    Input as _, Parser,
+    IResult, Input as _, Parser,
     bytes::complete::tag_no_case,
     character::{char, complete::one_of},
     combinator::opt,
@@ -435,10 +435,36 @@ fn dot_option<'a>(mut i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult
     Ok((i, None))
 }
 
+/// The next item of a `.param` statement, after its separator. A name with
+/// no value is not an item right after a `+` in the middle of a line:
+/// `.param x = a + b` is arithmetic with spaces, which the value grammar
+/// does not read (the module doc of `tokens::values`), not `x=a` and a name
+/// `b` with no value. The items end there, and the statement fails on the
+/// text that is left, as it does for `a + 2`.
+fn next_param_item(i: LocatedSpan) -> IResult<LocatedSpan, ParamItem> {
+    let (at_item, ()) = list_sep(i)?;
+    let (rest, item) = param_item(at_item)?;
+    if matches!(item, ParamItem::NoValue(_)) && plus_on_the_line(i, at_item) {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            at_item,
+            ErrorKind::Verify,
+        )));
+    }
+    Ok((rest, item))
+}
+
+/// Whether the separator from `from` to `to` starts with a `+` on the line
+/// of `from`: after spaces only, with no line break or comment before it.
+/// (A `+` that starts a line is a continuation line.)
+fn plus_on_the_line(from: LocatedSpan, to: LocatedSpan) -> bool {
+    let separator = &from.fragment()[..to.location_offset() - from.location_offset()];
+    separator.trim_start_matches([' ', '\t']).starts_with('+')
+}
+
 /// `.param`: values and function definitions. An item with no value is
 /// skipped with a warning at its name, and the other items are read.
 fn dot_param<'a>(i: LocatedSpan<'a>, ast: &mut LocalAST) -> StatementResult<'a> {
-    let (mut next, items) = many0(preceded(list_sep, param_item)).parse_complete(i)?;
+    let (mut next, items) = many0(next_param_item).parse_complete(i)?;
     next = opt(trailing_commas).parse_complete(next)?.0;
     next = statement_end(next)?;
     for item in items {
