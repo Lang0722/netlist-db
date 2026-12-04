@@ -60,7 +60,10 @@ pub(crate) struct RcLine {
     name: NameAt,
     nodes: [NameAt; 2],
     pub(crate) value: Option<f64>,
-    /// The definition that holds it.
+    /// The definition that holds it: valid in a scan from the start of
+    /// the file (the load). A read again starts at a block, after the
+    /// `.SUBCKT` lines before it, and gives `DefLine::TopLevel` there: no
+    /// read again reads it.
     pub(crate) def_line: DefLine,
     /// Its line in [`BlockBuf::lines`], when the lines are held (a sink
     /// with [`super::Sink::TEXT`]): the lookup of

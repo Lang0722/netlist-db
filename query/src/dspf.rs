@@ -491,7 +491,16 @@ impl Netlist {
         self.included().filter(move |d| d.def == def)
     }
 
-    /// The included DSPF of definition `def` (the first one).
+    /// The included DSPF of definition `def` (the first one in load
+    /// order). The rule of a definition with more than one: the nets of
+    /// the definition are those of its first DSPF (the block of a node,
+    /// `by_node`, and what `.connect` joins: [`Netlist::logical_net`]; the
+    /// line order of its pins; the levels that it flattens), and the reads
+    /// of the parasitic lines read every DSPF of the definition (the
+    /// parasitic pins of the physical view, a node or an element that only
+    /// parasitic lines name: module `reread`), so a parasitic line of a
+    /// later file on a node of the net is listed, and the block of a node
+    /// is looked for in the first file only.
     pub(crate) fn included_dspf(&self, def: DefId) -> Option<&IncludedDspf> {
         self.included_in(def).next()
     }
