@@ -13,14 +13,15 @@
 //! and the joined nets of those nodes, until nothing is added. Only a node
 //! that `.connect` names leads from a block to another one (to every block
 //! that holds it, not only the first: `IncludedDspf::later_blocks`): two
-//! blocks that only share a node stay two nets, as with no `.connect`. The net takes
-//! the key and the name of its first block in the file; each other block
-//! keeps its own parasitics, which a caveat gives
+//! blocks that only share a node stay two nets, as with no `.connect`.
+//! The net takes the key and the name of its first block in the file;
+//! each other block keeps its own parasitics, which a caveat gives
 //! ([`Netlist::joined_blocks_caveat`]). None of this was probed in HSPICE.
 //!
-//! It reads the blocks of its parent's [`IncludedDspf`] (`by_node`, `by_name`, the
-//! nodes of each block), and the parent keeps it as a module of its own
-//! because the rule reads the nets of `crate::netkey` too.
+//! It reads the blocks of its parent's [`IncludedDspf`] (`by_node`,
+//! `by_name`, the nodes of each block), and the parent keeps it as a
+//! module of its own because the rule reads the nets of `crate::netkey`
+//! too.
 
 use super::IncludedDspf;
 use crate::{
