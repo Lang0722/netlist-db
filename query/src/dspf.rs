@@ -309,14 +309,27 @@ pub(crate) struct IncludedDspf {
     /// The net key of each node of a block that the deck has: its index in
     /// `blocks.nets` (the first block that names it).
     pub(crate) by_node: FxMap<u32, u32>,
+    /// The net key of each node that more than one block holds: the
+    /// indices of the blocks after the first, in order (few: the nodes of
+    /// a block are its own; a node that `.connect` names leads to all its
+    /// blocks, module `logical`).
+    pub(crate) later_blocks: FxMap<u32, Vec<u32>>,
 }
 
 impl IncludedDspf {
     fn new(blocks: DspfBlocks, def: DefId, file_idx: u32) -> Self {
-        let mut by_node = FxMap::default();
+        let mut by_node: FxMap<u32, u32> = FxMap::default();
+        let mut later_blocks: FxMap<u32, Vec<u32>> = FxMap::default();
         for (i, n) in blocks.nets.iter().enumerate() {
             for &k in &n.nodes {
-                by_node.entry(k).or_insert(i as u32);
+                match by_node.entry(k) {
+                    std::collections::hash_map::Entry::Vacant(e) => {
+                        e.insert(i as u32);
+                    }
+                    std::collections::hash_map::Entry::Occupied(_) => {
+                        later_blocks.entry(k).or_default().push(i as u32);
+                    }
+                }
             }
         }
         IncludedDspf {
@@ -324,6 +337,7 @@ impl IncludedDspf {
             def,
             file_idx,
             by_node,
+            later_blocks,
         }
     }
 }

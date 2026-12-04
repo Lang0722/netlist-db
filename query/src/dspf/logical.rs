@@ -8,11 +8,12 @@
 //! (the first block that names it, `Dspf::by_node`), which holds every
 //! node of the block. With `.connect` statements too, a block and a
 //! joined net that share a node are one net, whichever of its nodes is
-//! asked: the net holds the blocks of the asked node and of every node
-//! that a joined net of it holds, the nodes of those blocks, and the
-//! joined nets of those nodes, until nothing is added. Only a node that
-//! `.connect` names leads from a block to another one: two blocks that
-//! only share a node stay two nets, as with no `.connect`. The net takes
+//! asked: the net holds the first block of the asked node, every block of
+//! every node that a joined net of it holds, the nodes of those blocks,
+//! and the joined nets of those nodes, until nothing is added. Only a node
+//! that `.connect` names leads from a block to another one (to every block
+//! that holds it, not only the first: `IncludedDspf::later_blocks`): two
+//! blocks that only share a node stay two nets, as with no `.connect`. The net takes
 //! the key and the name of its first block in the file; each other block
 //! keeps its own parasitics, which a caveat gives
 //! ([`Netlist::joined_blocks_caveat`]). None of this was probed in HSPICE.
@@ -245,12 +246,10 @@ fn joined_blocks<'d>(
     }
     let mut at = 0;
     while at < keys.len() {
-        let (k, mut follow) = keys[at];
+        let (k, follow) = keys[at];
         at += 1;
         let jk = nets.joined(k);
-        if let Some(cn) = nets.connected(jk) {
-            // a node that `.connect` names leads to its block
-            follow = true;
+        let named = nets.connected(jk).inspect(|cn| {
             if !connected.contains(&jk) {
                 connected.push(jk);
                 for &s in cn.nodes() {
@@ -260,9 +259,20 @@ fn joined_blocks<'d>(
                     }
                 }
             }
-        }
-        if follow && let Some(&b) = d.by_node.get(&k) {
+        });
+        // the node asked, and a node that `.connect` names, lead to its
+        // first block; a node that `.connect` names also to its later
+        // blocks, so the blocks of the net do not depend on which of its
+        // nodes is asked
+        if (follow || named.is_some())
+            && let Some(&b) = d.by_node.get(&k)
+        {
             add_block(b, &mut keys, &mut seen);
+        }
+        if named.is_some() {
+            for &b in d.later_blocks.get(&k).into_iter().flatten() {
+                add_block(b, &mut keys, &mut seen);
+            }
         }
     }
     blocks.sort_unstable();

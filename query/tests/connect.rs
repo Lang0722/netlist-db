@@ -464,6 +464,34 @@ fn dspf_and_connect_meet() {
     assert_eq!(yy.total, y.total);
 }
 
+/// A node that `.connect` names and that two blocks hold leads to both:
+/// the net is the same whichever of its nodes is asked (a node of the
+/// first block, of the second, or of the `.connect` statement).
+#[test]
+fn shared_connect_node_joins_both_blocks() {
+    let dspf = "*|DSPF 1.0\n*|DELIMITER :\n.SUBCKT cell P Q\n*|NET P 1e-15\n*|P (P I 0 0 0)\n*|I (X1:A X1 A I 0 0 0)\nR1 P X1:A 1\n*|NET Q 1e-15\n*|P (Q I 0 0 0)\n*|I (X1:A X1 A I 0 0 0)\nR2 Q X1:A 2\n* Instance Section\n.connect W X1:A\nRW W 0 1\n.ENDS\n";
+    let main = "* t\n.include 'cell.dspf'\nxi p q cell\nr1 p 0 1\n.end\n";
+    let deck = common::write_deck("shared_node", &[("main.sp", main), ("cell.dspf", dspf)]);
+    let net = common::load(&deck.main);
+    let mut answers = Vec::new();
+    for asked in ["P", "Q", "W", "X1:A"] {
+        let n = info(&net, "xi", asked);
+        assert!(
+            n.caveats
+                .iter()
+                .any(|c| c
+                    .starts_with("`.connect` joins nodes of the DSPF nets `P`, `Q` (1 R, 0 C)")),
+            "{asked}: {:?}",
+            n.caveats
+        );
+        let mut got = pins(&n);
+        got.sort();
+        answers.push((n.net, got, n.parasitics.map(|p| p.r_count)));
+    }
+    assert!(answers.iter().all(|a| *a == answers[0]), "{answers:?}");
+    assert_eq!(answers[0].0, "P");
+}
+
 /// In a definition with an included DSPF, `joined_net` is the node that
 /// `.connect` keeps, and `net_info` gives one net, named by its block, for
 /// the node as written and for that node: what the caveat says.
