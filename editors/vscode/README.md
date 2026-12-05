@@ -89,8 +89,6 @@ waits more than 5 s is answered without values.
   disk: save the file to see a change inside a section. A file that is
   changed outside the editor is read again when a document of its deck
   changes or is saved.
-- Columns are off inside a statement that a `\` at the end of a line
-  continues.
 - An environment variable in an include path (`.lib '$PDK/models.lib' tt`)
   is not replaced (see `scripts/hspice_kit/path_forms/`).
 - A very large deck is held twice (the parse for the outline, the model

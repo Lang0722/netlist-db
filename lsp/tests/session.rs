@@ -979,3 +979,57 @@ fn a_word_is_read_by_its_place_on_the_line() {
     assert_eq!(definition(23), "cells.inc:1:8");
     assert_eq!(definition(21), "cells.inc:1:30");
 }
+
+/// A statement that a `\` at the end of a line continues: the places on
+/// its later lines are those of the editor, in both directions.
+#[test]
+fn a_backslash_continued_line_keeps_its_places() {
+    let deck = "\
+* joined lines
+.param half='1.8/2'
+.subckt inv a y
+r1 a y \\
+  'half*1k'
+.ends
+x1 in out \\
+  inv
+r9 a b 1k \\
+ extra
+r2 in 0 'half*2k'
+.end
+";
+    let folder = Folder::new("joined");
+    let path = folder.0.join("joined.sp");
+    fs::write(&path, deck).unwrap();
+    let uri = uri::from_path(&path);
+    let mut s = Session::default();
+    s.open(&uri, deck);
+    // `inv` and `half` on the lines after the `\`
+    let callee = s.at("textDocument/definition", &uri, 7, 3);
+    let param = s.at("textDocument/definition", &uri, 4, 5);
+    let hover = s.at("textDocument/hover", &uri, 4, 5);
+    let after = s.at("textDocument/definition", &uri, 10, 10);
+    let hints = s.request("textDocument/inlayHint", all_lines(&uri));
+    let a = s.run();
+    assert_eq!(place(a.result(callee)), at("joined.sp", 2, 8, 11));
+    assert_eq!(place(a.result(param)), at("joined.sp", 1, 7, 11));
+    assert!(values_of(&a, hover).contains("in `x1`: 900m"));
+    // the lines after the statement are not moved
+    assert_eq!(place(a.result(after)), at("joined.sp", 1, 7, 11));
+    // the value of `r1` is shown after it on its own line, and the wrong
+    // word of `r9` is marked where it stands
+    assert_eq!(
+        hints_of(a.result(hints)),
+        [
+            (1, 19, "= 900m".to_owned()),
+            (4, 11, "= 900".to_owned()),
+            (10, 17, "= 1.8k".to_owned()),
+        ]
+    );
+    let marks = a.diagnostics(&uri).as_array().unwrap();
+    assert_eq!(marks.len(), 1);
+    assert_eq!(
+        marks[0]["range"],
+        json!({"start": {"line": 9, "character": 1}, "end": {"line": 9, "character": 6}})
+    );
+}
