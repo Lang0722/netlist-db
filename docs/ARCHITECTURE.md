@@ -13,6 +13,7 @@ that states its one job; this file says how they fit together.
 | `netlist-macros` | `macros/` | The `Builder` derive (see "Two forms of every statement"). | — |
 | `netlist-db` | `src/` | The parser of HSPICE netlists, the netlist it builds, and the model selector (which `.model` bin each MOSFET uses). | `netlist-expr`, `netlist-macros` |
 | `netlist-query` | `query/` | A query engine over a parsed deck for LLM tools: small questions, JSON answers, in pages. | `netlist-db`, `netlist-expr` |
+| `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics, go to definition, references, hover. It reads the parse tree itself, as `netlist-query` does, and finds a name where the text defines it. JSON-RPC on standard input and output, written on `serde_json`. | `netlist-db` |
 | `pybind` | `pybind/` | The Python module `netlist_db`: every query of `netlist-query`, answers as JSON. | `netlist-query` |
 | `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. | `pybind` |
 
@@ -178,11 +179,12 @@ was measured:
 | The two tools agree | `query/tests/selector_agree.rs` | same |
 | Speed and memory gates | `query/tests/perf.rs` | see README, "Speed and memory" |
 | The `model_select` CLI | `tests/model_select_cli.rs` | `cargo test -p netlist-db` |
+| The language server, as sessions of an editor | `lsp/tests/session.rs` | `cargo test -p netlist-lsp` |
 | Python API, MCP server | `pybind/tests/`, `mcp_server/tests/` | need `maturin` (README, "Install"); not run in CI |
 
 CI (`.github/workflows/build.yml`) runs `cargo fmt --check`, `cargo check`,
-`cargo test --release` and `cargo clippy` on `netlist-db`, `netlist-query`
-and `netlist-expr`.
+`cargo test --release` and `cargo clippy` on `netlist-db`, `netlist-query`,
+`netlist-expr` and `netlist-lsp`.
 
 ## Known design debts
 

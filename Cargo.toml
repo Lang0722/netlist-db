@@ -1,5 +1,5 @@
 [workspace]
-members = ["pybind", "macros", "expr", "query"]
+members = ["pybind", "macros", "expr", "query", "lsp"]
 [workspace.package]
 version = "0.4.10"
 edition = "2024"

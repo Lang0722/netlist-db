@@ -1,0 +1,183 @@
+//! A deck as the server holds it: the parse of a document and of the files
+//! it includes, their texts, and the places in them.
+use crate::{
+    index::Index,
+    lines::{LineIndex, Position},
+    uri::canonical,
+};
+use netlist_db::{
+    FileId, ParseOptions, Parsed, Span, TitleLine,
+    parser::{SupplyText, canonical_cmd, decode_text, parse_top_multi_with},
+};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::{Arc, OnceLock},
+    time::{Duration, Instant},
+};
+
+/// The texts of the documents that are open in the editor, by canonical
+/// path: the parser reads these and not the files.
+pub type Buffers = Arc<HashMap<PathBuf, String>>;
+
+/// The most `.lib` sections of a document that are parsed with it
+const MAX_SECTIONS: usize = 200;
+
+/// One text of a deck: a whole file, or a `.lib` section of one.
+#[derive(Debug)]
+pub struct DeckFile {
+    pub path: PathBuf,
+    /// The name of the section, for a `.lib` section
+    pub section: Option<String>,
+    pub text: String,
+    lines: OnceLock<LineIndex>,
+}
+
+/// The parse of a document (the root) and of the files it includes.
+#[derive(Debug)]
+pub struct Deck {
+    pub root: PathBuf,
+    pub parsed: Parsed,
+    /// By the parser's `ParsedId`
+    pub files: Vec<DeckFile>,
+    pub index: Index,
+    /// How long the parse took
+    pub parse_time: Duration,
+}
+
+/// A place in a deck: a file of it and a byte offset in its text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Place {
+    pub file: usize,
+    pub offset: usize,
+}
+
+impl Deck {
+    /// Parses the document `root` (a canonical path) and the files it
+    /// includes; the texts of `buffers` stand for their files. The `.lib`
+    /// sections that the document defines are parsed too (from the file on
+    /// the disk), so that a library file shows what its sections hold.
+    pub fn load(runtime: &tokio::runtime::Runtime, root: &Path, buffers: &Buffers) -> Deck {
+        let started = Instant::now();
+        let supply = {
+            let buffers = buffers.clone();
+            SupplyText(Arc::new(move |path: &Path| {
+                buffers
+                    .get(&canonical(path))
+                    .map(|text| Ok(decode_text(text.clone().into_bytes())))
+            }))
+        };
+        let options = ParseOptions {
+            title_line: TitleLine::Auto,
+            supply: Some(supply),
+            ..ParseOptions::default()
+        };
+        let root_text = match buffers.get(root) {
+            Some(text) => text.clone(),
+            None => std::fs::read(root)
+                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+                .unwrap_or_default(),
+        };
+        let tops =
+            std::iter::once(FileId::Include {
+                path: root.to_path_buf(),
+            })
+            .chain(defined_sections(&root_text).into_iter().map(|section| {
+                FileId::Section {
+                    path: root.to_path_buf(),
+                    section,
+                }
+            }));
+        let (parsed, texts) = runtime.block_on(parse_top_multi_with(tops, &options));
+        let files: Vec<DeckFile> = parsed
+            .inner
+            .iter()
+            .zip(texts.inner)
+            .map(|((id, _), text)| DeckFile {
+                path: canonical(id.path()),
+                section: match id {
+                    FileId::Section { section, .. } => Some(section.clone()),
+                    FileId::Include { .. } => None,
+                },
+                text,
+                lines: OnceLock::new(),
+            })
+            .collect();
+        let index = Index::build(&parsed, &files);
+        Deck {
+            root: root.to_path_buf(),
+            parsed,
+            files,
+            index,
+            parse_time: started.elapsed(),
+        }
+    }
+
+    /// The lines of file `file`
+    pub fn lines(&self, file: usize) -> &LineIndex {
+        let f = &self.files[file];
+        f.lines
+            .get_or_init(|| LineIndex::new(&f.text, self.index.base_line(file)))
+    }
+
+    /// The place of the editor position `position` of the document `path`:
+    /// in the `.lib` section that holds the line, else in the whole file.
+    pub fn locate(&self, path: &Path, position: Position) -> Option<Place> {
+        let holds = |file: &usize| {
+            let (first, end) = self.lines(*file).file_lines();
+            (first..end).contains(&position.line)
+        };
+        let of_path = |file: &usize| self.files[*file].path == path;
+        let candidates = || (0..self.files.len()).filter(of_path).filter(holds);
+        let file = candidates()
+            .find(|f| self.files[*f].section.is_some())
+            .or_else(|| candidates().next())?;
+        let offset = self.lines(file).offset(&self.files[file].text, position)?;
+        Some(Place { file, offset })
+    }
+
+    /// The editor position of `place`
+    pub fn position(&self, place: Place) -> Position {
+        self.lines(place.file)
+            .position(&self.files[place.file].text, place.offset)
+    }
+
+    /// The text of `span` of file `file`
+    pub fn text(&self, file: usize, span: &Span) -> &str {
+        self.files[file]
+            .text
+            .get(span.start..span.end())
+            .unwrap_or_default()
+    }
+
+    /// The files of the deck that are the whole file or a section of the
+    /// document `path`
+    pub fn files_of<'a>(&'a self, path: &'a Path) -> impl Iterator<Item = usize> + 'a {
+        (0..self.files.len()).filter(move |f| self.files[*f].path == path)
+    }
+}
+
+/// The names of the sections that `text` defines: its `.lib <name>` lines
+/// (a `.lib <file> <name>` line is a call), in order, each name once.
+pub fn defined_sections(text: &str) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let line = line.trim_start();
+        let Some(rest) = line.strip_prefix('.') else {
+            continue;
+        };
+        let mut words = rest[..rest.find('$').unwrap_or(rest.len())].split_whitespace();
+        let command = words.next().unwrap_or_default().to_ascii_lowercase();
+        if canonical_cmd(&command) != "lib" {
+            continue;
+        }
+        if let (Some(name), None) = (words.next(), words.next())
+            && !name.starts_with(['\'', '"'])
+            && !names.iter().any(|n| n.eq_ignore_ascii_case(name))
+            && names.len() < MAX_SECTIONS
+        {
+            names.push(name.to_owned());
+        }
+    }
+    names
+}

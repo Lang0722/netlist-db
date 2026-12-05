@@ -164,10 +164,10 @@ which engine is right. Unifying them is the owner's decision
 ## Before each commit
 
 ```
-cargo test --release -p netlist-db -p netlist-query -p netlist-expr
+cargo test --release -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
 cargo fmt --all -- --check
-cargo clippy --all-features -p netlist-db -p netlist-query -p netlist-expr
-cargo doc --no-deps -p netlist-db -p netlist-query -p netlist-expr
+cargo clippy --all-features -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
+cargo doc --no-deps -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
 timeout 300 cargo test --release -p netlist-query --test perf -- --ignored --test-threads=1 --nocapture
 ```
 

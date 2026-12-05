@@ -1,0 +1,250 @@
+//! From a place in a text to the definition that it names: what the cursor
+//! is on ([`asked`]), where a deck defines it ([`find`]), and the places
+//! that name a definition ([`references`]).
+use crate::{
+    deck::{Deck, Place},
+    index::{DefKind, SiteKind},
+};
+use netlist_db::Span;
+
+/// What the text at a place asks for
+#[derive(Debug, Clone, PartialEq)]
+pub enum Asked {
+    /// An include line: the file it reads (by `ParsedId`), when it was read
+    Include(Option<usize>),
+    /// The node number `at` (from 0) of an `X` line in `level` that calls
+    /// `callee`
+    Pin {
+        callee: String,
+        at: u32,
+        level: Option<usize>,
+    },
+    /// A name that can be a definition of one of `kinds`, tried in order,
+    /// for a reader in `level`
+    Name {
+        name: String,
+        kinds: Vec<DefKind>,
+        level: Option<usize>,
+    },
+}
+
+/// A text of a deck: a file of it and a span in that file.
+#[derive(Debug, Clone, Copy)]
+pub struct Found {
+    pub file: usize,
+    pub span: Span,
+    /// The definition, when the text is the name of one
+    pub def: Option<usize>,
+}
+
+/// The characters of a name that an expression can hold
+fn in_plain_name(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+/// The characters of the name of a node, a subckt or a model
+fn in_wide_name(c: char) -> bool {
+    in_plain_name(c) || "!#%[]<>/.:~$".contains(c)
+}
+
+/// The word of `text` at byte `offset`, made of the characters of `part`
+fn word_at(text: &str, offset: usize, part: fn(char) -> bool) -> Option<(usize, usize)> {
+    if !text.is_char_boundary(offset) {
+        return None;
+    }
+    let start = text[..offset]
+        .char_indices()
+        .rev()
+        .take_while(|(_, c)| part(*c))
+        .last()
+        .map_or(offset, |(at, _)| at);
+    let end = text[offset..]
+        .char_indices()
+        .find(|(_, c)| !part(*c))
+        .map_or(text.len(), |(at, _)| offset + at);
+    (start < end).then_some((start, end))
+}
+
+/// Whether the word that starts at byte `start` of `line` stands in an
+/// expression: inside quotes, or right after an operator or a `=`.
+fn in_expression(line: &str, start: usize) -> bool {
+    let before = &line[..start];
+    let quotes = before.chars().filter(|c| matches!(c, '\'' | '"')).count();
+    quotes % 2 == 1
+        || before.trim_end().ends_with([
+            '=', '(', ',', '*', '+', '-', '/', '?', ':', '<', '>', '&', '|', '!',
+        ])
+}
+
+/// What the text at `place` of `deck` asks for; `None` in a comment line
+/// and where there is no word.
+pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
+    let text = &deck.files[place.file].text;
+    let index = &deck.index;
+    let level = index.level_at(place.file, place.offset);
+    if let Some(site) = index.site_at(place.file, place.offset) {
+        let name = |span: &Span| deck.text(place.file, span).to_owned();
+        return Some(match site.kind {
+            SiteKind::Callee => Asked::Name {
+                name: name(&site.span),
+                kinds: vec![DefKind::Subckt],
+                level: Some(site.level),
+            },
+            SiteKind::Model => Asked::Name {
+                name: name(&site.span),
+                kinds: vec![DefKind::Model, DefKind::Subckt],
+                level: Some(site.level),
+            },
+            SiteKind::Pin { callee, at } => Asked::Pin {
+                callee: name(&callee),
+                at,
+                level: Some(site.level),
+            },
+        });
+    }
+    let (line_start, line_end) = deck.lines(place.file).line_span(text, place.offset);
+    let line = &text[line_start..line_end];
+    if line.trim_start().starts_with('*') {
+        return None;
+    }
+    let file_line = deck.position(place).line + 1;
+    if let Some(include) = index.include_at(place.file, file_line) {
+        return Some(Asked::Include(include.target));
+    }
+    let (start, end) = word_at(text, place.offset, in_wide_name)?;
+    let kinds = if in_expression(line, start - line_start) {
+        let (start, end) = word_at(text, place.offset, in_plain_name)?;
+        return Some(Asked::Name {
+            name: text[start..end].to_owned(),
+            kinds: vec![DefKind::Param, DefKind::Func],
+            level,
+        });
+    } else {
+        vec![
+            DefKind::Port,
+            DefKind::Param,
+            DefKind::Func,
+            DefKind::Subckt,
+            DefKind::Model,
+        ]
+    };
+    Some(Asked::Name {
+        name: text[start..end].to_owned(),
+        kinds,
+        level,
+    })
+}
+
+/// Where `deck` defines what `asked` asks for. `levels`: the levels of
+/// `asked` are those of this deck, and a name is looked for from its
+/// level outwards; else the name is looked for in every level (another
+/// deck, which may hold the definition that this one lacks).
+pub fn find(deck: &Deck, asked: &Asked, levels: bool) -> Option<Found> {
+    let index = &deck.index;
+    let of_def = |def: usize| {
+        let d = &index.defs[def];
+        Found {
+            file: d.file,
+            span: d.name,
+            def: Some(def),
+        }
+    };
+    let lookup = |kind: DefKind, name: &str, level: Option<usize>| match (levels, level, kind) {
+        // (a port is a name of its own subckt only)
+        (true, Some(level), DefKind::Port) => index.lookup_here(kind, name, level),
+        (true, Some(level), _) => index.lookup(kind, name, level),
+        (_, _, DefKind::Port) => None,
+        _ => index.lookup_anywhere(kind, name),
+    };
+    match asked {
+        Asked::Include(target) => {
+            let file = (*target).filter(|_| levels)?;
+            Some(Found {
+                file,
+                span: Span::new(0, 0, index.base_line(file) + 1),
+                def: None,
+            })
+        }
+        Asked::Pin { callee, at, level } => {
+            let subckt = lookup(DefKind::Subckt, callee, *level)?;
+            let body = index.defs[subckt].body.as_ref()?;
+            body.ports.get(*at as usize).copied().map(of_def)
+        }
+        Asked::Name { name, kinds, level } => kinds
+            .iter()
+            .find_map(|kind| lookup(*kind, name, *level))
+            .map(of_def),
+    }
+}
+
+/// The most text that [`references`] reads for the places of a parameter
+const MAX_SEARCH_BYTES: usize = 64 << 20;
+
+/// The places of `deck` that name the definition `def`: the `X` lines of a
+/// subckt, the devices of a model, and for a parameter, a function or a
+/// port the words of its name that find it.
+pub fn references(deck: &Deck, def: usize) -> Vec<Found> {
+    let index = &deck.index;
+    let d = &index.defs[def];
+    let name = deck.text(d.file, &d.name);
+    let mut found = Vec::new();
+    let names_def = |place: Place| {
+        asked(deck, place)
+            .and_then(|a| find(deck, &a, true))
+            .is_some_and(|f| f.def == Some(def))
+    };
+    match d.kind {
+        DefKind::Subckt | DefKind::Model => {
+            for file in 0..deck.files.len() {
+                for site in index.sites(file) {
+                    let kind_fits = matches!(
+                        (site.kind, d.kind),
+                        (SiteKind::Callee, DefKind::Subckt) | (SiteKind::Model, _)
+                    );
+                    if kind_fits
+                        && deck.text(file, &site.span).eq_ignore_ascii_case(name)
+                        && names_def(Place {
+                            file,
+                            offset: site.span.start,
+                        })
+                    {
+                        found.push(Found {
+                            file,
+                            span: site.span,
+                            def: None,
+                        });
+                    }
+                }
+            }
+        }
+        DefKind::Param | DefKind::Func | DefKind::Port => {
+            let total: usize = deck.files.iter().map(|f| f.text.len()).sum();
+            if total > MAX_SEARCH_BYTES {
+                return found;
+            }
+            let lower = name.to_lowercase();
+            for (file, f) in deck.files.iter().enumerate() {
+                let text = f.text.to_lowercase();
+                // (lowercase keeps the offsets of ASCII text; a text that
+                // it changes in length is not searched)
+                if text.len() != f.text.len() {
+                    continue;
+                }
+                for (at, _) in text.match_indices(&lower) {
+                    let whole = word_at(&f.text, at, in_plain_name)
+                        .is_some_and(|(s, e)| s == at && e == at + lower.len());
+                    let place = Place { file, offset: at };
+                    let is_def = file == d.file && at == d.name.start;
+                    if whole && !is_def && names_def(place) {
+                        found.push(Found {
+                            file,
+                            span: Span::new(at, at + lower.len(), 1),
+                            def: None,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    found
+}

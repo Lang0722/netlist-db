@@ -136,6 +136,15 @@ name = "netlist-expr"
 version = "0.4.10"
 
 [[package]]
+name = "netlist-lsp"
+version = "0.4.10"
+dependencies = [
+ "netlist-db",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "netlist-macros"
 version = "0.4.10"
 dependencies = [

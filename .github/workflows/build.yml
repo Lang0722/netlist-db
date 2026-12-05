@@ -44,7 +44,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ env.RUST_VERSION }}
-      - run: cargo check --all-features -p netlist-db -p netlist-query -p netlist-expr
+      - run: cargo check --all-features -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
 
   # Run tests.
   unit_test:
@@ -62,7 +62,7 @@ jobs:
       - name: Build
         run: cargo build --verbose
       - name: Run Tests
-        run: cargo test --verbose --release -p netlist-db -p netlist-query -p netlist-expr
+        run: cargo test --verbose --release -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
   # Checks code style.
   clippy:
     needs: check
@@ -76,7 +76,7 @@ jobs:
         with:
           toolchain: ${{ env.RUST_VERSION }}
           components: clippy
-      - run: cargo clippy --all-features -p netlist-db -p netlist-query -p netlist-expr
+      - run: cargo clippy --all-features -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
   # Compute code coverage
   codecov:
     needs: [unit_test, clippy]

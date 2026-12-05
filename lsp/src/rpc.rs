@@ -1,0 +1,80 @@
+//! The messages of the language server protocol on a byte stream: each one
+//! is a `Content-Length` header, a blank line, and a JSON-RPC body.
+use serde_json::{Value, json};
+use std::io::{self, BufRead, Write};
+
+/// The next message of `input`; `None` at the end of the stream. A body
+/// that is not JSON is an error.
+pub fn read_message(input: &mut impl BufRead) -> io::Result<Option<Value>> {
+    let mut length = None;
+    loop {
+        let mut line = String::new();
+        if input.read_line(&mut line)? == 0 {
+            return Ok(None);
+        }
+        let line = line.trim_end();
+        if line.is_empty() {
+            break;
+        }
+        if let Some((name, value)) = line.split_once(':')
+            && name.eq_ignore_ascii_case("content-length")
+        {
+            length = value.trim().parse::<usize>().ok();
+        }
+    }
+    let length = length.ok_or_else(|| invalid("a message with no Content-Length"))?;
+    let mut body = vec![0; length];
+    input.read_exact(&mut body)?;
+    serde_json::from_slice(&body)
+        .map(Some)
+        .map_err(|e| invalid(&format!("a body that is not JSON: {e}")))
+}
+
+fn invalid(what: &str) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, what.to_owned())
+}
+
+/// Writes the message `body` to `output`.
+pub fn write_message(output: &mut impl Write, body: &Value) -> io::Result<()> {
+    let text = body.to_string();
+    write!(output, "Content-Length: {}\r\n\r\n{text}", text.len())?;
+    output.flush()
+}
+
+/// The response to the request `id` with the result `result`
+pub fn response(id: &Value, result: Value) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "result": result})
+}
+
+/// The error response to the request `id`
+pub fn error_response(id: &Value, code: i64, message: &str) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
+}
+
+/// The notification `method` with `params`
+pub fn notification(method: &str, params: Value) -> Value {
+    json!({"jsonrpc": "2.0", "method": method, "params": params})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_message_is_read_as_it_was_written() {
+        let body = json!({"jsonrpc": "2.0", "method": "x", "params": {"t": "µ"}});
+        let mut bytes = Vec::new();
+        write_message(&mut bytes, &body).unwrap();
+        write_message(&mut bytes, &body).unwrap();
+        let mut input = io::Cursor::new(bytes);
+        assert_eq!(read_message(&mut input).unwrap(), Some(body.clone()));
+        assert_eq!(read_message(&mut input).unwrap(), Some(body));
+        assert_eq!(read_message(&mut input).unwrap(), None);
+    }
+
+    #[test]
+    fn a_message_with_no_length_is_an_error() {
+        let mut input = io::Cursor::new(b"X: 1\r\n\r\n{}".to_vec());
+        assert!(read_message(&mut input).is_err());
+    }
+}

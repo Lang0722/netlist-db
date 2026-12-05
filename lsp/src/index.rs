@@ -1,0 +1,373 @@
+//! The names of a deck: what each level defines (subckts, models,
+//! parameters, functions, ports), and the places that name a definition
+//! (the subckt of an `X` line, its pins, the model of a device).
+//!
+//! The levels follow the text: a `.subckt` body is a level inside the
+//! level that holds it, and an included file is read into the level of its
+//! include line. A name is looked for in its level, then in the levels
+//! around it. This is where a reader finds a definition; which definition
+//! HSPICE uses for an instance (`.option parhier`, the values passed on
+//! `X` lines) is a question for `netlist-query`.
+use crate::deck::DeckFile;
+use netlist_db::{
+    Parsed, Span,
+    ast::{KeyValueBuilder, ModelBuilder},
+    instance::{InstanceBuilder, InstanceCtxBuilder},
+    parse_tree::{ASTBuilder, LocalAST, Segment, SubcktBuilder},
+};
+use std::collections::HashMap;
+
+/// What a definition is
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum DefKind {
+    Subckt,
+    Model,
+    Param,
+    Func,
+    Port,
+}
+
+/// One definition: its name, and for a subckt its body.
+#[derive(Debug)]
+pub struct Def {
+    pub kind: DefKind,
+    pub file: usize,
+    /// The name, in its file
+    pub name: Span,
+    /// The level that holds the definition
+    pub level: usize,
+    /// For a subckt: the level of its body, its ports in order, and its
+    /// text from `.subckt` to `.ends`
+    pub body: Option<Body>,
+}
+
+#[derive(Debug)]
+pub struct Body {
+    pub level: usize,
+    pub ports: Vec<usize>,
+    pub text: Span,
+}
+
+/// A level: the top level of a file read as a whole, a `.lib` section read
+/// for itself, or a `.subckt` body.
+#[derive(Debug, Default)]
+pub struct Level {
+    pub parent: Option<usize>,
+    /// The definitions of the level by kind and lowercase name, in the
+    /// order of the text
+    names: HashMap<(DefKind, String), Vec<usize>>,
+}
+
+/// What a place names
+#[derive(Debug, Clone, Copy)]
+pub enum SiteKind {
+    /// The subckt name of an `X` line
+    Callee,
+    /// The node number `at` (from 0) of an `X` line that calls `callee`
+    Pin { callee: Span, at: u32 },
+    /// The model name of a device
+    Model,
+}
+
+/// A place of a file that names a definition
+#[derive(Debug, Clone, Copy)]
+pub struct Site {
+    pub span: Span,
+    pub kind: SiteKind,
+    /// The level that holds the line
+    pub level: usize,
+}
+
+/// An include line and the file it reads
+#[derive(Debug)]
+pub struct IncludeLine {
+    /// The line, from 1
+    pub line: u32,
+    /// The file (or section) read, by `ParsedId`; `None` when it could not
+    /// be read
+    pub target: Option<usize>,
+}
+
+/// The part of a file that is the text of a subckt
+#[derive(Debug, Clone, Copy)]
+struct Extent {
+    start: usize,
+    end: usize,
+    level: usize,
+}
+
+#[derive(Debug, Default)]
+struct FileIndex {
+    /// The level that the file was read into; `None` for a file that no
+    /// level reads
+    level: Option<usize>,
+    /// Sorted by start
+    sites: Vec<Site>,
+    extents: Vec<Extent>,
+    includes: Vec<IncludeLine>,
+    /// The number of lines of the file before its text (a `.lib` section)
+    base_line: Option<u32>,
+}
+
+#[derive(Debug, Default)]
+pub struct Index {
+    pub levels: Vec<Level>,
+    pub defs: Vec<Def>,
+    files: Vec<FileIndex>,
+}
+
+impl Index {
+    /// Reads the names of `parsed`, whose texts are `files`. Each file is
+    /// read once, into the level of its first include line.
+    pub fn build(parsed: &Parsed, files: &[DeckFile]) -> Index {
+        let mut build = Build {
+            parsed,
+            files,
+            index: Index {
+                files: (0..files.len()).map(|_| FileIndex::default()).collect(),
+                ..Index::default()
+            },
+        };
+        for top in &parsed.top_ids {
+            if build.index.files[top.0].level.is_none() {
+                let level = build.new_level(None);
+                build.file(top.0, level);
+            }
+        }
+        for file in &mut build.index.files {
+            file.sites.sort_by_key(|site| site.span.start);
+        }
+        build.index
+    }
+
+    /// The number of lines of its file before the text of file `file`
+    pub fn base_line(&self, file: usize) -> u32 {
+        self.files[file].base_line.unwrap_or(0)
+    }
+
+    /// The level of byte `offset` of file `file`: the innermost subckt
+    /// body that holds it, else the level that the file was read into.
+    pub fn level_at(&self, file: usize, offset: usize) -> Option<usize> {
+        let f = &self.files[file];
+        f.extents
+            .iter()
+            .filter(|e| (e.start..e.end).contains(&offset))
+            .min_by_key(|e| e.end - e.start)
+            .map(|e| e.level)
+            .or(f.level)
+    }
+
+    /// The site of file `file` that holds byte `offset`
+    pub fn site_at(&self, file: usize, offset: usize) -> Option<&Site> {
+        let sites = &self.files[file].sites;
+        let next = sites.partition_point(|site| site.span.start <= offset);
+        let site = sites.get(next.checked_sub(1)?)?;
+        (offset <= site.span.end()).then_some(site)
+    }
+
+    /// The sites of file `file`, in the order of the text
+    pub fn sites(&self, file: usize) -> &[Site] {
+        &self.files[file].sites
+    }
+
+    /// The include line of file `file` on line `line` (from 1)
+    pub fn include_at(&self, file: usize, line: u32) -> Option<&IncludeLine> {
+        self.files[file].includes.iter().find(|i| i.line == line)
+    }
+
+    /// The definition of kind `kind` that the name `name` has for a reader
+    /// in level `level`: in that level, else in the levels around it. Of
+    /// several definitions in one level, the last one.
+    pub fn lookup(&self, kind: DefKind, name: &str, level: usize) -> Option<usize> {
+        let key = (kind, name.to_lowercase());
+        let mut at = Some(level);
+        while let Some(level) = at {
+            if let Some(defs) = self.levels[level].names.get(&key) {
+                return defs.last().copied();
+            }
+            at = self.levels[level].parent;
+        }
+        None
+    }
+
+    /// The definition of kind `kind` named `name` in level `level` itself
+    pub fn lookup_here(&self, kind: DefKind, name: &str, level: usize) -> Option<usize> {
+        let key = (kind, name.to_lowercase());
+        self.levels[level].names.get(&key)?.last().copied()
+    }
+
+    /// A definition of kind `kind` named `name`, in any level
+    pub fn lookup_anywhere(&self, kind: DefKind, name: &str) -> Option<usize> {
+        let key = (kind, name.to_lowercase());
+        self.levels
+            .iter()
+            .find_map(|level| level.names.get(&key)?.last().copied())
+    }
+
+    /// The definition whose name holds byte `offset` of file `file`
+    pub fn def_at(&self, file: usize, offset: usize) -> Option<usize> {
+        self.defs
+            .iter()
+            .position(|def| def.file == file && (def.name.start..=def.name.end()).contains(&offset))
+    }
+}
+
+/// The state of [`Index::build`]
+struct Build<'a> {
+    parsed: &'a Parsed,
+    files: &'a [DeckFile],
+    index: Index,
+}
+
+impl Build<'_> {
+    fn new_level(&mut self, parent: Option<usize>) -> usize {
+        self.index.levels.push(Level {
+            parent,
+            ..Level::default()
+        });
+        self.index.levels.len() - 1
+    }
+
+    /// Notes from `span` where the text of file `file` starts in its file
+    fn seen(&mut self, file: usize, span: &Span) {
+        let f = &mut self.index.files[file];
+        if f.base_line.is_none() {
+            let before = self.files[file].text.get(..span.start).unwrap_or_default();
+            let breaks = before.matches('\n').count() as u32;
+            f.base_line = Some(span.line_num.get().saturating_sub(1 + breaks));
+        }
+    }
+
+    fn define(&mut self, kind: DefKind, file: usize, name: Span, level: usize) -> usize {
+        self.seen(file, &name);
+        let text = self.files[file]
+            .text
+            .get(name.start..name.end())
+            .unwrap_or_default();
+        let def = self.index.defs.len();
+        self.index.levels[level]
+            .names
+            .entry((kind, text.to_lowercase()))
+            .or_default()
+            .push(def);
+        self.index.defs.push(Def {
+            kind,
+            file,
+            name,
+            level,
+            body: None,
+        });
+        def
+    }
+
+    fn site(&mut self, file: usize, span: Span, kind: SiteKind, level: usize) {
+        self.seen(file, &span);
+        self.index.files[file]
+            .sites
+            .push(Site { span, kind, level });
+    }
+
+    /// Reads file `file` into `level`.
+    fn file(&mut self, file: usize, level: usize) {
+        self.index.files[file].level = Some(level);
+        let parsed = self.parsed;
+        self.segments(&parsed.inner[file].1, file, level);
+    }
+
+    fn segments(&mut self, ast: &ASTBuilder, file: usize, level: usize) {
+        for segment in &ast.segments {
+            match segment {
+                Segment::Local(local) => self.local(local, file, level),
+                Segment::Include { res, pos } => {
+                    let target = res.get().and_then(|r| r.as_ref().ok()).map(|id| id.0);
+                    if let Some(pos) = pos {
+                        self.index.files[file].includes.push(IncludeLine {
+                            line: pos.line_num,
+                            target,
+                        });
+                    }
+                    // (a file is read once: an include cycle ends here)
+                    if let Some(target) = target
+                        && self.index.files[target].level.is_none()
+                    {
+                        self.file(target, level);
+                    }
+                }
+                Segment::Cond { .. } | Segment::Alter { .. } => {}
+            }
+        }
+    }
+
+    fn local(&mut self, local: &LocalAST, file: usize, level: usize) {
+        for subckt in &local.subckt {
+            self.subckt(subckt, file, level);
+        }
+        for model in &local.model {
+            self.model(model, file, level);
+        }
+        for KeyValueBuilder { k, .. } in &local.param {
+            self.define(DefKind::Param, file, *k, level);
+        }
+        for func in &local.param_func {
+            self.define(DefKind::Func, file, func.name, level);
+        }
+        for instance in &local.instance {
+            self.instance(instance, file, level);
+        }
+    }
+
+    fn model(&mut self, model: &ModelBuilder, file: usize, level: usize) {
+        self.define(DefKind::Model, file, model.name, level);
+    }
+
+    fn subckt(&mut self, subckt: &SubcktBuilder, file: usize, level: usize) {
+        let def = self.define(DefKind::Subckt, file, subckt.name, level);
+        let body = self.new_level(Some(level));
+        let ports = subckt
+            .ports
+            .iter()
+            .map(|port| self.define(DefKind::Port, file, *port, body))
+            .collect();
+        for KeyValueBuilder { k, .. } in &subckt.params {
+            self.define(DefKind::Param, file, *k, body);
+        }
+        self.index.defs[def].body = Some(Body {
+            level: body,
+            ports,
+            text: subckt.text,
+        });
+        self.index.files[file].extents.push(Extent {
+            start: subckt.text.start,
+            end: subckt.text.end(),
+            level: body,
+        });
+        self.segments(&subckt.ast, file, body);
+    }
+
+    fn instance(&mut self, instance: &InstanceBuilder, file: usize, level: usize) {
+        self.seen(file, &instance.name);
+        let model = match &instance.ctx {
+            InstanceCtxBuilder::Subckt(x) => {
+                self.site(file, x.cktname, SiteKind::Callee, level);
+                for (at, node) in x.nodes.iter().enumerate() {
+                    let kind = SiteKind::Pin {
+                        callee: x.cktname,
+                        at: at as u32,
+                    };
+                    self.site(file, *node, kind, level);
+                }
+                None
+            }
+            InstanceCtxBuilder::MOSFET(m) => Some(m.mname),
+            InstanceCtxBuilder::BJT(q) => Some(q.mname),
+            InstanceCtxBuilder::Diode(d) => Some(d.mname),
+            InstanceCtxBuilder::Resistor(r)
+            | InstanceCtxBuilder::Capacitor(r)
+            | InstanceCtxBuilder::Inductor(r) => r.model,
+            _ => None,
+        };
+        if let Some(model) = model {
+            self.site(file, model, SiteKind::Model, level);
+        }
+    }
+}
