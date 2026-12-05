@@ -12,7 +12,7 @@ use crate::deck::DeckFile;
 use netlist_db::{
     Parsed, Span,
     ast::{KeyValueBuilder, ModelBuilder, ValueBuilder},
-    instance::{InstanceBuilder, InstanceCtxBuilder},
+    instance::{InstanceBuilder, InstanceCtxBuilder, SourceBuilder},
     parse_tree::{ASTBuilder, LocalAST, Segment, SubcktBuilder},
 };
 use std::collections::HashMap;
@@ -71,6 +71,16 @@ pub enum SiteKind {
     Model,
     /// The name of an element (its first word)
     Element,
+    /// A node of an element that is not an `X` line
+    Node,
+    /// The key of a `key=value` of the element `element`; on an `X` line,
+    /// `callee` is the subckt that it calls, whose parameter the key names
+    Key { element: Span, callee: Option<Span> },
+    /// The key of a `key=value` of a `.model` card
+    CardKey,
+    /// A value that is an expression: its names are parameters and
+    /// functions
+    Expr,
 }
 
 /// A value that is written as an expression, where the editor can show
@@ -252,6 +262,35 @@ impl Index {
         self.levels[level].names.get(&key)?.last().copied()
     }
 
+    /// The `.model` cards of the bins of `name` (`name.1`, `name.2`, …:
+    /// HSPICE chooses one by the size of the device) for a reader in
+    /// `level`: those of the nearest level that has one.
+    pub fn lookup_bins(&self, name: &str, level: usize) -> Vec<usize> {
+        let prefix = format!("{}.", name.to_lowercase());
+        let is_bin = |(kind, card): &(DefKind, String)| {
+            *kind == DefKind::Model
+                && card
+                    .strip_prefix(&prefix)
+                    .is_some_and(|bin| !bin.is_empty() && bin.bytes().all(|b| b.is_ascii_digit()))
+        };
+        let mut at = Some(level);
+        while let Some(level) = at {
+            let mut bins: Vec<usize> = self.levels[level]
+                .names
+                .iter()
+                .filter(|(key, _)| is_bin(key))
+                .filter_map(|(_, defs)| defs.last().copied())
+                .collect();
+            if !bins.is_empty() {
+                // (in the order of the text)
+                bins.sort_unstable();
+                return bins;
+            }
+            at = self.levels[level].parent;
+        }
+        Vec::new()
+    }
+
     /// A definition of kind `kind` named `name`, in any level
     pub fn lookup_anywhere(&self, kind: DefKind, name: &str) -> Option<usize> {
         let key = (kind, name.to_lowercase());
@@ -365,6 +404,7 @@ impl Build<'_> {
         for KeyValueBuilder { k, v } in &local.param {
             self.define(DefKind::Param, file, *k, level);
             self.value(file, v, ValueOwner::Param { name: *k });
+            self.expr(file, v, level);
         }
         for func in &local.param_func {
             self.define(DefKind::Func, file, func.name, level);
@@ -376,6 +416,20 @@ impl Build<'_> {
 
     fn model(&mut self, model: &ModelBuilder, file: usize, level: usize) {
         self.define(DefKind::Model, file, model.name, level);
+        for KeyValueBuilder { k, v } in &model.params {
+            self.site(file, *k, SiteKind::CardKey, level);
+            self.expr(file, v, level);
+        }
+    }
+
+    /// Notes the value `value` as a place of names, when it is an
+    /// expression.
+    fn expr(&mut self, file: usize, value: &ValueBuilder, level: usize) {
+        if let ValueBuilder::Expr(span) = value
+            && span.len > 0
+        {
+            self.site(file, *span, SiteKind::Expr, level);
+        }
     }
 
     fn subckt(&mut self, subckt: &SubcktBuilder, file: usize, level: usize) {
@@ -386,8 +440,10 @@ impl Build<'_> {
             .iter()
             .map(|port| self.define(DefKind::Port, file, *port, body))
             .collect();
-        for KeyValueBuilder { k, .. } in &subckt.params {
+        for KeyValueBuilder { k, v } in &subckt.params {
             self.define(DefKind::Param, file, *k, body);
+            // (a default is read where the subckt is written)
+            self.expr(file, v, level);
         }
         self.index.defs[def].body = Some(Body {
             level: body,
@@ -416,33 +472,17 @@ impl Build<'_> {
         });
     }
 
+    /// Notes the words of the element line `instance` by what the parser
+    /// read them as: its name, its nodes, its model, the keys and the
+    /// values of its parameters.
     fn instance(&mut self, instance: &InstanceBuilder, file: usize, level: usize) {
         let element = instance.name;
         self.site(file, element, SiteKind::Element, level);
-        let named = |k: &Span| ValueOwner::Element {
-            element,
-            key: ValueKey::Named(*k),
-        };
+        let mut nodes: Vec<Span> = Vec::new();
+        let mut values: Vec<&ValueBuilder> = Vec::new();
+        let mut model = None;
+        let mut callee = None;
         let params: &[KeyValueBuilder] = match &instance.ctx {
-            InstanceCtxBuilder::Subckt(x) => &x.params,
-            InstanceCtxBuilder::MOSFET(m) => &m.params,
-            InstanceCtxBuilder::BJT(q) => &q.params,
-            InstanceCtxBuilder::Diode(d) => &d.params,
-            InstanceCtxBuilder::Resistor(r)
-            | InstanceCtxBuilder::Capacitor(r)
-            | InstanceCtxBuilder::Inductor(r) => {
-                if let Some(value) = &r.value {
-                    let key = ValueKey::Main;
-                    self.value(file, value, ValueOwner::Element { element, key });
-                }
-                &r.params
-            }
-            _ => &[],
-        };
-        for KeyValueBuilder { k, v } in params {
-            self.value(file, v, named(k));
-        }
-        let model = match &instance.ctx {
             InstanceCtxBuilder::Subckt(x) => {
                 self.site(file, x.cktname, SiteKind::Callee, level);
                 for (at, node) in x.nodes.iter().enumerate() {
@@ -452,18 +492,108 @@ impl Build<'_> {
                     };
                     self.site(file, *node, kind, level);
                 }
-                None
+                callee = Some(x.cktname);
+                &x.params
             }
-            InstanceCtxBuilder::MOSFET(m) => Some(m.mname),
-            InstanceCtxBuilder::BJT(q) => Some(q.mname),
-            InstanceCtxBuilder::Diode(d) => Some(d.mname),
+            InstanceCtxBuilder::MOSFET(m) => {
+                nodes.extend([m.nd, m.ng, m.ns]);
+                nodes.extend(m.nb);
+                nodes.extend(&m.extra_nodes);
+                model = Some(m.mname);
+                values.extend(m.positional.iter().map(|(_, v)| v));
+                &m.params
+            }
+            InstanceCtxBuilder::BJT(q) => {
+                nodes.extend([q.nc, q.nb, q.ne]);
+                nodes.extend(q.ns);
+                model = Some(q.mname);
+                values.extend(q.positional.iter().map(|(_, v)| v));
+                &q.params
+            }
+            InstanceCtxBuilder::Diode(d) => {
+                nodes.extend([d.nplus, d.nminus]);
+                model = Some(d.mname);
+                values.extend(d.positional.iter().map(|(_, v)| v));
+                &d.params
+            }
             InstanceCtxBuilder::Resistor(r)
             | InstanceCtxBuilder::Capacitor(r)
-            | InstanceCtxBuilder::Inductor(r) => r.model,
-            _ => None,
+            | InstanceCtxBuilder::Inductor(r) => {
+                nodes.extend([r.n1, r.n2]);
+                model = r.model;
+                if let Some(value) = &r.value {
+                    let key = ValueKey::Main;
+                    self.value(file, value, ValueOwner::Element { element, key });
+                    values.push(value);
+                }
+                values.extend(r.positional.iter().map(|(_, v)| v));
+                &r.params
+            }
+            InstanceCtxBuilder::Voltage(v) => {
+                nodes.extend([v.n1, v.n2]);
+                self.source(file, &v.source, level)
+            }
+            InstanceCtxBuilder::Current(i) => {
+                nodes.extend([i.n1, i.n2]);
+                self.source(file, &i.source, level)
+            }
+            InstanceCtxBuilder::ControlledSource(e) => {
+                nodes.extend([e.n1, e.n2]);
+                nodes.extend(
+                    e.ctrl_nodes
+                        .iter()
+                        .flat_map(|(plus, minus)| [*plus, *minus]),
+                );
+                values.extend(&e.coeffs);
+                &e.params
+            }
+            InstanceCtxBuilder::Unknown {
+                nodes: words,
+                params,
+                ..
+            } => {
+                nodes.extend(words);
+                params
+            }
+            InstanceCtxBuilder::MutualInductor(k) => &k.params,
         };
+        for node in nodes {
+            self.site(file, node, SiteKind::Node, level);
+        }
         if let Some(model) = model {
             self.site(file, model, SiteKind::Model, level);
         }
+        for value in values {
+            self.expr(file, value, level);
+        }
+        for KeyValueBuilder { k, v } in params {
+            self.site(file, *k, SiteKind::Key { element, callee }, level);
+            let key = ValueKey::Named(*k);
+            self.value(file, v, ValueOwner::Element { element, key });
+            self.expr(file, v, level);
+        }
+    }
+
+    /// Notes the values of the source of a V or I line, and gives its
+    /// `key=value` parameters.
+    fn source<'s>(
+        &mut self,
+        file: usize,
+        source: &'s SourceBuilder,
+        level: usize,
+    ) -> &'s [KeyValueBuilder] {
+        for (_, value) in [&source.dc, &source.ac_mag, &source.ac_phase]
+            .into_iter()
+            .flatten()
+        {
+            self.expr(file, value, level);
+        }
+        // (the arguments of a transient function: `PWL(0 0 1n vdd)`)
+        if let Some(function) = &source.func
+            && function.args.len > 0
+        {
+            self.site(file, function.args, SiteKind::Expr, level);
+        }
+        &source.params
     }
 }

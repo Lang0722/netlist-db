@@ -761,3 +761,221 @@ fn the_values_are_those_of_hspice() {
         "{agree} agree, {explained} explained"
     );
 }
+
+// A deck with the forms of a real one: a library with bins, a file of
+// cells, nodes and keys that have the names of parameters. A `<n>` marks a
+// place that the test below asks about.
+const REAL_TOP: &str = "\
+* real deck
+.option post
+.param vdd=1.8 w=5u
+.include 'cells.inc'
+.lib 'pdk.lib' tt
+.global vdd! gnd!
+vsup <1>vdd 0 <2>vdd
+x1 in mid vdd 0 inv <3>wn=2u
+x2 <4>mid out vdd 0 inv
++ <5>wn='<6>w*2'
+xb out tie buf2
+m9 out in 0 0 <7>nch <8>w=<9>w l=0.1u
+r1 <10>out 0 'vdd*1k'
+c1 out 0 1p
+.subckt buf2 a y
+xa a m <11>vdd 0 inv
+xb m y vdd 0 inv wn=3u
+.ends <12>buf2
+<13>x9 in out nosuch
+.end
+";
+const REAL_CELLS: &str = "\
+.subckt inv a y vdd vss wn=1u lp=0.1u
+mp y a vdd vdd pch <20>w='wn*2' l=<21>lp
+mn y <22>a vss vss nch w=wn l=lp
+.ends <23>inv
+";
+const REAL_PDK: &str = "\
+.lib tt
+.param tox=2n
+.model nch.1 nmos level=54 lmin=0 lmax=1u <30>tox=<31>tox
+.model nch.2 nmos level=54 lmin=1u lmax=10u tox=tox
+.model pch pmos level=54
+.endl tt
+";
+
+/// The marks of a text: the number, the line and the column of each
+type Marks = Vec<(u32, u32, u32)>;
+
+/// The text without its `<n>` marks, and the place of each
+fn marks(text: &str) -> (String, Marks) {
+    let mut out = String::new();
+    let mut found = Vec::new();
+    for (line_no, line) in text.split_inclusive('\n').enumerate() {
+        let mut rest = line;
+        let mut col = 0;
+        while let Some(at) = rest.find('<') {
+            let end = rest[at..].find('>').map(|e| at + e);
+            match end.and_then(|e| rest[at + 1..e].parse::<u32>().ok().map(|n| (e, n))) {
+                Some((e, n)) => {
+                    out.push_str(&rest[..at]);
+                    col += at as u32;
+                    found.push((n, line_no as u32, col));
+                    rest = &rest[e + 1..];
+                }
+                None => {
+                    out.push_str(&rest[..=at]);
+                    col += at as u32 + 1;
+                    rest = &rest[at + 1..];
+                }
+            }
+        }
+        out.push_str(rest);
+    }
+    (out, found)
+}
+
+/// What the server answers at each mark of the three files of the real
+/// deck: the places of the definition and of the references, as
+/// `file:line:column` (line from 1), and the hover.
+fn real_deck_answers() -> std::collections::HashMap<u32, (String, String, String)> {
+    let folder = Folder::new("real_deck");
+    let files = [
+        ("top.sp", REAL_TOP),
+        ("cells.inc", REAL_CELLS),
+        ("pdk.lib", REAL_PDK),
+    ];
+    let texts: Vec<(String, Marks)> = files.iter().map(|(_, t)| marks(t)).collect();
+    for ((name, _), (text, _)) in files.iter().zip(&texts) {
+        fs::write(folder.0.join(name), text).unwrap();
+    }
+    let mut s = Session::default();
+    let mut asked = Vec::new();
+    for ((name, _), (text, places)) in files.iter().zip(&texts) {
+        let uri = folder.uri(name);
+        s.open(&uri, text);
+        for (mark, line, column) in places {
+            let ids = ["definition", "references", "hover"].map(|method| {
+                s.request(
+                    &format!("textDocument/{method}"),
+                    json!({"textDocument": {"uri": uri},
+                        "position": {"line": line, "character": column},
+                        "context": {"includeDeclaration": false}}),
+                )
+            });
+            asked.push((*mark, ids));
+        }
+    }
+    let a = s.run();
+    let places = |result: &Value| -> String {
+        let one = |l: &Value| {
+            let (file, line, column, _) = place(l);
+            format!("{file}:{}:{column}", line + 1)
+        };
+        match result {
+            Value::Null => String::new(),
+            Value::Array(all) => all.iter().map(one).collect::<Vec<_>>().join(" "),
+            single => one(single),
+        }
+    };
+    asked
+        .into_iter()
+        .map(|(mark, [definition, references, hover])| {
+            let hover = a.result(hover)["contents"]["value"]
+                .as_str()
+                .unwrap_or_default();
+            (
+                mark,
+                (
+                    places(a.result(definition)),
+                    places(a.result(references)),
+                    hover.to_owned(),
+                ),
+            )
+        })
+        .collect()
+}
+
+/// A word of an element is read by its place on the line, not by its
+/// name: a node is a net also when a parameter has its name, the key of
+/// a device parameter is not a `.param`, the key of an `X` line is a
+/// parameter of the subckt, and a model name finds the cards of its bins.
+#[test]
+fn a_word_is_read_by_its_place_on_the_line() {
+    let answers = real_deck_answers();
+    let definition = |mark: u32| answers[&mark].0.as_str();
+    let references = |mark: u32| answers[&mark].1.as_str();
+    let hover = |mark: u32| answers[&mark].2.as_str();
+    // `vsup vdd 0 vdd`: the first `vdd` is a net, the last one the
+    // parameter
+    assert_eq!(definition(1), "");
+    assert_eq!(hover(1), "");
+    assert_eq!(references(1), "top.sp:7:5 top.sp:8:10 top.sp:9:11");
+    assert_eq!(definition(2), "top.sp:3:7");
+    assert_eq!(references(2), "top.sp:7:11 top.sp:13:10");
+    // `wn=` of an `X` line, also on its `+` line: the parameter of `inv`,
+    // and the hover gives what the line passes
+    assert_eq!(definition(3), "cells.inc:1:24");
+    assert_eq!(definition(5), "cells.inc:1:24");
+    assert!(
+        hover(3).ends_with("**x1** — instance\n- `wn` = 2u (2e-6) — `2u` at top.sp:8"),
+        "{}",
+        hover(3)
+    );
+    assert!(
+        hover(5).ends_with("**x2** — instance\n- `wn` = 10u (1e-5) — `w*2` at top.sp:10"),
+        "{}",
+        hover(5)
+    );
+    assert_eq!(
+        references(3),
+        "top.sp:8:20 top.sp:10:2 top.sp:17:17 cells.inc:2:22 cells.inc:3:21"
+    );
+    // `m9 ... nch w=w`: the model with bins, the key of the device, and
+    // the parameter in the value
+    assert_eq!(definition(7), "pdk.lib:3:7 pdk.lib:4:7");
+    assert!(hover(7).contains("The first of 2 cards"), "{}", hover(7));
+    assert_eq!(references(7), "top.sp:12:14 cells.inc:3:15");
+    assert_eq!(definition(8), "");
+    assert!(
+        hover(8).starts_with("**m9** — mosfet, model `nch`\n- `w` = 5u"),
+        "{}",
+        hover(8)
+    );
+    assert_eq!(definition(9), "top.sp:3:15");
+    // the uses of `.param w` are the values that read it, not the `w=`
+    // keys of the devices
+    assert_eq!(references(9), "top.sp:10:6 top.sp:12:20");
+    assert_eq!(references(6), "top.sp:10:6 top.sp:12:20");
+    // a net of the top level: no definition, and every place that
+    // connects it
+    assert_eq!(definition(10), "");
+    assert_eq!(
+        references(10),
+        "top.sp:9:7 top.sp:11:3 top.sp:12:3 top.sp:13:3 top.sp:14:3 top.sp:19:6"
+    );
+    // a pin of an `X` line: the definition is the port of the subckt, the
+    // references are the net where the line is
+    assert_eq!(definition(4), "cells.inc:1:12");
+    assert_eq!(references(4), "top.sp:8:6 top.sp:9:3");
+    assert_eq!(references(11), "top.sp:16:7 top.sp:17:7");
+    // a port: its net in the body, and the pins that connect it
+    assert_eq!(definition(22), "cells.inc:1:12");
+    assert_eq!(
+        references(22),
+        "cells.inc:2:5 cells.inc:3:5 top.sp:8:3 top.sp:9:3 top.sp:16:3 top.sp:17:3"
+    );
+    // the keys of a device and of a `.model` card are no parameters
+    assert_eq!(definition(20), "");
+    assert!(
+        hover(20).contains("**mp** in `x1` — mosfet, model `pch`"),
+        "{}",
+        hover(20)
+    );
+    assert_eq!(definition(30), "");
+    assert_eq!(hover(30), "");
+    assert_eq!(definition(31), "pdk.lib:2:7");
+    assert_eq!(references(31), "pdk.lib:3:46 pdk.lib:4:48");
+    // names after `.ends`, and a subckt default read in the body
+    assert_eq!(definition(12), "top.sp:15:8");
+    assert_eq!(definition(23), "cells.inc:1:8");
+    assert_eq!(definition(21), "cells.inc:1:30");
+}

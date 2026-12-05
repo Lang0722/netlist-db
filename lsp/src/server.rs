@@ -18,7 +18,7 @@ use crate::{
     inlay::hints,
     lines::Position,
     proto,
-    resolve::{Asked, Found, asked, find, references},
+    resolve::{Asked, Found, asked, find, find_all, net_references, references},
     rpc::{error_response, notification, read_message, response, write_message},
     symbols::document_symbols,
     uri,
@@ -478,16 +478,23 @@ impl Server {
 
     /// Where `asked`, of the deck `own`, is defined: in that deck, else in
     /// the deck of another open document (a file opened for itself lacks
-    /// what the deck that includes it defines).
-    fn find_in_decks<'a>(&'a self, own: &'a Deck, asked: &Asked) -> Option<(&'a Deck, Found)> {
-        find(own, asked, true)
-            .map(|found| (own, found))
-            .or_else(|| {
-                self.decks
-                    .values()
-                    .filter(|deck| !std::ptr::eq(*deck, own))
-                    .find_map(|deck| find(deck, asked, false).map(|found| (deck, found)))
-            })
+    /// what the deck that includes it defines). Several places: the cards
+    /// of the bins of a model.
+    fn find_in_decks<'a>(&'a self, own: &'a Deck, asked: &Asked) -> Option<(&'a Deck, Vec<Found>)> {
+        let found = find_all(own, asked, true);
+        if !found.is_empty() {
+            return Some((own, found));
+        }
+        let mut others: Vec<&Deck> = self
+            .decks
+            .values()
+            .filter(|deck| !std::ptr::eq(*deck, own))
+            .collect();
+        others.sort_by_key(|deck| &deck.root);
+        others.into_iter().find_map(|deck| {
+            let found = find_all(deck, asked, false);
+            (!found.is_empty()).then_some((deck, found))
+        })
     }
 
     /// The decks that hold the document `path`, each with the place of
@@ -508,7 +515,10 @@ impl Server {
         self.cursor(params)
             .and_then(|c| Some((c.deck, asked(c.deck, c.place)?)))
             .and_then(|(deck, asked)| self.find_in_decks(deck, &asked))
-            .map_or(Value::Null, |(deck, found)| proto::location(deck, &found))
+            .map_or(Value::Null, |(deck, found)| match &found[..] {
+                [one] => proto::location(deck, one),
+                several => several.iter().map(|f| proto::location(deck, f)).collect(),
+            })
     }
 
     /// The places that name the definition at the position of `params`,
@@ -521,12 +531,44 @@ impl Server {
         let with_declaration = params["context"]["includeDeclaration"].as_bool() == Some(true);
         let mut declarations = Vec::new();
         let mut uses = Vec::new();
+        // the places of a net that is not a port
+        let mut nets = Vec::new();
         for (deck, place) in self.candidates(&cursor.path, cursor.position) {
-            // the definition under the cursor, or the one that its name finds
-            let def = deck.index.def_at(place.file, place.offset).or_else(|| {
-                let asked = asked(deck, place)?;
-                find(deck, &asked, true)?.def
-            });
+            let asked = asked(deck, place);
+            // a net: the port of its subckt when it is one, else the
+            // places of its level that name it
+            let net = match &asked {
+                Some(Asked::Node { name, level }) => Some((name, *level)),
+                Some(Asked::Pin {
+                    node,
+                    level: Some(level),
+                    ..
+                }) => Some((node, *level)),
+                _ => None,
+            };
+            let def = match net {
+                Some((name, level)) => {
+                    let node = Asked::Node {
+                        name: name.clone(),
+                        level,
+                    };
+                    let port = find(deck, &node, true).and_then(|found| found.def);
+                    if port.is_none() {
+                        nets.extend(
+                            net_references(deck, name, level)
+                                .iter()
+                                .map(|found| proto::location(deck, found)),
+                        );
+                    }
+                    port
+                }
+                // the definition under the cursor, or the one that its
+                // name finds
+                None => deck
+                    .index
+                    .def_at(place.file, place.offset)
+                    .or_else(|| find(deck, asked.as_ref()?, true)?.def),
+            };
             let Some(def) = def else {
                 continue;
             };
@@ -543,9 +585,10 @@ impl Server {
                     .map(|found| proto::location(deck, found)),
             );
         }
-        if declarations.is_empty() {
+        if declarations.is_empty() && nets.is_empty() {
             return Value::Null;
         }
+        uses.extend(nets);
         if !with_declaration {
             declarations.clear();
         }
@@ -569,15 +612,23 @@ impl Server {
             return Outcome::Done(Value::Null);
         };
         let found = self.find_in_decks(cursor.deck, &asked);
-        let mut parts: Vec<String> = found
-            .iter()
-            .map(|(deck, found)| hover(deck, &asked, found))
-            .collect();
-        // what to evaluate: an element, or a name that is a parameter
+        let mut parts: Vec<String> = Vec::new();
+        if let Some((deck, places)) = &found {
+            let mut text = hover(deck, &asked, &places[0]);
+            if places.len() > 1 {
+                text.push_str(&format!(
+                    "\n\n_The first of {} cards: HSPICE chooses one by the size of the device._",
+                    places.len()
+                ));
+            }
+            parts.push(text);
+        }
+        // what to evaluate: an element (also from the key of one of its
+        // parameters), or a name that is a parameter
         let is_param = found
-            .and_then(|(deck, found)| Some(deck.index.defs[found.def?].kind))
+            .and_then(|(deck, places)| Some(deck.index.defs[places[0].def?].kind))
             .is_some_and(|kind| kind == DefKind::Param);
-        let evaluated = matches!(asked, Asked::Element { .. })
+        let evaluated = matches!(asked, Asked::Element { .. } | Asked::CalleeParam { .. })
             || (is_param && matches!(asked, Asked::Name { .. }));
         if evaluated {
             let view = View {
@@ -635,11 +686,11 @@ impl Server {
 /// of `scoped`, for a hover in the document `document`
 fn values_text(asked: &Asked, scoped: &Scoped, document: &Path) -> String {
     match asked {
-        Asked::Element { name, .. } => {
+        Asked::Element { name, .. } | Asked::CalleeParam { element: name, .. } => {
             element_text(name, scoped, &element_values(scoped, name), document)
         }
         Asked::Name { name, .. } => param_text(name, scoped, &param_values(scoped, name), document),
-        Asked::Include(_) | Asked::Pin { .. } => String::new(),
+        Asked::Include(_) | Asked::Pin { .. } | Asked::Node { .. } => String::new(),
     }
 }
 
