@@ -55,10 +55,33 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// `path` in the form that names a file once: its canonical form, or
-/// `path` itself for a file that is not on the disk.
+/// `path` in the form that names a file once: its canonical form (links
+/// followed), or `path` itself for a file that is not on the disk. The
+/// server compares files by this form, and answers with the names that
+/// the editor uses ([`normal`]).
 pub fn canonical(path: &Path) -> PathBuf {
     std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+}
+
+/// `path` without its `.` and `..` parts, by its text alone: links are not
+/// followed, so a file under a linked folder keeps the name that the
+/// editor has for it.
+pub fn normal(path: &Path) -> PathBuf {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for part in path.components() {
+        let last = out.components().next_back();
+        match (part, last) {
+            (Component::CurDir, _) => {}
+            (Component::ParentDir, Some(Component::Normal(_))) => {
+                out.pop();
+            }
+            // (the folder above the root is the root)
+            (Component::ParentDir, Some(Component::RootDir)) => {}
+            (other, _) => out.push(other),
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -78,5 +101,21 @@ mod tests {
             Some(PathBuf::from("c:/d/x.sp"))
         );
         assert_eq!(to_path("untitled:x"), None);
+    }
+
+    #[test]
+    fn dots_are_removed_by_the_text() {
+        for (path, normal_form) in [
+            ("/a/b/../c/./d.sp", "/a/c/d.sp"),
+            ("/a/../../b", "/b"),
+            ("a/../../b", "../b"),
+            ("/a/b", "/a/b"),
+        ] {
+            assert_eq!(
+                normal(Path::new(path)),
+                PathBuf::from(normal_form),
+                "{path}"
+            );
+        }
     }
 }

@@ -1033,3 +1033,84 @@ r2 in 0 'half*2k'
         json!({"start": {"line": 9, "character": 1}, "end": {"line": 9, "character": 6}})
     );
 }
+
+/// A folder that the editor reaches through a link: the answers name the
+/// files as the editor does (the diagnostics of the document, the file of
+/// a definition), not by the path that the link leads to.
+#[cfg(unix)]
+#[test]
+fn the_answers_name_the_files_as_the_editor_does() {
+    let folder = Folder::new("linked");
+    let link = folder.0.with_file_name(format!(
+        "{}_link",
+        folder.0.file_name().unwrap().to_string_lossy()
+    ));
+    let _ = fs::remove_file(&link);
+    std::os::unix::fs::symlink(&folder.0, &link).unwrap();
+    let top = uri::from_path(&link.join("top.sp"));
+    let cells = uri::from_path(&link.join("cells.inc"));
+    let mut s = Session::default();
+    s.open(&top, TOP);
+    let callee = s.at("textDocument/definition", &top, 4, 17);
+    // an include written with `..` in its path
+    let link_name = link.file_name().unwrap().to_string_lossy();
+    let dotted = TOP.replace("'cells.inc'", &format!("'../{link_name}/./cells.inc'"));
+    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didChange",
+        "params": {"textDocument": {"uri": top}, "contentChanges": [{"text": dotted}]}}));
+    let through_dots = s.at("textDocument/definition", &top, 4, 17);
+    // once the included file is open, it has the name of its document
+    s.open(&cells, CELLS);
+    let uses = s.at("textDocument/references", &cells, 0, 9);
+    let a = s.run();
+    fs::remove_file(&link).unwrap();
+    assert_eq!(a.result(callee)["uri"], json!(cells));
+    assert_eq!(a.diagnostics(&top).as_array().unwrap().len(), 1);
+    // (the `.` and `..` parts of the path are removed)
+    assert_eq!(a.result(through_dots)["uri"], json!(cells));
+    let uris: Vec<&Value> = a
+        .result(uses)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| &l["uri"])
+        .collect();
+    assert_eq!(uris, [&json!(cells), &json!(top)]);
+    // nothing is said about the path that the link leads to
+    let real = format!("{}/", uri::from_path(&folder.0));
+    assert!(!a.0.iter().any(|m| m.to_string().contains(&real)), "{real}");
+}
+
+/// Subckts that call each other (a slip of the hand, and HSPICE rejects
+/// the deck): the search for the instances of a subckt ends, and the
+/// requests are answered.
+#[test]
+fn subckts_that_call_each_other_do_not_hold_up_an_answer() {
+    // each of the eight subckts calls the next one four times, and the
+    // last one calls the first
+    let mut deck = String::from("* a call cycle\n");
+    for k in 0..8 {
+        deck.push_str(&format!(".subckt c{k} a b p=1\n"));
+        for call in 0..4 {
+            deck.push_str(&format!("x{call} a b c{} p='p*2'\n", (k + 1) % 8));
+        }
+        deck.push_str("r1 a b 'p*1k'\n.ends\n");
+    }
+    deck.push_str("xtop in out c0\n.end\n");
+    let folder = Folder::new("cycle");
+    let path = folder.0.join("cycle.sp");
+    fs::write(&path, &deck).unwrap();
+    let uri = uri::from_path(&path);
+    let mut s = Session::default();
+    s.open(&uri, &deck);
+    let hover = s.at("textDocument/hover", &uri, 6, 8);
+    let hints = s.request("textDocument/inlayHint", all_lines(&uri));
+    let started = std::time::Instant::now();
+    let a = s.run();
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(4),
+        "{:?}",
+        started.elapsed()
+    );
+    assert!(a.result(hover)["contents"]["value"].is_string());
+    assert!(a.result(hints).is_array());
+}
