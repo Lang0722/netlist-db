@@ -9,7 +9,7 @@ use super::super::{
     manager::ParseManager,
     title::read_title,
 };
-use super::lib_section::{match_lib, without_section_lines};
+use super::lib_section::{LibFile, without_section_lines};
 use super::start_include;
 use crate::{
     err::{ParseError, ParseErrorInner},
@@ -17,10 +17,7 @@ use crate::{
     span::{FileId, ParsedId, Pos, span},
 };
 use alloc::sync::Arc;
-use std::{
-    ops::Deref,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 /// Parses the file `file_id`. `title` is the title-line mode of a top
 /// file, `None` for an included file.
@@ -228,68 +225,25 @@ enum Joins {
     ToDo,
 }
 
-/// The text of a file read, as [`decode`] gives it: its own (read here,
-/// or supplied), or shared by the sections loaded from a library file
-enum LibText {
-    Own(DecodedText, Joins),
-    Shared(Arc<DecodedText>),
-}
-
-impl Deref for LibText {
-    type Target = DecodedText;
-
-    fn deref(&self) -> &DecodedText {
-        match self {
-            Self::Own(decoded, _) => decoded,
-            Self::Shared(shared) => shared,
-        }
-    }
-}
-
-impl LibText {
-    fn into_text(self) -> (String, Joins) {
-        match self {
-            Self::Own(decoded, joins) => (decoded.text, joins),
-            Self::Shared(shared) => (shared.text.clone(), Joins::ToDo),
-        }
-    }
-}
-
-/// The text of the file `file_id`, read by `reader`. The sections of a
+/// The library file `path`, read for its sections. The sections of a
 /// library file share one reading of it.
-async fn load_text(
-    manager: &ParseManager,
-    file_id: &FileId,
-    reader: Reader,
-) -> std::io::Result<LibText> {
-    let file_path = file_id.path();
-    match file_id {
-        FileId::Section { .. } => {
-            let cell = manager
-                .lib_text
-                .lock()
-                .await
-                .entry(file_path.to_path_buf())
-                .or_default()
-                .clone();
-            cell.get_or_init(|| async {
-                read_source(manager, file_path, Reader::Include, ReadFor::Sections)
-                    .await
-                    .map(|source| Arc::new(decoded(source).0))
-                    .map_err(|e| (e.kind(), e.to_string()))
-            })
+async fn load_lib(manager: &ParseManager, path: &Path) -> std::io::Result<Arc<LibFile>> {
+    let cell = manager
+        .lib_text
+        .lock()
+        .await
+        .entry(path.to_path_buf())
+        .or_default()
+        .clone();
+    cell.get_or_init(|| async {
+        read_source(manager, path, Reader::Include, ReadFor::Sections)
             .await
-            .clone()
-            .map(LibText::Shared)
-            .map_err(|(kind, msg)| std::io::Error::new(kind, msg))
-        }
-        FileId::Include { .. } => read_source(manager, file_path, reader, ReadFor::Whole)
-            .await
-            .map(|source| {
-                let (text, joins) = decoded(source);
-                LibText::Own(text, joins)
-            }),
-    }
+            .map(|source| Arc::new(LibFile::new(decoded(source).0)))
+            .map_err(|e| (e.kind(), e.to_string()))
+    })
+    .await
+    .clone()
+    .map_err(|(kind, msg)| std::io::Error::new(kind, msg))
 }
 
 /// The text that the parse of a file (or of a `.lib` section) reads, and the
@@ -313,20 +267,20 @@ async fn load_source(
     file_id: &FileId,
     reader: Reader,
 ) -> Result<SourceText, ParseErrorInner> {
-    let text = load_text(manager, file_id, reader).await?;
     let FileId::Section { path, section } = file_id else {
-        let lone_cr = text.lone_cr.first().copied();
-        let non_utf8 = text.first_non_utf8;
-        let (text, joins) = text.into_text();
+        let source = read_source(manager, file_id.path(), reader, ReadFor::Whole).await?;
+        let (text, joins) = decoded(source);
         return Ok(SourceText {
-            text,
+            lone_cr: text.lone_cr.first().copied(),
+            non_utf8: text.first_non_utf8,
+            text: text.text,
             joins,
             line_offset: 0,
-            lone_cr,
-            non_utf8,
         });
     };
-    let Some((body, line_offset)) = match_lib(&text.text, section) else {
+    let lib = load_lib(manager, path).await?;
+    let text = &lib.text;
+    let Some((body, line_offset)) = lib.section(section) else {
         return Err(ParseErrorInner::NoLibSection {
             path: path.clone(),
             section: section.clone(),

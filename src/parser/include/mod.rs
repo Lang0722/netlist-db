@@ -6,6 +6,7 @@ mod lib_section;
 mod limits;
 mod read;
 
+pub(super) use lib_section::LibFile;
 pub use limits::{IncludeLimits, IncludeStep, MAX_INCLUDE_DEPTH};
 pub(super) use read::read_include;
 

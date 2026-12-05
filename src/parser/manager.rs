@@ -11,7 +11,7 @@ use tokio::sync::{Mutex, OnceCell, Semaphore, oneshot};
 
 use super::ParseOptions;
 use super::SupplyText;
-use super::file_text::DecodedText;
+use super::include::LibFile;
 use crate::{
     err::ParseError,
     parse_tree::ASTBuilder,
@@ -44,9 +44,9 @@ pub(super) struct ParseManager {
     active_tasks: AtomicUsize,
     done_tx: StdMutex<Option<oneshot::Sender<()>>>,
     pub(super) file_storage: Mutex<FileStorage<ASTBuilder>>,
-    /// The text of each library file whose sections are loaded (read once
-    /// for all its sections), with what [`decode`](super::file_text::decode)
-    /// found in it; or why it could not be read
+    /// Each library file whose sections are loaded (read once for all its
+    /// sections), with what [`decode`](super::file_text::decode) found in
+    /// it; or why it could not be read
     pub(super) lib_text: Mutex<HashMap<PathBuf, Arc<OnceCell<SharedText>>>>,
     /// a permit for each file that is open
     pub(super) open_files: Semaphore,
@@ -81,7 +81,7 @@ pub(super) struct Include {
     pub(super) res: Arc<std::sync::OnceLock<Result<ParsedId, ParseError>>>,
 }
 
-pub(super) type SharedText = Result<Arc<DecodedText>, (std::io::ErrorKind, String)>;
+pub(super) type SharedText = Result<Arc<LibFile>, (std::io::ErrorKind, String)>;
 
 /// One unit of outstanding work: [`ParseManager::wait`] does not return while
 /// a guard is alive. It is released on drop, so a task that panics still

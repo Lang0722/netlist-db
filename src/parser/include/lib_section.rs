@@ -1,56 +1,147 @@
-//! The text of one section of a `.lib` library file: a single pass over
-//! its lines that finds the section, and the blanking of the `.lib` lines
-//! of the sections inside it.
-use super::super::{lines::strip_prefix_ci, tokens::is_key};
+//! The sections of a `.lib` library file: the lines of the file that open
+//! or close a section, found in one pass and kept for all the sections
+//! loaded from it, the text of one section, and the blanking of the `.lib`
+//! lines of the sections inside it.
+use super::super::{file_text::DecodedText, lines::strip_prefix_ci, tokens::is_key};
 
-/// The section `section` of a library file: the text after `.lib section`,
-/// up to the next line that starts with `.endl` (the last such section, if
-/// there are several), and the number of the line where it starts (from 0).
-///
-/// A library file is scanned once per section loaded from it, so this is a
-/// single pass over its lines (PDK model files are tens of MB).
-pub(super) fn match_lib(text: &str, section: &str) -> Option<(String, u32)> {
-    // (a word ends where the characters of `is_key` end)
-    let last_is_word = section.ends_with(is_key);
-    let mut found = None;
-    // in a section: where its text starts, and where the run of blank lines
-    // before the current line starts
-    let mut open: Option<usize> = None;
-    let mut blank_from: Option<usize> = None;
-    let mut end = 0;
-    for line in text.split_inclusive('\n') {
-        let start = end;
-        end += line.len();
-        let t = line.trim_start();
-        if let Some(body) = open {
-            if t.is_empty() {
-                blank_from.get_or_insert(start);
-            } else {
+/// A library file whose sections are loaded: its text, as `decode` gives
+/// it, and its [`SectionLines`]. One reading serves all its sections.
+#[derive(Debug)]
+pub(in crate::parser) struct LibFile {
+    pub(super) text: DecodedText,
+    lines: SectionLines,
+}
+
+impl LibFile {
+    pub(super) fn new(text: DecodedText) -> Self {
+        let lines = SectionLines::scan(&text.text);
+        Self { text, lines }
+    }
+
+    /// The section `section` of the file: see [`SectionLines::section`]
+    pub(super) fn section(&self, section: &str) -> Option<(String, u32)> {
+        self.lines.section(&self.text.text, section)
+    }
+}
+
+/// The lines of a library file that can open or close a section, in the
+/// order of the file. A library file is searched once for each section
+/// loaded from it (PDK model files are tens of MB, with tens of sections),
+/// so the file is read once for these lines, and a search reads only them.
+#[derive(Debug)]
+struct SectionLines(Vec<SectionLine>);
+
+/// A line of a library file that can open or close a section
+#[derive(Debug)]
+struct SectionLine {
+    /// Where the line starts in the text
+    start: usize,
+    /// Where the line ends, after its line break
+    end: usize,
+    /// The number of the line, from 0
+    number: usize,
+    kind: SectionLineKind,
+}
+
+#[derive(Debug)]
+enum SectionLineKind {
+    /// `.lib`, at least one space, and at byte `name` the text that can
+    /// start with the name of a section
+    Opens { name: usize },
+    /// A line that starts with `.endl`, where the word ends
+    Closes,
+}
+
+impl SectionLines {
+    /// One pass over the lines of `text`
+    fn scan(text: &str) -> Self {
+        let mut lines = Vec::new();
+        let mut end = 0;
+        for (number, line) in text.split_inclusive('\n').enumerate() {
+            let start = end;
+            end += line.len();
+            let t = line.trim_start();
+            // (a word ends where the characters of `is_key` end)
+            let kind =
                 if strip_prefix_ci(t, ".endl").is_some_and(|after| !after.starts_with(is_key)) {
-                    found = Some((body, blank_from.unwrap_or(start)));
+                    SectionLineKind::Closes
+                } else if let Some(rest) = strip_prefix_ci(t, ".lib")
+                    && let Some(name) = rest.strip_prefix(char::is_whitespace)
+                {
+                    SectionLineKind::Opens {
+                        name: end - name.trim_start().len(),
+                    }
+                } else {
+                    continue;
+                };
+            lines.push(SectionLine {
+                start,
+                end,
+                number,
+                kind,
+            });
+        }
+        Self(lines)
+    }
+
+    /// The section `section` of the file with the text `text`: the text
+    /// after `.lib section`, up to the next line that starts with `.endl`
+    /// (the last such section, if there are several), and the number of the
+    /// line where it starts (from 0). The blank lines right before the
+    /// `.endl` line are not in it.
+    fn section(&self, text: &str, section: &str) -> Option<(String, u32)> {
+        if section.is_empty() {
+            return None;
+        }
+        let last_is_word = section.ends_with(is_key);
+        let mut found = None;
+        // in a section: the line that opens it, and where its text starts
+        let mut open: Option<(&SectionLine, usize)> = None;
+        for line in &self.0 {
+            match (open, &line.kind) {
+                (Some((opened, body)), SectionLineKind::Closes) => {
+                    let body_end = blank_lines_before(text, line.start, opened.end);
+                    found = Some((body, body_end, opened.number));
                     open = None;
                 }
-                blank_from = None;
+                // `section` at a word boundary: a word ends after it, or,
+                // when `section` does not end with a word character, a
+                // word starts
+                (None, SectionLineKind::Opens { name }) => {
+                    if let Some(after) = strip_prefix_ci(&text[*name..line.end], section)
+                        && last_is_word != after.starts_with(is_key)
+                    {
+                        open = Some((line, line.end - after.len()));
+                    }
+                }
+                // a `.lib` line inside the section is a part of it, and an
+                // `.endl` line outside a section closes nothing
+                (Some(_), SectionLineKind::Opens { .. }) | (None, SectionLineKind::Closes) => {}
             }
-            continue;
         }
-        // `.lib`, at least one space, and `section` at a word boundary: a
-        // word ends after it, or, when `section` does not end with a word
-        // character, a word starts
-        if !section.is_empty()
-            && let Some(rest) = strip_prefix_ci(t, ".lib")
-            && let Some(name) = rest.strip_prefix(char::is_whitespace)
-            && let Some(after) = strip_prefix_ci(name.trim_start(), section)
-            && last_is_word != after.starts_with(is_key)
-        {
-            open = Some(end - after.len());
-            blank_from = None;
-        }
+        found.map(|(body, body_end, number)| (text[body..body_end].to_owned(), number as u32))
     }
-    found.map(|(body, body_end)| {
-        let line = text[..body].matches('\n').count() as u32;
-        (text[body..body_end].to_owned(), line)
-    })
+}
+
+/// Where the run of blank lines that ends at byte `at` of `text` (the start
+/// of a line) starts; the run does not pass `floor`, the start of an
+/// earlier line. `at` when the line before is not blank.
+fn blank_lines_before(text: &str, mut at: usize, floor: usize) -> usize {
+    while at > floor {
+        let line = text[..at - 1].rfind('\n').map_or(0, |n| n + 1);
+        if !text[line..at].trim_start().is_empty() {
+            break;
+        }
+        at = line;
+    }
+    at
+}
+
+/// The section `section` of the text `text` of a library file: see
+/// [`SectionLines::section`]
+#[cfg(test)]
+fn match_lib(text: &str, section: &str) -> Option<(String, u32)> {
+    SectionLines::scan(text).section(text, section)
 }
 
 /// The text `body` of a section, with its `.lib <name>` lines blank: HSPICE reads
