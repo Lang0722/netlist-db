@@ -1431,3 +1431,60 @@ fn a_word_after_the_nodes_of_a_resistor_is_a_model_or_a_value() {
     // the line is a use of the model
     assert_eq!(answers[&1].1, "rcl.sp:5:7");
 }
+
+/// An entry of the outline covers its statement with the `+` lines (the
+/// editor shows the entry of the line of the cursor), and a line starts
+/// one fold only.
+#[test]
+fn a_statement_of_several_lines_is_one_entry_and_one_fold() {
+    let folder = Folder::new("several_lines");
+    let top = folder.uri("top.sp");
+    let text = "\
+* outline
+.model nch nmos
++ level=1
+* note
++ tox=1n
+x1 a b
++ inv
+.subckt inv a b
+r1 a b 1k
+.ends
+.data d a
++ 1
++ 2
+.enddata
+.end
+";
+    let mut s = Session::default();
+    s.open(&top, text);
+    let document = json!({"textDocument": {"uri": top}});
+    let symbols = s.request("textDocument/documentSymbol", document.clone());
+    let folds = s.request("textDocument/foldingRange", document);
+    let a = s.run();
+    let lines: Vec<(&str, u64, u64)> = a
+        .result(symbols)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| {
+            let line = |end: &str| s["range"][end]["line"].as_u64().unwrap();
+            (s["name"].as_str().unwrap(), line("start"), line("end"))
+        })
+        .collect();
+    assert_eq!(lines, [("inv", 7, 10), ("nch", 1, 4), ("x1", 5, 6)]);
+    let mut folds: Vec<(u64, u64)> = a
+        .result(folds)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["startLine"].as_u64().unwrap(),
+                f["endLine"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    folds.sort();
+    assert_eq!(folds, [(1, 4), (5, 6), (7, 8), (10, 12)]);
+}

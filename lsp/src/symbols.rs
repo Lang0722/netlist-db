@@ -71,10 +71,39 @@ pub fn document_symbols(deck: &Deck, path: &Path) -> Vec<Symbol> {
     outline
 }
 
-/// An entry named by `name`, whose text is the line of the name
+/// The end of the statement of `text` whose first line ends at byte
+/// `line_end`: the end of its last `+` line. The blank lines and the
+/// comment lines between `+` lines are passed over.
+fn statement_end(text: &str, line_end: usize) -> usize {
+    let mut end = line_end;
+    // (the line break before the next line)
+    let mut at = line_end;
+    while at < text.len() {
+        let start = at + 1;
+        let stop = text[start..].find('\n').map_or(text.len(), |n| start + n);
+        let line = text[start..stop].trim_start();
+        if line.starts_with('+') {
+            end = stop;
+        } else if !(line.is_empty() || line.starts_with(['*', '$'])) {
+            break;
+        }
+        at = stop;
+    }
+    end
+}
+
+/// An entry named by `name`, whose text is the line of the name: for a
+/// model, an `X` line and a device, with the `+` lines of the statement
+/// (a parameter is one of several of its statement).
 fn symbol(deck: &Deck, file: usize, name: &Span, kind: SymbolKind, detail: String) -> Symbol {
     let text = &deck.files[file].text;
-    let (start, end) = deck.lines(file).line_span(text, name.start);
+    let (start, mut end) = deck.lines(file).line_span(text, name.start);
+    if matches!(
+        kind,
+        SymbolKind::Model | SymbolKind::Instance | SymbolKind::Device
+    ) {
+        end = statement_end(text, end);
+    }
     Symbol {
         name: deck.text(file, name).to_owned(),
         detail,
