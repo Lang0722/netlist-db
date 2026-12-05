@@ -1,10 +1,13 @@
 //! A session of the server: the documents that the editor has open, the
 //! deck of each one, and the answer to each message.
 //!
-//! The session is one loop over events: a message of the editor, or an
-//! evaluation that a thread finished. It never waits for an evaluation: a
-//! request that needs one is kept and answered when the evaluation
-//! arrives, and the other messages are answered meanwhile.
+//! The session is one loop over events: a message of the editor, a deck
+//! that a thread parsed, or an evaluation that a thread loaded. The loop
+//! never parses and never waits: a change of a text starts the parse of
+//! the decks that read it, and a request that needs a deck or an
+//! evaluation that is not there yet is kept and answered when it arrives,
+//! so an answer is never one of an older text. The other messages are
+//! answered meanwhile.
 use crate::{
     deck::{Buffers, Deck, Place, Uris},
     diagnostics::diagnostics,
@@ -37,12 +40,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// A deck whose parse took longer than this is parsed again when its
-/// document is saved, not at each change.
-const PARSE_AT_EACH_CHANGE: Duration = Duration::from_millis(200);
-
-/// How long a request waits for an evaluation; then it is answered
-/// without the values.
+/// How long a request waits for a deck or an evaluation; then it is
+/// answered with what is there (the deck of an older text, no values).
 const PATIENCE: Duration = Duration::from_secs(5);
 
 /// The most diagnostics that are published for a file that is not open
@@ -67,17 +66,39 @@ enum Event {
     Message(Value),
     /// An evaluation that a thread finished
     Loaded(Loaded),
+    /// The deck of the document `root` that a thread parsed; `None` when
+    /// the parse failed
+    Parsed {
+        root: PathBuf,
+        deck: Option<Box<Deck>>,
+    },
     /// The input ended
     InputEnd,
+}
+
+/// What a request waits for
+#[derive(Clone, PartialEq, Eq)]
+enum Wait {
+    /// The deck of this document, which is being parsed
+    Deck(PathBuf),
+    /// This evaluation, which is being loaded
+    Evaluation(EvalKey),
 }
 
 /// What a request gives
 enum Outcome {
     Done(Value),
-    /// It needs this evaluation, which is not computed yet.
-    Wait(EvalKey),
+    Wait(Wait),
     /// The server does not have the method.
     NoMethod,
+}
+
+/// The parse of the deck of a document, on a thread
+#[derive(Default)]
+struct Parsing {
+    running: bool,
+    /// A text changed since the parse started: parse again after it
+    again: bool,
 }
 
 /// Whether a request still waits for an evaluation
@@ -93,8 +114,8 @@ enum Patience {
 enum Retry {
     /// Those whose time is over
     Overdue,
-    /// Those too that wait for this evaluation, which arrived
-    WaitingFor(EvalKey),
+    /// Those too that wait for this, which arrived
+    WaitingFor(Wait),
 }
 
 /// A request that waits for an evaluation
@@ -103,8 +124,7 @@ struct Pending {
     method: String,
     params: Value,
     deadline: Instant,
-    /// The evaluation that it waits for
-    waits_for: EvalKey,
+    waits_for: Wait,
 }
 
 /// What the loop does after a message
@@ -115,7 +135,6 @@ enum Next {
 }
 
 pub struct Server {
-    runtime: tokio::runtime::Runtime,
     /// The texts of the open documents, by canonical path
     buffers: HashMap<PathBuf, Arc<str>>,
     /// The URI of each open document, as the editor names it, by
@@ -123,6 +142,8 @@ pub struct Server {
     uris: Uris,
     /// The deck of each open document, by canonical path
     decks: HashMap<PathBuf, Deck>,
+    /// The parses that run, by the document of their deck
+    parsing: HashMap<PathBuf, Parsing>,
     /// The files that are not open and have diagnostics published, by
     /// URI, each with the document whose deck published them
     included: HashMap<String, PathBuf>,
@@ -170,10 +191,10 @@ impl Server {
     pub fn new() -> io::Result<Self> {
         let (events, inbox) = channel();
         Ok(Self {
-            runtime: tokio::runtime::Builder::new_current_thread().build()?,
             buffers: HashMap::new(),
             uris: HashMap::new(),
             decks: HashMap::new(),
+            parsing: HashMap::new(),
             included: HashMap::new(),
             clock: 0,
             changed_at: HashMap::new(),
@@ -195,8 +216,15 @@ impl Server {
         self.read_on_a_thread(input);
         let mut input_ended = false;
         loop {
-            let event = match self.pending.iter().map(|p| p.deadline).min() {
-                None if input_ended => break,
+            let parses_run = self.parsing.values().any(|p| p.running);
+            let deadline = self.pending.iter().map(|p| p.deadline).min();
+            let event = match deadline {
+                // (the parses that run still have diagnostics to publish)
+                None if input_ended && !parses_run => break,
+                None if input_ended => match self.inbox.recv_timeout(PATIENCE) {
+                    Ok(event) => Some(event),
+                    Err(_) => break,
+                },
                 None => self.inbox.recv().ok(),
                 Some(deadline) => {
                     let wait = deadline.saturating_duration_since(Instant::now());
@@ -213,8 +241,13 @@ impl Server {
             let next = match event {
                 Some(Event::Message(message)) => self.handle(&message, &mut out),
                 Some(Event::Loaded(loaded)) => {
-                    retry = Retry::WaitingFor(loaded.key.clone());
+                    retry = Retry::WaitingFor(Wait::Evaluation(loaded.key.clone()));
                     self.evals.finish(loaded);
+                    Next::Continue
+                }
+                Some(Event::Parsed { root, deck }) => {
+                    self.parsed(&root, deck, &mut out);
+                    retry = Retry::WaitingFor(Wait::Deck(root));
                     Next::Continue
                 }
                 Some(Event::InputEnd) => {
@@ -281,15 +314,15 @@ impl Server {
         Next::Continue
     }
 
-    /// The reply to the request `id`; `Err`: the evaluation that it waits
-    /// for, whose load is started.
+    /// The reply to the request `id`; `Err`: what it waits for (the load
+    /// of an evaluation is started).
     fn answer(
         &mut self,
         id: &Value,
         method: &str,
         params: &Value,
         patience: Patience,
-    ) -> Result<Value, EvalKey> {
+    ) -> Result<Value, Wait> {
         // (a fault in one answer must not end the session)
         let outcome = catch_unwind(AssertUnwindSafe(|| self.request(method, params, patience)));
         Ok(match outcome {
@@ -297,16 +330,18 @@ impl Server {
             Ok(Outcome::NoMethod) => {
                 error_response(id, METHOD_NOT_FOUND, &format!("no method {method}"))
             }
-            Ok(Outcome::Wait(key)) => {
-                self.start_evaluation(key.clone());
-                return Err(key);
+            Ok(Outcome::Wait(wait)) => {
+                if let Wait::Evaluation(key) = &wait {
+                    self.start_evaluation(key.clone());
+                }
+                return Err(wait);
             }
             Err(_) => error_response(id, INTERNAL_ERROR, &format!("{method} failed")),
         })
     }
 
     /// Answers the requests that wait and that `retry` names: each one
-    /// whose time is over, and each one whose evaluation arrived.
+    /// whose time is over, and each one whose deck or evaluation arrived.
     fn answer_pending(&mut self, retry: &Retry, out: &mut Vec<Value>) {
         let now = Instant::now();
         let due = |request: &Pending| {
@@ -362,24 +397,27 @@ impl Server {
 
     /// The result of the request `method`.
     fn request(&mut self, method: &str, params: &Value, patience: Patience) -> Outcome {
-        Outcome::Done(match method {
+        let result = match method {
             "initialize" => {
                 let options = &params["initializationOptions"];
                 self.inlay_hints = options["inlayHints"].as_bool().unwrap_or(true);
-                capabilities(self.inlay_hints)
+                Ok(capabilities(self.inlay_hints))
             }
-            "shutdown" => Value::Null,
-            "textDocument/documentSymbol" => self.with_deck(params, |deck, path| {
-                let outline = document_symbols(deck, path);
-                outline.iter().map(|s| proto::symbol(deck, s)).collect()
-            }),
-            "textDocument/foldingRange" => self.folding(params),
-            "textDocument/definition" | "textDocument/declaration" => self.definition(params),
-            "textDocument/references" => self.references(params),
-            "textDocument/hover" => return self.hover(params, patience),
-            "textDocument/inlayHint" => return self.inlay_hints(params, patience),
+            "shutdown" => Ok(Value::Null),
+            "textDocument/foldingRange" => Ok(self.folding(params)),
+            "textDocument/documentSymbol" => self.document_symbols(params, patience),
+            "textDocument/definition" | "textDocument/declaration" => {
+                self.definition(params, patience)
+            }
+            "textDocument/references" => self.references(params, patience),
+            "textDocument/hover" => self.hover(params, patience),
+            "textDocument/inlayHint" => self.inlay_hints(params, patience),
             _ => return Outcome::NoMethod,
-        })
+        };
+        match result {
+            Ok(value) => Outcome::Done(value),
+            Err(wait) => Outcome::Wait(wait),
+        }
     }
 
     fn notify(&mut self, method: &str, params: &Value, out: &mut Vec<Value>) {
@@ -392,7 +430,7 @@ impl Server {
                 let text = params["textDocument"]["text"].as_str().unwrap_or_default();
                 self.uris.insert(path.clone(), uri.to_owned());
                 self.set_text(&path, Some(text));
-                self.parse_readers(&path, false, out);
+                self.parse_readers(&path);
             }
             "textDocument/didChange" => {
                 // (full sync: the last change holds the whole text)
@@ -403,12 +441,12 @@ impl Server {
                 if let Some(text) = text {
                     self.set_text(&path, Some(text));
                 }
-                self.parse_readers(&path, false, out);
+                self.parse_readers(&path);
             }
             "textDocument/didSave" => {
                 // (the files on the disk may be new too)
                 self.touch(&path);
-                self.parse_readers(&path, true, out);
+                self.parse_readers(&path);
             }
             "textDocument/didClose" => {
                 self.set_text(&path, None);
@@ -417,7 +455,7 @@ impl Server {
                 self.evals.forget(&path);
                 out.push(publish(uri, Vec::new()));
                 self.publish_included(&path, HashMap::new(), out);
-                self.parse_readers(&path, false, out);
+                self.parse_readers(&path);
             }
             _ => {}
         }
@@ -439,10 +477,10 @@ impl Server {
         self.touch(path);
     }
 
-    /// Parses again the decks that read `path`: the deck of the document
-    /// itself, and the decks of the other open documents that include it.
-    /// A deck whose parse is slow is parsed only when `slow_too` is set.
-    fn parse_readers(&mut self, path: &Path, slow_too: bool, out: &mut Vec<Value>) {
+    /// Starts the parse of the decks that read `path`: the deck of the
+    /// document itself, and the decks of the other open documents that
+    /// include it.
+    fn parse_readers(&mut self, path: &Path) {
         let mut roots: Vec<PathBuf> = self
             .decks
             .iter()
@@ -452,21 +490,111 @@ impl Server {
         roots.sort();
         roots.insert(0, path.to_path_buf());
         for root in roots {
-            let quick = self
-                .decks
-                .get(&root)
-                .is_none_or(|deck| deck.parse_time <= PARSE_AT_EACH_CHANGE);
-            if (quick || slow_too) && self.buffers.contains_key(&root) {
-                let deck = Deck::load(&self.runtime, &root, &self.snapshot(), &self.uris);
-                let found = diagnostics(&deck, &root);
-                let found = found.iter().map(|d| proto::diagnostic(&deck, d)).collect();
-                if let Some(uri) = self.uris.get(&root) {
-                    out.push(publish(uri, found));
-                }
-                let included = self.included_diagnostics(&deck);
-                self.publish_included(&root, included, out);
-                self.decks.insert(root, deck);
+            self.start_parse(&root);
+        }
+    }
+
+    /// Starts the parse of the deck of the open document `root`, on a
+    /// thread, for the texts as they are now. While a parse of it runs,
+    /// one more is noted for the end of that one: the texts changed
+    /// since it started.
+    fn start_parse(&mut self, root: &Path) {
+        if !self.buffers.contains_key(root) {
+            return;
+        }
+        let parsing = self.parsing.entry(root.to_path_buf()).or_default();
+        if parsing.running {
+            parsing.again = true;
+            return;
+        }
+        parsing.running = true;
+        parsing.again = false;
+        let (buffers, uris, revision) = (self.snapshot(), self.uris.clone(), self.clock);
+        let (events, root) = (self.events.clone(), root.to_path_buf());
+        thread::spawn(move || {
+            let deck = catch_unwind(AssertUnwindSafe(|| {
+                let runtime = tokio::runtime::Builder::new_current_thread().build().ok()?;
+                Some(Box::new(Deck::load(
+                    &runtime, &root, &buffers, &uris, revision,
+                )))
+            }))
+            .ok()
+            .flatten();
+            let _ = events.send(Event::Parsed { root, deck });
+        });
+    }
+
+    /// Takes the deck of the document `root` that a thread parsed:
+    /// publishes its diagnostics, and starts the parse again when a text
+    /// that it reads changed meanwhile.
+    fn parsed(&mut self, root: &Path, deck: Option<Box<Deck>>, out: &mut Vec<Value>) {
+        let again = self.parsing.remove(root).is_some_and(|p| p.again);
+        // (the document was closed while its deck was parsed)
+        if !self.buffers.contains_key(root) {
+            return;
+        }
+        if let Some(deck) = deck {
+            let found = diagnostics(&deck, root);
+            let found = found.iter().map(|d| proto::diagnostic(&deck, d)).collect();
+            if let Some(uri) = self.uris.get(root) {
+                out.push(publish(uri, found));
             }
+            let included = self.included_diagnostics(&deck);
+            self.publish_included(root, included, out);
+            self.decks.insert(root.to_path_buf(), *deck);
+        }
+        // a text of the deck changed after the parse read it (also a file
+        // that only this parse found the deck to include)
+        let behind = self
+            .decks
+            .get(root)
+            .is_some_and(|deck| self.is_behind(deck));
+        if again || behind {
+            self.start_parse(root);
+        }
+    }
+
+    /// Whether a text that `deck` reads changed after its parse read it
+    fn is_behind(&self, deck: &Deck) -> bool {
+        deck.revision < self.revision(&deck.root)
+    }
+
+    /// The deck of the open document `path`, of the texts as they are
+    /// now; `Err` while it is parsed. A request whose time is over takes
+    /// the deck that is there, of an older text; `None` when there is
+    /// none.
+    fn deck(&self, path: &Path, patience: Patience) -> Result<Option<&Deck>, Wait> {
+        let deck = self.decks.get(path);
+        let current = deck.is_some_and(|deck| !self.is_behind(deck));
+        let parses = self.parsing.get(path).is_some_and(|p| p.running);
+        if !current && parses && patience == Patience::Waits {
+            return Err(Wait::Deck(path.to_path_buf()));
+        }
+        Ok(deck)
+    }
+
+    /// `Err` while a deck is parsed that may read the document `path`: one
+    /// that read it before, and one of a document that was not parsed
+    /// yet. What is asked about a word of `path` is looked for in those
+    /// decks too (a file opened for itself lacks what the deck that
+    /// includes it defines). A request whose time is over does not wait.
+    fn readers_parsed(&self, path: &Path, patience: Patience) -> Result<(), Wait> {
+        if patience == Patience::Over {
+            return Ok(());
+        }
+        let may_read = |root: &PathBuf| match self.decks.get(root) {
+            Some(deck) => deck.files.iter().any(|file| file.path == path),
+            None => true,
+        };
+        let parsed = self
+            .parsing
+            .iter()
+            .filter(|(root, parsing)| parsing.running && may_read(root))
+            .map(|(root, _)| root)
+            .min();
+        match parsed {
+            Some(root) => Err(Wait::Deck(root.clone())),
+            None => Ok(()),
         }
     }
 
@@ -527,12 +655,19 @@ impl Server {
         }
     }
 
-    /// `answer` for the deck of the document of `params`; `null` for a
-    /// document that is not open.
-    fn with_deck(&self, params: &Value, answer: impl FnOnce(&Deck, &Path) -> Value) -> Value {
-        document_path(params)
-            .and_then(|path| self.decks.get(&path).map(|deck| answer(deck, &path)))
-            .unwrap_or(Value::Null)
+    /// The outline of the document of `params`; `null` for a document
+    /// that is not open.
+    fn document_symbols(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
+        let Some(path) = document_path(params) else {
+            return Ok(Value::Null);
+        };
+        Ok(match self.deck(&path, patience)? {
+            Some(deck) => {
+                let outline = document_symbols(deck, &path);
+                outline.iter().map(|s| proto::symbol(deck, s)).collect()
+            }
+            None => Value::Null,
+        })
     }
 
     fn folding(&self, params: &Value) -> Value {
@@ -543,18 +678,26 @@ impl Server {
     }
 
     /// The document and the position of `params`, in the deck of the
-    /// document
-    fn cursor(&self, params: &Value) -> Option<Cursor<'_>> {
-        let path = document_path(params)?;
-        let deck = self.decks.get(&path)?;
-        let position = position_of(&params["position"])?;
-        let place = deck.locate(&path, position)?;
-        Some(Cursor {
-            path,
-            position,
-            deck,
-            place,
-        })
+    /// document; `None` for a document that is not open and for a
+    /// position outside its text.
+    fn cursor(&self, params: &Value, patience: Patience) -> Result<Option<Cursor<'_>>, Wait> {
+        let Some(path) = document_path(params) else {
+            return Ok(None);
+        };
+        let Some(deck) = self.deck(&path, patience)? else {
+            return Ok(None);
+        };
+        self.readers_parsed(&path, patience)?;
+        let cursor = position_of(&params["position"]).and_then(|position| {
+            let place = deck.locate(&path, position)?;
+            Some(Cursor {
+                path,
+                position,
+                deck,
+                place,
+            })
+        });
+        Ok(cursor)
     }
 
     /// Where `asked`, of the deck `own`, is defined: in that deck, else in
@@ -592,22 +735,23 @@ impl Server {
         found
     }
 
-    fn definition(&self, params: &Value) -> Value {
-        self.cursor(params)
+    fn definition(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
+        Ok(self
+            .cursor(params, patience)?
             .and_then(|c| Some((c.deck, asked(c.deck, c.place)?)))
             .and_then(|(deck, asked)| self.find_in_decks(deck, &asked))
             .map_or(Value::Null, |(deck, found)| match &found[..] {
                 [one] => proto::location(deck, one),
                 several => several.iter().map(|f| proto::location(deck, f)).collect(),
-            })
+            }))
     }
 
     /// The places that name the definition at the position of `params`,
     /// in every deck that holds the document: a subckt of a file that is
     /// open for itself is called from the decks that include the file.
-    fn references(&self, params: &Value) -> Value {
-        let Some(cursor) = self.cursor(params) else {
-            return Value::Null;
+    fn references(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
+        let Some(cursor) = self.cursor(params, patience)? else {
+            return Ok(Value::Null);
         };
         let with_declaration = params["context"]["includeDeclaration"].as_bool() == Some(true);
         let mut declarations = Vec::new();
@@ -667,7 +811,7 @@ impl Server {
             );
         }
         if declarations.is_empty() && nets.is_empty() {
-            return Value::Null;
+            return Ok(Value::Null);
         }
         uses.extend(nets);
         if !with_declaration {
@@ -680,17 +824,17 @@ impl Server {
                 all.push(location);
             }
         }
-        Value::Array(all)
+        Ok(Value::Array(all))
     }
 
     /// The hover at the position of `params`: the statement that defines
     /// the name there, and for a parameter or an element its values.
-    fn hover(&self, params: &Value, patience: Patience) -> Outcome {
-        let Some(cursor) = self.cursor(params) else {
-            return Outcome::Done(Value::Null);
+    fn hover(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
+        let Some(cursor) = self.cursor(params, patience)? else {
+            return Ok(Value::Null);
         };
         let Some(asked) = asked(cursor.deck, cursor.place) else {
-            return Outcome::Done(Value::Null);
+            return Ok(Value::Null);
         };
         let found = self.find_in_decks(cursor.deck, &asked);
         let mut parts: Vec<String> = Vec::new();
@@ -719,46 +863,44 @@ impl Server {
             let candidates = self.candidates(&cursor.path, cursor.position);
             match scope_at(&candidates, &view, true) {
                 Ok(scoped) => parts.push(values_text(&asked, &scoped, &cursor.path)),
-                Err(Blocked::Wait(key)) => return Outcome::Wait(key),
+                Err(Blocked::Wait(key)) => return Err(Wait::Evaluation(key)),
                 Err(Blocked::Failed(why)) => parts.push(format!("_No values: {why}._")),
                 Err(Blocked::NoInstance) => {}
             }
         }
         if parts.is_empty() {
-            return Outcome::Done(Value::Null);
+            return Ok(Value::Null);
         }
-        Outcome::Done(proto::hover(&parts.join("\n\n---\n\n")))
+        Ok(proto::hover(&parts.join("\n\n---\n\n")))
     }
 
     /// The values to show in the lines of the range of `params`
-    fn inlay_hints(&self, params: &Value, patience: Patience) -> Outcome {
-        let none = Outcome::Done(Value::Null);
+    fn inlay_hints(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
         let Some(path) = document_path(params) else {
-            return none;
+            return Ok(Value::Null);
         };
         let (Some(deck), Some(from), Some(to)) = (
-            self.decks.get(&path),
+            self.deck(&path, patience)?,
             position_of(&params["range"]["start"]),
             position_of(&params["range"]["end"]),
         ) else {
-            return none;
+            return Ok(Value::Null);
         };
+        self.readers_parsed(&path, patience)?;
         let view = View {
             server: self,
             patience,
         };
-        let mut scope = |place: Place| -> Result<Scoped<'_>, Blocked> {
+        let mut scope = |place: Place| {
             let candidates = self.candidates(&path, deck.position(place));
             scope_at(&candidates, &view, false)
         };
         match hints(deck, &path, from, to, &mut scope) {
-            Ok(found) => Outcome::Done(
-                found
-                    .iter()
-                    .map(|hint| proto::inlay_hint(deck, hint))
-                    .collect(),
-            ),
-            Err(key) => Outcome::Wait(key),
+            Ok(found) => Ok(found
+                .iter()
+                .map(|hint| proto::inlay_hint(deck, hint))
+                .collect()),
+            Err(key) => Err(Wait::Evaluation(key)),
         }
     }
 }

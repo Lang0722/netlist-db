@@ -7,9 +7,11 @@ use netlist_lsp::{
 };
 use serde_json::{Value, json};
 use std::{
+    fmt::Write as _,
     fs,
-    io::Cursor,
+    io::{self, BufReader, Cursor, PipeReader, PipeWriter},
     path::{Path, PathBuf},
+    thread,
 };
 
 const TOP: &str = "\
@@ -122,6 +124,68 @@ impl Session {
             messages.push(message);
         }
         Answers(messages)
+    }
+}
+
+/// A server that runs while the test sends: each message is sent when
+/// the test has read what the ones before it gave.
+struct Live {
+    /// `None` once the input is ended
+    to_server: Option<PipeWriter>,
+    from_server: BufReader<PipeReader>,
+    next_id: u64,
+    /// The messages of the server so far
+    read: Vec<Value>,
+}
+
+impl Live {
+    fn start() -> Self {
+        let (input, to_server) = io::pipe().unwrap();
+        let (from_server, mut output) = io::pipe().unwrap();
+        thread::spawn(move || {
+            let mut server = Server::new().unwrap();
+            server.run(BufReader::new(input), &mut output).unwrap();
+        });
+        Self {
+            to_server: Some(to_server),
+            from_server: BufReader::new(from_server),
+            next_id: 0,
+            read: Vec::new(),
+        }
+    }
+
+    fn notify(&mut self, method: &str, params: Value) {
+        let message = json!({"jsonrpc": "2.0", "method": method, "params": params});
+        write_message(self.to_server.as_mut().unwrap(), &message).unwrap();
+    }
+
+    /// Waits until the deck of the document `uri` is parsed, of the texts
+    /// as they are now: its diagnostics are published by then. (The
+    /// outline is asked for, and it waits for the deck.)
+    fn parsed(&mut self, uri: &str) {
+        self.next_id += 1;
+        let id = self.next_id;
+        let message = json!({"jsonrpc": "2.0", "id": id,
+            "method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": uri}}});
+        write_message(self.to_server.as_mut().unwrap(), &message).unwrap();
+        loop {
+            let message = read_message(&mut self.from_server).unwrap();
+            let message = message.expect("the answer, before the server ends");
+            let answered = message["id"] == json!(id);
+            self.read.push(message);
+            if answered {
+                return;
+            }
+        }
+    }
+
+    /// Ends the input; gives all the messages of the server.
+    fn end(mut self) -> Answers {
+        self.to_server = None;
+        while let Some(message) = read_message(&mut self.from_server).unwrap() {
+            self.read.push(message);
+        }
+        Answers(self.read)
     }
 }
 
@@ -1275,16 +1339,29 @@ fn the_faults_of_an_included_file_are_shown() {
     );
 
     // the file is opened and mended in the editor, then the deck is closed
-    let mut s = Session::default();
-    s.open(&top, TOP);
-    s.open(&cells, &bad);
-    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didChange",
-        "params": {"textDocument": {"uri": cells}, "contentChanges": [{"text": CELLS}]}}));
-    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didClose",
-        "params": {"textDocument": {"uri": cells}}}));
-    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didClose",
-        "params": {"textDocument": {"uri": top}}}));
-    let a = s.run();
+    let document = |uri: &str| json!({"textDocument": {"uri": uri}});
+    let mut s = Live::start();
+    s.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": top, "text": TOP}}),
+    );
+    s.parsed(&top);
+    s.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": cells, "text": bad}}),
+    );
+    s.parsed(&cells);
+    s.parsed(&top);
+    s.notify(
+        "textDocument/didChange",
+        json!({"textDocument": {"uri": cells}, "contentChanges": [{"text": CELLS}]}),
+    );
+    s.parsed(&cells);
+    s.parsed(&top);
+    s.notify("textDocument/didClose", document(&cells));
+    s.parsed(&top);
+    s.notify("textDocument/didClose", document(&top));
+    let a = s.end();
     let counts = published(&a.0, &cells);
     // by the deck; by its own document, with the fault and without; then
     // again by the deck, which reads the file on the disk once the
@@ -1292,4 +1369,39 @@ fn the_faults_of_an_included_file_are_shown() {
     assert_eq!(counts.first(), Some(&1));
     assert!(counts.contains(&0));
     assert_eq!(counts[counts.len() - 2..], [1, 0], "{counts:?}");
+}
+
+/// A deck of `cells` subckts, and a call of one of them in its last line
+/// but one: large enough that its parse takes a time that an editor
+/// notices.
+fn large_deck(cells: usize) -> String {
+    let mut text = String::from("* a large deck\n");
+    for n in 0..cells {
+        writeln!(text, ".subckt cell{n} a b\nr1 a b 1k\nr2 a b 2k\n.ends").unwrap();
+    }
+    text.push_str("x1 a b cell7\n.end\n");
+    text
+}
+
+#[test]
+fn an_answer_is_of_the_text_as_it_is_now() {
+    let folder = Folder::new("current_text");
+    let top = folder.uri("top.sp");
+    let cells = 150_000;
+    let text = large_deck(cells);
+    // the line of `x1`, and the line of `.subckt cell7`
+    let (call, header) = (1 + 4 * cells as u32, 1 + 4 * 7_u32);
+    let mut s = Session::default();
+    s.open(&top, &text);
+    let before = s.at("textDocument/definition", &top, call, 9);
+    // three lines more at the top, not saved
+    let changed = format!("* one\n* two\n* three\n{text}");
+    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didChange",
+        "params": {"textDocument": {"uri": top}, "contentChanges": [{"text": changed}]}}));
+    let after = s.at("textDocument/definition", &top, call + 3, 9);
+    let a = s.run();
+    assert_eq!(place(a.result(after)).1, u64::from(header + 3));
+    // (the request before the change is answered too, with the deck of
+    // the text that the editor has now)
+    assert!(a.0.iter().any(|m| m["id"] == json!(before)));
 }

@@ -65,6 +65,9 @@ pub struct Deck {
     pub index: Index,
     /// How long the parse took
     pub parse_time: Duration,
+    /// The count of the changes of the texts when the parse read them
+    /// (see the server): a deck is that of the texts up to this change
+    pub revision: u64,
     /// The texts of the editor that the parse read
     buffers: Buffers,
 }
@@ -89,6 +92,7 @@ impl Deck {
         root: &Path,
         buffers: &Buffers,
         uris: &Uris,
+        revision: u64,
     ) -> Deck {
         let named = uris
             .get(root)
@@ -148,6 +152,7 @@ impl Deck {
             files,
             index,
             parse_time: started.elapsed(),
+            revision,
             buffers: buffers.clone(),
         }
     }
