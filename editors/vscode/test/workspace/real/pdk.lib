@@ -1,0 +1,6 @@
+.lib tt
+.param tox=2n
+.model nch.1 nmos level=54 lmin=0 lmax=1u tox=tox
+.model nch.2 nmos level=54 lmin=1u lmax=10u tox=tox
+.model pch pmos level=54
+.endl tt

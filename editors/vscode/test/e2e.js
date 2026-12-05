@@ -201,6 +201,120 @@ async function main() {
     await shot("8-unsaved-edit");
     // (leave the file as it was: the editor keeps an unsaved text for the next session)
     await run("File: Revert File");
+
+    // ---- a deck with the forms of a real one (test/workspace/real)
+    const status = () => page.evaluate(() => document.querySelector("#status\\.editor\\.selection")?.textContent || "");
+    const waitTab = (file) => page.waitForFunction((f) => document.querySelector(".tab.active")?.textContent.includes(f), file, { timeout: 15000 }).catch(() => {});
+    const waitStatus = (re) => page.waitForFunction((r) => new RegExp(r).test(document.querySelector("#status\\.editor\\.selection")?.textContent || ""), re, { timeout: 10000 }).catch(() => {});
+    const hoverText = async () => {
+      await run("Show or Focus Hover");
+      // (only a hover that is shown now: an old one stays in the page, hidden)
+      await page.waitForSelector(".monaco-hover:not(.hidden) .monaco-hover-content", { state: "visible", timeout: 4000 }).catch(() => {});
+      await sleep(1200);
+      const text = await page.evaluate(() => {
+        const shown = [...document.querySelectorAll(".monaco-hover-content")].find((e) => e.offsetParent !== null);
+        return shown ? shown.innerText : "";
+      });
+      await page.keyboard.press("Escape");
+      await sleep(300);
+      return text.replace(/ /g, " ");
+    };
+
+    // 10. a node that has the name of a parameter is a net: F12 stays
+    await open("real.sp");
+    await goto(7, 7);
+    await page.keyboard.press("F12");
+    await sleep(2000);
+    let where = `${await activeTab()} ${await status()}`;
+    let hov = await hoverText();
+    check("a node named like a parameter is not that parameter", /real\.sp Ln 7, Col 7/.test(where) && !/parameter/.test(hov), `${where} hover: ${hov.slice(0, 60) || "none"}`);
+
+    // 11. the key of an X line is the parameter of the subckt
+    await goto(8, 22);
+    await page.keyboard.press("F12");
+    await waitTab("stdcells.inc");
+    await waitStatus("Ln 1, Col 25");
+    where = `${await activeTab()} ${await status()}`;
+    check("F12 on the key of an X line opens the subckt's parameter", /stdcells\.inc Ln 1, Col 25/.test(where), where);
+
+    // 12. a model with bins: both cards, in a peek
+    await open("real.sp");
+    await goto(12, 16);
+    await page.keyboard.press("F12");
+    await page.waitForSelector(".peekview-widget", { timeout: 15000 }).catch(() => {});
+    await sleep(1000);
+    const peek = await page.evaluate(() => (document.querySelector(".peekview-widget")?.innerText || "").replace(/ /g, " "));
+    check("F12 on a model with bins shows its cards", /pdk\.lib/.test(peek) && /nch\.1/.test(peek) && /nch\.2/.test(peek), peek.replace(/\s+/g, " ").slice(0, 140));
+    await shot("9-bins-peek");
+    await page.keyboard.press("Escape");
+
+    // 13. the references of a net
+    await goto(13, 5);
+    await run("References: Find All References");
+    await page.waitForFunction(() => /results? in/.test(document.querySelector(".sidebar")?.innerText || ""), null, { timeout: 15000 }).catch(() => {});
+    const net = await page.evaluate(() => (document.querySelector(".sidebar")?.innerText || "").replace(/ /g, " "));
+    check("Find All References on a node lists the places of its net", /6 results in 1 file/.test(net), net.replace(/\s+/g, " ").slice(0, 100));
+    await shot("10-net-references");
+    await run("View: Show Explorer");
+
+    // 14. the hover over the key of a device gives the device, not a `.param`
+    await goto(12, 19);
+    hov = await hoverText();
+    check("the hover over a device key gives the device's values", /m9 — mosfet, model nch/.test(hov) && /w = 5u/.test(hov) && !/^parameter/.test(hov), hov.replace(/\s+/g, " ").slice(0, 120));
+
+    // 15. a statement that a `\` continues
+    await open("joined.sp");
+    await page.waitForSelector(".squiggly-error", { timeout: 20000 }).catch(() => {});
+    await run("View: Focus Problems");
+    await sleep(1000);
+    const joinedProblems = await page.evaluate(() => (document.querySelector(".markers-panel")?.innerText || "").replace(/ /g, " "));
+    const joinedText = await page.evaluate(() => [...document.querySelectorAll(".monaco-editor .view-lines .view-line")].map((l) => l.textContent.replace(/ /g, " ")).join("\n"));
+    check("a `\\` continued line has its error and its value on its own line", /\[Ln 10, Col 2\]/.test(joinedProblems) && /^  'half\*1k'\s*= 900$/m.test(joinedText), `${joinedProblems.replace(/\s+/g, " ").slice(-60)} | ${(joinedText.match(/.*= 900.*/) || [""])[0]}`);
+    await shot("11-joined");
+    await run("View: Toggle Panel Visibility");
+    await page.locator(".monaco-editor .view-lines").first().click();
+    await goto(8, 4);
+    await page.keyboard.press("F12");
+    await waitStatus("Ln 3, Col 9");
+    where = await status();
+    check("F12 works on the line after a `\\`", /Ln 3, Col 9/.test(where), where);
+
+    // 16. the Problems follow the typing
+    await open("values.sp");
+    const count = () => page.evaluate(() => document.querySelector("#status\\.problems")?.textContent.replace(/\s+/g, " ").trim());
+    const before16 = await count();
+    await goto(9, 1);
+    await page.keyboard.press("Home");
+    await page.keyboard.type("rbad a b 1k oops\n");
+    await page.waitForFunction((b) => document.querySelector("#status\\.problems")?.textContent.replace(/\s+/g, " ").trim() !== b, before16, { timeout: 15000 }).catch(() => {});
+    const during = await count();
+    const marked = await page.evaluate(() => {
+      const s = document.querySelector(".squiggly-error");
+      return s ? Math.round(s.getBoundingClientRect().width) : 0;
+    });
+    await run("File: Revert File");
+    await page.waitForFunction((b) => document.querySelector("#status\\.problems")?.textContent.replace(/\s+/g, " ").trim() === b, before16, { timeout: 15000 }).catch(() => {});
+    const afterwards = await count();
+    check("the Problems follow the typing, and mark one word", before16 !== during && afterwards === before16 && marked > 10 && marked < 60, `${before16} -> ${during} -> ${afterwards}, squiggle ${marked}px wide`);
+
+    // 17. a large deck (E2E_BIG=<file>): the outline and a hover in time
+    if (process.env.E2E_BIG) {
+      const big = path.join(work, "big.sp");
+      fs.copyFileSync(process.env.E2E_BIG, big);
+      const t0 = Date.now();
+      await open("big.sp");
+      await page.keyboard.press(`${mod}+Shift+O`);
+      await page.waitForFunction(() => document.querySelectorAll(".quick-input-list .monaco-list-row").length > 5, null, { timeout: 60000 }).catch(() => {});
+      const outlineMs = Date.now() - t0;
+      const rows = await page.locator(".quick-input-list .monaco-list-row").count();
+      await page.keyboard.press("Escape");
+      await goto(6, 1);
+      const t1 = Date.now();
+      hov = await hoverText();
+      const hoverMs = Date.now() - t1;
+      check("a large deck opens, with its outline and a hover", rows > 5 && /mosfet/.test(hov), `outline after ${outlineMs} ms, hover after ${hoverMs} ms (with the waits of the test)`);
+      await shot("12-big");
+    }
   } catch (e) {
     check("the session ran to its end", false, String(e).slice(0, 300));
     await shot("error").catch(() => {});
