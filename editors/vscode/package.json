@@ -1,0 +1,89 @@
+{
+  "name": "hspice-netlist",
+  "displayName": "HSPICE Netlist",
+  "description": "Outline, folding, go to definition, references, hover and diagnostics for HSPICE netlists, on the netlist-db parser.",
+  "version": "0.4.10",
+  "publisher": "netlist-db",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Lang0722/netlist-db"
+  },
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "spice",
+        "aliases": [
+          "HSPICE",
+          "SPICE"
+        ],
+        "extensions": [
+          ".sp",
+          ".spi",
+          ".spice",
+          ".hsp",
+          ".cir",
+          ".ckt",
+          ".cdl",
+          ".inc",
+          ".lib",
+          ".l",
+          ".mdl",
+          ".net",
+          ".spf",
+          ".dspf"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "spice",
+        "scopeName": "source.spice",
+        "path": "./syntaxes/spice.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "HSPICE Netlist",
+      "properties": {
+        "hspiceNetlist.server.path": {
+          "type": "string",
+          "default": "netlist-lsp",
+          "description": "The netlist-lsp program: a path, or a name on PATH. Build it with `cargo build --release -p netlist-lsp`."
+        },
+        "hspiceNetlist.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Shows the messages between the editor and the server in the output panel."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "hspiceNetlist.restartServer",
+        "title": "HSPICE Netlist: Restart the language server"
+      }
+    ]
+  },
+  "scripts": {
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.2.1"
+  }
+}

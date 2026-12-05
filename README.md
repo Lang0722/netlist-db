@@ -184,6 +184,26 @@ print: 106.25µs
 ```
 </details>
 
+## Language server (VS Code)
+
+`lsp/` is a language server on the same parser, and `editors/vscode/` the
+VS Code extension that starts it. It makes a raw netlist readable in the
+editor: an outline of the subckts and what they hold, folding of
+`.subckt`, `.if`, `.lib`, `.data` and `.alter` blocks and of statements
+with `+` lines, go to definition (the subckt of an `X` line, the port that
+a node of an `X` line connects, a `.model`, a `.param`, the file of an
+`.include` or `.lib` line), find references, hover, and the parser's
+errors as diagnostics. Definitions are found through includes, in files
+that are not open.
+
+```
+cargo build --release -p netlist-lsp     # target/release/netlist-lsp
+```
+
+`editors/vscode/README.md` says how to build and install the extension,
+and what the server does not do yet. Any editor that speaks the language
+server protocol can start `netlist-lsp` (standard input and output).
+
 ## LLM query tool
 
 A real netlist is too large for the context of an LLM. The crate

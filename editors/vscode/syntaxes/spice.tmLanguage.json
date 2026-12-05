@@ -1,0 +1,68 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "HSPICE",
+  "scopeName": "source.spice",
+  "patterns": [
+    { "include": "#comment-line" },
+    { "include": "#comment-tail" },
+    { "include": "#block-command" },
+    { "include": "#command" },
+    { "include": "#continuation" },
+    { "include": "#element" },
+    { "include": "#string" },
+    { "include": "#number" },
+    { "include": "#assignment" }
+  ],
+  "repository": {
+    "comment-line": {
+      "name": "comment.line.asterisk.spice",
+      "match": "^\\s*\\*.*$"
+    },
+    "comment-tail": {
+      "name": "comment.line.dollar.spice",
+      "match": "(?:^|(?<=[\\s,()]))(?:\\$|//).*$"
+    },
+    "block-command": {
+      "match": "(?i)^\\s*(\\.(?:subckt|macro|ends|eom|lib|endl|if|elseif|else|endif|data|enddata|prot(?:ect)?|unprot(?:ect)?|alter|end))\\b(?:[ \\t]+([^\\s'\"(=$]+)(?=\\s|$))?",
+      "captures": {
+        "1": { "name": "keyword.control.spice" },
+        "2": { "name": "entity.name.type.spice" }
+      }
+    },
+    "command": {
+      "match": "(?i)^\\s*(\\.[a-z]\\w*)",
+      "captures": {
+        "1": { "name": "keyword.other.command.spice" }
+      }
+    },
+    "continuation": {
+      "match": "^\\s*(\\+)",
+      "captures": {
+        "1": { "name": "punctuation.separator.continuation.spice" }
+      }
+    },
+    "element": {
+      "match": "^\\s*([A-Za-z][^\\s=,()]*)",
+      "captures": {
+        "1": { "name": "entity.name.function.spice" }
+      }
+    },
+    "string": {
+      "patterns": [
+        { "name": "string.quoted.single.spice", "begin": "'", "end": "'|$" },
+        { "name": "string.quoted.double.spice", "begin": "\"", "end": "\"|$" }
+      ]
+    },
+    "number": {
+      "name": "constant.numeric.spice",
+      "match": "(?i)(?<![\\w.$])[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?(?:meg|mil|[tgkmxunpfaz])?[a-z]*\\b"
+    },
+    "assignment": {
+      "match": "([A-Za-z_][\\w.]*)\\s*(=)(?!=)",
+      "captures": {
+        "1": { "name": "variable.parameter.spice" },
+        "2": { "name": "keyword.operator.assignment.spice" }
+      }
+    }
+  }
+}
