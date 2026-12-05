@@ -6,7 +6,7 @@ use super::lines::statement_end;
 use super::tokens::{name_str, node_sep, ports_params};
 use crate::{
     ast::KeyValueBuilder,
-    err::ParseErrorInner,
+    err::{Failure, ParseErrorInner},
     span::{LocatedSpan, Span},
 };
 
@@ -56,7 +56,7 @@ pub(super) fn subckt_header<'a>(
     header: LocatedSpan<'a>,
     keyword: &'static str,
     parent: Option<Body<'a>>,
-) -> Result<(LocatedSpan<'a>, Open<'a>), ParseErrorInner> {
+) -> Result<(LocatedSpan<'a>, Open<'a>), Failure> {
     let (i, (_, (name_str, name), ports_params)) =
         (node_sep, name_str, opt(ports_params)).parse_complete(i)?;
     let (ports, params) = ports_params.unwrap_or_default();
@@ -69,7 +69,8 @@ pub(super) fn subckt_header<'a>(
             keyword,
             subckt: name_str.to_owned(),
             limit: MAX_NESTING,
-        });
+        }
+        .into());
     }
     let body = Body {
         header,

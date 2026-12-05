@@ -14,7 +14,7 @@ pub(super) fn subckt_call(i: LocatedSpan<'_>) -> CtxResult<'_> {
     let base = i;
     let (i, (mut nodes, params)) = ports_params(i)?;
     let Some(mut cktname) = nodes.pop() else {
-        return Err(ParseErrorInner::NoSubcktName);
+        return Err(ParseErrorInner::NoSubcktName.into());
     };
     // CDL puts a `/` before the subckt name: `XI0 A B / INV` or `XI0 A B /INV`
     let text = span_text(base, cktname);

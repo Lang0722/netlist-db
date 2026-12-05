@@ -71,7 +71,8 @@ pub(super) fn mosfet(i: LocatedSpan<'_>) -> CtxResult<'_> {
             element: "a MOSFET",
             want: "3 to 7",
             found: nodes.len(),
-        });
+        }
+        .into());
     }
     let extra_nodes = if nodes.len() > 4 {
         nodes.split_off(4)

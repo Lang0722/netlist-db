@@ -10,7 +10,7 @@ use super::shared::{
 };
 use crate::{
     ast::{KeyValueBuilder, ValueBuilder},
-    err::ParseErrorInner,
+    err::{Failure, ParseErrorInner},
     instance::{
         CurrentBuilder, InstanceCtxBuilder, SourceBuilder, SourceFuncBuilder, VoltageBuilder,
     },
@@ -68,7 +68,7 @@ fn ac_phase<'a>(
     i: LocatedSpan<'a>,
     element: &'static str,
     repeat: bool,
-) -> Result<(LocatedSpan<'a>, Option<SpannedValue>), ParseErrorInner> {
+) -> Result<(LocatedSpan<'a>, Option<SpannedValue>), Failure> {
     let flag =
         |at: &LocatedSpan<'a>, sp: &Span| repeat && span_text(*at, *sp).eq_ignore_ascii_case("r");
     if let Ok((after, _)) = (space, char(',')).parse_complete(i) {
@@ -80,7 +80,8 @@ fn ac_phase<'a>(
             return Err(ParseErrorInner::BadSource {
                 element,
                 what: "the `,` after the AC magnitude has no AC phase after it",
-            });
+            }
+            .into());
         };
         return Ok((rest, Some(phase)));
     }
@@ -110,13 +111,14 @@ fn func_args<'a>(
     i: LocatedSpan<'a>,
     element: &'static str,
     pwl: bool,
-) -> Result<(LocatedSpan<'a>, Span), ParseErrorInner> {
+) -> Result<(LocatedSpan<'a>, Span), Failure> {
     if let Ok((after, _)) = (loss_sep, char('(')).parse_complete(i) {
         let Some(len) = func_args_len(after.fragment()) else {
             return Err(ParseErrorInner::BadSource {
                 element,
                 what: "the `(` of its transient function does not close on its logical line",
-            });
+            }
+            .into());
         };
         let (rest, args) = after.take_split(len);
         let (rest, _) = char(')').parse_complete(rest)?;
@@ -132,7 +134,7 @@ fn func_args<'a>(
             return Err(ParseErrorInner::BadSource {
                 element,
                 what: "`{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`",
-            });
+            }.into());
         }
         return Ok((rest, args.into()));
     }
@@ -157,7 +159,8 @@ fn func_args<'a>(
         return Err(ParseErrorInner::BadSource {
             element,
             what: "its transient function has no arguments",
-        });
+        }
+        .into());
     };
     let mut last = first;
     while let Some((r, (sp, _))) = arg(rest) {
@@ -216,7 +219,7 @@ fn func_args_len(s: &str) -> Option<usize> {
 fn source_spec<'a>(
     mut i: LocatedSpan<'a>,
     element: &'static str,
-) -> Result<(LocatedSpan<'a>, SourceBuilder), ParseErrorInner> {
+) -> Result<(LocatedSpan<'a>, SourceBuilder), Failure> {
     let mut reader = SourceReader {
         element,
         src: SourceBuilder::default(),
@@ -245,7 +248,7 @@ fn source_spec<'a>(
     // <<DC=> dcval> <tranfun> <AC=acmag, <acphase>>`, each part optional;
     // not probed).
     if reader.items == 0 && statement_end(i).is_err() {
-        return Err(no_value(i, element, "dc"));
+        return Err(Failure::at(no_value(i, element, "dc"), i));
     }
     Ok((i, reader.src))
 }
@@ -280,10 +283,10 @@ impl SourceReader {
         &mut self,
         rest: LocatedSpan<'a>,
         (k, kspan, (vspan, v)): (&str, Span, SpannedValue),
-    ) -> Result<LocatedSpan<'a>, ParseErrorInner> {
+    ) -> Result<LocatedSpan<'a>, Failure> {
         if k.eq_ignore_ascii_case("dc") {
             if self.src.func.is_some() {
-                return Err(self.fn_before_dc());
+                return Err(self.fn_before_dc().into());
             }
             self.src.dc = Some((vspan, v));
             Ok(rest)
@@ -306,7 +309,7 @@ impl SourceReader {
         after: LocatedSpan<'a>,
         word: &str,
         wspan: Span,
-    ) -> Result<LocatedSpan<'a>, ParseErrorInner> {
+    ) -> Result<LocatedSpan<'a>, Failure> {
         let element = self.element;
         if word.eq_ignore_ascii_case("r") {
             // golden `pwl_repeat`, `pwl_repeat_td`: `.option list`
@@ -319,13 +322,14 @@ impl SourceReader {
             Ok(after)
         } else if word.eq_ignore_ascii_case("dc") {
             if self.src.func.is_some() {
-                return Err(self.fn_before_dc());
+                return Err(self.fn_before_dc().into());
             }
             let Ok((rest, dc)) = source_operand(after) else {
                 return Err(ParseErrorInner::BadSource {
                     element,
                     what: "`DC` has no value after it",
-                });
+                }
+                .into());
             };
             self.src.dc = Some(dc);
             Ok(rest)
@@ -334,7 +338,8 @@ impl SourceReader {
                 return Err(ParseErrorInner::BadSource {
                     element,
                     what: "`AC` has no magnitude after it",
-                });
+                }
+                .into());
             };
             self.src.ac_mag = Some(mag);
             let (rest, phase) = ac_phase(rest, element, self.repeat)?;
@@ -352,12 +357,13 @@ impl SourceReader {
         after: LocatedSpan<'a>,
         word: &str,
         wspan: Span,
-    ) -> Result<LocatedSpan<'a>, ParseErrorInner> {
+    ) -> Result<LocatedSpan<'a>, Failure> {
         if self.src.func.is_some() {
             return Err(ParseErrorInner::BadSource {
                 element: self.element,
                 what: "two transient functions. Write one",
-            });
+            }
+            .into());
         }
         self.repeat = word.eq_ignore_ascii_case("pwl");
         let (rest, args) = match func_args(after, self.element, self.repeat) {

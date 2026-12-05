@@ -26,7 +26,7 @@ use super::tokens::{
 };
 use crate::{
     ast::{UnknownBuilder, ValueBuilder},
-    err::{ParseError, ParseErrorInner},
+    err::{Failure, ParseError, ParseErrorInner},
     parse_tree::{CondLine, LocalAST},
     span::{LocatedSpan, Pos, Span},
 };
@@ -193,7 +193,7 @@ pub(super) fn local_ast<'a>(
                 return (_i, step);
             }
             Err(e) => {
-                let too_deep = matches!(e, ParseErrorInner::NestingTooDeep { .. });
+                let too_deep = matches!(e.err, ParseErrorInner::NestingTooDeep { .. });
                 ast.errors.push(e.record(i));
                 i = skip_blank(match Block::at(i) {
                     Some(Block::Subckt) if too_deep => blocks.skip_nested(i),
@@ -246,7 +246,7 @@ fn line_in_quotes(s: &str) -> bool {
 
 /// What a statement gives: the input at the next statement, and the step
 /// when the statement ends the `LocalAST`.
-type StatementResult<'a> = Result<(LocatedSpan<'a>, Option<Step<'a>>), ParseErrorInner>;
+type StatementResult<'a> = Result<(LocatedSpan<'a>, Option<Step<'a>>), Failure>;
 
 /// Parses one statement into `ast`.
 /// Returns `Some(step)` when the statement ends this `LocalAST`.
@@ -270,7 +270,7 @@ pub(super) fn statement<'a>(
 ) -> StatementResult<'a> {
     if i.fragment().starts_with('+') {
         // a continuation line without a statement before it
-        return Err(ParseErrorInner::OrphanContinuation);
+        return Err(ParseErrorInner::OrphanContinuation.into());
     }
     match char::<_, nom::error::Error<_>>('.').parse_complete(i) {
         Ok((after_dot, _)) => dot_command(i, after_dot, body, skip_prot, ast),
@@ -396,7 +396,8 @@ fn dot_model<'a>(
             name: name.to_owned(),
             or_number: false,
             after_value: false,
-        });
+        }
+        .into());
     }
     ast.model.push(_model);
     Ok((i, None))
@@ -553,7 +554,7 @@ fn dot_alter<'a>(
     body: Option<Body<'a>>,
 ) -> StatementResult<'a> {
     if body.is_some() {
-        return Err(ParseErrorInner::AlterInSubckt);
+        return Err(ParseErrorInner::AlterInSubckt.into());
     }
     // The rest of the line is the title of the run.
     let next = skip_blank(skip_statement(i));
@@ -588,14 +589,14 @@ fn dot_analysis<'a>(
     // `brace_probe`, `brace_probe_quoted`): that line is kept, and the
     // lowering gives the warning.
     if !matches!(kw, "print" | "probe") && has_braces(start) {
-        return Err(ParseErrorInner::Nom(ErrorKind::Char));
+        return Err(ParseErrorInner::Nom(ErrorKind::Char).into());
     }
     let end = skip_statement(i);
     // HSPICE rejects a group in a `.temp` line (probes `.temp (50)`,
     // `.temp (25+25)`, `.temp 25 (50)`: "syntax error at or before "("").
     let len = end.location_offset() - i.location_offset();
     if kw == "temp" && group_outside_quotes(&i.fragment()[..len]) {
-        return Err(ParseErrorInner::Nom(ErrorKind::Char));
+        return Err(ParseErrorInner::Nom(ErrorKind::Char).into());
     }
     let raw = raw_span(i, end);
     let tokens = match many0(multiline_sep(token)).parse_complete(i) {
@@ -656,7 +657,7 @@ fn dot_ends<'a>(
         // A `.ends` with no open `.subckt` (HSPICE rejects it) fails, so it
         // does not end the file.
         let keyword = if kw == "eom" { "eom" } else { "ends" };
-        return Err(ParseErrorInner::StrayEnds { keyword });
+        return Err(ParseErrorInner::StrayEnds { keyword }.into());
     }
     // (the name may be in parentheses, as in `.subckt (via) a b`, and a comma
     // is a delimiter there too: `.ends,c1`, probes)
@@ -714,13 +715,13 @@ fn group_outside_quotes(s: &str) -> bool {
 /// on the one line. HSPICE reads nothing else here: no braces, no group after
 /// the group, no `+` line (decks `if2_brace`, `if2_paren_then_more`,
 /// `if2_plus_*`).
-fn condition(i: LocatedSpan<'_>) -> Result<(LocatedSpan<'_>, Span), ParseErrorInner> {
+fn condition(i: LocatedSpan<'_>) -> Result<(LocatedSpan<'_>, Span), Failure> {
     let (i, _) = space(i)?;
     let text: &str = i.fragment();
     let line = &text[..text.find('\n').unwrap_or(text.len())];
     let bad = || ParseErrorInner::Nom(ErrorKind::Char);
     if !line.starts_with('(') {
-        return Err(bad());
+        return Err(Failure::at(bad(), i));
     }
     let mut depth = 0_usize;
     let mut quote = None;
@@ -744,7 +745,7 @@ fn condition(i: LocatedSpan<'_>) -> Result<(LocatedSpan<'_>, Span), ParseErrorIn
         })
         .ok_or_else(bad)?;
     if line[1..end].trim().is_empty() {
-        return Err(bad());
+        return Err(Failure::at(bad(), i));
     }
     let inner = i.take_from(1);
     let start = inner.location_offset();

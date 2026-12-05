@@ -21,7 +21,7 @@ use crate::{
         ConnectBuilder, DataBuilder, DataFileBuilder, DataFilesBuilder, DataValuesBuilder,
         ModelBuilder, PnameColNumBuilder, ValueBuilder,
     },
-    err::{ConnectFound, ParseErrorInner},
+    err::{ConnectFound, Failure, ParseErrorInner},
     span::{LocatedSpan, Span},
 };
 
@@ -332,16 +332,14 @@ pub(super) fn node_volts(
 /// ([`ConnectFound`]), so the statement is skipped. Unlike its siblings,
 /// it reads the end of the statement itself: what follows the names is
 /// part of that error.
-pub(super) fn connect(
-    i: LocatedSpan<'_>,
-) -> Result<(LocatedSpan<'_>, ConnectBuilder), ParseErrorInner> {
+pub(super) fn connect(i: LocatedSpan<'_>) -> Result<(LocatedSpan<'_>, ConnectBuilder), Failure> {
     let (rest, names) = many0(preceded(node_sep, name)).parse_complete(i)?;
     let found = match (names.as_slice(), statement_end(rest)) {
         (&[node1, node2], Ok(next)) => return Ok((next, ConnectBuilder { node1, node2 })),
         (_, Ok(_)) => ConnectFound::Names(names.len()),
         (_, Err(_)) => ConnectFound::NotAName { after: names.len() },
     };
-    Err(ParseErrorInner::ConnectNodes { found })
+    Err(ParseErrorInner::ConnectNodes { found }.into())
 }
 
 #[test]

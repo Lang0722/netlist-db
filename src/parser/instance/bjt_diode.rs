@@ -25,7 +25,8 @@ pub(super) fn bjt(i: LocatedSpan<'_>) -> CtxResult<'_> {
             element: "a BJT",
             want: "3 or 4",
             found: nodes.len(),
-        });
+        }
+        .into());
     }
     Ok((
         i,
@@ -57,7 +58,8 @@ pub(super) fn diode(i: LocatedSpan<'_>) -> CtxResult<'_> {
             element: "a diode",
             want: "2",
             found: nodes.len(),
-        });
+        }
+        .into());
     }
     Ok((
         i,

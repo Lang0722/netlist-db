@@ -5,7 +5,7 @@ use super::super::tokens::{key_value_str, multiline_sep, space, span_text};
 use super::shared::{CtxResult, SpannedValue, no_continuation, no_value, spanned_value, two_nodes};
 use crate::{
     ast::{KeyValueBuilder, ValueBuilder},
-    err::{AN_INDUCTOR, ParseErrorInner},
+    err::{AN_INDUCTOR, Failure, ParseErrorInner},
     instance::{InstanceCtxBuilder, RCL_POSITIONAL, RclBuilder},
     span::{LocatedSpan, Span},
 };
@@ -174,7 +174,7 @@ fn rcl_line<'a>(
     key: &'static str,
     element: &'static str,
     order: RclOrder,
-) -> Result<(LocatedSpan<'a>, RclBuilder), ParseErrorInner> {
+) -> Result<(LocatedSpan<'a>, RclBuilder), Failure> {
     let (i, (n1, n2)) = two_nodes(i)?;
     let start = i;
     let (i, first) = opt(bare_token).parse_complete(i)?;
@@ -205,7 +205,7 @@ fn rcl_line<'a>(
         value = items.keyword;
     }
     if value.is_none() && items.params.is_empty() {
-        return Err(no_value(i, element, key));
+        return Err(Failure::at(no_value(i, element, key), i));
     }
     Ok((
         i,
@@ -298,7 +298,7 @@ fn classify_rcl(
     keyword: bool,
     element: &'static str,
     order: RclOrder,
-) -> Result<RclPlaces, ParseErrorInner> {
+) -> Result<RclPlaces, Failure> {
     let line = RclText { start, element };
     let RclTokens {
         first,
@@ -340,10 +340,10 @@ impl<'a> RclText<'a> {
     fn before_keyword(
         self,
         (s0, v0): SpannedValue,
-    ) -> Result<(Option<Span>, Option<ValueBuilder>), ParseErrorInner> {
+    ) -> Result<(Option<Span>, Option<ValueBuilder>), Failure> {
         match word_kind(self.text(&s0), &v0) {
             Word::Name => Ok((Some(s0), None)),
-            Word::DigitFirst => Err(self.not_model(&s0, true)),
+            Word::DigitFirst => Err(Failure::at_word(self.not_model(&s0, true), s0)),
             Word::Other | Word::Value => Ok((None, Some(v0))),
         }
     }
@@ -357,23 +357,28 @@ impl<'a> RclText<'a> {
         (s1, v1): SpannedValue,
         order: RclOrder,
         more: &mut Vec<SpannedValue>,
-    ) -> Result<(Option<Span>, Option<ValueBuilder>), ParseErrorInner> {
+    ) -> Result<(Option<Span>, Option<ValueBuilder>), Failure> {
         match word_kind(self.text(&s0), &v0) {
             Word::Name => Ok((Some(s0), Some(v1))),
-            Word::DigitFirst => Err(self.not_model(&s0, true)),
+            Word::DigitFirst => Err(Failure::at_word(self.not_model(&s0, true), s0)),
             first_kind @ (Word::Other | Word::Value) => match word_kind(self.text(&s1), &v1) {
-                Word::DigitFirst => Err(self.digit_first_after_value(&s1)),
+                Word::DigitFirst => Err(Failure::at_word(self.digit_first_after_value(&s1), s1)),
                 Word::Name => match order {
-                    RclOrder::ModelFirst { otherwise } => Err(ParseErrorInner::ValueThenModel {
-                        element: self.element,
-                        model: self.text(&s1).to_owned(),
-                        what: otherwise,
-                    }),
+                    RclOrder::ModelFirst { otherwise } => Err(Failure::at_word(
+                        ParseErrorInner::ValueThenModel {
+                            element: self.element,
+                            model: self.text(&s1).to_owned(),
+                            what: otherwise,
+                        },
+                        s1,
+                    )),
                     RclOrder::Either => Ok((Some(s1), Some(v0))),
                 },
                 // `rmod-1 2k`: a model name with a character that model
                 // names do not have, or an expression value without quotes
-                _ if first_kind == Word::Other => Err(self.not_model(&s0, false)),
+                _ if first_kind == Word::Other => {
+                    Err(Failure::at_word(self.not_model(&s0, false), s0))
+                }
                 Word::Other | Word::Value => {
                     more.insert(0, (s1, v1));
                     Ok((None, Some(v0)))
@@ -385,7 +390,7 @@ impl<'a> RclText<'a> {
     /// The numbers after the value: each a number, or an expression in
     /// quotes (HSPICE reads a quoted TC2 that goes on on a `+` line: golden
     /// `quoted_plus_tc`), and no more than `RCL_POSITIONAL` has names for.
-    fn check_positional(self, more: &[SpannedValue]) -> Result<(), ParseErrorInner> {
+    fn check_positional(self, more: &[SpannedValue]) -> Result<(), Failure> {
         if let Some((sp, _)) = more
             .iter()
             .find(|(sp, v)| !matches!(v, ValueBuilder::Num(_)) && !self.text(sp).starts_with('\''))
@@ -394,7 +399,8 @@ impl<'a> RclText<'a> {
                 element: self.element,
                 token: self.text(sp).to_owned(),
                 names: &RCL_POSITIONAL,
-            });
+            }
+            .into());
         }
         if more.len() > RCL_POSITIONAL.len() {
             return Err(ParseErrorInner::TooManyValues {
@@ -402,7 +408,8 @@ impl<'a> RclText<'a> {
                 found: more.len(),
                 names: &RCL_POSITIONAL,
                 after: "its value",
-            });
+            }
+            .into());
         }
         Ok(())
     }

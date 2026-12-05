@@ -6,7 +6,10 @@
 //! bytes once, without a parser combinator.
 use nom::{IResult, Input as _};
 
-use crate::{err::ParseErrorInner, span::LocatedSpan};
+use crate::{
+    err::{Failure, ParseErrorInner},
+    span::LocatedSpan,
+};
 
 /// Spaces (` `, tab, CR), comments (from `*` or `$` to the end of the line)
 /// and line ends, any number of them. After a line end, `+` lines with
@@ -73,7 +76,7 @@ pub(super) fn skip_blank(i: LocatedSpan<'_>) -> LocatedSpan<'_> {
 /// the input after those spaces, comments and empty lines: the start of the
 /// next statement. Text on the same line or on a `+` continuation line is
 /// `TrailingText`.
-pub(super) fn statement_end(i: LocatedSpan<'_>) -> Result<LocatedSpan<'_>, ParseErrorInner> {
+pub(super) fn statement_end(i: LocatedSpan<'_>) -> Result<LocatedSpan<'_>, Failure> {
     let next = skip_blank(i);
     let at_end = next.is_empty() || {
         let skipped = &i.fragment()[..next.location_offset() - i.location_offset()];
@@ -85,7 +88,8 @@ pub(super) fn statement_end(i: LocatedSpan<'_>) -> Result<LocatedSpan<'_>, Parse
     if at_end {
         Ok(next)
     } else {
-        Err(ParseErrorInner::TrailingText)
+        // (the error is about the text that is left)
+        Err(Failure::at(ParseErrorInner::TrailingText, next))
     }
 }
 

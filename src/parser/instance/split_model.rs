@@ -4,7 +4,7 @@ use super::super::tokens::span_text;
 use super::shared::SpannedValue;
 use crate::{
     ast::ValueBuilder,
-    err::ParseErrorInner,
+    err::{Failure, ParseErrorInner},
     instance::{gives_no_value, plain_word},
     span::{LocatedSpan, Span},
 };
@@ -50,7 +50,7 @@ pub(super) fn split_model(
     element: &'static str,
     names: &'static [&'static str],
     full_nodes: usize,
-) -> Result<Split, ParseErrorInner> {
+) -> Result<Split, Failure> {
     let digit_first = |name: &str| ParseErrorInner::DigitFirstModel {
         element,
         name: name.to_owned(),
@@ -61,8 +61,8 @@ pub(super) fn split_model(
         Ok(tail) => tail,
         // no name: a token that is not one number is a model name that
         // starts with a digit
-        Err(Some(t)) => return Err(digit_first(t)),
-        Err(None) => return Err(ParseErrorInner::NoModel { element }),
+        Err(Some(t)) => return Err(digit_first(t).into()),
+        Err(None) => return Err(ParseErrorInner::NoModel { element }.into()),
     };
     let ModelTail {
         model_at,
@@ -77,7 +77,7 @@ pub(super) fn split_model(
     } else {
         first_not_number
     } {
-        return Err(digit_first(t));
+        return Err(digit_first(t).into());
     }
     if !names.is_empty() && positional.len() > names.len() {
         return Err(ParseErrorInner::TooManyValues {
@@ -85,7 +85,8 @@ pub(super) fn split_model(
             found: positional.len(),
             names,
             after: "its model name",
-        });
+        }
+        .into());
     }
     positional.reverse();
     let mname = tokens[model_at];

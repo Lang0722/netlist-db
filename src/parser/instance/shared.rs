@@ -7,7 +7,7 @@ use super::super::{
 };
 use crate::{
     ast::{KeyValueBuilder, ValueBuilder},
-    err::ParseErrorInner,
+    err::{Failure, ParseErrorInner},
     instance::InstanceCtxBuilder,
     span::{LocatedSpan, Span},
 };
@@ -22,7 +22,7 @@ use nom::{
 
 /// The rest of the input and the element after its name, or why the line
 /// is not that element.
-pub(super) type CtxResult<'a> = Result<(LocatedSpan<'a>, InstanceCtxBuilder), ParseErrorInner>;
+pub(super) type CtxResult<'a> = Result<(LocatedSpan<'a>, InstanceCtxBuilder), Failure>;
 
 /// A token with its text
 pub(super) type SpannedValue = (Span, ValueBuilder);

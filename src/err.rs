@@ -36,6 +36,7 @@ impl From<io::Error> for ParseError {
     fn from(value: io::Error) -> Self {
         Self {
             pos: None,
+            at: None,
             err: ParseErrorInner::IO(value),
         }
     }
@@ -559,11 +560,16 @@ impl ParseErrorInner {
     pub(crate) fn record(self, i: LocatedSpan) -> ParseError {
         ParseError {
             pos: Pos::new(i),
+            at: None,
             err: self,
         }
     }
     pub fn with(self, pos: Option<Pos>) -> ParseError {
-        ParseError { pos, err: self }
+        ParseError {
+            pos,
+            at: None,
+            err: self,
+        }
     }
     /// The one classification of the diagnostics: whether one counts as an
     /// error, and the label of its log line.
@@ -619,8 +625,73 @@ impl ParseErrorInner {
 
 #[derive(Debug)]
 pub struct ParseError {
+    /// Where the statement of the error starts (an include line: where it
+    /// ends)
     pub pos: Option<Pos>,
+    /// The place in the statement that the error is about: where the
+    /// reading stopped, or the word that is wrong. `None` when the error
+    /// is about the whole statement, or the place was not kept. The
+    /// messages and the log do not use it: it is for a reader that marks
+    /// the text (an editor).
+    pub at: Option<Pos>,
     pub err: ParseErrorInner,
+}
+
+/// Why a statement was not read, and the place in it that the error is
+/// about (see [`ParseError::at`]): what the readers of a statement give,
+/// before the error is recorded at the start of the statement.
+#[derive(Debug)]
+pub(crate) struct Failure {
+    pub(crate) err: ParseErrorInner,
+    pub(crate) at: Option<Pos>,
+}
+
+impl Failure {
+    /// The error `err` about the text at `i`
+    pub(crate) fn at(err: ParseErrorInner, i: LocatedSpan) -> Self {
+        Self {
+            err,
+            at: Pos::new(i),
+        }
+    }
+
+    /// The error `err` about the word `word`
+    pub(crate) fn at_word(err: ParseErrorInner, word: Span) -> Self {
+        let at = Pos {
+            start: word.start,
+            line_num: word.line_num.get(),
+        };
+        Self { err, at: Some(at) }
+    }
+
+    /// This error as the error of the statement that starts at `start`
+    pub(crate) fn record(self, start: LocatedSpan) -> ParseError {
+        ParseError {
+            pos: Pos::new(start),
+            at: self.at,
+            err: self.err,
+        }
+    }
+}
+
+impl From<ParseErrorInner> for Failure {
+    #[inline]
+    fn from(err: ParseErrorInner) -> Self {
+        Self { err, at: None }
+    }
+}
+
+/// A parser that failed: the error is about the text where it failed.
+impl From<nom::Err<nom::error::Error<LocatedSpan<'_>>>> for Failure {
+    #[inline]
+    fn from(e: nom::Err<nom::error::Error<LocatedSpan<'_>>>) -> Self {
+        match e {
+            nom::Err::Incomplete(_) => ParseErrorInner::Nom(ErrorKind::Complete).into(),
+            nom::Err::Failure(e) | nom::Err::Error(e) => {
+                Self::at(ParseErrorInner::Nom(e.code), e.input)
+            }
+        }
+    }
 }
 
 impl ParseError {
