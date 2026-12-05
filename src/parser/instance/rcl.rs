@@ -205,7 +205,7 @@ fn rcl_line<'a>(
         value = items.keyword;
     }
     if value.is_none() && items.params.is_empty() {
-        return Err(Failure::at(no_value(i, element, key), i));
+        return Err(no_value(i, element, key));
     }
     Ok((
         i,
@@ -395,21 +395,22 @@ impl<'a> RclText<'a> {
             .iter()
             .find(|(sp, v)| !matches!(v, ValueBuilder::Num(_)) && !self.text(sp).starts_with('\''))
         {
-            return Err(ParseErrorInner::BadPositional {
+            let err = ParseErrorInner::BadPositional {
                 element: self.element,
                 token: self.text(sp).to_owned(),
                 names: &RCL_POSITIONAL,
-            }
-            .into());
+            };
+            return Err(Failure::at_word(err, *sp));
         }
         if more.len() > RCL_POSITIONAL.len() {
-            return Err(ParseErrorInner::TooManyValues {
+            let err = ParseErrorInner::TooManyValues {
                 element: self.element,
                 found: more.len(),
                 names: &RCL_POSITIONAL,
                 after: "its value",
-            }
-            .into());
+            };
+            // (the first value that has no name)
+            return Err(Failure::at_word(err, more[RCL_POSITIONAL.len()].0));
         }
         Ok(())
     }

@@ -248,7 +248,7 @@ fn source_spec<'a>(
     // <<DC=> dcval> <tranfun> <AC=acmag, <acphase>>`, each part optional;
     // not probed).
     if reader.items == 0 && statement_end(i).is_err() {
-        return Err(Failure::at(no_value(i, element, "dc"), i));
+        return Err(no_value(i, element, "dc"));
     }
     Ok((i, reader.src))
 }

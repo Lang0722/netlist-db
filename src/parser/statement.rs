@@ -391,13 +391,13 @@ fn dot_model<'a>(
     let name = span_text(start, _model.name);
     if name.starts_with(|c: char| c.is_ascii_digit()) {
         // golden `mos_digit_model`
-        return Err(ParseErrorInner::DigitFirstModel {
+        let err = ParseErrorInner::DigitFirstModel {
             element: "a `.model`",
             name: name.to_owned(),
             or_number: false,
             after_value: false,
-        }
-        .into());
+        };
+        return Err(Failure::at_word(err, _model.name));
     }
     ast.model.push(_model);
     Ok((i, None))

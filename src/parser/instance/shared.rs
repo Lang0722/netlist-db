@@ -106,17 +106,13 @@ pub(super) fn args(i: LocatedSpan) -> IResult<LocatedSpan, Args> {
 
 /// The error of an R, C, L, V or I line with no value and no parameters,
 /// where `i` is after its nodes: `R1 a b`, or a token that is not a value
-/// (`R1 a b {x}`).
+/// (`R1 a b {x}`), which the error is about.
 #[cold]
-pub(super) fn no_value(
-    i: LocatedSpan,
-    element: &'static str,
-    key: &'static str,
-) -> ParseErrorInner {
+pub(super) fn no_value(i: LocatedSpan, element: &'static str, key: &'static str) -> Failure {
     if statement_end(i).is_ok() {
-        ParseErrorInner::NoValue { element, key }
+        ParseErrorInner::NoValue { element, key }.into()
     } else {
-        ParseErrorInner::BadValue { element }
+        Failure::at(ParseErrorInner::BadValue { element }, i)
     }
 }
 

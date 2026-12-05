@@ -4,6 +4,7 @@ pub(super) use crate::tests::support::TempDir;
 use crate::tests::support::init_logger;
 
 mod end_and_utf8;
+mod error_places;
 mod lib_nesting_title;
 mod recover;
 mod statements_and_options;

@@ -51,17 +51,20 @@ pub(super) fn split_model(
     names: &'static [&'static str],
     full_nodes: usize,
 ) -> Result<Split, Failure> {
-    let digit_first = |name: &str| ParseErrorInner::DigitFirstModel {
-        element,
-        name: name.to_owned(),
-        or_number: true,
-        after_value: false,
+    let digit_first = |word: Span| {
+        let err = ParseErrorInner::DigitFirstModel {
+            element,
+            name: span_text(start, word).to_owned(),
+            or_number: true,
+            after_value: false,
+        };
+        Failure::at_word(err, word)
     };
     let tail = match scan_from_end(start, &tokens, names) {
         Ok(tail) => tail,
         // no name: a token that is not one number is a model name that
         // starts with a digit
-        Err(Some(t)) => return Err(digit_first(t).into()),
+        Err(Some(t)) => return Err(digit_first(t)),
         Err(None) => return Err(ParseErrorInner::NoModel { element }.into()),
     };
     let ModelTail {
@@ -77,16 +80,18 @@ pub(super) fn split_model(
     } else {
         first_not_number
     } {
-        return Err(digit_first(t).into());
+        return Err(digit_first(t));
     }
     if !names.is_empty() && positional.len() > names.len() {
-        return Err(ParseErrorInner::TooManyValues {
+        let err = ParseErrorInner::TooManyValues {
             element,
             found: positional.len(),
             names,
             after: "its model name",
-        }
-        .into());
+        };
+        // (the values are last first: the first one that has no name)
+        let extra = positional[positional.len() - 1 - names.len()].0;
+        return Err(Failure::at_word(err, extra));
     }
     positional.reverse();
     let mname = tokens[model_at];
@@ -100,17 +105,17 @@ pub(super) fn split_model(
 
 /// The model name of an M, D or Q line and what comes after it, as
 /// [`scan_from_end`] finds them
-struct ModelTail<'a> {
+struct ModelTail {
     /// The index of the model name in the tokens
     model_at: usize,
     /// The values after the model name, last first
     positional: Vec<SpannedValue>,
     /// After the model name, the first token that is not one number
     /// (`2n7002`)
-    first_not_number: Option<&'a str>,
+    first_not_number: Option<Span>,
     /// After the model name, the first token that is not one exact number
     /// (`2umos` too)
-    first_inexact: Option<&'a str>,
+    first_inexact: Option<Span>,
 }
 
 /// One pass over `tokens` (parsed from `start`) from the end, up to the model
@@ -121,7 +126,7 @@ fn scan_from_end<'a>(
     start: LocatedSpan<'a>,
     tokens: &[Span],
     names: &'static [&'static str],
-) -> Result<ModelTail<'a>, Option<&'a str>> {
+) -> Result<ModelTail, Option<Span>> {
     let text = |s: &Span| span_text(start, *s);
     let mut positional = Vec::new();
     let mut first_not_number = None;
@@ -154,11 +159,11 @@ fn scan_from_end<'a>(
                     continue;
                 }
                 if n != t.len() {
-                    first_not_number = Some(t);
+                    first_not_number = Some(tokens[k]);
                 }
                 if n != t.len() || !exact {
-                    first_inexact = Some(t);
-                    last_inexact = last_inexact.or(Some(t));
+                    first_inexact = Some(tokens[k]);
+                    last_inexact = last_inexact.or(Some(tokens[k]));
                 }
                 positional.push((tokens[k], ValueBuilder::Num(f)));
             }

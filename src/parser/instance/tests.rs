@@ -11,7 +11,7 @@ use crate::{
 
 /// Parses one element line (the whole text) and builds it.
 fn inst(text: &str) -> Instance<'_> {
-    let (rest, x) = instance(span(text, 0)).unwrap_or_else(|e| panic!("{text:?}: {e}"));
+    let (rest, x) = instance(span(text, 0)).unwrap_or_else(|e| panic!("{text:?}: {}", e.err));
     assert!(rest.is_empty(), "{text:?}: left {:?}", rest.fragment());
     x.build(text)
 }
@@ -667,7 +667,7 @@ fn rcl_positional(x: &Instance) -> Vec<(&'static str, f64)> {
 fn inst_err(text: &str) -> String {
     match instance(span(text, 0)) {
         Ok(x) => panic!("{text:?}: parsed {x:?}"),
-        Err(e) => e.to_string(),
+        Err(e) => e.err.to_string(),
     }
 }
 
@@ -1454,7 +1454,7 @@ fn clear_element_errors() {
     ] {
         let err = match instance(span(text, 0)) {
             Ok(x) => panic!("{text:?}: parsed {x:?}"),
-            Err(e) => e.to_string(),
+            Err(e) => e.err.to_string(),
         };
         assert_eq!(err, msg, "{text:?}");
         assert!(!err.contains("MapRes") && !err.contains("Verify"), "{err}");

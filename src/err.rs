@@ -628,40 +628,40 @@ pub struct ParseError {
     /// Where the statement of the error starts (an include line: where it
     /// ends)
     pub pos: Option<Pos>,
-    /// The place in the statement that the error is about: where the
-    /// reading stopped, or the word that is wrong. `None` when the error
-    /// is about the whole statement, or the place was not kept. The
-    /// messages and the log do not use it: it is for a reader that marks
-    /// the text (an editor).
-    pub at: Option<Pos>,
+    /// The text of the statement that the error is about: the word that
+    /// is wrong, or, with no length, the place where the reading stopped.
+    /// `None` when the error is about the whole statement (something is
+    /// missing), or the place was not kept. The messages and the log do
+    /// not use it: it is for a reader that marks the text (an editor).
+    pub at: Option<Span>,
     pub err: ParseErrorInner,
 }
 
-/// Why a statement was not read, and the place in it that the error is
+/// Why a statement was not read, and the text in it that the error is
 /// about (see [`ParseError::at`]): what the readers of a statement give,
 /// before the error is recorded at the start of the statement.
 #[derive(Debug)]
 pub(crate) struct Failure {
     pub(crate) err: ParseErrorInner,
-    pub(crate) at: Option<Pos>,
+    pub(crate) at: Option<Span>,
 }
 
 impl Failure {
-    /// The error `err` about the text at `i`
+    /// The error `err`, whose reading stopped at `i`
     pub(crate) fn at(err: ParseErrorInner, i: LocatedSpan) -> Self {
+        let start = i.location_offset();
         Self {
             err,
-            at: Pos::new(i),
+            at: Some(Span::new(start, start, i.location_line())),
         }
     }
 
     /// The error `err` about the word `word`
     pub(crate) fn at_word(err: ParseErrorInner, word: Span) -> Self {
-        let at = Pos {
-            start: word.start,
-            line_num: word.line_num.get(),
-        };
-        Self { err, at: Some(at) }
+        Self {
+            err,
+            at: Some(word),
+        }
     }
 
     /// This error as the error of the statement that starts at `start`
