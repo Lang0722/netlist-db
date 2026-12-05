@@ -1,0 +1,7 @@
+.lib tt
+.model nch nmos level=1
+.model pch pmos level=1
+.endl tt
+.lib ff
+.model nch nmos level=2
+.endl ff

@@ -73,6 +73,36 @@ The values are computed in the background, on a second read of the deck:
 the editor stays usable while a large deck is evaluated, and a hover that
 waits more than 5 s is answered without values.
 
+## End-to-end test
+
+`test/e2e.js` runs the packaged extension in a real VS Code workbench and
+does what a person does: it opens the decks of `test/workspace`, reads the
+language in the status bar and the Problems panel, opens the outline,
+presses F12 on the subckt of an `X` line, finds its references from the
+file of the definition, reads the hover with the values of each instance
+and the values in the text, folds the subckts, and edits a value without
+saving to see the values follow. It reads what the workbench shows.
+
+The workbench is [code-server](https://github.com/coder/code-server): the
+VS Code workbench and extension host, served to a browser, which
+Playwright drives in Chromium. (It installs from the npm registry, so it
+runs where the download of desktop VS Code is not allowed.)
+
+```
+cargo build --release -p netlist-lsp          # from the root of the repository
+npm install && npx vsce package               # from this folder
+npm install --no-save playwright code-server  # the test's own tools
+node test/e2e.js node_modules/.bin/code-server ../../target/release/netlist-lsp
+```
+
+`E2E_SHOTS=<folder>` keeps a screenshot of each step. The versions that
+ran: code-server 4.106.3 (VS Code 1.106.3) on Node 22; a newer code-server
+needs Node 24. Its install builds native modules (it needs a C++ compiler
+and the headers of `libkrb5`), and downloads a ripgrep binary from GitHub;
+where that download is not allowed, install with `--ignore-scripts`, copy
+the system `rg` to `lib/vscode/node_modules/@vscode/ripgrep/bin/rg` and
+run the steps of its `postinstall.sh` by hand.
+
 ## What it does not do yet
 
 - Go to definition finds a name where the text defines it: in its subckt,
