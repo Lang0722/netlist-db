@@ -81,6 +81,11 @@ pub enum SiteKind {
     /// A value that is an expression: its names are parameters and
     /// functions
     Expr,
+    /// The value of an R, C or L line, written with no model after it. A
+    /// word that is the whole of it is a model when a `.model` card of
+    /// that name is visible, else an expression (as netlist-query reads
+    /// the line: `query/src/rcl.rs`, golden `res_model`).
+    ModelOrValue,
     /// An argument in the header of the `.param` function number `func`
     /// (of [`Index::arguments`]), or the body of that function: a name in
     /// it is an argument, else a parameter or a function
@@ -559,7 +564,12 @@ impl Build<'_> {
                 if let Some(value) = &r.value {
                     let key = ValueKey::Main;
                     self.value(file, value, ValueOwner::Element { element, key });
-                    values.push(value);
+                    match value {
+                        ValueBuilder::Expr(span) if model.is_none() && span.len > 0 => {
+                            self.site(file, *span, SiteKind::ModelOrValue, level);
+                        }
+                        _ => values.push(value),
+                    }
                 }
                 values.extend(r.positional.iter().map(|(_, v)| v));
                 &r.params

@@ -1405,3 +1405,29 @@ fn an_answer_is_of_the_text_as_it_is_now() {
     // the text that the editor has now)
     assert!(a.0.iter().any(|m| m["id"] == json!(before)));
 }
+
+const RCL: &str = "\
+* the word after the nodes of an R, C or L line
+.param rval=1k
+.model <1>rmod r rsh=100
+.model cmod c cj=1m
+r1 a b <2>rmod l=1u w=1u
+c1 a 0 <3>cmod l=1u w=1u
+r2 a b <4>rval
+r3 a b 'rval*2'
+.end
+";
+
+/// A word after the nodes of an R, C or L line is a model when a `.model`
+/// card of that name is visible, else a value (netlist-query reads the
+/// line so: golden `res_model`).
+#[test]
+fn a_word_after_the_nodes_of_a_resistor_is_a_model_or_a_value() {
+    let answers = answers_at_marks("rcl", &[("rcl.sp", RCL)]);
+    assert_eq!(answers[&2].0, "rcl.sp:3:7");
+    assert!(answers[&2].2.starts_with("model"), "{}", answers[&2].2);
+    assert_eq!(answers[&3].0, "rcl.sp:4:7");
+    assert_eq!(answers[&4].0, "rcl.sp:2:7");
+    // the line is a use of the model
+    assert_eq!(answers[&1].1, "rcl.sp:5:7");
+}
