@@ -12,15 +12,27 @@ use netlist_db::Span;
 pub enum Asked {
     /// An include line: the file it reads (by `ParsedId`), when it was read
     Include(Option<usize>),
-    /// The node number `at` (from 0) of an `X` line in `level` that calls
-    /// `callee`
+    /// The node `node`, number `at` (from 0), of an `X` line in `level`
+    /// that calls `callee`
     Pin {
+        node: String,
         callee: String,
         at: u32,
         level: Option<usize>,
     },
-    /// The name of an element (its first word), in `level`
+    /// The name of an element (its first word) or the key of one of its
+    /// parameters, in `level`
     Element { name: String, level: usize },
+    /// A node of an element, in `level`
+    Node { name: String, level: usize },
+    /// The key `name` of a `key=value` of the `X` line `element` in
+    /// `level`, which calls `callee`: a parameter of that subckt
+    CalleeParam {
+        name: String,
+        callee: String,
+        element: String,
+        level: usize,
+    },
     /// A name that can be a definition of one of `kinds`, tried in order,
     /// for a reader in `level`
     Name {
@@ -101,7 +113,38 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
                 name: name(&site.span),
                 level: site.level,
             },
+            SiteKind::Node => Asked::Node {
+                name: name(&site.span),
+                level: site.level,
+            },
+            SiteKind::Key {
+                element,
+                callee: Some(callee),
+            } => Asked::CalleeParam {
+                name: name(&site.span),
+                callee: name(&callee),
+                element: name(&element),
+                level: site.level,
+            },
+            // (a parameter of the element itself: it has no definition)
+            SiteKind::Key {
+                element,
+                callee: None,
+            } => Asked::Element {
+                name: name(&element),
+                level: site.level,
+            },
+            SiteKind::CardKey => return None,
+            SiteKind::Expr => {
+                let (start, end) = word_at(text, place.offset, in_plain_name)?;
+                Asked::Name {
+                    name: text[start..end].to_owned(),
+                    kinds: vec![DefKind::Param, DefKind::Func],
+                    level: Some(site.level),
+                }
+            }
             SiteKind::Pin { callee, at } => Asked::Pin {
+                node: name(&site.span),
                 callee: name(&callee),
                 at,
                 level: Some(site.level),
@@ -141,11 +184,18 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
     })
 }
 
-/// Where `deck` defines what `asked` asks for. `levels`: the levels of
-/// `asked` are those of this deck, and a name is looked for from its
-/// level outwards; else the name is looked for in every level (another
-/// deck, which may hold the definition that this one lacks).
+/// Where `deck` defines what `asked` asks for: the first place of
+/// [`find_all`].
 pub fn find(deck: &Deck, asked: &Asked, levels: bool) -> Option<Found> {
+    find_all(deck, asked, levels).into_iter().next()
+}
+
+/// Where `deck` defines what `asked` asks for; several places for a model
+/// name that has one card for each bin (`nch.1`, `nch.2`). `levels`: the
+/// levels of `asked` are those of this deck, and a name is looked for
+/// from its level outwards; else the name is looked for in every level
+/// (another deck, which may hold the definition that this one lacks).
+pub fn find_all(deck: &Deck, asked: &Asked, levels: bool) -> Vec<Found> {
     let index = &deck.index;
     let of_def = |def: usize| {
         let d = &index.defs[def];
@@ -155,34 +205,117 @@ pub fn find(deck: &Deck, asked: &Asked, levels: bool) -> Option<Found> {
             def: Some(def),
         }
     };
-    let lookup = |kind: DefKind, name: &str, level: Option<usize>| match (levels, level, kind) {
-        // (a port is a name of its own subckt only)
-        (true, Some(level), DefKind::Port) => index.lookup_here(kind, name, level),
-        (true, Some(level), _) => index.lookup(kind, name, level),
-        (_, _, DefKind::Port) => None,
-        _ => index.lookup_anywhere(kind, name),
+    let lookup = |kind: DefKind, name: &str, level: Option<usize>| -> Vec<usize> {
+        let found = match (levels, level, kind) {
+            // (a port is a name of its own subckt only)
+            (true, Some(level), DefKind::Port) => index.lookup_here(kind, name, level),
+            (true, Some(level), _) => index.lookup(kind, name, level),
+            (_, _, DefKind::Port) => None,
+            _ => index.lookup_anywhere(kind, name),
+        };
+        match (found, kind, level) {
+            (Some(def), ..) => vec![def],
+            (None, DefKind::Model, Some(level)) if levels => index.lookup_bins(name, level),
+            _ => Vec::new(),
+        }
     };
+    let first = |kind: DefKind, name: &str, level: Option<usize>| {
+        lookup(kind, name, level).into_iter().next()
+    };
+    let one = |def: Option<usize>| def.map(of_def).into_iter().collect::<Vec<Found>>();
     match asked {
         Asked::Include(target) => {
-            let file = (*target).filter(|_| levels)?;
-            Some(Found {
+            let Some(file) = (*target).filter(|_| levels) else {
+                return Vec::new();
+            };
+            vec![Found {
                 file,
                 span: Span::new(0, 0, index.base_line(file) + 1),
                 def: None,
-            })
+            }]
         }
         // (an element is not the name of a definition)
-        Asked::Element { .. } => None,
-        Asked::Pin { callee, at, level } => {
-            let subckt = lookup(DefKind::Subckt, callee, *level)?;
-            let body = index.defs[subckt].body.as_ref()?;
-            body.ports.get(*at as usize).copied().map(of_def)
+        Asked::Element { .. } => Vec::new(),
+        Asked::Node { name, level } => one(first(DefKind::Port, name, Some(*level))),
+        Asked::CalleeParam {
+            name,
+            callee,
+            level,
+            ..
+        } => {
+            let body = first(DefKind::Subckt, callee, Some(*level))
+                .and_then(|subckt| Some(index.defs[subckt].body.as_ref()?.level));
+            one(body.and_then(|body| index.lookup_here(DefKind::Param, name, body)))
+        }
+        Asked::Pin {
+            callee, at, level, ..
+        } => {
+            let port = first(DefKind::Subckt, callee, *level).and_then(|subckt| {
+                let body = index.defs[subckt].body.as_ref()?;
+                body.ports.get(*at as usize).copied()
+            });
+            one(port)
         }
         Asked::Name { name, kinds, level } => kinds
             .iter()
-            .find_map(|kind| lookup(*kind, name, *level))
-            .map(of_def),
+            .map(|kind| lookup(*kind, name, *level))
+            .find(|defs| !defs.is_empty())
+            .unwrap_or_default()
+            .into_iter()
+            .map(of_def)
+            .collect(),
     }
+}
+
+/// The places of level `level` of `deck` that name the net `name`: the
+/// nodes of its elements and the pins of its `X` lines.
+pub fn net_references(deck: &Deck, name: &str, level: usize) -> Vec<Found> {
+    let mut found = Vec::new();
+    for file in 0..deck.files.len() {
+        for site in deck.index.sites(file) {
+            if site.level == level
+                && matches!(site.kind, SiteKind::Node | SiteKind::Pin { .. })
+                && deck.text(file, &site.span).eq_ignore_ascii_case(name)
+            {
+                found.push(Found {
+                    file,
+                    span: site.span,
+                    def: None,
+                });
+            }
+        }
+    }
+    found
+}
+
+/// The pins of the `X` lines of `deck` that connect the port `port` of the
+/// subckt `subckt`
+fn pins_of_port(deck: &Deck, subckt: usize, port: usize) -> Vec<Found> {
+    let index = &deck.index;
+    let Some(at) = index.defs[subckt]
+        .body
+        .as_ref()
+        .and_then(|body| body.ports.iter().position(|p| *p == port))
+    else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    for file in 0..deck.files.len() {
+        for site in index.sites(file) {
+            if let SiteKind::Pin { callee, at: pin } = site.kind
+                && pin as usize == at
+                && index.lookup(DefKind::Subckt, deck.text(file, &callee), site.level)
+                    == Some(subckt)
+            {
+                found.push(Found {
+                    file,
+                    span: site.span,
+                    def: None,
+                });
+            }
+        }
+    }
+    found
 }
 
 /// The most text that [`references`] reads for the places of a parameter
@@ -196,11 +329,16 @@ pub fn references(deck: &Deck, def: usize) -> Vec<Found> {
     let d = &index.defs[def];
     let name = deck.text(d.file, &d.name);
     let mut found = Vec::new();
+    // (a model name with bins finds each card of them)
     let names_def = |place: Place| {
         asked(deck, place)
-            .and_then(|a| find(deck, &a, true))
-            .is_some_and(|f| f.def == Some(def))
+            .is_some_and(|a| find_all(deck, &a, true).iter().any(|f| f.def == Some(def)))
     };
+    // the name that a device writes for a card of a bin: `nch` for `nch.1`
+    let base = name
+        .rsplit_once('.')
+        .filter(|(_, bin)| d.kind == DefKind::Model && bin.bytes().all(|b| b.is_ascii_digit()))
+        .map_or(name, |(base, _)| base);
     match d.kind {
         DefKind::Subckt | DefKind::Model => {
             for file in 0..deck.files.len() {
@@ -209,8 +347,10 @@ pub fn references(deck: &Deck, def: usize) -> Vec<Found> {
                         (site.kind, d.kind),
                         (SiteKind::Callee, DefKind::Subckt) | (SiteKind::Model, _)
                     );
+                    let written = deck.text(file, &site.span);
                     if kind_fits
-                        && deck.text(file, &site.span).eq_ignore_ascii_case(name)
+                        && (written.eq_ignore_ascii_case(name)
+                            || written.eq_ignore_ascii_case(base))
                         && names_def(Place {
                             file,
                             offset: site.span.start,
@@ -225,7 +365,15 @@ pub fn references(deck: &Deck, def: usize) -> Vec<Found> {
                 }
             }
         }
-        DefKind::Param | DefKind::Func | DefKind::Port => {
+        // the net of the port in the body of its subckt, and the pins of
+        // the `X` lines that connect it
+        DefKind::Port => {
+            found.extend(net_references(deck, name, d.level));
+            if let Some(subckt) = index.levels[d.level].owner {
+                found.extend(pins_of_port(deck, subckt, def));
+            }
+        }
+        DefKind::Param | DefKind::Func => {
             let total: usize = deck.files.iter().map(|f| f.text.len()).sum();
             if total > MAX_SEARCH_BYTES {
                 return found;

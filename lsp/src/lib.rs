@@ -3,8 +3,9 @@
 //! to its definition and to the places that use it.
 //!
 //! The modules, from the wire to the answers:
-//! - [`rpc`], [`uri`], [`lines`]: the messages of the protocol, the names
-//!   of documents, and the places in a text as the editor counts them;
+//! - [`rpc`], [`uri`], [`lines`], [`joins`]: the messages of the protocol,
+//!   the names of documents, the places in a text as the editor counts
+//!   them, and the places of the lines that a `\` joins;
 //! - [`deck`]: the parse of a document with the files it includes, where
 //!   the texts open in the editor stand for their files;
 //! - [`index`]: the names that each level of a deck defines, and the
@@ -25,6 +26,7 @@ pub mod fold;
 pub mod hover;
 pub mod index;
 pub mod inlay;
+pub mod joins;
 pub mod lines;
 pub mod proto;
 pub mod resolve;

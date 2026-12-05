@@ -4,7 +4,8 @@ use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
 
 /// The next message of `input`; `None` at the end of the stream. A body
-/// that is not JSON is an error.
+/// that is not JSON is the message `null`, which asks for nothing: the
+/// stream is still whole after it, so the session goes on.
 pub fn read_message(input: &mut impl BufRead) -> io::Result<Option<Value>> {
     let mut length = None;
     loop {
@@ -25,9 +26,7 @@ pub fn read_message(input: &mut impl BufRead) -> io::Result<Option<Value>> {
     let length = length.ok_or_else(|| invalid("a message with no Content-Length"))?;
     let mut body = vec![0; length];
     input.read_exact(&mut body)?;
-    serde_json::from_slice(&body)
-        .map(Some)
-        .map_err(|e| invalid(&format!("a body that is not JSON: {e}")))
+    Ok(Some(serde_json::from_slice(&body).unwrap_or(Value::Null)))
 }
 
 fn invalid(what: &str) -> io::Error {
@@ -70,6 +69,19 @@ mod tests {
         assert_eq!(read_message(&mut input).unwrap(), Some(body.clone()));
         assert_eq!(read_message(&mut input).unwrap(), Some(body));
         assert_eq!(read_message(&mut input).unwrap(), None);
+    }
+
+    #[test]
+    fn a_body_that_is_not_json_is_passed_over() {
+        // (a lone surrogate is not a text that JSON can hold)
+        let bad = br#"{"x": "\ud800"}"#;
+        let mut bytes = format!("Content-Length: {}\r\n\r\n", bad.len()).into_bytes();
+        bytes.extend_from_slice(bad);
+        let good = json!({"jsonrpc": "2.0", "method": "x"});
+        write_message(&mut bytes, &good).unwrap();
+        let mut input = io::Cursor::new(bytes);
+        assert_eq!(read_message(&mut input).unwrap(), Some(Value::Null));
+        assert_eq!(read_message(&mut input).unwrap(), Some(good));
     }
 
     #[test]
