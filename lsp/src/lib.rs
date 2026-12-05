@@ -10,7 +10,8 @@
 //! - [`index`]: the names that each level of a deck defines, and the
 //!   places that name a definition;
 //! - [`resolve`], [`hover`], [`symbols`], [`fold`], [`diagnostics`]: the
-//!   answers;
+//!   answers, as plain values;
+//! - [`proto`]: those values as the protocol writes them;
 //! - [`server`]: the state of a session and the dispatch of its messages.
 pub mod deck;
 pub mod diagnostics;
@@ -18,6 +19,7 @@ pub mod fold;
 pub mod hover;
 pub mod index;
 pub mod lines;
+pub mod proto;
 pub mod resolve;
 pub mod rpc;
 pub mod server;

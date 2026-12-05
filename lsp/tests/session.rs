@@ -372,3 +372,67 @@ fn the_golden_decks_answer_at_every_place() {
     let answered = a.0.iter().filter(|m| m.get("id").is_some()).count();
     assert_eq!(answered, asked.len());
 }
+
+/// A diagnostic marks the word that it is about, not the whole statement.
+#[test]
+fn a_diagnostic_marks_the_wrong_word() {
+    let deck = "\
+* marks
+r1 a b 1k extra junk
+.param p=1
++ q={p+1}
+m1 d g
+.foo bar
+.param lone
+x1 a b nosuch µ ; tail
+.end
+";
+    let folder = Folder::new("marks");
+    let path = folder.0.join("marks.sp");
+    fs::write(&path, deck).unwrap();
+    let uri = uri::from_path(&path);
+    let mut s = Session::default();
+    s.open(&uri, deck);
+    let a = s.run();
+    let lines: Vec<&str> = deck.lines().collect();
+    // the text of a range on one line, counted in UTF-16 units
+    let marked = |d: &Value| -> (u64, String) {
+        let (start, end) = (&d["range"]["start"], &d["range"]["end"]);
+        assert_eq!(start["line"], end["line"], "{d}");
+        let line = start["line"].as_u64().unwrap();
+        let units: Vec<u16> = lines[line as usize].encode_utf16().collect();
+        let (from, to) = (
+            start["character"].as_u64().unwrap() as usize,
+            end["character"].as_u64().unwrap() as usize,
+        );
+        (line, String::from_utf16(&units[from..to]).unwrap())
+    };
+    let found: Vec<(u64, String)> = a
+        .diagnostics(&uri)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(marked)
+        .collect();
+    let at = |line: u64, text: &str| (line, text.to_owned());
+    assert_eq!(
+        found,
+        [
+            at(1, "extra"),
+            at(3, "{p+1}"),
+            // too few nodes: nothing is wrong but the count
+            at(4, "m1 d g"),
+            at(5, ".foo"),
+            at(6, "lone"),
+            at(7, ";"),
+        ]
+    );
+    let severities: Vec<&Value> = a
+        .diagnostics(&uri)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| &d["severity"])
+        .collect();
+    assert_eq!(severities, [1, 1, 1, 2, 2, 1]);
+}

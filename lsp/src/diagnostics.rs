@@ -1,21 +1,32 @@
 //! The diagnostics of a document: what the parser could not read in it,
-//! each at its line.
-use crate::{deck::Deck, symbols::range};
+//! each with the text that it is about.
+use crate::deck::Deck;
 use netlist_db::{
-    ParseError, ParseErrorInner, Span,
+    ParseError, ParseErrorInner,
     parse_tree::{ASTBuilder, Segment},
 };
-use serde_json::{Value, json};
 use std::path::Path;
 
-// The severities of the protocol
-const ERROR: u32 = 1;
-const WARNING: u32 = 2;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Severity {
+    Error,
+    Warning,
+}
 
-/// The diagnostics of the document `path` of `deck`, as the `Diagnostic`
-/// list of the protocol: the errors of its statements (also in its `.lib`
-/// sections), and the include lines whose file could not be read.
-pub fn diagnostics(deck: &Deck, path: &Path) -> Vec<Value> {
+/// One diagnostic: the bytes `start..end` of file `file` of its deck.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Diagnostic {
+    pub file: usize,
+    pub start: usize,
+    pub end: usize,
+    pub severity: Severity,
+    pub message: String,
+}
+
+/// The diagnostics of the document `path` of `deck`: the errors of its
+/// statements (also in its `.lib` sections), and the include lines whose
+/// file could not be read.
+pub fn diagnostics(deck: &Deck, path: &Path) -> Vec<Diagnostic> {
     let mut all = Vec::new();
     for file in deck.files_of(path) {
         collect(deck, file, &deck.parsed.inner[file].1, &mut all);
@@ -23,7 +34,7 @@ pub fn diagnostics(deck: &Deck, path: &Path) -> Vec<Value> {
     all
 }
 
-fn collect(deck: &Deck, file: usize, ast: &ASTBuilder, all: &mut Vec<Value>) {
+fn collect(deck: &Deck, file: usize, ast: &ASTBuilder, all: &mut Vec<Diagnostic>) {
     for segment in &ast.segments {
         match segment {
             Segment::Local(local) => {
@@ -44,24 +55,69 @@ fn collect(deck: &Deck, file: usize, ast: &ASTBuilder, all: &mut Vec<Value>) {
     }
 }
 
-/// The diagnostic of `error` of file `file`: from its place to the end of
-/// the line, or line 1 for an error with no place.
-fn diagnostic(deck: &Deck, file: usize, error: &ParseError) -> Value {
+fn diagnostic(deck: &Deck, file: usize, error: &ParseError) -> Diagnostic {
+    let (start, end) = marked(deck, file, error);
+    Diagnostic {
+        file,
+        start,
+        end,
+        severity: if error.is_warning() {
+            Severity::Warning
+        } else {
+            Severity::Error
+        },
+        message: message(deck, file, &error.err),
+    }
+}
+
+/// The word of `text` that starts at byte `from`, after its spaces: up to
+/// the next white space. `None` when the line ends first.
+fn word_from(text: &str, from: usize) -> Option<(usize, usize)> {
+    let b = text.as_bytes();
+    let start = (from..b.len()).find(|k| !matches!(b[*k], b' ' | b'\t'))?;
+    let end = (start..b.len())
+        .find(|k| b[*k].is_ascii_whitespace())
+        .unwrap_or(b.len());
+    (start < end && text.is_char_boundary(start)).then_some((start, end))
+}
+
+/// The text of file `file` that `error` is about, in this order: the
+/// command of an unknown command; the word that the parser kept for the
+/// error, or the word where its reading stopped (`ParseError::at`); the
+/// name of a `.param` item with no value; else the first line of the
+/// statement, from its place. An error with no place marks the start of
+/// the text.
+fn marked(deck: &Deck, file: usize, error: &ParseError) -> (usize, usize) {
     let text = &deck.files[file].text;
-    let span = match error.pos {
-        Some(pos) => {
-            let start = pos.start.min(text.len());
-            let (_, end) = deck.lines(file).line_span(text, start);
-            Span::new(start, end.max(start), pos.line_num)
+    if let ParseErrorInner::Unknown(command) = &error.err {
+        // (with its `.`)
+        return (command.start.saturating_sub(1), command.end());
+    }
+    let kept = error.at.and_then(|at| {
+        if at.len > 0 {
+            Some((at.start, at.end()))
+        } else {
+            word_from(text, at.start)
         }
-        None => Span::new(0, 0, 1),
+    });
+    if let Some(word) = kept.filter(|(_, end)| *end <= text.len()) {
+        return word;
+    }
+    let Some(pos) = error.pos else {
+        return (0, 0);
     };
-    json!({
-        "range": range(deck, file, &span),
-        "severity": if error.is_warning() { WARNING } else { ERROR },
-        "source": "netlist",
-        "message": message(deck, file, &error.err),
-    })
+    let start = pos.start.min(text.len());
+    if let ParseErrorInner::ParamNoValue { .. } = error.err
+        && let Some(word) = word_from(text, start)
+    {
+        return word;
+    }
+    let (_, line_end) = deck.lines(file).line_span(text, start);
+    let end = start
+        + text
+            .get(start..line_end)
+            .map_or(0, |line| line.trim_end().len());
+    (start, end.max(start))
 }
 
 /// The text of `error` for a reader

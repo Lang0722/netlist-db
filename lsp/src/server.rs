@@ -3,12 +3,13 @@
 use crate::{
     deck::{Buffers, Deck, Place},
     diagnostics::diagnostics,
-    fold::{FoldKind, folds},
+    fold::folds,
     hover::hover,
     lines::Position,
+    proto,
     resolve::{Asked, Found, asked, find, references},
     rpc::{error_response, notification, read_message, response, write_message},
-    symbols::{document_symbols, range},
+    symbols::document_symbols,
     uri,
 };
 use serde_json::{Value, json};
@@ -111,7 +112,8 @@ impl Server {
                 Value::Null
             }
             "textDocument/documentSymbol" => self.with_deck(params, |deck, path| {
-                Value::Array(document_symbols(deck, path))
+                let outline = document_symbols(deck, path);
+                outline.iter().map(|s| proto::symbol(deck, s)).collect()
             }),
             "textDocument/foldingRange" => self.folding(params),
             "textDocument/definition" | "textDocument/declaration" => self.definition(params),
@@ -177,7 +179,9 @@ impl Server {
         }
         let buffers: Buffers = Arc::new(self.buffers.clone());
         let deck = Deck::load(&self.runtime, path, &buffers);
-        out.push(publish(path, diagnostics(&deck, path)));
+        let found = diagnostics(&deck, path);
+        let found = found.iter().map(|d| proto::diagnostic(&deck, d)).collect();
+        out.push(publish(path, found));
         self.decks.insert(path.to_path_buf(), deck);
     }
 
@@ -193,16 +197,7 @@ impl Server {
         let Some(text) = document_path(params).and_then(|path| self.buffers.get(&path)) else {
             return Value::Null;
         };
-        folds(text)
-            .iter()
-            .map(|fold| {
-                let mut range = json!({"startLine": fold.start, "endLine": fold.end});
-                if fold.kind == FoldKind::Comment {
-                    range["kind"] = json!("comment");
-                }
-                range
-            })
-            .collect()
+        folds(text).iter().map(proto::fold).collect()
     }
 
     /// What the text at the position of `params` asks for, in the deck of
@@ -235,7 +230,7 @@ impl Server {
     fn definition(&self, params: &Value) -> Value {
         self.asked_at(params)
             .and_then(|(deck, _, asked)| self.find_in_decks(deck, &asked))
-            .map_or(Value::Null, |(deck, found)| location(deck, &found))
+            .map_or(Value::Null, |(deck, found)| proto::location(deck, &found))
     }
 
     fn references(&self, params: &Value) -> Value {
@@ -252,7 +247,7 @@ impl Server {
         };
         let mut all: Vec<Value> = references(deck, def)
             .iter()
-            .map(|found| location(deck, found))
+            .map(|found| proto::location(deck, found))
             .collect();
         if params["context"]["includeDeclaration"].as_bool() == Some(true) {
             let d = &deck.index.defs[def];
@@ -261,7 +256,7 @@ impl Server {
                 span: d.name,
                 def: Some(def),
             };
-            all.insert(0, location(deck, &declaration));
+            all.insert(0, proto::location(deck, &declaration));
         }
         Value::Array(all)
     }
@@ -271,9 +266,7 @@ impl Server {
             return Value::Null;
         };
         match self.find_in_decks(own, &asked) {
-            Some((deck, found)) => json!({
-                "contents": {"kind": "markdown", "value": hover(deck, &asked, &found)},
-            }),
+            Some((deck, found)) => proto::hover(&hover(deck, &asked, &found)),
             None => Value::Null,
         }
     }
@@ -300,14 +293,6 @@ fn capabilities() -> Value {
 fn document_path(params: &Value) -> Option<PathBuf> {
     let uri = params["textDocument"]["uri"].as_str()?;
     uri::to_path(uri).map(|path| uri::canonical(&path))
-}
-
-/// The `Location` of `found` of `deck`
-fn location(deck: &Deck, found: &Found) -> Value {
-    json!({
-        "uri": uri::from_path(&deck.files[found.file].path),
-        "range": range(deck, found.file, &found.span),
-    })
 }
 
 /// The notification that publishes the diagnostics of `path`
