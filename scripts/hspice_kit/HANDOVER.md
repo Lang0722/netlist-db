@@ -133,7 +133,23 @@ the `.op` values of `rb` and `rc`; `pn_used` asks whether the name is
 defined (as 0) or the deck stops when a resistor reads it; `pn_plus_mid`
 asks about `.param x = b + c`, which stays an Error in netlist-db.
 
-### 5. Not a kit: the two expression engines
+### 5. `$name` and `~` in include paths, and `;` — `scripts/hspice_kit/path_forms/`
+
+6 decks (`pf_*`). The parser reads the path of an `.include` or `.lib`
+line as written (`src/parser/include/mod.rs`): no environment variable and
+no `~` is replaced, and a file that is not found is the Error
+`file_unreadable`. A deck that names its model library through a variable
+(`.lib '$PDK_DIR/models.lib' tt`) therefore loads without its models. No
+deck needs a variable to be set: two hold a folder that is literally
+named `$pf_dir` (does HSPICE open it?), three name a file that is not
+there and ask for the path in the error text of the listing
+(`$pf_unset_var`, `$installdir`, `~`). `pf_semicolon` asks whether `;`
+starts a comment (netlist-db: two Errors). The README has one row per
+deck. If HSPICE replaces `$name`, the parser needs the rule (the form of
+the name, an unset variable) before it follows it: the README says which
+deck to run next.
+
+### 6. Not a kit: the two expression engines
 
 The query tool evaluates expressions with `expr/`, the model selector with
 `src/eval/`, and they differ in results for `x/0`, the truth of a tiny

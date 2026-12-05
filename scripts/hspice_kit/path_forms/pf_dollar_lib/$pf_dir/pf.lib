@@ -1,0 +1,3 @@
+.lib tt
+.param b=2k
+.endl tt
