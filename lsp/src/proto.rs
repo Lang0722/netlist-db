@@ -5,6 +5,7 @@ use crate::{
     deck::{Deck, Place},
     diagnostics::{Diagnostic, Severity},
     fold::{Fold, FoldKind},
+    inlay::Hint,
     resolve::Found,
     symbols::{Symbol, SymbolKind},
     uri,
@@ -81,4 +82,13 @@ pub fn fold(fold: &Fold) -> Value {
 /// A hover with the Markdown text `text`
 pub fn hover(text: &str) -> Value {
     json!({"contents": {"kind": "markdown", "value": text}})
+}
+
+/// The `InlayHint` of `hint`
+pub fn inlay_hint(deck: &Deck, hint: &Hint) -> Value {
+    json!({
+        "position": position(deck, hint.file, hint.offset),
+        "label": hint.label,
+        "paddingLeft": true,
+    })
 }

@@ -11,13 +11,20 @@
 //!   places that name a definition;
 //! - [`resolve`], [`hover`], [`symbols`], [`fold`], [`diagnostics`]: the
 //!   answers, as plain values;
+//! - [`evaluate`], [`inlay`]: the values of parameters and elements, which
+//!   `netlist-query` computes, in the scopes of a place of the text;
+//! - [`evals`]: the evaluations of the session, each loaded on a thread
+//!   of its own;
 //! - [`proto`]: those values as the protocol writes them;
 //! - [`server`]: the state of a session and the dispatch of its messages.
 pub mod deck;
 pub mod diagnostics;
+pub mod evals;
+pub mod evaluate;
 pub mod fold;
 pub mod hover;
 pub mod index;
+pub mod inlay;
 pub mod lines;
 pub mod proto;
 pub mod resolve;

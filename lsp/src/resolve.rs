@@ -19,6 +19,8 @@ pub enum Asked {
         at: u32,
         level: Option<usize>,
     },
+    /// The name of an element (its first word), in `level`
+    Element { name: String, level: usize },
     /// A name that can be a definition of one of `kinds`, tried in order,
     /// for a reader in `level`
     Name {
@@ -95,6 +97,10 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
                 kinds: vec![DefKind::Model, DefKind::Subckt],
                 level: Some(site.level),
             },
+            SiteKind::Element => Asked::Element {
+                name: name(&site.span),
+                level: site.level,
+            },
             SiteKind::Pin { callee, at } => Asked::Pin {
                 callee: name(&callee),
                 at,
@@ -165,6 +171,8 @@ pub fn find(deck: &Deck, asked: &Asked, levels: bool) -> Option<Found> {
                 def: None,
             })
         }
+        // (an element is not the name of a definition)
+        Asked::Element { .. } => None,
         Asked::Pin { callee, at, level } => {
             let subckt = lookup(DefKind::Subckt, callee, *level)?;
             let body = index.defs[subckt].body.as_ref()?;

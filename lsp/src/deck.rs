@@ -17,8 +17,19 @@ use std::{
 };
 
 /// The texts of the documents that are open in the editor, by canonical
-/// path: the parser reads these and not the files.
-pub type Buffers = Arc<HashMap<PathBuf, String>>;
+/// path: the parser reads these and not the files. A snapshot: a change in
+/// the editor makes a new one.
+pub type Buffers = Arc<HashMap<PathBuf, Arc<str>>>;
+
+/// `buffers` as the texts that the parser reads in place of the files
+pub fn supply(buffers: &Buffers) -> SupplyText {
+    let buffers = buffers.clone();
+    SupplyText(Arc::new(move |path: &Path| {
+        buffers
+            .get(&canonical(path))
+            .map(|text| Ok(decode_text(text.as_bytes().to_vec())))
+    }))
+}
 
 /// The most `.lib` sections of a document that are parsed with it
 const MAX_SECTIONS: usize = 200;
@@ -59,21 +70,13 @@ impl Deck {
     /// the disk), so that a library file shows what its sections hold.
     pub fn load(runtime: &tokio::runtime::Runtime, root: &Path, buffers: &Buffers) -> Deck {
         let started = Instant::now();
-        let supply = {
-            let buffers = buffers.clone();
-            SupplyText(Arc::new(move |path: &Path| {
-                buffers
-                    .get(&canonical(path))
-                    .map(|text| Ok(decode_text(text.clone().into_bytes())))
-            }))
-        };
         let options = ParseOptions {
             title_line: TitleLine::Auto,
-            supply: Some(supply),
+            supply: Some(supply(buffers)),
             ..ParseOptions::default()
         };
         let root_text = match buffers.get(root) {
-            Some(text) => text.clone(),
+            Some(text) => text.to_string(),
             None => std::fs::read(root)
                 .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
                 .unwrap_or_default(),

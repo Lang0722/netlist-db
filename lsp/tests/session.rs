@@ -114,7 +114,7 @@ impl Session {
         let mut output = Vec::new();
         Server::new()
             .unwrap()
-            .run(&mut Cursor::new(self.input), &mut output)
+            .run(Cursor::new(self.input), &mut output)
             .unwrap();
         let mut input = Cursor::new(output);
         let mut messages = Vec::new();
@@ -362,8 +362,7 @@ fn the_golden_decks_answer_at_every_place() {
         }
         let document = json!({"textDocument": {"uri": uri}});
         asked.push(s.request("textDocument/documentSymbol", document.clone()));
-        asked.push(s.request("textDocument/foldingRange", document.clone()));
-        s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didClose", "params": document}));
+        asked.push(s.request("textDocument/foldingRange", document));
     }
     assert!(decks > 200, "{decks} decks");
     let a = s.run();
@@ -435,4 +434,320 @@ x1 a b nosuch µ ; tail
         .map(|d| &d["severity"])
         .collect();
     assert_eq!(severities, [1, 1, 1, 2, 2, 1]);
+}
+
+const VALUES: &str = "\
+* values
+.param vdd_v=1.8 half='vdd_v/2'
+.subckt inv a y wn=1u
+mn y a 0 0 nch w='wn*2' l=0.1u
+r1 a y 'wn*1e9'
+.ends
+x1 in out inv wn=2u
+x2 in out inv
+r1 out 0 'half*1k'
+.subckt lone a b k=3
+r1 a b 'k*1k'
+.ends
+.subckt once a b g=2
+r1 a b 'g*10'
+.ends
+x3 in out once
+.model nch nmos level=1
+.end
+";
+
+/// Opens `VALUES` as `values.sp` in a new folder.
+fn values_session(name: &str) -> (Folder, String, Session) {
+    let folder = Folder::new(name);
+    let path = folder.0.join("values.sp");
+    fs::write(&path, VALUES).unwrap();
+    let uri = uri::from_path(&path);
+    let mut s = Session::default();
+    s.open(&uri, VALUES);
+    (folder, uri, s)
+}
+
+/// The text of the hover of the request `id`, after the statement that
+/// defines the name
+fn values_of(a: &Answers, id: u64) -> String {
+    let text = a.result(id)["contents"]["value"].as_str().expect("a hover");
+    text.rsplit("---\n\n").next().unwrap().to_owned()
+}
+
+#[test]
+fn a_hover_gives_the_values_of_a_parameter() {
+    let (_folder, uri, mut s) = values_session("param_values");
+    let top = s.at("textDocument/hover", &uri, 1, 18);
+    let in_subckt = s.at("textDocument/hover", &uri, 3, 20);
+    let one_instance = s.at("textDocument/hover", &uri, 13, 8);
+    let no_instance = s.at("textDocument/hover", &uri, 10, 8);
+    let a = s.run();
+    assert_eq!(
+        values_of(&a, top),
+        "**half** = 900m (0.9) — `vdd_v/2` at values.sp:2"
+    );
+    // one value for each instance, with the definition that gave it: the
+    // `X` line of `x1`, the default of the subckt for `x2`
+    assert_eq!(
+        values_of(&a, in_subckt),
+        "**wn**\n- in `x1`: 2u (2e-6) — `2u` at values.sp:7\n- in `x2`: 1u (1e-6) — `1u` at values.sp:3"
+    );
+    assert_eq!(
+        values_of(&a, one_instance),
+        "**g**\n- in `x3`: 2 — `2` at values.sp:13"
+    );
+    assert_eq!(
+        values_of(&a, no_instance),
+        "_No open deck instantiates `lone`: these are its values as the top cell, with its defaults._\n\n**k** = 3 — `3` at values.sp:10"
+    );
+    // the statement that defines the name comes first, as before
+    let whole = a.result(in_subckt)["contents"]["value"].as_str().unwrap();
+    assert!(
+        whole.starts_with("parameter (values.sp:3)\n\n```spice\n.subckt inv a y wn=1u\n```"),
+        "{whole}"
+    );
+}
+
+#[test]
+fn a_hover_gives_the_values_of_an_element() {
+    let (_folder, uri, mut s) = values_session("element_values");
+    let top = s.at("textDocument/hover", &uri, 8, 0);
+    let in_subckt = s.at("textDocument/hover", &uri, 3, 0);
+    let a = s.run();
+    assert_eq!(
+        values_of(&a, top),
+        "**r1** — resistor\n- `r` = 900 — `half*1k` at values.sp:9"
+    );
+    assert_eq!(
+        values_of(&a, in_subckt),
+        "**mn** in `x1` — mosfet, model `nch`\n\
+         - `w` = 4u (4e-6) — `wn*2` at values.sp:4\n\
+         - `l` = 100n (1e-7) — `0.1u` at values.sp:4\n\n\
+         **mn** in `x2` — mosfet, model `nch`\n\
+         - `w` = 2u (2e-6) — `wn*2` at values.sp:4\n\
+         - `l` = 100n (1e-7) — `0.1u` at values.sp:4"
+    );
+}
+
+/// The whole document as the range of an `inlayHint` request
+fn all_lines(uri: &str) -> Value {
+    json!({"textDocument": {"uri": uri},
+        "range": {"start": {"line": 0, "character": 0}, "end": {"line": 999, "character": 0}}})
+}
+
+/// The hints of an answer as (line, column, label)
+fn hints_of(result: &Value) -> Vec<(u64, u64, String)> {
+    let hint = |h: &Value| {
+        (
+            h["position"]["line"].as_u64().unwrap(),
+            h["position"]["character"].as_u64().unwrap(),
+            h["label"].as_str().unwrap().to_owned(),
+        )
+    };
+    result.as_array().expect("hints").iter().map(hint).collect()
+}
+
+/// A value is shown in the text where it is one value: at the top level
+/// and in a subckt with one instance; not in `inv` (two instances with
+/// two values) and not in `lone` (no instance).
+#[test]
+fn values_are_shown_in_the_text_where_they_are_one_value() {
+    let (_folder, uri, mut s) = values_session("hints");
+    let hints = s.request("textDocument/inlayHint", all_lines(&uri));
+    let a = s.run();
+    assert_eq!(
+        hints_of(a.result(hints)),
+        [
+            (1, 31, "= 900m".to_owned()),
+            (8, 18, "= 900".to_owned()),
+            (13, 13, "= 20".to_owned()),
+        ]
+    );
+}
+
+/// The values are those of the text in the editor: a change that is not
+/// saved is evaluated, and a value computed before the change is not
+/// given again.
+#[test]
+fn the_values_follow_the_text_in_the_editor() {
+    let (_folder, uri, mut s) = values_session("edited_values");
+    let before = s.at("textDocument/hover", &uri, 1, 18);
+    let a = s.run();
+    assert!(values_of(&a, before).starts_with("**half** = 900m"));
+
+    let (_folder, uri, mut s) = values_session("edited_values_2");
+    s.at("textDocument/hover", &uri, 1, 18);
+    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didChange",
+        "params": {"textDocument": {"uri": uri},
+            "contentChanges": [{"text": VALUES.replace("vdd_v=1.8", "vdd_v=3.3")}]}}));
+    let after = s.at("textDocument/hover", &uri, 1, 18);
+    let hints = s.request("textDocument/inlayHint", all_lines(&uri));
+    let a = s.run();
+    assert_eq!(
+        values_of(&a, after),
+        "**half** = 1.65 — `vdd_v/2` at values.sp:2"
+    );
+    assert_eq!(hints_of(a.result(hints))[1], (8, 18, "= 1.65k".to_owned()));
+}
+
+/// A file opened for itself is evaluated in the deck that reads it: the
+/// instances of its subckt, and the parameters of that deck.
+#[test]
+fn a_file_is_evaluated_in_the_deck_that_reads_it() {
+    let folder = Folder::new("reader_values");
+    let (top, cells) = (folder.uri("top.sp"), folder.uri("cells.inc"));
+    let mut s = Session::default();
+    s.open(&top, TOP);
+    s.open(&cells, CELLS);
+    // `wn` of `mn y a vss vss nch w=wn`
+    let wn = s.at("textDocument/hover", &cells, 1, 22);
+    let a = s.run();
+    assert_eq!(
+        values_of(&a, wn),
+        "_Evaluated in the deck `top.sp`._\n\n**wn**\n- in `x1`: 2u (2e-6) — `2u` at top.sp:5"
+    );
+}
+
+/// The editor can ask for no values in the text, and a request that
+/// waits can be cancelled.
+#[test]
+fn hints_can_be_off_and_a_request_can_be_cancelled() {
+    let (_folder, uri, mut s) = values_session("options");
+    let init = s.request(
+        "initialize",
+        json!({"initializationOptions": {"inlayHints": false}}),
+    );
+    let hover = s.at("textDocument/hover", &uri, 1, 18);
+    s.send(json!({"jsonrpc": "2.0", "method": "$/cancelRequest", "params": {"id": hover}}));
+    let a = s.run();
+    assert_eq!(a.result(init)["capabilities"]["inlayHintProvider"], false);
+    // the request was answered once: cancelled, or with its values when
+    // the evaluation was there first
+    let answers: Vec<&Value> = a.0.iter().filter(|m| m["id"] == json!(hover)).collect();
+    assert_eq!(answers.len(), 1);
+    let cancelled = answers[0]["error"]["code"] == -32800;
+    assert!(
+        cancelled || answers[0]["result"]["contents"].is_object(),
+        "{}",
+        answers[0]
+    );
+}
+
+/// The number that `text` writes with a scale letter (`2`, `500m`, `1k`)
+fn netlist_expr_number(text: &str) -> Option<f64> {
+    let digits = text.trim_end_matches(char::is_alphabetic);
+    let scale = match &text[digits.len()..] {
+        "" => 1.0,
+        "m" => 1e-3,
+        "k" => 1e3,
+        "meg" => 1e6,
+        _ => return None,
+    };
+    Some(digits.parse::<f64>().ok()? * scale)
+}
+
+/// The values of a hover are those that HSPICE gave: for the resistors of
+/// the golden decks (`expected.json`, from the listing of HSPICE) whose
+/// line the deck has once, the hover over the element gives the measured
+/// value on the instance path of the listing.
+#[test]
+fn the_values_are_those_of_hspice() {
+    let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../golden/cases");
+    let mut s = Session::default();
+    // the request, the case, the path of the resistor and its value
+    let mut asked: Vec<(u64, String, String, f64)> = Vec::new();
+    let mut folders: Vec<_> = fs::read_dir(cases)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    folders.sort();
+    for folder in folders {
+        let deck = uri::canonical(&folder.join("deck.sp"));
+        let (Ok(text), Ok(expected)) = (
+            fs::read_to_string(&deck),
+            fs::read_to_string(folder.join("expected.json")),
+        ) else {
+            continue;
+        };
+        let expected: Value = serde_json::from_str(&expected).unwrap();
+        let Some(resistors) = expected["resistors"].as_array() else {
+            continue;
+        };
+        let uri = uri::from_path(&deck);
+        s.open(&uri, &text);
+        for resistor in resistors {
+            let (Some(path), Some(value)) = (resistor["path"].as_str(), resistor["value"].as_f64())
+            else {
+                continue;
+            };
+            let name = path.rsplit('.').next().unwrap();
+            let lines: Vec<usize> = text
+                .lines()
+                .enumerate()
+                .filter(|(_, l)| {
+                    l.split_whitespace()
+                        .next()
+                        .is_some_and(|w| w.eq_ignore_ascii_case(name))
+                })
+                .map(|(n, _)| n)
+                .collect();
+            if let [line] = lines[..] {
+                let id = s.at("textDocument/hover", &uri, line as u32, 0);
+                let case = folder.file_name().unwrap().to_string_lossy().into_owned();
+                asked.push((id, case, path.to_owned(), value));
+            }
+        }
+    }
+    let a = s.run();
+    // the number of the `r` line of a block: the plain number in
+    // parentheses when the hover gives one, else the number as written
+    let number = |block: &str| -> Option<f64> {
+        let value = block.split("`r` = ").nth(1)?.split(" — ").next()?;
+        let plain = match value.split_once('(') {
+            Some((_, plain)) => plain.trim_end_matches(')'),
+            None => value,
+        };
+        plain.parse().ok()
+    };
+    let (mut agree, mut explained, mut differ) = (0, 0, Vec::new());
+    for (id, case, path, value) in asked {
+        let text = a.result(id)["contents"]["value"]
+            .as_str()
+            .unwrap_or_default();
+        let scope = path.rsplit_once('.').map_or("", |(scope, _)| scope);
+        // the block of the hover for this instance path (the top level has one block)
+        let block = if scope.is_empty() {
+            Some(text)
+        } else {
+            text.split("\n\n")
+                .find(|b| b.contains(&format!(" in `{scope}`")))
+        };
+        // (an instance path that is not among the first ones has no block)
+        let Some(block) = block else { continue };
+        // (the listing of HSPICE gives five digits)
+        // (HSPICE lists a resistor in an instance with `m` as the value of
+        // the parallel ones together: r / m)
+        let m = block
+            .split("on this path `m` = ")
+            .nth(1)
+            .and_then(|m| netlist_expr_number(m.split(' ').next()?));
+        let same = number(block)
+            .map(|n| n / m.unwrap_or(1.0))
+            .is_some_and(|n| (n - value).abs() <= 1e-4 * value.abs());
+        if same {
+            agree += 1;
+        } else if block.contains("caveat: ") || block.contains("no value: ") {
+            // the value as written, with the reason: a temperature
+            // coefficient, an `m` on the path, a `.prot` region, …
+            explained += 1;
+        } else {
+            differ.push(format!("{case} {path} = {value}: {block}"));
+        }
+    }
+    assert!(differ.is_empty(), "{differ:#?}");
+    assert!(
+        agree > 550 && explained < 50,
+        "{agree} agree, {explained} explained"
+    );
 }

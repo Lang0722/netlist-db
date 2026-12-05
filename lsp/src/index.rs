@@ -11,7 +11,7 @@
 use crate::deck::DeckFile;
 use netlist_db::{
     Parsed, Span,
-    ast::{KeyValueBuilder, ModelBuilder},
+    ast::{KeyValueBuilder, ModelBuilder, ValueBuilder},
     instance::{InstanceBuilder, InstanceCtxBuilder},
     parse_tree::{ASTBuilder, LocalAST, Segment, SubcktBuilder},
 };
@@ -53,6 +53,8 @@ pub struct Body {
 #[derive(Debug, Default)]
 pub struct Level {
     pub parent: Option<usize>,
+    /// The subckt whose body the level is; `None` for the level of a file
+    pub owner: Option<usize>,
     /// The definitions of the level by kind and lowercase name, in the
     /// order of the text
     names: HashMap<(DefKind, String), Vec<usize>>,
@@ -67,6 +69,36 @@ pub enum SiteKind {
     Pin { callee: Span, at: u32 },
     /// The model name of a device
     Model,
+    /// The name of an element (its first word)
+    Element,
+}
+
+/// A value that is written as an expression, where the editor can show
+/// what it evaluates to
+#[derive(Debug, Clone, Copy)]
+pub struct ValueSite {
+    /// The byte after the value (after its closing quote)
+    pub end: usize,
+    pub owner: ValueOwner,
+}
+
+/// Whose value a [`ValueSite`] is
+#[derive(Debug, Clone, Copy)]
+pub enum ValueOwner {
+    /// The `.param` named `name`
+    Param { name: Span },
+    /// The parameter `key` of the element named `element`
+    Element { element: Span, key: ValueKey },
+}
+
+/// Which parameter of an element a value is
+#[derive(Debug, Clone, Copy)]
+pub enum ValueKey {
+    /// The value of an R, C or L line, which the answers name `r`, `c`
+    /// or `l`
+    Main,
+    /// A `key=value` of the line
+    Named(Span),
 }
 
 /// A place of a file that names a definition
@@ -105,6 +137,8 @@ struct FileIndex {
     sites: Vec<Site>,
     extents: Vec<Extent>,
     includes: Vec<IncludeLine>,
+    /// Sorted by end
+    values: Vec<ValueSite>,
     /// The number of lines of the file before its text (a `.lib` section)
     base_line: Option<u32>,
 }
@@ -130,12 +164,13 @@ impl Index {
         };
         for top in &parsed.top_ids {
             if build.index.files[top.0].level.is_none() {
-                let level = build.new_level(None);
+                let level = build.new_level(None, None);
                 build.file(top.0, level);
             }
         }
         for file in &mut build.index.files {
             file.sites.sort_by_key(|site| site.span.start);
+            file.values.sort_by_key(|value| value.end);
         }
         build.index
     }
@@ -168,6 +203,27 @@ impl Index {
     /// The sites of file `file`, in the order of the text
     pub fn sites(&self, file: usize) -> &[Site] {
         &self.files[file].sites
+    }
+
+    /// The values of file `file` that end in the bytes `from..to`
+    pub fn values_in(&self, file: usize, from: usize, to: usize) -> &[ValueSite] {
+        let values = &self.files[file].values;
+        let first = values.partition_point(|value| value.end < from);
+        let end = values.partition_point(|value| value.end < to);
+        &values[first..end]
+    }
+
+    /// The subckts whose bodies hold level `level`, the outermost first;
+    /// empty for the level of a file.
+    pub fn owners(&self, level: usize) -> Vec<usize> {
+        let mut owners = Vec::new();
+        let mut at = Some(level);
+        while let Some(level) = at {
+            owners.extend(self.levels[level].owner);
+            at = self.levels[level].parent;
+        }
+        owners.reverse();
+        owners
     }
 
     /// The include line of file `file` on line `line` (from 1)
@@ -220,9 +276,10 @@ struct Build<'a> {
 }
 
 impl Build<'_> {
-    fn new_level(&mut self, parent: Option<usize>) -> usize {
+    fn new_level(&mut self, parent: Option<usize>, owner: Option<usize>) -> usize {
         self.index.levels.push(Level {
             parent,
+            owner,
             ..Level::default()
         });
         self.index.levels.len() - 1
@@ -305,8 +362,9 @@ impl Build<'_> {
         for model in &local.model {
             self.model(model, file, level);
         }
-        for KeyValueBuilder { k, .. } in &local.param {
+        for KeyValueBuilder { k, v } in &local.param {
             self.define(DefKind::Param, file, *k, level);
+            self.value(file, v, ValueOwner::Param { name: *k });
         }
         for func in &local.param_func {
             self.define(DefKind::Func, file, func.name, level);
@@ -322,7 +380,7 @@ impl Build<'_> {
 
     fn subckt(&mut self, subckt: &SubcktBuilder, file: usize, level: usize) {
         let def = self.define(DefKind::Subckt, file, subckt.name, level);
-        let body = self.new_level(Some(level));
+        let body = self.new_level(Some(level), Some(def));
         let ports = subckt
             .ports
             .iter()
@@ -344,8 +402,46 @@ impl Build<'_> {
         self.segments(&subckt.ast, file, body);
     }
 
+    /// Notes the value `value` of `owner`, when it is an expression.
+    fn value(&mut self, file: usize, value: &ValueBuilder, owner: ValueOwner) {
+        let ValueBuilder::Expr(span) = value else {
+            return;
+        };
+        // (the span of a quoted text is the text in the quotes)
+        let text = self.files[file].text.as_bytes();
+        let quoted = matches!(text.get(span.end()), Some(b'\'' | b'"'));
+        self.index.files[file].values.push(ValueSite {
+            end: span.end() + usize::from(quoted),
+            owner,
+        });
+    }
+
     fn instance(&mut self, instance: &InstanceBuilder, file: usize, level: usize) {
-        self.seen(file, &instance.name);
+        let element = instance.name;
+        self.site(file, element, SiteKind::Element, level);
+        let named = |k: &Span| ValueOwner::Element {
+            element,
+            key: ValueKey::Named(*k),
+        };
+        let params: &[KeyValueBuilder] = match &instance.ctx {
+            InstanceCtxBuilder::Subckt(x) => &x.params,
+            InstanceCtxBuilder::MOSFET(m) => &m.params,
+            InstanceCtxBuilder::BJT(q) => &q.params,
+            InstanceCtxBuilder::Diode(d) => &d.params,
+            InstanceCtxBuilder::Resistor(r)
+            | InstanceCtxBuilder::Capacitor(r)
+            | InstanceCtxBuilder::Inductor(r) => {
+                if let Some(value) = &r.value {
+                    let key = ValueKey::Main;
+                    self.value(file, value, ValueOwner::Element { element, key });
+                }
+                &r.params
+            }
+            _ => &[],
+        };
+        for KeyValueBuilder { k, v } in params {
+            self.value(file, v, named(k));
+        }
         let model = match &instance.ctx {
             InstanceCtxBuilder::Subckt(x) => {
                 self.site(file, x.cktname, SiteKind::Callee, level);
