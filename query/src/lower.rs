@@ -114,6 +114,8 @@ struct Lower<'p> {
     includes: IncludeWalk,
     /// The first `.model` card of each name in each scope.
     model_first: HashMap<(DefId, Sym), FirstCard>,
+    /// The names in `net.globals`, to keep each one once.
+    global_seen: HashSet<Sym>,
     mos: MosPrepass,
     bins: BinOptionReader,
     warned: WarnedFiles<'p>,
@@ -197,6 +199,7 @@ impl<'p> Lower<'p> {
             net,
             includes: IncludeWalk::new(parsed.inner.len(), total_len),
             model_first: HashMap::new(),
+            global_seen: HashSet::new(),
             mos,
             bins: BinOptionReader::default(),
             warned: WarnedFiles::default(),
@@ -516,7 +519,7 @@ impl<'p> Lower<'p> {
             return;
         }
         let sym = self.net.syms.intern(&self.texts[pid][g.start..g.end()]);
-        if !self.net.globals.contains(&sym) {
+        if self.global_seen.insert(sym) {
             self.net.globals.push(sym);
         }
     }
