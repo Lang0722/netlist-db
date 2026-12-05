@@ -8,7 +8,7 @@ use crate::{
 use netlist_db::Span;
 
 /// What the text at a place asks for
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum Asked {
     /// An include line: the file it reads (by `ParsedId`), when it was read
     Include(Option<usize>),
@@ -33,6 +33,9 @@ pub enum Asked {
         element: String,
         level: usize,
     },
+    /// An argument of a `.param` function, in its header or its body:
+    /// where the header names it
+    Argument { file: usize, span: Span },
     /// A name that can be a definition of one of `kinds`, tried in order,
     /// for a reader in `level`
     Name {
@@ -90,12 +93,62 @@ fn in_expression(line: &str, start: usize) -> bool {
         ])
 }
 
+/// The output variables of HSPICE whose argument is a node or an element:
+/// `v(out)`, `i(r1)`, and their parts (`vm`, `vdb`, `i1`, …)
+const OUTPUT_VARIABLES: [&str; 17] = [
+    "v", "vm", "vr", "vi", "vp", "vdb", "vt", "i", "im", "ir", "ii", "ip", "idb", "i1", "i2", "i3",
+    "i4",
+];
+
+/// Whether the word that starts at byte `start` of `line` is an argument
+/// of an output variable (`a` of `v(a)`, also in an expression): a node,
+/// not a parameter.
+fn in_output_variable(line: &str, start: usize) -> bool {
+    let before = &line[..start];
+    // the `(` that is open at the word
+    let mut closed = 0;
+    let open = before.char_indices().rev().find(|(_, c)| match c {
+        ')' => {
+            closed += 1;
+            false
+        }
+        '(' if closed > 0 => {
+            closed -= 1;
+            false
+        }
+        '(' => true,
+        _ => false,
+    });
+    let Some((open, _)) = open else {
+        return false;
+    };
+    let name_start = before[..open]
+        .char_indices()
+        .rev()
+        .take_while(|(_, c)| c.is_ascii_alphanumeric())
+        .last()
+        .map_or(open, |(at, _)| at);
+    let name = before[name_start..open].to_ascii_lowercase();
+    OUTPUT_VARIABLES.contains(&name.as_str())
+}
+
 /// What the text at `place` of `deck` asks for; `None` in a comment line
 /// and where there is no word.
 pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
     let text = &deck.files[place.file].text;
     let index = &deck.index;
     let level = index.level_at(place.file, place.offset);
+    let (line_start, line_end) = deck.lines(place.file).line_span(text, place.offset);
+    let line = &text[line_start..line_end];
+    // the node at the place, when the word there is the argument of an
+    // output variable
+    let probed = |level: usize| {
+        let (start, end) = word_at(text, place.offset, in_wide_name)?;
+        in_output_variable(line, start.checked_sub(line_start)?).then(|| Asked::Node {
+            name: text[start..end].to_owned(),
+            level,
+        })
+    };
     if let Some(site) = index.site_at(place.file, place.offset) {
         let name = |span: &Span| deck.text(place.file, span).to_owned();
         return Some(match site.kind {
@@ -135,7 +188,29 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
                 level: site.level,
             },
             SiteKind::CardKey => return None,
+            SiteKind::Function { func } => {
+                let (start, end) = word_at(text, place.offset, in_plain_name)?;
+                let word = &text[start..end];
+                let argument = index
+                    .arguments(func)
+                    .iter()
+                    .find(|a| deck.text(place.file, a).eq_ignore_ascii_case(word));
+                match argument {
+                    Some(argument) => Asked::Argument {
+                        file: place.file,
+                        span: *argument,
+                    },
+                    None => Asked::Name {
+                        name: word.to_owned(),
+                        kinds: vec![DefKind::Param, DefKind::Func],
+                        level: Some(site.level),
+                    },
+                }
+            }
             SiteKind::Expr => {
+                if let Some(node) = probed(site.level) {
+                    return Some(node);
+                }
                 let (start, end) = word_at(text, place.offset, in_plain_name)?;
                 Asked::Name {
                     name: text[start..end].to_owned(),
@@ -151,14 +226,15 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
             },
         });
     }
-    let (line_start, line_end) = deck.lines(place.file).line_span(text, place.offset);
-    let line = &text[line_start..line_end];
     if line.trim_start().starts_with('*') {
         return None;
     }
     let file_line = deck.position(place).line + 1;
     if let Some(include) = index.include_at(place.file, file_line) {
         return Some(Asked::Include(include.target));
+    }
+    if let Some(node) = level.and_then(probed) {
+        return Some(node);
     }
     let (start, end) = word_at(text, place.offset, in_wide_name)?;
     let kinds = if in_expression(line, start - line_start) {
@@ -236,6 +312,12 @@ pub fn find_all(deck: &Deck, asked: &Asked, levels: bool) -> Vec<Found> {
         }
         // (an element is not the name of a definition)
         Asked::Element { .. } => Vec::new(),
+        Asked::Argument { file, span } if levels => vec![Found {
+            file: *file,
+            span: *span,
+            def: None,
+        }],
+        Asked::Argument { .. } => Vec::new(),
         Asked::Node { name, level } => one(first(DefKind::Port, name, Some(*level))),
         Asked::CalleeParam {
             name,

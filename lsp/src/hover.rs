@@ -65,6 +65,7 @@ pub fn hover(deck: &Deck, asked: &Asked, found: &Found) -> String {
             at + 1,
             deck.text(found.file, &found.span)
         ),
+        (Asked::Argument { .. }, _) => "argument of the function".to_owned(),
         (_, Some(DefKind::Subckt)) => "subckt".to_owned(),
         (_, Some(DefKind::Model)) => "model".to_owned(),
         (_, Some(DefKind::Param)) => "parameter".to_owned(),

@@ -7,9 +7,11 @@ use netlist_lsp::{
 };
 use serde_json::{Value, json};
 use std::{
+    fmt::Write as _,
     fs,
-    io::Cursor,
+    io::{self, BufReader, Cursor, PipeReader, PipeWriter},
     path::{Path, PathBuf},
+    thread,
 };
 
 const TOP: &str = "\
@@ -122,6 +124,68 @@ impl Session {
             messages.push(message);
         }
         Answers(messages)
+    }
+}
+
+/// A server that runs while the test sends: each message is sent when
+/// the test has read what the ones before it gave.
+struct Live {
+    /// `None` once the input is ended
+    to_server: Option<PipeWriter>,
+    from_server: BufReader<PipeReader>,
+    next_id: u64,
+    /// The messages of the server so far
+    read: Vec<Value>,
+}
+
+impl Live {
+    fn start() -> Self {
+        let (input, to_server) = io::pipe().unwrap();
+        let (from_server, mut output) = io::pipe().unwrap();
+        thread::spawn(move || {
+            let mut server = Server::new().unwrap();
+            server.run(BufReader::new(input), &mut output).unwrap();
+        });
+        Self {
+            to_server: Some(to_server),
+            from_server: BufReader::new(from_server),
+            next_id: 0,
+            read: Vec::new(),
+        }
+    }
+
+    fn notify(&mut self, method: &str, params: Value) {
+        let message = json!({"jsonrpc": "2.0", "method": method, "params": params});
+        write_message(self.to_server.as_mut().unwrap(), &message).unwrap();
+    }
+
+    /// Waits until the deck of the document `uri` is parsed, of the texts
+    /// as they are now: its diagnostics are published by then. (The
+    /// outline is asked for, and it waits for the deck.)
+    fn parsed(&mut self, uri: &str) {
+        self.next_id += 1;
+        let id = self.next_id;
+        let message = json!({"jsonrpc": "2.0", "id": id,
+            "method": "textDocument/documentSymbol", "params": {"textDocument": {"uri": uri}}});
+        write_message(self.to_server.as_mut().unwrap(), &message).unwrap();
+        loop {
+            let message = read_message(&mut self.from_server).unwrap();
+            let message = message.expect("the answer, before the server ends");
+            let answered = message["id"] == json!(id);
+            self.read.push(message);
+            if answered {
+                return;
+            }
+        }
+    }
+
+    /// Ends the input; gives all the messages of the server.
+    fn end(mut self) -> Answers {
+        self.to_server = None;
+        while let Some(message) = read_message(&mut self.from_server).unwrap() {
+            self.read.push(message);
+        }
+        Answers(self.read)
     }
 }
 
@@ -834,15 +898,25 @@ fn marks(text: &str) -> (String, Marks) {
 }
 
 /// What the server answers at each mark of the three files of the real
-/// deck: the places of the definition and of the references, as
-/// `file:line:column` (line from 1), and the hover.
+/// deck (see [`answers_at_marks`])
 fn real_deck_answers() -> std::collections::HashMap<u32, (String, String, String)> {
-    let folder = Folder::new("real_deck");
     let files = [
         ("top.sp", REAL_TOP),
         ("cells.inc", REAL_CELLS),
         ("pdk.lib", REAL_PDK),
     ];
+    answers_at_marks("real_deck", &files)
+}
+
+/// What the server answers at each mark of the files `files` (name and
+/// text with marks), written to a new folder and all opened: the places
+/// of the definition and of the references, as `file:line:column` (line
+/// from 1), and the hover.
+fn answers_at_marks(
+    name: &str,
+    files: &[(&str, &str)],
+) -> std::collections::HashMap<u32, (String, String, String)> {
+    let folder = Folder::new(name);
     let texts: Vec<(String, Marks)> = files.iter().map(|(_, t)| marks(t)).collect();
     for ((name, _), (text, _)) in files.iter().zip(&texts) {
         fs::write(folder.0.join(name), text).unwrap();
@@ -1113,4 +1187,221 @@ fn subckts_that_call_each_other_do_not_hold_up_an_answer() {
     );
     assert!(a.result(hover)["contents"]["value"].is_string());
     assert!(a.result(hints).is_array());
+}
+
+// A deck with a `.param` function, nested and repeated definitions, an
+// `.if` block, a nested `.lib` section, output variables and an `.alter`
+// block.
+const FORMS_TOP: &str = "\
+* forms
+.param x=5 a=1 b=2
+.param f(x,y)='<1>x*<2>y+<3>a'
+.param g='<4>f(a,<5>b)'
+.subckt outer p q k=1
+.param loc='<6>k*2'
+.subckt inner p q
+r1 <7>p q '<8>loc*<9>k'
+.ends inner
+xi p q <10>inner
+r2 p q 1
+.ends outer
+.subckt dup a b
+r1 a b 1
+.ends
+.subckt dup a b
+r1 a b 2
+.ends
+xd 1 0 <11>dup
+xo 1 0 outer
+.if (<12>a > <13>b)
+r3 1 0 '<14>g'
+.param cond=1
+.elseif (a == 1)
+r3 1 0 2
+.endif
+r4 1 0 '<15>cond'
+.lib 'forms.lib' top
+r5 1 0 '<16>deep'
+.model <17>rm r
+r6 1 0 <18>rm 1k
+.ic v(<19>out)=1
+.print v(<20>a)
+e1 out 0 vol='v(<21>a)*<22>b'
+.alter
+.param a=3
+r7 1 0 '<23>a'
+.end
+";
+const FORMS_LIB: &str = "\
+.lib top
+.lib 'forms.lib' sub
+.param t='<30>deep*2'
+.endl top
+.lib sub
+.param deep=7
+.endl sub
+";
+
+/// A name is read where it stands: an argument of a function in its
+/// body, a node in an output variable, a definition of an `.alter` block
+/// only inside that block.
+#[test]
+fn a_name_is_read_where_it_stands() {
+    let files = [("forms.sp", FORMS_TOP), ("forms.lib", FORMS_LIB)];
+    let answers = answers_at_marks("forms", &files);
+    let definition = |mark: u32| answers[&mark].0.as_str();
+    let hover = |mark: u32| answers[&mark].2.as_str();
+    // `.param f(x,y)='x*y+a'`: `x` and `y` are the arguments, not the
+    // `.param x` of the deck; `a` is the parameter
+    assert_eq!(definition(1), "forms.sp:3:9");
+    assert_eq!(definition(2), "forms.sp:3:11");
+    assert!(
+        hover(1).starts_with("argument of the function"),
+        "{}",
+        hover(1)
+    );
+    assert_eq!(definition(4), "forms.sp:3:7");
+    assert_eq!(definition(5), "forms.sp:2:15");
+    // `.alter` defines `a` again on line 36: the first run finds its own
+    // definition, the block finds the new one; the value is that of the
+    // first run, with the caveat
+    for first_run in [3, 12] {
+        assert_eq!(definition(first_run), "forms.sp:2:11", "mark {first_run}");
+    }
+    assert_eq!(definition(23), "forms.sp:36:7");
+    assert!(
+        hover(23).contains("**a** = 1") && hover(23).contains("changed by .alter #1"),
+        "{}",
+        hover(23)
+    );
+    // `a` of `v(a)` is a node, in a command and in an expression
+    for node in [19, 20, 21] {
+        assert_eq!(definition(node), "", "mark {node}");
+        assert_eq!(hover(node), "", "mark {node}");
+    }
+    assert_eq!(definition(22), "forms.sp:2:15");
+    // nested definitions: the body of `inner` reads the parameters of
+    // `outer`, and its own ports
+    assert_eq!(definition(7), "forms.sp:7:14");
+    assert_eq!(definition(8), "forms.sp:6:7");
+    assert_eq!(definition(9), "forms.sp:5:18");
+    assert!(
+        hover(8).ends_with("**loc**\n- in `xo.xi`: 2 — `k*2` at forms.sp:6"),
+        "{}",
+        hover(8)
+    );
+    assert_eq!(definition(10), "forms.sp:7:8");
+    // a name defined twice: the last definition
+    assert_eq!(definition(11), "forms.sp:16:8");
+    // an `.if` block: its conditions, and what a branch defines
+    assert_eq!(definition(13), "forms.sp:2:15");
+    assert_eq!(definition(15), "forms.sp:23:7");
+    assert!(hover(14).contains("**g** = 3"), "{}", hover(14));
+    // a section that a section loads
+    assert_eq!(definition(16), "forms.lib:6:7");
+    assert_eq!(definition(30), "forms.lib:6:7");
+    assert!(
+        hover(30).ends_with("**deep** = 7 — `7` at forms.lib:6"),
+        "{}",
+        hover(30)
+    );
+    assert_eq!(definition(18), "forms.sp:30:7");
+}
+
+/// What the parser could not read in an included file is shown while
+/// only the deck that includes it is open, and taken back when the file
+/// is mended or the deck is closed.
+#[test]
+fn the_faults_of_an_included_file_are_shown() {
+    let folder = Folder::new("included_faults");
+    let (top, cells) = (folder.uri("top.sp"), folder.uri("cells.inc"));
+    let bad = format!("{CELLS}r9 a b 1k extra junk\n");
+    fs::write(folder.0.join("cells.inc"), &bad).unwrap();
+    let published = |messages: &[Value], uri: &str| -> Vec<usize> {
+        messages
+            .iter()
+            .filter(|m| {
+                m["method"] == "textDocument/publishDiagnostics" && m["params"]["uri"] == uri
+            })
+            .map(|m| m["params"]["diagnostics"].as_array().unwrap().len())
+            .collect()
+    };
+    // only the deck is open: the fault of `cells.inc` is published for it
+    let mut s = Session::default();
+    s.open(&top, TOP);
+    let a = s.run();
+    assert_eq!(published(&a.0, &cells), [1]);
+    let fault = &a.diagnostics(&cells)[0];
+    assert_eq!(fault["range"]["start"], json!({"line": 4, "character": 10}));
+    assert!(
+        fault["message"].as_str().unwrap().contains("(`extra`)"),
+        "{fault}"
+    );
+
+    // the file is opened and mended in the editor, then the deck is closed
+    let document = |uri: &str| json!({"textDocument": {"uri": uri}});
+    let mut s = Live::start();
+    s.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": top, "text": TOP}}),
+    );
+    s.parsed(&top);
+    s.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": cells, "text": bad}}),
+    );
+    s.parsed(&cells);
+    s.parsed(&top);
+    s.notify(
+        "textDocument/didChange",
+        json!({"textDocument": {"uri": cells}, "contentChanges": [{"text": CELLS}]}),
+    );
+    s.parsed(&cells);
+    s.parsed(&top);
+    s.notify("textDocument/didClose", document(&cells));
+    s.parsed(&top);
+    s.notify("textDocument/didClose", document(&top));
+    let a = s.end();
+    let counts = published(&a.0, &cells);
+    // by the deck; by its own document, with the fault and without; then
+    // again by the deck, which reads the file on the disk once the
+    // document is closed; and taken back with the deck
+    assert_eq!(counts.first(), Some(&1));
+    assert!(counts.contains(&0));
+    assert_eq!(counts[counts.len() - 2..], [1, 0], "{counts:?}");
+}
+
+/// A deck of `cells` subckts, and a call of one of them in its last line
+/// but one: large enough that its parse takes a time that an editor
+/// notices.
+fn large_deck(cells: usize) -> String {
+    let mut text = String::from("* a large deck\n");
+    for n in 0..cells {
+        writeln!(text, ".subckt cell{n} a b\nr1 a b 1k\nr2 a b 2k\n.ends").unwrap();
+    }
+    text.push_str("x1 a b cell7\n.end\n");
+    text
+}
+
+#[test]
+fn an_answer_is_of_the_text_as_it_is_now() {
+    let folder = Folder::new("current_text");
+    let top = folder.uri("top.sp");
+    let cells = 150_000;
+    let text = large_deck(cells);
+    // the line of `x1`, and the line of `.subckt cell7`
+    let (call, header) = (1 + 4 * cells as u32, 1 + 4 * 7_u32);
+    let mut s = Session::default();
+    s.open(&top, &text);
+    let before = s.at("textDocument/definition", &top, call, 9);
+    // three lines more at the top, not saved
+    let changed = format!("* one\n* two\n* three\n{text}");
+    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didChange",
+        "params": {"textDocument": {"uri": top}, "contentChanges": [{"text": changed}]}}));
+    let after = s.at("textDocument/definition", &top, call + 3, 9);
+    let a = s.run();
+    assert_eq!(place(a.result(after)).1, u64::from(header + 3));
+    // (the request before the change is answered too, with the deck of
+    // the text that the editor has now)
+    assert!(a.0.iter().any(|m| m["id"] == json!(before)));
 }

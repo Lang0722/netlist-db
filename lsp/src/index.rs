@@ -81,6 +81,10 @@ pub enum SiteKind {
     /// A value that is an expression: its names are parameters and
     /// functions
     Expr,
+    /// An argument in the header of the `.param` function number `func`
+    /// (of [`Index::arguments`]), or the body of that function: a name in
+    /// it is an argument, else a parameter or a function
+    Function { func: u32 },
 }
 
 /// A value that is written as an expression, where the editor can show
@@ -157,6 +161,8 @@ struct FileIndex {
 pub struct Index {
     pub levels: Vec<Level>,
     pub defs: Vec<Def>,
+    /// The arguments of each `.param` function, in the order of the text
+    functions: Vec<Vec<Span>>,
     files: Vec<FileIndex>,
 }
 
@@ -213,6 +219,11 @@ impl Index {
     /// The sites of file `file`, in the order of the text
     pub fn sites(&self, file: usize) -> &[Site] {
         &self.files[file].sites
+    }
+
+    /// The arguments of the `.param` function number `func`
+    pub fn arguments(&self, func: u32) -> &[Span] {
+        &self.functions[func as usize]
     }
 
     /// The values of file `file` that end in the bytes `from..to`
@@ -371,6 +382,7 @@ impl Build<'_> {
     }
 
     fn segments(&mut self, ast: &ASTBuilder, file: usize, level: usize) {
+        let mut level = level;
         for segment in &ast.segments {
             match segment {
                 Segment::Local(local) => self.local(local, file, level),
@@ -389,7 +401,22 @@ impl Build<'_> {
                         self.file(target, level);
                     }
                 }
-                Segment::Cond { .. } | Segment::Alter { .. } => {}
+                // The statements after an `.alter` line are those of a
+                // later run: they are a level of their own inside the
+                // level of the file, so that a name of the first run does
+                // not find what a later run defines again, and a name of
+                // the block finds both.
+                Segment::Alter { pos, .. } => {
+                    level = self.new_level(Some(level), None);
+                    if let Some(pos) = pos {
+                        self.index.files[file].extents.push(Extent {
+                            start: pos.start,
+                            end: self.files[file].text.len(),
+                            level,
+                        });
+                    }
+                }
+                Segment::Cond { .. } => {}
             }
         }
     }
@@ -406,8 +433,16 @@ impl Build<'_> {
             self.value(file, v, ValueOwner::Param { name: *k });
             self.expr(file, v, level);
         }
-        for func in &local.param_func {
-            self.define(DefKind::Func, file, func.name, level);
+        for function in &local.param_func {
+            self.define(DefKind::Func, file, function.name, level);
+            let func = self.index.functions.len() as u32;
+            self.index.functions.push(function.args.clone());
+            for argument in &function.args {
+                self.site(file, *argument, SiteKind::Function { func }, level);
+            }
+            if function.body.len > 0 {
+                self.site(file, function.body, SiteKind::Function { func }, level);
+            }
         }
         for instance in &local.instance {
             self.instance(instance, file, level);
