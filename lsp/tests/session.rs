@@ -1243,3 +1243,53 @@ fn a_name_is_read_where_it_stands() {
     );
     assert_eq!(definition(18), "forms.sp:30:7");
 }
+
+/// What the parser could not read in an included file is shown while
+/// only the deck that includes it is open, and taken back when the file
+/// is mended or the deck is closed.
+#[test]
+fn the_faults_of_an_included_file_are_shown() {
+    let folder = Folder::new("included_faults");
+    let (top, cells) = (folder.uri("top.sp"), folder.uri("cells.inc"));
+    let bad = format!("{CELLS}r9 a b 1k extra junk\n");
+    fs::write(folder.0.join("cells.inc"), &bad).unwrap();
+    let published = |messages: &[Value], uri: &str| -> Vec<usize> {
+        messages
+            .iter()
+            .filter(|m| {
+                m["method"] == "textDocument/publishDiagnostics" && m["params"]["uri"] == uri
+            })
+            .map(|m| m["params"]["diagnostics"].as_array().unwrap().len())
+            .collect()
+    };
+    // only the deck is open: the fault of `cells.inc` is published for it
+    let mut s = Session::default();
+    s.open(&top, TOP);
+    let a = s.run();
+    assert_eq!(published(&a.0, &cells), [1]);
+    let fault = &a.diagnostics(&cells)[0];
+    assert_eq!(fault["range"]["start"], json!({"line": 4, "character": 10}));
+    assert!(
+        fault["message"].as_str().unwrap().contains("(`extra`)"),
+        "{fault}"
+    );
+
+    // the file is opened and mended in the editor, then the deck is closed
+    let mut s = Session::default();
+    s.open(&top, TOP);
+    s.open(&cells, &bad);
+    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didChange",
+        "params": {"textDocument": {"uri": cells}, "contentChanges": [{"text": CELLS}]}}));
+    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didClose",
+        "params": {"textDocument": {"uri": cells}}}));
+    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didClose",
+        "params": {"textDocument": {"uri": top}}}));
+    let a = s.run();
+    let counts = published(&a.0, &cells);
+    // by the deck; by its own document, with the fault and without; then
+    // again by the deck, which reads the file on the disk once the
+    // document is closed; and taken back with the deck
+    assert_eq!(counts.first(), Some(&1));
+    assert!(counts.contains(&0));
+    assert_eq!(counts[counts.len() - 2..], [1, 0], "{counts:?}");
+}

@@ -45,6 +45,14 @@ const PARSE_AT_EACH_CHANGE: Duration = Duration::from_millis(200);
 /// without the values.
 const PATIENCE: Duration = Duration::from_secs(5);
 
+/// The most diagnostics that are published for a file that is not open
+/// (a library can have one warning for each of its lines)
+const MAX_INCLUDED_DIAGNOSTICS: usize = 100;
+
+/// The most files that are not open that one deck publishes diagnostics
+/// for
+const MAX_INCLUDED_FILES: usize = 50;
+
 /// What a request says in place of values that are not computed in time
 const STILL_COMPUTING: &str = "the values are still being computed";
 
@@ -115,6 +123,9 @@ pub struct Server {
     uris: Uris,
     /// The deck of each open document, by canonical path
     decks: HashMap<PathBuf, Deck>,
+    /// The files that are not open and have diagnostics published, by
+    /// URI, each with the document whose deck published them
+    included: HashMap<String, PathBuf>,
     /// Counts the changes of the texts
     clock: u64,
     /// The count at the last change of each file
@@ -163,6 +174,7 @@ impl Server {
             buffers: HashMap::new(),
             uris: HashMap::new(),
             decks: HashMap::new(),
+            included: HashMap::new(),
             clock: 0,
             changed_at: HashMap::new(),
             evals: EvalCache::default(),
@@ -404,6 +416,7 @@ impl Server {
                 self.decks.remove(&path);
                 self.evals.forget(&path);
                 out.push(publish(uri, Vec::new()));
+                self.publish_included(&path, HashMap::new(), out);
                 self.parse_readers(&path, false, out);
             }
             _ => {}
@@ -450,8 +463,67 @@ impl Server {
                 if let Some(uri) = self.uris.get(&root) {
                     out.push(publish(uri, found));
                 }
+                let included = self.included_diagnostics(&deck);
+                self.publish_included(&root, included, out);
                 self.decks.insert(root, deck);
             }
+        }
+    }
+
+    /// The diagnostics of the files of `deck` that are not open in the
+    /// editor, by URI: what the parser could not read in a file that the
+    /// document includes is a fault of the deck too. An open file has the
+    /// diagnostics of its own document.
+    fn included_diagnostics(&self, deck: &Deck) -> HashMap<String, Vec<Value>> {
+        let mut by_uri: HashMap<String, Vec<Value>> = HashMap::new();
+        let mut seen = Vec::new();
+        for file in &deck.files {
+            if self.uris.contains_key(&file.path) || seen.contains(&&file.path) {
+                continue;
+            }
+            seen.push(&file.path);
+            let found = diagnostics(deck, &file.path);
+            if found.is_empty() || by_uri.len() >= MAX_INCLUDED_FILES {
+                continue;
+            }
+            let found = found
+                .iter()
+                .take(MAX_INCLUDED_DIAGNOSTICS)
+                .map(|d| proto::diagnostic(deck, d))
+                .collect();
+            by_uri.insert(file.uri.clone(), found);
+        }
+        by_uri
+    }
+
+    /// Publishes `found`, the diagnostics of the files that the deck of
+    /// `root` includes, and takes back those that this deck published
+    /// before for a file that has none now.
+    fn publish_included(
+        &mut self,
+        root: &Path,
+        found: HashMap<String, Vec<Value>>,
+        out: &mut Vec<Value>,
+    ) {
+        let before: Vec<String> = self
+            .included
+            .iter()
+            .filter(|(uri, by)| by.as_path() == root && !found.contains_key(*uri))
+            .map(|(uri, _)| uri.clone())
+            .collect();
+        for uri in before {
+            self.included.remove(&uri);
+            // (a file that was opened since has the diagnostics of its
+            // own document)
+            if !self.uris.values().any(|open| *open == uri) {
+                out.push(publish(&uri, Vec::new()));
+            }
+        }
+        let mut uris: Vec<&String> = found.keys().collect();
+        uris.sort();
+        for uri in uris {
+            out.push(publish(uri, found[uri].clone()));
+            self.included.insert(uri.clone(), root.to_path_buf());
         }
     }
 
