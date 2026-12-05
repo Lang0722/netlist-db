@@ -15,8 +15,10 @@ pub const MAX_PATHS: usize = 3;
 /// `X` line
 const TOP_LEVEL: &str = "(top level)";
 
-/// The levels of instances that [`instance_paths`] follows
-const MAX_DEPTH: usize = 64;
+/// The most subckts that [`instance_paths`] looks into for the `X` lines
+/// that call them: a deck of many levels with many callers at each one
+/// must not hold up an answer.
+const MAX_SEARCH: usize = 256;
 
 /// One evaluation of a deck: the document that is its top file, and the
 /// subckt that is taken as its top cell (`None`: the deck as written).
@@ -175,47 +177,70 @@ pub fn scope_at<'a>(
 }
 
 /// The first `max` instance paths (lowercase) of the subckt `subckt` of
-/// `net`, through the `X` lines that the root reaches.
+/// `net`, through the `X` lines that the root reaches. A subckt is not
+/// followed through itself (subckts that call each other have no paths
+/// that way), and the search ends after [`MAX_SEARCH`] subckts.
 pub fn instance_paths(net: &Netlist, subckt: &str, max: usize) -> Vec<String> {
-    let mut paths = Vec::new();
-    collect_paths(net, subckt, max, MAX_DEPTH, &mut paths);
-    paths
+    let mut search = PathSearch {
+        net,
+        max,
+        left: MAX_SEARCH,
+        open: Vec::new(),
+    };
+    search.paths_of(subckt)
 }
 
-fn collect_paths(net: &Netlist, subckt: &str, max: usize, depth: usize, paths: &mut Vec<String>) {
-    let page = Page {
-        limit: max.max(8),
-        cursor: None,
-    };
-    let Ok(lines) = net.instances_of(subckt, &page) else {
-        return;
-    };
-    for line in lines.items {
-        if paths.len() >= max || depth == 0 {
-            return;
+/// The state of [`instance_paths`]
+struct PathSearch<'a> {
+    net: &'a Netlist,
+    /// The most paths to give
+    max: usize,
+    /// The subckts that can still be looked into
+    left: usize,
+    /// The subckts whose paths are being found, innermost last
+    open: Vec<String>,
+}
+
+impl PathSearch<'_> {
+    /// At most `self.max` paths of `subckt`
+    fn paths_of(&mut self, subckt: &str) -> Vec<String> {
+        let name = subckt.to_lowercase();
+        if self.left == 0 || self.open.contains(&name) {
+            return Vec::new();
         }
-        // (0 copies: a line in a definition that the root does not reach)
-        if line.copies == Some(0) {
-            continue;
+        self.left -= 1;
+        let page = Page {
+            limit: self.max.max(8),
+            cursor: None,
+        };
+        let Ok(lines) = self.net.instances_of(subckt, &page) else {
+            return Vec::new();
+        };
+        self.open.push(name);
+        let mut paths = Vec::new();
+        for line in lines.items {
+            if paths.len() >= self.max {
+                break;
+            }
+            // (0 copies: a line in a definition that the root does not reach)
+            if line.copies == Some(0) {
+                continue;
+            }
+            let instance = line.instance.to_lowercase();
+            if line.parent == TOP_LEVEL {
+                paths.push(instance);
+                continue;
+            }
+            let parents = self.paths_of(&line.parent);
+            paths.extend(
+                parents
+                    .into_iter()
+                    .map(|parent| format!("{parent}.{instance}")),
+            );
         }
-        let instance = line.instance.to_lowercase();
-        if line.parent == TOP_LEVEL {
-            paths.push(instance);
-            continue;
-        }
-        let mut parents = Vec::new();
-        collect_paths(
-            net,
-            &line.parent,
-            max - paths.len(),
-            depth - 1,
-            &mut parents,
-        );
-        paths.extend(
-            parents
-                .into_iter()
-                .map(|parent| format!("{parent}.{instance}")),
-        );
+        self.open.pop();
+        paths.truncate(self.max);
+        paths
     }
 }
 
