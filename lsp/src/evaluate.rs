@@ -179,7 +179,7 @@ pub fn scope_at<'a>(
 /// The first `max` instance paths (lowercase) of the subckt `subckt` of
 /// `net`, through the `X` lines that the root reaches. A subckt is not
 /// followed through itself (subckts that call each other have no paths
-/// that way), and the search ends after [`MAX_SEARCH`] subckts.
+/// that way), and the search ends after `MAX_SEARCH` subckts.
 pub fn instance_paths(net: &Netlist, subckt: &str, max: usize) -> Vec<String> {
     let mut search = PathSearch {
         net,
