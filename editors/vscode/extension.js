@@ -12,6 +12,7 @@ function startClient() {
   const clientOptions = {
     documentSelector: [{ scheme: "file", language: "spice" }],
     outputChannelName: "HSPICE Netlist",
+    initializationOptions: { inlayHints: config.get("inlayHints.enabled") !== false },
   };
   client = new LanguageClient("hspiceNetlist", "HSPICE Netlist", serverOptions, clientOptions);
   return client.start().catch((error) => {
@@ -37,7 +38,10 @@ function activate(context) {
       await startClient();
     }),
     vscode.workspace.onDidChangeConfiguration(async (event) => {
-      if (event.affectsConfiguration("hspiceNetlist.server.path")) {
+      if (
+        event.affectsConfiguration("hspiceNetlist.server.path") ||
+        event.affectsConfiguration("hspiceNetlist.inlayHints.enabled")
+      ) {
         await stopClient();
         await startClient();
       }

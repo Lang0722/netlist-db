@@ -193,8 +193,11 @@ editor: an outline of the subckts and what they hold, folding of
 with `+` lines, go to definition (the subckt of an `X` line, the port that
 a node of an `X` line connects, a `.model`, a `.param`, the file of an
 `.include` or `.lib` line), find references, hover, and the parser's
-errors as diagnostics. Definitions are found through includes, in files
-that are not open.
+errors as diagnostics with the wrong word underlined. Definitions are
+found through includes, in files that are not open. Over a parameter or
+an element the hover gives its values in each instance, as `netlist-query`
+computes them for the text in the editor, and a value written as an
+expression shows what it evaluates to after it.
 
 ```
 cargo build --release -p netlist-lsp     # target/release/netlist-lsp

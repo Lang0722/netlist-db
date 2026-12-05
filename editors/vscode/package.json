@@ -1,7 +1,7 @@
 {
   "name": "hspice-netlist",
   "displayName": "HSPICE Netlist",
-  "description": "Outline, folding, go to definition, references, hover and diagnostics for HSPICE netlists, on the netlist-db parser.",
+  "description": "Outline, folding, go to definition, references, evaluated parameter values, and diagnostics for HSPICE netlists, on the netlist-db parser.",
   "version": "0.4.10",
   "publisher": "netlist-db",
   "license": "MIT",
@@ -57,6 +57,11 @@
           "type": "string",
           "default": "netlist-lsp",
           "description": "The netlist-lsp program: a path, or a name on PATH. Build it with `cargo build --release -p netlist-lsp`."
+        },
+        "hspiceNetlist.inlayHints.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Shows what a value written as an expression evaluates to, after it in the text, where it is one value (the top level, a subckt with one instance). The server is restarted when this changes."
         },
         "hspiceNetlist.trace.server": {
           "type": "string",

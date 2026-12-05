@@ -10,8 +10,9 @@ server `netlist-lsp` (the crate `lsp/` of this repository, on the parser of
 | Folding | `.subckt` … `.ends`, `.if` / `.elseif` / `.else` … `.endif`, `.lib` … `.endl`, `.data` … `.enddata`, `.prot` … `.unprot`, `.alter` blocks, a statement with its `+` lines, a run of comment lines |
 | Go to Definition / Declaration (F12) | from the subckt name of an `X` line to its `.subckt`; from a node of an `X` line to the port it connects; from a model name to its `.model`; from a parameter in an expression to its `.param` or `.subckt` default; from an `.include` or `.lib` line to the file |
 | Find All References (Shift+F12) | the `X` lines that call a subckt, the devices of a model, the places that read a parameter |
-| Hover | the statement that defines the name; over a node of an `X` line, "pin 2 of `inv`: port `y`" |
-| Problems | what the parser could not read, at its line |
+| Hover | the statement that defines the name; over a node of an `X` line, "pin 2 of `inv`: port `y`"; over a parameter or an element, its values (below) |
+| Values in the text | after a value that is written as an expression, what it evaluates to (`.param half='vdd/2'` shows `= 900m`), where it is one value: at the top level and in a subckt with one instance. Setting `hspiceNetlist.inlayHints.enabled` |
+| Problems | what the parser could not read, with the wrong word underlined where the error is about one word |
 | Colors | comments, dot commands, numbers, strings, `key=` |
 
 Definitions are found through `.include` and `.lib` lines, also in files
@@ -43,19 +44,54 @@ The extension handles the files `.sp .spi .spice .hsp .cir .ckt .cdl .inc
 .lib .l .mdl .net .spf .dspf`; for another name, choose the language
 "HSPICE" in the status bar.
 
+## Values
+
+The values are those of `netlist-query`, which follows HSPICE as measured
+(`.option parhier`, the values that `X` lines pass, the `.lib` sections
+that the deck loads), for the text in the editor, saved or not.
+
+A parameter in a subckt has one value for each instance. The hover gives
+the value in the first three instance paths, each with the definition
+that gave it and its line:
+
+```
+wn
+- in `x1`: 2u (2e-6) — `2u` at top.sp:7        (the X line passes it)
+- in `x2`: 1u (1e-6) — `1u` at cells.inc:1     (the default of the subckt)
+```
+
+A subckt that nothing instantiates (a cell library opened for itself) is
+evaluated as the top cell, with its defaults, and the hover says so. A
+file that another open deck includes is evaluated in that deck. Over an
+element, the hover lists its parameters; an `m` on the instance path is
+named, because the values are those of one element as written. What makes
+a value less certain (a temperature coefficient at another temperature,
+an `.alter` block, a form that HSPICE was not probed for) follows it as a
+caveat, and a name with no value says why.
+
+The values are computed in the background, on a second read of the deck:
+the editor stays usable while a large deck is evaluated, and a hover that
+waits more than 5 s is answered without values.
+
 ## What it does not do yet
 
-- A name is looked for where the text defines it: in its subckt, then in
-  the levels around it. Which definition HSPICE uses for one instance
-  (`.option parhier`, values passed on `X` lines) and what a parameter
-  evaluates to are answers of `netlist-query`, not of this server.
-- A diagnostic marks its line from the start of the statement, not the
-  word that is wrong.
+- Go to definition finds a name where the text defines it: in its subckt,
+  then in the levels around it. The values follow HSPICE's rules; the
+  jump follows the text, and the hover names the definition that HSPICE
+  uses when it is another one.
+- A generic "Syntax error" marks the place where the grammar stopped,
+  which is usually, not always, the wrong word. An error about something
+  missing (no value, too few nodes) marks its line.
 - A deck whose parse takes more than 0.2 s is parsed again when the
-  document is saved, not at each key.
+  document is saved, not at each key. The values always follow the text
+  in the editor.
 - The `.lib` sections of a library file are read from the file on the
-  disk: save the file to see a change inside a section.
+  disk: save the file to see a change inside a section. A file that is
+  changed outside the editor is read again when a document of its deck
+  changes or is saved.
 - Columns are off inside a statement that a `\` at the end of a line
   continues.
 - An environment variable in an include path (`.lib '$PDK/models.lib' tt`)
   is not replaced (see `scripts/hspice_kit/path_forms/`).
+- A very large deck is held twice (the parse for the outline, the model
+  for the values).

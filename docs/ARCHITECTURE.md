@@ -13,7 +13,7 @@ that states its one job; this file says how they fit together.
 | `netlist-macros` | `macros/` | The `Builder` derive (see "Two forms of every statement"). | — |
 | `netlist-db` | `src/` | The parser of HSPICE netlists, the netlist it builds, and the model selector (which `.model` bin each MOSFET uses). | `netlist-expr`, `netlist-macros` |
 | `netlist-query` | `query/` | A query engine over a parsed deck for LLM tools: small questions, JSON answers, in pages. | `netlist-db`, `netlist-expr` |
-| `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics, go to definition, references, hover. It reads the parse tree itself, as `netlist-query` does, and finds a name where the text defines it. JSON-RPC on standard input and output, written on `serde_json`. | `netlist-db` |
+| `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It reads the parse tree itself for the structure, and asks `netlist-query` for every value (it has no evaluator of its own). One loop over events, as in rust-analyzer: an evaluation is loaded on a thread, and a request that needs it is answered when it arrives. JSON-RPC on standard input and output, written on `serde_json`. | `netlist-db`, `netlist-query` |
 | `pybind` | `pybind/` | The Python module `netlist_db`: every query of `netlist-query`, answers as JSON. | `netlist-query` |
 | `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. | `pybind` |
 
