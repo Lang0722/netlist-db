@@ -33,8 +33,9 @@ const BRACES: &str = "`{...}` is not an expression in HSPICE P-2019.06: it reads
 /// and runs the deck (golden `step_param`, `step_plain`, `step_lin`).
 const STEP: &str = "unknown command `.step`: HSPICE P-2019.06 ignores it with a warning (`unknown command \".step\" is ignored`) and sweeps nothing. It was ignored";
 
-/// What becomes of the error `e` of a file with the text `text`.
-fn classify(e: &ParseError, text: &str) -> Disposition {
+/// What becomes of the error `e` of a file with the text `text`; `line` is
+/// the text of its line ([`line_at`]).
+fn classify(e: &ParseError, text: &str, line: Option<&str>) -> Disposition {
     use ParseErrorInner as E;
     match &e.err {
         // a file that is not UTF-8 has its own warning (`non_utf8`), and a
@@ -64,13 +65,12 @@ fn classify(e: &ParseError, text: &str) -> Disposition {
     ) && e.pos.is_some_and(|p| has_braces(text, p.start));
     let step = matches!(&e.err, E::Unknown(cmd)
         if text[cmd.start..cmd.end()].eq_ignore_ascii_case("step"));
-    let line = e.pos.map(|p| line_at(text, p.start));
     let (level, code, what) = if braces {
         (Level::Error, "braces", BRACES.to_owned())
     } else if step {
         (Level::Warning, "unknown_command", STEP.to_owned())
     } else {
-        let (code, what) = describe(&e.err, text, line.as_deref());
+        let (code, what) = describe(&e.err, text, line);
         // (an item that the parser skipped with a warning)
         let level = if let E::ParamNoValue { .. } = e.err {
             Level::Warning
@@ -79,7 +79,7 @@ fn classify(e: &ParseError, text: &str) -> Disposition {
         };
         (level, code, what)
     };
-    let what = match &line {
+    let what = match line {
         Some(line) => format!("{what}. Line: `{line}`"),
         None => what,
     };
@@ -179,7 +179,9 @@ impl<'p> Lower<'p> {
     /// Adds the error `e` of file `pid` as a diagnostic.
     pub(super) fn parse_error(&mut self, e: &ParseError, pid: usize) {
         let text: &str = &self.texts[pid];
-        match classify(e, text) {
+        // (a `.param` line gives one error for each name with no value)
+        let line = e.pos.map(|p| self.error_line.line_at(pid, text, p.start));
+        match classify(e, text, line) {
             Disposition::Drop => {}
             Disposition::LoneCr(line) => {
                 // one warning for each file, also when it is read for two

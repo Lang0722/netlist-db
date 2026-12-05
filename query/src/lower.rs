@@ -25,7 +25,7 @@ use crate::{
     model::{
         Def, DefId, Diag, LineMap, LocIdx, ParamDef, ROOT, Range32, Root, SkippedLine, TextRef,
     },
-    text::{line_at, num_token, shorten, value_start},
+    text::{LineMemo, num_token, shorten, value_start},
 };
 use netlist_db::{
     Parsed, Pos, Span,
@@ -116,6 +116,8 @@ struct Lower<'p> {
     model_first: HashMap<(DefId, Sym), FirstCard>,
     /// The names in `net.globals`, to keep each one once.
     global_seen: HashSet<Sym>,
+    /// The line of the last parser error reported.
+    error_line: LineMemo,
     mos: MosPrepass,
     bins: BinOptionReader,
     warned: WarnedFiles<'p>,
@@ -200,6 +202,7 @@ impl<'p> Lower<'p> {
             includes: IncludeWalk::new(parsed.inner.len(), total_len),
             model_first: HashMap::new(),
             global_seen: HashSet::new(),
+            error_line: LineMemo::default(),
             mos,
             bins: BinOptionReader::default(),
             warned: WarnedFiles::default(),
@@ -462,9 +465,10 @@ impl<'p> Lower<'p> {
     /// unknown.
     fn skipped_elements(&mut self, local: &LocalAST, pid: usize, def: DefId) {
         let text: &str = &self.texts[pid];
+        let mut lines = LineMemo::default();
         for e in &local.errors {
             let Some(p) = e.pos else { continue };
-            let line = line_at(text, p.start);
+            let line = lines.line_at(pid, text, p.start);
             if line.starts_with(|c: char| c.is_ascii_alphabetic())
                 && let Some(name) = line.split_whitespace().next()
             {

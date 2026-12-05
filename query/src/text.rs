@@ -180,13 +180,49 @@ pub(crate) fn has_braces(text: &str, start: usize) -> bool {
 /// The text of the line of `text` that holds byte `pos`, trimmed and
 /// shortened.
 pub(crate) fn line_at(text: &str, pos: usize) -> String {
+    let (start, end) = line_span(text, pos);
+    shorten(text[start..end].trim())
+}
+
+/// Where the line of `text` that holds byte `pos` starts and ends (before
+/// its line break). A `pos` at a line break is on the line that it ends.
+fn line_span(text: &str, pos: usize) -> (usize, usize) {
+    let pos = floor_char_boundary(text, pos);
+    let start = text[..pos].rfind('\n').map_or(0, |n| n + 1);
+    let end = text[pos..].find('\n').map_or(text.len(), |n| pos + n);
+    (start, end)
+}
+
+/// `pos`, moved back into `text` and to a character boundary
+fn floor_char_boundary(text: &str, pos: usize) -> usize {
     let mut pos = pos.min(text.len());
     while !text.is_char_boundary(pos) {
         pos -= 1;
     }
-    let start = text[..pos].rfind('\n').map_or(0, |n| n + 1);
-    let end = text[pos..].find('\n').map_or(text.len(), |n| pos + n);
-    shorten(text[start..end].trim())
+    pos
+}
+
+/// [`line_at`] for the places of a list that can name one line many times
+/// (the errors of a statement with many items): the last line is kept, so
+/// a line is read once, not once for each place on it.
+#[derive(Debug, Default)]
+pub(crate) struct LineMemo {
+    /// The last line asked for: its file, its span and its text
+    last: Option<(usize, usize, usize, String)>,
+}
+
+impl LineMemo {
+    /// [`line_at`]`(text, pos)`, where `text` is the text of file `file`
+    pub(crate) fn line_at(&mut self, file: usize, text: &str, pos: usize) -> &str {
+        let pos = floor_char_boundary(text, pos);
+        let known = matches!(&self.last, Some((f, start, end, _))
+            if *f == file && (*start..=*end).contains(&pos));
+        if !known {
+            let (start, end) = line_span(text, pos);
+            self.last = Some((file, start, end, shorten(text[start..end].trim())));
+        }
+        self.last.as_ref().map_or("", |last| last.3.as_str())
+    }
 }
 
 /// `s`, cut to [`QUOTE_MAX`] characters.
@@ -553,7 +589,24 @@ pub(crate) fn after_eq(b: &[u8], start: usize) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::keywords;
+    use super::{LineMemo, keywords, line_at};
+
+    /// The memo gives the line that `line_at` gives, for every place of a
+    /// text (in each order of the places, also past its end and inside a
+    /// character of several bytes) and for two files in turn.
+    #[test]
+    fn line_memo_gives_the_line() {
+        let long = "x".repeat(300);
+        let a = format!("r1 a b 1k\n\n  .param \u{b5}=1 q \r\n{long}\nlast");
+        let b = "one line";
+        let mut memo = LineMemo::default();
+        for pos in (0..a.len() + 3).chain((0..a.len() + 3).rev()) {
+            assert_eq!(memo.line_at(0, &a, pos), line_at(&a, pos), "at {pos}");
+            let at_b = pos % (b.len() + 2);
+            assert_eq!(memo.line_at(1, b, at_b), line_at(b, at_b), "at {at_b}");
+            assert_eq!(memo.line_at(0, &a, pos), line_at(&a, pos), "again at {pos}");
+        }
+    }
 
     /// The `=` of a comparison is never the `=` of `r=`, in a value (each
     /// operator, with and without spaces) or in the place of a key.
