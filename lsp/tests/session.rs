@@ -285,6 +285,7 @@ fn a_file_opened_for_itself_finds_the_names_of_the_deck_that_reads_it() {
     let model = s.at("textDocument/definition", &cells, 1, 16);
     let port = s.at("textDocument/definition", &cells, 1, 5);
     let default = s.at("textDocument/definition", &cells, 2, 22);
+    let uses = s.at("textDocument/references", &cells, 0, 9);
     let symbols = s.request(
         "textDocument/documentSymbol",
         json!({"textDocument": {"uri": models}}),
@@ -297,6 +298,15 @@ fn a_file_opened_for_itself_finds_the_names_of_the_deck_that_reads_it() {
     assert_eq!(place(a.result(model)).0, "models.lib");
     assert_eq!(place(a.result(port)), at("cells.inc", 0, 12, 13));
     assert_eq!(place(a.result(default)), at("cells.inc", 0, 24, 26));
+    // the uses of a subckt of `cells.inc` are in the deck that reads it
+    let places: Vec<_> = a
+        .result(uses)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(place)
+        .collect();
+    assert_eq!(places, [at("cells.inc", 0, 8, 11), at("top.sp", 4, 16, 19)]);
     // the sections of a library file are in its outline
     let outline = a.result(symbols).as_array().unwrap();
     let names: Vec<&str> = outline

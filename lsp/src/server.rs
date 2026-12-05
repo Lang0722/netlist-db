@@ -495,12 +495,13 @@ impl Server {
     /// deck of the document itself (the order of
     /// [`crate::evaluate::scope_at`]).
     fn candidates(&self, path: &Path, position: Position) -> Vec<(&Deck, Place)> {
-        let mut decks: Vec<&Deck> = self.decks.values().collect();
-        decks.sort_by_key(|deck| (deck.root == path, &deck.root));
-        decks
-            .into_iter()
+        let mut found: Vec<(&Deck, Place)> = self
+            .decks
+            .values()
             .filter_map(|deck| Some((deck, deck.locate(path, position)?)))
-            .collect()
+            .collect();
+        found.sort_by_key(|(deck, _)| (deck.root == path, &deck.root));
+        found
     }
 
     fn definition(&self, params: &Value) -> Value {
@@ -510,31 +511,50 @@ impl Server {
             .map_or(Value::Null, |(deck, found)| proto::location(deck, &found))
     }
 
+    /// The places that name the definition at the position of `params`,
+    /// in every deck that holds the document: a subckt of a file that is
+    /// open for itself is called from the decks that include the file.
     fn references(&self, params: &Value) -> Value {
         let Some(cursor) = self.cursor(params) else {
             return Value::Null;
         };
-        let (deck, place) = (cursor.deck, cursor.place);
-        // the definition under the cursor, or the one that its name finds
-        let def = deck.index.def_at(place.file, place.offset).or_else(|| {
-            let asked = asked(deck, place)?;
-            find(deck, &asked, true)?.def
-        });
-        let Some(def) = def else {
-            return Value::Null;
-        };
-        let mut all: Vec<Value> = references(deck, def)
-            .iter()
-            .map(|found| proto::location(deck, found))
-            .collect();
-        if params["context"]["includeDeclaration"].as_bool() == Some(true) {
+        let with_declaration = params["context"]["includeDeclaration"].as_bool() == Some(true);
+        let mut declarations = Vec::new();
+        let mut uses = Vec::new();
+        for (deck, place) in self.candidates(&cursor.path, cursor.position) {
+            // the definition under the cursor, or the one that its name finds
+            let def = deck.index.def_at(place.file, place.offset).or_else(|| {
+                let asked = asked(deck, place)?;
+                find(deck, &asked, true)?.def
+            });
+            let Some(def) = def else {
+                continue;
+            };
             let d = &deck.index.defs[def];
             let declaration = Found {
                 file: d.file,
                 span: d.name,
                 def: Some(def),
             };
-            all.insert(0, proto::location(deck, &declaration));
+            declarations.push(proto::location(deck, &declaration));
+            uses.extend(
+                references(deck, def)
+                    .iter()
+                    .map(|found| proto::location(deck, found)),
+            );
+        }
+        if declarations.is_empty() {
+            return Value::Null;
+        }
+        if !with_declaration {
+            declarations.clear();
+        }
+        // (two decks that hold one file give its places twice)
+        let mut all: Vec<Value> = Vec::new();
+        for location in declarations.into_iter().chain(uses) {
+            if !all.contains(&location) {
+                all.push(location);
+            }
         }
         Value::Array(all)
     }
