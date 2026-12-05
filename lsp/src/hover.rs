@@ -22,15 +22,28 @@ const MAX_SOURCE: usize = 60;
 const MAX_LINES: usize = 12;
 
 /// The statement of `text` that holds byte `offset`: its line and the `+`
-/// lines after it, at most [`MAX_LINES`] of them.
+/// lines after it, at most [`MAX_LINES`] of them, without the blank lines
+/// and the comment lines between them. For a place on a `+` line, the
+/// first line of the statement comes before it (which statement it is:
+/// `.subckt inv a y` for a parameter on a later line), with a mark for
+/// the lines between that are left out.
 fn statement_at(text: &str, offset: usize) -> String {
     let start = text[..offset.min(text.len())]
         .rfind('\n')
         .map_or(0, |at| at + 1);
+    let continues = |line: &str| line.trim_start().starts_with('+');
+    // a line that does not end the statement, and is not of it
+    let passed_over = |line: &str| {
+        let line = line.trim_start();
+        line.is_empty() || line.starts_with(['*', '$'])
+    };
     let mut lines = text[start..].lines();
     let mut shown: Vec<&str> = lines.next().into_iter().collect();
     for line in lines {
-        if !line.trim_start().starts_with('+') {
+        if passed_over(line) {
+            continue;
+        }
+        if !continues(line) {
             break;
         }
         if shown.len() == MAX_LINES {
@@ -38,6 +51,20 @@ fn statement_at(text: &str, offset: usize) -> String {
             break;
         }
         shown.push(line);
+    }
+    if shown.first().is_some_and(|line| continues(line)) {
+        let mut before = text[..start].lines().rev();
+        let mut left_out = 0;
+        let head = before.find(|line| {
+            left_out += usize::from(continues(line));
+            !continues(line) && !passed_over(line)
+        });
+        if let Some(head) = head {
+            if left_out > 0 {
+                shown.insert(0, "+ …");
+            }
+            shown.insert(0, head);
+        }
     }
     shown.join("\n")
 }
@@ -236,5 +263,20 @@ mod tests {
             ".subckt inv a y\n+ vdd vss\n  + w=1"
         );
         assert_eq!(statement_at(text, 0), "r1 a b 1");
+    }
+
+    #[test]
+    fn a_plus_line_is_shown_after_the_first_line_of_its_statement() {
+        let text = ".param a=1\n+ b=2\n* note\n\n+ c=3\n+ d=4\nr1 a b 1\n";
+        assert_eq!(
+            statement_at(text, text.find("b=2").unwrap()),
+            ".param a=1\n+ b=2\n+ c=3\n+ d=4"
+        );
+        assert_eq!(
+            statement_at(text, text.find("d=4").unwrap()),
+            ".param a=1\n+ …\n+ d=4"
+        );
+        // (a `+` line that continues nothing)
+        assert_eq!(statement_at("+ x=1\n", 2), "+ x=1");
     }
 }

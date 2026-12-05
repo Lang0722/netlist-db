@@ -207,14 +207,29 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
                     },
                 }
             }
-            SiteKind::Expr => {
+            SiteKind::Expr | SiteKind::ModelOrValue => {
                 if let Some(node) = probed(site.level) {
                     return Some(node);
                 }
-                let (start, end) = word_at(text, place.offset, in_plain_name)?;
+                // (a model name may hold what the name of a parameter
+                // does not: `rmod.1`)
+                let whole = word_at(text, place.offset, in_wide_name).filter(|(start, end)| {
+                    matches!(site.kind, SiteKind::ModelOrValue)
+                        && (*start, *end) == (site.span.start, site.span.end())
+                });
+                let (start, end, kinds) = match whole {
+                    Some((start, end)) => {
+                        let kinds = vec![DefKind::Model, DefKind::Param, DefKind::Func];
+                        (start, end, kinds)
+                    }
+                    None => {
+                        let (start, end) = word_at(text, place.offset, in_plain_name)?;
+                        (start, end, vec![DefKind::Param, DefKind::Func])
+                    }
+                };
                 Asked::Name {
                     name: text[start..end].to_owned(),
-                    kinds: vec![DefKind::Param, DefKind::Func],
+                    kinds,
                     level: Some(site.level),
                 }
             }
@@ -427,7 +442,9 @@ pub fn references(deck: &Deck, def: usize) -> Vec<Found> {
                 for site in index.sites(file) {
                     let kind_fits = matches!(
                         (site.kind, d.kind),
-                        (SiteKind::Callee, DefKind::Subckt) | (SiteKind::Model, _)
+                        (SiteKind::Callee, DefKind::Subckt)
+                            | (SiteKind::Model, _)
+                            | (SiteKind::ModelOrValue, DefKind::Model)
                     );
                     let written = deck.text(file, &site.span);
                     if kind_fits

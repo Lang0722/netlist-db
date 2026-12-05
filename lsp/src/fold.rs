@@ -3,6 +3,7 @@
 //! run of comment lines. They are read from the lines, not from the parse,
 //! so a text with errors folds too.
 use netlist_db::parser::canonical_cmd;
+use std::collections::HashMap;
 
 /// What a folded region is
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,7 +70,9 @@ fn classify(line: &str) -> Line {
     }
 }
 
-/// The folds of `text`, in the order in which they close
+/// The folds of `text`, in the order in which they close. A line starts
+/// one fold: of a block and its first statement (`.data d a` with its `+`
+/// lines), the longer one.
 pub fn folds(text: &str) -> Vec<Fold> {
     let mut folds = Vec::new();
     let mut open: Vec<(Block, u32)> = Vec::new();
@@ -158,6 +161,19 @@ pub fn folds(text: &str) -> Vec<Fold> {
     for (_, start) in open.into_iter().rev() {
         region(&mut folds, start, last, FoldKind::Region);
     }
+    let mut longest: HashMap<u32, u32> = HashMap::new();
+    for fold in &folds {
+        let end = longest.entry(fold.start).or_insert(fold.end);
+        *end = (*end).max(fold.end);
+    }
+    // (the first of two that are the same)
+    folds.retain(|fold| {
+        let kept = longest.get(&fold.start) == Some(&fold.end);
+        if kept {
+            longest.remove(&fold.start);
+        }
+        kept
+    });
     folds
 }
 
@@ -210,6 +226,18 @@ x1 a
                 (14, 15, Region),
                 (18, 19, Region),
             ]
+        );
+    }
+
+    #[test]
+    fn a_line_starts_one_fold() {
+        assert_eq!(
+            lines(".data d a\n+ 1\n+ 2\n.enddata\n"),
+            [(0, 2, FoldKind::Region)]
+        );
+        assert_eq!(
+            lines(".subckt inv a\n+ y\nr1 a y 1\n.ends\n"),
+            [(0, 2, FoldKind::Region)]
         );
     }
 
