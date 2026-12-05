@@ -699,7 +699,9 @@ fn values_text(asked: &Asked, scoped: &Scoped, document: &Path) -> String {
             element_text(name, scoped, &element_values(scoped, name), document)
         }
         Asked::Name { name, .. } => param_text(name, scoped, &param_values(scoped, name), document),
-        Asked::Include(_) | Asked::Pin { .. } | Asked::Node { .. } => String::new(),
+        Asked::Include(_) | Asked::Pin { .. } | Asked::Node { .. } | Asked::Argument { .. } => {
+            String::new()
+        }
     }
 }
 

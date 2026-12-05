@@ -834,15 +834,25 @@ fn marks(text: &str) -> (String, Marks) {
 }
 
 /// What the server answers at each mark of the three files of the real
-/// deck: the places of the definition and of the references, as
-/// `file:line:column` (line from 1), and the hover.
+/// deck (see [`answers_at_marks`])
 fn real_deck_answers() -> std::collections::HashMap<u32, (String, String, String)> {
-    let folder = Folder::new("real_deck");
     let files = [
         ("top.sp", REAL_TOP),
         ("cells.inc", REAL_CELLS),
         ("pdk.lib", REAL_PDK),
     ];
+    answers_at_marks("real_deck", &files)
+}
+
+/// What the server answers at each mark of the files `files` (name and
+/// text with marks), written to a new folder and all opened: the places
+/// of the definition and of the references, as `file:line:column` (line
+/// from 1), and the hover.
+fn answers_at_marks(
+    name: &str,
+    files: &[(&str, &str)],
+) -> std::collections::HashMap<u32, (String, String, String)> {
+    let folder = Folder::new(name);
     let texts: Vec<(String, Marks)> = files.iter().map(|(_, t)| marks(t)).collect();
     for ((name, _), (text, _)) in files.iter().zip(&texts) {
         fs::write(folder.0.join(name), text).unwrap();
@@ -1113,4 +1123,123 @@ fn subckts_that_call_each_other_do_not_hold_up_an_answer() {
     );
     assert!(a.result(hover)["contents"]["value"].is_string());
     assert!(a.result(hints).is_array());
+}
+
+// A deck with a `.param` function, nested and repeated definitions, an
+// `.if` block, a nested `.lib` section, output variables and an `.alter`
+// block.
+const FORMS_TOP: &str = "\
+* forms
+.param x=5 a=1 b=2
+.param f(x,y)='<1>x*<2>y+<3>a'
+.param g='<4>f(a,<5>b)'
+.subckt outer p q k=1
+.param loc='<6>k*2'
+.subckt inner p q
+r1 <7>p q '<8>loc*<9>k'
+.ends inner
+xi p q <10>inner
+r2 p q 1
+.ends outer
+.subckt dup a b
+r1 a b 1
+.ends
+.subckt dup a b
+r1 a b 2
+.ends
+xd 1 0 <11>dup
+xo 1 0 outer
+.if (<12>a > <13>b)
+r3 1 0 '<14>g'
+.param cond=1
+.elseif (a == 1)
+r3 1 0 2
+.endif
+r4 1 0 '<15>cond'
+.lib 'forms.lib' top
+r5 1 0 '<16>deep'
+.model <17>rm r
+r6 1 0 <18>rm 1k
+.ic v(<19>out)=1
+.print v(<20>a)
+e1 out 0 vol='v(<21>a)*<22>b'
+.alter
+.param a=3
+r7 1 0 '<23>a'
+.end
+";
+const FORMS_LIB: &str = "\
+.lib top
+.lib 'forms.lib' sub
+.param t='<30>deep*2'
+.endl top
+.lib sub
+.param deep=7
+.endl sub
+";
+
+/// A name is read where it stands: an argument of a function in its
+/// body, a node in an output variable, a definition of an `.alter` block
+/// only inside that block.
+#[test]
+fn a_name_is_read_where_it_stands() {
+    let files = [("forms.sp", FORMS_TOP), ("forms.lib", FORMS_LIB)];
+    let answers = answers_at_marks("forms", &files);
+    let definition = |mark: u32| answers[&mark].0.as_str();
+    let hover = |mark: u32| answers[&mark].2.as_str();
+    // `.param f(x,y)='x*y+a'`: `x` and `y` are the arguments, not the
+    // `.param x` of the deck; `a` is the parameter
+    assert_eq!(definition(1), "forms.sp:3:9");
+    assert_eq!(definition(2), "forms.sp:3:11");
+    assert!(
+        hover(1).starts_with("argument of the function"),
+        "{}",
+        hover(1)
+    );
+    assert_eq!(definition(4), "forms.sp:3:7");
+    assert_eq!(definition(5), "forms.sp:2:15");
+    // `.alter` defines `a` again on line 36: the first run finds its own
+    // definition, the block finds the new one; the value is that of the
+    // first run, with the caveat
+    for first_run in [3, 12] {
+        assert_eq!(definition(first_run), "forms.sp:2:11", "mark {first_run}");
+    }
+    assert_eq!(definition(23), "forms.sp:36:7");
+    assert!(
+        hover(23).contains("**a** = 1") && hover(23).contains("changed by .alter #1"),
+        "{}",
+        hover(23)
+    );
+    // `a` of `v(a)` is a node, in a command and in an expression
+    for node in [19, 20, 21] {
+        assert_eq!(definition(node), "", "mark {node}");
+        assert_eq!(hover(node), "", "mark {node}");
+    }
+    assert_eq!(definition(22), "forms.sp:2:15");
+    // nested definitions: the body of `inner` reads the parameters of
+    // `outer`, and its own ports
+    assert_eq!(definition(7), "forms.sp:7:14");
+    assert_eq!(definition(8), "forms.sp:6:7");
+    assert_eq!(definition(9), "forms.sp:5:18");
+    assert!(
+        hover(8).ends_with("**loc**\n- in `xo.xi`: 2 — `k*2` at forms.sp:6"),
+        "{}",
+        hover(8)
+    );
+    assert_eq!(definition(10), "forms.sp:7:8");
+    // a name defined twice: the last definition
+    assert_eq!(definition(11), "forms.sp:16:8");
+    // an `.if` block: its conditions, and what a branch defines
+    assert_eq!(definition(13), "forms.sp:2:15");
+    assert_eq!(definition(15), "forms.sp:23:7");
+    assert!(hover(14).contains("**g** = 3"), "{}", hover(14));
+    // a section that a section loads
+    assert_eq!(definition(16), "forms.lib:6:7");
+    assert_eq!(definition(30), "forms.lib:6:7");
+    assert!(
+        hover(30).ends_with("**deep** = 7 — `7` at forms.lib:6"),
+        "{}",
+        hover(30)
+    );
+    assert_eq!(definition(18), "forms.sp:30:7");
 }
