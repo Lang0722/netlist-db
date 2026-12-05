@@ -78,6 +78,7 @@ pub use api::{
     NetTrace, NetView, Page, Paged, Parasitics, PinNet, QueryError, Resolved, StepKind, SubcktInfo,
     SubcktRow, SubcktSort, SubcktText, Summary, TraceDir,
 };
+pub use netlist_db::parser::{DecodedText, SupplyText, decode_text};
 pub use netlist_db::{LibOverride, TitleLine};
 
 pub(crate) use defs::DefLookup;
@@ -197,7 +198,19 @@ impl Netlist {
     /// model. Statement errors become diagnostics; only an unreadable top
     /// file or a bad `opts.top` fails.
     pub fn load(opts: &LoadOptions) -> Result<Netlist, LoadError> {
-        load::load(opts)
+        load::load(opts, None)
+    }
+
+    /// As [`Netlist::load`], where `texts` stands for the files: for the
+    /// path of a file that is read as a whole (the top file, an include
+    /// that is not a `.lib` section) it gives the text to read in place
+    /// of the file, or `None` for a file that is read from the disk. An
+    /// editor gives the text of its open documents this way, so that the
+    /// answers are those of the text on the screen. The top file must
+    /// exist on the disk. A `.lib` section and an included DSPF are always
+    /// read from the disk.
+    pub fn load_with_texts(opts: &LoadOptions, texts: SupplyText) -> Result<Netlist, LoadError> {
+        load::load(opts, Some(texts))
     }
 
     /// A netlist with the names `syms` and nothing else yet: the start of a

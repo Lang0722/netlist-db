@@ -31,8 +31,9 @@ use std::{
 /// [`read_included`], by path.
 type Reads = Arc<Mutex<Vec<(PathBuf, IncludedRead)>>>;
 
-/// Parses and loads the deck of `opts`.
-pub(crate) fn load(opts: &LoadOptions) -> Result<Netlist, LoadError> {
+/// Parses and loads the deck of `opts`. `texts` gives the text of a file
+/// that is not read from the disk (see [`Netlist::load_with_texts`]).
+pub(crate) fn load(opts: &LoadOptions, texts: Option<SupplyText>) -> Result<Netlist, LoadError> {
     let shown = opts.path.display();
     match std::fs::metadata(&opts.path) {
         Ok(meta) if meta.is_dir() => {
@@ -44,7 +45,7 @@ pub(crate) fn load(opts: &LoadOptions) -> Result<Netlist, LoadError> {
         Err(e) => return Err(LoadError::Io(format!("cannot read \"{shown}\": {e}"))),
     }
     let reads = Reads::default();
-    let (parsed, files) = parse(opts, supply(reads.clone()))?;
+    let (parsed, files) = parse(opts, supply(reads.clone(), texts))?;
     if let Some(e) = top_io_error(&parsed) {
         return Err(LoadError::Io(format!("cannot read \"{shown}\": {e}")));
     }
@@ -52,12 +53,15 @@ pub(crate) fn load(opts: &LoadOptions) -> Result<Netlist, LoadError> {
     build_with(parsed, files, reads, opts)
 }
 
-/// What the parser reads of each included DSPF: [`read_included`] gives
-/// the text without the parasitic lines, and keeps the rest in `reads`.
-fn supply(reads: Reads) -> SupplyText {
+/// What the parser reads of each file that it does not read itself. An
+/// included DSPF: [`read_included`] gives the text without the parasitic
+/// lines, and keeps the rest in `reads` (it is read from the disk as a
+/// stream, also when `texts` has a text for it). Any other file: the text
+/// that `texts` gives for it, if it gives one.
+fn supply(reads: Reads, texts: Option<SupplyText>) -> SupplyText {
     SupplyText(Arc::new(move |path: &Path| {
         if !is_dspf_file(path).unwrap_or(false) {
-            return None;
+            return texts.as_ref().and_then(|texts| (texts.0)(path));
         }
         Some(read_included(path).map(|(text, read)| {
             reads

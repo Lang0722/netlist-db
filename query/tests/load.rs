@@ -688,3 +688,37 @@ fn param_without_value_is_a_warning() {
         );
     }
 }
+
+/// A text that the caller supplies is read in place of its file: the top
+/// file and an included file. A file with no supplied text is read from
+/// the disk.
+#[test]
+fn supplied_texts_stand_for_the_files() {
+    use netlist_query::{SupplyText, decode_text};
+    use std::sync::Arc;
+    let deck = write_deck(
+        "supplied_texts",
+        &[
+            (
+                "main.sp",
+                "* t\n.include 'a.inc'\n.include 'b.inc'\n.param p='a+b'\n.end\n",
+            ),
+            ("a.inc", ".param a=1\n"),
+            ("b.inc", ".param b=10\n"),
+        ],
+    );
+    let value = |net: &Netlist, name: &str| net.resolve_param("", name).unwrap().value;
+    assert_eq!(value(&load(&deck.main), "p"), Some(11.0));
+    // the editor holds `main.sp` with another `p`, and `a.inc` with another `a`
+    let texts = SupplyText(Arc::new(|path: &Path| {
+        let text = match path.file_name()?.to_str()? {
+            "main.sp" => "* t\n.include 'a.inc'\n.include 'b.inc'\n.param p='a+b+100'\n.end\n",
+            "a.inc" => ".param a=2\n",
+            _ => return None,
+        };
+        Some(Ok(decode_text(text.as_bytes().to_vec())))
+    }));
+    let net = Netlist::load_with_texts(&LoadOptions::new(deck.main.clone()), texts).unwrap();
+    assert_eq!(value(&net, "p"), Some(112.0));
+    assert_eq!(value(&net, "b"), Some(10.0));
+}
