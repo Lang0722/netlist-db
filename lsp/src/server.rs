@@ -6,7 +6,7 @@
 //! request that needs one is kept and answered when the evaluation
 //! arrives, and the other messages are answered meanwhile.
 use crate::{
-    deck::{Buffers, Deck, Place},
+    deck::{Buffers, Deck, Place, Uris},
     diagnostics::diagnostics,
     evals::{EvalCache, Loaded},
     evaluate::{
@@ -110,6 +110,9 @@ pub struct Server {
     runtime: tokio::runtime::Runtime,
     /// The texts of the open documents, by canonical path
     buffers: HashMap<PathBuf, Arc<str>>,
+    /// The URI of each open document, as the editor names it, by
+    /// canonical path: the answers name the files as the editor does
+    uris: Uris,
     /// The deck of each open document, by canonical path
     decks: HashMap<PathBuf, Deck>,
     /// Counts the changes of the texts
@@ -158,6 +161,7 @@ impl Server {
         Ok(Self {
             runtime: tokio::runtime::Builder::new_current_thread().build()?,
             buffers: HashMap::new(),
+            uris: HashMap::new(),
             decks: HashMap::new(),
             clock: 0,
             changed_at: HashMap::new(),
@@ -370,9 +374,11 @@ impl Server {
         let Some(path) = document_path(params) else {
             return;
         };
+        let uri = params["textDocument"]["uri"].as_str().unwrap_or_default();
         match method {
             "textDocument/didOpen" => {
                 let text = params["textDocument"]["text"].as_str().unwrap_or_default();
+                self.uris.insert(path.clone(), uri.to_owned());
                 self.set_text(&path, Some(text));
                 self.parse_readers(&path, false, out);
             }
@@ -394,9 +400,10 @@ impl Server {
             }
             "textDocument/didClose" => {
                 self.set_text(&path, None);
+                self.uris.remove(&path);
                 self.decks.remove(&path);
                 self.evals.forget(&path);
-                out.push(publish(&path, Vec::new()));
+                out.push(publish(uri, Vec::new()));
                 self.parse_readers(&path, false, out);
             }
             _ => {}
@@ -437,10 +444,12 @@ impl Server {
                 .get(&root)
                 .is_none_or(|deck| deck.parse_time <= PARSE_AT_EACH_CHANGE);
             if (quick || slow_too) && self.buffers.contains_key(&root) {
-                let deck = Deck::load(&self.runtime, &root, &self.snapshot());
+                let deck = Deck::load(&self.runtime, &root, &self.snapshot(), &self.uris);
                 let found = diagnostics(&deck, &root);
                 let found = found.iter().map(|d| proto::diagnostic(&deck, d)).collect();
-                out.push(publish(&root, found));
+                if let Some(uri) = self.uris.get(&root) {
+                    out.push(publish(uri, found));
+                }
                 self.decks.insert(root, deck);
             }
         }
@@ -726,10 +735,10 @@ fn position_of(value: &Value) -> Option<Position> {
     })
 }
 
-/// The notification that publishes the diagnostics of `path`
-fn publish(path: &Path, diagnostics: Vec<Value>) -> Value {
+/// The notification that publishes the diagnostics of the document `uri`
+fn publish(uri: &str, diagnostics: Vec<Value>) -> Value {
     notification(
         "textDocument/publishDiagnostics",
-        json!({"uri": uri::from_path(path), "diagnostics": diagnostics}),
+        json!({"uri": uri, "diagnostics": diagnostics}),
     )
 }

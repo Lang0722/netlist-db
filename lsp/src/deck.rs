@@ -4,7 +4,7 @@ use crate::{
     index::Index,
     joins::Joins,
     lines::{LineIndex, Position},
-    uri::canonical,
+    uri::{self, canonical, normal},
 };
 use netlist_db::{
     FileId, ParseOptions, Parsed, Span, TitleLine,
@@ -22,6 +22,10 @@ use std::{
 /// the editor makes a new one.
 pub type Buffers = Arc<HashMap<PathBuf, Arc<str>>>;
 
+/// The URIs of the documents that are open in the editor, as it names
+/// them, by canonical path
+pub type Uris = HashMap<PathBuf, String>;
+
 /// `buffers` as the texts that the parser reads in place of the files
 pub fn supply(buffers: &Buffers) -> SupplyText {
     let buffers = buffers.clone();
@@ -38,7 +42,12 @@ const MAX_SECTIONS: usize = 200;
 /// One text of a deck: a whole file, or a `.lib` section of one.
 #[derive(Debug)]
 pub struct DeckFile {
+    /// The canonical path, by which files are compared
     pub path: PathBuf,
+    /// The URI of the file for the editor: that of its open document,
+    /// else the path as the deck reads it (under the folder of the
+    /// document, links not followed)
+    pub uri: String,
     /// The name of the section, for a `.lib` section
     pub section: Option<String>,
     pub text: String,
@@ -72,7 +81,19 @@ impl Deck {
     /// includes; the texts of `buffers` stand for their files. The `.lib`
     /// sections that the document defines are parsed too (from the file on
     /// the disk), so that a library file shows what its sections hold.
-    pub fn load(runtime: &tokio::runtime::Runtime, root: &Path, buffers: &Buffers) -> Deck {
+    /// `uris` names the open documents: the deck is read under the name
+    /// that the editor has for `root`, so the files it includes are named
+    /// under the same folder.
+    pub fn load(
+        runtime: &tokio::runtime::Runtime,
+        root: &Path,
+        buffers: &Buffers,
+        uris: &Uris,
+    ) -> Deck {
+        let named = uris
+            .get(root)
+            .and_then(|uri| uri::to_path(uri))
+            .unwrap_or_else(|| root.to_path_buf());
         let started = Instant::now();
         let options = ParseOptions {
             title_line: TitleLine::Auto,
@@ -87,11 +108,11 @@ impl Deck {
         };
         let tops =
             std::iter::once(FileId::Include {
-                path: root.to_path_buf(),
+                path: named.clone(),
             })
             .chain(defined_sections(&root_text).into_iter().map(|section| {
                 FileId::Section {
-                    path: root.to_path_buf(),
+                    path: named.clone(),
                     section,
                 }
             }));
@@ -100,8 +121,17 @@ impl Deck {
             .inner
             .iter()
             .zip(texts.inner)
-            .map(|((id, _), text)| DeckFile {
-                path: canonical(id.path()),
+            .map(|((id, _), text)| {
+                let path = canonical(id.path());
+                let uri = match uris.get(&path) {
+                    Some(uri) => uri.clone(),
+                    None => uri::from_path(&normal(id.path())),
+                };
+                (id, text, path, uri)
+            })
+            .map(|(id, text, path, uri)| DeckFile {
+                path,
+                uri,
                 section: match id {
                     FileId::Section { section, .. } => Some(section.clone()),
                     FileId::Include { .. } => None,

@@ -8,7 +8,6 @@ use crate::{
     inlay::Hint,
     resolve::Found,
     symbols::{Symbol, SymbolKind},
-    uri,
 };
 use serde_json::{Value, json};
 
@@ -26,7 +25,7 @@ pub fn range(deck: &Deck, file: usize, start: usize, end: usize) -> Value {
 /// The `Location` of `found`
 pub fn location(deck: &Deck, found: &Found) -> Value {
     json!({
-        "uri": uri::from_path(&deck.files[found.file].path),
+        "uri": deck.files[found.file].uri,
         "range": range(deck, found.file, found.span.start, found.span.end()),
     })
 }

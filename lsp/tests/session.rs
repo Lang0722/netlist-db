@@ -1033,3 +1033,49 @@ r2 in 0 'half*2k'
         json!({"start": {"line": 9, "character": 1}, "end": {"line": 9, "character": 6}})
     );
 }
+
+/// A folder that the editor reaches through a link: the answers name the
+/// files as the editor does (the diagnostics of the document, the file of
+/// a definition), not by the path that the link leads to.
+#[cfg(unix)]
+#[test]
+fn the_answers_name_the_files_as_the_editor_does() {
+    let folder = Folder::new("linked");
+    let link = folder.0.with_file_name(format!(
+        "{}_link",
+        folder.0.file_name().unwrap().to_string_lossy()
+    ));
+    let _ = fs::remove_file(&link);
+    std::os::unix::fs::symlink(&folder.0, &link).unwrap();
+    let top = uri::from_path(&link.join("top.sp"));
+    let cells = uri::from_path(&link.join("cells.inc"));
+    let mut s = Session::default();
+    s.open(&top, TOP);
+    let callee = s.at("textDocument/definition", &top, 4, 17);
+    // an include written with `..` in its path
+    let link_name = link.file_name().unwrap().to_string_lossy();
+    let dotted = TOP.replace("'cells.inc'", &format!("'../{link_name}/./cells.inc'"));
+    s.send(json!({"jsonrpc": "2.0", "method": "textDocument/didChange",
+        "params": {"textDocument": {"uri": top}, "contentChanges": [{"text": dotted}]}}));
+    let through_dots = s.at("textDocument/definition", &top, 4, 17);
+    // once the included file is open, it has the name of its document
+    s.open(&cells, CELLS);
+    let uses = s.at("textDocument/references", &cells, 0, 9);
+    let a = s.run();
+    fs::remove_file(&link).unwrap();
+    assert_eq!(a.result(callee)["uri"], json!(cells));
+    assert_eq!(a.diagnostics(&top).as_array().unwrap().len(), 1);
+    // (the `.` and `..` parts of the path are removed)
+    assert_eq!(a.result(through_dots)["uri"], json!(cells));
+    let uris: Vec<&Value> = a
+        .result(uses)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| &l["uri"])
+        .collect();
+    assert_eq!(uris, [&json!(cells), &json!(top)]);
+    // nothing is said about the path that the link leads to
+    let real = format!("{}/", uri::from_path(&folder.0));
+    assert!(!a.0.iter().any(|m| m.to_string().contains(&real)), "{real}");
+}
