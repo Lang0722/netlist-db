@@ -22,7 +22,7 @@ use super::record_commands::{connect, data, model, node_volts};
 use super::subckt::{Body, Open, subckt_header};
 use super::tokens::{
     ParamItem, key_str, list_sep, loss_sep, multiline_sep, name, node_sep, option, param_item,
-    path_str, raw_span, space, space1, span_text, token, trailing_commas,
+    path_str, raw_span, raw_text, space, space1, span_text, token, trailing_commas,
 };
 use crate::{
     ast::{UnknownBuilder, ValueBuilder},
@@ -560,7 +560,7 @@ fn dot_alter<'a>(
     let stmt = UnknownBuilder {
         cmd,
         tokens: Vec::new(),
-        raw: raw_span(i, i.take_from(i.len())),
+        raw: raw_text(i, i.len()),
     };
     Ok((
         next,

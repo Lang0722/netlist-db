@@ -61,7 +61,14 @@ pub(super) fn span_text<'a>(base: LocatedSpan<'a>, span: Span) -> &'a str {
 
 /// The text from `start` to `end`, without the spaces around it
 pub(super) fn raw_span(start: LocatedSpan, end: LocatedSpan) -> Span {
-    let text = &start.fragment()[..end.location_offset() - start.location_offset()];
+    raw_text(start, end.location_offset() - start.location_offset())
+}
+
+/// The first `len` bytes of `start`, without the spaces around them. The
+/// text may hold line breaks, and they are not counted: the rest of a file
+/// after `.alter` is read here once for each `.alter` line.
+pub(super) fn raw_text(start: LocatedSpan, len: usize) -> Span {
+    let text = &start.fragment()[..len];
     let lead = text.len() - text.trim_start_matches([' ', '\t']).len();
     let begin = start.location_offset() + lead;
     // (the rest of a file after `.alter` can pass 4 GiB)
