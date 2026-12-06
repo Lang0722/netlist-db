@@ -73,24 +73,31 @@
 //! The repository has a second engine for expressions and parameters: the
 //! crate `netlist-expr` (`expr/`), used by the query tool through
 //! `query/src/params/`. This one serves the model selector ([`crate::models`]).
-//! The split is known and kept on purpose for now: the two give different
-//! results on some inputs, and which of them HSPICE agrees with in each case
-//! is still open. So they are not merged. The differences, here first and
-//! `netlist-expr` second:
-//! - The condition of an `.if` line has its own rules here: any value but 0 is
-//!   true, and `<` and `>` compare exactly. `netlist-expr` has no such mode: the
-//!   query tool does not evaluate conditions.
-//! - `asin` and `acos` out of range give 0, with no message; 0 with a caveat
-//!   (HSPICE warns).
-//! - A statistical function evaluates only its first argument; it evaluates
-//!   all, and checks their number.
-//! - A result that is not finite is an error at the end only; at each step.
-//! - The grammar: `'` and `"` are white space (`'1+2'*'3'` is 7), `{` is an
-//!   error, a `+` at the start of a line continues it (`1\n+2` is an error), a
-//!   name can hold `.` and `$`, three signs (`a---b`) are an error, and a run of
-//!   operators of any length is read; `'` groups like a parenthesis (9), `"` is
-//!   an error, `{}` group, `\n+` is an addition (3), a name is ASCII letters,
-//!   digits and `_`, and an expression is at most 256 deep.
+//! The split is known and kept on purpose for now: merging them is the
+//! owner's decision (`docs/ARCHITECTURE.md`, "Two parameter engines"). The
+//! decks of `scripts/hspice_kit/engines` measured HSPICE where the arithmetic
+//! of the two differed: `x/0`, the truth of a tiny value, `exp` of a large
+//! argument, `log` and `db` at 0, `asin` and `acos` out of range, `pow` and
+//! `pwr` of a zero base, and `min` and `max` with other than two arguments.
+//! Both now give HSPICE's result there. The differences that remain, here
+//! first and `netlist-expr` second:
+//! - Measured: the condition of an `.if` line has its own rules here (any value
+//!   but 0 is true, and `<` and `>` compare exactly). `netlist-expr` has no such
+//!   mode: the query tool does not evaluate conditions.
+//! - Measured: `asin` and `acos` out of range give 0 with no message; 0 with a
+//!   caveat. HSPICE gives 0 with a warning (decks `eng_asin_range`,
+//!   `eng_acos_range`).
+//! - Not probed: a statistical function evaluates only its first argument; it
+//!   evaluates all, and checks their number.
+//! - Not probed: a result that is not finite is an error at the end only; at
+//!   each step.
+//! - Not probed by the engine kit: the grammar. `'` and `"` are white space
+//!   (`'1+2'*'3'` is 7), `{` is an error, a `+` at the start of a line
+//!   continues it (`1\n+2` is an error), a name can hold `.` and `$`, three
+//!   signs (`a---b`) are an error, and a run of operators of any length is
+//!   read; `'` groups like a parenthesis (9), `"` is an error, `{}` group,
+//!   `\n+` is an addition (3), a name is ASCII letters, digits and `_`, and an
+//!   expression is at most 256 deep.
 //!
 //! `query/tests/selector_agree.rs` checks that the two tools agree on the decks
 //! where they must: there every MOSFET has the same model, L and W in both.

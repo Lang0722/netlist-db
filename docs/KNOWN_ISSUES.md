@@ -67,12 +67,6 @@ The choices that were made without an HSPICE run are not here: they are in
 
 ## Query tool (`netlist-query`)
 
-16. **The two expression engines differ in results** (read). `x/0`, the
-    truth of a tiny value, `exp` of a large argument, `log` at 0,
-    `asin`/`acos` out of range, `pow(0,-1)`, `min`/`max` of more than two
-    arguments: the query tool reports no value or another value where the
-    selector gives the number its doc says was measured on HSPICE. The
-    module doc of `src/eval.rs` lists every difference.
 17. **No far-read caveat** (inferred): the selector records a read more
     than 31 levels above the reader (`HSPICE_READ_REACH`); the query tool
     does not.

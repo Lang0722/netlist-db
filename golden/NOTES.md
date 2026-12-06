@@ -187,6 +187,9 @@ are grouped by topic; within a topic they keep the order in which the probes ran
 - `ut2_subckt_nospace`, `ut2_then_key_nospace`: a conditional value with no space on a `.subckt` line and on an `X` line: the default `k=a>b?1k:2k` gives x1.rc=2k, and the override `k=a<b?5k:6k` gives x2.rc=5k. A `key=value` can follow a conditional value on the line: `.param x=a<b?1k:2k y=3k` gives rx=1k and ry=3k.
 - `f24_hx_53`, `f24_hx_54`, `f24_hx_59` (round f24, `scripts/hspice_kit/rounds/forms24.py`, run again with the listings kept, `.option list`), `ut3_r_number`: on an element line, a conditional value without quotes that starts with a number is that number. `M1 d g 0 0 n l=1u w=2<3`, `w=2>3` and `w=2?3:4` give `w eff` 2.0000, and `rx 1 0 r=2k<3k?4k:5k` and `ry 1 0 r=6k>1k` give rx=2k and ry=6k.
 - `ut2_r_key`, `f24_hx_60`, `ut2_m_names_paren`: REJECTED. On an element line, a conditional value without quotes that starts with a name is read as one name. `rx 1 0 r=a<b?1k:2k` aborts with `**error** (deck.sp:4) Undefined parameter or function definition "a<b?1k:2k" for rx. Please enter a defined name.`, `M1 d g 0 0 n l=1u w=k?j:1` with `... "k?j:1" for m1`, and `M1 d g 0 0 n l=1u w=(k>j)?j:k` with `... "k>j" for m1` (`k=2u`, `j=3u`). The loader gives the Error `trailing_text` and skips the line. R and `M` lines were probed: the other element lines follow by choice (see "Choices not probed").
+- `eng_div_zero`, `eng_zero_div_zero` (kit `scripts/hspice_kit/engines`, run on 2026-12-06, not in `golden/cases`): a division by zero is no error. `1/z` with `.param z=0` gives 1e28, and `z/z` gives 0: `x/0` is `x*1e28`. The model selector computed this before. The query tool (`netlist-expr`) gave no value, and it now gives the same.
+- `eng_tiny_true` (the same kit): in `? :` and `||`, a value is true from an absolute 1e-28: `1e-30 ? 1 : 2` gives 2, `1e-27 ? 1 : 2` gives 1, and `1e-30 || z` gives 0. The model selector read so before. The query tool read every value but 0 as true, and it now reads as HSPICE does.
+- `eng_lt_tol` (the same kit): two values within a relative 1e-13 are equal also for `<` and `>`: `1 < 1+1e-14 ? 1 : 2` and `1+1e-14 > 1 ? 1 : 2` give 2, and `1 == 1+1e-14 ? 1 : 2` gives 1. Both engines read so (the rule of decks `cmp_*`).
 
 ### Built-in and statistical functions
 
@@ -199,6 +202,11 @@ are grouped by topic; within a topic they keep the order in which the probes ran
 - `stat_nominal`: in `.param`, `agauss(1k,0.1k,3)`, `gauss(2k,0.1,3)`, `aunif(3k,0.1k)` and `unif(4k,0.1)` give their nominal values (1k, 2k, 3k, 4k) in `.op`.
 - `stat_direct`: REJECTED. `agauss` used directly in an element expression aborts: `"agauss" function cannot be defined in expressions directly`.
 - `f_limit` (run on 2026-11-07, not in `golden/cases`): a statistical function in quotes in a `.param` value stops too. `.param x='limit(1,0.1)'` aborts with `**error** (deck.sp:3) "limit" function cannot be defined in expressions directly. Please pre-define a parameter for it , then use the parameter in expressions.` The bare form `.param x=limit(1,0.1)` gives 1 (`f_limit_bare`), as in `stat_nominal`. The model selector reads 1 for both forms and gives no message. Only `limit` was run in quotes.
+- `eng_exp_large`, `eng_exp_huge` (kit `scripts/hspice_kit/engines`, run on 2026-12-06, not in `golden/cases`): the argument of `exp` stops at 80. `exp(100)/1e40` gives 5.5406u and `cosh(100)/1e40` gives 2.7703u (`exp(80)`, `cosh(80)`), and `exp(1000)` gives 5.540e34, with no warning. The model selector computed this before. The query tool gave the full value or no value (an overflow), and it now stops the argument at 80 too, also for `sinh`.
+- `eng_log_zero`, `eng_db_zero` (the same kit): `log(z)` with `.param z=0` gives -64.4724 (the logarithm of 1e-28) and `db(z)` gives -560, with no warning. The model selector computed this before. The query tool gave no value, and it now reads `|x|` from 1e-28 on in `log`, `ln`, `log10` and `db`.
+- `eng_asin_range`, `eng_acos_range` (the same kit): `asin(2)` and `acos(-2)` give 0, with a warning: `**warning** (deck.sp:3) Argument of asin can range from -1 to 1. Reset value of asin(  2.00) to zero.` The model selector gives 0 with no message. The query tool gave no value, and it now gives 0 with a caveat.
+- `eng_pow_zero`, `eng_pow_zero_neg` (the same kit): a zero base gives 0 in `pow` and `pwr` for every exponent, as for `**` (`ops2`): `pow(z,0)`, `pow(z,2)`, `pwr(z,0)` and `pow(z,-1)` give 0, with no warning. The model selector computed this before. The query tool gave 1 for `pow(0,0)` and `pwr(0,0)` and no value for `pow(0,-1)`, and it now gives 0.
+- `eng_max_three`, `eng_max_one` (the same kit): REJECTED. `min` and `max` take exactly two arguments: `max(1,2,3)` aborts with `**error** (deck.sp:3) Too many arguments in function call`, and `max(5)` with `**error** (deck.sp:3) Too few arguments in function call`. The query tool gave no value before. The model selector read one or more arguments, and it now gives an error too. (`min(3,1,2)` is in `eng_max_three` after the line that stops the deck, so the listing does not show it.)
 - `stat_in_mos` (Task 13a review probe): REJECTED. `agauss` directly in a MOSFET value (`m1 1 1 0 0 nch w='1u*agauss(1,0.1,3)' l=1u`) aborts as in an R value (`stat_direct`): `**error** (deck.sp:3) "agauss" function cannot be defined in expressions directly.` The check `statistical_in_element` reads every element line (probed for R and M).
 
 ### Subcircuit definitions and the `X` lookup
@@ -636,6 +644,8 @@ The tests in `src/tests/` and `src/eval/tests.rs` name the decks.
 - `DEFL`, `DEFW`, `SCALE`, `SCALM`: the last plain number wins. A value of 0 or less
   gives the default back.
 - Math: see the header of `src/eval.rs`.
+- `min` and `max` take exactly two arguments. The selector read one or more before, and
+  HSPICE stops (decks `eng_max_three`, `eng_max_one` of `scripts/hspice_kit/engines`).
 - A chain of parameters can have any length. netlist-db stopped at 100 before.
 
 ### Differences that stay: HSPICE and netlist-db give different values
@@ -703,7 +713,7 @@ The tests in `src/tests/` and `src/eval/tests.rs` name the decks.
 
 - Duplicate names (`m_name_dup*`, `x_dup_name`, `model_redefined*`, `subckt_redefined*`,
   `inc_twice*`, `lib_twice`), unread undefined names (`unread_undefined_*`, `w=2u + c`).
-- A dot line on line 1 (`o_title_*`), `pi`, `min` and `max` with other than two values,
+- A dot line on line 1 (`o_title_*`), `pi`,
   two signs in front of a value (`--2`, `!-2`), nested parentheses after a key
   (`l=(1u+(2u))`, `l=(max(1u,2u))`), operators as words (`w=(k / 1)`, `l=(k)*(j)`),
   bare `max(...)` on an M line, `1u k^2`, `w=k^2`.
@@ -742,8 +752,10 @@ netlist-db gives L=2u in both.
 
 `int`, `ceil`, `floor`, `trunc`, `nint` and `round` convert through 32 bits in HSPICE
 (`int(3e9)` is -2147483648). `.meas` prints `*.` from 1e100 on and `0.` below 1e-28, but the
-values are still there. The evaluator in `expr/` (query crate) does not follow the math
-rules of this section. `src/eval.rs` (model selector) does.
+values are still there. Neither evaluator converts through 32 bits: `int(3e9)` is 3e9 in
+`expr/` (query tool) and in `src/eval.rs` (model selector). Their other math rules give
+HSPICE's results where it was measured (the header of `src/eval.rs`, and the decks of
+`scripts/hspice_kit/engines`).
 
 ### Large decks
 
