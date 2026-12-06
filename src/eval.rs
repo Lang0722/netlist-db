@@ -54,6 +54,8 @@
 //! - `log`, `log10` and `db` read `|x|` from 1e-28 on, and give the negative of the
 //!   result for `x<0`.
 //! - `asin` and `acos` out of range give 0. `pow(0,y)` and `pwr(0,y)` give 0.
+//! - `min` and `max` take exactly two arguments (decks `eng_max_three`,
+//!   `eng_max_one` of `scripts/hspice_kit/engines`).
 //! - `a--b` and `a++b` are an operator and the sign of `b`. Three signs stop.
 //!
 //! ```
@@ -83,7 +85,6 @@
 //! - `asin` and `acos` out of range give 0; they are an error.
 //! - `pow(0,y)` and `pwr(0,y)` give 0; `pow(0,0)` is 1 and `pow(0,-1)` an error.
 //!   (The operator `**` gives 0 for a zero base in both.)
-//! - `min` and `max` take one or more arguments; exactly two.
 //! - A statistical function evaluates only its first argument; it evaluates
 //!   all, and checks their number.
 //! - A result that is not finite is an error at the end only; at each step.

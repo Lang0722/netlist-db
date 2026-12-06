@@ -176,9 +176,10 @@ pub(super) fn builtin(name: &str, a: &[f64]) -> Option<Result<f64, EvalError>> {
         "fmod" => two(|x, y| x % y),
         "atan2" => two(f64::atan2),
         "hypot" => two(f64::hypot),
-        "min" | "max" if a.is_empty() => Err(arity("1 or more")),
-        "min" => Ok(a.iter().copied().fold(f64::INFINITY, f64::min)),
-        "max" => Ok(a.iter().copied().fold(f64::NEG_INFINITY, f64::max)),
+        // (exactly two arguments: HSPICE stops on others, decks `eng_max_three`,
+        // `eng_max_one`)
+        "min" => two(f64::min),
+        "max" => two(f64::max),
         _ => return None,
     })
 }
