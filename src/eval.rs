@@ -53,7 +53,7 @@
 //! - The argument of `exp` stops at 80 at both ends. `sinh` and `cosh` are computed
 //!   from that `exp` (also decks `eng_exp_large`, `eng_exp_huge`).
 //! - `log`, `log10` and `db` read `|x|` from 1e-28 on, and give the negative of the
-//!   result for `x<0`.
+//!   result for `x<0` (also decks `eng_log_zero`, `eng_db_zero`: `db(0)` is -560).
 //! - `asin` and `acos` out of range give 0. `pow(0,y)` and `pwr(0,y)` give 0.
 //! - `min` and `max` take exactly two arguments (decks `eng_max_three`,
 //!   `eng_max_one` of `scripts/hspice_kit/engines`).
@@ -78,8 +78,6 @@
 //! - The condition of an `.if` line has its own rules here: any value but 0 is
 //!   true, and `<` and `>` compare exactly. `netlist-expr` has no such mode: the
 //!   query tool does not evaluate conditions.
-//! - `log`, `ln`, `log10` and `db` read `|x|` from 1e-28 (`db(0)` is -560); at 0
-//!   they are an error.
 //! - `asin` and `acos` out of range give 0; they are an error.
 //! - `pow(0,y)` and `pwr(0,y)` give 0; `pow(0,0)` is 1 and `pow(0,-1)` an error.
 //!   (The operator `**` gives 0 for a zero base in both.)

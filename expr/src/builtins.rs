@@ -1,7 +1,8 @@
 //! HSPICE built-in functions.
 //!
 //! Semantics follow the HSPICE built-in function table: `sqrt`, `log`,
-//! `log10` and `db` use |x| and keep the sign of x; `pow(x,y)` uses the
+//! `log10` and `db` use |x| and keep the sign of x, and read |x| from 1e-28
+//! on (`log(0)` is the logarithm of 1e-28); `pow(x,y)` uses the
 //! integer part of y; `pwr(x,y)` is |x|**y with the sign of x; `nint` rounds
 //! to the nearest integer (`nint(2.5)` = 3); `db(x)` is 20*log10(x); the
 //! trigonometric and hyperbolic functions use radians; `exp`, `sinh` and
@@ -35,11 +36,11 @@ pub(crate) fn call(name: &str, args: &[f64]) -> Option<Result<(f64, Option<Cavea
     let signed = |x: f64, f: fn(f64) -> f64| x.signum() * f(x.abs());
     let v = match name {
         "sqrt" => one(name, args, |x| signed(x, f64::sqrt)),
-        "log" | "ln" => one(name, args, |x| signed(x, f64::ln)),
-        "log10" => one(name, args, |x| signed(x, f64::log10)),
+        "log" | "ln" => one(name, args, |x| signed_log(x, f64::ln)),
+        "log10" => one(name, args, |x| signed_log(x, f64::log10)),
         "exp" => one(name, args, limited_exp),
         "abs" => one(name, args, f64::abs),
-        "db" => one(name, args, |x| signed(x, |a| 20.0 * a.log10())),
+        "db" => one(name, args, |x| 20.0 * signed_log(x, f64::log10)),
         "int" | "trunc" => one(name, args, f64::trunc),
         "nint" | "round" => one(name, args, f64::round),
         "floor" => one(name, args, f64::floor),
@@ -84,6 +85,17 @@ const EXP_LIMIT: f64 = 80.0;
 /// `exp`, as HSPICE computes it: its argument stops at [`EXP_LIMIT`]
 fn limited_exp(x: f64) -> f64 {
     x.clamp(-EXP_LIMIT, EXP_LIMIT).exp()
+}
+
+/// A logarithm reads a smaller size as this one, as measured (decks
+/// `eng_log_zero`, `eng_db_zero`). The model selector does the same.
+const LOG_FROM: f64 = 1e-28;
+
+/// A logarithm of `|x|`, from [`LOG_FROM`] on, with the negative of the
+/// result for `x < 0`
+fn signed_log(x: f64, log: fn(f64) -> f64) -> f64 {
+    let y = log(x.abs().max(LOG_FROM));
+    if x < 0.0 { -y } else { y }
 }
 
 fn arity(name: &str, args: &[f64], min: usize, max: usize) -> Result<(), EvalError> {
@@ -250,7 +262,7 @@ mod tests {
         assert!(close(val("sin(0)"), 0.0));
         assert!(close(val("COSH(0)"), 1.0));
         // No finite result: an error, not a number.
-        for src in ["db(0)", "asin(2)", "acos(-1.5)"] {
+        for src in ["asin(2)", "acos(-1.5)"] {
             assert!(
                 matches!(eval_str(src, &[]), Err(EvalError::Domain(_))),
                 "{src}"
@@ -364,6 +376,28 @@ mod tests {
         // error
         assert_eq!(val("exp(1000)"), 80f64.exp());
         assert!((val("exp(1000)") - 5.540e34).abs() <= 1e31);
+    }
+
+    #[test]
+    fn eng_log_zero() {
+        // `log(0)` is the logarithm of 1e-28: -64.4724 in deck
+        // `eng_log_zero`, with no error
+        let z = [("z", 0.0)];
+        let got = eval_str("log(z)", &z).unwrap().0;
+        assert!((got + 64.4724).abs() <= 5e-5, "{got}");
+        assert_eq!(got, 1e-28f64.ln());
+        assert_eq!(val("ln(0)"), 1e-28f64.ln());
+        assert!(close(val("log10(0)"), -28.0));
+        assert!(close(val("log10(1e-30)"), -28.0));
+        assert!(close(val("log10(-1e-30)"), 28.0));
+    }
+
+    #[test]
+    fn eng_db_zero() {
+        // `db(0)` is -560 (20 times the `log10` of 1e-28) in deck
+        // `eng_db_zero`
+        let z = [("z", 0.0)];
+        assert!(close(eval_str("db(z)", &z).unwrap().0, -560.0));
     }
 
     #[test]
