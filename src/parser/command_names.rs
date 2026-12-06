@@ -103,9 +103,13 @@ pub(super) const KNOWN_COMMANDS: &[&str] = &[
 /// The commands whose short forms HSPICE reads: the word, the shortest start of
 /// it that names it, and the end of its form (a longer word is another word).
 /// (Measured, decks `ab_*`: `.subc` is `.subckt`, `.subckts` is an unknown
-/// command.)
+/// command. `.co`, `.con`, `.conn` and `.connec` are `.connect`, `.connects`
+/// is an unknown command: decks `connect3_co`, `connect2_con`,
+/// `connect_short_form`, `connect2_connec`, `connect3_connects` of
+/// `scripts/hspice_kit/connect`.)
 const SHORT_FORMS: &[(&str, usize, &str)] = &[
     ("alter", 3, "alter"),
+    ("connect", 2, "connect"),
     ("data", 2, "data"),
     ("else", 3, "else"),
     ("elseif", 5, "elseif"),

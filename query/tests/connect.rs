@@ -708,6 +708,10 @@ fn probe_kit_answers() {
         ("connect_unused_node", "zz", "a"),
         ("connect_if_false", "b", "a"),
         ("connect_if_true", "b", "a"),
+        ("connect_short_form", "b", "a"),
+        ("connect2_con", "b", "a"),
+        ("connect2_connec", "b", "a"),
+        ("connect3_co", "b", "a"),
     ] {
         let net = deck(name);
         assert_eq!(info(&net, "", asked).net, kept, "{name}");
@@ -730,7 +734,7 @@ fn probe_kit_answers() {
         ("connect_one_name", "connect_form"),
         ("connect_three_names", "connect_form"),
         ("connect_key_value", "connect_form"),
-        ("connect_short_form", "unknown_command"),
+        ("connect3_connects", "unknown_command"),
     ] {
         assert_eq!(codes(&deck(name)), [code], "{name}");
     }

@@ -395,8 +395,8 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   allowed), not measured HSPICE runs, and the tool chooses where the
   manual is silent: the kept name of a chain in each order, ground and
   `.global` names on either side, a name that nothing uses, `.if`
-  branches (all read), letter case, short forms (`.conn` is an unknown
-  command). Every answer that depends on it says so in a caveat. A
+  branches (all read), letter case. `.co` to `.connect` are its short
+  forms (measured). Every answer that depends on it says so in a caveat. A
   `.connect` of an `.alter` block is not applied (answers describe the
   first run). `golden/NOTES.md`, "Choices not probed", lists each choice;
   the decks of `scripts/hspice_kit/connect` would settle them.

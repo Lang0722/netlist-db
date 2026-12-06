@@ -179,6 +179,23 @@ async fn connect_parsed() {
 }
 
 #[tokio::test]
+async fn connect_short_forms() {
+    // HSPICE reads `.co` to `.connect` as `.connect`, and `.connects` as an
+    // unknown command (decks `connect3_co`, `connect2_con`,
+    // `connect_short_form`, `connect2_connec`, `connect3_connects` of
+    // `scripts/hspice_kit/connect`)
+    let (parsed, files) = parse_text(
+        "connect_short",
+        ".co a b\n.con c d\n.CONN e f\n.connec g h\n.connects i j\nR1 a 0 1\n",
+    )
+    .await;
+    let (ast, _) = files.build(parsed);
+    let pairs: Vec<(&str, &str)> = ast.connect.iter().map(|c| (c.node1, c.node2)).collect();
+    assert_eq!(pairs, [("a", "b"), ("c", "d"), ("e", "f"), ("g", "h")]);
+    assert_eq!(ast.unknown.len(), 1);
+}
+
+#[tokio::test]
 async fn connect_malformed() {
     // not two node names: none, one, three, a `key=value`, a quoted text.
     // Each line is one error and is skipped, as a `.global` with no name.
