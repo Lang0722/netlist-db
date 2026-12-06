@@ -145,3 +145,31 @@ fn texts_that_stay_errors() {
     assert!(net.resolve_element("x3.rc").is_err());
     assert_eq!(param(&net, "", "ne"), (3.0, texts(&["c", "3"])));
 }
+
+/// A comparison in the `?` part of a conditional value without quotes is
+/// an error, and the parameter has no value: HSPICE rejects
+/// `y=a<b?c>d?4k:5k:6k` and `y=a<b?c>d:6` (decks `ut2_nested_nospace`,
+/// `ut3_then_compare`). It reads a conditional with no comparison there,
+/// and one in parentheses (`ut3_then_nested_q`, `ut2_nested_then_paren`).
+#[test]
+fn no_comparison_in_a_question_part() {
+    let text = "* question part\n\
+        .param a=1 b=2 c=3 d=4 e=1\n\
+        .param y1=a<b?c>d?4k:5k:6k\n\
+        .param y2=a<b?c>d:6\n\
+        .param y3=a<b?e?4k:5k:6k\n\
+        .param y4=a<b?(c>d?4k:5k):6k\n\
+        .end\n";
+    let (_deck, net) = load_text("conditionals_question_part", text);
+    let lines: Vec<_> = all_diags(&net)
+        .into_iter()
+        .filter(|d| d.code == "trailing_text")
+        .map(|d| d.loc.unwrap().line)
+        .collect();
+    assert_eq!(lines, [3, 4]);
+    for name in ["y1", "y2"] {
+        assert!(net.resolve_param("", name).is_err(), "{name}");
+    }
+    assert_eq!(param(&net, "", "y3").0, 4e3);
+    assert_eq!(param(&net, "", "y4").0, 5e3);
+}

@@ -21,7 +21,19 @@
 //!   arithmetic operators and does not start with `*`. An operator is `?`,
 //!   the `:` of an open `?`, a comparison (`<`, `>`, `<=`, `>=`, `==`,
 //!   `!=`), `&&` or `||` ([`cond_operator`]). A lone `=` is not one: it
-//!   starts the next `key=value`.
+//!   starts the next `key=value`. The part between a `?` and its `:` (the
+//!   `?` part) holds no comparison, `&&` or `||` outside parentheses.
+//!
+//! HSPICE rejects a comparison in the `?` part ("Undefined parameter or
+//! function definition "a<b""): `y=a<b?c>d:6` and `y=a<b?c>d?4k:5k:6k`
+//! (decks `ut3_then_compare`, `ut2_nested_nospace`). It reads a
+//! conditional there with no comparison, and a comparison in parentheses:
+//! `y=a<b?c?4k:5k:6k`, `y=a<b?(c>d?4k:5k):6k` (`ut3_then_nested_q`,
+//! `ut2_nested_then_paren`). The `:` part can hold either
+//! (`x=a>b?1k:c<d?2k:3k`, `ut2_nested_else`). `&&` and `||` in the `?` part
+//! follow the comparisons by choice. The parser reads the value up to
+//! the `?` (`a<b`), and the statement fails on the text after it (see
+//! "Errors").
 //!
 //! HSPICE P-2019.06 reads these values on `.param`, `.subckt` and `X`
 //! lines (the decks of `scripts/hspice_kit/unquoted_ternary/`: `ut_nospace`,
@@ -70,9 +82,10 @@
 //! # Errors
 //!
 //! A text that is not one conditional value as a whole (a `?` with no `:`,
-//! an operator with no part after it, a quoted part, a part on the next `+`
-//! line) gives its longest beginning that is one (`a>b` of `a>b?1`), else
-//! the value of the other forms (`a`). The statement cannot place the text
+//! an operator with no part after it, a comparison in a `?` part, a quoted
+//! part, a part on the next `+` line) gives its longest beginning that is
+//! one (`a>b` of `a>b?1`, `a<b` of `a<b?c>d:6`), else the value of the
+//! other forms (`a`). The statement cannot place the text
 //! after it, which is the error "text after the end of the statement". A
 //! `{` or a `}` in quotes is an error too (see [`unquote`]).
 use super::super::lines::plus_line_after;
@@ -336,6 +349,10 @@ impl<'s> CondScan<'s> {
         let Some((op, len)) = cond_operator(&b[self.at..], self.open > 0) else {
             return false;
         };
+        // (a `?` part holds no comparison: see the module doc)
+        if op == CondOp::Binary && self.open > 0 {
+            return false;
+        }
         let from = self.at + len;
         let Some(part) = cond_part(&self.s[from..]) else {
             return false;

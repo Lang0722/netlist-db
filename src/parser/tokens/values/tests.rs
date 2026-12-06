@@ -86,6 +86,30 @@ fn a_space_ends_a_conditional() {
     }
 }
 
+/// A `?` part holds no comparison, `&&` or `||` outside parentheses:
+/// HSPICE rejects `y=a<b?c>d?4k:5k:6k` and `y=a<b?c>d:6` (decks
+/// `ut2_nested_nospace`, `ut3_then_compare`), and reads a conditional with
+/// no comparison there, or one in parentheses (`ut3_then_nested_q`,
+/// `ut2_nested_then_paren`). The `:` part can hold a comparison
+/// (`ut2_nested_else`).
+#[test]
+fn no_comparison_in_a_question_part() {
+    for (s, value, rest) in [
+        ("a<b?c>d?4k:5k:6k", "a<b", "?c>d?4k:5k:6k"),
+        ("a<b?c>d:6", "a<b", "?c>d:6"),
+        ("a<b?c<=d:6", "a<b", "?c<=d:6"),
+        ("a<b?c&&d:6", "a<b", "?c&&d:6"),
+        ("a?b?c||d:e:f", "a", "?b?c||d:e:f"),
+        ("a>b?1:c?d>e:f", "a>b?1:c", "?d>e:f"),
+        ("a<b?c?4k:5k:6k", "a<b?c?4k:5k:6k", ""),
+        ("a<b?(c>d?4k:5k):6k", "a<b?(c>d?4k:5k):6k", ""),
+        ("a<b?!c:6", "a<b?!c:6", ""),
+        ("a>b?1k:c<d?2k:3k", "a>b?1k:c<d?2k:3k", ""),
+    ] {
+        assert_eq!(read(s), Some((value.to_owned(), rest)), "{s:?}");
+    }
+}
+
 /// A text that is not a conditional as a whole: its longest beginning
 /// that is one, else the value read before conditionals. The text after
 /// it is what the statement cannot place, as before.
