@@ -402,10 +402,13 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   caveat. A `.connect` of an `.alter` block is not applied (answers
   describe the first run). `golden/NOTES.md` has the findings ("Nodes and
   nets") and the choices that remain ("Choices not probed").
-- A conditional value without quotes (`.param y = a > b ? 10 : 20`) is
-  read as the whole expression, but HSPICE was not asked about these forms:
-  `golden/NOTES.md`, "Choices not probed", says what the parser reads, and
-  `scripts/hspice_kit/unquoted_ternary/` holds the decks that would ask.
+- A conditional value without quotes follows HSPICE P-2019.06 on `.param`,
+  `.subckt`, `X`, R and `M` lines (the decks of
+  `scripts/hspice_kit/unquoted_ternary/`): `.param y=a>b?10:20` is the
+  whole expression, and a space before an operator
+  (`.param y = a > b ? 10 : 20`) is the Error `trailing_text`. `.option`,
+  `.model` and the other element lines follow the same rules by choice:
+  `golden/NOTES.md`, "Choices not probed".
 - A `.param` item with a name and no value (`.param a`, `.param a=`, `a`
   of `.param b=2k a= c=3k`) is skipped with the Warning `param_no_value`,
   and the other items of its statement are read. HSPICE was not asked

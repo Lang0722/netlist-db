@@ -24,17 +24,6 @@
 //!   starts the next `key=value`. The part between a `?` and its `:` (the
 //!   `?` part) holds no comparison, `&&` or `||` outside parentheses.
 //!
-//! HSPICE rejects a comparison in the `?` part ("Undefined parameter or
-//! function definition "a<b""): `y=a<b?c>d:6` and `y=a<b?c>d?4k:5k:6k`
-//! (decks `ut3_then_compare`, `ut2_nested_nospace`). It reads a
-//! conditional there with no comparison, and a comparison in parentheses:
-//! `y=a<b?c?4k:5k:6k`, `y=a<b?(c>d?4k:5k):6k` (`ut3_then_nested_q`,
-//! `ut2_nested_then_paren`). The `:` part can hold either
-//! (`x=a>b?1k:c<d?2k:3k`, `ut2_nested_else`). `&&` and `||` in the `?` part
-//! follow the comparisons by choice. The parser reads the value up to
-//! the `?` (`a<b`), and the statement fails on the text after it (see
-//! "Errors").
-//!
 //! HSPICE P-2019.06 reads these values on `.param`, `.subckt` and `X`
 //! lines (the decks of `scripts/hspice_kit/unquoted_ternary/`: `ut_nospace`,
 //! `ut_compare_ops`, `ut2_logic_nospace`, `ut2_paren_nospace`,
@@ -43,6 +32,17 @@
 //! by choice (HSPICE was not asked about these two). An element line other
 //! than `X` rejects most of them: see "Element lines".
 //!
+//! HSPICE rejects a comparison in the `?` part ("Undefined parameter or
+//! function definition "a<b""): `y=a<b?c>d:6` and `y=a<b?c>d?4k:5k:6k`
+//! (decks `ut3_then_compare`, `ut2_nested_nospace`). It reads a
+//! conditional there with no comparison, and a comparison in parentheses:
+//! `y=a<b?c?4k:5k:6k`, `y=a<b?(c>d?4k:5k):6k` (`ut3_then_nested_q`,
+//! `ut2_nested_then_paren`). The `:` part can hold either
+//! (`x=a>b?1k:c<d?2k:3k`, `ut2_nested_else`). `&&` and `||` in the `?` part
+//! follow the comparisons by choice. The parser reads the value up to the
+//! first `?` (`a<b`), and the statement fails on the text after it (see
+//! "Errors").
+//!
 //! # Where a value ends
 //!
 //! At the first character that its form does not read: a space, a `,`, a
@@ -50,7 +50,8 @@
 //! comment, decks `cm_dollar_*`), or the end of the line. A group in
 //! parentheses closes on its line, except in [`formula`], where it goes on
 //! on the next `+` line. A conditional value ends after the last part that
-//! no operator follows, so a `key=value` can follow it (`ut2_then_key_nospace`).
+//! no operator follows, so a `key=value` can follow it
+//! (`ut2_then_key_nospace`).
 //!
 //! # A space before an operator
 //!
@@ -91,8 +92,8 @@
 //! `f24_hx_53`, `f24_hx_54`, `f24_hx_59`, `ut3_r_number`). Any other word
 //! is a name that is not defined, and HSPICE stops: `rx 1 0 r=a<b?1k:2k`,
 //! `w=k?j:1` and `w=(k>j)?j:k` on an `M` line give "Undefined parameter or
-//! function definition "a<b?1k:2k"" (and `"k?j:1"`, `"k>j"`; decks
-//! `ut2_r_key`, `f24_hx_60`, `ut2_m_names_paren`).
+//! function definition "a<b?1k:2k"" (and `"k?j:1"`, `"k>j"`), decks
+//! `ut2_r_key`, `f24_hx_60` and `ut2_m_names_paren`.
 //!
 //! The parser reads the value as on other lines, then the element line
 //! checks it: a value with an operator outside parentheses and no quotes
@@ -110,9 +111,9 @@
 //! an operator with no part after it, a comparison in a `?` part, a quoted
 //! part, a part on the next `+` line) gives its longest beginning that is
 //! one (`a>b` of `a>b?1`, `a<b` of `a<b?c>d:6`), else the value of the
-//! other forms (`a`). The statement cannot place the text
-//! after it, which is the error "text after the end of the statement". A
-//! `{` or a `}` in quotes is an error too (see [`unquote`]).
+//! other forms (`a`). The statement cannot place the text after it, which
+//! is the error "text after the end of the statement". A `{` or a `}` in
+//! quotes is an error too (see [`unquote`]).
 use super::super::lines::plus_line_after;
 use super::words::{dquote, float_unit, is_formula, quoted};
 use super::{past, raw_span};
