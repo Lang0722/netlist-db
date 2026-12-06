@@ -4,7 +4,8 @@
 //! `log10` and `db` use |x| and keep the sign of x; `pow(x,y)` uses the
 //! integer part of y; `pwr(x,y)` is |x|**y with the sign of x; `nint` rounds
 //! to the nearest integer (`nint(2.5)` = 3); `db(x)` is 20*log10(x); the
-//! trigonometric and hyperbolic functions use radians. The statistical
+//! trigonometric and hyperbolic functions use radians; `exp`, `sinh` and
+//! `cosh` read their argument up to 80 at both ends. The statistical
 //! functions return their nominal (first) argument, as `.op` without Monte
 //! Carlo does. Golden cases `funcs`, `funcs_neg` and `funcs_extra` check
 //! these against HSPICE. `ln`, `trunc`, `round` (half away from zero),
@@ -36,7 +37,7 @@ pub(crate) fn call(name: &str, args: &[f64]) -> Option<Result<(f64, Option<Cavea
         "sqrt" => one(name, args, |x| signed(x, f64::sqrt)),
         "log" | "ln" => one(name, args, |x| signed(x, f64::ln)),
         "log10" => one(name, args, |x| signed(x, f64::log10)),
-        "exp" => one(name, args, f64::exp),
+        "exp" => one(name, args, limited_exp),
         "abs" => one(name, args, f64::abs),
         "db" => one(name, args, |x| signed(x, |a| 20.0 * a.log10())),
         "int" | "trunc" => one(name, args, f64::trunc),
@@ -50,8 +51,8 @@ pub(crate) fn call(name: &str, args: &[f64]) -> Option<Result<(f64, Option<Cavea
         "acos" => one(name, args, f64::acos),
         "atan" => one(name, args, f64::atan),
         "atan2" => two(name, args, f64::atan2),
-        "sinh" => one(name, args, f64::sinh),
-        "cosh" => one(name, args, f64::cosh),
+        "sinh" => one(name, args, |x| (limited_exp(x) - limited_exp(-x)) / 2.0),
+        "cosh" => one(name, args, |x| (limited_exp(x) + limited_exp(-x)) / 2.0),
         "tanh" => one(name, args, f64::tanh),
         "asinh" => one(name, args, f64::asinh),
         "acosh" => one(name, args, f64::acosh),
@@ -73,6 +74,16 @@ pub(crate) fn call(name: &str, args: &[f64]) -> Option<Result<(f64, Option<Cavea
         _ => return None,
     };
     Some(v.map(|v| (v, None)))
+}
+
+/// `exp`, `sinh` and `cosh` read their argument up to this size, at both
+/// ends, as measured (decks `eng_exp_large`, `eng_exp_huge` of
+/// `scripts/hspice_kit/engines`). The model selector does the same.
+const EXP_LIMIT: f64 = 80.0;
+
+/// `exp`, as HSPICE computes it: its argument stops at [`EXP_LIMIT`]
+fn limited_exp(x: f64) -> f64 {
+    x.clamp(-EXP_LIMIT, EXP_LIMIT).exp()
 }
 
 fn arity(name: &str, args: &[f64], min: usize, max: usize) -> Result<(), EvalError> {
@@ -326,6 +337,33 @@ mod tests {
         let mut names = super::NAMES.to_vec();
         names.sort_unstable();
         assert_eq!(arms, names);
+    }
+
+    #[test]
+    fn eng_exp_large() {
+        // `exp(100)/1e40` and `cosh(100)/1e40` give 5.5406u and 2.7703u in
+        // deck `eng_exp_large`: the argument stops at 80
+        let near = |src: &str, want: f64| {
+            let got = val(src);
+            assert!(
+                (got - want).abs() <= 5e-5 * want,
+                "{src}: got {got}, want {want}"
+            );
+        };
+        near("exp(100)/1e40", 5.5406e-6);
+        near("cosh(100)/1e40", 2.7703e-6);
+        near("sinh(100)/1e40", 2.7703e-6);
+        assert_eq!(val("exp(100)"), 80f64.exp());
+        assert_eq!(val("exp(-100)"), (-80f64).exp());
+        assert!(close(val("exp(1)"), std::f64::consts::E));
+    }
+
+    #[test]
+    fn eng_exp_huge() {
+        // `exp(1000)` is `exp(80)`, 5.540e34 in deck `eng_exp_huge`, with no
+        // error
+        assert_eq!(val("exp(1000)"), 80f64.exp());
+        assert!((val("exp(1000)") - 5.540e34).abs() <= 1e31);
     }
 
     #[test]
