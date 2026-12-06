@@ -25,16 +25,13 @@ const DECK: &str = "* conditionals\n\
     x1 1 0 sub\n\
     x2 1 0 sub k=a<b?70:80\n\
     x3 1 0 sub k = a<b?700:800 $ c\n\
-    r6 1 0 r=a>b?1:2\n\
-    r7 1 0 r=a<b?5k:6k tc1=0\n\
-    c1 1 0 c=a<b?1p:2p\n\
-    v1 1 0 dc=a<b?1:2\n\
-    e1 1 0 2 0 3 m=a>b?2:3\n\
-    m1 d g s b nch l=a<b?1u:2u w=a<b?3u:4u\n\
-    m2 d g s b nch l=(a>b)?1u:2u w=1u\n";
+    r6 1 0 r='a>b?1:2'\n\
+    m1 d g s b nch l='a<b?1u:2u' w=1u\n";
 
 /// Each statement that reads `key=value` reads the whole expression, with no
-/// diagnostic, and the printed deck reads the same.
+/// diagnostic, and the printed deck reads the same. (An element line other
+/// than `X` reads one in quotes only: see
+/// [`element_lines_read_one_word`].)
 #[tokio::test]
 async fn statements_read_conditional_values() {
     let (_dir, parsed, files) = parse_deck(&[("deck.sp", DECK)]).await;
@@ -63,12 +60,7 @@ async fn statements_read_conditional_values() {
         "x2 1 0 sub k='a<b?70:80'",
         "x3 1 0 sub k='a<b?700:800'",
         "r6 1 0 'a>b?1:2'",
-        "r7 1 0 'a<b?5k:6k' tc1=",
-        "c1 1 0 'a<b?1p:2p'",
-        "v1 1 0 'a<b?1:2'",
-        "e1 1 0 2 0 3.0000000e0 m='a>b?2:3'",
-        "m1 d g s b nch l='a<b?1u:2u' w='a<b?3u:4u'",
-        "m2 d g s b nch l='(a>b)?1u:2u'",
+        "m1 d g s b nch l='a<b?1u:2u'",
     ] {
         assert!(printed.contains(item), "{item} not in:\n{printed}");
     }
@@ -168,6 +160,63 @@ async fn an_operator_after_a_space_is_an_error() {
     assert!(printed.contains("ne='c' !='d'"), "{printed}");
 }
 
+/// On an element line other than `X`, HSPICE reads a conditional value
+/// without quotes as one word. A word that starts with a number is that
+/// number (decks `ut3_r_number`, `f24_hx_53`, `f24_hx_54`, `f24_hx_59`).
+/// Any other word is a name that is not defined, and HSPICE stops (decks
+/// `ut2_r_key`, `f24_hx_60`, `ut2_m_names_paren`): the line is an error,
+/// and it is skipped. R and M lines were probed; the others follow.
+#[tokio::test]
+async fn element_lines_read_one_word() {
+    let text = "* element lines\n\
+        .param a=1 b=2 k=2u j=3u\n\
+        r1 1 0 r=a<b?1k:2k\n\
+        r2 1 0 r=a<b?5k:6k tc1=0\n\
+        c1 1 0 c=a<b?1p:2p\n\
+        l1 1 0 l=!a\n\
+        v1 1 0 dc=a<b?1:2\n\
+        i1 1 0 ac=a<b?1:2\n\
+        e1 1 0 2 0 3 m=a>b?2:3\n\
+        d1 1 0 dmod area=a&&b\n\
+        q1 1 2 0 qmod area=a||b\n\
+        m1 d g 0 0 nch l=1u w=k?j:1\n\
+        m2 d g 0 0 nch l=1u w=(k>j)?j:k\n\
+        m3 d g 0 0 nch l=a==b?1u:2u w=1u\n\
+        k1 l7 l8 k=a<b?0.5:0.6\n\
+        r3 1 0 r=2k<3k?4k:5k\n\
+        r4 1 0 r=6k>1k\n\
+        m4 d g 0 0 nch l=1u w=2<3\n\
+        m5 d g 0 0 nch l=1u w=2>3\n\
+        m6 d g 0 0 nch l=1u w=2?3:4\n\
+        r5 1 0 r='a<b?1k:2k'\n\
+        r6 1 0 r=(a<b?7k:8k)\n";
+    let (_dir, parsed, files) = parse_deck(&[("deck.sp", text)]).await;
+    let errors = (3..=15).map(|line| diag("Trailing", line));
+    assert_eq!(diagnostics(&parsed), errors.collect::<Vec<_>>());
+    let (ast, _) = files.build(parsed);
+    let printed = format!("{ast}");
+    for item in [
+        "r3 1 0 2.0000000e3",
+        "r4 1 0 6.0000000e3",
+        "m4 d g 0 0 nch l=1.0000000e-6 w=2.0000000e0",
+        "m5 d g 0 0 nch l=1.0000000e-6 w=2.0000000e0",
+        "m6 d g 0 0 nch l=1.0000000e-6 w=2.0000000e0",
+        "r5 1 0 'a<b?1k:2k'",
+        "r6 1 0 '(a<b?7k:8k)'",
+    ] {
+        assert!(printed.contains(item), "{item} not in:\n{printed}");
+    }
+    assert!(printed.contains("\nr3 "), "{printed}");
+    for name in [
+        "r1", "r2", "c1", "l1", "v1", "i1", "e1", "d1", "q1", "m1", "m2", "m3", "k1",
+    ] {
+        assert!(
+            !printed.contains(&format!("\n{name} ")),
+            "{name}: {printed}"
+        );
+    }
+}
+
 /// The model selector evaluates the values, also at the top of an `.if`
 /// block, and an unquoted conditional chooses the bin.
 #[tokio::test]
@@ -180,11 +229,12 @@ async fn conditionals_choose_the_bin() {
         .model nch.2 nmos level=54 lmin=0.1u lmax=1u wmin=1u wmax=10u\n\
         .subckt inv d g s b sel=1 lx=sel>0?0.5u:2u\n\
         m1 d g s b nch l=lx w=ww\n\
-        m2 d g s b nch l=sel<1?0.5u:2u w=ww\n\
+        .param l2=sel<1?0.5u:2u l3=sel==1?0.5u:2u l4=sel!=1?0.5u:2u\n\
+        m2 d g s b nch l=l2 w=ww\n\
         .if (sel == 1)\n\
-        m3 d g s b nch l=sel==1?0.5u:2u w=2u\n\
+        m3 d g s b nch l=l3 w=2u\n\
         .else\n\
-        m4 d g s b nch l=sel!=1?0.5u:2u w=2u\n\
+        m4 d g s b nch l=l4 w=2u\n\
         .endif\n\
         .ends\n\
         m0 d g s b nch l=ll w=ww\n\

@@ -488,8 +488,9 @@ pub(crate) fn keywords(text: &str, from: usize, key: &str) -> Option<((usize, us
 
 /// Whether the `=` at byte `at` of `b` is in a comparison, `==`, `<=`, `>=`
 /// or `!=`, and so is not the `=` of a `key=value`. In a value it is an
-/// operator of a conditional value without quotes (`m=r==1k?1:2`,
-/// `r=a<=b?1:2`): `netlist_db`'s parser reads it in the value. In the place
+/// operator of a conditional value without quotes (`m=2==1k?1:2`,
+/// `r=1<=2?1:2`): `netlist_db`'s parser reads it in the value, and on an
+/// element line it keeps the number at the start (2, 1). In the place
 /// of a key the parser reads no `key` there either: the `<`, `>` or `!`
 /// before the `=` is a character of the name (`r<=1k` is the key `r<`),
 /// and `r==1k` has no value after its `=`.

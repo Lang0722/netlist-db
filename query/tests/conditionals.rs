@@ -26,11 +26,11 @@ const DECK: &str = "* conditionals\n\
     x1 1 0 sub\n\
     x2 1 0 sub k=a<b?70:80\n\
     x3 1 0 sub k = a<b?700:800 $ c\n\
-    r6 1 0 r=a>b?1:2\n\
-    r7 1 0 r = a<b?5k:6k tc1=0\n\
-    r8 1 0 r=1k m = r==1k?1:2\n\
-    c1 1 0 c=a<b?1p:2p\n\
-    v1 1 0 dc=a<b?1:2\n\
+    r6 1 0 r='a>b?1:2'\n\
+    r7 1 0 r = 6k>1k tc1=0\n\
+    r8 1 0 r=1k m = 2==1k?1:2\n\
+    c1 1 0 c='a<b?1p:2p'\n\
+    v1 1 0 dc='a<b?1:2'\n\
     .end\n";
 
 /// The value of `r` and the texts of its chain, and no caveat.
@@ -89,11 +89,10 @@ fn values_chains_and_no_caveats() {
         elem(&net, "x3.r1", "r"),
         (700.0, texts(&["k", "a<b?700:800", "1", "2"]))
     );
+    // an element line other than `X` reads a conditional in quotes, and a
+    // word that starts with a number as that number (deck `ut3_r_number`)
     assert_eq!(elem(&net, "r6", "r"), (2.0, texts(&["a>b?1:2", "1", "2"])));
-    assert_eq!(
-        elem(&net, "r7", "r"),
-        (5e3, texts(&["a<b?5k:6k", "1", "2"]))
-    );
+    assert_eq!(elem(&net, "r7", "r").0, 6e3);
     assert_eq!(elem(&net, "r7", "tc1"), (0.0, texts(&["0"])));
     assert_eq!(
         elem(&net, "c1", "c"),
@@ -103,11 +102,49 @@ fn values_chains_and_no_caveats() {
 }
 
 /// The `==` of a conditional is not a `key=`: the `r=1k` of `r8` keeps its
-/// text as written.
+/// text as written, and `m` is the number at its start.
 #[test]
 fn equality_is_not_a_key() {
     let (_deck, net) = load_text("conditionals_eq", DECK);
     assert_eq!(elem(&net, "r8", "r"), (1e3, texts(&["1k"])));
+    assert_eq!(elem(&net, "r8", "m").0, 2.0);
+}
+
+/// On an element line other than `X`, HSPICE reads a conditional value
+/// without quotes as one word: a name that is not defined (decks
+/// `ut2_r_key`, `f24_hx_60`, `ut2_m_names_paren`), so it stops, or the
+/// number at its start (`ut3_r_number`, `f24_hx_53`, `f24_hx_54`,
+/// `f24_hx_59`). The query tool gives the Error `trailing_text` for the
+/// first, and the element is not there.
+#[test]
+fn element_lines_read_one_word() {
+    let text = "* element lines\n\
+        .param a=1 b=2 k=2u j=3u\n\
+        .model nch nmos level=54\n\
+        rx 1 0 r=a<b?1k:2k\n\
+        m1 d g 0 0 nch l=1u w=k?j:1\n\
+        m2 d g 0 0 nch l=1u w=(k>j)?j:k\n\
+        r3 1 0 r=2k<3k?4k:5k\n\
+        r4 1 0 r=6k>1k\n\
+        m4 d g 0 0 nch l=1u w=2<3\n\
+        m5 d g 0 0 nch l=1u w=2>3\n\
+        m6 d g 0 0 nch l=1u w=2?3:4\n\
+        .end\n";
+    let (_deck, net) = load_text("conditionals_elements", text);
+    let lines: Vec<_> = all_diags(&net)
+        .into_iter()
+        .filter(|d| d.code == "trailing_text")
+        .map(|d| d.loc.unwrap().line)
+        .collect();
+    assert_eq!(lines, [4, 5, 6]);
+    for path in ["rx", "m1", "m2"] {
+        assert!(net.resolve_element(path).is_err(), "{path}");
+    }
+    assert_eq!(elem(&net, "r3", "r").0, 2e3);
+    assert_eq!(elem(&net, "r4", "r").0, 6e3);
+    for path in ["m4", "m5", "m6"] {
+        assert_eq!(elem(&net, path, "w").0, 2.0, "{path}");
+    }
 }
 
 /// A text that is not a conditional as a whole is skipped with the load

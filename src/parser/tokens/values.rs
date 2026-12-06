@@ -39,7 +39,9 @@
 //! lines (the decks of `scripts/hspice_kit/unquoted_ternary/`: `ut_nospace`,
 //! `ut_compare_ops`, `ut2_logic_nospace`, `ut2_paren_nospace`,
 //! `ut2_nested_else`, `ut2_subckt_nospace`). The parser reads them after
-//! the `=` of every `key=value`.
+//! the `=` of every `key=value`, and `.option` and `.model` lines keep them
+//! by choice. An element line other than `X` rejects most of them: see
+//! "Element lines".
 //!
 //! # Where a value ends
 //!
@@ -78,6 +80,28 @@
 //! So the statement fails with "text after the end of the statement", and
 //! it gives no value. A `!=` after a space reads as a parameter named `!`,
 //! as before.
+//!
+//! # Element lines
+//!
+//! On an element line other than `X`, HSPICE reads a conditional value
+//! without quotes as one word. A word that starts with a number is that
+//! number: `w=2<3`, `w=2>3` and `w=2?3:4` on an `M` line give 2, and
+//! `r=2k<3k?4k:5k` and `r=6k>1k` on an R line give 2k and 6k (decks
+//! `f24_hx_53`, `f24_hx_54`, `f24_hx_59`, `ut3_r_number`). Any other word
+//! is a name that is not defined, and HSPICE stops: `rx 1 0 r=a<b?1k:2k`,
+//! `w=k?j:1` and `w=(k>j)?j:k` on an `M` line give "Undefined parameter or
+//! function definition "a<b?1k:2k"" (and `"k?j:1"`, `"k>j"`; decks
+//! `ut2_r_key`, `f24_hx_60`, `ut2_m_names_paren`).
+//!
+//! The parser reads the value as on other lines, then the element line
+//! checks it: a value with an operator outside parentheses and no quotes
+//! becomes the number at its start ([`crate::instance::plain_word`]), or
+//! else the line fails with "text after the end of the statement" at the
+//! operator, and it gives no element. R and `M` lines were probed. C, L,
+//! V, I, E, F, G, H, D, Q and K lines, and the lines of other letters,
+//! follow by choice. A value in quotes, or with the operators inside
+//! parentheses (`r=(a<b?1k:2k)`, read before the conditional values), is
+//! not checked.
 //!
 //! # Errors
 //!
@@ -384,6 +408,23 @@ fn conditional_end(s: &str, first: FirstPart) -> Option<usize> {
     let mut scan = CondScan::first_part(s, first)?;
     while scan.step() {}
     scan.end
+}
+
+/// The byte of the first operator of a conditional value outside
+/// parentheses in `text`, a value without quotes that [`group_value`]
+/// read. Only the reader of conditional values reads such a character
+/// there. `None` when there is none, as in `(a>b?1:2)*3`.
+pub(in crate::parser) fn conditional_operator_at(text: &str) -> Option<usize> {
+    let mut depth = 0_usize;
+    for (at, c) in text.bytes().enumerate() {
+        match c {
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b'?' | b'<' | b'>' | b'!' | b'&' | b'|' | b'=' if depth == 0 => return Some(at),
+            _ => {}
+        }
+    }
+    None
 }
 
 /// The conditional value at the start of `start` (see the module doc), when
