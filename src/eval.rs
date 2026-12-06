@@ -43,7 +43,8 @@
 //! Comparisons and truth, as measured (decks `cmp_*`, `eq_edge`, `tr_*`, `xo_*`):
 //! - Two values within a relative 1e-13 are equal, for all six comparisons.
 //!   There is no absolute margin: `1e-300==0` is false.
-//! - A value is true from an absolute 1e-28. `!x` is true only for 0.
+//! - A value is true from an absolute 1e-28 (also deck `eng_tiny_true`). `!x`
+//!   is true only for 0.
 //! - The condition of an `.if` line differs, also in the parameters it reads:
 //!   `<` and `>` compare exactly, and any value that is not 0 is true.
 //! - `x/0` is `x*1e28`, and `0/0` is 0 (decks `eng_div_zero`, `eng_zero_div_zero`).
@@ -74,9 +75,9 @@
 //! results on some inputs, and which of them HSPICE agrees with in each case
 //! is still open. So they are not merged. The differences, here first and
 //! `netlist-expr` second:
-//! - A value is true (for `?:`, `&&`, `||`) from an absolute 1e-28, and in an
-//!   `.if` condition when it is not 0, with `<` and `>` exact there; it is true
-//!   when not 0, and `<`, `>` always have the 1e-13 tolerance.
+//! - The condition of an `.if` line has its own rules here: any value but 0 is
+//!   true, and `<` and `>` compare exactly. `netlist-expr` has no such mode: the
+//!   query tool does not evaluate conditions.
 //! - `exp` (and `sinh`, `cosh`) reads its argument up to 80; it overflows to an
 //!   error.
 //! - `log`, `ln`, `log10` and `db` read `|x|` from 1e-28 (`db(0)` is -560); at 0

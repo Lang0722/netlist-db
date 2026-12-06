@@ -100,7 +100,7 @@ fn eval_into<E: Env + ?Sized>(
             l,
             r,
         } => {
-            let v = eval_into(l, env, caveats)? != 0.0 && eval_into(r, env, caveats)? != 0.0;
+            let v = is_true(eval_into(l, env, caveats)?) && is_true(eval_into(r, env, caveats)?);
             Ok(truth(v))
         }
         Expr::Binary {
@@ -108,7 +108,7 @@ fn eval_into<E: Env + ?Sized>(
             l,
             r,
         } => {
-            let v = eval_into(l, env, caveats)? != 0.0 || eval_into(r, env, caveats)? != 0.0;
+            let v = is_true(eval_into(l, env, caveats)?) || is_true(eval_into(r, env, caveats)?);
             Ok(truth(v))
         }
         Expr::Binary { op, l, r } => {
@@ -132,7 +132,7 @@ fn eval_into<E: Env + ?Sized>(
             finite(v, || format!("{a} {op} {b} is not a finite number"))
         }
         Expr::Ternary { c, t, f } => {
-            if eval_into(c, env, caveats)? != 0.0 {
+            if is_true(eval_into(c, env, caveats)?) {
                 eval_into(t, env, caveats)
             } else {
                 eval_into(f, env, caveats)
@@ -145,6 +145,17 @@ fn eval_into<E: Env + ?Sized>(
 /// as measured (decks `eng_div_zero`, `eng_zero_div_zero` of
 /// `scripts/hspice_kit/engines`). The model selector does the same.
 const DIVIDE_BY_ZERO: f64 = 1e28;
+
+/// A value is true in `? :`, `&&` and `||` from this absolute size, as
+/// measured (deck `eng_tiny_true` of `scripts/hspice_kit/engines`). The
+/// model selector does the same. `!x` is true only for 0.
+const TRUE_FROM: f64 = 1e-28;
+
+/// Whether `v` is true in `? :`, `&&` and `||`: from [`TRUE_FROM`] on
+#[inline]
+fn is_true(v: f64) -> bool {
+    v.abs() >= TRUE_FROM
+}
 
 /// Whether two values count as equal in a comparison. As measured, HSPICE
 /// treats two values within a relative 1e-13 as equal, for all six
@@ -380,6 +391,22 @@ mod tests {
         // `0/0` is 0 (`0*1e28`): deck `eng_zero_div_zero` gives 0 for `z/z`
         let z = [("z", 0.0)];
         assert_eq!(eval_str("z/z", &z).unwrap().0, 0.0);
+    }
+
+    #[test]
+    fn eng_tiny_true() {
+        // a value is true from an absolute 1e-28: deck `eng_tiny_true` gives
+        // 2 for `1e-30 ? 1 : 2`, 1 for `1e-27 ? 1 : 2` and 0 for `1e-30 || z`
+        let z = [("z", 0.0)];
+        assert_eq!(val("1e-30 ? 1 : 2"), 2.0);
+        assert_eq!(val("1e-27 ? 1 : 2"), 1.0);
+        assert_eq!(eval_str("1e-30 || z", &z).unwrap().0, 0.0);
+        assert_eq!(val("-1e-27 ? 1 : 2"), 1.0);
+        assert_eq!(val("1e-28 && 1"), 1.0);
+        assert_eq!(val("1e-29 && 1"), 0.0);
+        // `!` is true only for 0
+        assert_eq!(val("!1e-30"), 0.0);
+        assert_eq!(val("!0"), 1.0);
     }
 
     #[test]
