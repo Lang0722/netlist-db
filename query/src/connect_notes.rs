@@ -10,8 +10,8 @@
 //! other caveats of the later runs in `crate::other_runs`). The rule
 //! itself is in `crate::netkey` (module `connect`); the diagnostics of the
 //! forms of a statement are written where they are found
-//! (`crate::lower`, `crate::rejects`). Each sentence says that the rule is
-//! the HSPICE manual's and was not probed.
+//! (`crate::lower`, `crate::rejects`). Each sentence says where its rule
+//! comes from: a deck that HSPICE ran, or the manual.
 
 use crate::{
     Netlist,
@@ -21,9 +21,8 @@ use crate::{
     show::capped_list,
 };
 
-/// The rule, as the caveats of the answers cite it.
-pub(crate) const RULE: &str =
-    "the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed";
+/// The rule of the kept node, as the caveats of the answers cite it.
+pub(crate) const RULE: &str = "HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks of `scripts/hspice_kit/connect`";
 
 /// How a diagnostic of the form of a `.connect` statement says that its
 /// rule is the manual's.

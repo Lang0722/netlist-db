@@ -278,13 +278,13 @@ fn is_zero(n: &usize) -> bool {
 }
 
 /// A `.connect node1 node2` statement: HSPICE evaluates the two nodes as
-/// one node, `node1` replacing `node2` (as the HSPICE manual says; not
-/// probed). See [`NetInfo`] for how the connectivity answers read it.
+/// one node. The joined net keeps `node1` of its first statement
+/// (measured). See [`NetInfo`] for how the connectivity answers read it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ConnectStmt {
-    /// The node that HSPICE keeps, as written.
+    /// The first node, as written.
     pub node1: String,
-    /// The node that it replaces, as written.
+    /// The second node, as written.
     pub node2: String,
     pub loc: Loc,
     /// The `.alter` block (from 1) that holds the statement: it joins the

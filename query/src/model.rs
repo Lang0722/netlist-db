@@ -350,8 +350,8 @@ pub(crate) struct Element {
 }
 
 /// A `.connect node1 node2` statement of a definition: HSPICE evaluates
-/// the two nodes as one node, `node1` replacing `node2` (the rule of the
-/// nets it joins is in `crate::netkey`, module `connect`).
+/// the two nodes as one node (the rule of the nets it joins and of the
+/// name they keep is in `crate::netkey`, module `connect`).
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ConnectDef {
     pub(crate) node1: Sym,

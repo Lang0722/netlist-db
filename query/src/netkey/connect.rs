@@ -3,29 +3,36 @@
 //! each joined net holds; and what is wrong with the form of one statement
 //! ([`connect_problem`]).
 //!
-//! `.connect node1 node2` makes HSPICE evaluate the two nodes as one node,
-//! `node1` replacing `node2`. This is the HSPICE manual's rule, as far as
-//! it is known; no form of it was run in HSPICE (`golden/NOTES.md`,
-//! "Choices not probed", `.connect`, and the decks of
-//! `scripts/hspice_kit/connect/`). The statements of the first run are
-//! applied in document order, each to the nets that the statements before
-//! it made, so a joined net keeps the name that the net of `node1` has:
+//! `.connect node1 node2` makes HSPICE evaluate the two nodes as one node.
+//! The statements of the first run are applied in document order. The
+//! rule of the name that a joined net keeps was measured (decks of
+//! `scripts/hspice_kit/connect`, `golden/NOTES.md`, "Nodes and nets"):
+//! the nodes that statements join make groups, and each group keeps the
+//! name of its oldest part.
 //!
-//! - `.connect a b`, then `.connect b c`: one net `a` (a chain keeps the
-//!   node that everything was connected to);
-//! - `.connect a b`, then `.connect c b`: one net `c` (`c` replaces `b`,
-//!   which is `a` by then); `.connect a b`, then `.connect c a`: `c`;
-//! - a repeated statement, or one whose nodes are one net already
-//!   (`.connect a a`, `.connect A a`: names are read in any letter case),
-//!   changes nothing;
-//! - a net with a name of ground is ground, whichever side of the
-//!   statement ground is on: ground keeps its name, so `.connect n 0`
-//!   makes `n` ground as `.connect 0 n` does;
-//! - else a net with a `.global` name is that `.global` net: the kept
-//!   name when it is one, else the first `.global` name in statement
-//!   order. A net with two such names (two `.global` names, or one and
-//!   ground) is marked: HSPICE can join them at every level, which the
-//!   answers do not do.
+//! - Two nodes in no group make a new group, named `node1`
+//!   (`connect_basic`).
+//! - A node in no group joins the group of the other node, which keeps its
+//!   name, on either side of the statement: `.connect a b`, then `.connect
+//!   b c`, `.connect c b` or `.connect c a` give one net `a`
+//!   (`connect_chain`, `connect_second_kept`, `connect_first_replaced`),
+//!   and `.connect b c`, then `.connect a b`, one net `b`
+//!   (`connect_chain_rev`).
+//! - Two groups make one group named by the older one, whatever the order
+//!   of the names and the size of the groups (`connect2_two_groups`,
+//!   `connect2_groups_rev`, `connect2_group_sizes`).
+//!
+//! So a joined net keeps `node1` of its first statement. HSPICE writes
+//! each statement as "Node `node2` is replaced by node `node1`" all the
+//! same. A repeated statement, or one whose nodes are one net already
+//! (`.connect a a`, `.connect A a`: names are read in any letter case),
+//! changes nothing.
+//!
+//! A net with a name of ground is ground, and else a net with a `.global`
+//! name is that `.global` net: the kept name when it is one, else the
+//! first `.global` name in statement order. A net with two such names
+//! (two `.global` names, or one and ground) is marked: HSPICE can join
+//! them at every level, which the answers do not do.
 //!
 //! The statements of `.alter` blocks are not applied (answers describe the
 //! first run); those of every `.if` branch are (the query layer reads all
@@ -52,7 +59,7 @@ use crate::{
 ///   its own key);
 /// - the key of a joined net is ground when it holds a name of ground,
 ///   else a `.global` name when it holds one, else the key of the node
-///   that HSPICE keeps.
+///   that HSPICE keeps (the root of its group).
 #[derive(Debug, Default)]
 pub(crate) struct ConnectUnion {
     /// The key of the joined net of each joined node whose own key is not
@@ -90,11 +97,16 @@ impl ConnectedNet {
     }
 }
 
-/// The net of each key, as a union-find: the root of a set is the key of
-/// the node that its net keeps.
+/// The groups of the joined keys, as a union-find: the root of a set is
+/// the key of the node that its net keeps, and has the order in which its
+/// group was made.
 #[derive(Default)]
 struct Sets {
     parent: FxMap<u32, u32>,
+    /// By root: when its group was made (0 for the first).
+    born: FxMap<u32, u32>,
+    /// The number of groups made.
+    made: u32,
 }
 
 impl Sets {
@@ -115,12 +127,37 @@ impl Sets {
         root
     }
 
-    /// `kept` replaces `gone`: the set of `gone` joins the set of `kept`,
-    /// whose root stays the root.
-    fn join(&mut self, kept: u32, gone: u32) {
-        let (kept, gone) = (self.find(kept), self.find(gone));
-        if kept != gone {
-            self.parent.insert(gone, kept);
+    /// The root of the group of `k`, if `k` is in one.
+    fn group(&mut self, k: u32) -> Option<u32> {
+        let root = self.find(k);
+        self.born.contains_key(&root).then_some(root)
+    }
+
+    /// `.connect` of the nodes with keys `k1` and `k2` (two keys): see
+    /// the module doc.
+    fn connect(&mut self, k1: u32, k2: u32) {
+        match (self.group(k1), self.group(k2)) {
+            (None, None) => {
+                self.born.insert(k1, self.made);
+                self.made += 1;
+                self.parent.insert(k2, k1);
+            }
+            (Some(root), None) => {
+                self.parent.insert(k2, root);
+            }
+            (None, Some(root)) => {
+                self.parent.insert(k1, root);
+            }
+            (Some(a), Some(b)) if a != b => {
+                let (old, young) = if self.born[&a] < self.born[&b] {
+                    (a, b)
+                } else {
+                    (b, a)
+                };
+                self.born.remove(&young);
+                self.parent.insert(young, old);
+            }
+            (Some(_), Some(_)) => {}
         }
     }
 }
@@ -145,7 +182,7 @@ impl ConnectUnion {
                     nodes.push((k, s));
                 }
             }
-            sets.join(k1, k2);
+            sets.connect(k1, k2);
             used.push((i as u32, k1));
         }
         if used.is_empty() {
@@ -278,7 +315,7 @@ mod tests {
                 in_if: false,
             });
         }
-        for n in ["a", "b", "c", "n", "m", "vdd", "vss"] {
+        for n in ["a", "b", "c", "d", "e", "n", "m", "vdd", "vss"] {
             syms.intern(n);
         }
         let mut net = Netlist::empty(syms);
@@ -317,14 +354,28 @@ mod tests {
     }
 
     #[test]
-    fn node1_replaces_node2_in_order() {
+    fn the_oldest_group_keeps_its_name() {
+        // the decks of `scripts/hspice_kit/connect` named here
         let abc = ["a", "b", "c"];
+        // `connect_basic`
         assert_eq!(kept(&["a b"], &[], &abc), ["a", "a", "c"]);
+        // `connect_chain`, `connect_chain_rev`
         assert_eq!(kept(&["a b", "b c"], &[], &abc), ["a", "a", "a"]);
-        assert_eq!(kept(&["b c", "a b"], &[], &abc), ["a", "a", "a"]);
-        assert_eq!(kept(&["a b", "c b"], &[], &abc), ["c", "c", "c"]);
-        assert_eq!(kept(&["a b", "c a"], &[], &abc), ["c", "c", "c"]);
+        assert_eq!(kept(&["b c", "a b"], &[], &abc), ["b", "b", "b"]);
+        // `connect_second_kept`, `connect_first_replaced`
+        assert_eq!(kept(&["a b", "c b"], &[], &abc), ["a", "a", "a"]);
+        assert_eq!(kept(&["a b", "c a"], &[], &abc), ["a", "a", "a"]);
         assert_eq!(kept(&["a b", "a b", "b a"], &[], &abc), ["a", "a", "c"]);
+        // two groups: the older one's name, whatever the order of the
+        // names (`connect2_two_groups`, `connect2_groups_rev`) and the
+        // sizes (`connect2_group_sizes`)
+        let abcde = ["a", "b", "c", "d", "e"];
+        let four = ["a", "a", "a", "a", "e"];
+        assert_eq!(kept(&["a b", "c d", "b d"], &[], &abcde), four);
+        assert_eq!(kept(&["a b", "c d", "d b"], &[], &abcde), four);
+        assert_eq!(kept(&["a b", "c d", "e c", "a d"], &[], &abcde), ["a"; 5]);
+        // a group of three that joins an older group of two
+        assert_eq!(kept(&["d e", "a b", "c a", "a d"], &[], &abcde), ["d"; 5]);
         // nothing to join
         assert_eq!(kept(&["a a", "A a"], &[], &abc), ["a", "b", "c"]);
         assert!(union(&["a a"], &[]).1.is_none());
@@ -348,7 +399,7 @@ mod tests {
         // the kept name when it is global, else the first global name
         assert_eq!(
             kept(&["vss n", "vdd n"], &["vdd", "vss"], &names),
-            ["vdd", "m", "vdd", "vdd"]
+            ["vss", "m", "vss", "vss"]
         );
         assert_eq!(
             kept(&["n vss", "n vdd"], &["vdd", "vss"], &names),

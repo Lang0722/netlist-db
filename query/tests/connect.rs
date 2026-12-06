@@ -124,7 +124,7 @@ fn joined_nodes_are_one_net() {
     assert_eq!(
         connect_caveats(&a.caveats),
         [
-            "net `a` joins 2 nodes by `.connect` (main.sp:2): `a`, `b`. HSPICE evaluates them as one node (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed), so the pins of all of them are listed"
+            "net `a` joins 2 nodes by `.connect` (main.sp:2): `a`, `b`. HSPICE evaluates them as one node (HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks of `scripts/hspice_kit/connect`), so the pins of all of them are listed"
         ]
     );
     let b = info(&net, "", "b");
@@ -132,7 +132,7 @@ fn joined_nodes_are_one_net() {
     assert_eq!(b.net, "a");
     assert_eq!(
         connect_caveats(&b.caveats)[0],
-        "`b` is joined to `a` by `.connect` (main.sp:2): HSPICE evaluates the joined nodes as one node, `a` (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed). This answer is for that net"
+        "`b` is joined to `a` by `.connect` (main.sp:2): HSPICE evaluates the joined nodes as one node, `a` (HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks of `scripts/hspice_kit/connect`). This answer is for that net"
     );
     assert_eq!(connect_caveats(&b.caveats).len(), 2);
     // a net that no statement joins has no such caveat
@@ -143,16 +143,16 @@ fn joined_nodes_are_one_net() {
 
 #[test]
 fn kept_node_by_statement_order() {
-    // node1 replaces node2, statements applied in order: the joined net
-    // keeps the name that the net of node1 has
+    // the nodes that statements join make groups, and a group keeps the
+    // name of its oldest part (decks of `scripts/hspice_kit/connect`)
     let deck = |name: &str, stmts: &str| {
         load_text(name, &format!("* t\n{stmts}R1 a 0 1\nR2 b 0 1\nR3 c 0 1\n"))
     };
     for (name, stmts, kept) in [
         ("chain", ".connect a b\n.connect b c\n", "a"),
-        ("chain_rev", ".connect b c\n.connect a b\n", "a"),
-        ("second_kept", ".connect a b\n.connect c b\n", "c"),
-        ("first_replaced", ".connect a b\n.connect c a\n", "c"),
+        ("chain_rev", ".connect b c\n.connect a b\n", "b"),
+        ("second_kept", ".connect a b\n.connect c b\n", "a"),
+        ("first_replaced", ".connect a b\n.connect c a\n", "a"),
         (
             "repeated",
             ".connect a b\n.connect a b\n.connect b c\n",
@@ -430,7 +430,7 @@ fn element_pins_name_the_joined_net() {
     assert_eq!(e.pins[1].joined_net, None);
     assert_eq!(
         no_dirs(e.caveats.last().unwrap()),
-        "`.connect` joins nodes of `R2` to other nodes, so HSPICE evaluates them as the nodes it keeps: 1 on `b` is on `a` (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed). `net` is the node as written; `joined_net` is the node that HSPICE keeps, and `net_info` gives one net for either name"
+        "`.connect` joins nodes of `R2` to other nodes, so HSPICE evaluates them as the nodes it keeps: 1 on `b` is on `a` (HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks of `scripts/hspice_kit/connect`). `net` is the node as written; `joined_net` is the node that HSPICE keeps, and `net_info` gives one net for either name"
     );
     let json = serde_json::to_value(&e).unwrap();
     assert_eq!(json["pins"][0]["joined_net"], "a");
@@ -699,9 +699,12 @@ fn probe_kit_answers() {
     for (name, asked, kept) in [
         ("connect_basic", "b", "a"),
         ("connect_chain", "c", "a"),
-        ("connect_chain_rev", "c", "a"),
-        ("connect_second_kept", "a", "c"),
-        ("connect_first_replaced", "b", "c"),
+        ("connect_chain_rev", "a", "b"),
+        ("connect_second_kept", "c", "a"),
+        ("connect_first_replaced", "c", "a"),
+        ("connect2_two_groups", "d", "a"),
+        ("connect2_groups_rev", "c", "a"),
+        ("connect2_group_sizes", "e", "a"),
         ("connect_repeated", "b", "a"),
         ("connect_ground_first", "n", "0"),
         ("connect_ground_second", "n", "0"),
