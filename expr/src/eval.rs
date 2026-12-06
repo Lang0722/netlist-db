@@ -404,6 +404,15 @@ mod tests {
     }
 
     #[test]
+    fn eng_lt_tol() {
+        // two values within a relative 1e-13 are equal, also for `<` and
+        // `>`: deck `eng_lt_tol` gives 2, 2 and 1
+        assert_eq!(val("1 < 1+1e-14 ? 1 : 2"), 2.0);
+        assert_eq!(val("1+1e-14 > 1 ? 1 : 2"), 2.0);
+        assert_eq!(val("1 == 1+1e-14 ? 1 : 2"), 1.0);
+    }
+
+    #[test]
     fn ternary_and_logic_evaluate_only_the_taken_side() {
         assert_eq!(val("1 ? 2 : 1e300*1e300"), 2.0);
         assert_eq!(val("0 ? 1e300*1e300 : 3"), 3.0);

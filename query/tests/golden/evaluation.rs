@@ -1,7 +1,7 @@
 //! The evaluation of one value: cycles, depth and work limits, comparisons,
 //! unparsed element letters, and the time of one answer on a big deck.
 
-use crate::common::load_text;
+use crate::common::{close_golden, load, load_text, repo};
 use crate::{approx, param, unresolved, value};
 
 /// A name that refers to itself through other names is unresolved, with
@@ -203,4 +203,41 @@ fn eng_asin_range() {
     let p = net.resolve_param("", "p2").unwrap();
     approx(p.value.unwrap(), 0.5f64.asin());
     assert!(p.caveats.is_empty(), "{:?}", p.caveats);
+}
+
+/// The query tool gives HSPICE's value on each deck of the engine kit
+/// (`scripts/hspice_kit/engines`, HSPICE P-2019.06-SP1-1). In a deck, the
+/// `.op` voltage of node `nN` is the value of `.param pN`. HSPICE rejects
+/// `max` and `min` with other than two arguments, and there `pN` has no
+/// value.
+#[test]
+fn engine_kit_values() {
+    let cases: &[(&str, &[Option<f64>])] = &[
+        ("eng_div_zero", &[Some(1e28)]),
+        ("eng_zero_div_zero", &[Some(0.0)]),
+        ("eng_tiny_true", &[Some(2.0), Some(1.0), Some(0.0)]),
+        ("eng_lt_tol", &[Some(2.0), Some(2.0), Some(1.0)]),
+        ("eng_exp_large", &[Some(5.5406e-6), Some(2.7703e-6)]),
+        ("eng_exp_huge", &[Some(5.540e34)]),
+        ("eng_log_zero", &[Some(-64.4724)]),
+        ("eng_db_zero", &[Some(-560.0)]),
+        ("eng_asin_range", &[Some(0.0)]),
+        ("eng_acos_range", &[Some(0.0)]),
+        ("eng_pow_zero_neg", &[Some(0.0)]),
+        ("eng_pow_zero", &[Some(0.0), Some(0.0), Some(0.0)]),
+        ("eng_max_three", &[None, None]),
+        ("eng_max_one", &[None]),
+    ];
+    for &(deck, want) in cases {
+        let net = load(repo(&format!("scripts/hspice_kit/engines/{deck}/deck.sp")));
+        for (n, want) in want.iter().enumerate() {
+            let p = net.resolve_param("", &format!("p{n}")).unwrap();
+            // (the listing gives four or five digits)
+            let same = match (p.value, want) {
+                (Some(got), Some(want)) => got == *want || close_golden(got, *want),
+                (got, want) => got == *want,
+            };
+            assert!(same, "{deck} p{n}: got {:?}, HSPICE {want:?}", p.value);
+        }
+    }
 }

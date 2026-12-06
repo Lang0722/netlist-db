@@ -476,3 +476,15 @@ fn eng_max_one() {
         );
     }
 }
+
+/// Two values within a relative 1e-13 are equal, also for `<` and `>`:
+/// deck `eng_lt_tol` of `scripts/hspice_kit/engines` gives 2 for
+/// `1 < 1+1e-14 ? 1 : 2` and `1+1e-14 > 1 ? 1 : 2`, and 1 for
+/// `1 == 1+1e-14 ? 1 : 2`.
+#[test]
+fn eng_lt_tol() {
+    let s = top(&[]);
+    assert_eq!(s.eval_str("1 < 1+1e-14 ? 1 : 2"), Ok(2.0));
+    assert_eq!(s.eval_str("1+1e-14 > 1 ? 1 : 2"), Ok(2.0));
+    assert_eq!(s.eval_str("1 == 1+1e-14 ? 1 : 2"), Ok(1.0));
+}
