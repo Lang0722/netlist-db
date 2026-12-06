@@ -2219,11 +2219,15 @@ fn connect_statements() {
         connects(&net, top_def(&net, "s")),
         [c("p", "n", 6, None, false)]
     );
-    assert!(
-        net.diags.iter().all(|d| !d.code.starts_with("connect")),
-        "{:#?}",
-        net.diags
-    );
+    // `c`, `d`, `e` and `f` are on no element line (and the `.if` branch
+    // is taken)
+    let diags: Vec<(&str, u32)> = net
+        .diags
+        .iter()
+        .filter(|d| d.code.starts_with("connect"))
+        .map(|d| (d.code, d.loc.unwrap().line))
+        .collect();
+    assert_eq!(diags, [("connect_unused", 9), ("connect_unused", 11)]);
 }
 
 #[test]

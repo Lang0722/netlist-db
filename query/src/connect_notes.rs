@@ -44,8 +44,6 @@ pub(crate) struct AskedNet<'a> {
     /// The scope has a DSPF for this net (included in the definition, or
     /// a `*|NET` block of a `.option sim_dspf` file).
     pub(crate) dspf: bool,
-    /// The pins of the answer.
-    pub(crate) pins: &'a [(u32, u32)],
 }
 
 impl Netlist {
@@ -99,8 +97,7 @@ impl Netlist {
     /// The caveat of joined net `cn` of the answer `asked`, whose
     /// statements are at `places`: its nodes, and what makes it ground or
     /// a `.global` net, the `.global` names that it replaces in its
-    /// definition, the ports that it joins, or the nodes that nothing
-    /// else uses.
+    /// definition, or the ports that it joins.
     fn connected_net_caveat(
         &self,
         nets: &DefNets<'_>,
@@ -151,26 +148,6 @@ impl Netlist {
             text.push_str(&format!(
                 ". It joins {ports} ports of `{}`, and the HSPICE manual says that HSPICE rejects such a definition (diagnostic `connect_ports`)",
                 self.def_display(def)
-            ));
-        }
-        let has_pin = |s| {
-            let k = self.net_key(s);
-            asked.pins.iter().any(|&(i, p)| {
-                let e = &d.elements[i as usize];
-                self.net_key(d.element_pins(e)[p as usize]) == k
-            })
-        };
-        let unused: Vec<String> = cn
-            .nodes()
-            .iter()
-            .filter(|&&s| !d.ports.contains(&s) && !has_pin(s))
-            .map(|&s| format!("`{}`", self.syms.name(s)))
-            .collect();
-        if !unused.is_empty() {
-            text.push_str(&format!(
-                ". No element line and no port of `{}` uses {}",
-                self.def_display(def),
-                capped_list(unused.into_iter(), MAX_LISTED)
             ));
         }
         text

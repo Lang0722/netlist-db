@@ -3,7 +3,9 @@
 //! not run on these forms: the rules are the manual's (see
 //! `golden/NOTES.md`, "Choices not probed", `.connect`).
 
-use netlist_query::{ConnectStmt, NetInfo, NetTrace, NetView, Netlist, QueryError, TraceDir};
+use netlist_query::{
+    ConnectStmt, Level, NetInfo, NetTrace, NetView, Netlist, QueryError, TraceDir,
+};
 
 mod common;
 use common::{all_page, load_text, owned, pins, repo, with_code};
@@ -309,9 +311,9 @@ fn port_joined_to_internal_node() {
 fn trace_note_caps_the_nodes() {
     let mut text = String::from("* t\n.subckt s p\n");
     for k in 0..25 {
-        text.push_str(&format!(".connect p n{k}\n"));
+        text.push_str(&format!(".connect p n{k}\nR{k} n{k} 0 1\n"));
     }
-    text.push_str("R1 n0 0 1\n.ends\nX1 a s\nR9 a 0 1\n");
+    text.push_str(".ends\nX1 a s\nR99 a 0 1\n");
     let (_deck, net) = load_text("trace_cap", &text);
     let down = net
         .trace_net("", "a", TraceDir::Down, 5, &all_page())
@@ -362,33 +364,63 @@ fn two_ports_joined() {
     );
 }
 
+/// The node that the message of a Warning `connect_unused` names.
+fn named_node(message: &str) -> &str {
+    message
+        .split(" names `")
+        .nth(1)
+        .and_then(|rest| rest.split('`').next())
+        .unwrap()
+}
+
 #[test]
 fn names_that_nothing_uses() {
-    // a node that no element line and no port uses: named in the caveat,
-    // and found by its name
-    let (_deck, net) = load_text("unused", "* t\n.connect a zz\n.connect p q\nR1 a 0 1\n");
-    let zz = info(&net, "", "zz");
-    assert_eq!((zz.net.as_str(), zz.total), ("a", 1));
-    assert!(
-        connect_caveats(&zz.caveats)[1]
-            .ends_with("No element line and no port of `(top level)` uses `zz`"),
-        "{:?}",
-        zz.caveats
+    // a statement that names a node that no element line and no port of
+    // its level uses joins nothing, with a Warning that names the first
+    // such node, on either side (decks `connect_unused_node`,
+    // `connect2_unused_first`); another statement does not make a name
+    // used (`connect3_through_unused`), an `X` line does
+    // (`connect3_used_by_x`)
+    let (_deck, net) = load_text(
+        "unused",
+        "* t\n.subckt s p\nR1 p 0 1\n.ends\n.connect a zz\n.connect yy a\n.connect p q\n\
+         .connect zz b\n.connect a x\nR1 a 0 1\nR2 b 0 1\nX1 x s\n",
     );
-    // neither node is used: a net with no pins
-    let p = info(&net, "", "q");
-    assert_eq!((p.net.as_str(), p.total), ("p", 0));
-    assert!(
-        connect_caveats(&p.caveats)[1]
-            .ends_with("No element line and no port of `(top level)` uses `p`, `q`"),
-        "{:?}",
-        p.caveats
+    let unused = with_code(&net, "connect_unused");
+    assert_eq!(unused.len(), 4, "{unused:?}");
+    assert!(unused.iter().all(|d| d.level == Level::Warning));
+    assert_eq!(
+        unused[0].message,
+        "`.connect a zz` at the top level names `zz`, which no element line and no port of this level uses: HSPICE ignores the statement (\"Node zz defined in .connect is invalid, the .connect ignored\", decks `connect_unused_node`, `connect2_unused_first`, `connect_global` of `scripts/hspice_kit/connect`). Answers join nothing"
     );
-    // a name in no statement and on no line is still not found
-    assert!(matches!(
-        net.net_info("", "nope", NetView::Logical, &all_page()),
-        Err(QueryError::NotFound { .. })
-    ));
+    let named: Vec<&str> = unused.iter().map(|d| named_node(&d.message)).collect();
+    assert_eq!(named, ["zz", "yy", "p", "zz"]);
+    // nothing joined but `a` and the node of the `X` line
+    let a = info(&net, "", "a");
+    assert_eq!(pins(&a), owned(&[("r1", "1"), ("x1", "p")]));
+    let b = info(&net, "", "b");
+    assert_eq!(pins(&b), owned(&[("r2", "1")]));
+    assert!(connect_caveats(&b.caveats).is_empty(), "{:?}", b.caveats);
+    // a name in no element line is not found
+    for name in ["zz", "q"] {
+        assert!(matches!(
+            net.net_info("", name, NetView::Logical, &all_page()),
+            Err(QueryError::NotFound { .. })
+        ));
+    }
+    // in a subckt, a `.global` name that no element of the subckt uses
+    // (decks `connect_global`, `connect_two_globals`)
+    let (_deck, net) = load_text(
+        "unused_global",
+        "* t\n.global vdd vss\n.subckt s p\n.connect n vdd\n.connect vdd vss\nR1 n p 1\n.ends\n\
+         X1 a s\nV1 vdd 0 1\nR2 vss 0 1\n",
+    );
+    let unused = with_code(&net, "connect_unused");
+    let named: Vec<&str> = unused.iter().map(|d| named_node(&d.message)).collect();
+    assert_eq!(named, ["vdd", "vdd"]);
+    let n = info(&net, "x1", "n");
+    assert!(!n.is_global);
+    assert_eq!(n.net, "n");
 }
 
 #[test]
@@ -400,14 +432,12 @@ fn hierarchical_name_read_as_written() {
         "* t\n.subckt s p\nR1 p n 1\n.ends\n.connect a x1.n\nX1 a s\nR2 a 0 1\n",
     );
     assert_eq!(with_code(&net, "connect_hier_name").len(), 1);
+    // no element line of the top level names `x1.n`: nothing joined (deck
+    // `connect_hier_name`), and no other Warning
+    assert!(with_code(&net, "connect_unused").is_empty());
     let a = info(&net, "", "a");
     assert_eq!(pins(&a), owned(&[("x1", "p"), ("r2", "1")]));
-    assert!(
-        connect_caveats(&a.caveats)[0]
-            .ends_with("No element line and no port of `(top level)` uses `x1.n`"),
-        "{:?}",
-        a.caveats
-    );
+    assert!(connect_caveats(&a.caveats).is_empty(), "{:?}", a.caveats);
     // the net `n` of `x1` is not joined
     let n = info(&net, "x1", "n");
     assert_eq!(pins(&n), owned(&[("r1", "2")]));
@@ -606,14 +636,14 @@ fn two_ports_joined_climb_both() {
 #[test]
 fn a_block_named_for_a_joined_port() {
     // a `*|NET` block of a back-annotated file names a node that
-    // `.connect` joins to a port, with no pin: it is a net of the scope,
-    // as the port is, whichever node is asked
+    // `.connect` joins to a port: it is a net of the scope, as the port
+    // is, whichever node is asked
     let deck = common::write_deck(
         "joined_port_block",
         &[
             (
                 "main.sp",
-                "* t\n.option sim_dspf=\"s s.dspf\"\n.subckt s p\n.connect q p\n.ends\n\
+                "* t\n.option sim_dspf=\"s s.dspf\"\n.subckt s p\n.connect q p\nRq q 0 1\n.ends\n\
                  X1 a s\nRa a 0 1\n.end\n",
             ),
             (
@@ -728,7 +758,6 @@ fn probe_kit_answers() {
         ("connect_repeated", "b", "a"),
         ("connect_ground_first", "n", "0"),
         ("connect_ground_second", "n", "0"),
-        ("connect_unused_node", "zz", "a"),
         ("connect_if_false", "b", "a"),
         ("connect_if_true", "b", "a"),
         ("connect_short_form", "b", "a"),
@@ -741,13 +770,11 @@ fn probe_kit_answers() {
         assert!(codes(&net).is_empty(), "{name}: {:?}", codes(&net));
     }
     for (name, scope, asked, kept) in [
-        ("connect_global", "x1", "vdd", "n"),
         ("connect2_global_used", "x1", "vdd", "n"),
         ("connect3_global_joins_group", "x1", "vdd", "n"),
         ("connect3_global_first", "x1", "n", "vdd"),
         ("connect2_two_globals_used", "x1", "vss", "vdd"),
         ("connect2_two_globals_used", "", "vss", "vss"),
-        ("connect_two_globals", "x1", "vss", "vdd"),
         ("connect_port_internal", "x1", "p", "n"),
         ("connect_subckt_twice", "x2", "p", "n"),
         ("connect_dspf", "xi", "yy", "Y"),
@@ -763,9 +790,29 @@ fn probe_kit_answers() {
         ("connect_three_names", "connect_form"),
         ("connect_key_value", "connect_form"),
         ("connect3_connects", "unknown_command"),
+        ("connect_unused_node", "connect_unused"),
+        ("connect2_unused_first", "connect_unused"),
+        ("connect_global", "connect_unused"),
+        ("connect_two_globals", "connect_unused"),
     ] {
         assert_eq!(codes(&deck(name)), [code], "{name}");
     }
+    // nothing joined when a name is not used
+    for (name, scope, asked) in [
+        ("connect_unused_node", "", "b"),
+        ("connect2_unused_first", "", "b"),
+        ("connect_global", "x1", "n"),
+        ("connect_two_globals", "", "vss"),
+        ("connect3_through_unused", "", "b"),
+    ] {
+        let i = info(&deck(name), scope, asked);
+        assert_eq!((i.net.as_str(), i.total), (asked, 1), "{name}");
+    }
+    assert_eq!(
+        codes(&deck("connect3_through_unused")),
+        ["connect_unused", "connect_unused"]
+    );
+    assert_eq!(info(&deck("connect3_used_by_x"), "", "b").net, "a");
     // the `.alter` statement is not applied
     let alter = deck("connect_alter");
     assert_eq!(info(&alter, "", "cc").total, 1);

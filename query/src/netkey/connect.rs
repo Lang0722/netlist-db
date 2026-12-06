@@ -37,6 +37,15 @@
 //! (`connect2_global_used`, `connect3_global_joins_group`). The `.global`
 //! net of the other levels does not change.
 //!
+//! A statement that names a node that no element line, no port and no
+//! DSPF block of its definition uses joins nothing: HSPICE ignores it
+//! with a warning, whichever side the name is on (`connect_unused_node`,
+//! `connect2_unused_first`; in a subckt, a `.global` name that no element
+//! of the subckt uses, `connect_global`, `connect_two_globals`). Another
+//! `.connect` line does not make a name used (`connect3_through_unused`),
+//! and an `X` line does (`connect3_used_by_x`). The caller says which
+//! names are used ([`Netlist::connect_used`]).
+//!
 //! The statements of `.alter` blocks are not applied (answers describe the
 //! first run); those of every `.if` branch are (the query layer reads all
 //! branches). The work is linear in the statements.
@@ -69,6 +78,9 @@ pub(crate) struct ConnectUnion {
     to: FxMap<u32, u32>,
     /// The joined nets, by their key.
     nets: FxMap<u32, ConnectedNet>,
+    /// The first-run statements that name a node that the definition does
+    /// not use: (index into `Def::connects`, the first such node).
+    unused: Vec<(u32, Sym)>,
 }
 
 /// One net that `.connect` statements join.
@@ -158,12 +170,13 @@ impl Sets {
 }
 
 impl ConnectUnion {
-    /// The joined nets of definition `d` (in `net`): `None` when no
-    /// first-run statement joins two nodes.
-    pub(crate) fn of(net: &Netlist, d: &Def) -> Option<ConnectUnion> {
+    /// The joined nets of definition `d` (in `net`), whose nodes with a key
+    /// in `used` are used (see the module doc).
+    pub(crate) fn of(net: &Netlist, d: &Def, used: &dyn Fn(u32) -> bool) -> ConnectUnion {
+        let mut union = ConnectUnion::default();
         let mut sets = Sets::default();
         // the statements that join something: (index, key of node1)
-        let mut used: Vec<(u32, u32)> = Vec::new();
+        let mut joins: Vec<(u32, u32)> = Vec::new();
         // each node once, in statement order
         let mut nodes: Vec<(u32, Sym)> = Vec::new();
         let mut seen: FxSet<u32> = FxSet::default();
@@ -172,29 +185,32 @@ impl ConnectUnion {
             if c.alter.is_some() || k1 == k2 {
                 continue;
             }
+            if let Some(&(_, s)) = [(k1, c.node1), (k2, c.node2)]
+                .iter()
+                .find(|&&(k, _)| !used(k))
+            {
+                union.unused.push((i as u32, s));
+                continue;
+            }
             for (k, s) in [(k1, c.node1), (k2, c.node2)] {
                 if seen.insert(k) {
                     nodes.push((k, s));
                 }
             }
             sets.connect(k1, k2);
-            used.push((i as u32, k1));
-        }
-        if used.is_empty() {
-            return None;
+            joins.push((i as u32, k1));
         }
         let mut by_root: FxMap<u32, ConnectedNet> = FxMap::default();
         for &(k, s) in &nodes {
             by_root.entry(sets.find(k)).or_default().nodes.push(s);
         }
-        for &(i, k1) in &used {
+        for &(i, k1) in &joins {
             by_root
                 .get_mut(&sets.find(k1))
                 .expect("a set of its nodes")
                 .stmts
                 .push(i);
         }
-        let mut union = ConnectUnion::default();
         for (root, cn) in by_root {
             let key = net_key_of(net, root, &cn);
             for &s in &cn.nodes {
@@ -205,7 +221,19 @@ impl ConnectUnion {
             }
             union.nets.insert(key, cn);
         }
-        Some(union)
+        union
+    }
+
+    /// A first-run statement joins two nodes.
+    pub(crate) fn joins(&self) -> bool {
+        !self.nets.is_empty()
+    }
+
+    /// The first-run statements that name a node that the definition does
+    /// not use: (index into `Def::connects`, the first such node). HSPICE
+    /// ignores them.
+    pub(crate) fn unused(&self) -> &[(u32, Sym)] {
+        &self.unused
     }
 
     /// The key of the joined net of a node with key `k` (`k` itself when no
@@ -303,11 +331,9 @@ mod tests {
         }
         let mut net = Netlist::empty(syms);
         net.globals = globals.iter().map(|g| net.syms.get(g).unwrap()).collect();
-        let u = ConnectUnion::of(&net, &d);
-        if let Some(u) = &u {
-            invariants(u);
-        }
-        (net, u)
+        let u = ConnectUnion::of(&net, &d, &|_| true);
+        invariants(&u);
+        (net, u.joins().then_some(u))
     }
 
     /// The invariants that the doc of [`ConnectUnion`] states.

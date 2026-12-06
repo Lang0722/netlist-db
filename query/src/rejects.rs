@@ -1,8 +1,10 @@
 //! Load checks for forms that HSPICE rejects and that parameter resolution
 //! otherwise finds only when a query reaches them, and a `.connect` of two
 //! ports of one definition (which the HSPICE manual says HSPICE rejects;
-//! not probed: see `crate::netkey`, module `connect`). Each check reads
-//! each line once, and only the lines of the first run. An `L` line looks
+//! not probed: see `crate::netkey`, module `connect`). They also give the
+//! Warning of a `.connect` statement that names a node that its
+//! definition does not use, which needs the whole definition. Each check
+//! reads each line once, and only the lines of the first run. An `L` line looks
 //! its model card up once for each definition and pair of words, so the
 //! cost is linear in the input; only an R line whose value names a model
 //! card (a form that HSPICE rejects) looks its cards up on each line.
@@ -105,15 +107,18 @@ pub(crate) struct Counts {
     pub(crate) connect_ports: usize,
 }
 
-/// Adds the diagnostics of the checks to `diags` (all of them Errors) and
-/// returns their counts. `on_path`: an instance path from the root reaches
+/// Adds the diagnostics of the checks to `diags` (Errors, then the
+/// Warnings `connect_unused`) and returns the counts of the Errors. `on_path`: an instance path from the root reaches
 /// the definition. `names`: the checks of undefined names are on. A load
 /// Error can skip a statement that defines a name (golden
 /// `brace_quoted_param`), and the loader does not read a `.prot` region
 /// (Warning `protected_region`; PDK files define names there): then they
 /// are off, so that they do not report a name that the deck defines. The
-/// diagnostics come in this order: the top-level `.param` statements, then
-/// by definition its element lines, then its `.connect` statements.
+/// Errors come in this order: the top-level `.param` statements, then by
+/// definition its element lines, then its `.connect` statements. A
+/// Warning `connect_unused` is given in every definition, on an instance
+/// path or not, as the Warnings of the forms of `.connect` are
+/// (`crate::lower`).
 pub(crate) fn check(
     net: &Netlist,
     active: &[bool],
@@ -130,9 +135,14 @@ pub(crate) fn check(
     let top_names: FxSet<Sym> = root.params.iter().map(|p| p.name).collect();
     let mut cards = Cards::default();
     let mut connect_ports = 0;
+    let mut warnings = Vec::new();
     for (i, d) in net.defs.iter().enumerate() {
         let id = DefId(i as u32);
-        if !active[i] || !on_path(id) {
+        if !active[i] {
+            continue;
+        }
+        unused_connect_nodes(net, id, &mut warnings);
+        if !on_path(id) {
             continue;
         }
         for (j, e) in d.elements.iter().enumerate() {
@@ -161,7 +171,40 @@ pub(crate) fn check(
         connect_ports,
     };
     diags.append(&mut out);
+    diags.append(&mut warnings);
     counts
+}
+
+/// The Warnings of the first-run `.connect` statements of definition `id`
+/// that name a node that the definition does not use: HSPICE ignores them
+/// (see `crate::netkey`, module `connect`). A statement with a name with
+/// a `.` has its own Warning (`connect_hier_name`) and gets no other.
+fn unused_connect_nodes(net: &Netlist, id: DefId, out: &mut Vec<Diag>) {
+    let Some(union) = net.connect_outcome(id) else {
+        return;
+    };
+    let d = &net.defs[id.idx()];
+    for &(i, node) in union.unused() {
+        let c = &d.connects[i as usize];
+        if matches!(
+            connect_problem(net, id, c),
+            Some(ConnectProblem::Hierarchical { .. })
+        ) {
+            continue;
+        }
+        let node = net.syms.name(node);
+        out.push(Diag {
+            level: Level::Warning,
+            code: "connect_unused",
+            message: format!(
+                "`.connect {} {}` {} names `{node}`, which no element line and no port of this level uses: HSPICE ignores the statement (\"Node {node} defined in .connect is invalid, the .connect ignored\", decks `connect_unused_node`, `connect2_unused_first`, `connect_global` of `scripts/hspice_kit/connect`). Answers join nothing",
+                net.syms.name(c.node1),
+                net.syms.name(c.node2),
+                net.place(id)
+            ),
+            loc: Some(c.loc),
+        });
+    }
 }
 
 /// `.connect` statement `c` of definition `id` joins two of its ports: the

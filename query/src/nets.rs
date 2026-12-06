@@ -870,7 +870,6 @@ impl Netlist {
             key: found.key,
             in_block: found.block.is_some(),
             dspf: sim_dspf || self.included_dspf(def).is_some(),
-            pins: &found.pins,
         };
         let mut out = self.connect_net_caveats(&nets, &net, &found.connected);
         out.extend(self.joined_blocks_caveat(found.block, &found.more_blocks));

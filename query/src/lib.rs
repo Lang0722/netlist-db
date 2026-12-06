@@ -166,7 +166,7 @@ pub struct Netlist {
     /// The nets that the `.connect` statements of each definition join,
     /// built on first use (see [`crate::netkey`]).
     pub(crate) connect_unions:
-        std::sync::OnceLock<Vec<std::sync::OnceLock<Option<Box<netkey::ConnectUnion>>>>>,
+        std::sync::OnceLock<Vec<std::sync::OnceLock<Box<netkey::ConnectUnion>>>>,
     /// An `X` line name holds a `.`: two instances can get one full name
     /// (see [`crate::paths`]). Built on first use.
     pub(crate) dotted_instances: std::sync::OnceLock<bool>,
