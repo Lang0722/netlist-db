@@ -28,11 +28,14 @@
 //! (`.connect a a`, `.connect A a`: names are read in any letter case),
 //! changes nothing.
 //!
-//! A net with a name of ground is ground, and else a net with a `.global`
-//! name is that `.global` net: the kept name when it is one, else the
-//! first `.global` name in statement order. A net with two such names
-//! (two `.global` names, or one and ground) is marked: HSPICE can join
-//! them at every level, which the answers do not do.
+//! A net with a name of ground is ground. Else the kept name says what the
+//! net is, also in a subckt (measured): a `.global` name kept makes the
+//! net that `.global` net (`connect3_global_first`, and
+//! `connect2_two_globals_used` for two `.global` names), and a local name
+//! kept makes the net local, so a `.global` name that it replaces is that
+//! local net in this definition, and is not the `.global` net there
+//! (`connect2_global_used`, `connect3_global_joins_group`). The `.global`
+//! net of the other levels does not change.
 //!
 //! The statements of `.alter` blocks are not applied (answers describe the
 //! first run); those of every `.if` branch are (the query layer reads all
@@ -58,8 +61,7 @@ use crate::{
 /// - a key of `nets` is never a key of `to` (the key of a joined net is
 ///   its own key);
 /// - the key of a joined net is ground when it holds a name of ground,
-///   else a `.global` name when it holds one, else the key of the node
-///   that HSPICE keeps (the root of its group).
+///   else the key of the node that HSPICE keeps (the root of its group).
 #[derive(Debug, Default)]
 pub(crate) struct ConnectUnion {
     /// The key of the joined net of each joined node whose own key is not
@@ -74,7 +76,6 @@ pub(crate) struct ConnectUnion {
 pub(crate) struct ConnectedNet {
     nodes: Vec<Sym>,
     stmts: Vec<u32>,
-    conflict: bool,
 }
 
 impl ConnectedNet {
@@ -88,12 +89,6 @@ impl ConnectedNet {
     /// in document order.
     pub(crate) fn stmts(&self) -> &[u32] {
         &self.stmts
-    }
-
-    /// It holds two names that are one net at every level: two `.global`
-    /// names, or one and a name of ground.
-    pub(crate) fn conflict(&self) -> bool {
-        self.conflict
     }
 }
 
@@ -200,8 +195,8 @@ impl ConnectUnion {
                 .push(i);
         }
         let mut union = ConnectUnion::default();
-        for (root, mut cn) in by_root {
-            let key = net_key_of(net, root, &mut cn);
+        for (root, cn) in by_root {
+            let key = net_key_of(net, root, &cn);
             for &s in &cn.nodes {
                 let k = net.net_key(s);
                 if k != key {
@@ -227,24 +222,12 @@ impl ConnectUnion {
 }
 
 /// The key of the joined net `cn`, whose kept node has the key `root`:
-/// ground, else a `.global` name, else the kept node (see
-/// [`ConnectUnion`]). Marks `cn` when it holds two names that are one net
-/// at every level.
-fn net_key_of(net: &Netlist, root: u32, cn: &mut ConnectedNet) -> u32 {
-    let keys: Vec<u32> = cn.nodes.iter().map(|&s| net.net_key(s)).collect();
-    let ground = keys.contains(&GROUND_KEY);
-    let globals: Vec<u32> = keys
-        .iter()
-        .copied()
-        .filter(|&k| net.is_global_key(k))
-        .collect();
-    cn.conflict = globals.len() + usize::from(ground) > 1;
-    if ground {
+/// ground, else the kept node (see [`ConnectUnion`]).
+fn net_key_of(net: &Netlist, root: u32, cn: &ConnectedNet) -> u32 {
+    if cn.nodes.iter().any(|&s| net.net_key(s) == GROUND_KEY) {
         GROUND_KEY
-    } else if globals.contains(&root) {
-        root
     } else {
-        globals.first().copied().unwrap_or(root)
+        root
     }
 }
 
@@ -384,7 +367,7 @@ mod tests {
     }
 
     #[test]
-    fn ground_then_globals_win() {
+    fn ground_then_the_kept_name_wins() {
         let names = ["n", "m", "vdd", "vss"];
         assert_eq!(kept(&["0 n"], &[], &names), ["0", "m", "vdd", "vss"]);
         assert_eq!(kept(&["n gnd"], &[], &names), ["0", "m", "vdd", "vss"]);
@@ -392,27 +375,26 @@ mod tests {
             kept(&["n m", "m Ground"], &[], &names),
             ["0", "0", "vdd", "vss"]
         );
+        // the kept name, `.global` or not (`connect3_global_first`,
+        // `connect2_global_used`, `connect3_global_joins_group`,
+        // `connect2_two_globals_used`)
         assert_eq!(
-            kept(&["n vdd"], &["vdd"], &names),
+            kept(&["vdd n"], &["vdd"], &names),
             ["vdd", "m", "vdd", "vss"]
         );
-        // the kept name when it is global, else the first global name
+        assert_eq!(kept(&["n vdd"], &["vdd"], &names), ["n", "m", "n", "vss"]);
+        assert_eq!(
+            kept(&["n m", "vdd n"], &["vdd"], &names),
+            ["n", "n", "n", "vss"]
+        );
+        assert_eq!(
+            kept(&["vdd vss"], &["vdd", "vss"], &names),
+            ["n", "m", "vdd", "vdd"]
+        );
         assert_eq!(
             kept(&["vss n", "vdd n"], &["vdd", "vss"], &names),
             ["vss", "m", "vss", "vss"]
         );
-        assert_eq!(
-            kept(&["n vss", "n vdd"], &["vdd", "vss"], &names),
-            ["vss", "m", "vss", "vss"]
-        );
         assert_eq!(kept(&["vdd 0"], &["vdd"], &names), ["n", "m", "0", "vss"]);
-        // two names that are one net at every level: marked
-        let (net, u) = union(&["vdd 0"], &["vdd"]);
-        let u = u.unwrap();
-        assert!(
-            u.net(net.net_key(net.syms.get("0").unwrap()))
-                .unwrap()
-                .conflict()
-        );
     }
 }

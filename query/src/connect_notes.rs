@@ -16,7 +16,7 @@
 use crate::{
     Netlist,
     api::PinNet,
-    model::{DefId, Element},
+    model::{DefId, Element, ROOT},
     netkey::{ConnectedNet, DefNets},
     show::capped_list,
 };
@@ -98,8 +98,9 @@ impl Netlist {
 
     /// The caveat of joined net `cn` of the answer `asked`, whose
     /// statements are at `places`: its nodes, and what makes it ground or
-    /// a `.global` net, joins ports, or names nodes that nothing else
-    /// uses.
+    /// a `.global` net, the `.global` names that it replaces in its
+    /// definition, the ports that it joins, or the nodes that nothing
+    /// else uses.
     fn connected_net_caveat(
         &self,
         nets: &DefNets<'_>,
@@ -124,11 +125,26 @@ impl Netlist {
             text.push_str(". A name of ground makes the joined net ground, whichever side of `.connect` ground is on (not probed)");
         } else if nets.is_global(asked.key) {
             text.push_str(&format!(
-                ". The `.global` name `{shown}` makes the joined net that net at every level (not probed)"
+                ". The kept name `{shown}` is a `.global` name, so the joined net is that `.global` net (deck `connect3_global_first`)"
             ));
         }
-        if cn.conflict() {
-            text.push_str(". It holds two names that are one net at every level: HSPICE can join them at every level, and this answer joins them in this definition only (not probed)");
+        // in a subckt, a `.global` name that the net replaces (at the top
+        // level the `.global` net is the net of the top level)
+        let replaced: Vec<String> = cn
+            .nodes()
+            .iter()
+            .filter(|&&s| {
+                let k = self.net_key(s);
+                def != ROOT && k != asked.key && self.is_global_key(k)
+            })
+            .map(|&s| format!("`{}`", self.syms.name(s)))
+            .collect();
+        if !replaced.is_empty() && !nets.is_ground(asked.key) {
+            text.push_str(&format!(
+                ". The `.global` name {} is this net in `{}` only: the `.global` net of the other levels does not change (decks `connect2_global_used`, `connect2_two_globals_used`)",
+                capped_list(replaced.into_iter(), MAX_LISTED),
+                self.def_display(def)
+            ));
         }
         let ports = cn.nodes().iter().filter(|s| d.ports.contains(s)).count();
         if ports > 1 {

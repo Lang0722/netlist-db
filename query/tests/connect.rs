@@ -207,34 +207,54 @@ fn ground_and_global_keep_their_names() {
         // asked by a name of ground: shown as asked
         assert_eq!(info(&net, "", "GND").net, "GND");
     }
-    // a `.global` name: the joined net is that net at every level, so a
-    // trace stops there
+    // a `.global` name kept: the joined net is that `.global` net, so a
+    // trace stops there (deck `connect3_global_first`)
     let (_deck, net) = load_text(
         "global",
-        "* t\n.global vdd\n.subckt s p\n.connect n vdd\nR1 n p 1\n.ends\nX1 a s\nV1 vdd 0 1\n",
+        "* t\n.global vdd\n.subckt s p\n.connect vdd n\nR1 n p 1\nR9 vdd 0 1\n.ends\nX1 a s\nV1 vdd 0 1\n",
     );
     let n = info(&net, "x1", "n");
     assert!(n.is_global);
     assert_eq!(n.net, "vdd");
-    assert_eq!(pins(&n), owned(&[("r1", "1")]));
+    assert_eq!(pins(&n), owned(&[("r1", "1"), ("r9", "1")]));
     let t = net
         .trace_net("x1", "n", TraceDir::Both, 5, &all_page())
         .unwrap();
     assert!(t.hops.items.is_empty());
     assert_eq!(t.net, "vdd");
-    // two names that are one net at every level: marked
+    // a local name kept: in the subckt, the `.global` name that it
+    // replaces is that local net, and the `.global` net of the top level
+    // does not change (deck `connect2_global_used`)
     let (_deck, net) = load_text(
-        "two_globals",
-        "* t\n.global vdd vss\n.connect vdd vss\nR1 vdd vss 1\n",
+        "global_replaced",
+        "* t\n.global vdd\n.subckt s p\n.connect n vdd\nR1 n p 1\nR9 vdd 0 1\n.ends\nX1 a s\nV1 vdd 0 1\n",
     );
-    let v = info(&net, "", "vss");
-    assert_eq!(v.net, "vdd");
+    let v = info(&net, "x1", "vdd");
+    assert!(!v.is_global);
+    assert_eq!(v.net, "n");
+    assert_eq!(pins(&v), owned(&[("r1", "1"), ("r9", "1")]));
     assert!(
-        connect_caveats(&v.caveats)[1]
-            .contains("It holds two names that are one net at every level"),
+        connect_caveats(&v.caveats)[1].ends_with(
+            ". The `.global` name `vdd` is this net in `s` only: the `.global` net of the other levels does not change (decks `connect2_global_used`, `connect2_two_globals_used`)"
+        ),
         "{:?}",
         v.caveats
     );
+    let top = info(&net, "", "vdd");
+    assert!(top.is_global);
+    assert_eq!(pins(&top), owned(&[("v1", "1")]));
+    // two `.global` names: one net in the subckt only (deck
+    // `connect2_two_globals_used`)
+    let (_deck, net) = load_text(
+        "two_globals",
+        "* t\n.global vdd vss\n.subckt s p\n.connect vdd vss\nR1 vdd p 1\nR2 vss p 1\n.ends\n\
+         X1 a s\nV1 vdd 0 1\nR3 vss 0 1\n",
+    );
+    let v = info(&net, "x1", "vss");
+    assert_eq!(v.net, "vdd");
+    assert!(v.is_global);
+    assert_eq!(pins(&v), owned(&[("r1", "1"), ("r2", "1")]));
+    assert_eq!(pins(&info(&net, "", "vss")), owned(&[("r3", "1")]));
 }
 
 #[test]
@@ -721,7 +741,12 @@ fn probe_kit_answers() {
         assert!(codes(&net).is_empty(), "{name}: {:?}", codes(&net));
     }
     for (name, scope, asked, kept) in [
-        ("connect_global", "x1", "n", "vdd"),
+        ("connect_global", "x1", "vdd", "n"),
+        ("connect2_global_used", "x1", "vdd", "n"),
+        ("connect3_global_joins_group", "x1", "vdd", "n"),
+        ("connect3_global_first", "x1", "n", "vdd"),
+        ("connect2_two_globals_used", "x1", "vss", "vdd"),
+        ("connect2_two_globals_used", "", "vss", "vss"),
         ("connect_two_globals", "x1", "vss", "vdd"),
         ("connect_port_internal", "x1", "p", "n"),
         ("connect_subckt_twice", "x2", "p", "n"),
