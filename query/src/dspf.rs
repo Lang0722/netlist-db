@@ -120,8 +120,8 @@
 //! - A net asked at a level that has no block of it gets the block of the
 //!   net above that the ports of the instances on the path join it to (a
 //!   net that crosses levels has one block, under its top-most name:
-//!   StarRC's convention, assumed), not through ground or a `.global`
-//!   name ([`Netlist::parasitics_above`]); the answer names the block and
+//!   `hier_net_from_above`), not through ground or a `.global` name (not
+//!   asked; [`Netlist::parasitics_above`]); the answer names the block and
 //!   its level (`Parasitics::dspf_net`, `dspf_scope`).
 //! - Each `*|I` record (`(<inst><delimiter><pin> <inst> <pin> …)`) is
 //!   resolved to an element below the scope: an instance path, then the

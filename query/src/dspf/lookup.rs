@@ -181,7 +181,7 @@ impl Netlist {
         let at = instance_at(scope);
         let note = match hit.via {
             Via::Ports => format!(
-                "`{}` has this net as its `*|NET {name}` block at {at}: the ports of the instances on the path join this net to that one, and a net that crosses levels has one block, under its top-most name (not probed in HSPICE)",
+                "`{}` has this net as its `*|NET {name}` block at {at}: the ports of the instances on the path join this net to that one, and a net that crosses levels has one block, under its top-most name",
                 d.file
             ),
             Via::PathBelow => format!(
