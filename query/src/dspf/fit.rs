@@ -170,6 +170,10 @@ pub(super) struct NameFit {
     pub(super) pins: PinCounts,
     /// The first record read without its letter: as written, and as read.
     pub(super) letter_example: Option<LetterExample>,
+    /// The blocks (their indices in the file) that hold a `*|I` record
+    /// whose path names an element that is not there, in file order, each
+    /// once: HSPICE does not expand them.
+    pub(super) not_expanded: Vec<u32>,
     /// A `*|NET` or `*|I` name holds the divider.
     pub(super) hierarchical: bool,
 }

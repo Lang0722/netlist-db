@@ -625,11 +625,13 @@ pub struct Parasitics {
     pub total_cap: Option<f64>,
     /// The parasitic resistors of the block, and the sum of their values
     /// (ohms; `None` when a value was not read as a number, see
-    /// `caveats`).
+    /// `caveats`). 0 for a block that HSPICE does not expand (a `*|I`
+    /// record of it names an element that is not there; see `caveats`).
     pub r_count: u64,
     pub r_sum: Option<f64>,
     /// The parasitic capacitors of the block, and the sum of their values
-    /// (farads; `None` as for `r_sum`).
+    /// (farads; `None` as for `r_sum`). For a block that HSPICE does not
+    /// expand: the one capacitor that it writes instead, of `total_cap`.
     pub c_count: u64,
     pub c_sum: Option<f64>,
     /// The `*|P` (port) and `*|I` (instance pin) lines of the block.
@@ -695,6 +697,13 @@ pub struct DspfFile {
     /// a net of an instance there (`XB0/mid`). Not in the JSON when 0.
     #[serde(skip_serializing_if = "is_zero")]
     pub nets_below: usize,
+    /// `sim_dspf`: the `*|NET` blocks that HSPICE does not expand, because
+    /// a `*|I` record of the block names an element that is not there
+    /// (diagnostics `dspf_path_instance_missing`, `dspf_device_missing`).
+    /// Their nets get only the total capacitance of the `*|NET` line. Not
+    /// in the JSON when 0.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub nets_not_expanded: usize,
     /// `sim_dspf`: how its `*|I` records fit the netlist. Given when a
     /// name of the file holds its divider or a record does not resolve;
     /// not in the JSON otherwise.

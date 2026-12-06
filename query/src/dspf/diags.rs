@@ -60,6 +60,11 @@ pub(super) fn fit_diags(fit: &NameFit, place: &FitPlace<'_>) -> Vec<Diag> {
     out
 }
 
+/// What HSPICE does with a `*|I` record whose path names no element (kit
+/// `scripts/hspice_kit/dspf_hier`: `hier_missing_instance`,
+/// `hier_missing_device`, `flat_missing_device`, `hier_lumpcap_ac`).
+const NOT_EXPANDED: &str = "HSPICE does not expand the `*|NET` block that holds such a record (HSPICE: \"netlist missing instance\"): its net gets none of the R and C of the block, only the total capacitance of its `*|NET` line as one capacitor";
+
 /// The diagnostic of the names `m` that do not resolve for reason `r`.
 fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
     let total = m.blocks + m.records;
@@ -84,9 +89,9 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
                 place.scope
             ),
             match (m.blocks, m.records) {
-                (_, 0) => ": they give no parasitics",
-                (0, _) => ": the pins are not matched",
-                _ => ": the blocks give no parasitics, and the pins of the records are not matched",
+                (_, 0) => ": they give no parasitics".to_owned(),
+                (0, _) => format!(": {NOT_EXPANDED}"),
+                _ => format!(": the blocks give no parasitics, and {NOT_EXPANDED}"),
             },
         ),
         Reason::NetMissing => (
@@ -95,7 +100,7 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
                 "name{} a net that the instance at the end of the path does not have",
                 plural(total, "s", "")
             ),
-            ": they give no parasitics",
+            ": they give no parasitics".to_owned(),
         ),
         Reason::DeviceMissing => (
             "dspf_device_missing",
@@ -103,7 +108,7 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
                 "name{} an element that is not in the instance of the path",
                 plural(total, "s", "")
             ),
-            ": the pins are not matched",
+            format!(": {NOT_EXPANDED}"),
         ),
         Reason::PinUnknown => (
             "dspf_pin_unknown",
@@ -111,7 +116,7 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
                 "name{} a pin that is no terminal of the element (HSPICE's default terminal names of `.option BA_TERMINAL`, or a port of an `X` line)",
                 plural(total, "s", "")
             ),
-            ": the pins are not matched",
+            ": the pins are not matched".to_owned(),
         ),
     };
     Some(Diag {
@@ -303,7 +308,7 @@ mod tests {
         );
         assert_eq!(
             d[0].message,
-            "1 `*|NET` block and 2 `*|I` records of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`): the blocks give no parasitics, and the pins of the records are not matched"
+            "1 `*|NET` block and 2 `*|I` records of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`): the blocks give no parasitics, and HSPICE does not expand the `*|NET` block that holds such a record (HSPICE: \"netlist missing instance\"): its net gets none of the R and C of the block, only the total capacitance of its `*|NET` line as one capacitor"
         );
         assert!(
             d[2].message

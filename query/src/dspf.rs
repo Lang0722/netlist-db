@@ -131,7 +131,13 @@
 //!   writes a device: `crate::paths`, the device-letter form). The pin is a
 //!   terminal of a device by HSPICE's default `BA_TERMINAL` names
 //!   (`back_annotated`, module `terminal`) or a port of an `X` line.
-//!   Records only report how the file fits the netlist.
+//!   A record whose path names no element (an instance or a device that
+//!   is not there) stops the expansion of its block, as in HSPICE
+//!   (`hier_missing_instance`, `hier_missing_device`,
+//!   `flat_missing_device`): the net gets none of the R and C of the
+//!   block, only the total capacitance of its `*|NET` line as one
+//!   capacitor (`hier_lumpcap_ac`). The other records only report how the
+//!   file fits the netlist.
 //! - What does not resolve is reported by reason, one diagnostic per file
 //!   and reason, with counts and the first names (module `diags`): a
 //!   name with no divider that is no net (`dspf_net_unmatched`, as
@@ -381,6 +387,9 @@ struct FitSummary {
     pins: PinCounts,
     /// A name holds the divider.
     hierarchical: bool,
+    /// The blocks that HSPICE does not expand, sorted: a `*|I` record of
+    /// each names an element that is not there.
+    not_expanded: Vec<u32>,
 }
 
 /// A DSPF of `.option sim_dspf`: its blocks give parasitics to the nets of
@@ -397,13 +406,38 @@ pub(crate) struct BackAnnotatedDspf {
 }
 
 impl BackAnnotatedDspf {
-    /// The parasitics of block `i`, with the caveat of the rail nets.
+    /// The parasitics of block `i`, with the caveat of the rail nets: for
+    /// a block that HSPICE does not expand, what it writes instead.
     fn parasitics(&self, i: u32) -> Parasitics {
         let mut p = self.blocks.parasitics(i);
+        if self.fit.not_expanded.binary_search(&i).is_ok() {
+            p = not_expanded(p, &self.blocks.nets[i as usize].name);
+        }
         if !self.rail {
             p.caveats.push("the numbers are those of the file: in a DC-only deck HSPICE skips each net as a power rail net, and expands no parasitics, unless `.option sim_dspf_rail=on` is set (golden `dspf_backannot`); other analyses were not probed".to_owned());
         }
         p
+    }
+}
+
+/// What HSPICE writes for the block `name` with parasitics `p` that it
+/// does not expand, because a `*|I` record of it names an element that is
+/// not there: none of its R and C, and the total capacitance of its
+/// `*|NET` line as one capacitor (kit `scripts/hspice_kit/dspf_hier`:
+/// `hier_missing_instance`, `hier_missing_device`, `flat_missing_device`,
+/// and `hier_lumpcap_ac` for the capacitor).
+fn not_expanded(p: Parasitics, name: &str) -> Parasitics {
+    let caveat = format!(
+        "HSPICE does not expand the `*|NET {name}` block of `{}`: a `*|I` record of it names an element that is not there (HSPICE: \"netlist missing instance\"; diagnostics `dspf_path_instance_missing`, `dspf_device_missing`). The net gets none of the R and C of the block, only the total capacitance of its `*|NET` line as one capacitor",
+        p.file
+    );
+    Parasitics {
+        r_count: 0,
+        r_sum: Some(0.0),
+        c_count: u64::from(p.total_cap.is_some()),
+        c_sum: p.total_cap,
+        caveats: vec![caveat],
+        ..p
     }
 }
 
@@ -458,6 +492,7 @@ impl Dspf {
             capacitors: counts.capacitors,
             unmatched_nets: fit.map_or(0, |f| f.unmatched),
             nets_below: fit.map_or(0, |f| f.below.len()),
+            nets_not_expanded: fit.map_or(0, |f| f.not_expanded.len()),
             instance_pins: fit.and_then(FitSummary::pins_fit),
         }
     }

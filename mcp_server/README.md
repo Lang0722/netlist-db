@@ -78,7 +78,10 @@ Rules for all tools:
 - DSPF names can be paths (`XB0/mid`). With `.option sim_dspf`, a net
   below the scope, or a net that ports join to a net that the file names
   above it, has the parasitics of that `*|NET` block; `parasitics` then
-  gives `dspf_net` and `dspf_scope` (absent otherwise). In a subckt whose
+  gives `dspf_net` and `dspf_scope` (absent otherwise). HSPICE does not
+  expand a block with a `*|I` record whose path names no element: its net
+  has no R and one capacitor of `total_cap`, a caveat says so, and
+  `summary` counts the block in `nets_not_expanded`. In a subckt whose
   netlist is a DSPF, a path of the hierarchy it was extracted from
   (`xtop.xb0.xi0.mn1`, or the scope `xtop.xb0`) answers for the flattened
   device or net (`mxb0/xi0/mn1`, `XB0/mid` of `xtop`), with a caveat.

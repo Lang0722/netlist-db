@@ -244,7 +244,10 @@ questions about it, in JSON, in pages:
   and the answer names the block (`dspf_net`, `dspf_scope`). The `*|I`
   records are matched to devices and terminals; the names that do not fit
   are reported by reason (`dspf_path_instance_missing`,
-  `dspf_path_net_missing`, `dspf_device_missing`, `dspf_pin_unknown`). In
+  `dspf_path_net_missing`, `dspf_device_missing`, `dspf_pin_unknown`). A
+  `*|I` record whose path names no element stops the expansion of its
+  block, as in HSPICE: the net gets only the total capacitance of the
+  `*|NET` line (`nets_not_expanded` in `summary`). In
   a DSPF included as the netlist of a subckt, the paths of the hierarchy
   it was extracted from answer too: `element_info("xtop.xb0.xi0.mn1")`
   is the device `MXB0/XI0/MN1` of `xtop`, and `net_info("xtop.xb0", "mid")`

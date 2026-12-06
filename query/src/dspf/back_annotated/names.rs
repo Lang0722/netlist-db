@@ -97,8 +97,9 @@ impl<'n> Resolver<'n> {
     }
 
     /// The `*|I` record of the pin `pin` of the instance path `inst`, as
-    /// written.
-    pub(in crate::dspf) fn record(&mut self, inst: &str, pin: &str) {
+    /// written, in block `block` (index in the file) named `net`. A path
+    /// that names no element marks the block as not expanded.
+    pub(in crate::dspf) fn record(&mut self, block: u32, net: &str, inst: &str, pin: &str) {
         self.fit.pins.records += 1;
         let div = self.chars.divider;
         self.fit.hierarchical |= inst.contains(div);
@@ -124,8 +125,12 @@ impl<'n> Resolver<'n> {
                         Reason::InstanceMissing
                     };
                     let why = self.miss_text(inst, miss);
-                    self.fit.misses[reason.idx()]
-                        .add(NameOf::Record, || format!("`{inst}` ({why})"));
+                    self.fit.misses[reason.idx()].add(NameOf::Record, || {
+                        format!("`{inst}` of `*|NET {net}` ({why})")
+                    });
+                    if self.fit.not_expanded.last() != Some(&block) {
+                        self.fit.not_expanded.push(block);
+                    }
                     return;
                 }
             },

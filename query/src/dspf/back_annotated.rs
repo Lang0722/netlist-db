@@ -92,9 +92,10 @@ impl Sink for BackAnnotSink<'_> {
 
     fn block(&mut self, rb: ReadBlock<'_, '_>) {
         let b = rb.buf;
+        let index = self.nets.len() as u32;
         for p in &b.inst_pins {
             let (instance, pin) = b.inst_pin(p);
-            self.resolver.record(instance, pin);
+            self.resolver.record(index, &b.name, instance, pin);
         }
         self.nets.push(DspfNet::of(&rb));
     }
@@ -177,6 +178,7 @@ fn back_annotate(
             below: fit.below,
             pins: fit.pins,
             hierarchical: fit.hierarchical,
+            not_expanded: fit.not_expanded,
         },
     })
 }
