@@ -381,15 +381,15 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   load reads it is a read error (an included file is not read; a
   `.option sim_dspf` file gives Warning `dspf_read_failed`). A DSPF in a `.lib` section, and a compressed file, are read
   as plain netlist text.
-- DSPF names that are paths are not measured in HSPICE (only the flat case
-  is, golden `dspf_backannot`); `scripts/hspice_kit/dspf_hier/` holds the
-  probes. StarRC's conventions that the tool assumes (a net that crosses
-  levels has one `*|NET` block under its top-most name; a device below an
-  `X` path is written with its element letter in front, `MXB0/XI0/MN1`)
-  were not checked against the StarRC manual. A `.option sim_dspf` scope
-  that is a subckt gives the blocks below it to every instance of the
-  subckt; an instance of a subckt below the scope that is also used
-  elsewhere has parasitics only under the scope.
+- DSPF names that are paths: HSPICE P-2019.06 ran the decks of
+  `scripts/hspice_kit/dspf_hier/` (`golden/NOTES.md`, Findings, DSPF), and
+  the tool follows them. A `.option sim_dspf` scope is an instance first
+  (`top` also names `xtop`), else a subckt, whose every instance gets the
+  blocks. What no deck asks stays a choice: a `*|NET` path that is also a
+  net of the scope as written, the climb to a block above through ground
+  or a `.global` name, and an instance of a subckt below the scope that is
+  also used elsewhere (it has parasitics only under the scope). StarRC's
+  own naming rules were not read.
 - `.connect` follows the HSPICE manual (`node1` replaces `node2`; two
   ports of one subckt are an Error; nodes of different levels are not
   allowed), not measured HSPICE runs, and the tool chooses where the

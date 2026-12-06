@@ -766,25 +766,68 @@ fn dspf_hier_net_named_from_above() {
     assert_eq!(p.parasitics.unwrap().dspf_net.as_deref(), Some("XB0/mid"));
 }
 
+/// The scope of `.option sim_dspf` is an instance first: as written, or
+/// with the `X` of its name left out. HSPICE reads the scope `top` as the
+/// instance `xtop` when there is one (kit `hier_scope_twice`: `Nets parsed
+/// 2`, 5 new nets with `xtop` and `xtop2`, where the subckt scope `inv`
+/// of `flat_scope_def` expands each of its 4 instances), and as the subckt
+/// `top` when there is none.
 #[test]
 fn dspf_hier_scope_instance_and_definition_used_twice() {
-    let twice = |t: String| {
-        t.replace(
-            "xtop in out vdd 0 top\n",
-            "xtop in out vdd 0 top\nxtop2 in out2 vdd 0 top\n",
-        )
-    };
-    // the scope is a definition used twice: both instances
-    let (_d, net) = hier_pre("hier_twice", twice, |t| t);
-    for (scope, top) in [("xtop.xb0", "xtop"), ("xtop2.xb0", "xtop2")] {
+    // kit `hier_scope_twice`: `top` used twice (`xtop`, `xtop2`)
+    let net = kit_deck("hier_scope_twice");
+    assert!(par(&net, "xtop.xb0", "mid").is_some());
+    assert!(par(&net, "xtop2.xb0", "mid").is_none());
+    let f = &net.summary().dspf[0];
+    assert_eq!(
+        (f.scope.as_deref(), f.subckt.as_deref()),
+        (Some("top"), Some("top"))
+    );
+    // kits `hier_scope_twice_ac` and `hier_scope_twice_ac_rev`: a 1 Mohm
+    // block gives vm(out) = 9.9701e-04 for `xtop` and 0.3333 (no block) for
+    // `xtop2`, whichever `X` line comes first
+    for deck in ["hier_scope_twice_ac", "hier_scope_twice_ac_rev"] {
+        let net = kit_deck(deck);
+        let p = par(&net, "xtop.xb0", "mid").unwrap_or_else(|| panic!("{deck}"));
+        assert!(close_rel(p.r_sum.unwrap(), 1e6 + 1.0, 1e-9), "{p:?}");
+        assert!(par(&net, "xtop2.xb0", "mid").is_none(), "{deck}");
+    }
+    // kit `hier_scope_x_dropped`: `xa` and `xtop`: `xtop` only
+    let net = kit_deck("hier_scope_x_dropped");
+    assert!(par(&net, "xtop.xb0", "mid").is_some());
+    assert!(par(&net, "xa.xb0", "mid").is_none());
+    // kit `hier_scope_twice_names`: `xa` and `xb`, no `xtop`: the subckt
+    // `top`, so both instances (vm(out) and vm(out2) = 9.9701e-04)
+    let net = kit_deck("hier_scope_twice_names");
+    for scope in ["xa.xb0", "xb.xb0"] {
+        assert!(par(&net, scope, "mid").is_some(), "{scope}");
+    }
+    // the same in the hierarchy of `pre.sp`, and through the ports
+    let (_d, net) = hier_pre(
+        "hier_twice",
+        |t| {
+            t.replace(
+                "xtop in out vdd 0 top\n",
+                "xa in out vdd 0 top\nxb in out2 vdd 0 top\n",
+            )
+        },
+        |t| t,
+    );
+    for (scope, top) in [("xa.xb0", "xa"), ("xb.xb0", "xb")] {
         let p = par(&net, scope, "mid").unwrap_or_else(|| panic!("{scope}"));
         assert_eq!(located(&p).1, Some(top));
     }
-    assert!(par(&net, "xtop2.xb1.xi0", "a").is_some());
-    // the scope is one instance: that one only
+    assert!(par(&net, "xb.xb1.xi0", "a").is_some());
+    // the scope is one instance as written: that one only
     let (_d, net) = hier_pre(
         "hier_instance",
-        |t| twice(t).replace("sim_dspf=\"top top.dspf\"", "sim_dspf=\"xtop top.dspf\""),
+        |t| {
+            t.replace(
+                "xtop in out vdd 0 top\n",
+                "xtop in out vdd 0 top\nxtop2 in out2 vdd 0 top\n",
+            )
+            .replace("sim_dspf=\"top top.dspf\"", "sim_dspf=\"xtop top.dspf\"")
+        },
         |t| t,
     );
     assert!(par(&net, "xtop.xb0", "mid").is_some());
@@ -796,7 +839,8 @@ fn dspf_hier_scope_instance_and_definition_used_twice() {
 
 #[test]
 fn dspf_hier_subckt_inside_and_outside_the_scope() {
-    // `buf` is also used at the top level, outside the scope `top`
+    // `buf` is also used at the top level, outside the scope `top` (the
+    // instance `xtop`)
     let (_d, net) = hier_pre(
         "hier_outside",
         |t| {
@@ -819,7 +863,7 @@ fn dspf_hier_subckt_inside_and_outside_the_scope() {
         .expect("caveat");
     assert!(
         c.contains(
-            "names 2 instances of `buf` below every instance of `top` (`xb0`, `xb1`), and 2 `*|NET` blocks"
+            "names 2 instances of `buf` below the instance `xtop` (`xb0`, `xb1`), and 2 `*|NET` blocks"
         ),
         "{c}"
     );

@@ -673,9 +673,10 @@ pub struct DspfFile {
     /// blocks are read, to give parasitics to the nets of a pre-layout
     /// netlist).
     pub mode: String,
-    /// The scope of `.option sim_dspf="<scope> <file>"` as written: a subckt
-    /// name (every instance of it) or an instance path. `None`: the top
-    /// level, or an included DSPF.
+    /// The scope of `.option sim_dspf="<scope> <file>"` as written: an
+    /// instance path (one name can leave out the `X` of the instance:
+    /// `top` for `xtop`), else a subckt name (every instance of it).
+    /// `None`: the top level, or an included DSPF.
     pub scope: Option<String>,
     /// The definition that gets the parasitics (`None`: the top level).
     pub subckt: Option<String>,

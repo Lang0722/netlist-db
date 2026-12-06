@@ -13,8 +13,10 @@
 //! 2. `.option sim_dspf="[scope] file"` (golden `dspf_backannot`): the
 //!    pre-layout netlist gives the nets, and only the `*|NET` blocks of the
 //!    file are read, to give parasitics to the nets of the scope (module
-//!    `back_annotated`). The scope is a subckt name (every instance of it)
-//!    or an instance name. No scope: the top level.
+//!    `back_annotated`). The scope is an instance name, also with the `X`
+//!    of the name left out (`top` for `xtop`, kit `dspf_hier`:
+//!    `hier_scope_x_dropped`), else a subckt name (every instance of it).
+//!    No scope: the top level.
 //!
 //! The load holds each file as a [`Dspf`] of one of the two kinds
 //! ([`IncludedDspf`], [`BackAnnotatedDspf`], over the [`DspfBlocks`] that
