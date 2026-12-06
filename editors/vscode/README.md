@@ -90,6 +90,7 @@ waits more than 5 s is answered without values.
   changed outside the editor is read again when a document of its deck
   changes or is saved.
 - An environment variable in an include path (`.lib '$PDK/models.lib' tt`)
-  is not replaced (see `scripts/hspice_kit/path_forms/`).
+  is not replaced, and `~` is not the home folder. HSPICE reads such a
+  path as written too (decks in `scripts/hspice_kit/path_forms/`).
 - A very large deck is held twice (the parse for the outline, the model
   for the values).
