@@ -138,15 +138,6 @@ impl Misses {
 pub(super) struct PinCounts {
     pub(super) records: usize,
     pub(super) resolved: usize,
-    /// Resolved without a letter in front of the path.
-    pub(super) by_letter: usize,
-}
-
-/// A `*|I` path read without its first letter: as written, and as read.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct LetterExample {
-    pub(super) written: String,
-    pub(super) read: String,
 }
 
 /// What a name of the file that does not resolve is.
@@ -168,8 +159,6 @@ pub(super) struct NameFit {
     /// By [`Reason`].
     pub(super) misses: [Misses; 4],
     pub(super) pins: PinCounts,
-    /// The first record read without its letter: as written, and as read.
-    pub(super) letter_example: Option<LetterExample>,
     /// The blocks (their indices in the file) that hold a `*|I` record
     /// whose path names an element that is not there, in file order, each
     /// once: HSPICE does not expand them.

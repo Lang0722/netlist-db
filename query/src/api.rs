@@ -661,10 +661,6 @@ pub struct DspfPins {
     /// `dspf_path_instance_missing`, `dspf_device_missing` and
     /// `dspf_pin_unknown` give the others).
     pub resolved: usize,
-    /// Those resolved without the element letter in front of the path
-    /// (`MXB0/XI0/MN1` read as `XB0/XI0/MN1`, diagnostic
-    /// `dspf_device_letter`).
-    pub by_device_letter: usize,
 }
 
 /// One DSPF file, in [`Summary::dspf`].

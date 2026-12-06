@@ -125,28 +125,27 @@
 //!   its level (`Parasitics::dspf_net`, `dspf_scope`).
 //! - Each `*|I` record (`(<inst><delimiter><pin> <inst> <pin> …)`) is
 //!   resolved to an element below the scope: an instance path, then the
-//!   element; when the path fails at its first name, holds the divider and
-//!   its last name starts with the same letter, it is read again without
-//!   that letter (`MXB0/XI0/MN1` for `XB0/XI0/MN1`, as an instance section
-//!   writes a device: `crate::paths`, the device-letter form). The pin is a
-//!   terminal of a device by HSPICE's default `BA_TERMINAL` names
-//!   (`back_annotated`, module `terminal`) or a port of an `X` line.
-//!   A record whose path names no element (an instance or a device that
-//!   is not there) stops the expansion of its block, as in HSPICE
-//!   (`hier_missing_instance`, `hier_missing_device`,
-//!   `flat_missing_device`): the net gets none of the R and C of the
-//!   block, only the total capacitance of its `*|NET` line as one
-//!   capacitor (`hier_lumpcap_ac`). The other records only report how the
-//!   file fits the netlist.
+//!   element. A path with the element letter in front (`MXB0/XI0/MN1` for
+//!   `XB0/XI0/MN1`, as an instance section writes a device) names no
+//!   element: HSPICE does not drop the letter (`hier_device_letter`), and
+//!   the diagnostic only says what the path would name without it. The
+//!   pin is a terminal of a device by HSPICE's default `BA_TERMINAL` names
+//!   (`back_annotated`, module `terminal`) or a port of an `X` line. A
+//!   record whose path names no element (an instance or a device that is
+//!   not there, or the letter form) stops the expansion of its block, as
+//!   in HSPICE (`hier_missing_instance`, `hier_missing_device`,
+//!   `flat_missing_device`, `hier_device_letter`): the net gets none of
+//!   the R and C of the block, only the total capacitance of its `*|NET`
+//!   line as one capacitor (`hier_lumpcap_ac`). The other records only
+//!   report how the file fits the netlist.
 //! - What does not resolve is reported by reason, one diagnostic per file
 //!   and reason, with counts and the first names (module `diags`): a
 //!   name with no divider that is no net (`dspf_net_unmatched`, as
 //!   before), a path through an instance that is not there
 //!   (`dspf_path_instance_missing`), a net that the instance does not have
 //!   (`dspf_path_net_missing`), an element that is not there
-//!   (`dspf_device_missing`), a pin that names no terminal
-//!   (`dspf_pin_unknown`), and the records read without their letter
-//!   (Info `dspf_device_letter`).
+//!   (`dspf_device_missing`), and a pin that names no terminal
+//!   (`dspf_pin_unknown`).
 //!
 //! # The net of a node
 //!
@@ -507,7 +506,6 @@ impl FitSummary {
         (self.hierarchical || p.resolved < p.records).then_some(DspfPins {
             records: p.records,
             resolved: p.resolved,
-            by_device_letter: p.by_letter,
         })
     }
 }

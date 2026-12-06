@@ -731,10 +731,7 @@ fn dspf_hier_blocks_below_the_scope() {
     let f = &s.dspf[0];
     assert_eq!((f.nets, f.unmatched_nets, f.nets_below), (5, 0, 2));
     let pins = f.instance_pins.clone().unwrap();
-    assert_eq!(
-        (pins.records, pins.resolved, pins.by_device_letter),
-        (11, 11, 0)
-    );
+    assert_eq!((pins.records, pins.resolved), (11, 11));
     assert!(codes(&net).is_empty(), "{:?}", diags(&net));
     // the JSON of a flat file that fits has neither field
     let flat = load(repo("golden/cases/dspf_backannot/deck.sp"));
@@ -1071,35 +1068,26 @@ fn dspf_hier_letter_case() {
     assert_eq!(f.instance_pins.clone().unwrap().resolved, 11);
 }
 
+/// `*|I` records that put the element letter in front of the path, as the
+/// instance section does: HSPICE does not drop the letter. The kit deck
+/// `hier_device_letter` (`MXB0/XI0/MN1`, `MXB0/XI0/MP1` in `*|NET XB0/mid`)
+/// gives `netlist missing instance "TOP/MXB0/XI0/MN1"` (and `MP1`), and
+/// the net is not expanded (`error net 1`, 2 of 5 R written).
 #[test]
 fn dspf_hier_device_letter() {
-    // `*|I` records that put the element letter in front of the path, as
-    // the instance section does
-    let (_d, net) = hier_pre(
-        "hier_letter",
-        |t| t,
-        |t| {
-            t.replace(
-                "*|I (XB0/XI0/MN1:G XB0/XI0/MN1 G I 1e-16 0 0)",
-                "*|I (MXB0/XI0/MN1:G MXB0/XI0/MN1 G I 1e-16 0 0)",
-            )
-            .replace(
-                "*|I (XB1/XI1/MN1:D XB1/XI1/MN1 D B 0 0 0)",
-                "*|I (MXB1/XI1/MN1:D MXB1/XI1/MN1 D B 0 0 0)",
-            )
-        },
-    );
+    let net = kit_deck("hier_device_letter");
+    assert_not_expanded(&par(&net, "xtop.xb0", "mid").unwrap(), "XB0/mid", 2e-15);
     let p = net.summary().dspf[0].instance_pins.clone().unwrap();
-    assert_eq!((p.records, p.resolved, p.by_device_letter), (11, 11, 2));
-    assert_eq!(codes(&net), ["dspf_device_letter"]);
+    assert_eq!((p.records, p.resolved), (5, 3));
+    assert_eq!(codes(&net), ["dspf_path_instance_missing"]);
     let d = diags(&net)
         .into_iter()
-        .find(|d| d.code == "dspf_device_letter")
+        .find(|d| d.code == "dspf_path_instance_missing")
         .unwrap();
-    assert_eq!(d.level, netlist_query::Level::Info);
+    assert_eq!(d.level, netlist_query::Level::Warning);
     assert!(
         d.message.starts_with(
-            "2 `*|I` records of `top.dspf` name a device with its element letter in front of the instance path (`MXB0/XI0/MN1`, read as `XB0/XI0/MN1`)"
+            "2 `*|I` records of `top.dspf` name a path through an instance that `top` does not have below it: `MXB0/XI0/MN1` of `*|NET XB0/mid` (no `MXB0` in `top`, and HSPICE does not read the path without its letter as `XB0/XI0/MN1`)"
         ),
         "{}",
         d.message
