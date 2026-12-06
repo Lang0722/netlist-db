@@ -1,0 +1,145 @@
+ ****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+  Copyright (c) 1986 - 2026 by Synopsys, Inc. All Rights Reserved.              
+  This software and the associated documentation are proprietary
+  to Synopsys, Inc. This software may only be used in accordance
+  with the terms and conditions of a written license agreement with
+  Synopsys, Inc. All other use, reproduction, or distribution of
+  this software is strictly prohibited.
+  Input File: deck.sp                                                           
+  Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
+  Start time: Sun Dec  6 15:16:44 2026
+ scientific notation:
+ a=10**-18  f=10**-15  p=10**-12  n=10**-9  u=10**-6
+ m=10**-3   k=10**3    x=10**6    g=10**9 
+
+
+ circuit parameter definitions
+  parameter          =  value 
+
+     0:k                                                       =   2.0000u      
+     0:j                                                       =   3.0000u      
+
+
+
+
+ constants  - tnom         kt           vt           gapsi        ni
+            298.15000    4.1163e-21    25.69184m     1.11562    1.2565e+16 
+1****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+ ******  
+ * hx_54
+
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+
+
+ **** independent sources
+
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vd  d                 0                    1.0000     0.         0.      dc   
+  vg  g                 0                    1.0000     0.         0.      dc   
+  vs  s                 0                    0.         0.         0.      dc   
+
+
+ **** mosfets
+
+
+ **** BSIM4 Model (Level 54)
+  
+  
+                             
+ element name        0:m1    
+ drain               0:d     
+ gate                0:g     
+ source              0:0     
+ bulk                0:0     
+ model               0:n     
+ w eff               2.0000  
+ l eff               1.0000u 
+ rd eff              0.      
+ rs eff              0.      
+ cdsat               0.      
+ cssat               0.      
+ capbd               2.0000n 
+ capbs               2.0000n 
+ temp               25.0000  
+ aic                         
+ nf                  1.0000  
+ min                 0.      
+ rbdb               50.0000  
+ rbsb               50.0000  
+ rbpb               50.0000  
+ rbps               50.0000  
+ rbpd               50.0000  
+ trnqsmod            0.      
+ acnqsmod            0.      
+ rbodymod            0.      
+ rgatemod            0.      
+ geomod              0.      
+ rgeomod             0.      
+ delvto              0.      
+ mulu0               1.0000  
+ delk1               0.      
+ delnfct             0.      
+ deltox              0.      
+ sa                  0.      
+ sb                  0.      
+ sd                  0.      
+ saeff               0.      
+ sbeff               0.      
+ m                   1.0000  
+ w drawn             2.0000  
+ l drawn             1.0000u 
+  
+  
+
+  **warning** the following singular supplies were terminated to 1 meg resistor 
+          supply       node1            node2
+(deck.sp:7)vs                      0:s                defined in subckt 0                     0:0                defined in subckt 0               
+      
+ *****************************************************************
+ ******  option summary
+ ******
+ runlvl  = 3         bypass  = 2.0000    
+
+          ***** job concluded
+ ******  
+ * hx_54
+
+ ****** job statistics summary tnom=  25.000 temp=  25.000 ******
+
+  ******  HSPICE Threads Information  ******
+
+  Command Line Threads Count :     1
+  Available CPU Count        :     4
+  Actual Threads Count       :     1
+
+
+  ******  Circuit Statistics  ******
+  # nodes       =       4 # elements   =       5
+  # resistors   =       1 # capacitors =       0 # inductors   =       0
+  # mutual_inds =       0 # vccs       =       0 # vcvs        =       0
+  # cccs        =       0 # ccvs       =       0 # volt_srcs   =       3
+  # curr_srcs   =       0 # diodes     =       0 # bjts        =       0
+  # jfets       =       0 # mosfets    =       1 # U elements  =       0
+  # T elements  =       0 # W elements =       0 # B elements  =       0
+  # S elements  =       0 # P elements =       0 # va device   =       0
+  # vector_srcs =       0 # N elements =       0
+
+
+  ******  Runtime Statistics (seconds)  ******
+
+  analysis           time    # points   tot. iter  conv.iter
+  op point           0.00           1           0
+  readin             0.01
+  errchk             0.00
+  setup              0.00
+  output             0.00
+
+
+           peak memory used         82.27 megabytes
+           total cpu time            0.01 seconds
+           total elapsed time        1.52 seconds
+           job started at     15:16:44 12/06/2026
+           job ended   at     15:16:46 12/06/2026
+           job total runtime         1.52 seconds
+
+

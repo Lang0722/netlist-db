@@ -695,7 +695,7 @@ fn probe_kit_answers() {
             assert!(path.join("deck.sp").is_file(), "{}", path.display());
         }
     }
-    assert_eq!(decks, 25);
+    assert_eq!(decks, 34);
     for (name, asked, kept) in [
         ("connect_basic", "b", "a"),
         ("connect_chain", "c", "a"),
