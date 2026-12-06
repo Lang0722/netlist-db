@@ -234,7 +234,10 @@ pub enum ParseErrorInner {
     /// A `.param` item with a name and no value: a name alone (`.param a`),
     /// or a name and `=` with no value after it (`.param a=`, `a` of
     /// `.param a= b=1`). The item is skipped, so the parameter is not
-    /// defined; the other items of the statement are read.
+    /// defined; the other items of the statement are read. HSPICE rejects
+    /// the deck with a syntax error (decks `pn_*` of
+    /// `scripts/hspice_kit/param_no_value`): reading on is the owner's
+    /// choice, and the text says so.
     ParamNoValue {
         name: String,
     },
@@ -404,7 +407,7 @@ impl fmt::Display for ParseErrorInner {
             ),
             Self::ParamNoValue { name } => write!(
                 f,
-                "`.param {name}` has no value: the parameter is not defined"
+                "`.param {name}` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
             ),
         }
     }

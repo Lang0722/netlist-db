@@ -309,7 +309,9 @@ fn values_on_plus_lines() {
     ] {
         assert_eq!(
             param_reading(text),
-            ["warning at `a=`: `.param a` has no value: the parameter is not defined"],
+            [
+                "warning at `a=`: `.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
+            ],
             "{text:?}"
         );
     }
@@ -673,8 +675,14 @@ fn param_item_without_value() {
     // other items of the statement are read: a name alone, a name and `=`
     // at the end of the statement or before the next item (a word that
     // an `=` follows is the next key), on a `+` line, before a comment.
+    // HSPICE rejects each of these forms with a syntax error (decks
+    // `pn_alone`, `pn_eq_end`, `pn_between`, `pn_plus_line`, `pn_eq_next`,
+    // `pn_used` of `scripts/hspice_kit/param_no_value`), and the warning
+    // says so: reading on is the owner's choice.
     let warn = |name: &str, at: &str| {
-        format!("warning at `{at}`: `.param {name}` has no value: the parameter is not defined")
+        format!(
+            "warning at `{at}`: `.param {name}` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
+        )
     };
     let cases: &[(&str, &[String])] = &[
         (".param a\n", &[warn("a", "a")]),

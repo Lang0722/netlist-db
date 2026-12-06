@@ -669,7 +669,7 @@ fn param_without_value_is_a_warning() {
     assert_eq!(lines, [2, 3], "{warnings:#?}");
     assert_eq!(
         skipped[0].message,
-        "`.param d` has no value: the parameter is not defined. Only this item was skipped. Line: `.param c=1 d e=2`"
+        "`.param d` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error). Only this item was skipped. Line: `.param c=1 d e=2`"
     );
     for (name, value) in [("c", 1.0), ("e", 2.0), ("g", 3.0)] {
         assert_eq!(
