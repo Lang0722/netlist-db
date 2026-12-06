@@ -664,8 +664,9 @@ fn dspf_unread_values() {
 // (`top` → `buf` ×2 → `inv` ×2) whose names are paths (`XB0/mid`,
 // `XB0/XI0/MN1:G`), back-annotated on the pre-layout hierarchy
 // (`dspf_hier/pre.sp`) and included as the netlist of `top`
-// (`dspf_hier/post.sp`). Not probed in HSPICE
-// (`scripts/hspice_kit/dspf_hier/`).
+// (`dspf_hier/post.sp`). The kit `scripts/hspice_kit/dspf_hier/` asked
+// HSPICE about such names (`golden/NOTES.md`, Findings, DSPF), and the
+// tests that name its decks load them (`kit_deck`).
 
 /// A file of `query/tests/dspf_hier/`.
 fn hier_file(name: &str) -> String {
@@ -1136,6 +1137,41 @@ fn dspf_hier_device_letter() {
         "{}",
         d.message
     );
+}
+
+/// The decks of the kit that HSPICE expands as netlist-db matches them
+/// (`expanded 2`, `error net 0`; `golden/NOTES.md`, Findings, DSPF).
+#[test]
+fn dspf_hier_kit_decks_that_expand() {
+    let cases = [
+        ("hier_one_level", "xtop.xb0", "mid", "XB0/mid", 3),
+        ("hier_two_levels", "xtop.xb0.xi0", "ai", "XB0/XI0/ai", 3),
+        ("hier_scope_instance", "xtop.xb0", "mid", "XB0/mid", 3),
+        ("hier_divider", "xtop.xb0", "mid", "XB0|mid", 3),
+        ("hier_case", "xtop.xb0", "mid", "xb0/MID", 3),
+        ("hier_net_from_above", "xtop.xb0.xi0", "a", "IN", 2),
+    ];
+    for (deck, scope, name, block, r) in cases {
+        let net = kit_deck(deck);
+        let p = par(&net, scope, name).unwrap_or_else(|| panic!("{deck}"));
+        assert_eq!(p.dspf_net.as_deref(), Some(block), "{deck}");
+        assert_eq!(p.r_count, r, "{deck}");
+        assert_eq!(par(&net, "xtop", "n1").unwrap().r_count, 2, "{deck}");
+        assert!(codes(&net).is_empty(), "{deck}: {:?}", diags(&net));
+        assert_eq!(net.summary().dspf[0].nets_not_expanded, 0, "{deck}");
+    }
+    // kit `flat_scope_def`: the subckt scope `inv`, each of its 4 instances
+    let net = kit_deck("flat_scope_def");
+    for inv in [
+        "xtop.xb0.xi0",
+        "xtop.xb0.xi1",
+        "xtop.xb1.xi0",
+        "xtop.xb1.xi1",
+    ] {
+        assert_eq!(par(&net, inv, "ai").unwrap().r_count, 3, "{inv}");
+        assert_eq!(par(&net, inv, "y").unwrap().r_count, 2, "{inv}");
+    }
+    assert!(codes(&net).is_empty(), "{:?}", diags(&net));
 }
 
 /// A `*|I` record whose pin names no terminal of its element does not stop
