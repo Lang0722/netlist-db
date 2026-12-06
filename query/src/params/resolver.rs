@@ -580,6 +580,9 @@ impl<'n> Resolver<'n> {
     fn caveat_text(&mut self, c: &Caveat, frame: &mut Frame) -> String {
         match c {
             Caveat::StatisticalNominal(f) => reasons::statistical_nominal(f),
+            Caveat::ResetToZero { function, argument } => {
+                reasons::reset_to_zero(function, *argument)
+            }
             Caveat::Temper => {
                 let t = self.temperature();
                 frame.taint.merge(t.taint);

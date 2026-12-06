@@ -664,8 +664,9 @@ fn dspf_unread_values() {
 // (`top` → `buf` ×2 → `inv` ×2) whose names are paths (`XB0/mid`,
 // `XB0/XI0/MN1:G`), back-annotated on the pre-layout hierarchy
 // (`dspf_hier/pre.sp`) and included as the netlist of `top`
-// (`dspf_hier/post.sp`). Not probed in HSPICE
-// (`scripts/hspice_kit/dspf_hier/`).
+// (`dspf_hier/post.sp`). The kit `scripts/hspice_kit/dspf_hier/` asked
+// HSPICE about such names (`golden/NOTES.md`, Findings, DSPF), and the
+// tests that name its decks load them (`kit_deck`).
 
 /// A file of `query/tests/dspf_hier/`.
 fn hier_file(name: &str) -> String {
@@ -731,10 +732,7 @@ fn dspf_hier_blocks_below_the_scope() {
     let f = &s.dspf[0];
     assert_eq!((f.nets, f.unmatched_nets, f.nets_below), (5, 0, 2));
     let pins = f.instance_pins.clone().unwrap();
-    assert_eq!(
-        (pins.records, pins.resolved, pins.by_device_letter),
-        (11, 11, 0)
-    );
+    assert_eq!((pins.records, pins.resolved), (11, 11));
     assert!(codes(&net).is_empty(), "{:?}", diags(&net));
     // the JSON of a flat file that fits has neither field
     let flat = load(repo("golden/cases/dspf_backannot/deck.sp"));
@@ -769,25 +767,68 @@ fn dspf_hier_net_named_from_above() {
     assert_eq!(p.parasitics.unwrap().dspf_net.as_deref(), Some("XB0/mid"));
 }
 
+/// The scope of `.option sim_dspf` is an instance first: as written, or
+/// with the `X` of its name left out. HSPICE reads the scope `top` as the
+/// instance `xtop` when there is one (kit `hier_scope_twice`: `Nets parsed
+/// 2`, 5 new nets with `xtop` and `xtop2`, where the subckt scope `inv`
+/// of `flat_scope_def` expands each of its 4 instances), and as the subckt
+/// `top` when there is none.
 #[test]
 fn dspf_hier_scope_instance_and_definition_used_twice() {
-    let twice = |t: String| {
-        t.replace(
-            "xtop in out vdd 0 top\n",
-            "xtop in out vdd 0 top\nxtop2 in out2 vdd 0 top\n",
-        )
-    };
-    // the scope is a definition used twice: both instances
-    let (_d, net) = hier_pre("hier_twice", twice, |t| t);
-    for (scope, top) in [("xtop.xb0", "xtop"), ("xtop2.xb0", "xtop2")] {
+    // kit `hier_scope_twice`: `top` used twice (`xtop`, `xtop2`)
+    let net = kit_deck("hier_scope_twice");
+    assert!(par(&net, "xtop.xb0", "mid").is_some());
+    assert!(par(&net, "xtop2.xb0", "mid").is_none());
+    let f = &net.summary().dspf[0];
+    assert_eq!(
+        (f.scope.as_deref(), f.subckt.as_deref()),
+        (Some("top"), Some("top"))
+    );
+    // kits `hier_scope_twice_ac` and `hier_scope_twice_ac_rev`: a 1 Mohm
+    // block gives vm(out) = 9.9701e-04 for `xtop` and 0.3333 (no block) for
+    // `xtop2`, whichever `X` line comes first
+    for deck in ["hier_scope_twice_ac", "hier_scope_twice_ac_rev"] {
+        let net = kit_deck(deck);
+        let p = par(&net, "xtop.xb0", "mid").unwrap_or_else(|| panic!("{deck}"));
+        assert!(close_rel(p.r_sum.unwrap(), 1e6 + 1.0, 1e-9), "{p:?}");
+        assert!(par(&net, "xtop2.xb0", "mid").is_none(), "{deck}");
+    }
+    // kit `hier_scope_x_dropped`: `xa` and `xtop`: `xtop` only
+    let net = kit_deck("hier_scope_x_dropped");
+    assert!(par(&net, "xtop.xb0", "mid").is_some());
+    assert!(par(&net, "xa.xb0", "mid").is_none());
+    // kit `hier_scope_twice_names`: `xa` and `xb`, no `xtop`: the subckt
+    // `top`, so both instances (vm(out) and vm(out2) = 9.9701e-04)
+    let net = kit_deck("hier_scope_twice_names");
+    for scope in ["xa.xb0", "xb.xb0"] {
+        assert!(par(&net, scope, "mid").is_some(), "{scope}");
+    }
+    // the same in the hierarchy of `pre.sp`, and through the ports
+    let (_d, net) = hier_pre(
+        "hier_twice",
+        |t| {
+            t.replace(
+                "xtop in out vdd 0 top\n",
+                "xa in out vdd 0 top\nxb in out2 vdd 0 top\n",
+            )
+        },
+        |t| t,
+    );
+    for (scope, top) in [("xa.xb0", "xa"), ("xb.xb0", "xb")] {
         let p = par(&net, scope, "mid").unwrap_or_else(|| panic!("{scope}"));
         assert_eq!(located(&p).1, Some(top));
     }
-    assert!(par(&net, "xtop2.xb1.xi0", "a").is_some());
-    // the scope is one instance: that one only
+    assert!(par(&net, "xb.xb1.xi0", "a").is_some());
+    // the scope is one instance as written: that one only
     let (_d, net) = hier_pre(
         "hier_instance",
-        |t| twice(t).replace("sim_dspf=\"top top.dspf\"", "sim_dspf=\"xtop top.dspf\""),
+        |t| {
+            t.replace(
+                "xtop in out vdd 0 top\n",
+                "xtop in out vdd 0 top\nxtop2 in out2 vdd 0 top\n",
+            )
+            .replace("sim_dspf=\"top top.dspf\"", "sim_dspf=\"xtop top.dspf\"")
+        },
         |t| t,
     );
     assert!(par(&net, "xtop.xb0", "mid").is_some());
@@ -799,7 +840,8 @@ fn dspf_hier_scope_instance_and_definition_used_twice() {
 
 #[test]
 fn dspf_hier_subckt_inside_and_outside_the_scope() {
-    // `buf` is also used at the top level, outside the scope `top`
+    // `buf` is also used at the top level, outside the scope `top` (the
+    // instance `xtop`)
     let (_d, net) = hier_pre(
         "hier_outside",
         |t| {
@@ -822,7 +864,7 @@ fn dspf_hier_subckt_inside_and_outside_the_scope() {
         .expect("caveat");
     assert!(
         c.contains(
-            "names 2 instances of `buf` below every instance of `top` (`xb0`, `xb1`), and 2 `*|NET` blocks"
+            "names 2 instances of `buf` below the instance `xtop` (`xb0`, `xb1`), and 2 `*|NET` blocks"
         ),
         "{c}"
     );
@@ -898,7 +940,7 @@ fn dspf_hier_names_that_do_not_fit() {
     );
     assert_eq!(
         diag_text(&net, "dspf_path_instance_missing"),
-        "2 `*|NET` blocks and 1 `*|I` record of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`), `XB0/XI0/MN1/z` (`MN1` in `inv` at `xb0.xi0` is a mosfet, not an instance), `XB0/XQ/MN1` (no `XQ` in `buf` at `xb0`): the blocks give no parasitics, and the pins of the records are not matched"
+        "2 `*|NET` blocks and 1 `*|I` record of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`), `XB0/XI0/MN1/z` (`MN1` in `inv` at `xb0.xi0` is a mosfet, not an instance), `XB0/XQ/MN1` of `*|NET OUT` (no `XQ` in `buf` at `xb0`): the blocks give no parasitics, and HSPICE does not expand the `*|NET` block that holds such a record (HSPICE: \"netlist missing instance\"): its net gets none of the R and C of the block, only the total capacitance of its `*|NET` line as one capacitor"
     );
     assert_eq!(
         diag_text(&net, "dspf_path_net_missing"),
@@ -906,7 +948,7 @@ fn dspf_hier_names_that_do_not_fit() {
     );
     assert!(
         diag_text(&net, "dspf_device_missing")
-            .contains("`XB0/XI0/MN9` (no `MN9` in `inv` at `xb0.xi0`)")
+            .contains("`XB0/XI0/MN9` of `*|NET OUT` (no `MN9` in `inv` at `xb0.xi0`)")
     );
     let pin = diag_text(&net, "dspf_pin_unknown");
     assert!(pin.starts_with("2 `*|I` records"), "{pin}");
@@ -925,6 +967,95 @@ fn dspf_hier_names_that_do_not_fit() {
     assert_eq!((p.records, p.resolved), (16, 12));
     // the blocks that fit still give parasitics
     assert!(par(&net, "xtop.xb0", "mid").is_some());
+    // `OUT` holds the records of a missing instance and device: HSPICE
+    // does not expand it (a pin that names no terminal does not stop it)
+    let out = par(&net, "xtop", "out").unwrap();
+    assert_eq!((out.r_count, out.c_count), (0, 1), "{out:?}");
+    assert!(close_rel(out.c_sum.unwrap(), 8e-16, 1e-9), "{out:?}");
+    assert_eq!(f.nets_not_expanded, 1);
+}
+
+/// The deck `name` of the kit `scripts/hspice_kit/dspf_hier`, run in
+/// HSPICE P-2019.06 (its listing is `hspice.lis` next to it).
+fn kit_deck(name: &str) -> Netlist {
+    load(repo(&format!(
+        "scripts/hspice_kit/dspf_hier/{name}/deck.sp"
+    )))
+}
+
+/// What HSPICE writes for a block that it does not expand: no R, and
+/// the total capacitance of the `*|NET` line as one capacitor.
+fn assert_not_expanded(p: &Parasitics, block: &str, total_cap: f64) {
+    assert_eq!((p.r_count, p.r_sum, p.c_count), (0, Some(0.0), 1), "{p:?}");
+    assert!(close_rel(p.c_sum.unwrap(), total_cap, 1e-9), "{p:?}");
+    let not = format!(
+        "HSPICE does not expand the `*|NET {block}` block of `top.dspf`: a `*|I` record of it names an element that is not there"
+    );
+    assert!(
+        p.caveats.iter().any(|c| c.starts_with(&not)),
+        "{:?}",
+        p.caveats
+    );
+}
+
+/// A `*|I` record whose path names an element that is not there stops the
+/// expansion of its whole block. HSPICE lists the net under "were not
+/// expanded" (`netlist missing instance "TOP/XB0/XI9/MN1"`), counts
+/// `error net 1`, and writes the R of `n1` only (2 of 5).
+#[test]
+fn dspf_hier_missing_instance_is_not_expanded() {
+    // kit `hier_missing_instance`: `XB0/XI9/MN1` in `*|NET XB0/mid`
+    let net = kit_deck("hier_missing_instance");
+    let mid = par(&net, "xtop.xb0", "mid").expect("parasitics");
+    assert_not_expanded(&mid, "XB0/mid", 2e-15);
+    assert_eq!(located(&mid), (Some("XB0/mid"), Some("xtop")));
+    // a net below that the ports join to it: `Y` of `xb0.xi0`
+    let y = par(&net, "xtop.xb0.xi0", "y").unwrap();
+    assert_not_expanded(&y, "XB0/mid", 2e-15);
+    // the control net is expanded
+    let n1 = par(&net, "xtop", "n1").unwrap();
+    assert_eq!((n1.r_count, n1.c_count, n1.caveats.len()), (2, 1, 0));
+    let f = &net.summary().dspf[0];
+    assert_eq!(
+        (f.nets, f.unmatched_nets, f.nets_below, f.nets_not_expanded),
+        (2, 0, 1, 1)
+    );
+    assert_eq!(codes(&net), ["dspf_path_instance_missing"]);
+    let d = diag_text(&net, "dspf_path_instance_missing");
+    assert!(
+        d.starts_with("1 `*|I` record of `top.dspf` names a path through an instance that `top` does not have below it: `XB0/XI9/MN1` of `*|NET XB0/mid` (no `XI9` in `buf` at `xb0`): HSPICE does not expand the `*|NET` block that holds such a record (HSPICE: \"netlist missing instance\")"),
+        "{d}"
+    );
+    // kit `hier_missing_device`: a device that is not there (`XB0/XI0/MN9`)
+    let net = kit_deck("hier_missing_device");
+    assert_not_expanded(&par(&net, "xtop.xb0", "mid").unwrap(), "XB0/mid", 2e-15);
+    assert_eq!(codes(&net), ["dspf_device_missing"]);
+    let d = diag_text(&net, "dspf_device_missing");
+    assert!(
+        d.contains("`XB0/XI0/MN9` of `*|NET XB0/mid` (no `MN9` in `inv` at `xb0.xi0`): HSPICE does not expand"),
+        "{d}"
+    );
+    // kit `flat_missing_device`: flat names, the scope the subckt `inv` (4
+    // instances, each listed as not expanded): `MN9` in `*|NET ai`
+    let net = kit_deck("flat_missing_device");
+    for inv in [
+        "xtop.xb0.xi0",
+        "xtop.xb0.xi1",
+        "xtop.xb1.xi0",
+        "xtop.xb1.xi1",
+    ] {
+        assert_not_expanded(&par(&net, inv, "ai").unwrap(), "ai", 2e-15);
+        assert_eq!(par(&net, inv, "y").unwrap().r_count, 2, "{inv}");
+    }
+    assert_eq!(net.summary().dspf[0].nets_not_expanded, 1);
+    assert!(
+        diag_text(&net, "dspf_device_missing").contains("`MN9` of `*|NET ai` (no `MN9` in `inv`)")
+    );
+    // kit `hier_lumpcap_ac`: the capacitor is the total of the `*|NET`
+    // line (1n), not the sum of the C of the block (3 x 1p): the `.ac`
+    // gives vm(out) = 1.5892e-05 at 10 kHz, as a 1n on `mid` does
+    let net = kit_deck("hier_lumpcap_ac");
+    assert_not_expanded(&par(&net, "xtop.xb0", "mid").unwrap(), "XB0/mid", 1e-9);
 }
 
 #[test]
@@ -982,38 +1113,84 @@ fn dspf_hier_letter_case() {
     assert_eq!(f.instance_pins.clone().unwrap().resolved, 11);
 }
 
+/// `*|I` records that put the element letter in front of the path, as the
+/// instance section does: HSPICE does not drop the letter. The kit deck
+/// `hier_device_letter` (`MXB0/XI0/MN1`, `MXB0/XI0/MP1` in `*|NET XB0/mid`)
+/// gives `netlist missing instance "TOP/MXB0/XI0/MN1"` (and `MP1`), and
+/// the net is not expanded (`error net 1`, 2 of 5 R written).
 #[test]
 fn dspf_hier_device_letter() {
-    // `*|I` records that put the element letter in front of the path, as
-    // the instance section does
-    let (_d, net) = hier_pre(
-        "hier_letter",
-        |t| t,
-        |t| {
-            t.replace(
-                "*|I (XB0/XI0/MN1:G XB0/XI0/MN1 G I 1e-16 0 0)",
-                "*|I (MXB0/XI0/MN1:G MXB0/XI0/MN1 G I 1e-16 0 0)",
-            )
-            .replace(
-                "*|I (XB1/XI1/MN1:D XB1/XI1/MN1 D B 0 0 0)",
-                "*|I (MXB1/XI1/MN1:D MXB1/XI1/MN1 D B 0 0 0)",
-            )
-        },
-    );
+    let net = kit_deck("hier_device_letter");
+    assert_not_expanded(&par(&net, "xtop.xb0", "mid").unwrap(), "XB0/mid", 2e-15);
     let p = net.summary().dspf[0].instance_pins.clone().unwrap();
-    assert_eq!((p.records, p.resolved, p.by_device_letter), (11, 11, 2));
-    assert_eq!(codes(&net), ["dspf_device_letter"]);
+    assert_eq!((p.records, p.resolved), (5, 3));
+    assert_eq!(codes(&net), ["dspf_path_instance_missing"]);
     let d = diags(&net)
         .into_iter()
-        .find(|d| d.code == "dspf_device_letter")
+        .find(|d| d.code == "dspf_path_instance_missing")
         .unwrap();
-    assert_eq!(d.level, netlist_query::Level::Info);
+    assert_eq!(d.level, netlist_query::Level::Warning);
     assert!(
         d.message.starts_with(
-            "2 `*|I` records of `top.dspf` name a device with its element letter in front of the instance path (`MXB0/XI0/MN1`, read as `XB0/XI0/MN1`)"
+            "2 `*|I` records of `top.dspf` name a path through an instance that `top` does not have below it: `MXB0/XI0/MN1` of `*|NET XB0/mid` (no `MXB0` in `top`, and HSPICE does not read the path without its letter as `XB0/XI0/MN1`)"
         ),
         "{}",
         d.message
+    );
+}
+
+/// The decks of the kit that HSPICE expands as netlist-db matches them
+/// (`expanded 2`, `error net 0`; `golden/NOTES.md`, Findings, DSPF).
+#[test]
+fn dspf_hier_kit_decks_that_expand() {
+    let cases = [
+        ("hier_one_level", "xtop.xb0", "mid", "XB0/mid", 3),
+        ("hier_two_levels", "xtop.xb0.xi0", "ai", "XB0/XI0/ai", 3),
+        ("hier_scope_instance", "xtop.xb0", "mid", "XB0/mid", 3),
+        ("hier_divider", "xtop.xb0", "mid", "XB0|mid", 3),
+        ("hier_case", "xtop.xb0", "mid", "xb0/MID", 3),
+        ("hier_net_from_above", "xtop.xb0.xi0", "a", "IN", 2),
+    ];
+    for (deck, scope, name, block, r) in cases {
+        let net = kit_deck(deck);
+        let p = par(&net, scope, name).unwrap_or_else(|| panic!("{deck}"));
+        assert_eq!(p.dspf_net.as_deref(), Some(block), "{deck}");
+        assert_eq!(p.r_count, r, "{deck}");
+        assert_eq!(par(&net, "xtop", "n1").unwrap().r_count, 2, "{deck}");
+        assert!(codes(&net).is_empty(), "{deck}: {:?}", diags(&net));
+        assert_eq!(net.summary().dspf[0].nets_not_expanded, 0, "{deck}");
+    }
+    // kit `flat_scope_def`: the subckt scope `inv`, each of its 4 instances
+    let net = kit_deck("flat_scope_def");
+    for inv in [
+        "xtop.xb0.xi0",
+        "xtop.xb0.xi1",
+        "xtop.xb1.xi0",
+        "xtop.xb1.xi1",
+    ] {
+        assert_eq!(par(&net, inv, "ai").unwrap().r_count, 3, "{inv}");
+        assert_eq!(par(&net, inv, "y").unwrap().r_count, 2, "{inv}");
+    }
+    assert!(codes(&net).is_empty(), "{:?}", diags(&net));
+}
+
+/// A `*|I` record whose pin names no terminal of its element does not stop
+/// the expansion: the kit deck `hier_pin_unknown` (`XB0/XI1/RA:Q` in
+/// `*|NET XB0/mid`) gives `error net 0`, 5 R written, and no message.
+#[test]
+fn dspf_hier_pin_unknown_is_expanded() {
+    let net = kit_deck("hier_pin_unknown");
+    let mid = par(&net, "xtop.xb0", "mid").unwrap();
+    assert_eq!((mid.r_count, mid.c_count, mid.pins), (3, 1, 4), "{mid:?}");
+    assert_eq!(net.summary().dspf[0].nets_not_expanded, 0);
+    assert_eq!(codes(&net), ["dspf_pin_unknown"]);
+    let d = diag_text(&net, "dspf_pin_unknown");
+    assert!(d.contains("`XB0/XI1/RA:Q` (a resistor with 2 pins"), "{d}");
+    assert!(
+        d.ends_with(
+            ": the pins are not matched. HSPICE expands the net all the same, with no message"
+        ),
+        "{d}"
     );
 }
 

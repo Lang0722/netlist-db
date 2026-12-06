@@ -14,7 +14,7 @@ Concurrent/Parallel SPICE (HSPICE) parser.
 + Units system
 + Circular definition detection
 + HSPICE expressions and parameters, evaluated through the subckt hierarchy (`eval`)
-+ Conditional values without quotes after `key=`: `.param x=a>b?1:2`, `.param y = a > b ? 10 : 20` (spaces only around the operators of a value with a `?`)
++ Conditional values without quotes after `key=`: `.param x=a>b?1:2`, `.param y = a>b?10:20` (as HSPICE, no space inside the value: `.param y = a > b ? 10 : 20` is an error)
 + HSPICE's model selector: the model bin (`nch.1`, `nch.2`, ...) each MOSFET uses (`models`)
 
 ## Model selection
@@ -192,8 +192,11 @@ editor: an outline of the subckts and what they hold, folding of
 `.subckt`, `.if`, `.lib`, `.data` and `.alter` blocks and of statements
 with `+` lines, go to definition (the subckt of an `X` line, the port that
 a node of an `X` line connects, a `.model`, a `.param`, the file of an
-`.include` or `.lib` line), find references, hover, and the parser's
-errors as diagnostics with the wrong word underlined. Definitions are
+`.include` or `.lib` line), find references, hover, and diagnostics: the
+parser's errors with the wrong word underlined, and the errors and
+warnings of the load of `netlist-query` (an `X` line whose subckt nothing
+defines, a node count that is not the port count, a parameter with no
+definition) at the line of their statement. Definitions are
 found through includes, in files that are not open. Over a parameter or
 an element the hover gives its values in each instance, as `netlist-query`
 computes them for the text in the editor, and a value written as an
@@ -244,7 +247,10 @@ questions about it, in JSON, in pages:
   and the answer names the block (`dspf_net`, `dspf_scope`). The `*|I`
   records are matched to devices and terminals; the names that do not fit
   are reported by reason (`dspf_path_instance_missing`,
-  `dspf_path_net_missing`, `dspf_device_missing`, `dspf_pin_unknown`). In
+  `dspf_path_net_missing`, `dspf_device_missing`, `dspf_pin_unknown`). A
+  `*|I` record whose path names no element stops the expansion of its
+  block, as in HSPICE: the net gets only the total capacitance of the
+  `*|NET` line (`nets_not_expanded` in `summary`). In
   a DSPF included as the netlist of a subckt, the paths of the hierarchy
   it was extracted from answer too: `element_info("xtop.xb0.xi0.mn1")`
   is the device `MXB0/XI0/MN1` of `xtop`, and `net_info("xtop.xb0", "mid")`
@@ -378,35 +384,42 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   load reads it is a read error (an included file is not read; a
   `.option sim_dspf` file gives Warning `dspf_read_failed`). A DSPF in a `.lib` section, and a compressed file, are read
   as plain netlist text.
-- DSPF names that are paths are not measured in HSPICE (only the flat case
-  is, golden `dspf_backannot`); `scripts/hspice_kit/dspf_hier/` holds the
-  probes. StarRC's conventions that the tool assumes (a net that crosses
-  levels has one `*|NET` block under its top-most name; a device below an
-  `X` path is written with its element letter in front, `MXB0/XI0/MN1`)
-  were not checked against the StarRC manual. A `.option sim_dspf` scope
-  that is a subckt gives the blocks below it to every instance of the
-  subckt; an instance of a subckt below the scope that is also used
-  elsewhere has parasitics only under the scope.
-- `.connect` follows the HSPICE manual (`node1` replaces `node2`; two
-  ports of one subckt are an Error; nodes of different levels are not
-  allowed), not measured HSPICE runs, and the tool chooses where the
-  manual is silent: the kept name of a chain in each order, ground and
-  `.global` names on either side, a name that nothing uses, `.if`
-  branches (all read), letter case, short forms (`.conn` is an unknown
-  command). Every answer that depends on it says so in a caveat. A
-  `.connect` of an `.alter` block is not applied (answers describe the
-  first run). `golden/NOTES.md`, "Choices not probed", lists each choice;
-  the decks of `scripts/hspice_kit/connect` would settle them.
-- A conditional value without quotes (`.param y = a > b ? 10 : 20`) is
-  read as the whole expression, but HSPICE was not asked about these forms:
-  `golden/NOTES.md`, "Choices not probed", says what the parser reads, and
-  `scripts/hspice_kit/unquoted_ternary/` holds the decks that would ask.
+- DSPF names that are paths: HSPICE P-2019.06 ran the decks of
+  `scripts/hspice_kit/dspf_hier/` (`golden/NOTES.md`, Findings, DSPF), and
+  the tool follows them. A `.option sim_dspf` scope is an instance first
+  (`top` also names `xtop`), else a subckt, whose every instance gets the
+  blocks. What no deck asks stays a choice: a `*|NET` path that is also a
+  net of the scope as written, the climb to a block above through ground
+  or a `.global` name, and an instance of a subckt below the scope that is
+  also used elsewhere (it has parasitics only under the scope). StarRC's
+  own naming rules were not read.
+- `.connect` follows HSPICE runs (the decks of
+  `scripts/hspice_kit/connect`): a joined net keeps the first node of its
+  first statement, also when that node is ground or a `.global` name; a
+  statement that replaces ground, or that joins two ports of one subckt,
+  is an Error; a name that no element line or port of its level uses
+  joins nothing (a Warning); a statement of an `.if` branch that HSPICE
+  does not take joins nothing; `.co` to `.connect` are its short forms.
+  The tool evaluates the condition of such a branch only at the top
+  level, or when it names no parameter: else it joins the nodes with a
+  caveat. A `.connect` of an `.alter` block is not applied (answers
+  describe the first run). `golden/NOTES.md` has the findings ("Nodes and
+  nets") and the choices that remain ("Choices not probed").
+- A conditional value without quotes follows HSPICE P-2019.06 on `.param`,
+  `.subckt`, `X`, R and `M` lines (the decks of
+  `scripts/hspice_kit/unquoted_ternary/`): `.param y=a>b?10:20` is the
+  whole expression, and a space before an operator
+  (`.param y = a > b ? 10 : 20`) is the Error `trailing_text`. `.option`,
+  `.model` and the other element lines follow the same rules by choice:
+  `golden/NOTES.md`, "Choices not probed".
 - A `.param` item with a name and no value (`.param a`, `.param a=`, `a`
   of `.param b=2k a= c=3k`) is skipped with the Warning `param_no_value`,
-  and the other items of its statement are read. HSPICE was not asked
-  about it: `golden/NOTES.md`, "Choices not probed", says what the parser
-  reads, and `scripts/hspice_kit/param_no_value/` holds the decks that
-  would ask.
+  and the other items of its statement are read. HSPICE rejects such a
+  deck with a syntax error, and the warning says so. Reading on is the
+  owner's choice: `golden/NOTES.md`, "Differences that stay: HSPICE stops
+  and netlist-db reads a value", records it, and
+  `scripts/hspice_kit/param_no_value/` holds the decks and HSPICE's
+  listings.
 - Some decks that HSPICE rejects load with no Error. `golden/NOTES.md`,
   "Known differences", lists them with the reason for each. A query that
   reaches such a line usually gives the reason.
@@ -537,7 +550,8 @@ states its one job; this table says where to start looking.
 | The Python module and the MCP server | `pybind/`, `mcp_server/` |
 | HSPICE findings and the golden cases | `golden/NOTES.md`, `golden/cases/` |
 | HSPICE kits, comparison rounds, generators | `scripts/` (`scripts/README.md`) |
-| The HSPICE runs that are owed, and how to do them | `scripts/hspice_kit/HANDOVER.md` |
+| How to run a deck in HSPICE | `golden/NOTES.md`, "The golden cases and how to regenerate them" |
+| The HSPICE runs that are owed | `scripts/hspice_kit/HANDOVER.md` |
 | Defects that were seen and left alone | `docs/KNOWN_ISSUES.md` |
 
 Tests: the unit tests of a module are next to it, in a `tests.rs` in the

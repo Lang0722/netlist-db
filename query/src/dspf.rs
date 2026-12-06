@@ -13,8 +13,10 @@
 //! 2. `.option sim_dspf="[scope] file"` (golden `dspf_backannot`): the
 //!    pre-layout netlist gives the nets, and only the `*|NET` blocks of the
 //!    file are read, to give parasitics to the nets of the scope (module
-//!    `back_annotated`). The scope is a subckt name (every instance of it)
-//!    or an instance name. No scope: the top level.
+//!    `back_annotated`). The scope is an instance name, also with the `X`
+//!    of the name left out (`top` for `xtop`, kit `dspf_hier`:
+//!    `hier_scope_x_dropped`), else a subckt name (every instance of it).
+//!    No scope: the top level.
 //!
 //! The load holds each file as a [`Dspf`] of one of the two kinds
 //! ([`IncludedDspf`], [`BackAnnotatedDspf`], over the [`DspfBlocks`] that
@@ -102,15 +104,17 @@
 //!
 //! # Names below the scope of `.option sim_dspf`
 //!
-//! Module `back_annotated`; not probed in HSPICE, see `golden/NOTES.md`,
-//! "Choices not probed":
+//! Module `back_annotated`. HSPICE P-2019.06 ran the decks of the kit
+//! `scripts/hspice_kit/dspf_hier` (`golden/NOTES.md`, Findings, DSPF); what
+//! no deck asks is in "Choices not probed", Hierarchical DSPF names:
 //!
 //! - A `*|NET` name that is a net of the scope's definition (a pin or a
 //!   port) is that net, as written, even when it holds the divider (`a/b`
-//!   written in the pre-layout netlist). Else, when it holds the divider,
-//!   it is a path: instance names, then a net (`XB0/XI1/mid`), resolved
-//!   from the scope through the `X` lines with the binding rule of the walk
-//!   ([`crate::paths::PathsBelow`], each prefix once), in any letter case.
+//!   written in the pre-layout netlist; not asked). Else, when it holds the
+//!   divider, it is a path: instance names, then a net (`XB0/XI1/mid`),
+//!   resolved from the scope through the `X` lines with the binding rule
+//!   of the walk ([`crate::paths::PathsBelow`], each prefix once), in any
+//!   letter case (`hier_one_level`, `hier_two_levels`, `hier_case`).
 //!   A scope that is a definition binds as an instance of it that sees the
 //!   definitions it is written inside. The block then belongs to (the
 //!   instance path below the scope, the net of its definition), and
@@ -118,27 +122,32 @@
 //! - A net asked at a level that has no block of it gets the block of the
 //!   net above that the ports of the instances on the path join it to (a
 //!   net that crosses levels has one block, under its top-most name:
-//!   StarRC's convention, assumed), not through ground or a `.global`
-//!   name ([`Netlist::parasitics_above`]); the answer names the block and
+//!   `hier_net_from_above`), not through ground or a `.global` name (not
+//!   asked; [`Netlist::parasitics_above`]); the answer names the block and
 //!   its level (`Parasitics::dspf_net`, `dspf_scope`).
 //! - Each `*|I` record (`(<inst><delimiter><pin> <inst> <pin> …)`) is
 //!   resolved to an element below the scope: an instance path, then the
-//!   element; when the path fails at its first name, holds the divider and
-//!   its last name starts with the same letter, it is read again without
-//!   that letter (`MXB0/XI0/MN1` for `XB0/XI0/MN1`, as an instance section
-//!   writes a device: `crate::paths`, the device-letter form). The pin is a
-//!   terminal of a device by HSPICE's default `BA_TERMINAL` names
-//!   (`back_annotated`, module `terminal`) or a port of an `X` line.
-//!   Records only report how the file fits the netlist.
+//!   element. A path with the element letter in front (`MXB0/XI0/MN1` for
+//!   `XB0/XI0/MN1`, as an instance section writes a device) names no
+//!   element: HSPICE does not drop the letter (`hier_device_letter`), and
+//!   the diagnostic only says what the path would name without it. The
+//!   pin is a terminal of a device by HSPICE's default `BA_TERMINAL` names
+//!   (`back_annotated`, module `terminal`) or a port of an `X` line. A
+//!   record whose path names no element (an instance or a device that is
+//!   not there, or the letter form) stops the expansion of its block, as
+//!   in HSPICE (`hier_missing_instance`, `hier_missing_device`,
+//!   `flat_missing_device`, `hier_device_letter`): the net gets none of
+//!   the R and C of the block, only the total capacitance of its `*|NET`
+//!   line as one capacitor (`hier_lumpcap_ac`). The other records only
+//!   report how the file fits the netlist.
 //! - What does not resolve is reported by reason, one diagnostic per file
 //!   and reason, with counts and the first names (module `diags`): a
 //!   name with no divider that is no net (`dspf_net_unmatched`, as
 //!   before), a path through an instance that is not there
 //!   (`dspf_path_instance_missing`), a net that the instance does not have
 //!   (`dspf_path_net_missing`), an element that is not there
-//!   (`dspf_device_missing`), a pin that names no terminal
-//!   (`dspf_pin_unknown`), and the records read without their letter
-//!   (Info `dspf_device_letter`).
+//!   (`dspf_device_missing`), and a pin that names no terminal
+//!   (`dspf_pin_unknown`).
 //!
 //! # The net of a node
 //!
@@ -379,6 +388,9 @@ struct FitSummary {
     pins: PinCounts,
     /// A name holds the divider.
     hierarchical: bool,
+    /// The blocks that HSPICE does not expand, sorted: a `*|I` record of
+    /// each names an element that is not there.
+    not_expanded: Vec<u32>,
 }
 
 /// A DSPF of `.option sim_dspf`: its blocks give parasitics to the nets of
@@ -395,13 +407,38 @@ pub(crate) struct BackAnnotatedDspf {
 }
 
 impl BackAnnotatedDspf {
-    /// The parasitics of block `i`, with the caveat of the rail nets.
+    /// The parasitics of block `i`, with the caveat of the rail nets: for
+    /// a block that HSPICE does not expand, what it writes instead.
     fn parasitics(&self, i: u32) -> Parasitics {
         let mut p = self.blocks.parasitics(i);
+        if self.fit.not_expanded.binary_search(&i).is_ok() {
+            p = not_expanded(p, &self.blocks.nets[i as usize].name);
+        }
         if !self.rail {
             p.caveats.push("the numbers are those of the file: in a DC-only deck HSPICE skips each net as a power rail net, and expands no parasitics, unless `.option sim_dspf_rail=on` is set (golden `dspf_backannot`); other analyses were not probed".to_owned());
         }
         p
+    }
+}
+
+/// What HSPICE writes for the block `name` with parasitics `p` that it
+/// does not expand, because a `*|I` record of it names an element that is
+/// not there: none of its R and C, and the total capacitance of its
+/// `*|NET` line as one capacitor (kit `scripts/hspice_kit/dspf_hier`:
+/// `hier_missing_instance`, `hier_missing_device`, `flat_missing_device`,
+/// and `hier_lumpcap_ac` for the capacitor).
+fn not_expanded(p: Parasitics, name: &str) -> Parasitics {
+    let caveat = format!(
+        "HSPICE does not expand the `*|NET {name}` block of `{}`: a `*|I` record of it names an element that is not there (HSPICE: \"netlist missing instance\"; diagnostics `dspf_path_instance_missing`, `dspf_device_missing`). The net gets none of the R and C of the block, only the total capacitance of its `*|NET` line as one capacitor",
+        p.file
+    );
+    Parasitics {
+        r_count: 0,
+        r_sum: Some(0.0),
+        c_count: u64::from(p.total_cap.is_some()),
+        c_sum: p.total_cap,
+        caveats: vec![caveat],
+        ..p
     }
 }
 
@@ -456,6 +493,7 @@ impl Dspf {
             capacitors: counts.capacitors,
             unmatched_nets: fit.map_or(0, |f| f.unmatched),
             nets_below: fit.map_or(0, |f| f.below.len()),
+            nets_not_expanded: fit.map_or(0, |f| f.not_expanded.len()),
             instance_pins: fit.and_then(FitSummary::pins_fit),
         }
     }
@@ -470,7 +508,6 @@ impl FitSummary {
         (self.hierarchical || p.resolved < p.records).then_some(DspfPins {
             records: p.records,
             resolved: p.resolved,
-            by_device_letter: p.by_letter,
         })
     }
 }

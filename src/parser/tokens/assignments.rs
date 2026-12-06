@@ -9,9 +9,12 @@
 //! warning and reads the other items (see [`param_assignment`]). A name
 //! after a `+` in the middle of a line is not one (`.param x = a + b` is
 //! arithmetic with spaces, an error as before: the `.param` statement
-//! decides, where it reads the separator). No HSPICE
-//! run has confirmed this choice (`golden/NOTES.md`, "Choices not probed";
-//! probes in `scripts/hspice_kit/param_no_value/`). On element, `X` and
+//! decides, where it reads the separator). HSPICE rejects every such
+//! item with a syntax error, and it stops on `.param x = a + b` too (decks
+//! `pn_*` in `scripts/hspice_kit/param_no_value/`). Reading on is the
+//! owner's choice, and the warning says that HSPICE rejects the deck
+//! (`golden/NOTES.md`, "Differences that stay: HSPICE stops and
+//! netlist-db reads a value"). On element, `X` and
 //! `.subckt` lines and in `.option`, a `key=` with no value is not read
 //! this way: the statement fails there.
 use super::separators::{eq_sep, loss_sep, node_sep, space, trailing_delims};
@@ -39,8 +42,24 @@ pub(in crate::parser) fn equal<'a, T, F: MyParser<'a, T>>(f: F) -> impl MyParser
     map((loss_sep, char('='), eq_sep, f), |(_, _, _, v)| v)
 }
 
+/// Fails when `i` starts with `<` or `>`: no key starts so. After a value
+/// and a space, the text is a comparison (`.param z = c >= d`), which
+/// HSPICE rejects there (decks `ut2_ge_space`, `ut3_le_space`; the module
+/// doc of `values`). So the items end before it, and the statement fails
+/// on it.
+fn not_comparison(i: LocatedSpan) -> IResult<LocatedSpan, ()> {
+    if i.fragment().starts_with(['<', '>']) {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            i,
+            ErrorKind::Verify,
+        )));
+    }
+    Ok((i, ()))
+}
+
 #[inline]
 pub(in crate::parser) fn key_value(i: LocatedSpan) -> IResult<LocatedSpan, KeyValueBuilder> {
+    let (i, ()) = not_comparison(i)?;
     let (i, (k, _, _, _)) = (name, loss_sep, char('='), eq_sep).parse_complete(i)?;
     let (i, v) = assigned_value(i)?;
     Ok((i, KeyValueBuilder { k, v }))
@@ -59,8 +78,10 @@ enum ParamKey {
 
 impl ParamKey {
     /// The name at the start of `i`, with the group in parentheses right
-    /// after it, when the group closes on its line.
+    /// after it, when the group closes on its line. A word that starts
+    /// with `<` or `>` is no key (see [`not_comparison`]).
     fn read(i: LocatedSpan) -> IResult<LocatedSpan, Self> {
+        let (i, ()) = not_comparison(i)?;
         let (rest, mut k) = name(i)?;
         if rest.fragment().starts_with('(')
             && let Some(len) = balanced_group(rest.fragment())
@@ -238,11 +259,20 @@ pub(in crate::parser) fn token(input: LocatedSpan) -> IResult<LocatedSpan, Token
 
 /// One `.option` item: `name`, `name=value`, or `name="string"`
 /// (`sim_dspf="<scope> <file>"`). A string is kept as an `Expr` span
-/// without the quotes.
+/// without the quotes. An item does not start with an operator of a
+/// conditional value (`<`, `>`, `!`, `|`, `:`), so `.option x = a > b`
+/// fails on `> b`, as a `.param` line does (the module doc of `values`, "A
+/// space before an operator"; `.option` was not probed).
 #[inline]
 pub(in crate::parser) fn option(
     i: LocatedSpan,
 ) -> IResult<LocatedSpan, (Span, Option<ValueBuilder>)> {
+    if i.fragment().starts_with(['<', '>', '!', '|', ':']) {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            i,
+            ErrorKind::Verify,
+        )));
+    }
     alt((
         map((name, equal(dquote)), |(k, s)| {
             (k, Some(ValueBuilder::Expr(s.into())))

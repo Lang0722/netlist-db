@@ -128,6 +128,9 @@ struct Lower<'p> {
     /// The `.if` blocks open in the level being lowered (its `.subckt`
     /// bodies have their own count).
     open_ifs: u32,
+    /// The branches of the `.if` blocks open in the level being lowered
+    /// (see `IfChain`).
+    ifs: connect::IfChain,
     analysis: AnalysisCounts,
     sweeps: Sweeps,
     protected_regions: usize,
@@ -209,6 +212,7 @@ impl<'p> Lower<'p> {
             alter: None,
             alter_errors: Vec::new(),
             open_ifs: 0,
+            ifs: connect::IfChain::default(),
             analysis: AnalysisCounts::default(),
             sweeps: Sweeps::default(),
             protected_regions: 0,
@@ -382,6 +386,15 @@ impl<'p> Lower<'p> {
             CondLine::If(_) => self.open_ifs += 1,
             CondLine::EndIf => self.open_ifs = self.open_ifs.saturating_sub(1),
             CondLine::ElseIf(_) | CondLine::Else => {}
+        }
+        let text = |span: &netlist_db::Span| -> Box<str> {
+            self.texts[pid][span.start..span.end()].into()
+        };
+        match line {
+            CondLine::If(span) => self.ifs.open(text(span)),
+            CondLine::ElseIf(span) => self.ifs.next(Some(text(span))),
+            CondLine::Else => self.ifs.next(None),
+            CondLine::EndIf => self.ifs.close(),
         }
         if !matches!(line, CondLine::If(_)) {
             return;
@@ -592,8 +605,10 @@ impl<'p> Lower<'p> {
         }
         // the `.if` blocks of the parent are not open in the body
         let parent_ifs = std::mem::take(&mut self.open_ifs);
+        let parent_chain = std::mem::take(&mut self.ifs);
         self.walk(&s.ast, pid, id, depth + 1, report);
         self.open_ifs = parent_ifs;
+        self.ifs = parent_chain;
         self.net.defs[id.idx()].shrink();
     }
 

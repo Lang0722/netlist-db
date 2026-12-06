@@ -100,7 +100,7 @@ fn eval_into<E: Env + ?Sized>(
             l,
             r,
         } => {
-            let v = eval_into(l, env, caveats)? != 0.0 && eval_into(r, env, caveats)? != 0.0;
+            let v = is_true(eval_into(l, env, caveats)?) && is_true(eval_into(r, env, caveats)?);
             Ok(truth(v))
         }
         Expr::Binary {
@@ -108,7 +108,7 @@ fn eval_into<E: Env + ?Sized>(
             l,
             r,
         } => {
-            let v = eval_into(l, env, caveats)? != 0.0 || eval_into(r, env, caveats)? != 0.0;
+            let v = is_true(eval_into(l, env, caveats)?) || is_true(eval_into(r, env, caveats)?);
             Ok(truth(v))
         }
         Expr::Binary { op, l, r } => {
@@ -117,9 +117,7 @@ fn eval_into<E: Env + ?Sized>(
             let v = match op {
                 BinOp::Pow => power(a, b),
                 BinOp::Mul => a * b,
-                BinOp::Div if b == 0.0 => {
-                    return Err(EvalError::Domain("division by zero".into()).into());
-                }
+                BinOp::Div if b == 0.0 => a * DIVIDE_BY_ZERO,
                 BinOp::Div => a / b,
                 BinOp::Add => a + b,
                 BinOp::Sub => a - b,
@@ -134,13 +132,29 @@ fn eval_into<E: Env + ?Sized>(
             finite(v, || format!("{a} {op} {b} is not a finite number"))
         }
         Expr::Ternary { c, t, f } => {
-            if eval_into(c, env, caveats)? != 0.0 {
+            if is_true(eval_into(c, env, caveats)?) {
                 eval_into(t, env, caveats)
             } else {
                 eval_into(f, env, caveats)
             }
         }
     }
+}
+
+/// What a division by zero multiplies by: `x/0` is `x*1e28`, and `0/0` is 0,
+/// as measured (decks `eng_div_zero`, `eng_zero_div_zero` of
+/// `scripts/hspice_kit/engines`). The model selector does the same.
+const DIVIDE_BY_ZERO: f64 = 1e28;
+
+/// A value is true in `? :`, `&&` and `||` from this absolute size, as
+/// measured (deck `eng_tiny_true` of `scripts/hspice_kit/engines`). The
+/// model selector does the same. `!x` is true only for 0.
+const TRUE_FROM: f64 = 1e-28;
+
+/// Whether `v` is true in `? :`, `&&` and `||`: from [`TRUE_FROM`] on
+#[inline]
+fn is_true(v: f64) -> bool {
+    v.abs() >= TRUE_FROM
 }
 
 /// Whether two values count as equal in a comparison. As measured, HSPICE
@@ -265,10 +279,10 @@ mod tests {
         assert_eq!(eval("max(g(-1), bad)"), Err(Host::Own("g")));
         assert_eq!(eval("bad / 0"), Err(Host::Own("bad")));
         // a failure of the evaluator is turned into the host's type
-        assert_eq!(
-            eval("ok / 0"),
-            Err(Host::Expr(EvalError::Domain("division by zero".into())))
-        );
+        assert!(matches!(
+            eval("ok * 1e300 * 1e300"),
+            Err(Host::Expr(EvalError::Domain(_)))
+        ));
         // the side not taken is not evaluated
         assert_eq!(eval("1 ? g(1) : bad"), Ok((2.0, Vec::new())));
     }
@@ -316,7 +330,7 @@ mod tests {
 
     #[test]
     fn domain_errors_never_give_a_number() {
-        for src in ["1/0", "0/0", "1e300*1e300", "exp(1000)", "log(0)", "1e999"] {
+        for src in ["1e300*1e300", "1e300/1e-300", "1e999"] {
             assert!(
                 matches!(eval_str(src, &[]), Err(EvalError::Domain(_))),
                 "{src}"
@@ -351,11 +365,59 @@ mod tests {
     }
 
     #[test]
+    fn eng_div_zero() {
+        // `x/0` is `x*1e28`, with no error: deck `eng_div_zero` of
+        // `scripts/hspice_kit/engines` gives 1e28 for `1/z` with `z=0`
+        let z = [("z", 0.0)];
+        assert_eq!(eval_str("1/z", &z).unwrap().0, 1e28);
+        assert_eq!(val("1/0"), 1e28);
+        assert_eq!(val("-2/0"), -2e28);
+        assert_eq!(val("1/0 > 1"), 1.0);
+        // too large a value is still an error
+        assert!(matches!(
+            eval_str("1e300/0", &[]),
+            Err(EvalError::Domain(_))
+        ));
+    }
+
+    #[test]
+    fn eng_zero_div_zero() {
+        // `0/0` is 0 (`0*1e28`): deck `eng_zero_div_zero` gives 0 for `z/z`
+        let z = [("z", 0.0)];
+        assert_eq!(eval_str("z/z", &z).unwrap().0, 0.0);
+    }
+
+    #[test]
+    fn eng_tiny_true() {
+        // a value is true from an absolute 1e-28: deck `eng_tiny_true` gives
+        // 2 for `1e-30 ? 1 : 2`, 1 for `1e-27 ? 1 : 2` and 0 for `1e-30 || z`
+        let z = [("z", 0.0)];
+        assert_eq!(val("1e-30 ? 1 : 2"), 2.0);
+        assert_eq!(val("1e-27 ? 1 : 2"), 1.0);
+        assert_eq!(eval_str("1e-30 || z", &z).unwrap().0, 0.0);
+        assert_eq!(val("-1e-27 ? 1 : 2"), 1.0);
+        assert_eq!(val("1e-28 && 1"), 1.0);
+        assert_eq!(val("1e-29 && 1"), 0.0);
+        // `!` is true only for 0
+        assert_eq!(val("!1e-30"), 0.0);
+        assert_eq!(val("!0"), 1.0);
+    }
+
+    #[test]
+    fn eng_lt_tol() {
+        // two values within a relative 1e-13 are equal, also for `<` and
+        // `>`: deck `eng_lt_tol` gives 2, 2 and 1
+        assert_eq!(val("1 < 1+1e-14 ? 1 : 2"), 2.0);
+        assert_eq!(val("1+1e-14 > 1 ? 1 : 2"), 2.0);
+        assert_eq!(val("1 == 1+1e-14 ? 1 : 2"), 1.0);
+    }
+
+    #[test]
     fn ternary_and_logic_evaluate_only_the_taken_side() {
-        assert_eq!(val("1 ? 2 : 1/0"), 2.0);
-        assert_eq!(val("0 ? 1/0 : 3"), 3.0);
-        assert_eq!(val("0 && 1/0"), 0.0);
-        assert_eq!(val("1 || 1/0"), 1.0);
+        assert_eq!(val("1 ? 2 : 1e300*1e300"), 2.0);
+        assert_eq!(val("0 ? 1e300*1e300 : 3"), 3.0);
+        assert_eq!(val("0 && 1e300*1e300"), 0.0);
+        assert_eq!(val("1 || 1e300*1e300"), 1.0);
         assert_eq!(val("2 && 3"), 1.0);
         assert_eq!(val("0 || -2"), 1.0);
     }

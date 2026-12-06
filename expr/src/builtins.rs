@@ -1,10 +1,14 @@
 //! HSPICE built-in functions.
 //!
 //! Semantics follow the HSPICE built-in function table: `sqrt`, `log`,
-//! `log10` and `db` use |x| and keep the sign of x; `pow(x,y)` uses the
-//! integer part of y; `pwr(x,y)` is |x|**y with the sign of x; `nint` rounds
+//! `log10` and `db` use |x| and keep the sign of x, and read |x| from 1e-28
+//! on (`log(0)` is the logarithm of 1e-28); `pow(x,y)` uses the
+//! integer part of y; `pwr(x,y)` is |x|**y with the sign of x; both are 0
+//! for a zero base; `nint` rounds
 //! to the nearest integer (`nint(2.5)` = 3); `db(x)` is 20*log10(x); the
-//! trigonometric and hyperbolic functions use radians. The statistical
+//! trigonometric and hyperbolic functions use radians; `asin` and `acos`
+//! out of range give 0 with a caveat; `exp`, `sinh` and
+//! `cosh` read their argument up to 80 at both ends. The statistical
 //! functions return their nominal (first) argument, as `.op` without Monte
 //! Carlo does. Golden cases `funcs`, `funcs_neg` and `funcs_extra` check
 //! these against HSPICE. `ln`, `trunc`, `round` (half away from zero),
@@ -34,11 +38,11 @@ pub(crate) fn call(name: &str, args: &[f64]) -> Option<Result<(f64, Option<Cavea
     let signed = |x: f64, f: fn(f64) -> f64| x.signum() * f(x.abs());
     let v = match name {
         "sqrt" => one(name, args, |x| signed(x, f64::sqrt)),
-        "log" | "ln" => one(name, args, |x| signed(x, f64::ln)),
-        "log10" => one(name, args, |x| signed(x, f64::log10)),
-        "exp" => one(name, args, f64::exp),
+        "log" | "ln" => one(name, args, |x| signed_log(x, f64::ln)),
+        "log10" => one(name, args, |x| signed_log(x, f64::log10)),
+        "exp" => one(name, args, limited_exp),
         "abs" => one(name, args, f64::abs),
-        "db" => one(name, args, |x| signed(x, |a| 20.0 * a.log10())),
+        "db" => one(name, args, |x| 20.0 * signed_log(x, f64::log10)),
         "int" | "trunc" => one(name, args, f64::trunc),
         "nint" | "round" => one(name, args, f64::round),
         "floor" => one(name, args, f64::floor),
@@ -46,19 +50,23 @@ pub(crate) fn call(name: &str, args: &[f64]) -> Option<Result<(f64, Option<Cavea
         "sin" => one(name, args, f64::sin),
         "cos" => one(name, args, f64::cos),
         "tan" => one(name, args, f64::tan),
-        "asin" => one(name, args, f64::asin),
-        "acos" => one(name, args, f64::acos),
+        "asin" => return Some(in_range(name, args, f64::asin)),
+        "acos" => return Some(in_range(name, args, f64::acos)),
         "atan" => one(name, args, f64::atan),
         "atan2" => two(name, args, f64::atan2),
-        "sinh" => one(name, args, f64::sinh),
-        "cosh" => one(name, args, f64::cosh),
+        "sinh" => one(name, args, |x| (limited_exp(x) - limited_exp(-x)) / 2.0),
+        "cosh" => one(name, args, |x| (limited_exp(x) + limited_exp(-x)) / 2.0),
         "tanh" => one(name, args, f64::tanh),
         "asinh" => one(name, args, f64::asinh),
         "acosh" => one(name, args, f64::acosh),
         "atanh" => one(name, args, f64::atanh),
         "sgn" => one(name, args, |x| if x == 0.0 { 0.0 } else { x.signum() }),
-        "pow" => two(name, args, |x, y| x.powf(y.trunc())),
-        "pwr" => two(name, args, |x, y| x.signum() * x.abs().powf(y)),
+        // (both 0 for a zero base, as measured: decks `eng_pow_zero`,
+        // `eng_pow_zero_neg`)
+        "pow" => two(name, args, |x, y| zero_base(x, || x.powf(y.trunc()))),
+        "pwr" => two(name, args, |x, y| {
+            zero_base(x, || x.signum() * x.abs().powf(y))
+        }),
         "sign" => two(name, args, |x, y| if y < 0.0 { -x.abs() } else { x.abs() }),
         "fmod" => two(name, args, |x, y| x % y),
         "hypot" => two(name, args, f64::hypot),
@@ -73,6 +81,34 @@ pub(crate) fn call(name: &str, args: &[f64]) -> Option<Result<(f64, Option<Cavea
         _ => return None,
     };
     Some(v.map(|v| (v, None)))
+}
+
+/// `exp`, `sinh` and `cosh` read their argument up to this size, at both
+/// ends, as measured (decks `eng_exp_large`, `eng_exp_huge` of
+/// `scripts/hspice_kit/engines`). The model selector does the same.
+const EXP_LIMIT: f64 = 80.0;
+
+/// `exp`, as HSPICE computes it: its argument stops at [`EXP_LIMIT`]
+fn limited_exp(x: f64) -> f64 {
+    x.clamp(-EXP_LIMIT, EXP_LIMIT).exp()
+}
+
+/// A logarithm reads a smaller size as this one, as measured (decks
+/// `eng_log_zero`, `eng_db_zero`). The model selector does the same.
+const LOG_FROM: f64 = 1e-28;
+
+/// A logarithm of `|x|`, from [`LOG_FROM`] on, with the negative of the
+/// result for `x < 0`
+fn signed_log(x: f64, log: fn(f64) -> f64) -> f64 {
+    let y = log(x.abs().max(LOG_FROM));
+    if x < 0.0 { -y } else { y }
+}
+
+/// 0 for a zero base `x`, else `f()`: `pow(0,y)` and `pwr(0,y)` are 0 for
+/// every `y`, also 0 and -1, as for `**` (golden `ops2`). The model
+/// selector does the same.
+fn zero_base(x: f64, f: impl FnOnce() -> f64) -> f64 {
+    if x == 0.0 { 0.0 } else { f() }
 }
 
 fn arity(name: &str, args: &[f64], min: usize, max: usize) -> Result<(), EvalError> {
@@ -96,6 +132,26 @@ fn one(name: &str, args: &[f64], f: impl Fn(f64) -> f64) -> Result<f64, EvalErro
 
 fn two(name: &str, args: &[f64], f: impl Fn(f64, f64) -> f64) -> Result<f64, EvalError> {
     arity(name, args, 2, 2).map(|()| f(args[0], args[1]))
+}
+
+/// `asin` or `acos` (`f`): 0 with the caveat [`Caveat::ResetToZero`] for
+/// an argument out of -1 to 1, as HSPICE gives it with a warning (decks
+/// `eng_asin_range`, `eng_acos_range`). The model selector gives 0 too.
+fn in_range(
+    name: &str,
+    args: &[f64],
+    f: fn(f64) -> f64,
+) -> Result<(f64, Option<Caveat>), EvalError> {
+    arity(name, args, 1, 1)?;
+    let x = args[0];
+    if x.abs() > 1.0 {
+        let caveat = Caveat::ResetToZero {
+            function: name.to_string(),
+            argument: x,
+        };
+        return Ok((0.0, Some(caveat)));
+    }
+    Ok((f(x), None))
 }
 
 fn statistical(
@@ -238,13 +294,6 @@ mod tests {
         assert!(close(val("db(0.1)"), -20.0));
         assert!(close(val("sin(0)"), 0.0));
         assert!(close(val("COSH(0)"), 1.0));
-        // No finite result: an error, not a number.
-        for src in ["db(0)", "asin(2)", "acos(-1.5)"] {
-            assert!(
-                matches!(eval_str(src, &[]), Err(EvalError::Domain(_))),
-                "{src}"
-            );
-        }
     }
 
     #[test]
@@ -326,6 +375,114 @@ mod tests {
         let mut names = super::NAMES.to_vec();
         names.sort_unstable();
         assert_eq!(arms, names);
+    }
+
+    #[test]
+    fn eng_exp_large() {
+        // `exp(100)/1e40` and `cosh(100)/1e40` give 5.5406u and 2.7703u in
+        // deck `eng_exp_large`: the argument stops at 80
+        let near = |src: &str, want: f64| {
+            let got = val(src);
+            assert!(
+                (got - want).abs() <= 5e-5 * want,
+                "{src}: got {got}, want {want}"
+            );
+        };
+        near("exp(100)/1e40", 5.5406e-6);
+        near("cosh(100)/1e40", 2.7703e-6);
+        near("sinh(100)/1e40", 2.7703e-6);
+        assert_eq!(val("exp(100)"), 80f64.exp());
+        assert_eq!(val("exp(-100)"), (-80f64).exp());
+        assert!(close(val("exp(1)"), std::f64::consts::E));
+    }
+
+    #[test]
+    fn eng_exp_huge() {
+        // `exp(1000)` is `exp(80)`, 5.540e34 in deck `eng_exp_huge`, with no
+        // error
+        assert_eq!(val("exp(1000)"), 80f64.exp());
+        assert!((val("exp(1000)") - 5.540e34).abs() <= 1e31);
+    }
+
+    #[test]
+    fn eng_asin_range() {
+        // `asin(2)` is 0, with the warning "Reset value of asin(  2.00) to
+        // zero": deck `eng_asin_range`
+        let reset = |function: &str, argument: f64| Caveat::ResetToZero {
+            function: function.into(),
+            argument,
+        };
+        assert_eq!(
+            eval_str("asin(2)", &[]),
+            Ok((0.0, vec![reset("asin", 2.0)]))
+        );
+        assert_eq!(
+            eval_str("10+asin(-1.5)", &[]),
+            Ok((10.0, vec![reset("asin", -1.5)]))
+        );
+        // in range: the value, with no caveat
+        let (v, caveats) = eval_str("asin(1)", &[]).unwrap();
+        assert!(close(v, std::f64::consts::FRAC_PI_2) && caveats.is_empty());
+    }
+
+    #[test]
+    fn eng_acos_range() {
+        // `acos(-2)` is 0, with the same warning: deck `eng_acos_range`
+        let reset = Caveat::ResetToZero {
+            function: "acos".into(),
+            argument: -2.0,
+        };
+        assert_eq!(eval_str("acos(-2)", &[]), Ok((0.0, vec![reset])));
+        let (v, caveats) = eval_str("acos(-1)", &[]).unwrap();
+        assert!(close(v, std::f64::consts::PI) && caveats.is_empty());
+    }
+
+    #[test]
+    fn eng_pow_zero() {
+        // a zero base gives 0: deck `eng_pow_zero` gives 0 for `pow(z,0)`,
+        // `pow(z,2)` and `pwr(z,0)` with `z=0`
+        let z = [("z", 0.0)];
+        for src in [
+            "pow(z,0)",
+            "pow(z,2)",
+            "pwr(z,0)",
+            "pwr(z,0.5)",
+            "pwr(-z,0)",
+        ] {
+            assert_eq!(eval_str(src, &z).unwrap().0, 0.0, "{src}");
+        }
+    }
+
+    #[test]
+    fn eng_pow_zero_neg() {
+        // also for a negative exponent, with no error: deck
+        // `eng_pow_zero_neg` gives 0 for `pow(z,-1)`
+        let z = [("z", 0.0)];
+        for src in ["pow(z,-1)", "pwr(z,-1)", "pow(z,-0.5)"] {
+            assert_eq!(eval_str(src, &z).unwrap().0, 0.0, "{src}");
+        }
+    }
+
+    #[test]
+    fn eng_log_zero() {
+        // `log(0)` is the logarithm of 1e-28: -64.4724 in deck
+        // `eng_log_zero`, with no error
+        let z = [("z", 0.0)];
+        let got = eval_str("log(z)", &z).unwrap().0;
+        assert!((got + 64.4724).abs() <= 5e-5, "{got}");
+        assert_eq!(got, 1e-28f64.ln());
+        assert_eq!(val("ln(0)"), 1e-28f64.ln());
+        assert!(close(val("log10(0)"), -28.0));
+        assert!(close(val("log10(1e-30)"), -28.0));
+        assert!(close(val("log10(-1e-30)"), 28.0));
+    }
+
+    #[test]
+    fn eng_db_zero() {
+        // `db(0)` is -560 (20 times the `log10` of 1e-28) in deck
+        // `eng_db_zero`
+        let z = [("z", 0.0)];
+        assert!(close(eval_str("db(z)", &z).unwrap().0, -560.0));
     }
 
     #[test]

@@ -5,7 +5,7 @@
 //! not resolve).
 
 use super::{
-    fit::{EXAMPLES, LetterExample, Misses, NameFit, Reason},
+    fit::{EXAMPLES, Misses, NameFit, Reason},
     format::{BLOCK_LIMIT, DspfNet, ReadError},
 };
 use crate::{
@@ -35,30 +35,18 @@ pub(super) struct FitPlace<'a> {
 }
 
 /// The diagnostics of `fit` (after `dspf_net_unmatched`), in the order of
-/// [`Reason::ALL`], then the note of the records read without their
-/// letter.
+/// [`Reason::ALL`].
 pub(super) fn fit_diags(fit: &NameFit, place: &FitPlace<'_>) -> Vec<Diag> {
-    let mut out: Vec<Diag> = Reason::ALL
+    Reason::ALL
         .iter()
         .filter_map(|&r| reason_diag(r, &fit.misses[r as usize], place))
-        .collect();
-    if let Some(LetterExample { written, read }) = &fit.letter_example {
-        let n = fit.pins.by_letter;
-        out.push(Diag {
-            level: Level::Info,
-            code: "dspf_device_letter",
-            message: format!(
-                "{n} `*|I` record{} of `{}` {} a device with its element letter in front of the instance path (`{written}`, read as `{read}`), as an instance section writes a device below an `X` path: {} read without the letter (a StarRC convention, not checked against its manual)",
-                plural(n, "", "s"),
-                place.file,
-                plural(n, "names", "name"),
-                plural(n, "it is", "they are"),
-            ),
-            loc: Some(place.loc),
-        });
-    }
-    out
+        .collect()
 }
+
+/// What HSPICE does with a `*|I` record whose path names no element (kit
+/// `scripts/hspice_kit/dspf_hier`: `hier_missing_instance`,
+/// `hier_missing_device`, `flat_missing_device`, `hier_lumpcap_ac`).
+const NOT_EXPANDED: &str = "HSPICE does not expand the `*|NET` block that holds such a record (HSPICE: \"netlist missing instance\"): its net gets none of the R and C of the block, only the total capacitance of its `*|NET` line as one capacitor";
 
 /// The diagnostic of the names `m` that do not resolve for reason `r`.
 fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
@@ -84,9 +72,9 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
                 place.scope
             ),
             match (m.blocks, m.records) {
-                (_, 0) => ": they give no parasitics",
-                (0, _) => ": the pins are not matched",
-                _ => ": the blocks give no parasitics, and the pins of the records are not matched",
+                (_, 0) => ": they give no parasitics".to_owned(),
+                (0, _) => format!(": {NOT_EXPANDED}"),
+                _ => format!(": the blocks give no parasitics, and {NOT_EXPANDED}"),
             },
         ),
         Reason::NetMissing => (
@@ -95,7 +83,7 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
                 "name{} a net that the instance at the end of the path does not have",
                 plural(total, "s", "")
             ),
-            ": they give no parasitics",
+            ": they give no parasitics".to_owned(),
         ),
         Reason::DeviceMissing => (
             "dspf_device_missing",
@@ -103,7 +91,7 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
                 "name{} an element that is not in the instance of the path",
                 plural(total, "s", "")
             ),
-            ": the pins are not matched",
+            format!(": {NOT_EXPANDED}"),
         ),
         Reason::PinUnknown => (
             "dspf_pin_unknown",
@@ -111,7 +99,8 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
                 "name{} a pin that is no terminal of the element (HSPICE's default terminal names of `.option BA_TERMINAL`, or a port of an `X` line)",
                 plural(total, "s", "")
             ),
-            ": the pins are not matched",
+            ": the pins are not matched. HSPICE expands the net all the same, with no message"
+                .to_owned(),
         ),
     };
     Some(Diag {
@@ -267,7 +256,7 @@ pub(super) fn scope_unknown(scope: Option<&str>, file: &str, loc: LocIdx) -> Dia
 mod tests {
     use super::{FitPlace, fit_diags};
     use crate::{
-        dspf::fit::{LetterExample, NameFit, Reason},
+        dspf::fit::{NameFit, Reason},
         model::LocIdx,
     };
 
@@ -281,11 +270,6 @@ mod tests {
         let p = &mut fit.misses[Reason::PinUnknown as usize];
         p.records = 1;
         p.examples = vec!["`XB0/XI0/MN1:Q` (a mosfet)".to_owned()];
-        fit.pins.by_letter = 3;
-        fit.letter_example = Some(LetterExample {
-            written: "MXB0/XI0/MN1".to_owned(),
-            read: "XB0/XI0/MN1".to_owned(),
-        });
         let place = FitPlace {
             file: "top.dspf",
             loc: LocIdx { file: 0, line: 2 },
@@ -293,21 +277,10 @@ mod tests {
         };
         let d = fit_diags(&fit, &place);
         let codes: Vec<&str> = d.iter().map(|d| d.code).collect();
-        assert_eq!(
-            codes,
-            [
-                "dspf_path_instance_missing",
-                "dspf_pin_unknown",
-                "dspf_device_letter"
-            ]
-        );
+        assert_eq!(codes, ["dspf_path_instance_missing", "dspf_pin_unknown"]);
         assert_eq!(
             d[0].message,
-            "1 `*|NET` block and 2 `*|I` records of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`): the blocks give no parasitics, and the pins of the records are not matched"
-        );
-        assert!(
-            d[2].message
-                .starts_with("3 `*|I` records of `top.dspf` name a device")
+            "1 `*|NET` block and 2 `*|I` records of `top.dspf` name a path through an instance that `top` does not have below it: `XB9/mid` (no `XB9` in `top`): the blocks give no parasitics, and HSPICE does not expand the `*|NET` block that holds such a record (HSPICE: \"netlist missing instance\"): its net gets none of the R and C of the block, only the total capacitance of its `*|NET` line as one capacitor"
         );
     }
 }

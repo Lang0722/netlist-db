@@ -8,8 +8,9 @@ the golden case or deck that shows what HSPICE does (`docs/ARCHITECTURE.md`,
 list in the commit that fixes it.
 
 The choices that were made without an HSPICE run are not here: they are in
-`golden/NOTES.md`, "Choices not probed", each with its probe deck, and
-`scripts/hspice_kit/HANDOVER.md` says how to run them.
+`golden/NOTES.md`, "Choices not probed", each with its probe deck. The
+same file says how to run a deck ("The golden cases and how to regenerate
+them").
 
 ## Parser and netlist build (`netlist-db`)
 
@@ -67,12 +68,6 @@ The choices that were made without an HSPICE run are not here: they are in
 
 ## Query tool (`netlist-query`)
 
-16. **The two expression engines differ in results** (read). `x/0`, the
-    truth of a tiny value, `exp` of a large argument, `log` at 0,
-    `asin`/`acos` out of range, `pow(0,-1)`, `min`/`max` of more than two
-    arguments: the query tool reports no value or another value where the
-    selector gives the number its doc says was measured on HSPICE. The
-    module doc of `src/eval.rs` lists every difference.
 17. **No far-read caveat** (inferred): the selector records a read more
     than 31 levels above the reader (`HSPICE_READ_REACH`); the query tool
     does not.
@@ -110,9 +105,10 @@ The choices that were made without an HSPICE run are not here: they are in
 28. **On an `M` line, `w=2<3` shows `2` as its text in the chain**, not
     `2<3` (read): a word that starts with a number is read as that number.
 29. **The Warnings of a `.connect` form** (`connect_same_node`,
-    `connect_hier_name`) **are given for every definition**, not only for
-    those that the top level reaches (read; the Error `connect_ports` is
-    given on instance paths only). Not probed.
+    `connect_hier_name`, `connect_unused`) **are given for every
+    definition**, not only for those that the top level reaches (read;
+    the Error `connect_ports` is given on instance paths only). Not
+    probed.
 
 ## Scripts and CI
 

@@ -8,9 +8,13 @@
 //! evaluation that is not there yet is kept and answered when it arrives,
 //! so an answer is never one of an older text. The other messages are
 //! answered meanwhile.
+//!
+//! Each deck that is parsed is evaluated too, on a thread: what the
+//! loader of `netlist-query` finds in it is published with what the
+//! parser found ([`crate::problems`]).
 use crate::{
     deck::{Buffers, Deck, Place, Uris},
-    diagnostics::diagnostics,
+    diagnostics::{diagnostics, loaded_diagnostics},
     evals::{EvalCache, Loaded},
     evaluate::{
         Blocked, EvalKey, Evaluated, Evaluations, Scoped, element_values, param_values, scope_at,
@@ -20,9 +24,10 @@ use crate::{
     index::DefKind,
     inlay::hints,
     lines::Position,
+    problems::{ByDocument, Problems, Source},
     proto,
     resolve::{Asked, Found, asked, find, find_all, net_references, references},
-    rpc::{error_response, notification, read_message, response, write_message},
+    rpc::{error_response, read_message, response, write_message},
     symbols::document_symbols,
     uri,
 };
@@ -144,9 +149,8 @@ pub struct Server {
     decks: HashMap<PathBuf, Deck>,
     /// The parses that run, by the document of their deck
     parsing: HashMap<PathBuf, Parsing>,
-    /// The files that are not open and have diagnostics published, by
-    /// URI, each with the document whose deck published them
-    included: HashMap<String, PathBuf>,
+    /// The diagnostics that each deck found, and what is published
+    problems: Problems,
     /// Counts the changes of the texts
     clock: u64,
     /// The count at the last change of each file
@@ -195,7 +199,7 @@ impl Server {
             uris: HashMap::new(),
             decks: HashMap::new(),
             parsing: HashMap::new(),
-            included: HashMap::new(),
+            problems: Problems::default(),
             clock: 0,
             changed_at: HashMap::new(),
             evals: EvalCache::default(),
@@ -216,11 +220,12 @@ impl Server {
         self.read_on_a_thread(input);
         let mut input_ended = false;
         loop {
-            let parses_run = self.parsing.values().any(|p| p.running);
+            // (the parses and the evaluations that run still have
+            // diagnostics to publish)
+            let works = self.parsing.values().any(|p| p.running) || self.evals.is_loading();
             let deadline = self.pending.iter().map(|p| p.deadline).min();
             let event = match deadline {
-                // (the parses that run still have diagnostics to publish)
-                None if input_ended && !parses_run => break,
+                None if input_ended && !works => break,
                 None if input_ended => match self.inbox.recv_timeout(PATIENCE) {
                     Ok(event) => Some(event),
                     Err(_) => break,
@@ -241,8 +246,12 @@ impl Server {
             let next = match event {
                 Some(Event::Message(message)) => self.handle(&message, &mut out),
                 Some(Event::Loaded(loaded)) => {
-                    retry = Retry::WaitingFor(Wait::Evaluation(loaded.key.clone()));
+                    let key = loaded.key.clone();
                     self.evals.finish(loaded);
+                    if key.top.is_none() {
+                        self.publish_evaluated(&key.root, &mut out);
+                    }
+                    retry = Retry::WaitingFor(Wait::Evaluation(key));
                     Next::Continue
                 }
                 Some(Event::Parsed { root, deck }) => {
@@ -453,8 +462,7 @@ impl Server {
                 self.uris.remove(&path);
                 self.decks.remove(&path);
                 self.evals.forget(&path);
-                out.push(publish(uri, Vec::new()));
-                self.publish_included(&path, HashMap::new(), out);
+                self.problems.close(&path, uri, out);
                 self.parse_readers(&path);
             }
             _ => {}
@@ -524,23 +532,22 @@ impl Server {
         });
     }
 
-    /// Takes the deck of the document `root` that a thread parsed:
-    /// publishes its diagnostics, and starts the parse again when a text
-    /// that it reads changed meanwhile.
+    /// Takes the deck of the document `root` that a thread parsed, and
+    /// publishes what the parse found. Then the parse starts again, when
+    /// a text that the deck reads changed meanwhile; else the evaluation
+    /// of the deck starts, for what the loader finds in it.
+    ///
+    /// A deck whose last evaluation found something waits with its
+    /// diagnostics for the next one: published now, they would be
+    /// without those of the evaluation for a moment at each change.
     fn parsed(&mut self, root: &Path, deck: Option<Box<Deck>>, out: &mut Vec<Value>) {
         let again = self.parsing.remove(root).is_some_and(|p| p.again);
         // (the document was closed while its deck was parsed)
         if !self.buffers.contains_key(root) {
             return;
         }
+        let arrived = deck.is_some();
         if let Some(deck) = deck {
-            let found = diagnostics(&deck, root);
-            let found = found.iter().map(|d| proto::diagnostic(&deck, d)).collect();
-            if let Some(uri) = self.uris.get(root) {
-                out.push(publish(uri, found));
-            }
-            let included = self.included_diagnostics(&deck);
-            self.publish_included(root, included, out);
             self.decks.insert(root.to_path_buf(), *deck);
         }
         // a text of the deck changed after the parse read it (also a file
@@ -552,6 +559,83 @@ impl Server {
         if again || behind {
             self.start_parse(root);
         }
+        if !arrived {
+            return;
+        }
+        let key = EvalKey {
+            root: root.to_path_buf(),
+            top: None,
+        };
+        let evaluated = !matches!(
+            self.evals.get(&key, self.revision(root)),
+            Evaluated::Pending
+        );
+        if !(again || behind) && evaluated {
+            self.publish_evaluated(root, out);
+            return;
+        }
+        if !self.problems.has(root, Source::Evaluation) {
+            self.publish_parsed(root, out);
+        }
+        if !(again || behind) {
+            self.start_evaluation(key);
+        }
+    }
+
+    /// What the parse of `deck` found: in its own document, whose URI is
+    /// `uri`, and in the files it includes that are not open.
+    fn parse_problems(&self, deck: &Deck, uri: &str) -> ByDocument {
+        let mut found = self.included_diagnostics(deck);
+        let own = diagnostics(deck, &deck.root);
+        let own = own.iter().map(|d| proto::diagnostic(deck, d)).collect();
+        found.insert(uri.to_owned(), own);
+        found
+    }
+
+    /// Publishes what the parse of the deck of `root` found.
+    fn publish_parsed(&mut self, root: &Path, out: &mut Vec<Value>) {
+        let (Some(deck), Some(uri)) = (self.decks.get(root), self.uris.get(root)) else {
+            return;
+        };
+        let found = vec![(Source::Parse, self.parse_problems(deck, uri))];
+        let uri = uri.clone();
+        self.problems.set(root, &uri, found, out);
+    }
+
+    /// Publishes what the parse and the evaluation of the deck of `root`
+    /// found, once the evaluation of the texts as they are now is there
+    /// (an evaluation of older texts publishes nothing: a newer one is
+    /// on its way). What the loader found goes to the document of its
+    /// line, open or not.
+    fn publish_evaluated(&mut self, root: &Path, out: &mut Vec<Value>) {
+        let (Some(deck), Some(uri)) = (self.decks.get(root), self.uris.get(root)) else {
+            return;
+        };
+        if self.is_behind(deck) {
+            return;
+        }
+        let key = EvalKey {
+            root: root.to_path_buf(),
+            top: None,
+        };
+        let mut evaluation = ByDocument::new();
+        match self.evals.get(&key, self.revision(root)) {
+            Evaluated::Pending => return,
+            // (a deck that could not be loaded: the parse says why)
+            Evaluated::Failed(_) => {}
+            Evaluated::Ready(net) => {
+                for diagnostic in loaded_diagnostics(deck, net) {
+                    let list = evaluation.entry(deck.files[diagnostic.file].uri.clone());
+                    list.or_default().push(proto::diagnostic(deck, &diagnostic));
+                }
+            }
+        }
+        let found = vec![
+            (Source::Parse, self.parse_problems(deck, uri)),
+            (Source::Evaluation, evaluation),
+        ];
+        let uri = uri.clone();
+        self.problems.set(root, &uri, found, out);
     }
 
     /// Whether a text that `deck` reads changed after its parse read it
@@ -622,37 +706,6 @@ impl Server {
             by_uri.insert(file.uri.clone(), found);
         }
         by_uri
-    }
-
-    /// Publishes `found`, the diagnostics of the files that the deck of
-    /// `root` includes, and takes back those that this deck published
-    /// before for a file that has none now.
-    fn publish_included(
-        &mut self,
-        root: &Path,
-        found: HashMap<String, Vec<Value>>,
-        out: &mut Vec<Value>,
-    ) {
-        let before: Vec<String> = self
-            .included
-            .iter()
-            .filter(|(uri, by)| by.as_path() == root && !found.contains_key(*uri))
-            .map(|(uri, _)| uri.clone())
-            .collect();
-        for uri in before {
-            self.included.remove(&uri);
-            // (a file that was opened since has the diagnostics of its
-            // own document)
-            if !self.uris.values().any(|open| *open == uri) {
-                out.push(publish(&uri, Vec::new()));
-            }
-        }
-        let mut uris: Vec<&String> = found.keys().collect();
-        uris.sort();
-        for uri in uris {
-            out.push(publish(uri, found[uri].clone()));
-            self.included.insert(uri.clone(), root.to_path_buf());
-        }
     }
 
     /// The outline of the document of `params`; `null` for a document
@@ -949,12 +1002,4 @@ fn position_of(value: &Value) -> Option<Position> {
         line: value["line"].as_u64()? as u32,
         character: value["character"].as_u64()? as u32,
     })
-}
-
-/// The notification that publishes the diagnostics of the document `uri`
-fn publish(uri: &str, diagnostics: Vec<Value>) -> Value {
-    notification(
-        "textDocument/publishDiagnostics",
-        json!({"uri": uri, "diagnostics": diagnostics}),
-    )
 }

@@ -1,8 +1,10 @@
 //! Load checks for forms that HSPICE rejects and that parameter resolution
-//! otherwise finds only when a query reaches them, and a `.connect` of two
-//! ports of one definition (which the HSPICE manual says HSPICE rejects;
-//! not probed: see `crate::netkey`, module `connect`). Each check reads
-//! each line once, and only the lines of the first run. An `L` line looks
+//! otherwise finds only when a query reaches them, and the `.connect`
+//! statements that HSPICE rejects: two ports of one definition, and ground
+//! replaced (see `crate::netkey`, module `connect`). They also give the
+//! Warning of a `.connect` statement that names a node that its
+//! definition does not use, which needs the whole definition. Each check
+//! reads each line once, and only the lines of the first run. An `L` line looks
 //! its model card up once for each definition and pair of words, so the
 //! cost is linear in the input; only an R line whose value names a model
 //! card (a form that HSPICE rejects) looks its cards up on each line.
@@ -15,7 +17,6 @@
 
 use crate::Netlist;
 use crate::api::Level;
-use crate::connect_notes::MANUAL;
 use crate::intern::Sym;
 use crate::model::{
     ConnectDef, Def, DefId, Diag, ElemKind, Element, LocIdx, ModelDef, ParamDef, ROOT,
@@ -103,17 +104,24 @@ pub(crate) struct Counts {
     pub(crate) forms: usize,
     /// The `.connect` statements of two ports (`connect_ports`).
     pub(crate) connect_ports: usize,
+    /// The `.connect` statements that replace ground (`connect_ground`).
+    pub(crate) connect_ground: usize,
 }
 
-/// Adds the diagnostics of the checks to `diags` (all of them Errors) and
-/// returns their counts. `on_path`: an instance path from the root reaches
+/// Adds the diagnostics of the checks to `diags` (Errors, then the
+/// Warnings `connect_unused`) and returns the counts of the Errors. The
+/// `.connect` Errors are two ports (`connect_ports`) and ground replaced
+/// (`connect_ground`). `on_path`: an instance path from the root reaches
 /// the definition. `names`: the checks of undefined names are on. A load
 /// Error can skip a statement that defines a name (golden
 /// `brace_quoted_param`), and the loader does not read a `.prot` region
 /// (Warning `protected_region`; PDK files define names there): then they
 /// are off, so that they do not report a name that the deck defines. The
-/// diagnostics come in this order: the top-level `.param` statements, then
-/// by definition its element lines, then its `.connect` statements.
+/// Errors come in this order: the top-level `.param` statements, then by
+/// definition its element lines, then its `.connect` statements. A
+/// Warning `connect_unused` is given in every definition, on an instance
+/// path or not, as the Warnings of the forms of `.connect` are
+/// (`crate::lower`).
 pub(crate) fn check(
     net: &Netlist,
     active: &[bool],
@@ -130,9 +138,15 @@ pub(crate) fn check(
     let top_names: FxSet<Sym> = root.params.iter().map(|p| p.name).collect();
     let mut cards = Cards::default();
     let mut connect_ports = 0;
+    let mut connect_ground = 0;
+    let mut warnings = Vec::new();
     for (i, d) in net.defs.iter().enumerate() {
         let id = DefId(i as u32);
-        if !active[i] || !on_path(id) {
+        if !active[i] {
+            continue;
+        }
+        unused_connect_nodes(net, id, &mut warnings);
+        if !on_path(id) {
             continue;
         }
         for (j, e) in d.elements.iter().enumerate() {
@@ -149,32 +163,92 @@ pub(crate) fn check(
                 _ => element(net, id, j, &sets, &mut cards, &mut out),
             }
         }
-        for c in d.connects.iter().filter(|c| c.alter.is_none()) {
+        for c in d
+            .connects
+            .iter()
+            .filter(|c| c.alter.is_none() && net.maybe_taken(c))
+        {
             if connect_problem(net, id, c) == Some(ConnectProblem::TwoPorts) {
                 out.push(two_ports(net, id, c));
                 connect_ports += 1;
             }
         }
+        for &(i, kept) in net.connect_outcome(id).map_or(&[][..], |u| u.ground_lost()) {
+            out.push(ground_lost(net, id, &d.connects[i as usize], kept));
+            connect_ground += 1;
+        }
     }
     let counts = Counts {
-        forms: out.len() - connect_ports,
+        forms: out.len() - connect_ports - connect_ground,
         connect_ports,
+        connect_ground,
     };
     diags.append(&mut out);
+    diags.append(&mut warnings);
     counts
 }
 
-/// `.connect` statement `c` of definition `id` joins two of its ports: the
-/// HSPICE manual says that HSPICE rejects the definition. Answers still
-/// join the two ports (see `crate::netkey`).
+/// The Warnings of the first-run `.connect` statements of definition `id`
+/// that name a node that the definition does not use: HSPICE ignores them
+/// (see `crate::netkey`, module `connect`). A statement with a name with
+/// a `.` has its own Warning (`connect_hier_name`) and gets no other.
+fn unused_connect_nodes(net: &Netlist, id: DefId, out: &mut Vec<Diag>) {
+    let Some(union) = net.connect_outcome(id) else {
+        return;
+    };
+    let d = &net.defs[id.idx()];
+    for &(i, node) in union.unused() {
+        let c = &d.connects[i as usize];
+        if matches!(
+            connect_problem(net, id, c),
+            Some(ConnectProblem::Hierarchical { .. })
+        ) {
+            continue;
+        }
+        let node = net.syms.name(node);
+        out.push(Diag {
+            level: Level::Warning,
+            code: "connect_unused",
+            message: format!(
+                "`.connect {} {}` {} names `{node}`, which no element line and no port of this level uses: HSPICE ignores the statement (\"Node {node} defined in .connect is invalid, the .connect ignored\", decks `connect_unused_node`, `connect2_unused_first`, `connect_global` of `scripts/hspice_kit/connect`). Answers join nothing",
+                net.syms.name(c.node1),
+                net.syms.name(c.node2),
+                net.place(id)
+            ),
+            loc: Some(c.loc),
+        });
+    }
+}
+
+/// `.connect` statement `c` of definition `id` joins two of its ports:
+/// HSPICE rejects the deck. Answers still join the two ports (see
+/// `crate::netkey`).
 fn two_ports(net: &Netlist, id: DefId, c: &ConnectDef) -> Diag {
     error(
         "connect_ports",
         format!(
-            "`.connect {} {}` joins two ports of subckt `{}`: the HSPICE manual says that it makes the definition repeat a port and that HSPICE rejects it (\"subcircuit definition duplicates node\"). Answers still join the two ports into one net ({MANUAL})",
+            "`.connect {} {}` joins two ports of subckt `{}`, which makes the definition repeat a port: HSPICE rejects the deck (\"subcircuit definition has duplicate node\", deck `connect_two_ports` of `scripts/hspice_kit/connect`). Answers still join the two ports into one net",
             net.syms.name(c.node1),
             net.syms.name(c.node2),
             net.def_display(id)
+        ),
+        c.loc,
+    )
+}
+
+/// `.connect` statement `c` of definition `id` makes ground part of a net
+/// that keeps the node with key `kept`: HSPICE replaces ground, finds no
+/// element on it, and rejects the deck. Answers read the net as ground
+/// (see `crate::netkey`).
+fn ground_lost(net: &Netlist, id: DefId, c: &ConnectDef, kept: u32) -> Diag {
+    error(
+        "connect_ground",
+        format!(
+            "`.connect {} {}` {} joins ground to a net that keeps the name `{}`: HSPICE replaces ground by that node (\"Node 0 is replaced by node n\") and rejects the deck (\"No connections on ground node\", decks `connect_ground_second`, `connect3_ground_joins_group` of `scripts/hspice_kit/connect`). Ground is kept only as the first node of the first statement of its net. Answers read the net as ground",
+            net.syms.name(c.node1),
+            net.syms.name(c.node2),
+            net.place(id),
+            net.syms.name(Sym(kept))
         ),
         c.loc,
     )

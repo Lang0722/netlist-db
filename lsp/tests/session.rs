@@ -179,6 +179,28 @@ impl Live {
         }
     }
 
+    /// Waits until the deck of the document `uri` is evaluated, of the
+    /// texts as they are now: what the evaluation found is published by
+    /// then. (The values of the element of line `line` are asked for,
+    /// and they wait for the evaluation.)
+    fn evaluated(&mut self, uri: &str, line: u32) {
+        self.next_id += 1;
+        let id = self.next_id;
+        let message = json!({"jsonrpc": "2.0", "id": id,
+            "method": "textDocument/hover", "params": {"textDocument": {"uri": uri},
+                "position": {"line": line, "character": 0}}});
+        write_message(self.to_server.as_mut().unwrap(), &message).unwrap();
+        loop {
+            let message = read_message(&mut self.from_server).unwrap();
+            let message = message.expect("the answer, before the server ends");
+            let answered = message["id"] == json!(id);
+            self.read.push(message);
+            if answered {
+                return;
+            }
+        }
+    }
+
     /// Ends the input; gives all the messages of the server.
     fn end(mut self) -> Answers {
         self.to_server = None;
@@ -1487,4 +1509,149 @@ r1 a b 1k
         .collect();
     folds.sort();
     assert_eq!(folds, [(1, 4), (5, 6), (7, 8), (10, 12)]);
+}
+
+const FAULTY_TOP: &str = "\
+* a deck that the parser reads, and HSPICE rejects
+.include 'cells.inc'
+.lib 'models.lib' tt
+x1 in out vdd 0 inv wn=2u
+  x2 in out vdd 0 nand2
+x3 in out inv
+r9 a
+.end
+";
+
+/// `inv` with a resistor whose value names a parameter that nothing
+/// defines
+const FAULTY_CELLS: &str = "\
+.subckt inv a y vdd vss wn=1u
+mn y a vss vss nch w=wn
+r1 a y 'nope*1k'
+.ends inv
+";
+
+/// The diagnostics of `list` as (line, first column, last column, code)
+fn problems(list: &Value) -> Vec<(u64, u64, u64, String)> {
+    let mut all: Vec<(u64, u64, u64, String)> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| {
+            let range = &d["range"];
+            (
+                range["start"]["line"].as_u64().unwrap(),
+                range["start"]["character"].as_u64().unwrap(),
+                range["end"]["character"].as_u64().unwrap(),
+                d["code"].as_str().unwrap_or("").to_owned(),
+            )
+        })
+        .collect();
+    all.sort();
+    all
+}
+
+/// What the loader of the query crate finds in a deck is a diagnostic of
+/// the line of its statement, with its code; what the parser could not
+/// read is there once, at its word.
+#[test]
+fn the_faults_that_the_evaluation_finds_are_shown() {
+    let folder = Folder::new("evaluated_faults");
+    let top = folder.uri("top.sp");
+    let mut s = Session::default();
+    s.open(&top, FAULTY_TOP);
+    let a = s.run();
+    assert_eq!(
+        problems(a.diagnostics(&top)),
+        [
+            (4, 2, 23, "unresolved_subckt".to_owned()),
+            (5, 0, 13, "port_count_mismatch".to_owned()),
+            (6, 0, 4, String::new()),
+        ]
+    );
+    let all = a.diagnostics(&top).as_array().unwrap();
+    let unresolved = all
+        .iter()
+        .find(|d| d["code"] == "unresolved_subckt")
+        .unwrap();
+    assert_eq!(unresolved["severity"], 1);
+    assert!(
+        unresolved["message"].as_str().unwrap().contains("`nand2`"),
+        "{unresolved}"
+    );
+}
+
+/// A fault that the evaluation of a deck finds in a file that it includes
+/// is a diagnostic of that file, open or not, and is taken back when the
+/// text of the file no longer has it.
+#[test]
+fn the_evaluation_of_a_deck_finds_the_faults_of_its_files() {
+    let folder = Folder::new("evaluated_included");
+    let (top, cells) = (folder.uri("top.sp"), folder.uri("cells.inc"));
+    fs::write(folder.0.join("cells.inc"), FAULTY_CELLS).unwrap();
+    let fault = [(2, 0, 16, "undefined_param".to_owned())];
+    // (the loader looks for such a fault in a deck with no other error)
+    let deck = TOP.replace("r9 a\n", "");
+    // the file is not open
+    let mut s = Session::default();
+    s.open(&top, &deck);
+    let a = s.run();
+    assert_eq!(problems(a.diagnostics(&cells)), fault);
+
+    // the file is open: the fault is not one of the file read alone (no
+    // deck instantiates `inv` there), the deck finds it
+    let mut s = Live::start();
+    let open = |uri: &str, text: &str| json!({"textDocument": {"uri": uri, "text": text}});
+    s.notify("textDocument/didOpen", open(&cells, FAULTY_CELLS));
+    s.evaluated(&cells, 1);
+    s.notify("textDocument/didOpen", open(&top, &deck));
+    s.evaluated(&top, 4);
+    let so_far = Answers(s.read.clone());
+    assert_eq!(problems(so_far.diagnostics(&cells)), fault);
+    // mended in the editor, not saved
+    s.notify(
+        "textDocument/didChange",
+        json!({"textDocument": {"uri": cells}, "contentChanges": [{"text": CELLS}]}),
+    );
+    s.evaluated(&top, 4);
+    let a = s.end();
+    assert_eq!(problems(a.diagnostics(&cells)), []);
+}
+
+/// While the deck is typed in, the faults that its evaluation found stay:
+/// the document is not published without them between a change and the
+/// evaluation of the new text.
+#[test]
+fn the_faults_of_the_evaluation_stay_while_the_text_changes() {
+    let folder = Folder::new("evaluated_typing");
+    let top = folder.uri("top.sp");
+    let mut s = Live::start();
+    s.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": top, "text": FAULTY_TOP}}),
+    );
+    s.evaluated(&top, 3);
+    for (typed, x1) in [("* one\n", 4), ("* one\n* two\n", 5)] {
+        let text = format!("{typed}{FAULTY_TOP}");
+        s.notify(
+            "textDocument/didChange",
+            json!({"textDocument": {"uri": top}, "contentChanges": [{"text": text}]}),
+        );
+        s.evaluated(&top, x1);
+    }
+    let a = s.end();
+    let lines: Vec<Vec<u64>> = a
+        .0
+        .iter()
+        .filter(|m| m["method"] == "textDocument/publishDiagnostics" && m["params"]["uri"] == top)
+        .map(|m| {
+            let all = m["params"]["diagnostics"].as_array().unwrap();
+            all.iter()
+                .filter(|d| d["code"] == "unresolved_subckt")
+                .map(|d| d["range"]["start"]["line"].as_u64().unwrap())
+                .collect()
+        })
+        .collect();
+    // the parse alone, then with the evaluation; then once for each change
+    assert_eq!(lines, [vec![], vec![4], vec![5], vec![6]]);
 }

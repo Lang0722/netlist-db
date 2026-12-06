@@ -309,7 +309,9 @@ fn values_on_plus_lines() {
     ] {
         assert_eq!(
             param_reading(text),
-            ["warning at `a=`: `.param a` has no value: the parameter is not defined"],
+            [
+                "warning at `a=`: `.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
+            ],
             "{text:?}"
         );
     }
@@ -622,8 +624,9 @@ fn param_item_edges() {
         // a quoted empty value is a value
         (".param q1='' q2=\"\"\n", &["q1=''", "q2=''"]),
         // the values of `values.rs` that hold spaces or operators
-        (".param x1 = a > b ? 1 : 2\n", &["x1='a > b ? 1 : 2'"]),
-        (".param z1 = a >= b\n", &["z1='a'", ">='b'"]),
+        // (an operator after a space: decks `ut_space_all`, `ut2_ge_space`)
+        (".param x1 = a > b ? 1 : 2\n", &[TRAILING]),
+        (".param z1 = a >= b\n", &[TRAILING]),
         (".param z2=a>=b\n", &["z2='a>=b'"]),
         (".param z3=a>b?1:2 z4=1\n", &["z3='a>b?1:2'", "z4=1"]),
         (".param p=max(1k, 3k)\n", &["p='max(1k, 3k)'"]),
@@ -672,8 +675,14 @@ fn param_item_without_value() {
     // other items of the statement are read: a name alone, a name and `=`
     // at the end of the statement or before the next item (a word that
     // an `=` follows is the next key), on a `+` line, before a comment.
+    // HSPICE rejects each of these forms with a syntax error (decks
+    // `pn_alone`, `pn_eq_end`, `pn_between`, `pn_plus_line`, `pn_eq_next`,
+    // `pn_used` of `scripts/hspice_kit/param_no_value`), and the warning
+    // says so: reading on is the owner's choice.
     let warn = |name: &str, at: &str| {
-        format!("warning at `{at}`: `.param {name}` has no value: the parameter is not defined")
+        format!(
+            "warning at `{at}`: `.param {name}` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
+        )
     };
     let cases: &[(&str, &[String])] = &[
         (".param a\n", &[warn("a", "a")]),
@@ -704,10 +713,10 @@ fn param_item_without_value() {
             ".param f(x)='x' a g=1\n",
             &["g=1".into(), "f(x)=x".into(), warn("a", "a")],
         ),
-        // `a >= b` reads as after `=`: `a`, then a parameter `>`
+        // `>=` after a space starts no item (deck `ut2_ge_space`)
         (
             ".param n a >= b\n",
-            &[">='b'".into(), warn("n", "n"), warn("a", "a")],
+            &["error at `.param`: text after the end of the statement".into()],
         ),
         // the statement fails after the item: no warning, an error
         (

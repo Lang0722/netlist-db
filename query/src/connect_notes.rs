@@ -1,5 +1,5 @@
 //! The sentences that answers and diagnostics write about `.connect`: how
-//! they cite its rule ([`RULE`], [`MANUAL`]), and the caveats of a net that
+//! they cite its rule ([`RULE`]), and the caveats of a net that
 //! `.connect` statements join, as `net_info`
 //! ([`Netlist::connect_net_caveats`]), `trace_net`
 //! ([`Netlist::connect_trace_note`]) and `element_info`
@@ -10,24 +10,19 @@
 //! other caveats of the later runs in `crate::other_runs`). The rule
 //! itself is in `crate::netkey` (module `connect`); the diagnostics of the
 //! forms of a statement are written where they are found
-//! (`crate::lower`, `crate::rejects`). Each sentence says that the rule is
-//! the HSPICE manual's and was not probed.
+//! (`crate::lower`, `crate::rejects`). Each sentence names the deck that
+//! HSPICE ran for its rule.
 
 use crate::{
     Netlist,
     api::PinNet,
-    model::{DefId, Element},
+    model::{DefId, Element, ROOT},
     netkey::{ConnectedNet, DefNets},
     show::capped_list,
 };
 
-/// The rule, as the caveats of the answers cite it.
-pub(crate) const RULE: &str =
-    "the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed";
-
-/// How a diagnostic of the form of a `.connect` statement says that its
-/// rule is the manual's.
-pub(crate) const MANUAL: &str = "the rule is the HSPICE manual's, not probed";
+/// The rule of the kept node, as the caveats of the answers cite it.
+pub(crate) const RULE: &str = "HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks of `scripts/hspice_kit/connect`";
 
 /// The most names or lines that one caveat lists.
 const MAX_LISTED: usize = 20;
@@ -45,8 +40,6 @@ pub(crate) struct AskedNet<'a> {
     /// The scope has a DSPF for this net (included in the definition, or
     /// a `*|NET` block of a `.option sim_dspf` file).
     pub(crate) dspf: bool,
-    /// The pins of the answer.
-    pub(crate) pins: &'a [(u32, u32)],
 }
 
 impl Netlist {
@@ -89,7 +82,7 @@ impl Netlist {
             out.extend(self.connect_if_caveat(def, cn));
             if asked.dspf {
                 out.push(format!(
-                    "`{}` has a DSPF and `.connect` joins nodes of this net: the answer reads the DSPF nets first and then joins the `.connect` nodes (not probed)",
+                    "`{}` has a DSPF and `.connect` joins nodes of this net: the answer reads the DSPF nets first and then joins the `.connect` nodes (deck `connect_dspf`)",
                     self.def_display(def)
                 ));
             }
@@ -99,8 +92,8 @@ impl Netlist {
 
     /// The caveat of joined net `cn` of the answer `asked`, whose
     /// statements are at `places`: its nodes, and what makes it ground or
-    /// a `.global` net, joins ports, or names nodes that nothing else
-    /// uses.
+    /// a `.global` net, the `.global` names that it replaces in its
+    /// definition, or the ports that it joins.
     fn connected_net_caveat(
         &self,
         nets: &DefNets<'_>,
@@ -122,61 +115,65 @@ impl Netlist {
             cn.nodes().len()
         );
         if nets.is_ground(asked.key) {
-            text.push_str(". A name of ground makes the joined net ground, whichever side of `.connect` ground is on (not probed)");
+            text.push_str(
+                ". A name of ground makes the joined net ground (deck `connect_ground_first`)",
+            );
+            if cn.ground_lost() {
+                text.push_str(", but ground is not the first node of the first statement of this net, so HSPICE replaces ground and rejects the deck (diagnostic `connect_ground`)");
+            }
         } else if nets.is_global(asked.key) {
             text.push_str(&format!(
-                ". The `.global` name `{shown}` makes the joined net that net at every level (not probed)"
+                ". The kept name `{shown}` is a `.global` name, so the joined net is that `.global` net (deck `connect3_global_first`)"
             ));
         }
-        if cn.conflict() {
-            text.push_str(". It holds two names that are one net at every level: HSPICE can join them at every level, and this answer joins them in this definition only (not probed)");
+        // in a subckt, a `.global` name that the net replaces (at the top
+        // level the `.global` net is the net of the top level)
+        let replaced: Vec<String> = cn
+            .nodes()
+            .iter()
+            .filter(|&&s| {
+                let k = self.net_key(s);
+                def != ROOT && k != asked.key && self.is_global_key(k)
+            })
+            .map(|&s| format!("`{}`", self.syms.name(s)))
+            .collect();
+        if !replaced.is_empty() && !nets.is_ground(asked.key) {
+            text.push_str(&format!(
+                ". The `.global` name {} is this net in `{}` only: the `.global` net of the other levels does not change (decks `connect2_global_used`, `connect2_two_globals_used`)",
+                capped_list(replaced.into_iter(), MAX_LISTED),
+                self.def_display(def)
+            ));
         }
         let ports = cn.nodes().iter().filter(|s| d.ports.contains(s)).count();
         if ports > 1 {
             text.push_str(&format!(
-                ". It joins {ports} ports of `{}`, and the HSPICE manual says that HSPICE rejects such a definition (diagnostic `connect_ports`)",
+                ". It joins {ports} ports of `{}`, and HSPICE rejects such a definition (diagnostic `connect_ports`)",
                 self.def_display(def)
-            ));
-        }
-        let has_pin = |s| {
-            let k = self.net_key(s);
-            asked.pins.iter().any(|&(i, p)| {
-                let e = &d.elements[i as usize];
-                self.net_key(d.element_pins(e)[p as usize]) == k
-            })
-        };
-        let unused: Vec<String> = cn
-            .nodes()
-            .iter()
-            .filter(|&&s| !d.ports.contains(&s) && !has_pin(s))
-            .map(|&s| format!("`{}`", self.syms.name(s)))
-            .collect();
-        if !unused.is_empty() {
-            text.push_str(&format!(
-                ". No element line and no port of `{}` uses {}",
-                self.def_display(def),
-                capped_list(unused.into_iter(), MAX_LISTED)
             ));
         }
         text
     }
 
     /// The caveat of the statements of joined net `cn` of `def` that are in
-    /// an `.if` branch.
+    /// an `.if` branch whose condition the query layer cannot evaluate
+    /// (see [`Netlist::branch_taken`]).
     pub(crate) fn connect_if_caveat(&self, def: DefId, cn: &ConnectedNet) -> Option<String> {
         let connects = &self.defs[def.idx()].connects;
-        let in_if: Vec<u32> = cn
+        let unknown: Vec<u32> = cn
             .stmts()
             .iter()
             .copied()
-            .filter(|&i| connects[i as usize].in_if)
+            .filter(|&i| {
+                let branch = connects[i as usize].branch;
+                branch.is_some_and(|b| self.branch_taken(b).is_none())
+            })
             .collect();
-        if in_if.is_empty() {
+        if unknown.is_empty() {
             return None;
         }
         Some(format!(
-            "the `.connect` line at {} is in a branch of an `.if` block: the query layer reads every branch (diagnostic `if_block`), so the nodes are joined whatever the condition",
-            self.stmt_places(def, &in_if)
+            "the `.connect` line at {} is in a branch of an `.if` block whose condition the query layer cannot evaluate here (in a subckt, a condition that names a parameter, which each instance evaluates; or a condition with no value), so the nodes are joined whatever the condition. HSPICE joins nothing in a branch that it does not take (decks `connect_if_false`, `connect2_if_false_used`)",
+            self.stmt_places(def, &unknown)
         ))
     }
 

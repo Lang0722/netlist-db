@@ -1,0 +1,150 @@
+ ****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+  Copyright (c) 1986 - 2026 by Synopsys, Inc. All Rights Reserved.              
+  This software and the associated documentation are proprietary
+  to Synopsys, Inc. This software may only be used in accordance
+  with the terms and conditions of a written license agreement with
+  Synopsys, Inc. All other use, reproduction, or distribution of
+  this software is strictly prohibited.
+  Input File: deck.sp                                                           
+  Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
+  Start time: Sun Dec  6 15:15:41 2026
+  
+1****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+ ******  
+ * connect_alter: a .connect in an .alter block: the first run has both nodes, the second one node (v(1) not printed, v(cc) is)
+
+ ****** element node table
+             
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |cc        |0         |
+ -----------------------
+              
+                            
+ 0                r1 r3 v1  
+ 1                r1 v1     
+ cc               r2        
+ x                r2 r3     
+ *****************************************************************
+ ******  option summary
+ ******
+ runlvl  = 3         bypass  = 2.0000    
+ ******
+ * connect_alter: a .connect in an .alter block: the first run has both nodes, the second one node (v(1) not printed, v(cc) is)
+
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+
+ volt         voltage    voltage    voltage   
+             1          cc         x          
+    2.00000     2.0000     0.         0.      
+y
+
+          ***** job concluded
+ ******  
+ * connect_alter: a .connect in an .alter block: the first run has both nodes, the second one node (v(1) not printed, v(cc) is)
+
+ ****** job statistics summary tnom=  25.000 temp=  25.000 ******
+
+  ******  HSPICE Threads Information  ******
+
+  Command Line Threads Count :     1
+  Available CPU Count        :     4
+  Actual Threads Count       :     1
+
+
+  ******  Circuit Statistics  ******
+  # nodes       =       4 # elements   =       4
+  # resistors   =       3 # capacitors =       0 # inductors   =       0
+  # mutual_inds =       0 # vccs       =       0 # vcvs        =       0
+  # cccs        =       0 # ccvs       =       0 # volt_srcs   =       1
+  # curr_srcs   =       0 # diodes     =       0 # bjts        =       0
+  # jfets       =       0 # mosfets    =       0 # U elements  =       0
+  # T elements  =       0 # W elements =       0 # B elements  =       0
+  # S elements  =       0 # P elements =       0 # va device   =       0
+  # vector_srcs =       0 # N elements =       0
+
+
+  ******  Runtime Statistics (seconds)  ******
+
+  analysis           time    # points   tot. iter  conv.iter
+  op point           0.00           1           0
+  dc sweep           0.00           1           1
+  readin             0.02
+  errchk             0.02
+  setup              0.01
+  output             0.00
+
+
+           peak memory used         87.38 megabytes
+           total cpu time            0.06 seconds
+           total elapsed time        3.02 seconds
+           job started at     15:15:41 12/06/2026
+           job ended   at     15:15:44 12/06/2026
+   **Info** (deck.sp:10) Node 1 is replaced by node cc.
+
+  **warning** (deck.sp:8) Unable to find referenced node 1; Output variable ignored. Specify a valid node.
+  
+ ******  
+ * connect_alter: a .connect in an .alter block: the first run has both nodes, the second one node (v(1) not printed, v(cc) is)
+
+ ****** element node table
+                            
+ 0                r1 r3 v1  
+ cc               r1 r2 v1  
+ x                r2 r3     
+ *****************************************************************
+ ******  option summary
+ ******
+ runlvl  = 3         bypass  = 2.0000    
+ ******
+ * connect_alter: a .connect in an .alter block: the first run has both nodes, the second one node (v(1) not printed, v(cc) is)
+
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+x
+
+ volt         voltage    voltage   
+             cc         x          
+    2.00000     2.0000     1.0000  
+y
+
+          ***** job concluded
+ ******  
+ * connect_alter: a .connect in an .alter block: the first run has both nodes, the second one node (v(1) not printed, v(cc) is)
+
+ ****** job statistics summary tnom=  25.000 temp=  25.000 ******
+
+  ******  Circuit Statistics  ******
+  # nodes       =       3 # elements   =       4
+  # resistors   =       3 # capacitors =       0 # inductors   =       0
+  # mutual_inds =       0 # vccs       =       0 # vcvs        =       0
+  # cccs        =       0 # ccvs       =       0 # volt_srcs   =       1
+  # curr_srcs   =       0 # diodes     =       0 # bjts        =       0
+  # jfets       =       0 # mosfets    =       0 # U elements  =       0
+  # T elements  =       0 # W elements =       0 # B elements  =       0
+  # S elements  =       0 # P elements =       0 # va device   =       0
+  # vector_srcs =       0 # N elements =       0
+
+
+  ******  Runtime Statistics (seconds)  ******
+
+  analysis           time    # points   tot. iter  conv.iter
+  op point           0.00           1           0
+  dc sweep           0.00           1           1
+  readin             0.02
+  errchk             0.00
+  setup              0.00
+  output             0.00
+
+
+           peak memory used         87.38 megabytes
+           total cpu time            0.02 seconds
+           total elapsed time        0.03 seconds
+           job started at     15:15:41 12/06/2026
+           job ended   at     15:15:44 12/06/2026
+           job total runtime         3.05 seconds
+
+

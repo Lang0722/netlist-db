@@ -1,0 +1,143 @@
+ ****** HSPICE -- P-2019.06-SP1-1 win64 (Sep 27 2019) ******                    
+  Copyright (c) 1986 - 2026 by Synopsys, Inc. All Rights Reserved.              
+  This software and the associated documentation are proprietary
+  to Synopsys, Inc. This software may only be used in accordance
+  with the terms and conditions of a written license agreement with
+  Synopsys, Inc. All other use, reproduction, or distribution of
+  this software is strictly prohibited.
+  Input File: deck.sp                                                           
+  Command line options: C:\synopsys\Hspice_P-2019.06-SP1-1\WIN64\hspice.com -i deck.sp -o hspice
+  Start time: Sun Dec  6 16:53:47 2026
+ 
+ ****** Advanced Analog Library - P-2019.06-SP1-1 (Sep 27 2019) ****** 
+ 
+Total number of lines parsed: 1 
+ 
+Resource Usage for Parsing 
+CPU Time     0.03 sec   
+Peak Memory  0.02 Mb    
+ 
+runlvl= 3 sets ".opt sim_accuracy= 1"  
+ 
+Source Files 
+"deck.sp"    
+"top.dspf"   
+ 
+3 unique instance models are loaded. 
+ 
+Resource Usage for Load Netlist Data 
+CPU Time     0.01 sec   
+Peak Memory  0.00 Mb    
+ 
+Netlist Statistics 
+Type      Count   
+resistor  3       
+vsrc      1       
+ 
+  ******  Summary of Possible Problems in Netlist  *************** 
+  Negative resistor              0   
+  Negative capacitor             0   
+  Negative inductor              0   
+  Unconnected node               0   
+  Dangling terminal              0   
+  Non-rail bulk terminal         0   
+  Floating MOS gate              0   
+  Floating MOS bulk              0   
+  Floating BJT substrate         0   
+  Floating controlled input      0   
+  Floating current source nodes  0   
+  Source loop                    0   
+ 
+Resource Usage for Netlist Check 
+CPU Time     0.00 sec   
+Peak Memory  0.00 Mb    
+ 
+Number of nodes: 5 
+ 
+Parasitic file: "top.dspf" 
+DSPF 1.5  
+DESIGN "top"  
+VENDOR "Synopsys"  
+PROGRAM "StarRC" 
+DIVIDER / 
+DELIMITER :  
+GROUND_NET VSS 
+Warning: (top.dspf:8) 1st ".SUBCKT" statement is ignored 
+ 
+The following nets from "top.dspf" were not expanded 
+ Net name       Line    Reason                                                 
+ 
+"TOP/XB0/MID"  9       (top.dspf:12) netlist missing instance "TOP/XB0/X9/RA"  
+ 
+ 
+Parasitic parsing summary 
+file format              DSPF   
+Nets          parsed     1      
+              expanded   1      
+              error net  1      
+Resistor(s)   parsed     2      
+              written    0      
+Capacitor(s)  parsed     3      
+              written    1      
+MOSFET(s)     parsed     0      
+              written    0      
+New net(s)               0      
+ 
+new block partition summary 
+block with 1 net                     0   
+block with 2 nets                    0   
+block with 3 nets                    0   
+block with 4 nets                    0   
+block with 5 to 8 nets               1   
+block with 9 to 16 nets              0   
+block with 17 to 32 nets             0   
+block with 33 to 64 nets             0   
+block with more than64 nets          0   
+number of nodes in power rail block  5   
+number of nets in largest block      5   
+ 
+Resource Usage for DSPF/SPEF 
+CPU Time     0.00 sec   
+Peak Memory  0.00 Mb    
+ 
+No Shorted elements  
+ 
+Total number of nodes (including internal nodes): 5 
+ 
+Resource Usage for Netlist Data Compression 
+CPU Time     0.00 sec   
+Peak Memory  0.00 Mb    
+ 
+Simulation 
+ 
+AC Analysis 
+ 
+OP: finished using direct method 
+ 
+Number of iterations for OP analysis: 1 
+ 
+Resource Usage for Operating Point 
+CPU Time     0.02 sec   
+Peak Memory  0.00 Mb    
+Operating Point wall time = 0 sec 
+ 
+100.0% frequency = 10.000000 kHz ( etc = 0.0 sec, ett = 0.0 sec ) 
+ ****** 
+ ****** 
+ ******  ac analysis              temp=  25 
+ ****** 
+ 
+  ******  Measured values for the netlist  *********************** 
+ vout=  1.5892e-05 
+ 
+ 
+finished AC analysis (0.04 sec) 
+ 
+AC analysis time = 0.04 cpu sec 
+          ***** job concluded 
+Total time      = 0.08 cpu sec 
+Total wall time = 0.00 sec 
+Total memory =    0.00 Mbytes 
+           job total runtime         0.00 seconds
+
+

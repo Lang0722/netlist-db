@@ -33,6 +33,17 @@ const DECKS: &[(&str, &str)] = &[
          M1 d g 0 0 n l='wt>=0.36u?1u:2u' w='wt==0.36u?1u:2u'\n",
     ),
     (
+        // the arithmetic at its limits, as HSPICE gives it in both engines
+        // (decks of `scripts/hspice_kit/engines`)
+        "engine_limits",
+        ".model n nmos level=54\n.param z=0\n\
+         M1 d g 0 0 n l='(1/z)*1e-34' w='(1e-30 ? 1u : 2u)'\n\
+         M2 d g 0 0 n l='exp(1000)*1e-41' w='(log(z)+65)*1u'\n\
+         M3 d g 0 0 n l='(asin(2)+acos(-2)+1)*1u' w='(pow(z,0)+pwr(z,-1)+1)*1u'\n\
+         M4 d g 0 0 n l='(db(z)+561)*1u' w='(cosh(100)/1e34)*1u'\n\
+         M5 d g 0 0 n l='(z/z+1)*1u' w='(1 < 1+1e-14 ? 1u : 2u)'\n",
+    ),
+    (
         "passed_loop",
         ".option parhier=local\n.model n nmos level=54\n.param k=2 c=1u\n\
          .subckt s d g a=1u\n.param c='a*3'\nM1 d g 0 0 n l=c w=a\n.ends\nX1 d g s a='c*k'\n",

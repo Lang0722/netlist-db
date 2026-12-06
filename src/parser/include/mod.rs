@@ -74,7 +74,10 @@ pub(super) fn start_include(
 /// (the error names that path). HSPICE looks in the folder of the file and then in
 /// its working folder (decks `inc_nested_rel_cwd`, `cwd_probe`). Here the folders
 /// of the top files stand first for that folder, so the result does not depend
-/// on where this program runs.
+/// on where this program runs. The name is read as written: as in HSPICE, a
+/// `$name` in it is not an environment variable and `~` is not the home folder
+/// (decks `pf_dollar_dir`, `pf_env_unset`, `pf_installdir`, `pf_tilde` of
+/// `scripts/hspice_kit/path_forms`).
 fn include_path(roots: &[PathBuf], work_dir: &Path, file_name: &Path) -> PathBuf {
     let path = path_in(work_dir, file_name);
     if path.exists() || file_name.is_absolute() {

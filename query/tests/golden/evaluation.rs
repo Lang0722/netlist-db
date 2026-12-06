@@ -1,7 +1,7 @@
 //! The evaluation of one value: cycles, depth and work limits, comparisons,
 //! unparsed element letters, and the time of one answer on a big deck.
 
-use crate::common::load_text;
+use crate::common::{close_golden, load, load_text, repo};
 use crate::{approx, param, unresolved, value};
 
 /// A name that refers to itself through other names is unresolved, with
@@ -177,4 +177,67 @@ fn resolve_element_big_deck_fast() {
     // GLOBAL: the top-level `.param wn=1u` beats the `X` override
     assert_eq!(param(&ep, "w").value, Some(1e-6));
     assert!(took.as_millis() < 10, "{took:?}");
+}
+
+/// `asin` and `acos` out of range give 0 with a caveat: HSPICE reads 0 with
+/// the warning "Reset value of asin(  2.00) to zero" (decks
+/// `eng_asin_range`, `eng_acos_range` of `scripts/hspice_kit/engines`).
+#[test]
+fn eng_asin_range() {
+    let (_d, net) = load_text(
+        "eng_asin_range",
+        "* t\n.param z=0\n.param p0 = 'asin(2)' p1 = 'acos(-2)' p2 = 'asin(0.5)'\n\
+         v0 n0 0 'p0'\nr0 n0 0 1k\n.end\n",
+    );
+    for (name, call) in [("p0", "`asin(2)`"), ("p1", "`acos(-2)`")] {
+        let p = net.resolve_param("", name).unwrap();
+        assert_eq!(p.value, Some(0.0), "{name}");
+        assert!(
+            p.caveats
+                .iter()
+                .any(|c| c.contains(call) && c.contains("HSPICE reads 0")),
+            "{name}: {:?}",
+            p.caveats
+        );
+    }
+    let p = net.resolve_param("", "p2").unwrap();
+    approx(p.value.unwrap(), 0.5f64.asin());
+    assert!(p.caveats.is_empty(), "{:?}", p.caveats);
+}
+
+/// The query tool gives HSPICE's value on each deck of the engine kit
+/// (`scripts/hspice_kit/engines`, HSPICE P-2019.06-SP1-1). In a deck, the
+/// `.op` voltage of node `nN` is the value of `.param pN`. HSPICE rejects
+/// `max` and `min` with other than two arguments, and there `pN` has no
+/// value.
+#[test]
+fn engine_kit_values() {
+    let cases: &[(&str, &[Option<f64>])] = &[
+        ("eng_div_zero", &[Some(1e28)]),
+        ("eng_zero_div_zero", &[Some(0.0)]),
+        ("eng_tiny_true", &[Some(2.0), Some(1.0), Some(0.0)]),
+        ("eng_lt_tol", &[Some(2.0), Some(2.0), Some(1.0)]),
+        ("eng_exp_large", &[Some(5.5406e-6), Some(2.7703e-6)]),
+        ("eng_exp_huge", &[Some(5.540e34)]),
+        ("eng_log_zero", &[Some(-64.4724)]),
+        ("eng_db_zero", &[Some(-560.0)]),
+        ("eng_asin_range", &[Some(0.0)]),
+        ("eng_acos_range", &[Some(0.0)]),
+        ("eng_pow_zero_neg", &[Some(0.0)]),
+        ("eng_pow_zero", &[Some(0.0), Some(0.0), Some(0.0)]),
+        ("eng_max_three", &[None, None]),
+        ("eng_max_one", &[None]),
+    ];
+    for &(deck, want) in cases {
+        let net = load(repo(&format!("scripts/hspice_kit/engines/{deck}/deck.sp")));
+        for (n, want) in want.iter().enumerate() {
+            let p = net.resolve_param("", &format!("p{n}")).unwrap();
+            // (the listing gives four or five digits)
+            let same = match (p.value, want) {
+                (Some(got), Some(want)) => got == *want || close_golden(got, *want),
+                (got, want) => got == *want,
+            };
+            assert!(same, "{deck} p{n}: got {:?}, HSPICE {want:?}", p.value);
+        }
+    }
 }

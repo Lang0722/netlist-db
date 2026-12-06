@@ -128,16 +128,18 @@ own name) and `query/tests/selector_agree.rs` checks that the two tools agree
 on MOSFET sizes and bins. The pure bin rules are shared
 (`netlist_db::models::bin_rules`, `models::options`).
 
-They are not merged because their arithmetic differs in real results, so a
-merge would change answers: division by zero (`x*1e28` in `src/eval`, an
-error in `expr`), truth (from `1e-28` against "not 0"), `exp` (argument
-clamped at 80 against not clamped), `log` at 0, `asin`/`acos` out of range,
-`pow(0,-1)`, `min`/`max` with more than two arguments, and parts of the
-grammar. They also differ on `.if`: the selector evaluates the conditions for
-each instance, the query tool reads every branch and says so in a caveat.
-Which engine HSPICE agrees with in each arithmetic case is recorded for
-`src/eval` (its module doc cites the decks) and not yet measured for `expr`.
-Unifying them is a behavior decision, not a refactor.
+They are not merged. Where their arithmetic differed, the decks of
+`scripts/hspice_kit/engines` measured HSPICE: division by zero (`x*1e28`),
+truth (from `1e-28`), `exp` (argument clamped at 80), `log` and `db` at 0
+(read as 1e-28), `asin`/`acos` out of range (0), `pow` and `pwr` of a zero
+base (0), and `min`/`max` (exactly two arguments). Both engines now give
+HSPICE's result in each case, and the tests name the decks. They still
+differ in forms that HSPICE was not asked about: parts of the grammar, the
+arguments of a statistical function, and where a result that is not finite
+stops. The module doc of `src/eval.rs`, "The other engine", lists each
+difference that remains. They also differ on `.if`: the selector evaluates
+the conditions for each instance, the query tool reads every branch and says
+so in a caveat. Unifying them is a behavior decision, not a refactor.
 
 ## Where the behavior comes from
 

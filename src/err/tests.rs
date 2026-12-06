@@ -101,7 +101,7 @@ CircularDefinition: Detect circular definition in File "tests/inc/inc2.sp", line
 File "tests/top.sp", line 1
 .param c=1 d e=2
            <-
-Warning: `.param d` has no value: the parameter is not defined
+Warning: `.param d` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)
 ----
 "#;
 
@@ -154,7 +154,7 @@ a capacitor line has text after its two nodes that is not a value, a model name 
 `.connect` takes two node names (`.connect node1 node2`), but this line has 3 node names
 `.connect` takes two node names (`.connect node1 node2`), but this line has a first word that is not a node name (a `key=value`, a quoted text, …)
 `.connect` takes two node names (`.connect node1 node2`), but this line has one node name and then a word that is not a node name (a `key=value`, a quoted text, …)
-`.param a` has no value: the parameter is not defined
+`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)
 "#;
 
 #[test]

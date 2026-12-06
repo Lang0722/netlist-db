@@ -106,6 +106,13 @@ impl EvalCache {
         }
     }
 
+    /// Whether a load runs
+    pub fn is_loading(&self) -> bool {
+        self.entries
+            .values()
+            .any(|entry| matches!(entry.state, State::Loading))
+    }
+
     /// Drops the evaluations of the deck `root`.
     pub fn forget(&mut self, root: &Path) {
         self.entries.retain(|key, _| key.root != root);

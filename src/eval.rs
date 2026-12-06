@@ -43,17 +43,22 @@
 //! Comparisons and truth, as measured (decks `cmp_*`, `eq_edge`, `tr_*`, `xo_*`):
 //! - Two values within a relative 1e-13 are equal, for all six comparisons.
 //!   There is no absolute margin: `1e-300==0` is false.
-//! - A value is true from an absolute 1e-28. `!x` is true only for 0.
+//! - A value is true from an absolute 1e-28 (also deck `eng_tiny_true`). `!x`
+//!   is true only for 0.
 //! - The condition of an `.if` line differs, also in the parameters it reads:
 //!   `<` and `>` compare exactly, and any value that is not 0 is true.
-//! - `x/0` is `x*1e28`.
+//! - `x/0` is `x*1e28`, and `0/0` is 0 (decks `eng_div_zero`, `eng_zero_div_zero`).
 //!
 //! Functions and operators at their limits, as measured (deck lists `e*`, `x*`):
 //! - The argument of `exp` stops at 80 at both ends. `sinh` and `cosh` are computed
-//!   from that `exp`.
+//!   from that `exp` (also decks `eng_exp_large`, `eng_exp_huge`).
 //! - `log`, `log10` and `db` read `|x|` from 1e-28 on, and give the negative of the
-//!   result for `x<0`.
-//! - `asin` and `acos` out of range give 0. `pow(0,y)` and `pwr(0,y)` give 0.
+//!   result for `x<0` (also decks `eng_log_zero`, `eng_db_zero`: `db(0)` is -560).
+//! - `asin` and `acos` out of range give 0 (also decks `eng_asin_range`,
+//!   `eng_acos_range`, where HSPICE warns). `pow(0,y)` and `pwr(0,y)` give 0
+//!   (also decks `eng_pow_zero`, `eng_pow_zero_neg`).
+//! - `min` and `max` take exactly two arguments (decks `eng_max_three`,
+//!   `eng_max_one` of `scripts/hspice_kit/engines`).
 //! - `a--b` and `a++b` are an operator and the sign of `b`. Three signs stop.
 //!
 //! ```
@@ -68,31 +73,31 @@
 //! The repository has a second engine for expressions and parameters: the
 //! crate `netlist-expr` (`expr/`), used by the query tool through
 //! `query/src/params/`. This one serves the model selector ([`crate::models`]).
-//! The split is known and kept on purpose for now: the two give different
-//! results on some inputs, and which of them HSPICE agrees with in each case
-//! is still open. So they are not merged. The differences, here first and
-//! `netlist-expr` second:
-//! - `x/0` is `x*1e28` (`0/0` is 0); it is an error.
-//! - A value is true (for `?:`, `&&`, `||`) from an absolute 1e-28, and in an
-//!   `.if` condition when it is not 0, with `<` and `>` exact there; it is true
-//!   when not 0, and `<`, `>` always have the 1e-13 tolerance.
-//! - `exp` (and `sinh`, `cosh`) reads its argument up to 80; it overflows to an
-//!   error.
-//! - `log`, `ln`, `log10` and `db` read `|x|` from 1e-28 (`db(0)` is -560); at 0
-//!   they are an error.
-//! - `asin` and `acos` out of range give 0; they are an error.
-//! - `pow(0,y)` and `pwr(0,y)` give 0; `pow(0,0)` is 1 and `pow(0,-1)` an error.
-//!   (The operator `**` gives 0 for a zero base in both.)
-//! - `min` and `max` take one or more arguments; exactly two.
-//! - A statistical function evaluates only its first argument; it evaluates
-//!   all, and checks their number.
-//! - A result that is not finite is an error at the end only; at each step.
-//! - The grammar: `'` and `"` are white space (`'1+2'*'3'` is 7), `{` is an
-//!   error, a `+` at the start of a line continues it (`1\n+2` is an error), a
-//!   name can hold `.` and `$`, three signs (`a---b`) are an error, and a run of
-//!   operators of any length is read; `'` groups like a parenthesis (9), `"` is
-//!   an error, `{}` group, `\n+` is an addition (3), a name is ASCII letters,
-//!   digits and `_`, and an expression is at most 256 deep.
+//! The split is known and kept on purpose for now: merging them is the
+//! owner's decision (`docs/ARCHITECTURE.md`, "Two parameter engines"). The
+//! decks of `scripts/hspice_kit/engines` measured HSPICE where the arithmetic
+//! of the two differed: `x/0`, the truth of a tiny value, `exp` of a large
+//! argument, `log` and `db` at 0, `asin` and `acos` out of range, `pow` and
+//! `pwr` of a zero base, and `min` and `max` with other than two arguments.
+//! Both now give HSPICE's result there. The differences that remain, here
+//! first and `netlist-expr` second:
+//! - Measured: the condition of an `.if` line has its own rules here (any value
+//!   but 0 is true, and `<` and `>` compare exactly). `netlist-expr` has no such
+//!   mode: the query tool does not evaluate conditions.
+//! - Measured: `asin` and `acos` out of range give 0 with no message; 0 with a
+//!   caveat. HSPICE gives 0 with a warning (decks `eng_asin_range`,
+//!   `eng_acos_range`).
+//! - Not probed: a statistical function evaluates only its first argument; it
+//!   evaluates all, and checks their number.
+//! - Not probed: a result that is not finite is an error at the end only; at
+//!   each step.
+//! - Not probed by the engine kit: the grammar. `'` and `"` are white space
+//!   (`'1+2'*'3'` is 7), `{` is an error, a `+` at the start of a line
+//!   continues it (`1\n+2` is an error), a name can hold `.` and `$`, three
+//!   signs (`a---b`) are an error, and a run of operators of any length is
+//!   read; `'` groups like a parenthesis (9), `"` is an error, `{}` group,
+//!   `\n+` is an addition (3), a name is ASCII letters, digits and `_`, and an
+//!   expression is at most 256 deep.
 //!
 //! `query/tests/selector_agree.rs` checks that the two tools agree on the decks
 //! where they must: there every MOSFET has the same model, L and W in both.

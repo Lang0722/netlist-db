@@ -23,14 +23,16 @@
 //! The query tool (`netlist-query`) evaluates expressions with this crate.
 //! The model selector of `netlist-db` has its own expression parser and
 //! arithmetic (`src/eval/` in the repository), and the two are kept apart
-//! on purpose for now: they give different results on some inputs (division
-//! by zero, truth of a tiny value, `exp` of a large argument, `log` at 0,
-//! `asin`/`acos` out of range, `pow` of a zero base, `min`/`max` of more
-//! than two arguments, quotes and continuation lines in the grammar), and
-//! which one HSPICE agrees with in each case is still open. The module doc
-//! of `netlist_db::eval` lists the differences one by one. A change to a
-//! numeric rule here changes answers of the query tool: check it against
-//! that list and against HSPICE before making it.
+//! on purpose for now. Where their arithmetic differed, the decks of
+//! `scripts/hspice_kit/engines` measured HSPICE (`x/0`, the truth of a tiny
+//! value, `exp` of a large argument, `log` and `db` at 0, `asin` and `acos`
+//! out of range, `pow` and `pwr` of a zero base, `min` and `max` with other
+//! than two arguments), and both now give its result. They still differ in
+//! forms that were not probed: the grammar (quotes and continuation lines),
+//! the arguments of a statistical function, and where a result that is not
+//! finite stops. The module doc of `netlist_db::eval` lists the differences
+//! one by one. A change to a numeric rule here changes answers of the query
+//! tool: check it against that list and against HSPICE before making it.
 
 mod builtins;
 mod error;

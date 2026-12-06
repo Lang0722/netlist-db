@@ -92,9 +92,10 @@ impl Sink for BackAnnotSink<'_> {
 
     fn block(&mut self, rb: ReadBlock<'_, '_>) {
         let b = rb.buf;
+        let index = self.nets.len() as u32;
         for p in &b.inst_pins {
             let (instance, pin) = b.inst_pin(p);
-            self.resolver.record(instance, pin);
+            self.resolver.record(index, &b.name, instance, pin);
         }
         self.nets.push(DspfNet::of(&rb));
     }
@@ -177,6 +178,7 @@ fn back_annotate(
             below: fit.below,
             pins: fit.pins,
             hierarchical: fit.hierarchical,
+            not_expanded: fit.not_expanded,
         },
     })
 }
@@ -206,8 +208,8 @@ fn sim_dspf_options(net: &Netlist) -> Vec<(String, LocIdx)> {
 }
 
 /// The scopes that the scope of a `.option sim_dspf` names: the root with
-/// no scope, else a definition, else an instance path (`/` or `.` between
-/// the names). `None`: it names neither.
+/// no scope, else an instance path ([`instance_scope`]), else a
+/// definition. `None`: it names neither.
 fn sim_dspf_target(net: &Netlist, scope: Option<&str>) -> Option<Scoped> {
     let Some(s) = scope else {
         let root = match net.root {
@@ -219,18 +221,32 @@ fn sim_dspf_target(net: &Netlist, scope: Option<&str>) -> Option<Scoped> {
             bind: BindScope::of_definition(net, root),
         });
     };
-    if let Some(d) = found_def(net, s) {
-        return Some(Scoped {
-            target: Target::Def(d),
-            bind: BindScope::of_definition(net, d),
-        });
+    if let Some(found) = instance_scope(net, s) {
+        return Some(found);
     }
-    let p = s.to_ascii_lowercase().replace('/', ".");
-    let w = walk(net, &p, Want::Instance).ok()?;
-    let end = w.end_instance()?;
+    let d = found_def(net, s)?;
     Some(Scoped {
-        target: Target::Instance(w.path.clone(), end.def()),
-        bind: end.scope.clone(),
+        target: Target::Def(d),
+        bind: BindScope::of_definition(net, d),
+    })
+}
+
+/// The instance that the scope `s` of a `.option sim_dspf` names: its path
+/// as written (`/` or `.` between the names), else, for one name, the
+/// instance whose name is that name with an `X` in front. HSPICE reads the
+/// scope `top` as the instance `xtop` when there is one, also when `top`
+/// is a subckt (kit `scripts/hspice_kit/dspf_hier`: `hier_scope_twice`,
+/// `hier_scope_x_dropped`).
+fn instance_scope(net: &Netlist, s: &str) -> Option<Scoped> {
+    let p = s.to_ascii_lowercase().replace('/', ".");
+    let with_x = (!p.contains('.')).then(|| format!("x{p}"));
+    [Some(p), with_x].into_iter().flatten().find_map(|p| {
+        let w = walk(net, &p, Want::Instance).ok()?;
+        let end = w.end_instance()?;
+        Some(Scoped {
+            target: Target::Instance(w.path.clone(), end.def()),
+            bind: end.scope.clone(),
+        })
     })
 }
 

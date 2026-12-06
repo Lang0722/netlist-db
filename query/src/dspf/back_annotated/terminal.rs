@@ -1,6 +1,10 @@
 //! The terminal of a device that a DSPF pin name names: HSPICE's default
 //! rule of `.option BA_TERMINAL` (HSPICE User Guide B-2008.09, "Post-Layout
-//! Back-Annotation"; not probed in P-2019.06).
+//! Back-Annotation"). P-2019.06 does not check a pin name against it: a
+//! `*|I` record whose pin names no terminal of a resistor (`RA:Q`) is
+//! expanded with no message (kit `scripts/hspice_kit/dspf_hier`,
+//! `hier_pin_unknown`). So the rule only reports how a file fits the
+//! netlist (diagnostic `dspf_pin_unknown`).
 //!
 //! The rule reads the first letter of the pin name, in any letter case:
 //! for M and J elements `D`, `G`, `S`, `B` are terminals 1 to 4; for Q

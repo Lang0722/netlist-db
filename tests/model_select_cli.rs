@@ -111,7 +111,7 @@ fn param_without_value_is_a_warning() {
         let (out, stdout, stderr) = run(name, args, deck.as_bytes());
         assert_eq!(out.status.code(), Some(0), "{stderr}");
         assert!(
-            stderr.contains("`.param a` has no value: the parameter is not defined"),
+            stderr.contains("`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"),
             "{stderr}"
         );
         assert!(!stderr.contains("the netlist has errors"), "{stderr}");

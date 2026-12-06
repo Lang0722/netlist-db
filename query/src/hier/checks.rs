@@ -55,6 +55,7 @@ pub(super) fn check(
         dups,
         forms: forms.forms,
         connect_ports: forms.connect_ports,
+        connect_ground: forms.connect_ground,
         load_errors: facts.errors,
         protected: facts.protected_regions,
     }
@@ -397,6 +398,8 @@ pub(super) struct Rejections {
     forms: usize,
     /// `.connect` statements of two ports ([`crate::rejects`]).
     connect_ports: usize,
+    /// `.connect` statements that replace ground ([`crate::rejects`]).
+    connect_ground: usize,
     /// Error diagnostics of the load.
     load_errors: usize,
     /// `.prot` regions.
@@ -493,10 +496,18 @@ impl Rejections {
         let connects = self.connect_ports;
         if connects > 0 {
             notes.push(format!(
-                "caveat: {connects} `.connect` statement{} on instance paths {} two ports of {} subckt, which the HSPICE manual says that HSPICE rejects (diagnostic `connect_ports`, not probed); the counts do not change",
+                "caveat: {connects} `.connect` statement{} on instance paths {} two ports of {} subckt, and HSPICE rejects the deck (diagnostic `connect_ports`); the counts do not change",
                 s(connects),
                 plural(connects, "joins", "join"),
                 plural(connects, "its", "their")
+            ));
+        }
+        let ground = self.connect_ground;
+        if ground > 0 {
+            notes.push(format!(
+                "caveat: {ground} `.connect` statement{} on instance paths {} ground by another node, and HSPICE rejects the deck (diagnostic `connect_ground`); the counts do not change",
+                s(ground),
+                plural(ground, "replaces", "replace")
             ));
         }
     }
@@ -538,12 +549,13 @@ mod tests {
             dups: 1,
             forms: 1,
             connect_ports: 1,
+            connect_ground: 1,
             load_errors: 1,
             protected: 1,
         };
         assert_eq!(
             one.note().unwrap(),
-            "lower bound: 1 `X` line calls a subckt with no visible definition on some instance paths, and HSPICE rejects the deck (diagnostic `unresolved_subckt`); the instances they would make are not counted; lower bound: 1 `X` line on instance paths calls a subckt with no visible definition, which a `.prot` region (not parsed) can define (golden `prot_subckt`: HSPICE runs the deck); the instances they make are not counted; 1 `X` line on instance paths calls a name with no subckt definition, which can be a Verilog-A module (`.hdl`) or a model of one (diagnostic `unresolved_subckt`); it is counted neither as subckt instances nor as devices; caveat: 1 `X` line on instance paths has a node count that is not the port count of the subckt it calls, and HSPICE rejects the deck (diagnostic `port_count_mismatch`); its instances are counted; caveat: 1 element or `X` line on instance paths has `m` <= 0, and HSPICE rejects the deck (diagnostic `m_not_positive`); they are counted; caveat: 1 element or `X` line on instance paths has the name of an earlier line of its definition, and HSPICE rejects the deck (diagnostic `duplicate_element`); it is counted; caveat: 1 line has a form that HSPICE rejects (diagnostics `undefined_param`, `override_self`, `statistical_in_element`, `name_then_model`, `inductor_model_level`); the counts do not change; caveat: 1 `.connect` statement on instance paths joins two ports of its subckt, which the HSPICE manual says that HSPICE rejects (diagnostic `connect_ports`, not probed); the counts do not change; caveat: the load gave 1 error diagnostic; a statement that an error skipped is not counted; caveat: 1 protected region (`.prot`, diagnostic `protected_region`) not parsed; the elements and instances inside are not counted"
+            "lower bound: 1 `X` line calls a subckt with no visible definition on some instance paths, and HSPICE rejects the deck (diagnostic `unresolved_subckt`); the instances they would make are not counted; lower bound: 1 `X` line on instance paths calls a subckt with no visible definition, which a `.prot` region (not parsed) can define (golden `prot_subckt`: HSPICE runs the deck); the instances they make are not counted; 1 `X` line on instance paths calls a name with no subckt definition, which can be a Verilog-A module (`.hdl`) or a model of one (diagnostic `unresolved_subckt`); it is counted neither as subckt instances nor as devices; caveat: 1 `X` line on instance paths has a node count that is not the port count of the subckt it calls, and HSPICE rejects the deck (diagnostic `port_count_mismatch`); its instances are counted; caveat: 1 element or `X` line on instance paths has `m` <= 0, and HSPICE rejects the deck (diagnostic `m_not_positive`); they are counted; caveat: 1 element or `X` line on instance paths has the name of an earlier line of its definition, and HSPICE rejects the deck (diagnostic `duplicate_element`); it is counted; caveat: 1 line has a form that HSPICE rejects (diagnostics `undefined_param`, `override_self`, `statistical_in_element`, `name_then_model`, `inductor_model_level`); the counts do not change; caveat: 1 `.connect` statement on instance paths joins two ports of its subckt, and HSPICE rejects the deck (diagnostic `connect_ports`); the counts do not change; caveat: 1 `.connect` statement on instance paths replaces ground by another node, and HSPICE rejects the deck (diagnostic `connect_ground`); the counts do not change; caveat: the load gave 1 error diagnostic; a statement that an error skipped is not counted; caveat: 1 protected region (`.prot`, diagnostic `protected_region`) not parsed; the elements and instances inside are not counted"
         );
         let two = Rejections {
             unresolved: Unresolved {
@@ -556,12 +568,13 @@ mod tests {
             dups: 2,
             forms: 2,
             connect_ports: 2,
+            connect_ground: 2,
             load_errors: 2,
             protected: 2,
         };
         assert_eq!(
             two.note().unwrap(),
-            "lower bound: 2 `X` lines call a subckt with no visible definition on some instance paths, and HSPICE rejects the deck (diagnostic `unresolved_subckt`); the instances they would make are not counted; lower bound: 2 `X` lines on instance paths call a subckt with no visible definition, which a `.prot` region (not parsed) can define (golden `prot_subckt`: HSPICE runs the deck); the instances they make are not counted; 2 `X` lines on instance paths call a name with no subckt definition, which can be a Verilog-A module (`.hdl`) or a model of one (diagnostic `unresolved_subckt`); they are counted neither as subckt instances nor as devices; caveat: 2 `X` lines on instance paths have a node count that is not the port count of the subckt they call, and HSPICE rejects the deck (diagnostic `port_count_mismatch`); their instances are counted; caveat: 2 element or `X` lines on instance paths have `m` <= 0, and HSPICE rejects the deck (diagnostic `m_not_positive`); they are counted; caveat: 2 element or `X` lines on instance paths have the name of an earlier line of their definition, and HSPICE rejects the deck (diagnostic `duplicate_element`); they are counted; caveat: 2 lines have a form that HSPICE rejects (diagnostics `undefined_param`, `override_self`, `statistical_in_element`, `name_then_model`, `inductor_model_level`); the counts do not change; caveat: 2 `.connect` statements on instance paths join two ports of their subckt, which the HSPICE manual says that HSPICE rejects (diagnostic `connect_ports`, not probed); the counts do not change; caveat: the load gave 2 error diagnostics; a statement that an error skipped is not counted; caveat: 2 protected regions (`.prot`, diagnostic `protected_region`) not parsed; the elements and instances inside are not counted"
+            "lower bound: 2 `X` lines call a subckt with no visible definition on some instance paths, and HSPICE rejects the deck (diagnostic `unresolved_subckt`); the instances they would make are not counted; lower bound: 2 `X` lines on instance paths call a subckt with no visible definition, which a `.prot` region (not parsed) can define (golden `prot_subckt`: HSPICE runs the deck); the instances they make are not counted; 2 `X` lines on instance paths call a name with no subckt definition, which can be a Verilog-A module (`.hdl`) or a model of one (diagnostic `unresolved_subckt`); they are counted neither as subckt instances nor as devices; caveat: 2 `X` lines on instance paths have a node count that is not the port count of the subckt they call, and HSPICE rejects the deck (diagnostic `port_count_mismatch`); their instances are counted; caveat: 2 element or `X` lines on instance paths have `m` <= 0, and HSPICE rejects the deck (diagnostic `m_not_positive`); they are counted; caveat: 2 element or `X` lines on instance paths have the name of an earlier line of their definition, and HSPICE rejects the deck (diagnostic `duplicate_element`); they are counted; caveat: 2 lines have a form that HSPICE rejects (diagnostics `undefined_param`, `override_self`, `statistical_in_element`, `name_then_model`, `inductor_model_level`); the counts do not change; caveat: 2 `.connect` statements on instance paths join two ports of their subckt, and HSPICE rejects the deck (diagnostic `connect_ports`); the counts do not change; caveat: 2 `.connect` statements on instance paths replace ground by another node, and HSPICE rejects the deck (diagnostic `connect_ground`); the counts do not change; caveat: the load gave 2 error diagnostics; a statement that an error skipped is not counted; caveat: 2 protected regions (`.prot`, diagnostic `protected_region`) not parsed; the elements and instances inside are not counted"
         );
         assert_eq!(Rejections::default().note(), None);
     }

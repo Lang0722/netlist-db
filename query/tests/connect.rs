@@ -1,9 +1,12 @@
 //! `.connect`: the statements in `subckt_info` and `summary`, and the nets
-//! that they join in `net_info`, `trace_net` and `element_info`. HSPICE was
-//! not run on these forms: the rules are the manual's (see
-//! `golden/NOTES.md`, "Choices not probed", `.connect`).
+//! that they join in `net_info`, `trace_net` and `element_info`. HSPICE ran
+//! the decks of `scripts/hspice_kit/connect` that the tests name (see
+//! `golden/NOTES.md`, "Nodes and nets"); the rest are the choices of
+//! "Choices not probed", `.connect`.
 
-use netlist_query::{ConnectStmt, NetInfo, NetTrace, NetView, Netlist, QueryError, TraceDir};
+use netlist_query::{
+    ConnectStmt, Level, NetInfo, NetTrace, NetView, Netlist, QueryError, TraceDir,
+};
 
 mod common;
 use common::{all_page, load_text, owned, pins, repo, with_code};
@@ -124,7 +127,7 @@ fn joined_nodes_are_one_net() {
     assert_eq!(
         connect_caveats(&a.caveats),
         [
-            "net `a` joins 2 nodes by `.connect` (main.sp:2): `a`, `b`. HSPICE evaluates them as one node (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed), so the pins of all of them are listed"
+            "net `a` joins 2 nodes by `.connect` (main.sp:2): `a`, `b`. HSPICE evaluates them as one node (HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks of `scripts/hspice_kit/connect`), so the pins of all of them are listed"
         ]
     );
     let b = info(&net, "", "b");
@@ -132,7 +135,7 @@ fn joined_nodes_are_one_net() {
     assert_eq!(b.net, "a");
     assert_eq!(
         connect_caveats(&b.caveats)[0],
-        "`b` is joined to `a` by `.connect` (main.sp:2): HSPICE evaluates the joined nodes as one node, `a` (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed). This answer is for that net"
+        "`b` is joined to `a` by `.connect` (main.sp:2): HSPICE evaluates the joined nodes as one node, `a` (HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks of `scripts/hspice_kit/connect`). This answer is for that net"
     );
     assert_eq!(connect_caveats(&b.caveats).len(), 2);
     // a net that no statement joins has no such caveat
@@ -143,16 +146,16 @@ fn joined_nodes_are_one_net() {
 
 #[test]
 fn kept_node_by_statement_order() {
-    // node1 replaces node2, statements applied in order: the joined net
-    // keeps the name that the net of node1 has
+    // the nodes that statements join make groups, and a group keeps the
+    // name of its oldest part (decks of `scripts/hspice_kit/connect`)
     let deck = |name: &str, stmts: &str| {
         load_text(name, &format!("* t\n{stmts}R1 a 0 1\nR2 b 0 1\nR3 c 0 1\n"))
     };
     for (name, stmts, kept) in [
         ("chain", ".connect a b\n.connect b c\n", "a"),
-        ("chain_rev", ".connect b c\n.connect a b\n", "a"),
-        ("second_kept", ".connect a b\n.connect c b\n", "c"),
-        ("first_replaced", ".connect a b\n.connect c a\n", "c"),
+        ("chain_rev", ".connect b c\n.connect a b\n", "b"),
+        ("second_kept", ".connect a b\n.connect c b\n", "a"),
+        ("first_replaced", ".connect a b\n.connect c a\n", "a"),
         (
             "repeated",
             ".connect a b\n.connect a b\n.connect b c\n",
@@ -185,10 +188,13 @@ fn kept_node_by_statement_order() {
 
 #[test]
 fn ground_and_global_keep_their_names() {
-    // a name of ground makes the joined net ground, on either side
-    for (name, stmt) in [
-        ("ground_first", ".connect 0 n\n"),
-        ("ground_second", ".connect n gnd\n"),
+    // a name of ground makes the joined net ground, on either side; but
+    // HSPICE rejects the deck when ground is not the first node of the
+    // first statement of the net (decks `connect_ground_first`,
+    // `connect_ground_second`)
+    for (name, stmt, rejected) in [
+        ("ground_first", ".connect 0 n\n", false),
+        ("ground_second", ".connect n gnd\n", true),
     ] {
         let (_deck, net) = load_text(name, &format!("* t\n{stmt}R1 n x 1\nR2 x 0 1\n"));
         let n = info(&net, "", "n");
@@ -201,40 +207,78 @@ fn ground_and_global_keep_their_names() {
             "{c:?}"
         );
         assert!(
-            c[1].contains("A name of ground makes the joined net ground, whichever side of `.connect` ground is on (not probed)"),
+            c[1].contains(
+                "A name of ground makes the joined net ground (deck `connect_ground_first`)"
+            ),
             "{c:?}"
         );
+        assert_eq!(c[1].contains("HSPICE replaces ground"), rejected, "{c:?}");
+        let errors = with_code(&net, "connect_ground");
+        assert_eq!(errors.len(), usize::from(rejected), "{name}");
+        if rejected {
+            assert_eq!(errors[0].level, Level::Error);
+            assert_eq!(
+                errors[0].message,
+                "`.connect n gnd` at the top level joins ground to a net that keeps the name `n`: HSPICE replaces ground by that node (\"Node 0 is replaced by node n\") and rejects the deck (\"No connections on ground node\", decks `connect_ground_second`, `connect3_ground_joins_group` of `scripts/hspice_kit/connect`). Ground is kept only as the first node of the first statement of its net. Answers read the net as ground"
+            );
+            assert!(
+                net.summary().expanded_note.is_some_and(|n| n.contains(
+                    "caveat: 1 `.connect` statement on instance paths replaces ground by another node, and HSPICE rejects the deck (diagnostic `connect_ground`)"
+                )),
+                "{name}"
+            );
+        }
         // asked by a name of ground: shown as asked
         assert_eq!(info(&net, "", "GND").net, "GND");
     }
-    // a `.global` name: the joined net is that net at every level, so a
-    // trace stops there
+    // a `.global` name kept: the joined net is that `.global` net, so a
+    // trace stops there (deck `connect3_global_first`)
     let (_deck, net) = load_text(
         "global",
-        "* t\n.global vdd\n.subckt s p\n.connect n vdd\nR1 n p 1\n.ends\nX1 a s\nV1 vdd 0 1\n",
+        "* t\n.global vdd\n.subckt s p\n.connect vdd n\nR1 n p 1\nR9 vdd 0 1\n.ends\nX1 a s\nV1 vdd 0 1\n",
     );
     let n = info(&net, "x1", "n");
     assert!(n.is_global);
     assert_eq!(n.net, "vdd");
-    assert_eq!(pins(&n), owned(&[("r1", "1")]));
+    assert_eq!(pins(&n), owned(&[("r1", "1"), ("r9", "1")]));
     let t = net
         .trace_net("x1", "n", TraceDir::Both, 5, &all_page())
         .unwrap();
     assert!(t.hops.items.is_empty());
     assert_eq!(t.net, "vdd");
-    // two names that are one net at every level: marked
+    // a local name kept: in the subckt, the `.global` name that it
+    // replaces is that local net, and the `.global` net of the top level
+    // does not change (deck `connect2_global_used`)
     let (_deck, net) = load_text(
-        "two_globals",
-        "* t\n.global vdd vss\n.connect vdd vss\nR1 vdd vss 1\n",
+        "global_replaced",
+        "* t\n.global vdd\n.subckt s p\n.connect n vdd\nR1 n p 1\nR9 vdd 0 1\n.ends\nX1 a s\nV1 vdd 0 1\n",
     );
-    let v = info(&net, "", "vss");
-    assert_eq!(v.net, "vdd");
+    let v = info(&net, "x1", "vdd");
+    assert!(!v.is_global);
+    assert_eq!(v.net, "n");
+    assert_eq!(pins(&v), owned(&[("r1", "1"), ("r9", "1")]));
     assert!(
-        connect_caveats(&v.caveats)[1]
-            .contains("It holds two names that are one net at every level"),
+        connect_caveats(&v.caveats)[1].ends_with(
+            ". The `.global` name `vdd` is this net in `s` only: the `.global` net of the other levels does not change (decks `connect2_global_used`, `connect2_two_globals_used`)"
+        ),
         "{:?}",
         v.caveats
     );
+    let top = info(&net, "", "vdd");
+    assert!(top.is_global);
+    assert_eq!(pins(&top), owned(&[("v1", "1")]));
+    // two `.global` names: one net in the subckt only (deck
+    // `connect2_two_globals_used`)
+    let (_deck, net) = load_text(
+        "two_globals",
+        "* t\n.global vdd vss\n.subckt s p\n.connect vdd vss\nR1 vdd p 1\nR2 vss p 1\n.ends\n\
+         X1 a s\nV1 vdd 0 1\nR3 vss 0 1\n",
+    );
+    let v = info(&net, "x1", "vss");
+    assert_eq!(v.net, "vdd");
+    assert!(v.is_global);
+    assert_eq!(pins(&v), owned(&[("r1", "1"), ("r2", "1")]));
+    assert_eq!(pins(&info(&net, "", "vss")), owned(&[("r3", "1")]));
 }
 
 #[test]
@@ -289,9 +333,9 @@ fn port_joined_to_internal_node() {
 fn trace_note_caps_the_nodes() {
     let mut text = String::from("* t\n.subckt s p\n");
     for k in 0..25 {
-        text.push_str(&format!(".connect p n{k}\n"));
+        text.push_str(&format!(".connect p n{k}\nR{k} n{k} 0 1\n"));
     }
-    text.push_str("R1 n0 0 1\n.ends\nX1 a s\nR9 a 0 1\n");
+    text.push_str(".ends\nX1 a s\nR99 a 0 1\n");
     let (_deck, net) = load_text("trace_cap", &text);
     let down = net
         .trace_net("", "a", TraceDir::Down, 5, &all_page())
@@ -313,7 +357,7 @@ fn trace_note_caps_the_nodes() {
 
 #[test]
 fn two_ports_joined() {
-    // the manual: HSPICE rejects the definition; the answer still joins
+    // HSPICE rejects the deck (`connect_two_ports`); the answer still joins
     let (_deck, net) = load_text(
         "two_ports",
         "* t\n.subckt s p q\n.connect p q\nR1 p 0 1\nR2 q 0 1\n.ends\nX1 a b s\n",
@@ -324,7 +368,7 @@ fn two_ports_joined() {
     assert_eq!(q.total, 2);
     assert!(
         connect_caveats(&q.caveats)[1].contains(
-            "It joins 2 ports of `s`, and the HSPICE manual says that HSPICE rejects such a definition (diagnostic `connect_ports`)"
+            "It joins 2 ports of `s`, and HSPICE rejects such a definition (diagnostic `connect_ports`)"
         ),
         "{:?}",
         q.caveats
@@ -342,33 +386,63 @@ fn two_ports_joined() {
     );
 }
 
+/// The node that the message of a Warning `connect_unused` names.
+fn named_node(message: &str) -> &str {
+    message
+        .split(" names `")
+        .nth(1)
+        .and_then(|rest| rest.split('`').next())
+        .unwrap()
+}
+
 #[test]
 fn names_that_nothing_uses() {
-    // a node that no element line and no port uses: named in the caveat,
-    // and found by its name
-    let (_deck, net) = load_text("unused", "* t\n.connect a zz\n.connect p q\nR1 a 0 1\n");
-    let zz = info(&net, "", "zz");
-    assert_eq!((zz.net.as_str(), zz.total), ("a", 1));
-    assert!(
-        connect_caveats(&zz.caveats)[1]
-            .ends_with("No element line and no port of `(top level)` uses `zz`"),
-        "{:?}",
-        zz.caveats
+    // a statement that names a node that no element line and no port of
+    // its level uses joins nothing, with a Warning that names the first
+    // such node, on either side (decks `connect_unused_node`,
+    // `connect2_unused_first`); another statement does not make a name
+    // used (`connect3_through_unused`), an `X` line does
+    // (`connect3_used_by_x`)
+    let (_deck, net) = load_text(
+        "unused",
+        "* t\n.subckt s p\nR1 p 0 1\n.ends\n.connect a zz\n.connect yy a\n.connect p q\n\
+         .connect zz b\n.connect a x\nR1 a 0 1\nR2 b 0 1\nX1 x s\n",
     );
-    // neither node is used: a net with no pins
-    let p = info(&net, "", "q");
-    assert_eq!((p.net.as_str(), p.total), ("p", 0));
-    assert!(
-        connect_caveats(&p.caveats)[1]
-            .ends_with("No element line and no port of `(top level)` uses `p`, `q`"),
-        "{:?}",
-        p.caveats
+    let unused = with_code(&net, "connect_unused");
+    assert_eq!(unused.len(), 4, "{unused:?}");
+    assert!(unused.iter().all(|d| d.level == Level::Warning));
+    assert_eq!(
+        unused[0].message,
+        "`.connect a zz` at the top level names `zz`, which no element line and no port of this level uses: HSPICE ignores the statement (\"Node zz defined in .connect is invalid, the .connect ignored\", decks `connect_unused_node`, `connect2_unused_first`, `connect_global` of `scripts/hspice_kit/connect`). Answers join nothing"
     );
-    // a name in no statement and on no line is still not found
-    assert!(matches!(
-        net.net_info("", "nope", NetView::Logical, &all_page()),
-        Err(QueryError::NotFound { .. })
-    ));
+    let named: Vec<&str> = unused.iter().map(|d| named_node(&d.message)).collect();
+    assert_eq!(named, ["zz", "yy", "p", "zz"]);
+    // nothing joined but `a` and the node of the `X` line
+    let a = info(&net, "", "a");
+    assert_eq!(pins(&a), owned(&[("r1", "1"), ("x1", "p")]));
+    let b = info(&net, "", "b");
+    assert_eq!(pins(&b), owned(&[("r2", "1")]));
+    assert!(connect_caveats(&b.caveats).is_empty(), "{:?}", b.caveats);
+    // a name in no element line is not found
+    for name in ["zz", "q"] {
+        assert!(matches!(
+            net.net_info("", name, NetView::Logical, &all_page()),
+            Err(QueryError::NotFound { .. })
+        ));
+    }
+    // in a subckt, a `.global` name that no element of the subckt uses
+    // (decks `connect_global`, `connect_two_globals`)
+    let (_deck, net) = load_text(
+        "unused_global",
+        "* t\n.global vdd vss\n.subckt s p\n.connect n vdd\n.connect vdd vss\nR1 n p 1\n.ends\n\
+         X1 a s\nV1 vdd 0 1\nR2 vss 0 1\n",
+    );
+    let unused = with_code(&net, "connect_unused");
+    let named: Vec<&str> = unused.iter().map(|d| named_node(&d.message)).collect();
+    assert_eq!(named, ["vdd", "vdd"]);
+    let n = info(&net, "x1", "n");
+    assert!(!n.is_global);
+    assert_eq!(n.net, "n");
 }
 
 #[test]
@@ -380,14 +454,12 @@ fn hierarchical_name_read_as_written() {
         "* t\n.subckt s p\nR1 p n 1\n.ends\n.connect a x1.n\nX1 a s\nR2 a 0 1\n",
     );
     assert_eq!(with_code(&net, "connect_hier_name").len(), 1);
+    // no element line of the top level names `x1.n`: nothing joined (deck
+    // `connect_hier_name`), and no other Warning
+    assert!(with_code(&net, "connect_unused").is_empty());
     let a = info(&net, "", "a");
     assert_eq!(pins(&a), owned(&[("x1", "p"), ("r2", "1")]));
-    assert!(
-        connect_caveats(&a.caveats)[0]
-            .ends_with("No element line and no port of `(top level)` uses `x1.n`"),
-        "{:?}",
-        a.caveats
-    );
+    assert!(connect_caveats(&a.caveats).is_empty(), "{:?}", a.caveats);
     // the net `n` of `x1` is not joined
     let n = info(&net, "x1", "n");
     assert_eq!(pins(&n), owned(&[("r1", "2")]));
@@ -401,13 +473,11 @@ fn if_branch_and_alter() {
     );
     let a = info(&net, "", "a");
     assert_eq!(a.total, 2);
+    // the branch is taken: no caveat for it
     let c = connect_caveats(&a.caveats);
+    assert_eq!(c.len(), 2, "{c:?}");
     assert_eq!(
         c[1],
-        "the `.connect` line at main.sp:3 is in a branch of an `.if` block: the query layer reads every branch (diagnostic `if_block`), so the nodes are joined whatever the condition"
-    );
-    assert_eq!(
-        c[2],
         "`.connect a c` of .alter #1 at main.sp:9 joins these nodes in the later runs: this answer describes the first run"
     );
     // the `.alter` statement is not applied: `c` stays its own net
@@ -422,6 +492,74 @@ fn if_branch_and_alter() {
 }
 
 #[test]
+fn if_branches_that_hspice_takes() {
+    // HSPICE applies a statement of the branch that it takes, and none of
+    // another branch (decks `connect_if_true`, `connect_if_false`,
+    // `connect2_if_false_used`)
+    let deck = |name: &str, head: &str| {
+        load_text(
+            name,
+            &format!("* t\n.param p=0\n{head}R1 a 0 1\nR2 b 0 1\nR3 c 0 1\nR4 d 0 1\n"),
+        )
+    };
+    for (name, head, joined) in [
+        ("if_true", ".if (p==0)\n.connect a b\n.endif\n", "b"),
+        ("if_false", ".if (p>0)\n.connect a b\n.endif\n", ""),
+        (
+            "if_else",
+            ".if (p>0)\n.connect a c\n.else\n.connect a b\n.endif\n",
+            "b",
+        ),
+        (
+            "elseif",
+            ".if (p>0)\n.connect a c\n.elseif ('p<1')\n.connect a b\n.else\n.connect a d\n.endif\n",
+            "b",
+        ),
+        (
+            "nested",
+            ".if (1)\n.if (p)\n.connect a c\n.else\n.connect a b\n.endif\n.else\n.connect a d\n.endif\n",
+            "b",
+        ),
+    ] {
+        let (_deck, net) = deck(name, head);
+        for node in ["b", "c", "d"] {
+            let kept = if node == joined { "a" } else { node };
+            let i = info(&net, "", node);
+            assert_eq!(i.net, kept, "{name}: {node}");
+            assert!(
+                !i.caveats.iter().any(|c| c.contains("cannot evaluate")),
+                "{name}: {:?}",
+                i.caveats
+            );
+        }
+        // the statement of a branch that is not taken gets no diagnostic
+        assert!(
+            common::all_diags(&net)
+                .iter()
+                .all(|d| !d.code.starts_with("connect")),
+            "{name}"
+        );
+    }
+    // in a subckt, a condition that names a parameter depends on the
+    // instance: applied, with a caveat; one with no name is evaluated
+    let (_deck, net) = load_text(
+        "if_subckt",
+        "* t\n.subckt s p w=1\n.if (w>0)\n.connect a b\n.endif\n.if (0)\n.connect a c\n.endif\n\
+         R1 a p 1\nR2 b 0 1\nR3 c 0 1\n.ends\nX1 x s\n",
+    );
+    let b = info(&net, "x1", "b");
+    assert_eq!(b.net, "a");
+    assert!(
+        connect_caveats(&b.caveats).iter().any(|c| c.starts_with(
+            "the `.connect` line at main.sp:4 is in a branch of an `.if` block whose condition the query layer cannot evaluate here"
+        )),
+        "{:?}",
+        b.caveats
+    );
+    assert_eq!(info(&net, "x1", "c").net, "c");
+}
+
+#[test]
 fn element_pins_name_the_joined_net() {
     let (_deck, net) = load_text("element", "* t\n.connect a b\nR1 a b 1\nR2 b 0 1\n");
     let e = net.element_info("r2").unwrap();
@@ -430,7 +568,7 @@ fn element_pins_name_the_joined_net() {
     assert_eq!(e.pins[1].joined_net, None);
     assert_eq!(
         no_dirs(e.caveats.last().unwrap()),
-        "`.connect` joins nodes of `R2` to other nodes, so HSPICE evaluates them as the nodes it keeps: 1 on `b` is on `a` (the HSPICE manual's rule: the first node of `.connect` replaces the second; not probed). `net` is the node as written; `joined_net` is the node that HSPICE keeps, and `net_info` gives one net for either name"
+        "`.connect` joins nodes of `R2` to other nodes, so HSPICE evaluates them as the nodes it keeps: 1 on `b` is on `a` (HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks of `scripts/hspice_kit/connect`). `net` is the node as written; `joined_net` is the node that HSPICE keeps, and `net_info` gives one net for either name"
     );
     let json = serde_json::to_value(&e).unwrap();
     assert_eq!(json["pins"][0]["joined_net"], "a");
@@ -455,7 +593,7 @@ fn dspf_and_connect_meet() {
     );
     assert!(
         y.caveats.iter().any(|c| c
-            == "`inv` has a DSPF and `.connect` joins nodes of this net: the answer reads the DSPF nets first and then joins the `.connect` nodes (not probed)"),
+            == "`inv` has a DSPF and `.connect` joins nodes of this net: the answer reads the DSPF nets first and then joins the `.connect` nodes (deck `connect_dspf`)"),
         "{:?}",
         y.caveats
     );
@@ -586,14 +724,14 @@ fn two_ports_joined_climb_both() {
 #[test]
 fn a_block_named_for_a_joined_port() {
     // a `*|NET` block of a back-annotated file names a node that
-    // `.connect` joins to a port, with no pin: it is a net of the scope,
-    // as the port is, whichever node is asked
+    // `.connect` joins to a port: it is a net of the scope, as the port
+    // is, whichever node is asked
     let deck = common::write_deck(
         "joined_port_block",
         &[
             (
                 "main.sp",
-                "* t\n.option sim_dspf=\"s s.dspf\"\n.subckt s p\n.connect q p\n.ends\n\
+                "* t\n.option sim_dspf=\"s s.dspf\"\n.subckt s p\n.connect q p\nRq q 0 1\n.ends\n\
                  X1 a s\nRa a 0 1\n.end\n",
             ),
             (
@@ -618,9 +756,10 @@ fn every_answer_gives_the_if_and_alter_caveats() {
     // `.alter` statements of the nets they answer for, as `net_info` does
     let (_deck, net) = load_text(
         "if_alter_all",
-        "* t\n.if (1)\n.connect a b\n.endif\nR1 a 0 1\nR2 b 0 1\nR3 c 0 1\n.alter\n.connect a c\n",
+        "* t\n.if (nothing>0)\n.connect a b\n.endif\nR1 a 0 1\nR2 b 0 1\nR3 c 0 1\n.alter\n.connect a c\n",
     );
-    let if_text = "the `.connect` line at main.sp:3 is in a branch of an `.if` block: the query layer reads every branch (diagnostic `if_block`), so the nodes are joined whatever the condition";
+    // a condition with no value: the branch is applied, with a caveat
+    let if_text = "the `.connect` line at main.sp:3 is in a branch of an `.if` block whose condition the query layer cannot evaluate here (in a subckt, a condition that names a parameter, which each instance evaluates; or a condition with no value), so the nodes are joined whatever the condition. HSPICE joins nothing in a branch that it does not take (decks `connect_if_false`, `connect2_if_false_used`)";
     let alter_text = "`.connect a c` of .alter #1 at main.sp:9 joins these nodes in the later runs: this answer describes the first run";
     let a = connect_caveats(&info(&net, "", "a").caveats);
     assert!(a.contains(&if_text.to_owned()) && a.contains(&alter_text.to_owned()));
@@ -675,7 +814,7 @@ fn dense_and_sparse_index_join_alike() {
 }
 
 /// The probe decks of `scripts/hspice_kit/connect` load, and give the
-/// answers that its README lists under "Today".
+/// answers that its README lists under "netlist-db": those of HSPICE.
 #[test]
 fn probe_kit_answers() {
     let kit = repo("scripts/hspice_kit/connect");
@@ -695,27 +834,35 @@ fn probe_kit_answers() {
             assert!(path.join("deck.sp").is_file(), "{}", path.display());
         }
     }
-    assert_eq!(decks, 25);
+    assert_eq!(decks, 42);
     for (name, asked, kept) in [
         ("connect_basic", "b", "a"),
         ("connect_chain", "c", "a"),
-        ("connect_chain_rev", "c", "a"),
-        ("connect_second_kept", "a", "c"),
-        ("connect_first_replaced", "b", "c"),
+        ("connect_chain_rev", "a", "b"),
+        ("connect_second_kept", "c", "a"),
+        ("connect_first_replaced", "c", "a"),
+        ("connect2_two_groups", "d", "a"),
+        ("connect2_groups_rev", "c", "a"),
+        ("connect2_group_sizes", "e", "a"),
         ("connect_repeated", "b", "a"),
         ("connect_ground_first", "n", "0"),
-        ("connect_ground_second", "n", "0"),
-        ("connect_unused_node", "zz", "a"),
-        ("connect_if_false", "b", "a"),
+        ("connect3_ground_group_second", "b", "0"),
         ("connect_if_true", "b", "a"),
+        ("connect_short_form", "b", "a"),
+        ("connect2_con", "b", "a"),
+        ("connect2_connec", "b", "a"),
+        ("connect3_co", "b", "a"),
     ] {
         let net = deck(name);
         assert_eq!(info(&net, "", asked).net, kept, "{name}");
         assert!(codes(&net).is_empty(), "{name}: {:?}", codes(&net));
     }
     for (name, scope, asked, kept) in [
-        ("connect_global", "x1", "n", "vdd"),
-        ("connect_two_globals", "x1", "vss", "vdd"),
+        ("connect2_global_used", "x1", "vdd", "n"),
+        ("connect3_global_joins_group", "x1", "vdd", "n"),
+        ("connect3_global_first", "x1", "n", "vdd"),
+        ("connect2_two_globals_used", "x1", "vss", "vdd"),
+        ("connect2_two_globals_used", "", "vss", "vss"),
         ("connect_port_internal", "x1", "p", "n"),
         ("connect_subckt_twice", "x2", "p", "n"),
         ("connect_dspf", "xi", "yy", "Y"),
@@ -730,10 +877,43 @@ fn probe_kit_answers() {
         ("connect_one_name", "connect_form"),
         ("connect_three_names", "connect_form"),
         ("connect_key_value", "connect_form"),
-        ("connect_short_form", "unknown_command"),
+        ("connect3_connects", "unknown_command"),
+        ("connect_unused_node", "connect_unused"),
+        ("connect2_unused_first", "connect_unused"),
+        ("connect_global", "connect_unused"),
+        ("connect_two_globals", "connect_unused"),
     ] {
         assert_eq!(codes(&deck(name)), [code], "{name}");
     }
+    // nothing joined when a name is not used
+    for (name, scope, asked) in [
+        ("connect_unused_node", "", "b"),
+        ("connect2_unused_first", "", "b"),
+        ("connect_global", "x1", "n"),
+        ("connect_two_globals", "", "vss"),
+        ("connect3_through_unused", "", "b"),
+        ("connect_if_false", "", "b"),
+    ] {
+        let i = info(&deck(name), scope, asked);
+        assert_eq!((i.net.as_str(), i.total), (asked, 1), "{name}");
+    }
+    assert_eq!(
+        codes(&deck("connect3_through_unused")),
+        ["connect_unused", "connect_unused"]
+    );
+    assert_eq!(info(&deck("connect3_used_by_x"), "", "b").net, "a");
+    // the branch that HSPICE takes, and not the other one
+    let if_else = deck("connect2_if_false_used");
+    assert_eq!(info(&if_else, "", "b").net, "a");
+    assert_eq!(info(&if_else, "", "c").net, "c");
+    assert!(codes(&if_else).is_empty());
+    // ground replaced: HSPICE rejects the deck; the answers read ground
+    for name in ["connect_ground_second", "connect3_ground_joins_group"] {
+        let net = deck(name);
+        assert_eq!(codes(&net), ["connect_ground"], "{name}");
+        assert!(info(&net, "", "a").is_ground == (name != "connect_ground_second"));
+    }
+    assert!(info(&deck("connect_ground_second"), "", "n").is_ground);
     // the `.alter` statement is not applied
     let alter = deck("connect_alter");
     assert_eq!(info(&alter, "", "cc").total, 1);

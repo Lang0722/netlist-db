@@ -82,6 +82,9 @@ jobs:
     needs: [unit_test, clippy]
     name: Code Coverage
     runs-on: ubuntu-latest
+    env:
+      # (empty when the repository has no such secret)
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -91,8 +94,14 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-tarpaulin
-      - run: cargo tarpaulin --verbose --release --lib --examples --workspace --exclude netlist-macros --exclude-files dev/* --out xml html --output-dir target/codecov
+      # The crates of `vendor/` are not this repository's code: with them, the
+      # figure was 14.8% (2% of their 37194 lines) where the code had 49%.
+      - run: cargo tarpaulin --verbose --release --lib --examples --workspace --exclude netlist-macros --exclude-files dev/* --exclude-files 'vendor/*' --out xml html --output-dir target/codecov
+      # Codecov takes no upload without a token for a protected branch. With
+      # no secret `CODECOV_TOKEN`, the job measures and prints the figure,
+      # and does not fail on the upload.
       - name: Upload to codecov.io
+        if: env.CODECOV_TOKEN != ''
         uses: codecov/codecov-action@v4
         with:
           files: target/codecov/cobertura.xml

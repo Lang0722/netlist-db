@@ -6,7 +6,7 @@
 //! [`crate::dspf`].
 
 use super::terminal::{names as terminal_names, terminal};
-use crate::dspf::fit::{LetterExample, NameFit, NameOf, Reason};
+use crate::dspf::fit::{NameFit, NameOf, Reason};
 use crate::{
     Netlist,
     dspf::format::Chars,
@@ -97,38 +97,36 @@ impl<'n> Resolver<'n> {
     }
 
     /// The `*|I` record of the pin `pin` of the instance path `inst`, as
-    /// written.
-    pub(in crate::dspf) fn record(&mut self, inst: &str, pin: &str) {
+    /// written, in block `block` (index in the file) named `net`. A path
+    /// that names no element marks the block as not expanded.
+    pub(in crate::dspf) fn record(&mut self, block: u32, net: &str, inst: &str, pin: &str) {
         self.fit.pins.records += 1;
         let div = self.chars.divider;
         self.fit.hierarchical |= inst.contains(div);
         let lower = inst.to_ascii_lowercase();
         let found = match self.tree.element(&lower) {
             Ok(found) => found,
-            Err(miss) => match self.without_letter(&lower, miss) {
-                Some(found) => {
-                    self.fit.pins.by_letter += 1;
-                    self.fit
-                        .letter_example
-                        .get_or_insert_with(|| LetterExample {
-                            written: inst.to_owned(),
-                            read: inst[1..].to_owned(),
-                        });
-                    found
+            Err(miss) => {
+                let last = miss.end == lower.len();
+                let reason = if last {
+                    Reason::DeviceMissing
+                } else {
+                    Reason::InstanceMissing
+                };
+                let mut why = self.miss_text(inst, miss);
+                if let Some(read) = self.without_letter(inst, &lower, miss) {
+                    why.push_str(&format!(
+                        ", and HSPICE does not read the path without its letter as `{read}`"
+                    ));
                 }
-                None => {
-                    let last = miss.end == lower.len();
-                    let reason = if last {
-                        Reason::DeviceMissing
-                    } else {
-                        Reason::InstanceMissing
-                    };
-                    let why = self.miss_text(inst, miss);
-                    self.fit.misses[reason.idx()]
-                        .add(NameOf::Record, || format!("`{inst}` ({why})"));
-                    return;
+                self.fit.misses[reason.idx()].add(NameOf::Record, || {
+                    format!("`{inst}` of `*|NET {net}` ({why})")
+                });
+                if self.fit.not_expanded.last() != Some(&block) {
+                    self.fit.not_expanded.push(block);
                 }
-            },
+                return;
+            }
         };
         match self.pin_problem(found, pin) {
             None => self.fit.pins.resolved += 1,
@@ -140,13 +138,22 @@ impl<'n> Resolver<'n> {
         }
     }
 
-    /// The element of the path `lower` read without its first letter, when
-    /// the path fails at its first name, holds the divider, and its last
-    /// name starts with that letter (`MXB0/XI0/MN1` for `XB0/XI0/MN1`, as an
-    /// instance section writes a device below an `X` path).
-    fn without_letter(&mut self, lower: &str, miss: BelowMiss) -> Option<BelowElement> {
+    /// The path `inst` (as written) without its first letter, when the path
+    /// fails at its first name, holds the divider, its last name starts
+    /// with that letter, and it names an element so (`MXB0/XI0/MN1` for
+    /// `XB0/XI0/MN1`, as an instance section writes a device below an `X`
+    /// path). HSPICE does not read it so (kit `dspf_hier`,
+    /// `hier_device_letter`): the diagnostic only says what it would name.
+    /// `lower` is `inst` in lowercase.
+    fn without_letter<'i>(
+        &mut self,
+        inst: &'i str,
+        lower: &str,
+        miss: BelowMiss,
+    ) -> Option<&'i str> {
         let read = without_device_letter(lower, self.chars.divider).filter(|_| miss.start == 0)?;
-        self.tree.element(read).ok()
+        self.tree.element(read).ok()?;
+        inst.get(inst.len() - read.len()..)
     }
 
     /// Why pin `pin` of element `found` names no terminal, when it does

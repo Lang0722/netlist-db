@@ -336,7 +336,7 @@ fn functions() {
     assert!(close_12(e("sqrt(-4)"), -2.0));
     assert!(close_12(e("log(-100)"), -100f64.abs().ln()));
     assert!(close_12(e("log10(-100)"), -2.0));
-    assert!(close_12(e("max(1, x, 3)"), 4.0));
+    assert!(close_12(e("max(1, x)"), 4.0));
     assert!(close_12(e("min(1, -x)"), -4.0));
     assert!(close_12(e("log(exp(2))"), 2.0));
     assert!(close_12(e("log10(1k)"), 3.0));
@@ -438,4 +438,53 @@ fn loops_of_a_value_passed() {
     // a text that reads its own name reads it above
     child.pass(&kv("v", "v+1"));
     assert_eq!(child.get("v"), Ok(8.0));
+}
+
+/// `min` and `max` take exactly two arguments. HSPICE stops on three: deck
+/// `eng_max_three` of `scripts/hspice_kit/engines`, `max(1,2,3)` gives
+/// "Too many arguments in function call".
+#[test]
+fn eng_max_three() {
+    let s = top(&[]);
+    for text in ["max(1,2,3)", "min(3,1,2)"] {
+        assert_eq!(
+            s.eval_str(text),
+            Err(EvalError::Arguments {
+                function: text[..3].to_owned(),
+                expected: "2",
+                found: 3,
+            }),
+            "{text}"
+        );
+    }
+}
+
+/// HSPICE stops on one argument too: deck `eng_max_one`, `max(5)` gives
+/// "Too few arguments in function call".
+#[test]
+fn eng_max_one() {
+    let s = top(&[]);
+    for (text, found) in [("max(5)", 1), ("min(5)", 1), ("max()", 0)] {
+        assert_eq!(
+            s.eval_str(text),
+            Err(EvalError::Arguments {
+                function: text[..3].to_owned(),
+                expected: "2",
+                found,
+            }),
+            "{text}"
+        );
+    }
+}
+
+/// Two values within a relative 1e-13 are equal, also for `<` and `>`:
+/// deck `eng_lt_tol` of `scripts/hspice_kit/engines` gives 2 for
+/// `1 < 1+1e-14 ? 1 : 2` and `1+1e-14 > 1 ? 1 : 2`, and 1 for
+/// `1 == 1+1e-14 ? 1 : 2`.
+#[test]
+fn eng_lt_tol() {
+    let s = top(&[]);
+    assert_eq!(s.eval_str("1 < 1+1e-14 ? 1 : 2"), Ok(2.0));
+    assert_eq!(s.eval_str("1+1e-14 > 1 ? 1 : 2"), Ok(2.0));
+    assert_eq!(s.eval_str("1 == 1+1e-14 ? 1 : 2"), Ok(1.0));
 }

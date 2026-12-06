@@ -17,6 +17,8 @@
 //! - [`evals`]: the evaluations of the session, each loaded on a thread
 //!   of its own;
 //! - [`proto`]: those values as the protocol writes them;
+//! - [`problems`]: the diagnostics of each document that the session
+//!   published, from the parse and the evaluation of each deck;
 //! - [`server`]: the state of a session and the dispatch of its messages.
 pub mod deck;
 pub mod diagnostics;
@@ -28,6 +30,7 @@ pub mod index;
 pub mod inlay;
 pub mod joins;
 pub mod lines;
+pub mod problems;
 pub mod proto;
 pub mod resolve;
 pub mod rpc;

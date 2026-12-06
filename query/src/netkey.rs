@@ -29,7 +29,7 @@ use crate::{
     Netlist,
     intern::Sym,
     model::{Def, DefId, Element},
-    names::FxMap,
+    names::{FxMap, FxSet},
 };
 use std::sync::OnceLock;
 
@@ -102,19 +102,71 @@ impl Netlist {
         }
     }
 
+    /// `.connect` statement `c` is in no `.if` branch, or in one that HSPICE
+    /// takes or that the query layer cannot evaluate (see
+    /// [`Netlist::branch_taken`]).
+    pub(crate) fn maybe_taken(&self, c: &crate::model::ConnectDef) -> bool {
+        c.branch.and_then(|b| self.branch_taken(b)) != Some(false)
+    }
+
     /// The joined nets of the `.connect` statements of definition `def`
-    /// (`None` when it has none that join two nodes), computed on first
-    /// use. A deck with no `.connect` allocates nothing for them.
+    /// (`None` when it has none that join two nodes).
     fn connect_union(&self, def: DefId) -> Option<&ConnectUnion> {
-        if self.defs[def.idx()].connects.is_empty() {
+        self.connect_outcome(def).filter(|u| u.joins())
+    }
+
+    /// What the `.connect` statements of definition `def` do (`None` when
+    /// it has none), computed on first use: after the load has attached
+    /// the included DSPF files, whose blocks use names. A deck with no
+    /// `.connect` allocates nothing for them.
+    pub(crate) fn connect_outcome(&self, def: DefId) -> Option<&ConnectUnion> {
+        let d = &self.defs[def.idx()];
+        if d.connects.is_empty() {
             return None;
         }
         let all = self
             .connect_unions
             .get_or_init(|| (0..self.defs.len()).map(|_| OnceLock::new()).collect());
-        all[def.idx()]
-            .get_or_init(|| ConnectUnion::of(self, &self.defs[def.idx()]).map(Box::new))
-            .as_deref()
+        let union = all[def.idx()].get_or_init(|| {
+            let used = self.connect_used(def);
+            Box::new(ConnectUnion::of(self, d, &|k| used.contains(&k)))
+        });
+        Some(union)
+    }
+
+    /// The keys of the nodes that the first-run `.connect` statements of
+    /// definition `def` name and that the definition uses: a port, a node
+    /// of a first-run element line (an `X` line too), or a node of a block
+    /// of its included DSPF (whose parasitic lines HSPICE reads as element
+    /// lines). Ground is always used: HSPICE was not asked about a
+    /// definition with no element on ground. Linear in the pins of the
+    /// definition.
+    fn connect_used(&self, def: DefId) -> FxSet<u32> {
+        let d = &self.defs[def.idx()];
+        let named: FxSet<u32> = d
+            .connects
+            .iter()
+            .filter(|c| c.alter.is_none() && self.maybe_taken(c))
+            .flat_map(|c| [self.net_key(c.node1), self.net_key(c.node2)])
+            .collect();
+        let ground = GroundSyms::of(self);
+        let pins = live(d).flat_map(|(_, e)| d.element_pins(e));
+        let mut used: FxSet<u32> = d
+            .ports
+            .iter()
+            .chain(pins)
+            .map(|&n| ground.key(n))
+            .filter(|k| named.contains(k))
+            .collect();
+        used.insert(GROUND_KEY);
+        if let Some(dspf) = self.included_dspf(def) {
+            used.extend(
+                named.iter().filter(|&k| {
+                    dspf.by_node.contains_key(k) || dspf.blocks.by_name.contains_key(k)
+                }),
+            );
+        }
+        used
     }
 
     /// The net index of definition `def` (built on first use).

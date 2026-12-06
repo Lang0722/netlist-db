@@ -111,7 +111,9 @@ fn mos_key_value<'a>(
 /// The value after `key=` on a MOSFET line. `(` and `)` only separate words here, so
 /// the value is the first word in them: `w=(2u + 3u)` is 2u, `w=(2u+3u)` is 5u. A
 /// conditional value whose condition is in parentheses is one value:
-/// `l=(a>b)?1u:2u` (see [`conditional_value`]).
+/// `l=(a>b)?1u:2u` (see [`conditional_value`]), which the element line
+/// then rejects, as HSPICE does (deck `ut2_m_names_paren`; the module doc
+/// of `tokens::values`, "Element lines").
 fn mos_value(i: LocatedSpan) -> IResult<LocatedSpan, ValueBuilder> {
     if !i.fragment().starts_with('(') {
         return group_value(i);

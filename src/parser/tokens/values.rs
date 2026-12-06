@@ -15,13 +15,33 @@
 //!   quotes: `agauss(0,0,'2*p')`;
 //! - a list of numbers ([`assigned_value`]): `tc=0,0`;
 //! - a conditional value ([`conditional_end`]): parts joined by operators,
-//!   `a>b?1:2`, `a>b?1:c>d?2:3`, `(a>b)?1u:2u`, `a<=b&&!c`. A part is any
-//!   number of `!`, then an expression without quotes that a `:` ends
-//!   ([`unquoted_len`]), which is not only signs and arithmetic operators
-//!   and does not start with `*`. An operator is `?`, the `:` of an open
-//!   `?`, a comparison (`<`, `>`, `<=`, `>=`, `==`, `!=`), `&&` or `||`
-//!   ([`cond_operator`]); a lone `=` is not one: it starts the next
-//!   `key=value`.
+//!   with no space between them, `a>b?1:2`, `a>b?1:c>d?2:3`, `(a>b)?1u:2u`,
+//!   `a<=b&&!c`. A part is any number of `!`, then an expression without
+//!   quotes that a `:` ends ([`unquoted_len`]), which is not only signs and
+//!   arithmetic operators and does not start with `*`. An operator is `?`,
+//!   the `:` of an open `?`, a comparison (`<`, `>`, `<=`, `>=`, `==`,
+//!   `!=`), `&&` or `||` ([`cond_operator`]). A lone `=` is not one: it
+//!   starts the next `key=value`. The part between a `?` and its `:` (the
+//!   `?` part) holds no comparison, `&&` or `||` outside parentheses.
+//!
+//! HSPICE P-2019.06 reads these values on `.param`, `.subckt` and `X`
+//! lines (the decks of `scripts/hspice_kit/unquoted_ternary/`: `ut_nospace`,
+//! `ut_compare_ops`, `ut2_logic_nospace`, `ut2_paren_nospace`,
+//! `ut2_nested_else`, `ut2_subckt_nospace`). The parser reads them after
+//! the `=` of every `key=value`, and `.option` and `.model` lines keep them
+//! by choice (HSPICE was not asked about these two). An element line other
+//! than `X` rejects most of them: see "Element lines".
+//!
+//! HSPICE rejects a comparison in the `?` part ("Undefined parameter or
+//! function definition "a<b""): `y=a<b?c>d:6` and `y=a<b?c>d?4k:5k:6k`
+//! (decks `ut3_then_compare`, `ut2_nested_nospace`). It reads a
+//! conditional there with no comparison, and a comparison in parentheses:
+//! `y=a<b?c?4k:5k:6k`, `y=a<b?(c>d?4k:5k):6k` (`ut3_then_nested_q`,
+//! `ut2_nested_then_paren`). The `:` part can hold either
+//! (`x=a>b?1k:c<d?2k:3k`, `ut2_nested_else`). `&&` and `||` in the `?` part
+//! follow the comparisons by choice. The parser reads the value up to the
+//! first `?` (`a<b`), and the statement fails on the text after it (see
+//! "Errors").
 //!
 //! # Where a value ends
 //!
@@ -30,34 +50,71 @@
 //! comment, decks `cm_dollar_*`), or the end of the line. A group in
 //! parentheses closes on its line, except in [`formula`], where it goes on
 //! on the next `+` line. A conditional value ends after the last part that
-//! no operator follows.
+//! no operator follows, so a `key=value` can follow it
+//! (`ut2_then_key_nospace`).
 //!
-//! A value goes on across spaces only in a conditional value: around `?`,
-//! `:`, the comparisons and the logical operators, and after a `!`, when
-//! the value has a `?` and each `?` its `:` (`a > b ? 10 : 20`). Without a
-//! `?`, the text after a space can be read otherwise (`.param x = a >= b`
-//! defines `x` and a parameter `>`; on an `M` line `l=a > b` gives two
-//! positional words), so the value ends at the space. Arithmetic with
-//! spaces is not read inside a part (`a > b ? c : d * 2` is the value
-//! `a > b ? c : d`), as it is not read in any value without quotes: HSPICE
-//! reads `.param b = a * 2` as `a` (golden `unquoted_space_val`). It needs
-//! parentheses: `a > b ? (c * 2) : d`.
+//! # A space before an operator
+//!
+//! A value without quotes ends at a space outside parentheses, also a
+//! conditional value. Spaces around the `=` of `key=value` do not count
+//! (`.param x = a<b?1k:2k`, `ut2_space_around_eq`), and a group in
+//! parentheses can hold spaces (`(a < b)` is one part). After the space,
+//! HSPICE rejects the deck ("syntax error") when the text starts with an
+//! operator of a conditional value: `?`, `:`, `<`, `>`, `<=`, `>=`, `==`,
+//! `&&`, `||`, or a `!` that no `=` follows. So `.param x = a > b ? 1k :
+//! 2k`, `.param x=a>b ? 1k : 2k`, `.param y = (a < b) ? 3k : 4k` and
+//! `.param z = c >= d` are errors, also on `.subckt` and `X` lines (decks
+//! `ut_space_qc`, `ut_space_all`, `ut_logic_ops`, `ut_nested`,
+//! `ut_paren_cond`, `ut_then_key`, `ut_subckt_x`, `ut_eq_sep`,
+//! `ut_arith_space`, `ut_plus_line`, `ut2_ge_space`, `ut3_le_space`,
+//! `ut3_and_space`, `ut3_or_space`, `ut3_not_space`, `ut3_colon_space`,
+//! `ut3_x_space`). Other text after the space is not an error: ` * 2` is a
+//! comment (`.param b = a * 2` gives `a`, golden `unquoted_space_val`),
+//! and `.param z = c != d` gives `z` the value `c` (`ut3_ne_space`). A
+//! space can stand only inside parentheses: `a>b?(c * 2):d`.
+//!
+//! The parser gives this error as the one of a text that it cannot place:
+//! the value ends at the space, and no item starts with an operator: no
+//! key starts with `<` or `>`, `?`, `&` and `=` are not characters of a
+//! name, and a word such as `:`, `!` or `||` is a key only before a `=`.
+//! So the statement fails with "text after the end of the statement", and
+//! it gives no value. A `!=` after a space reads as a parameter named `!`,
+//! as before. `.model` lines read their items as `X` lines do, and a
+//! `.option` item does not start with `<`, `>`, `!`, `|` or `:`, so both
+//! give the same error, by choice.
+//!
+//! # Element lines
+//!
+//! On an element line other than `X`, HSPICE reads a conditional value
+//! without quotes as one word. A word that starts with a number is that
+//! number: `w=2<3`, `w=2>3` and `w=2?3:4` on an `M` line give 2, and
+//! `r=2k<3k?4k:5k` and `r=6k>1k` on an R line give 2k and 6k (decks
+//! `f24_hx_53`, `f24_hx_54`, `f24_hx_59`, `ut3_r_number`). Any other word
+//! is a name that is not defined, and HSPICE stops: `rx 1 0 r=a<b?1k:2k`,
+//! `w=k?j:1` and `w=(k>j)?j:k` on an `M` line give "Undefined parameter or
+//! function definition "a<b?1k:2k"" (and `"k?j:1"`, `"k>j"`), decks
+//! `ut2_r_key`, `f24_hx_60` and `ut2_m_names_paren`.
+//!
+//! The parser reads the value as on other lines, then the element line
+//! checks it: a value with an operator outside parentheses and no quotes
+//! becomes the number at its start ([`crate::instance::plain_word`]), or
+//! else the line fails with "text after the end of the statement" at the
+//! operator, and it gives no element. R and `M` lines were probed. C, L,
+//! V, I, E, F, G, H, D, Q and K lines, and the lines of other letters,
+//! follow by choice. A value in quotes, or with the operators inside
+//! parentheses (`r=(a<b?1k:2k)`, read before the conditional values), is
+//! not checked.
 //!
 //! # Errors
 //!
 //! A text that is not one conditional value as a whole (a `?` with no `:`,
-//! an operator with no part after it, a quoted part, a part on the next `+`
-//! line, `a > b ? c * 2 : d`) gives its longest beginning without spaces
-//! that is one (`a>b` of `a>b?c * 2:d`), else the value of the other forms
-//! (`a`); the statement cannot place the text after it, which is the error
-//! "text after the end of the statement". A `{` or a `}` in quotes is an
-//! error too (see [`unquote`]).
-//!
-//! No HSPICE run has confirmed the conditional values without quotes
-//! (`golden/NOTES.md`, "Choices not probed"; probes in
-//! `scripts/hspice_kit/unquoted_ternary/`).
+//! an operator with no part after it, a comparison in a `?` part, a quoted
+//! part, a part on the next `+` line) gives its longest beginning that is
+//! one (`a>b` of `a>b?1`, `a<b` of `a<b?c>d:6`), else the value of the
+//! other forms (`a`). The statement cannot place the text after it, which
+//! is the error "text after the end of the statement". A `{` or a `}` in
+//! quotes is an error too (see [`unquote`]).
 use super::super::lines::plus_line_after;
-use super::separators::spaces_len;
 use super::words::{dquote, float_unit, is_formula, quoted};
 use super::{past, raw_span};
 use crate::{
@@ -221,12 +278,10 @@ fn cond_operator(b: &[u8], question_open: bool) -> Option<(CondOp, usize)> {
 }
 
 /// Whether the text after a value, `s`, starts with an operator of a
-/// conditional value, after spaces: the one test that a value without one
-/// pays.
+/// conditional value: the one test that a value without one pays.
 #[inline]
 fn continues_as_condition(s: &str) -> bool {
-    let b = s.as_bytes();
-    cond_operator(&b[spaces_len(b)..], false).is_some()
+    cond_operator(s.as_bytes(), false).is_some()
 }
 
 /// A part of a conditional value (see the module doc)
@@ -235,23 +290,19 @@ struct Part {
     len: usize,
     /// it starts with `!`
     negated: bool,
-    /// it has a space (after a `!`)
-    spaced: bool,
 }
 
 /// The part of a conditional value at the start of `s` (see the module
-/// doc): `!`s, each with the spaces after it, then an expression without
-/// quotes that a `:` ends. `None` when there is none: no formula character,
-/// no group, only signs and arithmetic operators (`a > -` is not a part), or
-/// a `*` first (a comment).
+/// doc): `!`s, then an expression without quotes that a `:` ends. `None`
+/// when there is none: no formula character, no group, only signs and
+/// arithmetic operators (`a>-` has no part after `>`), or a `*` first (a
+/// comment).
 fn cond_part(s: &str) -> Option<Part> {
     let b = s.as_bytes();
-    let (mut at, mut spaced) = (0, false);
+    let mut at = 0;
     // (the `!` of `!=` is an operator)
     while b.get(at) == Some(&b'!') && b.get(at + 1) != Some(&b'=') {
-        let gap = spaces_len(&b[at + 1..]);
-        spaced |= gap > 0;
-        at += 1 + gap;
+        at += 1;
     }
     let body = &s[at..];
     let end = unquoted_len(body, Colon::Ends);
@@ -259,7 +310,6 @@ fn cond_part(s: &str) -> Option<Part> {
     (operand && !body.starts_with('*')).then_some(Part {
         len: at + end,
         negated: at > 0,
-        spaced,
     })
 }
 
@@ -282,15 +332,11 @@ struct CondScan<'s> {
     at: usize,
     /// The number of `?` with no `:` yet
     open: usize,
-    /// A `?` was read
-    has_question: bool,
     /// An operator or a `!` was read
     has_operator: bool,
-    /// A space was read: around an operator, or after a `!`
-    spaced: bool,
-    /// The end of the longest text read that is a conditional value without
-    /// spaces: it has an operator and no open `?`
-    unspaced_end: Option<usize>,
+    /// The end of the longest text read that is a conditional value: it
+    /// has an operator and no open `?`
+    end: Option<usize>,
 }
 
 impl<'s> CondScan<'s> {
@@ -302,18 +348,15 @@ impl<'s> CondScan<'s> {
             s,
             at: 0,
             open: 0,
-            has_question: false,
             has_operator: false,
-            spaced: false,
-            unspaced_end: None,
+            end: None,
         };
         match first {
             FirstPart::Read => {
                 let part = cond_part(s)?;
                 scan.at = part.len;
                 scan.has_operator = part.negated;
-                scan.spaced = part.spaced;
-                scan.note_unspaced_end();
+                scan.note_end();
             }
             FirstPart::EndsAt(end) => {
                 if s[..end].contains(['\'', '"', '\n']) {
@@ -325,61 +368,65 @@ impl<'s> CondScan<'s> {
         Some(scan)
     }
 
-    /// Reads the operator after the last part and the part after it. False
-    /// when there are not both, and then nothing is read.
+    /// Reads the operator right after the last part and the part right
+    /// after it. False when there are not both, and then nothing is read.
     fn step(&mut self) -> bool {
         let b = self.s.as_bytes();
-        let before = spaces_len(&b[self.at..]);
-        let Some((op, len)) = cond_operator(&b[self.at + before..], self.open > 0) else {
+        let Some((op, len)) = cond_operator(&b[self.at..], self.open > 0) else {
             return false;
         };
-        let from = self.at + before + len;
-        let after = spaces_len(&b[from..]);
-        let Some(part) = cond_part(&self.s[from + after..]) else {
+        // (a `?` part holds no comparison: see the module doc)
+        if op == CondOp::Binary && self.open > 0 {
+            return false;
+        }
+        let from = self.at + len;
+        let Some(part) = cond_part(&self.s[from..]) else {
             return false;
         };
         match op {
-            CondOp::Question => {
-                self.open += 1;
-                self.has_question = true;
-            }
+            CondOp::Question => self.open += 1,
             CondOp::Colon => self.open -= 1,
             CondOp::Binary => {}
         }
-        self.at = from + after + part.len;
+        self.at = from + part.len;
         self.has_operator = true;
-        self.spaced |= before > 0 || after > 0 || part.spaced;
-        self.note_unspaced_end();
+        self.note_end();
         true
     }
 
     /// Keeps the end of the text read so far when it is a conditional value
-    /// without spaces
-    fn note_unspaced_end(&mut self) {
-        if self.has_operator && self.open == 0 && !self.spaced {
-            self.unspaced_end = Some(self.at);
-        }
-    }
-
-    /// The end of the value: the whole text read, when it has a `?` and
-    /// each `?` has its `:`; else the longest beginning that is a
-    /// conditional value without spaces, if there is one.
-    fn end(&self) -> Option<usize> {
-        if self.has_question && self.open == 0 {
-            Some(self.at)
-        } else {
-            self.unspaced_end
+    fn note_end(&mut self) {
+        if self.has_operator && self.open == 0 {
+            self.end = Some(self.at);
         }
     }
 }
 
 /// The end of the conditional value at the start of `s` (see the module
-/// doc), whose first part is read as `first` says. `None` when no beginning
-/// of `s` that is longer than the first part is a conditional value.
+/// doc), whose first part is read as `first` says: the longest beginning
+/// of `s` that is one. `None` when no beginning of `s` that is longer than
+/// the first part is a conditional value.
 fn conditional_end(s: &str, first: FirstPart) -> Option<usize> {
     let mut scan = CondScan::first_part(s, first)?;
     while scan.step() {}
-    scan.end()
+    scan.end
+}
+
+/// The byte of the first operator of a conditional value outside
+/// parentheses in `text`, a value without quotes that [`group_value`]
+/// read. Only the reader of conditional values reads such a character
+/// there. `None` when there is none, as in `(a>b?1:2)*3`.
+pub(in crate::parser) fn conditional_operator_at(text: &str) -> Option<usize> {
+    let mut depth = 0_usize;
+    for (at, c) in text.bytes().enumerate() {
+        match c {
+            b'(' => depth += 1,
+            b')' => depth = depth.saturating_sub(1),
+            b'?' | b'<' | b'>' | b'!' | b'&' | b'|' | b'=' if depth == 0 => return Some(at),
+            _ => {}
+        }
+    }
+    None
 }
 
 /// The conditional value at the start of `start` (see the module doc), when
