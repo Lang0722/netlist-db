@@ -290,9 +290,10 @@ pub struct ConnectStmt {
     /// The `.alter` block (from 1) that holds the statement: it joins the
     /// nodes in the later runs only. `None`: the first run.
     pub alter: Option<u32>,
-    /// The statement is in a branch of an `.if` block. The query layer
-    /// reads every branch (diagnostic `if_block`), so the answers join the
-    /// nodes whatever the condition.
+    /// The statement is in a branch of an `.if` block. HSPICE applies it
+    /// only when it takes the branch: the answers evaluate the condition
+    /// (one of the top level, or of a subckt when it names no parameter),
+    /// and else join the nodes with a caveat.
     pub in_if: bool,
 }
 

@@ -294,7 +294,7 @@ impl Netlist {
                 node2: self.syms.name(c.node2).to_owned(),
                 loc: self.loc(c.loc),
                 alter: c.alter,
-                in_if: c.in_if,
+                in_if: c.in_if(),
             })
             .collect()
     }

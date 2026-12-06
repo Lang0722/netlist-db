@@ -164,7 +164,11 @@ pub(crate) fn check(
                 _ => element(net, id, j, &sets, &mut cards, &mut out),
             }
         }
-        for c in d.connects.iter().filter(|c| c.alter.is_none()) {
+        for c in d
+            .connects
+            .iter()
+            .filter(|c| c.alter.is_none() && net.maybe_taken(c))
+        {
             if connect_problem(net, id, c) == Some(ConnectProblem::TwoPorts) {
                 out.push(two_ports(net, id, c));
                 connect_ports += 1;

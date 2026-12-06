@@ -163,6 +163,11 @@ pub struct Netlist {
     pub(crate) elem_names: std::sync::OnceLock<Vec<std::sync::OnceLock<paths::ElemNames>>>,
     /// The net index of each definition, built on first use (connectivity).
     pub(crate) net_index: std::sync::OnceLock<Vec<std::sync::OnceLock<netkey::NetIndex>>>,
+    /// The branches of `.if` blocks that hold `.connect` statements.
+    pub(crate) if_branches: Vec<model::IfBranch>,
+    /// Whether each of `if_branches` is taken, when the query layer can
+    /// tell: computed on first use (see `crate::params`, module `cond`).
+    pub(crate) if_taken: std::sync::OnceLock<Vec<Option<bool>>>,
     /// The nets that the `.connect` statements of each definition join,
     /// built on first use (see [`crate::netkey`]).
     pub(crate) connect_unions:
@@ -235,6 +240,8 @@ impl Netlist {
             swept: Vec::new(),
             elem_names: Default::default(),
             net_index: Default::default(),
+            if_branches: Vec::new(),
+            if_taken: Default::default(),
             connect_unions: Default::default(),
             dotted_instances: Default::default(),
             dspf: Vec::new(),

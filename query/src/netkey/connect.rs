@@ -56,8 +56,11 @@
 //! names are used ([`Netlist::connect_used`]).
 //!
 //! The statements of `.alter` blocks are not applied (answers describe the
-//! first run); those of every `.if` branch are (the query layer reads all
-//! branches). The work is linear in the statements.
+//! first run), nor those of an `.if` branch that HSPICE does not take
+//! (`connect_if_false`, `connect2_if_false_used`; see
+//! [`Netlist::branch_taken`]). A branch whose condition the query layer
+//! cannot evaluate is applied, with a caveat. The work is linear in the
+//! statements.
 //!
 //! This module and its parent use each other: it takes [`GROUND_KEY`] and
 //! the key of a name ([`Netlist::net_key`]) from `netkey`, which keeps
@@ -201,7 +204,7 @@ impl ConnectUnion {
         let mut seen: FxSet<u32> = FxSet::default();
         for (i, c) in d.connects.iter().enumerate() {
             let (k1, k2) = (net.net_key(c.node1), net.net_key(c.node2));
-            if c.alter.is_some() || k1 == k2 {
+            if c.alter.is_some() || k1 == k2 || !net.maybe_taken(c) {
                 continue;
             }
             if let Some(&(_, s)) = [(k1, c.node1), (k2, c.node2)]
@@ -355,7 +358,7 @@ mod tests {
                 node2: syms.intern(b),
                 loc,
                 alter,
-                in_if: false,
+                branch: None,
             });
         }
         for n in ["a", "b", "c", "d", "e", "n", "m", "vdd", "vss"] {

@@ -2183,7 +2183,7 @@ fn connects(net: &Netlist, d: &Def) -> Vec<(String, String, u32, Option<u32>, bo
                 net.syms.name(c.node2).to_owned(),
                 c.loc.line,
                 c.alter,
-                c.in_if,
+                c.in_if(),
             )
         })
         .collect()

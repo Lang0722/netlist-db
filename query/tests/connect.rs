@@ -472,13 +472,11 @@ fn if_branch_and_alter() {
     );
     let a = info(&net, "", "a");
     assert_eq!(a.total, 2);
+    // the branch is taken: no caveat for it
     let c = connect_caveats(&a.caveats);
+    assert_eq!(c.len(), 2, "{c:?}");
     assert_eq!(
         c[1],
-        "the `.connect` line at main.sp:3 is in a branch of an `.if` block: the query layer reads every branch (diagnostic `if_block`), so the nodes are joined whatever the condition"
-    );
-    assert_eq!(
-        c[2],
         "`.connect a c` of .alter #1 at main.sp:9 joins these nodes in the later runs: this answer describes the first run"
     );
     // the `.alter` statement is not applied: `c` stays its own net
@@ -490,6 +488,74 @@ fn if_branch_and_alter() {
             "`.connect a c` of .alter #1 at main.sp:9 joins these nodes in the later runs: this answer describes the first run"
         ]
     );
+}
+
+#[test]
+fn if_branches_that_hspice_takes() {
+    // HSPICE applies a statement of the branch that it takes, and none of
+    // another branch (decks `connect_if_true`, `connect_if_false`,
+    // `connect2_if_false_used`)
+    let deck = |name: &str, head: &str| {
+        load_text(
+            name,
+            &format!("* t\n.param p=0\n{head}R1 a 0 1\nR2 b 0 1\nR3 c 0 1\nR4 d 0 1\n"),
+        )
+    };
+    for (name, head, joined) in [
+        ("if_true", ".if (p==0)\n.connect a b\n.endif\n", "b"),
+        ("if_false", ".if (p>0)\n.connect a b\n.endif\n", ""),
+        (
+            "if_else",
+            ".if (p>0)\n.connect a c\n.else\n.connect a b\n.endif\n",
+            "b",
+        ),
+        (
+            "elseif",
+            ".if (p>0)\n.connect a c\n.elseif ('p<1')\n.connect a b\n.else\n.connect a d\n.endif\n",
+            "b",
+        ),
+        (
+            "nested",
+            ".if (1)\n.if (p)\n.connect a c\n.else\n.connect a b\n.endif\n.else\n.connect a d\n.endif\n",
+            "b",
+        ),
+    ] {
+        let (_deck, net) = deck(name, head);
+        for node in ["b", "c", "d"] {
+            let kept = if node == joined { "a" } else { node };
+            let i = info(&net, "", node);
+            assert_eq!(i.net, kept, "{name}: {node}");
+            assert!(
+                !i.caveats.iter().any(|c| c.contains("cannot evaluate")),
+                "{name}: {:?}",
+                i.caveats
+            );
+        }
+        // the statement of a branch that is not taken gets no diagnostic
+        assert!(
+            common::all_diags(&net)
+                .iter()
+                .all(|d| !d.code.starts_with("connect")),
+            "{name}"
+        );
+    }
+    // in a subckt, a condition that names a parameter depends on the
+    // instance: applied, with a caveat; one with no name is evaluated
+    let (_deck, net) = load_text(
+        "if_subckt",
+        "* t\n.subckt s p w=1\n.if (w>0)\n.connect a b\n.endif\n.if (0)\n.connect a c\n.endif\n\
+         R1 a p 1\nR2 b 0 1\nR3 c 0 1\n.ends\nX1 x s\n",
+    );
+    let b = info(&net, "x1", "b");
+    assert_eq!(b.net, "a");
+    assert!(
+        connect_caveats(&b.caveats).iter().any(|c| c.starts_with(
+            "the `.connect` line at main.sp:4 is in a branch of an `.if` block whose condition the query layer cannot evaluate here"
+        )),
+        "{:?}",
+        b.caveats
+    );
+    assert_eq!(info(&net, "x1", "c").net, "c");
 }
 
 #[test]
@@ -689,9 +755,10 @@ fn every_answer_gives_the_if_and_alter_caveats() {
     // `.alter` statements of the nets they answer for, as `net_info` does
     let (_deck, net) = load_text(
         "if_alter_all",
-        "* t\n.if (1)\n.connect a b\n.endif\nR1 a 0 1\nR2 b 0 1\nR3 c 0 1\n.alter\n.connect a c\n",
+        "* t\n.if (nothing>0)\n.connect a b\n.endif\nR1 a 0 1\nR2 b 0 1\nR3 c 0 1\n.alter\n.connect a c\n",
     );
-    let if_text = "the `.connect` line at main.sp:3 is in a branch of an `.if` block: the query layer reads every branch (diagnostic `if_block`), so the nodes are joined whatever the condition";
+    // a condition with no value: the branch is applied, with a caveat
+    let if_text = "the `.connect` line at main.sp:3 is in a branch of an `.if` block whose condition the query layer cannot evaluate here (in a subckt, a condition that names a parameter, which each instance evaluates; or a condition with no value), so the nodes are joined whatever the condition. HSPICE joins nothing in a branch that it does not take (decks `connect_if_false`, `connect2_if_false_used`)";
     let alter_text = "`.connect a c` of .alter #1 at main.sp:9 joins these nodes in the later runs: this answer describes the first run";
     let a = connect_caveats(&info(&net, "", "a").caveats);
     assert!(a.contains(&if_text.to_owned()) && a.contains(&alter_text.to_owned()));
@@ -779,7 +846,6 @@ fn probe_kit_answers() {
         ("connect_repeated", "b", "a"),
         ("connect_ground_first", "n", "0"),
         ("connect3_ground_group_second", "b", "0"),
-        ("connect_if_false", "b", "a"),
         ("connect_if_true", "b", "a"),
         ("connect_short_form", "b", "a"),
         ("connect2_con", "b", "a"),
@@ -825,6 +891,7 @@ fn probe_kit_answers() {
         ("connect_global", "x1", "n"),
         ("connect_two_globals", "", "vss"),
         ("connect3_through_unused", "", "b"),
+        ("connect_if_false", "", "b"),
     ] {
         let i = info(&deck(name), scope, asked);
         assert_eq!((i.net.as_str(), i.total), (asked, 1), "{name}");
@@ -834,6 +901,11 @@ fn probe_kit_answers() {
         ["connect_unused", "connect_unused"]
     );
     assert_eq!(info(&deck("connect3_used_by_x"), "", "b").net, "a");
+    // the branch that HSPICE takes, and not the other one
+    let if_else = deck("connect2_if_false_used");
+    assert_eq!(info(&if_else, "", "b").net, "a");
+    assert_eq!(info(&if_else, "", "c").net, "c");
+    assert!(codes(&if_else).is_empty());
     // ground replaced: HSPICE rejects the deck; the answers read ground
     for name in ["connect_ground_second", "connect3_ground_joins_group"] {
         let net = deck(name);

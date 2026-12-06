@@ -102,6 +102,13 @@ impl Netlist {
         }
     }
 
+    /// `.connect` statement `c` is in no `.if` branch, or in one that HSPICE
+    /// takes or that the query layer cannot evaluate (see
+    /// [`Netlist::branch_taken`]).
+    pub(crate) fn maybe_taken(&self, c: &crate::model::ConnectDef) -> bool {
+        c.branch.and_then(|b| self.branch_taken(b)) != Some(false)
+    }
+
     /// The joined nets of the `.connect` statements of definition `def`
     /// (`None` when it has none that join two nodes).
     fn connect_union(&self, def: DefId) -> Option<&ConnectUnion> {
@@ -139,7 +146,7 @@ impl Netlist {
         let named: FxSet<u32> = d
             .connects
             .iter()
-            .filter(|c| c.alter.is_none())
+            .filter(|c| c.alter.is_none() && self.maybe_taken(c))
             .flat_map(|c| [self.net_key(c.node1), self.net_key(c.node2)])
             .collect();
         let ground = GroundSyms::of(self);

@@ -159,21 +159,25 @@ impl Netlist {
     }
 
     /// The caveat of the statements of joined net `cn` of `def` that are in
-    /// an `.if` branch.
+    /// an `.if` branch whose condition the query layer cannot evaluate
+    /// (see [`Netlist::branch_taken`]).
     pub(crate) fn connect_if_caveat(&self, def: DefId, cn: &ConnectedNet) -> Option<String> {
         let connects = &self.defs[def.idx()].connects;
-        let in_if: Vec<u32> = cn
+        let unknown: Vec<u32> = cn
             .stmts()
             .iter()
             .copied()
-            .filter(|&i| connects[i as usize].in_if)
+            .filter(|&i| {
+                let branch = connects[i as usize].branch;
+                branch.is_some_and(|b| self.branch_taken(b).is_none())
+            })
             .collect();
-        if in_if.is_empty() {
+        if unknown.is_empty() {
             return None;
         }
         Some(format!(
-            "the `.connect` line at {} is in a branch of an `.if` block: the query layer reads every branch (diagnostic `if_block`), so the nodes are joined whatever the condition",
-            self.stmt_places(def, &in_if)
+            "the `.connect` line at {} is in a branch of an `.if` block whose condition the query layer cannot evaluate here (in a subckt, a condition that names a parameter, which each instance evaluates; or a condition with no value), so the nodes are joined whatever the condition. HSPICE joins nothing in a branch that it does not take (decks `connect_if_false`, `connect2_if_false_used`)",
+            self.stmt_places(def, &unknown)
         ))
     }
 

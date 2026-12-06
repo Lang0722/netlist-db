@@ -360,9 +360,30 @@ pub(crate) struct ConnectDef {
     /// The `.alter` block that holds the statement; `None` for the first
     /// run.
     pub(crate) alter: Option<u32>,
-    /// The statement is in a branch of an `.if` block, which the query
-    /// layer does not evaluate (diagnostic `if_block`).
-    pub(crate) in_if: bool,
+    /// The branch of an `.if` block that holds the statement: an index into
+    /// `Netlist::if_branches`. `None`: in no `.if` block.
+    pub(crate) branch: Option<u32>,
+}
+
+impl ConnectDef {
+    /// The statement is in a branch of an `.if` block.
+    pub(crate) fn in_if(&self) -> bool {
+        self.branch.is_some()
+    }
+}
+
+/// A branch of an `.if` block (with the blocks around it) that holds a
+/// `.connect` statement: it is taken when each of its conditions has the
+/// truth it wants (see `Netlist::branch_taken`).
+#[derive(Debug, Clone)]
+pub(crate) struct IfBranch {
+    /// The definition that holds the block.
+    pub(crate) def: DefId,
+    /// The conditions, the outermost block first: the text in the
+    /// parentheses of an `.if` or `.elseif` line, and whether it must be
+    /// true (the branch of the line) or false (an earlier branch of the
+    /// block).
+    pub(crate) conds: Box<[(Box<str>, bool)]>,
 }
 
 /// A definition: the top level ([`ROOT`]) or a `.subckt`/`.macro`.

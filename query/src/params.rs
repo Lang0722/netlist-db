@@ -13,7 +13,9 @@
 //! - `fail`: why a value has none, and whether it may be memoized;
 //! - `scope`: the scopes of a path and the kinds of text;
 //! - `source_t0`: the value of a source function at t=0;
-//! - `reasons` and `fmt`: the texts of the answers.
+//! - `reasons` and `fmt`: the texts of the answers;
+//! - `cond`: the truth of the `.if` conditions of the branches that hold
+//!   `.connect` statements.
 //!
 //! Its clients are the queries [`Netlist::resolve_param`] (`param`),
 //! [`Netlist::resolve_element`] (`element`) and [`Netlist::resolve_model`]
@@ -35,7 +37,8 @@
 //! agree on the size and bin of every MOSFET. Their expression arithmetic
 //! differs in some results (the module doc of `netlist_db::eval` lists
 //! where), and the selector evaluates `.if` conditions where this engine
-//! reads every branch; so the two are kept apart for now.
+//! reads every branch (it evaluates only the conditions of `.connect`
+//! statements, module `cond`); so the two are kept apart for now.
 
 #[cfg(doc)]
 use crate::Netlist;
@@ -43,6 +46,7 @@ use crate::Netlist;
 mod bins;
 mod budget;
 mod cards;
+mod cond;
 mod creation_order;
 mod element;
 mod fail;
