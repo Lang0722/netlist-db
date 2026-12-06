@@ -256,11 +256,20 @@ pub(in crate::parser) fn token(input: LocatedSpan) -> IResult<LocatedSpan, Token
 
 /// One `.option` item: `name`, `name=value`, or `name="string"`
 /// (`sim_dspf="<scope> <file>"`). A string is kept as an `Expr` span
-/// without the quotes.
+/// without the quotes. An item does not start with an operator of a
+/// conditional value (`<`, `>`, `!`, `|`, `:`), so `.option x = a > b`
+/// fails on `> b`, as a `.param` line does (the module doc of `values`, "A
+/// space before an operator"; `.option` was not probed).
 #[inline]
 pub(in crate::parser) fn option(
     i: LocatedSpan,
 ) -> IResult<LocatedSpan, (Span, Option<ValueBuilder>)> {
+    if i.fragment().starts_with(['<', '>', '!', '|', ':']) {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            i,
+            ErrorKind::Verify,
+        )));
+    }
     alt((
         map((name, equal(dquote)), |(k, s)| {
             (k, Some(ValueBuilder::Expr(s.into())))

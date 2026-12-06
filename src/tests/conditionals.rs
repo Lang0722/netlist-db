@@ -160,6 +160,35 @@ async fn an_operator_after_a_space_is_an_error() {
     assert!(printed.contains("ne='c' !='d'"), "{printed}");
 }
 
+/// `.option` and `.model` lines reject an operator after a space as the
+/// probed lines do (not probed): the statement is an error. Without a
+/// space, they read the conditional value.
+#[tokio::test]
+async fn option_and_model_lines_follow() {
+    let text = "* option and model\n\
+        .param a=1 b=2\n\
+        .option o1 = a > b\n\
+        .option o2 = a<b ? 1 : 2\n\
+        .option o3 = a || b\n\
+        .option o4 = a ! b\n\
+        .option o5 = a : b\n\
+        .model m1 nmos level=54 vth0 = a > b ? 0.3 : 0.4\n\
+        .model m2 nmos level=54 vth0 = a >= b\n\
+        .option o6=a<b?1:2 post\n\
+        .model m3 nmos level=54 vth0=a<b?0.3:0.4\n";
+    let (_dir, parsed, files) = parse_deck(&[("deck.sp", text)]).await;
+    let lines = (3..=9).map(|line| diag("Trailing", line));
+    assert_eq!(diagnostics(&parsed), lines.collect::<Vec<_>>());
+    let (ast, _) = files.build(parsed);
+    let printed = format!("{ast}");
+    for item in ["o6='a<b?1:2'", "vth0='a<b?0.3:0.4'"] {
+        assert!(printed.contains(item), "{item} not in:\n{printed}");
+    }
+    for name in ["o1", "o2", "o3", "o4", "o5", "m1 ", "m2 "] {
+        assert!(!printed.contains(name), "{name}: {printed}");
+    }
+}
+
 /// On an element line other than `X`, HSPICE reads a conditional value
 /// without quotes as one word. A word that starts with a number is that
 /// number (decks `ut3_r_number`, `f24_hx_53`, `f24_hx_54`, `f24_hx_59`).

@@ -40,8 +40,8 @@
 //! `ut_compare_ops`, `ut2_logic_nospace`, `ut2_paren_nospace`,
 //! `ut2_nested_else`, `ut2_subckt_nospace`). The parser reads them after
 //! the `=` of every `key=value`, and `.option` and `.model` lines keep them
-//! by choice. An element line other than `X` rejects most of them: see
-//! "Element lines".
+//! by choice (HSPICE was not asked about these two). An element line other
+//! than `X` rejects most of them: see "Element lines".
 //!
 //! # Where a value ends
 //!
@@ -69,9 +69,8 @@
 //! `ut3_and_space`, `ut3_or_space`, `ut3_not_space`, `ut3_colon_space`,
 //! `ut3_x_space`). Other text after the space is not an error: ` * 2` is a
 //! comment (`.param b = a * 2` gives `a`, golden `unquoted_space_val`),
-//! and `.param z = c != d` gives `z` the value `c` (`ut3_ne_space`). A part
-//! with spaces needs parentheses around it, and around the operators next
-//! to it (`(c * 2)`).
+//! and `.param z = c != d` gives `z` the value `c` (`ut3_ne_space`). A
+//! space can stand only inside parentheses: `a>b?(c * 2):d`.
 //!
 //! The parser gives this error as the one of a text that it cannot place:
 //! the value ends at the space, and no item starts with an operator: no
@@ -79,7 +78,9 @@
 //! name, and a word such as `:`, `!` or `||` is a key only before a `=`.
 //! So the statement fails with "text after the end of the statement", and
 //! it gives no value. A `!=` after a space reads as a parameter named `!`,
-//! as before.
+//! as before. `.model` lines read their items as `X` lines do, and a
+//! `.option` item does not start with `<`, `>`, `!`, `|` or `:`, so both
+//! give the same error, by choice.
 //!
 //! # Element lines
 //!
