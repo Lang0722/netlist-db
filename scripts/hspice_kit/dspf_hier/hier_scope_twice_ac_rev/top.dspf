@@ -1,0 +1,21 @@
+*|DSPF 1.5
+*|DESIGN "top"
+*|VENDOR "Synopsys"
+*|PROGRAM "StarRC"
+*|DIVIDER /
+*|DELIMITER :
+*|GROUND_NET VSS
+.SUBCKT top IN OUT VSS
+*|NET XB0/mid 1e-15
+*|I (XB0/RA:B XB0/RA B B 0 0 0)
+*|I (XB0/RB:A XB0/RB A I 0 0 0)
+*|S (XB0/mid:1 0 0)
+R1 XB0/RA:B XB0/mid:1 1e6
+R2 XB0/mid:1 XB0/RB:A 1
+C1 XB0/mid:1 VSS 1e-16
+*
+* Instance Section
+*
+RXB0/RA XB0/RA:A XB0/RA:B 1000
+RXB0/RB XB0/RB:A XB0/RB:B 1000
+.ENDS

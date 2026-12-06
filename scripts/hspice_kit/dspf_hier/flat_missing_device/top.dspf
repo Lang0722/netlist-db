@@ -1,0 +1,32 @@
+*|DSPF 1.5
+*|DESIGN "inv"
+*|VENDOR "Synopsys"
+*|PROGRAM "StarRC"
+*|DIVIDER /
+*|DELIMITER :
+*|GROUND_NET VSS
+.SUBCKT inv A Y VDD VSS
+*|NET Y 1e-15
+*|P (Y O 0 0 0)
+*|I (MN1:D MN1 D B 0 0 0)
+*|I (MP1:D MP1 D B 0 0 0)
+R4 MN1:D Y 20
+R5 MP1:D Y 20
+C3 Y VSS 4e-16
+*|NET ai 2e-15
+*|I (RA:B RA B B 0 0 0)
+*|I (MN1:G MN1 G I 1e-16 0 0)
+*|I (MP1:G MP1 G I 1e-16 0 0)
+*|I (MN9:G MN9 G I 1e-16 0 0)
+*|S (ai:1 0 0)
+R1 RA:B ai:1 10
+R2 ai:1 MN1:G 5
+R3 ai:1 MP1:G 5
+C1 ai:1 VSS 3e-16
+*
+* Instance Section
+*
+RRA A RA:B 1
+MMN1 MN1:D MN1:G VSS VSS nch W=1u L=0.1u
+MMP1 MP1:D MP1:G VDD VDD pch W=2u L=0.1u
+.ENDS
