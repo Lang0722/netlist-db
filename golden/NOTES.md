@@ -706,6 +706,24 @@ The tests in `src/tests/` and `src/eval/tests.rs` name the decks.
   bare `max(...)` on an M line, `1u k^2`, `w=k^2`.
 - A model more than 99 levels above the MOSFET (`d_100`, `rch_100`, `deep200`).
 - Level-specific stops (`mdl_lv49_bins`, `ff_73_*`, `z_w0_lv1`).
+- A `.param` item with no value (kit `scripts/hspice_kit/param_no_value`, run on
+  2026-12-06). HSPICE stops on each form with a syntax error: `.param a` alone
+  (`pn_alone`: `syntax error at or before "a"`), a name alone between two items
+  (`pn_between`) or on a `+` line (`pn_plus_line`), the same with a resistor that
+  reads the name (`pn_used`: HSPICE stops at the `.param` line, so `a` is not 0),
+  `.param a=` (`pn_eq_end`: the error names the tokens of the next line,
+  `".param" "c" "=" "3k"`) and `.param b=2k a= c=3k` (`pn_eq_next`:
+  `Illegal character in statement in column 2 : c=3k`). netlist-db skips the item
+  with the Warning "`.param a` has no value: the parameter is not defined. HSPICE
+  rejects the deck (a syntax error)" (the query tool's Warning `param_no_value`)
+  and reads the other items of the statement. The owner chose this: a deck with
+  such an item still gives its other values. A text that reads the skipped name
+  has no value, and its reason says that HSPICE rejects the deck. A name that does
+  not start with a letter or `_` (`.param 5`), a malformed function
+  (`.param f(x)=`) and a statement that fails after the item stay Errors. Both
+  stop on `.param x = b + c` (`pn_plus_mid`: HSPICE warns `extra '+' found is
+  ignored`, then gives `syntax error at or before "c"`; netlist-db gives the Error
+  "text after the end of the statement").
 
 ### Listings of 0 bytes
 
@@ -1138,7 +1156,6 @@ under GLOBAL with a top-level definition of the name
 - Conditional values without quotes, in the forms that were not probed. The probed forms are findings ("Numbers, units and operators" and "Comments, quotes and continuation lines", decks `ut_*`, `ut2_*` and `ut3_*` of `scripts/hspice_kit/unquoted_ternary/`, round f24). `.option` and `.model` lines read a conditional value with no space as a `.param` line does, and an operator after a space gives the Error `trailing_text` there too. On C, L, V, I, E, F, G, H, D, Q and K lines, and on lines of other letters, a value without quotes that has an operator outside parentheses is the number at its start, else the line gives the Error `trailing_text` and is skipped, as on R and `M` lines. A value with the operators inside parentheses (`r=(a<b?7k:8k)`) is read whole, as before the conditional values. `&&` and `||` in a `?` part give the Error, as a comparison does. The rule is in the module doc of `src/parser/tokens/values.rs`.
 - A `$name` or a `~` in the path of an `.include` or `.lib` line (`.lib '$PDK_DIR/models.lib' tt`, `.include '~/x.inc'`): no deck with one was run. The parser reads the path as written: it replaces no environment variable and no `~`, so a folder that is literally named `$name` is read, and a path that only a variable would complete is the Error `file_unreadable` (its statements are missing). Probes: `scripts/hspice_kit/path_forms/` (`pf_dollar_dir`, `pf_dollar_lib`, `pf_env_unset`, `pf_installdir`, `pf_tilde`).
 - A `;` after the value of an element, and a line that starts with `;`: no deck with one was run. The parser does not read `;` as the start of a comment: the first is the Error "text after the end of the statement", the second a syntax error, and each statement is skipped. Probe: `scripts/hspice_kit/path_forms/pf_semicolon`.
-- A `.param` item with no value: a name alone (`.param a`, `d` of `.param c=1 d e=2`, a name on a `+` line), or a name and `=` with nothing after it (`.param b=`, `.param j =`) or with the next item after it (`f` of `.param f= g=3`: a word that a lone `=` follows is the key of the next item). No deck with one was run (round f4 has one, `ab_short_pa`: `.pa x`, whose listing was not stored). The parser skips the item with the Warning "`.param a` has no value: the parameter is not defined" (the query tool's Warning `param_no_value`) and reads the other items of the statement, which was an Error before ("text after the end of the statement") that lost every item of it. A name that does not start with a letter or `_` (`.param 5`), a malformed function (`.param f(x)=`) and a statement that fails after the item stay Errors. A text that reads the skipped name has no value, and its reason says that HSPICE rejects the deck, as for any name that no `.param` defines. A name after a `+` in the middle of a line is not such an item: `.param x = a + b` is arithmetic with spaces, which the value grammar does not read without quotes, and stays the Error (as `x = a + 2` and `x = a - b`); a `+` that starts a line continues the statement, so the name after it is an item. Probes: `scripts/hspice_kit/param_no_value/` (`pn_alone`, `pn_eq_end`, `pn_between`, `pn_plus_line`, `pn_eq_next`, `pn_used`, `pn_plus_mid`).
 - A quoted TC1 or TC2 after an R, C or L value (`R1 a b 1k '0.004'`, also on `+` lines), in the forms that were not probed (Task 8): the parser keeps it as an expression, as for the probed quoted TC2 after a parameter name (`quoted_plus_tc`). An unquoted expression there (`R1 a b 1k a*2`) is still the Error `bad_positional`.
 - A statistical function (`agauss`, `gauss`, `aunif`, `unif`) in an `X` line override (`x1 a b cell w='agauss(1,0.1,3)'`): Task 8 reads it as an element expression, so it has no value, as in `stat_direct`. Only a `.param` (`stat_nominal`, the nominal value with a caveat) and an element value (`stat_direct`) were probed.
 - The `.model` card of an R, C or L line (Task 8): a card is visible from the definition that holds the line, from each definition that it is written inside, and from the top level, as for the definition of an `X` line (Task 7). Only top-level cards were probed (`res_model`).

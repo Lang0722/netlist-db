@@ -411,10 +411,12 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   `golden/NOTES.md`, "Choices not probed".
 - A `.param` item with a name and no value (`.param a`, `.param a=`, `a`
   of `.param b=2k a= c=3k`) is skipped with the Warning `param_no_value`,
-  and the other items of its statement are read. HSPICE was not asked
-  about it: `golden/NOTES.md`, "Choices not probed", says what the parser
-  reads, and `scripts/hspice_kit/param_no_value/` holds the decks that
-  would ask.
+  and the other items of its statement are read. HSPICE rejects such a
+  deck with a syntax error, and the warning says so. Reading on is the
+  owner's choice: `golden/NOTES.md`, "Differences that stay: HSPICE stops
+  and netlist-db reads a value", records it, and
+  `scripts/hspice_kit/param_no_value/` holds the decks and HSPICE's
+  listings.
 - Some decks that HSPICE rejects load with no Error. `golden/NOTES.md`,
   "Known differences", lists them with the reason for each. A query that
   reaches such a line usually gives the reason.

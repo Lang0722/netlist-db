@@ -9,9 +9,12 @@
 //! warning and reads the other items (see [`param_assignment`]). A name
 //! after a `+` in the middle of a line is not one (`.param x = a + b` is
 //! arithmetic with spaces, an error as before: the `.param` statement
-//! decides, where it reads the separator). No HSPICE
-//! run has confirmed this choice (`golden/NOTES.md`, "Choices not probed";
-//! probes in `scripts/hspice_kit/param_no_value/`). On element, `X` and
+//! decides, where it reads the separator). HSPICE rejects every such
+//! item with a syntax error, and it stops on `.param x = a + b` too (decks
+//! `pn_*` in `scripts/hspice_kit/param_no_value/`). Reading on is the
+//! owner's choice, and the warning says that HSPICE rejects the deck
+//! (`golden/NOTES.md`, "Differences that stay: HSPICE stops and
+//! netlist-db reads a value"). On element, `X` and
 //! `.subckt` lines and in `.option`, a `key=` with no value is not read
 //! this way: the statement fails there.
 use super::separators::{eq_sep, loss_sep, node_sep, space, trailing_delims};
