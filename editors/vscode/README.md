@@ -12,7 +12,7 @@ server `netlist-lsp` (the crate `lsp/` of this repository, on the parser of
 | Find All References (Shift+F12) | the `X` lines that call a subckt, the devices of a model, the places that read a parameter |
 | Hover | the statement that defines the name; over a node of an `X` line, "pin 2 of `inv`: port `y`"; over a parameter or an element, its values (below) |
 | Values in the text | after a value that is written as an expression, what it evaluates to (`.param half='vdd/2'` shows `= 900m`), where it is one value: at the top level and in a subckt with one instance. Setting `hspiceNetlist.inlayHints.enabled` |
-| Problems | what the parser could not read, with the wrong word underlined where the error is about one word |
+| Problems | what the parser could not read, with the wrong word underlined where the error is about one word; and what the deck has wrong as a whole, once it is evaluated: an `X` line whose subckt nothing defines, a node count that is not the port count of the subckt, a parameter that nothing defines, and the other errors and warnings of `netlist-query` (the name of each kind is shown, e.g. `unresolved_subckt`), at the line of the statement, also in an included file |
 | Colors | comments, dot commands, numbers, strings, `key=` |
 
 Definitions are found through `.include` and `.lib` lines, also in files

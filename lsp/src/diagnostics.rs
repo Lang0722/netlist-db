@@ -1,11 +1,22 @@
-//! The diagnostics of a document: what the parser could not read in it,
-//! each with the text that it is about.
-use crate::deck::Deck;
+//! The diagnostics of a deck: what the parser could not read in a
+//! document, each with the text that it is about, and what the loader of
+//! `netlist-query` found in the deck once it is evaluated (an `X` line
+//! whose subckt nothing defines, a parameter with no definition), each at
+//! the line of its statement.
+use crate::{
+    deck::{Deck, Place},
+    lines::Position,
+    uri,
+};
 use netlist_db::{
     ParseError, ParseErrorInner,
     parse_tree::{ASTBuilder, Segment},
 };
-use std::path::Path;
+use netlist_query::{Level, MAX_LIMIT, Netlist, Page};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Severity {
@@ -20,6 +31,9 @@ pub struct Diagnostic {
     pub start: usize,
     pub end: usize,
     pub severity: Severity,
+    /// The name of the kind of problem, for one that the loader found
+    /// (`unresolved_subckt`)
+    pub code: Option<&'static str>,
     pub message: String,
 }
 
@@ -27,32 +41,117 @@ pub struct Diagnostic {
 /// statements (also in its `.lib` sections), and the include lines whose
 /// file could not be read.
 pub fn diagnostics(deck: &Deck, path: &Path) -> Vec<Diagnostic> {
-    let mut all = Vec::new();
+    let mut errors = Vec::new();
     for file in deck.files_of(path) {
-        collect(deck, file, &deck.parsed.inner[file].1, &mut all);
+        collect(file, &deck.parsed.inner[file].1, &mut errors);
     }
-    all
+    errors
+        .into_iter()
+        .map(|(file, error)| diagnostic(deck, file, error))
+        .collect()
 }
 
-fn collect(deck: &Deck, file: usize, ast: &ASTBuilder, all: &mut Vec<Diagnostic>) {
+/// The errors of the statements of `ast`, of file `file`, and of its
+/// include lines, each with its file
+fn collect<'a>(file: usize, ast: &'a ASTBuilder, all: &mut Vec<(usize, &'a ParseError)>) {
     for segment in &ast.segments {
         match segment {
             Segment::Local(local) => {
-                for error in &local.errors {
-                    all.push(diagnostic(deck, file, error));
-                }
+                all.extend(local.errors.iter().map(|error| (file, error)));
                 for subckt in &local.subckt {
-                    collect(deck, file, &subckt.ast, all);
+                    collect(file, &subckt.ast, all);
                 }
             }
             Segment::Include { res, .. } => {
                 if let Some(Err(error)) = res.get() {
-                    all.push(diagnostic(deck, file, error));
+                    all.push((file, error));
                 }
             }
             Segment::Cond { .. } | Segment::Alter { .. } => {}
         }
     }
+}
+
+/// The most diagnostics of each level that an evaluation shows
+const MAX_LOADED: usize = MAX_LIMIT;
+
+/// The diagnostics of the evaluation `net` of `deck`: the errors and the
+/// warnings of the loader, each at the first line of its statement (the
+/// loader gives a line, not a word). The loader also reports what the
+/// parser could not read: those are left out, the parse of the deck gives
+/// them with their word ([`diagnostics`]). One with no place, or with a
+/// place that the deck does not hold, is at the start of the document of
+/// the deck.
+pub fn loaded_diagnostics(deck: &Deck, net: &Netlist) -> Vec<Diagnostic> {
+    // the lines of the statements with a parser error, by document
+    let mut parsed: HashSet<(&Path, u32)> = HashSet::new();
+    for file in 0..deck.files.len() {
+        let mut errors = Vec::new();
+        collect(file, &deck.parsed.inner[file].1, &mut errors);
+        for (file, error) in errors {
+            if let Some(pos) = error.pos {
+                let offset = pos.start.min(deck.files[file].text.len());
+                let line = deck.position(Place { file, offset }).line;
+                parsed.insert((&deck.files[file].path, line));
+            }
+        }
+    }
+    let root = deck.files_of(&deck.root).next().unwrap_or(0);
+    let mut all = Vec::new();
+    for (level, severity) in [
+        (Level::Error, Severity::Error),
+        (Level::Warning, Severity::Warning),
+    ] {
+        let page = Page {
+            limit: MAX_LOADED,
+            cursor: None,
+        };
+        let Ok(found) = net.diagnostics(Some(level), &page) else {
+            continue;
+        };
+        for found in found.items {
+            let at = found.loc.as_ref().map(|loc| {
+                let path: PathBuf = uri::canonical(Path::new(&loc.file));
+                (path, loc.line.saturating_sub(1))
+            });
+            if let Some((path, line)) = &at
+                && parsed.contains(&(path.as_path(), *line))
+            {
+                continue;
+            }
+            let place = at.as_ref().and_then(|(path, line)| {
+                let position = Position {
+                    line: *line,
+                    character: 0,
+                };
+                deck.locate(path, position)
+            });
+            let (file, start, end, message) = match (place, &found.loc) {
+                (Some(place), _) => {
+                    let text = &deck.files[place.file].text;
+                    let (start, end) = deck.lines(place.file).line_span(text, place.offset);
+                    let line = &text[start..end];
+                    let end = start + line.trim_end().len();
+                    let start = end - line.trim().len();
+                    (place.file, start, end, found.message)
+                }
+                (None, Some(loc)) => {
+                    let message = format!("{}:{}: {}", loc.file, loc.line, found.message);
+                    (root, 0, 0, message)
+                }
+                (None, None) => (root, 0, 0, found.message),
+            };
+            all.push(Diagnostic {
+                file,
+                start,
+                end,
+                severity,
+                code: Some(found.code),
+                message,
+            });
+        }
+    }
+    all
 }
 
 fn diagnostic(deck: &Deck, file: usize, error: &ParseError) -> Diagnostic {
@@ -66,6 +165,7 @@ fn diagnostic(deck: &Deck, file: usize, error: &ParseError) -> Diagnostic {
         } else {
             Severity::Error
         },
+        code: None,
         message: message(deck, file, &error.err),
     }
 }

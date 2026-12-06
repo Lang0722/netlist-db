@@ -31,7 +31,7 @@ pub fn location(deck: &Deck, found: &Found) -> Value {
 }
 
 pub fn diagnostic(deck: &Deck, d: &Diagnostic) -> Value {
-    json!({
+    let mut diagnostic = json!({
         "range": range(deck, d.file, d.start, d.end),
         "severity": match d.severity {
             Severity::Error => 1,
@@ -39,7 +39,11 @@ pub fn diagnostic(deck: &Deck, d: &Diagnostic) -> Value {
         },
         "source": "netlist",
         "message": d.message,
-    })
+    });
+    if let Some(code) = d.code {
+        diagnostic["code"] = json!(code);
+    }
+    diagnostic
 }
 
 /// The `DocumentSymbol` of `symbol`, with its children

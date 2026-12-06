@@ -192,8 +192,11 @@ editor: an outline of the subckts and what they hold, folding of
 `.subckt`, `.if`, `.lib`, `.data` and `.alter` blocks and of statements
 with `+` lines, go to definition (the subckt of an `X` line, the port that
 a node of an `X` line connects, a `.model`, a `.param`, the file of an
-`.include` or `.lib` line), find references, hover, and the parser's
-errors as diagnostics with the wrong word underlined. Definitions are
+`.include` or `.lib` line), find references, hover, and diagnostics: the
+parser's errors with the wrong word underlined, and the errors and
+warnings of the load of `netlist-query` (an `X` line whose subckt nothing
+defines, a node count that is not the port count, a parameter with no
+definition) at the line of their statement. Definitions are
 found through includes, in files that are not open. Over a parameter or
 an element the hover gives its values in each instance, as `netlist-query`
 computes them for the text in the editor, and a value written as an
