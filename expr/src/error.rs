@@ -23,7 +23,7 @@ pub enum EvalError {
     Undefined(String),
     /// Unknown function, or wrong number of arguments.
     BadCall(String),
-    /// The math has no finite result (division by zero, overflow, …).
+    /// The math has no finite result (an overflow, …).
     Domain(String),
 }
 

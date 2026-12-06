@@ -46,7 +46,7 @@
 //! - A value is true from an absolute 1e-28. `!x` is true only for 0.
 //! - The condition of an `.if` line differs, also in the parameters it reads:
 //!   `<` and `>` compare exactly, and any value that is not 0 is true.
-//! - `x/0` is `x*1e28`.
+//! - `x/0` is `x*1e28`, and `0/0` is 0 (decks `eng_div_zero`, `eng_zero_div_zero`).
 //!
 //! Functions and operators at their limits, as measured (deck lists `e*`, `x*`):
 //! - The argument of `exp` stops at 80 at both ends. `sinh` and `cosh` are computed
@@ -74,7 +74,6 @@
 //! results on some inputs, and which of them HSPICE agrees with in each case
 //! is still open. So they are not merged. The differences, here first and
 //! `netlist-expr` second:
-//! - `x/0` is `x*1e28` (`0/0` is 0); it is an error.
 //! - A value is true (for `?:`, `&&`, `||`) from an absolute 1e-28, and in an
 //!   `.if` condition when it is not 0, with `<` and `>` exact there; it is true
 //!   when not 0, and `<`, `>` always have the 1e-13 tolerance.
