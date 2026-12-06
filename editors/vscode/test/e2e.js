@@ -271,6 +271,12 @@ async function main() {
     const joinedText = await page.evaluate(() => [...document.querySelectorAll(".monaco-editor .view-lines .view-line")].map((l) => l.textContent.replace(/ /g, " ")).join("\n"));
     check("a `\\` continued line has its error and its value on its own line", /\[Ln 10, Col 2\]/.test(joinedProblems) && /^  'half\*1k'\s*= 900$/m.test(joinedText), `${joinedProblems.replace(/\s+/g, " ").slice(-60)} | ${(joinedText.match(/.*= 900.*/) || [""])[0]}`);
     await shot("11-joined");
+
+    // 15b. what the evaluation of a deck finds: `x9` of real.sp calls a
+    // subckt that nothing defines (the parser reads the line)
+    const evaluated = joinedProblems.replace(/\s+/g, " ");
+    const fault = (evaluated.match(/`x9`[^\[]*\[Ln \d+, Col \d+\]/) || [""])[0];
+    check("the Problems panel has the fault that the evaluation of the deck finds", /calls subckt `nosuch`/.test(fault) && /unresolved_subckt/.test(fault) && /\[Ln 19, Col 1\]/.test(fault), fault.slice(0, 160) || evaluated.slice(0, 200));
     await run("View: Toggle Panel Visibility");
     await page.locator(".monaco-editor .view-lines").first().click();
     await goto(8, 4);
