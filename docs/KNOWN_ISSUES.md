@@ -8,8 +8,9 @@ the golden case or deck that shows what HSPICE does (`docs/ARCHITECTURE.md`,
 list in the commit that fixes it.
 
 The choices that were made without an HSPICE run are not here: they are in
-`golden/NOTES.md`, "Choices not probed", each with its probe deck, and
-`scripts/hspice_kit/HANDOVER.md` says how to run them.
+`golden/NOTES.md`, "Choices not probed", each with its probe deck. The
+same file says how to run a deck ("The golden cases and how to regenerate
+them").
 
 ## Parser and netlist build (`netlist-db`)
 

@@ -101,6 +101,16 @@ aborts is a result (exit 0). `tools/test_run_hspice.sh` tests these checks
 offline with a stub `prlctl`. `lis2json.py --selftest` prints one `FAIL` line
 per problem and checks every case even when one case raises an error.
 
+The probe decks of `scripts/hspice_kit/` run in the same way: each folder
+holds a `deck.sp`, and `run_hspice.sh <folder>` writes `hspice.lis` next to
+it. On 2026-12-06, ten folders in parallel finished in about 33 s in all.
+`run_hspice.sh` copies only the files at the top of a folder. The two decks
+that need a folder of their own (`path_forms/pf_dollar_dir`,
+`pf_dollar_lib`, a folder named `$pf_dir`) ran with one `prlctl exec ...
+powershell` call that made the folder first. That call writes the `$` of
+the name as `[char]36`, so that no `$` goes through the quoting of
+`prlctl`.
+
 ## Findings (one line each)
 
 Most lines name the golden case (`cases/<case>/`) that shows them. The lines
