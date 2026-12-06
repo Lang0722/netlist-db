@@ -71,10 +71,9 @@ Rules for all tools:
   and `trace_net`, named by the node that HSPICE keeps (in a definition
   with an included DSPF, by the `*|NET` block that holds it);
   `element_info` gives that node as `joined_net` for a pin on a replaced
-  node. The rule
-  is the HSPICE manual's, not measured: a caveat says so. The `.connect`
-  fields (`connects`, `top_level_connects`, `joined_net`) are absent when
-  there is nothing to report.
+  node. The rules were measured in HSPICE; a caveat says how a joined net
+  was read. The `.connect` fields (`connects`, `top_level_connects`,
+  `joined_net`) are absent when there is nothing to report.
 - DSPF names can be paths (`XB0/mid`). With `.option sim_dspf`, a net
   below the scope, or a net that ports join to a net that the file names
   above it, has the parasitics of that `*|NET` block; `parasitics` then

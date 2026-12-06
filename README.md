@@ -390,16 +390,18 @@ handle, and the other tools take it first. See `mcp_server/README.md`.
   or a `.global` name, and an instance of a subckt below the scope that is
   also used elsewhere (it has parasitics only under the scope). StarRC's
   own naming rules were not read.
-- `.connect` follows the HSPICE manual (`node1` replaces `node2`; two
-  ports of one subckt are an Error; nodes of different levels are not
-  allowed), not measured HSPICE runs, and the tool chooses where the
-  manual is silent: the kept name of a chain in each order, ground and
-  `.global` names on either side, a name that nothing uses, `.if`
-  branches (all read), letter case. `.co` to `.connect` are its short
-  forms (measured). Every answer that depends on it says so in a caveat. A
-  `.connect` of an `.alter` block is not applied (answers describe the
-  first run). `golden/NOTES.md`, "Choices not probed", lists each choice;
-  the decks of `scripts/hspice_kit/connect` would settle them.
+- `.connect` follows HSPICE runs (the decks of
+  `scripts/hspice_kit/connect`): a joined net keeps the first node of its
+  first statement, also when that node is ground or a `.global` name; a
+  statement that replaces ground, or that joins two ports of one subckt,
+  is an Error; a name that no element line or port of its level uses
+  joins nothing (a Warning); a statement of an `.if` branch that HSPICE
+  does not take joins nothing; `.co` to `.connect` are its short forms.
+  The tool evaluates the condition of such a branch only at the top
+  level, or when it names no parameter: else it joins the nodes with a
+  caveat. A `.connect` of an `.alter` block is not applied (answers
+  describe the first run). `golden/NOTES.md` has the findings ("Nodes and
+  nets") and the choices that remain ("Choices not probed").
 - A conditional value without quotes (`.param y = a > b ? 10 : 20`) is
   read as the whole expression, but HSPICE was not asked about these forms:
   `golden/NOTES.md`, "Choices not probed", says what the parser reads, and

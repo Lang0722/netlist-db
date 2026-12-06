@@ -296,16 +296,15 @@ fn net_key_of(net: &Netlist, root: u32, cn: &ConnectedNet) -> u32 {
 
 /// What is wrong with the form of a `.connect` statement. When a statement
 /// has more than one of these, it has the first in this order: a statement
-/// that joins nothing joins no ports, and the manual's rejection of two
-/// ports says more than its rule on names with a `.`.
+/// that joins nothing joins no ports, and HSPICE's rejection of two ports
+/// says more than the manual's rule on names with a `.`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ConnectProblem {
     /// Two names that are one node: nothing to join (a Warning of the
     /// lowering, `connect_same_node`).
     SameNode,
-    /// Two ports of the definition: the manual says that HSPICE rejects
-    /// the definition (an Error on instance paths, `connect_ports`, see
-    /// `crate::rejects`).
+    /// Two ports of the definition: HSPICE rejects the deck (an Error on
+    /// instance paths, `connect_ports`, see `crate::rejects`).
     TwoPorts,
     /// A name with a `.`: a node of another level, which the manual
     /// forbids (`node`, the first such name; a Warning of the lowering,

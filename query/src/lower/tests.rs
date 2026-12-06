@@ -2233,7 +2233,7 @@ fn connect_statements() {
 #[test]
 fn connect_forms() {
     // The forms that the manual forbids or that join nothing: each one
-    // diagnostic, at its line (none of them probed). Two ports are an
+    // diagnostic, at its line (decks of `scripts/hspice_kit/connect`). Two ports are an
     // Error of the checks of the rejected forms, on instance paths only
     // (`unused` has no instance); a statement of an `.alter` block, which
     // answers do not apply, gets none.
@@ -2255,7 +2255,7 @@ fn connect_forms() {
     );
     assert_eq!(
         ports[0].2,
-        "`.connect p q` joins two ports of subckt `s`: the HSPICE manual says that it makes the definition repeat a port and that HSPICE rejects it (\"subcircuit definition duplicates node\"). Answers still join the two ports into one net (the rule is the HSPICE manual's, not probed)"
+        "`.connect p q` joins two ports of subckt `s`, which makes the definition repeat a port: HSPICE rejects the deck (\"subcircuit definition has duplicate node\", deck `connect_two_ports` of `scripts/hspice_kit/connect`). Answers still join the two ports into one net"
     );
     // counted in the note of the expanded totals
     assert!(
@@ -2274,13 +2274,13 @@ fn connect_forms() {
     assert!(same.iter().all(|d| d.0 == crate::api::Level::Warning));
     assert_eq!(
         same[1].2,
-        "`.connect` of a node to itself at the top level: it joins nothing, and answers ignore it (the rule is the HSPICE manual's, not probed). Line: `.connect 0 GND`"
+        "`.connect` of a node to itself at the top level: it joins nothing, and answers ignore it, as HSPICE does (decks `connect_same_node`, `connect_case` of `scripts/hspice_kit/connect`). Line: `.connect 0 GND`"
     );
     let hier = diags_of(&net, "connect_hier_name");
     assert_eq!(hier.len(), 1);
     assert_eq!(
         hier[0].2,
-        "`.connect` names `x1.m`, a name with a `.` in subckt `s`: the HSPICE manual allows only nodes of one level (the main circuit or one subckt), so HSPICE can reject it. Answers read `x1.m` as a node name of this level, as written (the rule is the HSPICE manual's, not probed). Line: `.connect n x1.m`"
+        "`.connect` names `x1.m`, a name with a `.` in subckt `s`: the HSPICE manual allows only nodes of one level (the main circuit or one subckt), and HSPICE joins nothing for `.connect m x1.n` at the top level, with no message (deck `connect_hier_name` of `scripts/hspice_kit/connect`). Answers read `x1.m` as a node name of this level, as written, so they join it only when an element line of this level names it. Line: `.connect n x1.m`"
     );
     let form = diags_of(&net, "connect_form");
     assert_eq!(

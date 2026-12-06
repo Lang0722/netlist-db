@@ -1,7 +1,7 @@
 //! Load checks for forms that HSPICE rejects and that parameter resolution
-//! otherwise finds only when a query reaches them, and a `.connect` of two
-//! ports of one definition (which the HSPICE manual says HSPICE rejects;
-//! not probed: see `crate::netkey`, module `connect`). They also give the
+//! otherwise finds only when a query reaches them, and the `.connect`
+//! statements that HSPICE rejects: two ports of one definition, and ground
+//! replaced (see `crate::netkey`, module `connect`). They also give the
 //! Warning of a `.connect` statement that names a node that its
 //! definition does not use, which needs the whole definition. Each check
 //! reads each line once, and only the lines of the first run. An `L` line looks
@@ -17,7 +17,6 @@
 
 use crate::Netlist;
 use crate::api::Level;
-use crate::connect_notes::MANUAL;
 use crate::intern::Sym;
 use crate::model::{
     ConnectDef, Def, DefId, Diag, ElemKind, Element, LocIdx, ModelDef, ParamDef, ROOT,
@@ -221,14 +220,14 @@ fn unused_connect_nodes(net: &Netlist, id: DefId, out: &mut Vec<Diag>) {
     }
 }
 
-/// `.connect` statement `c` of definition `id` joins two of its ports: the
-/// HSPICE manual says that HSPICE rejects the definition. Answers still
-/// join the two ports (see `crate::netkey`).
+/// `.connect` statement `c` of definition `id` joins two of its ports:
+/// HSPICE rejects the deck. Answers still join the two ports (see
+/// `crate::netkey`).
 fn two_ports(net: &Netlist, id: DefId, c: &ConnectDef) -> Diag {
     error(
         "connect_ports",
         format!(
-            "`.connect {} {}` joins two ports of subckt `{}`: the HSPICE manual says that it makes the definition repeat a port and that HSPICE rejects it (\"subcircuit definition duplicates node\"). Answers still join the two ports into one net ({MANUAL})",
+            "`.connect {} {}` joins two ports of subckt `{}`, which makes the definition repeat a port: HSPICE rejects the deck (\"subcircuit definition has duplicate node\", deck `connect_two_ports` of `scripts/hspice_kit/connect`). Answers still join the two ports into one net",
             net.syms.name(c.node1),
             net.syms.name(c.node2),
             net.def_display(id)

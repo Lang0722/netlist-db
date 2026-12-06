@@ -1,5 +1,5 @@
 //! The sentences that answers and diagnostics write about `.connect`: how
-//! they cite its rule ([`RULE`], [`MANUAL`]), and the caveats of a net that
+//! they cite its rule ([`RULE`]), and the caveats of a net that
 //! `.connect` statements join, as `net_info`
 //! ([`Netlist::connect_net_caveats`]), `trace_net`
 //! ([`Netlist::connect_trace_note`]) and `element_info`
@@ -10,8 +10,8 @@
 //! other caveats of the later runs in `crate::other_runs`). The rule
 //! itself is in `crate::netkey` (module `connect`); the diagnostics of the
 //! forms of a statement are written where they are found
-//! (`crate::lower`, `crate::rejects`). Each sentence says where its rule
-//! comes from: a deck that HSPICE ran, or the manual.
+//! (`crate::lower`, `crate::rejects`). Each sentence names the deck that
+//! HSPICE ran for its rule.
 
 use crate::{
     Netlist,
@@ -23,10 +23,6 @@ use crate::{
 
 /// The rule of the kept node, as the caveats of the answers cite it.
 pub(crate) const RULE: &str = "HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks of `scripts/hspice_kit/connect`";
-
-/// How a diagnostic of the form of a `.connect` statement says that its
-/// rule is the manual's.
-pub(crate) const MANUAL: &str = "the rule is the HSPICE manual's, not probed";
 
 /// The most names or lines that one caveat lists.
 const MAX_LISTED: usize = 20;
@@ -86,7 +82,7 @@ impl Netlist {
             out.extend(self.connect_if_caveat(def, cn));
             if asked.dspf {
                 out.push(format!(
-                    "`{}` has a DSPF and `.connect` joins nodes of this net: the answer reads the DSPF nets first and then joins the `.connect` nodes (not probed)",
+                    "`{}` has a DSPF and `.connect` joins nodes of this net: the answer reads the DSPF nets first and then joins the `.connect` nodes (deck `connect_dspf`)",
                     self.def_display(def)
                 ));
             }
@@ -151,7 +147,7 @@ impl Netlist {
         let ports = cn.nodes().iter().filter(|s| d.ports.contains(s)).count();
         if ports > 1 {
             text.push_str(&format!(
-                ". It joins {ports} ports of `{}`, and the HSPICE manual says that HSPICE rejects such a definition (diagnostic `connect_ports`)",
+                ". It joins {ports} ports of `{}`, and HSPICE rejects such a definition (diagnostic `connect_ports`)",
                 self.def_display(def)
             ));
         }

@@ -1,7 +1,8 @@
 //! `.connect`: the statements in `subckt_info` and `summary`, and the nets
-//! that they join in `net_info`, `trace_net` and `element_info`. HSPICE was
-//! not run on these forms: the rules are the manual's (see
-//! `golden/NOTES.md`, "Choices not probed", `.connect`).
+//! that they join in `net_info`, `trace_net` and `element_info`. HSPICE ran
+//! the decks of `scripts/hspice_kit/connect` that the tests name (see
+//! `golden/NOTES.md`, "Nodes and nets"); the rest are the choices of
+//! "Choices not probed", `.connect`.
 
 use netlist_query::{
     ConnectStmt, Level, NetInfo, NetTrace, NetView, Netlist, QueryError, TraceDir,
@@ -356,7 +357,7 @@ fn trace_note_caps_the_nodes() {
 
 #[test]
 fn two_ports_joined() {
-    // the manual: HSPICE rejects the definition; the answer still joins
+    // HSPICE rejects the deck (`connect_two_ports`); the answer still joins
     let (_deck, net) = load_text(
         "two_ports",
         "* t\n.subckt s p q\n.connect p q\nR1 p 0 1\nR2 q 0 1\n.ends\nX1 a b s\n",
@@ -367,7 +368,7 @@ fn two_ports_joined() {
     assert_eq!(q.total, 2);
     assert!(
         connect_caveats(&q.caveats)[1].contains(
-            "It joins 2 ports of `s`, and the HSPICE manual says that HSPICE rejects such a definition (diagnostic `connect_ports`)"
+            "It joins 2 ports of `s`, and HSPICE rejects such a definition (diagnostic `connect_ports`)"
         ),
         "{:?}",
         q.caveats
@@ -592,7 +593,7 @@ fn dspf_and_connect_meet() {
     );
     assert!(
         y.caveats.iter().any(|c| c
-            == "`inv` has a DSPF and `.connect` joins nodes of this net: the answer reads the DSPF nets first and then joins the `.connect` nodes (not probed)"),
+            == "`inv` has a DSPF and `.connect` joins nodes of this net: the answer reads the DSPF nets first and then joins the `.connect` nodes (deck `connect_dspf`)"),
         "{:?}",
         y.caveats
     );
@@ -813,7 +814,7 @@ fn dense_and_sparse_index_join_alike() {
 }
 
 /// The probe decks of `scripts/hspice_kit/connect` load, and give the
-/// answers that its README lists under "Today".
+/// answers that its README lists under "netlist-db": those of HSPICE.
 #[test]
 fn probe_kit_answers() {
     let kit = repo("scripts/hspice_kit/connect");

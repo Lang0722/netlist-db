@@ -1,17 +1,15 @@
 //! The lowering of `.connect` statements, and the Warnings of their forms
 //! for the statements of the first run: a node connected to itself, and a
 //! hierarchical name ([`connect_problem`], which also orders them). Two
-//! ports of one definition, a form that the manual says HSPICE rejects,
-//! is checked with the other rejected forms, on instance paths
-//! (`crate::rejects`). None of these forms was run in HSPICE: the rule of
-//! each is the manual's, as far as it is known (`golden/NOTES.md`,
-//! "Choices not probed", `.connect`; the decks of
-//! `scripts/hspice_kit/connect/` ask HSPICE).
+//! ports of one definition, a form that HSPICE rejects, is checked with
+//! the other rejected forms, on instance paths (`crate::rejects`), and so
+//! are the forms that need the whole definition (a name that it does not
+//! use, ground replaced). HSPICE ran each form (`golden/NOTES.md`, "Nodes
+//! and nets", and the decks of `scripts/hspice_kit/connect/`).
 
 use super::Lower;
 use crate::{
     api::Level,
-    connect_notes::MANUAL,
     model::{ConnectDef, DefId, IfBranch, LocIdx},
     netkey::{ConnectProblem, connect_problem},
     text::line_at,
@@ -118,7 +116,7 @@ impl<'p> Lower<'p> {
             ConnectProblem::SameNode => (
                 "connect_same_node",
                 format!(
-                    "`.connect` of a node to itself {}: it joins nothing, and answers ignore it ({MANUAL})",
+                    "`.connect` of a node to itself {}: it joins nothing, and answers ignore it, as HSPICE does (decks `connect_same_node`, `connect_case` of `scripts/hspice_kit/connect`)",
                     self.net.place(def)
                 ),
             ),
@@ -127,7 +125,7 @@ impl<'p> Lower<'p> {
                 (
                     "connect_hier_name",
                     format!(
-                        "`.connect` names `{node}`, a name with a `.` {}: the HSPICE manual allows only nodes of one level (the main circuit or one subckt), so HSPICE can reject it. Answers read `{node}` as a node name of this level, as written ({MANUAL})",
+                        "`.connect` names `{node}`, a name with a `.` {}: the HSPICE manual allows only nodes of one level (the main circuit or one subckt), and HSPICE joins nothing for `.connect m x1.n` at the top level, with no message (deck `connect_hier_name` of `scripts/hspice_kit/connect`). Answers read `{node}` as a node name of this level, as written, so they join it only when an element line of this level names it",
                         self.net.place(def)
                     ),
                 )
