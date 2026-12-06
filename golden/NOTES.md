@@ -404,6 +404,9 @@ are grouped by topic; within a topic they keep the order in which the probes ran
 - `dspf_backannot`: HSPICE ignores the DSPF's `.SUBCKT` line (warning `1st ".SUBCKT" statement is ignored`). It warns that `*|BUSBIT []` is not recognized.
 - `dspf_backannot`: in a DC-only deck, every net is in the "power rail block". Nets expand only with `.option sim_dspf_rail=on`; without it they are skipped as `skipping power rail net`. With it: 2 nets expanded, 5 R and 3 C written, 5 new nets.
 - `dspf_backannot`: the `sim_dspf` flow writes a different listing ("Advanced Analog Library"). It has no `.op` element listing and no circuit name directory. `expected.json` has `resistors: []`, totals from its `Netlist Statistics` (pre-layout: 2 resistors, 2 MOSFETs), `subckt_instances: null` and `extra.dspf_summary`.
+- The kit `scripts/hspice_kit/dspf_hier` (run on 2026-12-06) asks how P-2019.06 reads DSPF names that are paths below the scope of `.option sim_dspf`. Each of its decks is a pre-layout `top` (`XB0`, `XB1` of `buf`, each with `XI0`, `XI1` of `inv`) and a `top.dspf` with the control block `n1` (a net of `top`) and the block that the deck asks about. A listing answers in its "Parasitic parsing summary" (`Nets expanded`, `error net`, the R and C written, `New net(s)`) and, for a net it does not expand, in a table "The following nets ... were not expanded". `.option node` is ignored in this flow (`Warning: option "NODE" ignored`).
+- `hier_one_level`, `hier_two_levels`, `hier_scope_instance` (kit `dspf_hier`): a `*|NET` name that is a path below the scope is that net of that instance. `*|NET XB0/mid` (one level) expands with the scope the subckt `top` and with the scope the instance `xtop` (`hier_scope_instance`), and `*|NET XB0/XI0/ai` (two levels) with the scope `top`. Each listing has `expanded 2`, `error net 0`, 5 R and 2 C written (all of both blocks) and 5 new nets.
+- `hier_divider`, `hier_case` (kit `dspf_hier`): the divider is the file's `*|DIVIDER` (`*|DIVIDER |` and `*|NET XB0|mid`), and names are matched in any letter case (`*|NET xb0/MID`, `*|I` paths in mixed case). Both expand as `hier_one_level` does.
 
 ## Rejected decks
 
@@ -1133,16 +1136,15 @@ under GLOBAL with a top-level definition of the name
 A DSPF of a hierarchical design names nets and pins by their paths
 (`*|NET XB0/mid`, `*|I (XB0/XI0/MN1:G XB0/XI0/MN1 G …)`): the DSPF grammar
 of the HSPICE User Guide (B-2008.09, "Post-Layout Back-Annotation") lets
-every name be `{path divider} name`. What HSPICE P-2019.06 does with such
-names was not measured: only the flat case is (`dspf_backannot`). The
-conventions of StarRC (the top-most name of a net that crosses levels, the
-element letter in front of a device path in the instance section) were
-not checked against its manual. Each deck named here is a folder of
-`scripts/hspice_kit/dspf_hier/`; `query/tests/dspf.rs` (`dspf_hier_*`,
-`dspf_flat_*`) pins the choices.
+every name be `{path divider} name`. The kit `scripts/hspice_kit/dspf_hier/`
+asked HSPICE P-2019.06 how it reads such names: Findings, DSPF, has its
+answers. The lines here are what no deck of it asks. The conventions of
+StarRC (the top-most name of a net that crosses levels, the element letter
+in front of a device path in the instance section) were not checked
+against its manual. Each deck named here is a folder of the kit;
+`query/tests/dspf.rs` (`dspf_hier_*`, `dspf_flat_*`) pins the choices.
 
-- `.option sim_dspf`: a `*|NET` name that is no net of the scope's definition and holds the divider is a path below the scope: instance names, then a net, resolved through the `X` lines with the binding rule of the walk, and matched below every instance of the scope (`hier_one_level`, `hier_two_levels`, `hier_scope_instance`, `hier_scope_twice`). A name that is a net of the scope as written stays that net, even with the divider (not asked: a pre-layout node written `a/b`). A scope that is a definition binds the `X` lines below it as an instance of it that sees the definitions it is written inside.
-- The divider of each file is its `*|DIVIDER` (`hier_divider`); names are read in any letter case (`hier_case`).
+- `.option sim_dspf`: a `*|NET` name that is no net of the scope's definition and holds the divider is a path below the scope: instance names, then a net, resolved through the `X` lines with the binding rule of the walk (Findings, DSPF: `hier_one_level`), and matched below every instance of the scope (`hier_scope_twice`). A name that is a net of the scope as written stays that net, even with the divider (not asked: a pre-layout node written `a/b`). A scope that is a definition binds the `X` lines below it as an instance of it that sees the definitions it is written inside.
 - A net asked at a level that has no block of its own gets the block of the net above that the ports of the instances on the path join it to: a net that crosses levels has one block, under its top-most name (`hier_net_from_above`). The climb stops at ground and at `.global` names. `Parasitics::dspf_net` and `dspf_scope` say which block and at which level.
 - A definition below the scope has the parasitics at the instances under the scope only; an instance of it elsewhere has none, and `subckt_info` says so in a caveat. `SubcktInfo::parasitics` counts the included DSPF files only, as before (not asked).
 - Each `*|I` record is resolved to an element below the scope and a terminal: HSPICE's default `BA_TERMINAL` names of the guide (M and J: `D`, `G`, `S`, `B`; Q: `C`, `B`, `E`, `S`; R, C and D: `A` or `P`, then `M`, `B`, `C` or `N`, then `S`), a terminal number (assumed), or a port of an `X` line. A path whose first name fails, that holds the divider and whose last name starts with that letter is read without the letter (`MXB0/XI0/MN1` for `XB0/XI0/MN1`, Info `dspf_device_letter`; `hier_device_letter`). Records only report how the file fits; a record that does not resolve gives a warning and changes no parasitics (`hier_missing_instance`).

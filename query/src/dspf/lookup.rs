@@ -185,7 +185,7 @@ impl Netlist {
                 d.file
             ),
             Via::PathBelow => format!(
-                "`{}` names this net `{name}`, a path below {at} (the divider is `{}`): its `*|NET` block is matched through the instances of the path (not probed in HSPICE)",
+                "`{}` names this net `{name}`, a path below {at} (the divider is `{}`): its `*|NET` block is matched through the instances of the path",
                 d.file,
                 d.divider()
             ),

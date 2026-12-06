@@ -102,15 +102,17 @@
 //!
 //! # Names below the scope of `.option sim_dspf`
 //!
-//! Module `back_annotated`; not probed in HSPICE, see `golden/NOTES.md`,
-//! "Choices not probed":
+//! Module `back_annotated`. HSPICE P-2019.06 ran the decks of the kit
+//! `scripts/hspice_kit/dspf_hier` (`golden/NOTES.md`, Findings, DSPF); what
+//! no deck asks is in "Choices not probed", Hierarchical DSPF names:
 //!
 //! - A `*|NET` name that is a net of the scope's definition (a pin or a
 //!   port) is that net, as written, even when it holds the divider (`a/b`
-//!   written in the pre-layout netlist). Else, when it holds the divider,
-//!   it is a path: instance names, then a net (`XB0/XI1/mid`), resolved
-//!   from the scope through the `X` lines with the binding rule of the walk
-//!   ([`crate::paths::PathsBelow`], each prefix once), in any letter case.
+//!   written in the pre-layout netlist; not asked). Else, when it holds the
+//!   divider, it is a path: instance names, then a net (`XB0/XI1/mid`),
+//!   resolved from the scope through the `X` lines with the binding rule
+//!   of the walk ([`crate::paths::PathsBelow`], each prefix once), in any
+//!   letter case (`hier_one_level`, `hier_two_levels`, `hier_case`).
 //!   A scope that is a definition binds as an instance of it that sees the
 //!   definitions it is written inside. The block then belongs to (the
 //!   instance path below the scope, the net of its definition), and
