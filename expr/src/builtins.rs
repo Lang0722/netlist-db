@@ -5,7 +5,8 @@
 //! on (`log(0)` is the logarithm of 1e-28); `pow(x,y)` uses the
 //! integer part of y; `pwr(x,y)` is |x|**y with the sign of x; `nint` rounds
 //! to the nearest integer (`nint(2.5)` = 3); `db(x)` is 20*log10(x); the
-//! trigonometric and hyperbolic functions use radians; `exp`, `sinh` and
+//! trigonometric and hyperbolic functions use radians; `asin` and `acos`
+//! out of range give 0 with a caveat; `exp`, `sinh` and
 //! `cosh` read their argument up to 80 at both ends. The statistical
 //! functions return their nominal (first) argument, as `.op` without Monte
 //! Carlo does. Golden cases `funcs`, `funcs_neg` and `funcs_extra` check
@@ -48,8 +49,8 @@ pub(crate) fn call(name: &str, args: &[f64]) -> Option<Result<(f64, Option<Cavea
         "sin" => one(name, args, f64::sin),
         "cos" => one(name, args, f64::cos),
         "tan" => one(name, args, f64::tan),
-        "asin" => one(name, args, f64::asin),
-        "acos" => one(name, args, f64::acos),
+        "asin" => return Some(in_range(name, args, f64::asin)),
+        "acos" => return Some(in_range(name, args, f64::acos)),
         "atan" => one(name, args, f64::atan),
         "atan2" => two(name, args, f64::atan2),
         "sinh" => one(name, args, |x| (limited_exp(x) - limited_exp(-x)) / 2.0),
@@ -119,6 +120,26 @@ fn one(name: &str, args: &[f64], f: impl Fn(f64) -> f64) -> Result<f64, EvalErro
 
 fn two(name: &str, args: &[f64], f: impl Fn(f64, f64) -> f64) -> Result<f64, EvalError> {
     arity(name, args, 2, 2).map(|()| f(args[0], args[1]))
+}
+
+/// `asin` or `acos` (`f`): 0 with the caveat [`Caveat::ResetToZero`] for
+/// an argument out of -1 to 1, as HSPICE gives it with a warning (decks
+/// `eng_asin_range`, `eng_acos_range`). The model selector gives 0 too.
+fn in_range(
+    name: &str,
+    args: &[f64],
+    f: fn(f64) -> f64,
+) -> Result<(f64, Option<Caveat>), EvalError> {
+    arity(name, args, 1, 1)?;
+    let x = args[0];
+    if x.abs() > 1.0 {
+        let caveat = Caveat::ResetToZero {
+            function: name.to_string(),
+            argument: x,
+        };
+        return Ok((0.0, Some(caveat)));
+    }
+    Ok((f(x), None))
 }
 
 fn statistical(
@@ -261,13 +282,6 @@ mod tests {
         assert!(close(val("db(0.1)"), -20.0));
         assert!(close(val("sin(0)"), 0.0));
         assert!(close(val("COSH(0)"), 1.0));
-        // No finite result: an error, not a number.
-        for src in ["asin(2)", "acos(-1.5)"] {
-            assert!(
-                matches!(eval_str(src, &[]), Err(EvalError::Domain(_))),
-                "{src}"
-            );
-        }
     }
 
     #[test]
@@ -376,6 +390,39 @@ mod tests {
         // error
         assert_eq!(val("exp(1000)"), 80f64.exp());
         assert!((val("exp(1000)") - 5.540e34).abs() <= 1e31);
+    }
+
+    #[test]
+    fn eng_asin_range() {
+        // `asin(2)` is 0, with the warning "Reset value of asin(  2.00) to
+        // zero": deck `eng_asin_range`
+        let reset = |function: &str, argument: f64| Caveat::ResetToZero {
+            function: function.into(),
+            argument,
+        };
+        assert_eq!(
+            eval_str("asin(2)", &[]),
+            Ok((0.0, vec![reset("asin", 2.0)]))
+        );
+        assert_eq!(
+            eval_str("10+asin(-1.5)", &[]),
+            Ok((10.0, vec![reset("asin", -1.5)]))
+        );
+        // in range: the value, with no caveat
+        let (v, caveats) = eval_str("asin(1)", &[]).unwrap();
+        assert!(close(v, std::f64::consts::FRAC_PI_2) && caveats.is_empty());
+    }
+
+    #[test]
+    fn eng_acos_range() {
+        // `acos(-2)` is 0, with the same warning: deck `eng_acos_range`
+        let reset = Caveat::ResetToZero {
+            function: "acos".into(),
+            argument: -2.0,
+        };
+        assert_eq!(eval_str("acos(-2)", &[]), Ok((0.0, vec![reset])));
+        let (v, caveats) = eval_str("acos(-1)", &[]).unwrap();
+        assert!(close(v, std::f64::consts::PI) && caveats.is_empty());
     }
 
     #[test]

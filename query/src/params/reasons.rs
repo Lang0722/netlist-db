@@ -223,6 +223,15 @@ pub(super) fn statistical_nominal(f: &str) -> String {
     )
 }
 
+/// The caveat of `asin` or `acos` (`f`) with the argument `x`, out of -1
+/// to 1, read as 0.
+pub(super) fn reset_to_zero(f: &str, x: f64) -> String {
+    format!(
+        "`{f}({})` is out of its range (-1 to 1): HSPICE reads 0 and gives a warning (deck `eng_{f}_range` of `scripts/hspice_kit/engines`: \"Reset value of {f}(...) to zero\")",
+        fmt_num(x)
+    )
+}
+
 /// The caveat of a text that uses `temper`, from `source`: its value, or
 /// `None` when it has none.
 pub(super) fn uses_temper(value: Option<f64>, source: &str) -> String {

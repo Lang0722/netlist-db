@@ -178,3 +178,29 @@ fn resolve_element_big_deck_fast() {
     assert_eq!(param(&ep, "w").value, Some(1e-6));
     assert!(took.as_millis() < 10, "{took:?}");
 }
+
+/// `asin` and `acos` out of range give 0 with a caveat: HSPICE reads 0 with
+/// the warning "Reset value of asin(  2.00) to zero" (decks
+/// `eng_asin_range`, `eng_acos_range` of `scripts/hspice_kit/engines`).
+#[test]
+fn eng_asin_range() {
+    let (_d, net) = load_text(
+        "eng_asin_range",
+        "* t\n.param z=0\n.param p0 = 'asin(2)' p1 = 'acos(-2)' p2 = 'asin(0.5)'\n\
+         v0 n0 0 'p0'\nr0 n0 0 1k\n.end\n",
+    );
+    for (name, call) in [("p0", "`asin(2)`"), ("p1", "`acos(-2)`")] {
+        let p = net.resolve_param("", name).unwrap();
+        assert_eq!(p.value, Some(0.0), "{name}");
+        assert!(
+            p.caveats
+                .iter()
+                .any(|c| c.contains(call) && c.contains("HSPICE reads 0")),
+            "{name}: {:?}",
+            p.caveats
+        );
+    }
+    let p = net.resolve_param("", "p2").unwrap();
+    approx(p.value.unwrap(), 0.5f64.asin());
+    assert!(p.caveats.is_empty(), "{:?}", p.caveats);
+}

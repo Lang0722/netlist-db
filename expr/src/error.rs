@@ -4,7 +4,8 @@
 
 use std::fmt;
 
-/// A note attached to a value that is a nominal stand-in, not a fixed number.
+/// A note attached to a value: a nominal stand-in, not a fixed number, or
+/// a value that HSPICE gives with a warning.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Caveat {
     /// A statistical function (`agauss`, …) returned its nominal value.
@@ -12,6 +13,11 @@ pub enum Caveat {
     StatisticalNominal(String),
     /// The value uses `temper` (the circuit temperature).
     Temper,
+    /// `asin` or `acos` (`function`) had an `argument` out of -1 to 1 and
+    /// gave 0. HSPICE does so with a warning ("Reset value of asin(  2.00)
+    /// to zero", decks `eng_asin_range`, `eng_acos_range` of
+    /// `scripts/hspice_kit/engines`).
+    ResetToZero { function: String, argument: f64 },
 }
 
 /// Why an expression has no value, as the evaluator itself finds it. A
