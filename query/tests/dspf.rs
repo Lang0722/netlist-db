@@ -1138,6 +1138,26 @@ fn dspf_hier_device_letter() {
     );
 }
 
+/// A `*|I` record whose pin names no terminal of its element does not stop
+/// the expansion: the kit deck `hier_pin_unknown` (`XB0/XI1/RA:Q` in
+/// `*|NET XB0/mid`) gives `error net 0`, 5 R written, and no message.
+#[test]
+fn dspf_hier_pin_unknown_is_expanded() {
+    let net = kit_deck("hier_pin_unknown");
+    let mid = par(&net, "xtop.xb0", "mid").unwrap();
+    assert_eq!((mid.r_count, mid.c_count, mid.pins), (3, 1, 4), "{mid:?}");
+    assert_eq!(net.summary().dspf[0].nets_not_expanded, 0);
+    assert_eq!(codes(&net), ["dspf_pin_unknown"]);
+    let d = diag_text(&net, "dspf_pin_unknown");
+    assert!(d.contains("`XB0/XI1/RA:Q` (a resistor with 2 pins"), "{d}");
+    assert!(
+        d.ends_with(
+            ": the pins are not matched. HSPICE expands the net all the same, with no message"
+        ),
+        "{d}"
+    );
+}
+
 /// `post.sp` (the DSPF included as the netlist of `top`) with `edit_dspf`
 /// applied to `top.dspf` and `edit` to `post.sp`.
 fn hier_post(

@@ -99,7 +99,8 @@ fn reason_diag(r: Reason, m: &Misses, place: &FitPlace<'_>) -> Option<Diag> {
                 "name{} a pin that is no terminal of the element (HSPICE's default terminal names of `.option BA_TERMINAL`, or a port of an `X` line)",
                 plural(total, "s", "")
             ),
-            ": the pins are not matched".to_owned(),
+            ": the pins are not matched. HSPICE expands the net all the same, with no message"
+                .to_owned(),
         ),
     };
     Some(Diag {
