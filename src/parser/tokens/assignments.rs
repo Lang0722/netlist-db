@@ -39,8 +39,24 @@ pub(in crate::parser) fn equal<'a, T, F: MyParser<'a, T>>(f: F) -> impl MyParser
     map((loss_sep, char('='), eq_sep, f), |(_, _, _, v)| v)
 }
 
+/// Fails when `i` starts with `<` or `>`: no key starts so. After a value
+/// and a space, the text is a comparison (`.param z = c >= d`), which
+/// HSPICE rejects there (decks `ut2_ge_space`, `ut3_le_space`; the module
+/// doc of `values`). So the items end before it, and the statement fails
+/// on it.
+fn not_comparison(i: LocatedSpan) -> IResult<LocatedSpan, ()> {
+    if i.fragment().starts_with(['<', '>']) {
+        return Err(nom::Err::Error(nom::error::Error::new(
+            i,
+            ErrorKind::Verify,
+        )));
+    }
+    Ok((i, ()))
+}
+
 #[inline]
 pub(in crate::parser) fn key_value(i: LocatedSpan) -> IResult<LocatedSpan, KeyValueBuilder> {
+    let (i, ()) = not_comparison(i)?;
     let (i, (k, _, _, _)) = (name, loss_sep, char('='), eq_sep).parse_complete(i)?;
     let (i, v) = assigned_value(i)?;
     Ok((i, KeyValueBuilder { k, v }))
@@ -59,8 +75,10 @@ enum ParamKey {
 
 impl ParamKey {
     /// The name at the start of `i`, with the group in parentheses right
-    /// after it, when the group closes on its line.
+    /// after it, when the group closes on its line. A word that starts
+    /// with `<` or `>` is no key (see [`not_comparison`]).
     fn read(i: LocatedSpan) -> IResult<LocatedSpan, Self> {
+        let (i, ()) = not_comparison(i)?;
         let (rest, mut k) = name(i)?;
         if rest.fragment().starts_with('(')
             && let Some(len) = balanced_group(rest.fragment())

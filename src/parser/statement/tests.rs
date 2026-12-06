@@ -622,8 +622,9 @@ fn param_item_edges() {
         // a quoted empty value is a value
         (".param q1='' q2=\"\"\n", &["q1=''", "q2=''"]),
         // the values of `values.rs` that hold spaces or operators
-        (".param x1 = a > b ? 1 : 2\n", &["x1='a > b ? 1 : 2'"]),
-        (".param z1 = a >= b\n", &["z1='a'", ">='b'"]),
+        // (an operator after a space: decks `ut_space_all`, `ut2_ge_space`)
+        (".param x1 = a > b ? 1 : 2\n", &[TRAILING]),
+        (".param z1 = a >= b\n", &[TRAILING]),
         (".param z2=a>=b\n", &["z2='a>=b'"]),
         (".param z3=a>b?1:2 z4=1\n", &["z3='a>b?1:2'", "z4=1"]),
         (".param p=max(1k, 3k)\n", &["p='max(1k, 3k)'"]),
@@ -704,10 +705,10 @@ fn param_item_without_value() {
             ".param f(x)='x' a g=1\n",
             &["g=1".into(), "f(x)=x".into(), warn("a", "a")],
         ),
-        // `a >= b` reads as after `=`: `a`, then a parameter `>`
+        // `>=` after a space starts no item (deck `ut2_ge_space`)
         (
             ".param n a >= b\n",
-            &[">='b'".into(), warn("n", "n"), warn("a", "a")],
+            &["error at `.param`: text after the end of the statement".into()],
         ),
         // the statement fails after the item: no warning, an error
         (

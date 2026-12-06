@@ -57,43 +57,47 @@ fn conditionals_without_spaces() {
     }
 }
 
+/// A space outside parentheses ends a conditional value, as it ends any
+/// value without quotes: HSPICE rejects an operator after it (decks
+/// `ut_space_qc`, `ut_space_all`, `ut_logic_ops`, `ut_nested`,
+/// `ut_paren_cond`, `ut_eq_sep`, `ut_arith_space`). The statement fails on
+/// the text that is left.
 #[test]
-fn conditionals_with_spaces() {
+fn a_space_ends_a_conditional() {
     for (s, value, rest) in [
-        ("a > b ? 10 : 20", "a > b ? 10 : 20", ""),
-        ("a > b ? 10 : 20 c=1", "a > b ? 10 : 20", " c=1"),
-        ("a>b ? 1:2", "a>b ? 1:2", ""),
-        ("a>b? 1 :2", "a>b? 1 :2", ""),
-        ("a\t>\tb\t?\t1\t:\t2", "a\t>\tb\t?\t1\t:\t2", ""),
-        ("a == b ? 1 : 2 $ c", "a == b ? 1 : 2", " $ c"),
-        ("a <= b && c != d ? 1 : 2", "a <= b && c != d ? 1 : 2", ""),
-        ("a > b ? 1 : c > d ? 2 : 3", "a > b ? 1 : c > d ? 2 : 3", ""),
-        ("(a > b) ? 1 : 2", "(a > b) ? 1 : 2", ""),
-        ("a > b ? (c * 2) : d", "a > b ? (c * 2) : d", ""),
-        ("a && ! b ? 1 : 2", "a && ! b ? 1 : 2", ""),
-        ("a > b ? max(a, b) : 0", "a > b ? max(a, b) : 0", ""),
-        // a part ends at a space: ` * 2` is what follows the value
-        ("a < b ? c : d * 2", "a < b ? c : d", " * 2"),
-        ("a > b ? 1 : 2 \r\n", "a > b ? 1 : 2", " \r\n"),
+        ("a > b ? 10 : 20", "a", " > b ? 10 : 20"),
+        ("a>b ? 1:2", "a>b", " ? 1:2"),
+        ("a>b? 1 :2", "a>b", "? 1 :2"),
+        ("a<b ?5k: 6k", "a<b", " ?5k: 6k"),
+        ("a\t>\tb\t?\t1\t:\t2", "a", "\t>\tb\t?\t1\t:\t2"),
+        ("a == b ? 1 : 2 $ c", "a", " == b ? 1 : 2 $ c"),
+        ("a < b && ! z0 ? 7k : 8k", "a", " < b && ! z0 ? 7k : 8k"),
+        ("(a < b) ? 3k : 4k", "(a < b)", " ? 3k : 4k"),
+        ("a > b ? (c * 2) : d", "a", " > b ? (c * 2) : d"),
+        ("a&&! b", "a", "&&! b"),
+        ("a>b?1:2 ? 3 : 4", "a>b?1:2", " ? 3 : 4"),
+        ("a>b?1:2 > c d", "a>b?1:2", " > c d"),
+        // a group in parentheses holds spaces
+        ("a>b?max(a, b):0", "a>b?max(a, b):0", ""),
+        ("a>b?(c * 2):d", "a>b?(c * 2):d", ""),
+        ("a>b?1:2 \r\n", "a>b?1:2", " \r\n"),
     ] {
         assert_eq!(read(s), Some((value.to_owned(), rest)), "{s:?}");
     }
 }
 
 /// A text that is not a conditional as a whole: its longest beginning
-/// without spaces that is one, else the value read before conditionals.
-/// The text after it is what the statement cannot place, as before.
+/// that is one, else the value read before conditionals. The text after
+/// it is what the statement cannot place, as before.
 #[test]
 fn texts_that_are_not_read_whole() {
     for (s, value, rest) in [
-        // spaces, but no `?`: the text after the space can be read today
-        // (`.param x = a >= b` defines `>`)
+        // spaces
         ("a > b", "a", " > b"),
         ("a >= b", "a", " >= b"),
         ("a>b && c", "a>b", " && c"),
         ("!a && b", "!a", " && b"),
         // arithmetic with spaces in a part
-        ("a > b ? c * 2 : d", "a", " > b ? c * 2 : d"),
         ("a>b?c * 2:d", "a>b", "?c * 2:d"),
         // a `?` with no `:`, an operator with no part after it
         ("a>b?1", "a>b", "?1"),
@@ -105,9 +109,10 @@ fn texts_that_are_not_read_whole() {
         ("a>b?'x':y", "a>b", "?'x':y"),
         ("'a'>b?1:2", "a", ">b?1:2"),
         ("agauss(0,0,'2')>1?1:2", "agauss(0,0,'2')", ">1?1:2"),
-        // the next `+` line
+        // the next `+` line (deck `ut_plus_line`)
         ("a > b ?\n+ 10 : 20", "a", " > b ?\n+ 10 : 20"),
         ("a>b?\n+1:2", "a>b", "?\n+1:2"),
+        ("a<b?3k\n+ :4k", "a<b", "?3k\n+ :4k"),
         // not operators
         ("a=b", "a", "=b"),
         ("a&b", "a", "&b"),
@@ -130,13 +135,9 @@ fn edges_of_the_grammar() {
         // a `:` with no `?` before it, and a `?` that is still open
         ("a>b:c", "a>b", ":c"),
         ("a?b?c:d", "a", "?b?c:d"),
-        // a whole conditional without spaces, then operators with spaces:
-        // the value goes on while it stays whole
-        ("a>b?1:2 ? 3 : 4", "a>b?1:2 ? 3 : 4", ""),
-        ("a>b?1:2 > c d", "a>b?1:2 > c", " d"),
         ("a>b?1:2>", "a>b?1:2", ">"),
-        // `!`: with spaces, many, and before `=`
-        ("! !a?1:2", "! !a?1:2", ""),
+        // `!`: many, and before `=`
+        ("!!a?1:2", "!!a?1:2", ""),
         ("a&&!=b", "a", "&&!=b"),
         // the text after an operator is not a part
         ("a>*b", "a", ">*b"),
@@ -148,8 +149,7 @@ fn edges_of_the_grammar() {
         ("a&&&b", "a", "&&&b"),
         // `$` in a name inside a part
         ("a>b$c?1:2", "a>b$c?1:2", ""),
-        // CR is a space; a space that is not ASCII is not
-        ("a\r>\rb\r?\r1\r:\r2", "a\r>\rb\r?\r1\r:\r2", ""),
+        // a space that is not ASCII ends the value too
         ("a\u{a0}>b?1:2", "a", "\u{a0}>b?1:2"),
         // a first part in double quotes, or that goes on on a `+` line
         ("\"a\">b?1:2", "a", ">b?1:2"),
@@ -158,14 +158,13 @@ fn edges_of_the_grammar() {
         assert_eq!(read(s), Some((value.to_owned(), rest)), "{s:?}");
     }
     assert_eq!(read("!!=a"), None);
-    // a first part in parentheses (an `M` line), with spaces around the
-    // operators
+    // a first part in parentheses (an `M` line): a space ends the value
     let end = |s: &str| {
         conditional_value(span(s, 0))
             .ok()
             .map(|(rest, _)| s.len() - rest.fragment().len())
     };
-    assert_eq!(end("(a>b) ? 1u : 2u w=1u"), Some(15));
+    assert_eq!(end("(a>b) ? 1u : 2u w=1u"), None);
     assert_eq!(end("(a>b)>c w=1u"), Some(7));
     assert_eq!(end("(a>b) > c w=1u"), None);
 }

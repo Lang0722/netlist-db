@@ -14,7 +14,7 @@ Concurrent/Parallel SPICE (HSPICE) parser.
 + Units system
 + Circular definition detection
 + HSPICE expressions and parameters, evaluated through the subckt hierarchy (`eval`)
-+ Conditional values without quotes after `key=`: `.param x=a>b?1:2`, `.param y = a > b ? 10 : 20` (spaces only around the operators of a value with a `?`)
++ Conditional values without quotes after `key=`: `.param x=a>b?1:2`, `.param y = a>b?10:20` (as HSPICE, no space inside the value: `.param y = a > b ? 10 : 20` is an error)
 + HSPICE's model selector: the model bin (`nch.1`, `nch.2`, ...) each MOSFET uses (`models`)
 
 ## Model selection
