@@ -105,10 +105,14 @@ pub(crate) struct Counts {
     pub(crate) forms: usize,
     /// The `.connect` statements of two ports (`connect_ports`).
     pub(crate) connect_ports: usize,
+    /// The `.connect` statements that replace ground (`connect_ground`).
+    pub(crate) connect_ground: usize,
 }
 
 /// Adds the diagnostics of the checks to `diags` (Errors, then the
-/// Warnings `connect_unused`) and returns the counts of the Errors. `on_path`: an instance path from the root reaches
+/// Warnings `connect_unused`) and returns the counts of the Errors. The
+/// `.connect` Errors are two ports (`connect_ports`) and ground replaced
+/// (`connect_ground`). `on_path`: an instance path from the root reaches
 /// the definition. `names`: the checks of undefined names are on. A load
 /// Error can skip a statement that defines a name (golden
 /// `brace_quoted_param`), and the loader does not read a `.prot` region
@@ -135,6 +139,7 @@ pub(crate) fn check(
     let top_names: FxSet<Sym> = root.params.iter().map(|p| p.name).collect();
     let mut cards = Cards::default();
     let mut connect_ports = 0;
+    let mut connect_ground = 0;
     let mut warnings = Vec::new();
     for (i, d) in net.defs.iter().enumerate() {
         let id = DefId(i as u32);
@@ -165,10 +170,15 @@ pub(crate) fn check(
                 connect_ports += 1;
             }
         }
+        for &(i, kept) in net.connect_outcome(id).map_or(&[][..], |u| u.ground_lost()) {
+            out.push(ground_lost(net, id, &d.connects[i as usize], kept));
+            connect_ground += 1;
+        }
     }
     let counts = Counts {
-        forms: out.len() - connect_ports,
+        forms: out.len() - connect_ports - connect_ground,
         connect_ports,
+        connect_ground,
     };
     diags.append(&mut out);
     diags.append(&mut warnings);
@@ -218,6 +228,24 @@ fn two_ports(net: &Netlist, id: DefId, c: &ConnectDef) -> Diag {
             net.syms.name(c.node1),
             net.syms.name(c.node2),
             net.def_display(id)
+        ),
+        c.loc,
+    )
+}
+
+/// `.connect` statement `c` of definition `id` makes ground part of a net
+/// that keeps the node with key `kept`: HSPICE replaces ground, finds no
+/// element on it, and rejects the deck. Answers read the net as ground
+/// (see `crate::netkey`).
+fn ground_lost(net: &Netlist, id: DefId, c: &ConnectDef, kept: u32) -> Diag {
+    error(
+        "connect_ground",
+        format!(
+            "`.connect {} {}` {} joins ground to a net that keeps the name `{}`: HSPICE replaces ground by that node (\"Node 0 is replaced by node n\") and rejects the deck (\"No connections on ground node\", decks `connect_ground_second`, `connect3_ground_joins_group` of `scripts/hspice_kit/connect`). Ground is kept only as the first node of the first statement of its net. Answers read the net as ground",
+            net.syms.name(c.node1),
+            net.syms.name(c.node2),
+            net.place(id),
+            net.syms.name(Sym(kept))
         ),
         c.loc,
     )

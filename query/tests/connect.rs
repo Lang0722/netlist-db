@@ -187,10 +187,13 @@ fn kept_node_by_statement_order() {
 
 #[test]
 fn ground_and_global_keep_their_names() {
-    // a name of ground makes the joined net ground, on either side
-    for (name, stmt) in [
-        ("ground_first", ".connect 0 n\n"),
-        ("ground_second", ".connect n gnd\n"),
+    // a name of ground makes the joined net ground, on either side; but
+    // HSPICE rejects the deck when ground is not the first node of the
+    // first statement of the net (decks `connect_ground_first`,
+    // `connect_ground_second`)
+    for (name, stmt, rejected) in [
+        ("ground_first", ".connect 0 n\n", false),
+        ("ground_second", ".connect n gnd\n", true),
     ] {
         let (_deck, net) = load_text(name, &format!("* t\n{stmt}R1 n x 1\nR2 x 0 1\n"));
         let n = info(&net, "", "n");
@@ -203,9 +206,27 @@ fn ground_and_global_keep_their_names() {
             "{c:?}"
         );
         assert!(
-            c[1].contains("A name of ground makes the joined net ground, whichever side of `.connect` ground is on (not probed)"),
+            c[1].contains(
+                "A name of ground makes the joined net ground (deck `connect_ground_first`)"
+            ),
             "{c:?}"
         );
+        assert_eq!(c[1].contains("HSPICE replaces ground"), rejected, "{c:?}");
+        let errors = with_code(&net, "connect_ground");
+        assert_eq!(errors.len(), usize::from(rejected), "{name}");
+        if rejected {
+            assert_eq!(errors[0].level, Level::Error);
+            assert_eq!(
+                errors[0].message,
+                "`.connect n gnd` at the top level joins ground to a net that keeps the name `n`: HSPICE replaces ground by that node (\"Node 0 is replaced by node n\") and rejects the deck (\"No connections on ground node\", decks `connect_ground_second`, `connect3_ground_joins_group` of `scripts/hspice_kit/connect`). Ground is kept only as the first node of the first statement of its net. Answers read the net as ground"
+            );
+            assert!(
+                net.summary().expanded_note.is_some_and(|n| n.contains(
+                    "caveat: 1 `.connect` statement on instance paths replaces ground by another node, and HSPICE rejects the deck (diagnostic `connect_ground`)"
+                )),
+                "{name}"
+            );
+        }
         // asked by a name of ground: shown as asked
         assert_eq!(info(&net, "", "GND").net, "GND");
     }
@@ -757,7 +778,7 @@ fn probe_kit_answers() {
         ("connect2_group_sizes", "e", "a"),
         ("connect_repeated", "b", "a"),
         ("connect_ground_first", "n", "0"),
-        ("connect_ground_second", "n", "0"),
+        ("connect3_ground_group_second", "b", "0"),
         ("connect_if_false", "b", "a"),
         ("connect_if_true", "b", "a"),
         ("connect_short_form", "b", "a"),
@@ -813,6 +834,13 @@ fn probe_kit_answers() {
         ["connect_unused", "connect_unused"]
     );
     assert_eq!(info(&deck("connect3_used_by_x"), "", "b").net, "a");
+    // ground replaced: HSPICE rejects the deck; the answers read ground
+    for name in ["connect_ground_second", "connect3_ground_joins_group"] {
+        let net = deck(name);
+        assert_eq!(codes(&net), ["connect_ground"], "{name}");
+        assert!(info(&net, "", "a").is_ground == (name != "connect_ground_second"));
+    }
+    assert!(info(&deck("connect_ground_second"), "", "n").is_ground);
     // the `.alter` statement is not applied
     let alter = deck("connect_alter");
     assert_eq!(info(&alter, "", "cc").total, 1);

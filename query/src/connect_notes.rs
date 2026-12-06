@@ -119,7 +119,12 @@ impl Netlist {
             cn.nodes().len()
         );
         if nets.is_ground(asked.key) {
-            text.push_str(". A name of ground makes the joined net ground, whichever side of `.connect` ground is on (not probed)");
+            text.push_str(
+                ". A name of ground makes the joined net ground (deck `connect_ground_first`)",
+            );
+            if cn.ground_lost() {
+                text.push_str(", but ground is not the first node of the first statement of this net, so HSPICE replaces ground and rejects the deck (diagnostic `connect_ground`)");
+            }
         } else if nets.is_global(asked.key) {
             text.push_str(&format!(
                 ". The kept name `{shown}` is a `.global` name, so the joined net is that `.global` net (deck `connect3_global_first`)"

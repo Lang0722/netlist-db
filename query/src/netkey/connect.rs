@@ -28,6 +28,15 @@
 //! (`.connect a a`, `.connect A a`: names are read in any letter case),
 //! changes nothing.
 //!
+//! Ground follows the same rule: `.connect 0 n` makes `n` ground
+//! (`connect_ground_first`), and so does `.connect b a` after `.connect 0
+//! a` (`connect3_ground_group_second`). But when ground is not the kept
+//! name of its net (`.connect n 0`, or `.connect a b` then `.connect 0
+//! a`), HSPICE replaces ground, finds no element on it, and rejects the
+//! deck (`connect_ground_second`, `connect3_ground_joins_group`). Such a
+//! statement is marked ([`ConnectUnion::ground_lost`]); the answers read
+//! the net as ground all the same.
+//!
 //! A net with a name of ground is ground. Else the kept name says what the
 //! net is, also in a subckt (measured): a `.global` name kept makes the
 //! net that `.global` net (`connect3_global_first`, and
@@ -81,6 +90,9 @@ pub(crate) struct ConnectUnion {
     /// The first-run statements that name a node that the definition does
     /// not use: (index into `Def::connects`, the first such node).
     unused: Vec<(u32, Sym)>,
+    /// The statements that make ground part of a net that keeps another
+    /// name: (index into `Def::connects`, the key of that name).
+    ground_lost: Vec<(u32, u32)>,
 }
 
 /// One net that `.connect` statements join.
@@ -88,6 +100,7 @@ pub(crate) struct ConnectUnion {
 pub(crate) struct ConnectedNet {
     nodes: Vec<Sym>,
     stmts: Vec<u32>,
+    ground_lost: bool,
 }
 
 impl ConnectedNet {
@@ -101,6 +114,12 @@ impl ConnectedNet {
     /// in document order.
     pub(crate) fn stmts(&self) -> &[u32] {
         &self.stmts
+    }
+
+    /// It holds ground and keeps another name: HSPICE rejects the deck
+    /// (the answers read it as ground).
+    pub(crate) fn ground_lost(&self) -> bool {
+        self.ground_lost
     }
 }
 
@@ -197,7 +216,12 @@ impl ConnectUnion {
                     nodes.push((k, s));
                 }
             }
+            let ground_kept = sets.find(GROUND_KEY) == GROUND_KEY;
             sets.connect(k1, k2);
+            let root = sets.find(GROUND_KEY);
+            if ground_kept && root != GROUND_KEY {
+                union.ground_lost.push((i as u32, root));
+            }
             joins.push((i as u32, k1));
         }
         let mut by_root: FxMap<u32, ConnectedNet> = FxMap::default();
@@ -211,8 +235,9 @@ impl ConnectUnion {
                 .stmts
                 .push(i);
         }
-        for (root, cn) in by_root {
+        for (root, mut cn) in by_root {
             let key = net_key_of(net, root, &cn);
+            cn.ground_lost = key == GROUND_KEY && root != GROUND_KEY;
             for &s in &cn.nodes {
                 let k = net.net_key(s);
                 if k != key {
@@ -234,6 +259,13 @@ impl ConnectUnion {
     /// ignores them.
     pub(crate) fn unused(&self) -> &[(u32, Sym)] {
         &self.unused
+    }
+
+    /// The statements that make ground part of a net that keeps another
+    /// name: (index into `Def::connects`, the key of that name). HSPICE
+    /// rejects the deck.
+    pub(crate) fn ground_lost(&self) -> &[(u32, u32)] {
+        &self.ground_lost
     }
 
     /// The key of the joined net of a node with key `k` (`k` itself when no
@@ -422,5 +454,25 @@ mod tests {
             ["vss", "m", "vss", "vss"]
         );
         assert_eq!(kept(&["vdd 0"], &["vdd"], &names), ["n", "m", "0", "vss"]);
+    }
+
+    #[test]
+    fn ground_replaced_is_marked() {
+        // decks `connect_ground_first`, `connect_ground_second`,
+        // `connect3_ground_joins_group`, `connect3_ground_group_second`
+        let lost = |stmts: &[&str]| {
+            let (net, u) = union(stmts, &[]);
+            u.unwrap()
+                .ground_lost
+                .iter()
+                .map(|&(i, k)| (i, net.syms.name(crate::intern::Sym(k)).to_owned()))
+                .collect::<Vec<_>>()
+        };
+        assert!(lost(&["0 n"]).is_empty());
+        assert!(lost(&["0 a", "b a"]).is_empty());
+        assert_eq!(lost(&["n 0"]), [(0, "n".to_owned())]);
+        assert_eq!(lost(&["a b", "0 a"]), [(1, "a".to_owned())]);
+        // once only
+        assert_eq!(lost(&["a b", "0 a", "c 0"]), [(1, "a".to_owned())]);
     }
 }
