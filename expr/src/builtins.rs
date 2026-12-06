@@ -3,7 +3,8 @@
 //! Semantics follow the HSPICE built-in function table: `sqrt`, `log`,
 //! `log10` and `db` use |x| and keep the sign of x, and read |x| from 1e-28
 //! on (`log(0)` is the logarithm of 1e-28); `pow(x,y)` uses the
-//! integer part of y; `pwr(x,y)` is |x|**y with the sign of x; `nint` rounds
+//! integer part of y; `pwr(x,y)` is |x|**y with the sign of x; both are 0
+//! for a zero base; `nint` rounds
 //! to the nearest integer (`nint(2.5)` = 3); `db(x)` is 20*log10(x); the
 //! trigonometric and hyperbolic functions use radians; `asin` and `acos`
 //! out of range give 0 with a caveat; `exp`, `sinh` and
@@ -60,8 +61,12 @@ pub(crate) fn call(name: &str, args: &[f64]) -> Option<Result<(f64, Option<Cavea
         "acosh" => one(name, args, f64::acosh),
         "atanh" => one(name, args, f64::atanh),
         "sgn" => one(name, args, |x| if x == 0.0 { 0.0 } else { x.signum() }),
-        "pow" => two(name, args, |x, y| x.powf(y.trunc())),
-        "pwr" => two(name, args, |x, y| x.signum() * x.abs().powf(y)),
+        // (both 0 for a zero base, as measured: decks `eng_pow_zero`,
+        // `eng_pow_zero_neg`)
+        "pow" => two(name, args, |x, y| zero_base(x, || x.powf(y.trunc()))),
+        "pwr" => two(name, args, |x, y| {
+            zero_base(x, || x.signum() * x.abs().powf(y))
+        }),
         "sign" => two(name, args, |x, y| if y < 0.0 { -x.abs() } else { x.abs() }),
         "fmod" => two(name, args, |x, y| x % y),
         "hypot" => two(name, args, f64::hypot),
@@ -97,6 +102,13 @@ const LOG_FROM: f64 = 1e-28;
 fn signed_log(x: f64, log: fn(f64) -> f64) -> f64 {
     let y = log(x.abs().max(LOG_FROM));
     if x < 0.0 { -y } else { y }
+}
+
+/// 0 for a zero base `x`, else `f()`: `pow(0,y)` and `pwr(0,y)` are 0 for
+/// every `y`, also 0 and -1, as for `**` (golden `ops2`). The model
+/// selector does the same.
+fn zero_base(x: f64, f: impl FnOnce() -> f64) -> f64 {
+    if x == 0.0 { 0.0 } else { f() }
 }
 
 fn arity(name: &str, args: &[f64], min: usize, max: usize) -> Result<(), EvalError> {
@@ -423,6 +435,32 @@ mod tests {
         assert_eq!(eval_str("acos(-2)", &[]), Ok((0.0, vec![reset])));
         let (v, caveats) = eval_str("acos(-1)", &[]).unwrap();
         assert!(close(v, std::f64::consts::PI) && caveats.is_empty());
+    }
+
+    #[test]
+    fn eng_pow_zero() {
+        // a zero base gives 0: deck `eng_pow_zero` gives 0 for `pow(z,0)`,
+        // `pow(z,2)` and `pwr(z,0)` with `z=0`
+        let z = [("z", 0.0)];
+        for src in [
+            "pow(z,0)",
+            "pow(z,2)",
+            "pwr(z,0)",
+            "pwr(z,0.5)",
+            "pwr(-z,0)",
+        ] {
+            assert_eq!(eval_str(src, &z).unwrap().0, 0.0, "{src}");
+        }
+    }
+
+    #[test]
+    fn eng_pow_zero_neg() {
+        // also for a negative exponent, with no error: deck
+        // `eng_pow_zero_neg` gives 0 for `pow(z,-1)`
+        let z = [("z", 0.0)];
+        for src in ["pow(z,-1)", "pwr(z,-1)", "pow(z,-0.5)"] {
+            assert_eq!(eval_str(src, &z).unwrap().0, 0.0, "{src}");
+        }
     }
 
     #[test]

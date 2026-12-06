@@ -55,7 +55,8 @@
 //! - `log`, `log10` and `db` read `|x|` from 1e-28 on, and give the negative of the
 //!   result for `x<0` (also decks `eng_log_zero`, `eng_db_zero`: `db(0)` is -560).
 //! - `asin` and `acos` out of range give 0 (also decks `eng_asin_range`,
-//!   `eng_acos_range`, where HSPICE warns). `pow(0,y)` and `pwr(0,y)` give 0.
+//!   `eng_acos_range`, where HSPICE warns). `pow(0,y)` and `pwr(0,y)` give 0
+//!   (also decks `eng_pow_zero`, `eng_pow_zero_neg`).
 //! - `min` and `max` take exactly two arguments (decks `eng_max_three`,
 //!   `eng_max_one` of `scripts/hspice_kit/engines`).
 //! - `a--b` and `a++b` are an operator and the sign of `b`. Three signs stop.
@@ -81,8 +82,6 @@
 //!   query tool does not evaluate conditions.
 //! - `asin` and `acos` out of range give 0, with no message; 0 with a caveat
 //!   (HSPICE warns).
-//! - `pow(0,y)` and `pwr(0,y)` give 0; `pow(0,0)` is 1 and `pow(0,-1)` an error.
-//!   (The operator `**` gives 0 for a zero base in both.)
 //! - A statistical function evaluates only its first argument; it evaluates
 //!   all, and checks their number.
 //! - A result that is not finite is an error at the end only; at each step.

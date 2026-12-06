@@ -23,8 +23,8 @@
 //! The query tool (`netlist-query`) evaluates expressions with this crate.
 //! The model selector of `netlist-db` has its own expression parser and
 //! arithmetic (`src/eval/` in the repository), and the two are kept apart
-//! on purpose for now: they give different results on some inputs (`pow`
-//! of a zero base, `min`/`max` of more
+//! on purpose for now: they give different results on some inputs
+//! (`min`/`max` of more
 //! than two arguments, quotes and continuation lines in the grammar), and
 //! which one HSPICE agrees with in each case is still open. The module doc
 //! of `netlist_db::eval` lists the differences one by one. A change to a
