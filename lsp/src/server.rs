@@ -30,7 +30,7 @@ use crate::{
 };
 use serde_json::{Value, json};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     io::{self, BufRead, Write},
     panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
@@ -832,13 +832,14 @@ impl Server {
         if !with_declaration {
             declarations.clear();
         }
-        // (two decks that hold one file give its places twice)
-        let mut all: Vec<Value> = Vec::new();
-        for location in declarations.into_iter().chain(uses) {
-            if !all.contains(&location) {
-                all.push(location);
-            }
-        }
+        // (two decks that hold one file give its places twice; each one
+        // is looked up by its text: a subckt can have 100000 uses)
+        let mut seen: HashSet<String> = HashSet::new();
+        let all = declarations
+            .into_iter()
+            .chain(uses)
+            .filter(|location| seen.insert(location.to_string()))
+            .collect();
         Ok(Value::Array(all))
     }
 

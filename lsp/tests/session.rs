@@ -1795,3 +1795,27 @@ fn the_uses_of_the_name_under_the_cursor_are_marked() {
     assert_eq!(marks(port), [(2, 12, 3), (3, 5, 2), (4, 3, 2)]);
     assert_eq!(a.result(nothing), &Value::Null);
 }
+
+/// The uses of a subckt with many `X` lines come in a time that grows
+/// with their number, not with its square: each place is given once, and
+/// is looked up by its text, not compared with every place before it.
+#[test]
+fn many_uses_of_a_name_are_listed_in_time() {
+    let folder = Folder::new("many_uses");
+    let top = folder.uri("top.sp");
+    let lines = 30_000;
+    let mut text = String::from("* many uses\n.subckt cell a b\nr1 a b 1k\n.ends\n");
+    for n in 0..lines {
+        writeln!(text, "x{n} n{n} out cell").unwrap();
+    }
+    text.push_str(".end\n");
+    let mut s = Session::default();
+    s.open(&top, &text);
+    let uses = s.at("textDocument/references", &top, 1, 9);
+    let started = std::time::Instant::now();
+    let a = s.run();
+    // the definition, and each X line
+    assert_eq!(a.result(uses).as_array().unwrap().len(), lines + 1);
+    // (30000 places took 66 s when each was compared with all before it)
+    assert!(started.elapsed() < std::time::Duration::from_secs(20));
+}
