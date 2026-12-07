@@ -10,12 +10,16 @@
     "url": "https://github.com/Lang0722/netlist-db"
   },
   "engines": {
-    "vscode": "^1.82.0"
+    "vscode": "^1.74.0"
   },
   "categories": [
     "Programming Languages"
   ],
   "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:spice",
+    "onCommand:hspiceNetlist.restartServer"
+  ],
   "contributes": {
     "languages": [
       {
@@ -86,7 +90,7 @@
     "package": "vsce package"
   },
   "dependencies": {
-    "vscode-languageclient": "^9.0.1"
+    "vscode-languageclient": "^8.1.0"
   },
   "devDependencies": {
     "@vscode/vsce": "^3.2.1"

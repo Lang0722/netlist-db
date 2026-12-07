@@ -21,6 +21,9 @@ finds the names that it does not define in the other decks that are open.
 
 ## Install
 
+The extension needs VS Code 1.74 or later. (It uses version 8 of the
+language client library, the last one for editors before 1.82.)
+
 **A package with the server inside.** The workflow `vsix` of the
 repository (`.github/workflows/vsix.yml`) builds one `.vsix` for each
 platform: `linux-x64` (glibc 2.17 or later: CentOS 7 and later),
