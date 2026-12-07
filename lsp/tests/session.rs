@@ -1488,3 +1488,46 @@ r1 a b 1k
     folds.sort();
     assert_eq!(folds, [(1, 4), (5, 6), (7, 8), (10, 12)]);
 }
+
+/// An editor shows a limited number of folds, and of more it keeps the
+/// first ones. The server gives no more than the limit: the blocks of
+/// the whole text before the statements.
+#[test]
+fn the_folds_are_chosen_for_the_limit_of_the_editor() {
+    let folder = Folder::new("fold_limit");
+    let top = folder.uri("top.sp");
+    let mut text = String::from("* many cells\n");
+    for n in 0..40 {
+        writeln!(text, ".subckt cell{n} a b\nr1 a b\n+ 1k\n.ends").unwrap();
+    }
+    text.push_str(".end\n");
+    let starts = |init: Value| -> Vec<u64> {
+        let mut s = Session::default();
+        s.request("initialize", init);
+        s.open(&top, &text);
+        let folds = s.request(
+            "textDocument/foldingRange",
+            json!({"textDocument": {"uri": top}}),
+        );
+        let a = s.run();
+        let mut starts: Vec<u64> = a
+            .result(folds)
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["startLine"].as_u64().unwrap())
+            .collect();
+        starts.sort();
+        starts
+    };
+    let subckts: Vec<u64> = (0..40).map(|n| 1 + 4 * n).collect();
+    // no limit: each subckt and each statement
+    assert_eq!(starts(json!({})).len(), 80);
+    // the limit that the client prefers: the 40 subckts, to the last one
+    let client = json!({"capabilities": {"textDocument": {"foldingRange": {"rangeLimit": 50}}}});
+    assert_eq!(starts(client.clone()), subckts);
+    // the limit of the editor, which its extension knows, comes first
+    let mut editor = client;
+    editor["initializationOptions"] = json!({"foldingRangeLimit": 100});
+    assert_eq!(starts(editor).len(), 80);
+}

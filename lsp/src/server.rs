@@ -15,7 +15,7 @@ use crate::{
     evaluate::{
         Blocked, EvalKey, Evaluated, Evaluations, Scoped, element_values, param_values, scope_at,
     },
-    fold::folds,
+    fold::{folds, within},
     hover::{element_text, hover, param_text},
     index::DefKind,
     inlay::hints,
@@ -157,6 +157,8 @@ pub struct Server {
     inbox: Receiver<Event>,
     /// Whether the editor wants values shown in the text
     inlay_hints: bool,
+    /// The most folds that the editor shows; `None`: it did not say
+    fold_limit: Option<usize>,
 }
 
 /// The evaluations of a session as a request sees them: one whose time is
@@ -203,6 +205,7 @@ impl Server {
             events,
             inbox,
             inlay_hints: true,
+            fold_limit: None,
         })
     }
 
@@ -401,6 +404,13 @@ impl Server {
             "initialize" => {
                 let options = &params["initializationOptions"];
                 self.inlay_hints = options["inlayHints"].as_bool().unwrap_or(true);
+                // the folds that the editor shows: what its extension
+                // says, else what the client says it prefers
+                let preferred = &params["capabilities"]["textDocument"]["foldingRange"];
+                self.fold_limit = options["foldingRangeLimit"]
+                    .as_u64()
+                    .or(preferred["rangeLimit"].as_u64())
+                    .map(|limit| usize::try_from(limit).unwrap_or(usize::MAX));
                 Ok(capabilities(self.inlay_hints))
             }
             "shutdown" => Ok(Value::Null),
@@ -674,7 +684,12 @@ impl Server {
         let Some(text) = document_path(params).and_then(|path| self.buffers.get(&path)) else {
             return Value::Null;
         };
-        folds(text).iter().map(proto::fold).collect()
+        let found = folds(text);
+        let found = match self.fold_limit {
+            Some(limit) => within(found, limit),
+            None => found,
+        };
+        found.iter().map(proto::fold).collect()
     }
 
     /// The document and the position of `params`, in the deck of the
