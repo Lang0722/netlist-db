@@ -2,7 +2,7 @@
 //! models, parameters and elements, and its `.lib` sections.
 use crate::deck::Deck;
 use netlist_db::{
-    Span,
+    Parsed, Span,
     instance::{InstanceBuilder, InstanceCtxBuilder},
     parse_tree::{ASTBuilder, Segment},
 };
@@ -44,12 +44,12 @@ pub struct Symbol {
     pub children: Vec<Symbol>,
 }
 
-/// The outline of the document `path` of `deck`.
-pub fn document_symbols(deck: &Deck, path: &Path) -> Vec<Symbol> {
+/// The outline of the document `path` of `deck`, whose parse is `parsed`.
+pub fn document_symbols(deck: &Deck, parsed: &Parsed, path: &Path) -> Vec<Symbol> {
     let mut outline = Vec::new();
     let mut budget = MAX_ELEMENTS;
     for file in deck.files_of(path) {
-        let ast = &deck.parsed.inner[file].1;
+        let ast = &parsed.inner[file].1;
         let children = level_symbols(deck, file, ast, &mut budget);
         match &deck.files[file].section {
             None => outline.extend(children),

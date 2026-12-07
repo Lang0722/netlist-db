@@ -1,11 +1,10 @@
-//! The diagnostics of a document: what the parser could not read in it,
-//! each with the text that it is about.
+//! The diagnostics of a deck: what the parser could not read in each of
+//! its files, each with the text that it is about.
 use crate::deck::Deck;
 use netlist_db::{
-    ParseError, ParseErrorInner,
+    ParseError, ParseErrorInner, Parsed,
     parse_tree::{ASTBuilder, Segment},
 };
-use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Severity {
@@ -23,13 +22,31 @@ pub struct Diagnostic {
     pub message: String,
 }
 
-/// The diagnostics of the document `path` of `deck`: the errors of its
-/// statements (also in its `.lib` sections), and the include lines whose
-/// file could not be read.
-pub fn diagnostics(deck: &Deck, path: &Path) -> Vec<Diagnostic> {
+/// The most diagnostics of one file that a deck keeps; the count of the
+/// rest is one more, at the start of the file.
+pub const MAX_OF_A_FILE: usize = 5000;
+
+/// The diagnostics of the files of `deck`, whose parse is `parsed`, in
+/// the order of the files: the errors of the statements of each one
+/// (also in its `.lib` sections), and its include lines whose file could
+/// not be read.
+pub fn diagnostics(deck: &Deck, parsed: &Parsed) -> Vec<Diagnostic> {
     let mut all = Vec::new();
-    for file in deck.files_of(path) {
-        collect(deck, file, &deck.parsed.inner[file].1, &mut all);
+    for (file, (_, ast)) in parsed.inner.iter().enumerate() {
+        let mut found = Vec::new();
+        collect(deck, file, ast, &mut found);
+        let more = found.len().saturating_sub(MAX_OF_A_FILE);
+        found.truncate(MAX_OF_A_FILE);
+        if more > 0 {
+            found.push(Diagnostic {
+                file,
+                start: 0,
+                end: 0,
+                severity: Severity::Warning,
+                message: format!("{more} more problems of this file are not listed"),
+            });
+        }
+        all.extend(found);
     }
     all
 }

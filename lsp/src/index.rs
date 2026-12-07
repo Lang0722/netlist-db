@@ -215,6 +215,9 @@ struct FileIndex {
     values: Vec<ValueSite>,
     /// The number of lines of the file before its text (a `.lib` section)
     base_line: Option<u32>,
+    /// The title line of the file: line 1 of a deck, which HSPICE does
+    /// not read
+    title: Option<Span>,
 }
 
 #[derive(Debug, Default)]
@@ -244,6 +247,9 @@ impl Index {
                 build.file(top.0, level);
             }
         }
+        for (file, (_, ast)) in build.index.files.iter_mut().zip(&parsed.inner) {
+            file.title = ast.title.as_ref().filter(|t| t.skipped).map(|t| t.line);
+        }
         for file in &mut build.index.files {
             file.sites.sort_by_key(|site| site.start);
             file.values.sort_by_key(|value| value.end);
@@ -253,6 +259,11 @@ impl Index {
             file.values.shrink_to_fit();
         }
         build.index
+    }
+
+    /// The title line of file `file`, when it has one
+    pub fn title(&self, file: usize) -> Option<Span> {
+        self.files[file].title
     }
 
     /// The number of lines of its file before the text of file `file`

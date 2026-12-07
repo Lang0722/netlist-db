@@ -341,10 +341,8 @@ fn comment_start(line: &str) -> usize {
 /// Whether `place` is in the title line of its file (line 1 of a deck,
 /// which HSPICE does not read)
 fn in_title(deck: &Deck, place: Place) -> bool {
-    let title = deck.parsed.inner[place.file].1.title.as_ref();
-    title.is_some_and(|title| {
-        title.skipped && (title.line.start..=title.line.end()).contains(&place.offset)
-    })
+    let title = deck.index.title(place.file);
+    title.is_some_and(|line| (line.start..=line.end()).contains(&place.offset))
 }
 
 /// The dot command of the statement that holds the line at `line_start`

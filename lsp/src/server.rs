@@ -11,7 +11,7 @@
 use crate::{
     calls::{Cell, incoming, item, item_at, outgoing},
     deck::{Buffers, Deck, Place, Uris},
-    diagnostics::diagnostics,
+    diagnostics::Diagnostic,
     evals::{EvalCache, Loaded},
     evaluate::{
         Blocked, EvalKey, Evaluated, Evaluations, Scoped, element_values, param_values, scope_at,
@@ -21,10 +21,11 @@ use crate::{
     index::DefKind,
     inlay::{hints, pin_names},
     lines::Position,
+    parse::{Parse, parse},
     proto,
     resolve::{Asked, Found, Named, asked, find_all, named, net_references, references},
     rpc::{error_response, notification, read_message, response, write_message},
-    symbols::document_symbols,
+    symbols::Symbol,
     uri,
 };
 use serde_json::{Value, json};
@@ -67,11 +68,11 @@ enum Event {
     Message(Value),
     /// An evaluation that a thread finished
     Loaded(Loaded),
-    /// The deck of the document `root` that a thread parsed; `None` when
-    /// the parse failed
+    /// The parse of the document `root` that a thread made; `None` when
+    /// it failed
     Parsed {
         root: PathBuf,
-        deck: Option<Box<Deck>>,
+        parse: Option<Box<Parse>>,
     },
     /// The input ended
     InputEnd,
@@ -152,6 +153,8 @@ pub struct Server {
     uris: Uris,
     /// The deck of each open document, by canonical path
     decks: HashMap<PathBuf, Deck>,
+    /// The outline of each open document, of its last parse
+    outlines: HashMap<PathBuf, Vec<Symbol>>,
     /// The parses that run, by the document of their deck
     parsing: HashMap<PathBuf, Parsing>,
     /// The files that are not open and have diagnostics published, by
@@ -208,6 +211,7 @@ impl Server {
             buffers: HashMap::new(),
             uris: HashMap::new(),
             decks: HashMap::new(),
+            outlines: HashMap::new(),
             parsing: HashMap::new(),
             included: HashMap::new(),
             clock: 0,
@@ -261,8 +265,8 @@ impl Server {
                     self.evals.finish(loaded);
                     Next::Continue
                 }
-                Some(Event::Parsed { root, deck }) => {
-                    self.parsed(&root, deck, &mut out);
+                Some(Event::Parsed { root, parse }) => {
+                    self.parsed(&root, parse, &mut out);
                     retry = Retry::WaitingFor(Wait::Deck(root));
                     Next::Continue
                 }
@@ -480,6 +484,7 @@ impl Server {
                 self.set_text(&path, None);
                 self.uris.remove(&path);
                 self.decks.remove(&path);
+                self.outlines.remove(&path);
                 self.evals.forget(&path);
                 out.push(publish(uri, Vec::new()));
                 self.publish_included(&path, HashMap::new(), out);
@@ -540,36 +545,41 @@ impl Server {
         let (buffers, uris, revision) = (self.snapshot(), self.uris.clone(), self.clock);
         let (events, root) = (self.events.clone(), root.to_path_buf());
         thread::spawn(move || {
-            let deck = catch_unwind(AssertUnwindSafe(|| {
+            let parse = catch_unwind(AssertUnwindSafe(|| {
                 let runtime = tokio::runtime::Builder::new_current_thread().build().ok()?;
-                Some(Box::new(Deck::load(
-                    &runtime, &root, &buffers, &uris, revision,
-                )))
+                Some(Box::new(parse(&runtime, &root, &buffers, &uris, revision)))
             }))
             .ok()
             .flatten();
-            let _ = events.send(Event::Parsed { root, deck });
+            let _ = events.send(Event::Parsed { root, parse });
         });
     }
 
     /// Takes the deck of the document `root` that a thread parsed:
     /// publishes its diagnostics, and starts the parse again when a text
     /// that it reads changed meanwhile.
-    fn parsed(&mut self, root: &Path, deck: Option<Box<Deck>>, out: &mut Vec<Value>) {
+    fn parsed(&mut self, root: &Path, parse: Option<Box<Parse>>, out: &mut Vec<Value>) {
         let again = self.parsing.remove(root).is_some_and(|p| p.again);
         // (the document was closed while its deck was parsed)
         if !self.buffers.contains_key(root) {
             return;
         }
-        if let Some(deck) = deck {
-            let found = diagnostics(&deck, root);
-            let found = found.iter().map(|d| proto::diagnostic(&deck, d)).collect();
+        if let Some(parse) = parse {
+            let Parse {
+                deck,
+                outline,
+                faults,
+            } = *parse;
+            let of_root = |fault: &&Diagnostic| deck.files[fault.file].path == root;
+            let found = faults.iter().filter(of_root);
+            let found = found.map(|d| proto::diagnostic(&deck, d)).collect();
             if let Some(uri) = self.uris.get(root) {
                 out.push(publish(uri, found));
             }
-            let included = self.included_diagnostics(&deck);
+            let included = self.included_diagnostics(&deck, &faults);
             self.publish_included(root, included, out);
-            self.decks.insert(root.to_path_buf(), *deck);
+            self.decks.insert(root.to_path_buf(), deck);
+            self.outlines.insert(root.to_path_buf(), outline);
         }
         // a text of the deck changed after the parse read it (also a file
         // that only this parse found the deck to include)
@@ -626,28 +636,28 @@ impl Server {
         }
     }
 
-    /// The diagnostics of the files of `deck` that are not open in the
-    /// editor, by URI: what the parser could not read in a file that the
-    /// document includes is a fault of the deck too. An open file has the
-    /// diagnostics of its own document.
-    fn included_diagnostics(&self, deck: &Deck) -> HashMap<String, Vec<Value>> {
+    /// The diagnostics `faults` of the files of `deck` that are not open
+    /// in the editor, by URI: what the parser could not read in a file
+    /// that the document includes is a fault of the deck too. An open
+    /// file has the diagnostics of its own document.
+    fn included_diagnostics(
+        &self,
+        deck: &Deck,
+        faults: &[Diagnostic],
+    ) -> HashMap<String, Vec<Value>> {
         let mut by_uri: HashMap<String, Vec<Value>> = HashMap::new();
-        let mut seen = Vec::new();
-        for file in &deck.files {
-            if self.uris.contains_key(&file.path) || seen.contains(&&file.path) {
+        for fault in faults {
+            let file = &deck.files[fault.file];
+            if self.uris.contains_key(&file.path) {
                 continue;
             }
-            seen.push(&file.path);
-            let found = diagnostics(deck, &file.path);
-            if found.is_empty() || by_uri.len() >= MAX_INCLUDED_FILES {
+            if !by_uri.contains_key(&file.uri) && by_uri.len() >= MAX_INCLUDED_FILES {
                 continue;
             }
-            let found = found
-                .iter()
-                .take(MAX_INCLUDED_DIAGNOSTICS)
-                .map(|d| proto::diagnostic(deck, d))
-                .collect();
-            by_uri.insert(file.uri.clone(), found);
+            let found = by_uri.entry(file.uri.clone()).or_default();
+            if found.len() < MAX_INCLUDED_DIAGNOSTICS {
+                found.push(proto::diagnostic(deck, fault));
+            }
         }
         by_uri
     }
@@ -689,13 +699,14 @@ impl Server {
         let Some(path) = document_path(params) else {
             return Ok(Value::Null);
         };
-        Ok(match self.deck(&path, patience)? {
-            Some(deck) => {
-                let outline = document_symbols(deck, &path);
-                outline.iter().map(|s| proto::symbol(deck, s)).collect()
-            }
-            None => Value::Null,
-        })
+        Ok(
+            match (self.deck(&path, patience)?, self.outlines.get(&path)) {
+                (Some(deck), Some(outline)) => {
+                    outline.iter().map(|s| proto::symbol(deck, s)).collect()
+                }
+                _ => Value::Null,
+            },
+        )
     }
 
     fn folding(&self, params: &Value) -> Value {

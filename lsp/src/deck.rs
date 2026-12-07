@@ -1,5 +1,5 @@
-//! A deck as the server holds it: the parse of a document and of the files
-//! it includes, their texts, and the places in them.
+//! A deck as the server holds it: a document and the files it includes,
+//! their texts, the index of their names, and the places in them.
 use crate::{
     index::Index,
     joins::Joins,
@@ -55,11 +55,12 @@ pub struct DeckFile {
     joins: OnceLock<Joins>,
 }
 
-/// The parse of a document (the root) and of the files it includes.
+/// A document (the root) with the files it includes, as the answers need
+/// them: the texts and the index of their names. The parse tree is not
+/// a part of it (see [`Deck::load`]).
 #[derive(Debug)]
 pub struct Deck {
     pub root: PathBuf,
-    pub parsed: Parsed,
     /// By the parser's `ParsedId`
     pub files: Vec<DeckFile>,
     pub index: Index,
@@ -87,13 +88,16 @@ impl Deck {
     /// `uris` names the open documents: the deck is read under the name
     /// that the editor has for `root`, so the files it includes are named
     /// under the same folder.
+    ///
+    /// The parse tree comes with the deck, for what else is made from it
+    /// ([`crate::parse`]); the deck does not hold it.
     pub fn load(
         runtime: &tokio::runtime::Runtime,
         root: &Path,
         buffers: &Buffers,
         uris: &Uris,
         revision: u64,
-    ) -> Deck {
+    ) -> (Deck, Parsed) {
         let named = uris
             .get(root)
             .and_then(|uri| uri::to_path(uri))
@@ -146,15 +150,15 @@ impl Deck {
             })
             .collect();
         let index = Index::build(&parsed, &files);
-        Deck {
+        let deck = Deck {
             root: root.to_path_buf(),
-            parsed,
             files,
             index,
             parse_time: started.elapsed(),
             revision,
             buffers: buffers.clone(),
-        }
+        };
+        (deck, parsed)
     }
 
     /// The lines of file `file`

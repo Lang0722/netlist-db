@@ -6,8 +6,10 @@
 //! - [`rpc`], [`uri`], [`lines`], [`joins`]: the messages of the protocol,
 //!   the names of documents, the places in a text as the editor counts
 //!   them, and the places of the lines that a `\` joins;
-//! - [`deck`]: the parse of a document with the files it includes, where
-//!   the texts open in the editor stand for their files;
+//! - [`deck`]: a document with the files it includes, where the texts
+//!   open in the editor stand for their files;
+//! - [`parse`]: what a parse leaves (the deck, the outline, the
+//!   diagnostics), without the parse tree;
 //! - [`index`]: the names that each level of a deck defines, and the
 //!   places that name a definition;
 //! - [`resolve`], [`hover`], [`symbols`], [`fold`], [`diagnostics`],
@@ -29,6 +31,7 @@ pub mod index;
 pub mod inlay;
 pub mod joins;
 pub mod lines;
+pub mod parse;
 pub mod proto;
 pub mod resolve;
 pub mod rpc;
