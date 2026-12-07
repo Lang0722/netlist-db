@@ -7,7 +7,7 @@ use crate::{
     deck::{Deck, Place},
     diagnostics::{Diagnostic, Severity},
     fold::{Fold, FoldKind},
-    inlay::Hint,
+    inlay::{Hint, HintKind},
     resolve::Found,
     symbols::{Symbol, SymbolKind},
 };
@@ -114,16 +114,37 @@ pub fn call(deck: &Deck, call: &Call, end: &str, holder: usize) -> Value {
     json!({end: call_item(deck, &call.item), "fromRanges": lines})
 }
 
+/// The `DocumentHighlight` of `found`: `defined` where the name is
+/// defined (the editor marks it as written), else a use.
+pub fn highlight(deck: &Deck, found: &Found, defined: bool) -> Value {
+    json!({
+        "range": range(deck, found.file, found.span.start, found.span.end()),
+        // 3: Write, 2: Read
+        "kind": if defined { 3 } else { 2 },
+    })
+}
+
 /// A hover with the Markdown text `text`
 pub fn hover(text: &str) -> Value {
     json!({"contents": {"kind": "markdown", "value": text}})
 }
 
-/// The `InlayHint` of `hint`
+/// The `InlayHint` of `hint`: a value after its text, a port name before
+/// its node (as the name of a parameter before an argument).
 pub fn inlay_hint(deck: &Deck, hint: &Hint) -> Value {
-    json!({
-        "position": position(deck, hint.file, hint.offset),
-        "label": hint.label,
-        "paddingLeft": true,
-    })
+    let position = position(deck, hint.file, hint.offset);
+    match hint.kind {
+        HintKind::Value => json!({
+            "position": position,
+            "label": hint.label,
+            "paddingLeft": true,
+        }),
+        HintKind::PinName => json!({
+            "position": position,
+            "label": hint.label,
+            // 2: Parameter
+            "kind": 2,
+            "paddingRight": true,
+        }),
+    }
 }

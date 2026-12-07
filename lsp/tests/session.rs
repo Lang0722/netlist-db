@@ -611,7 +611,7 @@ fn all_lines(uri: &str) -> Value {
 }
 
 /// The hints of an answer as (line, column, label)
-fn hints_of(result: &Value) -> Vec<(u64, u64, String)> {
+fn all_hints(result: &Value) -> Vec<(u64, u64, String)> {
     let hint = |h: &Value| {
         (
             h["position"]["line"].as_u64().unwrap(),
@@ -620,6 +620,20 @@ fn hints_of(result: &Value) -> Vec<(u64, u64, String)> {
         )
     };
     result.as_array().expect("hints").iter().map(hint).collect()
+}
+
+/// The values among the hints of an answer (`= 900m`)
+fn hints_of(result: &Value) -> Vec<(u64, u64, String)> {
+    let mut values = all_hints(result);
+    values.retain(|(_, _, label)| label.starts_with('='));
+    values
+}
+
+/// The port names among the hints of an answer (`a:`)
+fn pins_of(result: &Value) -> Vec<(u64, u64, String)> {
+    let mut pins = all_hints(result);
+    pins.retain(|(_, _, label)| label.ends_with(':'));
+    pins
 }
 
 /// A value is shown in the text where it is one value: at the top level
@@ -690,7 +704,7 @@ fn hints_can_be_off_and_a_request_can_be_cancelled() {
     let (_folder, uri, mut s) = values_session("options");
     let init = s.request(
         "initialize",
-        json!({"initializationOptions": {"inlayHints": false}}),
+        json!({"initializationOptions": {"inlayHints": false, "pinNames": false}}),
     );
     let hover = s.at("textDocument/hover", &uri, 1, 18);
     s.send(json!({"jsonrpc": "2.0", "method": "$/cancelRequest", "params": {"id": hover}}));
@@ -1669,4 +1683,115 @@ fn the_call_tree_lists_what_a_cell_calls_and_what_calls_it() {
         calls(a.result(to_inv), "from"),
         [call("buf", "×2", &[3, 4]), call("top.sp", "×1", &[7])]
     );
+}
+
+const PINS: &str = "\
+* the nodes of X lines
+.subckt nand a b y vdd vss
+m1 y a n1 vss nch
+m2 n1 b vss vss nch
+.ends
+.model nch nmos level=1
+x1 in1 in2
++ out VDD 0 nand
+x2 a b y nand
+x3 p q nosuch
+.end
+";
+
+/// Before a node of an `X` line, the name of the port that it connects:
+/// the nodes of an `X` line are known by their place only. Not where the
+/// node has the name of its port, and not past the ports of the subckt.
+#[test]
+fn the_nodes_of_an_x_line_show_their_ports() {
+    let folder = Folder::new("pins");
+    let top = folder.uri("top.sp");
+    let mut s = Session::default();
+    s.open(&top, PINS);
+    let hints = s.request("textDocument/inlayHint", all_lines(&top));
+    let a = s.run();
+    let pin = |line: u64, column: u64, label: &str| (line, column, label.to_owned());
+    assert_eq!(
+        pins_of(a.result(hints)),
+        [
+            pin(6, 3, "a:"),
+            pin(6, 7, "b:"),
+            pin(7, 2, "y:"),
+            pin(7, 10, "vss:"),
+        ]
+    );
+    let first = &a.result(hints)[0];
+    assert_eq!(first["kind"], 2);
+    assert_eq!(first["paddingRight"], true);
+
+    // the editor can turn them off
+    let mut s = Session::default();
+    s.request(
+        "initialize",
+        json!({"initializationOptions": {"pinNames": false}}),
+    );
+    s.open(&top, PINS);
+    let hints = s.request("textDocument/inlayHint", all_lines(&top));
+    let a = s.run();
+    assert_eq!(pins_of(a.result(hints)), []);
+}
+
+const MARKED: &str = "\
+* the uses of a name in its document
+.param wn=1u half='wn/2'
+.subckt inv a y vdd
+m1 y a 0 0 nch w=wn
+r1 a y 'half*1k'
+.ends inv
+x1 in out vdd inv
+x2 out o2 vdd inv
+r9 out 0 1k
+.end
+";
+
+/// The places of the document that name what the cursor is on: the
+/// editor marks them all, the definition as the place that is written.
+#[test]
+fn the_uses_of_the_name_under_the_cursor_are_marked() {
+    let folder = Folder::new("marked");
+    let top = folder.uri("top.sp");
+    let mut s = Session::default();
+    s.open(&top, MARKED);
+    let ask = |s: &mut Session, line: u32, character: u32| {
+        s.at("textDocument/documentHighlight", &top, line, character)
+    };
+    let parameter = ask(&mut s, 3, 17);
+    let subckt = ask(&mut s, 6, 15);
+    let net = ask(&mut s, 8, 4);
+    let port = ask(&mut s, 4, 3);
+    let nothing = ask(&mut s, 0, 3);
+    let a = s.run();
+    // each mark as (line, column, kind: 3 where the name is defined)
+    let marks = |id: u64| -> Vec<(u64, u64, u64)> {
+        let mut marks: Vec<(u64, u64, u64)> = a
+            .result(id)
+            .as_array()
+            .expect("marks")
+            .iter()
+            .map(|m| {
+                let start = &m["range"]["start"];
+                (
+                    start["line"].as_u64().unwrap(),
+                    start["character"].as_u64().unwrap(),
+                    m["kind"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        marks.sort();
+        marks
+    };
+    // `wn`: its `.param`, its use in the same statement and in the subckt
+    assert_eq!(marks(parameter), [(1, 7, 3), (1, 19, 2), (3, 17, 2)]);
+    // `inv`: the `.subckt` line and the two X lines
+    assert_eq!(marks(subckt), [(2, 8, 3), (6, 14, 2), (7, 14, 2)]);
+    // the net `out` of the top level: three places
+    assert_eq!(marks(net), [(6, 6, 2), (7, 3, 2), (8, 3, 2)]);
+    // the port `a` in its subckt: the header and two nodes
+    assert_eq!(marks(port), [(2, 12, 3), (3, 5, 2), (4, 3, 2)]);
+    assert_eq!(a.result(nothing), &Value::Null);
 }

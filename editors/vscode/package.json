@@ -72,6 +72,11 @@
           "default": true,
           "description": "Shows what a value written as an expression evaluates to, after it in the text, where it is one value (the top level, a subckt with one instance). The server is restarted when this changes."
         },
+        "hspiceNetlist.inlayHints.pinNames": {
+          "type": "boolean",
+          "default": true,
+          "description": "Shows the name of the port before each node of an X line (`a:`), where the node has another name than its port. The server is restarted when this changes."
+        },
         "hspiceNetlist.trace.server": {
           "type": "string",
           "enum": [

@@ -13,6 +13,8 @@ server `netlist-lsp` (the crate `lsp/` of this repository, on the parser of
 | Show Call Hierarchy (Shift+Alt+H), Peek Call Hierarchy | the call tree: what a subckt, or the top level of a file, instantiates with its `X` lines, and what instantiates a subckt, each with the number of the lines (below) |
 | Hover | the statement that defines the name; over a node of an `X` line, "pin 2 of `inv`: port `y`"; over a parameter or an element, its values (below) |
 | Values in the text | after a value that is written as an expression, what it evaluates to (`.param half='vdd/2'` shows `= 900m`), where it is one value: at the top level and in a subckt with one instance. Setting `hspiceNetlist.inlayHints.enabled` |
+| Port names in the text | before each node of an `X` line, the name of the port that it connects (`x1 a: in y: out vdd inv`), where the node has another name than the port. Setting `hspiceNetlist.inlayHints.pinNames` |
+| Marks of the name under the cursor | every place of the file that names the same thing: the uses of a parameter, a subckt or a model, with its definition; the places of a net in its cell |
 | Problems | what the parser could not read, with the wrong word underlined where the error is about one word |
 | Colors | comments, dot commands, numbers, strings, `key=` |
 

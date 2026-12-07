@@ -19,10 +19,10 @@ use crate::{
     fold::{folds, within},
     hover::{element_text, hover, param_text},
     index::DefKind,
-    inlay::hints,
+    inlay::{hints, pin_names},
     lines::Position,
     proto,
-    resolve::{Asked, Found, asked, find, find_all, net_references, references},
+    resolve::{Asked, Found, Named, asked, find_all, named, net_references, references},
     rpc::{error_response, notification, read_message, response, write_message},
     symbols::document_symbols,
     uri,
@@ -167,6 +167,8 @@ pub struct Server {
     inbox: Receiver<Event>,
     /// Whether the editor wants values shown in the text
     inlay_hints: bool,
+    /// Whether it wants the port names of the nodes of `X` lines there
+    pin_names: bool,
     /// The most folds that the editor shows; `None`: it did not say
     fold_limit: Option<usize>,
 }
@@ -215,6 +217,7 @@ impl Server {
             events,
             inbox,
             inlay_hints: true,
+            pin_names: true,
             fold_limit: None,
         })
     }
@@ -414,6 +417,7 @@ impl Server {
             "initialize" => {
                 let options = &params["initializationOptions"];
                 self.inlay_hints = options["inlayHints"].as_bool().unwrap_or(true);
+                self.pin_names = options["pinNames"].as_bool().unwrap_or(true);
                 // the folds that the editor shows: what its extension
                 // says, else what the client says it prefers
                 let preferred = &params["capabilities"]["textDocument"]["foldingRange"];
@@ -421,7 +425,7 @@ impl Server {
                     .as_u64()
                     .or(preferred["rangeLimit"].as_u64())
                     .map(|limit| usize::try_from(limit).unwrap_or(usize::MAX));
-                Ok(capabilities(self.inlay_hints))
+                Ok(capabilities(self.inlay_hints || self.pin_names))
             }
             "shutdown" => Ok(Value::Null),
             "textDocument/foldingRange" => Ok(self.folding(params)),
@@ -430,6 +434,7 @@ impl Server {
                 self.definition(params, patience)
             }
             "textDocument/references" => self.references(params, patience),
+            "textDocument/documentHighlight" => self.highlights(params, patience),
             "textDocument/hover" => self.hover(params, patience),
             "textDocument/inlayHint" => self.inlay_hints(params, patience),
             "textDocument/prepareCallHierarchy" => self.call_item(params, patience),
@@ -787,43 +792,14 @@ impl Server {
         // the places of a net that is not a port
         let mut nets = Vec::new();
         for (deck, place) in self.candidates(&cursor.path, cursor.position) {
-            let asked = asked(deck, place);
-            // a net: the port of its subckt when it is one, else the
-            // places of its level that name it
-            let net = match &asked {
-                Some(Asked::Node { name, level }) => Some((name, *level)),
-                Some(Asked::Pin {
-                    node,
-                    level: Some(level),
-                    ..
-                }) => Some((node, *level)),
-                _ => None,
-            };
-            let def = match net {
-                Some((name, level)) => {
-                    let node = Asked::Node {
-                        name: name.clone(),
-                        level,
-                    };
-                    let port = find(deck, &node, true).and_then(|found| found.def);
-                    if port.is_none() {
-                        nets.extend(
-                            net_references(deck, name, level)
-                                .iter()
-                                .map(|found| proto::location(deck, found)),
-                        );
-                    }
-                    port
+            let def = match named(deck, place) {
+                Some(Named::Def(def)) => def,
+                Some(Named::Net { name, level }) => {
+                    let places = net_references(deck, &name, level, None);
+                    nets.extend(places.iter().map(|found| proto::location(deck, found)));
+                    continue;
                 }
-                // the definition under the cursor, or the one that its
-                // name finds
-                None => deck
-                    .index
-                    .def_at(place.file, place.offset)
-                    .or_else(|| find(deck, asked.as_ref()?, true)?.def),
-            };
-            let Some(def) = def else {
-                continue;
+                None => continue,
             };
             let d = &deck.index.defs[def];
             let declaration = Found {
@@ -833,7 +809,7 @@ impl Server {
             };
             declarations.push(proto::location(deck, &declaration));
             uses.extend(
-                references(deck, def)
+                references(deck, def, None)
                     .iter()
                     .map(|found| proto::location(deck, found)),
             );
@@ -857,6 +833,58 @@ impl Server {
 
     /// The hover at the position of `params`: the statement that defines
     /// the name there, and for a parameter or an element its values.
+    /// The places of the document of `params` that name what its
+    /// position is on, for the editor to mark: the definition, when it
+    /// is in the document, and the uses; for a net, its places in its
+    /// own cell.
+    fn highlights(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
+        let Some(cursor) = self.cursor(params, patience)? else {
+            return Ok(Value::Null);
+        };
+        let deck = cursor.deck;
+        let within = Some(cursor.path.as_path());
+        let mut marks: Vec<Value> = Vec::new();
+        let mut mark = |found: &Found, defined: bool| {
+            marks.push(proto::highlight(deck, found, defined));
+        };
+        match named(deck, cursor.place) {
+            Some(Named::Net { name, level }) => {
+                for found in net_references(deck, &name, level, within) {
+                    mark(&found, false);
+                }
+            }
+            Some(Named::Def(def)) => {
+                let d = &deck.index.defs[def];
+                if deck.files[d.file].path == cursor.path {
+                    let declaration = Found {
+                        file: d.file,
+                        span: d.name,
+                        def: Some(def),
+                    };
+                    mark(&declaration, true);
+                }
+                let uses = match d.kind {
+                    // (the pins of the `X` lines that connect a port have
+                    // other names)
+                    DefKind::Port => {
+                        let name = deck.text(d.file, &d.name);
+                        net_references(deck, name, d.level, within)
+                    }
+                    _ => references(deck, def, within),
+                };
+                for found in uses {
+                    mark(&found, false);
+                }
+            }
+            None => {}
+        }
+        Ok(if marks.is_empty() {
+            Value::Null
+        } else {
+            Value::Array(marks)
+        })
+    }
+
     fn hover(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
         let Some(cursor) = self.cursor(params, patience)? else {
             return Ok(Value::Null);
@@ -983,21 +1011,28 @@ impl Server {
             return Ok(Value::Null);
         };
         self.readers_parsed(&path, patience)?;
-        let view = View {
-            server: self,
-            patience,
-        };
-        let mut scope = |place: Place| {
-            let candidates = self.candidates(&path, deck.position(place));
-            scope_at(&candidates, &view, false)
-        };
-        match hints(deck, &path, from, to, &mut scope) {
-            Ok(found) => Ok(found
-                .iter()
-                .map(|hint| proto::inlay_hint(deck, hint))
-                .collect()),
-            Err(key) => Err(Wait::Evaluation(key)),
+        let mut found = Vec::new();
+        if self.pin_names {
+            found = pin_names(deck, &path, from, to);
         }
+        if self.inlay_hints {
+            let view = View {
+                server: self,
+                patience,
+            };
+            let mut scope = |place: Place| {
+                let candidates = self.candidates(&path, deck.position(place));
+                scope_at(&candidates, &view, false)
+            };
+            match hints(deck, &path, from, to, &mut scope) {
+                Ok(values) => found.extend(values),
+                Err(key) => return Err(Wait::Evaluation(key)),
+            }
+        }
+        Ok(found
+            .iter()
+            .map(|hint| proto::inlay_hint(deck, hint))
+            .collect())
     }
 }
 
@@ -1026,6 +1061,7 @@ fn capabilities(inlay_hints: bool) -> Value {
             "definitionProvider": true,
             "declarationProvider": true,
             "referencesProvider": true,
+            "documentHighlightProvider": true,
             "hoverProvider": true,
             "callHierarchyProvider": true,
             "inlayHintProvider": inlay_hints,

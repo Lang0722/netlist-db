@@ -226,6 +226,14 @@ impl Index {
         &self.files[file].sites
     }
 
+    /// The sites of file `file` that start in the bytes `from..to`
+    pub fn sites_in(&self, file: usize, from: usize, to: usize) -> &[Site] {
+        let sites = &self.files[file].sites;
+        let first = sites.partition_point(|site| site.span.start < from);
+        let end = sites.partition_point(|site| site.span.start < to);
+        &sites[first..end]
+    }
+
     /// The arguments of the `.param` function number `func`
     pub fn arguments(&self, func: u32) -> &[Span] {
         &self.functions[func as usize]

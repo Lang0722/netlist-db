@@ -6,6 +6,7 @@ use crate::{
     index::{DefKind, SiteKind},
 };
 use netlist_db::{Span, parser::canonical_cmd};
+use std::path::Path;
 
 /// What the text at a place asks for
 #[derive(Debug, Clone)]
@@ -504,11 +505,60 @@ pub fn find_all(deck: &Deck, asked: &Asked, levels: bool) -> Vec<Found> {
     }
 }
 
+/// What the uses of a word are asked of
+pub enum Named {
+    /// A definition
+    Def(usize),
+    /// A net that is no port of its subckt: its name and its level
+    Net { name: String, level: usize },
+}
+
+/// What the word at `place` of `deck` names, for its uses: the port of a
+/// net that is one, else the net; the definition under the place, or the
+/// one that the name there finds.
+pub fn named(deck: &Deck, place: Place) -> Option<Named> {
+    let asked = asked(deck, place);
+    let net = match &asked {
+        Some(Asked::Node { name, level }) => Some((name, *level)),
+        Some(Asked::Pin {
+            node,
+            level: Some(level),
+            ..
+        }) => Some((node, *level)),
+        _ => None,
+    };
+    if let Some((name, level)) = net {
+        let node = Asked::Node {
+            name: name.clone(),
+            level,
+        };
+        return Some(match find(deck, &node, true).and_then(|found| found.def) {
+            Some(port) => Named::Def(port),
+            None => Named::Net {
+                name: name.clone(),
+                level,
+            },
+        });
+    }
+    deck.index
+        .def_at(place.file, place.offset)
+        .or_else(|| find(deck, asked.as_ref()?, true)?.def)
+        .map(Named::Def)
+}
+
+/// The files of `deck` that a search reads: those of the document
+/// `within`, else all of them.
+fn files_within<'a>(deck: &'a Deck, within: Option<&'a Path>) -> impl Iterator<Item = usize> + 'a {
+    (0..deck.files.len())
+        .filter(move |file| within.is_none_or(|path| deck.files[*file].path == path))
+}
+
 /// The places of level `level` of `deck` that name the net `name`: the
-/// nodes of its elements and the pins of its `X` lines.
-pub fn net_references(deck: &Deck, name: &str, level: usize) -> Vec<Found> {
+/// nodes of its elements and the pins of its `X` lines; with `within`,
+/// those of that document.
+pub fn net_references(deck: &Deck, name: &str, level: usize, within: Option<&Path>) -> Vec<Found> {
     let mut found = Vec::new();
-    for file in 0..deck.files.len() {
+    for file in files_within(deck, within) {
         for site in deck.index.sites(file) {
             if site.level == level
                 && matches!(site.kind, SiteKind::Node | SiteKind::Pin { .. })
@@ -527,7 +577,7 @@ pub fn net_references(deck: &Deck, name: &str, level: usize) -> Vec<Found> {
 
 /// The pins of the `X` lines of `deck` that connect the port `port` of the
 /// subckt `subckt`
-fn pins_of_port(deck: &Deck, subckt: usize, port: usize) -> Vec<Found> {
+fn pins_of_port(deck: &Deck, subckt: usize, port: usize, within: Option<&Path>) -> Vec<Found> {
     let index = &deck.index;
     let Some(at) = index.defs[subckt]
         .body
@@ -537,7 +587,7 @@ fn pins_of_port(deck: &Deck, subckt: usize, port: usize) -> Vec<Found> {
         return Vec::new();
     };
     let mut found = Vec::new();
-    for file in 0..deck.files.len() {
+    for file in files_within(deck, within) {
         for site in index.sites(file) {
             if let SiteKind::Pin { callee, at: pin } = site.kind
                 && pin as usize == at
@@ -560,8 +610,9 @@ const MAX_SEARCH_BYTES: usize = 64 << 20;
 
 /// The places of `deck` that name the definition `def`: the `X` lines of a
 /// subckt, the devices of a model, and for a parameter, a function or a
-/// port the words of its name that find it.
-pub fn references(deck: &Deck, def: usize) -> Vec<Found> {
+/// port the words of its name that find it; with `within`, those of
+/// that document.
+pub fn references(deck: &Deck, def: usize, within: Option<&Path>) -> Vec<Found> {
     let index = &deck.index;
     let d = &index.defs[def];
     let name = deck.text(d.file, &d.name);
@@ -578,7 +629,7 @@ pub fn references(deck: &Deck, def: usize) -> Vec<Found> {
         .map_or(name, |(base, _)| base);
     match d.kind {
         DefKind::Subckt | DefKind::Model => {
-            for file in 0..deck.files.len() {
+            for file in files_within(deck, within) {
                 for site in index.sites(file) {
                     let kind_fits = matches!(
                         (site.kind, d.kind),
@@ -607,18 +658,21 @@ pub fn references(deck: &Deck, def: usize) -> Vec<Found> {
         // the net of the port in the body of its subckt, and the pins of
         // the `X` lines that connect it
         DefKind::Port => {
-            found.extend(net_references(deck, name, d.level));
+            found.extend(net_references(deck, name, d.level, within));
             if let Some(subckt) = index.levels[d.level].owner {
-                found.extend(pins_of_port(deck, subckt, def));
+                found.extend(pins_of_port(deck, subckt, def, within));
             }
         }
         DefKind::Param | DefKind::Func => {
-            let total: usize = deck.files.iter().map(|f| f.text.len()).sum();
+            let total: usize = files_within(deck, within)
+                .map(|file| deck.files[file].text.len())
+                .sum();
             if total > MAX_SEARCH_BYTES {
                 return found;
             }
             let lower = name.to_lowercase();
-            for (file, f) in deck.files.iter().enumerate() {
+            for file in files_within(deck, within) {
+                let f = &deck.files[file];
                 let text = f.text.to_lowercase();
                 // (lowercase keeps the offsets of ASCII text; a text that
                 // it changes in length is not searched)

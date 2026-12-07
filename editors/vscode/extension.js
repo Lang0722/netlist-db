@@ -40,6 +40,7 @@ function startClient() {
     outputChannelName: "HSPICE Netlist",
     initializationOptions: {
       inlayHints: config.get("inlayHints.enabled") !== false,
+      pinNames: config.get("inlayHints.pinNames") !== false,
       // The editor shows this many folds, and of more it keeps the first
       // ones: the server chooses the ones to give (the subckts of the
       // whole text first).
@@ -77,6 +78,7 @@ function activate(context) {
       if (
         event.affectsConfiguration("hspiceNetlist.server.path") ||
         event.affectsConfiguration("hspiceNetlist.inlayHints.enabled") ||
+        event.affectsConfiguration("hspiceNetlist.inlayHints.pinNames") ||
         event.affectsConfiguration("editor.foldingMaximumRegions", { languageId: "spice" })
       ) {
         await stopClient();
