@@ -38,7 +38,15 @@ function startClient() {
   const clientOptions = {
     documentSelector: [{ scheme: "file", language: "spice" }],
     outputChannelName: "HSPICE Netlist",
-    initializationOptions: { inlayHints: config.get("inlayHints.enabled") !== false },
+    initializationOptions: {
+      inlayHints: config.get("inlayHints.enabled") !== false,
+      // The editor shows this many folds, and of more it keeps the first
+      // ones: the server chooses the ones to give (the subckts of the
+      // whole text first).
+      foldingRangeLimit: vscode.workspace
+        .getConfiguration("editor", { languageId: "spice" })
+        .get("foldingMaximumRegions"),
+    },
   };
   client = new LanguageClient("hspiceNetlist", "HSPICE Netlist", serverOptions, clientOptions);
   return client.start().catch((error) => {
@@ -68,7 +76,8 @@ function activate(context) {
     vscode.workspace.onDidChangeConfiguration(async (event) => {
       if (
         event.affectsConfiguration("hspiceNetlist.server.path") ||
-        event.affectsConfiguration("hspiceNetlist.inlayHints.enabled")
+        event.affectsConfiguration("hspiceNetlist.inlayHints.enabled") ||
+        event.affectsConfiguration("editor.foldingMaximumRegions", { languageId: "spice" })
       ) {
         await stopClient();
         await startClient();

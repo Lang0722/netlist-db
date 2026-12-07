@@ -54,6 +54,11 @@
         "path": "./syntaxes/spice.tmLanguage.json"
       }
     ],
+    "configurationDefaults": {
+      "[spice]": {
+        "editor.foldingMaximumRegions": 65000
+      }
+    },
     "configuration": {
       "title": "HSPICE Netlist",
       "properties": {

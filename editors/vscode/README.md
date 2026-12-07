@@ -67,6 +67,32 @@ The extension handles the files `.sp .spi .spice .hsp .cir .ckt .cdl .inc
 .lib .l .mdl .net .spf .dspf`; for another name, choose the language
 "HSPICE" in the status bar.
 
+## Long files
+
+VS Code has three limits that a long netlist meets. They are the editor's,
+and they hold for every extension.
+
+| The file has | VS Code | What to do |
+|---|---|---|
+| more than 5000 regions to fold | shows the first 5000: the folds stop in the middle of the text ("Folding ranges, only 5000 shown" in the language status) | nothing: the extension sets `editor.foldingMaximumRegions` to 65000 for netlists, the most that VS Code takes |
+| more than 20 MB, or 300 000 lines | turns off folding and colors | set `editor.largeFileOptimizations` to `false` (below) |
+| more than 50 MB | does not give the file to extensions: no outline, no definitions, no values, no folds of this extension | open a deck that includes the long file: its names are found in the long file, which need not be open |
+
+```json
+"[spice]": {
+  "editor.largeFileOptimizations": false
+}
+```
+
+Within the limit of the editor, the server chooses the folds that hide the
+most, and a kind of fold is there in the whole text or not at all: first
+the blocks (`.subckt`, `.lib`, `.if`, `.data`, `.prot`, `.alter`), the
+outermost first; then the statements with `+` lines and the runs of
+comment lines, the longest first, all those of one length or none. So in
+a deck of 600 000 lines with 43 000 subckts, every subckt folds, to the
+last one, and the statements of two lines do not. A deck with more than
+65000 subckts folds the first 65000.
+
 ## Values
 
 The values are those of `netlist-query`, which follows HSPICE as measured
