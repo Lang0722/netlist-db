@@ -18,7 +18,8 @@
   "main": "./extension.js",
   "activationEvents": [
     "onLanguage:spice",
-    "onCommand:hspiceNetlist.restartServer"
+    "onCommand:hspiceNetlist.restartServer",
+    "onCommand:hspiceNetlist.traceNet"
   ],
   "contributes": {
     "languages": [
@@ -89,7 +90,20 @@
         }
       }
     },
+    "menus": {
+      "editor/context": [
+        {
+          "command": "hspiceNetlist.traceNet",
+          "when": "editorLangId == spice",
+          "group": "navigation@9"
+        }
+      ]
+    },
     "commands": [
+      {
+        "command": "hspiceNetlist.traceNet",
+        "title": "HSPICE Netlist: Trace the net through the cells"
+      },
       {
         "command": "hspiceNetlist.restartServer",
         "title": "HSPICE Netlist: Restart the language server"

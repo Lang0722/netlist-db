@@ -9,7 +9,8 @@ server `netlist-lsp` (the crate `lsp/` of this repository, on the parser of
 | Outline, breadcrumbs, "Go to Symbol in Editor" | the subckts of the file with their ports, and in each one its elements, models and parameters; the `.lib` sections of a library file |
 | Folding | `.subckt` … `.ends`, `.if` / `.elseif` / `.else` … `.endif`, `.lib` … `.endl`, `.data` … `.enddata`, `.prot` … `.unprot`, `.alter` blocks, a statement with its `+` lines, a run of comment lines |
 | Go to Definition / Declaration (F12) | from the subckt name of an `X` line to its `.subckt`; from a node of an `X` line to the port it connects; from a model name to its `.model`; from a parameter in an expression to its `.param` or `.subckt` default; from an `.include` or `.lib` line to the file |
-| Find All References (Shift+F12) | the `X` lines that call a subckt, the devices of a model, the places that read a parameter |
+| Find All References (Shift+F12) | the `X` lines that call a subckt, the devices of a model, the places that read a parameter; for a node, the places of its net, in its cell and in the subckts below that an `X` line gives it to |
+| "HSPICE Netlist: Trace the net through the cells" (also in the menu of the editor) | the tree of a net: where it goes on below its cell and above it, one `X` line at a time (below) |
 | Show Call Hierarchy (Shift+Alt+H), Peek Call Hierarchy | the call tree: what a subckt, or the top level of a file, instantiates with its `X` lines, and what instantiates a subckt, each with the number of the lines (below) |
 | Hover | the statement that defines the name; over a node of an `X` line, "pin 2 of `inv`: port `y`"; over a parameter or an element, its values (below) |
 | Values in the text | after a value that is written as an expression, what it evaluates to (`.param half='vdd/2'` shows `= 900m`), where it is one value: at the top level and in a subckt with one instance. Setting `hspiceNetlist.inlayHints.enabled` |
@@ -90,6 +91,34 @@ direction that was used last (the first time: incoming). An `X` line calls
 the subckt that "Go to Definition" finds for its name. An answer lists at
 most 2000 cells, and 1000 `X` lines for one cell; the count is of all of
 them.
+
+## The nets through the cells
+
+A net does not end at its cell. An `X` line gives it to a subckt, where
+it has the name of a port; and a port of a subckt is, above, the net of
+each `X` line that calls the subckt.
+
+**Find All References** on a node lists the places of its net in its cell
+and then in every subckt below that the net is given to, however deep.
+A name of `.global`, and ground, is one net in every cell that has no
+port of that name: its places are those of all the cells.
+
+**Trace the net through the cells** (the command, or the menu of the
+editor on a node) opens the tree of the net. VS Code shows it in its view
+for a type hierarchy, so the two directions have the names of that view:
+
+- **Subtypes** is *down*: one entry for each `X` line of the cell with a
+  node on the net, with the port that it becomes (`q  xl: port of
+  latch`). An entry opens to where that net goes on below.
+- **Supertypes** is *up*, for a net that is a port: one entry for each
+  `X` line that calls the subckt, with the net of that line (`gated  xg
+  in top.sp`).
+
+The nets are those of the definitions, not of the instance paths: a net
+of a subckt is one entry for all its instances. Going down stays on one
+net; going up from a port gives a net for each use of the subckt.
+An answer lists at most 2000 steps, and "Find All References" at most
+20000 places of a net.
 
 ## Long files
 

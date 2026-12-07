@@ -13,7 +13,7 @@
 //! - [`index`]: the names that each level of a deck defines, and the
 //!   places that name a definition;
 //! - [`resolve`], [`hover`], [`symbols`], [`fold`], [`diagnostics`],
-//!   [`calls`]: the answers, as plain values;
+//!   [`calls`], [`nets`]: the answers, as plain values;
 //! - [`evaluate`], [`inlay`]: the values of parameters and elements, which
 //!   `netlist-query` computes, in the scopes of a place of the text;
 //! - [`evals`]: the evaluations of the session, each loaded on a thread
@@ -31,6 +31,7 @@ pub mod index;
 pub mod inlay;
 pub mod joins;
 pub mod lines;
+pub mod nets;
 pub mod parse;
 pub mod proto;
 pub mod resolve;

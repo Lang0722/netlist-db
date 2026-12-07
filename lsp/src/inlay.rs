@@ -58,7 +58,7 @@ pub fn pin_names(deck: &Deck, path: &Path, from: Position, to: Position) -> Vec<
             if hints.len() >= MAX_HINTS {
                 return hints;
             }
-            let SiteKind::Pin { callee, at } = site.kind else {
+            let SiteKind::Pin { callee, at, .. } = site.kind else {
                 continue;
             };
             let node = deck.text(file, &site.span);

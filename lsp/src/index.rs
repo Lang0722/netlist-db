@@ -15,7 +15,7 @@ use netlist_db::{
     instance::{InstanceBuilder, InstanceCtxBuilder, SourceBuilder},
     parse_tree::{ASTBuilder, LocalAST, Segment, SubcktBuilder},
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 /// What a definition is
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -65,8 +65,13 @@ pub struct Level {
 pub enum SiteKind {
     /// The subckt name of an `X` line
     Callee,
-    /// The node number `at` (from 0) of an `X` line that calls `callee`
-    Pin { callee: Span, at: u32 },
+    /// The node number `at` (from 0) of the `X` line named `element`,
+    /// which calls `callee`
+    Pin {
+        element: Span,
+        callee: Span,
+        at: u32,
+    },
     /// The model name of a device
     Model,
     /// The name of an element (its first word)
@@ -224,6 +229,8 @@ struct FileIndex {
 pub struct Index {
     pub levels: Vec<Level>,
     pub defs: Vec<Def>,
+    /// The names of the `.global` statements of the deck, in lowercase
+    globals: HashSet<String>,
     /// The arguments of each `.param` function, in the order of the text
     functions: Vec<Vec<Span>>,
     files: Vec<FileIndex>,
@@ -261,6 +268,27 @@ impl Index {
         build.index
     }
 
+    /// Whether a node named `name` is one net in every cell that has no
+    /// port of that name: ground (`0`, `gnd`, `gnd!`, `ground`) and the
+    /// names of `.global` (golden `global_net`).
+    pub fn is_global(&self, name: &str) -> bool {
+        let name = name.to_lowercase();
+        matches!(name.as_str(), "0" | "gnd" | "gnd!" | "ground") || self.globals.contains(&name)
+    }
+
+    /// The level of the cell that holds level `level`: the body of the
+    /// innermost subckt around it, else the level of its file (an
+    /// `.alter` block is of the cell around it).
+    pub fn cell(&self, level: usize) -> usize {
+        let mut at = level;
+        while self.levels[at].owner.is_none()
+            && let Some(parent) = self.levels[at].parent
+        {
+            at = parent;
+        }
+        at
+    }
+
     /// The title line of file `file`, when it has one
     pub fn title(&self, file: usize) -> Option<Span> {
         self.files[file].title
@@ -291,6 +319,7 @@ impl Index {
         let kind = match packed.kind_and_pin & 0xff {
             code::CALLEE => SiteKind::Callee,
             code::PIN => SiteKind::Pin {
+                element: wide(statement().element),
                 callee: wide(statement().callee),
                 at: packed.kind_and_pin >> 8,
             },
@@ -492,9 +521,13 @@ impl Build<'_> {
             let none = (0, 0);
             let (code, shared, of, pin) = match kind {
                 SiteKind::Callee => (code::CALLEE, None, 0, 0),
-                SiteKind::Pin { callee, at } => {
+                SiteKind::Pin {
+                    element,
+                    callee,
+                    at,
+                } => {
                     let shared = Statement {
-                        element: none,
+                        element: narrow(&element)?,
                         callee: narrow(&callee)?,
                     };
                     (code::PIN, Some(shared), 0, at)
@@ -620,6 +653,11 @@ impl Build<'_> {
         for instance in &local.instance {
             self.instance(instance, file, level);
         }
+        for name in &local.global {
+            self.site(file, *name, SiteKind::Node, level);
+            let text = self.files[file].text.get(name.start..name.end());
+            self.index.globals.extend(text.map(str::to_lowercase));
+        }
     }
 
     fn model(&mut self, model: &ModelBuilder, file: usize, level: usize) {
@@ -695,6 +733,7 @@ impl Build<'_> {
                 self.site(file, x.cktname, SiteKind::Callee, level);
                 for (at, node) in x.nodes.iter().enumerate() {
                     let kind = SiteKind::Pin {
+                        element,
                         callee: x.cktname,
                         at: at as u32,
                     };

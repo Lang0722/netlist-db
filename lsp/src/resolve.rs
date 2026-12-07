@@ -236,7 +236,7 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
                     level: Some(site.level),
                 }
             }
-            SiteKind::Pin { callee, at } => Asked::Pin {
+            SiteKind::Pin { callee, at, .. } => Asked::Pin {
                 node: name(&site.span),
                 callee: name(&callee),
                 at,
@@ -587,7 +587,9 @@ fn pins_of_port(deck: &Deck, subckt: usize, port: usize, within: Option<&Path>) 
     let mut found = Vec::new();
     for file in files_within(deck, within) {
         for site in index.sites(file) {
-            if let SiteKind::Pin { callee, at: pin } = site.kind
+            if let SiteKind::Pin {
+                callee, at: pin, ..
+            } = site.kind
                 && pin as usize == at
                 && index.lookup(DefKind::Subckt, deck.text(file, &callee), site.level)
                     == Some(subckt)

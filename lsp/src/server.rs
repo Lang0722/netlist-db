@@ -21,6 +21,7 @@ use crate::{
     index::DefKind,
     inlay::{hints, pin_names},
     lines::Position,
+    nets::{Hops, down, net_at, net_of, places, places_below, up, where_text},
     parse::{Parse, parse},
     proto,
     resolve::{Asked, Found, Named, asked, find_all, named, net_references, references},
@@ -85,6 +86,15 @@ enum Direction {
     Incoming,
     /// The cells that it calls
     Outgoing,
+}
+
+/// Which way a net is followed
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Way {
+    /// To the cells with an `X` line of its subckt
+    Up,
+    /// Into the subckts of the `X` lines of its cell
+    Down,
 }
 
 /// What a request waits for
@@ -444,6 +454,9 @@ impl Server {
             "textDocument/prepareCallHierarchy" => self.call_item(params, patience),
             "callHierarchy/incomingCalls" => self.calls(params, Direction::Incoming, patience),
             "callHierarchy/outgoingCalls" => self.calls(params, Direction::Outgoing, patience),
+            "textDocument/prepareTypeHierarchy" => self.net_item(params, patience),
+            "typeHierarchy/supertypes" => self.net_steps(params, Way::Up, patience),
+            "typeHierarchy/subtypes" => self.net_steps(params, Way::Down, patience),
             _ => return Outcome::NoMethod,
         };
         match result {
@@ -806,7 +819,8 @@ impl Server {
             let def = match named(deck, place) {
                 Some(Named::Def(def)) => def,
                 Some(Named::Net { name, level }) => {
-                    let places = net_references(deck, &name, level, None);
+                    // with what is below it
+                    let places = places_below(deck, &net_of(deck, &name, level));
                     nets.extend(places.iter().map(|found| proto::location(deck, found)));
                     continue;
                 }
@@ -819,11 +833,17 @@ impl Server {
                 def: Some(def),
             };
             declarations.push(proto::location(deck, &declaration));
-            uses.extend(
-                references(deck, def, None)
-                    .iter()
-                    .map(|found| proto::location(deck, found)),
-            );
+            let mut found = references(deck, def, None);
+            if d.kind == DefKind::Port {
+                // the net of the port in its subckt is among them; what
+                // is below it comes after
+                let port = net_of(deck, deck.text(d.file, &d.name), d.level);
+                let known: Vec<(usize, usize)> =
+                    found.iter().map(|f| (f.file, f.span.start)).collect();
+                let below = places_below(deck, &port).into_iter();
+                found.extend(below.filter(|f| !known.contains(&(f.file, f.span.start))));
+            }
+            uses.extend(found.iter().map(|found| proto::location(deck, found)));
         }
         if declarations.is_empty() && nets.is_empty() {
             return Ok(Value::Null);
@@ -843,8 +863,6 @@ impl Server {
         Ok(Value::Array(all))
     }
 
-    /// The hover at the position of `params`: the statement that defines
-    /// the name there, and for a parameter or an element its values.
     /// The places of the document of `params` that name what its
     /// position is on, for the editor to mark: the definition, when it
     /// is in the document, and the uses; for a net, its places in its
@@ -861,7 +879,7 @@ impl Server {
         };
         match named(deck, cursor.place) {
             Some(Named::Net { name, level }) => {
-                for found in net_references(deck, &name, level, within) {
+                for found in places(deck, &net_of(deck, &name, level), within) {
                     mark(&found, false);
                 }
             }
@@ -897,6 +915,8 @@ impl Server {
         })
     }
 
+    /// The hover at the position of `params`: the statement that defines
+    /// the name there, and for a parameter or an element its values.
     fn hover(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
         let Some(cursor) = self.cursor(params, patience)? else {
             return Ok(Value::Null);
@@ -1010,6 +1030,76 @@ impl Server {
         })
     }
 
+    /// The net at the place of `params`, as the root of a tree of nets:
+    /// of the first deck that holds the document and names a net there.
+    fn net_item(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
+        let Some(cursor) = self.cursor(params, patience)? else {
+            return Ok(Value::Null);
+        };
+        let found = self
+            .candidates(&cursor.path, cursor.position)
+            .into_iter()
+            .find_map(|(deck, place)| Some((deck, net_at(deck, place)?)));
+        Ok(match found {
+            Some((deck, (net, name, word))) => {
+                let detail = where_text(deck, &net);
+                json!([proto::net_item(deck, &name, &detail, &word, true)])
+            }
+            None => Value::Null,
+        })
+    }
+
+    /// Where the net of the entry `item` of `params` goes on, up or
+    /// down: one entry for each `X` line on the way. `null` when its
+    /// deck is closed or its text no longer has the net.
+    fn net_steps(&self, params: &Value, way: Way, patience: Patience) -> Result<Value, Wait> {
+        let entry = &params["item"];
+        let path = |uri: &Value| Some(uri::canonical(&uri::to_path(uri.as_str()?)?));
+        let (Some(root), Some(file), Some(position)) = (
+            path(&entry["data"]["root"]),
+            path(&entry["uri"]),
+            position_of(&entry["selectionRange"]["start"]),
+        ) else {
+            return Ok(Value::Null);
+        };
+        if entry["data"]["net"] == false {
+            return Ok(json!([]));
+        }
+        let Some(deck) = self.deck(&root, patience)? else {
+            return Ok(Value::Null);
+        };
+        let Some((net, _, word)) = deck
+            .locate(&file, position)
+            .and_then(|place| net_at(deck, place))
+        else {
+            return Ok(Value::Null);
+        };
+        let Hops { hops, more } = match way {
+            Way::Up => up(deck, &net),
+            Way::Down => down(deck, &net),
+        };
+        let mut steps: Vec<Value> = hops
+            .iter()
+            .map(|hop| {
+                let detail = match way {
+                    Way::Up => format!("{} in {}", hop.instance, hop.cell),
+                    Way::Down => format!("{}: port of {}", hop.instance, hop.cell),
+                };
+                let at = Found {
+                    file: hop.file,
+                    span: hop.span,
+                    def: None,
+                };
+                proto::net_item(deck, &hop.name, &detail, &at, true)
+            })
+            .collect();
+        if more > 0 {
+            let name = format!("… {more} more");
+            steps.push(proto::net_item(deck, &name, "", &word, false));
+        }
+        Ok(Value::Array(steps))
+    }
+
     /// The values to show in the lines of the range of `params`
     fn inlay_hints(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
         let Some(path) = document_path(params) else {
@@ -1076,6 +1166,9 @@ fn capabilities(inlay_hints: bool) -> Value {
             "documentHighlightProvider": true,
             "hoverProvider": true,
             "callHierarchyProvider": true,
+            // (the nets through the cells: there is no request for a
+            // tree of another kind)
+            "typeHierarchyProvider": true,
             "inlayHintProvider": inlay_hints,
         },
         "serverInfo": {"name": "netlist-lsp", "version": env!("CARGO_PKG_VERSION")},

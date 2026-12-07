@@ -124,6 +124,25 @@ pub fn highlight(deck: &Deck, found: &Found, defined: bool) -> Value {
     })
 }
 
+/// The `TypeHierarchyItem` that stands for a net: its name, what `detail`
+/// says of it, and the word `at` that names it. `is_net`: the entry is a
+/// net (not the count of the entries left out); its `data` says which
+/// deck it is of.
+pub fn net_item(deck: &Deck, name: &str, detail: &str, at: &Found, is_net: bool) -> Value {
+    let range = range(deck, at.file, at.span.start, at.span.end());
+    let root = deck.files.iter().find(|file| file.path == deck.root);
+    json!({
+        "name": name,
+        "detail": detail,
+        // 13: Variable
+        "kind": 13,
+        "uri": deck.files[at.file].uri,
+        "range": range,
+        "selectionRange": range,
+        "data": {"root": root.map(|file| file.uri.as_str()), "net": is_net},
+    })
+}
+
 /// A hover with the Markdown text `text`
 pub fn hover(text: &str) -> Value {
     json!({"contents": {"kind": "markdown", "value": text}})

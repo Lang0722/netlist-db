@@ -70,6 +70,12 @@ async function stopClient() {
 function activate(context) {
   extensionPath = context.extensionPath;
   context.subscriptions.push(
+    // The tree of a net through the cells: the server answers the type
+    // hierarchy of the protocol for a node (there is no request for a
+    // tree of another kind), and this command opens its view.
+    vscode.commands.registerCommand("hspiceNetlist.traceNet", () =>
+      vscode.commands.executeCommand("editor.showTypeHierarchy")
+    ),
     vscode.commands.registerCommand("hspiceNetlist.restartServer", async () => {
       await stopClient();
       await startClient();

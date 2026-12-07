@@ -996,7 +996,11 @@ fn a_word_is_read_by_its_place_on_the_line() {
     // parameter
     assert_eq!(definition(1), "");
     assert_eq!(hover(1), "");
-    assert_eq!(references(1), "top.sp:7:5 top.sp:8:10 top.sp:9:11");
+    // (its uses go on in the subckt that an `X` line gives it to)
+    assert_eq!(
+        references(1),
+        "top.sp:7:5 top.sp:8:10 top.sp:9:11 cells.inc:2:7 cells.inc:2:11"
+    );
     assert_eq!(definition(2), "top.sp:3:7");
     assert_eq!(references(2), "top.sp:7:11 top.sp:13:10");
     // `wn=` of an `X` line, also on its `+` line: the parameter of `inv`,
@@ -1034,17 +1038,25 @@ fn a_word_is_read_by_its_place_on_the_line() {
     assert_eq!(references(9), "top.sp:10:6 top.sp:12:20");
     assert_eq!(references(6), "top.sp:10:6 top.sp:12:20");
     // a net of the top level: no definition, and every place that
-    // connects it
+    // connects it; then where it goes on below: `a` of `buf2` (by `xb`)
+    // and from there `a` of `inv`, and `y` of `inv` (by `x2`)
     assert_eq!(definition(10), "");
     assert_eq!(
         references(10),
-        "top.sp:9:7 top.sp:11:3 top.sp:12:3 top.sp:13:3 top.sp:14:3 top.sp:19:6"
+        "top.sp:9:7 top.sp:11:3 top.sp:12:3 top.sp:13:3 top.sp:14:3 top.sp:19:6 \
+         top.sp:16:3 cells.inc:2:5 cells.inc:3:5 cells.inc:2:3 cells.inc:3:3"
     );
     // a pin of an `X` line: the definition is the port of the subckt, the
-    // references are the net where the line is
+    // references are the net where the line is, and below it
     assert_eq!(definition(4), "cells.inc:1:12");
-    assert_eq!(references(4), "top.sp:8:6 top.sp:9:3");
-    assert_eq!(references(11), "top.sp:16:7 top.sp:17:7");
+    assert_eq!(
+        references(4),
+        "top.sp:8:6 top.sp:9:3 cells.inc:2:5 cells.inc:3:5 cells.inc:2:3 cells.inc:3:3"
+    );
+    assert_eq!(
+        references(11),
+        "top.sp:16:7 top.sp:17:7 cells.inc:2:7 cells.inc:2:11"
+    );
     // a port: its net in the body, and the pins that connect it
     assert_eq!(definition(22), "cells.inc:1:12");
     assert_eq!(
@@ -1818,4 +1830,142 @@ fn many_uses_of_a_name_are_listed_in_time() {
     assert_eq!(a.result(uses).as_array().unwrap().len(), lines + 1);
     // (30000 places took 66 s when each was compared with all before it)
     assert!(started.elapsed() < std::time::Duration::from_secs(20));
+}
+
+const NETS: &str = "\
+* nets through cells
+.global vcc
+.subckt nand2 a b y vdd vss
+mp1 y a vdd vdd pch
+mn1 y a n1 vss nch
+mn2 n1 b vss vss nch
+r9 vcc y 1k
+.ends nand2
+.subckt latch s r q qb vdd vss
+x1 s qb q vdd vss nand2
+x2 r q qb vdd vss nand2
+.ends latch
+.model nch nmos level=1
+.model pch pmos level=1
+xl set rst out outb vdd 0 latch
+xg out en gated vdd 0 nand2
+c1 out 0 1f
+r1 vcc out 1k
+.end
+";
+
+/// A net goes on below its cell, in each subckt that an `X` line gives it
+/// to as a port: its uses are the places of all of them. A name of
+/// `.global` is one net in every cell. The tree of a net steps through
+/// one `X` line at a time, down and up.
+#[test]
+fn a_net_is_followed_through_the_cells() {
+    let folder = Folder::new("nets");
+    let top = folder.uri("top.sp");
+    let mut s = Session::default();
+    s.open(&top, NETS);
+    let uses = |s: &mut Session, line: u32, character: u32| {
+        s.request(
+            "textDocument/references",
+            json!({"textDocument": {"uri": top},
+                "position": {"line": line, "character": character},
+                "context": {"includeDeclaration": false}}),
+        )
+    };
+    let out = uses(&mut s, 16, 3);
+    let vcc = uses(&mut s, 17, 3);
+    let root = s.at("textDocument/prepareTypeHierarchy", &top, 16, 3);
+    let a = s.run();
+    let places = |id: u64| -> Vec<(u64, u64)> {
+        let mut places: Vec<(u64, u64)> = a
+            .result(id)
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|l| {
+                let start = &l["range"]["start"];
+                (
+                    start["line"].as_u64().unwrap(),
+                    start["character"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        places.sort();
+        places
+    };
+    // `out` of the top level; `q` of `latch` (by `xl`), then `y` and `b`
+    // of `nand2` (by `x1` and `x2`); `a` of `nand2` (by `xg`)
+    assert_eq!(
+        places(out),
+        [
+            (3, 4),
+            (3, 6),
+            (4, 4),
+            (4, 6),
+            (5, 7),
+            (6, 7),
+            (9, 8),
+            (10, 5),
+            (14, 11),
+            (15, 3),
+            (16, 3),
+            (17, 7),
+        ]
+    );
+    // the `.global` line, the subckt with no port of the name, the top
+    assert_eq!(places(vcc), [(1, 8), (6, 3), (17, 3)]);
+    let out_item = a.result(root)[0].clone();
+    assert_eq!(out_item["name"], "out");
+    assert_eq!(out_item["detail"], "top level of top.sp");
+
+    // each step as (name, detail, line, column)
+    let steps = |answer: &Value| -> Vec<(String, String, u64, u64)> {
+        let list = answer.as_array().unwrap().iter();
+        list.map(|item| {
+            let start = &item["selectionRange"]["start"];
+            (
+                item["name"].as_str().unwrap().to_owned(),
+                item["detail"].as_str().unwrap().to_owned(),
+                start["line"].as_u64().unwrap(),
+                start["character"].as_u64().unwrap(),
+            )
+        })
+        .collect()
+    };
+    let step = |name: &str, detail: &str, line: u64, column: u64| {
+        (name.to_owned(), detail.to_owned(), line, column)
+    };
+    let ask = |method: &str, item: &Value| -> Value {
+        let mut s = Session::default();
+        s.open(&top, NETS);
+        let id = s.request(method, json!({"item": item}));
+        s.run().result(id).clone()
+    };
+    let below_out = ask("typeHierarchy/subtypes", &out_item);
+    assert_eq!(
+        steps(&below_out),
+        [
+            step("q", "xl: port of latch", 8, 18),
+            step("a", "xg: port of nand2", 2, 14),
+        ]
+    );
+    let below_q = ask("typeHierarchy/subtypes", &below_out[0]);
+    assert_eq!(
+        steps(&below_q),
+        [
+            step("y", "x1: port of nand2", 2, 18),
+            step("b", "x2: port of nand2", 2, 16),
+        ]
+    );
+    // up from `y` of `nand2`: the net of each X line that calls it
+    assert_eq!(
+        steps(&ask("typeHierarchy/supertypes", &below_q[0])),
+        [
+            step("q", "x1 in latch", 9, 8),
+            step("qb", "x2 in latch", 10, 7),
+            step("gated", "xg in top.sp", 15, 10),
+        ]
+    );
+    // nothing is above a net of the top level
+    assert_eq!(ask("typeHierarchy/supertypes", &out_item), json!([]));
 }
