@@ -1,13 +1,39 @@
 // The VS Code side of the HSPICE language server: it starts `netlist-lsp`
 // for the documents of the language `spice` and stops it with the editor.
+const fs = require("fs");
+const path = require("path");
 const vscode = require("vscode");
 const { LanguageClient, TransportKind } = require("vscode-languageclient/node");
 
 let client;
+// The folder of the extension, where a packaged one has its server
+let extensionPath;
+
+// The server to start: the one of the setting; else the one that the
+// package of this platform holds (`server/netlist-lsp`); else `netlist-lsp`
+// on PATH.
+function serverCommand(config) {
+  const set = (config.get("server.path") || "").trim();
+  if (set) {
+    return set;
+  }
+  const name = process.platform === "win32" ? "netlist-lsp.exe" : "netlist-lsp";
+  const packaged = path.join(extensionPath || "", "server", name);
+  if (!fs.existsSync(packaged)) {
+    return "netlist-lsp";
+  }
+  try {
+    // (a package that was unpacked without its file modes)
+    fs.chmodSync(packaged, 0o755);
+  } catch (error) {
+    // the start reports a file that cannot be run
+  }
+  return packaged;
+}
 
 function startClient() {
   const config = vscode.workspace.getConfiguration("hspiceNetlist");
-  const command = config.get("server.path") || "netlist-lsp";
+  const command = serverCommand(config);
   const serverOptions = { command, args: [], transport: TransportKind.stdio };
   const clientOptions = {
     documentSelector: [{ scheme: "file", language: "spice" }],
@@ -18,7 +44,8 @@ function startClient() {
   return client.start().catch((error) => {
     vscode.window.showErrorMessage(
       `HSPICE Netlist: cannot start the language server "${command}" (${error.message}). ` +
-        "Build it with `cargo build --release -p netlist-lsp` and set hspiceNetlist.server.path."
+        "Install the package of your platform, or build the server with " +
+        "`cargo build --release -p netlist-lsp` and set hspiceNetlist.server.path."
     );
   });
 }
@@ -32,6 +59,7 @@ async function stopClient() {
 }
 
 function activate(context) {
+  extensionPath = context.extensionPath;
   context.subscriptions.push(
     vscode.commands.registerCommand("hspiceNetlist.restartServer", async () => {
       await stopClient();

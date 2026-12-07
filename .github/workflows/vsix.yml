@@ -1,0 +1,86 @@
+name: vsix
+
+# Packages the VS Code extension of `editors/vscode` with the language
+# server `netlist-lsp` inside: one `.vsix` for each platform, kept as an
+# artifact of the run. Install one with "Extensions: Install from VSIX...".
+#
+# Run it by hand (Actions, "vsix", "Run workflow"), or push a tag `v*`.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+env:
+  CARGO_TERM_COLOR: always
+  # The toolchain of the build workflow.
+  RUST_VERSION: "1.88.0"
+
+jobs:
+  package:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # (a platform that fails does not stop the others)
+      fail-fast: false
+      matrix:
+        include:
+          # `target` is the platform name of VS Code, `rust` the one of rustc.
+          - target: linux-x64
+            os: ubuntu-latest
+            rust: x86_64-unknown-linux-gnu
+          - target: win32-x64
+            os: windows-latest
+            rust: x86_64-pc-windows-msvc
+          - target: darwin-arm64
+            os: macos-latest
+            rust: aarch64-apple-darwin
+          - target: darwin-x64
+            os: macos-latest
+            rust: x86_64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: ${{ matrix.rust }}
+
+      # Linux: the server is linked against glibc 2.17, so that it also runs
+      # on the older systems of EDA machines (CentOS 7 and later), not only
+      # on the system of the runner. zig is the linker that can do this.
+      - name: Build the server (Linux, glibc 2.17)
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zig"
+          "$RUNNER_TEMP/zig/bin/pip" install --quiet cargo-zigbuild ziglang
+          export PATH="$RUNNER_TEMP/zig/bin:$PATH"
+          cargo zigbuild --locked --release -p netlist-lsp --target ${{ matrix.rust }}.2.17
+          objdump -T target/${{ matrix.rust }}/release/netlist-lsp | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1
+      - name: Build the server
+        if: runner.os != 'Linux'
+        run: cargo build --locked --release -p netlist-lsp --target ${{ matrix.rust }}
+
+      - name: Put the server into the extension
+        shell: bash
+        run: |
+          mkdir -p editors/vscode/server
+          cp target/${{ matrix.rust }}/release/netlist-lsp${{ runner.os == 'Windows' && '.exe' || '' }} editors/vscode/server/
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # A short session with the server that was built, on this platform.
+      - name: Try the server
+        shell: bash
+        run: node .github/scripts/lsp-smoke.js editors/vscode/server/netlist-lsp${{ runner.os == 'Windows' && '.exe' || '' }}
+
+      - name: Package
+        working-directory: editors/vscode
+        shell: bash
+        run: |
+          npm ci
+          npx vsce package --target ${{ matrix.target }} --out hspice-netlist-${{ matrix.target }}.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hspice-netlist-${{ matrix.target }}
+          path: editors/vscode/hspice-netlist-${{ matrix.target }}.vsix
+          if-no-files-found: error

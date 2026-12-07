@@ -55,8 +55,8 @@
       "properties": {
         "hspiceNetlist.server.path": {
           "type": "string",
-          "default": "netlist-lsp",
-          "description": "The netlist-lsp program: a path, or a name on PATH. Build it with `cargo build --release -p netlist-lsp`."
+          "default": "",
+          "description": "The netlist-lsp program: a path, or a name on PATH. Empty: the server that the package of this platform holds, else `netlist-lsp` on PATH (build it with `cargo build --release -p netlist-lsp`)."
         },
         "hspiceNetlist.inlayHints.enabled": {
           "type": "boolean",

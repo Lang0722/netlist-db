@@ -21,6 +21,22 @@ finds the names that it does not define in the other decks that are open.
 
 ## Install
 
+**A package with the server inside.** The workflow `vsix` of the
+repository (`.github/workflows/vsix.yml`) builds one `.vsix` for each
+platform: `linux-x64` (glibc 2.17 or later: CentOS 7 and later),
+`win32-x64`, `darwin-arm64`, `darwin-x64`. Take the one of your platform
+from the artifacts of a run (Actions, "vsix"), unpack the download, and
+install it: "Extensions: Install from VSIX..." in the editor, or
+
+```
+code --install-extension hspice-netlist-linux-x64.vsix
+```
+
+Nothing else is needed: the extension starts the server that its package
+holds.
+
+**From the sources.**
+
 1. Build the server (Rust 1.88 or later), from the root of the repository:
 
    ```
@@ -39,6 +55,10 @@ finds the names that it does not define in the other decks that are open.
    ```
 
    To try it without installing: open this folder in VS Code and press F5.
+
+The setting `hspiceNetlist.server.path` names another server than the one
+of the package; empty (the default), the extension starts the one of its
+package, and `netlist-lsp` on `PATH` when it has none.
 
 The extension handles the files `.sp .spi .spice .hsp .cir .ckt .cdl .inc
 .lib .l .mdl .net .spf .dspf`; for another name, choose the language
