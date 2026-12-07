@@ -120,13 +120,66 @@ pub enum ValueKey {
     Named(Span),
 }
 
-/// A place of a file that names a definition
+/// A place of a file that names a definition. (The line of `span`, and
+/// of the spans of `kind`, is not kept: it is 1.)
 #[derive(Debug, Clone, Copy)]
 pub struct Site {
     pub span: Span,
     pub kind: SiteKind,
     /// The level that holds the line
     pub level: usize,
+}
+
+/// A [`Site`] as the index keeps it: 20 bytes. A deck has one for nearly
+/// every word, so their size is the size of the index (a `Site` is 64
+/// bytes: 141 MB for a deck of 9 MB with 2.3 million of them).
+#[derive(Debug, Clone, Copy)]
+struct Packed {
+    start: u32,
+    len: u32,
+    level: u32,
+    /// For a pin and a key: its statement, in `FileIndex::statements`;
+    /// for the text of a function: the number of the function
+    of: u32,
+    /// The kind in the low byte ([`code`]); above it, the number of a pin
+    kind_and_pin: u32,
+}
+
+/// The spans that the sites of one statement share: the name of the
+/// element and the subckt that an `X` line calls (a length of 0: none)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Statement {
+    element: (u32, u32),
+    callee: (u32, u32),
+}
+
+/// The numbers of the kinds of a [`Packed`]
+mod code {
+    pub const CALLEE: u32 = 0;
+    pub const PIN: u32 = 1;
+    pub const MODEL: u32 = 2;
+    pub const ELEMENT: u32 = 3;
+    pub const NODE: u32 = 4;
+    pub const KEY: u32 = 5;
+    pub const CARD_KEY: u32 = 6;
+    pub const EXPR: u32 = 7;
+    pub const FUNCTION: u32 = 8;
+    pub const MODEL_OR_VALUE: u32 = 9;
+}
+
+/// The most pins of an `X` line that have a site (the number of a pin
+/// has 24 bits)
+const MAX_PIN: u32 = (1 << 24) - 1;
+
+/// `span` as two numbers of 32 bits; `None` for a span past 4 GiB of its
+/// text
+fn narrow(span: &Span) -> Option<(u32, u32)> {
+    Some((u32::try_from(span.start).ok()?, span.len))
+}
+
+fn wide((start, len): (u32, u32)) -> Span {
+    let start = start as usize;
+    Span::new(start, start + len as usize, 1)
 }
 
 /// An include line and the file it reads
@@ -153,7 +206,9 @@ struct FileIndex {
     /// level reads
     level: Option<usize>,
     /// Sorted by start
-    sites: Vec<Site>,
+    sites: Vec<Packed>,
+    /// What the sites of a statement share
+    statements: Vec<Statement>,
     extents: Vec<Extent>,
     includes: Vec<IncludeLine>,
     /// Sorted by end
@@ -190,8 +245,12 @@ impl Index {
             }
         }
         for file in &mut build.index.files {
-            file.sites.sort_by_key(|site| site.span.start);
+            file.sites.sort_by_key(|site| site.start);
             file.values.sort_by_key(|value| value.end);
+            // (the lists grew by doubling)
+            file.sites.shrink_to_fit();
+            file.statements.shrink_to_fit();
+            file.values.shrink_to_fit();
         }
         build.index
     }
@@ -213,25 +272,58 @@ impl Index {
             .or(f.level)
     }
 
+    /// The site that `packed` of file `file` stands for
+    fn site(&self, file: usize, packed: &Packed) -> Site {
+        let statement = || self.files[file].statements[packed.of as usize];
+        let callee =
+            |statement: Statement| (statement.callee.1 > 0).then(|| wide(statement.callee));
+        let kind = match packed.kind_and_pin & 0xff {
+            code::CALLEE => SiteKind::Callee,
+            code::PIN => SiteKind::Pin {
+                callee: wide(statement().callee),
+                at: packed.kind_and_pin >> 8,
+            },
+            code::MODEL => SiteKind::Model,
+            code::ELEMENT => SiteKind::Element,
+            code::NODE => SiteKind::Node,
+            code::KEY => SiteKind::Key {
+                element: wide(statement().element),
+                callee: callee(statement()),
+            },
+            code::CARD_KEY => SiteKind::CardKey,
+            code::FUNCTION => SiteKind::Function { func: packed.of },
+            code::MODEL_OR_VALUE => SiteKind::ModelOrValue,
+            _ => SiteKind::Expr,
+        };
+        Site {
+            span: wide((packed.start, packed.len)),
+            kind,
+            level: packed.level as usize,
+        }
+    }
+
     /// The site of file `file` that holds byte `offset`
-    pub fn site_at(&self, file: usize, offset: usize) -> Option<&Site> {
+    pub fn site_at(&self, file: usize, offset: usize) -> Option<Site> {
         let sites = &self.files[file].sites;
-        let next = sites.partition_point(|site| site.span.start <= offset);
-        let site = sites.get(next.checked_sub(1)?)?;
+        let next = sites.partition_point(|site| site.start as usize <= offset);
+        let site = self.site(file, sites.get(next.checked_sub(1)?)?);
         (offset <= site.span.end()).then_some(site)
     }
 
     /// The sites of file `file`, in the order of the text
-    pub fn sites(&self, file: usize) -> &[Site] {
-        &self.files[file].sites
+    pub fn sites(&self, file: usize) -> impl Iterator<Item = Site> + '_ {
+        let sites = &self.files[file].sites;
+        sites.iter().map(move |packed| self.site(file, packed))
     }
 
     /// The sites of file `file` that start in the bytes `from..to`
-    pub fn sites_in(&self, file: usize, from: usize, to: usize) -> &[Site] {
+    pub fn sites_in(&self, file: usize, from: usize, to: usize) -> impl Iterator<Item = Site> + '_ {
         let sites = &self.files[file].sites;
-        let first = sites.partition_point(|site| site.span.start < from);
-        let end = sites.partition_point(|site| site.span.start < to);
-        &sites[first..end]
+        let first = sites.partition_point(|site| (site.start as usize) < from);
+        let end = sites.partition_point(|site| (site.start as usize) < to);
+        sites[first..end]
+            .iter()
+            .map(move |packed| self.site(file, packed))
     }
 
     /// The arguments of the `.param` function number `func`
@@ -380,11 +472,68 @@ impl Build<'_> {
         def
     }
 
+    /// Notes the site `span` of file `file`. A site past 4 GiB of its
+    /// text, and a pin past [`MAX_PIN`], is not kept.
     fn site(&mut self, file: usize, span: Span, kind: SiteKind, level: usize) {
         self.seen(file, &span);
-        self.index.files[file]
-            .sites
-            .push(Site { span, kind, level });
+        let mut packed = || -> Option<Packed> {
+            let (start, len) = narrow(&span)?;
+            let none = (0, 0);
+            let (code, shared, of, pin) = match kind {
+                SiteKind::Callee => (code::CALLEE, None, 0, 0),
+                SiteKind::Pin { callee, at } => {
+                    let shared = Statement {
+                        element: none,
+                        callee: narrow(&callee)?,
+                    };
+                    (code::PIN, Some(shared), 0, at)
+                }
+                SiteKind::Model => (code::MODEL, None, 0, 0),
+                SiteKind::Element => (code::ELEMENT, None, 0, 0),
+                SiteKind::Node => (code::NODE, None, 0, 0),
+                SiteKind::Key { element, callee } => {
+                    let shared = Statement {
+                        element: narrow(&element)?,
+                        callee: match callee {
+                            Some(callee) => narrow(&callee)?,
+                            None => none,
+                        },
+                    };
+                    (code::KEY, Some(shared), 0, 0)
+                }
+                SiteKind::CardKey => (code::CARD_KEY, None, 0, 0),
+                SiteKind::Expr => (code::EXPR, None, 0, 0),
+                SiteKind::Function { func } => (code::FUNCTION, None, func, 0),
+                SiteKind::ModelOrValue => (code::MODEL_OR_VALUE, None, 0, 0),
+            };
+            if pin > MAX_PIN {
+                return None;
+            }
+            Some(Packed {
+                start,
+                len,
+                level: u32::try_from(level).ok()?,
+                of: match shared {
+                    Some(shared) => self.statement(file, shared)?,
+                    None => of,
+                },
+                kind_and_pin: code | (pin << 8),
+            })
+        };
+        if let Some(packed) = packed() {
+            self.index.files[file].sites.push(packed);
+        }
+    }
+
+    /// The place of `shared` in the statements of file `file`: the last
+    /// one when it is the same (the sites of a statement come one after
+    /// the other), else a new one.
+    fn statement(&mut self, file: usize, shared: Statement) -> Option<u32> {
+        let statements = &mut self.index.files[file].statements;
+        if statements.last() != Some(&shared) {
+            statements.push(shared);
+        }
+        u32::try_from(statements.len() - 1).ok()
     }
 
     /// Reads file `file` into `level`.
