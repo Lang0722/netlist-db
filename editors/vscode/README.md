@@ -10,6 +10,7 @@ server `netlist-lsp` (the crate `lsp/` of this repository, on the parser of
 | Folding | `.subckt` … `.ends`, `.if` / `.elseif` / `.else` … `.endif`, `.lib` … `.endl`, `.data` … `.enddata`, `.prot` … `.unprot`, `.alter` blocks, a statement with its `+` lines, a run of comment lines |
 | Go to Definition / Declaration (F12) | from the subckt name of an `X` line to its `.subckt`; from a node of an `X` line to the port it connects; from a model name to its `.model`; from a parameter in an expression to its `.param` or `.subckt` default; from an `.include` or `.lib` line to the file |
 | Find All References (Shift+F12) | the `X` lines that call a subckt, the devices of a model, the places that read a parameter |
+| Show Call Hierarchy (Shift+Alt+H), Peek Call Hierarchy | the call tree: what a subckt, or the top level of a file, instantiates with its `X` lines, and what instantiates a subckt, each with the number of the lines (below) |
 | Hover | the statement that defines the name; over a node of an `X` line, "pin 2 of `inv`: port `y`"; over a parameter or an element, its values (below) |
 | Values in the text | after a value that is written as an expression, what it evaluates to (`.param half='vdd/2'` shows `= 900m`), where it is one value: at the top level and in a subckt with one instance. Setting `hspiceNetlist.inlayHints.enabled` |
 | Problems | what the parser could not read, with the wrong word underlined where the error is about one word |
@@ -66,6 +67,27 @@ package, and `netlist-lsp` on `PATH` when it has none.
 The extension handles the files `.sp .spi .spice .hsp .cir .ckt .cdl .inc
 .lib .l .mdl .net .spf .dspf`; for another name, choose the language
 "HSPICE" in the status bar.
+
+## The call tree
+
+"Show Call Hierarchy" opens the tree of the cells in the side bar, for
+the subckt under the cursor (on its name in a `.subckt` line or on an `X`
+line), else for the cell that holds the cursor: a subckt, or the top level
+of the file. The two buttons of the view choose the direction:
+
+- **Show Outgoing Calls**: what the cell instantiates. Each entry is a
+  subckt with the number of the `X` lines that call it (`inv ×2`), and
+  opens to what that subckt instantiates, down to the cells with no `X`
+  line. A name that no subckt has is listed too (`nosuch ×1, no
+  definition`).
+- **Show Incoming Calls**: what instantiates the subckt: the subckts and
+  the top levels of the files with an `X` line of it, and so on up.
+
+A click on an entry goes to its `X` lines. VS Code opens the view in the
+direction that was used last (the first time: incoming). An `X` line calls
+the subckt that "Go to Definition" finds for its name. An answer lists at
+most 2000 cells, and 1000 `X` lines for one cell; the count is of all of
+them.
 
 ## Long files
 

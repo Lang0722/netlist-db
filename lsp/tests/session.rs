@@ -1580,3 +1580,93 @@ fn a_word_that_is_no_name_has_no_definition() {
         assert_eq!(definition(output), "", "mark {output}: a word of `.print`");
     }
 }
+
+const CALLS_TOP: &str = "\
+* a tree of cells
+.include 'cells.inc'
+.subckt buf a y
+xa a n inv
+xb n y inv
+.ends buf
+x1 in mid buf
+x2 mid out inv wn=2u
+x3 out o2 buf
+x9 o2 o3 nosuch
+.end
+";
+
+/// The call tree: what the `X` lines of the top level and of a subckt
+/// call, with the number of the lines, and what calls a subckt.
+#[test]
+fn the_call_tree_lists_what_a_cell_calls_and_what_calls_it() {
+    let folder = Folder::new("calls");
+    let (top, cells) = (folder.uri("top.sp"), folder.uri("cells.inc"));
+    let mut s = Session::default();
+    s.open(&top, CALLS_TOP);
+    // on a line of the top level; on `buf` of an X line
+    let at_top = s.at("textDocument/prepareCallHierarchy", &top, 1, 3);
+    let at_buf = s.at("textDocument/prepareCallHierarchy", &top, 6, 11);
+    let a = s.run();
+    let top_item = a.result(at_top)[0].clone();
+    let buf_item = a.result(at_buf)[0].clone();
+    assert_eq!(top_item["name"], "top.sp");
+    assert_eq!(top_item["detail"], "top level");
+    assert_eq!(buf_item["name"], "buf");
+    assert_eq!(buf_item["detail"], "a y");
+    assert_eq!(
+        buf_item["selectionRange"]["start"],
+        json!({"line": 2, "character": 8})
+    );
+
+    // each call as (name, detail, the lines of its X lines)
+    let calls = |answer: &Value, end: &str| -> Vec<(String, String, Vec<u64>)> {
+        let list = answer.as_array().unwrap().iter();
+        list.map(|call| {
+            let lines = call["fromRanges"].as_array().unwrap().iter();
+            (
+                call[end]["name"].as_str().unwrap().to_owned(),
+                call[end]["detail"].as_str().unwrap().to_owned(),
+                lines
+                    .map(|r| r["start"]["line"].as_u64().unwrap())
+                    .collect(),
+            )
+        })
+        .collect()
+    };
+    let call = |name: &str, detail: &str, lines: &[u64]| {
+        (name.to_owned(), detail.to_owned(), lines.to_vec())
+    };
+    let mut s = Session::default();
+    s.open(&top, CALLS_TOP);
+    let from_top = s.request("callHierarchy/outgoingCalls", json!({"item": top_item}));
+    let from_buf = s.request("callHierarchy/outgoingCalls", json!({"item": buf_item}));
+    let to_buf = s.request("callHierarchy/incomingCalls", json!({"item": buf_item}));
+    let a = s.run();
+    assert_eq!(
+        calls(a.result(from_top), "to"),
+        [
+            call("buf", "×2", &[6, 8]),
+            call("inv", "×1", &[7]),
+            call("nosuch", "×1, no definition", &[9]),
+        ]
+    );
+    assert_eq!(
+        calls(a.result(from_buf), "to"),
+        [call("inv", "×2", &[3, 4])]
+    );
+    assert_eq!(
+        calls(a.result(to_buf), "from"),
+        [call("top.sp", "×2", &[6, 8])]
+    );
+    // `inv` is defined in the included file, and both cells call it
+    let inv_item = a.result(from_buf)[0]["to"].clone();
+    assert_eq!(inv_item["uri"], cells);
+    let mut s = Session::default();
+    s.open(&top, CALLS_TOP);
+    let to_inv = s.request("callHierarchy/incomingCalls", json!({"item": inv_item}));
+    let a = s.run();
+    assert_eq!(
+        calls(a.result(to_inv), "from"),
+        [call("buf", "×2", &[3, 4]), call("top.sp", "×1", &[7])]
+    );
+}

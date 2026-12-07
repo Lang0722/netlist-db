@@ -1,7 +1,9 @@
 //! The answers as the protocol writes them: the one place that knows the
-//! JSON of a range, a location, a diagnostic, a symbol or a fold. The
+//! JSON of a range, a location, a diagnostic, a symbol, a fold or an
+//! entry of the call tree. The
 //! modules that find the answers give plain values.
 use crate::{
+    calls::{Call, Cell, Item},
     deck::{Deck, Place},
     diagnostics::{Diagnostic, Severity},
     fold::{Fold, FoldKind},
@@ -76,6 +78,40 @@ pub fn fold(fold: &Fold) -> Value {
         range["kind"] = json!("comment");
     }
     range
+}
+
+/// The `CallHierarchyItem` of `item`. Its `data` says which deck it is
+/// of (the URI of the document of the deck) and what it stands for, so
+/// that a later request about the item finds its cell again.
+pub fn call_item(deck: &Deck, item: &Item) -> Value {
+    let span = |span: &netlist_db::Span| range(deck, item.file, span.start, span.end());
+    let (kind, cell) = match item.cell {
+        Some(Cell::TopLevel { .. }) => (1, "top"),  // File
+        Some(Cell::Subckt { .. }) => (2, "subckt"), // Module
+        None => (2, "none"),
+    };
+    let root = deck.files.iter().find(|file| file.path == deck.root);
+    json!({
+        "name": item.name,
+        "detail": item.detail,
+        "kind": kind,
+        "uri": deck.files[item.file].uri,
+        "range": span(&item.range),
+        "selectionRange": span(&item.selection),
+        "data": {"root": root.map(|file| file.uri.as_str()), "cell": cell},
+    })
+}
+
+/// A `CallHierarchyIncomingCall` (`from`) or a `CallHierarchyOutgoingCall`
+/// (`to`) of `call`: `holder` is the file of the cell that holds the `X`
+/// lines.
+pub fn call(deck: &Deck, call: &Call, end: &str, holder: usize) -> Value {
+    let lines: Vec<Value> = call
+        .lines
+        .iter()
+        .map(|line| range(deck, holder, line.start, line.end()))
+        .collect();
+    json!({end: call_item(deck, &call.item), "fromRanges": lines})
 }
 
 /// A hover with the Markdown text `text`

@@ -10,14 +10,15 @@
 //!   the texts open in the editor stand for their files;
 //! - [`index`]: the names that each level of a deck defines, and the
 //!   places that name a definition;
-//! - [`resolve`], [`hover`], [`symbols`], [`fold`], [`diagnostics`]: the
-//!   answers, as plain values;
+//! - [`resolve`], [`hover`], [`symbols`], [`fold`], [`diagnostics`],
+//!   [`calls`]: the answers, as plain values;
 //! - [`evaluate`], [`inlay`]: the values of parameters and elements, which
 //!   `netlist-query` computes, in the scopes of a place of the text;
 //! - [`evals`]: the evaluations of the session, each loaded on a thread
 //!   of its own;
 //! - [`proto`]: those values as the protocol writes them;
 //! - [`server`]: the state of a session and the dispatch of its messages.
+pub mod calls;
 pub mod deck;
 pub mod diagnostics;
 pub mod evals;

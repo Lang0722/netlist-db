@@ -9,6 +9,7 @@
 //! so an answer is never one of an older text. The other messages are
 //! answered meanwhile.
 use crate::{
+    calls::{Cell, incoming, item, item_at, outgoing},
     deck::{Buffers, Deck, Place, Uris},
     diagnostics::diagnostics,
     evals::{EvalCache, Loaded},
@@ -74,6 +75,15 @@ enum Event {
     },
     /// The input ended
     InputEnd,
+}
+
+/// Which calls of a cell are asked for
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Direction {
+    /// The cells that call it
+    Incoming,
+    /// The cells that it calls
+    Outgoing,
 }
 
 /// What a request waits for
@@ -422,6 +432,9 @@ impl Server {
             "textDocument/references" => self.references(params, patience),
             "textDocument/hover" => self.hover(params, patience),
             "textDocument/inlayHint" => self.inlay_hints(params, patience),
+            "textDocument/prepareCallHierarchy" => self.call_item(params, patience),
+            "callHierarchy/incomingCalls" => self.calls(params, Direction::Incoming, patience),
+            "callHierarchy/outgoingCalls" => self.calls(params, Direction::Outgoing, patience),
             _ => return Outcome::NoMethod,
         };
         match result {
@@ -889,6 +902,74 @@ impl Server {
         Ok(proto::hover(&parts.join("\n\n---\n\n")))
     }
 
+    /// The entry of the call tree for the place of `params`: of the deck
+    /// that reads the document from another one, when there is one (it
+    /// has the `X` lines that call what the document defines), else of
+    /// the deck of the document.
+    fn call_item(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
+        let Some(cursor) = self.cursor(params, patience)? else {
+            return Ok(Value::Null);
+        };
+        let found = self
+            .candidates(&cursor.path, cursor.position)
+            .into_iter()
+            .find_map(|(deck, place)| Some((deck, item_at(deck, place)?)));
+        Ok(match found {
+            Some((deck, item)) => json!([proto::call_item(deck, &item)]),
+            None => Value::Null,
+        })
+    }
+
+    /// The calls of the entry `item` of `params`, which
+    /// [`Server::call_item`] or an earlier answer gave: `null` when its
+    /// deck is closed or its text no longer has the entry.
+    fn calls(
+        &self,
+        params: &Value,
+        direction: Direction,
+        patience: Patience,
+    ) -> Result<Value, Wait> {
+        let entry = &params["item"];
+        let path = |uri: &Value| Some(uri::canonical(&uri::to_path(uri.as_str()?)?));
+        let (Some(root), Some(file), Some(position)) = (
+            path(&entry["data"]["root"]),
+            path(&entry["uri"]),
+            position_of(&entry["selectionRange"]["start"]),
+        ) else {
+            return Ok(Value::Null);
+        };
+        let Some(deck) = self.deck(&root, patience)? else {
+            return Ok(Value::Null);
+        };
+        let Some(place) = deck.locate(&file, position) else {
+            return Ok(Value::Null);
+        };
+        let cell = match entry["data"]["cell"].as_str() {
+            Some("top") => Cell::TopLevel { file: place.file },
+            Some("subckt") => {
+                let def = deck.index.def_at(place.file, place.offset);
+                match def.filter(|def| deck.index.defs[*def].kind == DefKind::Subckt) {
+                    Some(def) => Cell::Subckt { def },
+                    None => return Ok(Value::Null),
+                }
+            }
+            // (a name with no definition, the count of the entries left out)
+            _ => return Ok(json!([])),
+        };
+        let holder = item(deck, cell).file;
+        Ok(match direction {
+            // the `X` lines are in the cell that calls
+            Direction::Incoming => incoming(deck, cell)
+                .iter()
+                .map(|call| proto::call(deck, call, "from", call.item.file))
+                .collect(),
+            Direction::Outgoing => outgoing(deck, cell)
+                .iter()
+                .map(|call| proto::call(deck, call, "to", holder))
+                .collect(),
+        })
+    }
+
     /// The values to show in the lines of the range of `params`
     fn inlay_hints(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
         let Some(path) = document_path(params) else {
@@ -946,6 +1027,7 @@ fn capabilities(inlay_hints: bool) -> Value {
             "declarationProvider": true,
             "referencesProvider": true,
             "hoverProvider": true,
+            "callHierarchyProvider": true,
             "inlayHintProvider": inlay_hints,
         },
         "serverInfo": {"name": "netlist-lsp", "version": env!("CARGO_PKG_VERSION")},
