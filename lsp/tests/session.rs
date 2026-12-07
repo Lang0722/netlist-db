@@ -1531,3 +1531,52 @@ fn the_folds_are_chosen_for_the_limit_of_the_editor() {
     editor["initializationOptions"] = json!({"foldingRangeLimit": 100});
     assert_eq!(starts(editor).len(), 80);
 }
+
+const WORDS: &str = "\
+test of <1>inv and <2>vdd in the title
+.param vdd=1.8 half='vdd/2' $ uses <3>half of <4>vdd
+.global <5>vdd gnd
+.subckt inv a y vdd
+r1 a y 'half*1k' $ <6>vdd is a port here
+.ic <7>y=0.9
+.ends <8>inv
+x1 in out vdd inv
+.ic <9>vdd=1.8 out='<10>half'
+.nodeset v(<11>vdd)=1
+.connect out <12>vdd
+.print tran <13>half par('<14>half*2')
++ <17>half
+.dc <15>half 0 1 0.1
+* <16>half in a comment line
+.end
+";
+
+/// A word that is not a name of the deck leads nowhere: the text of the
+/// title line and of a comment, a node of `.global`, `.ic`, `.nodeset`
+/// and `.connect` that has the name of a parameter, a word of an output
+/// command that is not in an expression.
+#[test]
+fn a_word_that_is_no_name_has_no_definition() {
+    let answers = answers_at_marks("words", &[("words.sp", WORDS)]);
+    let definition = |mark: u32| answers[&mark].0.as_str();
+    for no_name in [1, 2, 3, 4, 6, 16] {
+        assert_eq!(
+            definition(no_name),
+            "",
+            "mark {no_name}: a title or a comment"
+        );
+    }
+    for node in [5, 9, 11, 12] {
+        assert_eq!(definition(node), "", "mark {node}: a node of the top level");
+    }
+    // a node of `.ic` in a subckt is its port
+    assert_eq!(definition(7), "words.sp:4:14");
+    assert_eq!(definition(8), "words.sp:4:8");
+    // an expression names the parameter, and so does the variable of `.dc`
+    for parameter in [10, 14, 15] {
+        assert_eq!(definition(parameter), "words.sp:2:15", "mark {parameter}");
+    }
+    for output in [13, 17] {
+        assert_eq!(definition(output), "", "mark {output}: a word of `.print`");
+    }
+}

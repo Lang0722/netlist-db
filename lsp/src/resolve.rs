@@ -5,7 +5,7 @@ use crate::{
     deck::{Deck, Place},
     index::{DefKind, SiteKind},
 };
-use netlist_db::Span;
+use netlist_db::{Span, parser::canonical_cmd};
 
 /// What the text at a place asks for
 #[derive(Debug, Clone)]
@@ -85,7 +85,9 @@ fn word_at(text: &str, offset: usize, part: fn(char) -> bool) -> Option<(usize, 
 /// Whether the word that starts at byte `start` of `line` stands in an
 /// expression: inside quotes, or right after an operator or a `=`.
 fn in_expression(line: &str, start: usize) -> bool {
-    let before = &line[..start];
+    // (the `+` that starts a continuation line is no operator)
+    let before = line[..start].trim_start();
+    let before = before.strip_prefix('+').unwrap_or(before);
     let quotes = before.chars().filter(|c| matches!(c, '\'' | '"')).count();
     quotes % 2 == 1
         || before.trim_end().ends_with([
@@ -241,8 +243,20 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
             },
         });
     }
-    if line.trim_start().starts_with('*') {
+    // No part of the parse holds the place: the word is read by the line.
+    let before = place.offset - line_start;
+    if line.trim_start().starts_with('*') || before >= comment_start(line) || in_title(deck, place)
+    {
         return None;
+    }
+    // the name of a definition, where it is defined
+    if let Some(def) = index.def_at(place.file, place.offset) {
+        let def = &index.defs[def];
+        return Some(Asked::Name {
+            name: deck.text(def.file, &def.name).to_owned(),
+            kinds: vec![def.kind],
+            level: Some(def.level),
+        });
     }
     let file_line = deck.position(place).line + 1;
     if let Some(include) = index.include_at(place.file, file_line) {
@@ -252,27 +266,153 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
         return Some(node);
     }
     let (start, end) = word_at(text, place.offset, in_wide_name)?;
-    let kinds = if in_expression(line, start - line_start) {
+    let at = start - line_start;
+    let node = |level: usize| Asked::Node {
+        name: text[start..end].to_owned(),
+        level,
+    };
+    // the names of an expression: the parameters and the functions
+    let in_value = || {
         let (start, end) = word_at(text, place.offset, in_plain_name)?;
-        return Some(Asked::Name {
+        Some(Asked::Name {
             name: text[start..end].to_owned(),
             kinds: vec![DefKind::Param, DefKind::Func],
             level,
-        });
-    } else {
-        vec![
-            DefKind::Port,
-            DefKind::Param,
-            DefKind::Func,
-            DefKind::Subckt,
-            DefKind::Model,
-        ]
+        })
     };
-    Some(Asked::Name {
-        name: text[start..end].to_owned(),
-        kinds,
-        level,
+    let (command, command_end) = command_of(text, line_start);
+    if start < command_end {
+        return None;
+    }
+    match words_of(command.as_deref()) {
+        Words::Nodes => level.map(node),
+        Words::NodesAndValues => {
+            let is_key = line[end - line_start..].trim_start().starts_with('=');
+            if !is_key && in_expression(line, at) {
+                in_value()
+            } else {
+                level.map(node)
+            }
+        }
+        Words::Subckt => Some(Asked::Name {
+            name: text[start..end].to_owned(),
+            kinds: vec![DefKind::Subckt],
+            level,
+        }),
+        Words::Outputs => in_expression(line, at).then(in_value).flatten(),
+        Words::Values => in_value(),
+        Words::Nothing => None,
+        // an element line that the parser did not read
+        Words::Any if in_expression(line, at) => in_value(),
+        Words::Any => Some(Asked::Name {
+            name: text[start..end].to_owned(),
+            kinds: vec![
+                DefKind::Port,
+                DefKind::Param,
+                DefKind::Func,
+                DefKind::Subckt,
+                DefKind::Model,
+            ],
+            level,
+        }),
+    }
+}
+
+/// Where the `$` comment of `line` starts; its length when it has none.
+/// A `$` in quotes, and in a word that starts with a letter, is no
+/// comment (the rule of the parser: `has_dollar_comment`).
+fn comment_start(line: &str) -> usize {
+    let mut in_quote = false;
+    // whether the word here starts with a letter
+    let mut in_name = None;
+    for (at, c) in line.char_indices() {
+        match c {
+            '\'' => in_quote = !in_quote,
+            '$' if !in_quote && in_name != Some(true) => return at,
+            _ => {}
+        }
+        in_name = (c.is_alphanumeric() || "_.$".contains(c))
+            .then(|| in_name.unwrap_or(c.is_alphabetic() || c == '_'));
+    }
+    line.len()
+}
+
+/// Whether `place` is in the title line of its file (line 1 of a deck,
+/// which HSPICE does not read)
+fn in_title(deck: &Deck, place: Place) -> bool {
+    let title = deck.parsed.inner[place.file].1.title.as_ref();
+    title.is_some_and(|title| {
+        title.skipped && (title.line.start..=title.line.end()).contains(&place.offset)
     })
+}
+
+/// The dot command of the statement that holds the line at `line_start`
+/// of `text` (in lowercase, its short form written out; `None` for an
+/// element line), and where the command word ends when it is on that
+/// line (else 0). A `+` line is of the statement of the line that it
+/// continues; the blank lines and the comment lines between are passed
+/// over.
+fn command_of(text: &str, line_start: usize) -> (Option<String>, usize) {
+    let line_at = |start: usize| {
+        let end = text[start..].find('\n').map_or(text.len(), |n| start + n);
+        &text[start..end]
+    };
+    let continues = |line: &str| {
+        let line = line.trim_start();
+        line.is_empty() || line.starts_with(['+', '*', '$'])
+    };
+    let mut start = line_start;
+    while start > 0 && continues(line_at(start)) {
+        start = text[..start - 1].rfind('\n').map_or(0, |at| at + 1);
+    }
+    let line = line_at(start);
+    let lead = line.len() - line.trim_start().len();
+    let Some(word) = line[lead..].strip_prefix('.') else {
+        return (None, 0);
+    };
+    let length = word
+        .find(|c: char| !c.is_ascii_alphanumeric())
+        .unwrap_or(word.len());
+    let command = canonical_cmd(&word[..length].to_ascii_lowercase()).to_owned();
+    let end = if start == line_start {
+        start + lead + 1 + length
+    } else {
+        0
+    };
+    (Some(command), end)
+}
+
+/// What the words of a statement are, when the parser keeps no place for
+/// them
+enum Words {
+    /// Nodes: `.global vdd`, `.connect a b`
+    Nodes,
+    /// Nodes, each with a value: `.ic out=0.9`, `.nodeset v(a)='vdd/2'`
+    NodesAndValues,
+    /// The name of a subckt: `.ends inv`
+    Subckt,
+    /// Outputs: only an expression names something (`par('a*2')`)
+    Outputs,
+    /// Values: `.dc vdd 0 1.8 0.1`, `.temp t`, `.option scale=s`
+    Values,
+    /// No name of the deck: `.title`, `.end`
+    Nothing,
+    /// An element line
+    Any,
+}
+
+fn words_of(command: Option<&str>) -> Words {
+    match command {
+        None => Words::Any,
+        Some("global" | "connect") => Words::Nodes,
+        Some("ic" | "nodeset" | "dcvolt") => Words::NodesAndValues,
+        Some("ends" | "eom") => Words::Subckt,
+        Some("print" | "probe" | "plot" | "graph" | "meas" | "measure") => Words::Outputs,
+        Some("title" | "end" | "endl" | "alter" | "protect" | "unprot" | "hdl" | "vec") => {
+            Words::Nothing
+        }
+        Some(_) => Words::Values,
+    }
 }
 
 /// Where `deck` defines what `asked` asks for: the first place of
