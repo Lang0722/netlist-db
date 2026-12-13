@@ -7,3 +7,6 @@ __pycache__/
 *.egg-info/
 # the vendored crates are kept whole: cargo checks each of their files
 !/vendor/**
+
+# the C++ parser
+/cpp/build*/

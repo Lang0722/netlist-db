@@ -1,0 +1,168 @@
+#include "text/chars.h"
+
+#include <algorithm>
+#include <array>
+#include <iterator>
+
+namespace spice {
+
+namespace {
+
+struct CodeRange {
+    char32_t first;
+    char32_t last;
+};
+
+#include "text/unicode_tables.inc"
+
+// Whether `c` is in one of `ranges`, which are sorted.
+template <std::size_t N>
+bool in_ranges(const CodeRange (&ranges)[N], char32_t c) {
+    const CodeRange* end = std::end(ranges);
+    const CodeRange* it = std::upper_bound(
+        std::begin(ranges), end, c,
+        [](char32_t value, const CodeRange& range) { return value < range.first; });
+    return it != std::begin(ranges) && c <= (it - 1)->last;
+}
+
+// One entry for each byte. The entries of the bytes from 0x80 (the parts
+// of a character that is not ASCII) are false.
+using AsciiSet = std::array<bool, 256>;
+
+// The ASCII letters and digits, and the characters of `others`.
+constexpr AsciiSet ascii_set(std::string_view others) {
+    AsciiSet set{};
+    for (char c = '0'; c <= '9'; ++c) set[static_cast<unsigned char>(c)] = true;
+    for (char c = 'a'; c <= 'z'; ++c) set[static_cast<unsigned char>(c)] = true;
+    for (char c = 'A'; c <= 'Z'; ++c) set[static_cast<unsigned char>(c)] = true;
+    for (char c : others) set[static_cast<unsigned char>(c)] = true;
+    return set;
+}
+
+constexpr AsciiSet kKeySet = ascii_set("_");
+constexpr AsciiSet kNameSet = ascii_set("/_.+-*^:@%#[]<>!|~");
+constexpr AsciiSet kNameDollarSet = ascii_set("/_.+-*^:@%#[]<>!|~$");
+constexpr AsciiSet kFormulaSet = ascii_set("/_.+-*^:");
+constexpr AsciiSet kWordSet = ascii_set("_.$");
+
+bool is_ascii(char c) { return static_cast<unsigned char>(c) < 0x80; }
+
+// The length of the character at the start of `s` when it is in `set`, or,
+// from U+0080, a letter or a digit (or, with `unread`, an unread byte).
+std::size_t class_char_len(std::string_view s, const AsciiSet& set, bool unread) {
+    if (s.empty()) return 0;
+    if (is_ascii(s.front())) return set[static_cast<unsigned char>(s.front())] ? 1 : 0;
+    Char c = first_char(s);
+    return (is_alphanumeric(c.code) || (unread && is_unread(c.code))) ? c.len : 0;
+}
+
+std::size_t class_run_len(std::string_view s, const AsciiSet& set, bool unread) {
+    std::size_t at = 0;
+    for (;;) {
+        // (this loop reads almost every byte of a netlist: keep it small)
+        while (at < s.size() && set[static_cast<unsigned char>(s[at])]) ++at;
+        if (at == s.size() || is_ascii(s[at])) return at;
+        std::size_t len = class_char_len(s.substr(at), set, unread);
+        if (len == 0) return at;
+        at += len;
+    }
+}
+
+} // namespace
+
+bool equals_ignore_case(std::string_view a, std::string_view b) {
+    if (a.size() != b.size()) return false;
+    for (std::size_t k = 0; k < a.size(); ++k) {
+        if (ascii_lower(a[k]) != ascii_lower(b[k])) return false;
+    }
+    return true;
+}
+
+bool starts_with_ignore_case(std::string_view s, std::string_view prefix) {
+    return s.size() >= prefix.size() && equals_ignore_case(s.substr(0, prefix.size()), prefix);
+}
+
+Char first_char(std::string_view s) {
+    auto byte = [&](std::size_t k) { return static_cast<unsigned char>(s[k]); };
+    unsigned char b0 = byte(0);
+    if (b0 < 0x80) return {b0, 1};
+    if (b0 < 0xE0 && s.size() >= 2) {
+        return {static_cast<char32_t>((b0 & 0x1F) << 6 | (byte(1) & 0x3F)), 2};
+    }
+    if (b0 < 0xF0 && s.size() >= 3) {
+        return {static_cast<char32_t>((b0 & 0x0F) << 12 | (byte(1) & 0x3F) << 6 |
+                                      (byte(2) & 0x3F)),
+                3};
+    }
+    if (s.size() >= 4) {
+        return {static_cast<char32_t>((b0 & 0x07) << 18 | (byte(1) & 0x3F) << 12 |
+                                      (byte(2) & 0x3F) << 6 | (byte(3) & 0x3F)),
+                4};
+    }
+    // (not reached for valid UTF-8)
+    return {0xFFFD, 1};
+}
+
+Char last_char(std::string_view s) {
+    std::size_t start = s.size() - 1;
+    // (bytes 10xxxxxx go on a character)
+    while (start > 0 && (static_cast<unsigned char>(s[start]) & 0xC0) == 0x80) --start;
+    return first_char(s.substr(start));
+}
+
+bool is_alphabetic(char32_t c) {
+    if (c < 0x80) return is_ascii_letter(static_cast<char>(c));
+    return in_ranges(kAlphabetic, c);
+}
+
+bool is_numeric(char32_t c) {
+    if (c < 0x80) return is_ascii_digit(static_cast<char>(c));
+    return in_ranges(kNumeric, c);
+}
+
+bool is_whitespace(char32_t c) {
+    if (c < 0x80) return c == ' ' || (c >= '\t' && c <= '\r');
+    return in_ranges(kWhitespace, c);
+}
+
+bool starts_with_letter_or_underscore(std::string_view s) {
+    if (s.empty()) return false;
+    return s.front() == '_' || is_alphabetic(first_char(s).code);
+}
+
+std::string_view trim_start(std::string_view s) {
+    while (!s.empty()) {
+        Char c = first_char(s);
+        if (!is_whitespace(c.code)) break;
+        s.remove_prefix(c.len);
+    }
+    return s;
+}
+
+std::string_view trim_end(std::string_view s) {
+    while (!s.empty()) {
+        Char c = last_char(s);
+        if (!is_whitespace(c.code)) break;
+        s.remove_suffix(c.len);
+    }
+    return s;
+}
+
+std::string_view trim_spaces_start(std::string_view s) {
+    std::size_t at = 0;
+    while (at < s.size() && is_space(s[at])) ++at;
+    return s.substr(at);
+}
+
+std::size_t key_char_len(std::string_view s) { return class_char_len(s, kKeySet, false); }
+std::size_t name_char_len(std::string_view s) { return class_char_len(s, kNameSet, true); }
+std::size_t formula_char_len(std::string_view s) { return class_char_len(s, kFormulaSet, true); }
+std::size_t word_char_len(std::string_view s) { return class_char_len(s, kWordSet, false); }
+
+std::size_t key_run_len(std::string_view s) { return class_run_len(s, kKeySet, false); }
+std::size_t formula_run_len(std::string_view s) { return class_run_len(s, kFormulaSet, true); }
+std::size_t name_run_len(std::string_view s, bool with_dollar) {
+    return class_run_len(s, with_dollar ? kNameDollarSet : kNameSet, true);
+}
+
+} // namespace spice
