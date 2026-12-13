@@ -197,8 +197,9 @@ again.
 The two parsers give the same dump on every deck of the repository and
 on the fuzz decks, with these known differences:
 
-1. **A missing file that is included more than once.** C++ reports the
-   error on every include line of it. Rust reports it on one of them and
+1. **A file that cannot be read, or a `.lib` section that is not found,
+   included more than once.** C++ reports the error on every include line
+   of it. Rust reports it on one of them and
    gives the others an empty file; which one depends on the timing of its
    threads.
 2. **One file reached under several spellings of its path**
