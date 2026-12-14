@@ -241,7 +241,7 @@ the other.
 | --- | --- | --- |
 | `unit_tests` | numbers, text decoding, `.lib` sections, the pool, the loader | — |
 | `eval_tests` | the evaluator on its own: long and deep expressions, levels, `parhier`, loops, conditions, numbers as text | — |
-| `elab_tests` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, problems, the device limit | — |
+| `elab_tests` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, problems, the device limit, a subckt of 20,000 ports | — |
 | `tests/expected.py` | the output of `spice_dump` (3 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository and of `tests/decks/` (455 decks), against `tests/expected/` | Python |
 | `tests/golden.py` | the circuit against HSPICE: the value of each resistor and the counts of the 188 decks of `golden/cases` that HSPICE ran. 173 are the same; 15 are known differences, each with its reason in the script | Python |
 | `tests/parity.py` | the same outputs against the Rust tools | Rust build |

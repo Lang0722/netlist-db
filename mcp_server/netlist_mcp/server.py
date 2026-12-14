@@ -211,8 +211,14 @@ def list_subckts(
 
 @mcp.tool()
 def subckt_info(handle: str, name: str, limit: int = 50, cursor: Optional[str] = None) -> str:
-    """One subckt: ports, header defaults, `.param` lines, devices by type, the subckts it calls, copies, a page of its element lines, and its `.connect` statements (`connects`, only when there are some). `outer>inner` names a nested subckt."""
+    """One subckt: ports, header defaults, `.param` lines, devices by type, the subckts it calls, copies, a page of its element lines, and its `.connect` statements (`connects`, only when there are some). `outer>inner` names a nested subckt. `ports` holds at most 500 names (`ports_total` counts them all): `subckt_ports` gives the others."""
     return _call(handle, "subckt_info", name, limit, _opt(cursor))
+
+
+@mcp.tool()
+def subckt_ports(handle: str, name: str, limit: int = 500, cursor: Optional[str] = None) -> str:
+    """All the ports of one subckt, in the order of its `.subckt` line, paged. Use it when `ports_total` of `subckt_info` is more than the ports listed there. `outer>inner` names a nested subckt."""
+    return _call(handle, "subckt_ports", name, limit, _opt(cursor))
 
 
 @mcp.tool()
@@ -231,6 +237,12 @@ def instances_of(handle: str, name: str, limit: int = 50, cursor: Optional[str] 
 def element_info(handle: str, path: str) -> str:
     """One element or instance by its instance path (`x1.xinv.m3`): type, nodes, model or callee, the parameters as written, and where it is. A pin on a node that a `.connect` statement replaces also gives `joined_net`, the net that HSPICE uses. In a subckt whose netlist is a DSPF, a path of the hierarchy it was extracted from (`xtop.xb0.xi0.mn1`) answers for the flattened device (`xtop.mxb0/xi0/mn1`), with a caveat."""
     return _call(handle, "element_info", path)
+
+
+@mcp.tool()
+def element_pins(handle: str, path: str, limit: int = 500, cursor: Optional[str] = None) -> str:
+    """All the pins of one element or instance by its instance path, in the order of its line, paged, each with its role (the port name for an `X` line) and its net. Use it when `pins_total` of `element_info` is more than the pins listed there."""
+    return _call(handle, "element_pins", path, limit, _opt(cursor))
 
 
 @mcp.tool()

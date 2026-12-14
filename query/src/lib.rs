@@ -9,6 +9,9 @@
 //! Inside one answer, every other list (ports, pins, children, parameters,
 //! defaults, functions, overrides) holds at most [`MAX_LIMIT`] items, and
 //! the model names of a device type at most 50, each with its total.
+//! The ports of a definition and the pins of an element can be thousands:
+//! [`Netlist::subckt_ports`] and [`Netlist::element_pins`] give all of
+//! them, in pages.
 //! Names in answers keep the spelling of their first appearance in the
 //! deck; instance paths are lowercase.
 //!
@@ -73,10 +76,10 @@ mod text;
 
 pub use api::{
     BinChoice, BinRange, ChainStep, ChildCall, Conn, ConnectStmt, DEFAULT_LIMIT, DefParasitics,
-    DeviceGroup, Diagnostic, DspfFile, DspfPins, ElementBrief, ElementInfo, ElementParams, Hop,
-    InstanceRef, Level, LoadError, Loc, MAX_LIMIT, ModelCard, ModelParams, NameText, NetInfo,
-    NetTrace, NetView, Page, Paged, Parasitics, PinNet, QueryError, Resolved, StepKind, SubcktInfo,
-    SubcktRow, SubcktSort, SubcktText, Summary, TraceDir,
+    DeviceGroup, Diagnostic, DspfFile, DspfPins, ElementBrief, ElementInfo, ElementParams,
+    ElementPins, Hop, InstanceRef, Level, LoadError, Loc, MAX_LIMIT, ModelCard, ModelParams,
+    NameText, NetInfo, NetTrace, NetView, Page, Paged, Parasitics, PinNet, QueryError, Resolved,
+    StepKind, SubcktInfo, SubcktPorts, SubcktRow, SubcktSort, SubcktText, Summary, TraceDir,
 };
 pub use netlist_db::parser::{DecodedText, SupplyText, decode_text};
 pub use netlist_db::{LibOverride, TitleLine};

@@ -1,10 +1,11 @@
 //! [`Netlist::element_info`]: one element by its instance path, as written
 //! (type, pins and nets, model, binding, parameters), with the caveats of
 //! its path and the nets that `.connect` joins its pins to.
+//! [`Netlist::element_pins`]: all its pins, in pages.
 
 use crate::{
     Netlist,
-    api::{ElementInfo, MAX_LIMIT, NameText, PinNet, QueryError},
+    api::{self, ElementInfo, ElementPins, MAX_LIMIT, NameText, Page, PinNet, QueryError},
     intern::Sym,
     model::{Def, DefId, ElemKind, ElemRef, Element, PinRole, pin_role},
     paths::Walk,
@@ -24,7 +25,8 @@ impl Netlist {
     /// One element (device or `X` line) by its instance path from the root
     /// (`x1.x2.m3`; any letter case): type, the definition that holds it,
     /// pins and nets, model, the definition an `X` line binds to on this
-    /// path, and its parameters as written.
+    /// path, and its parameters as written. Of more than [`MAX_LIMIT`] pins
+    /// it gives the first ones: [`Netlist::element_pins`] gives them all.
     pub fn element_info(&self, path: &str) -> Result<ElementInfo, QueryError> {
         let mut w = self.walk_element(path)?;
         let Some((def, i)) = w.element() else {
@@ -46,8 +48,9 @@ impl Netlist {
         caveats.extend(self.path_alter_caveats(&w));
         let written = self.written(def, i);
         caveats.extend(written.caveats);
-        let pins = self.pin_nets(def, i, port_names);
-        caveats.extend(self.pin_connect_caveats(def, i, &pins));
+        let first: Vec<usize> = (0..pins_total.min(MAX_LIMIT)).collect();
+        let pins = self.pin_nets(def, i, port_names, &first);
+        caveats.extend(self.pin_connect_caveats(def, i, &first, &pins));
         let binds_to = w.binding().map(|t| self.def_display(t));
         Ok(ElementInfo {
             path: w.path,
@@ -65,18 +68,58 @@ impl Netlist {
         })
     }
 
-    /// The pins of element `e` of `def` with their roles (at most
-    /// [`MAX_LIMIT`]): the port names of `ports` for an `X` line, when its
-    /// node count is the port count. A pin on a node that `.connect` joins
-    /// to a node that HSPICE keeps names that net too.
-    fn pin_nets(&self, def: DefId, i: ElemRef, ports: Option<&Def>) -> Vec<PinNet> {
+    /// The pins of one element (device or `X` line) by its instance path,
+    /// in the order of its line, paged: [`Netlist::element_info`] lists at
+    /// most [`MAX_LIMIT`] of them. An `X` line of a subckt with thousands
+    /// of ports has that many pins. The caveats are those of the path and
+    /// of the pins of the page.
+    pub fn element_pins(&self, path: &str, page: &Page) -> Result<ElementPins, QueryError> {
+        let mut w = self.walk_element(path)?;
+        let Some((def, i)) = w.element() else {
+            return Err(QueryError::BadArgument(
+                "the path is empty: it names the root, not an element".to_owned(),
+            ));
+        };
+        let e = self.element(def, i);
+        let pins_total = self.pins_of(def, i).len();
+        // port names as in `element_info`
+        let port_names = w
+            .binding()
+            .map(|t| &self.defs[t.idx()])
+            .filter(|b| b.ports.len() == pins_total);
+        let places = api::page(0..pins_total, page)?;
+        let mut caveats = std::mem::take(&mut w.caveats);
+        caveats.extend(self.element_caveats(&w, e, pins_total, port_names.is_some()));
+        caveats.extend(self.path_caveats(&w));
+        caveats.extend(self.path_alter_caveats(&w));
+        let pins = self.pin_nets(def, i, port_names, &places.items);
+        caveats.extend(self.pin_connect_caveats(def, i, &places.items, &pins));
+        let mut pins = pins.into_iter();
+        Ok(ElementPins {
+            path: w.path,
+            // (one pin for each place, in order)
+            pins: places.map(|_| pins.next().expect("a pin for each place")),
+            caveats,
+        })
+    }
+
+    /// The pins at `places` of element `i` of `def` (the first pin is at
+    /// place 0) with their roles: the port names of `ports` for an `X`
+    /// line, when its node count is the port count. A pin on a node that
+    /// `.connect` joins to a node that HSPICE keeps names that net too.
+    fn pin_nets(
+        &self,
+        def: DefId,
+        i: ElemRef,
+        ports: Option<&Def>,
+        places: &[usize],
+    ) -> Vec<PinNet> {
         let e = self.element(def, i);
         let nets = self.def_nets(def);
-        self.pins_of(def, i)
+        let nodes = self.pins_of(def, i);
+        places
             .iter()
-            .take(MAX_LIMIT)
-            .enumerate()
-            .map(|(k, &net)| PinNet {
+            .map(|&k| PinNet {
                 role: match pin_role(e.kind, k) {
                     PinRole::Fixed(name) => name.to_owned(),
                     PinRole::Extra(n) => format!("e{n}"),
@@ -85,18 +128,24 @@ impl Netlist {
                         .map_or_else(|| format!("n{}", p + 1), |&s| self.syms.name(s).to_owned()),
                     PinRole::Node(n) => format!("n{n}"),
                 },
-                net: self.syms.name(net).to_owned(),
-                joined_net: nets.moved_to(net).map(str::to_owned),
+                net: self.syms.name(nodes[k]).to_owned(),
+                joined_net: nets.moved_to(nodes[k]).map(str::to_owned),
             })
             .collect()
     }
 
-    /// The caveats of the pins `pins` of element `i` of `def` that come
-    /// from `.connect`, as `net_info` gives them for their nets: the pins
-    /// that it moves to another net, then for each net of a pin (in pin
-    /// order, each once) its statements in `.if` branches and in `.alter`
-    /// blocks.
-    fn pin_connect_caveats(&self, def: DefId, i: ElemRef, pins: &[PinNet]) -> Vec<String> {
+    /// The caveats of the pins `pins` (those at `places`) of element `i` of
+    /// `def` that come from `.connect`, as `net_info` gives them for their
+    /// nets: the pins that it moves to another net, then for each net of a
+    /// pin (in pin order, each once) its statements in `.if` branches and
+    /// in `.alter` blocks.
+    fn pin_connect_caveats(
+        &self,
+        def: DefId,
+        i: ElemRef,
+        places: &[usize],
+        pins: &[PinNet],
+    ) -> Vec<String> {
         if self.defs[def.idx()].connects.is_empty() {
             return Vec::new();
         }
@@ -105,13 +154,14 @@ impl Netlist {
             .connect_pins_caveat(self.element(def, i), pins)
             .into_iter()
             .collect();
-        let mut seen: Vec<u32> = Vec::new();
-        for &node in self.pins_of(def, i).iter().take(MAX_LIMIT) {
+        let nodes = self.pins_of(def, i);
+        let mut seen = std::collections::HashSet::new();
+        for &k in places {
+            let node = nodes[k];
             let key = nets.key(node);
-            if seen.contains(&key) {
+            if !seen.insert(key) {
                 continue;
             }
-            seen.push(key);
             if let Some(cn) = nets.connected(key) {
                 out.extend(self.connect_if_caveat(def, cn));
             }

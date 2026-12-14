@@ -315,6 +315,37 @@ void test_many_problems_are_counted() {
     CHECK(b->circuit.resistors.size() == 1500);
 }
 
+// The top cell of a chip can have thousands of ports: no list of ports or
+// of nodes has a limit.
+void test_many_ports() {
+    const int ports = 20000;
+    // (eight names on each line, as a netlister writes them)
+    auto names = [&](const char* prefix) {
+        std::string out;
+        for (int k = 0; k < ports; ++k) {
+            out += (k % 8 == 0 ? "\n+ " : " ") + (prefix + std::to_string(k));
+        }
+        return out;
+    };
+    auto b = build(".subckt big" + names("p") + "\n" +
+                   "R1 p0 p19999 1k\n"
+                   ".ends\n"
+                   "X1" + names("n") + "\n+ big\n");
+    const Circuit& c = b->circuit;
+    CHECK(c.errors == 0 && c.warnings == 0);
+    CHECK(b->netlist.top.subckts.size() == 1);
+    CHECK(b->netlist.top.subckts[0].def->ports.size() == static_cast<std::size_t>(ports));
+    // the ground and one node for each port: a port is the node of the X line
+    CHECK(c.instances.size() == 2);
+    CHECK(c.nodes.size() == static_cast<std::size_t>(ports) + 1);
+    const ResistorDevice* r1 = b->device(c.resistors, "X1.R1");
+    CHECK(r1 != nullptr);
+    if (r1 != nullptr) {
+        CHECK(c.node_name(r1->n1) == "n0");
+        CHECK(c.node_name(r1->n2) == "n19999");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -327,5 +358,6 @@ int main() {
     test_problems_leave_the_rest();
     test_device_limit();
     test_many_problems_are_counted();
+    test_many_ports();
     return test_result("elaboration tests");
 }
