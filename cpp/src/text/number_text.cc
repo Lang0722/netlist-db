@@ -56,8 +56,10 @@ std::string plain_text(double x) {
         auto end = std::to_chars(buffer, buffer + sizeof buffer, static_cast<long long>(x));
         return std::string(buffer, end.ptr);
     }
-    // the digits and the exponent of the shortest form: `d.ddde-7`
-    std::string text = exp_text(x);
+    // The shortest digits that read back the same, laid out without an
+    // exponent: `1.2e20` is `120000000000000000000`. (`std::to_chars` in
+    // its fixed form gives the exact digits of a large number instead.)
+    std::string text = exp_text(x); // `-d.ddde-7`
     std::string out;
     if (text[0] == '-') {
         out.push_back('-');
@@ -71,12 +73,15 @@ std::string plain_text(double x) {
     }
     int last = static_cast<int>(digits.size()) - 1; // the place of the last digit
     if (exponent >= last) {
+        // a whole number: the digits, then zeros
         out += digits;
         out.append(static_cast<std::size_t>(exponent - last), '0');
     } else if (exponent >= 0) {
+        // the point is inside the digits
         std::size_t whole = static_cast<std::size_t>(exponent) + 1;
         out += digits.substr(0, whole) + "." + digits.substr(whole);
     } else {
+        // below 1: `0.`, zeros, then the digits
         out += "0.";
         out.append(static_cast<std::size_t>(-exponent - 1), '0');
         out += digits;

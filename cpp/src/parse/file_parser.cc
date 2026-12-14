@@ -31,13 +31,6 @@ using std::string_view;
 
 // ------------------------------------------------------- helpers on text
 
-std::string lower(string_view s) {
-    std::string out;
-    out.reserve(s.size());
-    for (char c : s) out.push_back(ascii_lower(c));
-    return out;
-}
-
 // The text of the statement at `c`: its line and its `+` lines.
 string_view statement_text(const Cursor& c) {
     Cursor end = c;
@@ -333,7 +326,7 @@ bool FileParser::read_dot_command(const Cursor& start, Cursor& c) {
     at.skip(1);
     Span cmd;
     if (!read_key(at, cmd)) return failure_.syntax(at);
-    std::string written = lower(text_at(start, cmd));
+    std::string written = ascii_lower(text_at(start, cmd));
     string_view command = canonical_command(written);
     c = at;
 

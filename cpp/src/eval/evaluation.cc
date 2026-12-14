@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "eval/limits.h"
+#include "text/chars.h"
 
 namespace spice {
 
@@ -12,14 +13,13 @@ namespace {
 
 constexpr double kPi = 3.14159265358979323846;
 
+// The bits of `value`: two values are the same argument of a call when
+// their bits are (so `0.0` and `-0.0` are two, and a NaN equals itself).
 std::uint64_t bits_of(double value) {
-    std::uint64_t bits;
+    std::uint64_t bits = 0;
     std::memcpy(&bits, &value, sizeof bits);
     return bits;
 }
-
-// The result that a level or a call keeps
-EvalResult kept(double value) { return EvalResult::of(value); }
 
 } // namespace
 
@@ -70,7 +70,7 @@ std::size_t Evaluation::CallHash::operator()(const Call& call) const {
 // ------------------------------------------------- the outermost evaluation
 
 EvalResult Evaluation::get(const ScopeData& level, std::string_view name) {
-    std::string key = lower(name);
+    std::string key = ascii_lower(name);
     return outermost(level, [&](double& out) { return read(level, key, name, out); });
 }
 
@@ -210,7 +210,7 @@ bool Evaluation::follow(const ScopeData& level, const std::string& key, double& 
         if (!ok && stop_.kind != Stop::Kind::Restart) stop(Stop::Kind::Loop, key);
     }
     if (ok) {
-        cache.emplace(key, kept(out));
+        cache.emplace(key, EvalResult::of(out));
     } else if (stop_.kind == Stop::Kind::Fail) {
         cache.emplace(key, EvalResult::failed(stop_.error));
     }
@@ -245,53 +245,61 @@ bool Evaluation::eval_text(const ScopeData& level, std::string_view expr, double
 
 bool Evaluation::eval_tree(const ScopeData& level, const Expr& expr, const Frame& frame,
                            double& out) {
-    switch (expr.kind) {
-    case Expr::Kind::Number:
+    if (expr.kind == Expr::Kind::Number) {
         out = expr.number;
         return true;
-    case Expr::Kind::Name:
-        if (frame.function != nullptr) {
-            const std::vector<std::string>& args = frame.function->args;
-            for (std::size_t k = 0; k < args.size(); ++k) {
-                if (args[k] == expr.name) {
-                    out = frame.values[k];
-                    return true;
-                }
-            }
-        }
-        return read(level, expr.name, expr.name, out);
-    default:
-        break;
     }
-    // (the kinds below hold other expressions: they count in the depth)
+    if (expr.kind == Expr::Kind::Name) return eval_name(level, expr.name, frame, out);
+    // (an expression that holds other expressions counts in the depth)
     ++depth_;
-    bool ok = false;
-    switch (expr.kind) {
-    case Expr::Kind::Negate:
-        ok = eval_tree(level, expr.parts[0], frame, out);
-        out = -out;
-        break;
-    case Expr::Kind::Not:
-        ok = eval_tree(level, expr.parts[0], frame, out);
-        out = (out == 0.0) ? 1.0 : 0.0;
-        break;
-    case Expr::Kind::Choice: {
-        double condition = 0;
-        ok = eval_tree(level, expr.parts[0], frame, condition) &&
-             eval_tree(level, expr.parts[truth(condition, mode_) ? 1 : 2], frame, out);
-        break;
-    }
-    case Expr::Kind::Chain:
-        ok = eval_chain(level, expr, frame, out);
-        break;
-    case Expr::Kind::Call:
-        ok = call(level, expr, frame, out);
-        break;
-    default:
-        break;
-    }
+    bool ok = eval_compound(level, expr, frame, out);
     --depth_;
     return ok;
+}
+
+// The name `name`: an argument of the function being evaluated, else a
+// parameter.
+bool Evaluation::eval_name(const ScopeData& level, const std::string& name, const Frame& frame,
+                           double& out) {
+    if (frame.function != nullptr) {
+        const std::vector<std::string>& args = frame.function->args;
+        for (std::size_t k = 0; k < args.size(); ++k) {
+            if (args[k] == name) {
+                out = frame.values[k];
+                return true;
+            }
+        }
+    }
+    return read(level, name, name, out);
+}
+
+// An expression that holds other expressions
+bool Evaluation::eval_compound(const ScopeData& level, const Expr& expr, const Frame& frame,
+                               double& out) {
+    switch (expr.kind) {
+    case Expr::Kind::Negate:
+        if (!eval_tree(level, expr.parts[0], frame, out)) return false;
+        out = -out;
+        return true;
+    case Expr::Kind::Not:
+        if (!eval_tree(level, expr.parts[0], frame, out)) return false;
+        // (`!` is exact, also in a value: only 0 is false)
+        out = (out == 0.0) ? 1.0 : 0.0;
+        return true;
+    case Expr::Kind::Choice: {
+        double condition = 0;
+        if (!eval_tree(level, expr.parts[0], frame, condition)) return false;
+        return eval_tree(level, expr.parts[truth(condition, mode_) ? 1 : 2], frame, out);
+    }
+    case Expr::Kind::Chain:
+        return eval_chain(level, expr, frame, out);
+    case Expr::Kind::Call:
+        return call(level, expr, frame, out);
+    case Expr::Kind::Number:
+    case Expr::Kind::Name:
+        break; // (not compound: see `eval_tree`)
+    }
+    return false;
 }
 
 // The operands of `chain` with its operators, from left to right. `&&` and
@@ -383,34 +391,35 @@ bool Evaluation::call_user(const ScopeData& level, const Expr& call, const Scope
     }
     if (calls_.size() >= kMaxCalls) return fail(EvalError::Kind::TooManyCalls, call.name);
 
-    bool ok = false;
-    switch (function.body.kind) {
-    case Def::Kind::Number:
-        out = function.body.number;
-        ok = true;
-        break;
-    case Def::Kind::Expr: {
-        EvalError error;
-        const Expr* body = holder.session->parse(function.body.expr, error);
-        if (body == nullptr) {
-            fail(std::move(error));
-            break;
-        }
-        Frame inner{&function, values.data(), frame.call_depth + 1};
-        ok = eval_tree(holder, *body, inner, out);
-        break;
-    }
-    case Def::Kind::Error:
-        stop_on(*function.body.error);
-        break;
-    }
-    // (a loop and the depth depend on the calls above this one)
+    Frame inner{&function, values.data(), frame.call_depth + 1};
+    bool ok = call_body(holder, function.body, inner, out);
+    // (a loop and the depth depend on the calls above this one: not kept)
     if (ok) {
-        calls_.emplace(std::move(key), kept(out));
+        calls_.emplace(std::move(key), EvalResult::of(out));
     } else if (stop_.kind == Stop::Kind::Fail) {
         calls_.emplace(std::move(key), EvalResult::failed(stop_.error));
     }
     return ok;
+}
+
+// The value of `body`, the body of the function of `frame`, at the level
+// `holder` that defines the function.
+bool Evaluation::call_body(const ScopeData& holder, const Def& body, const Frame& frame,
+                           double& out) {
+    switch (body.kind) {
+    case Def::Kind::Number:
+        out = body.number;
+        return true;
+    case Def::Kind::Expr: {
+        EvalError error;
+        const Expr* tree = holder.session->parse(body.expr, error);
+        if (tree == nullptr) return fail(std::move(error));
+        return eval_tree(holder, *tree, frame, out);
+    }
+    case Def::Kind::Error:
+        return stop_on(*body.error);
+    }
+    return false;
 }
 
 } // namespace spice

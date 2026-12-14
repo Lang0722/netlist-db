@@ -80,22 +80,16 @@ const Function* find_function(const ScopeData& reader, const std::string& name,
     return found;
 }
 
-std::string lower(std::string_view name) {
-    std::string out(name);
-    for (char& c : out) c = ascii_lower(c);
-    return out;
-}
-
 bool function_key(std::string_view key, std::string& name, std::vector<std::string>& args) {
     std::size_t open = key.find('(');
     if (open == std::string_view::npos || key.back() != ')') return false;
-    name = lower(trim_end(trim_start(key.substr(0, open))));
+    name = ascii_lower(trim_end(trim_start(key.substr(0, open))));
     std::string_view rest = key.substr(open + 1, key.size() - open - 2);
     args.clear();
     while (true) {
         std::size_t comma = rest.find(',');
         std::string_view arg = trim_end(trim_start(rest.substr(0, comma)));
-        if (!arg.empty()) args.push_back(lower(arg));
+        if (!arg.empty()) args.push_back(ascii_lower(arg));
         if (comma == std::string_view::npos) break;
         rest.remove_prefix(comma + 1);
     }

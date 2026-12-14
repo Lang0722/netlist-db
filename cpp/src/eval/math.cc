@@ -52,7 +52,7 @@ double signed_log(double x, double (*log)(double)) {
 double natural_log(double x) { return std::log(x); }
 double decimal_log(double x) { return std::log10(x); }
 
-// --- the functions of one argument
+// --- the functions of one argument that HSPICE computes in its own way
 
 double f_asin(double x) { return std::fabs(x) > 1.0 ? 0.0 : std::asin(x); }
 double f_acos(double x) { return std::fabs(x) > 1.0 ? 0.0 : std::acos(x); }
@@ -65,7 +65,7 @@ double f_log10(double x) { return signed_log(x, decimal_log); }
 double f_db(double x) { return 20.0 * signed_log(x, decimal_log); }
 double f_sgn(double x) { return x > 0.0 ? 1.0 : x < 0.0 ? -1.0 : 0.0; }
 
-// --- the functions of two arguments
+// --- the same, of two arguments
 
 // `pow`: the power with the integer part of the exponent
 double f_pow(double x, double y) { return x == 0.0 ? 0.0 : std::pow(x, std::trunc(y)); }
@@ -75,14 +75,7 @@ double f_pwr(double x, double y) {
 }
 double f_sign(double x, double y) { return y >= 0.0 ? std::fabs(x) : -std::fabs(x); }
 
-struct Function1 {
-    std::string_view name;
-    double (*f)(double);
-};
-struct Function2 {
-    std::string_view name;
-    double (*f)(double, double);
-};
+// --- the functions that are the ones of the C++ library
 
 double f_sin(double x) { return std::sin(x); }
 double f_cos(double x) { return std::cos(x); }
@@ -103,6 +96,17 @@ double f_atan2(double x, double y) { return std::atan2(x, y); }
 double f_hypot(double x, double y) { return std::hypot(x, y); }
 double f_min(double x, double y) { return std::fmin(x, y); }
 double f_max(double x, double y) { return std::fmax(x, y); }
+
+// --- the tables: a function is found by its name in lower case
+
+struct Function1 {
+    std::string_view name;
+    double (*f)(double);
+};
+struct Function2 {
+    std::string_view name;
+    double (*f)(double, double);
+};
 
 constexpr Function1 kFunctions1[] = {
     {"sin", f_sin},     {"cos", f_cos},     {"tan", f_tan},     {"asin", f_asin},

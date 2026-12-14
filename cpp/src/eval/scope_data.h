@@ -137,9 +137,6 @@ Binding find_param(const ScopeData& reader, const std::string& key);
 const Function* find_function(const ScopeData& reader, const std::string& name,
                               const ScopeData*& holder);
 
-// `name` in lower case (ASCII letters).
-std::string lower(std::string_view name);
-
 // A key of the form `name(a, b)`: the name of the function and its
 // arguments, in lower case. False for any other key.
 bool function_key(std::string_view key, std::string& name, std::vector<std::string>& args);

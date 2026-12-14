@@ -14,9 +14,16 @@ bool SelectError::is_mosfet() const {
     case Kind::TooDeep:
     case Kind::Condition:
         return false;
-    default:
+    case Kind::NoModel:
+    case Kind::NoBin:
+    case Kind::MissingLimits:
+    case Kind::Eval:
+    case Kind::TooManyNodes:
+    case Kind::DigitFifthWord:
+    case Kind::BadSize:
         return true;
     }
+    return true;
 }
 
 std::string SelectError::message() const {

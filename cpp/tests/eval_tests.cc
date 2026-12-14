@@ -8,6 +8,7 @@
 
 #include "check.h"
 #include "spice/eval.h"
+#include "spice/levels.h"
 #include "text/number_text.h"
 
 namespace {
@@ -231,6 +232,12 @@ void test_number_text() {
     CHECK(exp_text(0) == "0e0");
     CHECK(plain_text(4) == "4");
     CHECK(plain_text(2.5) == "2.5");
+    CHECK(plain_text(-0.0) == "-0");
+    CHECK(plain_text(1e-7) == "0.0000001");
+    CHECK(plain_text(0.1 + 0.2) == "0.30000000000000004");
+    CHECK(plain_text(1e21) == "1000000000000000000000");
+    CHECK(plain_text(1.2345678901234568e20) == "123456789012345680000");
+    CHECK(plain_text(-1.5e-3) == "-0.0015");
     // the fewest digits that give back the number within 1e-12 (relative)
     CHECK(short_text(1e-6) == "1e-6");
     CHECK(short_text(1.2e-4) == "1.2e-4");

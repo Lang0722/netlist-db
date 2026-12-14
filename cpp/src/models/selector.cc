@@ -3,7 +3,6 @@
 #include <cmath>
 #include <utility>
 
-#include "eval/scope_data.h"
 #include "models/mos_line.h"
 #include "spice/levels.h"
 #include "text/chars.h"
@@ -80,6 +79,7 @@ bool compute_limits(const Item<Model>& model, const ParamScope& scope, double sc
 
 std::vector<const Item<Model>*> models_of(const Level& level) {
     std::vector<const Item<Model>*> models;
+    models.reserve(level.models.size());
     for (const Item<Model>& model : level.models) models.push_back(&model);
     return models;
 }
@@ -91,7 +91,7 @@ ModelIndex::ModelIndex(const std::vector<const Item<Model>*>& models) {
         // (no other type serves an M line, and it hides nothing)
         ModelType type = (*model)->type;
         if (type != ModelType::Nmos && type != ModelType::Pmos) continue;
-        std::string name = lower(model->text((*model)->name));
+        std::string name = ascii_lower(model->text((*model)->name));
         std::size_t dot = name.find('.');
         if (dot == std::string::npos) {
             exact[name] = model;
@@ -160,7 +160,7 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
     out.w = size.w;
     // (a bin divides W by a smaller NF, and the circuit has one finger)
     out.nf = std::fmax(size.nf, 1.0);
-    std::string key = lower(name);
+    std::string key = ascii_lower(name);
     std::size_t seen = 0;
     for (std::size_t k = path.size(); k-- > 0;) {
         ModelIndex& index = *path[k].models;

@@ -7,6 +7,7 @@
 // records, so that the diagnostics of a part that is not in the netlist
 // (after `.alter`, in a block that is nested too deep) are left out.
 #include <algorithm>
+#include <limits>
 #include <utility>
 
 #include "messages.h"
@@ -22,6 +23,9 @@ using std::string_view;
 
 // How much text the includes can expand to, past 16 copies of every file
 constexpr std::size_t kIncludeRoom = std::size_t{1} << 30;
+
+// A place after the text of any file
+constexpr std::size_t kEndOfText = std::numeric_limits<std::size_t>::max();
 
 // Where the statements go: a level, or the last branch of the innermost
 // open `.if` block of that level. A block can open in one file and close in
@@ -78,56 +82,59 @@ class Builder {
     void scope(const SourceFile& file, const Scope& scope, Target& to, std::size_t depth) {
         // The diagnostics of the scope, by place: each segment takes its own.
         std::vector<const Diagnostic*> diagnostics;
+        diagnostics.reserve(scope.diagnostics.size());
         for (const Diagnostic& d : scope.diagnostics) diagnostics.push_back(&d);
         std::stable_sort(diagnostics.begin(), diagnostics.end(),
                          [](const Diagnostic* a, const Diagnostic* b) {
                              return a->pos.start < b->pos.start;
                          });
         std::size_t next_diagnostic = 0;
+        std::size_t begin = 0;    // the first record of the segment
+        bool after_alter = false; // the netlist of a file ends at its first `.alter` line
 
-        // The netlist of a file ends at its first `.alter` line.
-        bool after_alter = false;
-        std::size_t begin = 0;
-        for (std::size_t k = 0; k <= scope.order.size(); ++k) {
-            bool at_end = k == scope.order.size();
-            Pos line_pos; // the line that ends the segment
-            if (!at_end) {
-                Record record = scope.order[k];
-                if (record.kind == RecordKind::Include) {
-                    line_pos = scope.includes[record.index].pos;
-                } else if (record.kind == RecordKind::CondLine) {
-                    line_pos = scope.cond_lines[record.index].pos;
-                } else if (record.kind == RecordKind::Alter) {
-                    line_pos = scope.alters[record.index].pos;
-                } else {
-                    continue; // (a record of the segment)
-                }
-            }
-            // The segment before this line: the records `begin..k`
+        // Ends the segment at the record `end`, a line at the place
+        // `line_start` of the text: adds the records of the segment and
+        // reports its diagnostics, unless this part is not in the netlist.
+        auto end_segment = [&](std::size_t end, std::size_t line_start) {
             bool kept = !after_alter && to.deep == 0;
-            if (kept) segment(file, scope, begin, k, to, depth);
+            if (kept) segment(file, scope, begin, end, to, depth);
             for (; next_diagnostic < diagnostics.size(); ++next_diagnostic) {
                 const Diagnostic& d = *diagnostics[next_diagnostic];
-                if (!at_end && d.pos.start >= line_pos.start) break;
+                if (d.pos.start >= line_start) break;
                 if (kept) report(file, d);
             }
-            begin = k + 1;
-            if (at_end) break;
+            begin = end + 1;
+        };
 
+        for (std::size_t k = 0; k < scope.order.size(); ++k) {
             Record record = scope.order[k];
-            if (record.kind == RecordKind::Alter) {
+            switch (record.kind) {
+            case RecordKind::Include: {
+                const Include& line = scope.includes[record.index];
+                end_segment(k, line.pos.start);
+                if (!after_alter && to.deep == 0) include(file, line, to, depth);
+                break;
+            }
+            case RecordKind::CondLine: {
+                const CondLine& line = scope.cond_lines[record.index];
+                end_segment(k, line.pos.start);
+                if (!after_alter) cond_line(file, line, to, depth);
+                break;
+            }
+            case RecordKind::Alter: {
+                Pos pos = scope.alters[record.index].pos;
+                end_segment(k, pos.start);
                 // (HSPICE stops at an `.alter` line in an `.if` block)
-                close_all(to, line_pos, file);
+                close_all(to, pos, file);
                 to.current().alter_runs += 1;
                 after_alter = true;
-            } else if (after_alter) {
-                continue;
-            } else if (record.kind == RecordKind::CondLine) {
-                cond_line(file, scope.cond_lines[record.index], to, depth);
-            } else if (to.deep == 0) {
-                include(file, scope.includes[record.index], to, depth);
+                break;
+            }
+            default:
+                break; // (a record of the segment)
             }
         }
+        end_segment(scope.order.size(), kEndOfText);
     }
 
     // Adds the records `begin..end` of `scope` to the level that takes
@@ -333,9 +340,7 @@ Netlist build_netlist(const Deck& deck) {
 }
 
 std::string subckt_key(std::string_view name) {
-    std::string key(name);
-    for (char& c : key) c = ascii_lower(c);
-    return key;
+    return ascii_lower(name);
 }
 
 const SubcktDef* Level::find_subckt(std::string_view name) const {

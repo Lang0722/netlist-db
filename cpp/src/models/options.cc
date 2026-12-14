@@ -13,32 +13,39 @@ namespace {
 
 using std::string_view;
 
-// The number that `text` is, when all of it is a number in plain decimal
-// form: `1`, `-0.5`, `1e-3`. No unit, no space.
-bool plain_number(string_view text, double& out) {
-    std::size_t at = starts_with_any(text, "+-") ? 1 : 0;
-    // (the Rust version reads these words as numbers too)
-    for (string_view word : {"inf", "infinity", "nan"}) {
-        if (equals_ignore_case(text.substr(at), word)) {
-            out = 1.0;
-            return true;
-        }
-    }
-    std::size_t digits = 0;
-    while (at < text.size() && is_ascii_digit(text[at])) ++at, ++digits;
+// Whether all of `text` is digits in plain decimal form: `1`, `0.5`,
+// `1e-3`. No sign, no unit, no space.
+bool is_plain_decimal(string_view text) {
+    std::size_t at = 0;
+    auto skip_digits = [&] {
+        std::size_t from = at;
+        while (at < text.size() && is_ascii_digit(text[at])) ++at;
+        return at - from;
+    };
+    std::size_t digits = skip_digits();
     if (at < text.size() && text[at] == '.') {
         ++at;
-        while (at < text.size() && is_ascii_digit(text[at])) ++at, ++digits;
+        digits += skip_digits();
     }
     if (digits == 0) return false;
     if (at < text.size() && (text[at] == 'e' || text[at] == 'E')) {
         ++at;
         if (at < text.size() && (text[at] == '+' || text[at] == '-')) ++at;
-        std::size_t exponent_digits = 0;
-        while (at < text.size() && is_ascii_digit(text[at])) ++at, ++exponent_digits;
-        if (exponent_digits == 0) return false;
+        if (skip_digits() == 0) return false;
     }
-    if (at != text.size()) return false;
+    return at == text.size();
+}
+
+// The number that `text` is, when all of it is a plain decimal number
+// with or without a sign. The words `inf`, `infinity` and `nan` are
+// numbers too (the Rust version reads them so).
+bool plain_number(string_view text, double& out) {
+    string_view unsigned_text = starts_with_any(text, "+-") ? text.substr(1) : text;
+    bool word = false;
+    for (string_view known : {"inf", "infinity", "nan"}) {
+        word = word || equals_ignore_case(unsigned_text, known);
+    }
+    if (!word && !is_plain_decimal(unsigned_text)) return false;
     out = std::strtod(std::string(text).c_str(), nullptr);
     return true;
 }

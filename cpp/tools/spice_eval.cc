@@ -13,6 +13,7 @@
 #include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
+#include "text/chars.h"
 #include "text/number_text.h"
 
 namespace {
@@ -23,14 +24,6 @@ void print_value(const spice::ParamScope& scope, std::string_view name) {
     std::printf("%.*s = %s\n", static_cast<int>(name.size()), name.data(), text.c_str());
 }
 
-std::string lower(std::string_view name) {
-    std::string out(name);
-    for (char& c : out) {
-        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + ('a' - 'A'));
-    }
-    return out;
-}
-
 // Prints the parameters that the `.if` blocks of `level` define, in every
 // branch, active or not.
 void print_branches(const spice::ParamScope& scope, const spice::Level& level,
@@ -39,7 +32,7 @@ void print_branches(const spice::ParamScope& scope, const spice::Level& level,
         for (const spice::IfBranch& branch : block.branches) {
             for (const auto& param : branch.level.params) {
                 std::string_view name = param.text(param->key);
-                if (seen.insert(lower(name)).second) print_value(scope, name);
+                if (seen.insert(spice::ascii_lower(name)).second) print_value(scope, name);
             }
             print_branches(scope, branch.level, seen);
         }
@@ -65,7 +58,7 @@ int main(int argc, char** argv) {
     print_value(top.scope, "temper");
     for (const auto& param : netlist.top.params) {
         std::string_view name = param.text(param->key);
-        if (seen.insert(lower(name)).second) print_value(top.scope, name);
+        if (seen.insert(spice::ascii_lower(name)).second) print_value(top.scope, name);
     }
     print_branches(top.scope, netlist.top, seen);
     for (const spice::FarRead& far : top.scope.far_reads()) {

@@ -97,10 +97,14 @@ class Evaluation {
     bool value_of(const ScopeData& level, const Def& def, double& out);
     bool eval_text(const ScopeData& level, std::string_view expr, double& out);
     bool eval_tree(const ScopeData& level, const Expr& expr, const Frame& frame, double& out);
+    bool eval_name(const ScopeData& level, const std::string& name, const Frame& frame,
+                   double& out);
+    bool eval_compound(const ScopeData& level, const Expr& expr, const Frame& frame, double& out);
     bool eval_chain(const ScopeData& level, const Expr& chain, const Frame& frame, double& out);
     bool call(const ScopeData& level, const Expr& call, const Frame& frame, double& out);
     bool call_user(const ScopeData& level, const Expr& call, const ScopeData& holder,
                    const Function& function, const Frame& frame, double& out);
+    bool call_body(const ScopeData& holder, const Def& body, const Frame& frame, double& out);
     bool eval_args(const ScopeData& level, const Expr& call, const Frame& frame,
                    std::vector<double>& values);
 
@@ -113,7 +117,9 @@ class Evaluation {
 
     Mode mode_;
     Stop stop_;
-    std::size_t depth_ = 0; // how deeply `eval_tree` nests now
+    // How deeply the evaluation nests now: the parameters it is following
+    // and the expressions inside expressions (see kMaxEvalDepth)
+    std::size_t depth_ = 0;
     std::unordered_map<Call, EvalResult, CallHash> calls_;
 };
 

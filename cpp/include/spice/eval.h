@@ -187,9 +187,4 @@ class ParamScope {
     std::unique_ptr<ScopeData> data_;
 };
 
-// The first value of the text after a `.temp`: `75`, `=75`, `'50+25'`, `t`.
-// A comma also ends a value (`50,75`), and a `$` right after a number
-// starts a comment (`50$room`).
-std::string_view first_temp(std::string_view raw);
-
 } // namespace spice

@@ -7,6 +7,7 @@
 #pragma once
 
 #include <cstddef>
+#include <string>
 #include <string_view>
 
 namespace spice {
@@ -20,6 +21,9 @@ inline bool is_ascii_letter(char c) {
 inline char ascii_lower(char c) {
     return (c >= 'A' && c <= 'Z') ? static_cast<char>(c + ('a' - 'A')) : c;
 }
+// `s` with its ASCII letters in lower case: the form in which names are
+// compared and kept as keys.
+std::string ascii_lower(std::string_view s);
 // Space, tab and CR: the white space inside a line.
 inline bool is_space(char c) { return c == ' ' || c == '\t' || c == '\r'; }
 

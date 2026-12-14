@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <string>
 
-#include "eval/scope_data.h"
 #include "scan/number.h"
 #include "spice/levels.h"
 #include "text/chars.h"
@@ -104,12 +103,12 @@ MosLine::MosLine(const ElementLine& line,
     model_ = words_.size() - 1;
     std::size_t first = has_fourth ? 1 : 0;
     for (std::size_t k = first; k < words_.size(); ++k) {
-        if (names_model(lower(words_[k]))) {
+        if (names_model(ascii_lower(words_[k]))) {
             model_ = k;
             return;
         }
     }
-    if (has_fourth && names_model(lower(words_[0]))) model_ = 0;
+    if (has_fourth && names_model(ascii_lower(words_[0]))) model_ = 0;
 }
 
 bool MosLine::check(SelectError& error) const {

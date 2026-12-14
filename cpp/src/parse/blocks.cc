@@ -27,12 +27,6 @@ bool read_dot_keyword(const Cursor& c, string_view& keyword, Cursor& after) {
     return true;
 }
 
-std::string lower(string_view s) {
-    std::string out;
-    for (char c : s) out.push_back(ascii_lower(c));
-    return out;
-}
-
 // Whether `c` is at a `.lib <section>` definition (one word after `.lib`),
 // not at a `.lib <file> <section>` call.
 bool is_lib_definition(const Cursor& c) {
@@ -50,7 +44,7 @@ bool closes(BlockKind kind, string_view keyword) {
     case BlockKind::Subckt:
         return equals_ignore_case(keyword, "ends") || equals_ignore_case(keyword, "eom");
     case BlockKind::Data: {
-        std::string written = lower(keyword);
+        std::string written = ascii_lower(keyword);
         return canonical_command(written) == "enddata";
     }
     case BlockKind::Lib:
@@ -67,7 +61,7 @@ bool closes(BlockKind kind, string_view keyword) {
 // pass of `Blocks::scan` reads the file as the parse does: a `.end`,
 // `.subckt` or `.ends` line in such text is not a statement.
 bool unparsed_text(const Cursor& c, string_view keyword, bool skip_prot, Cursor& next) {
-    std::string written = lower(keyword);
+    std::string written = ascii_lower(keyword);
     string_view command = canonical_command(written);
     string_view ignored;
     Cursor after;
@@ -101,7 +95,7 @@ bool block_at(const Cursor& c, BlockKind& kind) {
     string_view keyword;
     Cursor after;
     if (!read_dot_keyword(c, keyword, after)) return false;
-    std::string written = lower(keyword);
+    std::string written = ascii_lower(keyword);
     string_view command = canonical_command(written);
     if (command == "subckt" || command == "macro") {
         kind = BlockKind::Subckt;
