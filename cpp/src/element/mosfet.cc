@@ -107,7 +107,7 @@ bool read_mos_item(const Cursor& line, Cursor& c, MosItem& item) {
 // (see `plain_word`).
 void read_as_plain_word(const Cursor& line, Value& value) {
     if (!value.is_expr() || is_quoted(line, value.as_expr())) return;
-    double number;
+    double number = 0;
     if (plain_word(text_at(line, value.as_expr()), number)) value = Value::number(number);
 }
 

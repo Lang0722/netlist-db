@@ -44,7 +44,7 @@ std::size_t ascii_prefix_len(string_view s) {
     std::size_t at = 0;
     // eight bytes at a time: a netlist is almost always ASCII
     while (at + 8 <= s.size()) {
-        std::uint64_t word;
+        std::uint64_t word = 0;
         std::memcpy(&word, s.data() + at, 8);
         if (word & 0x8080808080808080ULL) break;
         at += 8;

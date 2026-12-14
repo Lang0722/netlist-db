@@ -42,7 +42,7 @@ ModelTail scan_from_end(const Cursor& line, const std::vector<Span>& words, bool
             if (is_mosfet) tail.positional.push_back(TextValue{word, Value::expr(word)});
             continue;
         }
-        double number;
+        double number = 0;
         if (is_mosfet && !plain_word(text, number)) {
             tail.positional.push_back(TextValue{word, Value::expr(word)}); // `2u*1`
             continue;

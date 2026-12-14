@@ -13,6 +13,8 @@ namespace spice {
 
 namespace fs = std::filesystem;
 
+const std::size_t kReadChunk = 64 * 1024;
+
 std::string folder_of(const std::string& path) { return fs::path(path).parent_path().string(); }
 
 std::string file_name_lowercase(const std::string& path) {
@@ -86,14 +88,14 @@ bool read_file(const std::string& path, bool must_be_regular, std::string& bytes
     std::error_code size_error;
     std::uintmax_t size = fs::file_size(path, size_error);
     bytes.clear();
-    std::size_t chunk = size_error ? 64 * 1024 : static_cast<std::size_t>(size) + 1;
+    std::size_t chunk = size_error ? kReadChunk : static_cast<std::size_t>(size) + 1;
     for (;;) {
         std::size_t old_size = bytes.size();
         bytes.resize(old_size + chunk);
         std::size_t got = std::fread(&bytes[old_size], 1, chunk, file);
         bytes.resize(old_size + got);
         if (got < chunk) break;
-        chunk = 64 * 1024;
+        chunk = kReadChunk;
     }
     bool failed = std::ferror(file) != 0;
     if (failed) error = std::strerror(errno);

@@ -59,7 +59,7 @@ string file_name(const SourceFile& file) {
 }
 
 string number(double value) {
-    std::uint64_t bits;
+    std::uint64_t bits = 0;
     std::memcpy(&bits, &value, sizeof bits);
     char text[32];
     std::snprintf(text, sizeof text, "#%016" PRIx64, bits);

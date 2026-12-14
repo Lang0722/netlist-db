@@ -253,7 +253,7 @@ void FileParser::read_statements(Cursor c) {
 }
 
 Cursor FileParser::recover(const Cursor& start, bool nested_too_deep) {
-    BlockKind kind;
+    BlockKind kind{};
     if (!block_at(start, kind)) {
         Cursor next = start;
         skip_statement(next);

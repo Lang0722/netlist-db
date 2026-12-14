@@ -34,7 +34,7 @@ bool check_value(const Cursor& line, Value& value, Failure& failure) {
     string_view text = text_at(line, span);
     std::size_t at = conditional_operator_at(text);
     if (at == kNotFound || is_quoted(line, span)) return true;
-    double number;
+    double number = 0;
     if (plain_word(text, number)) {
         value = Value::number(number);
         return true;

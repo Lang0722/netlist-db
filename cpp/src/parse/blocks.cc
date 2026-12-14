@@ -130,7 +130,7 @@ void Blocks::scan(BlockKind kind, Lines& out) const {
             out.end = at;
             break;
         }
-        BlockKind kind_here;
+        BlockKind kind_here{};
         bool opens = block_at(at, kind_here) && kind_here == kind;
         bool is_close = !opens && is_command && closes(kind, keyword);
         const Cursor start = at;
