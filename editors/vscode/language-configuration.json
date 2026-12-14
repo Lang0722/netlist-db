@@ -16,17 +16,5 @@
     ["'", "'"],
     ["\"", "\""]
   ],
-  "wordPattern": "[A-Za-z0-9_!#%\\[\\]<>/.:~$]+",
-  "folding": {
-    "markers": {
-      "start": {
-        "pattern": "^\\s*\\.(subckt|macro|if|data|prot(ect)?)(\\s|\\(|$)|^\\s*\\.lib\\s+[^\\s'\"]+\\s*(\\$.*)?$",
-        "flags": "i"
-      },
-      "end": {
-        "pattern": "^\\s*\\.(ends|eom|endif|enddata|unprot(ect)?|endl)(\\s|$)",
-        "flags": "i"
-      }
-    }
-  }
+  "wordPattern": "[A-Za-z0-9_!#%\\[\\]<>/.:~$]+"
 }

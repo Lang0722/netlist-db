@@ -19,8 +19,7 @@
   "activationEvents": [
     "onLanguage:spice",
     "onCommand:hspiceNetlist.restartServer",
-    "onCommand:hspiceNetlist.traceNet",
-    "onCommand:hspiceNetlist.goToDefinitionInLongFile"
+    "onCommand:hspiceNetlist.traceNet"
   ],
   "contributes": {
     "languages": [
@@ -91,20 +90,8 @@
         }
       }
     },
-    "keybindings": [
-      {
-        "command": "hspiceNetlist.goToDefinitionInLongFile",
-        "key": "f12",
-        "when": "editorTextFocus && editorLangId == spice && !editorHasDefinitionProvider"
-      }
-    ],
     "menus": {
       "editor/context": [
-        {
-          "command": "hspiceNetlist.goToDefinitionInLongFile",
-          "when": "editorLangId == spice && !editorHasDefinitionProvider",
-          "group": "navigation@1"
-        },
         {
           "command": "hspiceNetlist.traceNet",
           "when": "editorLangId == spice",
@@ -113,10 +100,6 @@
       ]
     },
     "commands": [
-      {
-        "command": "hspiceNetlist.goToDefinitionInLongFile",
-        "title": "HSPICE Netlist: Go to Definition in a long file (more than 50 MB)"
-      },
       {
         "command": "hspiceNetlist.traceNet",
         "title": "HSPICE Netlist: Trace the net through the cells"
