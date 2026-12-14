@@ -21,7 +21,7 @@ mod trace;
 
 use crate::{
     Netlist,
-    api::{Conn, MAX_LIMIT, NetInfo, NetView, Page, Paged, QueryError, page},
+    api::{Conn, NetInfo, NetView, Page, Paged, QueryError, page},
     connect_notes::AskedNet,
     dspf::{IncludedDspf, LogicalNet, NodeFacts, ParasiticPin, ScopeLevel},
     intern::Sym,
@@ -190,7 +190,7 @@ enum Merged {
 /// What makes an answer `connectivity_incomplete`: elements of types that
 /// the parser does not read, and element lines that a load error skipped.
 struct NetIncomplete {
-    /// The names, at most [`MAX_LIMIT`].
+    /// Their names.
     due_to: Vec<String>,
     caveats: Vec<String>,
     any: bool,
@@ -884,7 +884,6 @@ impl Netlist {
         let unparsed = self.unparsed_in(def, pins);
         let mut due_to: Vec<String> = unparsed
             .iter()
-            .take(MAX_LIMIT)
             .map(|&i| self.syms.name(d.elements[i].name).to_owned())
             .collect();
         let mut caveats = Vec::new();
@@ -898,14 +897,7 @@ impl Netlist {
                 plural(n, "its", "their"),
                 plural(n, "it", "they"),
             ));
-            let room = MAX_LIMIT.saturating_sub(due_to.len());
-            due_to.extend(skipped.iter().take(room).map(|s| (*s).to_owned()));
-        }
-        if unparsed.len() > MAX_LIMIT {
-            caveats.push(format!(
-                "{} elements of types that the parser does not read touch this net; `incomplete_due_to` lists {MAX_LIMIT}",
-                unparsed.len()
-            ));
+            due_to.extend(skipped.iter().map(|s| (*s).to_owned()));
         }
         NetIncomplete {
             due_to,

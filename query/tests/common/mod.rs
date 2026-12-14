@@ -90,10 +90,10 @@ pub fn expected(case: &str) -> Value {
 
 // ---- answers ----
 
-/// A page of 500 items, more than any test deck gives.
+/// A page of every item.
 pub fn all_page() -> Page {
     Page {
-        limit: 500,
+        limit: usize::MAX,
         cursor: None,
     }
 }
@@ -101,7 +101,6 @@ pub fn all_page() -> Page {
 /// The diagnostics of `level` (of every level with `None`), on one page.
 fn diagnostics(net: &Netlist, level: Option<Level>) -> Vec<Diagnostic> {
     let p = net.diagnostics(level, &all_page()).unwrap();
-    assert!(p.next_cursor.is_none(), "more than 500 diagnostics");
     p.items
 }
 

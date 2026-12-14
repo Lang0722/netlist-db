@@ -1,0 +1,82 @@
+// The errors and warnings of a parse.
+//
+// A statement that cannot be read never stops the parse: it becomes one
+// Diagnostic in the scope it is in, and the parse goes on at the next
+// statement. Every message is built in `src/messages.cc`, the one place
+// where the wording lives.
+#pragma once
+
+#include <string>
+
+#include "spice/span.h"
+
+namespace spice {
+
+enum class DiagnosticKind {
+    Io,                 // a file cannot be read
+    NoLibSection,       // `.lib 'file' section`: the file has no such section
+    Syntax,             // a statement that does not read
+    Unknown,            // a dot command that the parser does not know; it is kept
+    OrphanContinuation, // a `+` line with no statement before it
+    Unsupported,        // valid HSPICE that this parser does not read yet
+    NonHspice,          // syntax of another simulator; ignored
+    Encrypted,          // a `.prot freelib` block, skipped
+    Encoding,           // the file is not valid UTF-8; it was read anyway
+    LoneCr,             // lone CR line ends, read as line ends
+    TitleIsElement,     // the title line is also a well-formed element
+    StrayEnds,          // `.ends` with no open `.subckt`
+    MissingEnds,        // a `.subckt` body with no `.ends`
+    TrailingText,       // text after a complete statement
+    AlterInSubckt,      // `.alter` inside a `.subckt`
+    MissingUnprot,      // `.prot` with no `.unprot`
+    NestingTooDeep,     // `.subckt` nested deeper than kMaxNesting
+    PlusAfterTitle,     // a `+` line right after the title line
+    LineInQuotes,       // a line inside quotes that is not a `+` line
+    NodeCount,          // an element with the wrong number of nodes
+    NoModel,            // an element line without its model name
+    NoSubcktName,       // an X line without a subckt name
+    TooManyValues,      // more numbers than names for them
+    ValueThenModel,     // R or C: a value and then a model name
+    BadPositional,      // R, C, L: a word where only numbers may follow
+    DigitFirstModel,    // a model name that starts with a digit
+    NotModelName,       // R, C, L: a word in the place of the model name
+    BadSource,          // V or I: source parts in a form HSPICE does not read
+    NoValue,            // R, C, L: no value and no parameters
+    BadValue,           // R, C, L: text that is not a value
+    ConnectNodes,       // `.connect` without exactly two node names
+    ParamNoValue,       // `.param a` or `.param a=`: skipped
+    // The kinds below come from the netlist build (netlist.h), not from
+    // the parser.
+    StrayCond,          // `.elseif`, `.else` or `.endif` with no open `.if`
+    AfterElse,          // `.elseif` or `.else` after the `.else` of its block
+    MissingEndif,       // an `.if` block with no `.endif`
+    DuplicateSubckt,    // a second definition of a subckt: it replaces the first
+    IncludeLimit,       // includes that nest or expand too much: skipped
+    CircularInclude,    // a file that includes itself, also through others
+};
+
+enum class Severity {
+    Error,       // a file or a part of the netlist could not be read
+    SyntaxError, // a statement that is not valid: it is skipped
+    Warning,     // reported, but nothing was dropped from the netlist
+};
+
+struct Diagnostic {
+    DiagnosticKind kind = DiagnosticKind::Syntax;
+    // Where the statement of the diagnostic starts (for an include line:
+    // where it ends). Not set for a diagnostic about a whole file.
+    Pos pos;
+    // The text that the diagnostic is about: the wrong word, or, with no
+    // length, the place where the reading stopped. Not set when it is about
+    // the whole statement. For an editor that marks the text.
+    Span at = Span::none();
+    std::string message;
+
+    Severity severity() const;
+    bool is_warning() const { return severity() == Severity::Warning; }
+};
+
+// The name of a kind, as the dump tool prints it (`Syntax`, `NodeCount`).
+const char* kind_name(DiagnosticKind kind);
+
+} // namespace spice

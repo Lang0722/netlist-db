@@ -52,8 +52,8 @@ def test_counts_match_rust():
     assert t["caveats"] == []
 
 
-def test_ports_and_pins_in_pages(tmp_path):
-    # more ports than one answer lists: the paged queries give them all
+def test_every_port_and_pin_is_given(tmp_path):
+    # the top cell of a chip: 1300 ports, and an `X` line with as many pins
     n = 1300
     deck = tmp_path / "many_ports.sp"
     deck.write_text(
@@ -64,25 +64,12 @@ def test_ports_and_pins_in_pages(tmp_path):
         + " big\n"
     )
     net = netlist_db.load(deck)
-    info = net.subckt_info("big")
-    assert (len(info["ports"]), info["ports_total"]) == (500, n)
-    x1 = net.element_info("x1")
-    assert (len(x1["pins"]), x1["pins_total"]) == (500, n)
-
-    ports, pins, cursor = [], [], None
-    while True:
-        page = net.subckt_ports("big", cursor=cursor)
-        assert page["ports"]["total"] == n
-        ports += page["ports"]["items"]
-        pins += net.element_pins("x1", cursor=cursor)["pins"]["items"]
-        cursor = page["ports"]["next_cursor"]
-        if cursor is None:
-            break
-    assert ports == [f"p{k}" for k in range(n)]
+    assert net.subckt_info("big")["ports"] == [f"p{k}" for k in range(n)]
+    pins = net.element_info("x1")["pins"]
     assert [(p["role"], p["net"]) for p in pins] == [(f"p{k}", f"n{k}") for k in range(n)]
-    assert net.subckt_ports("big", limit=2, cursor="7")["ports"]["items"] == ["p7", "p8"]
-    assert net.subckt_ports("nosuch")["error"]["kind"] == "not_found"
-    assert net.element_pins("x1", cursor="x")["error"]["kind"] == "bad_argument"
+    # a page holds as many items as it is asked for
+    on_p0 = net.net_info("x1", "p0", limit=10**30)["connections"]
+    assert (len(on_p0["items"]), on_p0["next_cursor"]) == (1, None)
 
 
 def test_resolve_param_chain():

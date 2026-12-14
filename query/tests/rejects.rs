@@ -3,11 +3,11 @@
 //! differences", and the load checks of forms that HSPICE rejects give no
 //! Error on a deck that HSPICE runs.
 
-use netlist_query::{Diagnostic, Level, LoadOptions, Netlist, Page};
+use netlist_query::{Diagnostic, Level, LoadOptions, Netlist};
 use std::path::{Path, PathBuf};
 
 mod common;
-use common::{load_text, repo};
+use common::{all_page, load_text, repo};
 
 /// The codes of the load checks of `query/src/rejects.rs`.
 const CODES: [&str; 5] = [
@@ -19,11 +19,9 @@ const CODES: [&str; 5] = [
 ];
 
 fn errors_of(net: &Netlist) -> Vec<Diagnostic> {
-    let page = Page {
-        limit: 500,
-        cursor: None,
-    };
-    net.diagnostics(Some(Level::Error), &page).unwrap().items
+    net.diagnostics(Some(Level::Error), &all_page())
+        .unwrap()
+        .items
 }
 
 fn errors(deck: &Path) -> Vec<Diagnostic> {

@@ -51,7 +51,7 @@ fn main() {
         }
     };
     let page = Page {
-        limit: netlist_query::MAX_LIMIT,
+        limit: usize::MAX,
         cursor: None,
     };
     for spec in &args {

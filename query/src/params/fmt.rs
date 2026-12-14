@@ -1,28 +1,10 @@
-//! How the answers of parameter resolution write numbers and texts, and
-//! the cap on the caveats of one answer (places and parameter texts:
-//! `crate::show`).
+//! How the answers of parameter resolution write numbers and texts
+//! (places and parameter texts: `crate::show`).
 
-use crate::api::DEFAULT_LIMIT;
 use std::borrow::Cow;
 
 /// The longest expression text quoted in a reason, in characters.
 const QUOTE_MAX: usize = 120;
-
-/// The most caveats of one answer (of one `Resolved`, and of the whole
-/// `ElementParams`); a last caveat counts the others.
-const MAX_CAVEATS: usize = DEFAULT_LIMIT;
-
-/// Keeps the first `MAX_CAVEATS - 1` caveats of `c` and a count of the
-/// others, when `c` has more than [`MAX_CAVEATS`].
-pub(super) fn cap_caveats(c: &mut Vec<String>) {
-    if c.len() > MAX_CAVEATS {
-        let more = c.len() - (MAX_CAVEATS - 1);
-        c.truncate(MAX_CAVEATS - 1);
-        c.push(format!(
-            "{more} more caveats are not listed (an answer lists at most {MAX_CAVEATS})"
-        ));
-    }
-}
 
 /// `msg` with each word that is a number of more than 12 characters
 /// written as [`fmt_num`] does (`1000…0` with 309 digits gives `1e308`).

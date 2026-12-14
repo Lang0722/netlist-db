@@ -42,37 +42,32 @@ fn statements_listed() {
         stmts(&s.connects),
         [("p", "n", 3, None, false), ("n", "m", 5, None, true)]
     );
-    assert_eq!(s.connects_total, 2);
     let sum = net.summary();
     assert_eq!(
         stmts(&sum.top_level_connects),
         [("A", "b", 12, None, false), ("A", "c", 16, Some(1), false)]
     );
-    assert_eq!(sum.top_level_connects_total, 2);
     // the fields are in the JSON only when there are statements
     let plain = json(&net.subckt_info("plain", &all_page()).unwrap());
-    assert!(plain.get("connects").is_none() && plain.get("connects_total").is_none());
+    assert!(plain.get("connects").is_none());
     let s = json(&s);
-    assert_eq!(s["connects_total"], 2);
     assert_eq!(s["connects"][1]["in_if"], true);
     assert_eq!(s["connects"][0]["alter"], serde_json::Value::Null);
 }
 
 #[test]
-fn statements_capped() {
-    // at most 500 in the list, with the total
+fn every_statement_is_listed() {
     let mut text = String::from("* t\nR1 n0 0 1\n");
     for k in 0..600 {
         text.push_str(&format!(".connect n0 m{k}\n"));
     }
-    let (_deck, net) = load_text("capped", &text);
+    let (_deck, net) = load_text("many", &text);
     let sum = net.summary();
-    assert_eq!(sum.top_level_connects.len(), 500);
-    assert_eq!(sum.top_level_connects_total, 600);
+    assert_eq!(sum.top_level_connects.len(), 600);
+    assert_eq!(sum.top_level_connects[599].node2, "m599");
     let (_none, none) = load_text("none", "* t\nR1 a 0 1\n");
     let none = json(&none.summary());
     assert!(none.get("top_level_connects").is_none());
-    assert!(none.get("top_level_connects_total").is_none());
 }
 
 fn info(net: &Netlist, scope: &str, name: &str) -> NetInfo {
@@ -560,7 +555,7 @@ fn if_branches_that_hspice_takes() {
 }
 
 #[test]
-fn element_pins_name_the_joined_net() {
+fn the_pins_of_an_element_name_the_joined_net() {
     let (_deck, net) = load_text("element", "* t\n.connect a b\nR1 a b 1\nR2 b 0 1\n");
     let e = net.element_info("r2").unwrap();
     assert_eq!(e.pins[0].net, "b");

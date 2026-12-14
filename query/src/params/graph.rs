@@ -6,7 +6,7 @@ use super::{
     fail::{Fail, Taint},
     reasons::OUT_OF_RANGE,
 };
-use crate::api::{ChainStep, MAX_LIMIT, Resolved};
+use crate::api::{ChainStep, Resolved};
 use std::collections::HashSet;
 
 /// A definition that took part in a value: one for each winning
@@ -121,8 +121,8 @@ impl Graph {
     }
 
     /// The answer for `name`: its value, the chain (`root`, then the nodes
-    /// `frame.deps` use, depth first, each once, at most [`MAX_LIMIT`]
-    /// steps) and the caveats (those of `frame`, then those of the nodes).
+    /// `frame.deps` use, depth first, each once) and the caveats (those of
+    /// `frame`, then those of the nodes).
     pub(super) fn answer(
         &self,
         name: String,
@@ -138,7 +138,6 @@ impl Graph {
                 caveats.push(c);
             }
         }
-        let mut truncated = false;
         let mut seen: HashSet<u32> = HashSet::new();
         let mut todo: Vec<u32> = frame.deps.iter().rev().copied().collect();
         while let Some(id) = todo.pop() {
@@ -146,11 +145,7 @@ impl Graph {
                 continue;
             }
             let node = &self.nodes[id as usize];
-            if chain.len() < MAX_LIMIT {
-                chain.push(node.step.clone());
-            } else {
-                truncated = true;
-            }
+            chain.push(node.step.clone());
             for c in &node.caveats {
                 if known.insert(c) {
                     caveats.push(c);
@@ -158,12 +153,7 @@ impl Graph {
             }
             todo.extend(node.deps.iter().rev());
         }
-        let mut caveats: Vec<String> = caveats.into_iter().map(str::to_owned).collect();
-        if truncated {
-            caveats.push(format!(
-                "the chain has more than {MAX_LIMIT} steps: only the first {MAX_LIMIT} are listed"
-            ));
-        }
+        let caveats: Vec<String> = caveats.into_iter().map(str::to_owned).collect();
         let (value, unresolved) = match value {
             Ok(v) if v.is_finite() => (Some(v), None),
             Ok(_) => (None, Some(OUT_OF_RANGE.to_owned())),

@@ -1,6 +1,5 @@
 //! The caveats of an answer: `.alter` blocks, sweeps, statistical functions,
-//! `m` <= 0, the choices that HSPICE was not run on, and the cap on their
-//! number.
+//! `m` <= 0, and the choices that HSPICE was not run on.
 
 use crate::common::load_text;
 use crate::{caveats_hold, golden, param, unresolved, value};
@@ -273,10 +272,9 @@ fn sweep_caveat_has_no_internal_citation() {
     assert!(!caveats_hold(r, "spec"), "{:?}", r.caveats);
 }
 
-/// The caveats of one answer are capped at 50; the last one counts the
-/// others.
+/// An answer gives all its caveats, each once.
 #[test]
-fn caveats_are_capped() {
+fn every_caveat_is_given() {
     let n = 60;
     let mut text = String::from("* t\nv1 1 0 1\n");
     for i in 1..=n {
@@ -284,16 +282,16 @@ fn caveats_are_capped() {
     }
     let sum: Vec<String> = (1..=n).map(|i| format!("p{i}")).collect();
     text.push_str(&format!("r1 1 0 '{}'\n.end\n", sum.join("+")));
-    let (_d, net) = load_text("caveats_capped", &text);
+    let (_d, net) = load_text("caveats_many", &text);
     let ep = net.resolve_element("r1").unwrap();
     let r = param(&ep, "r");
     assert_eq!(r.value, Some((n * (n + 1) / 2) as f64));
-    assert_eq!(r.caveats.len(), 50, "{:?}", r.caveats);
-    assert!(
-        r.caveats[49].starts_with("11 more caveats are not listed"),
-        "{:?}",
-        r.caveats[49]
-    );
+    assert_eq!(r.caveats.len(), n, "{:?}", r.caveats);
+    for i in 1..=n {
+        let swept = format!("`p{i}` is swept");
+        let said = r.caveats.iter().filter(|c| c.starts_with(&swept)).count();
+        assert_eq!(said, 1, "p{i}");
+    }
     // one name: one caveat
     assert_eq!(net.resolve_param("", "p1").unwrap().caveats.len(), 1);
 }
@@ -345,29 +343,16 @@ fn m_expression_on_path() {
 /// The parameter forms that HSPICE was not run on (golden/NOTES.md,
 /// "Choices not probed"): a function that calls itself, a statistical
 /// function in an `X` line override, a `.model` card in a subckt, a third
-/// number after a name value, several temperatures, a chain of more than
-/// 500 steps.
+/// number after a name value, several temperatures.
 #[test]
 fn unprobed_choices() {
-    let mut text = String::from(
+    let (_d, net) = load_text(
+        "unprobed",
         "* t\n.temp 30\n.temp 60\n.param f(x)='x<1 ? 1 : x*f(x-1)' rval=2k\nv1 1 0 1\n\
          .subckt s a b w=1\n.model rm r\nr1 a b rm\nr2 a b 'w*2'\n.ends\n\
          x1 1 0 s w='agauss(1,0.1,3)'\nx2 1 0 s w=3\nrf 1 0 'f(3)'\nr9 1 0 rm 0.004\n\
-         r8 1 0 rval 0.004 1e-5 3\nrt 1 0 'temper'\n.param p0=1\n",
+         r8 1 0 rval 0.004 1e-5 3\nrt 1 0 'temper'\n.end\n",
     );
-    for k in 1..600 {
-        text.push_str(&format!(".param p{k}=1\n"));
-    }
-    for i in 0..30 {
-        let terms: Vec<String> = (0..20).map(|j| format!("p{}", 20 * i + j)).collect();
-        text.push_str(&format!(".param q{i}='{}'\n", terms.join("+")));
-    }
-    let terms: Vec<String> = (0..30).map(|i| format!("q{i}")).collect();
-    text.push_str(&format!(
-        ".param sum='{}'\nrs 1 0 sum\n.end\n",
-        terms.join("+")
-    ));
-    let (_d, net) = load_text("unprobed", &text);
     let ep = net.resolve_element("rf").unwrap();
     assert!(unresolved(param(&ep, "r")).contains("calls itself"));
     let ep = net.resolve_element("x1.r2").unwrap();
@@ -397,11 +382,28 @@ fn unprobed_choices() {
         "{:?}",
         r.caveats
     );
+}
+
+/// A chain lists every step, also when there are hundreds: a sum of 600
+/// parameters (as 30 sums of 20: an expression has a limit of depth).
+#[test]
+fn a_long_chain_is_whole() {
+    let mut text = String::from("* t\n");
+    for p in 0..600 {
+        text.push_str(&format!(".param p{p}=1\n"));
+    }
+    for q in 0..30 {
+        let terms: Vec<String> = (0..20).map(|j| format!("p{}", 20 * q + j)).collect();
+        text.push_str(&format!(".param q{q}='{}'\n", terms.join("+")));
+    }
+    let terms: Vec<String> = (0..30).map(|q| format!("q{q}")).collect();
+    text.push_str(&format!(".param sum='{}'\nrs 1 0 sum\n", terms.join("+")));
+    let (_d, net) = load_text("long_chain", &text);
     let ep = net.resolve_element("rs").unwrap();
     let r = param(&ep, "r");
     assert_eq!(r.value, Some(600.0));
-    assert_eq!(r.chain.len(), 500);
-    assert!(caveats_hold(r, "more than 500 steps"), "{:?}", r.caveats);
+    // the line, `sum`, 30 `q`, 600 `p`: each once
+    assert_eq!(r.chain.len(), 632);
 }
 
 /// Small rules of the answers: a value out of range after the element

@@ -5,7 +5,7 @@
 use super::{
     budget::on_big_stack,
     fail::Fail,
-    fmt::{cap_caveats, fmt_num},
+    fmt::fmt_num,
     graph::Frame,
     path_m::path_m_caveats,
     reasons::{self, OUT_OF_RANGE},
@@ -15,7 +15,7 @@ use super::{
 };
 use crate::{
     Netlist,
-    api::{ChainStep, ElementParams, MAX_LIMIT, QueryError, Resolved, StepKind},
+    api::{ChainStep, ElementParams, QueryError, Resolved, StepKind},
     intern::Sym,
     model::{DefId, ElemKind, ElemRef, LocIdx, ParamDef, ROOT},
     rcl::{RclItem, RclSrc},
@@ -199,12 +199,10 @@ impl Netlist {
         caveats.extend(path_m_caveats(&mut r, k));
         let items = self.element_items(holder, i, last);
         caveats.extend(items.caveats);
-        let total = items.items.len();
         let syms: Vec<Option<Sym>> = items.items.iter().map(|it| it.sym).collect();
         let mut out: Vec<Resolved> = items
             .items
             .into_iter()
-            .take(MAX_LIMIT)
             .map(|it| resolve_with_shadow(&mut r, it, k, last, &w.path))
             .collect();
         let mut values = Values {
@@ -230,15 +228,12 @@ impl Netlist {
                 p.value = None;
                 p.unresolved = Some(OUT_OF_RANGE.to_owned());
             }
-            cap_caveats(&mut p.caveats);
         }
-        cap_caveats(&mut caveats);
         let ep = ElementParams {
             path: w.path,
             kind: e.kind.name().to_owned(),
             model: items.model.map(|m| self.syms.name(m).to_owned()),
             params: out,
-            params_total: total,
             caveats,
         };
         Ok((ep, r.work()))
@@ -406,9 +401,8 @@ impl Netlist {
                     fmt_num(x),
                     fmt_num(x * s)
                 ));
-                let more: Vec<ChainStep> = out[si].chain.clone();
-                let room = MAX_LIMIT.saturating_sub(out[vi].chain.len());
-                out[vi].chain.extend(more.into_iter().take(room));
+                let of_scale: Vec<ChainStep> = out[si].chain.clone();
+                out[vi].chain.extend(of_scale);
             }
             Some(_) => {}
             None => {

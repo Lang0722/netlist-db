@@ -5,7 +5,7 @@
 use super::{ChainLevel, NetScope};
 use crate::{
     Netlist,
-    api::{Hop, MAX_LIMIT, NetTrace, NetView, Page, QueryError, TraceDir, page},
+    api::{Hop, NetTrace, NetView, Page, QueryError, TraceDir, page},
     intern::Sym,
     model::{DefId, ElemKind, ElemRef},
     paths::{Capped, Want, walk},
@@ -49,22 +49,13 @@ struct TraceNotes {
     joined_alter: Capped,
 }
 
-/// The elements of types that the parser does not read, and the element
-/// lines that a load error skipped, on the nets of a trace.
-#[derive(Default)]
-struct TraceIncomplete {
-    /// Their full names, at most [`MAX_LIMIT`].
-    names: Vec<String>,
-    /// All of them.
-    total: usize,
-}
-
 /// What a [`Trace`] found.
 struct Finished {
     hops: Vec<Hop>,
     /// It stopped at [`MAX_HOPS`] steps or at its depth cap.
     truncated: bool,
-    incomplete: TraceIncomplete,
+    /// See [`Trace::incomplete`].
+    incomplete: Vec<String>,
     caveats: Vec<String>,
 }
 
@@ -87,7 +78,10 @@ struct Trace<'n> {
     queue: VecDeque<Step>,
     hops: Vec<Hop>,
     notes: TraceNotes,
-    incomplete: TraceIncomplete,
+    /// The full names of the elements of types that the parser does not
+    /// read, and of the element lines that a load error skipped, on the
+    /// nets of the trace.
+    incomplete: Vec<String>,
     /// The trace stopped at [`MAX_HOPS`] steps.
     full: bool,
     /// The trace stopped at `cap` steps from the start.
@@ -145,8 +139,8 @@ impl Netlist {
             net: info.net,
             hops: page(done.hops.into_iter(), page_req)?,
             truncated: done.truncated,
-            connectivity_incomplete: done.incomplete.total > 0,
-            incomplete_due_to: done.incomplete.names,
+            connectivity_incomplete: !done.incomplete.is_empty(),
+            incomplete_due_to: done.incomplete,
             caveats,
         })
     }
@@ -178,7 +172,7 @@ impl<'n> Trace<'n> {
                 joined_if: Capped::new("net"),
                 joined_alter: Capped::new("net"),
             },
-            incomplete: TraceIncomplete::default(),
+            incomplete: Vec::new(),
             full: false,
             cut: false,
         }
@@ -379,19 +373,15 @@ impl<'n> Trace<'n> {
             .iter()
             .map(|&i| net.syms.name(d.elements[i].name).to_ascii_lowercase())
             .chain(net.skipped_in(def).map(str::to_owned));
-        let mut any = false;
-        for name in names {
-            any = true;
-            self.incomplete.total += 1;
-            if self.incomplete.names.len() < MAX_LIMIT {
-                self.incomplete.names.push(if at.path.is_empty() {
-                    name
-                } else {
-                    format!("{}.{name}", at.path)
-                });
+        let before = self.incomplete.len();
+        self.incomplete.extend(names.map(|name| {
+            if at.path.is_empty() {
+                name
+            } else {
+                format!("{}.{name}", at.path)
             }
-        }
-        any
+        }));
+        self.incomplete.len() > before
     }
 
     /// Notes net `key` of `at` (named `name`) when `.connect` statements
@@ -449,14 +439,6 @@ impl<'n> Trace<'n> {
                 self.cap
             ));
         }
-        let incomplete = self.incomplete;
-        if incomplete.total > incomplete.names.len() {
-            caveats.push(format!(
-                "{} elements of types that the parser does not read, or element lines that a load error skipped, can touch the nets of the trace; `incomplete_due_to` lists {}",
-                incomplete.total,
-                incomplete.names.len()
-            ));
-        }
         caveats.extend(
             [joined, joined_if, joined_alter]
                 .into_iter()
@@ -465,7 +447,7 @@ impl<'n> Trace<'n> {
         Finished {
             hops: self.hops,
             truncated: self.full || self.cut,
-            incomplete,
+            incomplete: self.incomplete,
             caveats,
         }
     }

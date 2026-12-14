@@ -222,16 +222,13 @@ order and is the same deck. The file itself is only read.
 
 A real netlist is too large for the context of an LLM. The crate
 `netlist-query` (`query/`) parses an HSPICE deck once and answers small
-questions about it, in JSON, in pages:
+questions about it, in JSON:
 
 - Which subcircuits the deck defines, and how many instances each one has
   in the expanded hierarchy (`list_subckts`, `subckt_info`, `instances_of`).
 - What is inside a subcircuit: ports, defaults, `.param` lines, devices by
   type, the subcircuits it calls (`subckt_info`), and its original text,
-  from `.subckt` to `.ends` (`subckt_text`). A list inside one answer holds
-  at most 500 items, with its total. The top cell of a chip can have
-  thousands of ports: `subckt_ports` gives all the ports of a subcircuit,
-  and `element_pins` all the pins of an element, in pages.
+  from `.subckt` to `.ends` (`subckt_text`).
 - The value of a parameter or of an element parameter, through the
   hierarchy, with the chain of definitions that gave it (`resolve_param`,
   `resolve_element`).
@@ -310,6 +307,13 @@ card["params"]["items"][0]["value"]            # vth0, with this instance's L an
 A query that fails gives a `dict` with the key `error`, so use
 `answer.get("value")` when a name can be missing.
 
+The crate and the Python module give whole answers. The lists that can
+have very many items (the subcircuits, the element lines of a subcircuit,
+the instances, the pins on a net, the diagnostics) come in pages, and a
+page holds as many items as its `limit` asks for. Every other list of an
+answer (ports, pins, `.param` lines, overrides, the steps of a chain,
+caveats) holds all its items.
+
 ### MCP
 
 ```sh
@@ -317,7 +321,11 @@ claude mcp add netlist-db -- /path/to/netlist-db/.venv/bin/python -m netlist_mcp
 ```
 
 Other clients start the same command on stdio. `load_netlist` returns a
-handle, and the other tools take it first. See `mcp_server/README.md`.
+handle, and the other tools take it first.
+
+An LLM has little room, so the MCP server, and only it, shortens a long
+list of an answer; its tool `more` then gives the rest, to the last item
+(see `mcp_server/README.md`).
 
 ### How to read the answers
 
@@ -495,6 +503,13 @@ file to an answer, the layers, the rules a change must keep, and the known
 design debts. Each crate root and each module starts with a `//!` line that
 states its one job; this table says where to start looking.
 
+`cpp/` holds a C++17 port of the parser, of the parameter evaluation and of
+the model selection (not of the query engine, the LSP or the Python
+binding), and an elaboration that Rust does not have: the flat circuit of
+a netlist, as the input of a simulator. It has its own `cpp/README.md`,
+and the examples `dump_parse`, `bench_parse` and `dump_eval` print what
+the Rust code gives, for the comparison with it.
+
 | To find | Look in |
 |---|---|
 | **The parser (`netlist-db`, `src/`)** | |
@@ -543,8 +558,8 @@ states its one job; this table says where to start looking.
 | Load checks for forms that HSPICE rejects | `query/src/rejects.rs` |
 | Instance paths (`x1.x2.m3`): the walk and its lookup contexts | `query/src/paths.rs`, `query/src/paths/` |
 | `summary`, `diagnostics` | `query/src/overview.rs` |
-| `list_subckts`, `subckt_info`, `subckt_ports`, `subckt_text`, `instances_of` | `query/src/subckts.rs` |
-| `element_info`, `element_pins` | `query/src/element_info.rs` |
+| `list_subckts`, `subckt_info`, `subckt_text`, `instances_of` | `query/src/subckts.rs` |
+| `element_info` | `query/src/element_info.rs` |
 | `net_info`, `trace_net` | `query/src/nets.rs`, `query/src/nets/trace.rs` |
 | Net keys and the nets of a definition (`DefNets`: ground, ports, `.global` names, the net index) | `query/src/netkey.rs` |
 | The nets that `.connect` joins: the rule; where they meet DSPF blocks; the sentences of the answers | `query/src/netkey/connect.rs`, `query/src/dspf/logical.rs`, `query/src/connect_notes.rs` |

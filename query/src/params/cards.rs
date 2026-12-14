@@ -29,7 +29,7 @@ use super::{
     bins::is_limit,
     budget::on_big_stack,
     fail::Fail,
-    fmt::{cap_caveats, fmt_num},
+    fmt::fmt_num,
     path_m::path_m_caveats,
     resolver::{Resolver, Statistical},
     scope::{LastLine, Text, scopes},
@@ -199,7 +199,6 @@ impl Netlist {
             }
             Err(why) => answer.unresolved = Some(why),
         }
-        cap_caveats(&mut caveats);
         answer.caveats = caveats;
         Ok(answer)
     }
@@ -272,7 +271,6 @@ impl Netlist {
             res.value = None;
             res.unresolved = Some(set_again(name, params[last].loc.line));
         }
-        cap_caveats(&mut res.caveats);
         res
     }
 
