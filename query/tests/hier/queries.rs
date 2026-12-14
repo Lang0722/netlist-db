@@ -1,6 +1,6 @@
-//! The answers of `element_info`, `instances_of`, `subckt_info` and
-//! `list_subckts`: their fields, paging, sorting, suggestions, caps and
-//! caveats.
+//! The answers of `element_info`, `element_pins`, `instances_of`,
+//! `subckt_info`, `subckt_ports` and `list_subckts`: their fields, paging,
+//! sorting, suggestions, caps and caveats.
 
 use crate::common::{all_page, load, load_text, owned, repo};
 use crate::{binds, copies, expanded, info, load_top, row, rows};
@@ -381,6 +381,111 @@ fn answer_lists_are_capped() {
     assert_eq!((x[0].overrides.len(), x[0].overrides_total), (500, n));
     let r1 = info(&net, "x1.r1");
     assert_eq!((r1.params.len(), r1.params_total), (500, n + 1));
+}
+
+#[test]
+fn ports_and_pins_come_in_pages() {
+    // `subckt_info` and `element_info` list 500 ports and pins; the paged
+    // queries give all of them, in order
+    let n = 1300;
+    let list = |prefix: &str| -> String {
+        (0..n)
+            .map(|k| format!("{prefix}{k}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let text = format!(
+        "* t\n.subckt big {}\nm1 p0 p1 p2 p3 nch\n.ends\nx1 {} big\n.connect n700 n701\n",
+        list("p"),
+        list("n")
+    );
+    let (_deck, net) = load_text("many_ports", &text);
+    let big = net.subckt_info("big", &Page::default()).unwrap();
+    assert_eq!((big.ports.len(), big.ports_total), (500, n));
+    let x1 = info(&net, "x1");
+    assert_eq!((x1.pins.len(), x1.pins_total), (500, n));
+
+    // every page, each as large as a page can be
+    let mut ports = Vec::new();
+    let mut pins = Vec::new();
+    let mut cursor = None;
+    let mut pages = 0;
+    // (`.connect` moves one pin of the second page to another net)
+    let mut moved = Vec::new();
+    loop {
+        let page = Page {
+            limit: usize::MAX,
+            cursor: cursor.clone(),
+        };
+        let answer = net.subckt_ports("BIG", &page).unwrap();
+        assert_eq!((answer.name.as_str(), answer.ports.total), ("big", n));
+        ports.extend(answer.ports.items);
+        let answer = net.element_pins("X1", &page).unwrap();
+        assert_eq!((answer.path.as_str(), answer.pins.total), ("x1", n));
+        moved.push(answer.caveats.iter().any(|c| c.contains("`.connect`")));
+        pins.extend(answer.pins.items);
+        pages += 1;
+        cursor = answer.pins.next_cursor;
+        if cursor.is_none() {
+            break;
+        }
+    }
+    assert_eq!(pages, 3);
+    assert_eq!(moved, [false, true, false]);
+    let expected: Vec<String> = (0..n).map(|k| format!("p{k}")).collect();
+    assert_eq!(ports, expected);
+    // a pin of an `X` line has the name of its port, and its own net
+    assert_eq!(pins.len(), n);
+    for (k, pin) in pins.iter().enumerate() {
+        assert_eq!(
+            (pin.role.as_str(), &pin.net),
+            (expected[k].as_str(), &format!("n{k}"))
+        );
+    }
+    let joined: Vec<usize> = (0..n).filter(|&k| pins[k].joined_net.is_some()).collect();
+    assert_eq!(joined.len(), 1, "{joined:?}");
+    assert!(joined[0] == 700 || joined[0] == 701, "{joined:?}");
+    // the first pins are those of `element_info`
+    assert_eq!(pins[..500], x1.pins[..]);
+
+    // a page in the middle, and the pins of a device
+    let some = |limit, cursor: &str| Page {
+        limit,
+        cursor: Some(cursor.to_owned()),
+    };
+    let middle = net.subckt_ports("big", &some(2, "698")).unwrap().ports;
+    assert_eq!(middle.items, ["p698", "p699"]);
+    assert_eq!(middle.next_cursor.as_deref(), Some("700"));
+    let m1 = net.element_pins("x1.m1", &Page::default()).unwrap();
+    let roles: Vec<(&str, &str)> = m1
+        .pins
+        .items
+        .iter()
+        .map(|p| (p.role.as_str(), p.net.as_str()))
+        .collect();
+    assert_eq!(roles, [("d", "p0"), ("g", "p1"), ("s", "p2"), ("b", "p3")]);
+    assert_eq!(m1.pins.next_cursor, None);
+
+    // the caveats of an element are in each page
+    let (_deck, net) = load_text(
+        "pins_caveat",
+        "* t\n.subckt cell a b\nr1 a b 1\n.ends\nx1 1 2 3 cell\n",
+    );
+    let x1 = net.element_pins("x1", &Page::default()).unwrap();
+    assert_eq!(x1.pins.items[2].role, "n3");
+    assert!(
+        x1.caveats.iter().any(|c| c.contains("port_count_mismatch")),
+        "{:?}",
+        x1.caveats
+    );
+
+    // what cannot be answered
+    let bad = net.subckt_ports("cell", &some(5, "x"));
+    assert!(matches!(bad, Err(QueryError::BadArgument(_))), "{bad:?}");
+    let none = net.subckt_ports("nosuch", &Page::default());
+    assert!(matches!(none, Err(QueryError::NotFound { .. })), "{none:?}");
+    let root = net.element_pins("", &Page::default());
+    assert!(matches!(root, Err(QueryError::BadArgument(_))), "{root:?}");
 }
 
 #[test]

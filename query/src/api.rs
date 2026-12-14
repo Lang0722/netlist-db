@@ -92,7 +92,9 @@ pub(crate) fn page<T>(
 /// [`MAX_LIMIT`] items, and the model names of a device type at most 50,
 /// each with its total; the caveats of a parameter answer are at most 50
 /// sentences (a last one counts the others). No list in an answer is
-/// unbounded.
+/// unbounded. The ports of a definition and the pins of an element can be
+/// thousands (the top cell of a chip): [`crate::Netlist::subckt_ports`] and
+/// [`crate::Netlist::element_pins`] give all of them, in pages.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum QueryError {
     /// No `what` (subckt, element, net, …) is named `name`.
@@ -421,6 +423,7 @@ pub struct SubcktInfo {
     pub name: String,
     pub loc: Loc,
     /// The ports, in order (at most [`MAX_LIMIT`]; see `ports_total`).
+    /// [`crate::Netlist::subckt_ports`] gives the others.
     pub ports: Vec<String>,
     /// The number of ports.
     pub ports_total: usize,
@@ -534,6 +537,30 @@ pub struct PinNet {
     pub joined_net: Option<String>,
 }
 
+/// The answer of [`crate::Netlist::subckt_ports`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SubcktPorts {
+    /// The qualified name (see [`SubcktRow::name`]).
+    pub name: String,
+    /// The ports, in the order of the `.subckt` line.
+    pub ports: Paged<String>,
+    /// What makes the answer less certain (a duplicate definition, a
+    /// definition that an `.alter` block changes).
+    pub caveats: Vec<String>,
+}
+
+/// The answer of [`crate::Netlist::element_pins`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ElementPins {
+    /// The instance path, lowercase.
+    pub path: String,
+    /// The pins, in the order of the line.
+    pub pins: Paged<PinNet>,
+    /// What makes the answer less certain: the caveats of the path, and
+    /// those of the pins of this page.
+    pub caveats: Vec<String>,
+}
+
 /// The answer of [`crate::Netlist::element_info`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ElementInfo {
@@ -545,6 +572,7 @@ pub struct ElementInfo {
     /// The qualified name of the definition that holds the element.
     pub def: String,
     /// The pins, in order (at most [`MAX_LIMIT`]; see `pins_total`).
+    /// [`crate::Netlist::element_pins`] gives the others.
     pub pins: Vec<PinNet>,
     /// The number of pins.
     pub pins_total: usize,

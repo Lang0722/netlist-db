@@ -222,7 +222,10 @@ questions about it, in JSON, in pages:
   in the expanded hierarchy (`list_subckts`, `subckt_info`, `instances_of`).
 - What is inside a subcircuit: ports, defaults, `.param` lines, devices by
   type, the subcircuits it calls (`subckt_info`), and its original text,
-  from `.subckt` to `.ends` (`subckt_text`).
+  from `.subckt` to `.ends` (`subckt_text`). A list inside one answer holds
+  at most 500 items, with its total. The top cell of a chip can have
+  thousands of ports: `subckt_ports` gives all the ports of a subcircuit,
+  and `element_pins` all the pins of an element, in pages.
 - The value of a parameter or of an element parameter, through the
   hierarchy, with the chain of definitions that gave it (`resolve_param`,
   `resolve_element`).
@@ -534,8 +537,8 @@ states its one job; this table says where to start looking.
 | Load checks for forms that HSPICE rejects | `query/src/rejects.rs` |
 | Instance paths (`x1.x2.m3`): the walk and its lookup contexts | `query/src/paths.rs`, `query/src/paths/` |
 | `summary`, `diagnostics` | `query/src/overview.rs` |
-| `list_subckts`, `subckt_info`, `subckt_text`, `instances_of` | `query/src/subckts.rs` |
-| `element_info` | `query/src/element_info.rs` |
+| `list_subckts`, `subckt_info`, `subckt_ports`, `subckt_text`, `instances_of` | `query/src/subckts.rs` |
+| `element_info`, `element_pins` | `query/src/element_info.rs` |
 | `net_info`, `trace_net` | `query/src/nets.rs`, `query/src/nets/trace.rs` |
 | Net keys and the nets of a definition (`DefNets`: ground, ports, `.global` names, the net index) | `query/src/netkey.rs` |
 | The nets that `.connect` joins: the rule; where they meet DSPF blocks; the sentences of the answers | `query/src/netkey/connect.rs`, `query/src/dspf/logical.rs`, `query/src/connect_notes.rs` |

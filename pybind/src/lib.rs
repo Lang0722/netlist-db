@@ -140,6 +140,17 @@ impl Netlist {
         query(py, || self.inner.subckt_info(name, &page(limit, cursor)?))
     }
 
+    #[pyo3(signature = (name, limit=500, cursor=None))]
+    fn subckt_ports(
+        &self,
+        py: Python<'_>,
+        name: &str,
+        limit: i64,
+        cursor: Option<String>,
+    ) -> String {
+        query(py, || self.inner.subckt_ports(name, &page(limit, cursor)?))
+    }
+
     #[pyo3(signature = (name, limit=200, cursor=None))]
     fn subckt_text(
         &self,
@@ -164,6 +175,17 @@ impl Netlist {
 
     fn element_info(&self, py: Python<'_>, path: &str) -> String {
         query(py, || self.inner.element_info(path))
+    }
+
+    #[pyo3(signature = (path, limit=500, cursor=None))]
+    fn element_pins(
+        &self,
+        py: Python<'_>,
+        path: &str,
+        limit: i64,
+        cursor: Option<String>,
+    ) -> String {
+        query(py, || self.inner.element_pins(path, &page(limit, cursor)?))
     }
 
     fn resolve_param(&self, py: Python<'_>, scope_path: &str, name: &str) -> String {

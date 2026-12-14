@@ -37,6 +37,10 @@ def test_load_then_list():
     assert t2["first_line"] == 11 and t2["lines"]["items"][-1] == ".ends"
     n = call("net_info", handle=h, scope_path="", net="x1.xm1.n1")
     assert (n["scope"], n["net"]) == ("x1.xm1", "n1")
+    ports = call("subckt_ports", handle=h, name="mid", limit=1)["ports"]
+    assert (ports["items"], ports["total"], ports["next_cursor"]) == (["a"], 2, "1")
+    pins = call("element_pins", handle=h, path="x1.xm1")["pins"]
+    assert [p["role"] for p in pins["items"]] == ["a", "b"]
 
 
 def test_handle_reuse():
@@ -92,8 +96,9 @@ def test_tools_have_docs():
     names = {t.name for t in tools}
     assert names == {
         "load_netlist", "unload_netlist", "summary", "diagnostics", "list_subckts",
-        "subckt_info", "subckt_text", "instances_of", "element_info", "resolve_param",
-        "resolve_element", "resolve_model", "net_info", "trace_net",
+        "subckt_info", "subckt_ports", "subckt_text", "instances_of", "element_info",
+        "element_pins", "resolve_param", "resolve_element", "resolve_model", "net_info",
+        "trace_net",
     }
     for t in tools:
         assert t.description and len(t.description) > 40, t.name
