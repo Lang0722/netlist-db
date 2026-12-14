@@ -3,7 +3,6 @@
 #include <cmath>
 #include <utility>
 
-#include "models/mos_line.h"
 #include "spice/levels.h"
 #include "text/chars.h"
 
@@ -167,6 +166,7 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
         auto exact = index.exact.find(key);
         if (exact != index.exact.end()) {
             out.model = exact->second;
+            out.level = k;
             return true;
         }
         auto found = index.bins.find(key);
@@ -185,6 +185,7 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
             if (!bin_limits(bin, *path[k].scope, k == 0, limits, error)) return false;
             if (limits.hold(size, options_.wnflag)) {
                 out.model = bin.model;
+                out.level = k;
                 return true;
             }
         }
@@ -203,8 +204,7 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
     return false;
 }
 
-bool Selector::select(const ElementLine& line, const InstancePath& path,
-                      string_view& model_name, Selection& out, SelectError& error) {
+MosLine Selector::read(const ElementLine& line, const InstancePath& path) const {
     // Whether a word names a model that the line can see: one of a level
     // of the path
     auto names_model = [&](const std::string& key) {
@@ -213,11 +213,14 @@ bool Selector::select(const ElementLine& line, const InstancePath& path,
         }
         return false;
     };
-    MosLine mos(line, names_model);
-    model_name = mos.model_name();
+    return MosLine(line, names_model);
+}
+
+bool Selector::select(const MosLine& mos, const InstancePath& path, Selection& out,
+                      SelectError& error) {
     Size size;
     return mos.size(*path.back().scope, options_, size, error) &&
-           choose(model_name, size, path, out, error) && mos.check(error);
+           choose(mos.model_name(), size, path, out, error) && mos.check(error);
 }
 
 } // namespace spice

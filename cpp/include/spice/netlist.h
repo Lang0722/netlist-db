@@ -56,10 +56,22 @@ struct ElementLine {
 
     RecordKind kind() const { return record.kind; }
     std::string_view text(Span span) const { return text_of(file->text, span); }
-    // When kind() is RecordKind::Mosfet
+    // The record of the line, by its kind():
+    // Resistor, Capacitor or Inductor
+    const Passive& passive() const;
+    // VoltageSource or CurrentSource
+    const Source& source() const;
     const Mosfet& mosfet() const { return scope->mosfets[record.index]; }
-    // When kind() is RecordKind::SubcktCall
+    const Bjt& bjt() const { return scope->bjts[record.index]; }
+    const Diode& diode() const { return scope->diodes[record.index]; }
     const SubcktCall& subckt_call() const { return scope->subckt_calls[record.index]; }
+    const ControlledSource& controlled_source() const {
+        return scope->controlled_sources[record.index];
+    }
+    const MutualInductor& mutual_inductor() const { return scope->mutual_inductors[record.index]; }
+    const OtherElement& other_element() const { return scope->other_elements[record.index]; }
+    // The name of the element (`M1`), whatever its kind
+    std::string_view name() const;
 };
 
 struct SubcktDef;

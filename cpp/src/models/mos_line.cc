@@ -132,8 +132,15 @@ bool MosLine::check(SelectError& error) const {
     return true;
 }
 
-// The value at the place `position` after the model name. False when the
-// place gives no value: there is none, or it holds a bare `OFF`.
+string_view MosLine::node(std::size_t k) const {
+    switch (k) {
+    case 0: return line_.text(m_.nd);
+    case 1: return line_.text(m_.ng);
+    case 2: return line_.text(m_.ns);
+    default: return words_[k - 3];
+    }
+}
+
 bool MosLine::value_at(std::size_t position, ValueRef& out) const {
     std::size_t after = words_after();
     if (position < after) {

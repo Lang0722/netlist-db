@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "models/bin_rules.h"
+#include "models/mos_line.h"
 #include "models/options.h"
 #include "spice/eval.h"
 #include "spice/models.h"
@@ -68,11 +69,16 @@ class Selector {
     // not for each MOSFET.
     void enter(PathLevel& level) { level.models = &level_index(level); }
 
-    // The model of the MOSFET `line`, at the end of the instance path
-    // `path`. `model_name` is the word of the line that HSPICE reads as
-    // the model name. False with `error` when no model can be chosen.
-    bool select(const ElementLine& line, const InstancePath& path, std::string_view& model_name,
-                Selection& out, SelectError& error);
+    // How HSPICE reads the MOSFET line `line`, at the end of the instance
+    // path `path`: which of its words is the model name. (`line` and
+    // `path` must live as long as the result.)
+    MosLine read(const ElementLine& line, const InstancePath& path) const;
+
+    // The model of the MOSFET `mos`, a line at the end of the instance
+    // path `path`. False with `error` when no model can be chosen.
+    bool select(const MosLine& mos, const InstancePath& path, Selection& out, SelectError& error);
+
+    const ModelOptions& options() const { return options_; }
 
   private:
     bool choose(std::string_view name, const Size& size, const InstancePath& path,

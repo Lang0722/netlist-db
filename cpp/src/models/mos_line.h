@@ -38,6 +38,10 @@ class MosLine {
 
     std::string_view model_name() const { return words_[model_]; }
 
+    // The nodes: the words before the model name (3 or more)
+    std::size_t nodes() const { return 3 + model_; }
+    std::string_view node(std::size_t k) const;
+
     // The error of a line that HSPICE stops at: too many nodes, or a fifth
     // word that starts with a digit before the model name. False with
     // `error`.
@@ -49,10 +53,15 @@ class MosLine {
     bool size(const ParamScope& scope, const ModelOptions& options, Size& out,
               SelectError& error) const;
 
-  private:
-    std::size_t nodes() const { return 3 + model_; }
-    std::size_t words_after() const { return words_.size() - 1 - model_; }
+    // How many places the line has after the model name
+    std::size_t places() const { return words_after() + m_.positional.size(); }
+    // The value at the place `position` after the model name (0 and 1: L
+    // and W; then AD, AS, PD, PS, NRD and NRS). False when the place gives
+    // no value: there is none, or it holds a bare `OFF`.
     bool value_at(std::size_t position, ValueRef& out) const;
+
+  private:
+    std::size_t words_after() const { return words_.size() - 1 - model_; }
     bool param(SizeKey key, bool has_position, std::size_t position, ValueRef& out) const;
 
     const ElementLine& line_;

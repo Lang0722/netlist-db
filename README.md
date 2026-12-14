@@ -488,9 +488,10 @@ states its one job; this table says where to start looking.
 
 `cpp/` holds a C++17 port of the parser, of the parameter evaluation and of
 the model selection (not of the query engine, the LSP or the Python
-binding). It has its own `cpp/README.md`, and the examples `dump_parse`,
-`bench_parse` and `dump_eval` print what the Rust code gives, for the
-comparison with it.
+binding), and an elaboration that Rust does not have: the flat circuit of
+a netlist, as the input of a simulator. It has its own `cpp/README.md`,
+and the examples `dump_parse`, `bench_parse` and `dump_eval` print what
+the Rust code gives, for the comparison with it.
 
 | To find | Look in |
 |---|---|

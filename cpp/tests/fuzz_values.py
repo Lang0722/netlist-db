@@ -13,6 +13,8 @@ netlists of MOSFETs:
           `model_select` (Rust)
   usage   the same decks, with `--summary`
   subckt  the same decks, with `--subckt inv`: one subckt as the top level
+  circuit the same decks, C++ only: the MOSFETs of the circuit that
+          `spice_elab` makes are the rows of `spice_models`, and no crash
 
     python3 cpp/tests/fuzz_values.py values --count 20000 --seed 1
 
@@ -376,15 +378,39 @@ def output(tool, path):
     return lines
 
 
+ELAB = os.environ.get("SPICE_ELAB", os.path.join(ROOT, "cpp/build/spice_elab"))
+
+
+def circuit_differs(path):
+    """Whether the MOSFETs of the circuit of `path` are not the rows of `spice_models`.
+
+    (Rust has no elaboration to compare with. The two C++ tools walk the
+    hierarchy with the same code and read each MOSFET apart.)"""
+    rows = output(TOOLS["models"][1], path)[1:-1]
+    if any(":" in row.split("\t")[0] for row in rows):
+        return False  # a library: `spice_models` lists each subckt
+    chosen = []
+    for row in rows:
+        fields = row.split("\t")
+        if len(fields) == 6 and not fields[5].startswith("error:"):
+            chosen.append("\t".join([fields[0]] + fields[2:]))
+    circuit = output([ELAB, "--mosfets"], path)
+    if circuit[-1] not in ("<exit code 0>", "<exit code 1>"):
+        return True  # a crash, or a timeout
+    return chosen != circuit[1:-1]
+
+
 def differs(job):
     kind, path = job
+    if kind == "circuit":
+        return path, circuit_differs(path)
     rust, cpp = TOOLS[kind]
     return path, output(rust, path) != output(cpp, path)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("kind", choices=sorted(TOOLS))
+    parser.add_argument("kind", choices=sorted(TOOLS) + ["circuit"])
     parser.add_argument("--count", type=int, default=5000)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--keep", default="fuzz_failures")

@@ -20,6 +20,37 @@ error: no model `nomodel`, nor bins `nomodel.N`	1	5.000%	e.g. M7
 error: L: undefined parameter `lx`	1	5.000%	e.g. M8
 total	20
 <exit code 1>
+=== cpp/tests/decks/elab_cards.sp
+model	MOSFETs	share
+nlocal	5	55.556%
+nch.1	2	22.222%
+nch.2	1	11.111%
+pch	1	11.111%
+total	9
+<exit code 0>
+=== cpp/tests/decks/elab_devices.sp
+model	MOSFETs	share
+nch	3	75.000%
+pch	1	25.000%
+total	4
+<exit code 0>
+=== cpp/tests/decks/elab_errors.sp
+model	MOSFETs	share
+error: W: undefined parameter `undefined4`	1	33.333%	e.g. M1
+error: no model `nomodel`, nor bins `nomodel.N`	1	33.333%	e.g. M2
+error: M=0e0: HSPICE stops at this size	1	33.333%	e.g. M3
+error: X line with no definition of subckt `nosuch`: the MOSFETs below it are not counted	1	-	e.g. X3
+error: X line with 1 nodes, and subckt `leaf` has 2: the MOSFETs below it are not counted	1	-	e.g. X4
+error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted	1	-	e.g. X5.Xagain
+error: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the block is not counted	1	-	e.g. X6.if
+total	3
+<exit code 1>
+=== cpp/tests/decks/elab_nodes.sp
+model	MOSFETs	share
+pch	5	55.556%
+nch	4	44.444%
+total	9
+<exit code 0>
 === cpp/tests/decks/errors.sp
 model	MOSFETs	share
 nch	8	100.000%

@@ -37,6 +37,183 @@ file "cpp/tests/decks/bins.sp"
   elem M 43:1634:"M18" nodes=(43:1638:"d" 43:1640:"g" 43:1642:"s" 43:1644:"b") extra=() model=43:1646:"nch" pos=<> params=[43:1650:"l"=#3eb0c6f7a0b5ed8d 43:1672:"w"=#3ec0c6f7a0b5ed8d]
   elem M 44:1677:"M19" nodes=(44:1681:"d" 44:1683:"g" 44:1685:"s" 44:1687:"b") extra=() model=44:1689:"nch" pos=<> params=[44:1693:"l"=#3e8828c0be769dc1 44:1702:"w"=#3eb0c6f79de55a1c]
   elem M 46:1771:"M20" nodes=(46:1775:"d" 46:1777:"g" 46:1779:"s" 46:1781:"b") extra=() model=46:1783:"nch" pos=<> params=[46:1787:"l"=#3eb0c6f7a0b5ed8d 46:1792:"w"=#3ec0c6f7a0b5ed8d 46:1797:"nf"=#4010000000000000]
+=== cpp/tests/decks/elab_cards.sp
+file "cpp/tests/decks/elab_cards.sp"
+  after-end line=50 start=1246 lines=0
+  param 2:104:"corner"=#3ff0000000000000
+  param 2:113:"tox"=#3e212e0be826d695
+  model 3:127:"nch.1" type=NMOS params=[3:138:"level"=#404b000000000000 3:147:"lmin"=#3e7ad7f29abcaf48 3:157:"lmax"=#3eb0c6f7a0b5ed8d 3:165:"wmin"=#3e7ad7f29abcaf48 3:175:"wmax"=#3ee4f8b588e368f1 3:184:"vth0"=#3fd999999999999a 3:194:"toxe"='3:199:"tox"']
+  model 4:210:"nch.2" type=NMOS params=[4:221:"level"=#404b000000000000 4:230:"lmin"=#3eb0c6f7a0b5ed8d 4:238:"lmax"=#3ee4f8b588e368f1 4:247:"wmin"=#3e7ad7f29abcaf48 4:257:"wmax"=#3ee4f8b588e368f1 4:266:"vth0"=#3fdccccccccccccd 4:276:"toxe"='4:282:"tox*1.1"']
+  model 5:298:"pch" type=PMOS params=[5:307:"level"=#404b000000000000 5:316:"vth0"=#bfd999999999999a]
+  cond if 7:332:"corner == 1" pos=7:327
+  model 8:352:"res" type=R params=[8:358:"rsh"=#4024000000000000]
+  cond else pos=9:365
+  model 10:378:"res" type=R params=[10:384:"rsh"=#4028000000000000]
+  cond endif pos=11:391
+  subckt 14:475:"nmac" ports=(14:480:"d" 14:482:"g" 14:484:"s" 14:486:"b") params=[14:488:"w"=#3eb0c6f7a0b5ed8d 14:493:"l"=#3e7ad7f29abcaf48 14:500:"dvt"=#0000000000000000] text=14:467+122
+    model 15:513:"nlocal" type=NMOS params=[15:525:"level"=#404b000000000000 15:534:"vth0"='15:540:"0.4+dvt"' 15:549:"w0"='15:552:"w"']
+    elem M 16:554:"Mmain" nodes=(16:560:"d" 16:562:"g" 16:564:"s" 16:566:"b") extra=() model=16:568:"nlocal" pos=<> params=[16:575:"l"='16:577:"l"' 16:579:"w"='16:581:"w"']
+  ends
+  subckt 20:650:"outer" ports=(20:656:"a" 20:658:"b") params=[] text=20:642+84
+    model 21:667:"dloc" type=D params=[21:674:"is"='21:678:"1e-14*area0"']
+    param 22:698:"area0"=#4000000000000000
+    elem X 23:706:"Xin" nodes=(23:710:"a" 23:712:"b") subckt=23:714:"inner" params=[]
+  ends
+  subckt 25:734:"inner" ports=(25:740:"a" 25:742:"b") params=[] text=25:726+50
+    elem D 26:744:"D1" nodes=(26:747:"a" 26:749:"b") model=26:751:"dloc" pos=<> params=[]
+    elem D 27:756:"D2" nodes=(27:759:"a" 27:761:"b") model=27:763:"dloc" pos=<27:768:"3":#4008000000000000> params=[]
+  ends
+  elem M 30:777:"M1" nodes=(30:780:"d" 30:782:"g" 30:784:"0" 30:786:"0") extra=() model=30:788:"nch" pos=<> params=[30:792:"l"=#3ea0c6f7a0b5ed8d 30:799:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 31:804:"M2" nodes=(31:807:"d" 31:809:"g" 31:811:"0" 31:813:"0") extra=() model=31:815:"nch" pos=<> params=[31:819:"l"=#3ec0c6f7a0b5ed8d 31:824:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 32:829:"M3" nodes=(32:832:"d" 32:834:"g" 32:836:"0" 32:838:"0") extra=() model=32:840:"nch" pos=<> params=[32:844:"l"=#3e8ad7f29abcaf48 32:851:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 33:856:"M4" nodes=(33:859:"d" 33:861:"g" 33:863:"vdd" 33:867:"vdd") extra=() model=33:871:"pch" pos=<> params=[33:875:"l"=#3ea0c6f7a0b5ed8d 33:882:"w"=#3eb0c6f7a0b5ed8d]
+  elem X 34:887:"Xm1" nodes=(34:891:"d" 34:893:"g" 34:895:"0" 34:897:"0") subckt=34:899:"nmac" params=[]
+  elem X 35:904:"Xm2" nodes=(35:908:"d" 35:910:"g" 35:912:"0" 35:914:"0") subckt=35:916:"nmac" params=[35:921:"w"=#3eb0c6f7a0b5ed8d]
+  elem X 36:926:"Xm3" nodes=(36:930:"d" 36:932:"g" 36:934:"0" 36:936:"0") subckt=36:938:"nmac" params=[36:943:"dvt"=#3f947ae147ae147b]
+  elem X 37:952:"Xm4" nodes=(37:956:"d" 37:958:"g" 37:960:"0" 37:962:"0") subckt=37:964:"nmac" params=[37:969:"dvt"='37:974:"0.01*2"']
+  elem X 38:982:"Xm5" nodes=(38:986:"d" 38:988:"g" 38:990:"0" 38:992:"0") subckt=38:994:"nmac" params=[38:999:"w"=#3ec0c6f7a0b5ed8d]
+  elem X 39:1004:"Xo1" nodes=(39:1008:"a" 39:1010:"b") subckt=39:1012:"outer" params=[]
+  elem X 40:1018:"Xo2" nodes=(40:1022:"a" 40:1024:"b") subckt=40:1026:"outer" params=[]
+  elem R 41:1032:"R1" nodes=(41:1035:"a" 41:1037:"b") model=- value='41:1039:"res"' pos=<> params=[41:1043:"l"=#3eb0c6f7a0b5ed8d 41:1048:"w"=#3eb0c6f7a0b5ed8d]
+  model 44:1152:"broken" type=D params=[44:1161:"is"='44:1164:"nowhere"']
+  elem D 45:1172:"D3" nodes=(45:1175:"a" 45:1177:"b") model=45:1179:"nomodel" pos=<> params=[]
+  elem D 46:1187:"D4" nodes=(46:1190:"a" 46:1192:"b") model=46:1194:"pch" pos=<> params=[]
+  elem D 47:1198:"D5" nodes=(47:1201:"a" 47:1203:"b") model=47:1205:"broken" pos=<> params=[]
+  elem Q 48:1212:"Q1" nodes=(48:1215:"a" 48:1217:"b" 48:1219:"0") model=48:1221:"res" pos=<> params=[]
+  elem C 49:1225:"C1" nodes=(49:1228:"a" 49:1230:"b") model=- value='49:1232:"res"' pos=<> params=[49:1236:"l"=#3eb0c6f7a0b5ed8d 49:1241:"w"=#3eb0c6f7a0b5ed8d]
+=== cpp/tests/decks/elab_devices.sp
+file "cpp/tests/decks/elab_devices.sp"
+  after-end line=65 start=1471 lines=0
+  param 2:61:"rbase"=#408f400000000000
+  param 2:70:"gain"=#4000000000000000
+  param 2:77:"lmin"=#3e7ad7f29abcaf48
+  option 3:95:"scale"=#3ff0000000000000
+  model 4:110:"nch" type=NMOS params=[4:119:"level"=#404b000000000000 4:128:"vth0"=#3fd999999999999a]
+  model 5:144:"pch" type=PMOS params=[5:153:"level"=#404b000000000000 5:162:"vth0"='5:168:"-0.4-0.01*gain"']
+  model 6:191:"rpoly" type=R params=[6:199:"rsh"=#4024000000000000 6:206:"tc1"=#3f50624dd2f1a9fc]
+  model 7:223:"cmim" type=C params=[7:230:"cox"=#3f50624dd2f1a9fc]
+  model 8:244:"dio" type=D params=[8:250:"is"=#3d06849b86a12b9b 8:259:"n"=#3ff0cccccccccccd]
+  model 9:273:"npn1" type=NPN params=[9:282:"bf"=#4059000000000000]
+  model 10:296:"pnp1" type=PNP params=[10:305:"bf"=#4049000000000000]
+  elem R 13:393:"R1" nodes=(13:396:"a" 13:398:"b") model=- value='13:401:"rbase*2"' pos=<> params=[]
+  elem R 14:410:"R2" nodes=(14:413:"a" 14:415:"b") model=14:417:"rpoly" value=#407f400000000000 pos=<14:427:"0.01":#3f847ae147ae147b 14:432:"0.02":#3f947ae147ae147b> params=[]
+  elem R 15:437:"R3" nodes=(15:440:"a" 15:442:"b") model=- value='15:444:"rpoly"' pos=<> params=[15:450:"l"=#3ee4f8b588e368f1 15:456:"w"=#3eb0c6f7a0b5ed8d]
+  elem R 16:461:"R4" nodes=(16:464:"a" 16:466:"b") model=- value='16:471:"rbase/4"' pos=<> params=[16:480:"tc1"=#3fe0000000000000 16:488:"m"=#4010000000000000]
+  elem R 17:492:"R5" nodes=(17:495:"a" 17:497:"b") model=- value='17:499:"rbase"' pos=<> params=[]
+  elem C 18:505:"C1" nodes=(18:508:"b" 18:510:"0") model=- value=#3d719799812dea11 pos=<> params=[]
+  elem C 19:515:"C2" nodes=(19:518:"b" 19:520:"0") model=- value='19:522:"cmim"' pos=<> params=[19:527:"l"=#3ec0c6f7a0b5ed8d 19:532:"w"=#3ec92a737110e454]
+  elem C 20:537:"C3" nodes=(20:540:"b" 20:542:"0") model=- value=#3d819799812dea11 pos=<> params=[20:549:"ic"=#3fe0000000000000]
+  elem L 21:556:"L1" nodes=(21:559:"c" 21:561:"0") model=- value=#3e112e0be826d695 pos=<> params=[]
+  elem L 22:566:"L2" nodes=(22:569:"d" 22:571:"0") model=- value=#3e212e0be826d695 pos=<> params=[22:576:"ic"=#3f50624dd2f1a9fc]
+  elem L 23:582:"L3" nodes=(23:585:"e" 23:587:"0") model=- value='23:589:"lval"' pos=<> params=[]
+  param 24:601:"lval"=#3e29c511dc3a41df
+  elem V 27:651:"V1" nodes=(27:654:"a" 27:656:"0") dc=27:658:"1.8":#3ffccccccccccccd ac=- phase=- func=- params=[]
+  elem V 28:662:"V2" nodes=(28:665:"in" 28:668:"0") dc=28:673:"'gain*0.5'":'28:674:"gain*0.5"' ac=28:687:"1":#3ff0000000000000 phase=28:689:"90":#4056800000000000 func=- params=[]
+  elem V 29:692:"V3" nodes=(29:695:"clk" 29:699:"0") dc=- ac=- phase=- func=29:701:"pulse"{29:707:"0 1.8 0 10p 10p 1n 2n"} params=[]
+  elem I 30:730:"I1" nodes=(30:733:"0" 30:735:"b") dc=30:737:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem I 31:740:"I2" nodes=(31:743:"0" 31:745:"c") dc=31:750:"2m":#3f60624dd2f1a9fc ac=31:756:"0.1":#3fb999999999999a phase=- func=- params=[]
+  elem M 34:810:"M1" nodes=(34:813:"d" 34:815:"g" 34:817:"s" 34:819:"b") extra=() model=34:821:"nch" pos=<> params=[34:825:"l"='34:827:"lmin"' 34:832:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 35:837:"M2" nodes=(35:840:"d" 35:842:"g" 35:844:"s" 35:846:"b") extra=() model=35:848:"pch" pos=<35:852:"0.2u":#3e8ad7f29abcaf48 35:857:"2u":#3ec0c6f7a0b5ed8d 35:860:"1p":#3d719799812dea11 35:863:"2p":#3d819799812dea11 35:866:"3u":#3ec92a737110e454 35:869:"4u":#3ed0c6f7a0b5ed8d> params=[]
+  elem M 36:872:"M3" nodes=(36:875:"d" 36:877:"g" 36:879:"s") extra=() model=36:881:"nch" pos=<> params=[36:885:"l"=#3e8ad7f29abcaf48 36:892:"w"=#3eb0c6f7a0b5ed8d 36:897:"nf"=#4000000000000000 36:902:"m"=#4008000000000000]
+  elem M 37:906:"M4" nodes=(37:909:"d" 37:911:"g" 37:913:"s" 37:915:"b") extra=() model=37:917:"nch" pos=<> params=[37:921:"l"=#3e8ad7f29abcaf48 37:928:"w"=#3eb0c6f7a0b5ed8d 37:933:"ad"=#3d95fd7fe1796495 37:939:"as"=#3d9a636641c4df1a 37:945:"sa"=#3e7ad7f29abcaf48]
+  elem Q 40:964:"Q1" nodes=(40:967:"c" 40:969:"b" 40:971:"e") model=40:973:"npn1" pos=<> params=[]
+  elem Q 41:978:"Q2" nodes=(41:981:"c" 41:983:"b" 41:985:"e" 41:987:"s") model=41:989:"pnp1" pos=<41:994:"2":#4000000000000000> params=[41:996:"m"=#4000000000000000]
+  elem D 42:1000:"D1" nodes=(42:1003:"a" 42:1005:"0") model=42:1007:"dio" pos=<> params=[]
+  elem D 43:1011:"D2" nodes=(43:1014:"a" 43:1016:"0") model=43:1018:"dio" pos=<43:1022:"3":#4008000000000000 43:1024:"4u":#3ed0c6f7a0b5ed8d> params=[43:1027:"m"=#4014000000000000]
+  elem E 46:1114:"E1" nodes=(46:1117:"e1" 46:1120:"0") keyword=- poly=- pwl=- ctrl=<46:1122:"a",46:1124:"b"> sources=() coeffs=<'46:1127:"gain*2"'> params=[]
+  elem G 47:1135:"G1" nodes=(47:1138:"g1" 47:1141:"0") keyword=- poly=- pwl=- ctrl=<47:1143:"a",47:1145:"b"> sources=() coeffs=<#3f50624dd2f1a9fc> params=[]
+  elem F 48:1150:"F1" nodes=(48:1153:"f1" 48:1156:"0") keyword=- poly=- pwl=- ctrl=<> sources=(48:1158:"Vsense") coeffs=<#4008000000000000> params=[]
+  elem H 49:1167:"H1" nodes=(49:1170:"h1" 49:1173:"0") keyword=- poly=- pwl=- ctrl=<> sources=(49:1175:"Vsense") coeffs=<#4059000000000000> params=[]
+  elem V 50:1186:"Vsense" nodes=(50:1193:"s1" 50:1196:"0") dc=50:1198:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  elem E 51:1200:"E2" nodes=(51:1203:"e2" 51:1206:"0") keyword=- poly=2 pwl=- ctrl=<51:1216:"a",51:1218:"0" 51:1220:"b",51:1222:"0"> sources=() coeffs=<#0000000000000000 #3ff0000000000000 '51:1229:"gain"'> params=[]
+  elem G 52:1235:"G2" nodes=(52:1238:"g2" 52:1241:"0") keyword=- poly=- pwl=52:1243:"pwl"/1/<#0000000000000000,#0000000000000000 #3ff0000000000000,#3f50624dd2f1a9fc> ctrl=<52:1250:"a",52:1252:"0"> sources=() coeffs=<> params=[]
+  elem E 53:1263:"E3" nodes=(53:1266:"e3" 53:1269:"0") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[53:1271:"vol"='53:1276:"v(a)*2"']
+  elem F 54:1284:"F2" nodes=(54:1287:"f2" 54:1290:"0") keyword=- poly=2 pwl=- ctrl=<> sources=(54:1300:"Vsense" 54:1307:"V1") coeffs=<#0000000000000000 #3ff0000000000000 #4000000000000000> params=[]
+  elem H 55:1316:"H2" nodes=(55:1319:"h2" 55:1322:"0") keyword=- poly=- pwl=- ctrl=<> sources=(55:1324:"Vnone") coeffs=<#4014000000000000> params=[]
+  elem K 58:1371:"K1" inductors=(58:1374:"L1" 58:1377:"L2") coupling=#3feccccccccccccd params=[]
+  elem K 59:1384:"K2" inductors=(59:1387:"L2" 59:1390:"L4") coupling='59:1396:"gain/4"' params=[]
+  elem K 60:1404:"K3" inductors=(60:1407:"L1" 60:1410:"Lnone") coupling=#3fe0000000000000 params=[]
+  elem L 61:1420:"L4" nodes=(61:1423:"f" 61:1425:"0") model=- value=#3e312e0be826d695 pos=<> params=[]
+  elem ?j 64:1457:"J1" nodes=(64:1460:"d" 64:1462:"g" 64:1464:"s" 64:1466:"jmod") params=[]
+=== cpp/tests/decks/elab_errors.sp
+file "cpp/tests/decks/elab_errors.sp"
+  after-end line=38 start=643 lines=0
+  param 2:79:"k"=#3ff0000000000000
+  model 3:90:"nch" type=NMOS params=[3:99:"level"=#404b000000000000]
+  subckt 4:116:"leaf" ports=(4:121:"a" 4:123:"b") params=[4:125:"r"=#408f400000000000] text=4:108+37
+    elem R 5:130:"R1" nodes=(5:133:"a" 5:135:"b") model=- value='5:137:"r"' pos=<> params=[]
+  ends
+  subckt 7:153:"loop" ports=(7:158:"a" 7:160:"b") params=[] text=7:145+48
+    elem X 8:162:"Xagain" nodes=(8:169:"a" 8:171:"b") subckt=8:173:"loop" params=[]
+    elem R 9:178:"R1" nodes=(9:181:"a" 9:183:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  ends
+  subckt 11:201:"cond" ports=(11:206:"a" 11:208:"b") params=[11:210:"sel"=#3ff0000000000000] text=11:193+89
+    cond if 12:221:"sel > nothere" pos=12:216
+    elem R 13:236:"R1" nodes=(13:239:"a" 13:241:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    cond else pos=14:245
+    elem R 15:251:"R1" nodes=(15:254:"a" 15:256:"b") model=- value=#4000000000000000 pos=<> params=[]
+    cond endif pos=16:260
+    elem R 17:267:"R2" nodes=(17:270:"a" 17:272:"b") model=- value=#4008000000000000 pos=<> params=[]
+  ends
+  elem X 20:283:"X1" nodes=(20:286:"a" 20:288:"b") subckt=20:290:"leaf" params=[]
+  elem X 21:295:"X2" nodes=(21:298:"a" 21:300:"b") subckt=21:302:"leaf" params=[21:307:"r"='21:309:"unknown_param"']
+  elem X 22:323:"X3" nodes=(22:326:"a" 22:328:"b") subckt=22:330:"nosuch" params=[]
+  elem X 23:337:"X4" nodes=(23:340:"a") subckt=23:342:"leaf" params=[]
+  elem X 24:347:"X5" nodes=(24:350:"a" 24:352:"b") subckt=24:354:"loop" params=[]
+  elem X 25:359:"X6" nodes=(25:362:"a" 25:364:"b") subckt=25:366:"cond" params=[]
+  elem X 26:371:"X7" nodes=(26:374:"a" 26:376:"b") subckt=26:378:"leaf" params=[26:383:"m"='26:385:"bad_m"']
+  elem R 27:391:"R1" nodes=(27:394:"a" 27:396:"b") model=- value='27:399:"k*undefined1"' pos=<> params=[]
+  elem R 28:413:"R2" nodes=(28:416:"a" 28:418:"b") model=- value=#408f400000000000 pos=<> params=[28:423:"tc1"='28:427:"undefined2"']
+  elem C 29:438:"C1" nodes=(29:441:"a" 29:443:"b") model=- value='29:446:"v(a)*1p"' pos=<> params=[]
+  elem V 30:455:"V1" nodes=(30:458:"a" 30:460:"0") dc=30:465:"undefined3":'30:465:"undefined3"' ac=- phase=- func=- params=[]
+  elem M 31:476:"M1" nodes=(31:479:"a" 31:481:"b" 31:483:"0" 31:485:"0") extra=() model=31:487:"nch" pos=<> params=[31:491:"l"=#3eb0c6f7a0b5ed8d 31:496:"w"='31:498:"undefined4"']
+  elem M 32:509:"M2" nodes=(32:512:"a" 32:514:"b" 32:516:"0" 32:518:"0") extra=() model=32:520:"nomodel" pos=<> params=[32:528:"l"=#3eb0c6f7a0b5ed8d 32:533:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 33:538:"M3" nodes=(33:541:"a" 33:543:"b" 33:545:"0" 33:547:"0") extra=() model=33:549:"nch" pos=<> params=[33:553:"l"=#3eb0c6f7a0b5ed8d 33:558:"w"=#3eb0c6f7a0b5ed8d 33:563:"m"=#0000000000000000]
+  elem F 34:567:"F1" nodes=(34:570:"a" 34:572:"0") keyword=- poly=- pwl=- ctrl=<> sources=(34:574:"Vmissing") coeffs=<#4000000000000000> params=[]
+  elem K 35:585:"K1" inductors=(35:588:"Lx" 35:591:"Ly") coupling=#3fe0000000000000 params=[]
+  elem E 36:598:"E1" nodes=(36:601:"a" 36:603:"0") keyword=- poly=- pwl=- ctrl=<36:605:"b",36:607:"0"> sources=() coeffs=<'36:609:"undefined5"'> params=[]
+  elem ?t 37:620:"T1" nodes=(37:623:"a" 37:625:"0" 37:627:"b" 37:629:"0") params=[37:631:"z0"=#4049000000000000 37:637:"td"=#3e112e0be826d695]
+=== cpp/tests/decks/elab_nodes.sp
+file "cpp/tests/decks/elab_nodes.sp"
+  after-end line=50 start=1003 lines=0
+  global 2:87:"vdd"
+  global 2:91:"VBB"
+  model 3:102:"nch" type=NMOS params=[3:111:"level"=#404b000000000000]
+  model 4:127:"pch" type=PMOS params=[4:136:"level"=#404b000000000000]
+  subckt 7:233:"inv" ports=(7:237:"in" 7:240:"out") params=[] text=7:225+119
+    elem M 8:244:"Mn" nodes=(8:247:"out" 8:251:"in" 8:254:"gnd" 8:258:"GND") extra=() model=8:262:"nch" pos=<> params=[8:266:"l"=#3e7ad7f29abcaf48 8:273:"w"=#3eb0c6f7a0b5ed8d]
+    elem M 9:278:"Mp" nodes=(9:281:"out" 9:285:"in" 9:288:"VDD" 9:292:"vdd") extra=() model=9:296:"pch" pos=<> params=[9:300:"l"=#3e7ad7f29abcaf48 9:307:"w"=#3ec0c6f7a0b5ed8d]
+    elem R 10:312:"Rx" nodes=(10:315:"out" 10:319:"MID") model=- value=#408f400000000000 pos=<> params=[]
+    elem C 11:326:"Cx" nodes=(11:329:"mid" 11:333:"0") model=- value=#3cd203af9ee75616 pos=<> params=[]
+  ends
+  subckt 15:414:"buf" ports=(15:418:"a" 15:420:"y") params=[] text=15:406+46
+    elem X 16:422:"X1" nodes=(16:425:"a" 16:427:"n1") subckt=16:430:"inv" params=[]
+    elem X 17:434:"X2" nodes=(17:437:"N1" 17:440:"y") subckt=17:442:"inv" params=[]
+  ends
+  subckt 21:526:"local_vdd" ports=(21:536:"in" 21:539:"out" 21:543:"vdd") params=[] text=21:518+83
+    elem M 22:547:"Mp" nodes=(22:550:"out" 22:554:"in" 22:557:"vdd" 22:561:"vdd") extra=() model=22:565:"pch" pos=<> params=[22:569:"l"=#3e7ad7f29abcaf48 22:576:"w"=#3ec0c6f7a0b5ed8d]
+    elem R 23:581:"Rb" nodes=(23:584:"out" 23:588:"vbb") model=- value=#408f400000000000 pos=<> params=[]
+  ends
+  subckt 27:656:"bad_gnd" ports=(27:664:"in" 27:667:"gnd") params=[] text=27:648+41
+    elem R 28:671:"R1" nodes=(28:674:"in" 28:677:"gnd") model=- value=#3ff0000000000000 pos=<> params=[]
+  ends
+  subckt 32:742:"cell" ports=(32:747:"a") params=[] text=32:734+35
+    elem R 33:749:"R1" nodes=(33:752:"a" 33:754:"0") model=- value=#408f400000000000 pos=<> params=[33:759:"m"=#4000000000000000]
+  ends
+  subckt 35:777:"row" ports=(35:781:"a") params=[] text=35:769+34
+    elem X 36:783:"Xc" nodes=(36:786:"a") subckt=36:788:"cell" params=[36:793:"m"=#4008000000000000]
+  ends
+  elem V 39:804:"Vdd" nodes=(39:808:"vdd" 39:812:"0") dc=39:814:"1.8":#3ffccccccccccccd ac=- phase=- func=- params=[]
+  elem V 40:818:"Vbb" nodes=(40:822:"vbb" 40:826:"0") dc=40:828:"-0.5":#bfe0000000000000 ac=- phase=- func=- params=[]
+  elem X 41:833:"Xb1" nodes=(41:837:"in" 41:840:"out1") subckt=41:845:"buf" params=[]
+  elem X 42:849:"Xb2" nodes=(42:853:"OUT1" 42:858:"out2") subckt=42:863:"buf" params=[]
+  elem X 43:867:"Xl" nodes=(43:870:"out2" 43:875:"out3" 43:880:"vreg") subckt=43:885:"local_vdd" params=[]
+  elem X 44:895:"Xg1" nodes=(44:899:"out3" 44:904:"0") subckt=44:906:"bad_gnd" params=[]
+  elem X 45:914:"Xg2" nodes=(45:918:"out3" 45:923:"vss") subckt=45:927:"bad_gnd" params=[]
+  elem X 46:935:"Xr" nodes=(46:938:"out3") subckt=46:943:"row" params=[46:947:"m"=#4014000000000000]
+  elem R 47:951:"Rg1" nodes=(47:955:"out3" 47:960:"ground") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 48:970:"Rg2" nodes=(48:974:"out3" 48:979:"gnd!") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 49:987:"Rg3" nodes=(49:991:"Out3" 49:996:"GND") model=- value=#408f400000000000 pos=<> params=[]
 === cpp/tests/decks/errors.sp
 file "cpp/tests/decks/errors.sp"
   model 2:79:"nch" type=NMOS params=[2:88:"level"=#404b000000000000]

@@ -348,4 +348,34 @@ const SubcktDef* Level::find_subckt(std::string_view name) const {
     return found == subckt_index.end() ? nullptr : &subckts[found->second];
 }
 
+const Passive& ElementLine::passive() const {
+    switch (record.kind) {
+    case RecordKind::Capacitor: return scope->capacitors[record.index];
+    case RecordKind::Inductor: return scope->inductors[record.index];
+    default: return scope->resistors[record.index];
+    }
+}
+
+const Source& ElementLine::source() const {
+    if (record.kind == RecordKind::CurrentSource) return scope->current_sources[record.index];
+    return scope->voltage_sources[record.index];
+}
+
+std::string_view ElementLine::name() const {
+    switch (record.kind) {
+    case RecordKind::Resistor:
+    case RecordKind::Capacitor:
+    case RecordKind::Inductor: return text(passive().name);
+    case RecordKind::VoltageSource:
+    case RecordKind::CurrentSource: return text(source().name);
+    case RecordKind::Mosfet: return text(mosfet().name);
+    case RecordKind::Bjt: return text(bjt().name);
+    case RecordKind::Diode: return text(diode().name);
+    case RecordKind::SubcktCall: return text(subckt_call().name);
+    case RecordKind::ControlledSource: return text(controlled_source().name);
+    case RecordKind::MutualInductor: return text(mutual_inductor().name);
+    default: return text(other_element().name);
+    }
+}
+
 } // namespace spice

@@ -21,6 +21,47 @@ M18	nch	1e-6	2e-6	1	nch.1
 M19	nch	1.8e-7	9.9999999e-7	1	nch.3
 M20	nch				error: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6
 <exit code 1>
+=== cpp/tests/decks/elab_cards.sp
+path	model name	L	W	NF	model
+M1	nch	5e-7	1e-6	1	nch.1
+M2	nch	2e-6	1e-6	1	nch.2
+M3	nch	2e-7	2e-6	1	nch.1
+M4	pch	5e-7	1e-6	1	pch
+Xm1.Mmain	nlocal	1e-7	1e-6	1	nlocal
+Xm2.Mmain	nlocal	1e-7	1e-6	1	nlocal
+Xm3.Mmain	nlocal	1e-7	1e-6	1	nlocal
+Xm4.Mmain	nlocal	1e-7	1e-6	1	nlocal
+Xm5.Mmain	nlocal	1e-7	2e-6	1	nlocal
+<exit code 0>
+=== cpp/tests/decks/elab_devices.sp
+path	model name	L	W	NF	model
+M1	nch	1e-7	1e-6	1	nch
+M2	pch	2e-7	2e-6	1	pch
+M3	nch	2e-7	1e-6	2	nch
+M4	nch	2e-7	1e-6	1	nch
+<exit code 0>
+=== cpp/tests/decks/elab_errors.sp
+path	model name	L	W	NF	model
+X3	nosuch				error: X line with no definition of subckt `nosuch`: the MOSFETs below it are not counted
+X4	leaf				error: X line with 1 nodes, and subckt `leaf` has 2: the MOSFETs below it are not counted
+X5.Xagain	loop				error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted
+X6.if					error: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the block is not counted
+M1	nch				error: W: undefined parameter `undefined4`
+M2	nomodel				error: no model `nomodel`, nor bins `nomodel.N`
+M3	nch				error: M=0e0: HSPICE stops at this size
+<exit code 1>
+=== cpp/tests/decks/elab_nodes.sp
+path	model name	L	W	NF	model
+Xb1.X1.Mn	nch	1e-7	1e-6	1	nch
+Xb1.X1.Mp	pch	1e-7	2e-6	1	pch
+Xb1.X2.Mn	nch	1e-7	1e-6	1	nch
+Xb1.X2.Mp	pch	1e-7	2e-6	1	pch
+Xb2.X1.Mn	nch	1e-7	1e-6	1	nch
+Xb2.X1.Mp	pch	1e-7	2e-6	1	pch
+Xb2.X2.Mn	nch	1e-7	1e-6	1	nch
+Xb2.X2.Mp	pch	1e-7	2e-6	1	pch
+Xl.Mp	pch	1e-7	2e-6	1	pch
+<exit code 0>
 === cpp/tests/decks/errors.sp
 path	model name	L	W	NF	model
 X1.M1	nch	1e-6	1e-6	1	nch

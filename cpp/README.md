@@ -1,12 +1,15 @@
 # spice — the HSPICE netlist front end in C++
 
 A C++17 library that reads an HSPICE deck (the top files and every file
-they include) into a parse tree, in parallel, computes its parameters, and
-tells which model each MOSFET uses. It is a port of the Rust code of this
-repository (`src/parser/`, `src/eval/`, `src/models/`), written by hand:
-no lex, no yacc, no other library, no exceptions.
+they include) into a parse tree, in parallel, computes its parameters,
+tells which model each MOSFET uses, and expands the hierarchy into a flat
+circuit for a simulator. The first stages are a port of the Rust code of
+this repository (`src/parser/`, `src/eval/`, `src/models/`); the last one,
+the elaboration, is new here. All of it is written by hand: no lex, no
+yacc, no other library, no exceptions.
 
 ```cpp
+#include "spice/circuit.h"
 #include "spice/levels.h"
 #include "spice/models.h"
 #include "spice/parser.h"
@@ -18,12 +21,15 @@ spice::EvalResult w = top.scope.get("w");                   //    w.ok, w.value 
 spice::for_each_mosfet_model(netlist, "", [](const spice::MosfetRow& row) {
     ...                                                     // 4. row.path, row.selection
 });
+spice::Circuit circuit;                                     // 5. the flat circuit: nodes,
+spice::elaborate(netlist, spice::ElabOptions(), circuit);   //    devices, model cards
 ```
 
 Nothing fails as a whole. A statement that does not read, or a file that
 cannot be opened, becomes a `Diagnostic`; a parameter that cannot be
 computed gives an `EvalError`; a MOSFET without a model gives a
-`SelectError`. Everything else is still there.
+`SelectError`; an X line that cannot be followed gives an `ElabProblem`.
+Everything else is still there.
 
 ## Status
 
@@ -34,7 +40,8 @@ computed gives an `EvalError`; a MOSFET without a model gives a
 | Expressions and parameters: `'a*2'`, `.param f(x)=...`, subckt parameters, `parhier`, `.if` conditions, `temper` | done, same values as Rust |
 | Model selection: the model or the bin of each MOSFET through the hierarchy | done, same rows as Rust. **To be reworked** when the simulator exists (see below) |
 | The memoized count of models (Rust `summary`), the query engine, the LSP, the Python binding | not ported |
-| Elaboration (flat circuit for an engine) | **not started** |
+| Elaboration: the flat circuit (instances, nodes, devices with their values, model cards) | done. Checked against HSPICE on the golden decks and against the model selection; no Rust code to compare with (see below) |
+| Device equations (currents, charges, derivatives) and the matrix | **not started, on purpose**: the circuit is their input |
 
 "Same as Rust" is what the tests below measure, with the differences
 listed at the end. It is not a proof.
@@ -54,8 +61,9 @@ This builds the library `libspice.a` and these programs:
 | `spice_dump deck.sp` | prints the parse, one record a line |
 | `spice_eval deck.sp` | prints the value of each top-level parameter |
 | `spice_models deck.sp` | prints the model of each MOSFET (`--summary`: counts; `--subckt NAME`: one subckt as the top) |
+| `spice_elab deck.sp` | prints the circuit: its counts and its problems (`--list`: every device; `--nodes`; `--mosfets`; `--subckt NAME`) |
 | `spice_bench deck.sp` | prints the time and the memory of a parse |
-| `unit_tests`, `eval_tests` | the unit tests |
+| `unit_tests`, `eval_tests`, `elab_tests` | the unit tests |
 
 These tools are the first thing to reach for when a deck is read in a way
 you did not expect: `spice_dump` for the syntax, `spice_eval` for a value,
@@ -68,7 +76,7 @@ table.
 
 | Folder | What it holds |
 | --- | --- |
-| `include/spice/` | The public API, one header for each stage: `parser.h` and `tree.h` (the parse), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `models.h` (MOSFET models); `diagnostic.h`, `span.h` |
+| `include/spice/` | The public API, one header for each stage: `parser.h` and `tree.h` (the parse), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `models.h` (MOSFET models), `circuit.h` (the flat circuit); `diagnostic.h`, `span.h` |
 | `src/text/` | Bytes to text (`decode`: UTF-8, line ends, `\` lines), classes of characters (`chars`), numbers to text (`number_text`) |
 | `src/scan/` | The small readers: numbers, names, values, separators, lines. `cursor.h` is the place to start |
 | `src/*.h` | What all folders share: every error message (`messages`), the names of dot commands (`command_names`), why a statement failed (`failure.h`) |
@@ -77,7 +85,9 @@ table.
 | `src/deck/` | Many files: the loader, the pool of threads, paths, `.lib` sections, the final order |
 | `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) |
 | `src/netlist/` | From the parse to one netlist (`build`), and its parameters level by level (`levels`) |
-| `src/models/` | Model selection: the MOSFET line (`mos_line`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the walk down the hierarchy (`walk`) |
+| `src/models/` | Model selection: the MOSFET line (`mos_line`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the list of MOSFETs with their models (`rows`) |
+| `src/hier/` | The walk down the hierarchy (`walk`): one instance after the other, for a reader that derives from it |
+| `src/elab/` | Elaboration: instances, nodes and model cards (`elaborator`), one function for each kind of device (`devices`), how HSPICE reads an R, C or L line (`rcl_line`), the model of a line that is not a MOSFET (`card_finder`), names (`circuit`) |
 | `tools/`, `tests/` | The programs and the tests |
 
 ### The rules of the code
@@ -126,14 +136,69 @@ scope the `.param` lines of a level, and `activate` finds the active
 branch of each `.if` block. `top_level` does both for the top, with
 `temper` and `.option parhier`.
 
+**The walk down the hierarchy** (`src/hier/walk.h`). `HierarchyWalk`
+knows how an X line makes an instance: which definition it calls (the
+nearest one), the parameters of the instance, its active `.if` branches,
+and the X lines that cannot be followed (no definition, a wrong number of
+nodes, a subckt inside itself, more than 256 levels). It does not know
+what the lines are for. A reader derives from it and gets four calls:
+`enter` a level, an `element` line, `leave` the level, a `problem`. The
+two stages below are its two readers, so the hierarchy is expanded by one
+piece of code.
+
 **Model selection** (`models.h`, `src/models/`). `for_each_mosfet_model`
-walks down every subckt instance and calls back with each MOSFET: its
-path, its size, and the model or the bin that holds the size. It follows
-the HSPICE rules for the lines it reads, and it expands the hierarchy
-again on each call. When the simulator behind this front end exists, it
-will expand the hierarchy once for itself and ask for a model there, so
-expect this part to change: `selector` (which model for a size at a
-place) will stay, `walk` will go.
+is the small reader: it calls back with each MOSFET, its path, its size,
+and the model or the bin that holds the size. `selector` answers "which
+model for this line at this place" and follows the rules measured on
+HSPICE; the elaboration asks it the same question.
+
+**Elaboration** (`circuit.h`, `src/elab/`). `elaborate` is the other
+reader, and fills a `Circuit`:
+
+- `instances`: the top level and each instance of a subckt, each with its
+  parent, so a path (`X1.X2`) is built when someone asks for it;
+- `nodes`: the ground (`0`, `gnd`, `gnd!`, `ground`), the nodes of the top
+  level, the `.global` nodes, and the nodes inside each instance. A port
+  is the node of the X line, not a node of its own;
+- one list for each kind of device: `resistors`, `capacitors`,
+  `inductors`, `voltage_sources`, `current_sources`, `mosfets`, `bjts`,
+  `diodes`, `controlled_sources`, `mutual_inductors`. A device has its
+  nodes as numbers, its values computed with the parameters of its
+  instance, its `key=value` parameters as numbers, its multiplier (its
+  `m` times the `m` of every X line above), and its model;
+- `models`: the cards in use, with their parameters as numbers. A card
+  inside a subckt can have other values in each instance (a macro model),
+  so each set of values is a card of its own, shared by the instances
+  that have the same values.
+
+While it reads a level, the elaborator keeps a `Frame`: the names of the
+nodes of that level, and its V sources and inductors by name, because F,
+H and K lines name them (also before their line: they are bound when the
+level ends). `devices.cc` has one function for each kind of line, and
+each one is short: find the nodes, compute the values, find the model,
+add the device.
+
+What is **not** there, by decision: nothing computes a current, a charge
+or a derivative, and nothing knows a matrix. The device structs are plain
+data, ready for that code. Also not done yet:
+
+- the function of time of a source (`pulse(...)`, `pwl(...)`) is kept as
+  its name and the text of its arguments, not as numbers;
+- a controlled source given by an expression (`vol='v(a)*2'`) is kept as
+  written (`Form::Behavioral`);
+- `.connect`, `.ic`, `.nodeset` and the analysis lines are not read, and
+  a node cannot be found by its full name yet;
+- an element of another letter (J, T, W, ...) is kept as an `OtherDevice`
+  with a warning: the parser does not know which of its words are nodes;
+- a device takes about 400 bytes while the lists grow, so `elaborate`
+  stops with an error at `ElabOptions::max_devices` (20 million).
+
+Rules of the elaboration that were **not** measured on HSPICE: a port
+named as a `.global` node is the port; a port named as the ground stays
+the ground (with a warning when the X line gives another node); the `m`
+of an X line is computed with the parameters of the level of the line;
+the model of an R, C, L, D or Q line is the nearest card of that name;
+only the `.global` lines of the top level count.
 
 ### How to add things
 
@@ -176,17 +241,20 @@ the other.
 | --- | --- | --- |
 | `unit_tests` | numbers, text decoding, `.lib` sections, the pool, the loader | — |
 | `eval_tests` | the evaluator on its own: long and deep expressions, levels, `parhier`, loops, conditions, numbers as text | — |
-| `tests/expected.py` | the output of `spice_dump` (3 modes), `spice_eval` and `spice_models` (list and `--summary`) on every deck of the repository and of `tests/decks/` (451 decks), against `tests/expected/` | Python |
+| `elab_tests` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, problems, the device limit | — |
+| `tests/expected.py` | the output of `spice_dump` (3 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository and of `tests/decks/` (455 decks), against `tests/expected/` | Python |
+| `tests/golden.py` | the circuit against HSPICE: the value of each resistor and the counts of the 188 decks of `golden/cases` that HSPICE ran. 173 are the same; 15 are known differences, each with its reason in the script | Python |
 | `tests/parity.py` | the same outputs against the Rust tools | Rust build |
 | `tests/fuzz.py` | random small decks against the Rust parser | Rust build |
-| `tests/fuzz_values.py` | random decks of parameters, and of models in a hierarchy, against the Rust evaluator and selector | Rust build |
+| `tests/fuzz_values.py` | random decks of parameters, and of models in a hierarchy, against the Rust evaluator and selector; `circuit`: the MOSFETs of the circuit against the rows of `spice_models` | Rust build (not for `circuit`) |
 
 `tests/decks/` holds one small deck for each group of rules (bins, the
 hierarchy, `parhier`, `.if` blocks, the forms of a MOSFET line, options,
-errors, values). Read them with their expected output to learn a rule;
+errors, values; for the elaboration: every kind of device, nodes, model
+cards, problems). Read them with their expected output to learn a rule;
 add a line to one when you fix a rule.
 
-`ctest` runs the first three. After a wanted change of a result:
+`ctest` runs the first five. After a wanted change of a result:
 
 ```bash
 python3 cpp/tests/expected.py --update
@@ -258,6 +326,19 @@ The stages after the parse, one run each:
 | The same for one block of it, 429,000 MOSFETs (`--subckt CORE_LIT`) | 0.23 s | 0.23 s |
 | 300,000 parameters, each an expression of the ones before (`dump_eval`, `spice_eval`) | 6.6 s | 3.7 s |
 
+The elaboration (`spice_elab --subckt NAME` on the same deck; no Rust side):
+
+| Block | Devices | Nodes | Instances | Time | Peak memory |
+| --- | --- | --- | --- | --- | --- |
+| `CORE_LIT` | 429,174 | 184,829 | 68,655 | 0.43 s | 213 MB |
+| `CORE_BIG` | 2,206,418 | 991,563 | 328,589 | 2.6 s | 1.1 GB |
+| `CLUSTER`, stopped at the limit | 20,000,000 | 8,960,295 | 2,995,603 | 22 s | 8.2 GB |
+
+That is about 1 microsecond and 400 bytes for each device, twice the time
+of the model selection alone. The memory is the first thing to improve
+when a simulator needs more: the lists double as they grow, and a
+parameter keeps its name as a view of the text (24 bytes).
+
 The rows and the values are the same on both sides. One thing is slower
 in C++ by design: `spice_models --summary` counts by walking every
 MOSFET, and Rust has a memoized count that does not (0.06 s for the whole
@@ -280,8 +361,8 @@ What makes it fast, and must stay so:
 - The walk over the MOSFETs looks up the models of a level once for an
   instance, not for each MOSFET, and builds the path of a row in place.
 
-Before a change in `src/text/`, `src/scan/` or `src/models/walk.cc`,
-measure; after it, measure again.
+Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc` or
+`src/models/`, measure; after it, measure again.
 
 ## Differences from the Rust code
 
@@ -334,5 +415,28 @@ deck of the repository and on the fuzz decks. Known differences:
 5. **The count of models** (`--summary`) is a plain walk in C++ (see
    Performance). The numbers are the same.
 
-Not checked against HSPICE itself: the C++ code follows the Rust code,
-and the Rust code follows what was measured on HSPICE (`scripts/hspice_kit`).
+The parser, the parameters and the model selection are not checked
+against HSPICE itself: the C++ code follows the Rust code, and the Rust
+code follows what was measured on HSPICE (`scripts/hspice_kit`).
+
+### The elaboration
+
+Rust has no flat circuit. Its query crate (`query/`) answers questions
+about one element at a time, with rules measured on HSPICE, and
+`golden/cases` holds what HSPICE printed for 260 small decks.
+`tests/golden.py` compares the circuit with those listings. What it
+found:
+
+1. **Functions under `parhier=local`.** HSPICE keeps, for a text that
+   calls a `.param` function, the function that an instance created
+   earlier found (`func_sticky_local` in `golden/NOTES.md`). The
+   evaluator here takes the nearest function for each instance, as the
+   Rust `eval` does, so the Rust model selection has the same difference
+   (8 golden decks). The Rust query crate follows HSPICE.
+2. **Two instances with the same full name** (an X line named `xa.xb`):
+   HSPICE gives the name to one; the circuit holds both (4 decks).
+3. Three decks differ in the parser, as in Rust: a capacitor line that
+   the parser rejects, a `.prot` region, a dot command on the first line.
+4. HSPICE prints the resistance that it simulates: the value, times the
+   `scale` of the line, divided by the multiplier. The circuit keeps the
+   three apart (`value`, the parameter `scale`, `m`).

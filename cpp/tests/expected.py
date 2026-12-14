@@ -3,7 +3,7 @@
 
 Each stage has a tool that prints its result as text (see parity.py):
 `spice_dump` the parse of a deck, `spice_eval` its top-level parameters,
-`spice_models` the model of each MOSFET. This script runs them on every
+`spice_models` the model of each MOSFET, `spice_elab` its circuit. This script runs them on every
 deck of the repository and compares the output with the kept one: one
 file for each stage and set of options, with the outputs of all decks.
 No Rust is needed.
@@ -18,7 +18,7 @@ import difflib
 import os
 import sys
 
-from parity import CPP, MODES, ROOT, STAGES, default_decks, run_dump, run_stage
+from parity import CPP, CPP_STAGES, MODES, ROOT, STAGES, default_decks, run_dump, run_stage
 
 EXPECTED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "expected")
 
@@ -34,7 +34,8 @@ def runs():
     """Every run to check: (stage, options, the function that runs the tool on a deck)."""
     for options in MODES:
         yield "parse", options, lambda deck, options=options: run_dump(CPP, options, deck)
-    for stage, _rust, tool, option_sets in STAGES:
+    stages = [(stage, tool, sets) for stage, _rust, tool, sets in STAGES] + CPP_STAGES
+    for stage, tool, option_sets in stages:
         for options in option_sets:
             yield stage, options, lambda deck, tool=tool, options=options: run_stage(
                 tool, options, deck)

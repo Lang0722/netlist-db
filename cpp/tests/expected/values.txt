@@ -5,6 +5,33 @@ temper = 2.5e1
 lg = 1.8e-7
 wn = 1e-6
 <exit code 0>
+=== cpp/tests/decks/elab_cards.sp
+errors = false
+parhier = global
+temper = 2.5e1
+corner = 1e0
+tox = 2e-9
+<exit code 0>
+=== cpp/tests/decks/elab_devices.sp
+errors = false
+parhier = global
+temper = 2.5e1
+rbase = 1e3
+gain = 2e0
+lmin = 1e-7
+lval = 3e-9
+<exit code 0>
+=== cpp/tests/decks/elab_errors.sp
+errors = false
+parhier = global
+temper = 2.5e1
+k = 1e0
+<exit code 0>
+=== cpp/tests/decks/elab_nodes.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === cpp/tests/decks/errors.sp
 errors = true
 parhier = global

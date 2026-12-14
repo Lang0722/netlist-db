@@ -70,6 +70,9 @@ struct SelectError {
 // The model chosen for a MOSFET
 struct Selection {
     const Item<Model>* model = nullptr;
+    // The level that defines it: its place in the instance path of the
+    // MOSFET (0: the top level). Its parameters are computed there.
+    std::size_t level = 0;
     // The length and the width it was chosen for (after `.option scale`)
     double l = 0;
     double w = 0;

@@ -18,6 +18,13 @@ bool read_resistor(const Cursor& line, Cursor& c, Passive& r, Failure& failure);
 bool read_capacitor(const Cursor& line, Cursor& c, Passive& cap, Failure& failure);
 bool read_inductor(const Cursor& line, Cursor& c, Passive& l, Failure& failure);
 
+// The words of the R, C or L line `line` (of the file whose text is
+// `text`; `letter`: `r`, `c` or `l`) as written: the bare words after its
+// nodes, and the value of the parameter of its letter (`r=`; not set
+// without one). For a reader that needs more than the fields of Passive.
+void read_rcl_words(std::string_view text, const Passive& line, char letter,
+                    std::vector<TextValue>& words, Value& keyword);
+
 // source.cc: `element` is `a voltage source` or `a current source`
 bool read_source(const Cursor& line, Cursor& c, std::string_view element, Source& source,
                  Failure& failure);

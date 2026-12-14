@@ -48,6 +48,13 @@ STAGES = [
     ("models", *built("model_select", "SPICE_MODELS", "spice_models"), [[], ["--summary"]]),
 ]
 
+# The stages that Rust does not have: (name, C++ tool, options of each run).
+# Nothing to compare them with: `expected.py` keeps their outputs.
+CPP_STAGES = [
+    ("circuit", os.environ.get("SPICE_ELAB", os.path.join(ROOT, "cpp/build/spice_elab")),
+     [[], ["--list"]]),
+]
+
 SYNTAX_AT = re.compile(r"(diag Syntax \w+ pos=\S+ at=)\S+")
 
 
