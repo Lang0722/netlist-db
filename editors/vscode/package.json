@@ -19,6 +19,7 @@
   "activationEvents": [
     "onLanguage:spice",
     "onCommand:hspiceNetlist.restartServer",
+    "onCommand:hspiceNetlist.splitFile",
     "onCommand:hspiceNetlist.traceNet"
   ],
   "contributes": {
@@ -107,6 +108,10 @@
       {
         "command": "hspiceNetlist.restartServer",
         "title": "HSPICE Netlist: Restart the language server"
+      },
+      {
+        "command": "hspiceNetlist.splitFile",
+        "title": "HSPICE Netlist: Split a copy of the file into parts that the editor takes"
       }
     ]
   },

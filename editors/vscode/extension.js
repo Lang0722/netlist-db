@@ -1,5 +1,7 @@
 // The VS Code side of the HSPICE language server: it starts `netlist-lsp`
 // for the documents of the language `spice` and stops it with the editor.
+// For a file that is too long for the editor, it offers a copy in parts.
+const { execFile } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const vscode = require("vscode");
@@ -8,6 +10,18 @@ const { LanguageClient, TransportKind } = require("vscode-languageclient/node");
 let client;
 // The folder of the extension, where a packaged one has its server
 let extensionPath;
+
+// The limits of VS Code for a long file. They are fixed in the editor.
+// It gives its extensions no file of more than 50 MB: such a netlist has
+// no outline, no folds and no definitions. Above 20 MB or 300 000 lines it
+// turns off folding and colors, unless `editor.largeFileOptimizations` is
+// false.
+const MB = 1024 * 1024;
+const EXTENSION_LIMIT = 50 * MB;
+const OPTIMIZED_LIMIT = { bytes: 20 * MB, lines: 300000 };
+// A part of a split file is this much of a limit: room for the lines that
+// a user adds to it.
+const PART_FILL = 0.8;
 
 // The server to start: the one of the setting; else the one that the
 // package of this platform holds (`server/netlist-lsp`); else `netlist-lsp`
@@ -67,9 +81,132 @@ async function stopClient() {
   }
 }
 
+// The file of the active tab, when it is a file on the disk. (The editor
+// has no document for a file that it does not give to extensions; its tab
+// is there.)
+function activeFile() {
+  const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+  const input = tab && tab.input;
+  const isFile = input instanceof vscode.TabInputText && input.uri.scheme === "file";
+  return isFile ? input.uri.fsPath : undefined;
+}
+
+// The file that includes the parts of the copy of `file`, as
+// `netlist-lsp split` names it: `big.sp` gives `big.split.sp`.
+function copyOf(file) {
+  const { dir, name, ext } = path.parse(file);
+  return path.join(dir, `${name}.split${ext}`);
+}
+
+// The most that a part holds, so that the editor does all for it
+function partLimit() {
+  const editor = vscode.workspace.getConfiguration("editor", { languageId: "spice" });
+  if (editor.get("largeFileOptimizations") === false) {
+    return { bytes: Math.floor(EXTENSION_LIMIT * PART_FILL) };
+  }
+  return {
+    bytes: Math.floor(OPTIMIZED_LIMIT.bytes * PART_FILL),
+    lines: Math.floor(OPTIMIZED_LIMIT.lines * PART_FILL),
+  };
+}
+
+// Runs `netlist-lsp split` for `file` and gives what it prints: the path
+// of the file that includes the parts, then what was done.
+function runSplit(file, replace) {
+  const limit = partLimit();
+  const args = ["split", file, "--bytes", String(limit.bytes)];
+  if (limit.lines) {
+    args.push("--lines", String(limit.lines));
+  }
+  if (replace) {
+    args.push("--replace");
+  }
+  const command = serverCommand(vscode.workspace.getConfiguration("hspiceNetlist"));
+  return new Promise((resolve, reject) => {
+    execFile(command, args, (error, stdout, stderr) => {
+      if (error) {
+        reject(new Error(stderr.trim() || error.message));
+      } else {
+        resolve(stdout.trim().split("\n"));
+      }
+    });
+  });
+}
+
+// Writes the copy of `file` in parts, beside it, and opens the file that
+// includes them.
+async function splitCopy(file, replace) {
+  const progress = {
+    location: vscode.ProgressLocation.Notification,
+    title: `HSPICE Netlist: splitting a copy of ${path.basename(file)}`,
+  };
+  try {
+    const [top, ...done] = await vscode.window.withProgress(progress, () => runSplit(file, replace));
+    await vscode.window.showTextDocument(vscode.Uri.file(top));
+    vscode.window.showInformationMessage(done.join(" "));
+  } catch (error) {
+    vscode.window.showErrorMessage(`HSPICE Netlist: ${error.message}`);
+  }
+}
+
+// Asks, after the sentence `why`, what to do with the copy of `file`, and
+// does it.
+async function askToSplit(file, why) {
+  const copy = copyOf(file);
+  if (!fs.existsSync(copy)) {
+    const offer = "A copy in parts that the editor takes has them. It is written beside the file, which is not changed.";
+    if (await vscode.window.showInformationMessage(`${why} ${offer}`, "Split a copy")) {
+      await splitCopy(file, false);
+    }
+    return;
+  }
+  const there = `Its copy in parts is there: ${path.basename(copy)}.`;
+  const choice = await vscode.window.showInformationMessage(`${why} ${there}`.trim(), "Open the copy", "Split again");
+  if (choice === "Open the copy") {
+    await vscode.window.showTextDocument(vscode.Uri.file(copy));
+  } else if (choice === "Split again") {
+    await splitCopy(file, true);
+  }
+}
+
+// The command: the copy in parts of the file of the active tab
+async function splitActiveFile() {
+  const file = activeFile();
+  if (!file) {
+    vscode.window.showInformationMessage("HSPICE Netlist: open the netlist to split first.");
+  } else if (fs.existsSync(copyOf(file))) {
+    await askToSplit(file, "");
+  } else {
+    await splitCopy(file, false);
+  }
+}
+
+// Offers the copy in parts when the file of the active tab is a netlist
+// that the editor does not give to extensions; once for a file (`asked`).
+async function offerToSplit(netlistExtensions, asked) {
+  const file = activeFile();
+  if (!file || asked.has(file) || !netlistExtensions.includes(path.extname(file).toLowerCase())) {
+    return;
+  }
+  const size = await fs.promises.stat(file).then((stat) => stat.size, () => 0);
+  if (size <= EXTENSION_LIMIT || asked.has(file)) {
+    return;
+  }
+  asked.add(file);
+  const why =
+    `${path.basename(file)} has ${Math.round(size / MB)} MB. VS Code gives its extensions no file ` +
+    "of more than 50 MB, so this one has no outline, no folds and no definitions.";
+  await askToSplit(file, why);
+}
+
 function activate(context) {
   extensionPath = context.extensionPath;
+  const netlistExtensions = context.extension.packageJSON.contributes.languages[0].extensions;
+  const asked = new Set();
+  offerToSplit(netlistExtensions, asked);
   context.subscriptions.push(
+    vscode.window.tabGroups.onDidChangeTabs(() => offerToSplit(netlistExtensions, asked)),
+    vscode.commands.registerCommand("hspiceNetlist.splitFile", splitActiveFile),
     // The tree of a net through the cells: the server answers the type
     // hierarchy of the protocol for a node (there is no request for a
     // tree of another kind), and this command opens its view.

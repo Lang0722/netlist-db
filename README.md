@@ -212,6 +212,12 @@ cargo build --release -p netlist-lsp     # target/release/netlist-lsp
 and what the server does not do yet. Any editor that speaks the language
 server protocol can start `netlist-lsp` (standard input and output).
 
+VS Code gives its extensions no file of more than 50 MB. For such a
+netlist the extension offers a copy in parts that the editor takes, which
+`netlist-lsp split big.sp` writes beside the file: `big.split.001.sp`,
+`big.split.002.sp`, ... and `big.split.sp`, which includes them in their
+order and is the same deck. The file itself is only read.
+
 ## LLM query tool
 
 A real netlist is too large for the context of an LLM. The crate
