@@ -5,8 +5,6 @@ use std::{collections::BTreeMap, fmt};
 
 /// The default number of items in one page.
 pub const DEFAULT_LIMIT: usize = 50;
-/// The largest number of items in one page.
-pub const MAX_LIMIT: usize = 500;
 
 /// A place in a loaded file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -20,8 +18,7 @@ pub struct Loc {
 /// Which part of a list to return.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Page {
-    /// The number of items, at most [`MAX_LIMIT`]. A larger value is
-    /// [`MAX_LIMIT`]. 0 gives no items, only the total.
+    /// The number of items. 0 gives no items, only the total.
     pub limit: usize,
     /// The `next_cursor` of the previous page (a decimal offset), or `None`
     /// for the first page.
@@ -73,10 +70,9 @@ pub(crate) fn page<T>(
             ))
         })?,
     };
-    let limit = page.limit.min(MAX_LIMIT);
-    let items: Vec<T> = items.skip(offset).take(limit).collect();
+    let items: Vec<T> = items.skip(offset).take(page.limit).collect();
     let end = offset.saturating_add(items.len());
-    let next_cursor = (limit > 0 && end < total).then(|| end.to_string());
+    let next_cursor = (page.limit > 0 && end < total).then(|| end.to_string());
     Ok(Paged {
         items,
         total,
@@ -85,16 +81,14 @@ pub(crate) fn page<T>(
 }
 
 /// A query that cannot be answered. Every query returns
-/// `Result<_, QueryError>`. The lists of many items (subckt rows, element
-/// lines, instances, diagnostics) are [`Paged`]. Inside one answer, every
-/// other list (ports, pins, children, header defaults, `.param` lines,
-/// functions, element parameters, `X` overrides) holds at most
-/// [`MAX_LIMIT`] items, and the model names of a device type at most 50,
-/// each with its total; the caveats of a parameter answer are at most 50
-/// sentences (a last one counts the others). No list in an answer is
-/// unbounded. The ports of a definition and the pins of an element can be
-/// thousands (the top cell of a chip): [`crate::Netlist::subckt_ports`] and
-/// [`crate::Netlist::element_pins`] give all of them, in pages.
+/// `Result<_, QueryError>`. The lists that can have very many items
+/// (subckt rows, element lines, instances, the pins on a net, diagnostics)
+/// are [`Paged`]: a page holds as many items as its [`Page`] asks for.
+/// Every other list of an answer (ports, pins, children, header defaults,
+/// `.param` lines, functions, element parameters, `X` overrides, the steps
+/// of a chain, caveats) is whole. What shortens an answer for a reader
+/// with little room (an LLM) is the work of the caller: the MCP server
+/// does it (`mcp_server`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum QueryError {
     /// No `what` (subckt, element, net, …) is named `name`.
@@ -264,19 +258,9 @@ pub struct Summary {
     /// first 50 lines) and `.option sim_dspf` ones.
     pub dspf: Vec<DspfFile>,
     /// The `.connect` statements of the top level, in document order, those
-    /// of `.alter` blocks included (at most [`MAX_LIMIT`]; see
-    /// `top_level_connects_total`). Not in the JSON when there are none.
+    /// of `.alter` blocks included. Not in the JSON when there are none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub top_level_connects: Vec<ConnectStmt>,
-    /// The number of `.connect` statements of the top level. Not in the
-    /// JSON when it is 0.
-    #[serde(skip_serializing_if = "is_zero")]
-    pub top_level_connects_total: usize,
-}
-
-/// `n` is 0 (an added count stays out of the JSON then).
-fn is_zero(n: &usize) -> bool {
-    *n == 0
 }
 
 /// A `.connect node1 node2` statement: HSPICE evaluates the two nodes as
@@ -373,11 +357,8 @@ pub struct DeviceGroup {
     #[serde(rename = "type")]
     pub r#type: String,
     pub count: usize,
-    /// The model names, each once, in the order of their first use (at
-    /// most 50; see `models_total`).
+    /// The model names, each once, in the order of their first use.
     pub models: Vec<String>,
-    /// The number of distinct model names.
-    pub models_total: usize,
 }
 
 /// The `X` lines of a definition that call one subckt name.
@@ -422,31 +403,22 @@ pub struct SubcktInfo {
     /// The qualified name (see [`SubcktRow::name`]).
     pub name: String,
     pub loc: Loc,
-    /// The ports, in order (at most [`MAX_LIMIT`]; see `ports_total`).
-    /// [`crate::Netlist::subckt_ports`] gives the others.
+    /// The ports, in order. [`crate::Netlist::subckt_ports`] gives them
+    /// in pages.
     pub ports: Vec<String>,
-    /// The number of ports.
-    pub ports_total: usize,
-    /// The header defaults (`.subckt inv a b wn=1u`), at most
-    /// [`MAX_LIMIT`]; see `defaults_total`.
+    /// The header defaults (`.subckt inv a b wn=1u`).
     pub defaults: Vec<NameText>,
-    pub defaults_total: usize,
-    /// The `.param` statements of the body (first run), at most
-    /// [`MAX_LIMIT`]; see `params_total`.
+    /// The `.param` statements of the body (first run).
     pub params: Vec<NameText>,
-    pub params_total: usize,
     /// The `.param` functions of the body (first run): `f(a,b)` and its
-    /// body, at most [`MAX_LIMIT`]; see `funcs_total`.
+    /// body.
     pub funcs: Vec<NameText>,
-    pub funcs_total: usize,
     /// The devices (not `X` lines), by type, most first. The parasitic R
     /// and C of an included DSPF are not here: see `parasitics`.
     pub devices_by_type: Vec<DeviceGroup>,
     /// The `X` lines, by the subckt name they call, in the order of the
-    /// first line (at most [`MAX_LIMIT`]; see `children_total`).
+    /// first line.
     pub children: Vec<ChildCall>,
-    /// The number of distinct subckt names that the `X` lines call.
-    pub children_total: usize,
     /// See [`SubcktRow`].
     pub x_lines: Option<usize>,
     pub copies: Option<u64>,
@@ -461,14 +433,9 @@ pub struct SubcktInfo {
     /// definition.
     pub parasitics: Option<DefParasitics>,
     /// The `.connect` statements of the body, in document order, those of
-    /// `.alter` blocks included (at most [`MAX_LIMIT`]; see
-    /// `connects_total`). Not in the JSON when there are none.
+    /// `.alter` blocks included. Not in the JSON when there are none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub connects: Vec<ConnectStmt>,
-    /// The number of `.connect` statements of the body. Not in the JSON
-    /// when it is 0.
-    #[serde(skip_serializing_if = "is_zero")]
-    pub connects_total: usize,
 }
 
 /// The answer of [`crate::Netlist::subckt_text`]: the text of a
@@ -499,10 +466,8 @@ pub struct InstanceRef {
     /// The instance name.
     pub instance: String,
     pub loc: Loc,
-    /// The parameters of the line, `m` excepted (at most [`MAX_LIMIT`]; see
-    /// `overrides_total`).
+    /// The parameters of the line, `m` excepted.
     pub overrides: Vec<NameText>,
-    pub overrides_total: usize,
     /// The `m` value of the line, as written. It is reported, never
     /// multiplied into copies.
     pub m: Option<String>,
@@ -571,11 +536,9 @@ pub struct ElementInfo {
     pub kind: String,
     /// The qualified name of the definition that holds the element.
     pub def: String,
-    /// The pins, in order (at most [`MAX_LIMIT`]; see `pins_total`).
-    /// [`crate::Netlist::element_pins`] gives the others.
+    /// The pins, in order. [`crate::Netlist::element_pins`] gives them in
+    /// pages.
     pub pins: Vec<PinNet>,
-    /// The number of pins.
-    pub pins_total: usize,
     pub model: Option<String>,
     /// The subckt name of an `X` line, as written.
     pub callee: Option<String>,
@@ -583,12 +546,11 @@ pub struct ElementInfo {
     /// this path; `None` when no definition is visible.
     pub binds_to: Option<String>,
     /// The parameters as written (`r` for the R value, `dc` for a source,
-    /// overrides of an `X` line, …), at most [`MAX_LIMIT`]; see
-    /// `params_total`. An R, C or L line is read as HSPICE reads the tokens
-    /// after its nodes, as `resolve_element` does: `R1 1 0 rval 0.004`
-    /// with no `.model rval` is `r=rval`, `tc1=0.004`, with no model.
+    /// overrides of an `X` line, …). An R, C or L line is read as HSPICE
+    /// reads the tokens after its nodes, as `resolve_element` does:
+    /// `R1 1 0 rval 0.004` with no `.model rval` is `r=rval`, `tc1=0.004`,
+    /// with no model.
     pub params: Vec<NameText>,
-    pub params_total: usize,
     pub loc: Loc,
     /// What makes the answer less certain.
     pub caveats: Vec<String>,
@@ -767,7 +729,7 @@ pub struct NetInfo {
     /// An element of a type that the parser does not read appears to touch
     /// the net: its node list is not trusted, so the list can miss pins.
     pub connectivity_incomplete: bool,
-    /// Those elements (at most [`MAX_LIMIT`]).
+    /// Those elements.
     pub incomplete_due_to: Vec<String>,
     /// The number of pins on the net in this scope.
     pub total: usize,
@@ -840,7 +802,7 @@ pub struct NetTrace {
     /// An element of a type that the parser does not read appears to touch
     /// a net of the trace (the start net too).
     pub connectivity_incomplete: bool,
-    /// Those elements, as instance paths (at most [`MAX_LIMIT`]).
+    /// Those elements, as instance paths.
     pub incomplete_due_to: Vec<String>,
     /// What makes the answer less certain.
     pub caveats: Vec<String>,
@@ -907,14 +869,12 @@ pub struct Resolved {
     pub unresolved: Option<String>,
     /// The definitions that gave the value, depth first: the definition of
     /// the name itself, then the definitions of the names its text uses,
-    /// each once (at most [`MAX_LIMIT`] steps). The winner of a name comes
-    /// before the names it uses, so the last step is the deepest
-    /// definition that was used.
+    /// each once. The winner of a name comes before the names it uses, so
+    /// the last step is the deepest definition that was used.
     pub chain: Vec<ChainStep>,
     /// What makes the value less certain (a statistical function's nominal
     /// value, `temper`, an `.alter` change, TC1/TC2 at another
-    /// temperature, a sweep, a choice HSPICE was not probed for, …). At
-    /// most 50: then the last one counts the caveats that are not listed.
+    /// temperature, a sweep, a choice HSPICE was not probed for, …).
     pub caveats: Vec<String>,
 }
 
@@ -933,12 +893,10 @@ pub struct ElementParams {
     /// The parameters: `r`/`c`/`l` for the R/C/L value; `dc` (first), the
     /// function, `ac` and `acphase` of a source; then every other
     /// parameter of the line in order, each once (the last value of a name
-    /// wins). At most [`MAX_LIMIT`]; see `params_total`.
+    /// wins).
     pub params: Vec<Resolved>,
-    pub params_total: usize,
     /// What makes the whole answer less certain (the path, the element
     /// type, an `.alter` change of the element, a duplicate definition).
-    /// At most 50, as in [`Resolved::caveats`].
     pub caveats: Vec<String>,
 }
 
@@ -1027,9 +985,13 @@ pub struct ModelParams {
     /// set has no value). A page.
     pub params: Paged<Resolved>,
     /// What makes the whole answer less certain (the scope rule of a card,
-    /// the path, `.alter` changes, `.option scalm`, …). At most 50, as in
-    /// [`Resolved::caveats`].
+    /// the path, `.alter` changes, `.option scalm`, …).
     pub caveats: Vec<String>,
+}
+
+/// `n` is 0 (an added count stays out of the JSON then).
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }
 
 #[cfg(test)]

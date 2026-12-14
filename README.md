@@ -222,16 +222,13 @@ order and is the same deck. The file itself is only read.
 
 A real netlist is too large for the context of an LLM. The crate
 `netlist-query` (`query/`) parses an HSPICE deck once and answers small
-questions about it, in JSON, in pages:
+questions about it, in JSON:
 
 - Which subcircuits the deck defines, and how many instances each one has
   in the expanded hierarchy (`list_subckts`, `subckt_info`, `instances_of`).
 - What is inside a subcircuit: ports, defaults, `.param` lines, devices by
   type, the subcircuits it calls (`subckt_info`), and its original text,
-  from `.subckt` to `.ends` (`subckt_text`). A list inside one answer holds
-  at most 500 items, with its total. The top cell of a chip can have
-  thousands of ports: `subckt_ports` gives all the ports of a subcircuit,
-  and `element_pins` all the pins of an element, in pages.
+  from `.subckt` to `.ends` (`subckt_text`).
 - The value of a parameter or of an element parameter, through the
   hierarchy, with the chain of definitions that gave it (`resolve_param`,
   `resolve_element`).
@@ -310,6 +307,13 @@ card["params"]["items"][0]["value"]            # vth0, with this instance's L an
 A query that fails gives a `dict` with the key `error`, so use
 `answer.get("value")` when a name can be missing.
 
+The crate and the Python module give whole answers. The lists that can
+have very many items (the subcircuits, the element lines of a subcircuit,
+the instances, the pins on a net, the diagnostics) come in pages, and a
+page holds as many items as its `limit` asks for. Every other list of an
+answer (ports, pins, `.param` lines, overrides, the steps of a chain,
+caveats) holds all its items.
+
 ### MCP
 
 ```sh
@@ -318,6 +322,13 @@ claude mcp add netlist-db -- /path/to/netlist-db/.venv/bin/python -m netlist_mcp
 
 Other clients start the same command on stdio. `load_netlist` returns a
 handle, and the other tools take it first. See `mcp_server/README.md`.
+
+An LLM has little room, so the MCP server, and only it, gives an answer in
+parts: a page has at most 500 items, and a list inside an answer shows its
+first 500 items (50 caveats, 50 model names). Nothing is left out without
+a way to it: the answer then has `more`, with an entry for each list that
+it shortened (`list`, `shown`, `total`, `cursor`), and the tool `more`
+gives the next items for that cursor, to the last one.
 
 ### How to read the answers
 

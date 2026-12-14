@@ -201,7 +201,7 @@ fn paging_limits() {
     assert_eq!(second.items.len(), 25);
     assert_eq!(second.next_cursor, None);
     assert!(second.items[0].message.contains(".bad50"));
-    // the limit is at most 500
+    // a page holds as many items as it is asked for
     let mut text = String::from("* paging\n");
     for n in 0..600 {
         text.push_str(&format!(".bad{n} 1\n"));
@@ -216,8 +216,8 @@ fn paging_limits() {
             },
         )
         .unwrap();
-    assert_eq!((big.total, big.items.len()), (600, 500));
-    assert_eq!(big.next_cursor.as_deref(), Some("500"));
+    assert_eq!((big.total, big.items.len()), (600, 600));
+    assert_eq!(big.next_cursor, None);
     // a cursor that is not a decimal offset is an error, not a guess
     let bad = net.diagnostics(
         None,

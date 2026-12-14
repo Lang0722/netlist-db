@@ -1,6 +1,5 @@
 //! The caveats of an answer: `.alter` blocks, sweeps, statistical functions,
-//! `m` <= 0, the choices that HSPICE was not run on, and the cap on their
-//! number.
+//! `m` <= 0, and the choices that HSPICE was not run on.
 
 use crate::common::load_text;
 use crate::{caveats_hold, golden, param, unresolved, value};
@@ -273,10 +272,9 @@ fn sweep_caveat_has_no_internal_citation() {
     assert!(!caveats_hold(r, "spec"), "{:?}", r.caveats);
 }
 
-/// The caveats of one answer are capped at 50; the last one counts the
-/// others.
+/// An answer gives all its caveats, each once.
 #[test]
-fn caveats_are_capped() {
+fn every_caveat_is_given() {
     let n = 60;
     let mut text = String::from("* t\nv1 1 0 1\n");
     for i in 1..=n {
@@ -284,16 +282,16 @@ fn caveats_are_capped() {
     }
     let sum: Vec<String> = (1..=n).map(|i| format!("p{i}")).collect();
     text.push_str(&format!("r1 1 0 '{}'\n.end\n", sum.join("+")));
-    let (_d, net) = load_text("caveats_capped", &text);
+    let (_d, net) = load_text("caveats_many", &text);
     let ep = net.resolve_element("r1").unwrap();
     let r = param(&ep, "r");
     assert_eq!(r.value, Some((n * (n + 1) / 2) as f64));
-    assert_eq!(r.caveats.len(), 50, "{:?}", r.caveats);
-    assert!(
-        r.caveats[49].starts_with("11 more caveats are not listed"),
-        "{:?}",
-        r.caveats[49]
-    );
+    assert_eq!(r.caveats.len(), n, "{:?}", r.caveats);
+    for i in 1..=n {
+        let swept = format!("`p{i}` is swept");
+        let said = r.caveats.iter().filter(|c| c.starts_with(&swept)).count();
+        assert_eq!(said, 1, "p{i}");
+    }
     // one name: one caveat
     assert_eq!(net.resolve_param("", "p1").unwrap().caveats.len(), 1);
 }
@@ -345,8 +343,8 @@ fn m_expression_on_path() {
 /// The parameter forms that HSPICE was not run on (golden/NOTES.md,
 /// "Choices not probed"): a function that calls itself, a statistical
 /// function in an `X` line override, a `.model` card in a subckt, a third
-/// number after a name value, several temperatures, a chain of more than
-/// 500 steps.
+/// number after a name value, several temperatures. And a chain of more
+/// than 600 steps, which the answer gives whole.
 #[test]
 fn unprobed_choices() {
     let mut text = String::from(
@@ -400,8 +398,8 @@ fn unprobed_choices() {
     let ep = net.resolve_element("rs").unwrap();
     let r = param(&ep, "r");
     assert_eq!(r.value, Some(600.0));
-    assert_eq!(r.chain.len(), 500);
-    assert!(caveats_hold(r, "more than 500 steps"), "{:?}", r.caveats);
+    // the line, `sum`, 30 `q`, 600 `p`: each once
+    assert_eq!(r.chain.len(), 632);
 }
 
 /// Small rules of the answers: a value out of range after the element

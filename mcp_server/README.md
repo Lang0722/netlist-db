@@ -47,16 +47,17 @@ claude mcp add netlist-db -- /path/to/netlist-db/.venv/bin/python -m netlist_mcp
 | `diagnostics(handle, level, limit, cursor)` | Load and hierarchy diagnostics |
 | `list_subckts(handle, filter, sort, limit, cursor)` | Definitions with ports, devices, `X` lines and copies |
 | `subckt_info(handle, name, limit, cursor)` | One definition, a page of its elements, and its `.connect` statements |
-| `subckt_ports(handle, name, limit, cursor)` | All the ports of one definition (`subckt_info` lists the first 500) |
+| `subckt_ports(handle, name, limit, cursor)` | The ports of one definition, in pages |
 | `subckt_text(handle, name, limit, cursor)` | The original text of one definition, `.subckt` to `.ends`, as a page of lines |
 | `instances_of(handle, name, limit, cursor)` | The `X` lines that call a definition |
 | `element_info(handle, path)` | One element by its instance path |
-| `element_pins(handle, path, limit, cursor)` | All the pins of one element (`element_info` lists the first 500) |
+| `element_pins(handle, path, limit, cursor)` | The pins of one element, in pages |
 | `resolve_param(handle, scope_path, name)` | A parameter value in a scope, with its chain |
 | `resolve_element(handle, path)` | The numeric parameters of one element |
 | `resolve_model(handle, path, names, limit, cursor)` | The `.model` card of one element (a MOSFET's bin) and the card's parameters, evaluated where the card is defined |
 | `net_info(handle, scope_path, net, view, limit, cursor)` | The pins on a net, and its DSPF parasitics |
 | `trace_net(handle, scope_path, net, direction, depth, limit, cursor)` | Where a net goes through ports |
+| `more(handle, cursor, limit)` | The next items of a list that an answer shows in part |
 
 Rules for all tools:
 
@@ -88,6 +89,19 @@ Rules for all tools:
   device or net (`mxb0/xi0/mn1`, `XB0/mid` of `xtop`), with a caveat.
 - A list comes in pages. Give `next_cursor` back as `cursor`. `limit` is at
   most 500.
+- A list inside an answer shows its first 500 items (50 for `caveats` and
+  for the model names of a device type). The answer then has `more`: one
+  entry for each list that it shows in part, with `list` (where the list
+  is in the answer, as a JSON pointer such as `/params/0/chain`), `shown`,
+  `total` and `cursor`. The tool `more` gives the next items for that
+  `cursor`, and a `next_cursor` for the items after them, until
+  `next_cursor` is `null`. An item of such a page can hold a long list of
+  its own; the page then has its own `more`.
+- These limits are the server's, for the room of an LLM. The library
+  (`netlist_db` in Python, `netlist-query` in Rust) gives whole lists, and
+  pages as long as they are asked for. A cursor of `more` holds the query
+  and the place in its answer, so the server keeps nothing between two
+  calls; each call runs the query again.
 - An error is a JSON object with one key, `error`, that holds `kind`,
   `message` and `suggestions`. No tool raises. The kind `internal` is a
   bug in the server or the library.

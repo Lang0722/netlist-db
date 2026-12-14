@@ -8,8 +8,8 @@
 use crate::{
     DefLookup, Netlist,
     api::{
-        self, ChildCall, ConnectStmt, DeviceGroup, ElementBrief, InstanceRef, MAX_LIMIT, NameText,
-        Page, Paged, QueryError, SubcktInfo, SubcktPorts, SubcktRow, SubcktSort, SubcktText,
+        self, ChildCall, ConnectStmt, DeviceGroup, ElementBrief, InstanceRef, NameText, Page,
+        Paged, QueryError, SubcktInfo, SubcktPorts, SubcktRow, SubcktSort, SubcktText,
     },
     hier::{Copies, NONE, Node},
     intern::Sym,
@@ -218,7 +218,7 @@ impl Netlist {
             callee: e.callee.map(|c| self.syms.name(c).to_owned()),
             loc: self.loc(e.loc),
         });
-        let (children, children_total) = self.children(id, def);
+        let children = self.children(id, def);
         let mut caveats: Vec<String> = self.dup_def_caveat(id).into_iter().collect();
         caveats.extend(self.def_alter_caveats(id));
         // the names of more than one element line of the definition
@@ -233,32 +233,19 @@ impl Netlist {
         }
         caveats.extend(self.below_scope_caveats(id));
         let h = &self.hier.def(id);
-        let params = || def.params.iter().filter(|p| p.alter.is_none());
-        let funcs = || def.funcs.iter().filter(|f| f.alter.is_none());
+        let params = def.params.iter().filter(|p| p.alter.is_none());
+        let funcs = def.funcs.iter().filter(|f| f.alter.is_none());
         Ok(SubcktInfo {
             name: self.def_display(id),
             loc: self.loc(def.loc),
             ports: def
                 .ports
                 .iter()
-                .take(MAX_LIMIT)
                 .map(|&p| self.syms.name(p).to_owned())
                 .collect(),
-            ports_total: def.ports.len(),
-            defaults: def
-                .defaults
-                .iter()
-                .take(MAX_LIMIT)
-                .map(|p| self.name_text(p))
-                .collect(),
-            defaults_total: def.defaults.len(),
-            params: params()
-                .take(MAX_LIMIT)
-                .map(|p| self.name_text(p))
-                .collect(),
-            params_total: params().count(),
-            funcs: funcs()
-                .take(MAX_LIMIT)
+            defaults: def.defaults.iter().map(|p| self.name_text(p)).collect(),
+            params: params.map(|p| self.name_text(p)).collect(),
+            funcs: funcs
                 .map(|f| {
                     let args: Vec<&str> = f.args.iter().map(|&a| self.syms.name(a)).collect();
                     NameText {
@@ -267,10 +254,8 @@ impl Netlist {
                     }
                 })
                 .collect(),
-            funcs_total: funcs().count(),
             devices_by_type: self.devices_by_type(id, &first_run),
             children,
-            children_total,
             x_lines: self.x_lines(id),
             copies: h.copies.count(),
             copies_note: self.copies_note(id),
@@ -278,14 +263,13 @@ impl Netlist {
             elements,
             parasitics: self.def_parasitics(id),
             connects: self.connect_stmts(id),
-            connects_total: def.connects.len(),
         })
     }
 
     /// The ports of one definition, in the order of its `.subckt` line,
-    /// paged: [`Netlist::subckt_info`] lists at most [`MAX_LIMIT`] of them,
-    /// and the top cell of a chip can have thousands. `name` is read as in
-    /// `subckt_info`.
+    /// paged: the top cell of a chip can have thousands, and
+    /// [`Netlist::subckt_info`] gives them all at once. `name` is read as
+    /// in `subckt_info`.
     pub fn subckt_ports(&self, name: &str, page: &Page) -> Result<SubcktPorts, QueryError> {
         let id = self.subckt_by_name(name)?;
         let ports = api::page(self.defs[id.idx()].ports.iter(), page)?;
@@ -298,13 +282,12 @@ impl Netlist {
         })
     }
 
-    /// The `.connect` statements of definition `id`, in document order, at
-    /// most [`MAX_LIMIT`] (`summary` lists those of the top level).
+    /// The `.connect` statements of definition `id`, in document order
+    /// (`summary` lists those of the top level).
     pub(crate) fn connect_stmts(&self, id: DefId) -> Vec<ConnectStmt> {
         self.defs[id.idx()]
             .connects
             .iter()
-            .take(MAX_LIMIT)
             .map(|c| ConnectStmt {
                 node1: self.syms.name(c.node1).to_owned(),
                 node2: self.syms.name(c.node2).to_owned(),
@@ -407,7 +390,6 @@ impl Netlist {
 
     /// The devices of `elements` by type, most first.
     fn devices_by_type(&self, id: DefId, elements: &[(usize, &Element)]) -> Vec<DeviceGroup> {
-        const MAX_MODELS: usize = 50;
         /// The devices of one type.
         struct Group {
             kind: &'static str,
@@ -451,18 +433,15 @@ impl Netlist {
                 models: g
                     .models
                     .iter()
-                    .take(MAX_MODELS)
                     .map(|&m| self.syms.name(m).to_owned())
                     .collect(),
-                models_total: g.seen.len(),
             })
             .collect()
     }
 
     /// The `X` lines of definition `id` by the subckt name they call, in
-    /// the order of the first line (at most [`MAX_LIMIT`]), and the number
-    /// of names.
-    fn children(&self, id: DefId, def: &Def) -> (Vec<ChildCall>, usize) {
+    /// the order of the first line.
+    fn children(&self, id: DefId, def: &Def) -> Vec<ChildCall> {
         /// The `X` lines that call one name.
         struct Group {
             callee: Sym,
@@ -511,11 +490,9 @@ impl Netlist {
             }
             line += 1;
         }
-        let total = groups.len();
         let analysed = !self.hier.too_large;
-        let children = groups
+        groups
             .into_iter()
-            .take(MAX_LIMIT)
             .map(|mut g| {
                 g.defs.sort_unstable();
                 ChildCall {
@@ -526,8 +503,7 @@ impl Netlist {
                     unresolved: analysed.then_some(g.unresolved),
                 }
             })
-            .collect();
-        (children, total)
+            .collect()
     }
 
     /// The `X` lines that call the definition `name` (the rule of
@@ -594,16 +570,12 @@ impl Netlist {
                 }
                 caveats.extend(self.def_alter_caveats(def));
                 caveats.extend(self.elem_alter_caveats(def, ElemRef::Line(elem as usize)));
-                let overrides = || params.iter().filter(|p| Some(p.name) != m);
+                let overrides = params.iter().filter(|p| Some(p.name) != m);
                 InstanceRef {
                     parent: self.def_display(def),
                     instance: self.syms.name(e.name).to_owned(),
                     loc: self.loc(e.loc),
-                    overrides: overrides()
-                        .take(MAX_LIMIT)
-                        .map(|p| self.name_text(p))
-                        .collect(),
-                    overrides_total: overrides().count(),
+                    overrides: overrides.map(|p| self.name_text(p)).collect(),
                     m: params
                         .iter()
                         .find(|p| Some(p.name) == m)

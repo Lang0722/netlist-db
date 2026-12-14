@@ -203,8 +203,8 @@ pub fn element_text(
             .take(MAX_PARAMS)
             .map(|p| format!("- `{}` = {}", p.name, value_line(p)))
             .collect();
-        if element.params_total > MAX_PARAMS {
-            lines.push(format!("- … {} more", element.params_total - MAX_PARAMS));
+        if element.params.len() > MAX_PARAMS {
+            lines.push(format!("- … {} more", element.params.len() - MAX_PARAMS));
         }
         // what makes the whole answer less certain (an `m` on the path, …)
         for caveat in element.caveats.iter().take(MAX_CAVEATS) {

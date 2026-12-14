@@ -355,8 +355,8 @@ fn duplicate_subckt_caveats() {
 }
 
 #[test]
-fn answer_lists_are_capped() {
-    // every list in an answer holds at most MAX_LIMIT items, with its total
+fn answer_lists_are_whole() {
+    // a list inside an answer holds all its items, however many
     let n = 600;
     let names: Vec<String> = (0..n).map(|k| format!("p{k}")).collect();
     let kv = |prefix: &str| -> String {
@@ -370,23 +370,34 @@ fn answer_lists_are_capped() {
     for k in 0..n {
         text.push_str(&format!(".param q{k}=1\n.param f{k}(x)='x+{k}'\n"));
     }
+    for k in 0..70 {
+        text.push_str(&format!("rm{k} a 0 rmod{k} 1\n.model rmod{k} r\n"));
+    }
     text.push_str(&format!("r1 a 0 1 {}\n.ends\n", kv("e")));
     text.push_str(&format!("x1 1 big {}\n", kv("")));
-    let (_deck, net) = load_text("capped", &text);
+    let (_deck, net) = load_text("whole", &text);
     let big = net.subckt_info("big", &Page::default()).unwrap();
-    assert_eq!((big.defaults.len(), big.defaults_total), (500, n));
-    assert_eq!((big.params.len(), big.params_total), (500, n));
-    assert_eq!((big.funcs.len(), big.funcs_total), (500, n));
+    assert_eq!(big.defaults.len(), n);
+    assert_eq!(big.defaults[n - 1].name, "p599");
+    assert_eq!(big.params.len(), n);
+    assert_eq!(big.params[n - 1].name, "q599");
+    assert_eq!(big.funcs.len(), n);
+    assert_eq!(big.funcs[n - 1].name, "f599(x)");
+    let resistors = &big.devices_by_type[0];
+    assert_eq!(resistors.r#type, "resistor");
+    assert_eq!(resistors.models.len(), 70);
     let x = net.instances_of("big", &Page::default()).unwrap().items;
-    assert_eq!((x[0].overrides.len(), x[0].overrides_total), (500, n));
+    assert_eq!(x[0].overrides.len(), n);
     let r1 = info(&net, "x1.r1");
-    assert_eq!((r1.params.len(), r1.params_total), (500, n + 1));
+    assert_eq!(r1.params.len(), n + 1);
+    assert_eq!(net.resolve_element("x1.r1").unwrap().params.len(), n + 1);
+    assert_eq!(net.resolve_element("x1").unwrap().params.len(), n);
 }
 
 #[test]
-fn ports_and_pins_come_in_pages() {
-    // `subckt_info` and `element_info` list 500 ports and pins; the paged
-    // queries give all of them, in order
+fn ports_and_pins_come_whole_and_in_pages() {
+    // `subckt_info` and `element_info` give all the ports and pins; the
+    // paged queries give the same, in pages
     let n = 1300;
     let list = |prefix: &str| -> String {
         (0..n)
@@ -401,11 +412,11 @@ fn ports_and_pins_come_in_pages() {
     );
     let (_deck, net) = load_text("many_ports", &text);
     let big = net.subckt_info("big", &Page::default()).unwrap();
-    assert_eq!((big.ports.len(), big.ports_total), (500, n));
+    assert_eq!(big.ports.len(), n);
     let x1 = info(&net, "x1");
-    assert_eq!((x1.pins.len(), x1.pins_total), (500, n));
+    assert_eq!(x1.pins.len(), n);
 
-    // every page, each as large as a page can be
+    // every page of 500
     let mut ports = Vec::new();
     let mut pins = Vec::new();
     let mut cursor = None;
@@ -414,7 +425,7 @@ fn ports_and_pins_come_in_pages() {
     let mut moved = Vec::new();
     loop {
         let page = Page {
-            limit: usize::MAX,
+            limit: 500,
             cursor: cursor.clone(),
         };
         let answer = net.subckt_ports("BIG", &page).unwrap();
@@ -434,6 +445,7 @@ fn ports_and_pins_come_in_pages() {
     assert_eq!(moved, [false, true, false]);
     let expected: Vec<String> = (0..n).map(|k| format!("p{k}")).collect();
     assert_eq!(ports, expected);
+    assert_eq!(ports, big.ports);
     // a pin of an `X` line has the name of its port, and its own net
     assert_eq!(pins.len(), n);
     for (k, pin) in pins.iter().enumerate() {
@@ -445,8 +457,15 @@ fn ports_and_pins_come_in_pages() {
     let joined: Vec<usize> = (0..n).filter(|&k| pins[k].joined_net.is_some()).collect();
     assert_eq!(joined.len(), 1, "{joined:?}");
     assert!(joined[0] == 700 || joined[0] == 701, "{joined:?}");
-    // the first pins are those of `element_info`
-    assert_eq!(pins[..500], x1.pins[..]);
+    // the pins of `element_info`
+    assert_eq!(pins, x1.pins);
+    // one page can hold them all
+    let all = Page {
+        limit: usize::MAX,
+        cursor: None,
+    };
+    let whole = net.element_pins("x1", &all).unwrap().pins;
+    assert_eq!((whole.items.len(), whole.next_cursor), (n, None));
 
     // a page in the middle, and the pins of a device
     let some = |limit, cursor: &str| Page {

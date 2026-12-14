@@ -5,7 +5,7 @@
 
 use crate::{
     Netlist,
-    api::{self, ElementInfo, ElementPins, MAX_LIMIT, NameText, Page, PinNet, QueryError},
+    api::{self, ElementInfo, ElementPins, NameText, Page, PinNet, QueryError},
     intern::Sym,
     model::{Def, DefId, ElemKind, ElemRef, Element, PinRole, pin_role},
     paths::Walk,
@@ -14,9 +14,7 @@ use crate::{
 /// The model and the parameters of an element as written.
 struct Written {
     model: Option<Sym>,
-    /// At most [`MAX_LIMIT`].
     params: Vec<NameText>,
-    params_total: usize,
     /// Why an R, C or L line has no value, or why HSPICE rejects it.
     caveats: Vec<String>,
 }
@@ -25,8 +23,7 @@ impl Netlist {
     /// One element (device or `X` line) by its instance path from the root
     /// (`x1.x2.m3`; any letter case): type, the definition that holds it,
     /// pins and nets, model, the definition an `X` line binds to on this
-    /// path, and its parameters as written. Of more than [`MAX_LIMIT`] pins
-    /// it gives the first ones: [`Netlist::element_pins`] gives them all.
+    /// path, and its parameters as written.
     pub fn element_info(&self, path: &str) -> Result<ElementInfo, QueryError> {
         let mut w = self.walk_element(path)?;
         let Some((def, i)) = w.element() else {
@@ -48,31 +45,29 @@ impl Netlist {
         caveats.extend(self.path_alter_caveats(&w));
         let written = self.written(def, i);
         caveats.extend(written.caveats);
-        let first: Vec<usize> = (0..pins_total.min(MAX_LIMIT)).collect();
-        let pins = self.pin_nets(def, i, port_names, &first);
-        caveats.extend(self.pin_connect_caveats(def, i, &first, &pins));
+        let places: Vec<usize> = (0..pins_total).collect();
+        let pins = self.pin_nets(def, i, port_names, &places);
+        caveats.extend(self.pin_connect_caveats(def, i, &places, &pins));
         let binds_to = w.binding().map(|t| self.def_display(t));
         Ok(ElementInfo {
             path: w.path,
             kind: e.kind.name().to_owned(),
             def: self.def_display(def),
             pins,
-            pins_total,
             model: written.model.map(|m| self.syms.name(m).to_owned()),
             callee: e.callee.map(|c| self.syms.name(c).to_owned()),
             binds_to,
             params: written.params,
-            params_total: written.params_total,
             loc: self.loc(e.loc),
             caveats,
         })
     }
 
     /// The pins of one element (device or `X` line) by its instance path,
-    /// in the order of its line, paged: [`Netlist::element_info`] lists at
-    /// most [`MAX_LIMIT`] of them. An `X` line of a subckt with thousands
-    /// of ports has that many pins. The caveats are those of the path and
-    /// of the pins of the page.
+    /// in the order of its line, paged: an `X` line of a subckt with
+    /// thousands of ports has that many pins, and
+    /// [`Netlist::element_info`] gives them all at once. The caveats are
+    /// those of the path and of the pins of the page.
     pub fn element_pins(&self, path: &str, page: &Page) -> Result<ElementPins, QueryError> {
         let mut w = self.walk_element(path)?;
         let Some((def, i)) = w.element() else {
@@ -205,11 +200,9 @@ impl Netlist {
     /// R, C or L line, as HSPICE reads the tokens after the nodes.
     fn written(&self, def: DefId, i: ElemRef) -> Written {
         if let Some((model, params, caveats)) = self.rcl_reading(def, i) {
-            let params_total = params.len();
             return Written {
                 model,
-                params: params.into_iter().take(MAX_LIMIT).collect(),
-                params_total,
+                params,
                 caveats,
             };
         }
@@ -217,12 +210,7 @@ impl Netlist {
         let params = self.params_of(def, i);
         Written {
             model: e.model,
-            params: params
-                .iter()
-                .take(MAX_LIMIT)
-                .map(|p| self.name_text(p))
-                .collect(),
-            params_total: params.len(),
+            params: params.iter().map(|p| self.name_text(p)).collect(),
             caveats: Vec::new(),
         }
     }
