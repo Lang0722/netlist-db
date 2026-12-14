@@ -486,9 +486,11 @@ file to an answer, the layers, the rules a change must keep, and the known
 design debts. Each crate root and each module starts with a `//!` line that
 states its one job; this table says where to start looking.
 
-`cpp/` holds a C++17 port of the parser (the parser only, so far). It has
-its own `cpp/README.md`, and the examples `dump_parse` and `bench_parse`
-print what the Rust parser gives, for the comparison with it.
+`cpp/` holds a C++17 port of the parser, of the parameter evaluation and of
+the model selection (not of the query engine, the LSP or the Python
+binding). It has its own `cpp/README.md`, and the examples `dump_parse`,
+`bench_parse` and `dump_eval` print what the Rust code gives, for the
+comparison with it.
 
 | To find | Look in |
 |---|---|

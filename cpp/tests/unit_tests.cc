@@ -4,9 +4,6 @@
 //
 // The syntax of statements is tested by the dumps of whole decks (see
 // expected.py and parity.py), not here.
-//
-// No test framework: CHECK prints the line of a check that fails, and the
-// program returns 1 when one did.
 #include <atomic>
 #include <cmath>
 #include <filesystem>
@@ -16,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "check.h"
 #include "deck/lib_file.h"
 #include "deck/task_pool.h"
 #include "scan/number.h"
@@ -26,16 +24,6 @@ namespace {
 
 using namespace spice;
 namespace fs = std::filesystem;
-
-int failed_checks = 0;
-
-#define CHECK(condition)                                                          \
-    do {                                                                          \
-        if (!(condition)) {                                                       \
-            ++failed_checks;                                                      \
-            std::cerr << __FILE__ << ":" << __LINE__ << ": " #condition "\n";      \
-        }                                                                         \
-    } while (false)
 
 // ---------------------------------------------------------------- numbers
 
@@ -301,10 +289,5 @@ int main() {
     test_loader_names_a_file_by_its_first_include();
     test_loader_reports_a_missing_file_on_each_line();
     test_loader_looks_in_search_folders();
-    if (failed_checks != 0) {
-        std::cerr << failed_checks << " checks failed\n";
-        return 1;
-    }
-    std::cout << "all unit tests passed\n";
-    return 0;
+    return test_result("unit tests");
 }

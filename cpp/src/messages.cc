@@ -9,8 +9,11 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::Io:
     case DiagnosticKind::NoLibSection:
     case DiagnosticKind::Unsupported:
+    case DiagnosticKind::IncludeLimit:
+    case DiagnosticKind::CircularInclude:
         return Severity::Error;
     case DiagnosticKind::Unknown:
+    case DiagnosticKind::DuplicateSubckt:
     case DiagnosticKind::NonHspice:
     case DiagnosticKind::Encrypted:
     case DiagnosticKind::Encoding:
@@ -57,6 +60,12 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::BadValue: return "BadValue";
     case DiagnosticKind::ConnectNodes: return "ConnectNodes";
     case DiagnosticKind::ParamNoValue: return "ParamNoValue";
+    case DiagnosticKind::StrayCond: return "StrayCond";
+    case DiagnosticKind::AfterElse: return "AfterElse";
+    case DiagnosticKind::MissingEndif: return "MissingEndif";
+    case DiagnosticKind::DuplicateSubckt: return "DuplicateSubckt";
+    case DiagnosticKind::IncludeLimit: return "IncludeLimit";
+    case DiagnosticKind::CircularInclude: return "CircularInclude";
     }
     return "?";
 }
@@ -297,6 +306,38 @@ Diagnostic param_no_value(string_view name) {
     return make(DiagnosticKind::ParamNoValue,
                 join({"`.param ", name, "` has no value: the parameter is not defined. HSPICE "
                                         "rejects the deck (a syntax error)"}));
+}
+
+Diagnostic stray_cond(string_view keyword) {
+    return make(DiagnosticKind::StrayCond, join({"`.", keyword, "` with no open `.if`"}));
+}
+
+Diagnostic after_else(string_view keyword) {
+    return make(DiagnosticKind::AfterElse,
+                join({"`.", keyword, "` after the `.else` of the block"}));
+}
+
+Diagnostic missing_endif() { return make(DiagnosticKind::MissingEndif, "`.endif` is missing"); }
+
+Diagnostic duplicate_subckt(string_view name) {
+    return make(DiagnosticKind::DuplicateSubckt,
+                join({"Duplicate definition of subckt `", name, "`"}));
+}
+
+Diagnostic include_chain_too_long(std::size_t limit) {
+    return make(DiagnosticKind::IncludeLimit,
+                join({"more than ", std::to_string(limit),
+                      " files in a chain of includes: this include is skipped"}));
+}
+
+Diagnostic includes_too_big() {
+    return make(DiagnosticKind::IncludeLimit,
+                "the includes expand to too much text (a file that includes others twice?): "
+                "this include and all later ones are skipped");
+}
+
+Diagnostic circular_include(string_view chain) {
+    return make(DiagnosticKind::CircularInclude, join({"Circular definition: ", chain}));
 }
 
 } // namespace messages

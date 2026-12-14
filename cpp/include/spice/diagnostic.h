@@ -45,6 +45,14 @@ enum class DiagnosticKind {
     BadValue,           // R, C, L: text that is not a value
     ConnectNodes,       // `.connect` without exactly two node names
     ParamNoValue,       // `.param a` or `.param a=`: skipped
+    // The kinds below come from the netlist build (netlist.h), not from
+    // the parser.
+    StrayCond,          // `.elseif`, `.else` or `.endif` with no open `.if`
+    AfterElse,          // `.elseif` or `.else` after the `.else` of its block
+    MissingEndif,       // an `.if` block with no `.endif`
+    DuplicateSubckt,    // a second definition of a subckt: it replaces the first
+    IncludeLimit,       // includes that nest or expand too much: skipped
+    CircularInclude,    // a file that includes itself, also through others
 };
 
 enum class Severity {

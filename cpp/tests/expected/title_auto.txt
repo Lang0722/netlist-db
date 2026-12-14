@@ -1,3 +1,403 @@
+=== cpp/tests/decks/bins.sp
+file "cpp/tests/decks/bins.sp"
+  title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=47 start=1802 lines=0
+  model 2:79:"nch.1" type=NMOS params=[2:90:"level"=#404b000000000000 2:99:"lmin"=#3eb0c6f7a0b5ed8d 2:109:"lmax"=#3ee4f8b588e368f1 2:119:"wmin"=#3eb0c6f7a0b5ed8d 2:129:"wmax"=#3f1a36e2eb1c432d]
+  model 3:146:"nch.2" type=NMOS params=[3:157:"level"=#404b000000000000 3:166:"lmin"=#3e8828c0be769dc1 3:178:"lmax"=#3eb0c6f7a0b5ed8d 3:188:"wmin"=#3eb0c6f7a0b5ed8d 3:198:"wmax"=#3f1a36e2eb1c432d]
+  model 4:215:"nch.3" type=NMOS params=[4:226:"level"=#404b000000000000 4:235:"lmin"=#3e8828c0be769dc1 4:247:"lmax"=#3eb0c6f7a0b5ed8d 4:257:"wmin"=#3e8d87247702c0d0 4:269:"wmax"=#3eb0c6f7a0b5ed8d]
+  model 5:286:"nch.4" type=NMOS params=[5:297:"level"=#404b000000000000 5:306:"lmin"=#3e6ad7f29abcaf48 5:316:"lmax"=#3e7ad7f29abcaf48 5:326:"wmin"=#3e7ad7f29abcaf48 5:336:"wmax"=#3f1a36e2eb1c432d]
+  model 6:353:"nch.5" type=NMOS params=[6:364:"level"=#404b000000000000 6:373:"lmin"=#3e7ad7f29abcaf48 6:383:"lmax"=#3e8828c0be769dc1 6:395:"wmin"=#3e7ad7f29abcaf48 6:405:"wmax"=#3f1a36e2eb1c432d]
+  model 8:465:"nmod" type=NMOS params=[8:475:"level"=#3ff0000000000000]
+  model 9:490:"nmod.1" type=NMOS params=[9:502:"level"=#3ff0000000000000]
+  model 11:573:"pch.1" type=PMOS params=[11:584:"lmin"='11:590:"lg/2"' 11:596:"lmax"='11:602:"lg*2"' 11:608:"wmin"=#0000000000000000 11:615:"wmax"=#3ff0000000000000]
+  model 12:629:"pch.2" type=PMOS params=[12:640:"lmin"='12:646:"lg*2"' 12:652:"lmax"=#3ff0000000000000 12:659:"wmin"=#0000000000000000 12:666:"wmax"=#3ff0000000000000]
+  model 14:712:"half.1" type=NMOS params=[14:724:"lmin"=#3e7ad7f29abcaf48 14:734:"lmax"=#3eb0c6f7a0b5ed8d]
+  model 16:793:"fin.1" type=NMOS params=[16:804:"level"=#4052000000000000 16:813:"lmin"=#3e45798ee2308c3a 16:823:"lmax"=#3e7ad7f29abcaf48 16:833:"nfinmin"=#3ff0000000000000 16:843:"nfinmax"=#4010000000000000]
+  model 17:860:"fin.2" type=NMOS params=[17:871:"level"=#4052000000000000 17:880:"lmin"=#3e45798ee2308c3a 17:890:"lmax"=#3e7ad7f29abcaf48 17:900:"nfinmin"=#4010000000000000 17:910:"nfinmax"=#4059000000000000]
+  model 19:949:"dio" type=D params=[19:955:"level"=#3ff0000000000000]
+  model 20:970:"dio.1" type=D params=[20:978:"lmin"=#0000000000000000 20:985:"lmax"=#3ff0000000000000 20:992:"wmin"=#0000000000000000 20:999:"wmax"=#3ff0000000000000]
+  param 22:1014:"lg"=#3e8828c0be769dc1
+  param 22:1023:"wn"='22:1027:"2*0.5u"'
+  elem M 23:1035:"M1" nodes=(23:1038:"d" 23:1040:"g" 23:1042:"s" 23:1044:"b") extra=() model=23:1046:"nch" pos=<> params=[23:1050:"l"='23:1052:"lg"' 23:1055:"w"='23:1057:"wn"']
+  elem M 24:1060:"M2" nodes=(24:1063:"d" 24:1065:"g" 24:1067:"s" 24:1069:"b") extra=() model=24:1071:"nch" pos=<> params=[24:1075:"l"=#3e8828c0be769dc1 24:1083:"w"=#3ea0c6f7a0b5ed8d]
+  elem M 25:1090:"M3" nodes=(25:1093:"d" 25:1095:"g" 25:1097:"s" 25:1099:"b") extra=() model=25:1101:"nch" pos=<> params=[25:1105:"l"=#3ec0c6f7a0b5ed8d 25:1110:"w"=#3ee4f8b588e368f1]
+  elem M 27:1172:"M4" nodes=(27:1175:"d" 27:1177:"g" 27:1179:"s" 27:1181:"b") extra=() model=27:1183:"nch" pos=<> params=[27:1187:"l"=#3e7ad7f29abcaf48 27:1194:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 28:1199:"M5" nodes=(28:1202:"d" 28:1204:"g" 28:1206:"s" 28:1208:"b") extra=() model=28:1210:"NCH" pos=<> params=[28:1214:"l"=#3eb0c6f7a0b5ed8d 28:1219:"w"=#3ea0c6f7a0b5ed8d]
+  elem M 29:1226:"M6" nodes=(29:1229:"d" 29:1231:"g" 29:1233:"s" 29:1235:"b") extra=() model=29:1237:"nmod" pos=<> params=[29:1242:"l"=#3eb0c6f7a0b5ed8d 29:1247:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 30:1252:"M7" nodes=(30:1255:"d" 30:1257:"g" 30:1259:"s" 30:1261:"b") extra=() model=30:1263:"nomodel" pos=<> params=[30:1271:"l"=#3eb0c6f7a0b5ed8d 30:1276:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 31:1281:"M8" nodes=(31:1284:"d" 31:1286:"g" 31:1288:"s" 31:1290:"b") extra=() model=31:1292:"nch" pos=<> params=[31:1296:"l"='31:1298:"lx"' 31:1301:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 32:1306:"M9" nodes=(32:1309:"d" 32:1311:"g" 32:1313:"s" 32:1315:"b") extra=() model=32:1317:"pch" pos=<> params=[32:1321:"l"='32:1323:"lg"' 32:1326:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 33:1331:"M10" nodes=(33:1335:"d" 33:1337:"g" 33:1339:"s" 33:1341:"b") extra=() model=33:1343:"pch" pos=<> params=[33:1347:"l"='33:1350:"lg*2"' 33:1356:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 34:1361:"M11" nodes=(34:1365:"d" 34:1367:"g" 34:1369:"s" 34:1371:"b") extra=() model=34:1373:"pch" pos=<> params=[34:1377:"l"='34:1380:"lg/4"' 34:1386:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 35:1391:"M12" nodes=(35:1395:"d" 35:1397:"g" 35:1399:"s" 35:1401:"b") extra=() model=35:1403:"half" pos=<> params=[35:1408:"l"=#3ea0c6f7a0b5ed8d 35:1415:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 36:1420:"M13" nodes=(36:1424:"d" 36:1426:"g" 36:1428:"s" 36:1430:"b") extra=() model=36:1432:"fin" pos=<> params=[36:1436:"l"=#3e55798ee2308c3a 36:1443:"nfin"=#4000000000000000]
+  elem M 37:1450:"M14" nodes=(37:1454:"d" 37:1456:"g" 37:1458:"s" 37:1460:"b") extra=() model=37:1462:"fin" pos=<> params=[37:1466:"l"=#3e55798ee2308c3a 37:1473:"nfin"=#4010000000000000]
+  elem M 38:1480:"M15" nodes=(38:1484:"d" 38:1486:"g" 38:1488:"s" 38:1490:"b") extra=() model=38:1492:"fin" pos=<> params=[38:1496:"l"=#3e55798ee2308c3a 38:1503:"nfin"=#4069000000000000]
+  elem M 39:1512:"M16" nodes=(39:1516:"d" 39:1518:"g" 39:1520:"s" 39:1522:"b") extra=() model=39:1524:"dio" pos=<> params=[39:1528:"l"=#3eb0c6f7a0b5ed8d 39:1533:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 41:1570:"M17" nodes=(41:1574:"d" 41:1576:"g" 41:1578:"s" 41:1580:"b") extra=() model=41:1582:"nch.3" pos=<> params=[41:1588:"l"=#3eb0c6f7a0b5ed8d 41:1593:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 43:1634:"M18" nodes=(43:1638:"d" 43:1640:"g" 43:1642:"s" 43:1644:"b") extra=() model=43:1646:"nch" pos=<> params=[43:1650:"l"=#3eb0c6f7a0b5ed8d 43:1672:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 44:1677:"M19" nodes=(44:1681:"d" 44:1683:"g" 44:1685:"s" 44:1687:"b") extra=() model=44:1689:"nch" pos=<> params=[44:1693:"l"=#3e8828c0be769dc1 44:1702:"w"=#3eb0c6f79de55a1c]
+  elem M 46:1771:"M20" nodes=(46:1775:"d" 46:1777:"g" 46:1779:"s" 46:1781:"b") extra=() model=46:1783:"nch" pos=<> params=[46:1787:"l"=#3eb0c6f7a0b5ed8d 46:1792:"w"=#3ec0c6f7a0b5ed8d 46:1797:"nf"=#4010000000000000]
+=== cpp/tests/decks/errors.sp
+file "cpp/tests/decks/errors.sp"
+  title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  model 2:79:"nch" type=NMOS params=[2:88:"level"=#404b000000000000]
+  subckt 3:105:"cell" ports=(3:110:"a" 3:112:"b") params=[] text=3:97+48
+    elem M 4:114:"M1" nodes=(4:117:"a" 4:119:"b" 4:121:"a" 4:123:"b") extra=() model=4:125:"nch" pos=<> params=[4:129:"l"=#3eb0c6f7a0b5ed8d 4:134:"w"=#3eb0c6f7a0b5ed8d]
+  ends
+  subckt 7:199:"twice" ports=(7:205:"a" 7:207:"b") params=[] text=7:191+49
+    elem M 8:209:"M1" nodes=(8:212:"a" 8:214:"b" 8:216:"a" 8:218:"b") extra=() model=8:220:"nch" pos=<> params=[8:224:"l"=#3eb0c6f7a0b5ed8d 8:229:"w"=#3eb0c6f7a0b5ed8d]
+  ends
+  subckt 10:248:"twice" ports=(10:254:"a" 10:256:"b") params=[] text=10:240+74
+    elem M 11:258:"M1" nodes=(11:261:"a" 11:263:"b" 11:265:"a" 11:267:"b") extra=() model=11:269:"nch" pos=<> params=[11:273:"l"=#3ec0c6f7a0b5ed8d 11:278:"w"=#3ec0c6f7a0b5ed8d]
+    elem M 12:283:"M2" nodes=(12:286:"a" 12:288:"b" 12:290:"a" 12:292:"b") extra=() model=12:294:"nch" pos=<> params=[12:298:"l"=#3ec0c6f7a0b5ed8d 12:303:"w"=#3ec0c6f7a0b5ed8d]
+  ends
+  subckt 15:374:"loop" ports=(15:379:"a" 15:381:"b") params=[] text=15:366+60
+    elem M 16:383:"M1" nodes=(16:386:"a" 16:388:"b" 16:390:"a" 16:392:"b") extra=() model=16:394:"nch" pos=<> params=[16:398:"l"=#3eb0c6f7a0b5ed8d 16:403:"w"=#3eb0c6f7a0b5ed8d]
+    elem X 17:408:"X1" nodes=(17:411:"a" 17:413:"b") subckt=17:415:"loop" params=[]
+  ends
+  subckt 19:434:"ping" ports=(19:439:"a" 19:441:"b") params=[] text=19:426+35
+    elem X 20:443:"X1" nodes=(20:446:"a" 20:448:"b") subckt=20:450:"pong" params=[]
+  ends
+  subckt 22:469:"pong" ports=(22:474:"a" 22:476:"b") params=[] text=22:461+60
+    elem M 23:478:"M1" nodes=(23:481:"a" 23:483:"b" 23:485:"a" 23:487:"b") extra=() model=23:489:"nch" pos=<> params=[23:493:"l"=#3eb0c6f7a0b5ed8d 23:498:"w"=#3eb0c6f7a0b5ed8d]
+    elem X 24:503:"X1" nodes=(24:506:"a" 24:508:"b") subckt=24:510:"ping" params=[]
+  ends
+  elem X 27:522:"X1" nodes=(27:525:"a" 27:527:"b") subckt=27:529:"cell" params=[]
+  elem X 28:534:"X2" nodes=(28:537:"a") subckt=28:539:"cell" params=[]
+  elem X 29:544:"X3" nodes=(29:547:"a" 29:549:"b" 29:551:"c") subckt=29:553:"cell" params=[]
+  elem X 30:558:"X4" nodes=(30:561:"a" 30:563:"b") subckt=30:565:"nowhere" params=[]
+  elem X 31:573:"X5" nodes=(31:576:"a" 31:578:"b") subckt=31:580:"twice" params=[]
+  elem X 32:586:"X6" nodes=(32:589:"a" 32:591:"b") subckt=32:593:"loop" params=[]
+  elem X 33:598:"X7" nodes=(33:601:"a" 33:603:"b") subckt=33:605:"ping" params=[]
+  elem M 35:625:"M1" nodes=(35:628:"d" 35:630:"g" 35:632:"s" 35:634:"b") extra=() model=35:636:"nch" pos=<> params=[35:640:"l"=#3eb0c6f7a0b5ed8d 35:645:"w"=#3eb0c6f7a0b5ed8d]
+  cond else pos=37:651
+  elem M 38:657:"M2" nodes=(38:660:"d" 38:662:"g" 38:664:"s" 38:666:"b") extra=() model=38:668:"nch" pos=<> params=[38:672:"l"=#3eb0c6f7a0b5ed8d 38:677:"w"=#3eb0c6f7a0b5ed8d]
+  cond endif pos=39:682
+  cond if 40:694:"1" pos=40:689
+  elem M 41:697:"M3" nodes=(41:700:"d" 41:702:"g" 41:704:"s" 41:706:"b") extra=() model=41:708:"nch" pos=<> params=[41:712:"l"=#3eb0c6f7a0b5ed8d 41:717:"w"=#3eb0c6f7a0b5ed8d]
+  cond else pos=42:722
+  cond elseif 43:737:"1" pos=43:728
+  elem M 44:740:"M4" nodes=(44:743:"d" 44:745:"g" 44:747:"s" 44:749:"b") extra=() model=44:751:"nch" pos=<> params=[44:755:"l"=#3eb0c6f7a0b5ed8d 44:760:"w"=#3eb0c6f7a0b5ed8d]
+  cond else pos=45:765
+  elem M 46:771:"M5" nodes=(46:774:"d" 46:776:"g" 46:778:"s" 46:780:"b") extra=() model=46:782:"nch" pos=<> params=[46:786:"l"=#3eb0c6f7a0b5ed8d 46:791:"w"=#3eb0c6f7a0b5ed8d]
+  cond if 47:801:"1" pos=47:796
+  elem M 48:804:"M6" nodes=(48:807:"d" 48:809:"g" 48:811:"s" 48:813:"b") extra=() model=48:815:"nch" pos=<> params=[48:819:"l"=#3eb0c6f7a0b5ed8d 48:824:"w"=#3eb0c6f7a0b5ed8d]
+  diag TrailingText error pos=34:610 at=34:623+0 "text after the end of the statement"
+=== cpp/tests/decks/hierarchy.sp
+file "cpp/tests/decks/hierarchy.sp"
+  title-line skipped=true line=1:0+44 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=45 start=1324 lines=0
+  param 2:52:"dxln"=#0000000000000000
+  param 2:59:"wtop"=#3ec92a737110e454
+  model 3:74:"nch.1" type=NMOS params=[3:85:"lmin"=#3e7ad7f29abcaf48 3:95:"lmax"=#3eb0c6f7a0b5ed8d 3:105:"wmin"=#3e7ad7f29abcaf48 3:115:"wmax"=#3f1a36e2eb1c432d]
+  model 4:132:"nch.2" type=NMOS params=[4:143:"lmin"=#3eb0c6f7a0b5ed8d 4:153:"lmax"=#3f1a36e2eb1c432d 4:163:"wmin"=#3e7ad7f29abcaf48 4:173:"wmax"=#3f1a36e2eb1c432d]
+  subckt 8:300:"nch_mac" ports=(8:308:"d" 8:310:"g" 8:312:"s" 8:314:"b") params=[8:316:"l"=#3eb0c6f7a0b5ed8d 8:321:"w"=#3eb0c6f7a0b5ed8d 8:326:"nf"=#3ff0000000000000 8:331:"mismatch"=#0000000000000000] text=8:292+277
+    param 9:349:"dlmis"='9:356:"1e-9*mismatch"'
+    elem M 10:371:"MAIN" nodes=(10:376:"d" 10:378:"g" 10:380:"s" 10:382:"b") extra=() model=10:384:"nch" pos=<> params=[10:388:"l"='10:390:"l"' 10:392:"w"='10:394:"w"' 10:396:"nf"='10:399:"nf"']
+    model 11:409:"nch.1" type=NMOS params=[11:420:"lmin"='11:426:"1e-7-(dxln+dlmis)"' 11:445:"lmax"='11:451:"5e-7-(dxln+dlmis)"' 11:470:"wmin"=#3e7ad7f29abcaf48 11:480:"wmax"=#3ee4f8b588e368f1]
+    model 12:497:"nch.2" type=NMOS params=[12:508:"lmin"='12:514:"5e-7-(dxln+dlmis)"' 12:533:"lmax"=#3ee4f8b588e368f1 12:543:"wmin"=#3e7ad7f29abcaf48 12:553:"wmax"=#3ee4f8b588e368f1]
+  ends
+  subckt 15:578:"inv" ports=(15:582:"in" 15:585:"out" 15:589:"vdd" 15:593:"vss") params=[15:597:"wn"=#3eb0c6f7a0b5ed8d 15:603:"ln"=#3e8ad7f29abcaf48] text=15:570+166
+    elem X 16:611:"XN" nodes=(16:614:"out" 16:618:"in" 16:621:"vss" 16:625:"vss") subckt=16:629:"nch_mac" params=[16:637:"l"='16:639:"ln"' 16:642:"w"='16:644:"wn"']
+    elem X 17:647:"XP" nodes=(17:650:"out" 17:654:"in" 17:657:"vdd" 17:661:"vdd") subckt=17:665:"nch_mac" params=[17:673:"l"='17:676:"ln*4"' 17:682:"w"='17:685:"wn*2"' 17:691:"nf"=#4000000000000000]
+    elem M 18:696:"M1" nodes=(18:699:"out" 18:703:"in" 18:706:"vss" 18:710:"vss") extra=() model=18:714:"nch" pos=<> params=[18:718:"l"='18:720:"ln"' 18:723:"w"='18:725:"wtop"']
+  ends
+  subckt 21:745:"buf" ports=(21:749:"in" 21:752:"out" 21:756:"vdd" 21:760:"vss") params=[21:764:"size"=#3ff0000000000000] text=21:737+215
+    elem X 22:771:"X1" nodes=(22:774:"in" 22:777:"mid" 22:781:"vdd" 22:785:"vss") subckt=22:789:"inv" params=[22:793:"wn"='22:797:"1u*size"']
+    elem X 23:806:"X2" nodes=(23:809:"mid" 23:813:"out" 23:817:"vdd" 23:821:"vss") subckt=23:825:"inv" params=[23:829:"wn"='23:833:"2u*size"' 23:842:"ln"=#3ea0c6f7a0b5ed8d]
+    elem X 25:919:"X3" nodes=(25:922:"mid" 25:926:"out" 25:930:"vdd" 25:934:"vss") subckt=25:938:"inv" params=[25:942:"m"=#4010000000000000]
+  ends
+  elem X 28:953:"X1" nodes=(28:956:"a" 28:958:"b" 28:960:"vdd" 28:964:"vss") subckt=28:968:"inv" params=[]
+  elem X 29:972:"X2" nodes=(29:975:"a" 29:977:"b" 29:979:"vdd" 29:983:"vss") subckt=29:987:"inv" params=[29:991:"wn"=#3ed0c6f7a0b5ed8d 29:997:"ln"=#3eb0c6f7a0b5ed8d]
+  elem X 30:1003:"X3" nodes=(30:1006:"a" 30:1008:"b" 30:1010:"vdd" 30:1014:"vss") subckt=30:1018:"buf" params=[]
+  elem X 31:1022:"X4" nodes=(31:1025:"a" 31:1027:"b" 31:1029:"vdd" 31:1033:"vss") subckt=31:1037:"buf" params=[31:1041:"size"=#4008000000000000]
+  elem X 32:1048:"X5" nodes=(32:1051:"a" 32:1053:"b" 32:1055:"vdd" 32:1059:"vss") subckt=32:1063:"nch_mac" params=[32:1071:"l"=#3ea0c6f7a0b5ed8d 32:1078:"mismatch"=#3ff0000000000000]
+  elem X 33:1089:"X6" nodes=(33:1092:"a" 33:1094:"b" 33:1096:"vdd" 33:1100:"vss") subckt=33:1104:"nch_mac" params=[33:1112:"l"=#3ea0c6f7a0b5ed8d 33:1119:"mismatch"=#bff0000000000000]
+  elem M 34:1131:"M1" nodes=(34:1134:"a" 34:1136:"b" 34:1138:"vss" 34:1142:"vss") extra=() model=34:1146:"nch" pos=<> params=[34:1150:"l"=#3ea0c6f7a0b5ed8d 34:1157:"w"='34:1159:"wtop"']
+  subckt 37:1220:"outer" ports=(37:1226:"a" 37:1228:"b") params=[] text=37:1212+86
+    subckt 38:1238:"inner" ports=(38:1244:"a" 38:1246:"b") params=[] text=38:1230+49
+      elem M 39:1248:"M1" nodes=(39:1251:"a" 39:1253:"b" 39:1255:"a" 39:1257:"b") extra=() model=39:1259:"nch" pos=<> params=[39:1263:"l"=#3ec0c6f7a0b5ed8d 39:1268:"w"=#3eb0c6f7a0b5ed8d]
+    ends
+    elem X 41:1279:"X1" nodes=(41:1282:"a" 41:1284:"b") subckt=41:1286:"inner" params=[]
+  ends
+  elem X 43:1298:"X7" nodes=(43:1301:"a" 43:1303:"b") subckt=43:1305:"outer" params=[]
+  elem X 44:1311:"X8" nodes=(44:1314:"a" 44:1316:"b") subckt=44:1318:"inner" params=[]
+=== cpp/tests/decks/if_blocks.sp
+file "cpp/tests/decks/if_blocks.sp"
+  title-line skipped=true line=1:0+75 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=64 start=1145 lines=0
+  param 2:83:"corner"=#4000000000000000
+  param 2:92:"wide"=#3ff0000000000000
+  model 3:106:"nch" type=NMOS params=[3:115:"level"=#404b000000000000]
+  model 4:131:"pch" type=PMOS params=[4:140:"level"=#404b000000000000]
+  cond if 6:155:"corner == 1" pos=6:150
+  elem M 7:168:"M1" nodes=(7:171:"d" 7:173:"g" 7:175:"s" 7:177:"b") extra=() model=7:179:"nch" pos=<> params=[7:183:"l"=#3eb0c6f7a0b5ed8d 7:188:"w"=#3eb0c6f7a0b5ed8d]
+  cond elseif 8:202:"corner == 2" pos=8:193
+  elem M 9:215:"M2" nodes=(9:218:"d" 9:220:"g" 9:222:"s" 9:224:"b") extra=() model=9:226:"nch" pos=<> params=[9:230:"l"=#3ec0c6f7a0b5ed8d 9:235:"w"=#3ec0c6f7a0b5ed8d]
+  param 10:247:"lg"=#3e8ad7f29abcaf48
+  cond if 11:262:"wide" pos=11:257
+  elem M 12:268:"M3" nodes=(12:271:"d" 12:273:"g" 12:275:"s" 12:277:"b") extra=() model=12:279:"pch" pos=<> params=[12:283:"l"='12:285:"lg"' 12:288:"w"=#3ee4f8b588e368f1]
+  cond else pos=13:296
+  elem M 14:302:"M4" nodes=(14:305:"d" 14:307:"g" 14:309:"s" 14:311:"b") extra=() model=14:313:"pch" pos=<> params=[14:317:"l"='14:319:"lg"' 14:322:"w"=#3eb0c6f7a0b5ed8d]
+  cond endif pos=15:329
+  cond else pos=16:336
+  elem M 17:342:"M5" nodes=(17:345:"d" 17:347:"g" 17:349:"s" 17:351:"b") extra=() model=17:353:"nch" pos=<> params=[17:357:"l"=#3ec92a737110e454 17:362:"w"=#3ec92a737110e454]
+  cond endif pos=18:367
+  cond if 21:422:"wide > 0" pos=21:417
+  param 22:439:"wsel"=#3edd5c31593e5fb7
+  model 23:454:"sel" type=NMOS params=[23:463:"level"=#3ff0000000000000]
+  cond else pos=24:471
+  param 25:484:"wsel"=#3eb0c6f7a0b5ed8d
+  cond endif pos=26:492
+  elem M 27:499:"M6" nodes=(27:502:"d" 27:504:"g" 27:506:"s" 27:508:"b") extra=() model=27:510:"sel" pos=<> params=[27:514:"l"='27:516:"lg"' 27:519:"w"='27:521:"wsel"']
+  subckt 30:594:"cell" ports=(30:599:"a" 30:601:"b") params=[30:603:"fast"=#0000000000000000] text=30:586+108
+    cond if 31:615:"fast" pos=31:610
+    elem M 32:621:"M1" nodes=(32:624:"a" 32:626:"b" 32:628:"a" 32:630:"b") extra=() model=32:632:"nch" pos=<> params=[32:636:"l"=#3e7ad7f29abcaf48 32:643:"w"=#3eb0c6f7a0b5ed8d]
+    cond else pos=33:648
+    elem M 34:654:"M1" nodes=(34:657:"a" 34:659:"b" 34:661:"a" 34:663:"b") extra=() model=34:665:"pch" pos=<> params=[34:669:"l"=#3e7ad7f29abcaf48 34:676:"w"=#3eb0c6f7a0b5ed8d]
+    cond endif pos=35:681
+  ends
+  elem X 37:694:"X1" nodes=(37:697:"a" 37:699:"b") subckt=37:701:"cell" params=[]
+  elem X 38:706:"X2" nodes=(38:709:"a" 38:711:"b") subckt=38:713:"cell" params=[38:718:"fast"=#3ff0000000000000]
+  elem X 39:725:"X3" nodes=(39:728:"a" 39:730:"b") subckt=39:732:"cell" params=[39:737:"fast"='39:743:"corner-2"']
+  cond if 42:829:"nowhere > 1" pos=42:824
+  elem M 43:842:"M7" nodes=(43:845:"d" 43:847:"g" 43:849:"s" 43:851:"b") extra=() model=43:853:"nch" pos=<> params=[43:857:"l"=#3eb0c6f7a0b5ed8d 43:862:"w"=#3eb0c6f7a0b5ed8d]
+  cond else pos=44:867
+  elem M 45:873:"M8" nodes=(45:876:"d" 45:878:"g" 45:880:"s" 45:882:"b") extra=() model=45:884:"nch" pos=<> params=[45:888:"l"=#3eb0c6f7a0b5ed8d 45:893:"w"=#3eb0c6f7a0b5ed8d]
+  cond endif pos=46:898
+  cond if 49:929:"corner == 5" pos=49:924
+  elem M 50:942:"M9" nodes=(50:945:"d" 50:947:"g" 50:949:"s" 50:951:"b") extra=() model=50:953:"nch" pos=<> params=[50:957:"l"=#3eb0c6f7a0b5ed8d 50:962:"w"=#3eb0c6f7a0b5ed8d]
+  cond endif pos=51:967
+  cond if 54:1011:"corner == 2" pos=54:1006
+  subckt 55:1032:"pick" ports=(55:1037:"a" 55:1039:"b") params=[] text=55:1024+48
+    elem M 56:1041:"M1" nodes=(56:1044:"a" 56:1046:"b" 56:1048:"a" 56:1050:"b") extra=() model=56:1052:"nch" pos=<> params=[56:1056:"l"=#3eb0c6f7a0b5ed8d 56:1061:"w"=#3eb0c6f7a0b5ed8d]
+  ends
+  cond else pos=58:1072
+  subckt 59:1086:"pick" ports=(59:1091:"a" 59:1093:"b") params=[] text=59:1078+48
+    elem M 60:1095:"M1" nodes=(60:1098:"a" 60:1100:"b" 60:1102:"a" 60:1104:"b") extra=() model=60:1106:"pch" pos=<> params=[60:1110:"l"=#3eb0c6f7a0b5ed8d 60:1115:"w"=#3eb0c6f7a0b5ed8d]
+  ends
+  cond endif pos=62:1126
+  elem X 63:1133:"X4" nodes=(63:1136:"a" 63:1138:"b") subckt=63:1140:"pick" params=[]
+=== cpp/tests/decks/library.sp
+file "cpp/tests/decks/library.sp"
+  title-line skipped=true line=1:0+70 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  param 3:104:"wtop"=#3ec92a737110e454
+  model 4:119:"nch.1" type=NMOS params=[4:130:"lmin"=#3e7ad7f29abcaf48 4:140:"lmax"=#3eb0c6f7a0b5ed8d 4:150:"wmin"=#3e7ad7f29abcaf48 4:160:"wmax"=#3f1a36e2eb1c432d]
+  model 5:177:"nch.2" type=NMOS params=[5:188:"lmin"=#3eb0c6f7a0b5ed8d 5:198:"lmax"=#3f1a36e2eb1c432d 5:208:"wmin"=#3e7ad7f29abcaf48 5:218:"wmax"=#3f1a36e2eb1c432d]
+  subckt 6:236:"inv" ports=(6:240:"in" 6:243:"out") params=[6:247:"wn"=#3eb0c6f7a0b5ed8d 6:253:"ln"=#3e8ad7f29abcaf48] text=6:228+102
+    elem M 7:261:"M1" nodes=(7:264:"out" 7:268:"in" 7:271:"0" 7:273:"0") extra=() model=7:275:"nch" pos=<> params=[7:279:"l"='7:281:"ln"' 7:284:"w"='7:286:"wn"']
+    elem M 8:289:"M2" nodes=(8:292:"out" 8:296:"in" 8:299:"1" 8:301:"1") extra=() model=8:303:"nch" pos=<> params=[8:307:"l"='8:310:"ln*10"' 8:317:"w"='8:319:"wtop"']
+  ends
+  subckt 10:338:"buf" ports=(10:342:"in" 10:345:"out") params=[10:349:"size"=#4000000000000000] text=10:330+80
+    elem X 11:356:"X1" nodes=(11:359:"in" 11:362:"mid") subckt=11:366:"inv" params=[11:370:"wn"='11:374:"1u*size"']
+    elem X 12:383:"X2" nodes=(12:386:"mid" 12:390:"out") subckt=12:394:"inv" params=[12:398:"ln"=#3ec92a737110e454]
+  ends
+  subckt 14:418:"broken" ports=(14:425:"in" 14:428:"out") params=[] text=14:410+79
+    elem M 15:432:"M1" nodes=(15:435:"out" 15:439:"in" 15:442:"0" 15:444:"0") extra=() model=15:446:"nch" pos=<> params=[15:450:"l"='15:452:"nowhere"' 15:460:"w"=#3eb0c6f7a0b5ed8d]
+    elem X 16:465:"X1" nodes=(16:468:"in" 16:471:"out") subckt=16:475:"missing" params=[]
+  ends
+=== cpp/tests/decks/mos_lines.sp
+file "cpp/tests/decks/mos_lines.sp"
+  title-line skipped=true line=1:0+29 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=50 start=1366 lines=0
+  option 2:38:"scale"=#3ff0000000000000
+  option 2:46:"defl"=#3ec92a737110e454
+  option 2:54:"defw"=#3ed0c6f7a0b5ed8d
+  model 3:69:"nch" type=NMOS params=[3:78:"level"=#404b000000000000]
+  param 4:94:"lg"=#3ea0c6f7a0b5ed8d
+  param 4:102:"wn"=#3ec0c6f7a0b5ed8d
+  elem M 7:144:"M1" nodes=(7:147:"d" 7:149:"g" 7:151:"s" 7:153:"b") extra=() model=7:155:"nch" pos=<7:159:"1u":#3eb0c6f7a0b5ed8d 7:162:"2u":#3ec0c6f7a0b5ed8d> params=[]
+  elem M 8:165:"M2" nodes=(8:168:"d" 8:170:"g" 8:172:"s" 8:174:"b") extra=() model=8:176:"nch" pos=<> params=[8:180:"l"=#3eb0c6f7a0b5ed8d 8:185:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 9:190:"M3" nodes=(9:193:"d" 9:195:"g" 9:197:"s" 9:199:"b") extra=() model=9:201:"nch" pos=<9:205:"1u":#3eb0c6f7a0b5ed8d> params=[9:208:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 10:213:"M4" nodes=(10:216:"d" 10:218:"g" 10:220:"s" 10:222:"b") extra=() model=10:224:"nch" pos=<> params=[10:228:"W"=#3ec0c6f7a0b5ed8d 10:233:"L"=#3eb0c6f7a0b5ed8d]
+  elem M 11:238:"M5" nodes=(11:241:"d" 11:243:"g" 11:245:"s" 11:247:"b") extra=(11:249:"nch" 11:253:"lg") model=11:256:"wn" pos=<> params=[]
+  elem M 12:259:"M6" nodes=(12:262:"d" 12:264:"g" 12:266:"s" 12:268:"b") extra=() model=12:270:"nch" pos=<12:274:"'lg*2'":'12:275:"lg*2"' 12:281:"'wn/2'":'12:282:"wn/2"'> params=[]
+  elem M 13:288:"M7" nodes=(13:291:"d" 13:293:"g" 13:295:"s" 13:297:"b") extra=() model=13:299:"nch" pos=<13:303:"1u":#3eb0c6f7a0b5ed8d> params=[]
+  elem M 15:335:"M8" nodes=(15:338:"d" 15:340:"g" 15:342:"s" 15:344:"b") extra=() model=15:346:"nch" pos=<> params=[]
+  elem M 17:384:"M9" nodes=(17:387:"d" 17:389:"g" 17:391:"s") extra=() model=17:393:"nch" pos=<> params=[17:397:"l"=#3eb0c6f7a0b5ed8d 17:402:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 18:407:"M10" nodes=(18:411:"d" 18:413:"g" 18:415:"s" 18:417:"b") extra=(18:419:"e") model=18:421:"nch" pos=<> params=[18:425:"l"=#3eb0c6f7a0b5ed8d 18:430:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 19:435:"M11" nodes=(19:439:"d" 19:441:"g" 19:443:"s" 19:445:"b") extra=(19:447:"e" 19:449:"f" 19:451:"g2") model=19:454:"nch" pos=<> params=[19:458:"l"=#3eb0c6f7a0b5ed8d 19:463:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 20:468:"M12" nodes=(20:472:"d" 20:474:"g" 20:476:"s" 20:478:"b") extra=(20:480:"e" 20:482:"f" 20:484:"g" 20:486:"h") model=20:488:"nch" pos=<> params=[20:492:"l"=#3eb0c6f7a0b5ed8d 20:497:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 22:562:"M13" nodes=(22:566:"d" 22:568:"g" 22:570:"s" 22:572:"b") extra=(22:574:"5") model=22:576:"nch" pos=<> params=[22:580:"l"=#3eb0c6f7a0b5ed8d 22:585:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 25:642:"M15" nodes=(25:646:"d" 25:648:"g" 25:650:"s" 25:652:"b") extra=() model=25:654:"nch" pos=<> params=[25:658:"l"=#3eb0c6f7a0b5ed8d 25:663:"w"=#3ee0c6f7a0b5ed8d 25:668:"nf"=#4010000000000000]
+  elem M 26:673:"M16" nodes=(26:677:"d" 26:679:"g" 26:681:"s" 26:683:"b") extra=() model=26:685:"nch" pos=<> params=[26:689:"l"=#3eb0c6f7a0b5ed8d 26:694:"w"=#3ee0c6f7a0b5ed8d 26:699:"nf"=#4010000000000000 26:704:"m"=#4000000000000000]
+  elem M 27:708:"M17" nodes=(27:712:"d" 27:714:"g" 27:716:"s" 27:718:"b") extra=() model=27:720:"nch" pos=<> params=[27:724:"l"=#3eb0c6f7a0b5ed8d 27:729:"w"=#3ee0c6f7a0b5ed8d 27:734:"nf"='27:738:"2*2"' 27:743:"ad"=#3d719799812dea11 27:749:"as"=#3d719799812dea11]
+  elem M 28:755:"M18" nodes=(28:759:"d" 28:761:"g" 28:763:"s" 28:765:"b") extra=() model=28:767:"nch" pos=<> params=[28:771:"l"=#3eb0c6f7a0b5ed8d 28:776:"w"=#3ee0c6f7a0b5ed8d 28:781:"wnflag"=#0000000000000000 28:790:"nf"=#4010000000000000]
+  elem M 29:795:"M19" nodes=(29:799:"d" 29:801:"g" 29:803:"s" 29:805:"b") extra=() model=29:807:"nch" pos=<> params=[29:811:"l"=#3eb0c6f7a0b5ed8d 29:816:"w"=#3ee0c6f7a0b5ed8d 29:821:"wnflag"=#3ff0000000000000 29:830:"nf"=#4010000000000000]
+  elem M 31:860:"M20" nodes=(31:864:"d" 31:866:"g" 31:868:"s" 31:870:"b") extra=() model=31:872:"nch" pos=<31:886:"":'31:886:""' 31:886:"":'31:886:""' 31:886:"OFF":'31:886:"OFF"'> params=[31:876:"l"=#3eb0c6f7a0b5ed8d 31:881:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 32:890:"M21" nodes=(32:894:"d" 32:896:"g" 32:898:"s" 32:900:"b") extra=() model=32:902:"nch" pos=<32:906:"OFF":'32:906:"OFF"'> params=[32:910:"l"=#3eb0c6f7a0b5ed8d 32:915:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 34:942:"M22" nodes=(34:946:"d" 34:948:"g" 34:950:"s" 34:952:"b") extra=() model=34:954:"nch" pos=<> params=[35:960:"l"=#3eb0c6f7a0b5ed8d 36:967:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 38:996:"M23" nodes=(38:1000:"d" 38:1002:"g" 38:1004:"s" 38:1006:"b") extra=() model=38:1008:"nch" pos=<> params=[38:1012:"l"=#0000000000000000 38:1016:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 39:1021:"M24" nodes=(39:1025:"d" 39:1027:"g" 39:1029:"s" 39:1031:"b") extra=() model=39:1033:"nch" pos=<> params=[39:1037:"l"=#3eb0c6f7a0b5ed8d 39:1042:"w"=#bec0c6f7a0b5ed8d]
+  elem M 40:1048:"M25" nodes=(40:1052:"d" 40:1054:"g" 40:1056:"s" 40:1058:"b") extra=() model=40:1060:"nch" pos=<> params=[40:1064:"l"=#3eb0c6f7a0b5ed8d 40:1069:"w"=#3ec0c6f7a0b5ed8d 40:1074:"m"=#bff0000000000000]
+  elem M 42:1112:"M26" nodes=(42:1116:"d" 42:1118:"g" 42:1120:"s" 42:1122:"b") extra=() model=42:1124:"nch" pos=<> params=[42:1128:"l"=#3eb0c6f7a0b5ed8d 42:1133:"w"=#3ec0c6f7a0b5ed8d 42:1138:"nf"=#0000000000000000]
+  elem M 43:1143:"M27" nodes=(43:1147:"d" 43:1149:"g" 43:1151:"s" 43:1153:"b") extra=() model=43:1155:"nch" pos=<> params=[43:1159:"l"=#3eb0c6f7a0b5ed8d 43:1164:"w"=#3ec0c6f7a0b5ed8d 43:1169:"nf"=#4004000000000000]
+  elem M 45:1209:"M28" nodes=(45:1213:"d" 45:1215:"g" 45:1217:"s" 45:1219:"b") extra=() model=45:1221:"nch" pos=<> params=[45:1225:"l"='45:1228:"lg*"' 45:1233:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 46:1238:"M29" nodes=(46:1242:"d" 46:1244:"g" 46:1246:"s" 46:1248:"b") extra=() model=46:1250:"nch" pos=<> params=[46:1254:"l"='46:1256:"nowhere"' 46:1264:"w"=#3ec0c6f7a0b5ed8d]
+  elem M 47:1269:"M30" nodes=(47:1273:"d" 47:1275:"g" 47:1277:"s" 47:1279:"b") extra=() model=47:1281:"nch" pos=<> params=[47:1285:"l"=#3eb0c6f7a0b5ed8d 47:1290:"w"='47:1293:"f(2)"']
+  elem M 49:1335:"M31" nodes=(49:1339:"d" 49:1341:"g" 49:1343:"s" 49:1345:"b") extra=() model=49:1347:"nch" pos=<> params=[49:1351:"l"=#3eb0c6f7a0b5ed8d 49:1356:"l"=#3ec0c6f7a0b5ed8d 49:1361:"w"=#3ec0c6f7a0b5ed8d]
+  diag DigitFirstModel error pos=23:590 at=23:602+6 "a MOSFET line has `2n7002` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
+=== cpp/tests/decks/options.sp
+file "cpp/tests/decks/options.sp"
+  title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=17 start=478 lines=0
+  option 2:68:"scale"=#3eb0c6f7a0b5ed8d
+  option 2:79:"scalm"=#3fe0000000000000
+  option 3:97:"wl"=-
+  option 4:108:"wnflag"=#0000000000000000
+  model 5:124:"nch.1" type=NMOS params=[5:135:"lmin"=#3e8ad7f29abcaf48 5:145:"lmax"=#3ec0c6f7a0b5ed8d 5:155:"wmin"=#3e8ad7f29abcaf48 5:165:"wmax"=#3f2a36e2eb1c432d]
+  model 6:182:"nch.2" type=NMOS params=[6:193:"lmin"=#3ec0c6f7a0b5ed8d 6:203:"lmax"=#3f2a36e2eb1c432d 6:213:"wmin"=#3e8ad7f29abcaf48 6:223:"wmax"=#3f2a36e2eb1c432d]
+  elem M 8:284:"M1" nodes=(8:287:"d" 8:289:"g" 8:291:"s" 8:293:"b") extra=() model=8:295:"nch" pos=<8:299:"2":#4000000000000000 8:301:"0.5":#3fe0000000000000> params=[]
+  elem M 9:305:"M2" nodes=(9:308:"d" 9:310:"g" 9:312:"s" 9:314:"b") extra=() model=9:316:"nch" pos=<> params=[9:320:"l"=#3fe0000000000000 9:326:"w"=#4000000000000000]
+  elem M 10:330:"M3" nodes=(10:333:"d" 10:335:"g" 10:337:"s" 10:339:"b") extra=() model=10:341:"nch" pos=<> params=[10:345:"l"=#3ff0000000000000 10:349:"w"=#4000000000000000]
+  elem M 11:353:"M4" nodes=(11:356:"d" 11:358:"g" 11:360:"s" 11:362:"b") extra=() model=11:364:"nch" pos=<> params=[11:368:"l"=#3ff8000000000000 11:374:"w"=#4020000000000000 11:378:"nf"=#4010000000000000]
+  elem M 12:383:"M5" nodes=(12:386:"d" 12:388:"g" 12:390:"s" 12:392:"b") extra=() model=12:394:"nch" pos=<> params=[12:398:"l"=#3ff8000000000000 12:404:"w"=#4020000000000000 12:408:"nf"=#4010000000000000 12:413:"wnflag"=#3ff0000000000000]
+  subckt 13:430:"cell" ports=(13:435:"a" 13:437:"b") params=[] text=13:422+44
+    elem M 14:439:"M1" nodes=(14:442:"a" 14:444:"b" 14:446:"a" 14:448:"b") extra=() model=14:450:"nch" pos=<14:454:"4":#4010000000000000 14:456:"0.9":#3feccccccccccccd> params=[]
+  ends
+  elem X 16:466:"X1" nodes=(16:469:"a" 16:471:"b") subckt=16:473:"cell" params=[]
+=== cpp/tests/decks/parhier_global.sp
+file "cpp/tests/decks/parhier_global.sp"
+  title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=38 start=802 lines=0
+  option 2:69:"parhier"='2:77:"global"'
+  model 3:91:"nch.1" type=NMOS params=[3:102:"lmin"=#3e7ad7f29abcaf48 3:112:"lmax"=#3eb0c6f7a0b5ed8d 3:122:"wmin"=#3e7ad7f29abcaf48 3:132:"wmax"=#3f1a36e2eb1c432d]
+  model 4:149:"nch.2" type=NMOS params=[4:160:"lmin"=#3eb0c6f7a0b5ed8d 4:170:"lmax"=#3f1a36e2eb1c432d 4:180:"wmin"=#3e7ad7f29abcaf48 4:190:"wmax"=#3f1a36e2eb1c432d]
+  param 5:207:"l"=#3ec0c6f7a0b5ed8d
+  param 5:212:"w"=#3ed4f8b588e368f1
+  param 5:217:"k"=#3ec92a737110e454
+  subckt 8:301:"cell" ports=(8:306:"a" 8:308:"b") params=[8:310:"l"=#3ea0c6f7a0b5ed8d 8:317:"w"=#3eb0c6f7a0b5ed8d] text=8:293+58
+    elem M 9:322:"M1" nodes=(9:325:"a" 9:327:"b" 9:329:"a" 9:331:"b") extra=() model=9:333:"nch" pos=<> params=[9:337:"l"='9:339:"l"' 9:341:"w"='9:343:"w"']
+  ends
+  elem X 11:351:"X1" nodes=(11:354:"a" 11:356:"b") subckt=11:358:"cell" params=[]
+  elem X 12:363:"X2" nodes=(12:366:"a" 12:368:"b") subckt=12:370:"cell" params=[12:375:"l"=#3e8ad7f29abcaf48]
+  elem X 13:382:"X3" nodes=(13:385:"a" 13:387:"b") subckt=13:389:"cell" params=[13:394:"w"='13:396:"k"']
+  subckt 16:439:"body" ports=(16:444:"a" 16:446:"b") params=[] text=16:431+60
+    param 17:455:"l"=#3e9421f5f40d8376
+    elem M 18:462:"M1" nodes=(18:465:"a" 18:467:"b" 18:469:"a" 18:471:"b") extra=() model=18:473:"nch" pos=<> params=[18:477:"l"='18:479:"l"' 18:481:"w"='18:483:"w"']
+  ends
+  elem X 20:491:"X4" nodes=(20:494:"a" 20:496:"b") subckt=20:498:"body" params=[]
+  elem X 21:503:"X5" nodes=(21:506:"a" 21:508:"b") subckt=21:510:"body" params=[21:515:"l"=#3ed0c6f7a0b5ed8d]
+  subckt 24:576:"mid" ports=(24:580:"a" 24:582:"b") params=[24:584:"l"=#3e9ad7f29abcaf48] text=24:568+57
+    elem X 25:591:"X1" nodes=(25:594:"a" 25:596:"b") subckt=25:598:"cell" params=[25:603:"l"='25:605:"l"']
+    elem X 26:607:"X2" nodes=(26:610:"a" 26:612:"b") subckt=26:614:"cell" params=[]
+  ends
+  elem X 28:625:"X6" nodes=(28:628:"a" 28:630:"b") subckt=28:632:"mid" params=[]
+  elem X 29:636:"X7" nodes=(29:639:"a" 29:641:"b") subckt=29:643:"mid" params=[29:647:"l"=#3ec92a737110e454]
+  subckt 32:717:"same" ports=(32:722:"a" 32:724:"b") params=[] text=32:709+64
+    param 33:733:"k"='33:736:"k*2"'
+    elem M 34:741:"M1" nodes=(34:744:"a" 34:746:"b" 34:748:"a" 34:750:"b") extra=() model=34:752:"nch" pos=<> params=[34:756:"l"=#3ea0c6f7a0b5ed8d 34:763:"w"='34:765:"k"']
+  ends
+  elem X 36:773:"X8" nodes=(36:776:"a" 36:778:"b") subckt=36:780:"same" params=[]
+  elem X 37:785:"X9" nodes=(37:788:"a" 37:790:"b") subckt=37:792:"same" params=[37:797:"k"=#3eb0c6f7a0b5ed8d]
+=== cpp/tests/decks/parhier_local.sp
+file "cpp/tests/decks/parhier_local.sp"
+  title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=38 start=800 lines=0
+  option 2:68:"parhier"='2:76:"local"'
+  model 3:89:"nch.1" type=NMOS params=[3:100:"lmin"=#3e7ad7f29abcaf48 3:110:"lmax"=#3eb0c6f7a0b5ed8d 3:120:"wmin"=#3e7ad7f29abcaf48 3:130:"wmax"=#3f1a36e2eb1c432d]
+  model 4:147:"nch.2" type=NMOS params=[4:158:"lmin"=#3eb0c6f7a0b5ed8d 4:168:"lmax"=#3f1a36e2eb1c432d 4:178:"wmin"=#3e7ad7f29abcaf48 4:188:"wmax"=#3f1a36e2eb1c432d]
+  param 5:205:"l"=#3ec0c6f7a0b5ed8d
+  param 5:210:"w"=#3ed4f8b588e368f1
+  param 5:215:"k"=#3ec92a737110e454
+  subckt 8:299:"cell" ports=(8:304:"a" 8:306:"b") params=[8:308:"l"=#3ea0c6f7a0b5ed8d 8:315:"w"=#3eb0c6f7a0b5ed8d] text=8:291+58
+    elem M 9:320:"M1" nodes=(9:323:"a" 9:325:"b" 9:327:"a" 9:329:"b") extra=() model=9:331:"nch" pos=<> params=[9:335:"l"='9:337:"l"' 9:339:"w"='9:341:"w"']
+  ends
+  elem X 11:349:"X1" nodes=(11:352:"a" 11:354:"b") subckt=11:356:"cell" params=[]
+  elem X 12:361:"X2" nodes=(12:364:"a" 12:366:"b") subckt=12:368:"cell" params=[12:373:"l"=#3e8ad7f29abcaf48]
+  elem X 13:380:"X3" nodes=(13:383:"a" 13:385:"b") subckt=13:387:"cell" params=[13:392:"w"='13:394:"k"']
+  subckt 16:437:"body" ports=(16:442:"a" 16:444:"b") params=[] text=16:429+60
+    param 17:453:"l"=#3e9421f5f40d8376
+    elem M 18:460:"M1" nodes=(18:463:"a" 18:465:"b" 18:467:"a" 18:469:"b") extra=() model=18:471:"nch" pos=<> params=[18:475:"l"='18:477:"l"' 18:479:"w"='18:481:"w"']
+  ends
+  elem X 20:489:"X4" nodes=(20:492:"a" 20:494:"b") subckt=20:496:"body" params=[]
+  elem X 21:501:"X5" nodes=(21:504:"a" 21:506:"b") subckt=21:508:"body" params=[21:513:"l"=#3ed0c6f7a0b5ed8d]
+  subckt 24:574:"mid" ports=(24:578:"a" 24:580:"b") params=[24:582:"l"=#3e9ad7f29abcaf48] text=24:566+57
+    elem X 25:589:"X1" nodes=(25:592:"a" 25:594:"b") subckt=25:596:"cell" params=[25:601:"l"='25:603:"l"']
+    elem X 26:605:"X2" nodes=(26:608:"a" 26:610:"b") subckt=26:612:"cell" params=[]
+  ends
+  elem X 28:623:"X6" nodes=(28:626:"a" 28:628:"b") subckt=28:630:"mid" params=[]
+  elem X 29:634:"X7" nodes=(29:637:"a" 29:639:"b") subckt=29:641:"mid" params=[29:645:"l"=#3ec92a737110e454]
+  subckt 32:715:"same" ports=(32:720:"a" 32:722:"b") params=[] text=32:707+64
+    param 33:731:"k"='33:734:"k*2"'
+    elem M 34:739:"M1" nodes=(34:742:"a" 34:744:"b" 34:746:"a" 34:748:"b") extra=() model=34:750:"nch" pos=<> params=[34:754:"l"=#3ea0c6f7a0b5ed8d 34:761:"w"='34:763:"k"']
+  ends
+  elem X 36:771:"X8" nodes=(36:774:"a" 36:776:"b") subckt=36:778:"same" params=[]
+  elem X 37:783:"X9" nodes=(37:786:"a" 37:788:"b") subckt=37:790:"same" params=[37:795:"k"=#3eb0c6f7a0b5ed8d]
+=== cpp/tests/decks/values.sp
+file "cpp/tests/decks/values.sp"
+  title-line skipped=true line=1:0+27 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=36 start=1429 lines=0
+  option 2:36:"tnom"=#403b000000000000
+  command cmd=3:45:"temp" raw=3:50:"85 125" tokens=<val(#4055400000000000) val(#405f400000000000)>
+  param 5:84:"n1"=#3ec4f8b588e368f1
+  param 5:92:"n2"=#412e848000000000
+  param 5:100:"n3"=#3f50624dd2f1a9fc
+  param 5:109:"n4"=#3da5fd7fe1796495
+  param 5:117:"n5"=#4024000000000000
+  param 5:125:"n6"=#3efaa242b58735ea
+  param 5:133:"n7"=#4146e36000000000
+  param 7:206:"o1"='7:210:"1+2*3"'
+  param 7:217:"o2"='7:221:"(1+2)*3"'
+  param 7:230:"o3"='7:234:"2**3**2"'
+  param 7:243:"o4"='7:247:"-2**2"'
+  param 7:254:"o5"='7:258:"(-2)**1.5"'
+  param 7:269:"o6"='7:273:"10-3-2"'
+  param 8:288:"o7"='8:292:"8/2/2"'
+  param 8:299:"o8"='8:303:"1.5--10"'
+  param 8:312:"o9"='8:316:"1/0"'
+  param 8:321:"o10"='8:326:"0/0"'
+  param 8:331:"o11"='8:336:"1>0?0>1?4:8:9"'
+  param 8:351:"o12"='8:356:"!0 && (1 || 0)"'
+  param 10:410:"c1"='10:414:"0.1*3==0.3"'
+  param 10:426:"c2"='10:430:"1 < 1+1e-14"'
+  param 10:443:"c3"='10:447:"1e-300==0"'
+  param 10:458:"c4"='10:462:"1e-29 && 1"'
+  param 10:474:"c5"='10:478:"1e-28 && 1"'
+  param 12:509:"f1"='12:513:"sqrt(-4)"'
+  param 12:523:"f2"='12:527:"log(-100)"'
+  param 12:538:"f3"='12:542:"exp(1000)"'
+  param 12:553:"f4"='12:557:"pow(2,3.7)"'
+  param 12:569:"f5"='12:573:"pwr(-2,2)"'
+  param 13:591:"f6"='13:595:"int(2.7)+nint(2.5)"'
+  param 13:615:"f7"='13:619:"sin(pi/2)"'
+  param 13:630:"f8"='13:634:"db(0)"'
+  param 13:641:"f9"='13:645:"asin(2)"'
+  param 13:654:"f10"='13:659:"max(1,2)"'
+  param 14:676:"f11"='14:681:"agauss(1u,0.1u,3)"'
+  param 14:700:"f12"='14:705:"sgn(-3)"'
+  param 14:714:"f13"='14:719:"fmod(-5,3)"'
+  param 14:731:"f14"='14:736:"sign(2,-1)"'
+  func 16:779:"area" args=(16:784:"w" 16:786:"l") body=16:790:"w*l"
+  func 16:795:"twice" args=(16:801:"x") body=16:805:"2*x"
+  param 17:817:"u1"='17:821:"area(2,3)"'
+  param 17:832:"u2"='17:836:"twice(area(1,twice(2)))"'
+  param 17:861:"u3"='17:865:"area(1)"'
+  param 17:874:"u4"='17:878:"nofunc(1)"'
+  func 18:896:"max" args=(18:900:"a" 18:902:"b") body=18:906:"a+b"
+  param 18:911:"u5"='18:915:"max(1,2)"'
+  param 20:970:"p3"='20:974:"p2+1"'
+  param 20:980:"p2"='20:984:"p1+1"'
+  param 20:990:"p1"=#3ff0000000000000
+  param 22:1064:"again"=#3ff0000000000000
+  param 23:1079:"again"='23:1086:"again+1"'
+  param 25:1111:"e1"='25:1115:"e2"'
+  param 25:1119:"e2"='25:1123:"e1"'
+  param 25:1127:"e3"='25:1131:"nowhere+1"'
+  param 25:1142:"e4"='25:1146:"2*"'
+  param 25:1150:"e5"='25:1154:"(1"'
+  param 25:1158:"e6"='25:1162:"1 2"'
+  param 28:1281:"t1"='28:1285:"temper"'
+  param 28:1293:"t2"='28:1297:"temper-tnom"'
+  param 28:1310:"t3"='28:1314:"time"'
+  param 28:1320:"t4"='28:1324:"hertz"'
+  cond if 30:1358:"p3 == 3" pos=30:1353
+  param 31:1374:"b1"='31:1378:"p3*2"'
+  cond else pos=32:1384
+  param 33:1397:"b1"=#0000000000000000
+  cond endif pos=34:1402
+  param 35:1416:"after"='35:1423:"b1+1"'
 === golden/cases/after_end/deck.sp
 file "golden/cases/after_end/deck.sp"
   title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"

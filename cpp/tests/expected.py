@@ -1,47 +1,58 @@
 #!/usr/bin/env python3
-"""Checks the C++ parser against the dumps kept in tests/expected/.
+"""Checks the C++ backend against the outputs kept in tests/expected/.
 
-`spice_dump` prints the parse of a deck, one record a line. This script
-runs it on every deck of the repository, in each mode, and compares the
-output with the kept one: one file for each mode, with the dumps of all
-decks. No Rust is needed.
+Each stage has a tool that prints its result as text (see parity.py):
+`spice_dump` the parse of a deck, `spice_eval` its top-level parameters,
+`spice_models` the model of each MOSFET. This script runs them on every
+deck of the repository and compares the output with the kept one: one
+file for each stage and set of options, with the outputs of all decks.
+No Rust is needed.
 
     python3 cpp/tests/expected.py            # compare
-    python3 cpp/tests/expected.py --update   # after a wanted change: keep the new dumps
+    python3 cpp/tests/expected.py --update   # after a wanted change: keep the new outputs
 
 After `--update`, read the diff of tests/expected/ before you commit it:
-it shows every change of the parse.
+it shows every change of the results.
 """
 import difflib
 import os
 import sys
 
-from parity import CPP, MODES, ROOT, default_decks, run_dump
+from parity import CPP, MODES, ROOT, STAGES, default_decks, run_dump, run_stage
 
 EXPECTED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "expected")
 
 
-def mode_name(options):
-    """`--title no --skip-prot` -> `title_no_skip_prot`"""
-    return "_".join(option.lstrip("-").replace("-", "_") for option in options)
+def file_name(stage, options):
+    """`parse`, `--title no --skip-prot` -> `title_no_skip_prot`; `models`, `--summary` -> `models_summary`"""
+    words = [] if stage == "parse" else [stage]
+    words += [option.lstrip("-").replace("-", "_") for option in options]
+    return "_".join(words)
 
 
-def all_dumps(options, decks):
-    """The dumps of all decks, each one after a line with its name."""
-    lines = []
-    for deck in decks:
-        lines.append(f"=== {deck}")
-        lines.extend(run_dump(CPP, options, deck))
-    return lines
+def runs():
+    """Every run to check: (stage, options, the function that runs the tool on a deck)."""
+    for options in MODES:
+        yield "parse", options, lambda deck, options=options: run_dump(CPP, options, deck)
+    for stage, _rust, tool, option_sets in STAGES:
+        for options in option_sets:
+            yield stage, options, lambda deck, tool=tool, options=options: run_stage(
+                tool, options, deck)
 
 
 def main():
     update = "--update" in sys.argv[1:]
     decks = default_decks()
     different = 0
-    for options in MODES:
-        path = os.path.join(EXPECTED, mode_name(options) + ".txt")
-        now = all_dumps(options, decks)
+    total = 0
+    for stage, options, run in runs():
+        total += 1
+        path = os.path.join(EXPECTED, file_name(stage, options) + ".txt")
+        # the outputs of all decks, each one after a line with its name
+        now = []
+        for deck in decks:
+            now.append(f"=== {deck}")
+            now.extend(run(deck))
         if update:
             os.makedirs(EXPECTED, exist_ok=True)
             with open(path, "w", encoding="utf-8") as out:
@@ -52,14 +63,14 @@ def main():
         if now == expected:
             continue
         different += 1
-        print(f"--- {' '.join(options)}: not as in {os.path.relpath(path, ROOT)}")
+        print(f"--- {stage} {' '.join(options)}: not as in {os.path.relpath(path, ROOT)}")
         diff = difflib.unified_diff(expected, now, "expected", "now", lineterm="", n=2)
         for line in list(diff)[2:60]:
             print("    " + line[:300])
     if update:
-        print(f"wrote the dumps of {len(decks)} decks to {os.path.relpath(EXPECTED, ROOT)}")
+        print(f"wrote the outputs of {len(decks)} decks to {os.path.relpath(EXPECTED, ROOT)}")
         return 0
-    print(f"{len(MODES) - different} of {len(MODES)} modes are as expected ({len(decks)} decks)")
+    print(f"{total - different} of {total} outputs are as expected ({len(decks)} decks)")
     return 1 if different else 0
 
 

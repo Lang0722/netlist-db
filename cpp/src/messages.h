@@ -82,5 +82,18 @@ Diagnostic bad_value(std::string_view element);
 Diagnostic connect_nodes(std::size_t names, bool then_other_word);
 Diagnostic param_no_value(std::string_view name);
 
+// --- the diagnostics of the netlist build (src/netlist/build.cc)
+
+// `keyword`: `elseif`, `else` or `endif`
+Diagnostic stray_cond(std::string_view keyword);
+// `keyword`: `elseif` or `else`
+Diagnostic after_else(std::string_view keyword);
+Diagnostic missing_endif();
+Diagnostic duplicate_subckt(std::string_view name);
+Diagnostic include_chain_too_long(std::size_t limit);
+Diagnostic includes_too_big();
+// `chain`: the files of the cycle, from the file that is included again
+Diagnostic circular_include(std::string_view chain);
+
 } // namespace messages
 } // namespace spice

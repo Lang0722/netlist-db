@@ -26,6 +26,16 @@ add_executable(spice_bench tools/spice_bench.cc)
 target_link_libraries(spice_bench PRIVATE spice)
 target_compile_options(spice_bench PRIVATE -Wall -Wextra -Wpedantic)
 
+add_executable(spice_eval tools/spice_eval.cc)
+target_link_libraries(spice_eval PRIVATE spice)
+target_include_directories(spice_eval PRIVATE src)
+target_compile_options(spice_eval PRIVATE -Wall -Wextra -Wpedantic)
+
+add_executable(spice_models tools/spice_models.cc)
+target_link_libraries(spice_models PRIVATE spice)
+target_include_directories(spice_models PRIVATE src)
+target_compile_options(spice_models PRIVATE -Wall -Wextra -Wpedantic)
+
 # Tests: `ctest --test-dir build` (see README.md).
 enable_testing()
 
@@ -35,10 +45,19 @@ target_include_directories(unit_tests PRIVATE src)
 target_compile_options(unit_tests PRIVATE -Wall -Wextra -Wpedantic)
 add_test(NAME unit_tests COMMAND unit_tests)
 
-# The dumps of the decks of the repository against tests/expected/.
+add_executable(eval_tests tests/eval_tests.cc)
+target_link_libraries(eval_tests PRIVATE spice)
+target_include_directories(eval_tests PRIVATE src)
+target_compile_options(eval_tests PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME eval_tests COMMAND eval_tests)
+
+# The outputs of the tools on the decks of the repository against
+# tests/expected/.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
-  add_test(NAME expected_dumps
+  add_test(NAME expected_outputs
            COMMAND ${CMAKE_COMMAND} -E env SPICE_DUMP=$<TARGET_FILE:spice_dump>
+                   SPICE_EVAL=$<TARGET_FILE:spice_eval>
+                   SPICE_MODELS=$<TARGET_FILE:spice_models>
                    ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/expected.py)
 endif()

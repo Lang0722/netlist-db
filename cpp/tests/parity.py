@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
-"""Compares the C++ parser with the Rust parser of this repository.
+"""Compares the C++ backend with the Rust code of this repository.
 
-Both have a tool that prints the parse of a deck, one record a line:
-`spice_dump` (C++) and `dump_parse` (Rust). This script runs the two on
-every deck, in each title mode, and shows the lines that differ.
+Each stage has a tool on both sides that prints its result as text:
 
-    cargo build --release --example dump_parse
+  parse   `spice_dump` (C++), `dump_parse` (Rust): the parse of a deck, one
+          record a line, in each title mode
+  values  `spice_eval`, `dump_eval`: the top-level parameters
+  models  `spice_models`, `model_select`: the model of each MOSFET, as a
+          list and as counts (`--summary`)
+
+This script runs the two tools of each stage on every deck and shows the
+lines that differ.
+
+    cargo build --release --examples
     cmake -S cpp -B cpp/build && cmake --build cpp/build -j
     python3 cpp/tests/parity.py                 # every deck of the repository
     python3 cpp/tests/parity.py path/to/deck.sp # some decks
 
-One field is not compared: the `at` of a `Syntax` diagnostic. It is the
-place where the reading stopped, which depends on the order in which a
-parser tries the forms of a statement.
+Not compared: the `at` of a `Syntax` diagnostic of the parse (the place
+where the reading stopped, which depends on the order in which a parser
+tries the forms of a statement), and what the `values` and `models` tools
+write on stderr (messages for a person, in the format of each side).
 """
 import difflib
 import os
@@ -26,6 +34,20 @@ RUST = os.path.join(ROOT, "target/release/examples/dump_parse")
 CPP = os.environ.get("SPICE_DUMP", os.path.join(ROOT, "cpp/build/spice_dump"))
 MODES = [["--title", "notdot"], ["--title", "auto"], ["--title", "no", "--skip-prot"]]
 
+
+def built(rust_name, variable, cpp_name):
+    """The paths of the two tools of a stage. (The variable names another
+    build of the C++ tool, such as one with sanitizers.)"""
+    rust = os.path.join(ROOT, "target/release/examples", rust_name)
+    return rust, os.environ.get(variable, os.path.join(ROOT, "cpp/build", cpp_name))
+
+
+# The stages after the parse: (name, Rust tool, C++ tool, options of each run).
+STAGES = [
+    ("values", *built("dump_eval", "SPICE_EVAL", "spice_eval"), [[]]),
+    ("models", *built("model_select", "SPICE_MODELS", "spice_models"), [[], ["--summary"]]),
+]
+
 SYNTAX_AT = re.compile(r"(diag Syntax \w+ pos=\S+ at=)\S+")
 
 
@@ -33,13 +55,14 @@ EXTENSIONS = (".sp", ".spi", ".cir", ".cdl", ".lib", ".inc", ".l", ".net", ".ckt
 
 
 def default_decks():
-    """Every netlist file that git knows in the repository, outside cpp/."""
+    """Every netlist file that git knows in the repository, and the decks of cpp/tests/decks."""
     listed = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, check=True)
     files = listed.stdout.decode().splitlines()
-    # (cpp/ holds no deck, and a `.inc` file of C++ code)
-    return sorted(
-        f for f in files if f.lower().endswith(EXTENSIONS) and not f.startswith("cpp/")
-    )
+    # (the rest of cpp/ holds no deck, and a `.inc` file of C++ code)
+    decks = [f for f in files if f.lower().endswith(EXTENSIONS) and not f.startswith("cpp/")]
+    own = os.path.join("cpp", "tests", "decks")
+    decks += [os.path.join(own, name) for name in os.listdir(os.path.join(ROOT, own))]
+    return sorted(decks)
 
 
 def run_dump(tool, options, deck):
@@ -56,22 +79,48 @@ def dump(tool, options, deck):
     return [SYNTAX_AT.sub(r"\1*", line) for line in run_dump(tool, options, deck)]
 
 
-def main():
-    decks = sys.argv[1:] or default_decks()
+def run_stage(tool, options, deck):
+    """What a tool of a later stage prints on stdout for `deck`, and its exit status."""
+    try:
+        result = subprocess.run(
+            [tool] + options + [deck], cwd=ROOT, capture_output=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        return ["<timeout>"]
+    lines = result.stdout.decode("utf-8", errors="replace").splitlines()
+    lines.append(f"<exit code {result.returncode}>")
+    return lines
+
+
+def compare(name, decks, option_sets, rust_output, cpp_output):
+    """Runs one stage on `decks`; the number of outputs that differ."""
     different = 0
     for deck in decks:
-        for options in MODES:
-            rust = dump(RUST, options, deck)
-            cpp = dump(CPP, options, deck)
+        for options in option_sets:
+            rust = rust_output(options, deck)
+            cpp = cpp_output(options, deck)
             if rust == cpp:
                 continue
             different += 1
-            print(f"--- {deck} {' '.join(options)}")
+            print(f"--- {name}: {deck} {' '.join(options)}")
             diff = difflib.unified_diff(rust, cpp, "rust", "c++", lineterm="", n=0)
             for line in list(diff)[2:12]:
                 print("    " + line[:400])
-    total = len(decks) * len(MODES)
-    print(f"{total - different} of {total} dumps are the same ({len(decks)} decks)")
+    total = len(decks) * len(option_sets)
+    print(f"{name}: {total - different} of {total} outputs are the same ({len(decks)} decks)")
+    return different
+
+
+def main():
+    decks = sys.argv[1:] or default_decks()
+    different = compare(
+        "parse", decks, MODES,
+        lambda options, deck: dump(RUST, options, deck),
+        lambda options, deck: dump(CPP, options, deck))
+    for name, rust_tool, cpp_tool, option_sets in STAGES:
+        different += compare(
+            name, decks, option_sets,
+            lambda options, deck: run_stage(rust_tool, options, deck),
+            lambda options, deck: run_stage(cpp_tool, options, deck))
     return 1 if different else 0
 
 
