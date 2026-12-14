@@ -129,13 +129,62 @@ and they hold for every extension.
 |---|---|---|
 | more than 5000 regions to fold | shows the first 5000: the folds stop in the middle of the text ("Folding ranges, only 5000 shown" in the language status) | nothing: the extension sets `editor.foldingMaximumRegions` to 65000 for netlists, the most that VS Code takes |
 | more than 20 MB, or 300 000 lines | turns off folding and colors | set `editor.largeFileOptimizations` to `false` (below) |
-| more than 50 MB | does not give the file to extensions: no outline, no definitions, no values, no folds of this extension | open a deck that includes the long file: its names are found in the long file, which need not be open |
+| more than 50 MB | does not give the file to extensions: no outline, no definitions, no values, no folds of this extension | work in a copy of the file in parts: the extension offers to write it when the file is opened (below) |
 
 ```json
 "[spice]": {
   "editor.largeFileOptimizations": false
 }
 ```
+
+### A file of more than 50 MB
+
+When such a netlist is opened, the extension asks whether to split a copy
+of it. "Split a copy" writes, beside the file, parts that the editor takes
+and one file that includes them in their order, and opens that file:
+
+```
+big.sp              the file, which is only read
+big.split.sp        line 1 of big.sp, then an .include line for each part
+big.split.001.sp    the parts: the lines of big.sp, after one comment line
+big.split.002.sp
+```
+
+`big.split.sp` is the same deck as `big.sp`: with each `.include` line
+replaced by its file it is the text of `big.sp`. Every part has the
+outline, the folds and the colors, and the names are found from one part
+to another, also in parts that are not open. Keep `big.split.sp` open: a
+part finds the names of the other parts through it.
+
+- A part ends between two statements, outside of the blocks. A `.subckt`
+  that is too long for one part has its first and its last line in
+  `big.split.sp`, with the `.include` lines of its parts between them;
+  so has every `.lib` section, so that `.lib 'big.split.l' tt` finds it.
+  The lines from the first `.alter` or `.end` on stay in `big.split.sp`
+  too. An `.if`, `.data` or `.prot` block is never split: one that is too
+  long is in a part of its own, which is then too long, and the message
+  at the end says so.
+- A part holds at most 16 MB and 240 000 lines, or 40 MB when
+  `editor.largeFileOptimizations` is `false` (a fifth below the limits of
+  the table, for the lines that are added later).
+- The parts are beside the file, so that a relative `.include` or `.lib`
+  of the file reads the same file from a part.
+- The copy is not kept up to date: after a change of `big.sp`, choose
+  "Split again" (it removes `big.split.sp` and the files
+  `big.split.<number>.sp`, and writes them again; what was changed in
+  them is lost).
+
+The command "HSPICE Netlist: Split a copy of the file into parts that the
+editor takes" does the same for the file of the active tab, of any
+length. Outside of the editor it is `netlist-lsp split`:
+
+```
+netlist-lsp split big.sp [--bytes <n>] [--lines <n>] [--replace]
+```
+
+A 100 MB netlist of 3.3 million lines is split in about a second.
+
+### Folds
 
 Within the limit of the editor, the server chooses the folds that hide the
 most, and a kind of fold is there in the whole text or not at all: first

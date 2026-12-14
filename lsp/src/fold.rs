@@ -43,8 +43,8 @@ enum Block {
     Alter,
 }
 
-/// What a line is for the folds
-enum Line {
+/// What a line is for the folds (and for the parts of [`crate::split`])
+pub(crate) enum Line {
     Blank,
     Comment,
     /// A `+` line
@@ -54,7 +54,7 @@ enum Line {
     Other,
 }
 
-fn classify(line: &str) -> Line {
+pub(crate) fn classify(line: &str) -> Line {
     let t = line.trim_start();
     match t.chars().next() {
         None => Line::Blank,

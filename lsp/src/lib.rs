@@ -20,6 +20,9 @@
 //!   of its own;
 //! - [`proto`]: those values as the protocol writes them;
 //! - [`server`]: the state of a session and the dispatch of its messages.
+//!
+//! Beside the server, [`split`]: a copy of a long file in parts that an
+//! editor takes (the command `netlist-lsp split`).
 pub mod calls;
 pub mod deck;
 pub mod diagnostics;
@@ -37,5 +40,6 @@ pub mod proto;
 pub mod resolve;
 pub mod rpc;
 pub mod server;
+pub mod split;
 pub mod symbols;
 pub mod uri;
