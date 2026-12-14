@@ -6,8 +6,7 @@
 
 mod common;
 
-use common::{close, load, repo};
-use netlist_query::Page;
+use common::{all_page, close, load, repo};
 use serde_json::Value;
 
 const STALE: &str = "the answers of the card kit are not resolve_model's: run `cargo build --release -p netlist-query --example resolve_model && python3 scripts/hspice_kit/cards/make_cards_kit.py scripts/hspice_kit/cards/kit`";
@@ -29,11 +28,7 @@ fn kit_answers_are_current() {
             let path = p["path"].as_str().unwrap();
             let param = p["param"].as_str().unwrap();
             let want = &p["netlist_db"];
-            let page = Page {
-                limit: 500,
-                cursor: None,
-            };
-            let got = match net.resolve_model(path, &[param], &page) {
+            let got = match net.resolve_model(path, &[param], &all_page()) {
                 Ok(got) => got,
                 Err(e) => {
                     if want["error"].as_str() != Some(e.to_string().as_str()) {

@@ -76,10 +76,10 @@ mod text;
 
 pub use api::{
     BinChoice, BinRange, ChainStep, ChildCall, Conn, ConnectStmt, DEFAULT_LIMIT, DefParasitics,
-    DeviceGroup, Diagnostic, DspfFile, DspfPins, ElementBrief, ElementInfo, ElementParams,
-    ElementPins, Hop, InstanceRef, Level, LoadError, Loc, ModelCard, ModelParams, NameText,
-    NetInfo, NetTrace, NetView, Page, Paged, Parasitics, PinNet, QueryError, Resolved, StepKind,
-    SubcktInfo, SubcktPorts, SubcktRow, SubcktSort, SubcktText, Summary, TraceDir,
+    DeviceGroup, Diagnostic, DspfFile, DspfPins, ElementBrief, ElementInfo, ElementParams, Hop,
+    InstanceRef, Level, LoadError, Loc, ModelCard, ModelParams, NameText, NetInfo, NetTrace,
+    NetView, Page, Paged, Parasitics, PinNet, QueryError, Resolved, StepKind, SubcktInfo,
+    SubcktRow, SubcktSort, SubcktText, Summary, TraceDir,
 };
 pub use netlist_db::parser::{DecodedText, SupplyText, decode_text};
 pub use netlist_db::{LibOverride, TitleLine};

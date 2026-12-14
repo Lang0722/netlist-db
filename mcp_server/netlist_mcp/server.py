@@ -21,7 +21,7 @@ import base64
 import json
 import os
 import threading
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from mcp.server.mcpserver import MCPServer
 
@@ -41,14 +41,14 @@ that are too large to read. First call `load_netlist` with the path of the \
 top deck: it returns a `handle` and a summary. Pass the handle to the other \
 tools. Give absolute file paths (a relative path is read from the \
 directory where the server runs). Instance paths are lowercase instance \
-names joined by `.` (`x1.xinv.m3`); `""` is the top level. Lists come in pages: pass \
-`next_cursor` back as `cursor` (`limit` is at most 500). A long list inside \
-an answer (`.param` lines, pins, the steps of a `chain`, ...) shows its \
-first items; then `more` in the answer has an entry for the list (`list`, \
-`shown`, `total`, `cursor`): call the tool `more` with that `cursor` for the \
-next items. An error is a JSON \
-object with one key, `error` (`kind`, `message`, `suggestions`). Read \
-`caveats` in each answer: they say what makes it less certain."""
+names joined by `.` (`x1.xinv.m3`); `""` is the top level. Lists come in \
+pages: pass `next_cursor` back as `cursor` (`limit` is at most 500). A long \
+list inside an answer (`.param` lines, pins, the steps of a `chain`, ...) \
+shows its first items; then `more` in the answer has an entry for the list \
+(`list`, `shown`, `total`, `cursor`): call the tool `more` with that \
+`cursor` for the next items. An error is a JSON object with one key, \
+`error` (`kind`, `message`, `suggestions`). Read `caveats` in each answer: \
+they say what makes it less certain."""
 
 mcp = MCPServer("netlist-db", instructions=INSTRUCTIONS)
 
@@ -198,9 +198,9 @@ MAX_SHOWN_OF = {"caveats": 50, "models": 50}
 #: The methods of `netlist_db.Netlist` that the tools call (a cursor of
 #: `more` names one of them).
 QUERIES = frozenset({
-    "summary", "diagnostics", "list_subckts", "subckt_info", "subckt_ports",
-    "subckt_text", "instances_of", "element_info", "element_pins",
-    "resolve_param", "resolve_element", "resolve_model", "net_info", "trace_net",
+    "summary", "diagnostics", "list_subckts", "subckt_info", "subckt_text",
+    "instances_of", "element_info", "resolve_param", "resolve_element",
+    "resolve_model", "net_info", "trace_net",
 })
 
 
@@ -277,42 +277,56 @@ def _answer(net: netlist_db.Netlist, method: str, *args: Any) -> dict:
     return answer
 
 
-def _call(handle: str, method: str, *args: Any) -> str:
+def _reply(handle: str, run: Callable[[netlist_db.Netlist], str]) -> str:
+    """What `run` gives for the netlist of `handle`."""
     net = _get(handle)
     if isinstance(net, str):
         return net
     try:
-        return _dump(_answer(net, method, *args))
+        return run(net)
     except Exception as e:  # a bug: an error, not a broken tool call
         return _error("internal", f"{type(e).__name__}: {e}")
 
 
-_NO_CURSOR = (
+def _call(handle: str, method: str, *args: Any) -> str:
+    return _reply(handle, lambda net: _dump(_answer(net, method, *args)))
+
+
+_BAD_CURSOR = (
     "this is not a cursor of `more`: pass the `cursor` of an entry of `more` "
     "in an answer, or the `next_cursor` of the page before"
 )
 
 
-def _more(net: netlist_db.Netlist, cursor: str, limit: int) -> str:
-    """The items from the place that `cursor` names: the query runs again,
-    and the page is taken from its whole answer."""
+def _place(cursor: str) -> Optional[tuple[str, tuple, str, int]]:
+    """What `_cursor` put into `cursor`: the query, its arguments, the
+    list and the place in it. `None` for a text that is no cursor."""
     try:
         place = json.loads(base64.urlsafe_b64decode(cursor.strip()))
         method, args = place["query"], tuple(place["args"])
         pointer, at = place["list"], place["at"]
-        known = method in QUERIES and isinstance(pointer, str) and type(at) is int
+        if method in QUERIES and isinstance(pointer, str) and type(at) is int and at >= 0:
+            return method, args, pointer, at
     except (ValueError, KeyError, TypeError):
-        known = False
-    if not known or at < 0:
-        return _error("bad_argument", _NO_CURSOR)
+        pass
+    return None
+
+
+def _more(net: netlist_db.Netlist, cursor: str, limit: int) -> str:
+    """The items from the place that `cursor` names: the query runs again,
+    and the page is taken from its whole answer."""
+    place = _place(cursor)
+    if place is None:
+        return _error("bad_argument", _BAD_CURSOR)
     if limit < 0:
         return _error("bad_argument", f"limit {limit} is negative")
+    method, args, pointer, at = place
     answer = getattr(net, method)(*args)
     if "error" in answer:
         return _dump(answer)
     items = _list_at(answer, pointer)
     if items is None:
-        return _error("bad_argument", _NO_CURSOR)
+        return _error("bad_argument", _BAD_CURSOR)
     end = min(at + _page_limit(limit), len(items))
     page = {
         "list": pointer,
@@ -364,12 +378,6 @@ def subckt_info(handle: str, name: str, limit: int = 50, cursor: Optional[str] =
 
 
 @mcp.tool()
-def subckt_ports(handle: str, name: str, limit: int = 500, cursor: Optional[str] = None) -> str:
-    """All the ports of one subckt, in the order of its `.subckt` line, paged (`subckt_info` shows the first 500). `outer>inner` names a nested subckt."""
-    return _call(handle, "subckt_ports", name, _page_limit(limit), _opt(cursor))
-
-
-@mcp.tool()
 def subckt_text(handle: str, name: str, limit: int = 200, cursor: Optional[str] = None) -> str:
     """The original text of one subckt, from its `.subckt` line to its `.ends` line, as a page of lines. `first_line` is the file line number of the first line of the page. The text of `.include` files is not shown. `outer>inner` names a nested subckt."""
     return _call(handle, "subckt_text", name, _page_limit(limit), _opt(cursor))
@@ -385,12 +393,6 @@ def instances_of(handle: str, name: str, limit: int = 50, cursor: Optional[str] 
 def element_info(handle: str, path: str) -> str:
     """One element or instance by its instance path (`x1.xinv.m3`): type, nodes, model or callee, the parameters as written, and where it is. A pin on a node that a `.connect` statement replaces also gives `joined_net`, the net that HSPICE uses. In a subckt whose netlist is a DSPF, a path of the hierarchy it was extracted from (`xtop.xb0.xi0.mn1`) answers for the flattened device (`xtop.mxb0/xi0/mn1`), with a caveat."""
     return _call(handle, "element_info", path)
-
-
-@mcp.tool()
-def element_pins(handle: str, path: str, limit: int = 500, cursor: Optional[str] = None) -> str:
-    """All the pins of one element or instance by its instance path, in the order of its line, paged, each with its role (the port name for an `X` line) and its net (`element_info` shows the first 500)."""
-    return _call(handle, "element_pins", path, _page_limit(limit), _opt(cursor))
 
 
 @mcp.tool()
@@ -456,15 +458,9 @@ def trace_net(
 
 
 @mcp.tool()
-def more(handle: str, cursor: str, limit: int = 500) -> str:
+def more(handle: str, cursor: str, limit: int = MAX_PAGE) -> str:
     """The next items of a list that an answer shows only in part (the `.param` lines of a subckt, the pins or the overrides of an `X` line, the steps of a `chain`, `caveats`, model names, ...). Such an answer has `more`: one entry for each such list, with `list` (where the list is in the answer, as a JSON pointer such as `/params/0/chain`), `shown`, `total` and `cursor`. `cursor`: that `cursor`, or the `next_cursor` of the page before. The answer: `list`, `items` (written as in the first answer), `total`, and `next_cursor` (`null` on the last page)."""
-    net = _get(handle)
-    if isinstance(net, str):
-        return net
-    try:
-        return _more(net, cursor, limit)
-    except Exception as e:  # a bug: an error, not a broken tool call
-        return _error("internal", f"{type(e).__name__}: {e}")
+    return _reply(handle, lambda net: _more(net, cursor, limit))
 
 
 def main() -> None:

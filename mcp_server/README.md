@@ -47,11 +47,9 @@ claude mcp add netlist-db -- /path/to/netlist-db/.venv/bin/python -m netlist_mcp
 | `diagnostics(handle, level, limit, cursor)` | Load and hierarchy diagnostics |
 | `list_subckts(handle, filter, sort, limit, cursor)` | Definitions with ports, devices, `X` lines and copies |
 | `subckt_info(handle, name, limit, cursor)` | One definition, a page of its elements, and its `.connect` statements |
-| `subckt_ports(handle, name, limit, cursor)` | The ports of one definition, in pages |
 | `subckt_text(handle, name, limit, cursor)` | The original text of one definition, `.subckt` to `.ends`, as a page of lines |
 | `instances_of(handle, name, limit, cursor)` | The `X` lines that call a definition |
 | `element_info(handle, path)` | One element by its instance path |
-| `element_pins(handle, path, limit, cursor)` | The pins of one element, in pages |
 | `resolve_param(handle, scope_path, name)` | A parameter value in a scope, with its chain |
 | `resolve_element(handle, path)` | The numeric parameters of one element |
 | `resolve_model(handle, path, names, limit, cursor)` | The `.model` card of one element (a MOSFET's bin) and the card's parameters, evaluated where the card is defined |

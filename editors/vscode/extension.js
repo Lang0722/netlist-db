@@ -93,7 +93,7 @@ function activeFile() {
 
 // The file that includes the parts of the copy of `file`, as
 // `netlist-lsp split` names it: `big.sp` gives `big.split.sp`.
-function copyOf(file) {
+function topOfCopy(file) {
   const { dir, name, ext } = path.parse(file);
   return path.join(dir, `${name}.split${ext}`);
 }
@@ -149,19 +149,13 @@ async function splitCopy(file, replace) {
   }
 }
 
-// Asks, after the sentence `why`, what to do with the copy of `file`, and
-// does it.
-async function askToSplit(file, why) {
-  const copy = copyOf(file);
-  if (!fs.existsSync(copy)) {
-    const offer = "A copy in parts that the editor takes has them. It is written beside the file, which is not changed.";
-    if (await vscode.window.showInformationMessage(`${why} ${offer}`, "Split a copy")) {
-      await splitCopy(file, false);
-    }
-    return;
-  }
-  const there = `Its copy in parts is there: ${path.basename(copy)}.`;
-  const choice = await vscode.window.showInformationMessage(`${why} ${there}`.trim(), "Open the copy", "Split again");
+// The copy of `file` is there: asks whether to open it or to write it
+// again, and does it. The sentence `why`, if any, comes first.
+async function openOrSplitAgain(file, why) {
+  const copy = topOfCopy(file);
+  const there = `${path.basename(file)} has a copy in parts: ${path.basename(copy)}.`;
+  const message = why ? `${why} ${there}` : there;
+  const choice = await vscode.window.showInformationMessage(message, "Open the copy", "Split again");
   if (choice === "Open the copy") {
     await vscode.window.showTextDocument(vscode.Uri.file(copy));
   } else if (choice === "Split again") {
@@ -174,8 +168,8 @@ async function splitActiveFile() {
   const file = activeFile();
   if (!file) {
     vscode.window.showInformationMessage("HSPICE Netlist: open the netlist to split first.");
-  } else if (fs.existsSync(copyOf(file))) {
-    await askToSplit(file, "");
+  } else if (fs.existsSync(topOfCopy(file))) {
+    await openOrSplitAgain(file);
   } else {
     await splitCopy(file, false);
   }
@@ -189,14 +183,22 @@ async function offerToSplit(netlistExtensions, asked) {
     return;
   }
   const size = await fs.promises.stat(file).then((stat) => stat.size, () => 0);
+  // (the tabs can change again while the size is read)
   if (size <= EXTENSION_LIMIT || asked.has(file)) {
     return;
   }
   asked.add(file);
   const why =
     `${path.basename(file)} has ${Math.round(size / MB)} MB. VS Code gives its extensions no file ` +
-    "of more than 50 MB, so this one has no outline, no folds and no definitions.";
-  await askToSplit(file, why);
+    `of more than ${EXTENSION_LIMIT / MB} MB, so this one has no outline, no folds and no definitions.`;
+  if (fs.existsSync(topOfCopy(file))) {
+    await openOrSplitAgain(file, why);
+    return;
+  }
+  const offer = "A copy in parts that the editor takes has them. It is written beside the file, which is not changed.";
+  if (await vscode.window.showInformationMessage(`${why} ${offer}`, "Split a copy")) {
+    await splitCopy(file, false);
+  }
 }
 
 function activate(context) {

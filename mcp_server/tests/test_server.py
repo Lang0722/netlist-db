@@ -37,10 +37,8 @@ def test_load_then_list():
     assert t2["first_line"] == 11 and t2["lines"]["items"][-1] == ".ends"
     n = call("net_info", handle=h, scope_path="", net="x1.xm1.n1")
     assert (n["scope"], n["net"]) == ("x1.xm1", "n1")
-    ports = call("subckt_ports", handle=h, name="mid", limit=1)["ports"]
-    assert (ports["items"], ports["total"], ports["next_cursor"]) == (["a"], 2, "1")
-    pins = call("element_pins", handle=h, path="x1.xm1")["pins"]
-    assert [p["role"] for p in pins["items"]] == ["a", "b"]
+    pins = call("element_info", handle=h, path="x1.xm1")["pins"]
+    assert [p["role"] for p in pins] == ["a", "b"]
 
 
 def test_handle_reuse():
@@ -96,9 +94,8 @@ def test_tools_have_docs():
     names = {t.name for t in tools}
     assert names == {
         "load_netlist", "unload_netlist", "summary", "diagnostics", "list_subckts",
-        "subckt_info", "subckt_ports", "subckt_text", "instances_of", "element_info",
-        "element_pins", "resolve_param", "resolve_element", "resolve_model", "net_info",
-        "trace_net", "more",
+        "subckt_info", "subckt_text", "instances_of", "element_info", "resolve_param",
+        "resolve_element", "resolve_model", "net_info", "trace_net", "more",
     }
     for t in tools:
         assert t.description and len(t.description) > 40, t.name
@@ -106,29 +103,26 @@ def test_tools_have_docs():
             assert "handle" in t.input_schema["properties"], t.name
 
 
+# The lists of `long_lists`, each longer than an answer shows
+PORTS, DEFAULTS, PARAMS, MODELS, CONNECTS = 1300, 520, 510, 60, 600
+
+
 def long_lists(tmp_path) -> str:
-    """The handle of a deck with lists longer than an answer shows: 520
-    header defaults and 510 `.param` lines of `big`, 60 resistor models,
-    an `X` line with 1300 pins and 520 overrides, and 600 `.connect`
-    lines."""
-    n = range(1, 521)
+    """The handle of a deck with long lists: the ports, header defaults,
+    `.param` lines and resistor models of `big`, the pins and overrides
+    of its `X` line, and the `.connect` lines of the top level."""
+    lines = ["* long lists"]
+    lines += [".subckt big " + " ".join(f"p{k}" for k in range(PORTS))]
+    lines += [f"+ d{k}={k}" for k in range(DEFAULTS)]
+    lines += [f".param q{k}={k}" for k in range(PARAMS)]
+    lines += [f"r{k} p0 p1 m{k} 1k" for k in range(MODELS)]
+    lines += [".ends"]
+    lines += [f".model m{k} r" for k in range(MODELS)]
+    lines += ["x1 " + " ".join(f"n{k}" for k in range(PORTS)) + " big"]
+    lines += [f"+ d{k}={k + 1}" for k in range(DEFAULTS)]
+    lines += [f".connect c0 c{k + 1}" for k in range(CONNECTS)]
     deck = tmp_path / "long_lists.sp"
-    deck.write_text(
-        "* t\n.subckt big "
-        + " ".join(f"p{k}" for k in range(1300))
-        + "".join(f"\n+ d{k}={k}" for k in n)
-        + "\n"
-        + "".join(f".param q{k}={k}\n" for k in range(1, 511))
-        + "".join(f"r{k} p0 p1 m{k} 1k\n" for k in range(1, 61))
-        + ".ends\n"
-        + "".join(f".model m{k} r\n" for k in range(1, 61))
-        + "x1 "
-        + " ".join(f"n{k}" for k in range(1300))
-        + " big"
-        + "".join(f"\n+ d{k}={k + 1}" for k in n)
-        + "\n"
-        + "".join(f".connect c0 c{k}\n" for k in range(1, 601))
-    )
+    deck.write_text("\n".join(lines) + "\n")
     return call("load_netlist", path=str(deck))["handle"]
 
 
@@ -167,18 +161,18 @@ def test_more_gives_the_rest_of_every_list(tmp_path):
     assert whole_list(h, info, "/defaults", 7) == whole["defaults"]
     assert whole_list(h, info, "/params") == whole["params"]
     models = whole_list(h, info, "/devices_by_type/0/models", 9)
-    assert models == [f"m{k}" for k in range(1, 61)]
+    assert models == [f"m{k}" for k in range(MODELS)]
 
     x1 = call("element_info", handle=h, path="x1")
     assert whole_list(h, x1, "/pins") == net.element_info("x1")["pins"]
-    assert [p["name"] for p in whole_list(h, x1, "/params")] == [f"d{k}" for k in range(1, 521)]
+    assert [p["name"] for p in whole_list(h, x1, "/params")] == [f"d{k}" for k in range(DEFAULTS)]
     # a list inside an item of a page
     calls = call("instances_of", handle=h, name="big")
-    assert len(whole_list(h, calls, "/items/0/overrides")) == 520
+    assert len(whole_list(h, calls, "/items/0/overrides")) == DEFAULTS
     values = whole_list(h, call("resolve_element", handle=h, path="x1"), "/params")
-    assert [v["value"] for v in values] == [float(k + 1) for k in range(1, 521)]
+    assert [v["value"] for v in values] == [float(k + 1) for k in range(DEFAULTS)]
     top = call("summary", handle=h)
-    assert len(whole_list(h, top, "/top_level_connects")) == 600
+    assert len(whole_list(h, top, "/top_level_connects")) == CONNECTS
     # the summary of `load_netlist` is the answer of the tool `summary`
     assert call("load_netlist", path=str(tmp_path / "long_lists.sp"))["summary"] == top
 

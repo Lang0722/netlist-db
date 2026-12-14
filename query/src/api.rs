@@ -81,14 +81,7 @@ pub(crate) fn page<T>(
 }
 
 /// A query that cannot be answered. Every query returns
-/// `Result<_, QueryError>`. The lists that can have very many items
-/// (subckt rows, element lines, instances, the pins on a net, diagnostics)
-/// are [`Paged`]: a page holds as many items as its [`Page`] asks for.
-/// Every other list of an answer (ports, pins, children, header defaults,
-/// `.param` lines, functions, element parameters, `X` overrides, the steps
-/// of a chain, caveats) is whole. What shortens an answer for a reader
-/// with little room (an LLM) is the work of the caller: the MCP server
-/// does it (`mcp_server`).
+/// `Result<_, QueryError>`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub enum QueryError {
     /// No `what` (subckt, element, net, …) is named `name`.
@@ -403,8 +396,7 @@ pub struct SubcktInfo {
     /// The qualified name (see [`SubcktRow::name`]).
     pub name: String,
     pub loc: Loc,
-    /// The ports, in order. [`crate::Netlist::subckt_ports`] gives them
-    /// in pages.
+    /// The ports, in order.
     pub ports: Vec<String>,
     /// The header defaults (`.subckt inv a b wn=1u`).
     pub defaults: Vec<NameText>,
@@ -502,30 +494,6 @@ pub struct PinNet {
     pub joined_net: Option<String>,
 }
 
-/// The answer of [`crate::Netlist::subckt_ports`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct SubcktPorts {
-    /// The qualified name (see [`SubcktRow::name`]).
-    pub name: String,
-    /// The ports, in the order of the `.subckt` line.
-    pub ports: Paged<String>,
-    /// What makes the answer less certain (a duplicate definition, a
-    /// definition that an `.alter` block changes).
-    pub caveats: Vec<String>,
-}
-
-/// The answer of [`crate::Netlist::element_pins`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct ElementPins {
-    /// The instance path, lowercase.
-    pub path: String,
-    /// The pins, in the order of the line.
-    pub pins: Paged<PinNet>,
-    /// What makes the answer less certain: the caveats of the path, and
-    /// those of the pins of this page.
-    pub caveats: Vec<String>,
-}
-
 /// The answer of [`crate::Netlist::element_info`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ElementInfo {
@@ -536,8 +504,7 @@ pub struct ElementInfo {
     pub kind: String,
     /// The qualified name of the definition that holds the element.
     pub def: String,
-    /// The pins, in order. [`crate::Netlist::element_pins`] gives them in
-    /// pages.
+    /// The pins, in order.
     pub pins: Vec<PinNet>,
     pub model: Option<String>,
     /// The subckt name of an `X` line, as written.

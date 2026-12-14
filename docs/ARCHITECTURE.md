@@ -12,10 +12,10 @@ that states its one job; this file says how they fit together.
 | `netlist-expr` | `expr/` | HSPICE number literals and expressions: a parser and an evaluator. Knows nothing about netlists. No dependencies. | — |
 | `netlist-macros` | `macros/` | The `Builder` derive (see "Two forms of every statement"). | — |
 | `netlist-db` | `src/` | The parser of HSPICE netlists, the netlist it builds, and the model selector (which `.model` bin each MOSFET uses). | `netlist-expr`, `netlist-macros` |
-| `netlist-query` | `query/` | A query engine over a parsed deck for LLM tools: small questions, JSON answers, in pages. | `netlist-db`, `netlist-expr` |
-| `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It reads the parse tree itself for the structure, and asks `netlist-query` for every value (it has no evaluator of its own). One loop over events, as in rust-analyzer: an evaluation is loaded on a thread, and a request that needs it is answered when it arrives. JSON-RPC on standard input and output, written on `serde_json`. | `netlist-db`, `netlist-query` |
+| `netlist-query` | `query/` | A query engine over a parsed deck for LLM tools: small questions, JSON answers. An answer holds each of its lists whole; a query over the whole deck answers in pages as long as the caller asks. | `netlist-db`, `netlist-expr` |
+| `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It reads the parse tree itself for the structure, and asks `netlist-query` for every value (it has no evaluator of its own). One loop over events, as in rust-analyzer: an evaluation is loaded on a thread, and a request that needs it is answered when it arrives. JSON-RPC on standard input and output, written on `serde_json`. `netlist-lsp split` writes a copy of a long file in parts that an editor takes. | `netlist-db`, `netlist-query` |
 | `pybind` | `pybind/` | The Python module `netlist_db`: every query of `netlist-query`, answers as JSON. | `netlist-query` |
-| `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. | `pybind` |
+| `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. It alone shortens a long answer for a model, and gives the rest through its tool `more`. | `pybind` |
 
 Dependencies point one way: a crate never reaches into the internals of the
 crate it uses, and inside `netlist-query` no module cycle exists (the module
@@ -182,6 +182,7 @@ was measured:
 | Speed and memory gates | `query/tests/perf.rs` | see README, "Speed and memory" |
 | The `model_select` CLI | `tests/model_select_cli.rs` | `cargo test -p netlist-db` |
 | The language server, as sessions of an editor | `lsp/tests/session.rs` | `cargo test -p netlist-lsp` |
+| The copy of a file in parts, read by the parser | `lsp/tests/split.rs` | same |
 | Python API, MCP server | `pybind/tests/`, `mcp_server/tests/` | need `maturin` (README, "Install"); not run in CI |
 
 CI (`.github/workflows/build.yml`) runs `cargo fmt --check`, `cargo check`,

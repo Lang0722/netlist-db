@@ -27,8 +27,8 @@ _I64_MAX = (1 << 63) - 1
 
 def _i64(x: Any) -> Any:
     """An `int` limited to the range of the native module (i64): a larger
-    `limit` or `depth` has no bound. Other
-    types go on as they are (the native module rejects them)."""
+    `limit` or `depth` has no bound. Other types go on as they are (the
+    native module rejects them)."""
     if isinstance(x, int) and not isinstance(x, bool):
         return max(-_I64_MAX - 1, min(x, _I64_MAX))
     return x
@@ -62,11 +62,6 @@ class Netlist:
     def subckt_info(self, name: str, limit: int = 50, cursor: Optional[str] = None) -> dict:
         return json.loads(self._n.subckt_info(name, _i64(limit), cursor))
 
-    def subckt_ports(self, name: str, limit: int = 500, cursor: Optional[str] = None) -> dict:
-        """The ports of a subckt, in pages (`subckt_info` gives them all at
-        once)."""
-        return json.loads(self._n.subckt_ports(name, _i64(limit), cursor))
-
     def subckt_text(self, name: str, limit: int = 200, cursor: Optional[str] = None) -> dict:
         return json.loads(self._n.subckt_text(name, _i64(limit), cursor))
 
@@ -75,11 +70,6 @@ class Netlist:
 
     def element_info(self, path: str) -> dict:
         return json.loads(self._n.element_info(path))
-
-    def element_pins(self, path: str, limit: int = 500, cursor: Optional[str] = None) -> dict:
-        """The pins of an element, in pages (`element_info` gives them all
-        at once)."""
-        return json.loads(self._n.element_pins(path, _i64(limit), cursor))
 
     def resolve_param(self, scope_path: str, name: str) -> dict:
         return json.loads(self._n.resolve_param(scope_path, name))

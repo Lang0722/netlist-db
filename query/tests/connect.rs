@@ -555,7 +555,7 @@ fn if_branches_that_hspice_takes() {
 }
 
 #[test]
-fn element_pins_name_the_joined_net() {
+fn the_pins_of_an_element_name_the_joined_net() {
     let (_deck, net) = load_text("element", "* t\n.connect a b\nR1 a b 1\nR2 b 0 1\n");
     let e = net.element_info("r2").unwrap();
     assert_eq!(e.pins[0].net, "b");

@@ -9,7 +9,7 @@ use crate::{
     DefLookup, Netlist,
     api::{
         self, ChildCall, ConnectStmt, DeviceGroup, ElementBrief, InstanceRef, NameText, Page,
-        Paged, QueryError, SubcktInfo, SubcktPorts, SubcktRow, SubcktSort, SubcktText,
+        Paged, QueryError, SubcktInfo, SubcktRow, SubcktSort, SubcktText,
     },
     hier::{Copies, NONE, Node},
     intern::Sym,
@@ -263,22 +263,6 @@ impl Netlist {
             elements,
             parasitics: self.def_parasitics(id),
             connects: self.connect_stmts(id),
-        })
-    }
-
-    /// The ports of one definition, in the order of its `.subckt` line,
-    /// paged: the top cell of a chip can have thousands, and
-    /// [`Netlist::subckt_info`] gives them all at once. `name` is read as
-    /// in `subckt_info`.
-    pub fn subckt_ports(&self, name: &str, page: &Page) -> Result<SubcktPorts, QueryError> {
-        let id = self.subckt_by_name(name)?;
-        let ports = api::page(self.defs[id.idx()].ports.iter(), page)?;
-        let mut caveats: Vec<String> = self.dup_def_caveat(id).into_iter().collect();
-        caveats.extend(self.def_alter_caveats(id));
-        Ok(SubcktPorts {
-            name: self.def_display(id),
-            ports: ports.map(|&p| self.syms.name(p).to_owned()),
-            caveats,
         })
     }
 

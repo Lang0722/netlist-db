@@ -21,19 +21,18 @@ fn lines(lines: usize) -> Size {
     }
 }
 
-/// What the queries say of the deck `path`, without the names of its
-/// files: the totals, each definition, and the diagnostics.
+/// What the queries say of the deck `path`: the totals (but not how many
+/// files it has), each definition, and the diagnostics.
 fn read(path: &Path) -> String {
     let net = Netlist::load(&LoadOptions::new(path)).unwrap();
     let all = Page {
-        limit: 500,
+        limit: usize::MAX,
         cursor: None,
     };
     let mut summary = net.summary();
     summary.files = 0;
     let mut out = format!("{summary:?}\n");
     let subckts = net.list_subckts(None, SubcktSort::Name, &all).unwrap();
-    assert!(subckts.next_cursor.is_none());
     for row in subckts.items {
         let numbers = (row.ports, row.devices, row.x_lines, row.copies);
         writeln!(out, "{} {numbers:?}", row.name).unwrap();

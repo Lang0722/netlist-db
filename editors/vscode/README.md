@@ -175,8 +175,9 @@ part finds the names of the other parts through it.
   them is lost).
 
 The command "HSPICE Netlist: Split a copy of the file into parts that the
-editor takes" does the same for the file of the active tab, of any
-length. Outside of the editor it is `netlist-lsp split`:
+editor takes" does the same for the file of the active tab, also for one
+of less than 50 MB (a file that fits in one part is not split). Outside
+of the editor it is `netlist-lsp split`:
 
 ```
 netlist-lsp split big.sp [--bytes <n>] [--lines <n>] [--replace]

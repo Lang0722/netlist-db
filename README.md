@@ -321,14 +321,11 @@ claude mcp add netlist-db -- /path/to/netlist-db/.venv/bin/python -m netlist_mcp
 ```
 
 Other clients start the same command on stdio. `load_netlist` returns a
-handle, and the other tools take it first. See `mcp_server/README.md`.
+handle, and the other tools take it first.
 
-An LLM has little room, so the MCP server, and only it, gives an answer in
-parts: a page has at most 500 items, and a list inside an answer shows its
-first 500 items (50 caveats, 50 model names). Nothing is left out without
-a way to it: the answer then has `more`, with an entry for each list that
-it shortened (`list`, `shown`, `total`, `cursor`), and the tool `more`
-gives the next items for that cursor, to the last one.
+An LLM has little room, so the MCP server, and only it, shortens a long
+list of an answer; its tool `more` then gives the rest, to the last item
+(see `mcp_server/README.md`).
 
 ### How to read the answers
 
@@ -561,8 +558,8 @@ the Rust code gives, for the comparison with it.
 | Load checks for forms that HSPICE rejects | `query/src/rejects.rs` |
 | Instance paths (`x1.x2.m3`): the walk and its lookup contexts | `query/src/paths.rs`, `query/src/paths/` |
 | `summary`, `diagnostics` | `query/src/overview.rs` |
-| `list_subckts`, `subckt_info`, `subckt_ports`, `subckt_text`, `instances_of` | `query/src/subckts.rs` |
-| `element_info`, `element_pins` | `query/src/element_info.rs` |
+| `list_subckts`, `subckt_info`, `subckt_text`, `instances_of` | `query/src/subckts.rs` |
+| `element_info` | `query/src/element_info.rs` |
 | `net_info`, `trace_net` | `query/src/nets.rs`, `query/src/nets/trace.rs` |
 | Net keys and the nets of a definition (`DefNets`: ground, ports, `.global` names, the net index) | `query/src/netkey.rs` |
 | The nets that `.connect` joins: the rule; where they meet DSPF blocks; the sentences of the answers | `query/src/netkey/connect.rs`, `query/src/dspf/logical.rs`, `query/src/connect_notes.rs` |

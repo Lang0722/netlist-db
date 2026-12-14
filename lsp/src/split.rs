@@ -18,9 +18,9 @@
 //!   does every `.lib` section, also a short one: a `.lib` call looks for
 //!   the section in the file that it names. Another block (`.if`,
 //!   `.data`, `.prot`) stays whole, also when it is too long:
-//!   [`Plan::long`] names it.
+//!   [`Done::long`] names it.
 //!
-//! Line 1 (the title line of a top file) stays line 1 of `big.split.sp`,
+//! Line 1 (the title line of a deck) stays line 1 of `big.split.sp`,
 //! and so do the lines from the first `.alter` or `.end` on, at its end.
 //! A part holds only lines of the original, after one comment line.
 //!
@@ -71,6 +71,9 @@ struct Place {
 
 const START: Place = Place { byte: 0, line: 0 };
 
+/// A block of statements. [`crate::fold`] has its own list of them: for
+/// the folds, `.else` closes a block and opens the next one, and `.alter`
+/// opens one; here an `.if` is one block to its `.endif`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Block {
     Subckt,
@@ -163,8 +166,7 @@ struct Scanned {
 }
 
 impl Scanned {
-    /// Where line 1 ends, with the lines before the first statement
-    /// after it
+    /// Where the first unit starts: line 1 is before it.
     fn head(&self) -> Place {
         self.units.first().map_or(self.tail, |unit| unit.start)
     }
@@ -199,13 +201,41 @@ impl Open {
         }
     }
 
-    /// A unit that starts at `start`; the next statement gives its end.
-    fn unit(&mut self, start: Place, inside: Option<Inside>) {
+    /// A unit that starts at `start` and stays whole; the next statement
+    /// gives its end.
+    fn unit(&mut self, start: Place) {
         self.units.push(Unit {
             start,
             end: start,
-            inside,
+            inside: None,
         });
+    }
+
+    /// The statement at `last` closes the block: the unit that the block
+    /// is, with what it holds when `.include` lines can stand for that.
+    fn close(mut self, last: Place) -> Unit {
+        self.statement(last);
+        let takes_includes = self.kind.is_some_and(Block::takes_includes);
+        let inside = takes_includes.then(|| Inside {
+            start: self.inside.unwrap_or(last),
+            end: last,
+            units: self.units,
+            is_section: self.kind == Some(Block::Lib),
+        });
+        Unit {
+            start: self.start,
+            end: self.start,
+            inside,
+        }
+    }
+}
+
+/// The blocks that are still open inside `open[at]` end with it. What
+/// they hold stays whole: it is one unit of `open[at]`.
+fn keep_whole_inside(open: &mut Vec<Open>, at: usize) {
+    if let Some(unclosed) = open.get(at + 1).map(|block| block.start) {
+        open.truncate(at + 1);
+        open[at].unit(unclosed);
     }
 }
 
@@ -234,12 +264,13 @@ fn scan(text: &[u8]) -> Scanned {
         let continued = joined;
         // (a comment line joins nothing, unless it is itself joined)
         joined = ends_with_backslash(line) && (continued || !matches!(class, Line::Comment));
-        let innermost = open.last_mut().expect("the text itself");
+        let opens = Block::opened_by(&class);
         let closes = Block::closed_by(&class);
-        let in_raw = innermost.kind.is_some_and(Block::is_raw) && closes != innermost.kind;
+        let innermost_kind = open.last().and_then(|block| block.kind);
+        let in_raw = innermost_kind.is_some_and(Block::is_raw) && closes != innermost_kind;
         // line 1 is no statement of the deck, unless it opens a block (a
         // library that starts with `.subckt`)
-        let is_title = here == START && Block::opened_by(&class).is_none();
+        let is_title = here == START && opens.is_none();
         if continued || in_raw || is_title {
             continue;
         }
@@ -248,12 +279,15 @@ fn scan(text: &[u8]) -> Scanned {
                 comments.get_or_insert(here);
                 continue;
             }
+            // (the comment lines before a `+` line are inside the
+            // statement, not before the next one)
             Line::Continuation => {
                 comments = None;
                 continue;
             }
             Line::Command(..) | Line::Other => {}
         }
+        // a statement starts, with the comment lines before it
         let start = comments.take().unwrap_or(here);
         let at_top = open.len() == 1;
         if at_top && matches!(&class, Line::Command(c, _) if c == "alter" || c == "end") {
@@ -263,32 +297,17 @@ fn scan(text: &[u8]) -> Scanned {
         // the block that the line closes: the innermost one of its kind
         let closed = closes.and_then(|kind| open.iter().rposition(|o| o.kind == Some(kind)));
         if let Some(at) = closed {
-            // a block that is still open inside it is whole
-            if let Some(unclosed) = open.get(at + 1).map(|o| o.start) {
-                open.truncate(at + 1);
-                open[at].unit(unclosed, None);
-            }
-            let mut block = open.pop().expect("the block that the line closes");
-            block.statement(start);
-            let inside = block
-                .kind
-                .is_some_and(Block::takes_includes)
-                .then(|| Inside {
-                    start: block.inside.unwrap_or(start),
-                    end: start,
-                    units: block.units,
-                    is_section: block.kind == Some(Block::Lib),
-                });
-            open.last_mut()
-                .expect("the text itself")
-                .unit(block.start, inside);
+            keep_whole_inside(&mut open, at);
+            let block = open.pop().expect("the block that the line closes");
+            let around = open.last_mut().expect("the text itself");
+            around.units.push(block.close(start));
             continue;
         }
         let innermost = open.last_mut().expect("the text itself");
         innermost.statement(start);
-        match Block::opened_by(&class) {
+        match opens {
             Some(kind) => open.push(Open::new(Some(kind), start)),
-            None => innermost.unit(start, None),
+            None => innermost.unit(start),
         }
     }
     let end = Place {
@@ -296,11 +315,8 @@ fn scan(text: &[u8]) -> Scanned {
         line: next.line,
     };
     let tail = tail.unwrap_or(end);
-    // a block that the text leaves open is whole
-    if let Some(unclosed) = open.get(1).map(|o| o.start) {
-        open.truncate(1);
-        open[0].unit(unclosed, None);
-    }
+    // a block that the text leaves open ends with the text
+    keep_whole_inside(&mut open, 0);
     let mut top = open.pop().expect("the text itself");
     top.statement(tail);
     Scanned {
@@ -321,14 +337,14 @@ enum Piece {
 
 /// A file of the copy
 #[derive(Debug)]
-pub struct File {
-    pub name: String,
+struct CopyFile {
+    name: String,
     pieces: Vec<Piece>,
     /// How much of the original it holds
-    pub size: Size,
+    size: Size,
 }
 
-impl File {
+impl CopyFile {
     fn new(name: String) -> Self {
         Self {
             name,
@@ -345,7 +361,7 @@ impl File {
     }
 
     /// Writes the file, of the copy of `text`, to `out`.
-    pub fn write(&self, text: &[u8], out: &mut impl Write) -> io::Result<()> {
+    fn write(&self, text: &[u8], out: &mut impl Write) -> io::Result<()> {
         for piece in &self.pieces {
             match piece {
                 Piece::Copy(start, end) => out.write_all(&text[start.byte..end.byte])?,
@@ -368,7 +384,7 @@ pub struct Long {
 
 /// The names of the files of the copy of one file
 #[derive(Debug, Clone)]
-pub struct Names {
+struct Names {
     /// The name of the original
     original: String,
     /// The name without its extension, and the extension with its dot
@@ -377,7 +393,7 @@ pub struct Names {
 }
 
 impl Names {
-    pub fn of(original: &str) -> Self {
+    fn of(original: &str) -> Self {
         let (stem, extension) = match original.rfind('.') {
             Some(dot) if dot > 0 => original.split_at(dot),
             _ => (original, ""),
@@ -390,7 +406,7 @@ impl Names {
     }
 
     /// The file that includes the parts
-    pub fn top(&self) -> String {
+    fn top(&self) -> String {
         format!("{}.split{}", self.stem, self.extension)
     }
 
@@ -410,12 +426,21 @@ impl Names {
 
 /// The copy of a text in parts: what each of its files holds
 #[derive(Debug)]
-pub struct Plan {
-    /// The file that includes the parts, then the parts in the order of
-    /// the text
-    pub files: Vec<File>,
+struct Plan {
+    /// The file that includes the parts (at [`TOP`]), then the parts in
+    /// the order of the text
+    files: Vec<CopyFile>,
     /// What is longer than the limit and could not be split
-    pub long: Vec<Long>,
+    long: Vec<Long>,
+}
+
+/// Where [`Plan::files`] has the file that includes the parts
+const TOP: usize = 0;
+
+impl Plan {
+    fn parts(&self) -> usize {
+        self.files.len() - 1
+    }
 }
 
 struct Planner<'a> {
@@ -435,7 +460,7 @@ impl Planner<'_> {
             self.names.top()
         );
         let include = Piece::Text(format!(".include '{name}'\n"));
-        let mut part = File::new(name);
+        let mut part = CopyFile::new(name);
         part.add(Piece::Text(first_line));
         self.plan.files.push(part);
         (number, include)
@@ -466,7 +491,7 @@ impl Planner<'_> {
             if let Some(inside) = unit.inside.as_ref().filter(|i| is_long || i.is_section) {
                 let first = Size::between(unit.start, inside.start);
                 let last = Size::between(inside.end, unit.end);
-                self.long(0, unit.start, first + last);
+                self.long(TOP, unit.start, first + last);
                 pieces.push(Piece::Copy(unit.start, inside.start));
                 pieces.extend(self.stand_in(&inside.units));
                 pieces.push(Piece::Copy(inside.end, unit.end));
@@ -489,19 +514,20 @@ impl Planner<'_> {
 }
 
 /// The copy of `text` in parts that hold at most `limit` of it each.
-pub fn plan(text: &[u8], names: &Names, limit: Size) -> Plan {
+fn plan(text: &[u8], names: &Names, limit: Size) -> Plan {
     let scanned = scan(text);
     let mut planner = Planner {
         names,
         limit,
         plan: Plan {
-            files: vec![File::new(names.top())],
+            files: vec![CopyFile::new(names.top())],
             long: Vec::new(),
         },
     };
     let pieces = planner.stand_in(&scanned.units);
-    planner.long(0, scanned.tail, Size::between(scanned.tail, scanned.end));
+    planner.long(TOP, scanned.tail, Size::between(scanned.tail, scanned.end));
     let head = scanned.head();
+    // (line 1 has no end when it is the whole text: the note starts a line)
     let ends_its_line = text[..head.byte].last().is_none_or(|byte| *byte == b'\n');
     let note = format!(
         "{}* {}: {} in {} parts that an editor takes (`netlist-lsp split`).\n\
@@ -509,9 +535,9 @@ pub fn plan(text: &[u8], names: &Names, limit: Size) -> Plan {
         if ends_its_line { "" } else { "\n" },
         names.top(),
         names.original,
-        planner.plan.files.len() - 1
+        planner.plan.parts()
     );
-    let top = &mut planner.plan.files[0];
+    let top = &mut planner.plan.files[TOP];
     top.add(Piece::Copy(START, head));
     top.add(Piece::Text(note));
     for piece in pieces {
@@ -597,7 +623,7 @@ pub fn split_file(path: &Path, limit: Size, replace: bool) -> Result<Done, Strin
     }
     Ok(Done {
         top: folder.join(names.top()),
-        parts: plan.files.len() - 1,
+        parts: plan.parts(),
         long: plan.long,
     })
 }
@@ -605,12 +631,12 @@ pub fn split_file(path: &Path, limit: Size, replace: bool) -> Result<Done, Strin
 /// The limit of `netlist-lsp split` when no option gives one: 40 MiB, a
 /// fifth below the most that VS Code gives to an extension, for the lines
 /// that a user adds.
-pub const DEFAULT_LIMIT: Size = Size {
+const DEFAULT_LIMIT: Size = Size {
     bytes: 40 << 20,
     lines: usize::MAX,
 };
 
-pub const USAGE: &str = "netlist-lsp split <file> [--bytes <n>] [--lines <n>] [--replace]";
+const USAGE: &str = "netlist-lsp split <file> [--bytes <n>] [--lines <n>] [--replace]";
 
 /// The command `netlist-lsp split` with the arguments `args` after
 /// `split`. Its output: the path of the file that includes the parts, on
@@ -663,16 +689,20 @@ pub fn command(args: &[String]) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
-    fn bytes(lines: usize) -> Size {
+    /// The files of a copy: the name of each, and its text
+    type Files = BTreeMap<String, String>;
+
+    fn lines(lines: usize) -> Size {
         Size {
             bytes: usize::MAX,
             lines,
         }
     }
 
-    /// The files of the copy of `text`, each as its text
-    fn copy(text: &str, limit: Size) -> (Vec<(String, String)>, Vec<Long>) {
+    /// The copy of `text`, as `big.sp`, and what stays whole in it
+    fn copy(text: &str, limit: Size) -> (Files, Vec<Long>) {
         let plan = plan(text.as_bytes(), &Names::of("big.sp"), limit);
         let files = plan
             .files
@@ -688,10 +718,9 @@ mod tests {
 
     /// The file `name` with each `.include` line that the split wrote
     /// replaced by its file, and without the comment lines of the split
-    fn joined(files: &[(String, String)], name: &str) -> String {
-        let text = &files.iter().find(|(n, _)| n == name).unwrap().1;
+    fn joined(files: &Files, name: &str) -> String {
         let mut out = String::new();
-        for line in text.split_inclusive('\n') {
+        for line in files[name].split_inclusive('\n') {
             let included = line
                 .strip_prefix(".include 'big.split.")
                 .and_then(|rest| rest.strip_suffix("'\n"));
@@ -748,10 +777,10 @@ r4 a b 5
     #[test]
     fn the_copy_is_the_text_with_includes() {
         let windows = DECK.replace('\n', "\r\n");
-        for lines in 1..40 {
+        for count in 1..40 {
             for text in [DECK, &windows] {
-                let (files, _) = copy(text, bytes(lines));
-                assert_eq!(joined(&files, "big.split.sp"), text, "{lines} lines");
+                let (files, _) = copy(text, lines(count));
+                assert_eq!(joined(&files, "big.split.sp"), text, "{count} lines");
             }
         }
     }
@@ -762,22 +791,22 @@ r4 a b 5
         let mut text = DECK.as_bytes().to_vec();
         text[2] = 0xe9;
         text.extend(b"* caf\xe9\nr9 a b 1");
-        for lines in 1..40 {
-            let plan = plan(&text, &Names::of("big.sp"), bytes(lines));
+        for count in 1..40 {
+            let plan = plan(&text, &Names::of("big.sp"), lines(count));
             let held: usize = plan.files.iter().map(|file| file.size.bytes).sum();
-            assert_eq!(held, text.len(), "{lines} lines");
+            assert_eq!(held, text.len(), "{count} lines");
             let mut top = Vec::new();
-            plan.files[0].write(&text, &mut top).unwrap();
+            plan.files[TOP].write(&text, &mut top).unwrap();
             assert!(top.starts_with(b"a \xe9itle\n* big.split.sp: "));
         }
     }
 
     #[test]
     fn a_part_holds_at_most_the_limit() {
-        let limit = bytes(4);
+        let limit = lines(4);
         let plan = plan(DECK.as_bytes(), &Names::of("big.sp"), limit);
         let long: Vec<&str> = plan.long.iter().map(|l| l.file.as_str()).collect();
-        for file in &plan.files[1..] {
+        for file in &plan.files[TOP + 1..] {
             assert!(
                 file.size.within(limit) || long.contains(&file.name.as_str()),
                 "{file:?}"
@@ -788,29 +817,22 @@ r4 a b 5
     #[test]
     fn a_statement_stays_in_one_part() {
         // each part starts with its comment line; then a statement starts
-        let (files, _) = copy(DECK, bytes(1));
-        for (name, text) in &files[1..] {
+        let (files, _) = copy(DECK, lines(1));
+        for (name, text) in files.iter().filter(|(name, _)| *name != "big.split.sp") {
             let second = text.lines().nth(1).unwrap_or("");
             assert!(!second.starts_with('+') && second != "to", "{name}: {text}");
         }
         // `r1` with its comment and its `+` line, `r3` with its joined line
-        assert!(
-            files
-                .iter()
-                .any(|(_, t)| t.ends_with("\n* about r1\nr1 a b 1\n+ tc1=0\n"))
-        );
-        assert!(
-            files
-                .iter()
-                .any(|(_, t)| t.ends_with("\nr3 a b path\\\nto\n"))
-        );
+        let a_file_ends_with = |end: &str| files.values().any(|text| text.ends_with(end));
+        assert!(a_file_ends_with("\n* about r1\nr1 a b 1\n+ tc1=0\n"));
+        assert!(a_file_ends_with("\nr3 a b path\\\nto\n"));
     }
 
     #[test]
     fn the_top_file_holds_what_is_around_the_parts() {
         // the subckt `inv` has 11 lines: it is split; `deep` inside it is
         // short
-        let (files, long) = copy(DECK, bytes(6));
+        let (files, long) = copy(DECK, lines(6));
         let top = "\
 a title
 * big.split.sp: big.sp in 7 parts that an editor takes (`netlist-lsp split`).
@@ -830,7 +852,7 @@ a title
 r4 a b 5
 .end
 ";
-        assert_eq!(files[0].1, top);
+        assert_eq!(files["big.split.sp"], top);
         let third = "\
 * big.split.003.sp: a part of big.sp, which big.split.sp includes with the other parts
 .subckt deep p
@@ -838,15 +860,15 @@ r1 p 0 1
 .ends
 x1 a deep
 ";
-        assert_eq!(files[3].1, third);
+        assert_eq!(files["big.split.003.sp"], third);
         assert_eq!(long, []);
     }
 
     #[test]
     fn a_section_stays_in_the_top_file_also_when_it_is_short() {
         // (a `.lib` call looks for the section in the file that it names)
-        let (files, _) = copy(DECK, bytes(100));
-        let top = &files[0].1;
+        let (files, _) = copy(DECK, lines(100));
+        let top = &files["big.split.sp"];
         assert!(
             top.contains("\n.lib tt\n.include 'big.split.002.sp'\n.endl\n"),
             "{top}"
@@ -856,16 +878,12 @@ x1 a deep
 
     #[test]
     fn what_cannot_be_split_stays_whole() {
-        let (files, long) = copy(DECK, bytes(3));
+        let (files, long) = copy(DECK, lines(3));
         // the statement `m1` with its comments (5 lines), the `.if` block
         // (5 lines) and the `.data` block (4 lines)
         let whole: Vec<(usize, usize)> = long.iter().map(|l| (l.line, l.size.lines)).collect();
         assert_eq!(whole, [(6, 5), (22, 5), (27, 4)]);
-        let data = &files
-            .iter()
-            .find(|(name, _)| *name == long[2].file)
-            .unwrap()
-            .1;
+        let data = &files[&long[2].file];
         assert!(
             data.ends_with("sp includes with the other parts\n.data d a b\n1 2\n3 4\n.enddata\n"),
             "{data}"
@@ -874,26 +892,40 @@ x1 a deep
 
     #[test]
     fn a_block_that_is_not_closed_stays_whole() {
-        let text = "t\n.subckt a p\nr1 p 0 1\nr2 p 0 1\n.if (x)\nr3 p 0 1\nr6 p 0 1\n.ends\nr4 a b 1\n.subckt b p\nr5 p 0 1\nr7 p 0 1\n";
-        let (files, long) = copy(text, bytes(2));
+        let text = "\
+t
+.subckt a p
+r1 p 0 1
+r2 p 0 1
+.if (x)
+r3 p 0 1
+r6 p 0 1
+.ends
+r4 a b 1
+.subckt b p
+r5 p 0 1
+r7 p 0 1
+";
+        let (files, long) = copy(text, lines(2));
         assert_eq!(joined(&files, "big.split.sp"), text);
         // `.subckt a` is closed and split; its `.if` and `.subckt b` are
         // whole
         let whole: Vec<(usize, usize)> = long.iter().map(|l| (l.line, l.size.lines)).collect();
         assert_eq!(whole, [(5, 3), (10, 3)]);
-        assert!(
-            files
-                .iter()
-                .any(|(_, t)| t.ends_with("\n.if (x)\nr3 p 0 1\nr6 p 0 1\n"))
-        );
+        let the_if = "\n.if (x)\nr3 p 0 1\nr6 p 0 1\n";
+        assert!(files.values().any(|text| text.ends_with(the_if)));
     }
 
     #[test]
     fn a_library_keeps_its_first_line_in_a_part() {
         let text = ".subckt a p\nr1 p 0 1\n.ends\n.subckt b p\nr1 p 0 1\n.ends\n";
-        let (files, _) = copy(text, bytes(3));
-        assert!(files[0].1.starts_with("* big.split.sp: "), "{}", files[0].1);
-        assert!(files[1].1.ends_with("\n.subckt a p\nr1 p 0 1\n.ends\n"));
+        let (files, _) = copy(text, lines(3));
+        let (top, first) = (&files["big.split.sp"], &files["big.split.001.sp"]);
+        assert!(top.starts_with("* big.split.sp: "), "{top}");
+        assert!(
+            first.ends_with("\n.subckt a p\nr1 p 0 1\n.ends\n"),
+            "{first}"
+        );
         assert_eq!(joined(&files, "big.split.sp"), text);
     }
 

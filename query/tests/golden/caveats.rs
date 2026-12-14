@@ -343,29 +343,16 @@ fn m_expression_on_path() {
 /// The parameter forms that HSPICE was not run on (golden/NOTES.md,
 /// "Choices not probed"): a function that calls itself, a statistical
 /// function in an `X` line override, a `.model` card in a subckt, a third
-/// number after a name value, several temperatures. And a chain of more
-/// than 600 steps, which the answer gives whole.
+/// number after a name value, several temperatures.
 #[test]
 fn unprobed_choices() {
-    let mut text = String::from(
+    let (_d, net) = load_text(
+        "unprobed",
         "* t\n.temp 30\n.temp 60\n.param f(x)='x<1 ? 1 : x*f(x-1)' rval=2k\nv1 1 0 1\n\
          .subckt s a b w=1\n.model rm r\nr1 a b rm\nr2 a b 'w*2'\n.ends\n\
          x1 1 0 s w='agauss(1,0.1,3)'\nx2 1 0 s w=3\nrf 1 0 'f(3)'\nr9 1 0 rm 0.004\n\
-         r8 1 0 rval 0.004 1e-5 3\nrt 1 0 'temper'\n.param p0=1\n",
+         r8 1 0 rval 0.004 1e-5 3\nrt 1 0 'temper'\n.end\n",
     );
-    for k in 1..600 {
-        text.push_str(&format!(".param p{k}=1\n"));
-    }
-    for i in 0..30 {
-        let terms: Vec<String> = (0..20).map(|j| format!("p{}", 20 * i + j)).collect();
-        text.push_str(&format!(".param q{i}='{}'\n", terms.join("+")));
-    }
-    let terms: Vec<String> = (0..30).map(|i| format!("q{i}")).collect();
-    text.push_str(&format!(
-        ".param sum='{}'\nrs 1 0 sum\n.end\n",
-        terms.join("+")
-    ));
-    let (_d, net) = load_text("unprobed", &text);
     let ep = net.resolve_element("rf").unwrap();
     assert!(unresolved(param(&ep, "r")).contains("calls itself"));
     let ep = net.resolve_element("x1.r2").unwrap();
@@ -395,6 +382,23 @@ fn unprobed_choices() {
         "{:?}",
         r.caveats
     );
+}
+
+/// A chain lists every step, also when there are hundreds: a sum of 600
+/// parameters (as 30 sums of 20: an expression has a limit of depth).
+#[test]
+fn a_long_chain_is_whole() {
+    let mut text = String::from("* t\n");
+    for p in 0..600 {
+        text.push_str(&format!(".param p{p}=1\n"));
+    }
+    for q in 0..30 {
+        let terms: Vec<String> = (0..20).map(|j| format!("p{}", 20 * q + j)).collect();
+        text.push_str(&format!(".param q{q}='{}'\n", terms.join("+")));
+    }
+    let terms: Vec<String> = (0..30).map(|q| format!("q{q}")).collect();
+    text.push_str(&format!(".param sum='{}'\nrs 1 0 sum\n", terms.join("+")));
+    let (_d, net) = load_text("long_chain", &text);
     let ep = net.resolve_element("rs").unwrap();
     let r = param(&ep, "r");
     assert_eq!(r.value, Some(600.0));
