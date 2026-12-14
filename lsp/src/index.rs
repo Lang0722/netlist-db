@@ -455,6 +455,16 @@ impl Index {
             .find_map(|level| level.names.get(&key)?.last().copied())
     }
 
+    /// The definitions of kind `kind` named `name`, one for each level
+    /// that has one (of several in one level, the last one), in the order
+    /// of the levels
+    pub fn lookup_everywhere(&self, kind: DefKind, name: &str) -> impl Iterator<Item = usize> + '_ {
+        let key = (kind, name.to_lowercase());
+        self.levels
+            .iter()
+            .filter_map(move |level| level.names.get(&key)?.last().copied())
+    }
+
     /// The definition whose name holds byte `offset` of file `file`
     pub fn def_at(&self, file: usize, offset: usize) -> Option<usize> {
         self.defs

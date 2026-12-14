@@ -503,6 +503,52 @@ pub fn find_all(deck: &Deck, asked: &Asked, levels: bool) -> Vec<Found> {
     }
 }
 
+/// The most places that [`find_named`] gives
+pub const MAX_NAMED: usize = 50;
+
+/// Where `deck` defines the name `name`, for a reader that has no place
+/// in the text (an editor that does not give the file to its extensions
+/// gives no position in it): the subckts of that name; else its `.model`
+/// cards, or the cards of its bins (`name.1`, `name.2`, …) in a level of a
+/// file; else its parameters; else its functions. A name can have a
+/// definition in each level: all of them are given, in the order of the
+/// levels, at most [`MAX_NAMED`], with whether there are more.
+pub fn find_named(deck: &Deck, name: &str) -> (Vec<Found>, bool) {
+    let index = &deck.index;
+    let bins = || -> Vec<usize> {
+        let of_files =
+            (0..index.levels.len()).filter(|&level| index.levels[level].parent.is_none());
+        of_files
+            .flat_map(|level| index.lookup_bins(name, level))
+            .collect()
+    };
+    for kind in [
+        DefKind::Subckt,
+        DefKind::Model,
+        DefKind::Param,
+        DefKind::Func,
+    ] {
+        let mut defs: Vec<usize> = index
+            .lookup_everywhere(kind, name)
+            .take(MAX_NAMED + 1)
+            .collect();
+        if defs.is_empty() && kind == DefKind::Model {
+            defs = bins();
+        }
+        if !defs.is_empty() {
+            let more = defs.len() > MAX_NAMED;
+            defs.truncate(MAX_NAMED);
+            let found = defs.into_iter().map(|def| Found {
+                file: index.defs[def].file,
+                span: index.defs[def].name,
+                def: Some(def),
+            });
+            return (found.collect(), more);
+        }
+    }
+    (Vec::new(), false)
+}
+
 /// What the uses of a word are asked of
 pub enum Named {
     /// A definition

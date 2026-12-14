@@ -8,7 +8,7 @@ server `netlist-lsp` (the crate `lsp/` of this repository, on the parser of
 |---|---|
 | Outline, breadcrumbs, "Go to Symbol in Editor" | the subckts of the file with their ports, and in each one its elements, models and parameters; the `.lib` sections of a library file |
 | Folding | `.subckt` … `.ends`, `.if` / `.elseif` / `.else` … `.endif`, `.lib` … `.endl`, `.data` … `.enddata`, `.prot` … `.unprot`, `.alter` blocks, a statement with its `+` lines, a run of comment lines |
-| Go to Definition / Declaration (F12) | from the subckt name of an `X` line to its `.subckt`; from a node of an `X` line to the port it connects; from a model name to its `.model`; from a parameter in an expression to its `.param` or `.subckt` default; from an `.include` or `.lib` line to the file |
+| Go to Definition / Declaration (F12) | from the subckt name of an `X` line to its `.subckt`; from a node of an `X` line to the port it connects; from a model name to its `.model`; from a parameter in an expression to its `.param` or `.subckt` default; from an `.include` or `.lib` line to the file. In a file of more than 50 MB: by the name at the cursor ("Long files", below) |
 | Find All References (Shift+F12) | the `X` lines that call a subckt, the devices of a model, the places that read a parameter; for a node, the places of its net, in its cell and in the subckts below that an `X` line gives it to |
 | "HSPICE Netlist: Trace the net through the cells" (also in the menu of the editor) | the tree of a net: where it goes on below its cell and above it, one `X` line at a time (below) |
 | Show Call Hierarchy (Shift+Alt+H), Peek Call Hierarchy | the call tree: what a subckt, or the top level of a file, instantiates with its `X` lines, and what instantiates a subckt, each with the number of the lines (below) |
@@ -129,13 +129,36 @@ and they hold for every extension.
 |---|---|---|
 | more than 5000 regions to fold | shows the first 5000: the folds stop in the middle of the text ("Folding ranges, only 5000 shown" in the language status) | nothing: the extension sets `editor.foldingMaximumRegions` to 65000 for netlists, the most that VS Code takes |
 | more than 20 MB, or 300 000 lines | turns off folding and colors | set `editor.largeFileOptimizations` to `false` (below) |
-| more than 50 MB | does not give the file to extensions: no outline, no definitions, no values, no folds of this extension | open a deck that includes the long file: its names are found in the long file, which need not be open |
+| more than 50 MB | does not give the file to extensions: the server gets no text and is asked nothing. No setting changes this | folding and "Go to Definition" work in another way (below); for the rest, open a deck that includes the long file: its names are found in the long file, which need not be open |
 
 ```json
 "[spice]": {
   "editor.largeFileOptimizations": false
 }
 ```
+
+### A file of more than 50 MB
+
+With `editor.largeFileOptimizations` set to `false` as above:
+
+- **Folding** is the editor's own, from the lines that open and close a
+  block: `.subckt` / `.macro` … `.ends` / `.eom`, `.if` … `.endif`, a
+  `.lib` section … `.endl`, `.data` … `.enddata`, `.prot` … `.unprot`. A
+  statement with its `+` lines and a run of comment lines do not fold
+  there, and the closing line is inside the fold.
+- **Go to Definition** (F12, or the menu of the editor) asks the server
+  for the name at the cursor. The server reads the file from the disk the
+  first time: about 7 s and 2 GB of memory for 100 MB, and the text that
+  it reads is the saved one. It is kept until the tab is closed.
+  The editor does not tell an extension where the cursor is in such a
+  file, only (through the clipboard, which gets its text back) the word
+  there. So the definition is found by the name alone: the subckt of
+  that name, else the `.model` card (or the cards of its bins), else the
+  parameter, else the function. A name with a definition in several
+  subckts (a parameter that each cell has) gives a list to choose from,
+  of at most 50.
+- The outline, the hover, the references, the values in the text and
+  the trees are not there: VS Code asks no extension for them.
 
 Within the limit of the editor, the server chooses the folds that hide the
 most, and a kind of fold is there in the whole text or not at all: first

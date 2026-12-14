@@ -24,7 +24,9 @@ use crate::{
     nets::{Hops, down, net_at, net_of, places, places_below, up, where_text},
     parse::{Parse, parse},
     proto,
-    resolve::{Asked, Found, Named, asked, find_all, named, net_references, references},
+    resolve::{
+        Asked, Found, Named, asked, find_all, find_named, named, net_references, references,
+    },
     rpc::{error_response, notification, read_message, response, write_message},
     symbols::Symbol,
     uri,
@@ -40,7 +42,7 @@ use std::{
         mpsc::{Receiver, RecvTimeoutError, Sender, channel},
     },
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 /// How long a request waits for a deck or an evaluation; then it is
@@ -54,6 +56,11 @@ const MAX_INCLUDED_DIAGNOSTICS: usize = 100;
 /// The most files that are not open that one deck publishes diagnostics
 /// for
 const MAX_INCLUDED_FILES: usize = 50;
+
+/// The most characters of the line of a definition that
+/// `hspiceNetlist/definitionOfName` gives (a `.subckt` line can name
+/// thousands of ports)
+const MAX_LINE_SHOWN: usize = 120;
 
 /// What a request says in place of values that are not computed in time
 const STILL_COMPUTING: &str = "the values are still being computed";
@@ -184,6 +191,10 @@ pub struct Server {
     pin_names: bool,
     /// The most folds that the editor shows; `None`: it did not say
     fold_limit: Option<usize>,
+    /// The documents whose text the server read from the disk, because
+    /// the editor shows them and does not give them (`hspiceNetlist/openFile`),
+    /// each with the time of the file when it was read
+    from_disk: HashMap<PathBuf, Option<SystemTime>>,
 }
 
 /// The evaluations of a session as a request sees them: one whose time is
@@ -233,6 +244,7 @@ impl Server {
             inlay_hints: true,
             pin_names: true,
             fold_limit: None,
+            from_disk: HashMap::new(),
         })
     }
 
@@ -457,6 +469,7 @@ impl Server {
             "textDocument/prepareTypeHierarchy" => self.net_item(params, patience),
             "typeHierarchy/supertypes" => self.net_steps(params, Way::Up, patience),
             "typeHierarchy/subtypes" => self.net_steps(params, Way::Down, patience),
+            "hspiceNetlist/definitionOfName" => self.definition_of_name(params, patience),
             _ => return Outcome::NoMethod,
         };
         match result {
@@ -473,8 +486,27 @@ impl Server {
         match method {
             "textDocument/didOpen" => {
                 let text = params["textDocument"]["text"].as_str().unwrap_or_default();
+                self.from_disk.remove(&path);
                 self.uris.insert(path.clone(), uri.to_owned());
                 self.set_text(&path, Some(text));
+                self.parse_readers(&path);
+            }
+            // The editor shows a file that it does not give (VS Code
+            // gives no extension a file of more than 50 MB): the file on
+            // the disk is the document. Sent again, it reads a file that
+            // changed.
+            "hspiceNetlist/openFile" => {
+                let given = self.buffers.contains_key(&path) && !self.from_disk.contains_key(&path);
+                let time = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
+                if given || self.from_disk.get(&path) == Some(&time) {
+                    return;
+                }
+                let Ok(bytes) = std::fs::read(&path) else {
+                    return;
+                };
+                self.from_disk.insert(path.clone(), time);
+                self.uris.insert(path.clone(), uri.to_owned());
+                self.set_text(&path, Some(&String::from_utf8_lossy(&bytes)));
                 self.parse_readers(&path);
             }
             "textDocument/didChange" => {
@@ -493,7 +525,12 @@ impl Server {
                 self.touch(&path);
                 self.parse_readers(&path);
             }
-            "textDocument/didClose" => {
+            "textDocument/didClose" | "hspiceNetlist/closeFile" => {
+                // (`closeFile` closes only what `openFile` opened)
+                let from_disk = self.from_disk.remove(&path).is_some();
+                if method == "hspiceNetlist/closeFile" && !from_disk {
+                    return;
+                }
                 self.set_text(&path, None);
                 self.uris.remove(&path);
                 self.decks.remove(&path);
@@ -801,6 +838,43 @@ impl Server {
                 [one] => proto::location(deck, one),
                 several => several.iter().map(|f| proto::location(deck, f)).collect(),
             }))
+    }
+
+    /// Where the deck of the document of `params` defines the name
+    /// `name`, for an editor that has no position to give (see
+    /// `hspiceNetlist/openFile`): `locations`, each with the text of its
+    /// line, and `more` when there are others. `reading`: the deck is
+    /// still parsed, and the same request can be sent again.
+    fn definition_of_name(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
+        let path = document_path(params);
+        let name = params["name"].as_str().unwrap_or_default();
+        let deck = match &path {
+            Some(path) => self.deck(path, patience)?,
+            None => None,
+        };
+        let Some(deck) = deck else {
+            let reading = path
+                .and_then(|path| self.parsing.get(&path))
+                .is_some_and(|parsing| parsing.running);
+            return Ok(json!({"reading": reading, "locations": [], "more": false}));
+        };
+        let (found, more) = find_named(deck, name);
+        let locations: Vec<Value> = found
+            .iter()
+            .map(|f| {
+                let text = &deck.files[f.file].text;
+                let (start, end) = deck.lines(f.file).line_span(text, f.span.start);
+                let line: String = text[start..end]
+                    .trim()
+                    .chars()
+                    .take(MAX_LINE_SHOWN)
+                    .collect();
+                let mut location = proto::location(deck, f);
+                location["text"] = json!(line);
+                location
+            })
+            .collect();
+        Ok(json!({"reading": false, "locations": locations, "more": more}))
     }
 
     /// The places that name the definition at the position of `params`,
@@ -1170,6 +1244,9 @@ fn capabilities(inlay_hints: bool) -> Value {
             // tree of another kind)
             "typeHierarchyProvider": true,
             "inlayHintProvider": inlay_hints,
+            // (the requests `hspiceNetlist/...` for the files that the
+            // editor does not give)
+            "experimental": {"hspiceNetlistLongFiles": true},
         },
         "serverInfo": {"name": "netlist-lsp", "version": env!("CARGO_PKG_VERSION")},
     })
