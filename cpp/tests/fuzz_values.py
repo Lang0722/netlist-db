@@ -25,26 +25,20 @@ A deck that differs is kept in the folder given by --keep (default
 formulas, and the C++ library with others, so their last bit can differ.
 """
 import argparse
-import multiprocessing
-import os
+import functools
 import random
-import subprocess
-import tempfile
 
-from parity import ROOT
+from fuzz import run_decks
+from parity import cpp_tool, run_stage, rust_tool
 
+# The two tools of each kind, and their options: (Rust, C++, options).
+MODELS = (rust_tool("model_select"), cpp_tool("spice_models"))
 TOOLS = {
-    "values": (
-        [os.path.join(ROOT, "target/release/examples/dump_eval")],
-        [os.environ.get("SPICE_EVAL", os.path.join(ROOT, "cpp/build/spice_eval"))],
-    ),
-    "models": (
-        [os.path.join(ROOT, "target/release/examples/model_select")],
-        [os.environ.get("SPICE_MODELS", os.path.join(ROOT, "cpp/build/spice_models"))],
-    ),
+    "values": (rust_tool("dump_eval"), cpp_tool("spice_eval"), []),
+    "models": (*MODELS, []),
+    "usage": (*MODELS, ["--summary"]),
+    "subckt": (*MODELS, ["--subckt", "inv"]),
 }
-TOOLS["usage"] = tuple(tool + ["--summary"] for tool in TOOLS["models"])
-TOOLS["subckt"] = tuple(tool + ["--subckt", "inv"] for tool in TOOLS["models"])
 
 NAMES = ["a", "b", "c", "d", "w", "l", "k", "vdd", "p1", "p2", "x_y", "a.b", "n$1", "W", "Vdd"]
 SPECIAL = ["pi", "temper", "time", "hertz", "nope", "x", "y"]
@@ -367,26 +361,12 @@ def models_deck(rng):
     return ModelDeck(rng).text()
 
 
-def output(tool, path):
-    """What `tool` prints for the deck `path`, and its exit status."""
-    try:
-        result = subprocess.run(tool + [path], capture_output=True, timeout=120)
-    except subprocess.TimeoutExpired:
-        return ["<timeout>"]
-    lines = result.stdout.decode("utf-8", errors="replace").splitlines()
-    lines.append(f"<exit code {result.returncode}>")
-    return lines
-
-
-ELAB = os.environ.get("SPICE_ELAB", os.path.join(ROOT, "cpp/build/spice_elab"))
-
-
 def circuit_differs(path):
     """Whether the MOSFETs of the circuit of `path` are not the rows of `spice_models`.
 
     (Rust has no elaboration to compare with. The two C++ tools walk the
     hierarchy with the same code and read each MOSFET apart.)"""
-    rows = output(TOOLS["models"][1], path)[1:-1]
+    rows = run_stage(cpp_tool("spice_models"), [], path)[1:-1]
     if any(":" in row.split("\t")[0] for row in rows):
         return False  # a library: `spice_models` lists each subckt
     chosen = []
@@ -394,18 +374,20 @@ def circuit_differs(path):
         fields = row.split("\t")
         if len(fields) == 6 and not fields[5].startswith("error:"):
             chosen.append("\t".join([fields[0]] + fields[2:]))
-    circuit = output([ELAB, "--mosfets"], path)
+    circuit = run_stage(cpp_tool("spice_elab"), ["--mosfets"], path)
     if circuit[-1] not in ("<exit code 0>", "<exit code 1>"):
         return True  # a crash, or a timeout
     return chosen != circuit[1:-1]
 
 
-def differs(job):
-    kind, path = job
+def differs(kind, path):
+    """None when the two sides agree on the deck `path`, else an empty note (see `run_decks`)."""
     if kind == "circuit":
-        return path, circuit_differs(path)
-    rust, cpp = TOOLS[kind]
-    return path, output(rust, path) != output(cpp, path)
+        different = circuit_differs(path)
+    else:
+        rust, cpp, options = TOOLS[kind]
+        different = run_stage(rust, options, path) != run_stage(cpp, options, path)
+    return "" if different else None
 
 
 def main():
@@ -418,24 +400,9 @@ def main():
 
     rng = random.Random(args.seed)
     make = values_deck if args.kind == "values" else models_deck
-    failures = 0
-    with tempfile.TemporaryDirectory() as folder:
-        jobs = []
-        for k in range(args.count):
-            path = os.path.join(folder, f"deck{k}.sp")
-            with open(path, "w", encoding="utf-8", newline="") as out:
-                out.write(make(rng))
-            jobs.append((args.kind, path))
-        with multiprocessing.Pool() as pool:
-            for path, different in pool.imap_unordered(differs, jobs, chunksize=16):
-                if not different:
-                    continue
-                failures += 1
-                os.makedirs(args.keep, exist_ok=True)
-                kept = os.path.join(args.keep, f"{args.kind}_{args.seed}_{os.path.basename(path)}")
-                os.replace(path, kept)
-                if failures <= 20:
-                    print(f"differs: {kept}")
+    decks = [make(rng) for _ in range(args.count)]
+    failures = run_decks(
+        decks, functools.partial(differs, args.kind), args.keep, f"{args.kind}_{args.seed}")
     print(f"{args.count - failures} of {args.count} decks give the same {args.kind}")
     return 1 if failures else 0
 

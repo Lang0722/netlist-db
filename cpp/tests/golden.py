@@ -23,9 +23,10 @@ import os
 import subprocess
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from parity import ROOT, cpp_tool
+
 CASES = os.path.join(ROOT, "golden", "cases")
-TOOL = os.environ.get("SPICE_ELAB", os.path.join(ROOT, "cpp/build/spice_elab"))
+TOOL = cpp_tool("spice_elab")
 
 # The cases where the circuit is known to differ from HSPICE, and why.
 STICKY = ("HSPICE keeps, for a text that calls a function, the function that an instance created "

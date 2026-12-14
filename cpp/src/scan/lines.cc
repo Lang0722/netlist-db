@@ -8,12 +8,6 @@ namespace {
 
 using std::string_view;
 
-// The offset in `s` after the spaces at `at`.
-std::size_t after_spaces(string_view s, std::size_t at) {
-    while (at < s.size() && is_space(s[at])) ++at;
-    return at;
-}
-
 bool is_comment_start(string_view s, std::size_t at) {
     return at < s.size() && (s[at] == '*' || s[at] == '$');
 }
@@ -132,6 +126,18 @@ std::size_t plus_line_after(string_view s) {
         }
     }
     return kNotFound;
+}
+
+bool has_braces(string_view text) {
+    bool first_line = true;
+    while (!text.empty()) {
+        string_view line = take_line(text);
+        bool comment_line = !first_line && starts_with(trim_start(line), '*');
+        first_line = false;
+        if (comment_line) continue;
+        if (line.substr(0, line.find('$')).find_first_of("{}") != kNotFound) return true;
+    }
+    return false;
 }
 
 } // namespace spice

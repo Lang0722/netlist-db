@@ -87,7 +87,7 @@ class Evaluation {
         std::size_t operator()(const Call& call) const;
     };
 
-    template <typename Compute>
+    template <class Compute>
     EvalResult outermost(const ScopeData& level, Compute compute);
     bool settle(const ScopeData& level, std::string far, std::size_t height, EvalError& error);
 

@@ -43,10 +43,8 @@ bool closes(BlockKind kind, string_view keyword) {
     switch (kind) {
     case BlockKind::Subckt:
         return equals_ignore_case(keyword, "ends") || equals_ignore_case(keyword, "eom");
-    case BlockKind::Data: {
-        std::string written = ascii_lower(keyword);
-        return canonical_command(written) == "enddata";
-    }
+    case BlockKind::Data:
+        return command_of(keyword) == "enddata";
     case BlockKind::Lib:
         return equals_ignore_case(keyword, "endl");
     }
@@ -61,8 +59,7 @@ bool closes(BlockKind kind, string_view keyword) {
 // pass of `Blocks::scan` reads the file as the parse does: a `.end`,
 // `.subckt` or `.ends` line in such text is not a statement.
 bool unparsed_text(const Cursor& c, string_view keyword, bool skip_prot, Cursor& next) {
-    std::string written = ascii_lower(keyword);
-    string_view command = canonical_command(written);
+    std::string command = command_of(keyword);
     string_view ignored;
     Cursor after;
     read_dot_keyword(c, ignored, after);
@@ -95,8 +92,7 @@ bool block_at(const Cursor& c, BlockKind& kind) {
     string_view keyword;
     Cursor after;
     if (!read_dot_keyword(c, keyword, after)) return false;
-    std::string written = ascii_lower(keyword);
-    string_view command = canonical_command(written);
+    std::string command = command_of(keyword);
     if (command == "subckt" || command == "macro") {
         kind = BlockKind::Subckt;
     } else if (command == "data") {

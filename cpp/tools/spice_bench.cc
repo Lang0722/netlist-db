@@ -1,7 +1,7 @@
 // spice_bench [--threads N] [--repeat N] deck.sp [more files...]
 //
 // Parses a deck and prints how long it took and what it holds. For the
-// comparison with the Rust parser, see README.md ("Performance").
+// comparison with the Rust parser, see NOTES.md ("Performance").
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -12,10 +12,16 @@
 #include <sys/resource.h>
 
 #include "spice/parser.h"
+#include "tool_common.h"
 
 namespace {
 
 using namespace spice;
+
+[[noreturn]] void exit_with_usage() {
+    std::fputs("usage: spice_bench [--threads N] [--repeat N] deck.sp [more files...]\n", stderr);
+    std::exit(2);
+}
 
 struct Counts {
     std::size_t elements = 0;
@@ -45,24 +51,22 @@ int main(int argc, char** argv) {
     std::vector<std::string> paths;
     for (int k = 1; k < argc; ++k) {
         std::string_view arg = argv[k];
-        if (arg == "--threads" && k + 1 < argc) {
-            options.threads = static_cast<unsigned>(std::atoi(argv[++k]));
-        } else if (arg == "--repeat" && k + 1 < argc) {
-            repeat = std::atoi(argv[++k]);
+        if (arg == "--threads") {
+            if (++k >= argc) exit_with_usage();
+            options.threads = static_cast<unsigned>(std::atoi(argv[k]));
+        } else if (arg == "--repeat") {
+            if (++k >= argc) exit_with_usage();
+            repeat = std::atoi(argv[k]);
         } else {
             paths.emplace_back(arg);
         }
     }
-    if (paths.empty()) {
-        std::fputs("usage: spice_bench [--threads N] [--repeat N] deck.sp [more files...]\n",
-                   stderr);
-        return 2;
-    }
+    if (paths.empty()) exit_with_usage();
 
     for (int run = 0; run < repeat; ++run) {
         auto start = std::chrono::steady_clock::now();
         Deck deck = parse_deck(paths, options);
-        std::chrono::duration<double> seconds = std::chrono::steady_clock::now() - start;
+        double seconds = seconds_since(start);
 
         Counts counts;
         std::size_t bytes = 0;
@@ -73,7 +77,7 @@ int main(int argc, char** argv) {
         counts.statements -= counts.elements;
         std::printf("parse %.3f s: %zu files, %.1f MB, %zu elements, %zu other records, "
                     "%zu subckts, %zu diagnostics\n",
-                    seconds.count(), deck.files.size(), static_cast<double>(bytes) / 1e6,
+                    seconds, deck.files.size(), static_cast<double>(bytes) / 1e6,
                     counts.elements, counts.statements, counts.subckts, counts.diagnostics);
     }
     rusage usage{};

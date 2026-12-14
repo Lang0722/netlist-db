@@ -2,7 +2,7 @@
 //
 // Parses a deck (the parse alone, without building the netlist) and prints
 // how long it took. The C++ front end in `cpp/` has the same tool,
-// `spice_bench`: the two are compared in `cpp/README.md`.
+// `spice_bench`: the two are compared in `cpp/NOTES.md`.
 use netlist_db::{FileId, ParseOptions, parser::parse_top_multi_with};
 use std::{env, path::PathBuf, time::Instant};
 

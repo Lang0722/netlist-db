@@ -24,18 +24,6 @@ bool read_with_text(Cursor& c, TextValue& out, Reader read) {
     return true;
 }
 
-// The index of the first byte of `s` from `from` that is not a space.
-std::size_t after_spaces(string_view s, std::size_t from) {
-    while (from < s.size() && is_space(s[from])) ++from;
-    return from;
-}
-
-// The index of the end of the line of `s` that holds byte `from`.
-std::size_t end_of_line(string_view s, std::size_t from) {
-    std::size_t at = s.find('\n', from);
-    return at == kNotFound ? s.size() : at;
-}
-
 } // namespace
 
 bool read_two_nodes(Cursor& c, Span& n1, Span& n2) {
@@ -89,7 +77,7 @@ bool no_value(const Cursor& c, string_view element, string_view key, Failure& fa
 bool nothing_follows(string_view s) {
     // this line: spaces and a `$` comment
     std::size_t at = after_spaces(s, 0);
-    if (at < s.size() && s[at] == '$') at = end_of_line(s, at);
+    if (at < s.size() && s[at] == '$') at += line_len(s.substr(at));
     if (at == s.size()) return true;
     if (s[at] != '\n') return false;
 
@@ -97,7 +85,7 @@ bool nothing_follows(string_view s) {
     at = after_spaces(s, at + 1);
     while (at < s.size() && s[at] == '+') {
         at = after_spaces(s, at + 1);
-        if (at < s.size() && (s[at] == '$' || s[at] == '*')) at = end_of_line(s, at);
+        if (at < s.size() && (s[at] == '$' || s[at] == '*')) at += line_len(s.substr(at));
         if (at == s.size()) return true;
         if (s[at] != '\n') return false;
         at = after_spaces(s, at + 1);

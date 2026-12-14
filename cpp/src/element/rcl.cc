@@ -121,7 +121,7 @@ void read_items(const Cursor& line, Cursor& c, const RclForm& form, RclItems& it
 // Tells which words of an R, C or L line are the model name, the value and
 // the numbers after the value, and reports the words that fit no place.
 class RclWords {
-public:
+  public:
     RclWords(const Cursor& line, const RclForm& form, Failure& failure)
         : line_(line), form_(form), failure_(failure) {}
 
@@ -144,7 +144,7 @@ public:
         return check_numbers(out.positional);
     }
 
-private:
+  private:
     string_view text(Span span) const { return text_at(line_, span); }
 
     // The one word before `r=`: a name there is the model; a number or an

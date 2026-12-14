@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <iterator>
 
+#include "text/chars.h"
+
 namespace spice {
 
 namespace {
@@ -65,6 +67,11 @@ std::string_view canonical_command(std::string_view cmd) {
         if (cmd.size() >= form.shortest && is_start) return form.word;
     }
     return cmd;
+}
+
+std::string command_of(std::string_view written) {
+    std::string lower = ascii_lower(written);
+    return std::string(canonical_command(lower));
 }
 
 bool is_known_command(std::string_view cmd) {

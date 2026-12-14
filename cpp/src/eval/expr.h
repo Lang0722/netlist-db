@@ -50,8 +50,4 @@ struct Expr {
 // a continuation line. A name is letters, digits and `_.$`.
 bool parse_expr(std::string_view text, Expr& out, EvalError& error);
 
-// Whether `expr` reads no parameter and calls no function: its value is
-// the same everywhere.
-bool is_constant(const Expr& expr);
-
 } // namespace spice

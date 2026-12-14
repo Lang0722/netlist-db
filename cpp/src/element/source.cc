@@ -26,10 +26,7 @@ namespace {
 using std::string_view;
 
 bool is_function_name(string_view word) {
-    for (string_view f : {"pulse", "sin", "exp", "pwl", "sffm", "am", "pat", "lfsr"}) {
-        if (equals_ignore_case(word, f)) return true;
-    }
-    return false;
+    return is_one_of(word, {"pulse", "sin", "exp", "pwl", "sffm", "am", "pat", "lfsr"});
 }
 
 // Whether `word` is a keyword of a V or I line: `DC`, `AC` or the name of
@@ -85,22 +82,6 @@ bool read_operand_after_comma(Cursor& c, TextValue& out) {
     return true;
 }
 
-// Whether `text`, the arguments of a function, has a `{` or a `}` outside
-// its comments (`$ ...`, and `*` lines between `+` lines).
-bool has_braces(string_view text) {
-    bool first_line = true;
-    while (!text.empty()) {
-        string_view line = text.substr(0, line_len(text));
-        text.remove_prefix(line.size() < text.size() ? line.size() + 1 : line.size());
-        bool comment_line = !first_line && starts_with(trim_start(line), '*');
-        first_line = false;
-        if (comment_line) continue;
-        line = line.substr(0, line.find('$'));
-        if (line.find_first_of("{}") != kNotFound) return true;
-    }
-    return false;
-}
-
 // The length of the arguments at the start of `s` (after the `(` of a
 // function), up to the `)` that closes the function. Parentheses nest, and
 // a `'...'` expression or a comment does not count. A `'...'` expression
@@ -136,7 +117,7 @@ std::size_t arguments_len(string_view s) {
 
 // Reads the source of a V or I line, item by item.
 class SourceReader {
-public:
+  public:
     SourceReader(const Cursor& line, string_view element, Source& source, Failure& failure)
         : line_(line), element_(element), source_(source), failure_(failure) {}
 
@@ -161,7 +142,7 @@ public:
         return true;
     }
 
-private:
+  private:
     string_view text(Span span) const { return text_at(line_, span); }
     bool bad(string_view what) { return failure_.set(messages::bad_source(element_, what)); }
     bool function_before_dc() {

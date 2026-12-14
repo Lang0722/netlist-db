@@ -6,11 +6,12 @@
 #include <string_view>
 
 #include "scan/cursor.h"
+#include "text/chars.h"
 
 namespace spice {
 
 // The number of spaces, tabs and CRs at the start of `s`.
-std::size_t spaces_len(std::string_view s);
+inline std::size_t spaces_len(std::string_view s) { return after_spaces(s, 0); }
 
 // Moves over spaces and tabs (and CRs), not line breaks. Never fails.
 void skip_spaces(Cursor& c);

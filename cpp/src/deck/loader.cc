@@ -54,11 +54,6 @@ using std::string_view;
 
 constexpr std::uint32_t kNoFile = IncludeResult::kNoFile;
 
-// The longest chain of includes that the search for `.option search`
-// folders follows. HSPICE reads a chain of 1000 files, and a real deck has
-// a short chain.
-constexpr std::size_t kMaxIncludeDepth = 1100;
-
 // One include line whose file is to be read
 struct IncludeRequest {
     std::string file_name;    // the name on the line
@@ -400,9 +395,7 @@ std::string Loader::overridden_section(const std::string& file_name, std::string
         if (!equals_ignore_case(override.from, section)) continue;
         std::lock_guard<std::mutex> lock(mutex_);
         override_matched_[k] = true;
-        std::string to = override.to;
-        for (char& c : to) c = ascii_lower(c);
-        return to;
+        return ascii_lower(override.to);
     }
     return section;
 }

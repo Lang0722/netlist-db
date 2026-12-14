@@ -402,7 +402,7 @@ class Dump {
     string& out_;
 };
 
-[[noreturn]] void usage() {
+[[noreturn]] void exit_with_usage() {
     std::fputs("usage: spice_dump [--title notdot|auto|yes|no] [--skip-prot] "
                "[--lib-override FILE:FROM:TO] [--threads N] deck.sp [more files...]\n",
                stderr);
@@ -438,26 +438,22 @@ int main(int argc, char** argv) {
     std::vector<string> paths;
     for (int k = 1; k < argc; ++k) {
         string_view arg = argv[k];
-        const char* next = k + 1 < argc ? argv[k + 1] : nullptr;
         if (arg == "--skip-prot") {
             options.skip_prot = true;
         } else if (arg == "--title") {
-            if (next == nullptr || !read_title_mode(next, options.title_line)) usage();
-            ++k;
+            if (++k >= argc || !read_title_mode(argv[k], options.title_line)) exit_with_usage();
         } else if (arg == "--lib-override") {
             LibOverride override;
-            if (next == nullptr || !read_lib_override(next, override)) usage();
+            if (++k >= argc || !read_lib_override(argv[k], override)) exit_with_usage();
             options.lib_overrides.push_back(override);
-            ++k;
         } else if (arg == "--threads") {
-            if (next == nullptr) usage();
-            options.threads = static_cast<unsigned>(std::atoi(next));
-            ++k;
+            if (++k >= argc) exit_with_usage();
+            options.threads = static_cast<unsigned>(std::atoi(argv[k]));
         } else {
             paths.emplace_back(arg);
         }
     }
-    if (paths.empty()) usage();
+    if (paths.empty()) exit_with_usage();
 
     Deck deck = parse_deck(paths, options);
 

@@ -123,16 +123,16 @@ constexpr Function2 kFunctions2[] = {
     {"atan2", f_atan2}, {"hypot", f_hypot}, {"min", f_min},   {"max", f_max},
 };
 
-EvalResult wrong_count(std::string_view name, const char* expected, std::size_t found) {
+} // namespace
+
+EvalError wrong_count(std::string_view name, const char* expected, std::size_t found) {
     EvalError error;
     error.kind = EvalError::Kind::Arguments;
     error.name = std::string(name);
     error.detail = expected;
     error.found = found;
-    return EvalResult::failed(std::move(error));
+    return error;
 }
-
-} // namespace
 
 bool near(double x, double y) {
     return std::fabs(x - y) <= 1e-13 * std::fmax(std::fabs(x), std::fabs(y));
@@ -167,13 +167,13 @@ bool builtin(std::string_view name, const std::vector<double>& args, EvalResult&
     for (const Function1& function : kFunctions1) {
         if (function.name != name) continue;
         out = args.size() == 1 ? EvalResult::of(function.f(args[0]))
-                               : wrong_count(name, "1", args.size());
+                               : EvalResult::failed(wrong_count(name, "1", args.size()));
         return true;
     }
     for (const Function2& function : kFunctions2) {
         if (function.name != name) continue;
         out = args.size() == 2 ? EvalResult::of(function.f(args[0], args[1]))
-                               : wrong_count(name, "2", args.size());
+                               : EvalResult::failed(wrong_count(name, "2", args.size()));
         return true;
     }
     return false;

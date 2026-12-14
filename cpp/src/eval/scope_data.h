@@ -1,6 +1,6 @@
-// What a ParamScope holds: the definitions of one level as its lines write them,
-// the values computed there, and what all the levels of one hierarchy
-// share (Session).
+// What a ParamScope holds: the definitions of one level as its lines write
+// them, the values computed there, and what all the levels of one
+// hierarchy share (Session).
 #pragma once
 
 #include <cstddef>
@@ -48,7 +48,7 @@ struct Statements {
 };
 
 // The map behind `shared`, to change it: a copy when others share it.
-template <typename Map>
+template <class Map>
 Map& own(std::shared_ptr<Map>& shared) {
     if (!shared) {
         shared = std::make_shared<Map>();
@@ -59,12 +59,12 @@ Map& own(std::shared_ptr<Map>& shared) {
 }
 
 // The entry of `key` in `map`, or null.
-template <typename Map>
+template <class Map>
 const typename Map::value_type* find_in(const Map& map, const std::string& key) {
     auto it = map.find(key);
     return it == map.end() ? nullptr : &*it;
 }
-template <typename Map>
+template <class Map>
 const typename Map::value_type* find_in(const std::shared_ptr<Map>& map, const std::string& key) {
     return map ? find_in(*map, key) : nullptr;
 }

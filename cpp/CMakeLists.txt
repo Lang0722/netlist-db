@@ -18,48 +18,25 @@ target_include_directories(spice PUBLIC include PRIVATE src)
 target_link_libraries(spice PUBLIC Threads::Threads)
 target_compile_options(spice PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
 
-add_executable(spice_dump tools/spice_dump.cc)
-target_link_libraries(spice_dump PRIVATE spice)
-target_compile_options(spice_dump PRIVATE -Wall -Wextra -Wpedantic)
-
-add_executable(spice_bench tools/spice_bench.cc)
-target_link_libraries(spice_bench PRIVATE spice)
-target_compile_options(spice_bench PRIVATE -Wall -Wextra -Wpedantic)
-
-add_executable(spice_eval tools/spice_eval.cc)
-target_link_libraries(spice_eval PRIVATE spice)
-target_include_directories(spice_eval PRIVATE src)
-target_compile_options(spice_eval PRIVATE -Wall -Wextra -Wpedantic)
-
-add_executable(spice_models tools/spice_models.cc)
-target_link_libraries(spice_models PRIVATE spice)
-target_include_directories(spice_models PRIVATE src)
-target_compile_options(spice_models PRIVATE -Wall -Wextra -Wpedantic)
-
-add_executable(spice_elab tools/spice_elab.cc)
-target_link_libraries(spice_elab PRIVATE spice)
-target_include_directories(spice_elab PRIVATE src)
-target_compile_options(spice_elab PRIVATE -Wall -Wextra -Wpedantic)
-
-# Tests: `ctest --test-dir build` (see README.md).
+# The tools, and the tests: `ctest --test-dir build` (see README.md).
+set(SPICE_TOOLS spice_dump spice_bench spice_eval spice_models spice_elab)
+set(SPICE_TESTS unit_tests eval_tests elab_tests)
 enable_testing()
-
-add_executable(unit_tests tests/unit_tests.cc)
-target_link_libraries(unit_tests PRIVATE spice)
-target_include_directories(unit_tests PRIVATE src)
-target_compile_options(unit_tests PRIVATE -Wall -Wextra -Wpedantic)
-add_test(NAME unit_tests COMMAND unit_tests)
-
-add_executable(eval_tests tests/eval_tests.cc)
-target_link_libraries(eval_tests PRIVATE spice)
-target_include_directories(eval_tests PRIVATE src)
-target_compile_options(eval_tests PRIVATE -Wall -Wextra -Wpedantic)
-add_test(NAME eval_tests COMMAND eval_tests)
-
-add_executable(elab_tests tests/elab_tests.cc)
-target_link_libraries(elab_tests PRIVATE spice)
-target_compile_options(elab_tests PRIVATE -Wall -Wextra -Wpedantic)
-add_test(NAME elab_tests COMMAND elab_tests)
+foreach(tool ${SPICE_TOOLS})
+  add_executable(${tool} tools/${tool}.cc)
+endforeach()
+foreach(test ${SPICE_TESTS})
+  add_executable(${test} tests/${test}.cc)
+  add_test(NAME ${test} COMMAND ${test})
+endforeach()
+foreach(program ${SPICE_TOOLS} ${SPICE_TESTS})
+  target_link_libraries(${program} PRIVATE spice)
+  target_compile_options(${program} PRIVATE -Wall -Wextra -Wpedantic)
+endforeach()
+# These also use headers of src/; the others use the public API alone.
+foreach(program spice_eval spice_models spice_elab unit_tests eval_tests)
+  target_include_directories(${program} PRIVATE src)
+endforeach()
 
 # The outputs of the tools on the decks of the repository against
 # tests/expected/.

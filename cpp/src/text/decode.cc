@@ -10,7 +10,6 @@ namespace spice {
 namespace {
 
 using std::string_view;
-constexpr std::size_t kNone = string_view::npos;
 
 // ------------------------------------------------------------- UTF-8
 
@@ -96,16 +95,16 @@ std::string to_utf8(std::string bytes, bool& lossy) {
 // `text` with every `from` replaced by `to`.
 void replace_all(std::string& text, string_view from, string_view to) {
     std::size_t at = text.find(from);
-    if (at == kNone) return;
+    if (at == kNotFound) return;
     std::string out;
     out.reserve(text.size());
     std::size_t copied = 0;
-    for (; at != kNone; at = text.find(from, copied)) {
+    for (; at != kNotFound; at = text.find(from, copied)) {
         out.append(text, copied, at - copied);
         out.append(to);
         copied = at + from.size();
     }
-    out.append(text, copied, kNone);
+    out.append(text, copied);
     text = std::move(out);
 }
 
@@ -113,7 +112,7 @@ void replace_all(std::string& text, string_view from, string_view to) {
 // they end.
 std::vector<std::uint32_t> lone_cr_to_lf(std::string& text) {
     std::vector<std::uint32_t> lines;
-    if (text.find('\r') == kNone) return lines;
+    if (text.find('\r') == kNotFound) return lines;
     std::uint32_t line = 1;
     for (std::size_t at = 0; at < text.size(); ++at) {
         if (text[at] == '\n') {
@@ -177,11 +176,11 @@ void slash_comment_of_line(char* line, std::size_t len) {
 }
 
 void slash_comments(std::string& text) {
-    if (text.find("//") == kNone) return;
+    if (text.find("//") == kNotFound) return;
     std::size_t line_start = 0;
     while (line_start <= text.size()) {
         std::size_t line_end = text.find('\n', line_start);
-        if (line_end == kNone) line_end = text.size();
+        if (line_end == kNotFound) line_end = text.size();
         slash_comment_of_line(&text[line_start], line_end - line_start);
         line_start = line_end + 1;
     }
@@ -234,7 +233,7 @@ string_view continued_body(string_view body, bool squeeze, bool in_quote) {
 } // namespace
 
 std::string join_continued_lines(std::string text) {
-    if (text.find('\\') == kNone) return text;
+    if (text.find('\\') == kNotFound) return text;
     string_view in = text;
     std::string out;
     out.reserve(in.size());
@@ -247,7 +246,7 @@ std::string join_continued_lines(std::string text) {
         // One line: `body` without its line break, and the line break `eol`
         // (`\r\n`, `\n`, or none at the end of the text).
         std::size_t newline = in.find('\n');
-        string_view line = in.substr(0, newline == kNone ? in.size() : newline + 1);
+        string_view line = in.substr(0, newline == kNotFound ? in.size() : newline + 1);
         in.remove_prefix(line.size());
         string_view body = line;
         string_view eol;
@@ -299,10 +298,10 @@ std::string join_continued_lines(std::string text) {
 
 std::size_t find_raw_byte(string_view text) {
     // U+F780 to U+F7FF are the bytes EF 9E 80 to EF 9F BF
-    for (std::size_t at = text.find('\xEF'); at != kNone; at = text.find('\xEF', at + 1)) {
+    for (std::size_t at = text.find('\xEF'); at != kNotFound; at = text.find('\xEF', at + 1)) {
         if (at + 1 < text.size() && (text[at + 1] == '\x9E' || text[at + 1] == '\x9F')) return at;
     }
-    return kNone;
+    return kNotFound;
 }
 
 std::uint32_t count_lines(string_view text) {
@@ -324,7 +323,8 @@ DecodedText decode_bytes(std::string bytes) {
     slash_comments(text);
     if (lossy) {
         std::size_t at = find_raw_byte(text);
-        decoded.first_non_utf8 = at == kNone ? 1 : 1 + count_lines(string_view(text).substr(0, at));
+        decoded.first_non_utf8 =
+            at == kNotFound ? 1 : 1 + count_lines(string_view(text).substr(0, at));
     }
     decoded.text = std::move(text);
     return decoded;
@@ -342,7 +342,7 @@ std::uint32_t count_statement_lines(string_view text) {
     while (!text.empty()) {
         std::size_t newline = text.find('\n');
         string_view line = trim_spaces_start(text.substr(0, newline));
-        text.remove_prefix(newline == kNone ? text.size() : newline + 1);
+        text.remove_prefix(newline == kNotFound ? text.size() : newline + 1);
         if (line.empty() || line.front() == '*' || line.front() == '$') continue;
 
         // The first three words of the line, before a `$` comment

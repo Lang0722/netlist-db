@@ -78,8 +78,6 @@ class Selector {
     // path `path`. False with `error` when no model can be chosen.
     bool select(const MosLine& mos, const InstancePath& path, Selection& out, SelectError& error);
 
-    const ModelOptions& options() const { return options_; }
-
   private:
     bool choose(std::string_view name, const Size& size, const InstancePath& path,
                 Selection& out, SelectError& error);

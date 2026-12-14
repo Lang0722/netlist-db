@@ -57,12 +57,6 @@ namespace {
 // The temperature of a circuit that sets none
 constexpr double kDefaultTemper = 25.0;
 
-// Whether `command`, the name of a dot command as written, is `.temp`.
-bool is_temp(std::string_view command) {
-    std::string name = ascii_lower(command);
-    return canonical_command(name) == "temp";
-}
-
 // The rule of the last `.option parhier` of `options`; `global` when there
 // is none. `.option parhier` alone means `local`, as measured.
 ParHier parhier_of(const std::vector<const Item<Option>*>& options) {
@@ -84,7 +78,7 @@ ParHier parhier_of(const std::vector<const Item<Option>*>& options) {
 void set_temper(ParamScope& scope, const std::vector<const Item<Option>*>& options,
                 const std::vector<const Item<Command>*>& commands) {
     for (const Item<Command>* command : commands) {
-        if (!is_temp(command->text((*command)->name))) continue;
+        if (command_of(command->text((*command)->name)) != "temp") continue;
         EvalResult value = scope.eval_text(first_temp(command->text((*command)->raw)));
         if (value.ok) scope.set("temper", value);
         return;

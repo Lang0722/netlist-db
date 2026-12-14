@@ -42,20 +42,6 @@ using std::string_view;
     std::exit(2);
 }
 
-// The text waits here until `flush`: one write for many short lines
-std::string g_out;
-
-void flush() {
-    std::fwrite(g_out.data(), 1, g_out.size(), stdout);
-    std::fflush(stdout);
-    g_out.clear();
-}
-
-void print(const std::string& text) {
-    g_out += text;
-    if (g_out.size() > (1u << 16)) flush();
-}
-
 std::string number(double x) { return spice::short_text(x); }
 
 std::string model_name(const Circuit& circuit, spice::ModelId model) {
@@ -273,9 +259,6 @@ int main(int argc, char** argv) {
     spice::Netlist netlist = spice::build_netlist(deck);
     double parsed_in = seconds_since(start);
     print_diagnostics(netlist);
-    if (netlist.has_errors) {
-        std::fprintf(stderr, "(the netlist has errors: see the messages above)\n");
-    }
 
     start = std::chrono::steady_clock::now();
     Circuit circuit;

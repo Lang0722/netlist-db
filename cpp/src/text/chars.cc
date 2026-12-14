@@ -84,6 +84,13 @@ bool equals_ignore_case(std::string_view a, std::string_view b) {
     return true;
 }
 
+bool is_one_of(std::string_view word, std::initializer_list<std::string_view> words) {
+    for (std::string_view w : words) {
+        if (equals_ignore_case(word, w)) return true;
+    }
+    return false;
+}
+
 bool starts_with_ignore_case(std::string_view s, std::string_view prefix) {
     return s.size() >= prefix.size() && equals_ignore_case(s.substr(0, prefix.size()), prefix);
 }
@@ -154,14 +161,7 @@ std::string_view trim_end(std::string_view s) {
     return s;
 }
 
-std::string_view trim_spaces_start(std::string_view s) {
-    std::size_t at = 0;
-    while (at < s.size() && is_space(s[at])) ++at;
-    return s.substr(at);
-}
-
 std::size_t key_char_len(std::string_view s) { return class_char_len(s, kKeySet, false); }
-std::size_t name_char_len(std::string_view s) { return class_char_len(s, kNameSet, true); }
 std::size_t formula_char_len(std::string_view s) { return class_char_len(s, kFormulaSet, true); }
 std::size_t word_char_len(std::string_view s) { return class_char_len(s, kWordSet, false); }
 

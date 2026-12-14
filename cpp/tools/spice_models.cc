@@ -49,21 +49,6 @@ struct Totals {
     std::uint64_t hiding = 0;  // the X lines and `.if` blocks that hide MOSFETs
 };
 
-// The rows wait here until `flush`, so that a `--subckt` name that does not
-// exist prints nothing on stdout, not even the header (as the Rust tool).
-std::string g_rows;
-
-void flush() {
-    std::fwrite(g_rows.data(), 1, g_rows.size(), stdout);
-    std::fflush(stdout);
-    g_rows.clear();
-}
-
-void print(const std::string& text) {
-    g_rows += text;
-    if (g_rows.size() > (1u << 16)) flush();
-}
-
 std::string percent(std::uint64_t n, std::uint64_t total) {
     char text[64];
     double share = 100.0 * static_cast<double>(n) / static_cast<double>(total == 0 ? 1 : total);
@@ -173,12 +158,11 @@ int main(int argc, char** argv) {
     spice::Netlist netlist = spice::build_netlist(deck);
     double parsed_in = seconds_since(start);
     print_diagnostics(netlist);
-    if (netlist.has_errors) {
-        std::fprintf(stderr, "(the netlist has errors: see the messages above)\n");
-    }
     parhier_note(netlist);
 
     start = std::chrono::steady_clock::now();
+    // (the header waits for `flush`: a `--subckt` name that does not exist
+    // prints nothing on stdout, as the Rust tool)
     print(summary ? "model\tMOSFETs\tshare\n" : "path\tmodel name\tL\tW\tNF\tmodel\n");
     Totals totals;
     if (!subckt.empty() || !spice::is_library(netlist.top)) {

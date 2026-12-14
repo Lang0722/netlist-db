@@ -1,8 +1,7 @@
 #include "elab/elaborator.h"
 
-#include <cstring>
-
 #include "text/chars.h"
+#include "text/number_text.h"
 
 namespace spice {
 
@@ -18,13 +17,6 @@ bool is_ground(const std::string& name) {
 void lower_into(std::string& out, string_view name) {
     out.assign(name);
     for (char& c : out) c = ascii_lower(c);
-}
-
-// The bits of `x`: two values are the same when their bits are
-std::uint64_t bits_of(double x) {
-    std::uint64_t bits = 0;
-    std::memcpy(&bits, &x, sizeof bits);
-    return bits;
 }
 
 std::string quoted(string_view text) {

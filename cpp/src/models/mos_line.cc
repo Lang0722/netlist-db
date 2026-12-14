@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <string>
 
-#include "scan/number.h"
+#include "element/shared.h"
 #include "spice/levels.h"
 #include "text/chars.h"
 
@@ -21,32 +21,13 @@ constexpr std::size_t kMaxMosfetNodes = 7;
 // empty values tell the order of the line.
 bool is_key_place(const Value& value) { return value.is_expr() && value.as_expr().len == 0; }
 
-// A word that takes a place and gives no value: `OFF`, or a lone `+`
-bool gives_no_value(const ValueRef& value) {
-    if (value.is_number) return false;
-    return value.expr.empty() || equals_ignore_case(value.expr, "off") || value.expr == "+";
+// A place that gives no value: an empty one, `OFF`, or a lone `+`
+bool is_empty_place(const ValueRef& value) {
+    return !value.is_number && (value.expr.empty() || gives_no_value(value.expr));
 }
 
-// The number that `word`, a value without quotes on a MOSFET line, reads
-// as. A number with an operator right after it starts an expression
-// (`2u*1`). HSPICE reads any other word that starts with a number as that
-// number: `2n7002` is 2n, `2^2` is 2 and `2u.5` is 2u. `(2u)` is a number
-// too.
-bool plain_word(string_view word, double& out) {
-    if (starts_with(word, '(') && !word.empty() && word.back() == ')' && word.size() >= 2) {
-        word = trim_end(trim_start(word.substr(1, word.size() - 2)));
-    }
-    for (std::size_t at = 0; at < word.size();) {
-        Char c = first_char(word.substr(at));
-        if (is_whitespace(c.code) || c.code == '(' || c.code == ')' || c.code == ',') return false;
-        at += c.len;
-    }
-    ScannedNumber number;
-    if (!scan_number(word, number)) return false;
-    if (starts_with_any(word.substr(number.len), "*/+-")) return false;
-    out = number.value;
-    return true;
-}
+// The place of a parameter that no place after the model name gives
+constexpr std::size_t kNoPlace = static_cast<std::size_t>(-1);
 
 // Which size the parameter `key` of a MOSFET line sets
 SizeKey size_key(string_view key) {
@@ -152,14 +133,15 @@ bool MosLine::value_at(std::size_t position, ValueRef& out) const {
     } else {
         return false;
     }
-    return !gives_no_value(out);
+    return !is_empty_place(out);
 }
 
 // The value of the parameter `key`, which the place `position` can also
-// give (`has_position`). HSPICE assigns the plain numbers first and then
+// give (unless it is kNoPlace). HSPICE assigns the plain numbers first and then
 // the expressions, each in the order of the line, and the last one stays:
 // `1u 2u w=5u` has W=5u, and `1u k w=5u` has W=k.
-bool MosLine::param(SizeKey key, bool has_position, std::size_t position, ValueRef& out) const {
+bool MosLine::param(SizeKey key, std::size_t position, ValueRef& out) const {
+    bool has_position = position != kNoPlace;
     // How many `key=value` parameters come before the place on the line
     std::size_t keys_before = 0;
     if (has_position && position > words_after()) {
@@ -201,10 +183,10 @@ bool MosLine::param(SizeKey key, bool has_position, std::size_t position, ValueR
 bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& out,
                    SelectError& error) const {
     // The value of `key`; `position`: the place after the model name that
-    // gives it too (-1: none). `found` tells whether the line gives one.
-    auto value = [&](SizeKey key, int position, bool& found, double& v) {
+    // gives it too, or kNoPlace. `found` tells whether the line gives one.
+    auto value = [&](SizeKey key, std::size_t position, bool& found, double& v) {
         ValueRef ref;
-        found = param(key, position >= 0, static_cast<std::size_t>(position < 0 ? 0 : position), ref);
+        found = param(key, position, ref);
         if (!found) return true;
         EvalResult result = scope.eval(ref);
         if (!result.ok) {
@@ -221,14 +203,14 @@ bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& o
     size.l = (found ? v : options.defl) * options.scale;
     if (!value(SizeKey::W, options.wl ? 0 : 1, found, v)) return false;
     size.w = (found ? v : options.defw) * options.scale;
-    if (!value(SizeKey::Nf, -1, found, v)) return false;
+    if (!value(SizeKey::Nf, kNoPlace, found, v)) return false;
     size.nf = found ? v : 1.0;
-    if (!value(SizeKey::Wnflag, -1, found, v)) return false;
+    if (!value(SizeKey::Wnflag, kNoPlace, found, v)) return false;
     size.has_wnflag = found;
     size.wnflag = found && v != 0.0;
-    if (!value(SizeKey::Nfin, -1, found, v)) return false;
+    if (!value(SizeKey::Nfin, kNoPlace, found, v)) return false;
     size.nfin = found ? v : 1.0;
-    if (!value(SizeKey::Wsheet, -1, found, v)) return false;
+    if (!value(SizeKey::Wsheet, kNoPlace, found, v)) return false;
     size.wsheet = (found ? v : 0.0) * options.scale;
 
     // The sizes that HSPICE stops at: L not positive, W or NF negative,

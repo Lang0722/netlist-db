@@ -1,7 +1,5 @@
 #include "parse/records.h"
 
-#include <string>
-
 #include "command_names.h"
 #include "scan/items.h"
 #include "scan/lines.h"
@@ -72,23 +70,14 @@ bool read_enddata_sep(Cursor& c) {
     return true;
 }
 
-// Whether `word` is one of `forms`, in any letter case.
-bool is_one_of(string_view word, std::initializer_list<string_view> forms) {
-    for (string_view form : forms) {
-        if (equals_ignore_case(word, form)) return true;
-    }
-    return false;
-}
-
 // Whether `.enddata` closes the `.data` block that `text` follows: whether
 // the first line that is a `.data` or an `.enddata` (after spaces, tabs
-// and `+`) is the `.enddata`.
+// and `+`) is the `.enddata`. `.daa` counts as a `.data` here, as in the
+// Rust parser (docs/KNOWN_ISSUES.md, item 6), though it is no short form
+// of it (see `canonical_command`).
 bool has_enddata(string_view text) {
     while (!text.empty()) {
-        std::size_t len = line_len(text);
-        string_view line = text.substr(0, len);
-        text.remove_prefix(len < text.size() ? len + 1 : len);
-
+        string_view line = take_line(text);
         std::size_t at = line.find_first_not_of(" \t+");
         if (at == kNotFound || line[at] != '.') continue;
         string_view word = line.substr(at + 1);
@@ -104,9 +93,7 @@ bool read_enddata(Cursor& c) {
     Cursor at = c;
     Span word;
     if (!at.eat('.') || !read_key(at, word)) return false;
-    std::string lower;
-    for (char ch : text_at(c, word)) lower.push_back(ascii_lower(ch));
-    if (canonical_command(lower) != "enddata") return false;
+    if (command_of(text_at(c, word)) != "enddata") return false;
     c = at;
     return true;
 }

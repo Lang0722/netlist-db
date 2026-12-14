@@ -62,7 +62,7 @@ class MosLine {
 
   private:
     std::size_t words_after() const { return words_.size() - 1 - model_; }
-    bool param(SizeKey key, bool has_position, std::size_t position, ValueRef& out) const;
+    bool param(SizeKey key, std::size_t position, ValueRef& out) const;
 
     const ElementLine& line_;
     const Mosfet& m_;

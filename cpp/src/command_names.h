@@ -16,6 +16,10 @@ namespace spice {
 std::string_view canonical_command(std::string_view cmd);
 std::string_view canonical_command(std::string&&) = delete;
 
+// The command that `written`, a dot command in any letter case without
+// its dot, stands for, in lower case: `INC` is `include`.
+std::string command_of(std::string_view written);
+
 // Whether `cmd` (in lower case) is a command of HSPICE that the parser
 // keeps as written without a warning (`tran`, `print`, `meas`, ...).
 bool is_known_command(std::string_view cmd);

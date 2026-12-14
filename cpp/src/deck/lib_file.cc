@@ -10,8 +10,6 @@ namespace {
 
 using std::string_view;
 
-constexpr std::size_t kNone = string_view::npos;
-
 // Calls `visit(start, line)` for each line of `text`: where it starts, and
 // its text with its line break.
 template <class Visit>
@@ -19,7 +17,7 @@ void for_each_line(string_view text, Visit visit) {
     std::size_t start = 0;
     while (start < text.size()) {
         std::size_t newline = text.find('\n', start);
-        std::size_t end = newline == kNone ? text.size() : newline + 1;
+        std::size_t end = newline == kNotFound ? text.size() : newline + 1;
         visit(start, text.substr(start, end - start));
         start = end;
     }
@@ -39,7 +37,7 @@ std::size_t blank_lines_before(string_view text, std::size_t at, std::size_t flo
     while (at > floor) {
         // the line before `at`: it starts after the line break before its own
         std::size_t newline = text.substr(0, at - 1).rfind('\n');
-        std::size_t line = newline == kNone ? 0 : newline + 1;
+        std::size_t line = newline == kNotFound ? 0 : newline + 1;
         if (!trim_start(text.substr(line, at - line)).empty()) break;
         at = line;
     }

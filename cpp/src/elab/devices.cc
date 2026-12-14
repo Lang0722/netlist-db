@@ -220,9 +220,9 @@ void Elaborator::controlled_source(const ElementLine& line) {
     device.values.count = static_cast<std::uint32_t>(circuit_.values.size() - device.values.first);
 
     // (the parameters of an expression read voltages: they are not numbers)
-    static const std::vector<KeyValue> kNone;
+    static const std::vector<KeyValue> kNoParams;
     bool behavioral = device.form == ControlledSourceDevice::Form::Behavioral;
-    finish(device, line, behavioral ? kNone : written.params);
+    finish(device, line, behavioral ? kNoParams : written.params);
     if (by_current) frames_.back().by_current.push_back(next_place(circuit_.controlled_sources));
     circuit_.controlled_sources.push_back(device);
 }
@@ -241,8 +241,7 @@ void Elaborator::mutual_inductor(const ElementLine& line) {
 void Elaborator::other(const ElementLine& line) {
     OtherDevice device;
     device.letter = line.other_element().letter;
-    static const std::vector<KeyValue> kNone;
-    finish(device, line, kNone);
+    finish(device, line, {});
     warning(line, "an element of this letter is kept as written: it joins no node");
     circuit_.other_devices.push_back(device);
 }

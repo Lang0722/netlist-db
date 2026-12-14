@@ -39,7 +39,6 @@ std::string on_one_line(string_view text) {
 }
 
 // Whether a name can start with the character `c`, or go on with it.
-bool is_raw_byte(char32_t c) { return c >= 0xF780 && c <= 0xF7FF; } // (see text/decode.h)
 bool starts_name(char32_t c) { return is_alphabetic(c) || c == '_' || is_raw_byte(c); }
 bool continues_name(char32_t c) {
     return is_alphanumeric(c) || c == '_' || c == '.' || c == '$' || is_raw_byte(c);
@@ -255,8 +254,7 @@ class ExprParser {
             if (!continues_name(next.code)) break;
             len += next.len;
         }
-        out.name.assign(text.substr(0, len));
-        for (char& c : out.name) c = ascii_lower(c);
+        out.name = ascii_lower(text.substr(0, len));
         pos_ += len;
         if (!eat("(")) {
             out.kind = Expr::Kind::Name;
@@ -283,14 +281,6 @@ class ExprParser {
 
 bool parse_expr(std::string_view text, Expr& out, EvalError& error) {
     return ExprParser(text).parse(out, error);
-}
-
-bool is_constant(const Expr& expr) {
-    if (expr.kind == Expr::Kind::Name || expr.kind == Expr::Kind::Call) return false;
-    for (const Expr& part : expr.parts) {
-        if (!is_constant(part)) return false;
-    }
-    return true;
 }
 
 } // namespace spice

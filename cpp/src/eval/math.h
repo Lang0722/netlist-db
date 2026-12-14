@@ -48,6 +48,10 @@ double binary(Op op, double x, double y, Mode mode);
 // the error of a wrong number of arguments.
 bool builtin(std::string_view name, const std::vector<double>& args, EvalResult& out);
 
+// The error of a call of `name` with `found` arguments, when it takes
+// `expected` of them (`2`, `2 or more`).
+EvalError wrong_count(std::string_view name, const char* expected, std::size_t found);
+
 // Whether `name` is a statistical function (`agauss`, ...). As HSPICE does
 // in a nominal simulation, such a call gives its first argument.
 bool is_statistical(std::string_view name);

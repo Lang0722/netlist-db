@@ -7,10 +7,13 @@
 #pragma once
 
 #include <cstddef>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 
 namespace spice {
+
+constexpr std::size_t kNotFound = std::string_view::npos;
 
 // ------------------------------------------------------------------ ASCII
 
@@ -26,10 +29,18 @@ inline char ascii_lower(char c) {
 std::string ascii_lower(std::string_view s);
 // Space, tab and CR: the white space inside a line.
 inline bool is_space(char c) { return c == ' ' || c == '\t' || c == '\r'; }
+// The index of the first byte of `s` from `at` that is not a space.
+inline std::size_t after_spaces(std::string_view s, std::size_t at) {
+    while (at < s.size() && is_space(s[at])) ++at;
+    return at;
+}
 
 // Whether `a` and `b` are the same text when the case of the ASCII letters
 // does not count.
 bool equals_ignore_case(std::string_view a, std::string_view b);
+
+// Whether `word` is one of `words` (lower case), in any ASCII letter case.
+bool is_one_of(std::string_view word, std::initializer_list<std::string_view> words);
 
 // Whether `s` starts with `prefix` (lower case) in any ASCII letter case.
 bool starts_with_ignore_case(std::string_view s, std::string_view prefix);
@@ -42,7 +53,7 @@ inline bool starts_with(std::string_view s, std::string_view prefix) {
 }
 // Whether `s` starts with one of the characters of `set`.
 inline bool starts_with_any(std::string_view s, std::string_view set) {
-    return !s.empty() && set.find(s.front()) != std::string_view::npos;
+    return !s.empty() && set.find(s.front()) != kNotFound;
 }
 
 // ---------------------------------------------------------------- Unicode
@@ -63,11 +74,11 @@ bool is_numeric(char32_t c);
 bool is_whitespace(char32_t c);
 inline bool is_alphanumeric(char32_t c) { return is_alphabetic(c) || is_numeric(c); }
 
-// A character that stands for a byte that is not UTF-8 (see decode.h), or
-// U+FFFD. It stays in its name, so the statement is kept.
-inline bool is_unread(char32_t c) {
-    return c == 0xFFFD || (c >= 0xF780 && c <= 0xF7FF);
-}
+// A character that stands for a byte that is not UTF-8 (see decode.h).
+inline bool is_raw_byte(char32_t c) { return c >= 0xF780 && c <= 0xF7FF; }
+// Such a character, or U+FFFD. It stays in its name, so the statement is
+// kept.
+inline bool is_unread(char32_t c) { return c == 0xFFFD || is_raw_byte(c); }
 
 // Whether `s` starts with a letter (of any alphabet) or `_`.
 bool starts_with_letter_or_underscore(std::string_view s);
@@ -76,7 +87,9 @@ bool starts_with_letter_or_underscore(std::string_view s);
 std::string_view trim_start(std::string_view s);
 std::string_view trim_end(std::string_view s);
 // `s` without the spaces, tabs and CRs at its start.
-std::string_view trim_spaces_start(std::string_view s);
+inline std::string_view trim_spaces_start(std::string_view s) {
+    return s.substr(after_spaces(s, 0));
+}
 
 // ---------------------------------------------------------------- classes
 
@@ -85,8 +98,6 @@ std::string_view trim_spaces_start(std::string_view s);
 
 // A key: a letter, a digit or `_`.
 std::size_t key_char_len(std::string_view s);
-// A name: a letter, a digit, or one of `/_.+-*^:@%#[]<>!|~`.
-std::size_t name_char_len(std::string_view s);
 // An expression without quotes: a letter, a digit, or one of `/_.+-*^:`.
 std::size_t formula_char_len(std::string_view s);
 // A word character: a letter, a digit, or one of `_.$`.
@@ -96,8 +107,9 @@ std::size_t word_char_len(std::string_view s);
 std::size_t key_run_len(std::string_view s);
 // The length of the run of formula characters at the start of `s`.
 std::size_t formula_run_len(std::string_view s);
-// The length of the run of name characters at the start of `s`. With
-// `with_dollar`, a `$` is a name character too.
+// The length of the run of name characters at the start of `s`: a letter,
+// a digit, or one of `/_.+-*^:@%#[]<>!|~`. With `with_dollar`, a `$` is a
+// name character too.
 std::size_t name_run_len(std::string_view s, bool with_dollar);
 
 } // namespace spice

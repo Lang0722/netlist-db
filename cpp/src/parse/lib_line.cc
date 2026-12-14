@@ -16,20 +16,14 @@ using std::string_view;
 // `.endl`, in any letter case. An `.endl` in a comment or in a longer word
 // (`.endlx`) does not end the section.
 bool skip_to_endl(Cursor& c) {
-    string_view s = c.rest;
-    std::size_t newline = s.find('\n');
-    while (newline != kNotFound) {
-        std::size_t line = newline + 1;
-        std::size_t at = line;
-        while (at < s.size() && (s[at] == ' ' || s[at] == '\t')) ++at;
-        string_view text = s.substr(at);
-        if (starts_with_ignore_case(text, ".endl") && key_char_len(text.substr(5)) == 0) {
-            c.skip_lines(at + 5);
-            return true;
-        }
-        newline = s.find('\n', line);
-    }
-    return false;
+    std::size_t line = first_later_line(c.rest, [](string_view text) {
+        return starts_with_ignore_case(text, ".endl") && key_char_len(text.substr(5)) == 0;
+    });
+    if (line == kNotFound) return false;
+    c.skip_lines(line);
+    skip_spaces(c);
+    c.skip(5);
+    return true;
 }
 
 } // namespace
@@ -45,8 +39,7 @@ bool read_lib_line(Cursor& c, LibLine& line) {
         if (read_key(at, section)) {
             line.is_call = true;
             line.file = text_at(c, file);
-            line.section.clear();
-            for (char ch : text_at(c, section)) line.section.push_back(ascii_lower(ch));
+            line.section = ascii_lower(text_at(c, section));
             c = at;
             return true;
         }

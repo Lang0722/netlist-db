@@ -12,13 +12,13 @@ namespace {
 
 using std::string_view;
 
-bool is_quoted(string_view text) {
+bool starts_with_quote(string_view text) {
     return !text.empty() && (text.front() == '\'' || text.front() == '"');
 }
 
 // One bare word that can name a model or a parameter: `rmod`, `nch.1`
 bool is_name(string_view text) {
-    if (text.empty() || is_ascii_digit(text.front()) || is_quoted(text)) return false;
+    if (text.empty() || is_ascii_digit(text.front()) || starts_with_quote(text)) return false;
     for (char c : text) {
         char lower = ascii_lower(c);
         bool name_char = (lower >= 'a' && lower <= 'z') || is_ascii_digit(c) || c == '_' ||
@@ -73,7 +73,7 @@ RclReading read_rcl_line(const ElementLine& line,
     // that is a plain number gives way to the parameter; a name or an
     // expression does not.
     if (next < words.size()) {
-        bool plain_number = words[next].value.is_number() && !is_quoted(text(next));
+        bool plain_number = words[next].value.is_number() && !starts_with_quote(text(next));
         const Value& value = plain_number && keyword.is_set() ? keyword : words[next].value;
         reading.has_value = true;
         reading.value = value_ref(file, value);

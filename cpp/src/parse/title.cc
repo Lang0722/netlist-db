@@ -30,14 +30,10 @@ std::string library_command(string_view line) {
     std::size_t at = line.find_first_not_of(" \t");
     if (at == kNotFound || line[at] != '.') return "";
     string_view word = line.substr(at + 1);
-    word = word.substr(0, key_run_len(word));
-    std::string command;
-    for (char c : word) command.push_back(ascii_lower(c));
+    std::string command = ascii_lower(word.substr(0, key_run_len(word)));
     string_view canonical = canonical_command(command);
-    for (string_view library : {"subckt", "macro", "lib", "include", "model", "protect"}) {
-        if (canonical == library) return command;
-    }
-    return "";
+    bool library = is_one_of(canonical, {"subckt", "macro", "lib", "include", "model", "protect"});
+    return library ? command : "";
 }
 
 // What `mode` (Auto or Yes) does with line 1 of `text`. False when line 1

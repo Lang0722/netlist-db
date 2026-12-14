@@ -28,13 +28,6 @@ namespace {
 
 using std::string_view;
 
-bool is_one_of(string_view word, std::initializer_list<string_view> words) {
-    for (string_view w : words) {
-        if (equals_ignore_case(word, w)) return true;
-    }
-    return false;
-}
-
 bool is_controlled_keyword(string_view word) {
     return is_one_of(word, {"vcvs", "vccs", "cccs", "ccvs", "vcr", "vccap"});
 }
@@ -148,14 +141,7 @@ bool read_pwl_points(Cursor& c, ControlledPwl& pwl, std::vector<KeyValue>& param
 // The linear form: one voltage source (F, H) or one node pair (E, G), and
 // the gain.
 bool read_linear(Cursor& c, bool by_current, ControlledSource& source) {
-    Span first, second;
-    if (!read_node(c, first)) return false;
-    if (by_current) {
-        source.ctrl_sources.push_back(first);
-    } else {
-        if (!read_node(c, second)) return false;
-        source.ctrl_nodes.emplace_back(first, second);
-    }
+    if (!read_inputs(c, 1, by_current, source)) return false;
     Value gain;
     if (!read_node_sep(c) || !read_value(c, gain)) return false;
     source.coeffs.push_back(gain);

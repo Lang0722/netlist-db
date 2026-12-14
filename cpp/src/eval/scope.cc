@@ -1,5 +1,5 @@
-// The public ParamScope: the definitions of one level, and the entry points of
-// an evaluation.
+// The public ParamScope: the definitions of one level, and the entry
+// points of an evaluation.
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -47,7 +47,7 @@ void ParamScope::define(std::string_view key, ValueRef value) {
 }
 
 void ParamScope::define_function(std::string_view name, const std::vector<std::string_view>& args,
-                            std::string_view body) {
+                                 std::string_view body) {
     Function function;
     for (std::string_view arg : args) function.args.push_back(ascii_lower(arg));
     function.body = Def::of(ValueRef::of_expr(body));

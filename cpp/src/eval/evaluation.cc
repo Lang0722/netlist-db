@@ -1,25 +1,17 @@
 #include "eval/evaluation.h"
 
 #include <cmath>
-#include <cstring>
 #include <utility>
 
 #include "eval/limits.h"
 #include "text/chars.h"
+#include "text/number_text.h"
 
 namespace spice {
 
 namespace {
 
 constexpr double kPi = 3.14159265358979323846;
-
-// The bits of `value`: two values are the same argument of a call when
-// their bits are (so `0.0` and `-0.0` are two, and a NaN equals itself).
-std::uint64_t bits_of(double value) {
-    std::uint64_t bits = 0;
-    std::memcpy(&bits, &value, sizeof bits);
-    return bits;
-}
 
 } // namespace
 
@@ -87,7 +79,7 @@ EvalResult Evaluation::raw_text(const ScopeData& level, std::string_view expr) {
 
 // The result of `compute`. A chain that is too long for the stack is
 // computed from its far end (see `settle`), then `compute` runs again.
-template <typename Compute>
+template <class Compute>
 EvalResult Evaluation::outermost(const ScopeData& level, Compute compute) {
     for (;;) {
         double value = 0;
@@ -345,11 +337,7 @@ bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& fra
     if (is_statistical(name)) {
         // the nominal value: the first argument
         if (!call.parts.empty()) return eval_tree(level, call.parts[0], frame, out);
-        EvalError error;
-        error.kind = EvalError::Kind::Arguments;
-        error.name = name;
-        error.detail = "2 or more";
-        return fail(std::move(error));
+        return fail(wrong_count(name, "2 or more", 0));
     }
     std::vector<double> values;
     if (!eval_args(level, call, frame, values)) return false;
@@ -367,12 +355,7 @@ bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& fra
 bool Evaluation::call_user(const ScopeData& level, const Expr& call, const ScopeData& holder,
                            const Function& function, const Frame& frame, double& out) {
     if (function.args.size() != call.parts.size()) {
-        EvalError error;
-        error.kind = EvalError::Kind::Arguments;
-        error.name = call.name;
-        error.detail = "as many";
-        error.found = call.parts.size();
-        return fail(std::move(error));
+        return fail(wrong_count(call.name, "as many", call.parts.size()));
     }
     // (twice the depth: a chain of parameters stops first, at a name that
     // can be settled)

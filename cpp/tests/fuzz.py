@@ -26,6 +26,7 @@ import tempfile
 
 from parity import CPP, ROOT, RUST, default_decks, dump
 
+# (not the MODES of parity.py: `--skip-prot` goes with another title mode here)
 MODES = [["--title", "notdot"], ["--title", "no"], ["--title", "auto", "--skip-prot"]]
 
 STRING = re.compile(r'r(#+)"(.*?)"\1|"((?:[^"\\]|\\.)*)"', re.S)
@@ -112,17 +113,48 @@ def mutate(rng, lines):
 
 
 def differs(path):
-    """The first mode in which the two parsers differ on the deck `path`."""
+    """The first mode in which the two parsers differ on the deck `path`, or None."""
     for options in MODES:
         if dump(RUST, options, path) != dump(CPP, options, path):
-            return path, options
-    return path, None
+            return " ".join(options)
+    return None
+
+
+def _check(job):
+    differs, path = job
+    return path, differs(path)
+
+
+def run_decks(decks, differs, keep, label):
+    """Writes each text of `decks` to a file and calls `differs(path)` on
+    it, on every processor. `differs` returns None when the two sides
+    agree, else a note to print. A deck that differs is kept in the folder
+    `keep`, with `label` in its name. Returns how many differ."""
+    failures = 0
+    with tempfile.TemporaryDirectory() as folder:
+        jobs = []
+        for k, text in enumerate(decks):
+            path = os.path.join(folder, f"deck{k}.sp")
+            with open(path, "w", encoding="utf-8", errors="surrogatepass", newline="") as out:
+                out.write(text)
+            jobs.append((differs, path))
+        with multiprocessing.Pool() as pool:
+            for path, note in pool.imap_unordered(_check, jobs, chunksize=16):
+                if note is None:
+                    continue
+                failures += 1
+                os.makedirs(keep, exist_ok=True)
+                kept = os.path.join(keep, f"{label}_{os.path.basename(path)}")
+                os.replace(path, kept)
+                if failures <= 20:
+                    print(f"differs: {kept} {note}".rstrip())
+    return failures
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("kind", choices=["literals", "mutations"])
-    parser.add_argument("--count", type=int, default=5000)
+    parser.add_argument("--count", type=int, default=5000, help="how many mutations")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--keep", default="fuzz_failures")
     args = parser.parse_args()
@@ -135,24 +167,7 @@ def main():
         lines = corpus_lines(literals)
         decks = [mutate(rng, lines) for _ in range(args.count)]
 
-    failures = 0
-    with tempfile.TemporaryDirectory() as folder:
-        paths = []
-        for k, text in enumerate(decks):
-            path = os.path.join(folder, f"deck{k}.sp")
-            with open(path, "w", encoding="utf-8", errors="surrogatepass", newline="") as out:
-                out.write(text)
-            paths.append(path)
-        with multiprocessing.Pool() as pool:
-            for path, options in pool.imap_unordered(differs, paths, chunksize=16):
-                if options is None:
-                    continue
-                failures += 1
-                os.makedirs(args.keep, exist_ok=True)
-                kept = os.path.join(args.keep, f"{args.kind}_{args.seed}_{os.path.basename(path)}")
-                os.replace(path, kept)
-                if failures <= 20:
-                    print(f"differs: {kept} {' '.join(options)}")
+    failures = run_decks(decks, differs, args.keep, f"{args.kind}_{args.seed}")
     print(f"{len(decks) - failures} of {len(decks)} decks read the same")
     return 1 if failures else 0
 

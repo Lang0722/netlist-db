@@ -14,6 +14,7 @@
 // text of an expression.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -422,6 +423,10 @@ struct IncludeResult {
     Diagnostic error;             // when `file` is kNoFile: why
     bool ok() const { return file != kNoFile; }
 };
+
+// The longest chain of includes that is followed. HSPICE reads a chain of
+// 1000 files, and a real deck has a short chain.
+constexpr std::size_t kMaxIncludeDepth = 1100;
 
 // The parse of a netlist: the top files and every file they include, each
 // one read once.

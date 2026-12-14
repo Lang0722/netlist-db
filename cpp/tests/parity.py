@@ -29,30 +29,34 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-RUST = os.path.join(ROOT, "target/release/examples/dump_parse")
-# (SPICE_DUMP names another build of the C++ tool, such as one with sanitizers)
-CPP = os.environ.get("SPICE_DUMP", os.path.join(ROOT, "cpp/build/spice_dump"))
+
+
+def rust_tool(name):
+    """The path of an example of the Rust crate."""
+    return os.path.join(ROOT, "target/release/examples", name)
+
+
+def cpp_tool(name):
+    """The path of a C++ tool. The variable of its name in upper case
+    (SPICE_DUMP, SPICE_EVAL, ...) names another build of it, such as one
+    with sanitizers."""
+    return os.environ.get(name.upper(), os.path.join(ROOT, "cpp/build", name))
+
+
+RUST = rust_tool("dump_parse")
+CPP = cpp_tool("spice_dump")
 MODES = [["--title", "notdot"], ["--title", "auto"], ["--title", "no", "--skip-prot"]]
-
-
-def built(rust_name, variable, cpp_name):
-    """The paths of the two tools of a stage. (The variable names another
-    build of the C++ tool, such as one with sanitizers.)"""
-    rust = os.path.join(ROOT, "target/release/examples", rust_name)
-    return rust, os.environ.get(variable, os.path.join(ROOT, "cpp/build", cpp_name))
-
 
 # The stages after the parse: (name, Rust tool, C++ tool, options of each run).
 STAGES = [
-    ("values", *built("dump_eval", "SPICE_EVAL", "spice_eval"), [[]]),
-    ("models", *built("model_select", "SPICE_MODELS", "spice_models"), [[], ["--summary"]]),
+    ("values", rust_tool("dump_eval"), cpp_tool("spice_eval"), [[]]),
+    ("models", rust_tool("model_select"), cpp_tool("spice_models"), [[], ["--summary"]]),
 ]
 
 # The stages that Rust does not have: (name, C++ tool, options of each run).
 # Nothing to compare them with: `expected.py` keeps their outputs.
 CPP_STAGES = [
-    ("circuit", os.environ.get("SPICE_ELAB", os.path.join(ROOT, "cpp/build/spice_elab")),
-     [[], ["--list"]]),
+    ("circuit", cpp_tool("spice_elab"), [[], ["--list"]]),
 ]
 
 SYNTAX_AT = re.compile(r"(diag Syntax \w+ pos=\S+ at=)\S+")

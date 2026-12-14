@@ -19,21 +19,11 @@ using std::string_view;
 // starts, after spaces, with `.unprot` or one of its short forms, or
 // kNotFound.
 std::size_t unprot_line(string_view s) {
-    std::size_t newline = s.find('\n');
-    while (newline != kNotFound) {
-        std::size_t line = newline + 1;
-        std::size_t at = line;
-        while (at < s.size() && (s[at] == ' ' || s[at] == '\t')) ++at;
-        if (at < s.size() && s[at] == '.') {
-            string_view word = s.substr(at + 1);
-            word = word.substr(0, key_run_len(word));
-            std::string lower;
-            for (char ch : word) lower.push_back(ascii_lower(ch));
-            if (canonical_command(lower) == "unprot") return line;
-        }
-        newline = s.find('\n', line);
-    }
-    return kNotFound;
+    return first_later_line(s, [](string_view text) {
+        if (!starts_with(text, '.')) return false;
+        string_view word = text.substr(1);
+        return command_of(word.substr(0, key_run_len(word))) == "unprot";
+    });
 }
 
 } // namespace

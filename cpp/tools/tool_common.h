@@ -1,16 +1,33 @@
-// What the tools share: the diagnostics of a netlist on stderr, and a
-// clock.
+// What the tools share: the text for stdout, the diagnostics of a netlist
+// on stderr, and a clock.
 #pragma once
 
 #include <chrono>
 #include <cstddef>
 #include <cstdio>
+#include <string>
 #include <utility>
 #include <vector>
 
 #include "spice/netlist.h"
 
-// The diagnostics of the netlist on stderr, at most 100 for each file.
+// The text for stdout waits here until `flush`: one write for many short
+// lines.
+inline std::string g_out;
+
+inline void flush() {
+    std::fwrite(g_out.data(), 1, g_out.size(), stdout);
+    std::fflush(stdout);
+    g_out.clear();
+}
+
+inline void print(const std::string& text) {
+    g_out += text;
+    if (g_out.size() > (1u << 16)) flush();
+}
+
+// The diagnostics of the netlist on stderr, at most 100 for each file, and
+// a note when one of them is an error.
 inline void print_diagnostics(const spice::Netlist& netlist) {
     constexpr std::size_t kMaxPerFile = 100;
     std::vector<std::pair<const spice::SourceFile*, std::size_t>> counts;
@@ -32,6 +49,9 @@ inline void print_diagnostics(const spice::Netlist& netlist) {
         if (entry.second <= kMaxPerFile) continue;
         std::fprintf(stderr, "%s: %zu more diagnostic(s) not shown; at most %zu are shown per file\n",
                      entry.first->path.c_str(), entry.second - kMaxPerFile, kMaxPerFile);
+    }
+    if (netlist.has_errors) {
+        std::fprintf(stderr, "(the netlist has errors: see the messages above)\n");
     }
 }
 

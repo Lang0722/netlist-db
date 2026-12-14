@@ -158,9 +158,6 @@ struct Netlist {
     bool has_errors = false;
 };
 
-// The longest chain of includes that is followed
-constexpr std::size_t kMaxIncludeDepth = 1100;
-
 // Builds the netlist of `deck`. The includes it follows can expand to 16
 // copies of every file and 1 GiB more: past that, includes are skipped
 // with an error (files that each include the next one twice expand to 2^n

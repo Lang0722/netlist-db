@@ -56,16 +56,10 @@ bool read_separator(Cursor& c, SeparatorRules rules) {
 // Whether the text from `from` up to `to` has one of the characters of `set`.
 bool skipped_any(const Cursor& from, const Cursor& to, string_view set) {
     string_view skipped = from.rest.substr(0, to.offset - from.offset);
-    return skipped.find_first_of(set) != string_view::npos;
+    return skipped.find_first_of(set) != kNotFound;
 }
 
 } // namespace
-
-std::size_t spaces_len(string_view s) {
-    std::size_t n = 0;
-    while (n < s.size() && is_space(s[n])) ++n;
-    return n;
-}
 
 void skip_spaces(Cursor& c) { c.skip(spaces_len(c.rest)); }
 
@@ -88,11 +82,11 @@ bool read_continuation(Cursor& c) {
 bool read_item_sep(Cursor& c) { return read_continuation(c) || read_spaces(c); }
 
 void skip_optional_sep(Cursor& c) {
-    Cursor after_spaces = c;
-    skip_spaces(after_spaces);
+    Cursor at = c;
+    skip_spaces(at);
     // (a `+` line can only start with one of these, after the spaces)
-    if (starts_with_any(after_spaces.rest, "\n$*+") && read_continuation(c)) return;
-    c = after_spaces;
+    if (starts_with_any(at.rest, "\n$*+") && read_continuation(c)) return;
+    c = at;
 }
 
 bool read_node_sep(Cursor& c) { return read_separator(c, {true, false}); }

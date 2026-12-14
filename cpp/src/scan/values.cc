@@ -214,13 +214,8 @@ void take_expr(Cursor& c, std::size_t len, Value& value) {
 // The functions whose arguments can hold quotes, when the call is the
 // whole value: HSPICE runs `.param a=agauss(0,0,'2*p')`. It rejects quotes
 // in any other group.
-constexpr string_view kQuotedArgFunctions[] = {"agauss", "gauss", "aunif", "unif", "limit", "str"};
-
 bool is_quoted_arg_function(string_view word) {
-    for (string_view name : kQuotedArgFunctions) {
-        if (equals_ignore_case(word, name)) return true;
-    }
-    return false;
+    return is_one_of(word, {"agauss", "gauss", "aunif", "unif", "limit", "str"});
 }
 
 // The length of the group in parentheses at the start of `s`, with its
