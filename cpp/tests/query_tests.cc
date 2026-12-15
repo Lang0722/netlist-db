@@ -1,5 +1,6 @@
 // Tests of the parts of the query engine that are checked on their own:
-// the table of names and the matching of names.
+// the table of names, the matching of names and the reading of the text
+// of a statement.
 //
 // The answers of the queries are tested on whole decks (see answers.py),
 // not here.
@@ -12,6 +13,7 @@
 #include "check.h"
 #include "query/interner.h"
 #include "query/names.h"
+#include "query/text.h"
 
 namespace {
 
@@ -206,6 +208,81 @@ void test_suggestions_are_closest_first() {
           (std::vector<std::string>{"inv", "inv2", "big_inv_cell"}));
 }
 
+// --------------------------------------------------- the text of a statement
+
+// The memo gives the line that `line_at` gives, for every place of a text
+// (in each order of the places, also past its end and inside a character
+// of several bytes) and for two files in turn.
+void test_line_memo_gives_the_line() {
+    std::string a = "r1 a b 1k\n\n  .param \xC2\xB5=1 q \r\n" + std::string(300, 'x') + "\nlast";
+    std::string b = "one line";
+    LineMemo memo;
+    auto check_at = [&](std::size_t at) {
+        CHECK(memo.line_at(0, a, at) == line_at(a, at));
+        std::size_t at_b = at % (b.size() + 2);
+        CHECK(memo.line_at(1, b, at_b) == line_at(b, at_b));
+        CHECK(memo.line_at(0, a, at) == line_at(a, at));
+    };
+    for (std::size_t at = 0; at < a.size() + 3; ++at) check_at(at);
+    for (std::size_t at = a.size() + 3; at-- > 0;) check_at(at);
+    CHECK(line_at(a, 12) == ".param \xC2\xB5=1 q");
+    CHECK(line_at(a, a.size()) == "last");
+    CHECK(line_at(a, 40) == std::string(120, 'x') + "...");
+}
+
+// The `=` of a comparison is never the `=` of `r=`, in a value (each
+// operator, with and without spaces) or in the place of a key.
+void test_keywords_pass_over_comparisons() {
+    // the nodes end at byte 6: `r` is at 7, its `=` at 8
+    auto found_at = [](const std::string& text, std::size_t last_value) {
+        Keywords found;
+        return keywords(text, 6, "r", found) && found.first_key.start == 7 &&
+               found.first_key.end == 8 && found.last_value == last_value;
+    };
+    for (std::string op : {"==", "<=", ">=", "!="}) {
+        CHECK(found_at("r1 a b r=x" + op + "y?1:2", 9));
+        CHECK(found_at("r1 a b r=x " + op + " y ? 1 : 2", 9));
+        CHECK(found_at("r1 a b r=x" + op + "y?1:2 tc1=x" + op + "y", 9));
+        // the last `r=` wins
+        std::string twice = "r1 a b r=x" + op + "y r=1k";
+        CHECK(found_at(twice, twice.rfind('=') + 1));
+        // in the place of a key
+        Keywords found;
+        CHECK(!keywords("r1 a b r" + op + "1k", 6, "r", found));
+    }
+}
+
+// A value on one line: the `+` lines are joined and the comments are left
+// out, but what HSPICE rejects stays in the text.
+void test_one_line_keeps_what_hspice_rejects() {
+    CHECK(one_line("1 2\n+ 3 $ note\n* note\n+ 4", false) == "1 2 3 4");
+    CHECK(quote_fault(one_line("a+\n* note\n+b'", true)) == QuoteFault::CommentLine);
+    CHECK(raw_quote_fault("a+\n* note\n+b'", true) == QuoteFault::CommentLine);
+    CHECK(raw_quote_fault("f(1,\n* note\n+ 2)", false) == QuoteFault::ParenCommentLine);
+    CHECK(one_line("a $ b'", true) == "a $ b'");
+    CHECK(raw_quote_fault("a $ b'", true) == QuoteFault::Dollar);
+    CHECK(raw_quote_fault("a $ b'", false) == QuoteFault::None);
+}
+
+// The tokens of an R line before its `key=value` words, and the `=` that
+// ends the line before the `+` line of its value.
+void test_tokens_of_a_statement() {
+    std::string text = "R1 a b rval 0.004 '1 + 2' $ note\n* note\n+ 1e-5 r = 5k\n+ tc1=\n\n+ 2";
+    std::vector<std::string_view> words = positional_words(text, 6, 9);
+    CHECK(words == (std::vector<std::string_view>{"rval", "0.004", "'1 + 2'", "1e-5"}));
+    TextRange token;
+    CHECK(number_token(text, 11, 0.004, token) && token.start == 12 && token.end == 17);
+    CHECK(!number_token(text, 11, 0.005, token));
+    CHECK(keyword_before(text, text.find("5k"), "R", true) == "r");
+    CHECK(keyword_before(text, text.find("0.004"), "rval", true).empty());
+    CHECK(keyword_before(text, text.find("0.004"), "RVAL", false) == "rval");
+    CHECK(after_eq(text, text.size() - 1));
+    CHECK(after_eq(text, text.find("5k")));
+    CHECK(!after_eq(text, text.find("1e-5")));
+    CHECK(pwl_values("0 1, 1n '2 + 1' (3 4) R td=1n") ==
+          (std::vector<std::string_view>{"0", "1", "1n", "'2 + 1'", "(3 4)"}));
+}
+
 } // namespace
 
 int main() {
@@ -218,5 +295,9 @@ int main() {
     test_glob();
     test_edit_distance();
     test_suggestions_are_closest_first();
+    test_line_memo_gives_the_line();
+    test_keywords_pass_over_comparisons();
+    test_one_line_keeps_what_hspice_rejects();
+    test_tokens_of_a_statement();
     return test_result("query tests");
 }

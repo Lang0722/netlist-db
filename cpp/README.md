@@ -88,7 +88,7 @@ table.
 | `src/models/` | Model selection: the MOSFET line (`mos_line`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the list of MOSFETs with their models (`rows`) |
 | `src/hier/` | The walk down the hierarchy (`walk`): one instance after the other, for a reader that derives from it |
 | `src/elab/` | Elaboration: instances, nodes and model cards (`elaborator`), one function for each kind of device (`devices`), how HSPICE reads an R, C or L line (`rcl_line`), the model of a line that is not a MOSFET (`card_finder`), names (`circuit`) |
-| `src/query/` | The query engine, as far as it is ported from the Rust crate `query/` (see `docs/RETIRING_THE_RUST_ENGINE.md`): the table of names (`interner`), the matching of names (`names`). It uses `src/text/` only so far |
+| `src/query/` | The query engine, as far as it is ported from the Rust crate `query/` (see `docs/RETIRING_THE_RUST_ENGINE.md`): the table of names (`interner`), the matching of names (`names`), the text of a statement read again byte by byte (`text`). It uses `src/text/` and `src/scan/` only so far |
 | `tools/`, `tests/` | The programs and the tests |
 
 ### The rules of the code

@@ -221,7 +221,10 @@ Progress of part 2.1:
   `query/` (98,979 questions on the 455 decks).
 - [x] `intern` and `names`, with their unit tests (`cpp/src/query/`,
   `cpp/tests/query_tests.cc`).
-- [ ] The lowering (`lower`, with `text`, `rcl` and `model`): about 5,000
+- [x] `text`, the reading of a statement byte by byte, with its unit
+  tests. Compared once with the Rust functions on 60,000 random texts
+  (every function, at every place of each text): the same results.
+- [ ] The lowering (`lower`, with `rcl` and `model`): about 5,000
   lines of Rust, one unit, because the spelling of a name in an answer is
   its first appearance in the deck, in the order that the lowering reads
   every kind of statement. `spice_query` and `cpp/tests/answers.py` land
