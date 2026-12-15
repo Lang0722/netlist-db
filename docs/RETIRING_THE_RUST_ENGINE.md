@@ -259,11 +259,21 @@ Progress of part 2.1:
   lines), whole process, load only: Rust 0.127 s and 58 MB, C++ 0.127 s
   and 54 MB; on a deck of 30 MB: Rust 0.441 s and 145 MB, C++ 0.415 s and
   132 MB. `list_subckts` on the first deck: 0.347 ms (Rust 0.351 ms).
+- [x] The parser of expressions of the queries (`cpp/src/query/expr/`,
+  Rust `netlist-expr`), with its tests (`cpp/tests/expr_tests.cc`).
+  Compared once with the Rust parser on 1,000,000 random texts (the
+  tree with the bits of each number, the message and the place of each
+  error, the names that the expression uses): the same results. The
+  lowering of the sweeps now reads a name with it (it used the grammar
+  of the model selector, which reads `a.b` as a name).
 - [ ] The check of the forms that are read but not supported (Rust
   `rejects`), which closes the diagnostics of the load. It needs the
-  `.connect` outcome (`netkey/connect`), `rcl` and the names that an
-  expression reads. Then `diagnostics`, `summary` and `subckt_info`,
-  whose answers hold those diagnostics.
+  `.connect` outcome (`netkey/connect`), `rcl`, and whether HSPICE takes
+  an `.if` branch that holds a `.connect` statement, which the
+  resolution of parameters decides. So the three queries whose answers
+  hold those diagnostics (`diagnostics`, `summary`, `subckt_info`) are
+  finished in part 2.3, after `params`, and not before part 2.2: the
+  order of the parts follows what each one needs.
 
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules

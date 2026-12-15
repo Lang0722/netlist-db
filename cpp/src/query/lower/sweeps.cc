@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "eval/expr.h"
+#include "query/expr/parse.h"
 #include "query/lower/lowering.h"
 #include "text/chars.h"
 
@@ -45,10 +45,8 @@ class Words {
     string_view name(std::size_t i) const {
         string_view word = text(i);
         Expr expr;
-        EvalError error;
-        if (word.empty() || !parse_expr(word, expr, error) || expr.kind != Expr::Kind::Name) {
-            return {};
-        }
+        ExprError error;
+        if (!parse_expr(word, expr, error) || expr.kind != Expr::Kind::Ident) return {};
         bool keyword = is_one_of(word, {"sweep", "data", "monte", "optimize", "lin", "dec", "oct",
                                         "poi", "param", "list", "results", "model"});
         return keyword ? string_view() : word;
