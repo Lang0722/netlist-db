@@ -16,6 +16,7 @@ Concurrent/Parallel SPICE (HSPICE) parser.
 + HSPICE expressions and parameters, evaluated through the subckt hierarchy (`eval`)
 + Conditional values without quotes after `key=`: `.param x=a>b?1:2`, `.param y = a>b?10:20` (as HSPICE, no space inside the value: `.param y = a > b ? 10 : 20` is an error)
 + HSPICE's model selector: the model bin (`nch.1`, `nch.2`, ...) each MOSFET uses (`models`)
++ Static circuit checks on the topology and the supply voltages (`netlist-check`, see "Circuit checks")
 
 ## Model selection
 For a binned model library, HSPICE chooses for each MOSFET the first bin
@@ -496,6 +497,60 @@ The physical view of a large net reads its block again: the gate
 it takes 0.6 s with a peak of 170 MB (it took 20 s when the lookup of each
 statement searched the block from its start).
 
+## Circuit checks
+
+`netlist-check` (`check/`) checks a circuit from its topology and its supply
+voltages, with no simulation: the static part of what a circuit checker
+such as CCK does.
+
+```sh
+cargo run --release -p netlist-check -- deck.sp [--top SUBCKT] [--rules rules.json] [--json]
+```
+
+```json
+{ "supplies": {"vdd": 1.8},
+  "signals":  {"in": [0, 1.8]},
+  "vth": 0.3,
+  "limits":   [{"model": "nch*", "vgs": 1.98, "vgd": 1.98, "vds": 1.98,
+                "w": [0.2e-6, 20e-6], "l": [0.08e-6, 1e-6]}] }
+```
+
+A source with a DC value needs no entry: the tool reads it. `supplies`
+names the other supply nets (a `.global` net, or a net of the top), and
+`signals` the nets that something outside of the netlist drives, with their
+lowest and highest voltage.
+
+| Check | What it finds |
+|---|---|
+| `floating_gate` | A MOSFET gate with no path of devices to a supply or a driven net |
+| `bulk_forward` | A bulk that can be above the channel of an N device, or below that of a P device |
+| `over_voltage` | Two pins of a MOSFET that can be farther apart than its model allows (`vgs`, `vgd`, `vds`) |
+| `size` | `w` or `l` of a MOSFET outside of the limits of its model |
+| `dc_path` | A resistor, or a MOSFET that its gate holds on, that carries current between two supplies whatever the signals do |
+
+A finding names one instance and says how many instances it stands for.
+The work does not grow with the number of instances: instances with the
+same lines, the same parameter values and the same voltages on their ports
+are checked once. A deck of `query/benches/gen_big.py --levels 2` (100
+million devices in 1.1 million instances of 1,000 cells) is checked in 0.4 s
+on the VM of the numbers above.
+
+How it works, in three layers (the module docs tell each in full):
+the *design* (`check/src/design.rs`) is the expanded hierarchy, folded into
+cells; the *flow* (`check/src/flow.rs`) is one algorithm that finds a value
+for every net without expanding the design, by solving a cell once for each
+set of values that come in on its ports; the *checks*
+(`check/src/checks.rs`) read the values of the voltage flow
+(`check/src/volts.rs`). A new check is a function on these values, and a
+new kind of value is a new flow.
+
+Limits: the voltage that a net can reach is the widest range of the
+supplies it connects to through channels (no threshold drop, no state of
+the signals). Diodes, BJTs and controlled sources pass nothing; a source
+with a transient function and no DC value sets nothing (name its net in
+`signals`). An input of the top with no entry in `signals` makes the gates
+on it float. Checks that need waveforms are not there.
+
 ## Where the code is
 
 `docs/ARCHITECTURE.md` explains how the crates fit together: the flow from a
@@ -572,6 +627,13 @@ the Rust code gives, for the comparison with it.
 | Caveats of `.alter` runs and sweeps | `query/src/other_runs.rs` |
 | How answers write places, texts and names; name matching; statement text | `query/src/show.rs`, `names.rs`, `text.rs`, `defs.rs` |
 | Expressions and number literals of the query tool | `expr/src/` |
+| **The circuit checks (`netlist-check`, `check/src/`)** | |
+| The walk of the expanded hierarchy that other tools use | `src/expand.rs` |
+| The folded design: cells, nets, devices; which instances are one cell | `check/src/design.rs`, `check/src/design/build.rs`, `reads.rs` |
+| The algorithm under the checks: a value for every net | `check/src/flow.rs` |
+| The voltages of the nets, in three stages | `check/src/volts.rs` |
+| The rules, the checks and the report | `check/src/checks.rs` |
+| The command-line tool | `check/src/main.rs` |
 | **Around the code** | |
 | The Python module and the MCP server | `pybind/`, `mcp_server/` |
 | HSPICE findings and the golden cases | `golden/NOTES.md`, `golden/cases/` |

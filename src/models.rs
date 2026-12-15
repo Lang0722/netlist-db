@@ -96,11 +96,11 @@ mod error;
 mod index;
 mod line;
 pub mod options;
-mod path;
+pub(crate) mod path;
 mod select;
 mod short;
 mod summary;
-mod walk;
+pub(crate) mod walk;
 
 pub use error::SelectError;
 pub use select::Selection;
