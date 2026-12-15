@@ -317,7 +317,12 @@ impl Dump<'_> {
             ParseErrorInner::IO(_) => "the file cannot be read".to_owned(),
             other => other.to_string(),
         };
-        let at = e.at.map_or_else(
+        // (the error of an unknown command holds its word itself)
+        let word = match &e.err {
+            ParseErrorInner::Unknown(cmd) => Some(*cmd),
+            _ => e.at,
+        };
+        let at = word.map_or_else(
             || "-".to_owned(),
             |s| format!("{}:{}+{}", s.line_num, s.start, s.len),
         );

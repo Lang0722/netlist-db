@@ -181,7 +181,14 @@ the parse bench not slower.
   the public `spice/text.h`.
 - [ ] The other helpers and the data of a diagnostic: each is made
   public by the part of step 2 that first needs it, so that none is
-  exported without a reader.
+  exported without a reader. Made so far, for the lowering: the line of
+  the first lone CR of a file, the path and the section of an include
+  that was not read, the word of an unknown command (the `at` of its
+  diagnostic), a diagnostic kind for a model name that starts with a
+  digit, and the number of a system error in its message (`No such file
+  or directory (os error 2)`, as the Rust parser words it). The limits
+  of included text are one class (`deck/include_limits.h`) for the two
+  readers of the tree.
 
 ### Step 2. The query engine in C++
 
@@ -224,11 +231,16 @@ Progress of part 2.1:
 - [x] `text`, the reading of a statement byte by byte, with its unit
   tests. Compared once with the Rust functions on 60,000 random texts
   (every function, at every place of each text): the same results.
-- [ ] The lowering (`lower`, with `rcl` and `model`): about 5,000
-  lines of Rust, one unit, because the spelling of a name in an answer is
-  its first appearance in the deck, in the order that the lowering reads
-  every kind of statement. `spice_query` and `cpp/tests/answers.py` land
-  with it, with `subckt_text` as the first query that must be equal.
+- [x] The model of the queries and the lowering of the parse tree
+  (`cpp/src/query/model.h`, `cpp/src/query/lower/`). Compared once with
+  the Rust lowering by a dump of the whole model from both sides (every
+  name with its number and spelling, every definition, parameter, card,
+  element, pin, text range, option and diagnostic): the same on the 452
+  decks without a DSPF file. Not yet there: the lines of an included
+  DSPF file (part 2.6), and `rcl`, which the resolution of parameters
+  needs (part 2.3).
+- [ ] `spice_query` and `cpp/tests/answers.py`, with `subckt_text` as
+  the first query that must be equal.
 - [ ] `hier`, then `list_subckts`, `subckt_info`, `instances_of`,
   `summary`, `diagnostics`.
 

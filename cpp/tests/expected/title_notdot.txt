@@ -4615,7 +4615,7 @@ file "golden/cases/step_lin/deck.sp"
   elem R 5:61:"r2" nodes=(5:64:"1" 5:66:"0") model=- value=#40a7700000000000 pos=<> params=[]
   command cmd=6:72:"step" raw=6:77:"lin pv 1k 3k 1k" tokens=<val('6:77:"lin"') val('6:81:"pv"') val(#408f400000000000) val(#40a7700000000000) val(#408f400000000000)>
   command cmd=7:94:"op" raw=7:96:"" tokens=<>
-  diag Unknown warning pos=6:76 at=- "Unknown command `step`, kept as-is"
+  diag Unknown warning pos=6:76 at=6:72+4 "Unknown command `step`, kept as-is"
 === golden/cases/step_param/deck.sp
 file "golden/cases/step_param/deck.sp"
   after-end line=8 start=103 lines=0
@@ -4625,7 +4625,7 @@ file "golden/cases/step_param/deck.sp"
   elem R 5:65:"r2" nodes=(5:68:"1" 5:70:"0") model=- value=#40a7700000000000 pos=<> params=[]
   command cmd=6:76:"step" raw=6:81:"param pv 1k 3k 1k" tokens=<val('6:81:"param"') val('6:87:"pv"') val(#408f400000000000) val(#40a7700000000000) val(#408f400000000000)>
   command cmd=7:100:"op" raw=7:102:"" tokens=<>
-  diag Unknown warning pos=6:80 at=- "Unknown command `step`, kept as-is"
+  diag Unknown warning pos=6:80 at=6:76+4 "Unknown command `step`, kept as-is"
 === golden/cases/step_plain/deck.sp
 file "golden/cases/step_plain/deck.sp"
   after-end line=8 start=105 lines=0
@@ -4635,7 +4635,7 @@ file "golden/cases/step_plain/deck.sp"
   elem R 5:73:"r2" nodes=(5:76:"1" 5:78:"0") model=- value=#40a7700000000000 pos=<> params=[]
   command cmd=6:84:"step" raw=6:89:"pv 1k 3k 1k" tokens=<val('6:89:"pv"') val(#408f400000000000) val(#40a7700000000000) val(#408f400000000000)>
   command cmd=7:102:"op" raw=7:104:"" tokens=<>
-  diag Unknown warning pos=6:88 at=- "Unknown command `step`, kept as-is"
+  diag Unknown warning pos=6:88 at=6:84+4 "Unknown command `step`, kept as-is"
 === golden/cases/sticky_lazy_local/deck.sp
 file "golden/cases/sticky_lazy_local/deck.sp"
   after-end line=101 start=2137 lines=0
@@ -5598,7 +5598,7 @@ file "scripts/hspice_kit/connect/connect3_connects/deck.sp"
   command cmd=6:107:"connects" raw=6:116:"a b" tokens=<val('6:116:"a"') val('6:118:"b"')>
   option 7:128:"node"=-
   command cmd=8:134:"op" raw=8:136:"" tokens=<>
-  diag Unknown warning pos=6:115 at=- "Unknown command `connects`, kept as-is"
+  diag Unknown warning pos=6:115 at=6:107+8 "Unknown command `connects`, kept as-is"
 === scripts/hspice_kit/connect/connect3_global_first/deck.sp
 file "scripts/hspice_kit/connect/connect3_global_first/deck.sp"
   after-end line=13 start=220 lines=0
@@ -6569,7 +6569,7 @@ file "scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp"
   elem R 6:96:"rb" nodes=(6:99:"1" 6:101:"0") model=- value='6:103:"b"' pos=<> params=[]
   elem R 7:105:"rc" nodes=(7:108:"1" 7:110:"0") model=- value='7:112:"c"' pos=<> params=[]
   command cmd=8:115:"op" raw=8:117:"" tokens=<>
-  diag Unknown warning pos=3:74 at=- "Unknown command `endl`, kept as-is"
+  diag Unknown warning pos=3:74 at=3:70+4 "Unknown command `endl`, kept as-is"
 === scripts/hspice_kit/odd_lines/ol_lib_bare/deck.sp
 file "scripts/hspice_kit/odd_lines/ol_lib_bare/deck.sp"
   after-end line=9 start=115 lines=0
@@ -7435,7 +7435,7 @@ file "tests/inc/../lib.sp" section "pre_layout"
   param 5:60:"prelayout"=#3ff0000000000000
   param 6:79:"flag_cc"=#3ff0000000000000
   command cmd=7:90:"params" raw=7:97:"flag=1" tokens=<kv(7:97:"flag"=#3ff0000000000000)>
-  diag Unknown warning pos=7:96 at=- "Unknown command `params`, kept as-is"
+  diag Unknown warning pos=7:96 at=7:90+6 "Unknown command `params`, kept as-is"
 file "tests/inc/../cycle_ref0.sp"
   include pos=2:33 -> file "tests/inc/../cycle_ref1.sp"
 file "tests/inc/../cycle_ref1.sp"
@@ -7582,7 +7582,7 @@ file "tests/inc/../lib.sp" section "pre_layout"
   param 5:60:"prelayout"=#3ff0000000000000
   param 6:79:"flag_cc"=#3ff0000000000000
   command cmd=7:90:"params" raw=7:97:"flag=1" tokens=<kv(7:97:"flag"=#3ff0000000000000)>
-  diag Unknown warning pos=7:96 at=- "Unknown command `params`, kept as-is"
+  diag Unknown warning pos=7:96 at=7:90+6 "Unknown command `params`, kept as-is"
 file "tests/inc/../cycle_ref0.sp"
   include pos=2:33 -> file "tests/inc/../cycle_ref1.sp"
 file "tests/inc/../cycle_ref1.sp"

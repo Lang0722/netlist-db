@@ -29,14 +29,19 @@ const Diagnostic* top_io_error(const Deck& deck) {
     return nullptr;
 }
 
-// The number of distinct files of `files`: `a/../b.sp` and `b.sp` are one
-// file.
-std::size_t distinct_files(const std::vector<File>& files) {
+// The number of distinct files of the deck: those that were read, and
+// those that an include line of `deck` names and that could not be read.
+// `a/../b.sp` and `b.sp` are one file.
+std::size_t distinct_files(const std::vector<File>& files, const Deck& deck) {
     std::vector<string> paths;
-    for (const File& file : files) {
+    auto add = [&](const string& path) {
         std::error_code not_found;
-        fs::path real = fs::canonical(file.path, not_found);
-        paths.push_back(not_found ? file.path : real.string());
+        fs::path real = fs::canonical(path, not_found);
+        paths.push_back(not_found ? path : real.string());
+    };
+    for (const File& file : files) add(file.path);
+    for (const IncludeResult& include : deck.includes) {
+        if (!include.ok()) add(include.path);
     }
     std::sort(paths.begin(), paths.end());
     return static_cast<std::size_t>(std::unique(paths.begin(), paths.end()) - paths.begin());
@@ -46,10 +51,8 @@ std::size_t distinct_files(const std::vector<File>& files) {
 
 bool load(const LoadOptions& options, Database& db, LoadError& error) {
     const string shown = "\"" + options.path + "\"";
-    std::error_code status_error;
-    fs::file_status status = fs::status(options.path, status_error);
-    if (status_error) return io_error(error, "cannot read " + shown + ": " + status_error.message());
-    if (fs::is_directory(status)) {
+    std::error_code not_found; // (the parser reports a file that is not there)
+    if (fs::is_directory(options.path, not_found)) {
         return io_error(error, shown + " is a directory, not a netlist file");
     }
 
@@ -71,7 +74,7 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
 
     Lowering lowering(deck, db);
     if (!lowering.run(options, error)) return false;
-    db.distinct_files = distinct_files(db.files);
+    db.distinct_files = distinct_files(db.files, deck);
     return true;
 }
 

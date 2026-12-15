@@ -88,7 +88,8 @@ table.
 | `src/models/` | Model selection: the MOSFET line (`mos_line`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the list of MOSFETs with their models (`rows`) |
 | `src/hier/` | The walk down the hierarchy (`walk`): one instance after the other, for a reader that derives from it |
 | `src/elab/` | Elaboration: instances, nodes and model cards (`elaborator`), one function for each kind of device (`devices`), how HSPICE reads an R, C or L line (`rcl_line`), the model of a line that is not a MOSFET (`card_finder`), names (`circuit`) |
-| `src/query/` | The query engine, as far as it is ported from the Rust crate `query/` (see `docs/RETIRING_THE_RUST_ENGINE.md`): the table of names (`interner`), the matching of names (`names`), the text of a statement read again byte by byte (`text`). It uses `src/text/` and `src/scan/` only so far |
+| `src/query/` | The query engine, as far as it is ported from the Rust crate `query/` (see `docs/RETIRING_THE_RUST_ENGINE.md`): the table of names (`interner`), the matching of names (`names`), the text of a statement read again byte by byte (`text`), the model that the queries read (`model`), the load of a deck (`load`), which name names which definition (`defs`), and how answers write places and names (`show`) |
+| `src/query/lower/` | The lowering: one walk of the parse tree in the order of the deck that fills the model. `walk` (the statements, `.subckt`, `.param`, `.if`, `.alter`), `include`, `diagnose` (the diagnostics of the parser in the words of the queries), `statements` (`.model`, `.option`, `.connect`, the commands), `sweeps`, `elements` and `element_values` (the element lines and their parameters), `prepass` (the MOSFET model names, read before the walk) |
 | `tools/`, `tests/` | The programs and the tests |
 
 ### The rules of the code

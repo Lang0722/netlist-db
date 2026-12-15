@@ -319,7 +319,9 @@ bool FileParser::read_dot_command(Cursor& c) {
     // Any other command is kept as written. One that HSPICE does not know
     // also gives a warning.
     if (!is_known_command(command)) {
-        add_diagnostic(*scope_, messages::unknown_command(text_of(file_.text, cmd)), c.pos());
+        Diagnostic unknown = messages::unknown_command(text_of(file_.text, cmd));
+        unknown.at = cmd;
+        add_diagnostic(*scope_, std::move(unknown), c.pos());
     }
     keep_as_written(c, cmd, false);
     return true;

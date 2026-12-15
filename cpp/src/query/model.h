@@ -371,8 +371,9 @@ enum class Parhier : std::uint8_t {
 // A loaded deck
 struct Database {
     std::vector<File> files; // by the index of the parser (`Deck::files`)
-    // The number of distinct files of `files`: `a/../b.sp` and `b.sp`
-    // are one file
+    // The number of distinct files of the deck: those of `files`, and
+    // those that an include line names and that could not be read.
+    // `a/../b.sp` and `b.sp` are one file.
     std::size_t distinct_files = 0;
     // The names of the deck, each as it is first spelled
     Interner names;

@@ -2,7 +2,6 @@
 // queries: each one as a code and a message (what is wrong, then what the
 // loader did), and the forms of quotes in a value that HSPICE rejects.
 #include "query/lower/lowering.h"
-#include "scan/words.h"
 #include "text/chars.h"
 
 namespace spice::query {
@@ -52,15 +51,6 @@ bool can_be_braces(DiagnosticKind kind) {
     }
 }
 
-// The name of the dot command that starts at `start` of `text`
-string_view command_at(string_view text, std::size_t start) {
-    Cursor c;
-    c.rest = text.substr(start + 1);
-    c.offset = start + 1;
-    Span name;
-    return read_key(c, name) ? text_of(text, name) : string_view();
-}
-
 // A diagnostic of the parser in the words of the queries
 struct Described {
     const char* code;
@@ -86,7 +76,7 @@ Described describe(const Diagnostic& d, string_view text, string_view line) {
     case DiagnosticKind::TitleIsElement: return {"title_is_element", message};
     case DiagnosticKind::Unknown:
         return {"unknown_command", "unknown command `." +
-                                       string(command_at(text, d.pos.start)) +
+                                       string(text_of(text, d.at)) +
                                        "`. It was ignored"};
     case DiagnosticKind::StrayEnds: return with("stray_ends", message, "It was ignored");
     case DiagnosticKind::MissingEnds:
@@ -155,7 +145,7 @@ void Lowering::parser_diagnostic(const Diagnostic& d, const Place& at) {
         return report_statement(Level::Error, "braces", kBraces, d.pos, at);
     }
     if (d.kind == DiagnosticKind::Unknown &&
-        equals_ignore_case(command_at(file_text, d.pos.start), "step")) {
+        equals_ignore_case(text_of(file_text, d.at), "step")) {
         return report_statement(Level::Warning, "unknown_command", kStep, d.pos, at);
     }
     string_view line;

@@ -62,11 +62,21 @@ std::string canonical_path(const std::string& path) {
     return (real_folder / spelled.filename()).string();
 }
 
+namespace {
+
+// The message of the system for the error `code`, with the number of the
+// error: `No such file or directory (os error 2)`
+std::string system_error(int code) {
+    return std::string(std::strerror(code)) + " (os error " + std::to_string(code) + ")";
+}
+
+} // namespace
+
 bool is_regular_file(const std::string& path, std::string& error) {
     std::error_code status_error;
     bool regular = fs::is_regular_file(path, status_error);
     if (status_error) {
-        error = status_error.message();
+        error = system_error(status_error.value());
         return false;
     }
     if (!regular) error = "not a regular file";
@@ -76,7 +86,7 @@ bool is_regular_file(const std::string& path, std::string& error) {
 bool read_file(const std::string& path, std::string& bytes, std::string& error) {
     std::FILE* file = std::fopen(path.c_str(), "rb");
     if (file == nullptr) {
-        error = std::strerror(errno);
+        error = system_error(errno);
         return false;
     }
     // The size of the file is only a hint: the loop reads to its end.
@@ -94,7 +104,7 @@ bool read_file(const std::string& path, std::string& bytes, std::string& error) 
         chunk = kReadChunk;
     }
     bool failed = std::ferror(file) != 0;
-    if (failed) error = std::strerror(errno);
+    if (failed) error = system_error(errno);
     std::fclose(file);
     return !failed;
 }
