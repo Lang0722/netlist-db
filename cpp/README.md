@@ -63,7 +63,7 @@ This builds the library `libspice.a` and these programs:
 | `spice_models deck.sp` | prints the model of each MOSFET (`--summary`: counts; `--subckt NAME`: one subckt as the top) |
 | `spice_elab deck.sp` | prints the circuit: its counts and its problems (`--list`: every device; `--nodes`; `--mosfets`; `--subckt NAME`) |
 | `spice_bench deck.sp` | prints the time and the memory of a parse |
-| `unit_tests`, `eval_tests`, `elab_tests` | the unit tests |
+| `unit_tests`, `eval_tests`, `elab_tests`, `query_tests` | the unit tests |
 
 These tools are the first thing to reach for when a deck is read in a way
 you did not expect: `spice_dump` for the syntax, `spice_eval` for a value,
@@ -88,6 +88,7 @@ table.
 | `src/models/` | Model selection: the MOSFET line (`mos_line`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the list of MOSFETs with their models (`rows`) |
 | `src/hier/` | The walk down the hierarchy (`walk`): one instance after the other, for a reader that derives from it |
 | `src/elab/` | Elaboration: instances, nodes and model cards (`elaborator`), one function for each kind of device (`devices`), how HSPICE reads an R, C or L line (`rcl_line`), the model of a line that is not a MOSFET (`card_finder`), names (`circuit`) |
+| `src/query/` | The query engine, as far as it is ported from the Rust crate `query/` (see `docs/RETIRING_THE_RUST_ENGINE.md`): the table of names (`interner`), the matching of names (`names`). It uses `src/text/` only so far |
 | `tools/`, `tests/` | The programs and the tests |
 
 ### The rules of the code

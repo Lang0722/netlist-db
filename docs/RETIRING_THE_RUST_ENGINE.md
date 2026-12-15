@@ -212,6 +212,20 @@ differ (the goldens of `query/tests/golden` are that list; see "The
 boundary" for the decision it makes). The model selector and the flat
 circuit are measured again after it.
 
+Progress of part 2.1:
+
+- [x] The Rust side of the answer comparison: the example `ask` of
+  `query/` (98,979 questions on the 455 decks).
+- [x] `intern` and `names`, with their unit tests (`cpp/src/query/`,
+  `cpp/tests/query_tests.cc`).
+- [ ] The lowering (`lower`, with `text`, `rcl` and `model`): about 5,000
+  lines of Rust, one unit, because the spelling of a name in an answer is
+  its first appearance in the deck, in the order that the lowering reads
+  every kind of statement. `spice_query` and `cpp/tests/answers.py` land
+  with it, with `subckt_text` as the first query that must be equal.
+- [ ] `hier`, then `list_subckts`, `subckt_info`, `instances_of`,
+  `summary`, `diagnostics`.
+
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules
 held; `spice_query` meets the numbers of the table.
