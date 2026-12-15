@@ -107,12 +107,16 @@ Why this shape:
   work. Both take every `.cc` file under `cpp/src`, so there is no second
   list of files.
 
-Inside the engine there is **one parameter engine**. Rust has two (`eval`
-of `netlist-db` for the model selector, `params` of `netlist-query` for
-the queries), a debt that `docs/ARCHITECTURE.md` records. The port does not
-copy it: the rules that `params` measured on HSPICE go into `cpp/src/eval`,
-and the selector, the flat circuit and the queries all use it. This also
-closes the eight `func_sticky` differences of the flat circuit.
+Inside the engine the aim is **one parameter engine**. Rust has two
+(`eval` of `netlist-db` for the model selector, `params` of `netlist-query`
+for the queries), a debt that `docs/ARCHITECTURE.md` records, and they
+differ in some forms that HSPICE was not asked about. While Rust is the
+judge, the C++ selector is compared with `eval` and the C++ queries with
+`params`, so one C++ engine cannot pass both where the two differ. Part 2.3
+starts by listing those forms and decides: one engine now, with the forms
+listed as known differences of the selector comparison, or the two kept
+apart until step 5 removes the comparisons, and merged then with the HSPICE
+goldens as the only judge.
 
 ## How a step is checked
 
@@ -193,15 +197,20 @@ ends with its queries equal to the Rust ones in the answer comparison.
 | 2.5 Nets | `nets` 1,400, `netkey` 950, `connect_notes` | `net_info`, `trace_net` |
 | 2.6 DSPF | `dspf` 5,900 | the DSPF decks in every query; the physical view |
 
-The C++ engine reads the netlist that `build_netlist` already gives
-(levels, statements in order). It does not get a second copy of the deck
-in another form, as `lower` makes in Rust: where the queries need a fact
-that the netlist does not hold, the netlist gets it.
+The queries read a model of their own, built from the parse tree by one
+walk in the order of the deck, as `lower` builds it in Rust. The levels
+that `build_netlist` gives are made for evaluation: they hold the active
+branch of an `.if` block and stop at the first `.alter`. The answers need
+more: every branch and every `.alter` block (marked as such), and the
+order of the lines across the kinds of statement, which decides the
+spelling of a name in an answer (its first appearance in the deck) and the
+order of the diagnostics. Whether the evaluation moves onto this model
+too, so that the engine has one, is a question for after step 5.
 
-Part 2.3 is where the two Rust parameter engines become one in C++. It
-starts by listing every rule where `params` and the C++ `eval` differ
-(the goldens of `query/tests/golden` are that list), and the model
-selector and the flat circuit are measured again after it.
+Part 2.3 starts by listing every rule where `params` and the C++ `eval`
+differ (the goldens of `query/tests/golden` are that list; see "The
+boundary" for the decision it makes). The model selector and the flat
+circuit are measured again after it.
 
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules
