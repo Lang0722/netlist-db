@@ -45,6 +45,11 @@ function serverCommand(config) {
   return packaged;
 }
 
+// Whether the call tree has an entry for each `X` line, by its name
+function callHierarchyInstances(config) {
+  return config.get("callHierarchy.instances") === true;
+}
+
 function startClient() {
   const config = vscode.workspace.getConfiguration("hspiceNetlist");
   const command = serverCommand(config);
@@ -55,6 +60,7 @@ function startClient() {
     initializationOptions: {
       inlayHints: config.get("inlayHints.enabled") !== false,
       pinNames: config.get("inlayHints.pinNames") !== false,
+      callHierarchyInstances: callHierarchyInstances(config),
       // The editor shows this many folds, and of more it keeps the first
       // ones: the server chooses the ones to give (the subckts of the
       // whole text first).
@@ -201,6 +207,23 @@ async function offerToSplit(netlistExtensions, asked) {
   }
 }
 
+// The command: the call tree by `X` line, or by subckt again. It changes
+// the setting where it is set (the workspace, else the user).
+async function toggleCallHierarchyInstances() {
+  const config = vscode.workspace.getConfiguration("hspiceNetlist");
+  const set = config.inspect("callHierarchy.instances");
+  const inWorkspace = set && set.workspaceValue !== undefined;
+  const target = inWorkspace ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global;
+  const instances = !callHierarchyInstances(config);
+  await config.update("callHierarchy.instances", instances, target);
+  vscode.window.setStatusBarMessage(
+    instances
+      ? "HSPICE Netlist: the call tree lists each X line by its name. Show the call hierarchy again."
+      : "HSPICE Netlist: the call tree lists each subckt once. Show the call hierarchy again.",
+    8000
+  );
+}
+
 function activate(context) {
   extensionPath = context.extensionPath;
   const netlistExtensions = context.extension.packageJSON.contributes.languages[0].extensions;
@@ -215,11 +238,21 @@ function activate(context) {
     vscode.commands.registerCommand("hspiceNetlist.traceNet", () =>
       vscode.commands.executeCommand("editor.showTypeHierarchy")
     ),
+    vscode.commands.registerCommand("hspiceNetlist.toggleCallHierarchyInstances", toggleCallHierarchyInstances),
     vscode.commands.registerCommand("hspiceNetlist.restartServer", async () => {
       await stopClient();
       await startClient();
     }),
     vscode.workspace.onDidChangeConfiguration(async (event) => {
+      // The server takes this one as it runs: the next answer follows it.
+      if (event.affectsConfiguration("hspiceNetlist.callHierarchy.instances") && client) {
+        const config = vscode.workspace.getConfiguration("hspiceNetlist");
+        client
+          .sendNotification("workspace/didChangeConfiguration", {
+            settings: { callHierarchyInstances: callHierarchyInstances(config) },
+          })
+          .catch(() => {});
+      }
       if (
         event.affectsConfiguration("hspiceNetlist.server.path") ||
         event.affectsConfiguration("hspiceNetlist.inlayHints.enabled") ||

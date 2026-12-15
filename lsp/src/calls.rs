@@ -4,9 +4,13 @@
 //!
 //! An `X` line calls the subckt that its name has at the line, as "go to
 //! definition" finds it.
+//!
+//! The calls of a cell are listed by cell (one entry for each subckt,
+//! with the number of its `X` lines) or by line (one entry for each `X`
+//! line, with its name): [`Listing`].
 use crate::{
     deck::{Deck, Place},
-    index::{DefKind, SiteKind},
+    index::{DefKind, Site, SiteKind},
     resolve::{Asked, asked, find},
 };
 use netlist_db::Span;
@@ -29,16 +33,37 @@ pub enum Cell {
     Subckt { def: usize },
 }
 
+/// How the `X` lines of an answer are listed
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Listing {
+    /// One entry for each cell, with the number of the lines (`inv ×2`)
+    ByCell,
+    /// One entry for each line, by its name (`x1 inv`)
+    ByLine,
+}
+
+/// What an entry of the call tree stands for
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stands {
+    Cell(Cell),
+    /// An `X` line, which the entry names. Below it is what the subckt
+    /// that it calls instantiates; above it, what instantiates the cell
+    /// that holds it ([`line_cell`]).
+    Line,
+    /// No cell: a name that no subckt has, and the count of the entries
+    /// that are left out
+    Nothing,
+}
+
 /// An entry of the call tree: `range` is its whole text and `selection`
 /// its name, both in file `file` of the deck.
 #[derive(Debug, Clone)]
 pub struct Item {
-    /// `None` for an entry that stands for no cell: a name that no
-    /// subckt has, and the count of the cells that are left out
-    pub cell: Option<Cell>,
+    pub stands: Stands,
     pub name: String,
-    /// The ports of a subckt, "top level"; in a list of calls, the
-    /// number of the `X` lines (`×3`)
+    /// The ports of a subckt, "top level"; in a list of calls by cell,
+    /// the number of the `X` lines (`×3`); of an `X` line, the subckt
+    /// that it calls (`inv`) or the cell that holds it (`in buf`)
     pub detail: String,
     pub file: usize,
     pub range: Span,
@@ -48,11 +73,40 @@ pub struct Item {
 /// The `X` lines between a cell and another one
 #[derive(Debug, Clone)]
 pub struct Call {
-    /// The other cell
+    /// The other cell, or the `X` line
     pub item: Item,
-    /// The subckt names of the `X` lines, in the file of the cell that
-    /// holds them: at most [`MAX_LINES`]
+    /// Where the `X` lines are, in the file of the entry that holds
+    /// them: by cell, their subckt names, at most [`MAX_LINES`]; by line,
+    /// the name of the line
     pub lines: Vec<Span>,
+}
+
+/// An `X` line of file `file`
+struct XLine {
+    file: usize,
+    /// Its name (`x1`)
+    name: Span,
+    /// The name of the subckt that it calls
+    callee: Span,
+    level: usize,
+}
+
+/// The `X` lines of `sites`, which are of file `file`
+fn x_lines_in(file: usize, sites: impl Iterator<Item = Site>) -> impl Iterator<Item = XLine> {
+    sites.filter_map(move |site| match site.kind {
+        SiteKind::Callee { element } => Some(XLine {
+            file,
+            name: element,
+            callee: site.span,
+            level: site.level,
+        }),
+        _ => None,
+    })
+}
+
+/// The `X` lines of `deck`, in the order of its files and of their texts
+fn x_lines(deck: &Deck) -> impl Iterator<Item = XLine> + '_ {
+    (0..deck.files.len()).flat_map(move |file| x_lines_in(file, deck.index.sites(file)))
 }
 
 /// The cell that holds the lines of level `level` of file `file`: the
@@ -81,8 +135,28 @@ fn owners(deck: &Deck) -> Vec<Option<usize>> {
         .collect()
 }
 
+/// The name of `cell`: that of its subckt; for a top level, that of its
+/// file, with its section
+fn name_of(deck: &Deck, cell: Cell) -> String {
+    match cell {
+        Cell::Subckt { def } => {
+            let d = &deck.index.defs[def];
+            deck.text(d.file, &d.name).to_owned()
+        }
+        Cell::TopLevel { file } => {
+            let f = &deck.files[file];
+            let name = f.path.file_name().unwrap_or_default().to_string_lossy();
+            match &f.section {
+                Some(section) => format!("{name} ({section})"),
+                None => name.into_owned(),
+            }
+        }
+    }
+}
+
 /// The entry of `cell`
 pub fn item(deck: &Deck, cell: Cell) -> Item {
+    let name = name_of(deck, cell);
     match cell {
         Cell::Subckt { def } => {
             let d = &deck.index.defs[def];
@@ -96,8 +170,8 @@ pub fn item(deck: &Deck, cell: Cell) -> Item {
                 })
                 .collect();
             Item {
-                cell: Some(cell),
-                name: deck.text(d.file, &d.name).to_owned(),
+                stands: Stands::Cell(cell),
+                name,
                 detail: ports.join(" "),
                 file: d.file,
                 range: d.body.as_ref().map_or(d.name, |body| body.text),
@@ -105,18 +179,13 @@ pub fn item(deck: &Deck, cell: Cell) -> Item {
             }
         }
         Cell::TopLevel { file } => {
-            let f = &deck.files[file];
             let line = deck.index.base_line(file) + 1;
-            let name = f.path.file_name().unwrap_or_default().to_string_lossy();
             Item {
-                cell: Some(cell),
-                name: match &f.section {
-                    Some(section) => format!("{name} ({section})"),
-                    None => name.into_owned(),
-                },
+                stands: Stands::Cell(cell),
+                name,
                 detail: "top level".to_owned(),
                 file,
-                range: Span::new(0, f.text.len(), line),
+                range: Span::new(0, deck.files[file].text.len(), line),
                 selection: Span::new(0, 0, line),
             }
         }
@@ -132,6 +201,40 @@ fn callee(deck: &Deck, name: &str, level: usize) -> Option<usize> {
         level: Some(level),
     };
     find(deck, &asked, true)?.def
+}
+
+/// The entry of `line`, with what `detail` says of it: its text is the
+/// line from its name to its subckt name. (It is at its line, not at
+/// the subckt: a view of an editor that knows its entries by their texts
+/// shows one of two lines of the same subckt.)
+fn line_item(deck: &Deck, line: &XLine, detail: String) -> Item {
+    Item {
+        stands: Stands::Line,
+        name: deck.text(line.file, &line.name).to_owned(),
+        detail,
+        file: line.file,
+        range: Span::new(line.name.start, line.callee.end(), 1),
+        selection: line.name,
+    }
+}
+
+/// The cell whose calls the entry of the `X` line named at `place` has:
+/// `down`, the subckt that the line calls (`None`: no subckt has the
+/// name); else the cell that holds the line. `None` when no `X` line is
+/// named there.
+pub fn line_cell(deck: &Deck, place: Place, down: bool) -> Option<Option<Cell>> {
+    // the subckt name of a line is the first one after its name
+    let end = deck.files[place.file].text.len();
+    let after = deck.index.sites_in(place.file, place.offset, end);
+    let line = x_lines_in(place.file, after)
+        .next()
+        .filter(|line| line.name.start == place.offset)?;
+    Some(if down {
+        let def = callee(deck, deck.text(line.file, &line.callee), line.level);
+        def.map(|def| Cell::Subckt { def })
+    } else {
+        Some(cell_of(&owners(deck), line.file, line.level))
+    })
 }
 
 /// The entry of the tree for `place`: the subckt that the word there
@@ -183,111 +286,132 @@ impl<K: Clone + Eq + std::hash::Hash> Groups<K> {
     }
 }
 
-/// `calls`, at most [`MAX_CALLS`] of them and then the count of the
-/// rest, as an entry at `from`
-fn limited(mut calls: Vec<Call>, from: &Item) -> Vec<Call> {
-    if calls.len() > MAX_CALLS {
-        let more = calls.len() - MAX_CALLS;
-        calls.truncate(MAX_CALLS);
-        calls.push(Call {
-            item: Item {
-                cell: None,
-                name: format!("… {more} more"),
-                detail: String::new(),
-                file: from.file,
-                range: from.selection,
-                selection: from.selection,
-            },
-            lines: Vec::new(),
-        });
+/// The entry that counts the `more` entries that an answer about `from`
+/// leaves out
+fn rest(more: usize, from: &Item) -> Call {
+    Call {
+        item: Item {
+            stands: Stands::Nothing,
+            name: format!("… {more} more"),
+            detail: String::new(),
+            file: from.file,
+            range: from.selection,
+            selection: from.selection,
+        },
+        lines: Vec::new(),
+    }
+}
+
+/// The calls that `call` makes of `found` (`X` lines, or groups of
+/// them): at most [`MAX_CALLS`] of them and then the count of the rest,
+/// as an entry at `from`
+fn limited<T>(found: impl Iterator<Item = T>, call: impl Fn(T) -> Call, from: &Item) -> Vec<Call> {
+    let mut found = found;
+    let mut calls: Vec<Call> = found.by_ref().take(MAX_CALLS).map(call).collect();
+    let more = found.count();
+    if more > 0 {
+        calls.push(rest(more, from));
     }
     calls
 }
 
-/// What the `X` lines of `cell` call: one entry for each subckt, in the
-/// order of the first line that calls it, and one for each name that no
-/// subckt has.
-pub fn outgoing(deck: &Deck, cell: Cell) -> Vec<Call> {
+/// What the `X` lines of `cell` call. By cell: one entry for each subckt,
+/// in the order of the first line that calls it, and one for each name
+/// that no subckt has. By line: one entry for each line. The lines of
+/// file `holder`, the file of the entry that is asked about, are listed.
+pub fn outgoing(deck: &Deck, cell: Cell, holder: usize, listing: Listing) -> Vec<Call> {
     let owners = owners(deck);
     let from = item(deck, cell);
+    let lines = x_lines(deck).filter(|line| cell_of(&owners, line.file, line.level) == cell);
+    if listing == Listing::ByLine {
+        let call = |line: XLine| {
+            let name = deck.text(line.file, &line.callee);
+            let detail = match callee(deck, name, line.level) {
+                Some(def) => name_of(deck, Cell::Subckt { def }),
+                None => format!("{name}, no definition"),
+            };
+            Call {
+                item: line_item(deck, &line, detail),
+                lines: Vec::from_iter((line.file == holder).then_some(line.name)),
+            }
+        };
+        return limited(lines, call, &from);
+    }
     // by the definition, else by the name in lowercase
     let mut groups: Groups<Result<usize, String>> = Groups::new();
     let mut first: HashMap<String, (usize, Span)> = HashMap::new();
-    for file in 0..deck.files.len() {
-        for site in deck.index.sites(file) {
-            if !matches!(site.kind, SiteKind::Callee) || cell_of(&owners, file, site.level) != cell
-            {
-                continue;
-            }
-            let name = deck.text(file, &site.span);
-            let key = callee(deck, name, site.level).ok_or_else(|| name.to_lowercase());
-            if let Err(name) = &key {
-                first.entry(name.clone()).or_insert((file, site.span));
-            }
-            groups.add(key, site.span, file == from.file);
+    for line in lines {
+        let name = deck.text(line.file, &line.callee);
+        let key = callee(deck, name, line.level).ok_or_else(|| name.to_lowercase());
+        if let Err(name) = &key {
+            first
+                .entry(name.clone())
+                .or_insert((line.file, line.callee));
         }
+        groups.add(key, line.callee, line.file == holder);
     }
-    let calls = groups
-        .found
-        .into_iter()
-        .map(|(key, lines, count)| {
-            let item = match key {
-                Ok(def) => Item {
-                    detail: format!("×{count}"),
-                    ..item(deck, Cell::Subckt { def })
-                },
-                Err(name) => {
-                    let (file, span) = first[&name];
-                    Item {
-                        cell: None,
-                        name: deck.text(file, &span).to_owned(),
-                        detail: format!("×{count}, no definition"),
-                        file,
-                        range: span,
-                        selection: span,
-                    }
+    let call = |(key, lines, count): (Result<usize, String>, Vec<Span>, usize)| {
+        let item = match key {
+            Ok(def) => Item {
+                detail: format!("×{count}"),
+                ..item(deck, Cell::Subckt { def })
+            },
+            Err(name) => {
+                let (file, span) = first[&name];
+                Item {
+                    stands: Stands::Nothing,
+                    name: deck.text(file, &span).to_owned(),
+                    detail: format!("×{count}, no definition"),
+                    file,
+                    range: span,
+                    selection: span,
                 }
-            };
-            Call { item, lines }
-        })
-        .collect();
-    limited(calls, &from)
+            }
+        };
+        Call { item, lines }
+    };
+    limited(groups.found.into_iter(), call, &from)
 }
 
-/// What calls `cell`: one entry for each subckt, and for the top level of
-/// each file, that has an `X` line of it. Nothing calls a top level.
-pub fn incoming(deck: &Deck, cell: Cell) -> Vec<Call> {
+/// What calls `cell`. By cell: one entry for each subckt, and for the top
+/// level of each file, that has an `X` line of it. By line: one entry
+/// for each such line. Nothing calls a top level.
+pub fn incoming(deck: &Deck, cell: Cell, listing: Listing) -> Vec<Call> {
     let Cell::Subckt { def } = cell else {
         return Vec::new();
     };
     let owners = owners(deck);
     let to = item(deck, cell);
-    let mut groups: Groups<Cell> = Groups::new();
-    for file in 0..deck.files.len() {
-        for site in deck.index.sites(file) {
-            if matches!(site.kind, SiteKind::Callee)
-                && deck.text(file, &site.span).eq_ignore_ascii_case(&to.name)
-                && callee(deck, &to.name, site.level) == Some(def)
-            {
-                let caller = cell_of(&owners, file, site.level);
-                let listed = match caller {
-                    Cell::TopLevel { .. } => true,
-                    Cell::Subckt { def } => deck.index.defs[def].file == file,
-                };
-                groups.add(caller, site.span, listed);
+    let lines = x_lines(deck).filter(|line| {
+        deck.text(line.file, &line.callee)
+            .eq_ignore_ascii_case(&to.name)
+            && callee(deck, &to.name, line.level) == Some(def)
+    });
+    if listing == Listing::ByLine {
+        let call = |line: XLine| {
+            let caller = cell_of(&owners, line.file, line.level);
+            Call {
+                item: line_item(deck, &line, format!("in {}", name_of(deck, caller))),
+                lines: vec![line.name],
             }
-        }
+        };
+        return limited(lines, call, &to);
     }
-    let calls = groups
-        .found
-        .into_iter()
-        .map(|(caller, lines, count)| Call {
-            item: Item {
-                detail: format!("×{count}"),
-                ..item(deck, caller)
-            },
-            lines,
-        })
-        .collect();
-    limited(calls, &to)
+    let mut groups: Groups<Cell> = Groups::new();
+    for line in lines {
+        let caller = cell_of(&owners, line.file, line.level);
+        let listed = match caller {
+            Cell::TopLevel { .. } => true,
+            Cell::Subckt { def } => deck.index.defs[def].file == line.file,
+        };
+        groups.add(caller, line.callee, listed);
+    }
+    let call = |(caller, lines, count): (Cell, Vec<Span>, usize)| Call {
+        item: Item {
+            detail: format!("×{count}"),
+            ..item(deck, caller)
+        },
+        lines,
+    };
+    limited(groups.found.into_iter(), call, &to)
 }

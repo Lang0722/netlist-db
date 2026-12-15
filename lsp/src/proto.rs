@@ -3,7 +3,7 @@
 //! entry of the call tree. The
 //! modules that find the answers give plain values.
 use crate::{
-    calls::{Call, Cell, Item},
+    calls::{Call, Cell, Item, Stands},
     deck::{Deck, Place},
     diagnostics::{Diagnostic, Severity},
     fold::{Fold, FoldKind},
@@ -85,10 +85,11 @@ pub fn fold(fold: &Fold) -> Value {
 /// that a later request about the item finds its cell again.
 pub fn call_item(deck: &Deck, item: &Item) -> Value {
     let span = |span: &netlist_db::Span| range(deck, item.file, span.start, span.end());
-    let (kind, cell) = match item.cell {
-        Some(Cell::TopLevel { .. }) => (1, "top"),  // File
-        Some(Cell::Subckt { .. }) => (2, "subckt"), // Module
-        None => (2, "none"),
+    let (kind, cell) = match item.stands {
+        Stands::Cell(Cell::TopLevel { .. }) => (1, "top"), // File
+        Stands::Cell(Cell::Subckt { .. }) => (2, "subckt"), // Module
+        Stands::Line => (19, "line"),                      // Object
+        Stands::Nothing => (2, "none"),
     };
     let root = deck.files.iter().find(|file| file.path == deck.root);
     json!({
@@ -103,7 +104,7 @@ pub fn call_item(deck: &Deck, item: &Item) -> Value {
 }
 
 /// A `CallHierarchyIncomingCall` (`from`) or a `CallHierarchyOutgoingCall`
-/// (`to`) of `call`: `holder` is the file of the cell that holds the `X`
+/// (`to`) of `call`: `holder` is the file of the entry that holds the `X`
 /// lines.
 pub fn call(deck: &Deck, call: &Call, end: &str, holder: usize) -> Value {
     let lines: Vec<Value> = call

@@ -9,7 +9,7 @@
 //! so an answer is never one of an older text. The other messages are
 //! answered meanwhile.
 use crate::{
-    calls::{Cell, incoming, item, item_at, outgoing},
+    calls::{Cell, Listing, incoming, item_at, line_cell, outgoing},
     deck::{Buffers, Deck, Place, Uris},
     diagnostics::Diagnostic,
     evals::{EvalCache, Loaded},
@@ -184,6 +184,8 @@ pub struct Server {
     pin_names: bool,
     /// The most folds that the editor shows; `None`: it did not say
     fold_limit: Option<usize>,
+    /// How the editor wants the calls of a cell listed
+    call_listing: Listing,
 }
 
 /// The evaluations of a session as a request sees them: one whose time is
@@ -233,6 +235,7 @@ impl Server {
             inlay_hints: true,
             pin_names: true,
             fold_limit: None,
+            call_listing: Listing::ByCell,
         })
     }
 
@@ -432,6 +435,7 @@ impl Server {
                 let options = &params["initializationOptions"];
                 self.inlay_hints = options["inlayHints"].as_bool().unwrap_or(true);
                 self.pin_names = options["pinNames"].as_bool().unwrap_or(true);
+                self.set_call_listing(options);
                 // the folds that the editor shows: what its extension
                 // says, else what the client says it prefers
                 let preferred = &params["capabilities"]["textDocument"]["foldingRange"];
@@ -465,7 +469,22 @@ impl Server {
         }
     }
 
+    /// Takes how `options` (the options of `initialize`, or the ones
+    /// that changed since) wants the calls of a cell listed, when it says.
+    fn set_call_listing(&mut self, options: &Value) {
+        if let Some(by_line) = options["callHierarchyInstances"].as_bool() {
+            self.call_listing = match by_line {
+                true => Listing::ByLine,
+                false => Listing::ByCell,
+            };
+        }
+    }
+
     fn notify(&mut self, method: &str, params: &Value, out: &mut Vec<Value>) {
+        if method == "workspace/didChangeConfiguration" {
+            self.set_call_listing(&params["settings"]);
+            return;
+        }
         let Some(path) = document_path(params) else {
             return;
         };
@@ -1005,25 +1024,34 @@ impl Server {
             return Ok(Value::Null);
         };
         let cell = match entry["data"]["cell"].as_str() {
-            Some("top") => Cell::TopLevel { file: place.file },
+            Some("top") => Some(Cell::TopLevel { file: place.file }),
             Some("subckt") => {
                 let def = deck.index.def_at(place.file, place.offset);
                 match def.filter(|def| deck.index.defs[*def].kind == DefKind::Subckt) {
-                    Some(def) => Cell::Subckt { def },
+                    Some(def) => Some(Cell::Subckt { def }),
                     None => return Ok(Value::Null),
                 }
             }
-            // (a name with no definition, the count of the entries left out)
-            _ => return Ok(json!([])),
+            Some("line") => match line_cell(deck, place, direction == Direction::Outgoing) {
+                Some(cell) => cell,
+                None => return Ok(Value::Null),
+            },
+            // (the count of the entries left out)
+            _ => None,
         };
-        let holder = item(deck, cell).file;
+        // (a name with no definition calls nothing)
+        let Some(cell) = cell else {
+            return Ok(json!([]));
+        };
+        // the entry is in the file of its cell, or of its `X` line
+        let holder = place.file;
         Ok(match direction {
             // the `X` lines are in the cell that calls
-            Direction::Incoming => incoming(deck, cell)
+            Direction::Incoming => incoming(deck, cell, self.call_listing)
                 .iter()
                 .map(|call| proto::call(deck, call, "from", call.item.file))
                 .collect(),
-            Direction::Outgoing => outgoing(deck, cell)
+            Direction::Outgoing => outgoing(deck, cell, holder, self.call_listing)
                 .iter()
                 .map(|call| proto::call(deck, call, "to", holder))
                 .collect(),

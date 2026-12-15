@@ -11,7 +11,7 @@ server `netlist-lsp` (the crate `lsp/` of this repository, on the parser of
 | Go to Definition / Declaration (F12) | from the subckt name of an `X` line to its `.subckt`; from a node of an `X` line to the port it connects; from a model name to its `.model`; from a parameter in an expression to its `.param` or `.subckt` default; from an `.include` or `.lib` line to the file |
 | Find All References (Shift+F12) | the `X` lines that call a subckt, the devices of a model, the places that read a parameter; for a node, the places of its net, in its cell and in the subckts below that an `X` line gives it to |
 | "HSPICE Netlist: Trace the net through the cells" (also in the menu of the editor) | the tree of a net: where it goes on below its cell and above it, one `X` line at a time (below) |
-| Show Call Hierarchy (Shift+Alt+H), Peek Call Hierarchy | the call tree: what a subckt, or the top level of a file, instantiates with its `X` lines, and what instantiates a subckt, each with the number of the lines (below) |
+| Show Call Hierarchy (Shift+Alt+H), Peek Call Hierarchy | the call tree: what a subckt, or the top level of a file, instantiates with its `X` lines, and what instantiates a subckt, each with the number of the lines, or line by line with the instance names (below) |
 | Hover | the statement that defines the name; over a node of an `X` line, "pin 2 of `inv`: port `y`"; over a parameter or an element, its values (below) |
 | Values in the text | after a value that is written as an expression, what it evaluates to (`.param half='vdd/2'` shows `= 900m`), where it is one value: at the top level and in a subckt with one instance. Setting `hspiceNetlist.inlayHints.enabled` |
 | Port names in the text | before each node of an `X` line, the name of the port that it connects (`x1 a: in y: out vdd inv`), where the node has another name than the port. Setting `hspiceNetlist.inlayHints.pinNames` |
@@ -91,6 +91,43 @@ direction that was used last (the first time: incoming). An `X` line calls
 the subckt that "Go to Definition" finds for its name. An answer lists at
 most 2000 cells, and 1000 `X` lines for one cell; the count is of all of
 them.
+
+### With the instance names
+
+The setting `hspiceNetlist.callHierarchy.instances` (off by default)
+gives the tree an entry for each `X` line, where it has one for each
+subckt: the name of the line, then its subckt.
+
+```
+top.sp  top level            top.sp  top level
+  buf  ×2                      x1  buf
+    inv  ×2                      xa  inv
+  inv  ×1                        xb  inv
+                               x2  inv
+                               x3  buf
+                                 xa  inv
+                                 xb  inv
+```
+
+- **Show Outgoing Calls**: the `X` lines of the cell (`x1  buf`), each
+  opening to the lines of the subckt that it calls: the entries from the
+  top down to a line are its instance path (`x1.xa`).
+- **Show Incoming Calls**: the `X` lines that instantiate the subckt,
+  each with the cell that holds it (`xa  in buf`), and opening to the
+  lines that instantiate that cell.
+
+A click on an entry goes to its `X` line. The tree still starts at a
+cell, and an answer lists at most 2000 lines. The command "HSPICE
+Netlist: Call tree by instance name (each X line), or by subckt" turns
+the setting on and off. A change is for the next answers, without a new
+start of the server: show the call hierarchy again for a whole tree of
+one kind. In "Peek Call Hierarchy", the text beside the outgoing calls
+marks the lines of an entry that are in the file of the entry above it.
+
+For another editor, the server takes the same choice as
+`callHierarchyInstances` (true or false) in the `initializationOptions`
+of `initialize`, and later in the `settings` of
+`workspace/didChangeConfiguration`.
 
 ## The nets through the cells
 

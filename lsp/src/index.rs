@@ -63,8 +63,8 @@ pub struct Level {
 /// What a place names
 #[derive(Debug, Clone, Copy)]
 pub enum SiteKind {
-    /// The subckt name of an `X` line
-    Callee,
+    /// The subckt name of the `X` line named `element`
+    Callee { element: Span },
     /// The node number `at` (from 0) of the `X` line named `element`,
     /// which calls `callee`
     Pin {
@@ -143,7 +143,8 @@ struct Packed {
     start: u32,
     len: u32,
     level: u32,
-    /// For a pin and a key: its statement, in `FileIndex::statements`;
+    /// For a subckt name, a pin and a key: its statement, in
+    /// `FileIndex::statements`;
     /// for the text of a function: the number of the function
     of: u32,
     /// The kind in the low byte ([`code`]); above it, the number of a pin
@@ -317,7 +318,9 @@ impl Index {
         let callee =
             |statement: Statement| (statement.callee.1 > 0).then(|| wide(statement.callee));
         let kind = match packed.kind_and_pin & 0xff {
-            code::CALLEE => SiteKind::Callee,
+            code::CALLEE => SiteKind::Callee {
+                element: wide(statement().element),
+            },
             code::PIN => SiteKind::Pin {
                 element: wide(statement().element),
                 callee: wide(statement().callee),
@@ -520,7 +523,13 @@ impl Build<'_> {
             let (start, len) = narrow(&span)?;
             let none = (0, 0);
             let (code, shared, of, pin) = match kind {
-                SiteKind::Callee => (code::CALLEE, None, 0, 0),
+                SiteKind::Callee { element } => {
+                    let shared = Statement {
+                        element: narrow(&element)?,
+                        callee: narrow(&span)?,
+                    };
+                    (code::CALLEE, Some(shared), 0, 0)
+                }
                 SiteKind::Pin {
                     element,
                     callee,
@@ -730,7 +739,7 @@ impl Build<'_> {
         let mut callee = None;
         let params: &[KeyValueBuilder] = match &instance.ctx {
             InstanceCtxBuilder::Subckt(x) => {
-                self.site(file, x.cktname, SiteKind::Callee, level);
+                self.site(file, x.cktname, SiteKind::Callee { element }, level);
                 for (at, node) in x.nodes.iter().enumerate() {
                     let kind = SiteKind::Pin {
                         element,
