@@ -395,6 +395,12 @@ bool parse_expr(string_view text, Expr& out, ExprError& error) {
     return Parser(std::move(tokens), error).parse(out);
 }
 
+bool is_one_name(string_view text) {
+    Expr expr;
+    ExprError error;
+    return parse_expr(text, expr, error) && expr.kind == Expr::Kind::Ident;
+}
+
 std::vector<string> free_names(const Expr& expr) {
     std::vector<string> names;
     std::unordered_set<string_view> seen;

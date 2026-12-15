@@ -68,6 +68,9 @@ std::string to_string(const ExprError& error);
 // high, so that a reader of the tree needs only a small stack.
 bool parse_expr(std::string_view text, Expr& out, ExprError& error);
 
+// Whether `text` is one name and nothing else (`rval`, ` rval `, `'rval'`)
+bool is_one_name(std::string_view text);
+
 // The names of the parameters that `expr` uses, each once, in the order
 // of their first use. The name of a called function is not one of them.
 std::vector<std::string> free_names(const Expr& expr);

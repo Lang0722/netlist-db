@@ -266,6 +266,12 @@ Progress of part 2.1:
   error, the names that the expression uses): the same results. The
   lowering of the sweeps now reads a name with it (it used the grammar
   of the model selector, which reads `a.b` as a name).
+- [x] `rcl`, the reading of the words after the nodes of an R, C or L
+  line (`cpp/src/query/rcl.h`, `cpp/tests/rcl_tests.cc`). Compared once
+  with the Rust reading on every element line of the 452 decks and of
+  400 random decks of R, C and L lines in every form (10,837 readings:
+  the model, each parameter with its source and caveats, the reason of a
+  rejected line): the same results.
 - [ ] The check of the forms that are read but not supported (Rust
   `rejects`), which closes the diagnostics of the load. It needs the
   `.connect` outcome (`netkey/connect`), `rcl`, and whether HSPICE takes

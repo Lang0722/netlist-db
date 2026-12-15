@@ -44,9 +44,7 @@ class Words {
     // source or `temp`, and not a keyword of the analyses.
     string_view name(std::size_t i) const {
         string_view word = text(i);
-        Expr expr;
-        ExprError error;
-        if (!parse_expr(word, expr, error) || expr.kind != Expr::Kind::Ident) return {};
+        if (!is_one_name(word)) return {};
         bool keyword = is_one_of(word, {"sweep", "data", "monte", "optimize", "lin", "dec", "oct",
                                         "poi", "param", "list", "results", "model"});
         return keyword ? string_view() : word;
