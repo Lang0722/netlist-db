@@ -76,7 +76,7 @@ table.
 
 | Folder | What it holds |
 | --- | --- |
-| `include/spice/` | The public API, one header for each stage: `parser.h` and `tree.h` (the parse), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `models.h` (MOSFET models), `circuit.h` (the flat circuit); `diagnostic.h`, `span.h` |
+| `include/spice/` | The public API, one header for each stage: `parser.h` and `tree.h` (the parse), `text.h` (the text of a file as the parser reads it, for a caller that gives a text in place of a file), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `models.h` (MOSFET models), `circuit.h` (the flat circuit); `diagnostic.h`, `span.h` |
 | `src/text/` | Bytes to text (`decode`: UTF-8, line ends, `\` lines), classes of characters (`chars`), numbers to text (`number_text`) |
 | `src/scan/` | The small readers: numbers, names, values, separators, lines. `cursor.h` is the place to start |
 | `src/*.h` | What all folders share: every error message (`messages`), the names of dot commands (`command_names`), why a statement failed (`failure.h`) |

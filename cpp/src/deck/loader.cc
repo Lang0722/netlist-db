@@ -63,11 +63,12 @@ struct IncludeRequest {
     std::uint32_t line = 0; // the index of the line in Loader::includes_
 };
 
-// The text that the parse of a file (or of a `.lib` section) reads, before
-// its `\` lines are joined, and what was found when it was decoded.
+// The text that the parse of a file (or of a `.lib` section) reads, and
+// what was found when it was decoded.
 struct SourceText {
     std::string text;
     std::uint32_t first_line = 1; // the line of the file where `text` starts
+    bool joined = false;          // a supplied text: its `\` lines are joined
     std::uint32_t lone_cr = 0;    // the first line that a lone CR ends, or 0
     std::uint32_t non_utf8 = 0;   // the first line with bytes that are not UTF-8, or 0
 };
@@ -117,6 +118,8 @@ class Loader {
     // the file is marked as failed, with the reason.
     void read_and_parse(std::uint32_t index, bool top);
     bool read_text(const SourceFile& file, bool top, SourceText& source, ReadFailure& failure);
+    bool read_whole_text(const SourceFile& file, bool top, SourceText& source,
+                         std::string& error);
     bool read_section_text(const SourceFile& file, SourceText& source, ReadFailure& failure);
     const LibFile* library(const std::string& path, std::string& error);
 
@@ -301,7 +304,8 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
     }
     if (source.lone_cr != 0) file->root.diagnostics.push_back(messages::lone_cr(source.lone_cr));
     file->non_utf8_line = source.non_utf8;
-    file->text = join_continued_lines(std::move(source.text));
+    file->text = source.joined ? std::move(source.text)
+                               : join_continued_lines(std::move(source.text));
 
     FileParseOptions parse;
     parse.top = top;
@@ -316,10 +320,29 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
 bool Loader::read_text(const SourceFile& file, bool top, SourceText& source,
                        ReadFailure& failure) {
     if (!file.section.empty()) return read_section_text(file, source, failure);
-    std::string bytes;
+    return read_whole_text(file, top, source, failure.reason);
+}
+
+// The text of a file that is read as a whole: the text that the caller
+// supplies for it (ParseOptions::supply), else the bytes of the file.
+bool Loader::read_whole_text(const SourceFile& file, bool top, SourceText& source,
+                             std::string& error) {
     // (a top file is read as it is; an include line must name a regular file)
-    if (!read_file(file.path, !top, bytes, failure.reason)) return false;
-    DecodedText decoded = decode_bytes(std::move(bytes));
+    if (!top && !is_regular_file(file.path, error)) return false;
+    DecodedText decoded;
+    SuppliedText supplied;
+    if (options_.supply && options_.supply(file.path, supplied)) {
+        if (!supplied.error.empty()) {
+            error = std::move(supplied.error);
+            return false;
+        }
+        decoded = std::move(supplied.text);
+        source.joined = true;
+    } else {
+        std::string bytes;
+        if (!read_file(file.path, bytes, error)) return false;
+        decoded = decode_bytes(std::move(bytes));
+    }
     source.text = std::move(decoded.text);
     source.lone_cr = decoded.lone_cr.empty() ? 0 : decoded.lone_cr.front();
     source.non_utf8 = decoded.first_non_utf8;
@@ -371,7 +394,7 @@ const LibFile* Loader::library(const std::string& path, std::string& error) {
     }
     std::call_once(library->read_once, [&] {
         std::string bytes;
-        if (read_file(path, true, bytes, library->error)) {
+        if (is_regular_file(path, library->error) && read_file(path, bytes, library->error)) {
             library->file = std::make_unique<LibFile>(decode_bytes(std::move(bytes)));
         }
     });

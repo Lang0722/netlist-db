@@ -1,15 +1,17 @@
 // Tests of the parts of the parser that are easy to get wrong on their
 // own: numbers, the text of a file, `.lib` sections, the pool of threads,
-// and the loader of included files.
+// the loader of included files, and the texts that a caller supplies.
 //
 // The syntax of statements is tested by the dumps of whole decks (see
 // expected.py and parity.py), not here.
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -278,6 +280,114 @@ void test_loader_looks_in_search_folders() {
     CHECK(deck.includes[0].ok());
 }
 
+// --------------------------------------------------------- supplied texts
+
+// The file of `deck` whose path ends with `name`.
+const SourceFile& file_named(const Deck& deck, const char* name) {
+    for (const auto& file : deck.files) {
+        if (fs::path(file->path).filename() == name) return *file;
+    }
+    CHECK(false && "no such file in the deck");
+    return *deck.files[0];
+}
+
+void test_supplied_text_is_parsed() {
+    TestFolder folder;
+    std::string top = folder.write("top.sp", "* t\n"
+                                             ".inc 'a.sp'\n"
+                                             ".inc 'b.sp'\n"
+                                             ".lib 'l.lib' tt\n"
+                                             "R1 a b 1\n");
+    folder.write("a.sp", "R2 a b 2\n");
+    folder.write("b.sp", "R3 a b 3\n");
+    folder.write("l.lib", ".lib tt\nR4 a b 4\n.endl tt\n");
+
+    std::mutex mutex;
+    std::vector<std::string> asked;
+    ParseOptions options;
+    options.supply = [&](const std::string& path, SuppliedText& supplied) {
+        std::string name = fs::path(path).filename().string();
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            asked.push_back(name);
+        }
+        if (name != "a.sp") return false;
+        // another text for `a.sp`, with an error on its line 2
+        supplied.text = decode_text("R5 a b 5\nR6 a\n");
+        return true;
+    };
+    Deck deck = parse_deck({top}, options);
+
+    const SourceFile& a = file_named(deck, "a.sp");
+    CHECK(a.text == "R5 a b 5\nR6 a\n");
+    CHECK(a.root.resistors.size() == 1);
+    CHECK(a.root.diagnostics.size() == 1 && a.root.diagnostics[0].pos.line == 2);
+    // The other files are read from the disk.
+    CHECK(file_named(deck, "b.sp").text == "R3 a b 3\n");
+    // Asked for each file read as a whole, not for the `.lib` section.
+    std::sort(asked.begin(), asked.end());
+    CHECK(asked == (std::vector<std::string>{"a.sp", "b.sp", "top.sp"}));
+}
+
+void test_supplied_error_is_the_read_error() {
+    TestFolder folder;
+    std::string top = folder.write("top.sp", "* t\n.inc 'a.sp'\nR1 a b 1\n");
+    folder.write("a.sp", "R2 a b 2\n");
+
+    ParseOptions options;
+    options.supply = [](const std::string& path, SuppliedText& supplied) {
+        if (fs::path(path).filename() != "a.sp") return false;
+        supplied.error = "supplied failure";
+        return true;
+    };
+    Deck deck = parse_deck({top}, options);
+
+    CHECK(deck.files.size() == 1);
+    CHECK(deck.includes.size() == 1 && !deck.includes[0].ok());
+    CHECK(deck.includes[0].error.kind == DiagnosticKind::Io);
+    CHECK(deck.includes[0].error.message.find("supplied failure") != std::string::npos);
+    CHECK(deck.files[0]->root.resistors.size() == 1);
+}
+
+// A supplied text has its `\` lines joined (`decode_text` joins them):
+// the parser does not join it again, so a `\` at the end of a line of a
+// supplied text joins nothing.
+void test_supplied_text_is_joined_once() {
+    TestFolder folder;
+    std::string top = folder.write("top.sp", "* t\n.inc 'a.sp'\nR1 a b 1\n");
+    folder.write("a.sp", "R2 a b 2\n");
+
+    ParseOptions options;
+    options.supply = [](const std::string& path, SuppliedText& supplied) {
+        if (fs::path(path).filename() != "a.sp") return false;
+        supplied.text.text = "R5 a b \\\nR6 c d 6\n";
+        return true;
+    };
+    Deck deck = parse_deck({top}, options);
+    CHECK(file_named(deck, "a.sp").text == "R5 a b \\\nR6 c d 6\n");
+}
+
+// `decode_text` gives the text that the parser reads from a file, with
+// its notes, also for a run of whole lines of the file.
+void test_decode_text_reads_as_the_parser() {
+    const std::string bytes =
+        "\xEF\xBB\xBF* t\r\nR1 a b 1 // c\rR2 a\\\n b 2\nR\xE9" "3 a\fb 3\n";
+    TestFolder folder;
+    std::string top = folder.write("top.sp", bytes);
+    ParseOptions options;
+    options.title_line = TitleLine::Auto;
+    Deck deck = parse_deck({top}, options);
+
+    DecodedText decoded = decode_text(bytes);
+    CHECK(deck.files[0]->text == decoded.text);
+    CHECK(decoded.first_non_utf8 == 5);
+    CHECK(decoded.lone_cr == std::vector<std::uint32_t>{2});
+    // Lines 3 and 4 (cut after the line break that ends line 4) read as
+    // those lines of the whole text.
+    std::string part = decode_text("R2 a\\\n b 2\n").text;
+    CHECK(decoded.text.find("\n" + part) != std::string::npos);
+}
+
 } // namespace
 
 int main() {
@@ -289,5 +399,9 @@ int main() {
     test_loader_names_a_file_by_its_first_include();
     test_loader_reports_a_missing_file_on_each_line();
     test_loader_looks_in_search_folders();
+    test_supplied_text_is_parsed();
+    test_supplied_error_is_the_read_error();
+    test_supplied_text_is_joined_once();
+    test_decode_text_reads_as_the_parser();
     return test_result("unit tests");
 }

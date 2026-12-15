@@ -51,11 +51,13 @@ IncludePath include_path(const std::vector<std::string>& roots, const std::strin
 // found.
 std::string canonical_path(const std::string& path);
 
-// Reads the file `path` into `bytes`. An include line must name a regular
-// file (`must_be_regular`): a device or a FIFO can give text with no end,
-// or no text. False with the reason in `error` when the file cannot be
-// read.
-bool read_file(const std::string& path, bool must_be_regular, std::string& bytes,
-               std::string& error);
+// Whether `path` is a regular file. An include line must name one: a
+// device or a FIFO can give text with no end, or no text. False with the
+// reason in `error` when it is not one.
+bool is_regular_file(const std::string& path, std::string& error);
+
+// Reads the file `path` into `bytes`. False with the reason in `error`
+// when the file cannot be read.
+bool read_file(const std::string& path, std::string& bytes, std::string& error);
 
 } // namespace spice

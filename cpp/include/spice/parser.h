@@ -10,9 +10,11 @@
 // everything else is still there.
 #pragma once
 
+#include <functional>
 #include <string>
 #include <vector>
 
+#include "spice/text.h"
 #include "spice/tree.h"
 
 namespace spice {
@@ -47,6 +49,25 @@ struct LibOverride {
     std::string to;
 };
 
+// A text that the caller gives in place of a file
+struct SuppliedText {
+    // The text of the file as `decode_text` gives it. Its `\` lines are
+    // joined: the parser does not join them again.
+    DecodedText text;
+    // Not empty: the file cannot be read, and this is why
+    std::string error;
+};
+
+// Gives the text of the file `path` in place of the file on the disk: it
+// sets `supplied` and returns true, or returns false for a file that the
+// parser reads itself. The parser asks for each file that it reads as a
+// whole: a top file, and an include that is not a `.lib` section (the
+// include line must still name a regular file of the disk). It asks on the
+// threads of the parse, several at once. The places of the parse (lines,
+// offsets) are those of the supplied text: a caller that leaves lines out
+// maps them to the lines of the file itself.
+using SupplyText = std::function<bool(const std::string& path, SuppliedText& supplied)>;
+
 struct ParseOptions {
     TitleLine title_line = TitleLine::NotDot;
     // When more than one override matches a call, the first one is used.
@@ -60,6 +81,9 @@ struct ParseOptions {
     // The number of threads that read and parse files; 0: one for each
     // processor.
     unsigned threads = 0;
+    // The texts that the caller gives in place of files; empty: the parser
+    // reads every file.
+    SupplyText supply;
 };
 
 // Parses the top files `paths` and the files that they include.

@@ -173,6 +173,12 @@ diagnostic.
 Gate: unit tests for each; `parity.py` and the kept outputs unchanged;
 the parse bench not slower.
 
+- [x] Text from memory: `ParseOptions::supply`, and `decode_text` in
+  the public `spice/text.h`.
+- [ ] The other helpers and the data of a diagnostic: each is made
+  public by the part of step 2 that first needs it, so that none is
+  exported without a reader.
+
 ### Step 2. The query engine in C++
 
 The engine of `query/src/` moves in the order of its layers. Each part

@@ -62,20 +62,18 @@ std::string canonical_path(const std::string& path) {
     return (real_folder / spelled.filename()).string();
 }
 
-bool read_file(const std::string& path, bool must_be_regular, std::string& bytes,
-               std::string& error) {
-    if (must_be_regular) {
-        std::error_code status_error;
-        bool regular = fs::is_regular_file(path, status_error);
-        if (status_error) {
-            error = status_error.message();
-            return false;
-        }
-        if (!regular) {
-            error = "not a regular file";
-            return false;
-        }
+bool is_regular_file(const std::string& path, std::string& error) {
+    std::error_code status_error;
+    bool regular = fs::is_regular_file(path, status_error);
+    if (status_error) {
+        error = status_error.message();
+        return false;
     }
+    if (!regular) error = "not a regular file";
+    return regular;
+}
+
+bool read_file(const std::string& path, std::string& bytes, std::string& error) {
     std::FILE* file = std::fopen(path.c_str(), "rb");
     if (file == nullptr) {
         error = std::strerror(errno);
