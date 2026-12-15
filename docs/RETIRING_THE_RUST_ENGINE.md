@@ -204,8 +204,11 @@ branch of an `.if` block and stop at the first `.alter`. The answers need
 more: every branch and every `.alter` block (marked as such), and the
 order of the lines across the kinds of statement, which decides the
 spelling of a name in an answer (its first appearance in the deck) and the
-order of the diagnostics. Whether the evaluation moves onto this model
-too, so that the engine has one, is a question for after step 5.
+order of the diagnostics. The model is also what a loaded deck keeps in
+memory: it must be as small as the Rust one (the memory numbers below),
+so it does not point into the parse tree, which is freed after the load.
+Whether the evaluation moves onto this model too, so that the engine has
+one, is a question for after step 5.
 
 Part 2.3 starts by listing every rule where `params` and the C++ `eval`
 differ (the goldens of `query/tests/golden` are that list; see "The
