@@ -14,7 +14,6 @@
 //!   of a level with `.if` blocks), [`display`] (the printer);
 //! - [`eval`]: the values of parameters through the hierarchy;
 //! - [`models`]: the model of each MOSFET, as a list or as counts;
-//! - [`expand`]: a walk of the expanded hierarchy, for other tools;
 //! - [`sim_output`]: readers of HSPICE output files;
 //! - [`hierarchy`]: the internal nodes and the subckts that a subckt uses.
 //!
@@ -33,7 +32,6 @@ extern crate alloc;
 pub mod ast;
 pub mod display;
 pub mod eval;
-pub mod expand;
 pub mod hierarchy;
 pub mod instance;
 pub mod models;

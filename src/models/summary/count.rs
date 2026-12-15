@@ -163,7 +163,7 @@ impl<'a, 's> Usage<'a, 's> {
             let used = Use::Error(self.error_number(condition_error(e), e.block.line.name));
             *counts.entry(used).or_default() += 1;
         }
-        for inst in lines(ast, &active.branches) {
+        for inst in lines(ast, active) {
             match &inst.ctx {
                 InstanceCtx::MOSFET(m) => {
                     let used = self.mosfet_use(m, inst.name, path);

@@ -33,17 +33,17 @@ pub struct MosfetModel<'a, 's> {
 
 /// Where a walk of the hierarchy starts: the top level, or an instance of a
 /// subckt of the top level with its default parameters
-pub(crate) struct Start<'q, 'a, 's> {
+pub(super) struct Start<'q, 'a, 's> {
     /// the active branches of the top level (they hold options too)
-    pub(crate) top_branches: &'q [&'a AST<'s>],
+    pub(super) top_branches: &'q [&'a AST<'s>],
     /// the subckt, if the walk starts in one
-    pub(crate) def: Option<&'a Subckt<'s>>,
+    pub(super) def: Option<&'a Subckt<'s>>,
     /// the definition of the level where the walk starts
-    pub(crate) ast: &'a AST<'s>,
+    pub(super) ast: &'a AST<'s>,
     /// what the `.if` blocks of that level give
-    pub(crate) active: &'q Active<'a, 's>,
+    pub(super) active: &'q Active<'a, 's>,
     /// the instance path of that level, itself last
-    pub(crate) path: &'q [PathLevel<'q, 'a, 's>],
+    pub(super) path: &'q [PathLevel<'q, 'a, 's>],
 }
 
 impl<'s> AST<'s> {
@@ -139,7 +139,7 @@ impl<'s> AST<'s> {
     /// `subckt` with its default parameters, and returns its result with the
     /// reads where HSPICE can use a different value. `None` if there is no such
     /// subckt.
-    pub(crate) fn with_start<'a, R>(
+    pub(super) fn with_start<'a, R>(
         &'a self,
         subckt: Option<&str>,
         run: impl FnOnce(Start<'_, 'a, 's>) -> R,
@@ -192,7 +192,7 @@ impl<'a, 's, F: FnMut(MosfetModel<'a, 's>)> Walk<'a, 's, F> {
         for e in &active.errors {
             self.row(&e.block.line, "", Err(condition_error(e)));
         }
-        for inst in lines(ast, &active.branches) {
+        for inst in lines(ast, active) {
             self.line(inst, path);
         }
     }

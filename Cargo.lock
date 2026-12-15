@@ -113,17 +113,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "netlist-check"
-version = "0.4.10"
-dependencies = [
- "netlist-db",
- "rustc-hash",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
 name = "netlist-db"
 version = "0.4.10"
 dependencies = [
