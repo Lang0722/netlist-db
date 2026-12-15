@@ -9,12 +9,17 @@
 #include <string_view>
 #include <vector>
 
+#include "query/answers.h"
 #include "query/model.h"
 
 namespace spice::query {
 
 // `path:line`
 std::string file_line(std::string_view path, std::uint32_t line);
+
+// The line `loc` for an answer, and as `path:line`
+Loc loc_of(const Database& db, LocIdx loc);
+std::string loc_text(const Database& db, LocIdx loc);
 
 // `one` when `count` is 1, else `many`
 const char* plural(std::size_t count, const char* one, const char* many);

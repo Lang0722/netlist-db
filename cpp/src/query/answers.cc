@@ -1,0 +1,69 @@
+#include "query/answers.h"
+
+#include "query/show.h"
+#include "text/chars.h"
+
+namespace spice::query {
+
+namespace {
+
+// The offset that `cursor` writes: decimal digits, with white space
+// around them and a `+` before them allowed.
+bool read_offset(std::string_view cursor, std::size_t& offset) {
+    std::string_view digits = trim_end(trim_start(cursor));
+    if (!digits.empty() && digits.front() == '+') digits.remove_prefix(1);
+    if (digits.empty()) return false;
+    offset = 0;
+    for (char c : digits) {
+        if (c < '0' || c > '9') return false;
+        std::size_t digit = static_cast<std::size_t>(c - '0');
+        if (offset > (SIZE_MAX - digit) / 10) return false;
+        offset = offset * 10 + digit;
+    }
+    return true;
+}
+
+} // namespace
+
+const char* kind_name(QueryError::Kind kind) {
+    switch (kind) {
+    case QueryError::Kind::NotFound: return "not_found";
+    case QueryError::Kind::BadArgument: return "bad_argument";
+    case QueryError::Kind::SourceChanged: return "source_changed";
+    case QueryError::Kind::SourceUnreadable: return "source_unreadable";
+    case QueryError::Kind::OverLimit: return "over_limit";
+    }
+    return "";
+}
+
+bool not_found(QueryError& error, std::string_view what, std::string_view name,
+               std::vector<std::string> suggestions) {
+    error.kind = QueryError::Kind::NotFound;
+    error.message = "no " + std::string(what) + " named `" + std::string(name) + "`";
+    if (!suggestions.empty()) error.message += "; did you mean " + join(suggestions, ", ") + "?";
+    error.suggestions = std::move(suggestions);
+    return false;
+}
+
+bool bad_argument(QueryError& error, std::string message) {
+    error.kind = QueryError::Kind::BadArgument;
+    error.message = std::move(message);
+    error.suggestions.clear();
+    return false;
+}
+
+bool page_range(std::size_t total, const Page& page, PageRange& range, QueryError& error) {
+    std::size_t offset = 0;
+    if (page.has_cursor && !read_offset(page.cursor, offset)) {
+        return bad_argument(error, "cursor `" + page.cursor +
+                                       "` is not a decimal offset: pass the `next_cursor` of "
+                                       "the previous page");
+    }
+    std::size_t left = offset < total ? total - offset : 0;
+    range.first = offset;
+    range.last = offset + (left < page.limit ? left : page.limit);
+    range.total = total;
+    return true;
+}
+
+} // namespace spice::query

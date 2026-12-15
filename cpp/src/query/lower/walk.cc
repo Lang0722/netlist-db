@@ -557,7 +557,7 @@ void Lowering::global(Span name, const Place& at) {
 // ---------------------------------------------------------------- shared
 
 std::string Lowering::loc_text(LocIdx loc) const {
-    return file_line(db_.files[loc.file].path, loc.line);
+    return query::loc_text(db_, loc);
 }
 
 void Lowering::report(Level level, const char* code, std::string message) {

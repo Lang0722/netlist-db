@@ -239,8 +239,12 @@ Progress of part 2.1:
   decks without a DSPF file. Not yet there: the lines of an included
   DSPF file (part 2.6), and `rcl`, which the resolution of parameters
   needs (part 2.3).
-- [ ] `spice_query` and `cpp/tests/answers.py`, with `subckt_text` as
-  the first query that must be equal.
+- [x] `spice_query` and `cpp/tests/answers.py` (run by CI), with the
+  answer types (`answers.h`), their JSON (`json.h`) and `subckt_text` as
+  the first query: its 2,114 answers and those of `load` are the same on
+  the 452 decks. The script prints what it does not compare yet: the
+  queries that the C++ engine does not have, and the 3 decks with a DSPF
+  file.
 - [ ] `hier`, then `list_subckts`, `subckt_info`, `instances_of`,
   `summary`, `diagnostics`.
 

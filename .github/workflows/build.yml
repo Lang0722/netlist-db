@@ -96,6 +96,10 @@ jobs:
         run: |
           cargo build --release --examples -p netlist-db
           python3 cpp/tests/parity.py
+      - name: Compare the answers of the two query engines
+        run: |
+          cargo build --release -p netlist-query --example ask
+          python3 cpp/tests/answers.py
   # Compute code coverage
   codecov:
     needs: [unit_test, clippy]

@@ -19,7 +19,7 @@ target_link_libraries(spice PUBLIC Threads::Threads)
 target_compile_options(spice PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
 
 # The tools, and the tests: `ctest --test-dir build` (see README.md).
-set(SPICE_TOOLS spice_dump spice_bench spice_eval spice_models spice_elab)
+set(SPICE_TOOLS spice_dump spice_bench spice_eval spice_models spice_elab spice_query)
 set(SPICE_TESTS unit_tests eval_tests elab_tests query_tests)
 enable_testing()
 foreach(tool ${SPICE_TOOLS})
@@ -34,7 +34,7 @@ foreach(program ${SPICE_TOOLS} ${SPICE_TESTS})
   target_compile_options(${program} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()
 # These also use headers of src/; the others use the public API alone.
-foreach(program spice_eval spice_models spice_elab unit_tests eval_tests query_tests)
+foreach(program spice_eval spice_models spice_elab spice_query unit_tests eval_tests query_tests)
   target_include_directories(${program} PRIVATE src)
 endforeach()
 

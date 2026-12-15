@@ -1,0 +1,106 @@
+// spice_query DECK < QUESTIONS
+//
+// Answers questions about the deck DECK, one question a line on stdin,
+// one answer a line on stdout, as JSON: the answer of the query, or
+// `{"error": {"kind", "message", "suggestions"}}` when it fails.
+//
+// A question is the name of a query and its arguments, with a tab between
+// them. An empty argument is "none" (no cursor):
+//
+//     load
+//     subckt_text     NAME  LIMIT  CURSOR
+//
+// `load` answers `{"ok": true}`, or the error of the load; after a load
+// that failed, every question gets that error.
+//
+// This is the tool of the Rust engine, `query/examples/ask.rs`, with the
+// queries that the C++ engine has so far: `tests/answers.py` asks both
+// the same questions and compares the answers.
+#include <cstdio>
+#include <iostream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "query/json.h"
+#include "query/load.h"
+#include "query/subckts.h"
+
+using namespace spice::query;
+using std::string;
+using std::string_view;
+
+namespace {
+
+// The fields of `line`, which tabs separate
+std::vector<string_view> fields_of(string_view line) {
+    std::vector<string_view> fields;
+    for (;;) {
+        std::size_t tab = line.find('\t');
+        fields.push_back(line.substr(0, tab));
+        if (tab == string_view::npos) return fields;
+        line.remove_prefix(tab + 1);
+    }
+}
+
+// Sets `page` to the page that the fields `limit` and `cursor` ask for.
+bool read_page(string_view limit, string_view cursor, Page& page, QueryError& error) {
+    page.limit = 0;
+    if (limit.empty()) return bad_argument(error, "limit `` is not a number");
+    for (char c : limit) {
+        if (c < '0' || c > '9') {
+            return bad_argument(error, "limit `" + string(limit) + "` is not a number");
+        }
+        page.limit = page.limit * 10 + static_cast<std::size_t>(c - '0');
+    }
+    page.has_cursor = !cursor.empty();
+    page.cursor = string(cursor);
+    return true;
+}
+
+// The answer to the question `line` about `db`, as JSON
+string answer(const Database& db, string_view line) {
+    std::vector<string_view> fields = fields_of(line);
+    string_view query = fields[0];
+    QueryError error;
+    Page page;
+    if (query == "load" && fields.size() == 1) return "{\"ok\":true}";
+    if (query == "subckt_text" && fields.size() == 4) {
+        SubcktText text;
+        if (read_page(fields[2], fields[3], page, error) &&
+            subckt_text(db, fields[1], page, text, error)) {
+            return to_json(text);
+        }
+        return to_json(error);
+    }
+    string question(line);
+    for (char& c : question) {
+        if (c == '\t') c = ' ';
+    }
+    bad_argument(error, "`" + question + "` is not a question");
+    return to_json(error);
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    if (argc != 2) {
+        std::fprintf(stderr, "usage: spice_query DECK < QUESTIONS\n");
+        return 2;
+    }
+    LoadOptions options;
+    options.path = argv[1];
+    Database db;
+    LoadError load_error;
+    bool loaded = load(options, db, load_error);
+
+    std::ios::sync_with_stdio(false);
+    string line;
+    string out;
+    while (std::getline(std::cin, line)) {
+        out = loaded ? answer(db, line) : to_json(load_error);
+        out += '\n';
+        std::fwrite(out.data(), 1, out.size(), stdout);
+    }
+    return 0;
+}

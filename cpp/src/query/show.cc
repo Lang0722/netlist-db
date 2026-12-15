@@ -11,6 +11,12 @@ std::string file_line(std::string_view path, std::uint32_t line) {
     return text;
 }
 
+Loc loc_of(const Database& db, LocIdx loc) { return Loc{db.files[loc.file].path, loc.line}; }
+
+std::string loc_text(const Database& db, LocIdx loc) {
+    return file_line(db.files[loc.file].path, loc.line);
+}
+
 const char* plural(std::size_t count, const char* one, const char* many) {
     return count == 1 ? one : many;
 }
