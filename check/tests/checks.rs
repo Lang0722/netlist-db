@@ -95,7 +95,7 @@ fn a_gate_that_nothing_drives_floats() {
     // (`y` is driven: the inverter with the floating gate still drives it)
     assert_eq!(
         found(&design, &Rules::default()),
-        ["floating_gate x1.mp 1", "floating_gate x1.mn 1"]
+        ["floating_gate x1.mn 1", "floating_gate x1.mp 1"]
     );
 }
 
@@ -123,9 +123,9 @@ fn a_cell_in_two_supplies_is_two_states() {
     assert_eq!(
         found(&design, &rules),
         [
-            "over_voltage x4.mp 2",
-            "over_voltage x4.mp 2",
             "over_voltage x4.mn 2",
+            "over_voltage x4.mp 2",
+            "over_voltage x4.mp 2",
         ]
     );
     let report = run(&design, &rules);
@@ -133,8 +133,8 @@ fn a_cell_in_two_supplies_is_two_states() {
     assert_eq!(
         whats,
         [
-            "vgs can be 3.3 V, the limit is 2 V",
             "vds can be 3.3 V, the limit is 2 V",
+            "vgs can be 3.3 V, the limit is 2 V",
             "vds can be 3.3 V, the limit is 2 V",
         ]
     );
@@ -190,8 +190,8 @@ fn devices_that_always_conduct_between_two_supplies_are_a_dc_path() {
     assert_eq!(
         lines,
         [
-            "r1: always conducts, between a supply (1.8 V) and a net that reaches 0 V to 1.8 V",
             "mhold: always conducts, between a supply (0 V) and a net that reaches 0 V to 1.8 V",
+            "r1: always conducts, between a supply (1.8 V) and a net that reaches 0 V to 1.8 V",
         ]
     );
 }

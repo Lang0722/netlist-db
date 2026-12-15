@@ -1,20 +1,27 @@
 //! Static circuit checks on HSPICE netlists: what the topology of a
 //! circuit and its supply voltages show, with no simulation.
 //!
-//! Three layers, each on the one before:
+//! The layers, each on the ones before:
 //! - [`design`]: the circuit, as the expanded hierarchy of the netlist,
 //!   folded: every instance with the same lines and the same parameter
 //!   values is one cell;
 //! - [`flow`]: one algorithm that finds a value for every net of the
 //!   design without expanding it. [`volts`] is the flow of the voltages
 //!   that a net can have;
-//! - [`checks`]: the checks, which read the values of the flows.
+//! - [`groups`]: the topology. The devices that channels connect are one
+//!   group, found through the hierarchy and kept once for the instances
+//!   that share it. [`conduct`] reads from a group when each of its nets
+//!   is pulled to a supply, and [`structures`] what the group is;
+//! - [`checks`]: the checks, which read the voltages and the structures.
 //!
 //! [`load`] reads a netlist (with the parser, `netlist-db`), and
 //! [`checks::run`] checks its design.
 pub mod checks;
+pub mod conduct;
 pub mod design;
 pub mod flow;
+pub mod groups;
+pub mod structures;
 pub mod volts;
 
 use design::Design;

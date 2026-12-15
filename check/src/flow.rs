@@ -10,9 +10,10 @@
 //! devices of the cell are run until nothing changes, each call is solved
 //! for the values on its nets (the same way, one level down), and what
 //! comes back out on the boundary of the cell called joins the nets of the
-//! call. This goes round until the cell is quiet. A cell with the same
-//! values coming in is solved once, whatever number of instances it has:
-//! that is a [`State`].
+//! call. A device or a call runs again only when a net on it changed, and
+//! this goes on until the cell is quiet. A cell with the same values
+//! coming in is solved once, whatever number of instances it has: that is
+//! a [`State`].
 //!
 //! The states are a hierarchy again ([`Hierarchy`]): a state calls the
 //! states of its calls. So a second flow can run on the states of a first
@@ -202,9 +203,12 @@ impl<H: Hierarchy, F: Flow> Solver<'_, H, F> {
         let cell = design.cell(self.under.cell(node));
         let mut values = vec![F::Value::default(); cell.nets.len()];
         let mut calls = vec![NONE; cell.calls.len()];
-        // the nets whose value changed, and the values to join next
-        let mut changed: Vec<Net> = Vec::new();
+        // the values to join, the nets that changed, and the calls to
+        // solve: at first all, then those on a net that changed
         let mut news: Vec<(Net, F::Value)> = Vec::new();
+        let mut changed: Vec<Net> = Vec::new();
+        let mut to_solve: Vec<u32> = (0..cell.calls.len() as u32).rev().collect();
+        let mut waits = vec![true; cell.calls.len()];
         let is_root = node == self.under.root();
         self.flow.seeds(node, is_root, cell, &mut news);
         news.extend(on_boundary(&cell.boundary, &key.1));
@@ -215,29 +219,34 @@ impl<H: Hierarchy, F: Flow> Solver<'_, H, F> {
                     let device = &cell.devices[device as usize];
                     self.flow.device(node, device, &values, &mut news);
                 }
+                for &call in cell.calls_on(net) {
+                    if !std::mem::replace(&mut waits[call as usize], true) {
+                        to_solve.push(call);
+                    }
+                }
                 self.join(&mut values, &mut news, &mut changed);
             }
-            for (at, call) in cell.calls.iter().enumerate() {
-                let called = design.cell(call.cell);
-                let into = called.boundary.iter().zip(&call.nets);
-                let into = into.map(|(&inside, &net)| match inside {
-                    NO_NET => F::Value::default(),
-                    _ => values[net as usize].clone(),
-                });
-                let below = self.state(self.under.callee(node, at), into.collect());
-                // (the same state as before gives nothing new)
-                if calls[at] != below {
-                    calls[at] = below;
-                    let out = &self.states[below as usize].values;
-                    let out = called.boundary.iter().map(|&inside| match inside {
-                        NO_NET => F::Value::default(),
-                        _ => out[inside as usize].clone(),
-                    });
-                    news.extend(call.nets.iter().copied().zip(out));
-                }
-            }
-            if news.is_empty() {
+            let Some(at) = to_solve.pop() else {
                 break;
+            };
+            waits[at as usize] = false;
+            let (at, call) = (at as usize, &cell.calls[at as usize]);
+            let called = design.cell(call.cell);
+            let into = called.boundary.iter().zip(&call.nets);
+            let into = into.map(|(&inside, &net)| match inside {
+                NO_NET => F::Value::default(),
+                _ => values[net as usize].clone(),
+            });
+            let below = self.state(self.under.callee(node, at), into.collect());
+            // (the same state as before gives nothing new)
+            if calls[at] != below {
+                calls[at] = below;
+                let out = &self.states[below as usize].values;
+                let out = called.boundary.iter().map(|&inside| match inside {
+                    NO_NET => F::Value::default(),
+                    _ => out[inside as usize].clone(),
+                });
+                news.extend(call.nets.iter().copied().zip(out));
             }
         }
         self.states.push(State {

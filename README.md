@@ -527,29 +527,77 @@ lowest and highest voltage.
 | `over_voltage` | Two pins of a MOSFET that can be farther apart than its model allows (`vgs`, `vgd`, `vds`) |
 | `size` | `w` or `l` of a MOSFET outside of the limits of its model |
 | `dc_path` | A resistor, or a MOSFET that its gate holds on, that carries current between two supplies whatever the signals do |
+| `floating_node` | A net with gates on it that nothing pulls for some values of the inputs of its group (a dynamic node, a bus with no keeper) |
+| `contention` | A net with gates on it that both supplies pull for some values of the inputs (ratioed logic, a write into a memory cell) |
+| `weak_high`, `weak_low` | A net with gates on it that only N devices pull up, or only P devices pull down: a threshold is lost |
+
+The first five read the voltages of the nets; the last four read the
+topology, and name the values of the inputs that make them true (`when
+clk=0, d=1`). `"skip": ["contention"]` in the rules leaves a check out.
+
+The report also counts the *structures* of the design:
+
+```
+structure inverter: 9
+structure inverter, in a loop: 2
+structure nand2: 1
+structure static gate: 2
+structure tri-state: 2
+structure ratioed, in a loop: 2
+```
+
+A structure is a *group*: the devices that channels connect (drain to
+source, resistors), up to the supplies and up to the gates. It is what
+switches as one: a logic gate with its stacks, a pass gate with what
+drives it, a bit line with its cells. A group is found through the
+hierarchy (a device in a PDK wrapper subckt joins the gate it is part of,
+levels above), and is read from its topology alone: every path of channels
+from a net to a supply gives the values of the inputs that turn it on.
+A gate whose output is pulled up exactly when it is not pulled down is
+*static* (and an inverter, a NAND or a NOR by its function), one that
+nothing pulls for some inputs is a *tri-state*, one that both supplies
+pull is *ratioed*. Two inputs that an inverter makes one from the other
+(a clock and its inverse) are read as opposite, so a latch with a way back
+is static and one without it floats. `in a loop` marks a group whose
+output comes back to its inputs: a latch, a keeper, a memory cell.
 
 A finding names one instance and says how many instances it stands for.
 The work does not grow with the number of instances: instances with the
 same lines, the same parameter values and the same voltages on their ports
-are checked once. A deck of `query/benches/gen_big.py --levels 2` (100
-million devices in 1.1 million instances of 1,000 cells) is checked in 0.4 s
-on the VM of the numbers above.
+are checked once, and the output stage of a cell is kept once however many
+nets its instances drive. A deck of `query/benches/gen_big.py --levels 2`
+(100 million devices in 1.1 million instances of 1,000 cells) is checked in
+0.5 s on the VM of the numbers above, and a flat one of 300,000 gates (a
+million devices, each gate on its own net of the top level) in 1.7 s.
 
-How it works, in three layers (the module docs tell each in full):
-the *design* (`check/src/design.rs`) is the expanded hierarchy, folded into
-cells; the *flow* (`check/src/flow.rs`) is one algorithm that finds a value
-for every net without expanding the design, by solving a cell once for each
-set of values that come in on its ports; the *checks*
-(`check/src/checks.rs`) read the values of the voltage flow
-(`check/src/volts.rs`). A new check is a function on these values, and a
-new kind of value is a new flow.
+How it works, in layers (the module docs tell each in full): the *design*
+(`check/src/design.rs`) is the expanded hierarchy, folded into cells; the
+*flow* (`check/src/flow.rs`) is one algorithm that finds a value for every
+net without expanding the design, by solving a cell once for each set of
+values that come in on its ports, and the voltages are a flow
+(`check/src/volts.rs`); the *groups* (`check/src/groups.rs`) are the
+topology, read by `check/src/conduct.rs` and named by
+`check/src/structures.rs`; the *checks* (`check/src/checks.rs`) read the
+voltages and the structures. A new check is a function on these.
 
-Limits: the voltage that a net can reach is the widest range of the
-supplies it connects to through channels (no threshold drop, no state of
-the signals). Diodes, BJTs and controlled sources pass nothing; a source
-with a transient function and no DC value sets nothing (name its net in
-`signals`). An input of the top with no entry in `signals` makes the gates
-on it float. Checks that need waveforms are not there.
+Limits:
+- The voltage that a net can reach is the widest range of the supplies it
+  connects to through channels (no threshold drop, no state of the
+  signals). Diodes, BJTs and controlled sources pass nothing; a source with
+  a transient function and no DC value sets nothing (name its net in
+  `signals`). An input of the top with no entry in `signals` makes the
+  gates on it float.
+- A supply with no voltage (no source, no entry in `supplies`) is a net
+  like any other: all that it feeds is one group. A group of more than
+  100,000 devices, of more than 12 inputs, or with too many paths is
+  counted (`not read: ...`) and not read. A virtual supply behind a power
+  switch needs an entry in `supplies` for the same reason.
+- The inputs of a group are free of each other, but for those that
+  inverters tie: a floating node or a contention can need values that the
+  logic before the group never gives.
+- The checks of the nets are meant for digital and memory circuits: an
+  analog stage is ratioed by design.
+- Checks that need waveforms are not there.
 
 ## Where the code is
 
@@ -630,8 +678,11 @@ the Rust code gives, for the comparison with it.
 | **The circuit checks (`netlist-check`, `check/src/`)** | |
 | The walk of the expanded hierarchy that other tools use | `src/expand.rs` |
 | The folded design: cells, nets, devices; which instances are one cell | `check/src/design.rs`, `check/src/design/build.rs`, `reads.rs` |
-| The algorithm under the checks: a value for every net | `check/src/flow.rs` |
+| The algorithm under the voltages: a value for every net | `check/src/flow.rs` |
 | The voltages of the nets, in three stages | `check/src/volts.rs` |
+| The topology: the groups of devices that channels connect, through the hierarchy | `check/src/groups.rs` |
+| When a net of a group is pulled to a supply (paths, truth tables) | `check/src/conduct.rs` |
+| What a group is (static gate, tri-state, ratioed, in a loop); inputs that inverters tie | `check/src/structures.rs` |
 | The rules, the checks and the report | `check/src/checks.rs` |
 | The command-line tool | `check/src/main.rs` |
 | **Around the code** | |

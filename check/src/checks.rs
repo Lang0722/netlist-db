@@ -1,10 +1,14 @@
-//! The checks: each reads the values that a flow gave the nets, device by
-//! device, in each state that instances of the design are in. A finding
-//! names one instance and says how many instances it stands for.
+//! The checks. Those of a device read the voltages that the flows gave
+//! its nets ([`crate::volts`]), in each state that instances of the
+//! design are in. Those of a net read when its group pulls it
+//! ([`crate::structures`]). A finding names one instance and says how many
+//! instances it stands for.
 use crate::{
-    design::{Design, Device, Kind, Net, Polarity},
+    design::{Design, Device, Kind as DeviceKind, Net, Polarity},
     flow::{Hierarchy, Solved, solve},
-    volts::{Channels, MicroVolts, Range, Sources, Volts, ends, microvolts, volts},
+    groups::{Body, Group, cell_at, name},
+    structures::{Kind, Structure, Structures, structures},
+    volts::{Channels, MicroVolts, Range, Sources, Volts, microvolts, volts},
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -25,6 +29,8 @@ pub struct Rules {
     pub vth: f64,
     /// The limits of the devices, by model.
     pub limits: Vec<Limit>,
+    /// The checks that are not reported, by name.
+    pub skip: Vec<String>,
 }
 
 impl Default for Rules {
@@ -34,6 +40,7 @@ impl Default for Rules {
             signals: BTreeMap::new(),
             vth: 0.3,
             limits: Vec::new(),
+            skip: Vec::new(),
         }
     }
 }
@@ -54,25 +61,37 @@ pub struct Limit {
     pub l: Option<[f64; 2]>,
 }
 
-/// One device that a check found.
+/// One device or one net that a check found.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Finding {
-    /// `floating_gate`, `bulk_forward`, `over_voltage`, `size` or
-    /// `dc_path`.
+    /// `floating_gate`, `bulk_forward`, `over_voltage`, `size` and
+    /// `dc_path` of a device; `floating_node`, `contention`, `weak_high`
+    /// and `weak_low` of a net.
     pub check: &'static str,
-    /// The subckt that holds the device; empty for the top level.
+    /// The subckt that holds it; empty for the top level.
     pub cell: String,
-    /// The path of one instance of the device.
+    /// The path of one instance of the device or the net.
     pub path: String,
-    /// How many instances of the device this finding stands for.
+    /// How many instances this finding stands for.
     pub copies: u64,
     pub what: String,
+}
+
+/// How many groups of the design are one structure.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Census {
+    /// The name of a [`Kind`]; `, in a loop` after it for the groups of a
+    /// latch, a keeper or a memory cell.
+    pub structure: String,
+    pub instances: u64,
 }
 
 /// What [`run`] found.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Report {
     pub findings: Vec<Finding>,
+    /// The groups of the design ([`crate::groups`]), by what they are.
+    pub structures: Vec<Census>,
     /// What the checks did not read.
     pub notes: Vec<String>,
 }
@@ -102,7 +121,7 @@ pub fn run(design: &Design, rules: &Rules) -> Report {
     let mut findings = Vec::new();
     for (at, state) in reach.live() {
         for device in &design.cell(reach.cell(at)).devices {
-            let Kind::Mos(polarity) = device.kind else {
+            let DeviceKind::Mos(polarity) = device.kind else {
                 continue;
             };
             let [d, g, s, b] = device.pins.map(|net| range(&state.values, net));
@@ -119,19 +138,140 @@ pub fn run(design: &Design, rules: &Rules) -> Report {
     }
     for (at, state) in held.live() {
         for device in &design.cell(held.cell(at)).devices {
-            if !always.passes(state.node, device) {
+            let Some(ends) = device
+                .channel()
+                .filter(|_| always.passes(state.node, device))
+            else {
                 continue;
-            }
-            let ends = ends(device).map(|net| state.values[net as usize]);
-            if let Some(what) = dc_path(ends) {
+            };
+            if let Some(what) = dc_path(ends.map(|net| state.values[net as usize])) {
                 findings.push(finding(&held, at, device, "dc_path", what));
             }
         }
     }
+    let structures = structures(&sources);
+    for (at, _) in sources.live() {
+        let groups = structures.groups.closed[at as usize].iter();
+        for (group, structure) in groups.zip(&structures.found[at as usize]) {
+            let body = &structures.groups.bodies[group.body as usize];
+            let seen = Seen {
+                sources: &sources,
+                state: at,
+                group,
+                body,
+            };
+            nodes(&seen, structure, &mut findings);
+        }
+    }
+    findings.retain(|finding| !rules.skip.iter().any(|skip| skip == finding.check));
+    findings.sort_by(|a, b| (&a.path, a.check).cmp(&(&b.path, b.check)));
     Report {
         findings,
+        structures: census(&sources, &structures),
         notes: design.notes.clone(),
     }
+}
+
+/// A group, from the state where it closes.
+struct Seen<'a, 'd> {
+    sources: &'a Solved<'d, Design, Volts>,
+    state: u32,
+    group: &'a Group,
+    body: &'a Body<'d>,
+}
+
+impl Seen<'_, '_> {
+    /// The name of the net `net` of the body, from the top of the design.
+    fn net(&self, net: u32) -> String {
+        let design = self.sources.under;
+        let place = self.group.place(self.body, net);
+        let cell = self.sources.cell(self.state);
+        let tail = &design.cell(cell_at(design, cell, &place.path)).nets[place.net as usize];
+        let above = self.sources.path_of(self.state);
+        let dot = if above.is_empty() { "" } else { "." };
+        format!("{above}{dot}{}", name(design, cell, &place.path, tail))
+    }
+
+    /// The values of the inputs `inputs` in the row `row` of a table:
+    /// `a=1, b=0`.
+    fn values(&self, inputs: &[u32], row: u32) -> String {
+        let value = |(at, &net): (usize, &u32)| format!("{}={}", self.net(net), (row >> at) & 1);
+        let values: Vec<String> = inputs.iter().enumerate().map(value).collect();
+        match values.is_empty() {
+            true => "always".to_owned(),
+            false => format!("when {}", values.join(", ")),
+        }
+    }
+}
+
+/// The checks of the nodes of a group that have gates on them:
+/// - `floating_node`: for some inputs, nothing pulls the node;
+/// - `contention`: for some inputs, both supplies pull it;
+/// - `weak_high`, `weak_low`: for some inputs, it is pulled up through N
+///   devices only, or down through P devices only, which lose a threshold.
+fn nodes(seen: &Seen<'_, '_>, structure: &Structure, findings: &mut Vec<Finding>) {
+    let Some(pulls) = &structure.pulls else {
+        return;
+    };
+    for (node, &gates) in pulls.nodes.iter().zip(&structure.loads) {
+        let pulled = node.up.or(&node.down).or(&node.other);
+        // (a node that nothing ever pulls: `floating_gate` has its gates)
+        if gates == 0 || pulled.is_never() {
+            continue;
+        }
+        let checks = [
+            ("floating_node", pulled.not(), "nothing pulls it"),
+            (
+                "contention",
+                node.up.and(&node.down),
+                "both supplies pull it",
+            ),
+            (
+                "weak_high",
+                node.up.and(&node.strong_up.not()).and(&node.down.not()),
+                "only N devices pull it up",
+            ),
+            (
+                "weak_low",
+                node.down.and(&node.strong_down.not()).and(&node.up.not()),
+                "only P devices pull it down",
+            ),
+        ];
+        for (check, when, what) in checks {
+            let Some(row) = when.some() else {
+                continue;
+            };
+            let sources = seen.sources;
+            findings.push(Finding {
+                check,
+                cell: sources
+                    .design()
+                    .cell(sources.cell(seen.state))
+                    .name
+                    .to_string(),
+                path: seen.net(node.nets[0]),
+                copies: sources.states[seen.state as usize].copies,
+                what: format!("{what} {}", seen.values(&pulls.inputs, row)),
+            });
+        }
+    }
+}
+
+/// How many groups of each kind the design has.
+fn census(sources: &Solved<'_, Design, Volts>, structures: &Structures<'_>) -> Vec<Census> {
+    let mut counts: BTreeMap<(Kind, bool), u64> = BTreeMap::new();
+    for (at, state) in sources.live() {
+        for structure in &structures.found[at as usize] {
+            *counts
+                .entry((structure.kind, structure.in_loop))
+                .or_default() += state.copies;
+        }
+    }
+    let census = |((kind, in_loop), instances): ((Kind, bool), u64)| Census {
+        structure: format!("{kind}{}", if in_loop { ", in a loop" } else { "" }),
+        instances,
+    };
+    counts.into_iter().map(census).collect()
 }
 
 /// The nets of `rules` with their ranges, by name in lowercase.

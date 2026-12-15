@@ -148,8 +148,8 @@ impl<'a, 's> Builder<'a, 's> {
                 globals: vec![(0, GROUND)],
                 copies: 0,
                 from: None,
-                starts: Vec::new(),
-                on_net: Vec::new(),
+                devices_on: Default::default(),
+                calls_on: Default::default(),
             },
             nets: FxHashMap::default(),
             joined,
@@ -179,7 +179,7 @@ impl<'a, 's> Builder<'a, 's> {
         cell.boundary = ports;
         cell.boundary
             .extend(cell.globals.iter().map(|&(_, net)| net));
-        cell.index_devices();
+        cell.index();
         self.design.cells.push(cell);
         (self.design.cells.len() - 1) as CellId
     }

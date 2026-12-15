@@ -74,6 +74,26 @@ pub struct Device {
     pub l: f64,
 }
 
+impl Device {
+    /// The two nets that the device conducts DC between: the drain and
+    /// the source of a MOSFET, the two nodes of a resistor, an inductor
+    /// and a 0 V source. `None` for the other devices.
+    pub fn channel(&self) -> Option<[Net; 2]> {
+        let [a, b] = self.channel_pins()?;
+        Some([self.pins[a], self.pins[b]])
+    }
+
+    /// The places of the nets of [`Device::channel`] in [`Device::pins`].
+    pub fn channel_pins(&self) -> Option<[usize; 2]> {
+        match self.kind {
+            Kind::Mos(_) => Some([mos::D, mos::S]),
+            Kind::Resistor | Kind::Inductor => Some([0, 1]),
+            Kind::Vsource if self.value == 0.0 => Some([0, 1]),
+            _ => None,
+        }
+    }
+}
+
 /// An `X` line: an instance of another cell.
 #[derive(Debug, Clone)]
 pub struct Call {
@@ -106,16 +126,63 @@ pub struct Cell {
     /// [`Cell::calls`] there. `None` for the root, and for a cell with no
     /// instance.
     pub from: Option<(CellId, u32)>,
-    /// By net, where its devices start in `on_net`; one more at the end.
+    /// The devices and the calls on each net
+    devices_on: OnNets,
+    calls_on: OnNets,
+}
+
+/// For each net of a cell, the things on it: indexes into a list of the
+/// cell.
+#[derive(Debug, Clone, Default)]
+struct OnNets {
+    /// By net, where its things start in `things`; one more at the end
     starts: Vec<u32>,
-    on_net: Vec<u32>,
+    things: Vec<u32>,
+}
+
+impl OnNets {
+    /// `nets_of` gives the nets of each thing; a thing is once on a net.
+    fn new<N: Iterator<Item = Net>>(
+        nets: usize,
+        things: usize,
+        nets_of: impl Fn(usize) -> N,
+    ) -> Self {
+        // (once on a net, also for a thing with two pins on it)
+        let mut pairs: Vec<(Net, u32)> = (0..things)
+            .flat_map(|thing| nets_of(thing).map(move |net| (net, thing as u32)))
+            .filter(|&(net, _)| net != NO_NET)
+            .collect();
+        pairs.sort_unstable();
+        pairs.dedup();
+        let mut starts = vec![0_u32; nets + 1];
+        for &(net, _) in &pairs {
+            starts[net as usize + 1] += 1;
+        }
+        for net in 0..nets {
+            starts[net + 1] += starts[net];
+        }
+        OnNets {
+            starts,
+            things: pairs.into_iter().map(|(_, thing)| thing).collect(),
+        }
+    }
+
+    fn on(&self, net: Net) -> &[u32] {
+        let net = net as usize;
+        &self.things[self.starts[net] as usize..self.starts[net + 1] as usize]
+    }
 }
 
 impl Cell {
     /// The devices with a pin on `net`: indexes into [`Cell::devices`].
     pub fn devices_on(&self, net: Net) -> &[u32] {
-        let net = net as usize;
-        &self.on_net[self.starts[net] as usize..self.starts[net + 1] as usize]
+        self.devices_on.on(net)
+    }
+
+    /// The calls with `net` on their boundary: indexes into
+    /// [`Cell::calls`].
+    pub fn calls_on(&self, net: Net) -> &[u32] {
+        self.calls_on.on(net)
     }
 
     /// The net named `name`, in any letter case.
@@ -127,29 +194,14 @@ impl Cell {
         Some(at as Net)
     }
 
-    /// Fills the index of [`Cell::devices_on`], once the devices are
-    /// known.
-    fn index_devices(&mut self) {
-        let pins = |d: &Device| d.pins.into_iter().filter(|&n| n != NO_NET);
-        let mut starts = vec![0_u32; self.nets.len() + 1];
-        for device in &self.devices {
-            for net in pins(device) {
-                starts[net as usize + 1] += 1;
-            }
-        }
-        for net in 0..self.nets.len() {
-            starts[net + 1] += starts[net];
-        }
-        let mut next = starts.clone();
-        let mut on_net = vec![0_u32; starts[self.nets.len()] as usize];
-        for (at, device) in self.devices.iter().enumerate() {
-            for net in pins(device) {
-                on_net[next[net as usize] as usize] = at as u32;
-                next[net as usize] += 1;
-            }
-        }
-        self.starts = starts;
-        self.on_net = on_net;
+    /// Fills [`Cell::devices_on`] and [`Cell::calls_on`], once the
+    /// devices and the calls are known.
+    fn index(&mut self) {
+        let nets = self.nets.len();
+        let pins = |device: usize| self.devices[device].pins.into_iter();
+        self.devices_on = OnNets::new(nets, self.devices.len(), pins);
+        let boundary = |call: usize| self.calls[call].nets.iter().copied();
+        self.calls_on = OnNets::new(nets, self.calls.len(), boundary);
     }
 }
 

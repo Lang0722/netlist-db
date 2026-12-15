@@ -18,7 +18,7 @@
 //! Left out: a source with another DC value than 0 between two nets that
 //! no source sets, and the junctions of diodes and BJTs, pass nothing.
 use crate::{
-    design::{Cell, Design, Device, GROUND, Kind, Net, Polarity, mos},
+    design::{Cell, Design, Device, GROUND, Kind, Net, Polarity},
     flow::{Flow, Hierarchy, Solved},
 };
 use std::collections::BTreeMap;
@@ -167,18 +167,16 @@ pub struct Channels<'a, H> {
 }
 
 impl<H: Hierarchy> Channels<'_, H> {
-    /// A range passes between the [`ends`] of `device`, in the state
-    /// `node` of the stage before.
+    /// A range passes through the channel of `device`
+    /// ([`Device::channel`]), in the state `node` of the stage before.
     pub fn passes(&self, node: u32, device: &Device) -> bool {
         match (device.kind, self.held_on) {
-            (Kind::Resistor | Kind::Inductor, _) | (Kind::Mos(_), None) => true,
-            (Kind::Vsource, _) => device.value == 0.0,
             (Kind::Mos(polarity), Some(vth)) => {
                 let before = &self.before.states[node as usize].values;
                 let [d, g, s, _] = device.pins.map(|net| before[net as usize].range);
                 held_on(polarity, [d, g, s], vth)
             }
-            _ => false,
+            _ => device.channel().is_some(),
         }
     }
 }
@@ -196,15 +194,6 @@ fn held_on(polarity: Polarity, [d, g, s]: [Range; 3], vth: MicroVolts) -> bool {
             Polarity::P => hi - gate > vth,
             Polarity::Unknown => false,
         }
-}
-
-/// The two nets that `device` conducts between: the drain and the source
-/// of a MOSFET, the two nodes of the others.
-pub fn ends(device: &Device) -> [Net; 2] {
-    match device.kind {
-        Kind::Mos(_) => [device.pins[mos::D], device.pins[mos::S]],
-        _ => [device.pins[0], device.pins[1]],
-    }
 }
 
 impl<H: Hierarchy> Flow for Channels<'_, H> {
@@ -226,10 +215,9 @@ impl<H: Hierarchy> Flow for Channels<'_, H> {
     }
 
     fn device(&self, node: u32, device: &Device, values: &[Volts], out: &mut Vec<(Net, Volts)>) {
-        if !self.passes(node, device) {
+        let Some([a, b]) = device.channel().filter(|_| self.passes(node, device)) else {
             return;
-        }
-        let [a, b] = ends(device);
+        };
         for (from, to) in [(a, b), (b, a)] {
             let range = values[from as usize].range;
             if range != Range::NONE {

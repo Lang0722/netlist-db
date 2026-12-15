@@ -51,6 +51,12 @@ fn check(args: &[String]) -> Result<String, String> {
             found.check, found.path, found.copies, found.what
         ));
     }
+    for census in &report.structures {
+        out.push_str(&format!(
+            "structure {}: {}\n",
+            census.structure, census.instances
+        ));
+    }
     for note in &report.notes {
         out.push_str(&format!("note: {note}\n"));
     }

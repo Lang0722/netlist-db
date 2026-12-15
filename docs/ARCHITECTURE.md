@@ -13,7 +13,7 @@ that states its one job; this file says how they fit together.
 | `netlist-macros` | `macros/` | The `Builder` derive (see "Two forms of every statement"). | — |
 | `netlist-db` | `src/` | The parser of HSPICE netlists, the netlist it builds, the model selector (which `.model` bin each MOSFET uses), and a walk of the expanded hierarchy for other tools (`expand`). | `netlist-expr`, `netlist-macros` |
 | `netlist-query` | `query/` | A query engine over a parsed deck for LLM tools: small questions, JSON answers. An answer holds each of its lists whole; a query over the whole deck answers in pages as long as the caller asks. | `netlist-db`, `netlist-expr` |
-| `netlist-check` | `check/` | Static circuit checks (floating gates, forward-biased bulks, over-voltage, sizes, DC paths). It reads the expanded hierarchy through `netlist_db::expand`, folds it into cells, and finds the voltages of the nets with one algorithm on the folded design (`check/src/flow.rs`). It does not use `netlist-query`: a check reads every device of the design, a query reads one path. | `netlist-db` |
+| `netlist-check` | `check/` | Static circuit checks, on the topology and the supply voltages. It reads the expanded hierarchy through `netlist_db::expand` and folds it into cells. On the folded design it finds the voltages of the nets (one algorithm, `check/src/flow.rs`) and the topology: the groups of devices that channels connect (`check/src/groups.rs`), when each net of a group is pulled to a supply (`conduct.rs`), and what the group is (`structures.rs`). The checks read the two. It does not use `netlist-query`: a check reads every device of the design, a query reads one path. | `netlist-db` |
 | `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It reads the parse tree itself for the structure, and asks `netlist-query` for every value (it has no evaluator of its own). One loop over events, as in rust-analyzer: an evaluation is loaded on a thread, and a request that needs it is answered when it arrives. JSON-RPC on standard input and output, written on `serde_json`. `netlist-lsp split` writes a copy of a long file in parts that an editor takes. | `netlist-db`, `netlist-query` |
 | `pybind` | `pybind/` | The Python module `netlist_db`: every query of `netlist-query`, answers as JSON. | `netlist-query` |
 | `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. It alone shortens a long answer for a model, and gives the rest through its tool `more`. | `pybind` |
@@ -182,7 +182,7 @@ was measured:
 | The two tools agree | `query/tests/selector_agree.rs` | same |
 | Speed and memory gates | `query/tests/perf.rs` | see README, "Speed and memory" |
 | The `model_select` CLI | `tests/model_select_cli.rs` | `cargo test -p netlist-db` |
-| The circuit checks: the folded design, the voltages, the findings | `check/tests/` | `cargo test -p netlist-check` |
+| The circuit checks: the folded design, the voltages, the groups and structures, the findings | `check/tests/` (`design.rs`, `checks.rs`, `topology.rs`) | `cargo test -p netlist-check` |
 | The language server, as sessions of an editor | `lsp/tests/session.rs` | `cargo test -p netlist-lsp` |
 | The copy of a file in parts, read by the parser | `lsp/tests/split.rs` | same |
 | Python API, MCP server | `pybind/tests/`, `mcp_server/tests/` | need `maturin` (README, "Install"); not run in CI |
