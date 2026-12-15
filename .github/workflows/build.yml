@@ -77,6 +77,25 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
           components: clippy
       - run: cargo clippy --all-features -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
+  # The C++ front end (cpp/): its build and its tests, then the same results
+  # as the Rust code on every deck of the repository.
+  cpp:
+    needs: fmt
+    name: C++ front end
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: cmake -S cpp -B cpp/build && cmake --build cpp/build -j
+      - name: Run Tests
+        run: ctest --test-dir cpp/build --output-on-failure
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - name: Compare with the Rust code
+        run: |
+          cargo build --release --examples -p netlist-db
+          python3 cpp/tests/parity.py
   # Compute code coverage
   codecov:
     needs: [unit_test, clippy]
