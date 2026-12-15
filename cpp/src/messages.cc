@@ -54,7 +54,9 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::ValueThenModel: return "ValueThenModel";
     case DiagnosticKind::BadPositional: return "BadPositional";
     case DiagnosticKind::DigitFirstModel: return "DigitFirstModel";
-    case DiagnosticKind::NotModelName: return "NotModelName";
+    case DiagnosticKind::NotModelName:
+    case DiagnosticKind::NotModelNameDigit:
+        return "NotModelName";
     case DiagnosticKind::BadSource: return "BadSource";
     case DiagnosticKind::NoValue: return "NoValue";
     case DiagnosticKind::BadValue: return "BadValue";
@@ -257,7 +259,7 @@ Diagnostic digit_first_model(string_view element, string_view name, bool or_numb
 
 Diagnostic not_model_name(string_view element, string_view token, bool digit_first) {
     return make(
-        DiagnosticKind::NotModelName,
+        digit_first ? DiagnosticKind::NotModelNameDigit : DiagnosticKind::NotModelName,
         join({element, " line has `", token, "` before its value: ",
               reads_value_first(element) ? "L takes \"model, then value\" or \"value, then model\""
                                          : "R and C take \"model, then value\"",

@@ -2,6 +2,7 @@
 // `defw`, `wnflag` and `wl`.
 #pragma once
 
+#include <string_view>
 #include <vector>
 
 #include "spice/netlist.h"
@@ -27,5 +28,14 @@ struct ModelOptions {
 // number, or with a number in quotes counts. `wl` counts anywhere in the
 // deck, also in a subckt that is not used: only `wl` and `wl=1` set it.
 ModelOptions model_options(const Level& top, const std::vector<const Level*>& active);
+
+// What an `.option wnflag` item with the value `value` sets (`text`: the
+// text of the value, when it is an expression). False when it sets
+// nothing: an expression that is not a plain number.
+bool wnflag_item(const Value& value, std::string_view text, bool& flag);
+
+// Whether an `.option wl` item with the value `value` sets the option:
+// only `wl` and `wl=1` do.
+bool wl_item(const Value& value);
 
 } // namespace spice

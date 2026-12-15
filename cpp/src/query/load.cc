@@ -1,0 +1,78 @@
+#include "query/load.h"
+
+#include <algorithm>
+#include <filesystem>
+#include <system_error>
+
+#include "deck/paths.h"
+#include "query/lower/lowering.h"
+
+namespace spice::query {
+
+namespace {
+
+namespace fs = std::filesystem;
+using std::string;
+
+bool io_error(LoadError& error, string message) {
+    error.kind = LoadError::Kind::Io;
+    error.message = std::move(message);
+    return false;
+}
+
+// The error of a top file that could not be read: the parser then gives
+// one error with no place.
+const Diagnostic* top_io_error(const Deck& deck) {
+    for (const Diagnostic& d : deck.files[deck.top_files[0]]->root.diagnostics) {
+        if (d.kind == DiagnosticKind::Io && !d.pos.is_set()) return &d;
+    }
+    return nullptr;
+}
+
+// The number of distinct files of `files`: `a/../b.sp` and `b.sp` are one
+// file.
+std::size_t distinct_files(const std::vector<File>& files) {
+    std::vector<string> paths;
+    for (const File& file : files) {
+        std::error_code not_found;
+        fs::path real = fs::canonical(file.path, not_found);
+        paths.push_back(not_found ? file.path : real.string());
+    }
+    std::sort(paths.begin(), paths.end());
+    return static_cast<std::size_t>(std::unique(paths.begin(), paths.end()) - paths.begin());
+}
+
+} // namespace
+
+bool load(const LoadOptions& options, Database& db, LoadError& error) {
+    const string shown = "\"" + options.path + "\"";
+    std::error_code status_error;
+    fs::file_status status = fs::status(options.path, status_error);
+    if (status_error) return io_error(error, "cannot read " + shown + ": " + status_error.message());
+    if (fs::is_directory(status)) {
+        return io_error(error, shown + " is a directory, not a netlist file");
+    }
+
+    ParseOptions parse;
+    parse.title_line = options.title_line;
+    parse.lib_overrides = options.lib_overrides;
+    // the load reports a `.prot` region, and reads none of it
+    parse.skip_prot = true;
+    Deck deck = parse_deck({options.path}, parse);
+    if (const Diagnostic* failed = top_io_error(deck)) {
+        return io_error(error, "cannot read " + shown + ": " + failed->message);
+    }
+    for (const auto& file : deck.files) {
+        if (file->text.size() > UINT32_MAX) {
+            return io_error(error,
+                            "\"" + file->path + "\" is larger than 4 GiB, which is not supported");
+        }
+    }
+
+    Lowering lowering(deck, db);
+    if (!lowering.run(options, error)) return false;
+    db.distinct_files = distinct_files(db.files);
+    return true;
+}
+
+} // namespace spice::query

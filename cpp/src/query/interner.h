@@ -20,7 +20,7 @@
 #include <string_view>
 #include <vector>
 
-namespace spice {
+namespace spice::query {
 
 // An interned name: its place in the Interner
 struct Sym {
@@ -87,4 +87,4 @@ std::uint64_t hash_ignore_case(std::string_view name);
 // The 8 bytes of `word` with each ASCII upper case letter in lower case
 std::uint64_t ascii_lower_8(std::uint64_t word);
 
-} // namespace spice
+} // namespace spice::query

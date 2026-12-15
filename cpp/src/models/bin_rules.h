@@ -8,6 +8,17 @@
 
 namespace spice {
 
+// The base name of a bin: `nch` for the model name `nch.1`. False for a
+// name that is not a bin: a bin has a base and a suffix, and no other `.`
+// (`a.b.1` is a bin of nothing).
+inline bool bin_base(std::string_view name, std::string_view& base) {
+    std::size_t dot = name.find('.');
+    if (dot == std::string_view::npos || dot == 0 || dot + 1 == name.size()) return false;
+    if (name.find('.', dot + 1) != std::string_view::npos) return false;
+    base = name.substr(0, dot);
+    return true;
+}
+
 // `min <= x < max`, a value just below a limit counting as on it: 1e-15
 // below (relative) does, 3e-15 below does not.
 inline bool within(double x, double min, double max) {

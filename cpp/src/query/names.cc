@@ -4,7 +4,7 @@
 
 #include "text/chars.h"
 
-namespace spice {
+namespace spice::query {
 
 namespace {
 
@@ -97,4 +97,4 @@ std::vector<std::string> suggest_names(std::string_view wanted,
     return suggestions;
 }
 
-} // namespace spice
+} // namespace spice::query

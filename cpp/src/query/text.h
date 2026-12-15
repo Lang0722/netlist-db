@@ -24,7 +24,7 @@
 #include <string_view>
 #include <vector>
 
-namespace spice {
+namespace spice::query {
 
 struct TextRange {
     std::size_t start = 0;
@@ -100,6 +100,13 @@ class LineMemo {
     std::string line_;
 };
 
+// ------------------------------------------------------------- numbers
+
+// The number that all of `text` reads as (with a scale factor, or letters
+// that HSPICE ignores: `1f`, `10pF`), as the queries read the value of a
+// parameter: `2*k` is no number.
+bool whole_number(std::string_view text, double& value);
+
 // ------------------------------------------------- the tokens of a line
 
 // Sets `start` to the start of the next token at or after `at` in its
@@ -174,4 +181,4 @@ std::string_view keyword_before(std::string_view text, std::size_t at, std::stri
 // comment lines between (`r1 1 0 r=` / `+ 5k`).
 bool after_eq(std::string_view text, std::size_t start);
 
-} // namespace spice
+} // namespace spice::query

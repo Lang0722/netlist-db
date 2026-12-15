@@ -1,0 +1,42 @@
+// The load of a deck: parse it, lower the parse tree into the model of
+// the queries (lower/), and analyse the hierarchy.
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "query/model.h"
+#include "spice/parser.h"
+
+namespace spice::query {
+
+// What a load reads
+struct LoadOptions {
+    std::string path; // the top file of the deck
+    // The definition to use as the root of the instance paths, for a deck
+    // of definitions alone (when `has_top`). A plain name is the active
+    // definition of the top level, else the one active nested definition
+    // with that name; `outer>cell` names a nested definition.
+    bool has_top = false;
+    std::string top;
+    std::vector<LibOverride> lib_overrides; // another corner
+    TitleLine title_line = TitleLine::Auto; // how line 1 of the top file is read
+};
+
+// A deck that cannot be loaded
+struct LoadError {
+    enum class Kind {
+        Io,         // the top file cannot be read
+        NoTopLevel, // `LoadOptions::top` names no definition, or several
+    };
+    Kind kind = Kind::Io;
+    std::string message;
+};
+
+// Parses the deck of `options` and the files that it includes, and builds
+// `db`. The errors of statements become diagnostics of `db`; the load
+// fails (false, with `error`) only for a top file that cannot be read or
+// a bad `options.top`.
+bool load(const LoadOptions& options, Database& db, LoadError& error);
+
+} // namespace spice::query

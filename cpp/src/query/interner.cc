@@ -5,7 +5,7 @@
 
 #include "text/chars.h"
 
-namespace spice {
+namespace spice::query {
 
 namespace {
 
@@ -130,4 +130,4 @@ std::size_t Interner::slot_of(std::string_view name) const {
     return slot;
 }
 
-} // namespace spice
+} // namespace spice::query

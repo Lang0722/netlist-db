@@ -5,7 +5,7 @@
 #include "scan/number.h"
 #include "text/chars.h"
 
-namespace spice {
+namespace spice::query {
 
 namespace {
 
@@ -204,6 +204,15 @@ const std::string& LineMemo::line_at(std::size_t file, string_view text, std::si
         line_ = shorten(trim_end(trim_start(text.substr(span_.start, span_.end - span_.start))));
     }
     return line_;
+}
+
+// ------------------------------------------------------------- numbers
+
+bool whole_number(string_view text, double& value) {
+    ScannedNumber number;
+    if (!scan_number(text, number) || number.len != text.size()) return false;
+    value = number.value;
+    return true;
 }
 
 // -------------------------------------------------- the tokens of a line
@@ -449,4 +458,4 @@ bool after_eq(string_view text, std::size_t start) {
     return false;
 }
 
-} // namespace spice
+} // namespace spice::query

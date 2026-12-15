@@ -96,6 +96,8 @@ void DeckOrder::take_includes(Scope& scope, const std::string& folder,
                 included.push_back(Visit{line.file, std::move(path)});
             } else {
                 result.error = error_of(failure->second, line, path);
+                result.section = loaded_.files[line.file]->section;
+                result.path = std::move(path);
             }
             include.request = static_cast<std::uint32_t>(deck_.includes.size());
             deck_.includes.push_back(std::move(result));

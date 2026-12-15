@@ -50,23 +50,6 @@ bool plain_number(string_view text, double& out) {
     return true;
 }
 
-// What one `.option wnflag` item sets. False when it sets nothing (an
-// expression).
-bool wnflag_item(const Item<Option>& option, bool& flag) {
-    const Value& value = option->value;
-    double number = 0;
-    if (!value.is_set()) {
-        flag = true;
-    } else if (value.is_number()) {
-        flag = value.as_number() != 0.0;
-    } else if (plain_number(option.text(value.as_expr()), number)) {
-        flag = number != 0.0;
-    } else {
-        return false;
-    }
-    return true;
-}
-
 bool is_named(const Item<Option>& option, string_view name) {
     return equals_ignore_case(option.text(option->name), name);
 }
@@ -78,9 +61,7 @@ bool option_wl(const Level& top) {
     for (std::size_t at = 0; at < levels.size(); ++at) {
         const Level& level = *levels[at];
         for (auto option = level.options.rbegin(); option != level.options.rend(); ++option) {
-            if (!is_named(*option, "wl")) continue;
-            const Value& value = (*option)->value;
-            return !value.is_set() || (value.is_number() && value.as_number() == 1.0);
+            if (is_named(*option, "wl")) return wl_item((*option)->value);
         }
         for (const SubcktDef& def : level.subckts) levels.push_back(&def.body);
         for (const IfBlock& block : level.blocks) {
@@ -91,6 +72,24 @@ bool option_wl(const Level& top) {
 }
 
 } // namespace
+
+bool wnflag_item(const Value& value, string_view text, bool& flag) {
+    double number = 0;
+    if (!value.is_set()) {
+        flag = true;
+    } else if (value.is_number()) {
+        flag = value.as_number() != 0.0;
+    } else if (plain_number(text, number)) {
+        flag = number != 0.0;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+bool wl_item(const Value& value) {
+    return !value.is_set() || (value.is_number() && value.as_number() == 1.0);
+}
 
 ModelOptions model_options(const Level& top, const std::vector<const Level*>& active) {
     ModelOptions out;
@@ -108,7 +107,8 @@ ModelOptions model_options(const Level& top, const std::vector<const Level*>& ac
             }
         }
         bool flag = false;
-        if (is_named(*option, "wnflag") && wnflag_item(*option, flag)) out.wnflag = flag;
+        string_view text = value.is_expr() ? option->text(value.as_expr()) : string_view();
+        if (is_named(*option, "wnflag") && wnflag_item(value, text, flag)) out.wnflag = flag;
     }
     ModelOptions defaults;
     if (!(out.scale > 0.0)) out.scale = defaults.scale;

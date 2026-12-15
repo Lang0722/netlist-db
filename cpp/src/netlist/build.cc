@@ -10,6 +10,7 @@
 #include <limits>
 #include <utility>
 
+#include "deck/include_limits.h"
 #include "messages.h"
 #include "parse/body.h"
 #include "spice/netlist.h"
@@ -20,9 +21,6 @@ namespace spice {
 namespace {
 
 using std::string_view;
-
-// How much text the includes can expand to, past 16 copies of every file
-constexpr std::size_t kIncludeRoom = std::size_t{1} << 30;
 
 // A place after the text of any file
 constexpr std::size_t kEndOfText = std::numeric_limits<std::size_t>::max();
@@ -39,13 +37,17 @@ struct Target {
     Level& current() { return open.empty() ? *level : open.back().branches.back().level; }
 };
 
+// The bytes of the texts of all the files of `deck`
+std::size_t total_text(const Deck& deck) {
+    std::size_t total = 0;
+    for (const auto& file : deck.files) total += file->text.size();
+    return total;
+}
+
 class Builder {
   public:
-    Builder(const Deck& deck, Netlist& netlist) : deck_(deck), netlist_(netlist) {
-        std::size_t total = 0;
-        for (const auto& file : deck.files) total += file->text.size();
-        room_ = total * 16 + kIncludeRoom;
-    }
+    Builder(const Deck& deck, Netlist& netlist)
+        : deck_(deck), netlist_(netlist), limits_(total_text(deck)) {}
 
     void run() {
         Target to;
@@ -293,18 +295,13 @@ class Builder {
             report(file, result.error);
             return;
         }
-        if (past_room_) return; // (an earlier error said why)
-        if (reading_.size() >= kMaxIncludeDepth) {
-            report(file, messages::include_chain_too_long(kMaxIncludeDepth), line.pos);
-            return;
-        }
         const SourceFile& included = *deck_.files[result.file];
-        if (included.text.size() > room_) {
-            past_room_ = true;
-            report(file, messages::includes_too_big(), line.pos);
-            return;
+        Diagnostic past_limit;
+        switch (limits_.step(reading_.size(), included.text.size(), past_limit)) {
+        case IncludeLimits::Step::Follow: break;
+        case IncludeLimits::Step::Skip: report(file, past_limit, line.pos); return;
+        case IncludeLimits::Step::SkipQuietly: return;
         }
-        room_ -= included.text.size();
         // The parser reads a file once, so it does not see a cycle: this
         // walk does, and does not follow it.
         auto again = std::find(reading_.begin(), reading_.end(), result.file);
@@ -327,8 +324,7 @@ class Builder {
     // The files being read (indexes in Deck::files), the top file first:
     // an include of one of them is an include cycle.
     std::vector<std::uint32_t> reading_;
-    std::size_t room_ = 0;   // how much text the includes can still take in
-    bool past_room_ = false; // the includes took in too much text
+    IncludeLimits limits_;
 };
 
 } // namespace

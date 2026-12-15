@@ -91,14 +91,13 @@ ModelIndex::ModelIndex(const std::vector<const Item<Model>*>& models) {
         ModelType type = (*model)->type;
         if (type != ModelType::Nmos && type != ModelType::Pmos) continue;
         std::string name = ascii_lower(model->text((*model)->name));
-        std::size_t dot = name.find('.');
-        if (dot == std::string::npos) {
+        if (name.find('.') == std::string::npos) {
             exact[name] = model;
             continue;
         }
-        std::string base = name.substr(0, dot);
-        std::string suffix = name.substr(dot + 1);
-        if (base.empty() || suffix.empty() || suffix.find('.') != std::string::npos) continue;
+        std::string_view base_name;
+        if (!bin_base(name, base_name)) continue;
+        std::string base(base_name);
         Bin bin;
         bin.model = model;
         Across across;

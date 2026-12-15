@@ -304,6 +304,7 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
     }
     if (source.lone_cr != 0) file->root.diagnostics.push_back(messages::lone_cr(source.lone_cr));
     file->non_utf8_line = source.non_utf8;
+    file->lone_cr_line = source.lone_cr;
     file->text = source.joined ? std::move(source.text)
                                : join_continued_lines(std::move(source.text));
 

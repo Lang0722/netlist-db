@@ -17,7 +17,7 @@
 
 namespace {
 
-using namespace spice;
+using namespace spice::query;
 
 // ------------------------------------------------------ the table of names
 

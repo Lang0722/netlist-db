@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace spice {
+namespace spice::query {
 
 // Whether the whole of `text` matches `pattern`, where `*` stands for any
 // characters and `?` for one, in any letter case.
@@ -30,4 +30,4 @@ struct SuggestedName {
 std::vector<std::string> suggest_names(std::string_view wanted,
                                        const std::vector<SuggestedName>& names);
 
-} // namespace spice
+} // namespace spice::query

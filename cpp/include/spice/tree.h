@@ -414,6 +414,8 @@ struct SourceFile {
     AfterEnd after_end;
     // The first line with bytes that are not UTF-8, or 0
     std::uint32_t non_utf8_line = 0;
+    // The line that the first lone CR line end ends, or 0
+    std::uint32_t lone_cr_line = 0;
 };
 
 // The result of one include line
@@ -421,6 +423,11 @@ struct IncludeResult {
     static constexpr std::uint32_t kNoFile = UINT32_MAX;
     std::uint32_t file = kNoFile; // an index in Deck::files
     Diagnostic error;             // when `file` is kNoFile: why
+    // When `file` is kNoFile: the file that the line asked for, as the
+    // line spells its path, and the section of a `.lib` call (empty for a
+    // whole file)
+    std::string path;
+    std::string section;
     bool ok() const { return file != kNoFile; }
 };
 
