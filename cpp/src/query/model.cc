@@ -4,6 +4,21 @@
 
 namespace spice::query {
 
+Diag diag(Level level, const char* code, std::string message) {
+    Diag d;
+    d.level = level;
+    d.code = code;
+    d.message = std::move(message);
+    return d;
+}
+
+Diag diag(Level level, const char* code, std::string message, LocIdx loc) {
+    Diag d = diag(level, code, std::move(message));
+    d.has_loc = true;
+    d.loc = loc;
+    return d;
+}
+
 const char* level_name(Level level) {
     switch (level) {
     case Level::Error: return "error";

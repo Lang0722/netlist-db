@@ -17,6 +17,12 @@ struct Loc {
     std::uint32_t line = 0; // from 1
 };
 
+// A name and its value as the deck writes it
+struct NameText {
+    std::string name;
+    std::string text; // on one line, without quotes
+};
+
 // ---------------------------------------------------------------- errors
 
 // A query that cannot be answered
@@ -90,6 +96,64 @@ Paged<T> paged(const PageRange& range, const Page& page) {
 }
 
 // --------------------------------------------------------------- answers
+
+// The order of the answer of `list_subckts`
+enum class SubcktSort {
+    Name,    // by qualified name, in any letter case
+    Copies,  // most copies first; the definitions with no number last
+    Devices, // most devices (in the definition itself) first
+};
+
+// Sets `sort` to the order that `text` names: `name`, `copies` or
+// `devices`, in any letter case.
+bool read_subckt_sort(std::string_view text, SubcktSort& sort, QueryError& error);
+
+// One definition in the answer of `list_subckts`
+struct SubcktRow {
+    std::string name; // the qualified name (`outer>cell`)
+    std::size_t ports = 0;
+    // The devices of the definition itself: its element lines that are
+    // not X lines
+    std::size_t devices = 0;
+    // The X lines of the deck that call this definition on some instance
+    // path from the root. An X line in a definition that the root does
+    // not reach counts when it binds to this definition where that
+    // definition was checked. No number when the hierarchy was not
+    // analysed (diagnostic `hierarchy_too_large`).
+    bool has_x_lines = false;
+    std::size_t x_lines = 0;
+    // The instances in the expanded hierarchy (0: not used). `m` is not
+    // multiplied in. When there is no number, `copies_note` says why.
+    bool has_copies = false;
+    std::uint64_t copies = 0;
+    // Why `copies` has no number (no top-level instances, a call cycle,
+    // an overflow, a definition that is not used), or a caveat on it.
+    // Empty: nothing to say.
+    std::string copies_note;
+    Loc loc;
+};
+
+// An X line that calls a definition: one item of the answer of
+// `instances_of`
+struct InstanceRef {
+    std::string parent;   // the qualified name of the definition that holds the line
+    std::string instance; // the name of the X line
+    Loc loc;
+    std::vector<NameText> overrides; // the parameters of the line, but for `m`
+    // The `m` of the line as the deck writes it, when `has_m`. It is
+    // reported, never multiplied into the copies.
+    bool has_m = false;
+    std::string m;
+    // The instances of the definition that this line makes in the
+    // expanded hierarchy: the copies of the parent on the instance paths
+    // where the line binds to the definition (0 in a parent that the root
+    // does not reach).
+    bool has_copies = false;
+    std::uint64_t copies = 0;
+    // What makes the answer less certain: a second definition of the
+    // subckt or of the parent, `m` <= 0, a name of more than one line
+    std::vector<std::string> caveats;
+};
 
 // The answer of `subckt_text`: the text of a definition, as its file
 // writes it

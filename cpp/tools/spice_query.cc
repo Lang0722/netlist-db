@@ -5,10 +5,12 @@
 // `{"error": {"kind", "message", "suggestions"}}` when it fails.
 //
 // A question is the name of a query and its arguments, with a tab between
-// them. An empty argument is "none" (no cursor):
+// them. An empty argument is "none" (no filter, no cursor):
 //
 //     load
+//     list_subckts    FILTER  SORT  LIMIT  CURSOR
 //     subckt_text     NAME  LIMIT  CURSOR
+//     instances_of    NAME  LIMIT  CURSOR
 //
 // `load` answers `{"ok": true}`, or the error of the load; after a load
 // that failed, every question gets that error.
@@ -65,6 +67,24 @@ string answer(const Database& db, string_view line) {
     QueryError error;
     Page page;
     if (query == "load" && fields.size() == 1) return "{\"ok\":true}";
+    if (query == "list_subckts" && fields.size() == 5) {
+        SubcktSort sort;
+        Paged<SubcktRow> rows;
+        if (read_subckt_sort(fields[2], sort, error) &&
+            read_page(fields[3], fields[4], page, error) &&
+            list_subckts(db, fields[1], sort, page, rows, error)) {
+            return to_json(rows);
+        }
+        return to_json(error);
+    }
+    if (query == "instances_of" && fields.size() == 4) {
+        Paged<InstanceRef> lines;
+        if (read_page(fields[2], fields[3], page, error) &&
+            instances_of(db, fields[1], page, lines, error)) {
+            return to_json(lines);
+        }
+        return to_json(error);
+    }
     if (query == "subckt_text" && fields.size() == 4) {
         SubcktText text;
         if (read_page(fields[2], fields[3], page, error) &&

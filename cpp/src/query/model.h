@@ -23,53 +23,12 @@
 #include <utility>
 #include <vector>
 
+#include "query/hier.h"
+#include "query/ids.h"
 #include "query/interner.h"
+#include "query/rows.h"
 
 namespace spice::query {
-
-// "No name", where a name is optional (the model of an element)
-constexpr Sym kNoSym{UINT32_MAX};
-
-// A definition: the top level (`kRoot`) or one `.subckt` or `.macro`. An
-// index in `Database::defs`.
-struct DefId {
-    std::uint32_t index = 0;
-
-    bool operator==(DefId other) const { return index == other.index; }
-    bool operator!=(DefId other) const { return index != other.index; }
-    bool operator<(DefId other) const { return index < other.index; }
-};
-
-// The statements of the top level: a definition with no name
-constexpr DefId kRoot{0};
-// "No definition", where a definition is optional
-constexpr DefId kNoDef{UINT32_MAX};
-// The name of `kRoot` in answers
-constexpr const char* kRootName = "(top level)";
-
-// A line of a loaded file: an index in `Database::files`, and the line
-// (from 1; 0 is "no line").
-struct LocIdx {
-    std::uint32_t file = 0;
-    std::uint32_t line = 0;
-
-    bool operator==(LocIdx other) const { return file == other.file && line == other.line; }
-};
-
-// The bytes [start, end) of the text of `Database::files[file]`
-struct TextRef {
-    std::uint32_t file = 0;
-    std::uint32_t start = 0;
-    std::uint32_t end = 0;
-};
-
-// A range [start, end) of a list of a Def
-struct Range32 {
-    std::uint32_t start = 0;
-    std::uint32_t end = 0;
-
-    std::size_t size() const { return end - start; }
-};
 
 // One loaded file, or one `.lib` section of a file (its line numbers are
 // those of the whole file).
@@ -96,6 +55,10 @@ struct Diag {
     bool has_loc = false;
     LocIdx loc;
 };
+
+// A diagnostic with no line, and one of the line `loc`
+Diag diag(Level level, const char* code, std::string message);
+Diag diag(Level level, const char* code, std::string message, LocIdx loc);
 
 // ------------------------------------------------------------ statements
 
@@ -319,6 +282,14 @@ struct Def {
     // The body has an `.if` block: two lines with one name can be in
     // different branches.
     bool has_if = false;
+
+    // The nodes and the parameters of the element `e` of `elements`
+    View<Sym> pins_of(const Element& e) const {
+        return {pins.data() + e.pins.start, pins.data() + e.pins.end};
+    }
+    View<ParamDef> params_of(const Element& e) const {
+        return {element_params.data() + e.params.start, element_params.data() + e.params.end};
+    }
 };
 
 // A name that an analysis of the first run sweeps: a parameter, a source
@@ -408,9 +379,14 @@ struct Database {
     BinOptions bin_options;
     // The lines of the `.subckt` statements with no `.ends`
     std::vector<LocIdx> missing_ends;
+    // The hierarchy: the bindings of the X lines and the copies (hier.h)
+    Hier hier;
 
     Def& def(DefId id) { return defs[id.index]; }
     const Def& def(DefId id) const { return defs[id.index]; }
+    // The definition of the first run that `name` stands for in the
+    // scope `scope`, or kNoDef
+    DefId def_named(DefId scope, Sym name) const;
     std::string_view name(Sym sym) const { return names.name(sym); }
     std::string_view text(TextRef ref) const {
         return std::string_view(files[ref.file].text).substr(ref.start, ref.end - ref.start);
@@ -421,6 +397,11 @@ struct Database {
 // (the definition around it; `kRoot` for the top level).
 inline std::uint64_t def_key(DefId scope, Sym name) {
     return (static_cast<std::uint64_t>(scope.index) << 32) | name.index;
+}
+
+inline DefId Database::def_named(DefId scope, Sym name) const {
+    auto found = def_index.find(def_key(scope, name));
+    return found == def_index.end() ? kNoDef : found->second;
 }
 
 } // namespace spice::query

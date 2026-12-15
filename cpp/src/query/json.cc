@@ -80,16 +80,13 @@ void JsonWriter::null() {
 
 namespace {
 
-void write(JsonWriter& out, const std::string& text) { out.string(text); }
-
-void write(JsonWriter& out, const Loc& loc) {
-    out.begin_object();
-    out.key("file");
-    out.string(loc.file);
-    out.key("line");
-    out.number(loc.line);
-    out.end_object();
-}
+// The parts of the answers: each has a `write`. They are declared here,
+// before the lists that hold them.
+void write(JsonWriter& out, const std::string& text);
+void write(JsonWriter& out, const Loc& loc);
+void write(JsonWriter& out, const NameText& item);
+void write(JsonWriter& out, const SubcktRow& row);
+void write(JsonWriter& out, const InstanceRef& ref);
 
 template <class T>
 void write(JsonWriter& out, const std::vector<T>& items) {
@@ -114,6 +111,86 @@ void write(JsonWriter& out, const Paged<T>& page) {
     out.end_object();
 }
 
+void write(JsonWriter& out, const std::string& text) { out.string(text); }
+
+void write(JsonWriter& out, const Loc& loc) {
+    out.begin_object();
+    out.key("file");
+    out.string(loc.file);
+    out.key("line");
+    out.number(loc.line);
+    out.end_object();
+}
+
+// A number that an answer may not have: `null` then
+void write_count(JsonWriter& out, bool has_count, std::uint64_t count) {
+    if (has_count) {
+        out.number(count);
+    } else {
+        out.null();
+    }
+}
+
+// A note that an answer may not have (an empty text): `null` then
+void write_note(JsonWriter& out, const std::string& note) {
+    if (note.empty()) {
+        out.null();
+    } else {
+        out.string(note);
+    }
+}
+
+void write(JsonWriter& out, const NameText& item) {
+    out.begin_object();
+    out.key("name");
+    out.string(item.name);
+    out.key("text");
+    out.string(item.text);
+    out.end_object();
+}
+
+void write(JsonWriter& out, const SubcktRow& row) {
+    out.begin_object();
+    out.key("name");
+    out.string(row.name);
+    out.key("ports");
+    out.number(row.ports);
+    out.key("devices");
+    out.number(row.devices);
+    out.key("x_lines");
+    write_count(out, row.has_x_lines, row.x_lines);
+    out.key("copies");
+    write_count(out, row.has_copies, row.copies);
+    out.key("copies_note");
+    write_note(out, row.copies_note);
+    out.key("loc");
+    write(out, row.loc);
+    out.end_object();
+}
+
+void write(JsonWriter& out, const InstanceRef& ref) {
+    out.begin_object();
+    out.key("parent");
+    out.string(ref.parent);
+    out.key("instance");
+    out.string(ref.instance);
+    out.key("loc");
+    write(out, ref.loc);
+    out.key("overrides");
+    write(out, ref.overrides);
+    out.key("m");
+    if (ref.has_m) {
+        out.string(ref.m);
+    } else {
+        out.null();
+    }
+    out.key("copies");
+    write_count(out, ref.has_copies, ref.copies);
+    out.key("caveats");
+    write(out, ref.caveats);
+    out.end_object();
+}
+
 // `{"error": {"kind": kind, "message": message, "suggestions": [...]}}`
 std::string error_json(const char* kind, const std::string& message,
                        const std::vector<std::string>& suggestions) {
@@ -132,7 +209,18 @@ std::string error_json(const char* kind, const std::string& message,
     return out.take();
 }
 
+// A page of a list as the whole answer
+template <class T>
+std::string page_json(const Paged<T>& page) {
+    JsonWriter out;
+    write(out, page);
+    return out.take();
+}
+
 } // namespace
+
+std::string to_json(const Paged<SubcktRow>& answer) { return page_json(answer); }
+std::string to_json(const Paged<InstanceRef>& answer) { return page_json(answer); }
 
 std::string to_json(const SubcktText& answer) {
     JsonWriter out;

@@ -52,6 +52,21 @@ bool bad_argument(QueryError& error, std::string message) {
     return false;
 }
 
+bool read_subckt_sort(std::string_view text, SubcktSort& sort, QueryError& error) {
+    const std::string name = ascii_lower(trim_end(trim_start(text)));
+    if (name == "name") {
+        sort = SubcktSort::Name;
+    } else if (name == "copies") {
+        sort = SubcktSort::Copies;
+    } else if (name == "devices") {
+        sort = SubcktSort::Devices;
+    } else {
+        return bad_argument(error, "sort `" + std::string(text) +
+                                       "` is not one of `name`, `copies`, `devices`");
+    }
+    return true;
+}
+
 bool page_range(std::size_t total, const Page& page, PageRange& range, QueryError& error) {
     std::size_t offset = 0;
     if (page.has_cursor && !read_offset(page.cursor, offset)) {

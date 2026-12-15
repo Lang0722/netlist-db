@@ -31,7 +31,7 @@ ASK = os.path.join(ROOT, "target/release/examples/ask")
 SPICE_QUERY = cpp_tool("spice_query")
 
 # The queries that the C++ engine has.
-PORTED = {"load", "subckt_text"}
+PORTED = {"load", "list_subckts", "subckt_text", "instances_of"}
 
 # The decks that include a DSPF file: its lines are read by part 2.6 of
 # the move.

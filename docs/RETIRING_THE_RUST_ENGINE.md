@@ -245,8 +245,25 @@ Progress of part 2.1:
   the 452 decks. The script prints what it does not compare yet: the
   queries that the C++ engine does not have, and the 3 decks with a DSPF
   file.
-- [ ] `hier`, then `list_subckts`, `subckt_info`, `instances_of`,
-  `summary`, `diagnostics`.
+- [x] The unit tests of the Rust lowering (`cpp/tests/lower_tests.cc`,
+  44 tests). Three assertions wait for the check of the `.connect`
+  statements: they are named at the top of the file.
+- [x] `hier`, the analysis of the hierarchy (`cpp/src/query/hier.h`,
+  `cpp/src/query/hier/`): the nodes and their copies, the call cycles,
+  the expanded totals, and its diagnostics (call cycles, unresolved `X`
+  lines, port counts, `m`, duplicate element names, the budget), with the
+  tests of the Rust module (`cpp/tests/hier_tests.cc`). `list_subckts`
+  and `instances_of` read it: 8,200 answers of `load`, `list_subckts`,
+  `subckt_text` and `instances_of` are the same on the 452 decks.
+  Measured on the deck of `gen_big.py` (1,000 subckts, 10,000 `X`
+  lines), whole process, load only: Rust 0.127 s and 58 MB, C++ 0.127 s
+  and 54 MB; on a deck of 30 MB: Rust 0.441 s and 145 MB, C++ 0.415 s and
+  132 MB. `list_subckts` on the first deck: 0.347 ms (Rust 0.351 ms).
+- [ ] The check of the forms that are read but not supported (Rust
+  `rejects`), which closes the diagnostics of the load. It needs the
+  `.connect` outcome (`netkey/connect`), `rcl` and the names that an
+  expression reads. Then `diagnostics`, `summary` and `subckt_info`,
+  whose answers hold those diagnostics.
 
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules

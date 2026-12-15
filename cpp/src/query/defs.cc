@@ -15,8 +15,7 @@ using std::string_view;
 DefId def_in(const Database& db, DefId scope, string_view name) {
     Sym sym;
     if (!db.names.find(trim_end(trim_start(name)), sym)) return kNoDef;
-    auto found = db.def_index.find(def_key(scope, sym));
-    return found == db.def_index.end() ? kNoDef : found->second;
+    return db.def_named(scope, sym);
 }
 
 // The active definition that the qualified name `rest` names below
@@ -39,10 +38,10 @@ DefLookup find_plain_def(const Database& db, string_view name) {
     DefLookup result;
     Sym sym;
     if (!db.names.find(name, sym)) return result;
-    auto top = db.def_index.find(def_key(kRoot, sym));
-    if (top != db.def_index.end()) {
+    DefId top = db.def_named(kRoot, sym);
+    if (top != kNoDef) {
         result.kind = DefLookup::Kind::Found;
-        result.def = top->second;
+        result.def = top;
         return result;
     }
     std::vector<DefId> nested;

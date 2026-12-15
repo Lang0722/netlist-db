@@ -561,17 +561,11 @@ std::string Lowering::loc_text(LocIdx loc) const {
 }
 
 void Lowering::report(Level level, const char* code, std::string message) {
-    Diag d;
-    d.level = level;
-    d.code = code;
-    d.message = std::move(message);
-    db_.diags.push_back(std::move(d));
+    db_.diags.push_back(diag(level, code, std::move(message)));
 }
 
 void Lowering::report(Level level, const char* code, std::string message, LocIdx loc) {
-    report(level, code, std::move(message));
-    db_.diags.back().has_loc = true;
-    db_.diags.back().loc = loc;
+    db_.diags.push_back(diag(level, code, std::move(message), loc));
 }
 
 ParamDef Lowering::key_value(const KeyValue& param, const Place& at) {

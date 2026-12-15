@@ -21,6 +21,17 @@ std::string file_line(std::string_view path, std::uint32_t line);
 Loc loc_of(const Database& db, LocIdx loc);
 std::string loc_text(const Database& db, LocIdx loc);
 
+// The text `text` on one line, as answers show it: without the `+` at the
+// start of its lines, its `$` comments and its `*` comment lines, except
+// inside quotes (see `one_line`). A text right after a `'` (the text of a
+// quoted value, kept without its quotes) starts inside quotes.
+std::string span_text(const Database& db, TextRef text);
+
+// The value of the parameter `p` for answers: its text (`span_text`),
+// else its number, else nothing. With its name: `name_text`.
+std::string param_shown(const Database& db, const ParamDef& p);
+NameText name_text(const Database& db, const ParamDef& p);
+
 // `one` when `count` is 1, else `many`
 const char* plural(std::size_t count, const char* one, const char* many);
 

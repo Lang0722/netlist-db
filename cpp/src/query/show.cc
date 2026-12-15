@@ -2,6 +2,9 @@
 
 #include <algorithm>
 
+#include "query/text.h"
+#include "text/number_text.h"
+
 namespace spice::query {
 
 std::string file_line(std::string_view path, std::uint32_t line) {
@@ -15,6 +18,21 @@ Loc loc_of(const Database& db, LocIdx loc) { return Loc{db.files[loc.file].path,
 
 std::string loc_text(const Database& db, LocIdx loc) {
     return file_line(db.files[loc.file].path, loc.line);
+}
+
+std::string span_text(const Database& db, TextRef text) {
+    const std::string& file = db.files[text.file].text;
+    const bool quoted = text.start > 0 && file[text.start - 1] == '\'';
+    return one_line(db.text(text), quoted);
+}
+
+std::string param_shown(const Database& db, const ParamDef& p) {
+    if (p.has_text) return span_text(db, p.text);
+    return p.has_num ? plain_text(p.num) : std::string();
+}
+
+NameText name_text(const Database& db, const ParamDef& p) {
+    return NameText{std::string(db.name(p.name)), param_shown(db, p)};
 }
 
 const char* plural(std::size_t count, const char* one, const char* many) {

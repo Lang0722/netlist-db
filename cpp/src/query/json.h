@@ -44,6 +44,8 @@ class JsonWriter {
     bool needs_comma_ = false;
 };
 
+std::string to_json(const Paged<SubcktRow>& answer);
+std::string to_json(const Paged<InstanceRef>& answer);
 std::string to_json(const SubcktText& answer);
 std::string to_json(const QueryError& error);
 std::string to_json(const LoadError& error);

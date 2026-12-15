@@ -5,6 +5,7 @@
 #include <system_error>
 
 #include "deck/paths.h"
+#include "query/hier/analyze.h"
 #include "query/lower/lowering.h"
 
 namespace spice::query {
@@ -75,6 +76,18 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     Lowering lowering(deck, db);
     if (!lowering.run(options, error)) return false;
     db.distinct_files = distinct_files(db.files, deck);
+
+    LoadFacts facts;
+    facts.protected_regions = lowering.protected_regions();
+    for (const Diag& d : db.diags) {
+        if (d.level == Level::Error) ++facts.errors;
+    }
+    Hier hier;
+    std::vector<Diag> diags;
+    analyze(db, facts, hier, diags);
+    db.hier = std::move(hier);
+    db.diags.insert(db.diags.end(), std::make_move_iterator(diags.begin()),
+                    std::make_move_iterator(diags.end()));
     return true;
 }
 
