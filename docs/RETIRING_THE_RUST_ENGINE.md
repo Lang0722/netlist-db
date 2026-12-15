@@ -1,0 +1,284 @@
+# Retiring the Rust engine
+
+The plan to make the C++ code (`cpp/`) the only engine of this repository,
+and Rust the front ends on top of it. It says where we are, where we end,
+and the steps between, each with the test that must pass before the next
+one starts.
+
+The rule of the whole plan: **no feature and no speed is lost at any
+step.** A step that cannot show that does not land.
+
+## Where we end
+
+| Part | Language | What it does |
+| --- | --- | --- |
+| `cpp/` | C++ | The engine: parser, netlist, parameters, models, hierarchy, the queries (with DSPF), the index of a file for the editor, the flat circuit. One C header for the other languages. |
+| `query/` (`netlist-query`) | Rust | The binding: the same typed API as today (`Netlist::load`, the twelve queries), each call answered by the engine. |
+| `lsp/` (`netlist-lsp`) | Rust | The language server: the protocol, the open documents, the texts of hovers and hints. Asks the binding for everything about a deck. |
+| `pybind/`, `mcp_server/` | Rust, Python | As today, on the binding. |
+
+Removed at the end: `src/` (the Rust parser, `eval`, `models`), `expr/`,
+`macros/`, and the engine modules of `query/src/`.
+
+## Where we are
+
+Measured on this branch, on the 4-core development VM.
+
+**The Rust side** (lines with tests):
+
+| Code | Lines | Tests |
+| --- | --- | --- |
+| `src/` parser, `eval`, `models` | 28,900 | 299 |
+| `expr/` | 2,300 | 51 |
+| `query/src/` engine | 30,700 | 98 inside, 265 on the public API |
+| `lsp/src/` | 7,100 | 59 |
+
+**The C++ side** (12,500 lines of `cpp/src`): parser, netlist, parameters,
+model selection, flat circuit. Against the Rust tools on the 455 decks of
+the repository: 1365 parse dumps, 455 value lists and 910 model lists are
+the same, none differs. Against HSPICE on the 260 decks of `golden/cases`:
+the flat circuit is the same but for 15 decks, each listed with its reason
+in `cpp/tests/golden.py`.
+
+**Who reads the Rust engine:**
+
+- `netlist-query` reads the parse tree of `netlist-db` in `lower` (every
+  statement type and nearly every field), the parser options
+  (`SupplyText`, `LibOverride`, `TitleLine`), the include limits, and the
+  bin and option rules of `models`. It has its own parameter engine.
+- `netlist-lsp` reads the parse tree itself for its index (symbols,
+  definitions, references, pins, folding, diagnostics), and asks
+  `netlist-query` for values (`resolve_param`, `resolve_element`,
+  `instances_of`).
+- `pybind` uses only the public API of `netlist-query`; the MCP server
+  only the binding.
+- The examples `dump_parse`, `dump_eval`, `model_select` (the Rust side of
+  `cpp/tests/parity.py`), `scripts/` that run `model_select` and
+  `resolve_model`, and `src/sim_output` (no user in the repository).
+
+**What the C++ side lacks for these readers:**
+
+1. Text from memory in place of a file (`SupplyText`): the editor's open
+   documents, and an included DSPF without its parasitic lines.
+2. Public forms of a few helpers that are internal today: `decode_text`,
+   the include limits, the nesting limit, `canonical_command`, the names of
+   the positional parameters, the bin and option rules.
+3. Data in a diagnostic beyond kind, place and message (the path and
+   section of a missing `.lib` section, the line of a lone CR, ...).
+4. The query engine, the index for the editor, a C API. None exists.
+5. The eight `func_sticky` decks: the Rust query engine gives the HSPICE
+   answer, the C++ evaluator does not yet.
+
+**Known differences between the two parsers** (`cpp/NOTES.md`): a missing
+file included twice is reported on every include line in C++, on one of
+them in Rust (which one depends on thread timing); a file reached under two
+spellings is named by the first include line in C++, by thread timing in
+Rust. In both, C++ is the one that gives the same result on every run, and
+the plan keeps the C++ behaviour. The fuzz run over the decks of the Rust
+tests (`fuzz.py literals`) differs on 7 of 24,619 decks, all of the first
+kind.
+
+## The boundary
+
+One boundary, between the engine and everything else: a C header with a
+handle and text answers.
+
+```c
+spice_deck* spice_load(const spice_load_options* options, char** error);
+void        spice_free(spice_deck* deck);
+
+/* Each query returns its answer as JSON text, freed with spice_free_text. */
+char* spice_summary(const spice_deck* deck);
+char* spice_resolve_param(const spice_deck* deck, const char* scope_path, const char* name);
+/* ... one function for each query ... */
+```
+
+Why this shape:
+
+- **The answers are already this contract.** Every answer type of
+  `netlist-query` is serialized to JSON today for Python and the MCP
+  server. The engine writes that JSON; the Rust binding reads it back into
+  the same types. No answer type is declared twice by hand in C.
+- **The parse tree does not cross.** A boundary that carried the tree
+  would be as large as the tree (dozens of types). Each reader of the tree
+  moves to the engine side instead.
+- **No new dependency.** The binding compiles `cpp/src` with the `cc`
+  crate (vendored) from its `build.rs`; `cmake` stays the build for C++
+  work. Both take every `.cc` file under `cpp/src`, so there is no second
+  list of files.
+
+Inside the engine there is **one parameter engine**. Rust has two (`eval`
+of `netlist-db` for the model selector, `params` of `netlist-query` for
+the queries), a debt that `docs/ARCHITECTURE.md` records. The port does not
+copy it: the rules that `params` measured on HSPICE go into `cpp/src/eval`,
+and the selector, the flat circuit and the queries all use it. This also
+closes the eight `func_sticky` differences of the flat circuit.
+
+## How a step is checked
+
+Two engines exist during the migration, and they are compared, not
+trusted:
+
+- **The answer comparison.** A Rust tool asks the Rust engine every
+  question about a deck (every subckt, every element path, every
+  parameter, every net, every page) and prints each question with its
+  answer. The C++ tool `spice_query` answers the same questions. A script
+  compares them on every deck of the repository, as `parity.py` does for
+  the parse today. A query is done when no deck differs. Decks that need a
+  later step (DSPF) are listed in the script with the step that removes
+  them; the list ends empty.
+- **The tests of the public API** (`query/tests/`, 265 tests, with the
+  HSPICE goldens) and the end-to-end tests of the server
+  (`lsp/tests/session.rs`) are not edited by the migration. They pass
+  before a flip on Rust and after it on C++.
+- **The tests inside the Rust modules** (98 in `query/src`, 299 in `src`)
+  go with their modules. Before a module is deleted, each of its tests is
+  either covered by a test of the public API or rewritten as a C++ test;
+  the commit that deletes the module says which.
+- **Speed and memory.** The gate `query/tests/perf.rs` keeps its bounds,
+  and the numbers below must not get worse on the same machine, the two
+  engines measured in turn.
+
+| Measure (today, Rust) | Value |
+| --- | --- |
+| Load of the `gen_big.py` deck | 0.141 s |
+| `list_subckts` / `resolve_element` / `net_info` | 0.35 ms / 1.0 ms / 0.30 ms |
+| Peak memory: base, 10x instances, 111x instances | 62 MB, 70 MB, 80 MB |
+| DSPF included, 8 and 80 parasitics a net | 93 MB, 101 MB |
+| DSPF back-annotated, 8 and 80 parasitics a net | 77 MB, 88 MB |
+| Physical view of a net of 200,000 parasitics | 0.52 s |
+| Parse of the 30 MB deck (`cpp/NOTES.md`, not measured again) | Rust 0.19 s, C++ 0.14 s |
+
+**No product is ever half moved.** While the query engine is ported, the
+Rust crates do not change: a `Netlist` that asked C++ for some answers and
+Rust for others would load the deck twice. Each reader flips in one commit,
+when everything it uses is ready.
+
+## The steps
+
+Each step lists what it adds, what it lets us delete, and its gate.
+
+### Step 0. Guard rails (done)
+
+- `netlist-check` and the hierarchy walk made for it are removed.
+- CI builds `cpp/`, runs its tests and runs `parity.py`.
+- The baselines above are measured.
+
+### Step 1. The parser serves every reader
+
+What the C++ parser lacks for the readers that will sit on it (list
+above, items 1 to 3): text from memory, the public helpers, the data of a
+diagnostic.
+
+Gate: unit tests for each; `parity.py` and the kept outputs unchanged;
+the parse bench not slower.
+
+### Step 2. The query engine in C++
+
+The engine of `query/src/` moves in the order of its layers. Each part
+ends with its queries equal to the Rust ones in the answer comparison.
+
+| Part | Rust modules it replaces (lines) | Queries that become equal |
+| --- | --- | --- |
+| 2.1 The load and the hierarchy | `lower` 3,200, `rejects` 630, `rcl` 820, `text` 630, `model` 940, `intern`, `names`, `defs`, `hier` 2,800, `subckts` 570, `overview` | `summary`, `diagnostics`, `list_subckts`, `subckt_info`, `subckt_text`, `instances_of` |
+| 2.2 Instance paths | `paths` 1,900, `element_info`, `show` | `element_info` |
+| 2.3 Parameters | `params` 4,900 (without `cards`), `expr/` 2,300, `other_runs` | `resolve_param`, `resolve_element` |
+| 2.4 Model cards | `params/cards`, `params/bins` | `resolve_model` |
+| 2.5 Nets | `nets` 1,400, `netkey` 950, `connect_notes` | `net_info`, `trace_net` |
+| 2.6 DSPF | `dspf` 5,900 | the DSPF decks in every query; the physical view |
+
+The C++ engine reads the netlist that `build_netlist` already gives
+(levels, statements in order). It does not get a second copy of the deck
+in another form, as `lower` makes in Rust: where the queries need a fact
+that the netlist does not hold, the netlist gets it.
+
+Part 2.3 is where the two Rust parameter engines become one in C++. It
+starts by listing every rule where `params` and the C++ `eval` differ
+(the goldens of `query/tests/golden` are that list), and the model
+selector and the flat circuit are measured again after it.
+
+Gate of the step: the answer comparison has no difference and no deck
+left out; the C++ unit tests hold what the tests inside the Rust modules
+held; `spice_query` meets the numbers of the table.
+
+### Step 3. `netlist-query` becomes the binding
+
+- The C API over the queries.
+- `query/src` keeps `api` (the answer types, which gain `Deserialize`)
+  and its public functions; each now calls the engine. Everything else
+  of `query/src` is deleted.
+- `pybind` hands the engine's JSON to Python as it is.
+
+Gate: `query/tests/` passes unedited (but `selector_agree.rs`, which
+compares the two Rust engines and has no subject left: its decks join
+the C++ tests of the selector); the Python and MCP tests pass; the perf
+gate passes with the numbers of the table.
+
+Deleted: nearly all of `query/src` (27,000 lines, and the tests inside
+them). `expr/` goes in step 5, with the parser that also uses it.
+
+### Step 4. The language server asks the engine
+
+The server reads the Rust parse tree today to build its index. The index
+moves to the engine, and the server asks by position: the symbols of a
+file, the definition and the references of the name at a place, the pins
+of a line, the folds, the diagnostics. The answers are small, so the
+boundary stays small. The other way, sending the parse tree to Rust,
+would carry every instance of a file across the boundary on every edit.
+
+Stays in Rust: the protocol, the documents, cancellation, the texts of
+hovers and inlay hints, the `split` command.
+
+Gate: `lsp/tests/session.rs` (30 end-to-end tests) passes unedited; the
+time from an edit to the diagnostics on the 30 MB deck is not longer than
+before.
+
+### Step 5. Delete the Rust engine
+
+When nothing reads it:
+
+- The kept outputs replace the comparisons with Rust: `expected.py`
+  already keeps the C++ outputs of every deck; the answers of step 2 and
+  the dumps of the decks of the Rust tests are kept the same way first.
+- `src/`, `expr/`, `macros/` and the Rust examples are deleted;
+  `parity.py` and the Rust side of the fuzz scripts go with them. The
+  scripts that run `model_select` and `resolve_model` run `spice_models`
+  and `spice_query`.
+- `docs/ARCHITECTURE.md` and the README describe the new layout.
+
+Gate: CI green; every script of `scripts/` and `golden/tools` that named
+a Rust tool runs.
+
+This step is not started without a word from the owner: see the first
+decision below.
+
+### After. What the swap is for
+
+The circuit checks (the replacement of CCK) need the topology of the whole
+design. It belongs in the engine, beside the hierarchy of step 2, with a
+Rust tool on top as a front end. It is not part of this plan.
+
+## Decisions for the owner
+
+1. **The crate `netlist-db` on crates.io.** Step 5 removes its Rust API
+   (the parser, `eval`, `models`). Either the crate ends at its last
+   version, or the name moves to the binding. Until this is decided,
+   step 5 waits; steps 1 to 4 do not depend on it.
+2. **`src/sim_output`** (readers of `.mt0`, `.mc0`, `.sw0`; 440 lines; no
+   user in the repository). It uses the error types of the Rust parser.
+   Drop it, or keep it as a small crate of its own.
+3. **The index of the editor in the engine** (step 4), as recommended
+   above, or the parse tree sent to Rust.
+4. **The two include differences** (a missing file included twice; a file
+   under two spellings): the plan keeps the C++ behaviour, which does not
+   depend on thread timing. The Rust tests that pin the other behaviour,
+   if any, change with a note.
+
+## Progress
+
+- [x] Step 0. Guard rails
+- [ ] Step 1. The parser serves every reader
+- [ ] Step 2. The query engine in C++ (2.1 to 2.6)
+- [ ] Step 3. `netlist-query` becomes the binding
+- [ ] Step 4. The language server asks the engine
+- [ ] Step 5. Delete the Rust engine

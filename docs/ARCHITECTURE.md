@@ -5,6 +5,11 @@ flows from a netlist file to an answer, the rules a change must keep, and the
 design debts that are known. Each crate root and each module has a `//!` doc
 that states its one job; this file says how they fit together.
 
+The Rust engine described here (`netlist-db`, `netlist-expr`, and the engine
+inside `netlist-query`) is being replaced by the C++ code of `cpp/`:
+[RETIRING_THE_RUST_ENGINE.md](RETIRING_THE_RUST_ENGINE.md) is the plan and
+its progress.
+
 ## The crates
 
 | Crate | Path | What it is | Depends on |
