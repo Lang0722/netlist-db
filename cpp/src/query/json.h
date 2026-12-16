@@ -5,7 +5,8 @@
 // answers.h, under the same names. A list in pages is `{"items": [...],
 // "total": n, "next_cursor": "..."}`, with `null` for the cursor of the
 // last page. An error is `{"error": {"kind": ..., "message": ...,
-// "suggestions": [...]}}`.
+// "suggestions": [...]}}`; the error of a name that was not found also
+// has `what` (what was looked for) and `name` (the name asked).
 #pragma once
 
 #include <cstdint>
@@ -61,5 +62,8 @@ std::string to_json(const NetInfo& answer);
 std::string to_json(const NetTrace& answer);
 std::string to_json(const QueryError& error);
 std::string to_json(const LoadError& error);
+// The error of the kind `internal`: a bug of the engine, which `what`
+// describes
+std::string internal_error_json(std::string_view what);
 
 } // namespace spice::query

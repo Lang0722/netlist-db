@@ -24,6 +24,12 @@ struct LoadOptions {
     std::string top;
     std::vector<LibOverride> lib_overrides; // another corner
     TitleLine title_line = TitleLine::Auto; // how line 1 of the top file is read
+    // The texts that the caller gives in place of files (`SupplyText` in
+    // spice/parser.h): an editor gives the text of its open documents, so
+    // that the answers are those of the text on the screen. Empty: every
+    // file is read from the disk. The top file must be on the disk, and a
+    // `.lib` section and an included DSPF are always read from it.
+    SupplyText texts;
 };
 
 // A deck that cannot be loaded

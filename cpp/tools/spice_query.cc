@@ -26,9 +26,9 @@
 // `load` answers `{"ok": true}`, or the error of the load; after a load
 // that failed, every question gets that error.
 //
-// This is the tool of the Rust engine, `query/examples/ask.rs`:
-// `tests/answers.py` asks both the same questions and compares the
-// answers.
+// The tool asks through the C header of the engine (spice/query.h), as
+// the bindings do. The Rust tool `query/examples/ask.rs` reads the same
+// questions: `tests/answers.py` asks both and compares the answers.
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -37,18 +37,13 @@
 #include <string_view>
 #include <vector>
 
-#include "query/element_info.h"
+#include "query/answers.h"
 #include "query/json.h"
-#include "query/load.h"
-#include "query/nets/net_info.h"
-#include "query/nets/trace_net.h"
-#include "query/overview.h"
-#include "query/params/resolve_element.h"
-#include "query/params/resolve_model.h"
-#include "query/params/resolve_param.h"
-#include "query/subckts.h"
+#include "spice/query.h"
 
-using namespace spice::query;
+using spice::query::bad_argument;
+using spice::query::QueryError;
+using spice::query::to_json;
 using std::string;
 using std::string_view;
 
@@ -65,8 +60,14 @@ std::vector<string_view> fields_of(string_view line) {
     }
 }
 
+// The field `field` as an argument
+spice_str arg(string_view field) { return {field.data(), field.size()}; }
+
+// The field `field` as an argument that an empty field leaves out
+spice_str optional(string_view field) { return field.empty() ? spice_str{} : arg(field); }
+
 // Sets `page` to the page that the fields `limit` and `cursor` ask for.
-bool read_page(string_view limit, string_view cursor, Page& page, QueryError& error) {
+bool read_page(string_view limit, string_view cursor, spice_page& page, QueryError& error) {
     page.limit = 0;
     if (limit.empty()) return bad_argument(error, "limit `` is not a number");
     for (char c : limit) {
@@ -75,8 +76,7 @@ bool read_page(string_view limit, string_view cursor, Page& page, QueryError& er
         }
         page.limit = page.limit * 10 + static_cast<std::size_t>(c - '0');
     }
-    page.has_cursor = !cursor.empty();
-    page.cursor = string(cursor);
+    page.cursor = optional(cursor);
     return true;
 }
 
@@ -96,116 +96,76 @@ bool read_depth(string_view text, std::uint32_t& depth, QueryError& error) {
 }
 
 // The names of `list`, which has a `,` between them
-std::vector<string> names_of(string_view list) {
-    std::vector<string> names;
+std::vector<spice_str> names_of(string_view list) {
+    std::vector<spice_str> names;
     while (!list.empty()) {
         const std::size_t comma = std::min(list.find(','), list.size());
-        if (comma > 0) names.emplace_back(list.substr(0, comma));
+        if (comma > 0) names.push_back(arg(list.substr(0, comma)));
         list.remove_prefix(std::min(comma + 1, list.size()));
     }
     return names;
 }
 
-// The answer to the question `line` about `db`, as JSON
-string answer(const Database& db, string_view line) {
-    std::vector<string_view> fields = fields_of(line);
-    string_view query = fields[0];
+// The text `json` that the engine gave, which is freed
+string taken(char* json) {
+    string text = json == nullptr ? "" : json;
+    spice_free_text(json);
+    return text;
+}
+
+// The answer to the question `line` about `deck`, as JSON
+string answer(const spice_deck* deck, string_view line) {
+    const std::vector<string_view> fields = fields_of(line);
+    const string_view query = fields[0];
+    const std::size_t count = fields.size();
     QueryError error;
-    Page page;
-    if (query == "load" && fields.size() == 1) return "{\"ok\":true}";
-    if (query == "summary" && fields.size() == 1) return to_json(summary(db));
-    if (query == "diagnostics" && fields.size() == 4) {
-        LevelFilter filter;
-        Paged<DiagnosticRow> items;
-        if ((fields[1].empty() || read_level(fields[1], filter, error)) &&
-            read_page(fields[2], fields[3], page, error) &&
-            diagnostics(db, filter, page, items, error)) {
-            return to_json(items);
-        }
-        return to_json(error);
-    }
-    if (query == "list_subckts" && fields.size() == 5) {
-        SubcktSort sort;
-        Paged<SubcktRow> rows;
-        if (read_subckt_sort(fields[2], sort, error) &&
-            read_page(fields[3], fields[4], page, error) &&
-            list_subckts(db, fields[1], sort, page, rows, error)) {
-            return to_json(rows);
-        }
-        return to_json(error);
-    }
-    if (query == "instances_of" && fields.size() == 4) {
-        Paged<InstanceRef> lines;
-        if (read_page(fields[2], fields[3], page, error) &&
-            instances_of(db, fields[1], page, lines, error)) {
-            return to_json(lines);
-        }
-        return to_json(error);
-    }
-    if (query == "subckt_info" && fields.size() == 4) {
-        SubcktInfo info;
-        if (read_page(fields[2], fields[3], page, error) &&
-            subckt_info(db, fields[1], page, info, error)) {
-            return to_json(info);
-        }
-        return to_json(error);
-    }
-    if (query == "subckt_text" && fields.size() == 4) {
-        SubcktText text;
-        if (read_page(fields[2], fields[3], page, error) &&
-            subckt_text(db, fields[1], page, text, error)) {
-            return to_json(text);
-        }
-        return to_json(error);
-    }
-    if (query == "element_info" && fields.size() == 2) {
-        ElementInfo info;
-        return element_info(db, fields[1], info, error) ? to_json(info) : to_json(error);
-    }
-    if (query == "resolve_param" && fields.size() == 3) {
-        Resolved value;
-        return resolve_param(db, fields[1], fields[2], value, error) ? to_json(value)
-                                                                     : to_json(error);
-    }
-    if (query == "resolve_element" && fields.size() == 2) {
-        ElementParams params;
-        return resolve_element(db, fields[1], params, error) ? to_json(params) : to_json(error);
-    }
-    if (query == "resolve_model" && fields.size() == 5) {
-        ModelParams params;
-        if (read_page(fields[3], fields[4], page, error) &&
-            resolve_model(db, fields[1], names_of(fields[2]), page, params, error)) {
-            return to_json(params);
-        }
-        return to_json(error);
-    }
-    if (query == "net_info" && fields.size() == 6) {
-        NetView view;
-        NetInfo info;
-        if (read_net_view(fields[3], view, error) &&
-            read_page(fields[4], fields[5], page, error) &&
-            net_info(db, fields[1], fields[2], view, page, info, error)) {
-            return to_json(info);
-        }
-        return to_json(error);
-    }
-    if (query == "trace_net" && fields.size() == 7) {
+    spice_page page{};
+    char* json = nullptr;
+    if (query == "load" && count == 1) return "{\"ok\":true}";
+    if (query == "summary" && count == 1) {
+        spice_summary(deck, &json);
+    } else if (query == "diagnostics" && count == 4) {
+        if (!read_page(fields[2], fields[3], page, error)) return to_json(error);
+        spice_diagnostics(deck, optional(fields[1]), page, &json);
+    } else if (query == "list_subckts" && count == 5) {
+        if (!read_page(fields[3], fields[4], page, error)) return to_json(error);
+        spice_list_subckts(deck, arg(fields[1]), arg(fields[2]), page, &json);
+    } else if (query == "subckt_info" && count == 4) {
+        if (!read_page(fields[2], fields[3], page, error)) return to_json(error);
+        spice_subckt_info(deck, arg(fields[1]), page, &json);
+    } else if (query == "subckt_text" && count == 4) {
+        if (!read_page(fields[2], fields[3], page, error)) return to_json(error);
+        spice_subckt_text(deck, arg(fields[1]), page, &json);
+    } else if (query == "instances_of" && count == 4) {
+        if (!read_page(fields[2], fields[3], page, error)) return to_json(error);
+        spice_instances_of(deck, arg(fields[1]), page, &json);
+    } else if (query == "element_info" && count == 2) {
+        spice_element_info(deck, arg(fields[1]), &json);
+    } else if (query == "resolve_param" && count == 3) {
+        spice_resolve_param(deck, arg(fields[1]), arg(fields[2]), &json);
+    } else if (query == "resolve_element" && count == 2) {
+        spice_resolve_element(deck, arg(fields[1]), &json);
+    } else if (query == "resolve_model" && count == 5) {
+        if (!read_page(fields[3], fields[4], page, error)) return to_json(error);
+        const std::vector<spice_str> names = names_of(fields[2]);
+        spice_resolve_model(deck, arg(fields[1]), names.data(), names.size(), page, &json);
+    } else if (query == "net_info" && count == 6) {
+        if (!read_page(fields[4], fields[5], page, error)) return to_json(error);
+        spice_net_info(deck, arg(fields[1]), arg(fields[2]), arg(fields[3]), page, &json);
+    } else if (query == "trace_net" && count == 7) {
         std::uint32_t depth = 0;
-        TraceDir direction;
-        NetTrace trace;
-        if (read_depth(fields[4], depth, error) && read_trace_dir(fields[3], direction, error) &&
-            read_page(fields[5], fields[6], page, error) &&
-            trace_net(db, fields[1], fields[2], direction, depth, page, trace, error)) {
-            return to_json(trace);
+        if (!read_depth(fields[4], depth, error) ||
+            !read_page(fields[5], fields[6], page, error)) {
+            return to_json(error);
         }
+        spice_trace_net(deck, arg(fields[1]), arg(fields[2]), arg(fields[3]), depth, page, &json);
+    } else {
+        string question(line);
+        std::replace(question.begin(), question.end(), '\t', ' ');
+        bad_argument(error, "`" + question + "` is not a question");
         return to_json(error);
     }
-    string question(line);
-    for (char& c : question) {
-        if (c == '\t') c = ' ';
-    }
-    bad_argument(error, "`" + question + "` is not a question");
-    return to_json(error);
+    return taken(json);
 }
 
 } // namespace
@@ -216,23 +176,22 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: spice_query DECK [--top NAME] < QUESTIONS\n");
         return 2;
     }
-    LoadOptions options;
-    options.path = argv[1];
-    if (with_top) {
-        options.has_top = true;
-        options.top = argv[3];
-    }
-    Database db;
-    LoadError load_error;
-    bool loaded = load(options, db, load_error);
+    spice_load_options options{};
+    options.path = arg(argv[1]);
+    options.top = with_top ? arg(argv[3]) : spice_str{};
+    options.title_line = SPICE_TITLE_AUTO;
+    char* load_error = nullptr;
+    spice_deck* deck = spice_load(&options, &load_error);
+    const string failed = deck == nullptr ? taken(load_error) : "";
 
     std::ios::sync_with_stdio(false);
     string line;
     string out;
     while (std::getline(std::cin, line)) {
-        out = loaded ? answer(db, line) : to_json(load_error);
+        out = deck == nullptr ? failed : answer(deck, line);
         out += '\n';
         std::fwrite(out.data(), 1, out.size(), stdout);
     }
+    spice_free_deck(deck);
     return 0;
 }

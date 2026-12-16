@@ -376,10 +376,10 @@ void write_totals(JsonWriter& out, const std::vector<TypeTotal>& totals) {
     out.end_object();
 }
 
-// `{"error": {"kind": kind, "message": message, "suggestions": [...]}}`
-std::string error_json(const char* kind, const std::string& message,
-                       const std::vector<std::string>& suggestions) {
-    JsonWriter out;
+// Opens `{"error": {"kind": kind, "message": message, "suggestions":
+// [...]`: `end_error` closes it.
+void begin_error(JsonWriter& out, const char* kind, const std::string& message,
+                 const std::vector<std::string>& suggestions) {
     out.begin_object();
     out.key("error");
     out.begin_object();
@@ -389,6 +389,9 @@ std::string error_json(const char* kind, const std::string& message,
     out.string(message);
     out.key("suggestions");
     write(out, suggestions);
+}
+
+std::string end_error(JsonWriter& out) {
     out.end_object();
     out.end_object();
     return out.take();
@@ -758,12 +761,27 @@ std::string to_json(const ModelParams& answer) {
 }
 
 std::string to_json(const QueryError& error) {
-    return error_json(kind_name(error.kind), error.message, error.suggestions);
+    JsonWriter out;
+    begin_error(out, kind_name(error.kind), error.message, error.suggestions);
+    if (error.kind == QueryError::Kind::NotFound) {
+        out.key("what");
+        out.string(error.what);
+        out.key("name");
+        out.string(error.name);
+    }
+    return end_error(out);
 }
 
 std::string to_json(const LoadError& error) {
-    const char* kind = error.kind == LoadError::Kind::Io ? "io" : "no_top_level";
-    return error_json(kind, error.message, {});
+    JsonWriter out;
+    begin_error(out, error.kind == LoadError::Kind::Io ? "io" : "no_top_level", error.message, {});
+    return end_error(out);
+}
+
+std::string internal_error_json(std::string_view what) {
+    JsonWriter out;
+    begin_error(out, "internal", "internal error: " + std::string(what), {});
+    return end_error(out);
 }
 
 std::string to_json(const NetInfo& answer) {

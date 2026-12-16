@@ -110,7 +110,8 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     parse.skip_prot = true;
     IncludedReads dspf_reads;
     parse.supply = [&](const string& path, SuppliedText& supplied) {
-        return dspf_reads.supply(path, supplied);
+        return dspf_reads.supply(path, supplied) ||
+               (options.texts && options.texts(path, supplied));
     };
     Deck deck = parse_deck({options.path}, parse);
     if (const Diagnostic* failed = top_io_error(deck)) {

@@ -101,14 +101,24 @@ fn answer(loaded: &Loaded, question: &str) -> Value {
 
 /// The error `e` in the form of the Python binding.
 fn error_json(e: &QueryError) -> Value {
-    let (kind, suggestions) = match e {
-        QueryError::NotFound { suggestions, .. } => ("not_found", suggestions.clone()),
-        QueryError::BadArgument(_) => ("bad_argument", Vec::new()),
-        QueryError::SourceChanged(_) => ("source_changed", Vec::new()),
-        QueryError::SourceUnreadable(_) => ("source_unreadable", Vec::new()),
-        QueryError::OverLimit(_) => ("over_limit", Vec::new()),
+    let message = e.to_string();
+    let kind = match e {
+        QueryError::NotFound {
+            what,
+            name,
+            suggestions,
+        } => {
+            return json!({"error": {
+                "kind": "not_found", "message": message, "suggestions": suggestions,
+                "what": what, "name": name,
+            }});
+        }
+        QueryError::BadArgument(_) => "bad_argument",
+        QueryError::SourceChanged(_) => "source_changed",
+        QueryError::SourceUnreadable(_) => "source_unreadable",
+        QueryError::OverLimit(_) => "over_limit",
     };
-    json!({"error": {"kind": kind, "message": e.to_string(), "suggestions": suggestions}})
+    json!({"error": {"kind": kind, "message": message, "suggestions": []}})
 }
 
 fn bad(message: String) -> QueryError {

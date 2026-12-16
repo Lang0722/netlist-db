@@ -38,7 +38,11 @@ struct QueryError {
     };
     Kind kind = Kind::BadArgument;
     std::string message;
-    std::vector<std::string> suggestions; // NotFound: names that are close
+    // NotFound: what was looked for (`net in `top``), the name that was
+    // asked, and the names that are close. The message says all three.
+    std::string what;
+    std::string name;
+    std::vector<std::string> suggestions;
 };
 
 // The name of a kind in answers: `not_found`, `bad_argument`, ...
