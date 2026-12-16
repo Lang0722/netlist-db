@@ -4,6 +4,7 @@
 
 #include "query/dspf/back_annotated/terminal.h"
 #include "query/netkey.h"
+#include "query/paths/flat.h"
 #include "query/show.h"
 #include "query/text.h"
 

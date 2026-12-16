@@ -51,14 +51,6 @@ struct BelowElement {
     std::uint32_t elem = 0;
 };
 
-// A netlist that a layout tool writes without its instances names a
-// device with its element letter in front of its path (`MXB0/XI0/MN1` for
-// the device `MN1` of `XB0/XI0`). Sets `rest` to `path` (names joined by
-// `divider`) without that letter. False when the path holds no divider,
-// or when its first letter is not the first letter of its last name.
-bool without_device_letter(std::string_view path, std::string_view divider,
-                           std::string_view& rest);
-
 // The instances below one scope that the paths of a file name
 class PathsBelow {
   public:

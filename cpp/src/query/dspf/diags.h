@@ -1,7 +1,8 @@
 // The diagnostics of the DSPF files: of a back-annotated one, the names
 // that do not fit the netlist (`fit_diags`: one for each file and reason,
 // with the counts and the first few names, each with why it does not
-// resolve), and the blocks too large to hold.
+// resolve); of an included one, the R and C lines of its blocks that are
+// devices; of both, the blocks too large to hold.
 #pragma once
 
 #include <cstddef>
@@ -46,9 +47,14 @@ struct FitPlace {
 // in the order of `Reason`.
 void fit_diags(const NameFit& fit, const FitPlace& place, std::vector<Diag>& diags);
 
-// Adds the warning of the blocks among `nets` that were too large to
-// hold, when there are some; it is on the line `loc`.
-void too_large_diag(const std::vector<DspfNet>& nets, LocIdx loc, std::vector<Diag>& diags);
+// Adds the warning of the blocks `big`, which were too large to hold
+// (`DspfNet::unchecked`), when there are some; it is on the line `loc`.
+void too_large_diag(const std::vector<const DspfNet*>& big, LocIdx loc, std::vector<Diag>& diags);
+
+// Adds the warning of the `count` R and C lines in the blocks of an
+// included DSPF that are devices, when there are some; `first` is the
+// first one.
+void stray_diag(std::size_t count, LocIdx first, std::vector<Diag>& diags);
 
 // Adds the warning of the blocks `unmatched` (their names) among the
 // `blocks` blocks of the file of `place`, when there are some.

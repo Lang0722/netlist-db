@@ -37,6 +37,10 @@ NameText name_text(const Database& db, const ParamDef& p) {
 
 std::string ticked(std::string_view text) { return "`" + std::string(text) + "`"; }
 
+std::string instance_at(std::string_view path) {
+    return path.empty() ? "the top level" : ticked(path);
+}
+
 const char* plural(std::size_t count, const char* one, const char* many) {
     return count == 1 ? one : many;
 }

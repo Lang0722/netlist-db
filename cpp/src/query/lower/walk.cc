@@ -127,10 +127,14 @@ string_view first_word(string_view line) {
 // --------------------------------------------------------------- the run
 
 Lowering::Lowering(Deck& deck, Database& db)
-    : deck_(deck), db_(db), visited_(deck.files.size(), false), limits_(total_text(deck)) {
+    : deck_(deck),
+      db_(db),
+      visited_(deck.files.size(), false),
+      limits_(total_text(deck)),
+      file_defs_(deck.files.size()) {
     std::size_t text_size = total_text(deck);
     db_.files.reserve(deck.files.size());
-    for (auto& file : deck.files) db_.files.push_back(File{file->path, std::move(file->text)});
+    for (auto& file : deck.files) db_.files.push_back(File{file->path, std::move(file->text), {}});
     db_.names = Interner(kBuiltinNames);
     // An estimate of one new name for each 48 bytes of text. It only sizes
     // the table of names at the start: a low estimate costs a regrowth,
@@ -144,6 +148,7 @@ bool Lowering::run(const LoadOptions& options, LoadError& error) {
     start_root(top);
     visited_[top] = true;
     reading_.push_back(top);
+    file_defs_[top].push_back(kRoot);
     non_utf8(top);
     scope(deck_.files[top]->root, Place{top, kRoot, 0, true});
     reading_.pop_back();
@@ -174,7 +179,7 @@ bool Lowering::run(const LoadOptions& options, LoadError& error) {
 void Lowering::start_root(std::uint32_t top) {
     Def root;
     root.name = db_.names.intern("");
-    root.loc = LocIdx{top, 1};
+    root.loc = loc(top, 1);
     root.text.file = top;
     db_.defs.push_back(std::move(root));
     def_sites_.push_back(site_);
@@ -183,7 +188,7 @@ void Lowering::start_root(std::uint32_t top) {
         string_view line = text_of(db_.files[top].text, file.title_info.line);
         report(Level::Info, "title_line",
                file.title_info.message + ". Line: `" + shorten(trim_end(trim_start(line))) + "`",
-               LocIdx{top, 1});
+               loc(top, 1));
     }
 }
 
@@ -198,7 +203,7 @@ void Lowering::report_after_end(std::uint32_t top) {
                    : " lines after `.end` were not read: they do";
     message += " not join this deck, as in HSPICE. A second deck after `.end` (HSPICE runs it "
                "as a second job) is not loaded";
-    report(Level::Info, "after_end", std::move(message), LocIdx{top, file.after_end.line});
+    report(Level::Info, "after_end", std::move(message), loc(top, file.after_end.line));
 }
 
 // Warns about each `.lib` override that matched no `.lib` call.
@@ -396,7 +401,7 @@ void Lowering::non_utf8(std::uint32_t file) {
                "\" has bytes that are not UTF-8 (the first that was read is on this line): each "
                "one was read as a private character, one for each byte value, and the "
                "statements were kept",
-           LocIdx{file, line});
+           loc(file, line));
 }
 
 // Starts an `.alter` block: the statements after its line belong to it.
@@ -498,7 +503,7 @@ void Lowering::subckt(const Subckt& subckt, const Place& at) {
     d.alter = alter_;
     d.text = TextRef{at.file, static_cast<std::uint32_t>(subckt.text.start),
                      static_cast<std::uint32_t>(subckt.text.end())};
-    d.text_line = subckt.text.line;
+    d.text_line = loc(at, subckt.text.line).line;
     d.ports.reserve(subckt.ports.size());
     for (Span port : subckt.ports) d.ports.push_back(intern(port, at));
     d.defaults.reserve(subckt.params.size());

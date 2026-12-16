@@ -106,6 +106,9 @@ enum class Want : std::uint8_t {
 // more than one instance or element gets a full name on the path, the
 // walk has a caveat. With no element, the error comes from the first
 // instance with the longest full name.
+//
+// A path that names nothing as written is read through the levels that
+// an included DSPF flattens, when the deck has one (flat.h).
 bool walk(const Database& db, std::string_view path, Want want, Walk& walked, QueryError& error);
 
 // Whether the name of an X line of the deck holds a `.`. Only then can

@@ -17,6 +17,13 @@ bool add_to(uint64_t& total, uint64_t a) {
     return total >= a;
 }
 
+// Adds `a * b` to `total`. False when the product or the sum is more than
+// 2^64.
+bool add_product(uint64_t& total, uint64_t a, uint64_t b) {
+    if (a != 0 && b > UINT64_MAX / a) return false;
+    return add_to(total, a * b);
+}
+
 // ------------------------------------------------------------- the copies
 
 // Sets the copies of each node of `s`: 1 for the root node, and for each
@@ -122,16 +129,25 @@ std::size_t device_type(const Element& e) {
 }
 
 // Sets the totals of the expanded hierarchy of `db`, where every copy is
-// a count: the devices by type, and the instances. False when a total is
-// more than 2^64.
+// a count: the devices by type, the instances, and the parasitic R and C
+// of the included DSPF files. False when a total is more than 2^64.
 bool expanded_totals(const Database& db, Hier& hier) {
     uint64_t totals[kDeviceTypes] = {};
     std::string_view names[kDeviceTypes];
     uint64_t instances = 0;
+    uint64_t capacitors = 0;
+    uint64_t resistors = 0;
     for (std::size_t i = 0; i < db.defs.size(); ++i) {
         const uint64_t copies = hier.defs[i].copies.count;
         if (copies == 0) continue;
         if (i != kRoot.index && !add_to(instances, copies)) return false;
+        if (i < db.parasitic_counts.size()) {
+            const dspf::RcCounts& counts = db.parasitic_counts[i];
+            if (!add_product(capacitors, counts.capacitors, copies) ||
+                !add_product(resistors, counts.resistors, copies)) {
+                return false;
+            }
+        }
         if (hier.defs[i].devices == 0) continue;
         for (const Element& e : db.defs[i].elements) {
             if (e.alter != 0 || e.kind == ElemKind::Instance) continue;
@@ -150,6 +166,8 @@ bool expanded_totals(const Database& db, Hier& hier) {
     }
     std::sort(hier.expanded_devices.begin(), hier.expanded_devices.end(),
               [](const TypeTotal& a, const TypeTotal& b) { return a.type < b.type; });
+    if (capacitors > 0) hier.expanded_parasitics.push_back({"capacitor", capacitors});
+    if (resistors > 0) hier.expanded_parasitics.push_back({"resistor", resistors});
     return true;
 }
 

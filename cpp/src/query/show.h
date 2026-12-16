@@ -35,6 +35,10 @@ NameText name_text(const Database& db, const ParamDef& p);
 // `text` between backticks, as a message names a word of the deck
 std::string ticked(std::string_view text);
 
+// An instance path as answers name it: `the top level` for the root (an
+// empty path), else the path between backticks
+std::string instance_at(std::string_view path);
+
 // `one` when `count` is 1, else `many`
 const char* plural(std::size_t count, const char* one, const char* many);
 

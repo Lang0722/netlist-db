@@ -319,6 +319,7 @@ bool subckt_info(const Database& db, string_view name, const Page& page, SubcktI
     answer.copies = row.copies;
     answer.copies_note = row.copies_note;
     answer.caveats = info_caveats(db, id);
+    answer.has_parasitics = dspf::def_parasitics(db, id, answer.parasitics);
     answer.connects = connect_statements(db, id);
     return true;
 }

@@ -110,8 +110,13 @@ Parasitics block_parasitics(const BackAnnotatedDspf& dspf, std::uint32_t block) 
 
 bool net_parasitics(const Database& db, std::string_view path, DefId def, std::uint32_t key,
                     Parasitics& parasitics) {
+    std::uint32_t block = 0;
+    for (const IncludedDspf& dspf : db.included_dspf) {
+        if (dspf.def != def || !dspf.blocks.by_name.find(key, block)) continue;
+        parasitics = block_parasitics(dspf.blocks, block);
+        return true;
+    }
     for (const BackAnnotatedDspf& dspf : db.sim_dspf) {
-        std::uint32_t block = 0;
         if (!dspf.target.matches(path, def) || !dspf.blocks.by_name.find(key, block)) continue;
         parasitics = block_parasitics(dspf, block);
         return true;
@@ -119,8 +124,23 @@ bool net_parasitics(const Database& db, std::string_view path, DefId def, std::u
     return false;
 }
 
+bool def_parasitics(const Database& db, DefId def, DefParasitics& parasitics) {
+    const IncludedDspf* dspf = included_dspf(db, def);
+    if (dspf == nullptr) return false;
+    const RcCounts counts = dspf->blocks.counts();
+    parasitics.nets = dspf->blocks.nets.size();
+    parasitics.resistors = counts.resistors;
+    parasitics.capacitors = counts.capacitors;
+    return true;
+}
+
 std::vector<DspfFile> dspf_files(const Database& db) {
     std::vector<DspfFile> files;
+    for (const IncludedDspf& dspf : db.included_dspf) {
+        DspfFile row = summary_row(db, dspf.blocks, dspf.def);
+        row.mode = "included";
+        files.push_back(std::move(row));
+    }
     for (const BackAnnotatedDspf& dspf : db.sim_dspf) {
         DspfFile row = summary_row(db, dspf.blocks, dspf.target.def);
         row.mode = "sim_dspf";

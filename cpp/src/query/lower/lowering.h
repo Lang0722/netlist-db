@@ -121,6 +121,9 @@ class Lowering {
 
     // The number of `.prot` regions that were reported
     std::size_t protected_regions() const { return protected_regions_; }
+    // By file: the definitions that its top-level lines were lowered into
+    // (one for each place that includes it)
+    const std::vector<std::vector<DefId>>& file_defs() const { return file_defs_; }
 
   private:
     // ----------------------------------------------------------- walk.cc
@@ -218,7 +221,13 @@ class Lowering {
     std::string_view text(Span span, const Place& at) const { return text_of(text(at), span); }
     Sym intern(Span span, const Place& at) { return db_.names.intern(text(span, at)); }
     Def& def(const Place& at) { return db_.def(at.def); }
-    static LocIdx loc(const Place& at, std::uint32_t line) { return {at.file, line}; }
+    // The line `line` of the text of the file `file`, as a line of the
+    // file: every place that the lowering makes is made here, so a text
+    // that left lines out (an included DSPF) names the lines of its file.
+    LocIdx loc(std::uint32_t file, std::uint32_t line) const {
+        return {file, db_.files[file].lines.file_line(line)};
+    }
+    LocIdx loc(const Place& at, std::uint32_t line) const { return loc(at.file, line); }
     std::string loc_text(LocIdx loc) const;
     void report(Level level, const char* code, std::string message);
     void report(Level level, const char* code, std::string message, LocIdx loc);
@@ -237,6 +246,7 @@ class Lowering {
     std::vector<bool> visited_;          // by file: its diagnostics were reported
     std::vector<std::uint32_t> reading_; // the files being read, the top file first
     IncludeLimits limits_;
+    std::vector<std::vector<DefId>> file_defs_; // see `file_defs`
     std::vector<IncludeSite> sites_;        // each read of an included file
     std::uint32_t site_ = kTopFile;         // the read of the file being lowered
     std::vector<std::uint32_t> def_sites_;  // by definition: the read that gave it

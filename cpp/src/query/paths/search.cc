@@ -14,7 +14,7 @@
 
 #include "query/names.h"
 #include "query/paths/elem_names.h"
-#include "query/paths/walk.h"
+#include "query/paths/flat.h"
 #include "query/show.h"
 #include "text/chars.h"
 
@@ -478,7 +478,8 @@ bool Search::no_element(QueryError& error) const {
 
 } // namespace
 
-bool walk(const Database& db, string_view path, Want want, Walk& walked, QueryError& error) {
+bool walk_literal(const Database& db, string_view path, Want want, Walk& walked,
+                  QueryError& error) {
     DefId root = kRoot;
     switch (db.root.kind) {
     case Root::Kind::TopLevel: break;

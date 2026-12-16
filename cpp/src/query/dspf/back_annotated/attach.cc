@@ -216,7 +216,11 @@ bool back_annotate(const Database& db, const SimDspfOption& option, const Scoped
     const FitPlace place{option.file, option.loc, scope_name};
     unmatched_diag(fit.unmatched, sink.nets.size(), place, diags);
     fit_diags(fit, place, diags);
-    too_large_diag(sink.nets, option.loc, diags);
+    std::vector<const DspfNet*> big;
+    for (const DspfNet& net : sink.nets) {
+        if (net.unchecked) big.push_back(&net);
+    }
+    too_large_diag(big, option.loc, diags);
 
     dspf.blocks = DspfBlocks(option.file, std::move(source), std::move(sink.nets));
     dspf.scope = option.scope;

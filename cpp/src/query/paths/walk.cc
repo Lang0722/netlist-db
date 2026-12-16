@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "query/paths/flat.h"
+
 namespace spice::query {
 
 ElemAt Walk::element() const {
@@ -27,6 +29,12 @@ std::vector<Walk::Line> Walk::lines() const {
     for (std::size_t k = 1; k < levels.size(); ++k) lines.push_back({levels[k].x, levels[k].def()});
     if (end != End::Root) lines.push_back({element(), binding()});
     return lines;
+}
+
+bool walk(const Database& db, std::string_view path, Want want, Walk& walked, QueryError& error) {
+    if (walk_literal(db, path, want, walked, error)) return true;
+    // (the error of the path as written stays when no other reading names an element)
+    return !db.flattened.empty() && walk_flattened(db, path, want, walked);
 }
 
 bool has_dotted_instances(const Database& db) {

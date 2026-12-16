@@ -17,6 +17,7 @@
 #include "query/load.h"
 #include "query/netkey.h"
 #include "query/paths/below.h"
+#include "query/paths/flat.h"
 #include "query/paths/caveats.h"
 #include "query/paths/elem_names.h"
 #include "query/paths/walk.h"

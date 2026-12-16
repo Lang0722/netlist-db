@@ -28,7 +28,12 @@ Parasitics block_parasitics(const BackAnnotatedDspf& dspf, std::uint32_t block);
 bool net_parasitics(const Database& db, std::string_view path, DefId def, std::uint32_t key,
                     Parasitics& parasitics);
 
-// The DSPF files, for `Summary::dspf`
+// Sets `parasitics` to the parasitics of the included DSPF of the
+// definition `def`. False when it has none.
+bool def_parasitics(const Database& db, DefId def, DefParasitics& parasitics);
+
+// The DSPF files, for `Summary::dspf`: the included ones, then those of
+// `.option sim_dspf`
 std::vector<DspfFile> dspf_files(const Database& db);
 
 // The caveats of the definition `def` for `subckt_info`: each

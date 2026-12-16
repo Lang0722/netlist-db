@@ -67,9 +67,11 @@ bool applies(const Database& db, const ConnectDef& connect) {
     return connect.alter == 0 && maybe_taken(db, connect);
 }
 
-// The keys of the nodes that the statements of `def` name and that `def`
-// uses: see `connect_unions`. Linear in the pins of the definition.
-std::unordered_set<uint32_t> used_keys(const Database& db, const Def& def) {
+// The keys of the nodes that the statements of `id` name and that the
+// definition uses: see `connect_unions`. Linear in the pins of the
+// definition.
+std::unordered_set<uint32_t> used_keys(const Database& db, DefId id) {
+    const Def& def = db.def(id);
     std::unordered_set<uint32_t> named;
     for (const ConnectDef& connect : def.connects) {
         if (!applies(db, connect)) continue;
@@ -86,6 +88,14 @@ std::unordered_set<uint32_t> used_keys(const Database& db, const Def& def) {
     for (const Element& e : def.elements) {
         if (e.alter != 0) continue;
         for (Sym pin : def.pins_of(e)) use(pin);
+    }
+    if (const dspf::IncludedDspf* dspf = dspf::included_dspf(db, id)) {
+        std::uint32_t block = 0;
+        for (const uint32_t key : named) {
+            if (dspf->by_node.find(key, block) || dspf->blocks.by_name.find(key, block)) {
+                used.insert(key);
+            }
+        }
     }
     return used;
 }
@@ -168,7 +178,7 @@ std::unordered_map<std::uint32_t, ConnectUnion> connect_unions(const Database& d
     for (uint32_t i = 0; i < db.defs.size(); ++i) {
         const Def& def = db.defs[i];
         if (def.connects.empty()) continue;
-        const std::unordered_set<uint32_t> used = used_keys(db, def);
+        const std::unordered_set<uint32_t> used = used_keys(db, DefId{i});
         auto is_used = [&](uint32_t key) { return used.count(key) != 0; };
         unions.emplace(i, join_connects(db, def, is_used));
     }

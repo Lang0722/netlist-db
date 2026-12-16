@@ -2,11 +2,14 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <mutex>
 #include <system_error>
+#include <utility>
 
 #include "deck/paths.h"
 #include "query/connect.h"
 #include "query/dspf/back_annotated/attach.h"
+#include "query/dspf/included/attach.h"
 #include "query/hier/analyze.h"
 #include "query/lower/lowering.h"
 #include "query/params/cond.h"
@@ -51,6 +54,46 @@ std::size_t distinct_files(const std::vector<File>& files, const Deck& deck) {
     return static_cast<std::size_t>(std::unique(paths.begin(), paths.end()) - paths.begin());
 }
 
+// The included DSPF files that the parser got without their parasitic
+// lines (`dspf::read_included`), by path. The parser asks on its threads,
+// several at once.
+class IncludedReads {
+  public:
+    // `ParseOptions::supply`: the text of a file that is a DSPF. The
+    // parser reads any other file itself.
+    bool supply(const string& path, SuppliedText& supplied) {
+        if (!dspf::is_dspf_file(path)) return false;
+        dspf::IncludedRead read;
+        if (dspf::read_included(path, supplied.text, read, supplied.error)) {
+            const std::lock_guard<std::mutex> held(lock_);
+            reads_.emplace_back(path, std::move(read));
+        }
+        return true;
+    }
+
+    // The reads, each with its file of `deck`, in the order of the files.
+    // The line map of each goes to its file of `files`.
+    std::vector<dspf::IncludedFile> by_file(const Deck& deck, std::vector<File>& files) {
+        std::vector<dspf::IncludedFile> included;
+        for (auto& [path, read] : reads_) {
+            const auto file = std::find_if(deck.files.begin(), deck.files.end(), [&](auto& f) {
+                return f->section.empty() && f->path == path;
+            });
+            if (file == deck.files.end()) continue;
+            const auto index = static_cast<std::uint32_t>(file - deck.files.begin());
+            files[index].lines = std::move(read.lines);
+            included.push_back({index, std::move(read)});
+        }
+        std::stable_sort(included.begin(), included.end(),
+                         [](const auto& a, const auto& b) { return a.file < b.file; });
+        return included;
+    }
+
+  private:
+    std::mutex lock_;
+    std::vector<std::pair<string, dspf::IncludedRead>> reads_;
+};
+
 } // namespace
 
 bool load(const LoadOptions& options, Database& db, LoadError& error) {
@@ -65,6 +108,10 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     parse.lib_overrides = options.lib_overrides;
     // the load reports a `.prot` region, and reads none of it
     parse.skip_prot = true;
+    IncludedReads dspf_reads;
+    parse.supply = [&](const string& path, SuppliedText& supplied) {
+        return dspf_reads.supply(path, supplied);
+    };
     Deck deck = parse_deck({options.path}, parse);
     if (const Diagnostic* failed = top_io_error(deck)) {
         return io_error(error, "cannot read " + shown + ": " + failed->message);
@@ -77,8 +124,13 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     }
 
     Lowering lowering(deck, db);
+    std::vector<dspf::IncludedFile> included = dspf_reads.by_file(deck, db.files);
     if (!lowering.run(options, error)) return false;
     db.distinct_files = distinct_files(db.files, deck);
+    // (before the `.connect` outcomes and the hierarchy analysis: the
+    // nodes of the blocks are nodes of the netlist, and their parasitics
+    // are not devices)
+    dspf::attach_included(db, std::move(included), lowering.file_defs(), db.diags);
 
     db.if_taken = branches_taken(db);
     db.connect_unions = connect_unions(db);

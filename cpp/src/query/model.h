@@ -30,8 +30,10 @@
 #include "query/ids.h"
 #include "query/interner.h"
 #include "query/lazy.h"
+#include "query/line_map.h"
 #include "query/net_index.h"
 #include "query/paths/elem_names.h"
+#include "query/paths/flattened.h"
 #include "query/rows.h"
 
 namespace spice::query {
@@ -40,7 +42,12 @@ namespace spice::query {
 // those of the whole file).
 struct File {
     std::string path; // as the parser opened it
-    std::string text; // the whole file, or the body of the section
+    // The whole file, or the body of the section. Of an included DSPF:
+    // the file without its parasitic lines (dspf/files.h).
+    std::string text;
+    // The line of the file of each line of `text`, for a text that left
+    // lines out
+    LineMap lines;
 };
 
 // The level of a diagnostic
@@ -404,8 +411,15 @@ struct Database {
     std::vector<LocIdx> missing_ends;
     // The hierarchy: the bindings of the X lines and the copies (hier.h)
     Hier hier;
+    // The DSPF files that the deck includes, each as the netlist of one
+    // definition, in the order of the load (dspf/files.h)
+    std::vector<dspf::IncludedDspf> included_dspf;
+    // By definition: the numbers of the parasitic R and C of its included
+    // DSPF files. Empty when the deck includes none.
+    std::vector<dspf::RcCounts> parasitic_counts;
+    // The definitions whose netlist is an included DSPF (paths/flat.h)
+    std::vector<Flattened> flattened;
     // The DSPF files of `.option sim_dspf`, in the order of the options
-    // (dspf/files.h)
     std::vector<dspf::BackAnnotatedDspf> sim_dspf;
     // The elements of each definition by name, made on the first walk of
     // an instance path through the definition (paths/elem_names.h)

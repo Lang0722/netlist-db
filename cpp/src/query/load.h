@@ -1,5 +1,8 @@
-// The load of a deck: parse it, lower the parse tree into the model of
-// the queries (lower/), and analyse the hierarchy.
+// The load of a deck: parse it (the parser gets each included DSPF
+// without its parasitic lines, dspf/included/read.h), lower the parse
+// tree into the model of the queries (lower/), attach the blocks of the
+// included DSPF files, analyse the hierarchy, and attach the `.option
+// sim_dspf` files.
 #pragma once
 
 #include <string>

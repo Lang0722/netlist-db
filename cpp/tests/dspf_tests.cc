@@ -29,6 +29,7 @@ namespace fs = std::filesystem;
 using namespace spice::query::dspf;
 using spice::query::Diag;
 using spice::query::ElemKind;
+using spice::query::NameSet;
 using std::string;
 using std::string_view;
 

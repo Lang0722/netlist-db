@@ -140,10 +140,11 @@ ConnectUnion join_connects(const Database& db, const Def& def,
                            const std::function<bool(std::uint32_t)>& used);
 
 // The outcome of each definition of `db` that has `.connect` statements,
-// by the index of the definition. A node is used when it is a port or a
-// node of an element line of the first run (an X line too); ground is
-// always used (HSPICE was not asked about a definition with no element on
-// ground).
+// by the index of the definition. A node is used when it is a port, a
+// node of an element line of the first run (an X line too), or a node of
+// a block of the included DSPF of the definition (whose parasitic lines
+// HSPICE reads as element lines); ground is always used (HSPICE was not
+// asked about a definition with no element on ground).
 std::unordered_map<std::uint32_t, ConnectUnion> connect_unions(const Database& db);
 
 // What the `.connect` statements of the definition `def` do, or null when

@@ -52,6 +52,7 @@ void Lowering::read_included(std::uint32_t file, const Include& line, const Plac
     site_ = static_cast<std::uint32_t>(sites_.size());
     sites_.push_back(IncludeSite{loc(at, line.pos.line), outer});
     reading_.push_back(file);
+    file_defs_[file].push_back(at.def);
     if (first_visit) non_utf8(file);
     scope(deck_.files[file]->root, Place{file, at.def, at.depth, first_visit});
     reading_.pop_back();

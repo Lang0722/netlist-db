@@ -9,17 +9,6 @@ namespace spice::query {
 
 using std::string_view;
 
-bool without_device_letter(string_view path, string_view divider, string_view& rest) {
-    const std::size_t cut = path.rfind(divider);
-    if (cut == string_view::npos) return false;
-    const string_view last = path.substr(cut + divider.size());
-    const char letter = ascii_lower(path[0]);
-    const bool is_letter = letter >= 'a' && letter <= 'z';
-    if (!is_letter || last.empty() || ascii_lower(last[0]) != letter) return false;
-    rest = path.substr(1);
-    return true;
-}
-
 PathsBelow::PathsBelow(const Database& db, BindScope scope, std::string divider)
     : db_(db), divider_(std::move(divider)) {
     levels_.push_back(Below{std::move(scope), ""});

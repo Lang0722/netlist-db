@@ -4,7 +4,10 @@
 // A DSPF comes into a deck in one of two ways:
 // 1. Included (golden `dspf_included`): the DSPF is the deck, or a file
 //    of it, read as netlist text (HSPICE reads its `*|` lines as
-//    comments).
+//    comments). A file with a `*|DSPF` line in its first 50 lines is read
+//    as a stream by the load, which gives the parser the file without
+//    the R and C lines of its `*|NET` blocks that are parasitics: they
+//    are not devices, and the model does not hold them (included/).
 // 2. `.option sim_dspf="[scope] file"` (golden `dspf_backannot`): the
 //    pre-layout netlist gives the nets, and only the `*|NET` blocks of the
 //    file are read, to give parasitics to the nets of the scope
@@ -15,7 +18,15 @@
 // The load holds, of each file, its blocks (`DspfBlocks`): of each block
 // what format/source.h says (`DspfNet`), not its lines. So the memory
 // follows the blocks, not the parasitic lines. The format itself, and the
-// two passes that read a file, are in format/.
+// two passes that read a file, are in format/. A block of an included
+// file belongs to every definition that its lines were lowered into (a
+// file included in two definitions gives its blocks to both).
+//
+// The answers that need the lines of a block of an included file read
+// them again from the file (reread.h): the physical view of a net, a node
+// or an element that only parasitic lines name, and the text of a
+// definition from a DSPF. Each read checks that the file is the one that
+// the load read.
 //
 // The names of a `.option sim_dspf` file below its scope
 // (back_annotated/names.h). HSPICE P-2019.06 ran the decks of the kit
@@ -44,12 +55,20 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #include "query/dspf/fit.h"
 #include "query/dspf/format/source.h"
 #include "query/flat_map.h"
 #include "query/ids.h"
+
+namespace spice::query {
+
+// model.h, which keeps the files, includes this file.
+struct Database;
+
+} // namespace spice::query
 
 namespace spice::query::dspf {
 
@@ -76,6 +95,34 @@ struct DspfBlocks {
     // The numbers of its parasitic R and C
     RcCounts counts() const;
 };
+
+// A DSPF that the deck includes, as the netlist of one definition: the
+// blocks of the definition there
+struct IncludedDspf {
+    DspfBlocks blocks;
+    DefId def;
+    std::uint32_t file = 0; // its index in `Database::files`
+    // By the net key of each node of a block that the deck has: the index
+    // in `blocks.nets` of the first block that names it
+    FlatMap by_node;
+    // By the net key of each node that more than one block holds: the
+    // blocks after the first, in order (few: the nodes of a block are its
+    // own; a node that `.connect` names leads to all its blocks,
+    // logical.h)
+    std::unordered_map<std::uint32_t, std::vector<std::uint32_t>> later_blocks;
+
+    IncludedDspf(DspfBlocks blocks, DefId def, std::uint32_t file);
+};
+
+// The included DSPF of the definition `def`: the first one in the order
+// of the load; null when it has none. The rule of a definition with more
+// than one: the nets of the definition are those of its first DSPF (the
+// block of a node, and what `.connect` joins: logical.h; the levels that
+// it flattens), and the reads of the parasitic lines read every DSPF of
+// the definition (reread.h), so a parasitic line of a later file on a
+// node of the net is listed, and the block of a node is looked for in
+// the first file only.
+const IncludedDspf* included_dspf(const Database& db, DefId def);
 
 // The scopes whose nets get the parasitics of a back-annotated DSPF
 struct Target {

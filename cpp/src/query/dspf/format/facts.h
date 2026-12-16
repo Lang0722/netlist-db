@@ -13,28 +13,9 @@
 #include "query/dspf/format/lines.h"
 #include "query/dspf/format/syntax.h"
 #include "query/flat_map.h"
-#include "query/interner.h"
+#include "query/name_set.h"
 
 namespace spice::query::dspf {
-
-// Names, in any letter case: a name is in the set or it is not.
-class NameSet {
-  public:
-    void add(std::string_view name) { names_.intern(name); }
-    bool has(std::string_view name) const {
-        Sym found;
-        return names_.find(name, found);
-    }
-    std::size_t size() const { return names_.size(); }
-    // The name `index` (from 0, in the order they were added), in the
-    // spelling it was added with
-    std::string_view name(std::size_t index) const {
-        return names_.name(Sym{static_cast<std::uint32_t>(index)});
-    }
-
-  private:
-    Interner names_;
-};
 
 // What every block of a file is classified with: read by `read_facts`
 // before the blocks.

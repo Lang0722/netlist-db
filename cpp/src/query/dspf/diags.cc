@@ -90,16 +90,11 @@ void fit_diags(const NameFit& fit, const FitPlace& place, std::vector<Diag>& dia
     }
 }
 
-void too_large_diag(const std::vector<DspfNet>& nets, LocIdx loc, std::vector<Diag>& diags) {
-    std::vector<const DspfNet*> big;
-    std::uint64_t past = 0;
-    for (const DspfNet& net : nets) {
-        if (!net.unchecked) continue;
-        big.push_back(&net);
-        past += net.records_past_limit;
-    }
+void too_large_diag(const std::vector<const DspfNet*>& big, LocIdx loc, std::vector<Diag>& diags) {
     const std::size_t n = big.size();
     if (n == 0) return;
+    std::uint64_t past = 0;
+    for (const DspfNet* net : big) past += net->records_past_limit;
     const string shown = first_names(n, [&](std::size_t k) { return ticked(big[k]->name); });
     string message = to_string(n) + " `*|NET` block" + plural(n, "", "s") + " of this DSPF " +
                      plural(n, "is", "are") + " larger than the " +
@@ -114,6 +109,19 @@ void too_large_diag(const std::vector<DspfNet>& nets, LocIdx loc, std::vector<Di
         message += past_limit_records(static_cast<std::uint32_t>(past < most ? past : most), n);
     }
     diags.push_back(diag(Level::Warning, "dspf_block_too_large", std::move(message), loc));
+}
+
+void stray_diag(std::size_t count, LocIdx first, std::vector<Diag>& diags) {
+    if (count == 0) return;
+    diags.push_back(diag(Level::Warning, "dspf_device_in_block",
+                         to_string(count) + " R or C line" + plural(count, "", "s") +
+                             " after a `*|NET` block of this DSPF " + plural(count, "does", "do") +
+                             " not connect to the nodes of the block: " +
+                             plural(count, "it is", "they are") + " read as " +
+                             plural(count, "a device", "devices") +
+                             " of the netlist, not as parasitics (an instance section with no "
+                             "`* Instance Section` line before it)",
+                         first));
 }
 
 void unmatched_diag(const std::vector<string>& unmatched, std::size_t blocks,
