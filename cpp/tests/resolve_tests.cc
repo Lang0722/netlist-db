@@ -1,6 +1,7 @@
-// Tests of the queries `resolve_param` and `resolve_element`: the scope
-// that a path names, the parameters that a line has, the values that
-// HSPICE measured on golden decks, and the caveats of a value.
+// Tests of the queries `resolve_param`, `resolve_element` and
+// `resolve_model`: the scope that a path names, the parameters that a line
+// has, the values that HSPICE measured on golden decks, the caveats of a
+// value, the card and the bin of an element, and the items of a card.
 //
 // The answers on every deck of the repository are compared with those of
 // the Rust engine (see answers.py).
@@ -14,6 +15,7 @@
 #include "check.h"
 #include "query/load.h"
 #include "query/params/resolve_element.h"
+#include "query/params/resolve_model.h"
 #include "query/params/resolve_param.h"
 
 namespace {
@@ -101,14 +103,38 @@ QueryError element_error(const Database& db, string_view path) {
     return error;
 }
 
-// The parameter `name` of `answer` (it must have one); an empty answer
-// when it has none
-Resolved named(const ElementParams& answer, string_view name) {
-    for (const Resolved& param : answer.params) {
+// The parameter `name` among `params` (there must be one); an empty answer
+// when there is none
+Resolved named(const std::vector<Resolved>& params, string_view name) {
+    for (const Resolved& param : params) {
         if (param.name == name) return param;
     }
     CHECK(false);
     return {};
+}
+Resolved named(const ElementParams& answer, string_view name) {
+    return named(answer.params, name);
+}
+
+// The answer of `resolve_model` for the items `names` of the card, on one
+// page (it must have one)
+ModelParams model(const Database& db, string_view path, const std::vector<string>& names = {}) {
+    ModelParams answer;
+    QueryError error;
+    Page page;
+    page.limit = 1000;
+    CHECK(resolve_model(db, path, names, page, answer, error));
+    return answer;
+}
+
+// The message of the error of `resolve_model` (it must fail with a bad
+// argument)
+string model_error(const Database& db, string_view path) {
+    ModelParams answer;
+    QueryError error;
+    CHECK(!resolve_model(db, path, {}, Page{}, answer, error));
+    CHECK(error.kind == QueryError::Kind::BadArgument);
+    return error.message;
 }
 
 // The value of the R line at `path` (it must have one)
@@ -118,15 +144,16 @@ double r_value(const Database& db, string_view path) {
     return r.value;
 }
 
-// The names of the parameters of `answer`, in order, with a blank between
-string names(const ElementParams& answer) {
+// The names of `params`, in order, with a blank between
+string names(const std::vector<Resolved>& params) {
     string out;
-    for (const Resolved& param : answer.params) {
+    for (const Resolved& param : params) {
         if (!out.empty()) out += ' ';
         out += param.name;
     }
     return out;
 }
+string names(const ElementParams& answer) { return names(answer.params); }
 
 // ---------------------------------------------------------- resolve_param
 
@@ -374,6 +401,154 @@ void test_caveats_of_a_value() {
     CHECK(has_caveat(param(db, "x1", "a").caveats, "`a` is changed by .alter #1"));
 }
 
+// ---------------------------------------------------------- resolve_model
+
+const char* const kCardDeck =
+    "* cards and bins at the top level, and cards inside a cell\n"
+    ".option parhier=local\n"
+    ".param edge=1u vt=0.4\n"
+    ".model nch.1 nmos level=54 lmin=0 lmax='edge' wmin=0 wmax=10u vth0='vt'\n"
+    ".model nch.2 nmos level=54 lmin='edge' lmax=10u wmin=0 wmax=10u vth0=0.5 vth0=0.6\n"
+    ".model pch pmos level=54 vth0=-0.4\n"
+    ".model nolim.1 nmos level=54 lmin=0 lmax=1u\n"
+    ".model rmod r rsh=10\n"
+    ".subckt cell d g s b vt=0.7\n"
+    ".model pch pmos level=54 vth0='-vt'\n"
+    "m1 d g s b pch l=1u w=1u\n"
+    "m2 d g s b nch l=2u w=4u nf=2\n"
+    ".ends\n"
+    "x1 a b c d cell\n"
+    "x2 a b c d cell vt=0.9\n"
+    "m1 a b c d nch l=0.5u w=1u\n"
+    "m2 a b c d nch l=20u w=1u\n"
+    "m3 a b c d nolim l=0.5u w=1u\n"
+    "m4 a b c d pch l=1u w=1u\n"
+    "m5 a b c d nch l=2u w=40u nf=8\n"
+    "m6 a b c d nch l=0 w=1u\n"
+    "r1 a b rmod l=1u w=1u\n"
+    "r2 a b 1k\n"
+    "v1 a 0 1\n";
+
+void test_bin_of_a_mosfet() {
+    const Database db = load_text("bins", kCardDeck);
+
+    // the first bin holds L=0.5u
+    const ModelParams first = model(db, "m1");
+    CHECK(first.kind == "mosfet" && first.model == "nch");
+    CHECK(first.has_card && first.unresolved.empty());
+    CHECK(first.card.name == "nch.1" && first.card.type == "nmos");
+    CHECK(first.card.def == "(top level)" && first.card.scope.empty());
+    CHECK(first.card.loc.line == 4 && first.card.params_total == 6);
+    CHECK(first.has_selection && first.selection.by == "bin");
+    CHECK(first.selection.bins_passed == 0 && first.selection.ranges.size() == 2);
+    const BinRange& length = first.selection.ranges[0];
+    CHECK(length.name == "l" && close(length.value, 0.5e-6));
+    CHECK(length.min == 0 && close(length.max, 1e-6));
+    CHECK(has_caveat(first.caveats, "evaluated where the card is defined"));
+    CHECK(has_caveat(first.caveats, "these are the values written on the card"));
+
+    // the second one holds L=2u; its width is the width of one finger
+    const ModelParams second = model(db, "m5");
+    CHECK(second.card.name == "nch.2" && second.selection.bins_passed == 1);
+    CHECK(second.selection.has_l && close(second.selection.l, 2e-6));
+    CHECK(second.selection.has_w && close(second.selection.w, 40e-6));
+    CHECK(second.selection.has_nf && second.selection.nf == 8);
+    const BinRange& width = second.selection.ranges[1];
+    CHECK(width.name == "w" && close(width.value, 5e-6) && close(width.max, 10e-6));
+}
+
+void test_mosfet_with_no_card() {
+    const Database db = load_text("no_card", kCardDeck);
+
+    const ModelParams outside = model(db, "m2");
+    CHECK(!outside.has_card && outside.params.items.empty() && outside.params.total == 0);
+    CHECK(outside.unresolved == "none of the 2 bins `nch.N` holds L=2e-5, W=1e-6");
+    CHECK(outside.selection.by.empty() && outside.selection.bins_passed == 2);
+
+    const ModelParams no_limits = model(db, "m3");
+    CHECK(contains(no_limits.unresolved, "model `nolim.1` has a `.` in its name"));
+    CHECK(contains(no_limits.unresolved, "HSPICE stops at a bin without them"));
+
+    const ModelParams no_length = model(db, "m6");
+    CHECK(no_length.unresolved == "L=0: HSPICE stops at this size");
+    CHECK(no_length.selection.has_l && no_length.selection.l == 0);
+}
+
+// The nearest card on the instance path is the card, and its items are
+// evaluated in the instance that holds it.
+void test_card_is_looked_up_along_the_path() {
+    const Database db = load_text("card_path", kCardDeck);
+
+    const ModelParams top = model(db, "m4");
+    CHECK(top.selection.by == "exact" && top.card.def == "(top level)");
+    CHECK(named(top.params.items, "vth0").value == -0.4);
+
+    const ModelParams inside = model(db, "x1.m1");
+    CHECK(inside.card.name == "pch" && inside.card.def == "cell" && inside.card.scope == "x1");
+    const Resolved vth0 = named(inside.params.items, "vth0");
+    CHECK(vth0.has_value && vth0.value == -0.7);
+    CHECK(vth0.chain.size() == 2 && vth0.chain[0].kind == StepKind::ModelParam);
+    CHECK(vth0.chain[0].scope == "x1" && vth0.chain[0].text == "-vt");
+    CHECK(vth0.chain[1].kind == StepKind::SubcktDefault);
+    CHECK(named(model(db, "x2.m1").params.items, "vth0").value == -0.9);
+
+    // the cell has no bin of `nch`: the bins of the top level serve it
+    const ModelParams bin = model(db, "x1.m2");
+    CHECK(bin.card.name == "nch.2" && bin.card.scope.empty());
+    CHECK(close(bin.selection.ranges[1].value, 2e-6));
+}
+
+void test_items_of_a_card() {
+    const Database db = load_text("card_items", kCardDeck);
+
+    const ModelParams all = model(db, "m5");
+    CHECK(names(all.params.items) == "level lmin lmax wmin wmax vth0 vth0");
+    CHECK(close(named(all.params.items, "lmin").value, 1e-6));
+    // a key that the card sets twice: the last one counts
+    const Resolved& before = all.params.items[5];
+    const Resolved& last = all.params.items[6];
+    CHECK(!before.has_value);
+    CHECK(contains(before.unresolved, "the card sets `vth0` again, on line 5"));
+    CHECK(last.has_value && last.value == 0.6);
+    CHECK(has_caveat(last.caveats, "the card sets `vth0` 2 times (lines 5, 5)"));
+
+    // the names asked for, in their order; one that the card does not set
+    const ModelParams some = model(db, "m5", {"vth0", " TOX ", "Level", "LEVEL"});
+    CHECK(names(some.params.items) == "vth0 vth0 TOX level");
+    CHECK(some.card.params_total == 7 && some.params.total == 4);
+    const Resolved& missing = some.params.items[2];
+    CHECK(!missing.has_value && missing.chain.empty());
+    CHECK(contains(missing.unresolved, "the card does not set `TOX`"));
+
+    // in pages
+    ModelParams part;
+    QueryError error;
+    Page page;
+    page.limit = 2;
+    page.has_cursor = true;
+    page.cursor = "2";
+    CHECK(resolve_model(db, "m5", {}, page, part, error));
+    CHECK(names(part.params.items) == "lmax wmin");
+    CHECK(part.params.total == 7 && part.params.has_next && part.params.next_cursor == "4");
+    page.cursor = "x";
+    CHECK(!resolve_model(db, "m5", {}, page, part, error));
+    CHECK(error.kind == QueryError::Kind::BadArgument);
+}
+
+void test_element_with_a_model() {
+    const Database db = load_text("with_model", kCardDeck);
+
+    const ModelParams r1 = model(db, "r1");
+    CHECK(r1.kind == "resistor" && r1.model == "rmod" && !r1.has_selection);
+    CHECK(r1.card.name == "rmod" && r1.card.type == "r");
+    CHECK(named(r1.params.items, "rsh").value == 10);
+
+    CHECK(contains(model_error(db, "r2"), "`r2` has no model: a word after the nodes"));
+    CHECK(model_error(db, "v1") == "`v1` is a vsource: it has no model card");
+    CHECK(contains(model_error(db, "x1"), "`x1` is a subckt instance"));
+    CHECK(model_error(db, "") == "the path is empty: it names the root, not an element");
+}
+
 } // namespace
 
 int main() {
@@ -388,5 +563,10 @@ int main() {
     test_source_with_no_dc_value_has_its_value_at_t0();
     test_parameters_of_a_source_with_a_dc_value();
     test_caveats_of_a_value();
+    test_bin_of_a_mosfet();
+    test_mosfet_with_no_card();
+    test_card_is_looked_up_along_the_path();
+    test_items_of_a_card();
+    test_element_with_a_model();
     return test_result("resolve tests");
 }

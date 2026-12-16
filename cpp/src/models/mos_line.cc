@@ -60,11 +60,11 @@ SelectError eval_error(std::string what, EvalError error) {
     return out;
 }
 
-SelectError bad_size(const char* what, double value) {
+SelectError bad_size(const BadSize& bad) {
     SelectError out;
     out.kind = SelectError::Kind::BadSize;
-    out.name = what;
-    out.value = value;
+    out.name = bad.what;
+    out.value = bad.value;
     return out;
 }
 
@@ -213,24 +213,19 @@ bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& o
     if (!value(SizeKey::Wsheet, kNoPlace, found, v)) return false;
     size.wsheet = (found ? v : 0.0) * options.scale;
 
-    // The sizes that HSPICE stops at: L not positive, W or NF negative,
-    // and the multiplier M not positive.
-    if (size.l <= 0.0) {
-        error = bad_size("L", size.l);
-    } else if (size.w < 0.0) {
-        error = bad_size("W", size.w);
-    } else if (size.nf < 0.0) {
-        error = bad_size("NF", size.nf);
-    } else {
-        if (!value(SizeKey::M, -1, found, v)) return false;
-        if (found && v <= 0.0) {
-            error = bad_size("M", v);
-        } else {
-            out = size;
-            return true;
-        }
+    // The sizes that HSPICE stops at, then the multiplier M
+    BadSize bad;
+    if (size.is_bad(bad)) {
+        error = bad_size(bad);
+        return false;
     }
-    return false;
+    if (!value(SizeKey::M, -1, found, v)) return false;
+    if (found && is_bad_multiplier(v, bad)) {
+        error = bad_size(bad);
+        return false;
+    }
+    out = size;
+    return true;
 }
 
 } // namespace spice

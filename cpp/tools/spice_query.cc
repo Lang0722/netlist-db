@@ -19,6 +19,7 @@
 //     element_info    PATH
 //     resolve_param   SCOPE_PATH  NAME
 //     resolve_element PATH
+//     resolve_model   PATH  NAME,NAME...  LIMIT  CURSOR
 //
 // `load` answers `{"ok": true}`, or the error of the load; after a load
 // that failed, every question gets that error.
@@ -26,6 +27,7 @@
 // This is the tool of the Rust engine, `query/examples/ask.rs`, with the
 // queries that the C++ engine has so far: `tests/answers.py` asks both
 // the same questions and compares the answers.
+#include <algorithm>
 #include <cstdio>
 #include <iostream>
 #include <string>
@@ -37,6 +39,7 @@
 #include "query/load.h"
 #include "query/overview.h"
 #include "query/params/resolve_element.h"
+#include "query/params/resolve_model.h"
 #include "query/params/resolve_param.h"
 #include "query/subckts.h"
 
@@ -70,6 +73,17 @@ bool read_page(string_view limit, string_view cursor, Page& page, QueryError& er
     page.has_cursor = !cursor.empty();
     page.cursor = string(cursor);
     return true;
+}
+
+// The names of `list`, which has a `,` between them
+std::vector<string> names_of(string_view list) {
+    std::vector<string> names;
+    while (!list.empty()) {
+        const std::size_t comma = std::min(list.find(','), list.size());
+        if (comma > 0) names.emplace_back(list.substr(0, comma));
+        list.remove_prefix(std::min(comma + 1, list.size()));
+    }
+    return names;
 }
 
 // The answer to the question `line` about `db`, as JSON
@@ -136,6 +150,14 @@ string answer(const Database& db, string_view line) {
     if (query == "resolve_element" && fields.size() == 2) {
         ElementParams params;
         return resolve_element(db, fields[1], params, error) ? to_json(params) : to_json(error);
+    }
+    if (query == "resolve_model" && fields.size() == 5) {
+        ModelParams params;
+        if (read_page(fields[3], fields[4], page, error) &&
+            resolve_model(db, fields[1], names_of(fields[2]), page, params, error)) {
+            return to_json(params);
+        }
+        return to_json(error);
     }
     string question(line);
     for (char& c : question) {

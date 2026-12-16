@@ -22,17 +22,13 @@ const KeyValue* model_param(const Item<Model>& model, string_view key) {
 }
 
 // What the bin `model` limits. False when it does not set the limits of
-// its level: LMIN and LMAX, and WMIN and WMAX; at level 72 (a FinFET), LMIN
-// and LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX.
+// its level (`across_of`); level 72 is the first `level` of the card, a
+// plain number.
 bool bin_across(const Item<Model>& model, Across& out) {
     auto sets = [&](string_view key) { return model_param(model, key) != nullptr; };
     const KeyValue* level = model_param(model, "level");
     bool finfet = level != nullptr && level->value.is_number() && level->value.as_number() == 72.0;
-    if (!sets("lmin") || !sets("lmax")) return false;
-    out.width = !finfet && sets("wmin") && sets("wmax");
-    out.fins = finfet && sets("nfinmin") && sets("nfinmax");
-    out.sheet = finfet && sets("wsheetmin") && sets("wsheetmax");
-    return out.width || out.fins || out.sheet;
+    return across_of(sets, finfet, out);
 }
 
 SelectError missing_limits(const Item<Model>& model) {

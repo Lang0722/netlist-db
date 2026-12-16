@@ -359,9 +359,28 @@ Progress of part 2.3:
   3,000 random decks of element lines (sources with every function,
   `scale=`, TC1 and TC2, `m`, `.option scale`, sweeps, `.alter` blocks;
   793,990 answers, among them wrong paths and wrong names): the same
-  results. 12,600 `resolve_element` queries on a deck of 30 MB, with
-  the load: 1.47 s and 133 MB (Rust: 1.78 s and 145 MB).
+  results. 12,600 `resolve_element` queries on random elements of a
+  deck of 30 MB, with the load: 1.26 s and 133 MB (Rust: 1.69 s and
+  145 MB; the load alone 0.39 s and 0.42 s).
 - [ ] The scope of an instance below a DSPF block waits for part 2.6.
+
+Progress of part 2.4:
+
+- [x] The query `resolve_model` (`cpp/src/query/params/resolve_model.h`,
+  with unit tests in `cpp/tests/resolve_tests.cc`) and the choice of
+  the card of an element (`card_choice.h`). The rules of a bin on
+  numbers are those of the model selector, now in one place
+  (`cpp/src/models/bin_rules.h`). The answer comparison holds its
+  answers: 44,693 answers on the 452 decks are the same. Run once on
+  the 224 decks of the Rust integration tests (28,822 answers) and on
+  4,000 random decks of cards and bins (limits as numbers, texts and
+  quoted numbers, bins without limits, level 72, keys and cards
+  defined twice, cards at several levels of a path, `.alter`, `.if`,
+  `.prot`, the options of the bins; lists of names, pages and wrong
+  cursors; 1,225,196 answers): the same results. 5,883 `resolve_model`
+  queries on random MOSFETs of the deck of 30 MB (bins of 147 items,
+  a page of 50), with the load: 2.30 s and 133 MB (Rust: 4.25 s and
+  145 MB).
 
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules

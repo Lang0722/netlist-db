@@ -413,4 +413,83 @@ struct ElementParams {
     std::vector<std::string> caveats;
 };
 
+// The `.model` card of an element, in `ModelParams::card`
+struct ModelCard {
+    std::string name; // in its first spelling (`nch.1` for a bin)
+    std::string type; // as the card writes it (`nmos`, `r`, ...)
+    // The qualified name of the definition that holds the card (`(top
+    // level)` for the top level)
+    std::string def;
+    // The instance path, in lower case, of the scope where the parameters
+    // of the card are evaluated: the instance of `def` on the path of the
+    // element (written as `ChainStep::scope`)
+    std::string scope;
+    Loc loc;
+    std::size_t params_total = 0; // the `key=value` items of the card
+};
+
+// One range of a bin that holds a MOSFET, in `BinChoice::ranges`
+struct BinRange {
+    // `l` (the length), `w` (the width of one finger, W/NF, unless
+    // `WNFLAG=0` on the line, else `.option wnflag=0`), `nfin` or `wsheet`
+    // (level 72)
+    std::string name;
+    double value = 0; // the size of the MOSFET that the range holds
+    // The limits of the bin (`lmin` and `lmax`, ...), after `.option
+    // scalm` (not the fin counts): `min <= value < max`, where a value at
+    // most 2e-15 (relative) below a limit counts as on it
+    double min = 0;
+    double max = 0;
+};
+
+// How the card of a MOSFET was chosen, in `ModelParams::selection`: as
+// the model selector chooses it (models/selector.h)
+struct BinChoice {
+    // `exact`: a card with the model name of the line; `bin`: the first
+    // bin `name.N` (in the order of the deck) whose ranges hold the
+    // MOSFET; empty when no card was found. Each level of the instance
+    // path is tried, from the one of the MOSFET up to the top level.
+    std::string by;
+    // The length and the width of the MOSFET (`.option defl` and `defw`
+    // when the line has none), times `.option scale`, and its number of
+    // fingers (`NF`, 1 when the line has none). A value that cannot be
+    // computed has none, and neither have the ones after it.
+    bool has_l = false;
+    double l = 0;
+    bool has_w = false;
+    double w = 0;
+    bool has_nf = false;
+    double nf = 0;
+    std::vector<BinRange> ranges; // of the bin, for `by` = `bin`
+    // The bins of the name that do not hold the MOSFET: at the levels
+    // below the one of the card, and before it at its level
+    std::size_t bins_passed = 0;
+};
+
+// The answer of `resolve_model`
+struct ModelParams {
+    std::string path;  // the instance path of the element, in lower case
+    std::string kind;  // `mosfet`, `resistor`, `diode`, ...
+    std::string model; // the model name of the line, as written
+    // The card that the element uses on this path. There is none exactly
+    // when `unresolved` says why: no card of the name on the instance
+    // path, no bin that holds the MOSFET, a bin without its limits, a
+    // size or a limit with no value.
+    bool has_card = false;
+    ModelCard card;
+    std::string unresolved;
+    // For a MOSFET: how its card was chosen (its size, also when no card
+    // was found)
+    bool has_selection = false;
+    BinChoice selection;
+    // The `key=value` items of the card, in the order of the card, each as
+    // written and evaluated where the card is defined, with its chain; or
+    // the items of the names asked for (a name that the card does not set
+    // has no value)
+    Paged<Resolved> params;
+    // What makes the answer less certain, as a whole: the scope rule of a
+    // card, the path, the changes of `.alter` blocks, `.option scalm`, ...
+    std::vector<std::string> caveats;
+};
+
 } // namespace spice::query

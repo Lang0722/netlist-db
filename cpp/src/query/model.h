@@ -298,6 +298,10 @@ struct Def {
     View<ParamDef> params_of(const Element& e) const {
         return {element_params.data() + e.params.start, element_params.data() + e.params.end};
     }
+    // The `key=value` items of the card `card` of `models`, in order
+    View<CardParam> items_of(const ModelDef& card) const {
+        return {card_params.data() + card.params.start, card_params.data() + card.params.end};
+    }
     // Sets `end` to the byte right after the second node of the element
     // `elem`, when it is in `rcl_ends`
     bool rcl_end(std::size_t elem, std::uint32_t& end) const;

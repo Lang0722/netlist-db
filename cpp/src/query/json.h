@@ -56,6 +56,7 @@ std::string to_json(const SubcktText& answer);
 std::string to_json(const ElementInfo& answer);
 std::string to_json(const Resolved& answer);
 std::string to_json(const ElementParams& answer);
+std::string to_json(const ModelParams& answer);
 std::string to_json(const QueryError& error);
 std::string to_json(const LoadError& error);
 

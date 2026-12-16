@@ -105,6 +105,7 @@ void write(JsonWriter& out, const ElementBrief& element);
 void write(JsonWriter& out, const PinNet& pin);
 void write(JsonWriter& out, const ChainStep& step);
 void write(JsonWriter& out, const Resolved& value);
+void write(JsonWriter& out, const BinRange& range);
 
 template <class T>
 void write(JsonWriter& out, const std::vector<T>& items) {
@@ -396,6 +397,63 @@ std::string page_json(const Paged<T>& page) {
     return out.take();
 }
 
+// The card of an answer; `null` when it has none
+void write_card(JsonWriter& out, bool has_card, const ModelCard& card) {
+    if (!has_card) {
+        out.null();
+        return;
+    }
+    out.begin_object();
+    out.key("name");
+    out.string(card.name);
+    out.key("type");
+    out.string(card.type);
+    out.key("def");
+    out.string(card.def);
+    out.key("scope");
+    out.string(card.scope);
+    out.key("loc");
+    write(out, card.loc);
+    out.key("params_total");
+    out.number(card.params_total);
+    out.end_object();
+}
+
+void write(JsonWriter& out, const BinRange& range) {
+    out.begin_object();
+    out.key("name");
+    out.string(range.name);
+    out.key("value");
+    out.real(range.value);
+    out.key("min");
+    out.real(range.min);
+    out.key("max");
+    out.real(range.max);
+    out.end_object();
+}
+
+// How the card of a MOSFET was chosen; `null` for another element
+void write_selection(JsonWriter& out, bool has_selection, const BinChoice& choice) {
+    if (!has_selection) {
+        out.null();
+        return;
+    }
+    out.begin_object();
+    out.key("by");
+    out.string(choice.by);
+    out.key("l");
+    write_value(out, choice.has_l, choice.l);
+    out.key("w");
+    write_value(out, choice.has_w, choice.w);
+    out.key("nf");
+    write_value(out, choice.has_nf, choice.nf);
+    out.key("ranges");
+    write(out, choice.ranges);
+    out.key("bins_passed");
+    out.number(choice.bins_passed);
+    out.end_object();
+}
+
 } // namespace
 
 std::string to_json(const Paged<SubcktRow>& answer) { return page_json(answer); }
@@ -550,6 +608,29 @@ std::string to_json(const ElementParams& answer) {
     out.string(answer.kind);
     out.key("model");
     write_note(out, answer.model);
+    out.key("params");
+    write(out, answer.params);
+    out.key("caveats");
+    write(out, answer.caveats);
+    out.end_object();
+    return out.take();
+}
+
+std::string to_json(const ModelParams& answer) {
+    JsonWriter out;
+    out.begin_object();
+    out.key("path");
+    out.string(answer.path);
+    out.key("kind");
+    out.string(answer.kind);
+    out.key("model");
+    out.string(answer.model);
+    out.key("card");
+    write_card(out, answer.has_card, answer.card);
+    out.key("unresolved");
+    write_note(out, answer.unresolved);
+    out.key("selection");
+    write_selection(out, answer.has_selection, answer.selection);
     out.key("params");
     write(out, answer.params);
     out.key("caveats");
