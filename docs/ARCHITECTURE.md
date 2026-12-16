@@ -5,10 +5,13 @@ flows from a netlist file to an answer, the rules a change must keep, and the
 design debts that are known. Each crate root and each module has a `//!` doc
 that states its one job; this file says how they fit together.
 
-The Rust engine described here (`netlist-db`, `netlist-expr`, and the engine
-inside `netlist-query`) is being replaced by the C++ code of `cpp/`:
+The Rust engine is being replaced by the C++ code of `cpp/`:
 [RETIRING_THE_RUST_ENGINE.md](RETIRING_THE_RUST_ENGINE.md) is the plan and
-its progress.
+its progress. The query engine is already the C++ one (`cpp/src/query/`;
+`cpp/README.md` is its map), and `netlist-query` is the binding over it.
+The Rust parser, evaluator and model selector described here (`netlist-db`,
+`netlist-expr`) still serve the index of the language server and the
+examples.
 
 ## The crates
 
@@ -17,81 +20,67 @@ its progress.
 | `netlist-expr` | `expr/` | HSPICE number literals and expressions: a parser and an evaluator. Knows nothing about netlists. No dependencies. | — |
 | `netlist-macros` | `macros/` | The `Builder` derive (see "Two forms of every statement"). | — |
 | `netlist-db` | `src/` | The parser of HSPICE netlists, the netlist it builds, and the model selector (which `.model` bin each MOSFET uses). | `netlist-expr`, `netlist-macros` |
-| `netlist-query` | `query/` | A query engine over a parsed deck for LLM tools: small questions, JSON answers. An answer holds each of its lists whole; a query over the whole deck answers in pages as long as the caller asks. | `netlist-db`, `netlist-expr` |
+| `netlist-query` | `query/` | The queries over a deck for LLM tools: small questions, JSON answers. An answer holds each of its lists whole; a query over the whole deck answers in pages as long as the caller asks. A typed binding over the C++ query engine, which its `build.rs` compiles. | `cpp/`; `netlist-db` for the types of the load options |
 | `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It reads the parse tree itself for the structure, and asks `netlist-query` for every value (it has no evaluator of its own). One loop over events, as in rust-analyzer: an evaluation is loaded on a thread, and a request that needs it is answered when it arrives. JSON-RPC on standard input and output, written on `serde_json`. `netlist-lsp split` writes a copy of a long file in parts that an editor takes. | `netlist-db`, `netlist-query` |
 | `pybind` | `pybind/` | The Python module `netlist_db`: every query of `netlist-query`, answers as JSON. | `netlist-query` |
 | `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. It alone shortens a long answer for a model, and gives the rest through its tool `more`. | `pybind` |
 
 Dependencies point one way: a crate never reaches into the internals of the
-crate it uses, and inside `netlist-query` no module cycle exists (the module
-map in `query/src/lib.rs` lists the modules in layer order). A parent
-module and its children use each other where the children read the types
-that the parent holds and the parent re-exports their entry points (`dspf`
-and its modules, `model` and `on_demand`, `paths` and `scope`); no two
-other modules do. In the whole workspace only two modules use each other
-otherwise: `resolve` and `interp` of `src/eval/`, the recursion of the
-evaluator (the module doc of `src/eval.rs` says why).
+crate it uses. In the whole workspace only two modules use each other:
+`resolve` and `interp` of `src/eval/`, the recursion of the evaluator (the
+module doc of `src/eval.rs` says why).
 
 ## From a file to an answer
 
 ```text
             deck.sp, included files, .lib sections
-                           │                   (an included DSPF: the query loader
-                           │                   streams it and supplies its text
-                           │                   without the parasitic lines)
-                 netlist_db::parser            reads each file once, in parallel
-                           │
-                 netlist_db::parse_tree        per file: statements in segments,
-                           │                   texts as Spans into the file text
-          ┌────────────────┴──────────────────┐
-   Files::build (netlist_build)        netlist_query::lower
-          │                                   │
-   AST<'s>  (texts as &str)            model  (owned, names interned)
-          │                                   │
-   eval (parameters) ── models         hier (bindings, copies, diagnostics)
-          │                                   │
-   model_select (example, CLI)         queries: overview, subckts, element_info,
-                                              params, nets  →  api (answers)
-                                              │
-                                       pybind  →  mcp_server
+                 │                                   │
+        netlist_db::parser (Rust)             cpp/: the parser (C++)
+                 │                                   │
+        netlist_db::parse_tree                the parse tree
+          │               │                          │
+   Files::build      netlist-lsp              cpp/src/query: lower → model
+          │          (the index of a file)           │
+   AST<'s>                                    hier (bindings, copies, diagnostics)
+          │                                          │
+   eval (parameters) ── models                the queries  →  JSON
+          │                                          │
+   model_select (example, CLI)                query.h (the C header)
+                                                     │
+                                              netlist-query (typed answers)
+                                               │            │
+                                        netlist-lsp      pybind  →  mcp_server
 ```
 
-Two consumers read the same parse:
+Two engines read a deck today:
 
-- **The netlist build** (`Files::build` in `src/netlist_build.rs`) walks the
-  segments, follows includes, opens `.subckt` bodies and `.if` blocks, and
-  makes one `AST<'s>` that borrows its texts from the file texts. The model
-  selector (`src/models/`) and its parameter evaluator (`src/eval/`) work on
-  that `AST`, and expand the hierarchy as they walk it.
-- **The query tool** does not use the `AST`. `query/src/lower/` reads the
-  parse tree itself (the span form) and lowers it into an owned model with
-  interned names (`query/src/model.rs`), because a query session must outlive
-  the parse and stay small: memory follows the input lines, not the expanded
-  hierarchy. The hierarchy is analysed once at load (`query/src/hier/`) and
-  never expanded; a query walks one instance path (`query/src/paths/`).
-- **A DSPF** does not reach the model line by line. The query loader
-  gives the parser each included DSPF through `ParseOptions::supply`:
-  `query/src/dspf/format/` streams the file (a first pass for the block
-  names, then a block at a time), `dspf/included/` hands the parser the
-  text without the parasitic lines with a `LineMap` (`model/line_map.rs`)
-  that the lowering applies where it makes a place, and holds one
-  `DspfNet` per block. A back-annotated file (`dspf/back_annotated/`) goes
-  through the same reader. The answers that need the parasitic lines
-  (`dspf/reread.rs`, `dspf/element.rs`) read the blocks again from the
-  file; a parasitic element that a query names is lowered then and kept
-  in the model (`model/on_demand.rs`). The module doc of
-  `query/src/dspf.rs` tells this life whole: the format, the two passes
-  and their invariant, the sink's contract, what is held, what is read
-  again, and the invariants of the on-demand store. The DSPF code sits in
-  the layers of the module map: its reader and its load are in `dspf`,
-  above the path walk; the model holds only the two extensions that
-  every reading of an element needs (`line_map`, `on_demand`).
+- **The Rust parser** makes one parse tree per file. The netlist build
+  (`Files::build` in `src/netlist_build.rs`) walks the segments, follows
+  includes, opens `.subckt` bodies and `.if` blocks, and makes one
+  `AST<'s>` that borrows its texts from the file texts. The model selector
+  (`src/models/`) and its parameter evaluator (`src/eval/`) work on that
+  `AST`, and expand the hierarchy as they walk it. The language server
+  reads the parse tree for its index.
+- **The query engine** is C++ (`cpp/src/query/`). It lowers the parse tree
+  of the C++ parser into an owned model with interned names, because a
+  query session must outlive the parse and stay small: memory follows the
+  input lines, not the expanded hierarchy. The hierarchy is analysed once
+  at load and never expanded; a query walks one instance path. A DSPF does
+  not reach the model line by line: the load streams it a block at a time
+  and gives the parser its text without the parasitic lines, and the
+  answers that need those lines read the blocks again from the file.
+  `cpp/README.md` has a row for each folder of the engine.
+- **The binding** (`query/src/`): `engine.rs` declares the C header
+  (`cpp/include/spice/query.h`) and gives each answer as the JSON text that
+  the engine writes; `reply.rs` reads it into the answer types of `api.rs`;
+  `lib.rs` is the typed `Netlist`. The Python module hands the JSON on as
+  it is.
 
 ### Two forms of every statement
 
 The parser never copies text: a parsed statement holds `Span`s (offsets into
 its file). Each statement type therefore exists twice: `XBuilder` (texts are
-`Span`s, what the parser makes and the query tool reads) and `X<'s>` (texts
+`Span`s, what the parser makes and the language server reads) and `X<'s>` (texts
 are `&str`, what `Files::build` makes). The second is generated from the
 first by `#[derive(Builder)]` (`macros/`), so a built type has no definition
 in the source: read its `XBuilder`. The trait is in `src/builder.rs`.
@@ -119,32 +108,36 @@ in the source: read its `XBuilder`. The trait is in `src/builder.rs`.
 
 ## Two parameter engines, on purpose for now
 
-Parameters and expressions are evaluated in two places:
+Parameters and expressions are evaluated in two places of the C++ code, as
+they were in Rust:
 
-- `src/eval/` — for the model selector. Its own expression parser and
-  arithmetic, a `Scope` per instance level, values only.
-- `expr/` with `query/src/params/` — for the query tool. A resolver that
-  works on the interned model and gives, with each value, the chain of
-  definitions behind it and the caveats.
+- `cpp/src/eval/` — for the model selector. Its own expression parser and
+  arithmetic, a scope per instance level, values only.
+- `cpp/src/query/expr/` with `cpp/src/query/params/` — for the queries. A
+  resolver that works on the interned model and gives, with each value,
+  the chain of definitions behind it and the caveats.
 
 They implement the same HSPICE scope rules (`.option parhier`, the order of
 instance values, `.param` lines and `.subckt` defaults, a text that reads its
-own name) and `query/tests/selector_agree.rs` checks that the two tools agree
-on MOSFET sizes and bins. The pure bin rules are shared
-(`netlist_db::models::bin_rules`, `models::options`).
+own name) and `cpp/tests/selector_tests.cc` checks that the two agree on
+MOSFET sizes and bins. The pure bin rules are shared
+(`cpp/src/models/bin_rules.h`).
 
 They are not merged. Where their arithmetic differed, the decks of
 `scripts/hspice_kit/engines` measured HSPICE: division by zero (`x*1e28`),
 truth (from `1e-28`), `exp` (argument clamped at 80), `log` and `db` at 0
 (read as 1e-28), `asin`/`acos` out of range (0), `pow` and `pwr` of a zero
-base (0), and `min`/`max` (exactly two arguments). Both engines now give
+base (0), and `min`/`max` (exactly two arguments). Both engines give
 HSPICE's result in each case, and the tests name the decks. They still
 differ in forms that HSPICE was not asked about: parts of the grammar, the
 arguments of a statistical function, and where a result that is not finite
-stops. The module doc of `src/eval.rs`, "The other engine", lists each
-difference that remains. They also differ on `.if`: the selector evaluates
-the conditions for each instance, the query tool reads every branch and says
-so in a caveat. Unifying them is a behavior decision, not a refactor.
+stops. They also differ on `.if`: the selector evaluates the conditions for
+each instance, the queries read every branch and say so in a caveat.
+Unifying them is a behavior decision, not a refactor.
+
+The Rust copies of the first engine (`src/eval/`, with the selector in
+`src/models/`) and the crate `expr/` go with the Rust parser (step 5 of the
+plan).
 
 ## Where the behavior comes from
 
@@ -166,13 +159,13 @@ was measured:
   interface.
 - **Order is behavior.** Diagnostics come in a documented order
   (`Netlist::diagnostics`). The spelling of a name in an answer is that of
-  its first appearance, which depends on the order of `intern` calls in
-  `query/src/lower/`.
+  its first appearance, which depends on the order in which the lowering
+  (`cpp/src/query/lower/`) meets the names.
 - **Cost is behavior.** The parser, the selector's summary and the query
   loader are linear in the input by design. `query/tests/perf.rs` (ignored by
   default; the README gives the command) gates load time, query time and
-  peak memory; `query/src/params/tests.rs` and `query/src/hier/tests.rs` pin
-  work counts. Struct sizes in `query/src/model.rs` have tests.
+  peak memory; `cpp/tests/params_tests.cc` and `cpp/tests/hier_tests.cc` pin
+  work counts.
 - **A latent bug gets its own commit**, with the golden case or deck that
   shows HSPICE's answer.
 
@@ -183,7 +176,9 @@ was measured:
 | Unit tests of a module | next to it: `x/tests.rs`, or `mod tests` in the file | `cargo test -p <crate>` |
 | Whole-deck tests of the parser and selector | `src/tests/`, `src/parser/tests/` | `cargo test -p netlist-db` |
 | The query tool through its public API | `query/tests/` (`hier/`, `golden/` by topic) | `cargo test -p netlist-query` |
-| The two tools agree | `query/tests/selector_agree.rs` | same |
+| The C++ engine | `cpp/tests/` (`cpp/README.md`, "Tests") | `ctest --test-dir cpp/build` |
+| The queries and the model selector agree | `cpp/tests/selector_tests.cc` | same |
+| The answers of every query on every deck, against the kept ones | `cpp/tests/answers.py` | `python3 cpp/tests/answers.py` |
 | Speed and memory gates | `query/tests/perf.rs` | see README, "Speed and memory" |
 | The `model_select` CLI | `tests/model_select_cli.rs` | `cargo test -p netlist-db` |
 | The language server, as sessions of an editor | `lsp/tests/session.rs` | `cargo test -p netlist-lsp` |
@@ -192,7 +187,7 @@ was measured:
 
 CI (`.github/workflows/build.yml`) runs `cargo fmt --check`, `cargo check`,
 `cargo test --release` and `cargo clippy` on `netlist-db`, `netlist-query`,
-`netlist-expr` and `netlist-lsp`.
+`netlist-expr` and `netlist-lsp`, and the build and the tests of `cpp/`.
 
 ## Known design debts
 
@@ -202,22 +197,13 @@ run has confirmed yet. The debts below are structural, known, and were left
 because fixing them changes a public type or the data model, not only the
 structure:
 
-- **Netlist order is rebuilt in three places.** The parser keeps one list
-  per kind of statement in a level, so the order of statements of different
-  kinds is recovered afterwards: `BlockPlace` and `in_order`
-  (`src/level_order.rs`) for `.if` blocks, the re-definition of later
-  `.param` lines in `src/eval/activate.rs`, and the merge by line in
-  `query/src/lower/merge.rs`. One ordered sequence per level in the parse
-  tree would remove all three.
-- **`netlist_query::Netlist` is one struct with many crate-visible fields**,
-  filled step by step by the load pipeline, with `impl Netlist` blocks in
-  many modules. The hierarchy graph is behind accessors (`Hier`); the rest
-  of the model is not.
-- **Error conventions differ.** `Files::build` logs and returns a flag, the
-  `sim_output` readers log and return no detail, `Subckt::append` returns a
-  `String`, and the query tool reads `ParseError`s back out of the parse
-  tree. A top file that cannot be read becomes a parse entry that
-  `query/src/load.rs` has to recognise.
+- **Netlist order is rebuilt in two places** of the Rust parser's readers.
+  The parser keeps one list per kind of statement in a level, so the order
+  of statements of different kinds is recovered afterwards: `BlockPlace`
+  and `in_order` (`src/level_order.rs`) for `.if` blocks, and the
+  re-definition of later `.param` lines in `src/eval/activate.rs`. One
+  ordered sequence per level in the parse tree would remove both.
+- **Error conventions differ** in the Rust code. `Files::build` logs and
+  returns a flag, the `sim_output` readers log and return no detail, and
+  `Subckt::append` returns a `String`.
 - **Two parameter engines** (above).
-- **Names that collide across crates**: `ParHier`/`Parhier`, two `Scope`s,
-  two `Walk`s and `PathLevel`s, two `EvalError`s (one per engine).

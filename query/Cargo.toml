@@ -1,6 +1,6 @@
 [package]
 name = "netlist-query"
-description = "Query engine over HSPICE netlists for LLM tools"
+description = "Queries over HSPICE netlists, answered by the C++ engine of `cpp/`"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,15 +8,19 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
-rustc-hash = { workspace = true }
+# the texts that stand for files, and the options of a load
 netlist-db = { path = ".." }
-netlist-expr = { path = "../expr" }
-# `HashTable` for the interner (no default hasher: the interner hashes)
-hashbrown = { version = "0.17", default-features = false }
 serde.workspace = true
-tokio.workspace = true
+# reads the engine's answers; `float_roundtrip`: a number is read as the
+# engine wrote it, to the last bit
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[build-dependencies]
+# compiles the C++ engine of `../cpp`
+cc = "1"
 
 [dev-dependencies]
-serde_json.workspace = true
+# a load from inside a runtime (`tests/load.rs`)
+tokio.workspace = true
 # peak RSS in the perf gate (`getrusage`)
 libc = "0.2"

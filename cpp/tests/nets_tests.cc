@@ -3,8 +3,8 @@
 // scope does not have, full node names, the nodes that `.connect` joins,
 // and where a trace goes and stops.
 //
-// The answers on every deck of the repository are compared with those of
-// the Rust engine (see answers.py).
+// The answers on every deck of the repository are kept, and checked
+// against (see answers.py).
 #include <filesystem>
 #include <fstream>
 #include <string>

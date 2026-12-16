@@ -75,7 +75,9 @@ class IncludedReads {
     // The line map of each goes to its file of `files`.
     std::vector<dspf::IncludedFile> by_file(const Deck& deck, std::vector<File>& files) {
         std::vector<dspf::IncludedFile> included;
-        for (auto& [path, read] : reads_) {
+        for (auto& entry : reads_) {
+            const string& path = entry.first;
+            dspf::IncludedRead& read = entry.second;
             const auto file = std::find_if(deck.files.begin(), deck.files.end(), [&](auto& f) {
                 return f->section.empty() && f->path == path;
             });

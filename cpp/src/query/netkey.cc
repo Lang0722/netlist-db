@@ -34,11 +34,6 @@ GroundSyms::GroundSyms(const Database& db) {
     }
 }
 
-std::uint32_t GroundSyms::key(Sym node) const {
-    const auto end = syms_.begin() + static_cast<std::ptrdiff_t>(count_);
-    return std::find(syms_.begin(), end, node) != end ? kGroundKey : node.index;
-}
-
 DefNets::DefNets(const Database& db, DefId def) : db_(db), def_(def), joins_(nullptr) {
     const ConnectUnion* outcome = connect_outcome(db, def);
     if (outcome != nullptr && outcome->joins()) joins_ = outcome;

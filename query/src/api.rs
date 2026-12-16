@@ -1,13 +1,16 @@
-//! Public output types and paging.
+//! The types of the answers, of the errors and of paging.
+//!
+//! An answer is read from the JSON that the engine writes for it, and
+//! written as JSON it is that text again.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fmt};
 
 /// The default number of items in one page.
 pub const DEFAULT_LIMIT: usize = 50;
 
 /// A place in a loaded file.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Loc {
     /// The path, as the parser opened it.
     pub file: String,
@@ -35,7 +38,7 @@ impl Default for Page {
 }
 
 /// One page of a list.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Paged<T> {
     pub items: Vec<T>,
     /// The number of items in the whole list.
@@ -53,31 +56,6 @@ impl<T> Paged<T> {
             next_cursor: self.next_cursor,
         }
     }
-}
-
-/// The page `page` of `items`. Only the items of the page are taken from
-/// the iterator, so map the items after paging when that costs.
-pub(crate) fn page<T>(
-    items: impl ExactSizeIterator<Item = T>,
-    page: &Page,
-) -> Result<Paged<T>, QueryError> {
-    let total = items.len();
-    let offset = match &page.cursor {
-        None => 0,
-        Some(cursor) => cursor.trim().parse::<usize>().map_err(|_| {
-            QueryError::BadArgument(format!(
-                "cursor `{cursor}` is not a decimal offset: pass the `next_cursor` of the previous page"
-            ))
-        })?,
-    };
-    let items: Vec<T> = items.skip(offset).take(page.limit).collect();
-    let end = offset.saturating_add(items.len());
-    let next_cursor = (page.limit > 0 && end < total).then(|| end.to_string());
-    Ok(Paged {
-        items,
-        total,
-        next_cursor,
-    })
 }
 
 /// A query that cannot be answered. Every query returns
@@ -149,7 +127,7 @@ impl fmt::Display for LoadError {
 impl std::error::Error for LoadError {}
 
 /// The severity of a diagnostic.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Level {
     /// The deck is wrong, or HSPICE rejects it, or part of it is missing.
@@ -158,6 +136,17 @@ pub enum Level {
     Warning,
     /// What the loader did, for information.
     Info,
+}
+
+impl Level {
+    /// The name of the level, as the engine reads it.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Level::Error => "error",
+            Level::Warning => "warning",
+            Level::Info => "info",
+        }
+    }
 }
 
 impl std::str::FromStr for Level {
@@ -189,7 +178,7 @@ pub struct Diagnostic {
 }
 
 /// An overview of the loaded netlist.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Summary {
     /// The number of files read (a file read as a whole and as `.lib`
     /// sections counts once).
@@ -252,14 +241,14 @@ pub struct Summary {
     pub dspf: Vec<DspfFile>,
     /// The `.connect` statements of the top level, in document order, those
     /// of `.alter` blocks included. Not in the JSON when there are none.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub top_level_connects: Vec<ConnectStmt>,
 }
 
 /// A `.connect node1 node2` statement: HSPICE evaluates the two nodes as
 /// one node. The joined net keeps `node1` of its first statement
 /// (measured). See [`NetInfo`] for how the connectivity answers read it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConnectStmt {
     /// The first node, as written.
     pub node1: String,
@@ -277,7 +266,7 @@ pub struct ConnectStmt {
 }
 
 /// The order of [`crate::Netlist::list_subckts`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SubcktSort {
     /// By qualified name, ignoring letter case.
@@ -287,6 +276,17 @@ pub enum SubcktSort {
     Copies,
     /// Most devices (in the definition itself) first.
     Devices,
+}
+
+impl SubcktSort {
+    /// The name of the order, as the engine reads it.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            SubcktSort::Name => "name",
+            SubcktSort::Copies => "copies",
+            SubcktSort::Devices => "devices",
+        }
+    }
 }
 
 impl std::str::FromStr for SubcktSort {
@@ -306,7 +306,7 @@ impl std::str::FromStr for SubcktSort {
 }
 
 /// One definition in [`crate::Netlist::list_subckts`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SubcktRow {
     /// The qualified name: a nested definition after the names of the
     /// definitions it is written inside, joined by `>` (`outer>cell`).
@@ -335,7 +335,7 @@ pub struct SubcktRow {
 }
 
 /// A name and its value as written.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NameText {
     pub name: String,
     /// The text as written, on one line, without quotes.
@@ -343,7 +343,7 @@ pub struct NameText {
 }
 
 /// The devices of one type in a definition.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeviceGroup {
     /// `resistor`, `mosfet`, …, or the letter of a type that the parser
     /// does not read.
@@ -355,7 +355,7 @@ pub struct DeviceGroup {
 }
 
 /// The `X` lines of a definition that call one subckt name.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChildCall {
     /// The subckt name as the `X` lines write it.
     pub subckt: String,
@@ -378,7 +378,7 @@ pub struct ChildCall {
 }
 
 /// One element line, in brief.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ElementBrief {
     pub name: String,
     /// `resistor`, `mosfet`, `instance`, …, or the letter of a type that
@@ -391,7 +391,7 @@ pub struct ElementBrief {
 }
 
 /// The answer of [`crate::Netlist::subckt_info`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SubcktInfo {
     /// The qualified name (see [`SubcktRow::name`]).
     pub name: String,
@@ -426,13 +426,13 @@ pub struct SubcktInfo {
     pub parasitics: Option<DefParasitics>,
     /// The `.connect` statements of the body, in document order, those of
     /// `.alter` blocks included. Not in the JSON when there are none.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub connects: Vec<ConnectStmt>,
 }
 
 /// The answer of [`crate::Netlist::subckt_text`]: the text of a
 /// definition, as written in its file.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SubcktText {
     /// The qualified name (see [`SubcktRow::name`]).
     pub name: String,
@@ -450,7 +450,7 @@ pub struct SubcktText {
 }
 
 /// An `X` line that calls a definition.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InstanceRef {
     /// The qualified name of the definition that holds the line
     /// (`(top level)` for the top level).
@@ -476,7 +476,7 @@ pub struct InstanceRef {
 }
 
 /// A pin of an element and the net on it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PinNet {
     /// `d g s b` (MOSFET), `c b e s` (BJT), `p n` (diode), `1 2` (two
     /// pins), `e1`, `e2`, … (MOSFET nodes after the 4th), the port name
@@ -495,7 +495,7 @@ pub struct PinNet {
 }
 
 /// The answer of [`crate::Netlist::element_info`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ElementInfo {
     /// The instance path, lowercase.
     pub path: String,
@@ -524,7 +524,7 @@ pub struct ElementInfo {
 }
 
 /// One pin on a net, in [`NetInfo::connections`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Conn {
     /// The element name, as written.
     pub element: String,
@@ -545,7 +545,7 @@ pub struct Conn {
 }
 
 /// Which nodes [`crate::Netlist::net_info`] lists.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum NetView {
     /// The logical net: in a definition with an included DSPF, every
@@ -556,6 +556,16 @@ pub enum NetView {
     /// The nodes as written, with the parasitic R and C: all the nodes of a
     /// DSPF net (each pin gives its [`Conn::node`]), or one sub-node.
     Physical,
+}
+
+impl NetView {
+    /// The name of the view, as the engine reads it.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            NetView::Logical => "logical",
+            NetView::Physical => "physical",
+        }
+    }
 }
 
 impl std::str::FromStr for NetView {
@@ -575,7 +585,7 @@ impl std::str::FromStr for NetView {
 
 /// The parasitics of one DSPF net (`*|NET` block), in
 /// [`NetInfo::parasitics`].
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Parasitics {
     /// The DSPF file, as the deck names it.
     pub file: String,
@@ -610,7 +620,7 @@ pub struct Parasitics {
 
 /// How the `*|I` records of a back-annotated DSPF fit the netlist, in
 /// [`DspfFile::instance_pins`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DspfPins {
     /// The `*|I` records of the `*|NET` blocks.
     pub records: usize,
@@ -622,7 +632,7 @@ pub struct DspfPins {
 }
 
 /// One DSPF file, in [`Summary::dspf`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DspfFile {
     /// The path, as the deck names it.
     pub file: String,
@@ -650,14 +660,14 @@ pub struct DspfFile {
     pub unmatched_nets: usize,
     /// The `*|NET` blocks whose name is a path below the scope that names
     /// a net of an instance there (`XB0/mid`). Not in the JSON when 0.
-    #[serde(skip_serializing_if = "is_zero")]
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub nets_below: usize,
     /// `sim_dspf`: the `*|NET` blocks that HSPICE does not expand, because
     /// a `*|I` record of the block names an element that is not there
     /// (diagnostics `dspf_path_instance_missing`, `dspf_device_missing`).
     /// Their nets get only the total capacitance of the `*|NET` line. Not
     /// in the JSON when 0.
-    #[serde(skip_serializing_if = "is_zero")]
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub nets_not_expanded: usize,
     /// `sim_dspf`: how its `*|I` records fit the netlist. Given when a
     /// name of the file holds its divider or a record does not resolve;
@@ -667,7 +677,7 @@ pub struct DspfFile {
 }
 
 /// The DSPF parasitics of one definition, in [`SubcktInfo::parasitics`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DefParasitics {
     /// The `*|NET` blocks.
     pub nets: usize,
@@ -678,7 +688,7 @@ pub struct DefParasitics {
 }
 
 /// The answer of [`crate::Netlist::net_info`].
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NetInfo {
     /// The instance path of the scope, lowercase (`""`: the root).
     pub scope: String,
@@ -711,7 +721,7 @@ pub struct NetInfo {
 }
 
 /// Which way [`crate::Netlist::trace_net`] follows a net.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TraceDir {
     /// From a net into the instances whose `X` lines have a pin on it.
@@ -720,6 +730,17 @@ pub enum TraceDir {
     Up,
     /// Both, from every net reached.
     Both,
+}
+
+impl TraceDir {
+    /// The name of the direction, as the engine reads it.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            TraceDir::Down => "down",
+            TraceDir::Up => "up",
+            TraceDir::Both => "both",
+        }
+    }
 }
 
 impl std::str::FromStr for TraceDir {
@@ -739,7 +760,7 @@ impl std::str::FromStr for TraceDir {
 }
 
 /// One step of a net through a port.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hop {
     pub from_scope: String,
     pub from_net: String,
@@ -757,7 +778,7 @@ pub struct Hop {
 }
 
 /// The answer of [`crate::Netlist::trace_net`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NetTrace {
     pub scope: String,
     pub net: String,
@@ -776,7 +797,7 @@ pub struct NetTrace {
 }
 
 /// How a step of a [`Resolved::chain`] defines its value.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum StepKind {
     /// A `name=value` on the `X` line that makes the instance (evaluated
     /// in the scope of that instance; the overridden name itself is looked
@@ -803,7 +824,7 @@ pub enum StepKind {
 }
 
 /// One definition that took part in a value.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ChainStep {
     pub kind: StepKind,
     /// The instance path (lowercase) of the scope that holds the
@@ -824,7 +845,7 @@ pub struct ChainStep {
 }
 
 /// The value of one parameter, or why it has none.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Resolved {
     /// The parameter name, in its first spelling in the deck.
     pub name: String,
@@ -846,7 +867,7 @@ pub struct Resolved {
 }
 
 /// The answer of [`crate::Netlist::resolve_element`].
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ElementParams {
     /// The instance path, lowercase.
     pub path: String,
@@ -868,7 +889,7 @@ pub struct ElementParams {
 }
 
 /// The `.model` card of an element, in [`ModelParams::card`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ModelCard {
     /// The name of the card, in its first spelling (`nch.1` for a bin).
     pub name: String,
@@ -890,7 +911,7 @@ pub struct ModelCard {
 }
 
 /// One range of a bin that holds a MOSFET, in [`BinChoice::ranges`].
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BinRange {
     /// `l` (the length), `w` (the width per finger, W/NF, unless `WNFLAG=0`
     /// on the line, else `.option wnflag=0`), `nfin` (level 72) or
@@ -907,7 +928,7 @@ pub struct BinRange {
 
 /// How the card of a MOSFET was chosen, in [`ModelParams::selection`]: as
 /// the model selector of `netlist-db` chooses it (`AST::mosfet_models`).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BinChoice {
     /// `exact`: a card with the model name of the line; `bin`: the first
     /// bin `name.N` (in netlist order) whose ranges hold the MOSFET. Each
@@ -929,7 +950,7 @@ pub struct BinChoice {
 }
 
 /// The answer of [`crate::Netlist::resolve_model`].
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ModelParams {
     /// The instance path of the element, lowercase.
     pub path: String,
@@ -959,38 +980,4 @@ pub struct ModelParams {
 /// `n` is 0 (an added count stays out of the JSON then).
 fn is_zero(n: &usize) -> bool {
     *n == 0
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{Page, QueryError, page};
-
-    #[test]
-    fn pages() {
-        let p = |limit: usize, cursor: Option<&str>| {
-            page(
-                0..7,
-                &Page {
-                    limit,
-                    cursor: cursor.map(str::to_owned),
-                },
-            )
-        };
-        let first = p(3, None).unwrap();
-        assert_eq!(first.items, [0, 1, 2]);
-        assert_eq!(first.total, 7);
-        assert_eq!(first.next_cursor.as_deref(), Some("3"));
-        let last = p(3, Some("6")).unwrap();
-        assert_eq!(last.items, [6]);
-        assert_eq!(last.next_cursor, None);
-        // past the end: no items, no cursor
-        let past = p(3, Some("99")).unwrap();
-        assert!(past.items.is_empty());
-        assert_eq!(past.next_cursor, None);
-        // limit 0: the total only
-        let none = p(0, None).unwrap();
-        assert!(none.items.is_empty());
-        assert_eq!((none.total, none.next_cursor), (7, None));
-        assert!(matches!(p(3, Some("-1")), Err(QueryError::BadArgument(_))));
-    }
 }

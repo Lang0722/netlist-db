@@ -3,8 +3,8 @@
 // has, the values that HSPICE measured on golden decks, the caveats of a
 // value, the card and the bin of an element, and the items of a card.
 //
-// The answers on every deck of the repository are compared with those of
-// the Rust engine (see answers.py).
+// The answers on every deck of the repository are kept, and checked
+// against (see answers.py).
 #include <cmath>
 #include <filesystem>
 #include <fstream>

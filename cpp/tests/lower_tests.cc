@@ -1,9 +1,6 @@
 // Tests of the lowering: what each kind of statement and element line
 // gives in the model, the include walk and its diagnostics, and the
 // golden decks whose answers depend on the lowering.
-//
-// These are the tests of the Rust lowering (query/src/lower/tests.rs),
-// one for one.
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>

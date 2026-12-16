@@ -1,7 +1,7 @@
 // Tests of the resolution of parameters on small decks written here: which
 // definition of a name wins, the texts of the reasons, the limits of one
 // call, the `.if` conditions, and the work of a call, which must grow
-// linearly with the deck (the tests of `query/src/params/tests.rs`).
+// linearly with the deck.
 //
 // The decks named at the checks are golden cases, measured on HSPICE.
 #include <cstdint>

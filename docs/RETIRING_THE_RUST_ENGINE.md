@@ -486,6 +486,70 @@ gate passes with the numbers of the table.
 Deleted: nearly all of `query/src` (27,000 lines, and the tests inside
 them). `expr/` goes in step 5, with the parser that also uses it.
 
+Done:
+
+- [x] The C header `cpp/include/spice/query.h` (`cpp/src/query/c_api.cc`,
+  `c_api_tests`): a loaded deck as a handle, each query as one function
+  that answers JSON text, the texts of a caller in place of files.
+  `spice_query` asks through it.
+- [x] The crate: `build.rs` compiles `cpp/src` with the vendored `cc`
+  crate (a build of the crate needs a C++17 compiler; 60 s on the 4-core
+  VM, once); `engine.rs` declares the header and gives each answer as the
+  engine's JSON; `reply.rs` reads it into the answer types of `api.rs`,
+  which gained `Deserialize`; `lib.rs` is the typed `Netlist`, with the
+  documentation of each query. 1,900 lines in place of 30,700. The crate
+  still names `netlist-db` for the types of the load options
+  (`SupplyText`, `LibOverride`, `TitleLine`, `decode_text`), which it
+  re-exports as before; they move in step 5.
+- [x] `pybind` hands the engine's JSON to Python as it is, and checks
+  only what Python can give and the engine cannot take (a negative
+  number).
+- [x] The gate. `query/tests/` passes unedited: 258 tests, and the 4
+  perf gates. `lsp/tests/` passes unedited (30 sessions in 57 s; 60 s on
+  the Rust engine). The Python tests (11) and the MCP tests (13) pass.
+  `answers.py`: the 102,966 answers that the binding reads into its types
+  and writes again are those of `spice_query`, so the types lose no
+  field. `selector_agree.rs` is `cpp/tests/selector_tests.cc`, with its
+  53 decks: the queries against the C++ model selector.
+- [x] The numbers of the table, 15 runs of the gate on each engine in
+  turn (the least and the middle one). Load: 0.132 s and 0.141 s (Rust:
+  0.132 s and 0.143 s). First `list_subckts`: 0.39 ms and 0.41 ms (Rust:
+  0.38 ms and 0.41 ms). First `resolve_element`: 0.61 ms and 0.70 ms
+  (Rust: 0.91 ms and 1.20 ms). First `net_info`: 0.32 ms and 0.36 ms
+  (Rust: 0.35 ms and 0.40 ms), after the key of ground was made a loop in
+  the header: as a call for each pin it cost 0.1 ms on the 40,000 pins of
+  the top level. Peak memory: 60 MB, 66 MB and 73 MB (Rust: 61 MB, 70 MB
+  and 80 MB). DSPF included: 65 MB and 65 to 74 MB (Rust: 92 MB and
+  100 MB); back-annotated: 70 MB and 73 MB (Rust: 77 MB and 88 MB).
+  Physical view: 0.47 s to 0.51 s (Rust: 0.53 s to 0.58 s). The gates of
+  memory run one at a time (`--test-threads=1`, as the file says): a
+  child process starts with the peak of the process that made it, so a
+  gate that runs beside a load fails on either engine.
+- [x] The tests inside the deleted modules (98). Their C++ tests, by
+  module: `lower` in `lower_tests`; `hier` in `hier_tests`; `intern`,
+  `names`, `text`, `netkey` in `query_tests`; `params` in `params_tests`
+  and `resolve_tests`; `paths` in `paths_tests`; `dspf` in `dspf_tests`
+  and `included_tests`. Not rewritten, with what holds their subject:
+  the sizes of two structs of the Rust model and its append-only store
+  (Rust types; the memory gates), the paging helper of `api.rs` (the
+  engine pages: `resolve_tests`, `nets_tests`, `c_api_tests`, and the
+  public tests), the quotes of an `.if` condition (the tests of the `.if`
+  branches, in `params_tests` and `query/tests/conditionals.rs`), and
+  the two counts of the lines that a read of a DSPF block looks at
+  (`perf_physical_view_gate`).
+
+- [x] Other compilers. `clang++` builds `cpp/` with no warning and
+  passes its tests (two conversions of sign, a C++20 form and a constant
+  that only an `assert` read, all of which `g++` takes, were corrected). The release workflow built the Linux
+  wheel for musl with `musl-tools`, which has no C++ compiler: it now
+  builds with `maturin build --zig` (zig is the C++ compiler and the
+  linker), which gives the wheel on the development VM.
+
+Not checked: the release workflow itself (it runs on a release tag); the
+musl wheel on a musl system; the macOS wheels (Apple's `clang++`, whose
+library must have `std::from_chars` and `std::to_chars` for `double`,
+which the parser uses); a build on Windows.
+
 ### Step 4. The language server asks the engine
 
 The server reads the Rust parse tree today to build its index. The index
@@ -550,6 +614,6 @@ Rust tool on top as a front end. It is not part of this plan.
 - [x] Step 2. The query engine in C++ (2.1 to 2.6). One number of the
   table is not met: the load of a flat deck of 100,000 resistors (see
   part 2.2).
-- [ ] Step 3. `netlist-query` becomes the binding
+- [x] Step 3. `netlist-query` becomes the binding
 - [ ] Step 4. The language server asks the engine
 - [ ] Step 5. Delete the Rust engine

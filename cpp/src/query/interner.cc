@@ -12,9 +12,6 @@ namespace {
 
 constexpr std::size_t kMaxBuiltins = 64;
 constexpr std::size_t kFirstSlots = 16;
-// A slot keeps the low half of a hash, which must give the place of its
-// name in the table.
-constexpr std::size_t kMaxSlots = std::size_t{1} << 32;
 
 // Whether a table of `slots` slots has room for `names` names: at most 7/8
 // of the slots are used.
@@ -148,7 +145,9 @@ Sym Interner::add(std::string_view name) {
 void Interner::grow() {
     std::vector<std::uint64_t> old = std::move(slots_);
     slots_.assign(old.empty() ? kFirstSlots : 2 * old.size(), 0);
-    assert(slots_.size() <= kMaxSlots);
+    // (a slot keeps the low half of a hash, which must give the place of
+    // its name in the table)
+    assert(slots_.size() <= std::size_t{1} << 32);
     for (std::uint64_t slot : old) {
         if (slot != 0) slots_[empty_slot(hash_in(slot))] = slot;
     }

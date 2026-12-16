@@ -1,21 +1,18 @@
 //! The Python module `netlist_db.netlist_db`: a loaded netlist and its
-//! queries. Each query returns a JSON string, which
-//! `netlist_db/__init__.py` turns into a `dict`. A query error is a JSON
-//! object `{"error": {"kind", "message", "suggestions"}}`, never an
-//! exception (a panic, which is a bug, is the kind `internal`); only `load`
-//! raises (`OSError` when the top file cannot be read, `ValueError` for a
-//! bad option, `RuntimeError` for a panic). Every query releases the GIL.
+//! queries. Each query returns the JSON string that the engine writes,
+//! which `netlist_db/__init__.py` turns into a `dict`. A query error is a
+//! JSON object `{"error": {"kind", "message", "suggestions"}}` (a name
+//! that was not found has `what` and `name` beside them), never an
+//! exception; only `load` raises (`OSError` when the top file cannot be
+//! read, `ValueError` for a bad option, `RuntimeError` for a bug of the
+//! engine). Every query releases the GIL.
 
-use netlist_query::{
-    LibOverride, LoadError, LoadOptions, NetView, Page, QueryError, SubcktSort, TitleLine, TraceDir,
-};
+use netlist_query::{LibOverride, LoadError, LoadOptions, Page, TitleLine, engine::Reply};
 use pyo3::exceptions::{PyOSError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
-use serde::Serialize;
 use std::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
-use std::str::FromStr;
 
 /// A loaded netlist.
 #[pyclass(frozen, name = "Netlist", module = "netlist_db.netlist_db")]
@@ -23,69 +20,27 @@ struct Netlist {
     inner: netlist_query::Netlist,
 }
 
-/// The JSON of a query error.
-fn error_json(e: &QueryError) -> String {
-    let (kind, suggestions) = match e {
-        QueryError::NotFound { suggestions, .. } => ("not_found", suggestions.clone()),
-        QueryError::BadArgument(_) => ("bad_argument", Vec::new()),
-        QueryError::SourceChanged(_) => ("source_changed", Vec::new()),
-        QueryError::SourceUnreadable(_) => ("source_unreadable", Vec::new()),
-        QueryError::OverLimit(_) => ("over_limit", Vec::new()),
-    };
+/// The JSON of the error for an argument that Python can give and the
+/// engine cannot take (a negative number).
+fn bad_argument(message: String) -> String {
     serde_json::json!({
-        "error": {"kind": kind, "message": e.to_string(), "suggestions": suggestions}
+        "error": {"kind": "bad_argument", "message": message, "suggestions": []}
     })
     .to_string()
 }
 
-/// The JSON of an answer or of its error.
-fn answer<T: Serialize>(r: Result<T, QueryError>) -> String {
-    match r {
-        Ok(v) => serde_json::to_string(&v).unwrap_or_else(|e| {
-            error_json(&QueryError::BadArgument(format!(
-                "the answer cannot be written as JSON: {e}"
-            )))
-        }),
-        Err(e) => error_json(&e),
+/// A page request; `Err`: the JSON of the error for a negative `limit`.
+fn page(limit: i64, cursor: Option<String>) -> Result<Page, String> {
+    match usize::try_from(limit) {
+        Ok(limit) => Ok(Page { limit, cursor }),
+        Err(_) => Err(bad_argument(format!("limit {limit} is negative"))),
     }
 }
 
-/// The text of a panic payload.
-fn panic_text(panic: &(dyn Any + Send)) -> &str {
-    panic
-        .downcast_ref::<&str>()
-        .copied()
-        .or_else(|| panic.downcast_ref::<String>().map(String::as_str))
-        .unwrap_or("a panic")
-}
-
-/// Runs query `f` without the GIL. A panic (a bug) becomes the error
-/// `internal`, so that it does not end the process that serves the
-/// queries (an MCP server).
-fn run(py: Python<'_>, f: impl FnOnce() -> String + Send) -> String {
-    py.detach(|| {
-        catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|panic| {
-            serde_json::json!({"error": {
-                "kind": "internal",
-                "message": format!("internal error: {}", panic_text(panic.as_ref())),
-                "suggestions": [],
-            }})
-            .to_string()
-        })
-    })
-}
-
-/// Runs query `f` as `run` does and gives the JSON of its answer or of its
+/// Asks query `f` without the GIL: the JSON of its answer or of its
 /// error.
-fn query<T: Serialize>(py: Python<'_>, f: impl FnOnce() -> Result<T, QueryError> + Send) -> String {
-    run(py, || answer(f()))
-}
-
-/// A page request; a negative `limit` is a bad argument.
-fn page(limit: i64, cursor: Option<String>) -> Result<Page, QueryError> {
-    let limit = usize::try_from(limit)
-        .map_err(|_| QueryError::BadArgument(format!("limit {limit} is negative")))?;
-    Ok(Page { limit, cursor })
+fn query(py: Python<'_>, f: impl FnOnce() -> Reply + Send) -> String {
+    py.detach(f).unwrap_or_else(|error| error)
 }
 
 #[pymethods]
@@ -93,7 +48,7 @@ impl Netlist {
     /// An overview: files, definitions, the root, expanded totals,
     /// `parhier`, diagnostic counts, DSPF files.
     fn summary(&self, py: Python<'_>) -> String {
-        query(py, || Ok(self.inner.summary()))
+        query(py, || self.inner.engine().summary())
     }
 
     #[pyo3(signature = (level=None, limit=50, cursor=None))]
@@ -105,11 +60,8 @@ impl Netlist {
         cursor: Option<String>,
     ) -> String {
         query(py, || {
-            let level = level
-                .as_deref()
-                .map(netlist_query::Level::from_str)
-                .transpose()?;
-            self.inner.diagnostics(level, &page(limit, cursor)?)
+            let page = page(limit, cursor)?;
+            self.inner.engine().diagnostics(level.as_deref(), &page)
         })
     }
 
@@ -123,9 +75,10 @@ impl Netlist {
         cursor: Option<String>,
     ) -> String {
         query(py, || {
-            let sort = SubcktSort::from_str(sort)?;
+            let page = page(limit, cursor)?;
             self.inner
-                .list_subckts(filter.as_deref(), sort, &page(limit, cursor)?)
+                .engine()
+                .list_subckts(filter.as_deref(), sort, &page)
         })
     }
 
@@ -137,7 +90,9 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        query(py, || self.inner.subckt_info(name, &page(limit, cursor)?))
+        query(py, || {
+            self.inner.engine().subckt_info(name, &page(limit, cursor)?)
+        })
     }
 
     #[pyo3(signature = (name, limit=200, cursor=None))]
@@ -148,7 +103,9 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        query(py, || self.inner.subckt_text(name, &page(limit, cursor)?))
+        query(py, || {
+            self.inner.engine().subckt_text(name, &page(limit, cursor)?)
+        })
     }
 
     #[pyo3(signature = (name, limit=50, cursor=None))]
@@ -159,19 +116,23 @@ impl Netlist {
         limit: i64,
         cursor: Option<String>,
     ) -> String {
-        query(py, || self.inner.instances_of(name, &page(limit, cursor)?))
+        query(py, || {
+            self.inner
+                .engine()
+                .instances_of(name, &page(limit, cursor)?)
+        })
     }
 
     fn element_info(&self, py: Python<'_>, path: &str) -> String {
-        query(py, || self.inner.element_info(path))
+        query(py, || self.inner.engine().element_info(path))
     }
 
     fn resolve_param(&self, py: Python<'_>, scope_path: &str, name: &str) -> String {
-        query(py, || self.inner.resolve_param(scope_path, name))
+        query(py, || self.inner.engine().resolve_param(scope_path, name))
     }
 
     fn resolve_element(&self, py: Python<'_>, path: &str) -> String {
-        query(py, || self.inner.resolve_element(path))
+        query(py, || self.inner.engine().resolve_element(path))
     }
 
     #[pyo3(signature = (path, names=None, limit=50, cursor=None))]
@@ -187,6 +148,7 @@ impl Netlist {
             let names = names.unwrap_or_default();
             let names: Vec<&str> = names.iter().map(String::as_str).collect();
             self.inner
+                .engine()
                 .resolve_model(path, &names, &page(limit, cursor)?)
         })
     }
@@ -202,8 +164,8 @@ impl Netlist {
         cursor: Option<String>,
     ) -> String {
         query(py, || {
-            let view = NetView::from_str(view)?;
             self.inner
+                .engine()
                 .net_info(scope_path, net, view, &page(limit, cursor)?)
         })
     }
@@ -221,18 +183,26 @@ impl Netlist {
         cursor: Option<String>,
     ) -> String {
         query(py, || {
-            let dir = TraceDir::from_str(direction)?;
             if depth < 0 {
-                return Err(QueryError::BadArgument(format!(
-                    "depth {depth} is negative"
-                )));
+                return Err(bad_argument(format!("depth {depth} is negative")));
             }
             // a depth past the `u32` range has no bound
             let depth = u32::try_from(depth).unwrap_or(u32::MAX);
+            let page = page(limit, cursor)?;
             self.inner
-                .trace_net(scope_path, net, dir, depth, &page(limit, cursor)?)
+                .engine()
+                .trace_net(scope_path, net, direction, depth, &page)
         })
     }
+}
+
+/// The text of a panic payload.
+fn panic_text(panic: &(dyn Any + Send)) -> &str {
+    panic
+        .downcast_ref::<&str>()
+        .copied()
+        .or_else(|| panic.downcast_ref::<String>().map(String::as_str))
+        .unwrap_or("a panic")
 }
 
 /// Loads the deck `path`. `top`: the definition to use as the root of a

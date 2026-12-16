@@ -5,8 +5,8 @@
 // name, the text of a definition, and a file that changed after the
 // load.
 //
-// The answers on the decks of the repository with a DSPF are compared
-// with those of the Rust engine (see answers.py).
+// The answers on the decks of the repository with a DSPF are kept, and
+// checked against (see answers.py).
 #include <filesystem>
 #include <fstream>
 #include <string>

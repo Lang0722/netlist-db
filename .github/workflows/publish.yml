@@ -60,13 +60,11 @@ jobs:
         with:
           toolchain: ${{ env.RUST_VERSION }}
           targets: x86_64-unknown-linux-musl, aarch64-unknown-linux-musl
-      - uses: awalsh128/cache-apt-pkgs-action@latest
-        with:
-          packages: musl-tools # provides musl-gcc
-          version: 1.0
-      - run: pip install maturin
-      - run: cd pybind && maturin build --release --target x86_64-unknown-linux-musl
-      # - run: maturin build --release --target aarch64-unknown-linux-musl
+      # The module holds the C++ engine of `cpp/`: zig is the C++ compiler
+      # and the linker of the musl target.
+      - run: pip install "maturin[zig]"
+      - run: cd pybind && maturin build --release --target x86_64-unknown-linux-musl --zig
+      # - run: maturin build --release --target aarch64-unknown-linux-musl --zig
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v4
         with:

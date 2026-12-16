@@ -219,7 +219,7 @@ bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& o
         error = bad_size(bad);
         return false;
     }
-    if (!value(SizeKey::M, -1, found, v)) return false;
+    if (!value(SizeKey::M, kNoPlace, found, v)) return false;
     if (found && is_bad_multiplier(v, bad)) {
         error = bad_size(bad);
         return false;

@@ -271,6 +271,9 @@ questions about it, in JSON:
 
 The same queries are available in Rust (`netlist_query::Netlist`), in Python
 (`pybind/`, module `netlist_db`) and as an MCP server (`mcp_server/`). The
+C++ engine of `cpp/` answers them: a build of `netlist-query`, and so of the
+Python module and of the language server, needs a C++17 compiler (`g++` or
+`clang++`), which `cargo` runs. The
 expected behavior comes from HSPICE P-2019.06 runs: `golden/cases` holds the
 decks and listings, and `golden/NOTES.md` records each finding.
 
@@ -503,12 +506,12 @@ file to an answer, the layers, the rules a change must keep, and the known
 design debts. Each crate root and each module starts with a `//!` line that
 states its one job; this table says where to start looking.
 
-`cpp/` holds a C++17 port of the parser, of the parameter evaluation and of
-the model selection (not of the query engine, the LSP or the Python
-binding), and an elaboration that Rust does not have: the flat circuit of
-a netlist, as the input of a simulator. It has its own `cpp/README.md`,
-and the examples `dump_parse`, `bench_parse` and `dump_eval` print what
-the Rust code gives, for the comparison with it.
+`cpp/` holds the C++17 engine: its own parser, parameter evaluation and
+model selection, the query engine that `netlist-query` compiles and binds,
+and an elaboration that Rust does not have: the flat circuit of a netlist,
+as the input of a simulator. It has its own `cpp/README.md`, and the
+examples `dump_parse`, `bench_parse` and `dump_eval` print what the Rust
+parser gives, for the comparison with it.
 
 | To find | Look in |
 |---|---|
@@ -546,32 +549,13 @@ the Rust code gives, for the comparison with it.
 | Model counts through the hierarchy (`--summary`): the result, the memo, the counting walk | `src/models/summary.rs`, `src/models/summary/` |
 | The walk of internal nodes (`Subckt::append`) | `src/hierarchy.rs` |
 | The command-line tools | `examples/model_select.rs`, `examples/parser_multi.rs` |
-| **The query tool (`netlist-query`, `query/src/`)** | |
-| The module map, `Netlist`, `LoadOptions` | `query/src/lib.rs` |
+| **The query tool (`netlist-query`: `query/src/`, a binding over the engine of `cpp/src/query/`)** | |
+| `Netlist`, `LoadOptions`, each query and its rules | `query/src/lib.rs` |
 | The answer types and paging | `query/src/api.rs` |
-| The owned model that the queries read; names in any letter case (`Sym`) | `query/src/model.rs`, `query/src/intern.rs` |
-| The load pipeline | `query/src/load.rs` |
-| From a parse to the model: statements, element lines, includes, sweeps, diagnostics | `query/src/lower.rs`, `query/src/lower/` |
-| The run of the parser for the load and for a line read again | `query/src/lower/parse.rs` |
-| `.connect` statements and the diagnostics of their forms | `query/src/lower/connect.rs` |
-| The hierarchy analysis: bindings, copies, expanded totals, its diagnostics | `query/src/hier.rs`, `query/src/hier/` |
-| Load checks for forms that HSPICE rejects | `query/src/rejects.rs` |
-| Instance paths (`x1.x2.m3`): the walk and its lookup contexts | `query/src/paths.rs`, `query/src/paths/` |
-| `summary`, `diagnostics` | `query/src/overview.rs` |
-| `list_subckts`, `subckt_info`, `subckt_text`, `instances_of` | `query/src/subckts.rs` |
-| `element_info` | `query/src/element_info.rs` |
-| `net_info`, `trace_net` | `query/src/nets.rs`, `query/src/nets/trace.rs` |
-| Net keys and the nets of a definition (`DefNets`: ground, ports, `.global` names, the net index) | `query/src/netkey.rs` |
-| The nets that `.connect` joins: the rule; where they meet DSPF blocks; the sentences of the answers | `query/src/netkey/connect.rs`, `query/src/dspf/logical.rs`, `query/src/connect_notes.rs` |
-| DSPF parasitic files: the life of a file (the doc of `dspf.rs`), the reader of the format (`format/`: `lines`, `syntax`, `edges`, `facts`, `block`, `classify`, `scanner`), the load of an included file (`included`, `included/read`) and of a `.option sim_dspf` one (`back_annotated`, its names below a scope `back_annotated/names`, `terminal`, `fit`), the diagnostics (`diags`), the reads again (`reread`, `element`), the lookup above a level (`lookup`) | `query/src/dspf.rs`, `query/src/dspf/`, `query/src/paths/below.rs` |
-| The elements read again after the load, and the lines of a text that left lines out | `query/src/model/on_demand.rs`, `query/src/model/line_map.rs`, `query/src/append_only.rs` |
-| Flattened paths (the levels that an included DSPF flattens), and `walk()` | `query/src/paths/flat.rs`, `query/src/paths.rs` |
-| Parameter resolution: the engine | `query/src/params/resolver.rs`, `funcs.rs`, `creation_order.rs`, `index.rs`, `budget.rs`, `graph.rs`, `fail.rs` |
-| `resolve_param`, `resolve_element`, `resolve_model` | `query/src/params/param.rs`, `element.rs`, `cards.rs` |
-| How an R, C or L line reads | `query/src/rcl.rs` |
-| Caveats of `.alter` runs and sweeps | `query/src/other_runs.rs` |
-| How answers write places, texts and names; name matching; statement text | `query/src/show.rs`, `names.rs`, `text.rs`, `defs.rs` |
-| Expressions and number literals of the query tool | `expr/src/` |
+| The engine through its C header, and from its JSON to the answer types | `query/src/engine.rs`, `query/src/reply.rs` |
+| The build of the engine into the crate | `query/build.rs` |
+| The C header of the engine | `cpp/include/spice/query.h`, `cpp/src/query/c_api.cc` |
+| The engine: the load, the model, the hierarchy, instance paths, parameters, nets, DSPF files, each query | `cpp/src/query/` (`cpp/README.md`, "The layout", has a row for each folder) |
 | **Around the code** | |
 | The Python module and the MCP server | `pybind/`, `mcp_server/` |
 | HSPICE findings and the golden cases | `golden/NOTES.md`, `golden/cases/` |

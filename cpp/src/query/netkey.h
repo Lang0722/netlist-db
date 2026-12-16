@@ -50,7 +50,12 @@ class GroundSyms {
     explicit GroundSyms(const Database& db);
 
     // `net_key` of `node`
-    std::uint32_t key(Sym node) const;
+    std::uint32_t key(Sym node) const {
+        for (std::size_t k = 0; k < count_; ++k) {
+            if (syms_[k] == node) return kGroundKey;
+        }
+        return node.index;
+    }
 
   private:
     std::array<Sym, 4> syms_;

@@ -256,6 +256,15 @@ void test_paths_below_resolve_each_prefix_once() {
     CHECK(!without_device_letter("mn1", "/", rest));
 }
 
+// A path is cut at each `.`, the deepest first, then at the root.
+void test_cuts_are_deepest_first() {
+    const std::vector<ScopeCut> cuts = scope_cuts("x1.x2.m3");
+    CHECK(cuts.size() == 3);
+    CHECK(cuts[0].at == "x1.x2" && cuts[0].rest_at == 6);
+    CHECK(cuts[1].at == "x1" && cuts[1].rest_at == 3);
+    CHECK(cuts[2].at.empty() && cuts[2].rest_at == 0);
+}
+
 void test_blocks_below_keep_the_first() {
     const Database db = load_file(repo("query/tests/dspf_hier/pre.sp"));
     const DefId top = find_def(db, "top").def;
@@ -293,6 +302,7 @@ int main() {
     test_a_deck_of_definitions_alone_has_no_paths();
     test_the_caveats_of_a_path();
     test_paths_below_resolve_each_prefix_once();
+    test_cuts_are_deepest_first();
     test_blocks_below_keep_the_first();
     return test_result("paths tests");
 }

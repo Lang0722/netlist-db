@@ -77,8 +77,9 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
           components: clippy
       - run: cargo clippy --all-features -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
-  # The C++ front end (cpp/): its build and its tests, then the same results
-  # as the Rust code on every deck of the repository.
+  # The C++ engine (cpp/): its build and its tests, then the same results as
+  # the Rust parser and selector on every deck of the repository, and the
+  # answers of the queries against the kept ones.
   cpp:
     needs: fmt
     name: C++ front end
@@ -96,7 +97,7 @@ jobs:
         run: |
           cargo build --release --examples -p netlist-db
           python3 cpp/tests/parity.py
-      - name: Compare the answers of the two query engines
+      - name: Check the answers of the query engine
         run: |
           cargo build --release -p netlist-query --example ask
           python3 cpp/tests/answers.py

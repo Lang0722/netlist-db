@@ -4,8 +4,8 @@
 // file fit the netlist: the default terminal names, the count of the
 // names of a reason, and the diagnostic of each reason.
 //
-// The answers on the decks of the repository with a DSPF are compared
-// with those of the Rust engine (see answers.py).
+// The answers on the decks of the repository with a DSPF are kept, and
+// checked against (see answers.py).
 #include <filesystem>
 #include <fstream>
 #include <string>

@@ -1,6 +1,7 @@
 // Tests of the parts of the query engine that are checked on their own:
 // the table of names, the matching of names, the reading of the text of a
-// statement, and the nets that `.connect` statements join.
+// statement, the nets that `.connect` statements join, and the key of a
+// net.
 //
 // The answers of the queries are tested on whole decks (see answers.py),
 // not here.
@@ -403,6 +404,23 @@ void test_ground_replaced_is_marked() {
     CHECK(ground_lost({"a b", "0 a", "c 0"}) == (Strings{"1 a"}));
 }
 
+// ------------------------------------------------------- the key of a net
+
+// The table of the ground names of a deck gives the key that the rule on
+// the names gives.
+void test_ground_table_is_the_rule() {
+    Database db;
+    std::vector<Sym> all;
+    for (const char* name : {"GND", "x", "Ground", "0", "gnd!", "gnd_1", "00", "ground!"}) {
+        all.push_back(db.names.intern(name));
+    }
+    const GroundSyms table(db);
+    for (Sym name : all) CHECK(table.key(name) == net_key(db, name));
+    CHECK(net_key(db, all[0]) == kGroundKey && net_key(db, all[1]) == all[1].index);
+    CHECK(asked_key(db, "GROUND") == kGroundKey && asked_key(db, "X") == all[1].index);
+    CHECK(asked_key(db, "nosuch") == kNoKey);
+}
+
 } // namespace
 
 int main() {
@@ -422,5 +440,6 @@ int main() {
     test_the_oldest_group_keeps_its_name();
     test_ground_then_the_kept_name_wins();
     test_ground_replaced_is_marked();
+    test_ground_table_is_the_rule();
     return test_result("query tests");
 }

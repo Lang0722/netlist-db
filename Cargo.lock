@@ -158,11 +158,9 @@ dependencies = [
 name = "netlist-query"
 version = "0.4.10"
 dependencies = [
- "hashbrown",
+ "cc",
  "libc",
  "netlist-db",
- "netlist-expr",
- "rustc-hash",
  "serde",
  "serde_json",
  "tokio",
@@ -221,7 +219,6 @@ version = "0.4.10"
 dependencies = [
  "netlist-query",
  "pyo3",
- "serde",
  "serde_json",
 ]
 

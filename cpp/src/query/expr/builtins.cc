@@ -41,8 +41,8 @@ double hyperbolic_sine(double x) { return (limited_exp(x) - limited_exp(-x)) / 2
 double hyperbolic_cosine(double x) { return (limited_exp(x) + limited_exp(-x)) / 2.0; }
 double signum(double x) { return x == 0 ? 0.0 : sign_of(x); }
 
-// `atanh` by the formula of the Rust library, whose last bits the answers of
-// the Rust engine have
+// `atanh` by this formula (that of the Rust library), whose last bits the
+// kept answers have
 double inverse_tanh(double x) { return 0.5 * std::log1p(2.0 * x / (1.0 - x)); }
 
 // `pow(0,y)` and `pwr(0,y)` are 0 for every `y`, also 0 and -1, as for
