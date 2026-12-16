@@ -41,8 +41,7 @@ std::vector<std::string> path_alter_caveats(const Database& db, const Walk& walk
     };
     for (DefId def : walked.instance_defs()) add(def_alter_caveats(db, def));
     for (const Walk::Line& line : walked.lines()) {
-        const Sym name = db.def(line.at.holder).elements[line.at.elem].name;
-        add(elem_alter_caveats(db, line.at.holder, name));
+        add(elem_alter_caveats(db, line.at.holder, db.element(line.at).name));
     }
     return caveats;
 }

@@ -50,6 +50,12 @@ bool not_found(QueryError& error, std::string_view what, std::string_view name,
                std::vector<std::string> suggestions);
 // Sets `error` to a bad argument. Returns false.
 bool bad_argument(QueryError& error, std::string message);
+// Gives the "not found" error `error` the suggestions `suggestions` in
+// place of its own.
+void suggest_instead(QueryError& error, std::vector<std::string> suggestions);
+// Sets `error` to an error of kind `kind` with no suggestion. Returns
+// false.
+bool query_failed(QueryError& error, QueryError::Kind kind, std::string message);
 
 // ----------------------------------------------------------------- pages
 

@@ -17,17 +17,24 @@ bool holds_ignore_case(string_view text, string_view words) {
     return false;
 }
 
-// The length of the white space character at the start of `text`, else 0
-std::size_t space_len(string_view text) {
-    const unsigned char c = static_cast<unsigned char>(text[0]);
-    if (c < 0x80) return c == ' ' || (c >= '\t' && c <= '\r') ? 1 : 0;
-    const Char ch = first_char(text);
+// Whether the ASCII byte `c` is white space
+bool is_ascii_space(unsigned char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
+
+// Whether the byte `c` is an ASCII character after the space: a letter, a
+// digit or a mark
+bool is_plain_ascii(unsigned char c) { return c > ' ' && c < 0x80; }
+
+// The length of the white space character at `at` in `text`, else 0
+std::size_t space_len(string_view text, std::size_t at) {
+    const unsigned char c = static_cast<unsigned char>(text[at]);
+    if (c < 0x80) return is_ascii_space(c) ? 1 : 0;
+    const Char ch = first_char(text.substr(at));
     return is_whitespace(ch.code) ? ch.len : 0;
 }
 
-// The length of the character at the start of `text`
-std::size_t char_len(string_view text) {
-    return static_cast<unsigned char>(text[0]) < 0x80 ? 1 : first_char(text).len;
+// The length of the character at `at` in `text`
+std::size_t char_len(string_view text, std::size_t at) {
+    return static_cast<unsigned char>(text[at]) < 0x80 ? 1 : first_char(text.substr(at)).len;
 }
 
 // Sets `field` to the next field of a record, and moves `text` after it:
@@ -35,13 +42,13 @@ std::size_t char_len(string_view text) {
 bool next_field(string_view& text, string_view& field) {
     std::size_t at = 0;
     while (at < text.size()) {
-        const std::size_t space = text[at] == ')' ? 1 : space_len(text.substr(at));
+        const std::size_t space = text[at] == ')' ? 1 : space_len(text, at);
         if (space == 0) break;
         at += space;
     }
     std::size_t end = at;
-    while (end < text.size() && text[end] != ')' && space_len(text.substr(end)) == 0) {
-        end += char_len(text.substr(end));
+    while (end < text.size() && text[end] != ')' && space_len(text, end) == 0) {
+        end += char_len(text, end);
     }
     field = text.substr(at, end - at);
     text.remove_prefix(end);
@@ -62,10 +69,8 @@ string_view before_comment(string_view line) {
     auto is_space_before = [](char c) {
         return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r';
     };
-    for (std::size_t at = 0; at < line.size(); ++at) {
-        if (line[at] == '$' && (at == 0 || is_space_before(line[at - 1]))) {
-            return line.substr(0, at);
-        }
+    for (std::size_t at = line.find('$'); at != string_view::npos; at = line.find('$', at + 1)) {
+        if (at == 0 || is_space_before(line[at - 1])) return line.substr(0, at);
     }
     return line;
 }
@@ -75,12 +80,21 @@ string_view before_comment(string_view line) {
 bool next_word(string_view& text, string_view& word) {
     std::size_t at = 0;
     while (at < text.size()) {
-        const std::size_t space = space_len(text.substr(at));
+        const std::size_t space = space_len(text, at);
         if (space == 0) break;
         at += space;
     }
     std::size_t end = at;
-    while (end < text.size() && space_len(text.substr(end)) == 0) end += char_len(text.substr(end));
+    while (end < text.size()) {
+        // (most characters of a word are plain ASCII, which is never white space)
+        if (is_plain_ascii(static_cast<unsigned char>(text[end]))) {
+            ++end;
+        } else if (space_len(text, end) == 0) {
+            end += char_len(text, end);
+        } else {
+            break;
+        }
+    }
     word = text.substr(at, end - at);
     text.remove_prefix(end);
     return !word.empty();
@@ -117,8 +131,8 @@ Kind kind_of(string_view body) {
 Record record_of(string_view text) {
     Record record;
     std::size_t end = 0;
-    while (end < text.size() && text[end] != '(' && space_len(text.substr(end)) == 0) {
-        end += char_len(text.substr(end));
+    while (end < text.size() && text[end] != '(' && space_len(text, end) == 0) {
+        end += char_len(text, end);
     }
     const string_view keyword = text.substr(0, end);
     string_view rest = text.substr(end);
@@ -126,7 +140,7 @@ Record record_of(string_view text) {
     auto header_char = [&](Record::Type type, string_view standard) {
         record.type = type;
         const string_view value = trim_start(rest);
-        record.character = value.empty() ? standard : value.substr(0, char_len(value));
+        record.character = value.empty() ? standard : value.substr(0, char_len(value, 0));
     };
     auto node = [&](NodeRecord kind) {
         record.type = Record::Type::Node;

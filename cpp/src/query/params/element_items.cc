@@ -165,15 +165,14 @@ std::vector<Item> source_items(const Database& db, View<ParamDef> params) {
 } // namespace
 
 ElementItems element_items(const Database& db, ElemAt at, LastLine last) {
-    const Def& holder = db.def(at.holder);
-    const Element& e = holder.elements[at.elem];
-    const View<ParamDef> params = holder.params_of(e);
+    const Element& e = db.element(at);
+    const View<ParamDef> params = db.params_of(at);
     ElementItems read;
     switch (e.kind) {
     case ElemKind::Resistor:
     case ElemKind::Capacitor:
     case ElemKind::Inductor: {
-        RclReading reading = read_rcl(db, at.holder, at.elem);
+        RclReading reading = read_rcl(db, at);
         for (RclItem& item : reading.items) read.items.push_back(rcl_item(std::move(item)));
         read.model = reading.model;
         read.caveats = std::move(reading.caveats);

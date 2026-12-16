@@ -14,12 +14,8 @@ the top (`--top NAME`), so that its instance paths are compared too.
     python3 cpp/tests/answers.py                 # every deck of the repository
     python3 cpp/tests/answers.py path/to/deck.sp # some decks
 
-The C++ engine is being moved from Rust query by query (see
-docs/RETIRING_THE_RUST_ENGINE.md). Until it is whole, two lists here say
-what is not compared yet: the queries that it does not have (`PORTED` has
-the others), and the decks that it does not load like Rust (`NOT_YET`).
-The script prints how many questions and decks they leave out; `NOT_YET`
-must be empty at the end of the move, and `PORTED` must have every query.
+Every query and every deck is compared: the C++ engine answers what the
+Rust one answers (docs/RETIRING_THE_RUST_ENGINE.md).
 """
 import json
 import os
@@ -31,20 +27,6 @@ from parity import ROOT, cpp_tool, default_decks
 
 ASK = os.path.join(ROOT, "target/release/examples/ask")
 SPICE_QUERY = cpp_tool("spice_query")
-
-# The queries that the C++ engine has.
-PORTED = {
-    "load", "summary", "diagnostics", "list_subckts", "subckt_info", "subckt_text", "instances_of",
-    "element_info", "resolve_param", "resolve_element", "resolve_model", "net_info", "trace_net"}
-
-# The decks that include a DSPF file: its lines are read by part 2.6 of
-# the move.
-NOT_YET = {
-    "golden/cases/dspf_included/deck.sp",
-    "query/tests/dspf_hier/post.sp",
-    "scripts/hspice_kit/connect/connect_dspf/deck.sp",
-}
-
 
 def run(tool, deck, options=(), questions=None):
     """The lines that `tool` prints for `deck`, given `questions` on stdin."""
@@ -72,30 +54,28 @@ MAX_TOPS = 2
 
 def compare_deck(deck):
     """Asks both tools the questions of `deck`: the number of answers
-    that were compared, the questions whose answers differ (with the two
-    answers), and the number of questions that were left out. A deck of
-    definitions alone is asked again with some of them as the top."""
-    count, different, left_out, tops = compare_load(deck, [])
+    that were compared, and the questions whose answers differ (with the
+    two answers). A deck of definitions alone is asked again with some of
+    them as the top."""
+    count, different, tops = compare_load(deck, [])
     for top in tops:
         more = compare_load(deck, ["--top", top])
         count += more[0]
         different += [(f"{question}  (--top {top})", r, c) for question, r, c in more[1]]
-        left_out += more[2]
-    return count, different, left_out
+    return count, different
 
 
 def compare_load(deck, options):
     """`compare_deck` for one load of `deck`, with `options`; and the
     definitions to try as the top, when the load has no root."""
     questions = run(ASK, deck, [*options, "--explore"])
-    asked = [q for q in questions if q.split("\t")[0] in PORTED]
-    rust = run(ASK, deck, options, asked)
-    cpp = run(SPICE_QUERY, deck, options, asked)
-    cpp += ["<no answer>"] * (len(asked) - len(cpp))
-    answers = list(zip(asked, rust, cpp))
+    rust = run(ASK, deck, options, questions)
+    cpp = run(SPICE_QUERY, deck, options, questions)
+    cpp += ["<no answer>"] * (len(questions) - len(cpp))
+    answers = list(zip(questions, rust, cpp))
     tops = tops_to_try(answers)
     different = [(question, r, c) for question, r, c in answers if value(r) != value(c)]
-    return len(answers), different, len(questions) - len(answers), tops
+    return len(answers), different, tops
 
 
 def tops_to_try(answers):
@@ -112,26 +92,20 @@ def tops_to_try(answers):
 
 def main():
     decks = sys.argv[1:] or default_decks()
-    compared = [deck for deck in decks if deck not in NOT_YET]
     with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
-        results = list(pool.map(compare_deck, compared))
+        results = list(pool.map(compare_deck, decks))
 
-    asked = different = left_out = 0
-    for deck, (count, differences, skipped) in zip(compared, results):
+    asked = different = 0
+    for deck, (count, differences) in zip(decks, results):
         asked += count
         different += len(differences)
-        left_out += skipped
         for question, rust, cpp in differences[:3]:
             print(f"--- {deck}: {question!r}")
             print("    rust: " + rust[:600])
             print("    c++:  " + cpp[:600])
         if len(differences) > 3:
             print(f"    ... and {len(differences) - 3} more of this deck")
-    print(f"answers: {asked - different} of {asked} are the same ({len(compared)} decks)")
-    if left_out:
-        print(f"not compared yet: {left_out} questions that the C++ engine cannot answer yet")
-    if len(compared) < len(decks):
-        print(f"not compared yet: {len(decks) - len(compared)} decks with a DSPF file")
+    print(f"answers: {asked - different} of {asked} are the same ({len(decks)} decks)")
     return 1 if different else 0
 
 

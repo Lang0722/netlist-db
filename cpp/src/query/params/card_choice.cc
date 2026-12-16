@@ -104,8 +104,7 @@ bool mos_size(Resolver& resolver, std::size_t level, ElemAt at, Size& size, BinC
               string& why) {
     const Database& db = resolver.db();
     const BinOptions& options = db.bin_options;
-    const Def& holder = db.def(at.holder);
-    const View<ParamDef> params = holder.params_of(holder.elements[at.elem]);
+    const View<ParamDef> params = db.params_of(at);
     // The value of the parameter `key` of the line, when it has one
     // (`found`)
     auto read = [&](string_view key, bool& found, double& value) {

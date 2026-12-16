@@ -28,6 +28,40 @@ bool Def::rcl_end(std::size_t elem, std::uint32_t& end) const {
     return true;
 }
 
+const Element& Database::element(ElemAt at) const {
+    return is_kept(at) ? kept.get(at.elem).element : def(at.holder).elements[at.elem];
+}
+
+View<Sym> Database::pins_of(ElemAt at) const {
+    if (!is_kept(at)) return def(at.holder).pins_of(def(at.holder).elements[at.elem]);
+    const std::vector<Sym>& pins = kept.get(at.elem).pins;
+    return {pins.data(), pins.data() + pins.size()};
+}
+
+View<ParamDef> Database::params_of(ElemAt at) const {
+    if (!is_kept(at)) return def(at.holder).params_of(def(at.holder).elements[at.elem]);
+    const std::vector<ParamDef>& params = kept.get(at.elem).params;
+    return {params.data(), params.data() + params.size()};
+}
+
+bool Database::rcl_end(ElemAt at, std::uint32_t& end) const {
+    if (!is_kept(at)) return def(at.holder).rcl_end(at.elem, end);
+    const KeptElement& element = kept.get(at.elem);
+    end = element.rcl_end;
+    return element.has_rcl_end;
+}
+
+std::string_view Database::file_text(std::uint32_t file) const {
+    return (file & kKeptTag) == 0 ? std::string_view(files[file].text)
+                                  : std::string_view(kept.get(file).text);
+}
+
+LocIdx Database::file_loc(LocIdx loc) const {
+    if ((loc.file & kKeptTag) == 0) return loc;
+    const LocIdx at = kept.get(loc.file).at;
+    return {at.file, at.line + (loc.line == 0 ? 0 : loc.line - 1)};
+}
+
 const char* level_name(Level level) {
     switch (level) {
     case Level::Error: return "error";

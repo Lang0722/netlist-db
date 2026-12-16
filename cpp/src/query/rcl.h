@@ -49,8 +49,8 @@ struct RclReading {
     std::string rejected;
 };
 
-// The reading of the R, C or L line `index` of the definition `holder`
-RclReading read_rcl(const Database& db, DefId holder, std::size_t index);
+// The reading of the R, C or L line `at`
+RclReading read_rcl(const Database& db, ElemAt at);
 
 // The model and the parameters of `reading` as answers show them, and in
 // `why` the reasons that the line has no value or that HSPICE rejects it

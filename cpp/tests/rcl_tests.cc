@@ -37,8 +37,8 @@ bool has(const string& text, const string& part) { return text.find(part) != str
 // The reading of the element `index` of the definition `def` on one line:
 // `model=rmod r=2k tc1=0.004`, where a value is the text of a parameter,
 // `word:` and a word of the line, or `none` for a value with a reason.
-string reading_of(const Database& db, std::size_t index, DefId def = kRoot) {
-    RclReading reading = read_rcl(db, def, index);
+string reading_of(const Database& db, std::uint32_t index, DefId def = kRoot) {
+    RclReading reading = read_rcl(db, ElemAt{def, index});
     string text = "model=" + string(reading.model == kNoSym ? "-" : db.name(reading.model));
     for (const RclItem& item : reading.items) {
         text += " " + item.name + "=";
@@ -79,7 +79,7 @@ void test_a_word_is_a_model_only_with_a_visible_card() {
 
 void test_the_caveats_name_the_card() {
     Database db = load_lines("R1 a 0 rmod 2k\n.model rmod r\n.alter\n.model rmod r tc1=1\n");
-    RclReading reading = read_rcl(db, kRoot, 0);
+    RclReading reading = read_rcl(db, ElemAt{kRoot, 0});
     CHECK(reading.items.size() == 1 && reading.items[0].caveats.size() == 1);
     const string caveat = reading.items.empty() ? "" : reading.items[0].caveats.at(0);
     CHECK(has(caveat, "the element has the model `rmod` (`.model` at "));
@@ -87,7 +87,7 @@ void test_the_caveats_name_the_card() {
     CHECK(has(caveat, "`.alter #1` at "));
 
     db = load_lines("L1 a b 1n lmod\n");
-    reading = read_rcl(db, kRoot, 0);
+    reading = read_rcl(db, ElemAt{kRoot, 0});
     CHECK(reading_of(db, 0) == "model=lmod l=1n");
     CHECK(reading.caveats.size() == 1 &&
           reading.caveats[0] == "no `.model lmod` card is visible from the line");
@@ -97,10 +97,10 @@ void test_a_value_then_a_model_name() {
     const string card = ".model rmod r\n.model cmod c\n.param rval=1k cval=1p\n";
     // HSPICE rejects the R line, and reads a capacitance of 0 on the C line
     Database db = load_lines("R1 1 0 rval rmod\nC1 1 0 cval cmod\n" + card);
-    RclReading r = read_rcl(db, kRoot, 0);
+    RclReading r = read_rcl(db, ElemAt{kRoot, 0});
     CHECK(reading_of(db, 0) == "model=rmod r=none");
     CHECK(has(r.rejected, "HSPICE reads `rval` as a third node and rejects the deck"));
-    RclReading c = read_rcl(db, kRoot, 1);
+    RclReading c = read_rcl(db, ElemAt{kRoot, 1});
     CHECK(reading_of(db, 1) == "model=cmod c=none");
     CHECK(c.rejected.empty());
     CHECK(c.items.size() == 1 && has(c.items[0].text, "it uses a capacitance of 0 and warns"));
@@ -127,7 +127,7 @@ void test_a_name_before_the_key() {
 
 void test_a_line_with_no_value() {
     Database db = load_lines("R1 a 0 tc1=0.01\n");
-    RclReading reading = read_rcl(db, kRoot, 0);
+    RclReading reading = read_rcl(db, ElemAt{kRoot, 0});
     CHECK(reading_of(db, 0) == "model=- r=none tc1=0.01");
     CHECK(!reading.items.empty() && reading.items[0].text == "the line has no value");
 

@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "query/paths/flat.h"
+#include "text/chars.h"
 
 namespace spice::query {
 
@@ -13,6 +14,23 @@ ElemAt Walk::element() const {
     case End::Instance: return end_instance.x;
     }
     return {};
+}
+
+DefId Walk::scope_def() const {
+    switch (end) {
+    case End::Root: return levels.back().def();
+    case End::Element: return kNoDef;
+    case End::Instance: return end_instance.def();
+    }
+    return kNoDef;
+}
+
+void Walk::to_element(std::uint32_t elem, std::string_view name) {
+    if (end == End::Instance) levels.push_back(end_instance);
+    end = End::Element;
+    end_elem = elem;
+    if (!path.empty()) path += '.';
+    path += ascii_lower(name);
 }
 
 DefId Walk::binding() const { return end == End::Instance ? end_instance.def() : kNoDef; }

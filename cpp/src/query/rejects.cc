@@ -303,7 +303,7 @@ Sym FormCheck::expression_checks(DefId id, std::size_t index) {
 // up: only for a line that can fail.
 void FormCheck::value_then_model(DefId id, std::size_t index, Sym value_word) {
     if (value_word == kNoSym) return;
-    const string why = read_rcl(db_, id, index).rejected;
+    const string why = read_rcl(db_, ElemAt{id, static_cast<std::uint32_t>(index)}).rejected;
     if (why.empty()) return;
     const Element& e = db_.def(id).elements[index];
     errors.push_back(diag(Level::Error, "name_then_model", line_place(id, e) + ": " + why, e.loc));
@@ -319,7 +319,7 @@ void FormCheck::inductor_level(DefId id, std::size_t index, Sym value_word) {
     if (!odd) return;
     auto [card, is_new] = cards_.try_emplace({id.index, e.model.index, value_word.index}, nullptr);
     if (is_new) {
-        const Sym model = read_rcl(db_, id, index).model;
+        const Sym model = read_rcl(db_, ElemAt{id, static_cast<std::uint32_t>(index)}).model;
         if (model != kNoSym) card->second = visible_model(db_, id, model);
     }
     const ModelDef* md = card->second;

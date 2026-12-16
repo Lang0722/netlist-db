@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "query/connect_notes.h"
+#include "query/dspf/element.h"
 #include "query/netkey.h"
 #include "query/other_runs.h"
 #include "query/paths/caveats.h"
@@ -20,15 +21,15 @@ void add(std::vector<string>& caveats, std::vector<string> more) {
     for (string& caveat : more) caveats.push_back(std::move(caveat));
 }
 
-// The pins of the element `e` of `holder`, in the order of its line, with
-// their roles: the port names of `ports` for an X line (null: its node
+// The pins of the element `e`, whose nodes are `nodes`, in the order of
+// its line, with their roles: the port names of `ports` for an X line (null: its node
 // count is not the port count, or no definition is visible). A pin on a
 // node that `.connect` joins to a node that HSPICE keeps names that net
 // too.
 std::vector<PinNet> pin_nets(const Database& db, const DefNets& nets, const Element& e,
-                             const Def* ports) {
+                             View<Sym> nodes, const Def* ports) {
     std::vector<PinNet> pins;
-    for (Sym node : db.def(nets.def()).pins_of(e)) {
+    for (Sym node : nodes) {
         PinNet pin;
         pin.role = role_name(db, pin_role(e.kind, pins.size()), ports);
         pin.net = string(db.name(node));
@@ -38,13 +39,13 @@ std::vector<PinNet> pin_nets(const Database& db, const DefNets& nets, const Elem
     return pins;
 }
 
-// The caveats of the pins `pins` of the element `e` that come from
+// The caveats of the pins `pins` of the element `e` (on `nodes`) that come from
 // `.connect`, as `net_info` gives them for their nets: the pins that it
 // moves to another net, then for each net of a pin (in the order of the
 // pins, each once) its statements in `.if` branches and in `.alter`
 // blocks.
 std::vector<string> pin_connect_caveats(const Database& db, const DefNets& nets, const Element& e,
-                                        const std::vector<PinNet>& pins) {
+                                        View<Sym> nodes, const std::vector<PinNet>& pins) {
     std::vector<string> caveats;
     const Def& holder = db.def(nets.def());
     if (holder.connects.empty()) return caveats;
@@ -56,7 +57,7 @@ std::vector<string> pin_connect_caveats(const Database& db, const DefNets& nets,
     };
     add_once(connect_pins_caveat(db, e, pins));
     std::vector<std::uint32_t> seen;
-    for (Sym node : holder.pins_of(e)) {
+    for (Sym node : nodes) {
         const std::uint32_t key = nets.key(node);
         if (std::find(seen.begin(), seen.end(), key) != seen.end()) continue;
         seen.push_back(key);
@@ -100,16 +101,15 @@ std::vector<string> element_caveats(const Database& db, const Walk& walked, cons
 // them: for an R, C or L line, as HSPICE reads the words after the nodes.
 // Returns why such a line has no value, or why HSPICE rejects it.
 std::vector<string> set_written(const Database& db, ElemAt at, ElementInfo& answer) {
-    const Def& holder = db.def(at.holder);
-    const Element& e = holder.elements[at.elem];
+    const Element& e = db.element(at);
     std::vector<string> why;
     Sym model = e.model;
     if (is_rcl(e.kind)) {
-        const RclReading reading = read_rcl(db, at.holder, at.elem);
+        const RclReading reading = read_rcl(db, at);
         model = reading.model;
         answer.params = shown_params(db, reading, why);
     } else {
-        for (const ParamDef& p : holder.params_of(e)) answer.params.push_back(name_text(db, p));
+        for (const ParamDef& p : db.params_of(at)) answer.params.push_back(name_text(db, p));
     }
     if (model != kNoSym) answer.model = string(db.name(model));
     return why;
@@ -120,14 +120,14 @@ std::vector<string> set_written(const Database& db, ElemAt at, ElementInfo& answ
 bool element_info(const Database& db, std::string_view path, ElementInfo& answer,
                   QueryError& error) {
     Walk walked;
-    if (!walk(db, path, Want::Element, walked, error)) return false;
+    if (!dspf::walk_element(db, path, walked, error)) return false;
     const ElemAt at = walked.element();
     if (!at.is_set()) {
         return bad_argument(error, "the path is empty: it names the root, not an element");
     }
-    const Def& holder = db.def(at.holder);
-    const Element& e = holder.elements[at.elem];
-    const std::size_t pin_count = holder.pins_of(e).size();
+    const Element& e = db.element(at);
+    const View<Sym> pins = db.pins_of(at);
+    const std::size_t pin_count = pins.size();
     // port names only when the node count is the port count, as in
     // `net_info`: else `n1`, `n2`, ...
     const DefId binding = walked.binding();
@@ -139,7 +139,7 @@ bool element_info(const Database& db, std::string_view path, ElementInfo& answer
     answer.path = walked.path;
     answer.kind = string(kind_name(e.kind, e.letter));
     answer.def = def_name(db, at.holder);
-    answer.pins = pin_nets(db, nets, e, ports);
+    answer.pins = pin_nets(db, nets, e, pins, ports);
     if (e.callee != kNoSym) answer.callee = string(db.name(e.callee));
     if (binding != kNoDef) answer.binds_to = def_name(db, binding);
     answer.loc = loc_of(db, e.loc);
@@ -149,7 +149,7 @@ bool element_info(const Database& db, std::string_view path, ElementInfo& answer
     add(answer.caveats, path_caveats(db, walked));
     add(answer.caveats, path_alter_caveats(db, walked));
     add(answer.caveats, set_written(db, at, answer));
-    add(answer.caveats, pin_connect_caveats(db, nets, e, answer.pins));
+    add(answer.caveats, pin_connect_caveats(db, nets, e, pins, answer.pins));
     return true;
 }
 

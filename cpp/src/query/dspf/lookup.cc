@@ -4,6 +4,7 @@
 #include <string>
 #include <string_view>
 
+#include "query/dspf/logical.h"
 #include "query/dspf/parasitics.h"
 #include "query/netkey.h"
 #include "query/show.h"
@@ -32,10 +33,18 @@ struct Hit {
 
 // Sets `hit` to the block of the net with the key `key` of the level
 // `level` of `levels` (which the ports joined the net asked to) at that
-// level: the block of a back-annotated file for that scope.
+// level: the block of its logical net in an included DSPF (as a query of
+// that level reads it), else the block of a back-annotated file for that
+// scope.
 bool own_block(const Database& db, const std::vector<ChainLevel>& levels, std::size_t level,
                std::uint32_t key, Hit& hit) {
     const NetScope& at = levels[level].at;
+    const LogicalNet net = logical_net(db, DefNets(db, at.def()), key);
+    if (net.dspf != nullptr) {
+        const DspfBlocks& blocks = net.dspf->blocks;
+        hit = Hit{&blocks, net.block, block_parasitics(blocks, net.block), level, Via::Ports};
+        return true;
+    }
     for (const BackAnnotatedDspf& dspf : db.sim_dspf) {
         std::uint32_t block = 0;
         if (!dspf.target.matches(at.path, at.def()) || !dspf.blocks.by_name.find(key, block)) {
@@ -115,7 +124,7 @@ Parasitics hit_parasitics(const std::vector<ChainLevel>& levels, Hit& hit) {
 
 bool parasitics_above(const Database& db, const std::vector<ChainLevel>& levels,
                       std::uint32_t key, Parasitics& parasitics) {
-    if (db.sim_dspf.empty() || levels.empty()) return false;
+    if ((db.sim_dspf.empty() && db.included_dspf.empty()) || levels.empty()) return false;
     const std::size_t asked = levels.size() - 1;
     std::vector<std::uint32_t> keys = {key};
     for (std::size_t level = asked;; --level) {

@@ -79,7 +79,7 @@ std::vector<string> connect_net_caveats(const Database& db, const DefNets& nets,
                                         const AskedNet& asked, const ConnectedNet& joined) {
     std::vector<string> caveats;
     const string places = statement_places(db, nets.def(), joined.statements);
-    if (asked.asked_key != asked.key) {
+    if (!asked.in_block && asked.asked_key != asked.key) {
         const string kept = asked.key == kGroundKey ? "ground" : ticked(asked.shown);
         caveats.push_back(ticked(asked.asked) + " is joined to " + kept + " by `.connect` (" +
                           places + "): HSPICE evaluates the joined nodes as one node, " + kept +

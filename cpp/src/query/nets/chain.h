@@ -36,14 +36,22 @@ struct ChainLevel {
 struct Chain {
     std::vector<ChainLevel> levels; // the root first
     std::vector<std::string> caveats;
+    // The scope is a level that an included DSPF flattens: the start of
+    // its net names in the instance at the end
+    // (`InstanceScope::flat_prefix`). Empty for an instance.
+    std::string flat_prefix;
 
     // The scope at the end of the chain
     const NetScope& end() const { return levels.back().at; }
+    // The net `asked` of the scope, as the instance at the end names it
+    std::string local(std::string_view asked) const { return flat_prefix + std::string(asked); }
 };
 
 // Sets `chain` to the chain of the instance that `scope_path` names
 // (empty: the root; in a deck of definitions alone, the top level). A
-// device, or an X line with no visible definition, has no nets.
+// device, or an X line with no visible definition, has no nets. A level
+// that an included DSPF flattens has the nets of the instance that holds
+// its names.
 bool net_chain(const Database& db, std::string_view scope_path, Chain& chain, QueryError& error);
 
 } // namespace spice::query

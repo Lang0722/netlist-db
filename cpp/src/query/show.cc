@@ -14,14 +14,18 @@ std::string file_line(std::string_view path, std::uint32_t line) {
     return text;
 }
 
-Loc loc_of(const Database& db, LocIdx loc) { return Loc{db.files[loc.file].path, loc.line}; }
+Loc loc_of(const Database& db, LocIdx loc) {
+    const LocIdx in_file = db.file_loc(loc);
+    return Loc{db.files[in_file.file].path, in_file.line};
+}
 
 std::string loc_text(const Database& db, LocIdx loc) {
-    return file_line(db.files[loc.file].path, loc.line);
+    const LocIdx in_file = db.file_loc(loc);
+    return file_line(db.files[in_file.file].path, in_file.line);
 }
 
 std::string span_text(const Database& db, TextRef text) {
-    const std::string& file = db.files[text.file].text;
+    const std::string_view file = db.file_text(text.file);
     const bool quoted = text.start > 0 && file[text.start - 1] == '\'';
     return one_line(db.text(text), quoted);
 }

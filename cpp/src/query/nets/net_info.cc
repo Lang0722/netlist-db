@@ -34,7 +34,7 @@ bool below_scope(const Database& db, string_view scope_path, string_view asked, 
         QueryError reading;
         const string path = above + string(instance);
         if (net_at(db, path, net, view, page, answer, reading) == NetLookup::Found) {
-            local = string(net);
+            local = answer.chain.local(net);
             return true;
         }
         if (!has_first) first = std::move(reading);
@@ -44,13 +44,15 @@ bool below_scope(const Database& db, string_view scope_path, string_view asked, 
     return false;
 }
 
-// Whether the instance `scope_path` has a net `net`, as written
+// Whether the instance `scope_path` has a net `net`, as written (in the
+// logical view)
 bool has_net(const Database& db, string_view scope_path, string_view net) {
     Chain chain;
     FoundNet found;
     QueryError error;
-    return !trimmed(net).empty() && net_chain(db, scope_path, chain, error) &&
-           find_net(db, chain.end().def(), trimmed(net), found);
+    const string_view asked = trimmed(net);
+    return !asked.empty() && net_chain(db, scope_path, chain, error) &&
+           find_net(db, chain.end().def(), chain.local(asked), NetView::Logical, found, error);
 }
 
 // A caveat for each other net with the HSPICE full name of the net
@@ -91,9 +93,9 @@ bool net_by_full_name(const Database& db, string_view scope_path, string_view ne
                       QueryError& error) {
     const string_view asked = trimmed(net);
     notes.clear();
-    string local(asked);
+    string local;
     switch (net_at(db, scope_path, asked, view, page, answer, error)) {
-    case NetLookup::Found: break;
+    case NetLookup::Found: local = answer.chain.local(asked); break;
     case NetLookup::Failed: return false;
     case NetLookup::NoSuchNet:
         if (!below_scope(db, scope_path, asked, view, page, answer, local, error)) return false;

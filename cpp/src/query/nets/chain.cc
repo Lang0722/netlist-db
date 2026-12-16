@@ -1,5 +1,6 @@
 #include "query/nets/chain.h"
 
+#include "query/dspf/element.h"
 #include "query/paths/instance_scope.h"
 
 namespace spice::query {
@@ -7,8 +8,11 @@ namespace spice::query {
 bool net_chain(const Database& db, std::string_view scope_path, Chain& chain, QueryError& error) {
     chain = Chain{};
     InstanceScope found;
-    if (!instance_scope(db, scope_path, ScopeUse::Nets, found, error)) return false;
+    if (!instance_scope(db, scope_path, ScopeUse::Nets, found, error)) {
+        return dspf::walk_failed(db, scope_path, error);
+    }
     chain.caveats = std::move(found.caveats);
+    chain.flat_prefix = std::move(found.flat_prefix);
     if (!found.has_walk) {
         // definitions alone: the top level
         chain.levels.push_back({NetScope{BindScope{}, "", true, 0}, ElemAt{}});

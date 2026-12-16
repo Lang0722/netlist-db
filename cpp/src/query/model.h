@@ -29,6 +29,7 @@
 #include "query/hier.h"
 #include "query/ids.h"
 #include "query/interner.h"
+#include "query/kept.h"
 #include "query/lazy.h"
 #include "query/line_map.h"
 #include "query/net_index.h"
@@ -316,6 +317,21 @@ struct Def {
     bool rcl_end(std::size_t elem, std::uint32_t& end) const;
 };
 
+// A parasitic element kept after the load (kept.h)
+struct KeptElement {
+    // Its nodes and its parameters are all of `pins` and `params`; its
+    // texts and lines are those of its own file index
+    Element element;
+    std::vector<Sym> pins;
+    std::vector<ParamDef> params;
+    // The byte right after its second node in `text`, when `has_rcl_end`
+    // (see `Def::rcl_ends`)
+    bool has_rcl_end = false;
+    std::uint32_t rcl_end = 0;
+    std::string text; // the statement: its line, and its `+` lines
+    LocIdx at;        // the file and the line of the first line of `text`
+};
+
 // A name that an analysis of the first run sweeps: a parameter, a source
 // or `temp`. An answer that uses it gives the value of the deck, with a
 // caveat.
@@ -430,16 +446,38 @@ struct Database {
     // Whether the name of an X line holds a `.`, found on the first
     // question (paths/walk.h, `has_dotted_instances`)
     Lazy<bool> dotted_instances;
+    // The parasitic elements that queries read again from the included
+    // DSPF files after the load (kept.h)
+    KeptElements kept;
 
     Def& def(DefId id) { return defs[id.index]; }
     const Def& def(DefId id) const { return defs[id.index]; }
     // The definition of the first run that `name` stands for in the
     // scope `scope`, or kNoDef
     DefId def_named(DefId scope, Sym name) const;
-    std::string_view name(Sym sym) const { return names.name(sym); }
-    std::string_view text(TextRef ref) const {
-        return std::string_view(files[ref.file].text).substr(ref.start, ref.end - ref.start);
+
+    // What follows reads the model and what queries kept after the load
+    // (kept.h) alike.
+
+    // The element `at`, its nodes and its parameters
+    const Element& element(ElemAt at) const;
+    View<Sym> pins_of(ElemAt at) const;
+    View<ParamDef> params_of(ElemAt at) const;
+    // Sets `end` to the byte right after the second node of the R, C or
+    // L line `at`, when it is noted (`Def::rcl_ends`)
+    bool rcl_end(ElemAt at, std::uint32_t& end) const;
+    std::string_view name(Sym sym) const {
+        return (sym.index & kKeptTag) == 0 ? names.name(sym) : kept.name(sym);
     }
+    // The text of the file `file`: of a loaded file, or the statement of
+    // a kept element
+    std::string_view file_text(std::uint32_t file) const;
+    std::string_view text(TextRef ref) const {
+        return file_text(ref.file).substr(ref.start, ref.end - ref.start);
+    }
+    // The line of a loaded file that `loc` is: itself, or for a line of
+    // the statement of a kept element, that line of its file
+    LocIdx file_loc(LocIdx loc) const;
 };
 
 // The key of `Database::def_index`: the name `name` in the scope `scope`

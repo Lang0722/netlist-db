@@ -4,6 +4,7 @@
 
 #include "query/defs.h"
 #include "query/dspf/parasitics.h"
+#include "query/dspf/reread.h"
 #include "query/names.h"
 #include "query/other_runs.h"
 #include "query/rcl.h"
@@ -338,6 +339,38 @@ std::vector<ConnectStatement> connect_statements(const Database& db, DefId def) 
     return statements;
 }
 
+namespace {
+
+// Sets `lines` to the page `page` of the lines of `text` (`range`: where
+// the page is).
+bool text_lines(string_view text, const Page& page, PageRange& range, Paged<string>& lines,
+                QueryError& error) {
+    const auto total = static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n')) + 1;
+    if (!page_range(total, page, range, error)) return false;
+    lines = paged<string>(range, page);
+    std::size_t at = 0;
+    string_view line;
+    for (std::size_t k = 0; k < range.last && next_line(text, at, line); ++k) {
+        if (k < range.first) continue;
+        if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
+        lines.items.emplace_back(line);
+    }
+    return true;
+}
+
+// The number of `.include` and `.lib` lines of `text`
+std::size_t include_lines(string_view text) {
+    std::size_t includes = 0;
+    std::size_t at = 0;
+    string_view line;
+    while (next_line(text, at, line)) {
+        if (is_include_line(line)) ++includes;
+    }
+    return includes;
+}
+
+} // namespace
+
 bool subckt_text(const Database& db, string_view name, const Page& page, SubcktText& answer,
                  QueryError& error) {
     DefId id;
@@ -355,18 +388,26 @@ bool subckt_text(const Database& db, string_view name, const Page& page, SubcktT
     const string_view text = file.substr(start, end - start);
 
     PageRange range;
-    std::size_t total = static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n')) + 1;
-    if (!page_range(total, page, range, error)) return false;
-    answer.lines = paged<string>(range, page);
-    std::size_t includes = 0;
-    std::size_t at = 0;
-    string_view line;
-    for (std::size_t k = 0; next_line(text, at, line); ++k) {
-        if (is_include_line(line)) ++includes;
-        if (k < range.first || k >= range.last) continue;
-        if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
-        answer.lines.items.emplace_back(line);
+    const LineMap& file_lines = db.files[def.text.file].lines;
+    if (file_lines.is_identity()) {
+        if (!text_lines(text, page, range, answer.lines, error)) return false;
+    } else {
+        // an included DSPF: the text left lines of the file out, so the
+        // lines are read again from the file
+        const auto text_line = 1 + std::count(file.begin(), file.begin() + last, '\n');
+        const std::uint32_t last_line =
+            file_lines.file_line(static_cast<std::uint32_t>(text_line));
+        const std::size_t total = last_line < def.text_line ? 0 : last_line + 1 - def.text_line;
+        if (!page_range(total, page, range, error)) return false;
+        answer.lines = paged<string>(range, page);
+        const auto first = static_cast<std::uint32_t>(def.text_line + range.first);
+        const auto count = static_cast<std::uint32_t>(range.last - range.first);
+        if (count > 0 && !dspf::file_lines(db, def.text.file, first, first + count - 1,
+                                           answer.lines.items, error)) {
+            return false;
+        }
     }
+    const std::size_t includes = include_lines(text);
 
     const LocIdx loc{def.text.file, def.text_line};
     answer.name = def_name(db, id);

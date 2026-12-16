@@ -36,17 +36,37 @@ const char* kind_name(QueryError::Kind kind) {
     return "";
 }
 
+namespace {
+
+// What a "not found" message says of its suggestions
+std::string did_you_mean(const std::vector<std::string>& suggestions) {
+    return suggestions.empty() ? "" : "; did you mean " + join(suggestions, ", ") + "?";
+}
+
+} // namespace
+
 bool not_found(QueryError& error, std::string_view what, std::string_view name,
                std::vector<std::string> suggestions) {
     error.kind = QueryError::Kind::NotFound;
-    error.message = "no " + std::string(what) + " named `" + std::string(name) + "`";
-    if (!suggestions.empty()) error.message += "; did you mean " + join(suggestions, ", ") + "?";
+    error.message = "no " + std::string(what) + " named `" + std::string(name) + "`" +
+                    did_you_mean(suggestions);
     error.suggestions = std::move(suggestions);
     return false;
 }
 
+void suggest_instead(QueryError& error, std::vector<std::string> suggestions) {
+    // the message ends with its suggestions
+    error.message.resize(error.message.size() - did_you_mean(error.suggestions).size());
+    error.message += did_you_mean(suggestions);
+    error.suggestions = std::move(suggestions);
+}
+
 bool bad_argument(QueryError& error, std::string message) {
-    error.kind = QueryError::Kind::BadArgument;
+    return query_failed(error, QueryError::Kind::BadArgument, std::move(message));
+}
+
+bool query_failed(QueryError& error, QueryError::Kind kind, std::string message) {
+    error.kind = kind;
     error.message = std::move(message);
     error.suggestions.clear();
     return false;

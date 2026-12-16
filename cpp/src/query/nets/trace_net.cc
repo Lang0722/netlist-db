@@ -162,14 +162,17 @@ bool Trace::note(const Reached& net) {
     const NetScope& at = net.at;
     const DefNets nets(db_, at.def());
     const std::size_t before = incomplete_.size();
-    for (const string& element : unparsed_on(db_, at.def(), nets.pins(net.key))) {
+    const NetPins pins = logical_pins(db_, nets, net.key);
+    for (const string& element : unparsed_on(db_, at.def(), pins.view())) {
         incomplete_.push_back(joined_path(at.path, ascii_lower(element)));
     }
     for (const SkippedLine& line : skipped_in(db_, at.def())) {
         incomplete_.push_back(joined_path(at.path, line.name));
     }
     if (!db_.def(at.def()).connects.empty()) {
-        if (const ConnectedNet* joined = nets.connected(net.key)) {
+        for (const std::uint32_t key : dspf::logical_net(db_, nets, net.key).connected) {
+            const ConnectedNet* joined = nets.connected(key);
+            if (joined == nullptr) continue;
             joined_.add(connect_trace_note(db_, *joined, net.name, at.path));
             string in_if = connect_if_caveat(db_, at.def(), *joined);
             if (!in_if.empty()) joined_if_.add(std::move(in_if));
@@ -239,7 +242,8 @@ bool Trace::add(Next next, std::uint32_t from) {
 void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
     const NetScope& from = step.at;
     const Def& def = db_.def(from.def());
-    for (const NetPin& pin : DefNets(db_, from.def()).pins(step.key)) {
+    const NetPins pins = logical_pins(db_, DefNets(db_, from.def()), step.key);
+    for (const NetPin& pin : pins.view()) {
         const Element& x = def.elements[pin.elem];
         if (x.kind != ElemKind::Instance) continue;
         const string name = ascii_lower(db_.name(x.name));
@@ -282,7 +286,7 @@ void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
         const DefNets below(db_, target);
         Next found;
         found.to = NetScope{child_scope(db_, from.scope, target), std::move(path), false, 0};
-        found.key = below.key(port);
+        found.key = dspf::logical_net(db_, below, net_key(db_, port)).key;
         found.name = below.name_for(found.key, port);
         next.push_back(std::move(found));
     }
@@ -297,7 +301,8 @@ void Trace::up_hops(const Reached& step, std::vector<Next>& next) {
     const ElemAt x = chain_[from.level].x;
     const NetScope& parent = chain_[from.level - 1].at;
     const View<Sym> pins = db_.def(x.holder).pins_of(db_.def(x.holder).elements[x.elem]);
-    const std::vector<std::size_t> on_net = DefNets(db_, from.def()).ports_on(step.key);
+    const std::vector<std::size_t> on_net =
+        dspf::ports_on_net(db_, DefNets(db_, from.def()), NetView::Logical, step.key);
     if (on_net.empty()) return;
     // as down: an X line whose node count is not the port count binds no
     // port
@@ -310,7 +315,7 @@ void Trace::up_hops(const Reached& step, std::vector<Next>& next) {
         const Sym node = pins[port];
         Next found;
         found.to = parent;
-        found.key = above.key(node);
+        found.key = dspf::logical_net(db_, above, net_key(db_, node)).key;
         found.up = true;
         found.name = above.name_for(found.key, node);
         next.push_back(std::move(found));

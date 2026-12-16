@@ -78,9 +78,9 @@ struct Form {
 // One R, C or L line, and its reading
 class RclLine {
   public:
-    RclLine(const Database& db, DefId holder, size_t index)
-        : db_(db), holder_(holder), e_(db.def(holder).elements[index]),
-          params_(db.def(holder).params_of(e_)), file_(db.files[e_.loc.file].text),
+    RclLine(const Database& db, ElemAt at)
+        : db_(db), holder_(at.holder), e_(db.element(at)), params_(db.params_of(at)),
+          file_(db.file_text(e_.loc.file)),
           key_(e_.kind == ElemKind::Resistor ? "r" : e_.kind == ElemKind::Capacitor ? "c" : "l") {
         Sym key;
         if (db.names.find(key_, key)) {
@@ -89,7 +89,7 @@ class RclLine {
             }
         }
         std::uint32_t nodes_end = 0;
-        if (db.def(holder).rcl_end(index, nodes_end)) nodes_end_ = nodes_end;
+        if (db.rcl_end(at, nodes_end)) nodes_end_ = nodes_end;
         model_end_ = model_end();
     }
 
@@ -127,7 +127,7 @@ class RclLine {
     // there is none
     string_view word_after(const ParamDef& p) const {
         if (!p.has_text) return {};
-        string_view text = db_.files[p.text.file].text;
+        string_view text = db_.file_text(p.text.file);
         size_t at = p.text.end;
         if (at < text.size() && text[at] == '\'') ++at;
         TextRange token;
@@ -154,7 +154,7 @@ class RclLine {
     // number); else empty
     string_view plain_word(const ParamDef& p) const {
         if (!p.has_text || p.has_num) return {};
-        string_view text = db_.files[p.text.file].text;
+        string_view text = db_.file_text(p.text.file);
         if (p.text.start > 0 && text[p.text.start - 1] == '\'') return {};
         string_view word = trim_end(trim_start(db_.text(p.text)));
         return is_one_name(word) ? word : string_view();
@@ -598,16 +598,16 @@ bool is_rcl(ElemKind kind) {
            kind == ElemKind::Inductor;
 }
 
-RclReading read_rcl(const Database& db, DefId holder, size_t index) {
-    return RclLine(db, holder, index).read();
-}
+RclReading read_rcl(const Database& db, ElemAt at) { return RclLine(db, at).read(); }
 
 std::vector<NameText> shown_params(const Database& db, const RclReading& reading,
                                    std::vector<string>& why) {
     std::vector<NameText> params;
     for (const RclItem& item : reading.items) {
         switch (item.source) {
-        case RclItem::Source::Param: params.push_back({item.name, param_shown(db, *item.param)}); break;
+        case RclItem::Source::Param:
+            params.push_back({item.name, param_shown(db, *item.param)});
+            break;
         case RclItem::Source::Word: params.push_back({item.name, item.text}); break;
         case RclItem::Source::Fail:
             why.push_back(item.text);
@@ -619,9 +619,9 @@ std::vector<NameText> shown_params(const Database& db, const RclReading& reading
 }
 
 Sym elem_model(const Database& db, DefId holder, size_t index) {
-    const Element& e = db.def(holder).elements[index];
-    if (is_rcl(e.kind) && e.model != kNoSym) return read_rcl(db, holder, index).model;
-    return e.model;
+    const ElemAt at{holder, static_cast<std::uint32_t>(index)};
+    const Element& e = db.element(at);
+    return is_rcl(e.kind) && e.model != kNoSym ? read_rcl(db, at).model : e.model;
 }
 
 const ModelDef* visible_model(const Database& db, DefId def, Sym name) {
@@ -636,7 +636,7 @@ const ModelDef* visible_model(const Database& db, DefId def, Sym name) {
 }
 
 bool written_with_key(const Database& db, const ParamDef& p) {
-    return p.has_text && after_eq(db.files[p.text.file].text, p.text.start);
+    return p.has_text && after_eq(db.file_text(p.text.file), p.text.start);
 }
 
 } // namespace spice::query

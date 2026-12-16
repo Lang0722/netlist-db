@@ -108,7 +108,11 @@ void line_starts(string_view bytes, std::vector<std::uint32_t>& starts) {
     starts.push_back(0);
     std::size_t k = 0;
     for (;;) {
-        const std::size_t end = bytes.find_first_of("\n\r", k);
+        // The line ends at its first `\n` or `\r`: both are looked for a
+        // line at a time, which is far faster than a byte at a time.
+        const std::size_t lf = bytes.find('\n', k);
+        const std::size_t cr = bytes.substr(k, lf == string_view::npos ? lf : lf - k).find('\r');
+        const std::size_t end = cr == string_view::npos ? lf : k + cr;
         if (end == string_view::npos) return;
         k = end + 1;
         if (bytes[end] == '\r' && k < bytes.size() && bytes[k] == '\n') continue;

@@ -15,9 +15,8 @@ void port_counts(const Database& db, const Walk& walked, std::vector<string>& ca
     Capped capped("`X` line");
     for (const Walk::Line& line : walked.lines()) {
         if (line.binding == kNoDef) continue;
-        const Def& holder = db.def(line.at.holder);
-        const Element& x = holder.elements[line.at.elem];
-        const std::size_t nodes = holder.pins_of(x).size();
+        const Element& x = db.element(line.at);
+        const std::size_t nodes = db.pins_of(line.at).size();
         const std::size_t ports = db.def(line.binding).ports.size();
         if (nodes == ports) continue;
         capped.add(ticked(db.name(x.name)) + " has " + std::to_string(nodes) +
@@ -46,10 +45,9 @@ void multipliers(const Database& db, const Walk& walked, std::vector<string>& ca
     if (!db.names.find("m", m)) return;
     Capped capped("line");
     for (const Walk::Line& line : walked.lines()) {
-        const Def& holder = db.def(line.at.holder);
-        const Element& x = holder.elements[line.at.elem];
+        const Element& x = db.element(line.at);
         string text;
-        if (!m_not_positive(db, x, holder.params_of(x), m, text)) continue;
+        if (!m_not_positive(db, x, db.params_of(line.at), m, text)) continue;
         capped.add(ticked(db.name(x.name)) + " has `m=" + text +
                    "`: HSPICE rejects a multiplier of zero or less on an instance path "
                    "(diagnostic `m_not_positive`)");
@@ -63,7 +61,7 @@ void duplicate_names(const Database& db, const Walk& walked, std::vector<string>
     Capped capped("name");
     for (const Walk::Line& line : walked.lines()) {
         const Def& holder = db.def(line.at.holder);
-        const Element& x = holder.elements[line.at.elem];
+        const Element& x = db.element(line.at);
         if (!db.hier.dup_element(line.at.holder, x.name)) continue;
         const char* why = holder.has_if ? "the lines can be in different `.if` branches"
                                         : "HSPICE rejects this deck";

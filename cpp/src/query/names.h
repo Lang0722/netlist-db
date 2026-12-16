@@ -30,4 +30,8 @@ struct SuggestedName {
 std::vector<std::string> suggest_names(std::string_view wanted,
                                        const std::vector<SuggestedName>& names);
 
+// Whether `suggest_names` can give a name whose key is `key` for
+// `wanted`: it is close to it, or holds it.
+bool is_close_name(std::string_view wanted, std::string_view key);
+
 } // namespace spice::query

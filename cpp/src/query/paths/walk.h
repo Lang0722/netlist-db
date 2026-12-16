@@ -64,7 +64,9 @@ struct Walk {
     // The instances on the path that hold its elements, the root first
     std::vector<PathLevel> levels;
     End end = End::Root;
-    std::uint32_t end_elem = 0; // Element: the element, in the definition of the last level
+    // Element: the element, in the definition of the last level, or kept
+    // after the load (kept.h)
+    std::uint32_t end_elem = 0;
     PathLevel end_instance;     // Instance: the instance that the X line at the end makes
     std::string path;           // in lower case
     // Other instances or elements with a full name on the path
@@ -72,6 +74,12 @@ struct Walk {
 
     // The element that the path names; not set for the root
     ElemAt element() const;
+    // The definition of the instance (or of the root) that the path
+    // names; kNoDef when it names an element that makes no instance
+    DefId scope_def() const;
+    // Makes this walk, of an instance or of the root, the walk of the
+    // element `elem` (named `name`) of its definition.
+    void to_element(std::uint32_t elem, std::string_view name);
     // The definition that the element at the end binds to, when it is an
     // X line with a visible definition; else kNoDef
     DefId binding() const;

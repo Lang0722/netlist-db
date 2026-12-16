@@ -39,8 +39,10 @@ struct AskedNet {
     // The name and the key of the answer
     std::string_view shown;
     std::uint32_t key = kNoKey;
-    // The scope has a DSPF for this net: a `*|NET` block of a `.option
-    // sim_dspf` file
+    // The answer is a DSPF net (its `*|NET` block names it)
+    bool in_block = false;
+    // The scope has a DSPF for this net: included in the definition, or a
+    // `*|NET` block of a `.option sim_dspf` file
     bool dspf = false;
 };
 

@@ -26,9 +26,9 @@
 // `load` answers `{"ok": true}`, or the error of the load; after a load
 // that failed, every question gets that error.
 //
-// This is the tool of the Rust engine, `query/examples/ask.rs`, with the
-// queries that the C++ engine has so far: `tests/answers.py` asks both
-// the same questions and compares the answers.
+// This is the tool of the Rust engine, `query/examples/ask.rs`:
+// `tests/answers.py` asks both the same questions and compares the
+// answers.
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>

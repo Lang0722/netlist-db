@@ -4,6 +4,7 @@
 #include <unordered_set>
 
 #include "models/bin_rules.h"
+#include "query/dspf/element.h"
 #include "query/other_runs.h"
 #include "query/params/card_choice.h"
 #include "query/params/format.h"
@@ -100,8 +101,8 @@ string no_model(string_view path, const Element& e) {
 // only when a card of that name is visible: `R1 a b rmod l=10u w=1u`,
 // golden `res_model`). kNoSym for an element with none.
 Sym line_model(const Database& db, ElemAt at) {
-    const Element& e = db.def(at.holder).elements[at.elem];
-    if (is_rcl(e.kind)) return read_rcl(db, at.holder, at.elem).model;
+    const Element& e = db.element(at);
+    if (is_rcl(e.kind)) return read_rcl(db, at).model;
     const bool has_card =
         e.kind == ElemKind::Mosfet || e.kind == ElemKind::Diode || e.kind == ElemKind::Bjt;
     return has_card ? e.model : kNoSym;
@@ -299,12 +300,12 @@ bool fill_card(Resolver& resolver, const ModelDef& card, std::size_t level,
 bool resolve_model_here(const Database& db, string_view path, const std::vector<string>& names,
                         const Page& page, ModelParams& answer, QueryError& error) {
     Walk walked;
-    if (!walk(db, path, Want::Element, walked, error)) return false;
+    if (!dspf::walk_element(db, path, walked, error)) return false;
     const ElemAt at = walked.element();
     if (!at.is_set()) {
         return bad_argument(error, "the path is empty: it names the root, not an element");
     }
-    const Element& e = db.def(at.holder).elements[at.elem];
+    const Element& e = db.element(at);
     const Sym model = line_model(db, at);
     if (model == kNoSym) return bad_argument(error, no_model(walked.path, e));
 

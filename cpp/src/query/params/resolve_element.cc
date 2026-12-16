@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "query/dspf/element.h"
 #include "query/other_runs.h"
 #include "query/params/element_items.h"
 #include "query/params/format.h"
@@ -329,12 +330,12 @@ std::vector<string> element_caveats(const Database& db, const Walk& walked, cons
 bool resolve_element_here(const Database& db, string_view path, ElementParams& answer,
                           QueryError& error) {
     Walk walked;
-    if (!walk(db, path, Want::Element, walked, error)) return false;
+    if (!dspf::walk_element(db, path, walked, error)) return false;
     const ElemAt at = walked.element();
     if (!at.is_set()) {
         return bad_argument(error, "the path is empty: it names the root, not an element");
     }
-    const Element& e = db.def(at.holder).elements[at.elem];
+    const Element& e = db.element(at);
     answer = ElementParams{};
     answer.kind = string(kind_name(e.kind, e.letter));
     answer.caveats = element_caveats(db, walked, e);

@@ -339,8 +339,8 @@ Progress of part 2.2:
   `Vec` grows in place, so the C++ load touches 6,000 more pages of
   memory on this deck. On the decks with a hierarchy the C++ load is
   the faster one (the 16 levels of pairs: 0.16 s, Rust 0.22 s).
-- [ ] The elements of a DSPF block on a path wait for part 2.6. The
-  scope of an instance and the scopes of a path with `top=` come with
+- [x] The elements of a DSPF block on a path came with part 2.6. The
+  scope of an instance and the scopes of a path with `top=` came with
   their first reader, `resolve_param` (part 2.3).
 
 Progress of part 2.3:
@@ -362,7 +362,7 @@ Progress of part 2.3:
   results. 12,600 `resolve_element` queries on random elements of a
   deck of 30 MB, with the load: 1.26 s and 133 MB (Rust: 1.69 s and
   145 MB; the load alone 0.39 s and 0.42 s).
-- [ ] The scope of an instance below a DSPF block waits for part 2.6.
+- [x] The scope of an instance below a DSPF block came with part 2.6.
 
 Progress of part 2.4:
 
@@ -436,7 +436,35 @@ Progress of part 2.6:
   room of the small lists of a definition only: the copy of a large
   list was the peak of the load of a deck with one large definition
   (100,000 MOSFET lines: 71 MB, now 60 MB; Rust: 62 MB).
-- [ ] An included DSPF file.
+- [x] An included DSPF file. The load (`dspf/included/`): the parser
+  gets the file without its parasitic lines, with the line of the file
+  of each line it reads (`line_map.h`), and the load holds the blocks,
+  not their lines. The answers that need the lines read them again from
+  the file (`dspf/reread.h`): the physical view of a net, a node or an
+  element that only parasitic lines name (`dspf/element.h`; such an
+  element is lowered when it is first asked for and kept, `kept.h`),
+  the logical net of a `*|NET` block and of the blocks that `.connect`
+  joins (`dspf/logical.h`), a path into a flattened block
+  (`paths/flat.h`), and the text of a definition. Unit tests in
+  `cpp/tests/included_tests.cc`. The answer comparison now compares
+  every query on every deck, and its lists of what is left out are
+  gone: 102,966 answers on the 455 decks are the same. Run once on the
+  262 decks that the Rust integration tests write (67,149 answers) and
+  on the decks of `gen_dspf.py` with each of its options, included and
+  back-annotated (8,678 answers): the same results. The Rust unit test
+  that counts the held lines a read looks at is not ported (it needs a
+  counter in the reader); the gate `perf_physical_view_gate` of
+  `query/tests/perf.rs` holds the same bound once the binding is there
+  (step 3). On the decks of the memory gate (50,000 nets), the two
+  engines measured in turn, the load with 8 and with 80 parasitics a
+  net: included 0.40 s and 69 MB, 1.94 s and 69 MB (Rust: 0.45 s and
+  92 MB, 1.98 s and 106 MB); back-annotated 0.28 s and 65 MB, 1.25 s
+  and 69 MB (Rust: 0.35 s and 77 MB, 1.61 s and 84 MB). The physical
+  view of a net of 200,000 parasitics, with the load: 0.84 s and
+  137 MB (Rust: 0.93 s and 159 MB). The reader first split the words of
+  a line a character at a time through a bounds check, and looked for
+  the line ends a byte at a time: 12% slower than Rust on the file of
+  80 parasitics a net until both were fixed.
 
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules
@@ -519,7 +547,9 @@ Rust tool on top as a front end. It is not part of this plan.
 
 - [x] Step 0. Guard rails
 - [ ] Step 1. The parser serves every reader
-- [ ] Step 2. The query engine in C++ (2.1 to 2.6)
+- [x] Step 2. The query engine in C++ (2.1 to 2.6). One number of the
+  table is not met: the load of a flat deck of 100,000 resistors (see
+  part 2.2).
 - [ ] Step 3. `netlist-query` becomes the binding
 - [ ] Step 4. The language server asks the engine
 - [ ] Step 5. Delete the Rust engine
