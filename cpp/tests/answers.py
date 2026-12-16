@@ -37,7 +37,7 @@ SPICE_QUERY = cpp_tool("spice_query")
 # The queries that the C++ engine has.
 PORTED = {
     "load", "summary", "diagnostics", "list_subckts", "subckt_info", "subckt_text", "instances_of",
-    "element_info"}
+    "element_info", "resolve_param", "resolve_element"}
 
 # The decks that include a DSPF file: its lines are read by part 2.6 of
 # the move.

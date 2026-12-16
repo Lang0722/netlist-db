@@ -393,4 +393,24 @@ struct Resolved {
     std::vector<std::string> caveats;
 };
 
+// The answer of `resolve_element`
+struct ElementParams {
+    std::string path; // the instance path, in lower case
+    // `resistor`, `mosfet`, `instance`, ..., or the letter of a type with
+    // no reader
+    std::string kind;
+    // The model name; empty when the line has none. For R, C and L it
+    // follows the reading of the words after the nodes (a word is a model
+    // only when a `.model` card of that name is visible, golden
+    // `res_model`).
+    std::string model;
+    // The parameters: `r`, `c` or `l` for the value of an R, C or L line;
+    // `dc` (first), the function, `ac` and `acphase` of a source; then
+    // every other parameter of the line in order, each once (the last
+    // value of a name wins)
+    std::vector<Resolved> params;
+    // What makes the answer less certain, for the element as a whole
+    std::vector<std::string> caveats;
+};
+
 } // namespace spice::query

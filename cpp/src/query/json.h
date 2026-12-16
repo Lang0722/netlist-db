@@ -29,6 +29,9 @@ class JsonWriter {
     void key(std::string_view name);
     void string(std::string_view text);
     void number(std::uint64_t value);
+    // A number that is not whole. One that is not finite is `null`: JSON
+    // has no such number.
+    void real(double value);
     void boolean(bool value);
     void null();
 
@@ -51,6 +54,8 @@ std::string to_json(const Summary& answer);
 std::string to_json(const SubcktInfo& answer);
 std::string to_json(const SubcktText& answer);
 std::string to_json(const ElementInfo& answer);
+std::string to_json(const Resolved& answer);
+std::string to_json(const ElementParams& answer);
 std::string to_json(const QueryError& error);
 std::string to_json(const LoadError& error);
 

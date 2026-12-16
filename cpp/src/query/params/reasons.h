@@ -113,6 +113,20 @@ std::string statistical_nominal(std::string_view function);
 std::string reset_to_zero(std::string_view function, double argument);
 // `time` or `hertz` read as 0
 std::string reads_zero(std::string_view name);
+// An X-line override of `name` that `what` (`text` at `at`) beats under
+// GLOBAL, so that `used` (see `shadow_used`); `path` is the instance
+std::string override_shadowed(std::string_view what, std::string_view name, std::string_view text,
+                              std::string_view at, std::string_view used, std::string_view path);
+// What the instance uses in place of a shadowed override of `name`: the
+// value `value`, or none for the reason `why`
+std::string shadow_used(std::string_view name, bool has_value, double value,
+                        std::string_view why);
+// An X line at `path` whose `m` (`text`) has the value `value`, zero or
+// less
+std::string m_not_positive(std::string_view path, std::string_view text, double value);
+// A source with no DC value, whose function `function` at t=0 gives its
+// value
+std::string source_t0(std::string_view function);
 
 // ---------------------------------------------------------- temperature
 

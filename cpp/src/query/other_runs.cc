@@ -47,6 +47,26 @@ std::vector<std::string> path_alter_caveats(const Database& db, const Walk& walk
     return caveats;
 }
 
+std::vector<std::string> param_alter_caveats(const Database& db, const Walk& walked) {
+    std::vector<std::string> caveats;
+    if (db.alters.empty()) return caveats;
+    Sym parhier = kNoSym;
+    db.names.find("parhier", parhier);
+    for (const ParamDef& option : db.options) {
+        if (option.name != parhier || option.alter == 0) continue;
+        caveats.push_back("`.option parhier` is set again by .alter #" +
+                          std::to_string(option.alter) + " at " + loc_text(db, option.loc) +
+                          ": this answer uses the first run's parhier (" +
+                          (db.parhier == Parhier::Local ? "local" : "global") +
+                          "), and a later run can take other definitions (golden `alter`: the "
+                          "changes of the `.alter` blocks accumulate over the runs)");
+    }
+    for (std::string& caveat : path_alter_caveats(db, walked)) {
+        caveats.push_back(std::move(caveat));
+    }
+    return caveats;
+}
+
 std::vector<std::string> connect_alter_caveats(const Database& db, const DefNets& nets,
                                                std::uint32_t key, std::uint32_t asked) {
     std::vector<std::string> caveats;
@@ -91,6 +111,19 @@ std::vector<std::string> temp_alter_caveats(const Database& db) {
         caveats.push_back("the temperature is set again by .alter #" + std::to_string(temp.alter) +
                           " at " + loc_text(db, temp.loc) +
                           ": this is the first run's temperature");
+    }
+    return caveats;
+}
+
+std::vector<std::string> option_alter_caveats(const Database& db, std::string_view name) {
+    std::vector<std::string> caveats;
+    Sym sym = kNoSym;
+    if (!db.names.find(name, sym)) return caveats;
+    for (const ParamDef& option : db.options) {
+        if (option.name != sym || option.alter == 0) continue;
+        caveats.push_back("`.option " + std::string(name) + "` is set again by .alter #" +
+                          std::to_string(option.alter) + " at " + loc_text(db, option.loc) +
+                          ": this is the first run's value");
     }
     return caveats;
 }

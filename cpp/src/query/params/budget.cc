@@ -62,4 +62,12 @@ bool on_big_stack(const std::function<void()>& work) {
 #endif
 }
 
+bool query_on_big_stack(const std::function<bool()>& query, QueryError& error) {
+    bool answered = false;
+    if (!on_big_stack([&] { answered = query(); })) {
+        return bad_argument(error, "cannot start the thread that resolves parameters");
+    }
+    return answered;
+}
+
 } // namespace spice::query

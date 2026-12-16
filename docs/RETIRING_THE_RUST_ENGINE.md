@@ -343,6 +343,26 @@ Progress of part 2.2:
   scope of an instance and the scopes of a path with `top=` come with
   their first reader, `resolve_param` (part 2.3).
 
+Progress of part 2.3:
+
+- [x] The queries `resolve_param` and `resolve_element`
+  (`cpp/src/query/params/resolve_param.h`, `resolve_element.h`, with
+  unit tests in `cpp/tests/resolve_tests.cc`), and what they read: the
+  scope of an instance (`paths/instance_scope.h`), the scopes of a path
+  with `top=` (`params/scope.h`), the parameters that a line has
+  (`element_items.h`), the value of a source at t=0 (`source_t0.h`), the
+  multipliers of a path (`path_m.h`). The answer comparison holds their
+  answers: 32,147 answers on the 452 decks are the same. Run once on
+  the 224 decks that the Rust integration tests write and that have no
+  DSPF file (23,284 answers), on 7,400 random decks of parameters,
+  R, C and L lines and unsupported forms (1,029,837 answers), and on
+  3,000 random decks of element lines (sources with every function,
+  `scale=`, TC1 and TC2, `m`, `.option scale`, sweeps, `.alter` blocks;
+  793,990 answers, among them wrong paths and wrong names): the same
+  results. 12,600 `resolve_element` queries on a deck of 30 MB, with
+  the load: 1.47 s and 133 MB (Rust: 1.78 s and 145 MB).
+- [ ] The scope of an instance below a DSPF block waits for part 2.6.
+
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules
 held; `spice_query` meets the numbers of the table.

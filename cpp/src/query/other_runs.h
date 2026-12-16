@@ -26,6 +26,10 @@ std::vector<std::string> elem_alter_caveats(const Database& db, DefId holder, Sy
 // its end
 std::vector<std::string> path_alter_caveats(const Database& db, const Walk& walked);
 
+// For the values of parameters on the path `walked`: the caveats of the
+// `.alter` blocks that set `.option parhier`, then `path_alter_caveats`
+std::vector<std::string> param_alter_caveats(const Database& db, const Walk& walked);
+
 // The caveats of the `.connect` statements of `.alter` blocks of the
 // definition of `nets` that name a node of the net `key` (asked with the
 // key `asked`, before `.connect`): they are not applied (connect.h).
@@ -40,5 +44,8 @@ std::vector<std::string> swept_caveats(const Database& db, Sym name);
 // The caveats of the `.temp` lines of `.alter` blocks: they set the
 // temperature of the later runs.
 std::vector<std::string> temp_alter_caveats(const Database& db);
+
+// The caveats of the `.option name` items of `.alter` blocks
+std::vector<std::string> option_alter_caveats(const Database& db, std::string_view name);
 
 } // namespace spice::query

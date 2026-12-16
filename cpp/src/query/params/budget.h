@@ -8,6 +8,8 @@
 #include <cstdint>
 #include <functional>
 
+#include "query/answers.h"
+
 namespace spice::query {
 
 // Name references nested deeper than this (a name whose text uses a name
@@ -70,5 +72,9 @@ class Budget {
 // has 512 KiB on macOS (a Python thread, for one). Only the pages that are
 // used are committed. False when the thread cannot be started.
 bool on_big_stack(const std::function<void()>& work);
+
+// `on_big_stack` for a query: what `query` returns. False with an error
+// when the thread cannot be started.
+bool query_on_big_stack(const std::function<bool()>& query, QueryError& error);
 
 } // namespace spice::query

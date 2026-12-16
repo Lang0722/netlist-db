@@ -3,10 +3,14 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "query/ids.h"
 
 namespace spice::query {
+
+struct Database;
+struct Walk;
 
 // One level of the scopes of a path: level 0 is the top level, level `j`
 // the instance at the `j`-th place of the path.
@@ -18,6 +22,21 @@ struct Scope {
     // The instance path, in lower case (empty for the top level)
     std::string path;
 };
+
+// Whether `path_scopes` adds the instance that the X line at the end of
+// the path makes
+enum class LastLine : std::uint8_t {
+    Holder,   // the scopes end at the definition that holds the last element
+    Instance, // they go on into the instance of the last X line, when it binds to a definition
+};
+
+// The scopes of the walked path `walked`: the top level, then each
+// instance of the path. When the load named a definition as the top, it
+// comes after the top level, and a nested one after the definitions that
+// it is written inside, the outermost first, as if instantiated in an
+// instance of each (the rule of the analysis of the hierarchy for its X
+// lines).
+std::vector<Scope> path_scopes(const Database& db, const Walk& walked, LastLine last);
 
 // The kind of the text being evaluated at a level. It gives the scope of
 // the own name of an override, and the instances that evaluate the same

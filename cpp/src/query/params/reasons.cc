@@ -244,6 +244,30 @@ string reads_zero(string_view name) {
     return ticked(name) + " reads 0: in a value HSPICE gives it the value at the `.op` point";
 }
 
+string override_shadowed(string_view what, string_view name, string_view text, string_view at,
+                         string_view used, string_view path) {
+    return "HSPICE does not use this override: under parhier=global " + string(what) + " `" +
+           string(name) + "=" + string(text) + "` at " + string(at) + " wins over it, so " +
+           string(used) + " (golden `parhier_global`, `nested_global`; resolve_param on " +
+           ticked(path) + " gives the chain)";
+}
+
+string shadow_used(string_view name, bool has_value, double value, string_view why) {
+    if (has_value) return "the instance uses " + string(name) + " = " + short_number(value);
+    return "the instance's " + ticked(name) + " has no value (" + string(why) + ")";
+}
+
+string m_not_positive(string_view path, string_view text, double value) {
+    return ticked(path) + " has `m=" + string(text) + "` = " + plain_text(value) +
+           ": HSPICE rejects a multiplier of zero or less on an instance path (golden "
+           "`m_expr_zero`, `hier_m_zero`)";
+}
+
+string source_t0(string_view function) {
+    return "the line has no DC value: HSPICE's `.op` uses the value of its " + string(function) +
+           " at t=0 (golden `src_fn_nodc`, `src_sin_t0`, `src_delay_scale`)";
+}
+
 string uses_temper(double value, string_view source) {
     return string("uses `temper` = ") + plain_text(value) + " (" + string(source) +
            "; golden `temper`, `temper_default`)";

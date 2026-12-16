@@ -17,6 +17,8 @@
 //     subckt_text     NAME  LIMIT  CURSOR
 //     instances_of    NAME  LIMIT  CURSOR
 //     element_info    PATH
+//     resolve_param   SCOPE_PATH  NAME
+//     resolve_element PATH
 //
 // `load` answers `{"ok": true}`, or the error of the load; after a load
 // that failed, every question gets that error.
@@ -34,6 +36,8 @@
 #include "query/json.h"
 #include "query/load.h"
 #include "query/overview.h"
+#include "query/params/resolve_element.h"
+#include "query/params/resolve_param.h"
 #include "query/subckts.h"
 
 using namespace spice::query;
@@ -123,6 +127,15 @@ string answer(const Database& db, string_view line) {
     if (query == "element_info" && fields.size() == 2) {
         ElementInfo info;
         return element_info(db, fields[1], info, error) ? to_json(info) : to_json(error);
+    }
+    if (query == "resolve_param" && fields.size() == 3) {
+        Resolved value;
+        return resolve_param(db, fields[1], fields[2], value, error) ? to_json(value)
+                                                                     : to_json(error);
+    }
+    if (query == "resolve_element" && fields.size() == 2) {
+        ElementParams params;
+        return resolve_element(db, fields[1], params, error) ? to_json(params) : to_json(error);
     }
     string question(line);
     for (char& c : question) {

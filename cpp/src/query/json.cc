@@ -1,5 +1,9 @@
 #include "query/json.h"
 
+#include <cmath>
+
+#include "text/number_text.h"
+
 namespace spice::query {
 
 // ------------------------------------------------------------ the writer
@@ -66,6 +70,12 @@ void JsonWriter::number(std::uint64_t value) {
     text_ += std::to_string(value);
 }
 
+void JsonWriter::real(double value) {
+    if (!std::isfinite(value)) return null();
+    before_value();
+    text_ += exp_text(value);
+}
+
 void JsonWriter::boolean(bool value) {
     before_value();
     text_ += value ? "true" : "false";
@@ -93,6 +103,8 @@ void write(JsonWriter& out, const DeviceGroup& group);
 void write(JsonWriter& out, const ChildCall& call);
 void write(JsonWriter& out, const ElementBrief& element);
 void write(JsonWriter& out, const PinNet& pin);
+void write(JsonWriter& out, const ChainStep& step);
+void write(JsonWriter& out, const Resolved& value);
 
 template <class T>
 void write(JsonWriter& out, const std::vector<T>& items) {
@@ -132,6 +144,15 @@ void write(JsonWriter& out, const Loc& loc) {
 void write_count(JsonWriter& out, bool has_count, std::uint64_t count) {
     if (has_count) {
         out.number(count);
+    } else {
+        out.null();
+    }
+}
+
+// A value that an answer may not have: `null` then
+void write_value(JsonWriter& out, bool has_value, double value) {
+    if (has_value) {
+        out.real(value);
     } else {
         out.null();
     }
@@ -290,6 +311,56 @@ void write(JsonWriter& out, const PinNet& pin) {
 }
 
 // Totals by type, as an object: `{"mosfet": 4, "resistor": 2}`
+const char* kind_name(StepKind kind) {
+    switch (kind) {
+    case StepKind::InstanceOverride: return "InstanceOverride";
+    case StepKind::LocalParam: return "LocalParam";
+    case StepKind::SubcktDefault: return "SubcktDefault";
+    case StepKind::GlobalParam: return "GlobalParam";
+    case StepKind::ParamFunction: return "ParamFunction";
+    case StepKind::ElementParam: return "ElementParam";
+    case StepKind::ModelParam: return "ModelParam";
+    case StepKind::Builtin: return "Builtin";
+    }
+    return "";
+}
+
+void write(JsonWriter& out, const ChainStep& step) {
+    out.begin_object();
+    out.key("kind");
+    out.string(kind_name(step.kind));
+    out.key("scope");
+    out.string(step.scope);
+    out.key("name");
+    out.string(step.name);
+    out.key("text");
+    out.string(step.text);
+    out.key("value");
+    write_value(out, step.has_value, step.value);
+    out.key("loc");
+    if (step.has_loc) {
+        write(out, step.loc);
+    } else {
+        out.null();
+    }
+    out.end_object();
+}
+
+void write(JsonWriter& out, const Resolved& value) {
+    out.begin_object();
+    out.key("name");
+    out.string(value.name);
+    out.key("value");
+    write_value(out, value.has_value, value.value);
+    out.key("unresolved");
+    write_note(out, value.unresolved);
+    out.key("chain");
+    write(out, value.chain);
+    out.key("caveats");
+    write(out, value.caveats);
+    out.end_object();
+}
+
 void write_totals(JsonWriter& out, const std::vector<TypeTotal>& totals) {
     out.begin_object();
     for (const TypeTotal& total : totals) {
@@ -458,6 +529,29 @@ std::string to_json(const ElementInfo& answer) {
     write(out, answer.params);
     out.key("loc");
     write(out, answer.loc);
+    out.key("caveats");
+    write(out, answer.caveats);
+    out.end_object();
+    return out.take();
+}
+
+std::string to_json(const Resolved& answer) {
+    JsonWriter out;
+    write(out, answer);
+    return out.take();
+}
+
+std::string to_json(const ElementParams& answer) {
+    JsonWriter out;
+    out.begin_object();
+    out.key("path");
+    out.string(answer.path);
+    out.key("kind");
+    out.string(answer.kind);
+    out.key("model");
+    write_note(out, answer.model);
+    out.key("params");
+    write(out, answer.params);
     out.key("caveats");
     write(out, answer.caveats);
     out.end_object();
