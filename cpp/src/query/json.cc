@@ -89,6 +89,9 @@ void write(JsonWriter& out, const SubcktRow& row);
 void write(JsonWriter& out, const InstanceRef& ref);
 void write(JsonWriter& out, const DiagnosticRow& item);
 void write(JsonWriter& out, const ConnectStatement& statement);
+void write(JsonWriter& out, const DeviceGroup& group);
+void write(JsonWriter& out, const ChildCall& call);
+void write(JsonWriter& out, const ElementBrief& element);
 
 template <class T>
 void write(JsonWriter& out, const std::vector<T>& items) {
@@ -225,6 +228,53 @@ void write(JsonWriter& out, const ConnectStatement& statement) {
     out.end_object();
 }
 
+void write(JsonWriter& out, const DeviceGroup& group) {
+    out.begin_object();
+    out.key("type");
+    out.string(group.type);
+    out.key("count");
+    out.number(group.count);
+    out.key("models");
+    write(out, group.models);
+    out.end_object();
+}
+
+void write(JsonWriter& out, const ChildCall& call) {
+    out.begin_object();
+    out.key("subckt");
+    out.string(call.subckt);
+    out.key("x_lines");
+    out.number(call.x_lines);
+    out.key("binds_to");
+    if (call.analysed) {
+        write(out, call.binds_to);
+    } else {
+        out.null();
+    }
+    out.key("unresolved");
+    if (call.analysed) {
+        out.boolean(call.unresolved);
+    } else {
+        out.null();
+    }
+    out.end_object();
+}
+
+void write(JsonWriter& out, const ElementBrief& element) {
+    out.begin_object();
+    out.key("name");
+    out.string(element.name);
+    out.key("kind");
+    out.string(element.kind);
+    out.key("model");
+    write_note(out, element.model);
+    out.key("callee");
+    write_note(out, element.callee);
+    out.key("loc");
+    write(out, element.loc);
+    out.end_object();
+}
+
 // Totals by type, as an object: `{"mosfet": 4, "resistor": 2}`
 void write_totals(JsonWriter& out, const std::vector<TypeTotal>& totals) {
     out.begin_object();
@@ -311,6 +361,46 @@ std::string to_json(const Summary& answer) {
     if (!answer.top_level_connects.empty()) {
         out.key("top_level_connects");
         write(out, answer.top_level_connects);
+    }
+    out.end_object();
+    return out.take();
+}
+
+std::string to_json(const SubcktInfo& answer) {
+    JsonWriter out;
+    out.begin_object();
+    out.key("name");
+    out.string(answer.name);
+    out.key("loc");
+    write(out, answer.loc);
+    out.key("ports");
+    write(out, answer.ports);
+    out.key("defaults");
+    write(out, answer.defaults);
+    out.key("params");
+    write(out, answer.params);
+    out.key("funcs");
+    write(out, answer.funcs);
+    out.key("devices_by_type");
+    write(out, answer.devices_by_type);
+    out.key("children");
+    write(out, answer.children);
+    out.key("x_lines");
+    write_count(out, answer.has_x_lines, answer.x_lines);
+    out.key("copies");
+    write_count(out, answer.has_copies, answer.copies);
+    out.key("copies_note");
+    write_note(out, answer.copies_note);
+    out.key("caveats");
+    write(out, answer.caveats);
+    out.key("elements");
+    write(out, answer.elements);
+    // The engine does not read DSPF files yet.
+    out.key("parasitics");
+    out.null();
+    if (!answer.connects.empty()) {
+        out.key("connects");
+        write(out, answer.connects);
     }
     out.end_object();
     return out.take();

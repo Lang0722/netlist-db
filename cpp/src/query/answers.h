@@ -157,6 +157,80 @@ struct InstanceRef {
     std::vector<std::string> caveats;
 };
 
+// A `.connect node1 node2` statement: HSPICE evaluates the two nodes as
+// one node. The joined net keeps `node1` of its first statement.
+struct ConnectStatement {
+    std::string node1; // as the deck writes it
+    std::string node2;
+    Loc loc;
+    // The `.alter` block (from 1) that holds the statement: it joins the
+    // nodes in the later runs only. 0: the first run.
+    std::uint32_t alter = 0;
+    // The statement is in a branch of an `.if` block. HSPICE applies it
+    // only when it takes the branch.
+    bool in_if = false;
+};
+
+// The devices of one type in a definition
+struct DeviceGroup {
+    std::string type; // `resistor`, `mosfet`, ..., or the letter of a type with no reader
+    std::size_t count = 0;
+    std::vector<std::string> models; // each once, in the order of their first use
+};
+
+// The X lines of a definition that call one subckt name
+struct ChildCall {
+    std::string subckt; // as the X lines write it
+    std::size_t x_lines = 0;
+    // The hierarchy was analysed (else diagnostic `hierarchy_too_large`):
+    // the two fields below have values.
+    bool analysed = false;
+    // The qualified names of the definitions that these lines bind to on
+    // the instance paths from the root. HSPICE binds an X line along the
+    // instance path, so one line can bind to different definitions on
+    // different paths. In a definition that the root does not reach: the
+    // bindings in the contexts where it was checked.
+    std::vector<std::string> binds_to;
+    // On some instance path from the root (or in some context where the
+    // definition was checked), no definition of the name is visible.
+    bool unresolved = false;
+};
+
+// One element line, in brief
+struct ElementBrief {
+    std::string name;
+    std::string kind;   // `resistor`, `mosfet`, `instance`, ..., or a letter
+    std::string model;  // empty: none
+    std::string callee; // the subckt name of an X line, as written; empty: none
+    Loc loc;
+};
+
+// The answer of `subckt_info`: one definition
+struct SubcktInfo {
+    std::string name; // the qualified name (`outer>cell`)
+    Loc loc;
+    std::vector<std::string> ports;
+    std::vector<NameText> defaults; // of the `.subckt` line
+    std::vector<NameText> params;   // the `.param` statements of the body (first run)
+    // The `.param` functions of the body (first run): `f(a,b)` and its body
+    std::vector<NameText> funcs;
+    std::vector<DeviceGroup> devices_by_type; // not the X lines; most first
+    std::vector<ChildCall> children;          // in the order of the first line of each
+    // As in `SubcktRow`
+    bool has_x_lines = false;
+    std::size_t x_lines = 0;
+    bool has_copies = false;
+    std::uint64_t copies = 0;
+    std::string copies_note;
+    // What makes the answer less certain (a second definition of the
+    // name, element names of more than one line)
+    std::vector<std::string> caveats;
+    Paged<ElementBrief> elements; // the element lines of the first run, in order
+    // The `.connect` statements of the body, in the order of the deck,
+    // with those of `.alter` blocks
+    std::vector<ConnectStatement> connects;
+};
+
 // The answer of `subckt_text`: the text of a definition, as its file
 // writes it
 struct SubcktText {
@@ -181,20 +255,6 @@ struct DiagnosticRow {
     std::string message;
     bool has_loc = false;
     Loc loc;
-};
-
-// A `.connect node1 node2` statement: HSPICE evaluates the two nodes as
-// one node. The joined net keeps `node1` of its first statement.
-struct ConnectStatement {
-    std::string node1; // as the deck writes it
-    std::string node2;
-    Loc loc;
-    // The `.alter` block (from 1) that holds the statement: it joins the
-    // nodes in the later runs only. 0: the first run.
-    std::uint32_t alter = 0;
-    // The statement is in a branch of an `.if` block. HSPICE applies it
-    // only when it takes the branch.
-    bool in_if = false;
 };
 
 // The answer of `summary`: an overview of the loaded deck

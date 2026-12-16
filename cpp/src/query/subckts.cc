@@ -5,6 +5,7 @@
 #include "query/defs.h"
 #include "query/names.h"
 #include "query/other_runs.h"
+#include "query/rcl.h"
 #include "query/show.h"
 #include "text/chars.h"
 
@@ -64,6 +65,104 @@ SubcktRow subckt_row(const Database& db, DefId id) {
     row.copies_note = copies_note(db, id);
     row.loc = loc_of(db, def.loc);
     return row;
+}
+
+// The devices of the definition `id` by type, most first: its element
+// lines of the first run that are not X lines.
+std::vector<DeviceGroup> devices_by_type(const Database& db, DefId id) {
+    const Def& def = db.def(id);
+    std::vector<DeviceGroup> groups;
+    std::vector<std::vector<Sym>> models; // of each group, in the order of their first line
+    for (std::size_t i = 0; i < def.elements.size(); ++i) {
+        const Element& e = def.elements[i];
+        if (e.alter != 0 || e.kind == ElemKind::Instance) continue;
+        const string_view type = kind_name(e.kind, e.letter);
+        std::size_t g = 0;
+        while (g < groups.size() && groups[g].type != type) ++g;
+        if (g == groups.size()) {
+            groups.emplace_back();
+            groups[g].type = type;
+            models.emplace_back();
+        }
+        ++groups[g].count;
+        const Sym model = elem_model(db, id, i);
+        const bool is_new = model != kNoSym &&
+                            std::find(models[g].begin(), models[g].end(), model) == models[g].end();
+        if (is_new) {
+            models[g].push_back(model);
+            groups[g].models.emplace_back(db.name(model));
+        }
+    }
+    std::sort(groups.begin(), groups.end(), [](const DeviceGroup& a, const DeviceGroup& b) {
+        return a.count != b.count ? a.count > b.count : a.type < b.type;
+    });
+    return groups;
+}
+
+// The X lines of the first run of the definition `id` by the subckt name
+// that they call, in the order of the first line of each name
+std::vector<ChildCall> children(const Database& db, DefId id) {
+    const Hier& hier = db.hier;
+    const Def& def = db.def(id);
+    std::vector<ChildCall> calls;
+    std::vector<Sym> callees;              // of each call
+    std::vector<std::vector<DefId>> bound; // of each call: the definitions its lines bind to
+    std::uint32_t line = 0;                // the X line among those of the definition
+    for (const Element& e : def.elements) {
+        if (e.alter != 0 || e.kind != ElemKind::Instance || e.callee == kNoSym) continue;
+        std::size_t c = 0;
+        while (c < callees.size() && callees[c] != e.callee) ++c;
+        if (c == callees.size()) {
+            callees.push_back(e.callee);
+            bound.emplace_back();
+            calls.emplace_back();
+            calls[c].subckt = db.name(e.callee);
+            calls[c].analysed = !hier.too_large;
+        }
+        ++calls[c].x_lines;
+        // (an analysis that stopped left the nodes without edges)
+        for (std::uint32_t n = hier.too_large ? kNoNode : hier.first_node(id); n != kNoNode;
+             n = hier.next_binding_node(n)) {
+            const std::uint32_t target = hier.edges[hier.nodes[n].edges.start + line].target;
+            if (target == kNoNode) {
+                calls[c].unresolved = true;
+            } else if (std::find(bound[c].begin(), bound[c].end(), hier.nodes[target].def) ==
+                       bound[c].end()) {
+                bound[c].push_back(hier.nodes[target].def);
+            }
+        }
+        ++line;
+    }
+    for (std::size_t c = 0; c < calls.size(); ++c) {
+        std::sort(bound[c].begin(), bound[c].end());
+        for (DefId target : bound[c]) calls[c].binds_to.push_back(def_name(db, target));
+    }
+    return calls;
+}
+
+// What makes the answer of `subckt_info` for the definition `id` less
+// certain
+std::vector<string> info_caveats(const Database& db, DefId id) {
+    const Def& def = db.def(id);
+    const string name = def_name(db, id);
+    std::vector<string> caveats;
+    if (def.has_dup) {
+        caveats.push_back("HSPICE rejects this deck: `" + name + "` is defined again at " +
+                          loc_text(db, def.first_dup) +
+                          " (golden `dup_subckt`). Queries use this (first) definition");
+    }
+    for (string& caveat : def_alter_caveats(db, id)) caveats.push_back(std::move(caveat));
+    // the names of more than one element line of the definition
+    const std::size_t dup_names = static_cast<std::size_t>(
+        std::count_if(db.hier.dup_elements.begin(), db.hier.dup_elements.end(),
+                      [&](const std::pair<DefId, Sym>& dup) { return dup.first == id; }));
+    if (dup_names > 0) {
+        caveats.push_back(std::to_string(dup_names) + " element name" + plural(dup_names, "", "s") +
+                          " of `" + name + "` " + plural(dup_names, "names", "name") +
+                          " more than one line (diagnostic `duplicate_element`): HSPICE rejects "
+                          "the deck when an instance path reaches it. Queries use the first line");
+    }
+    return caveats;
 }
 
 // A definition in the list of `list_subckts`, with what the list is
@@ -171,6 +270,71 @@ bool list_subckts(const Database& db, string_view filter, SubcktSort sort, const
     return true;
 }
 
+bool subckt_info(const Database& db, string_view name, const Page& page, SubcktInfo& answer,
+                 QueryError& error) {
+    DefId id;
+    if (!subckt_by_name(db, name, id, error)) return false;
+    const Def& def = db.def(id);
+    std::vector<std::size_t> first_run; // the indexes of its element lines of the first run
+    for (std::size_t i = 0; i < def.elements.size(); ++i) {
+        if (def.elements[i].alter == 0) first_run.push_back(i);
+    }
+    PageRange range;
+    if (!page_range(first_run.size(), page, range, error)) return false;
+    answer.elements = paged<ElementBrief>(range, page);
+    for (std::size_t at = range.first; at < range.last; ++at) {
+        const Element& e = def.elements[first_run[at]];
+        const Sym model = elem_model(db, id, first_run[at]);
+        ElementBrief brief;
+        brief.name = db.name(e.name);
+        brief.kind = kind_name(e.kind, e.letter);
+        if (model != kNoSym) brief.model = db.name(model);
+        if (e.callee != kNoSym) brief.callee = db.name(e.callee);
+        brief.loc = loc_of(db, e.loc);
+        answer.elements.items.push_back(std::move(brief));
+    }
+
+    const SubcktRow row = subckt_row(db, id);
+    answer.name = row.name;
+    answer.loc = row.loc;
+    for (Sym port : def.ports) answer.ports.emplace_back(db.name(port));
+    for (const ParamDef& p : def.defaults) answer.defaults.push_back(name_text(db, p));
+    for (const ParamDef& p : def.params) {
+        if (p.alter == 0) answer.params.push_back(name_text(db, p));
+    }
+    for (const FuncDef& f : def.funcs) {
+        if (f.alter != 0) continue;
+        std::vector<string> args;
+        for (Sym arg : f.args) args.emplace_back(db.name(arg));
+        answer.funcs.push_back(
+            {string(db.name(f.name)) + "(" + join(args, ",") + ")", span_text(db, f.body)});
+    }
+    answer.devices_by_type = devices_by_type(db, id);
+    answer.children = children(db, id);
+    answer.has_x_lines = row.has_x_lines;
+    answer.x_lines = row.x_lines;
+    answer.has_copies = row.has_copies;
+    answer.copies = row.copies;
+    answer.copies_note = row.copies_note;
+    answer.caveats = info_caveats(db, id);
+    answer.connects = connect_statements(db, id);
+    return true;
+}
+
+std::vector<ConnectStatement> connect_statements(const Database& db, DefId def) {
+    std::vector<ConnectStatement> statements;
+    for (const ConnectDef& c : db.def(def).connects) {
+        ConnectStatement statement;
+        statement.node1 = db.name(c.node1);
+        statement.node2 = db.name(c.node2);
+        statement.loc = loc_of(db, c.loc);
+        statement.alter = c.alter;
+        statement.in_if = c.in_if();
+        statements.push_back(std::move(statement));
+    }
+    return statements;
+}
+
 bool subckt_text(const Database& db, string_view name, const Page& page, SubcktText& answer,
                  QueryError& error) {
     DefId id;
@@ -205,7 +369,8 @@ bool subckt_text(const Database& db, string_view name, const Page& page, SubcktT
     answer.name = def_name(db, id);
     answer.loc = loc_of(db, loc);
     std::size_t first_line = def.text_line + range.first;
-    answer.first_line = first_line > UINT32_MAX ? UINT32_MAX : static_cast<std::uint32_t>(first_line);
+    answer.first_line =
+        first_line > UINT32_MAX ? UINT32_MAX : static_cast<std::uint32_t>(first_line);
 
     answer.caveats.clear();
     if (def.has_dup) {

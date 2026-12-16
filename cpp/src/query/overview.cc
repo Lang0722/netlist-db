@@ -4,6 +4,7 @@
 #include <string>
 
 #include "query/show.h"
+#include "query/subckts.h"
 #include "text/chars.h"
 
 namespace spice::query {
@@ -74,20 +75,6 @@ bool diagnostics(const Database& db, const LevelFilter& filter, const Page& page
         answer.items.push_back(std::move(item));
     }
     return true;
-}
-
-std::vector<ConnectStatement> connect_statements(const Database& db, DefId def) {
-    std::vector<ConnectStatement> statements;
-    for (const ConnectDef& c : db.def(def).connects) {
-        ConnectStatement statement;
-        statement.node1 = db.name(c.node1);
-        statement.node2 = db.name(c.node2);
-        statement.loc = loc_of(db, c.loc);
-        statement.alter = c.alter;
-        statement.in_if = c.in_if();
-        statements.push_back(std::move(statement));
-    }
-    return statements;
 }
 
 } // namespace spice::query

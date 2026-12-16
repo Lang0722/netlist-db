@@ -34,8 +34,4 @@ Summary summary(const Database& db);
 bool diagnostics(const Database& db, const LevelFilter& filter, const Page& page,
                  Paged<DiagnosticRow>& answer, QueryError& error);
 
-// The `.connect` statements of the definition `def`, in the order of the
-// deck
-std::vector<ConnectStatement> connect_statements(const Database& db, DefId def);
-
 } // namespace spice::query

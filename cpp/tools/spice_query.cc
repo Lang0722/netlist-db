@@ -11,6 +11,7 @@
 //     summary
 //     diagnostics     LEVEL  LIMIT  CURSOR
 //     list_subckts    FILTER  SORT  LIMIT  CURSOR
+//     subckt_info     NAME  LIMIT  CURSOR
 //     subckt_text     NAME  LIMIT  CURSOR
 //     instances_of    NAME  LIMIT  CURSOR
 //
@@ -96,6 +97,14 @@ string answer(const Database& db, string_view line) {
         if (read_page(fields[2], fields[3], page, error) &&
             instances_of(db, fields[1], page, lines, error)) {
             return to_json(lines);
+        }
+        return to_json(error);
+    }
+    if (query == "subckt_info" && fields.size() == 4) {
+        SubcktInfo info;
+        if (read_page(fields[2], fields[3], page, error) &&
+            subckt_info(db, fields[1], page, info, error)) {
+            return to_json(info);
         }
         return to_json(error);
     }

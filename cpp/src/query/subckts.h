@@ -1,9 +1,10 @@
-// The queries about definitions: the list of them with their counts, the
-// text of one, and the X lines that instantiate one. They read the model
-// and the hierarchy (hier.h).
+// The queries about definitions: the list of them with their counts, one
+// in detail, the text of one, and the X lines that instantiate one. They
+// read the model and the hierarchy (hier.h).
 #pragma once
 
 #include <string_view>
+#include <vector>
 
 #include "query/answers.h"
 #include "query/model.h"
@@ -22,6 +23,19 @@ bool subckt_by_name(const Database& db, std::string_view name, DefId& id, QueryE
 // keeps all.
 bool list_subckts(const Database& db, std::string_view filter, SubcktSort sort, const Page& page,
                   Paged<SubcktRow>& answer, QueryError& error);
+
+// One definition: its ports, the defaults of its `.subckt` line, its
+// parameters and functions, its devices by type, its X lines by the
+// subckt that they call, its counts, its `.connect` statements, and a
+// page of its element lines. `name` is the active top-level definition,
+// else the one active nested definition with that name; `outer>cell`
+// names a nested definition.
+bool subckt_info(const Database& db, std::string_view name, const Page& page, SubcktInfo& answer,
+                 QueryError& error);
+
+// The `.connect` statements of the definition `def`, in the order of the
+// deck (`summary` lists those of the top level)
+std::vector<ConnectStatement> connect_statements(const Database& db, DefId def);
 
 // The text of the subckt `name` as its file writes it, from its `.subckt`
 // line to its `.ends` line, as a page of lines. The text stops at the

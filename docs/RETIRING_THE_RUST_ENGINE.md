@@ -304,7 +304,11 @@ Progress of part 2.1:
   part 2.6, which gives the DSPF rows of `summary`, the `dspf_*`
   diagnostics, and the nodes of DSPF blocks that make a `.connect` node
   used.
-- [ ] `subckt_info`, the last query of part 2.1.
+- [x] `subckt_info`, the last query of part 2.1 (`subckts.h`). The
+  answer comparison holds its answers: 15,888 answers on the 452 decks
+  are the same; run once on 4,900 random decks (224,700 answers): the
+  same results. For a deck with a DSPF file its `parasitics` waits for
+  part 2.6.
 
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules

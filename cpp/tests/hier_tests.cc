@@ -181,8 +181,11 @@ void test_too_many_contexts_stop() {
     QueryError error;
     CHECK(!instances_of(db, "a6", Page(), lines, error));
     CHECK(error.kind == QueryError::Kind::BadArgument);
-    const SubcktRow a5 = row(db, "a5");
+    SubcktInfo a5;
+    CHECK(subckt_info(db, "a5", Page(), a5, error));
     CHECK(!a5.has_copies && a5.copies_note == "too many lookup contexts");
+    for (const ChildCall& call : a5.children) CHECK(!call.analysed);
+    CHECK(!a5.has_x_lines);
     Paged<SubcktRow> rows;
     CHECK(list_subckts(db, "", SubcktSort::Name, Page(), rows, error));
     for (const SubcktRow& r : rows.items) CHECK(!r.has_x_lines);
@@ -372,12 +375,11 @@ void test_unused_definitions_are_checked_in_any_document_order() {
         const Database db = load_text("unused_order", "* t\n" + body + rest);
         const std::vector<string> found = codes(db.diags);
         CHECK(std::find(found.begin(), found.end(), "unresolved_subckt") == found.end());
-        // `xq` binds to `u1>only` in each node of `u2`
-        for (std::uint32_t n : nodes_of(db.hier, def(db, "u2"))) {
-            const HierEdge& xq = db.hier.edges[db.hier.nodes[n].edges.start];
-            CHECK(xq.target != kNoNode &&
-                  def_name(db, db.hier.nodes[xq.target].def) == "u1>only");
-        }
+        SubcktInfo u2_info;
+        QueryError error;
+        CHECK(subckt_info(db, "u2", Page(), u2_info, error));
+        CHECK(u2_info.children.size() == 1 &&
+              u2_info.children[0].binds_to == std::vector<string>{"u1>only"});
         diag_counts.push_back(found.size());
     }
     CHECK(diag_counts[0] == diag_counts[1]);
