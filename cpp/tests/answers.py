@@ -15,13 +15,11 @@ the top (`--top NAME`), so that its instance paths are compared too.
     python3 cpp/tests/answers.py path/to/deck.sp # some decks
 
 The C++ engine is being moved from Rust query by query (see
-docs/RETIRING_THE_RUST_ENGINE.md). Until it is whole, three lists here
-say what is not compared yet: the queries that it does not have (`PORTED`
-has the others), the decks that it does not load like Rust (`NOT_YET`),
-and the queries whose answers hold what a DSPF file gives (`DSPF_ANSWERS`,
-for the decks that have one). The script prints how many questions and
-decks they leave out; `NOT_YET` and `DSPF_ANSWERS` must be empty at the
-end of the move, and `PORTED` must have every query.
+docs/RETIRING_THE_RUST_ENGINE.md). Until it is whole, two lists here say
+what is not compared yet: the queries that it does not have (`PORTED` has
+the others), and the decks that it does not load like Rust (`NOT_YET`).
+The script prints how many questions and decks they leave out; `NOT_YET`
+must be empty at the end of the move, and `PORTED` must have every query.
 """
 import json
 import os
@@ -46,11 +44,6 @@ NOT_YET = {
     "query/tests/dspf_hier/post.sp",
     "scripts/hspice_kit/connect/connect_dspf/deck.sp",
 }
-
-# The queries whose answers hold what the DSPF files of a deck give (the
-# files of `.option sim_dspf` too): not compared for a deck that has one,
-# until part 2.6.
-DSPF_ANSWERS = {"summary", "diagnostics", "subckt_info", "net_info"}
 
 
 def run(tool, deck, options=(), questions=None):
@@ -101,8 +94,6 @@ def compare_load(deck, options):
     cpp += ["<no answer>"] * (len(asked) - len(cpp))
     answers = list(zip(asked, rust, cpp))
     tops = tops_to_try(answers)
-    if has_dspf(answers):
-        answers = [a for a in answers if a[0].split("\t")[0] not in DSPF_ANSWERS]
     different = [(question, r, c) for question, r, c in answers if value(r) != value(c)]
     return len(answers), different, len(questions) - len(answers), tops
 
@@ -117,16 +108,6 @@ def tops_to_try(answers):
     if not isinstance(subckts, dict):
         return []
     return [row["name"] for row in subckts.get("items", [])[:MAX_TOPS]]
-
-
-def has_dspf(answers):
-    """Whether the deck of `answers` (question, Rust answer, C++ answer)
-    has a DSPF file: its `summary` lists one."""
-    for question, rust, _ in answers:
-        if question == "summary":
-            summary = value(rust)
-            return isinstance(summary, dict) and bool(summary.get("dspf"))
-    return False
 
 
 def main():

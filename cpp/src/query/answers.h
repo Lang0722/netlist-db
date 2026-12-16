@@ -205,6 +205,15 @@ struct ElementBrief {
     Loc loc;
 };
 
+// The DSPF parasitics of one definition, in `SubcktInfo::parasitics`
+struct DefParasitics {
+    std::size_t nets = 0; // the `*|NET` blocks
+    // The parasitic R and C lines in them (not in `devices_by_type`, nor
+    // in `elements`)
+    std::uint64_t resistors = 0;
+    std::uint64_t capacitors = 0;
+};
+
 // The answer of `subckt_info`: one definition
 struct SubcktInfo {
     std::string name; // the qualified name (`outer>cell`)
@@ -225,7 +234,13 @@ struct SubcktInfo {
     // What makes the answer less certain (a second definition of the
     // name, element names of more than one line)
     std::vector<std::string> caveats;
-    Paged<ElementBrief> elements; // the element lines of the first run, in order
+    // The element lines of the first run, in order, without the parasitic
+    // R and C of an included DSPF
+    Paged<ElementBrief> elements;
+    // The parasitics of an included DSPF whose `*|NET` blocks are in this
+    // definition, when `has_parasitics`
+    bool has_parasitics = false;
+    DefParasitics parasitics;
     // The `.connect` statements of the body, in the order of the deck,
     // with those of `.alter` blocks
     std::vector<ConnectStatement> connects;
@@ -293,6 +308,54 @@ struct DiagnosticRow {
     Loc loc;
 };
 
+// How the `*|I` records of a back-annotated DSPF fit the netlist, in
+// `DspfFile::instance_pins`
+struct DspfPins {
+    std::size_t records = 0; // the `*|I` records of the `*|NET` blocks
+    // Those whose instance path names an element below the scope and
+    // whose pin names a terminal of it (the diagnostics
+    // `dspf_path_instance_missing`, `dspf_device_missing` and
+    // `dspf_pin_unknown` give the others)
+    std::size_t resolved = 0;
+};
+
+// One DSPF file, in `Summary::dspf`
+struct DspfFile {
+    std::string file; // the path, as the deck names it
+    // `included` (read as netlist text: the DSPF is the deck, or a file
+    // that it includes) or `sim_dspf` (`.option sim_dspf`: only its
+    // `*|NET` blocks are read, to give parasitics to the nets of a
+    // pre-layout netlist)
+    std::string mode;
+    // The scope of `.option sim_dspf="<scope> <file>"` as written: an
+    // instance path (one name can leave out the `X` of the instance: `top`
+    // for `xtop`), else a subckt name (every instance of it). Empty: the
+    // top level, or an included DSPF.
+    std::string scope;
+    std::string subckt;   // the definition that gets the parasitics; empty: the top level
+    std::size_t nets = 0; // the `*|NET` blocks
+    // The parasitic resistors and capacitors of the blocks
+    std::uint64_t resistors = 0;
+    std::uint64_t capacitors = 0;
+    // The `*|NET` blocks that give no parasitics: a name with no divider
+    // that is no net of that definition (diagnostic `dspf_net_unmatched`),
+    // or a path below it that names no instance or no net (diagnostics
+    // `dspf_path_instance_missing`, `dspf_path_net_missing`)
+    std::size_t unmatched_nets = 0;
+    // The `*|NET` blocks whose name is a path below the scope that names a
+    // net of an instance there (`XB0/mid`)
+    std::size_t nets_below = 0;
+    // `sim_dspf`: the `*|NET` blocks that HSPICE does not expand, because
+    // a `*|I` record of the block names an element that is not there
+    // (diagnostics `dspf_path_instance_missing`, `dspf_device_missing`).
+    // Their nets get only the total capacitance of the `*|NET` line.
+    std::size_t nets_not_expanded = 0;
+    // `sim_dspf`: how its `*|I` records fit the netlist. Given when a name
+    // of the file holds its divider or a record does not resolve.
+    bool has_instance_pins = false;
+    DspfPins instance_pins;
+};
+
 // The answer of `summary`: an overview of the loaded deck
 struct Summary {
     // The files read (a file read as a whole and as `.lib` sections
@@ -322,6 +385,9 @@ struct Summary {
     std::size_t diagnostics_count = 0; // of all levels
     std::size_t errors = 0;            // the `error` diagnostics
     std::size_t alter_runs = 0;        // the `.alter` blocks: the runs after the first one
+    // The DSPF files: the included ones (a file with a `*|DSPF` line in
+    // its first 50 lines) and those of `.option sim_dspf`
+    std::vector<DspfFile> dspf;
     // The `.connect` statements of the top level, in the order of the
     // deck, with those of `.alter` blocks
     std::vector<ConnectStatement> top_level_connects;
@@ -507,6 +573,38 @@ enum class NetView : std::uint8_t {
 // any letter case.
 bool read_net_view(std::string_view text, NetView& view, QueryError& error);
 
+// The parasitics of one DSPF net (`*|NET` block), in `NetInfo::parasitics`
+struct Parasitics {
+    std::string file; // the DSPF file, as the deck names it
+    // The total capacitance on the `*|NET` line (farads)
+    bool has_total_cap = false;
+    double total_cap = 0;
+    // The parasitic resistors of the block, and the sum of their values
+    // (ohms; there is no sum when a value was not read as a number, see
+    // `caveats`). 0 for a block that HSPICE does not expand (a `*|I`
+    // record of it names an element that is not there; see `caveats`).
+    std::uint64_t r_count = 0;
+    bool has_r_sum = false;
+    double r_sum = 0;
+    // The parasitic capacitors of the block, and the sum of their values
+    // (farads; as `r_sum`). For a block that HSPICE does not expand: the
+    // one capacitor that it writes instead, of `total_cap`.
+    std::uint64_t c_count = 0;
+    bool has_c_sum = false;
+    double c_sum = 0;
+    std::uint32_t pins = 0; // the `*|P` (port) and `*|I` (instance pin) lines of the block
+    std::vector<std::string> caveats; // what makes these numbers less certain
+    // When the block is not that of the net asked at the level asked
+    // (`from_other_level`): the name of the block as the file writes it (a
+    // path below the scope of a `.option sim_dspf`, `XB0/mid`, or the
+    // top-most name of a net that ports join across levels), and the
+    // instance path of the level that the file has the block at (empty:
+    // the root).
+    bool from_other_level = false;
+    std::string dspf_net;
+    std::string dspf_scope;
+};
+
 // One pin on a net, in the answer of `net_info`
 struct Conn {
     std::string element; // the element name, as written
@@ -540,7 +638,12 @@ struct NetInfo {
     std::vector<std::string> incomplete_due_to; // those elements
     std::size_t total = 0;                      // the pins on the net in this scope
     Paged<Conn> connections;                    // in the order of the lines
-    std::vector<std::string> caveats;           // what makes the answer less certain
+    // The DSPF parasitics of the net, when `has_parasitics`: its `*|NET`
+    // block in an included DSPF of the definition, or in a `.option
+    // sim_dspf` file for this scope
+    bool has_parasitics = false;
+    Parasitics parasitics;
+    std::vector<std::string> caveats; // what makes the answer less certain
 };
 
 // Which way `trace_net` follows a net

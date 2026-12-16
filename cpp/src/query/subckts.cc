@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "query/defs.h"
+#include "query/dspf/parasitics.h"
 #include "query/names.h"
 #include "query/other_runs.h"
 #include "query/rcl.h"
@@ -162,6 +163,7 @@ std::vector<string> info_caveats(const Database& db, DefId id) {
                           " more than one line (diagnostic `duplicate_element`): HSPICE rejects "
                           "the deck when an instance path reaches it. Queries use the first line");
     }
+    for (string& caveat : dspf::below_scope_caveats(db, id)) caveats.push_back(std::move(caveat));
     return caveats;
 }
 

@@ -88,6 +88,12 @@ std::vector<string> connect_net_caveats(const Database& db, const DefNets& nets,
     caveats.push_back(joined_net_caveat(db, nets, asked, joined, places));
     string in_if = connect_if_caveat(db, nets.def(), joined);
     if (!in_if.empty()) caveats.push_back(std::move(in_if));
+    if (asked.dspf) {
+        caveats.push_back("`" + def_name(db, nets.def()) +
+                          "` has a DSPF and `.connect` joins nodes of this net: the answer reads "
+                          "the DSPF nets first and then joins the `.connect` nodes (deck "
+                          "`connect_dspf`)");
+    }
     return caveats;
 }
 

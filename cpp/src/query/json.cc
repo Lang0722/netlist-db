@@ -107,6 +107,9 @@ void write(JsonWriter& out, const ChainStep& step);
 void write(JsonWriter& out, const Resolved& value);
 void write(JsonWriter& out, const BinRange& range);
 void write(JsonWriter& out, const Conn& conn);
+void write(JsonWriter& out, const DspfFile& file);
+void write(JsonWriter& out, const DefParasitics& parasitics);
+void write(JsonWriter& out, const Parasitics& parasitics);
 void write(JsonWriter& out, const Hop& hop);
 
 template <class T>
@@ -471,6 +474,82 @@ void write(JsonWriter& out, const Conn& conn) {
     out.end_object();
 }
 
+void write(JsonWriter& out, const DspfFile& file) {
+    out.begin_object();
+    out.key("file");
+    out.string(file.file);
+    out.key("mode");
+    out.string(file.mode);
+    out.key("scope");
+    write_note(out, file.scope);
+    out.key("subckt");
+    write_note(out, file.subckt);
+    out.key("nets");
+    out.number(file.nets);
+    out.key("resistors");
+    out.number(file.resistors);
+    out.key("capacitors");
+    out.number(file.capacitors);
+    out.key("unmatched_nets");
+    out.number(file.unmatched_nets);
+    if (file.nets_below != 0) {
+        out.key("nets_below");
+        out.number(file.nets_below);
+    }
+    if (file.nets_not_expanded != 0) {
+        out.key("nets_not_expanded");
+        out.number(file.nets_not_expanded);
+    }
+    if (file.has_instance_pins) {
+        out.key("instance_pins");
+        out.begin_object();
+        out.key("records");
+        out.number(file.instance_pins.records);
+        out.key("resolved");
+        out.number(file.instance_pins.resolved);
+        out.end_object();
+    }
+    out.end_object();
+}
+
+void write(JsonWriter& out, const DefParasitics& parasitics) {
+    out.begin_object();
+    out.key("nets");
+    out.number(parasitics.nets);
+    out.key("resistors");
+    out.number(parasitics.resistors);
+    out.key("capacitors");
+    out.number(parasitics.capacitors);
+    out.end_object();
+}
+
+void write(JsonWriter& out, const Parasitics& parasitics) {
+    out.begin_object();
+    out.key("file");
+    out.string(parasitics.file);
+    out.key("total_cap");
+    write_value(out, parasitics.has_total_cap, parasitics.total_cap);
+    out.key("r_count");
+    out.number(parasitics.r_count);
+    out.key("r_sum");
+    write_value(out, parasitics.has_r_sum, parasitics.r_sum);
+    out.key("c_count");
+    out.number(parasitics.c_count);
+    out.key("c_sum");
+    write_value(out, parasitics.has_c_sum, parasitics.c_sum);
+    out.key("pins");
+    out.number(parasitics.pins);
+    out.key("caveats");
+    write(out, parasitics.caveats);
+    if (parasitics.from_other_level) {
+        out.key("dspf_net");
+        out.string(parasitics.dspf_net);
+        out.key("dspf_scope");
+        out.string(parasitics.dspf_scope);
+    }
+    out.end_object();
+}
+
 void write(JsonWriter& out, const Hop& hop) {
     out.begin_object();
     out.key("from_scope");
@@ -535,10 +614,8 @@ std::string to_json(const Summary& answer) {
     } else {
         out.null();
     }
-    // The engine does not read DSPF files yet.
     out.key("dspf");
-    out.begin_array();
-    out.end_array();
+    write(out, answer.dspf);
     if (!answer.top_level_connects.empty()) {
         out.key("top_level_connects");
         write(out, answer.top_level_connects);
@@ -576,9 +653,12 @@ std::string to_json(const SubcktInfo& answer) {
     write(out, answer.caveats);
     out.key("elements");
     write(out, answer.elements);
-    // The engine does not read DSPF files yet.
     out.key("parasitics");
-    out.null();
+    if (answer.has_parasitics) {
+        write(out, answer.parasitics);
+    } else {
+        out.null();
+    }
     if (!answer.connects.empty()) {
         out.key("connects");
         write(out, answer.connects);
@@ -709,9 +789,12 @@ std::string to_json(const NetInfo& answer) {
     out.number(answer.total);
     out.key("connections");
     write(out, answer.connections);
-    // the parasitics of a DSPF net: none without a DSPF file
     out.key("parasitics");
-    out.null();
+    if (answer.has_parasitics) {
+        write(out, answer.parasitics);
+    } else {
+        out.null();
+    }
     out.key("caveats");
     write(out, answer.caveats);
     out.end_object();

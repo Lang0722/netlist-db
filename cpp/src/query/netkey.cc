@@ -65,6 +65,13 @@ std::vector<std::size_t> DefNets::ports_on(std::uint32_t key) const {
     return places;
 }
 
+bool DefNets::is_port(std::uint32_t key) const {
+    for (const Sym port : db_.def(def_).ports) {
+        if (this->key(port) == key) return true;
+    }
+    return false;
+}
+
 const NetIndex& DefNets::index() const {
     return db_.net_index.get(def_, [&] { return NetIndex(db_, db_.def(def_), joins_); });
 }

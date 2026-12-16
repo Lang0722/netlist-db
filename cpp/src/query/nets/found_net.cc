@@ -18,7 +18,7 @@ bool find_net(const Database& db, DefId def, std::string_view asked, FoundNet& f
     found.pins = nets.pins(found.key);
     found.is_ground = found.key == kGroundKey;
     found.is_global = nets.is_global(found.key);
-    found.is_port = !nets.ports_on(found.key).empty();
+    found.is_port = nets.is_port(found.key);
     found.connected = nets.connected(found.key);
     return !found.pins.empty() || found.is_port || found.is_global || found.is_ground ||
            found.connected != nullptr;

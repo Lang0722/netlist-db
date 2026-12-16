@@ -45,6 +45,9 @@ class ElemNames {
     std::size_t longest_ = 0;
 };
 
+// The first line of `def` named `name` (any letter case), or kNoElem
+std::uint32_t element_named(const Database& db, DefId def, std::string_view name);
+
 // An element whose name is the first `length` bytes of the rest of a path
 struct PathCandidate {
     std::size_t length = 0;

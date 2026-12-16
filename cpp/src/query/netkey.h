@@ -89,6 +89,8 @@ class DefNets {
     // `key`, in order. A port that `.connect` joins to a node makes the
     // net of both a port.
     std::vector<std::size_t> ports_on(std::uint32_t key) const;
+    // Whether the net with the key `key` is a port of the definition
+    bool is_port(std::uint32_t key) const;
     // The pins on the net with the key `key`, in the order of the lines.
     // The first call makes the pin index of the definition (net_index.h).
     View<NetPin> pins(std::uint32_t key) const { return index().pins_of(key); }

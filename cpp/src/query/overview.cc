@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <string>
 
+#include "query/dspf/parasitics.h"
 #include "query/show.h"
 #include "query/subckts.h"
 #include "text/chars.h"
@@ -51,6 +52,7 @@ Summary summary(const Database& db) {
         std::count_if(db.diags.begin(), db.diags.end(),
                       [](const Diag& d) { return d.level == Level::Error; }));
     answer.alter_runs = db.alters.size();
+    answer.dspf = dspf::dspf_files(db);
     answer.top_level_connects = connect_statements(db, kRoot);
     return answer;
 }

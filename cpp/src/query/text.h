@@ -111,6 +111,10 @@ class LineMemo {
 // parameter: `2*k` is no number.
 bool whole_number(std::string_view text, double& value);
 
+// The count that all of `text` is: digits, after one `+` at most. False
+// for any other text, and for a count that does not fit.
+bool read_count(std::string_view text, std::size_t& count);
+
 // ------------------------------------------------- the tokens of a line
 
 // Sets `start` to the start of the next token at or after `at` in its

@@ -1,6 +1,7 @@
 #include "query/text.h"
 
 #include <algorithm>
+#include <cstdint>
 
 #include "scan/number.h"
 #include "text/chars.h"
@@ -217,6 +218,20 @@ bool whole_number(string_view text, double& value) {
     ScannedNumber number;
     if (!scan_number(text, number) || number.len != text.size()) return false;
     value = number.value;
+    return true;
+}
+
+bool read_count(string_view text, std::size_t& count) {
+    if (!text.empty() && text[0] == '+') text.remove_prefix(1);
+    if (text.empty()) return false;
+    std::size_t value = 0;
+    for (const char c : text) {
+        if (c < '0' || c > '9') return false;
+        const std::size_t digit = static_cast<std::size_t>(c - '0');
+        if (value > (SIZE_MAX - digit) / 10) return false;
+        value = value * 10 + digit;
+    }
+    count = value;
     return true;
 }
 

@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "query/connect.h"
+#include "query/dspf/files.h"
 #include "query/flat_map.h"
 #include "query/hier.h"
 #include "query/ids.h"
@@ -403,6 +404,9 @@ struct Database {
     std::vector<LocIdx> missing_ends;
     // The hierarchy: the bindings of the X lines and the copies (hier.h)
     Hier hier;
+    // The DSPF files of `.option sim_dspf`, in the order of the options
+    // (dspf/files.h)
+    std::vector<dspf::BackAnnotatedDspf> sim_dspf;
     // The elements of each definition by name, made on the first walk of
     // an instance path through the definition (paths/elem_names.h)
     LazyByDef<ElemNames> elem_names;

@@ -1,6 +1,8 @@
 #include "query/nets/net_at.h"
 
 #include "query/connect_notes.h"
+#include "query/dspf/lookup.h"
+#include "query/dspf/parasitics.h"
 #include "query/nets/found_net.h"
 #include "query/other_runs.h"
 #include "query/paths/caveats.h"
@@ -95,14 +97,15 @@ std::vector<string> net_caveats(const Database& db, const FoundNet& found, DefId
 
 // The caveats of the net `found` of `def` (asked as `asked`, shown as
 // `shown`) that come from `.connect`: the net that the statements join,
-// and the statements of `.alter` blocks that name its nodes
+// and the statements of `.alter` blocks that name its nodes. `sim_dspf`:
+// a `.option sim_dspf` file gives the net parasitics.
 std::vector<string> connect_caveats(const Database& db, const FoundNet& found, DefId def,
-                                    std::string_view asked, const string& shown) {
+                                    std::string_view asked, const string& shown, bool sim_dspf) {
     std::vector<string> caveats;
     if (db.def(def).connects.empty()) return caveats;
     const DefNets nets(db, def);
     if (found.connected != nullptr) {
-        const AskedNet net{asked, found.asked_key, shown, found.key};
+        const AskedNet net{asked, found.asked_key, shown, found.key, sim_dspf};
         caveats = connect_net_caveats(db, nets, net, *found.connected);
     }
     add(caveats, connect_alter_caveats(db, nets, found.key, found.asked_key));
@@ -155,9 +158,12 @@ NetLookup net_at(const Database& db, std::string_view scope_path, std::string_vi
     info.is_global = found.is_global;
     info.is_ground = found.is_ground;
     info.total = found.pins.size();
+    info.has_parasitics =
+        dspf::net_parasitics(db, here.path, def, found.key, info.parasitics) ||
+        dspf::parasitics_above(db, chain.levels, found.key, info.parasitics);
     info.caveats = chain.caveats;
     add(info.caveats, net_caveats(db, found, def, info.net));
-    add(info.caveats, connect_caveats(db, found, def, asked, info.net));
+    add(info.caveats, connect_caveats(db, found, def, asked, info.net, info.has_parasitics));
     set_incomplete(db, def, found.pins, info);
 
     PageRange range;

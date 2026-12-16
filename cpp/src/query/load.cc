@@ -6,6 +6,7 @@
 
 #include "deck/paths.h"
 #include "query/connect.h"
+#include "query/dspf/back_annotated/attach.h"
 #include "query/hier/analyze.h"
 #include "query/lower/lowering.h"
 #include "query/params/cond.h"
@@ -94,6 +95,7 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     db.elem_names.reset(db.defs.size());
     db.net_index.reset(db.defs.size());
     db.dotted_instances.reset();
+    dspf::attach_sim_dspf(db, diags);
     db.diags.insert(db.diags.end(), std::make_move_iterator(diags.begin()),
                     std::make_move_iterator(diags.end()));
     return true;

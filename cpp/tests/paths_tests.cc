@@ -1,7 +1,8 @@
 // Tests of the walk of instance paths on small decks: the levels of a
 // path, the elements whose names continue a path, the rule that picks one
 // of two elements with one full name, a device that only a later instance
-// holds, and the lookup context of an instance.
+// holds, the lookup context of an instance, and the paths below a scope
+// that another tool writes.
 //
 // The answers on the decks of the repository are tested through
 // `element_info` (see answers.py).
@@ -12,7 +13,10 @@
 
 #include "check.h"
 #include "query/defs.h"
+#include "query/dspf/fit.h"
 #include "query/load.h"
+#include "query/netkey.h"
+#include "query/paths/below.h"
 #include "query/paths/caveats.h"
 #include "query/paths/elem_names.h"
 #include "query/paths/walk.h"
@@ -213,6 +217,71 @@ void test_the_caveats_of_a_path() {
     CHECK(contains(caveats[2], "`r1` names more than one element line in `cell`"));
 }
 
+void test_paths_below_resolve_each_prefix_once() {
+    const Database db = load_file(repo("query/tests/dspf_hier/pre.sp"));
+    const DefId top = find_def(db, "top").def;
+    PathsBelow tree(db, BindScope{top, root_context(db, top)}, "/");
+    std::uint32_t xi0 = 0;
+    std::uint32_t again = 0;
+    BelowMiss miss;
+    CHECK(tree.instance("XB0/xi0", xi0, miss));
+    CHECK(tree.level(xi0).path == "xb0.xi0");
+    CHECK(def_name(db, tree.level(xi0).scope.def) == "inv");
+    // the scope, `xb0`, `xb0/xi0`
+    CHECK(tree.size() == 3);
+    CHECK(tree.instance("xb0/XI0", again, miss) && again == xi0);
+    CHECK(tree.instance("", again, miss) && again == 0);
+    BelowElement element;
+    CHECK(tree.element("xb0/xi0/mn1", element, miss) && element.at == xi0);
+    CHECK(tree.size() == 3);
+
+    // a device on the path, and a name that is not there
+    CHECK(!tree.instance("xb0/xi0/mn1/x", again, miss));
+    CHECK(miss.why == BelowMiss::Why::NotInstance && miss.start == 8 && miss.end == 11);
+    CHECK(!tree.element("xb1/xq/mn1", element, miss));
+    CHECK(miss.why == BelowMiss::Why::NoElement && miss.start == 4 && miss.end == 6);
+    CHECK(tree.level(miss.at).path == "xb1");
+    // a miss is kept for the longer paths
+    BelowMiss longer;
+    CHECK(!tree.instance("xb1/xq/a/b", again, longer));
+    CHECK(longer.start == 4 && longer.end == 6 && longer.at == miss.at);
+    CHECK(!tree.element("xb0/mn9", element, miss));
+    CHECK(miss.start == 4 && miss.end == 7);
+
+    // the device letter in front of a path
+    std::string_view rest;
+    CHECK(without_device_letter("MXB0/XI0/mn1", "/", rest) && rest == "XB0/XI0/mn1");
+    CHECK(!without_device_letter("XB0/XI0/MN1", "/", rest));
+    CHECK(!without_device_letter("mn1", "/", rest));
+}
+
+void test_blocks_below_keep_the_first() {
+    const Database db = load_file(repo("query/tests/dspf_hier/pre.sp"));
+    const DefId top = find_def(db, "top").def;
+    PathsBelow tree(db, BindScope{top, root_context(db, top)}, "/");
+    std::uint32_t xb0 = 0;
+    std::uint32_t xb1 = 0;
+    BelowMiss miss;
+    CHECK(tree.instance("xb0", xb0, miss) && tree.instance("xb1", xb1, miss));
+    const std::uint32_t mid = asked_key(db, "mid");
+    const std::uint32_t a = asked_key(db, "a");
+
+    dspf::BlocksBelow below;
+    below.add(xb0, mid, 0);
+    below.add(xb0, mid, 1);
+    below.add(xb1, mid, 2);
+    below.add(xb1, a, 3);
+    below.finish(tree);
+    CHECK(below.size() == 3);
+    std::uint32_t block = 9;
+    CHECK(below.block("xb0", mid, block) && block == 0);
+    CHECK(below.block("xb1", a, block) && block == 3);
+    CHECK(!below.block("xb0", a, block) && !below.block("xb9", mid, block));
+    CHECK(below.instances().size() == 2);
+    CHECK(below.instances()[0].path == "xb0" && below.instances()[0].blocks == 1);
+    CHECK(below.instances()[1].blocks == 2);
+}
+
 } // namespace
 
 int main() {
@@ -222,5 +291,7 @@ int main() {
     test_a_device_of_a_later_instance_is_hidden();
     test_a_deck_of_definitions_alone_has_no_paths();
     test_the_caveats_of_a_path();
+    test_paths_below_resolve_each_prefix_once();
+    test_blocks_below_keep_the_first();
     return test_result("paths tests");
 }

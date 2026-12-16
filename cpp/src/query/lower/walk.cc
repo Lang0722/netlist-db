@@ -92,13 +92,23 @@ int rank_on_line(RecordKind kind) {
     }
 }
 
+// Frees the spare room of `list`, unless the list is large. Freeing it
+// copies the list. The spare room of a large list is memory that was
+// never written, which costs nothing, and its copy would need as much
+// memory again next to it, at the moment when the load holds the most.
+template <class T>
+void free_spare_room(std::vector<T>& list) {
+    constexpr std::size_t kLargeList = std::size_t{1} << 20; // bytes
+    if (list.capacity() * sizeof(T) < kLargeList) list.shrink_to_fit();
+}
+
 // Frees the spare room of the lists of `def`, once its body is lowered.
 void free_spare_room(Def& def) {
-    def.elements.shrink_to_fit();
-    def.pins.shrink_to_fit();
-    def.element_params.shrink_to_fit();
-    def.params.shrink_to_fit();
-    def.card_params.shrink_to_fit();
+    free_spare_room(def.elements);
+    free_spare_room(def.pins);
+    free_spare_room(def.element_params);
+    free_spare_room(def.params);
+    free_spare_room(def.card_params);
 }
 
 // The first word of `line`, up to its first white space

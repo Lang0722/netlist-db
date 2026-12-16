@@ -415,6 +415,29 @@ Progress of part 2.5:
   trace itself needs less: on a small deck with long instance names,
   0.07 s and 29 MB (Rust: 0.14 s and 75 MB).
 
+Progress of part 2.6:
+
+- [x] The format and its reader (`cpp/src/query/dspf/format/`, with
+  unit tests in `cpp/tests/dspf_tests.cc`): the lines of a file in
+  chunks, the two passes, the classification of the R and C lines of a
+  block, a block over the size that is held.
+- [x] The files of `.option sim_dspf` (`cpp/src/query/dspf/`): the
+  names below the scope, the `*|I` records, the diagnostics, the rows
+  of `summary`, the caveats of `subckt_info`, the parasitics of
+  `net_info` (also from a level above). The answer comparison holds
+  every answer of the decks with such a file: 101,966 answers on the
+  452 decks are the same. Run once on the 17 decks of the Rust
+  integration tests with a `.option sim_dspf` (a file that is missing,
+  a scope that names nothing, a file that changes while it is read;
+  9,750 answers): the same results. The load of the decks of the
+  memory gate (`gen_dspf.py`, 50,000 nets, back-annotated), with 8 and
+  with 80 parasitics a net: 0.33 s and 65 MB, 1.48 s and 68 MB (Rust:
+  0.36 s and 77 MB, 1.65 s and 84 MB). The lowering now frees the spare
+  room of the small lists of a definition only: the copy of a large
+  list was the peak of the load of a deck with one large definition
+  (100,000 MOSFET lines: 71 MB, now 60 MB; Rust: 62 MB).
+- [ ] An included DSPF file.
+
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules
 held; `spice_query` meets the numbers of the table.

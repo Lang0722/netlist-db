@@ -47,6 +47,13 @@ std::uint32_t ElemNames::find(const Def& def, Sym name) const {
     }
 }
 
+std::uint32_t element_named(const Database& db, DefId def, std::string_view name) {
+    Sym sym;
+    if (!db.names.find(name, sym)) return kNoElem;
+    const Def& d = db.def(def);
+    return db.elem_names.get(def, [&] { return ElemNames(db, d); }).find(d, sym);
+}
+
 std::vector<PathCandidate> path_candidates(const Database& db, DefId def, std::string_view rest) {
     const Def& d = db.def(def);
     const ElemNames& names = db.elem_names.get(def, [&] { return ElemNames(db, d); });

@@ -1,6 +1,8 @@
 // Tests of the DSPF reader: the lines of a file in chunks, the blocks and
 // their edges, which R and C lines of a block are parasitics, and a block
-// over the size that is held.
+// over the size that is held; and of how the names of a back-annotated
+// file fit the netlist: the default terminal names, the count of the
+// names of a reason, and the diagnostic of each reason.
 //
 // The answers on the decks of the repository with a DSPF are compared
 // with those of the Rust engine (see answers.py).
@@ -11,6 +13,9 @@
 #include <vector>
 
 #include "check.h"
+#include "query/dspf/back_annotated/terminal.h"
+#include "query/dspf/diags.h"
+#include "query/dspf/fit.h"
 #include "query/dspf/format/classify.h"
 #include "query/dspf/format/edges.h"
 #include "query/dspf/format/facts.h"
@@ -22,6 +27,8 @@ namespace {
 
 namespace fs = std::filesystem;
 using namespace spice::query::dspf;
+using spice::query::Diag;
+using spice::query::ElemKind;
 using std::string;
 using std::string_view;
 
@@ -431,6 +438,74 @@ void test_is_dspf_file() {
     CHECK(!is_dspf_file("/no/such/folder/t.dspf"));
 }
 
+// -------------------------------------------- the names of a file
+
+// The terminal that `pin` names of an element with `pins` nodes; -1: none
+int terminal(ElemKind kind, std::size_t pins, string_view pin, char letter = '?') {
+    std::size_t found = 0;
+    return terminal_of(kind, letter, pins, pin, found) ? static_cast<int>(found) : -1;
+}
+
+void test_default_terminals() {
+    CHECK(terminal(ElemKind::Mosfet, 4, "G") == 1);
+    CHECK(terminal(ElemKind::Mosfet, 4, "drain") == 0);
+    CHECK(terminal(ElemKind::Mosfet, 4, "b") == 3);
+    CHECK(terminal(ElemKind::Mosfet, 4, "Q") == -1);
+    CHECK(terminal(ElemKind::Bjt, 3, "E") == 2);
+    CHECK(terminal(ElemKind::Bjt, 3, "S") == -1);
+    CHECK(terminal(ElemKind::Resistor, 2, "PLUS") == 0);
+    CHECK(terminal(ElemKind::Resistor, 2, "N") == 1);
+    CHECK(terminal(ElemKind::Diode, 2, "C") == 1);
+    CHECK(terminal(ElemKind::Capacitor, 2, "2") == 1);
+    CHECK(terminal(ElemKind::Capacitor, 2, "3") == -1);
+    CHECK(terminal(ElemKind::Capacitor, 2, "0") == -1);
+    CHECK(terminal(ElemKind::Inductor, 2, "A") == -1);
+    CHECK(terminal(ElemKind::Other, 3, "g", 'j') == 1);
+    CHECK(terminal(ElemKind::Other, 3, "g", 'e') == -1);
+    CHECK(terminal_names(ElemKind::Mosfet, 'm') == "D, G, S, B");
+    CHECK(terminal_names(ElemKind::Resistor, 'r') == "A or P, M or B or C or N, S");
+    CHECK(terminal_names(ElemKind::Inductor, 'l') == "no default names (only terminal numbers)");
+}
+
+void test_misses_cap_examples() {
+    Misses misses;
+    for (int k = 0; k < 9; ++k) {
+        misses.add(k % 2 == 0 ? NameOf::Record : NameOf::Block, [&] { return std::to_string(k); });
+    }
+    CHECK(misses.records == 5 && misses.blocks == 4 && misses.examples.size() == kExamples);
+    CHECK(misses.examples[4] == "4");
+}
+
+void test_one_diagnostic_per_reason() {
+    NameFit fit;
+    Misses& instances = fit.of(Reason::InstanceMissing);
+    instances.add(NameOf::Block, [] { return string("`XB9/mid` (no `XB9` in `top`)"); });
+    instances.add(NameOf::Record, [] {
+        return string("`XB9/M1` of `*|NET a` (no `XB9` in `top`)");
+    });
+    fit.of(Reason::PinUnknown).add(NameOf::Record, [] {
+        return string("`XB0/XI0/MN1:Q` (a mosfet)");
+    });
+    std::vector<Diag> diags;
+    fit_diags(fit, FitPlace{"top.dspf", {0, 2}, "top"}, diags);
+    CHECK(diags.size() == 2);
+    CHECK(string(diags[0].code) == "dspf_path_instance_missing");
+    CHECK(string(diags[1].code) == "dspf_pin_unknown");
+    CHECK(diags[0].has_loc && diags[0].loc.line == 2);
+    CHECK(diags[0].message ==
+          "1 `*|NET` block and 1 `*|I` record of `top.dspf` name a path through an instance "
+          "that `top` does not have below it: `XB9/mid` (no `XB9` in `top`), `XB9/M1` of "
+          "`*|NET a` (no `XB9` in `top`): the blocks give no parasitics, and HSPICE does not "
+          "expand the `*|NET` block that holds such a record (HSPICE: \"netlist missing "
+          "instance\"): its net gets none of the R and C of the block, only the total "
+          "capacitance of its `*|NET` line as one capacitor");
+    CHECK(diags[1].message ==
+          "1 `*|I` record of `top.dspf` names a pin that is no terminal of the element "
+          "(HSPICE's default terminal names of `.option BA_TERMINAL`, or a port of an `X` "
+          "line): `XB0/XI0/MN1:Q` (a mosfet): the pins are not matched. HSPICE expands the net "
+          "all the same, with no message");
+}
+
 } // namespace
 
 int main() {
@@ -450,5 +525,8 @@ int main() {
     test_a_scan_of_one_block();
     test_stamp_sees_another_size();
     test_is_dspf_file();
+    test_default_terminals();
+    test_misses_cap_examples();
+    test_one_diagnostic_per_reason();
     return test_result("dspf tests");
 }
