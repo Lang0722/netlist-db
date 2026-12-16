@@ -1621,6 +1621,27 @@ x9 o2 o3 nosuch
 .end
 ";
 
+/// Each call of `answer` as (name, detail, the lines of its `X` lines);
+/// `end` is `to` for outgoing calls and `from` for incoming ones.
+fn calls(answer: &Value, end: &str) -> Vec<(String, String, Vec<u64>)> {
+    let list = answer.as_array().expect("a list of calls").iter();
+    list.map(|call| {
+        let lines = call["fromRanges"].as_array().unwrap().iter();
+        (
+            call[end]["name"].as_str().unwrap().to_owned(),
+            call[end]["detail"].as_str().unwrap().to_owned(),
+            lines
+                .map(|r| r["start"]["line"].as_u64().unwrap())
+                .collect(),
+        )
+    })
+    .collect()
+}
+
+fn call(name: &str, detail: &str, lines: &[u64]) -> (String, String, Vec<u64>) {
+    (name.to_owned(), detail.to_owned(), lines.to_vec())
+}
+
 /// The call tree: what the `X` lines of the top level and of a subckt
 /// call, with the number of the lines, and what calls a subckt.
 #[test]
@@ -1644,24 +1665,6 @@ fn the_call_tree_lists_what_a_cell_calls_and_what_calls_it() {
         json!({"line": 2, "character": 8})
     );
 
-    // each call as (name, detail, the lines of its X lines)
-    let calls = |answer: &Value, end: &str| -> Vec<(String, String, Vec<u64>)> {
-        let list = answer.as_array().unwrap().iter();
-        list.map(|call| {
-            let lines = call["fromRanges"].as_array().unwrap().iter();
-            (
-                call[end]["name"].as_str().unwrap().to_owned(),
-                call[end]["detail"].as_str().unwrap().to_owned(),
-                lines
-                    .map(|r| r["start"]["line"].as_u64().unwrap())
-                    .collect(),
-            )
-        })
-        .collect()
-    };
-    let call = |name: &str, detail: &str, lines: &[u64]| {
-        (name.to_owned(), detail.to_owned(), lines.to_vec())
-    };
     let mut s = Session::default();
     s.open(&top, CALLS_TOP);
     let from_top = s.request("callHierarchy/outgoingCalls", json!({"item": top_item}));
@@ -1695,6 +1698,123 @@ fn the_call_tree_lists_what_a_cell_calls_and_what_calls_it() {
         calls(a.result(to_inv), "from"),
         [call("buf", "×2", &[3, 4]), call("top.sp", "×1", &[7])]
     );
+}
+
+/// A session on the deck of the call tree, for an editor that asks for
+/// the `X` lines of the tree by name, or not
+fn calls_session(top: &str, by_line: bool) -> Session {
+    let mut s = Session::default();
+    s.request(
+        "initialize",
+        json!({"initializationOptions": {"callHierarchyInstances": by_line}}),
+    );
+    s.open(top, CALLS_TOP);
+    s
+}
+
+/// The editor can ask for the call tree by `X` line: each line is an
+/// entry with its name, and opens to the lines of the subckt that it
+/// calls (down) or to the lines that call its cell (up).
+#[test]
+fn the_call_tree_lists_each_x_line_by_its_name() {
+    let folder = Folder::new("call_lines");
+    let top = folder.uri("top.sp");
+    let mut s = calls_session(&top, true);
+    let at_top = s.at("textDocument/prepareCallHierarchy", &top, 1, 3);
+    let at_buf = s.at("textDocument/prepareCallHierarchy", &top, 6, 11);
+    let a = s.run();
+    // the tree starts at a cell, as it does by cell
+    let top_item = a.result(at_top)[0].clone();
+    let buf_item = a.result(at_buf)[0].clone();
+    assert_eq!(top_item["name"], "top.sp");
+    assert_eq!(buf_item["name"], "buf");
+
+    let mut s = calls_session(&top, true);
+    let from_top = s.request("callHierarchy/outgoingCalls", json!({"item": top_item}));
+    let from_buf = s.request("callHierarchy/outgoingCalls", json!({"item": buf_item}));
+    let to_buf = s.request("callHierarchy/incomingCalls", json!({"item": buf_item}));
+    let a = s.run();
+    assert_eq!(
+        calls(a.result(from_top), "to"),
+        [
+            call("x1", "buf", &[6]),
+            call("x2", "inv", &[7]),
+            call("x3", "buf", &[8]),
+            call("x9", "nosuch, no definition", &[9]),
+        ]
+    );
+    assert_eq!(
+        calls(a.result(from_buf), "to"),
+        [call("xa", "inv", &[3]), call("xb", "inv", &[4])]
+    );
+    assert_eq!(
+        calls(a.result(to_buf), "from"),
+        [call("x1", "in top.sp", &[6]), call("x3", "in top.sp", &[8])]
+    );
+    // an entry is its line, from its name to its subckt name: the two
+    // lines of `buf` are two entries of the views of the editor
+    let x1 = a.result(from_top)[0]["to"].clone();
+    let x9 = a.result(from_top)[3]["to"].clone();
+    let xa = a.result(from_buf)[0]["to"].clone();
+    assert_eq!(x1["uri"], top);
+    assert_eq!(x1["kind"], 19);
+    let column = |line: u64, character: u64| json!({"line": line, "character": character});
+    assert_eq!(
+        x1["range"],
+        json!({"start": column(6, 0), "end": column(6, 13)})
+    );
+    assert_eq!(
+        x1["selectionRange"],
+        json!({"start": column(6, 0), "end": column(6, 2)})
+    );
+    assert_ne!(x1["range"], a.result(from_top)[2]["to"]["range"]);
+
+    let mut s = calls_session(&top, true);
+    let below_x1 = s.request("callHierarchy/outgoingCalls", json!({"item": x1}));
+    let above_x1 = s.request("callHierarchy/incomingCalls", json!({"item": x1}));
+    let below_xa = s.request("callHierarchy/outgoingCalls", json!({"item": xa}));
+    let above_xa = s.request("callHierarchy/incomingCalls", json!({"item": xa}));
+    let below_x9 = s.request("callHierarchy/outgoingCalls", json!({"item": x9}));
+    let a = s.run();
+    // below `x1` is what `buf` holds; nothing calls the top level
+    assert_eq!(
+        calls(a.result(below_x1), "to"),
+        [call("xa", "inv", &[3]), call("xb", "inv", &[4])]
+    );
+    assert_eq!(calls(a.result(above_x1), "from"), []);
+    // `inv` holds no X line; above `xa` are the lines that call `buf`
+    assert_eq!(calls(a.result(below_xa), "to"), []);
+    assert_eq!(
+        calls(a.result(above_xa), "from"),
+        [call("x1", "in top.sp", &[6]), call("x3", "in top.sp", &[8])]
+    );
+    assert_eq!(calls(a.result(below_x9), "to"), []);
+
+    // the editor changes its mind without a new session: an entry of
+    // the lines opens by cell, and one of the cells by line
+    let changed = |by_line: bool| {
+        json!({"jsonrpc": "2.0", "method": "workspace/didChangeConfiguration",
+            "params": {"settings": {"callHierarchyInstances": by_line}}})
+    };
+    let mut s = calls_session(&top, true);
+    s.send(changed(false));
+    let by_cell = s.request("callHierarchy/outgoingCalls", json!({"item": x1}));
+    let a = s.run();
+    assert_eq!(calls(a.result(by_cell), "to"), [call("inv", "×2", &[3, 4])]);
+    let mut s = calls_session(&top, false);
+    s.send(changed(true));
+    let by_line = s.request("callHierarchy/outgoingCalls", json!({"item": buf_item}));
+    let a = s.run();
+    assert_eq!(
+        calls(a.result(by_line), "to"),
+        [call("xa", "inv", &[3]), call("xb", "inv", &[4])]
+    );
+    // a text that no longer has the line: no answer for its entry
+    let mut s = Session::default();
+    s.open(&top, &CALLS_TOP.replace("x1 in mid buf", "r1 in mid 1k"));
+    let gone = s.request("callHierarchy/outgoingCalls", json!({"item": x1}));
+    let a = s.run();
+    assert_eq!(*a.result(gone), Value::Null);
 }
 
 const PINS: &str = "\

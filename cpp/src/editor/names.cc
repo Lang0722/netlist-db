@@ -15,7 +15,7 @@ constexpr std::size_t kMaxPin = (std::size_t{1} << 24) - 1;
 // file, which keep offsets of 32 bits
 bool fits(std::size_t start) { return start <= UINT32_MAX; }
 
-// The words that the pins and the keys of one element line share
+// The words that the sites of one element line share
 struct Line {
     Span element;
     Span callee = Span::none(); // an `X` line: the subckt that it calls
@@ -134,7 +134,7 @@ void Names::site(std::uint32_t file, Span span, spice_site_kind kind, std::uint3
     document_.files[file].sites.push_back(site);
 }
 
-// A pin or a key of the element line `line`. The sites of one line come
+// A pin, a key or the subckt name of the element line `line`. The sites of one line come
 // one after the other, so they share the last statement of the file.
 void Names::line_site(std::uint32_t file, Span span, spice_site_kind kind, std::uint32_t level,
                       const Line& line, std::size_t pin) {
@@ -390,7 +390,7 @@ void Names::call(const SubcktCall& element, std::uint32_t file, std::uint32_t le
     for (std::size_t pin = 0; pin < element.nodes.size(); ++pin) {
         line_site(file, element.nodes[pin], SPICE_SITE_PIN, level, line, pin);
     }
-    site(file, element.subckt, SPICE_SITE_CALLEE, level);
+    line_site(file, element.subckt, SPICE_SITE_CALLEE, level, line);
     keys(file, line, element.params, level);
 }
 

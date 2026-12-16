@@ -66,8 +66,8 @@ pub struct Level {
 /// What a place names
 #[derive(Debug, Clone, Copy)]
 pub enum SiteKind {
-    /// The subckt name of an `X` line
-    Callee,
+    /// The subckt name of the `X` line named `element`
+    Callee { element: Span },
     /// The node number `at` (from 0) of the `X` line named `element`,
     /// which calls `callee`
     Pin {
@@ -277,7 +277,9 @@ impl Index {
         let element = |s: editor::Statement| wide(s.element_start, s.element_len);
         let callee = |s: editor::Statement| wide(s.callee_start, s.callee_len);
         let kind = match packed.kind_and_pin & 0xff {
-            site_kind::CALLEE => SiteKind::Callee,
+            site_kind::CALLEE => SiteKind::Callee {
+                element: element(statement()),
+            },
             site_kind::PIN => SiteKind::Pin {
                 element: element(statement()),
                 callee: callee(statement()),

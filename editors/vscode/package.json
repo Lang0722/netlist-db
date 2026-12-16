@@ -20,6 +20,7 @@
     "onLanguage:spice",
     "onCommand:hspiceNetlist.restartServer",
     "onCommand:hspiceNetlist.splitFile",
+    "onCommand:hspiceNetlist.toggleCallHierarchyInstances",
     "onCommand:hspiceNetlist.traceNet"
   ],
   "contributes": {
@@ -79,6 +80,11 @@
           "default": true,
           "description": "Shows the name of the port before each node of an X line (`a:`), where the node has another name than its port. The server is restarted when this changes."
         },
+        "hspiceNetlist.callHierarchy.instances": {
+          "type": "boolean",
+          "default": false,
+          "description": "Lists each X line as an entry of the call tree, by its name and with its subckt (`x1  inv`), where the tree otherwise has one entry for each subckt (`inv  ×2`). The next answer of the tree follows a change: show the call hierarchy again."
+        },
         "hspiceNetlist.trace.server": {
           "type": "string",
           "enum": [
@@ -104,6 +110,10 @@
       {
         "command": "hspiceNetlist.traceNet",
         "title": "HSPICE Netlist: Trace the net through the cells"
+      },
+      {
+        "command": "hspiceNetlist.toggleCallHierarchyInstances",
+        "title": "HSPICE Netlist: Call tree by instance name (each X line), or by subckt"
       },
       {
         "command": "hspiceNetlist.restartServer",

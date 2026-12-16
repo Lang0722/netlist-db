@@ -195,7 +195,8 @@ a node of an `X` line connects, a `.model`, a `.param`, the file of an
 `.include` or `.lib` line), find references (for a node, the places of
 its net through the cells below), the tree of a net through the cells,
 the call tree of the cells
-(what a subckt instantiates, and what instantiates it), the name of the
+(what a subckt instantiates, and what instantiates it; by subckt, or
+line by line with the instance names), the name of the
 port before each node of an `X` line, marks on every place that names
 what the cursor is on, hover, and the parser's
 errors as diagnostics with the wrong word underlined. Definitions are

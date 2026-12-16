@@ -215,16 +215,17 @@ void test_the_words_of_a_file() {
 
     // an `X` line: its name, its pins with their numbers, its subckt, its key
     CHECK(loaded.site(0, "x1", SPICE_SITE_ELEMENT) != nullptr);
-    CHECK(loaded.site(0, "inv", SPICE_SITE_CALLEE) != nullptr);
+    const spice_site* callee = loaded.site(0, "inv", SPICE_SITE_CALLEE);
     const spice_site* first = loaded.site(0, "in", SPICE_SITE_PIN);
     const spice_site* last = loaded.site(0, "0", SPICE_SITE_PIN);
     const spice_site* key = loaded.site(0, "wn", SPICE_SITE_KEY);
-    CHECK(first != nullptr && last != nullptr && key != nullptr);
-    if (first != nullptr && last != nullptr && key != nullptr) {
+    CHECK(callee != nullptr && first != nullptr && last != nullptr && key != nullptr);
+    if (callee != nullptr && first != nullptr && last != nullptr && key != nullptr) {
         CHECK((first->kind_and_pin >> 8) == 0 && (last->kind_and_pin >> 8) == 3);
         CHECK(first->level == file.level);
-        // the pins and the key share the statement of their line
-        CHECK(first->of == last->of && first->of == key->of);
+        // the pins, the subckt name and the key share the statement of
+        // their line
+        CHECK(first->of == last->of && first->of == callee->of && first->of == key->of);
         const spice_statement& line = file.statements[first->of];
         CHECK(loaded.text(0, line.element_start, line.element_len) == "x1");
         CHECK(loaded.text(0, line.callee_start, line.callee_len) == "inv");

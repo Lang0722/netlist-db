@@ -184,9 +184,11 @@ the parse bench not slower.
 
 - [x] Text from memory: `ParseOptions::supply`, and `decode_text` in
   the public `spice/text.h`.
-- [ ] The other helpers and the data of a diagnostic: each is made
-  public by the part of step 2 that first needs it, so that none is
-  exported without a reader. Made so far, for the lowering: the line of
+- [x] The other helpers and the data of a diagnostic: each was made
+  public by the step that first needed it, so that none is exported
+  without a reader. For the editor (step 4): `.lib` sections as top
+  files, the line where the text of a file starts, and the place of a
+  syntax error as the Rust parser marks it. For the lowering: the line of
   the first lone CR of a file, the path and the section of an include
   that was not read, the word of an unknown command (the `at` of its
   diagnostic), a diagnostic kind for a model name that starts with a
@@ -599,7 +601,10 @@ Done:
   The server no longer names `netlist-db` or `tokio` (the Rust parser
   needed a runtime).
 - [x] The gate. `lsp/tests/` passes unedited (26 unit tests, 30
-  sessions, 3 of `split`). The parse that follows an edit of the 30 MB
+  sessions, 3 of `split`). While this step was done, `main` gained the
+  call tree by `X` line, with one more session; it is merged, and the
+  subckt name of an `X` line knows its statement as its pins do (31
+  sessions pass). The parse that follows an edit of the 30 MB
   deck, with its outline and its diagnostics, 5 parses, two runs each:
   0.27 s to 0.35 s (on the Rust parser: 0.38 s to 0.57 s).
 - [x] Every answer of the old server against the new one. A program
@@ -708,7 +713,7 @@ Rust tool on top as a front end. It is not part of this plan.
 ## Progress
 
 - [x] Step 0. Guard rails
-- [ ] Step 1. The parser serves every reader
+- [x] Step 1. The parser serves every reader
 - [x] Step 2. The query engine in C++ (2.1 to 2.6). One number of the
   table is not met: the load of a flat deck of 100,000 resistors (see
   part 2.2).

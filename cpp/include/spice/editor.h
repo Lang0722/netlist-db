@@ -100,8 +100,9 @@ typedef struct spice_site {
     uint32_t start;
     uint32_t len;
     uint32_t level; /* the level that holds the line */
-    /* A pin and a key: the statement of the word, in `statements` of its
-     * file. A function: its number, in `functions` of the document. */
+    /* A subckt name, a pin and a key: the statement of the word, in
+     * `statements` of its file. A function: its number, in `functions` of
+     * the document. */
     uint32_t of;
     /* The kind (spice_site_kind) in the low byte; above it, for a pin,
      * its number on the line, from 0 */

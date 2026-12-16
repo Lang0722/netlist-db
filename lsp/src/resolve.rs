@@ -155,7 +155,7 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
     if let Some(site) = index.site_at(place.file, place.offset) {
         let name = |span: &Span| deck.text(place.file, span).to_owned();
         return Some(match site.kind {
-            SiteKind::Callee => Asked::Name {
+            SiteKind::Callee { .. } => Asked::Name {
                 name: name(&site.span),
                 kinds: vec![DefKind::Subckt],
                 level: Some(site.level),
@@ -633,7 +633,7 @@ pub fn references(deck: &Deck, def: usize, within: Option<&Path>) -> Vec<Found> 
                 for site in index.sites(file) {
                     let kind_fits = matches!(
                         (site.kind, d.kind),
-                        (SiteKind::Callee, DefKind::Subckt)
+                        (SiteKind::Callee { .. }, DefKind::Subckt)
                             | (SiteKind::Model, _)
                             | (SiteKind::ModelOrValue, DefKind::Model)
                     );
