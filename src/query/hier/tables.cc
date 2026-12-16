@@ -35,7 +35,7 @@ DefsByName::DefsByName(std::vector<NamedDef> defs) : defs_(std::move(defs)) {
 }
 
 View<NamedDef> DefsByName::of(Sym name) const {
-    // two searches by halves: one name can have very many definitions
+    // binary searches: one name can have very many definitions
     auto first = std::lower_bound(defs_.begin(), defs_.end(), name,
                                   [](const NamedDef& d, Sym n) { return d.name < n; });
     auto last = std::upper_bound(first, defs_.end(), name,
@@ -81,8 +81,7 @@ std::vector<bool> hot_defs(const Database& db, const Rows& x_lines, const DefsBy
     std::vector<bool> hot(db.defs.size());
     if (nested_in.all().empty()) return hot;
 
-    // The definitions that call each name, and those that call a name of
-    // `nested_in` themselves
+    // The callers of each name; the direct callers of `nested_in` are hot
     std::vector<NamedDef> calls;
     std::vector<std::uint32_t> work;
     for (std::uint32_t d = 0; d < db.defs.size(); ++d) {

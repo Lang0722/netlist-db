@@ -16,16 +16,15 @@ namespace {
 
 using std::string_view;
 
-// Line 1 of `text`, without its line end.
+// Without its line end
 string_view first_line(string_view text) {
     string_view line = text.substr(0, line_len(text));
     if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
     return line;
 }
 
-// The dot command at the start of `line` (after spaces), in lower case,
-// when a top file that starts with it is a library that is loaded
-// directly. Empty for any other line.
+// The dot command (lower case) at the start of `line` when it makes a top
+// file a library loaded directly; else empty
 std::string library_command(string_view line) {
     std::size_t at = line.find_first_not_of(" \t");
     if (at == kNotFound || line[at] != '.') return "";
@@ -59,9 +58,8 @@ bool title_line_info(string_view text, TitleLine mode, TitleLineInfo& info) {
     return true;
 }
 
-// Whether the title statement at `start`, whose line is `line` and which
-// ends at `rest`, is also a well-formed element. HSPICE ignores it as
-// well, which is worth a warning.
+// HSPICE ignores a title that is also a well-formed element, which is worth a
+// warning. The statement starts at `start` and ends at `rest`.
 bool title_is_element(const Cursor& start, string_view line, const Cursor& rest) {
     if (!starts_with_any(line, "RCLVIMQDXEFGHKrclvimqdxefghk")) return false;
     Scope scratch;
@@ -69,8 +67,8 @@ bool title_is_element(const Cursor& start, string_view line, const Cursor& rest)
     Cursor at = start;
     skip_spaces(at);
     if (!read_element_line(at, scratch, failure)) return false;
-    // A title of plain words can read as a MOSFET whose L and W are names
-    // of parameters: `mux 2 pra 1 com transmission gate`.
+    // Plain words can read as a MOSFET whose L and W are parameter names:
+    // `mux 2 pra 1 com transmission gate`
     for (const Mosfet& m : scratch.mosfets) {
         if (!m.extra_nodes.empty()) return false;
         for (const TextValue& value : m.positional) {
@@ -80,8 +78,7 @@ bool title_is_element(const Cursor& start, string_view line, const Cursor& rest)
     return at.offset >= rest.offset;
 }
 
-// TitleLine::NotDot: line 1 (with its `+` lines) is the title, unless it
-// is blank, a comment, a `+` line or a dot command.
+// TitleLine::NotDot
 void read_title_statement(Cursor& c, SourceFile& file) {
     string_view line = trim_end(trim_start(c.rest.substr(0, line_len(c.rest))));
     if (line.empty() || starts_with_any(line, "*$.+")) return;
@@ -107,11 +104,11 @@ void read_title(Cursor& c, TitleLine mode, SourceFile& file) {
     file.has_title_info = title_line_info(c.rest, mode, file.title_info);
     if (!file.has_title_info || !file.title_info.skipped) return;
 
-    // start at line 2
+    // Start at line 2
     std::size_t line = line_len(c.rest);
     c.skip_lines(line < c.rest.size() ? line + 1 : line);
-    // A `+` line right after the title line: HSPICE rejects the deck, also
-    // after `*` comment lines. It is one error, and its lines are skipped.
+    // HSPICE rejects a `+` line right after the title line, also after `*`
+    // comment lines: one error, and its lines are skipped
     Cursor next = c;
     skip_comment_lines(next);
     if (next.starts_with('+')) {

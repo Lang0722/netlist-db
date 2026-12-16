@@ -8,14 +8,10 @@
 
 namespace spice::query {
 
-// The value at t=0 of the function `function` of a source line at the
-// level `level`; `td` is the `TD=` parameter of the line, or null. The
-// nodes and the caveats of its words go to the frame in progress.
-//
-// PULSE, EXP and SFFM give their first argument (the value before the
-// waveform starts), SIN gives offset + amplitude * sin(phase), PWL its
-// value at t=0 with its delay, AM gives 0. The other functions have no
-// value here.
+// `td`: the `TD=` of the line, or null. What the words read goes to the
+// frame on top. PULSE, EXP and SFFM give their first argument, SIN offset +
+// amplitude * sin(phase), PWL its value at t=0 after its delay, AM 0; other
+// functions have no value.
 Outcome source_t0(Resolver& resolver, const ParamDef& function, const ParamDef* td,
                   std::size_t level);
 

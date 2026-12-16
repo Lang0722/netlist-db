@@ -1,3 +1,4 @@
+// The queries about definitions.
 #include "query/subckts.h"
 
 #include <algorithm>
@@ -18,8 +19,7 @@ namespace {
 using std::string;
 using std::string_view;
 
-// Why the definition `id` has no number of copies, or a caveat on the
-// number; empty when there is nothing to say.
+// Why `id` has no number of copies, or a caveat on it; empty when none
 string copies_note(const Database& db, DefId id) {
     const Def& def = db.def(id);
     switch (db.hier.defs[id.index].copies.kind) {
@@ -45,7 +45,7 @@ string copies_note(const Database& db, DefId id) {
                "definition, at " +
                loc_text(db, db.def(def.dup_of).loc);
     }
-    // it is written inside a second definition of a name
+    // Inactive: written inside a second definition of a name
     DefId outer = def.parent;
     while (outer != kNoDef && db.def(outer).dup_of == kNoDef) outer = db.def(outer).parent;
     return "inside the duplicate definition `" + (outer == kNoDef ? "" : def_name(db, outer)) +
@@ -59,7 +59,7 @@ SubcktRow subckt_row(const Database& db, DefId id) {
     row.name = def_name(db, id);
     row.ports = def.ports.size();
     row.devices = facts.devices;
-    // (an analysis that stopped bound no X line)
+    // An analysis that stopped bound no X line.
     row.has_x_lines = !db.hier.too_large;
     row.x_lines = facts.x_lines;
     row.has_copies = facts.copies.has_count();
@@ -69,12 +69,11 @@ SubcktRow subckt_row(const Database& db, DefId id) {
     return row;
 }
 
-// The devices of the definition `id` by type, most first: its element
-// lines of the first run that are not X lines.
+// The element lines of the first run that are not X lines, by type, most first
 std::vector<DeviceGroup> devices_by_type(const Database& db, DefId id) {
     const Def& def = db.def(id);
     std::vector<DeviceGroup> groups;
-    std::vector<std::vector<Sym>> models; // of each group, in the order of their first line
+    std::vector<std::vector<Sym>> models; // per group, in order of first use
     for (std::size_t i = 0; i < def.elements.size(); ++i) {
         const Element& e = def.elements[i];
         if (e.alter != 0 || e.kind == ElemKind::Instance) continue;
@@ -101,15 +100,14 @@ std::vector<DeviceGroup> devices_by_type(const Database& db, DefId id) {
     return groups;
 }
 
-// The X lines of the first run of the definition `id` by the subckt name
-// that they call, in the order of the first line of each name
+// The X lines of the first run by subckt name, in order of first line
 std::vector<ChildCall> children(const Database& db, DefId id) {
     const Hier& hier = db.hier;
     const Def& def = db.def(id);
     std::vector<ChildCall> calls;
-    std::vector<Sym> callees;              // of each call
-    std::vector<std::vector<DefId>> bound; // of each call: the definitions its lines bind to
-    std::uint32_t line = 0;                // the X line among those of the definition
+    std::vector<Sym> callees;              // per call
+    std::vector<std::vector<DefId>> bound; // per call: the definitions its lines bind to
+    std::uint32_t line = 0;                // the index among the X lines of the definition
     for (const Element& e : def.elements) {
         if (e.alter != 0 || e.kind != ElemKind::Instance || e.callee == kNoSym) continue;
         std::size_t c = 0;
@@ -122,7 +120,7 @@ std::vector<ChildCall> children(const Database& db, DefId id) {
             calls[c].analysed = !hier.too_large;
         }
         ++calls[c].x_lines;
-        // (an analysis that stopped left the nodes without edges)
+        // An analysis that stopped left the nodes without edges.
         for (std::uint32_t n = hier.too_large ? kNoNode : hier.first_node(id); n != kNoNode;
              n = hier.next_binding_node(n)) {
             const std::uint32_t target = hier.edges[hier.nodes[n].edges.start + line].target;
@@ -142,8 +140,6 @@ std::vector<ChildCall> children(const Database& db, DefId id) {
     return calls;
 }
 
-// What makes the answer of `subckt_info` for the definition `id` less
-// certain
 std::vector<string> info_caveats(const Database& db, DefId id) {
     const Def& def = db.def(id);
     const string name = def_name(db, id);
@@ -154,10 +150,7 @@ std::vector<string> info_caveats(const Database& db, DefId id) {
                           " (golden `dup_subckt`). Queries use this (first) definition");
     }
     for (string& caveat : def_alter_caveats(db, id)) caveats.push_back(std::move(caveat));
-    // the names of more than one element line of the definition
-    const std::size_t dup_names = static_cast<std::size_t>(
-        std::count_if(db.hier.dup_elements.begin(), db.hier.dup_elements.end(),
-                      [&](const std::pair<DefId, Sym>& dup) { return dup.first == id; }));
+    const std::size_t dup_names = db.hier.dup_element_names(id);
     if (dup_names > 0) {
         caveats.push_back(std::to_string(dup_names) + " element name" + plural(dup_names, "", "s") +
                           " of `" + name + "` " + plural(dup_names, "names", "name") +
@@ -168,8 +161,6 @@ std::vector<string> info_caveats(const Database& db, DefId id) {
     return caveats;
 }
 
-// A definition in the list of `list_subckts`, with what the list is
-// sorted by
 struct ListedDef {
     string key; // the qualified name in lower case
     DefId id;
@@ -179,8 +170,7 @@ struct ListedDef {
     }
 };
 
-// Whether `a` comes before `b` in the order `sort`. Two definitions with
-// the same number are in the order of their names.
+// Ties are in name order.
 bool listed_before(const Hier& hier, SubcktSort sort, const ListedDef& a, const ListedDef& b) {
     const DefHier& fa = hier.defs[a.id.index];
     const DefHier& fb = hier.defs[b.id.index];
@@ -188,7 +178,7 @@ bool listed_before(const Hier& hier, SubcktSort sort, const ListedDef& a, const 
     case SubcktSort::Name:
         break;
     case SubcktSort::Copies:
-        // the definitions with no number last
+        // Definitions with no number last
         if (fa.copies.has_count() != fb.copies.has_count()) return fa.copies.has_count();
         if (fa.copies.count != fb.copies.count) return fa.copies.count > fb.copies.count;
         break;
@@ -199,14 +189,12 @@ bool listed_before(const Hier& hier, SubcktSort sort, const ListedDef& a, const 
     return a < b;
 }
 
-// Whether `line` is an `.include` or `.lib` line
 bool is_include_line(string_view line) {
     line = trim_start(line);
     return starts_with_ignore_case(line, ".inc") || starts_with_ignore_case(line, ".lib");
 }
 
-// The next line of `text` from `at` on, without its line end; `at` moves
-// to the line after it. False at the end of the text.
+// Without its line end; `at` moves to the next line. False at the end.
 bool next_line(string_view text, std::size_t& at, string_view& line) {
     if (at > text.size()) return false;
     std::size_t end = text.find('\n', at);
@@ -230,10 +218,10 @@ bool subckt_by_name(const Database& db, string_view name, DefId& id, QueryError&
         break;
     }
     string_view wanted = trim_end(trim_start(name));
-    // A plain name is compared with the plain names, and a qualified one
-    // with the qualified names.
+    // A plain name is compared with plain names, a qualified one with
+    // qualified names.
     bool plain = wanted.find('>') == string_view::npos;
-    std::vector<string> qualified; // (the keys point into these)
+    std::vector<string> qualified; // the keys point into these
     std::vector<DefId> active;
     for (std::uint32_t k = 1; k < db.defs.size(); ++k) {
         if (!def_active(db, DefId{k})) continue;
@@ -278,7 +266,7 @@ bool subckt_info(const Database& db, string_view name, const Page& page, SubcktI
     DefId id;
     if (!subckt_by_name(db, name, id, error)) return false;
     const Def& def = db.def(id);
-    std::vector<std::size_t> first_run; // the indexes of its element lines of the first run
+    std::vector<std::size_t> first_run; // indexes of element lines of the first run
     for (std::size_t i = 0; i < def.elements.size(); ++i) {
         if (def.elements[i].alter == 0) first_run.push_back(i);
     }
@@ -341,8 +329,6 @@ std::vector<ConnectStatement> connect_statements(const Database& db, DefId def) 
 
 namespace {
 
-// Sets `lines` to the page `page` of the lines of `text` (`range`: where
-// the page is).
 bool text_lines(string_view text, const Page& page, PageRange& range, Paged<string>& lines,
                 QueryError& error) {
     const auto total = static_cast<std::size_t>(std::count(text.begin(), text.end(), '\n')) + 1;
@@ -358,7 +344,6 @@ bool text_lines(string_view text, const Page& page, PageRange& range, Paged<stri
     return true;
 }
 
-// The number of `.include` and `.lib` lines of `text`
 std::size_t include_lines(string_view text) {
     std::size_t includes = 0;
     std::size_t at = 0;
@@ -378,7 +363,7 @@ bool subckt_text(const Database& db, string_view name, const Page& page, SubcktT
     const Def& def = db.def(id);
     const string_view file = db.files[def.text.file].text;
 
-    // The whole lines of the definition, up to its last line with text
+    // Whole lines, up to the last line with text
     const std::size_t from = def.text.start;
     std::size_t start = from == 0 ? string_view::npos : file.rfind('\n', from - 1);
     start = start == string_view::npos ? 0 : start + 1;
@@ -392,8 +377,7 @@ bool subckt_text(const Database& db, string_view name, const Page& page, SubcktT
     if (file_lines.is_identity()) {
         if (!text_lines(text, page, range, answer.lines, error)) return false;
     } else {
-        // an included DSPF: the text left lines of the file out, so the
-        // lines are read again from the file
+        // An included DSPF left lines of the file out: read them again.
         const auto text_line = 1 + std::count(file.begin(), file.begin() + last, '\n');
         const std::uint32_t last_line =
             file_lines.file_line(static_cast<std::uint32_t>(text_line));

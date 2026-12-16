@@ -1,11 +1,7 @@
-// A read of the first run before the walk, for what the MOSFET lines
-// depend on: the model names of the deck, and `.option wl`.
-//
-// HSPICE takes a word of a MOSFET line as its model when a card of that
-// name is anywhere in the deck (golden/NOTES.md, the words before the
-// model name of a MOSFET), also in a subckt and in every branch of an
-// `.if` block. So the names must be known before the first MOSFET line is
-// lowered.
+// A read of the first run before the walk, for the MOSFET lines: the model
+// names of the deck, and `.option wl`. HSPICE takes a word as the model when
+// a card of that name is anywhere in the deck (golden/NOTES.md, "Elements:
+// MOSFET, diode and BJT").
 #include <string>
 
 #include "models/bin_rules.h"
@@ -20,7 +16,6 @@ namespace {
 using std::string;
 using std::string_view;
 
-// A level to read: the body of a `.subckt`, and its file
 struct Body {
     const Scope* scope;
     std::uint32_t file;
@@ -47,9 +42,8 @@ class Reader {
     MosPrepass found_;
 };
 
-// The top level comes before its subckts, and the subckts are read
-// breadth first: the last `wl` of the top level wins, else the last one of
-// the first subckt that has one.
+// The last `wl` of the top level wins, else the last one of the first
+// subckt (breadth first) that has one.
 MosPrepass Reader::read() {
     Wl top = Wl::NotWritten;
     for (std::uint32_t file : deck_.top_files) seen_[file] = true;
@@ -64,10 +58,7 @@ MosPrepass Reader::read() {
     return std::move(found_);
 }
 
-// Reads the level `scope` of `file` in the order of the deck: an included
-// file is read at its include line, and each file up to its first `.alter`
-// line (the statements after it belong to the later runs). A file is read
-// once.
+// In deck order, each file once and up to its first `.alter` line
 void Reader::level(const Scope& scope, std::uint32_t file, Wl& wl) {
     string_view file_text = files_[file].text;
     for (Record record : scope.order) {
@@ -101,8 +92,8 @@ void Reader::level(const Scope& scope, std::uint32_t file, Wl& wl) {
     }
 }
 
-// Keeps the name of an NMOS or PMOS card, and the base `nch` of a bin
-// `nch.1` (`a.b.1` names no model).
+// Keeps an NMOS or PMOS card name, and the base `nch` of a bin `nch.1`
+// (`a.b.1` names no model)
 void Reader::model(const Model& model, string_view file_text) {
     if (model.type != ModelType::Nmos && model.type != ModelType::Pmos) return;
     string name = ascii_lower(text_of(file_text, model.name));

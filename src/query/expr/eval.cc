@@ -1,3 +1,4 @@
+// The evaluation of expression trees.
 #include "query/expr/eval.h"
 
 #include <algorithm>
@@ -13,21 +14,19 @@ namespace {
 
 using std::string;
 
-// What a division by zero multiplies by: `x/0` is `x*1e28`, and `0/0` is
-// 0, as measured (decks `eng_div_zero`, `eng_zero_div_zero` of
-// `scripts/hspice_kit/engines`). The model selector does the same.
+// `x/0` is `x*1e28` and `0/0` is 0 (decks `eng_div_zero`,
+// `eng_zero_div_zero`), as the model selector does.
 constexpr double kDivideByZero = 1e28;
 
-// A value is true in `?:`, `&&` and `||` from this size on, as measured
-// (deck `eng_tiny_true`). `!x` is true only for 0.
+// True in `?:`, `&&` and `||` from this size on (deck `eng_tiny_true`);
+// `!x` is true only for 0.
 constexpr double kTrueFrom = 1e-28;
 
 bool is_true(double v) { return std::fabs(v) >= kTrueFrom; }
 
 double truth(bool b) { return b ? 1.0 : 0.0; }
 
-// `x**y` as the table of HSPICE has it: for x < 0 the integer part of y
-// is used, and `0**y` is 0 for every y, also `0**0` and `0**-1`.
+// For x < 0 the integer part of y is used; `0**y` is 0 for every y.
 double power(double x, double y) {
     if (x < 0) return std::pow(x, std::trunc(y));
     if (x == 0) return 0.0;
@@ -77,7 +76,7 @@ class Evaluation {
         return false;
     }
 
-    // Adds `caveat` unless it is there
+    // Each caveat once
     void add(Caveat caveat) {
         if (std::find(caveats_.begin(), caveats_.end(), caveat) == caveats_.end()) {
             caveats_.push_back(std::move(caveat));
@@ -112,10 +111,11 @@ class Evaluation {
         double a = 0;
         double b = 0;
         if (!value_of(e.parts[0], a)) return false;
-        // `&&` and `||` read their right side only when they need it
         if (e.binary == BinOp::And || e.binary == BinOp::Or) {
-            if (is_true(a) == (e.binary == BinOp::Or)) {
-                v = truth(e.binary == BinOp::Or);
+            const bool is_or = e.binary == BinOp::Or;
+            // A true left side decides `||`, a false one `&&`.
+            if (is_true(a) == is_or) {
+                v = truth(is_or);
                 return true;
             }
             if (!value_of(e.parts[1], b)) return false;

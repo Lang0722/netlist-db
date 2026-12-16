@@ -1,3 +1,5 @@
+// The parse of one file: statements into the open level, with recovery after
+// a statement that fails.
 #include "parse/file_parser.h"
 
 #include <string>
@@ -31,16 +33,15 @@ using std::string_view;
 
 // ------------------------------------------------------- helpers on text
 
-// The text of the statement at `c`: its line and its `+` lines.
+// Its line and its `+` lines
 string_view statement_text(const Cursor& c) {
     Cursor end = c;
     skip_statement(end);
     return c.rest.substr(0, end.offset - c.offset);
 }
 
-// Whether the text `s` of a statement has a line inside quotes that is not
-// a `+` line. Outside quotes, comment lines and blank lines are passed
-// over.
+// A line inside quotes that is not a `+` line. Outside quotes, comment and
+// blank lines are passed over.
 bool has_line_in_quotes(string_view s) {
     char quote = 0; // the quote that is open, or 0
     bool first = true;
@@ -64,8 +65,7 @@ bool has_line_in_quotes(string_view s) {
     return false;
 }
 
-// Whether the text `s` of a statement has a `(` outside its quotes and its
-// `$` comment.
+// A `(` outside quotes and the `$` comment
 bool has_group_outside_quotes(string_view s) {
     s = s.substr(0, s.find('$'));
     bool in_quotes = false;
@@ -79,8 +79,8 @@ bool has_group_outside_quotes(string_view s) {
     return false;
 }
 
-// The index of the `)` that closes the `(` at the start of `line`, or
-// kNotFound. Parentheses inside quotes do not count.
+// The `)` that closes the `(` at the start of `line`, or kNotFound.
+// Parentheses inside quotes do not count.
 std::size_t closing_paren(string_view line) {
     std::size_t depth = 0;
     char quote = 0; // the quote that is open, or 0
@@ -109,18 +109,17 @@ class FileParser {
     void run();
 
   private:
-    // The statements of the file, from `c`.
     void read_statements(Cursor c);
 
-    // One statement at `c`, into the open level. True: `c` is at the next
-    // statement (after an include line: at the end of its line). False:
-    // `failure_` says why, nothing was added, and `c` is not to be used.
+    // True: `c` is at the next statement (after an include line: at the end
+    // of its line). False: `failure_` says why, nothing was added, and `c` is
+    // not to be used.
     bool read_statement(Cursor& c);
     bool read_element(Cursor& c);
     bool read_dot_command(Cursor& c);
 
-    // The dot commands. `start` is the `.` of the statement, `c` is after
-    // its keyword, and `cmd` is the keyword as written.
+    // `start` is the `.` of the statement, `c` is after its keyword, and
+    // `cmd` is the keyword as written
     bool dot_lib(Cursor& c);
     bool dot_include(Cursor& c);
     bool dot_model(const Cursor& start, Cursor& c);
@@ -141,19 +140,17 @@ class FileParser {
     bool dot_end(const Cursor& start, Cursor& c);
     void keep_as_written(Cursor& c, Span cmd, bool all_or_none);
 
-    // Checks that the statement ends at `c`, and moves `c` to the next
-    // statement. Else it fails with TrailingText.
+    // Moves `c` to the next statement, or fails with TrailingText
     bool end_statement(Cursor& c);
 
-    // After a statement at `start` failed: the place to go on, after its
-    // lines, or after its whole block when it opens one.
+    // Where to go on after the statement at `start` failed: after its lines,
+    // or after its whole block when it opens one
     Cursor recover(const Cursor& start, bool nested_too_deep);
 
     void add_diagnostic(Scope& scope, Diagnostic d, Pos pos);
     void add_include(string_view file_name, bool has_section, std::string section, Pos pos);
     const OpenBody* body() const { return bodies_.empty() ? nullptr : &bodies_.back(); }
-    // Ends the innermost open body: the text of its definition ends at
-    // byte `end` of the file.
+    // Ends the innermost open body, whose definition ends at byte `end`
     void close_body(std::size_t end);
 
     SourceFile& file_;
@@ -161,14 +158,13 @@ class FileParser {
     IncludeSink& includes_;
     Blocks* blocks_ = nullptr;
 
-    // The open `.subckt` bodies, the innermost one last. They are a list
-    // here, not calls on the stack, so deep nesting uses no stack space.
+    // The open `.subckt` bodies, innermost last: a list, not the call stack,
+    // so deep nesting uses no stack space
     std::vector<OpenBody> bodies_;
-    // The level that statements are added to: the body of the innermost
-    // open `.subckt`, or the root of the file.
+    // The body of the innermost open `.subckt`, or the root of the file
     Scope* scope_;
-    std::size_t alters_ = 0; // the number of `.alter` lines so far
-    // The parse of a top file stopped at its `.end`, at this byte.
+    std::size_t alters_ = 0; // `.alter` lines so far
+    // The parse of a top file stopped at its `.end`, at this byte
     bool ended_ = false;
     std::size_t end_offset_ = 0;
     Failure failure_;
@@ -183,8 +179,8 @@ void FileParser::run() {
     blocks_ = &blocks;
     read_statements(c);
 
-    // A body that reaches the end of the text (or `.end`) without `.ends`
-    // keeps the rest of the text, with an error at its `.subckt`.
+    // A body with no `.ends` keeps the rest of the text, with an error at its
+    // `.subckt`
     while (!bodies_.empty()) {
         const OpenBody& open = bodies_.back();
         add_diagnostic(*scope_, messages::missing_ends(open.keyword, open.name), open.header.pos());
@@ -198,9 +194,8 @@ void FileParser::read_statements(Cursor c) {
         const Cursor start = c;
         Scope& scope = *scope_; // the level of this statement
         if (read_statement(c)) {
-            // A statement of several lines: a line inside quotes must be
-            // a `+` line. (Most statements are one line, so this costs
-            // them nothing.) The statement stays.
+            // A line inside quotes must be a `+` line; the statement stays.
+            // Tested only for statements of several lines.
             if (c.line > start.line + 1 && has_line_in_quotes(statement_text(start))) {
                 add_diagnostic(scope, messages::line_in_quotes(), start.pos());
             }
@@ -255,13 +250,11 @@ bool FileParser::end_statement(Cursor& c) {
 // ------------------------------------------------------------ statements
 
 bool FileParser::read_statement(Cursor& c) {
-    // a `+` line without a statement before it
     if (c.starts_with('+')) return failure_.set(messages::orphan_continuation());
     return c.starts_with('.') ? read_dot_command(c) : read_element(c);
 }
 
-// A line that is not a dot command: an element, or a form that is reported
-// and skipped.
+// An element, or a form that is reported and skipped
 bool FileParser::read_element(Cursor& c) {
     Diagnostic report;
     if (read_simulator_lang(c, report)) {
@@ -316,8 +309,8 @@ bool FileParser::read_dot_command(Cursor& c) {
                                  "measure", "hdl", "save", "tf", "noise", "sens", "four"}) {
         if (command == analysis) return dot_analysis(start, c, command, cmd);
     }
-    // Any other command is kept as written. One that HSPICE does not know
-    // also gives a warning.
+    // Any other command is kept as written, with a warning when HSPICE does
+    // not know it
     if (!is_known_command(command)) {
         Diagnostic unknown = messages::unknown_command(text_of(file_.text, cmd));
         unknown.at = cmd;
@@ -337,7 +330,7 @@ bool FileParser::dot_lib(Cursor& c) {
     Cursor next = c;
     if (!end_statement(next)) return false;
     if (line.is_call) {
-        // (`c` stays at the end of the line: the place of the include)
+        // `c` stays at the end of the line: the place of the include
         add_include(line.file, true, std::move(line.section), c.pos());
     } else {
         c = next;
@@ -370,14 +363,12 @@ bool FileParser::dot_model(const Cursor& start, Cursor& c) {
     return true;
 }
 
-// `.subckt name ports... [key=value...]` (or `.macro`): its header opens a
-// body, and the statements after it go to that body.
+// `.subckt name ports... [key=value...]` (or `.macro`) opens a body
 bool FileParser::dot_subckt(const Cursor& start, Cursor& c, string_view keyword) {
     Subckt subckt;
     if (!read_node_sep(c) || !read_name(c, subckt.name)) return failure_.syntax(c);
     read_ports_params(c, subckt.ports, subckt.params); // optional
-    // The header must use all of its lines: text that is left over would
-    // change the ports, or become a part of the body.
+    // Text left over would change the ports or become a part of the body
     if (!end_statement(c)) return false;
     string_view name = text_at(start, subckt.name);
     std::size_t depth = bodies_.size() + 1;
@@ -389,38 +380,36 @@ bool FileParser::dot_subckt(const Cursor& start, Cursor& c, string_view keyword)
     OpenBody open;
     open.header = start;
     open.name = name;
-    // (a literal: `keyword` does not live as long as the body)
+    // A literal: `keyword` does not live as long as the body
     open.keyword = keyword == "macro" ? "macro" : "subckt";
     open.depth = depth;
-    // (the pointer stays good: this level gets no other `.subckt` while
-    // the body is open)
+    // Stays good: this level gets no other `.subckt` while the body is open
     open.subckt = &scope_->subckts.back();
     bodies_.push_back(open);
     scope_ = &open.subckt->body;
     return true;
 }
 
-// `.ends` or `.eom`: the body ends.
+// `.ends` or `.eom`
 bool FileParser::dot_ends(const Cursor& start, Cursor& c, string_view keyword) {
-    // A `.ends` with no open `.subckt` (HSPICE rejects it) fails, so it
-    // does not end the file.
+    // HSPICE rejects a `.ends` with no open `.subckt`; failing keeps it from
+    // ending the file
     if (bodies_.empty()) return failure_.set(messages::stray_ends(keyword));
-    // The name can be in parentheses, as in `.subckt (via) a b`, and a
-    // comma is a delimiter there too: `.ends,c1`.
+    // The name can be in parentheses (`.subckt (via) a b`), and a comma is a
+    // delimiter: `.ends,c1`
     Cursor name_end = c;
     Span name;
     if (read_node_sep(name_end) && read_name(name_end, name)) c = name_end;
     while (c.starts_with(')') || c.starts_with(',')) c.skip(1);
 
-    // the end of the statement, with its `+` lines
     Cursor end = c;
     skip_statement(end);
     Cursor next;
     if (statement_ends(c, next)) {
         c = next;
     } else {
-        // Keep the `.ends` and record the error here: if the `.ends`
-        // failed, the body would take the rest of its parent.
+        // The `.ends` stays, with the error: if it failed, the body would
+        // take the rest of its parent
         Diagnostic error = messages::trailing_text();
         error.at = span_at(next, 0);
         add_diagnostic(*scope_, std::move(error), start.pos());
@@ -453,8 +442,8 @@ bool FileParser::dot_option(Cursor& c) {
     return true;
 }
 
-// `.param`: values and function definitions. An item with no value is
-// skipped with a warning at its name, and the other items are read.
+// `.param`: an item with no value is skipped with a warning at its name, and
+// the other items are read
 bool FileParser::dot_param(Cursor& c) {
     const Cursor start = c;
     std::vector<ParamItem> items;
@@ -464,10 +453,9 @@ bool FileParser::dot_param(Cursor& c) {
         if (!read_list_sep(at_item)) break;
         Cursor next = at_item;
         if (!read_param_item(next, item)) break;
-        // A name with no value is not an item right after a `+` in the
-        // middle of a line: `.param x = a + b` is arithmetic with spaces,
-        // which is not read, not `x=a` and a name `b` with no value. The
-        // items end there, and the statement fails on the text that is left.
+        // No name with no value right after a `+` in the middle of a line:
+        // `.param x = a + b` is arithmetic with spaces, which is not read,
+        // so the statement fails on the text left
         string_view separator = c.rest.substr(0, at_item.offset - c.offset);
         std::size_t first = separator.find_first_not_of(" \t");
         bool plus_on_the_line = first != kNotFound && separator[first] == '+';
@@ -497,7 +485,7 @@ bool FileParser::dot_param(Cursor& c) {
 }
 
 bool FileParser::dot_global(Cursor& c) {
-    // (HSPICE also takes commas: `.global vdd,vss`)
+    // HSPICE also takes commas: `.global vdd,vss`
     std::vector<Span> names;
     for (;;) {
         Cursor next = c;
@@ -519,8 +507,8 @@ bool FileParser::dot_connect(Cursor& c) {
     return true;
 }
 
-// `.prot` when its region is read (ParseOptions::skip_prot is off): only
-// a `.prot freelib` block is skipped.
+// `.prot` without ParseOptions::skip_prot: only a `.prot freelib` block is
+// skipped
 bool FileParser::dot_protect_read(Cursor& c, Span cmd) {
     Diagnostic report;
     if (skip_encrypted_block(c, report)) {
@@ -531,9 +519,8 @@ bool FileParser::dot_protect_read(Cursor& c, Span cmd) {
     return true;
 }
 
-// `.prot` when its region is skipped (ParseOptions::skip_prot): the region
-// ends at the `.unprot` line. Its text, with the rest of the `.prot` line,
-// is not parsed.
+// `.prot` with ParseOptions::skip_prot: nothing up to the `.unprot` line is
+// parsed, the rest of the `.prot` line included
 bool FileParser::dot_protect_skipped(const Cursor& start, Cursor& c) {
     ProtectedRegion region;
     region.first_line = start.line;
@@ -541,7 +528,7 @@ bool FileParser::dot_protect_skipped(const Cursor& start, Cursor& c) {
     if (find_unprot(c, next, region.last_line)) {
         c = next;
     } else {
-        // The region takes the rest of the text.
+        // The region takes the rest of the text
         bool ends_with_line_break = !c.rest.empty() && c.rest.back() == '\n';
         c.skip_lines(c.rest.size());
         region.last_line = c.line;
@@ -552,36 +539,33 @@ bool FileParser::dot_protect_skipped(const Cursor& start, Cursor& c) {
     return true;
 }
 
-// `.alter`: the statements after it belong to an `.alter` run.
+// The statements after `.alter` belong to its run
 bool FileParser::dot_alter(const Cursor& start, Cursor& c, Span cmd) {
     if (!bodies_.empty()) return failure_.set(messages::alter_in_subckt());
     Alter alter;
     alter.index = ++alters_;
     alter.pos = start.pos();
     alter.name = cmd;
-    // (the text from this line to the end of the file)
     Cursor end_of_text = c;
     end_of_text.skip(c.rest.size());
     alter.raw = trimmed_span_between(c, end_of_text);
-    // The rest of the line is the title of the run.
+    // The rest of the line is the title of the run
     skip_statement(c);
     scope_->add(RecordKind::Alter, scope_->alters, alter);
     return true;
 }
 
-// The analysis and output commands: kept as written. When their text does
-// not read as words (`.meas ... when v(a)=0.5`, `.hdl "x.va"`), the
-// command is kept without tokens.
+// Kept as written, without tokens when the text does not read as words
+// (`.meas ... when v(a)=0.5`, `.hdl "x.va"`)
 bool FileParser::dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd) {
-    // A `{` or `}`, also inside quotes, fails the statement: HSPICE
-    // rejects it, and it must not lose its value with no error. HSPICE
-    // only ignores a `.print` or `.probe` output with braces, with a
-    // warning: that line is kept.
+    // HSPICE rejects a `{` or `}`, also inside quotes, so the statement
+    // fails rather than lose its value. Only a `.print` or `.probe` output
+    // with braces is ignored with a warning: that line is kept.
     bool keeps_braces = command == "print" || command == "probe";
     if (!keeps_braces && has_braces(statement_text(start))) {
         return failure_.set(messages::syntax());
     }
-    // HSPICE rejects a group in a `.temp` line: `.temp (50)`.
+    // HSPICE rejects a group in a `.temp` line: `.temp (50)`
     if (command == "temp" && has_group_outside_quotes(statement_text(c))) {
         return failure_.set(messages::syntax());
     }
@@ -589,9 +573,8 @@ bool FileParser::dot_analysis(const Cursor& start, Cursor& c, string_view comman
     return true;
 }
 
-// Keeps the statement at `c` (after its keyword `cmd`) as written, with
-// the tokens that can be read from it. With `all_or_none`, a statement
-// whose text is not all tokens is kept without tokens.
+// With the tokens that can be read; with `all_or_none`, none unless the
+// whole text reads as tokens
 void FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
     Cursor end = c;
     skip_statement(end);
@@ -609,9 +592,8 @@ void FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
     c = end;
 }
 
-// The condition of an `.if` or `.elseif` line: the text in its
-// parentheses, on the one line. HSPICE reads nothing else here: no
-// braces, no group after the group, no `+` line.
+// The condition of an `.if` or `.elseif` line: the text in its parentheses.
+// HSPICE reads nothing else: no braces, no group after it, no `+` line.
 bool FileParser::dot_if(const Cursor& start, Cursor& c, CondLine::Kind kind) {
     skip_spaces(c);
     string_view line = c.rest.substr(0, line_len(c.rest));
@@ -649,9 +631,9 @@ bool FileParser::dot_node_voltages(Cursor& c, RecordKind kind, std::vector<NodeV
     return true;
 }
 
-// `.end`. HSPICE ends the deck at an `.end` line also when other text
-// follows the keyword, and it reads none of that text. In a file that is
-// not a top file, HSPICE ignores `.end` with a warning, and reads on.
+// HSPICE ends the deck at an `.end` line also with text after the keyword,
+// and reads none of it. In a file that is not a top file, it ignores `.end`
+// with a warning.
 bool FileParser::dot_end(const Cursor& start, Cursor& c) {
     skip_statement(c);
     if (!options_.top) {

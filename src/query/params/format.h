@@ -1,5 +1,4 @@
-// How the answers of the resolution of parameters write numbers and texts
-// (places and the texts of parameters: show.h).
+// How the answers of the resolution of parameters write numbers and texts.
 #pragma once
 
 #include <string>
@@ -12,9 +11,8 @@ namespace spice::query {
 // (`1.4e-12`, `1e-6`).
 std::string short_number(double x);
 
-// `message` with each word that is a number of more than 12 characters
-// written as `short_number` does (`1000...0` with 309 digits gives
-// `1e308`). The evaluator writes each number of an error in full.
+// `message` with each number word of more than 12 characters written as
+// `short_number` does (309 digits give `1e308`).
 std::string short_numbers(std::string_view message);
 
 // `text` for a reason: at most 120 characters, then `…`.

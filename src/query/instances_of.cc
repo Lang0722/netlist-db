@@ -1,3 +1,4 @@
+// The query `instances_of` (declared in subckts.h).
 #include <algorithm>
 
 #include "query/other_runs.h"
@@ -11,16 +12,15 @@ namespace {
 
 using std::string;
 
-// An X line that binds to the definition asked for, and the copies of
-// its own definition where it does
+// An X line that binds to the definition asked for, and the copies of its own
+// definition where it does
 struct CallingLine {
     DefId def;
     std::uint32_t elem = 0;
     Copies copies;
 };
 
-// The X lines that bind to `callee` in the binding nodes of their
-// definitions, in the order of the deck
+// In deck order, one entry per line
 std::vector<CallingLine> calling_lines(const Hier& hier, DefId callee) {
     std::vector<CallingLine> lines;
     for (std::uint32_t n = 0; n < hier.nodes.size(); ++n) {
@@ -36,7 +36,7 @@ std::vector<CallingLine> calling_lines(const Hier& hier, DefId callee) {
     std::sort(lines.begin(), lines.end(), [](const CallingLine& a, const CallingLine& b) {
         return a.def != b.def ? a.def < b.def : a.elem < b.elem;
     });
-    // one entry for a line, with the copies of all its nodes
+    // Merge the nodes of one line, summing their copies.
     std::size_t kept = 0;
     for (const CallingLine& line : lines) {
         if (kept > 0 && lines[kept - 1].def == line.def && lines[kept - 1].elem == line.elem) {
@@ -49,15 +49,12 @@ std::vector<CallingLine> calling_lines(const Hier& hier, DefId callee) {
     return lines;
 }
 
-// The caveat of a definition that has a second definition: the lines and
-// the copies come from the first one.
 string dup_caveat(const Database& db, DefId def) {
     return "HSPICE rejects this deck: subckt `" + def_name(db, def) +
            "` is defined more than once (golden `dup_subckt`). The `X` lines and copies come "
            "from its first definition";
 }
 
-// The item of the answer for `line`, an X line that calls `callee`
 InstanceRef instance_ref(const Database& db, DefId callee, const CallingLine& line) {
     const Def& d = db.def(line.def);
     const Element& x = d.elements[line.elem];

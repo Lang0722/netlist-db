@@ -41,14 +41,11 @@ std::size_t FuncLookup::KeyHash::operator()(const StickyKey& key) const {
     return static_cast<std::size_t>(mixed(hash, static_cast<std::uint64_t>(key.when)));
 }
 
-// The last `.param` function of the first run named `name` of the
-// definition of the level `level`
 const FuncDef* FuncLookup::func_at(std::size_t level, Sym name) {
     return index_.func_of(scopes_[level].def, name);
 }
 
-// The nearest `.param` function `name` of the levels 0 to `level`, in the
-// order of `.option parhier`
+// In the order of `.option parhier`
 FuncLookup::Near FuncLookup::nearest(std::size_t level, Sym name) {
     if (db_.parhier == Parhier::Global) {
         for (std::size_t j = 0; j <= level; ++j) {
@@ -62,8 +59,7 @@ FuncLookup::Near FuncLookup::nearest(std::size_t level, Sym name) {
     return {};
 }
 
-// The instances that evaluate a text of the kind `text` at the level
-// `level`, for a caveat
+// The instances that evaluate the text, for a caveat
 string FuncLookup::what(std::size_t level, Text text) const {
     const Scope& scope = scopes_[level];
     if (text.is(Text::Kind::Override) && scope.x.is_set()) {
@@ -119,9 +115,8 @@ Lookup FuncLookup::find(std::size_t level, Sym name, Text text) {
 }
 
 // `find` for a name with a top-level `.param` function or no built-in, or
-// in the body of a function: the nearest one, or under LOCAL the
-// top-level one by the creation-order rule. `near` is the nearest `.param`
-// function, `top` the top-level one.
+// in a function body: the nearest, or under LOCAL the top-level one by the
+// creation-order rule.
 Lookup FuncLookup::declared_name(std::size_t level, Sym name, Text text, Near near,
                                  const FuncDef* top) {
     const std::string_view shown = db_.name(name);
@@ -151,19 +146,13 @@ Lookup FuncLookup::declared_name(std::size_t level, Sym name, Text text, Near ne
     return nearest;
 }
 
-// `find` for the name of a built-in function with no top-level `.param`
-// function, in a text other than the body of a function, where `near` is
-// the `.param` function that the instance of `level` finds.
-//
-// The rule is decided from what the instance of the level finds and what
-// the instances that HSPICE creates first found: `any` is the first
-// instance created before it that evaluates the text, `none` the first of
-// those that finds no `.param` function. The instance that HSPICE creates
-// first used the built-in when they are the same.
+// `find` for a built-in name with no top-level `.param` function, outside a
+// function body. `any`: the first instance created before this one that
+// evaluates the text; `none`: the first of those that finds no `.param`
+// function. When they are one, the first instance used the built-in.
 Lookup FuncLookup::builtin_name(std::size_t level, Sym name, Text text, Near near) {
     const std::string_view shown = db_.name(name);
     const std::uint32_t set = index_.definers(name);
-    // no `.param` function of the name anywhere
     if (set == 0) return Lookup::builtin();
     // every instance of the definition of the level finds it
     if (near.func != nullptr && near.level == level) return Lookup::user(near.level, near.func);
@@ -188,9 +177,8 @@ Lookup FuncLookup::builtin_name(std::size_t level, Sym name, Text text, Near nea
         any.first != nullptr && none.first != nullptr && any.first->lines == none.first->lines;
 
     if (near.func != nullptr && none.first == nullptr) {
-        // The instances up to this one use a `.param` function. A later
-        // instance that finds none makes HSPICE reject the deck (golden
-        // `func_shadow_more`: x8.xk.rk2 after x7.xk.rk2).
+        // A later instance that finds none makes HSPICE reject the deck
+        // (golden `func_shadow_more`)
         const Sticky later = sticky(level, set, text, When::After);
         if (later.kind == Sticky::Kind::Instance) {
             near_found.note =
@@ -207,38 +195,24 @@ Lookup FuncLookup::builtin_name(std::size_t level, Sym name, Text text, Near nea
         return builtin;
     }
     if (near.func != nullptr) {
-        // HSPICE rejects the deck: the first instance used a `.param`
-        // function, and `none`, created after it and before this one,
-        // found none
+        // rejected: the first instance used a `.param` function, and
+        // `none`, created between it and this one, found none
         return Lookup::nothing(
             note(reasons::shadow_rejects(shown, instances, any.first->path, none.first->path)));
     }
     if (first_used_builtin) return Lookup::builtin();
-    // HSPICE rejects the deck: this instance finds no `.param` function,
-    // and the first one used one
+    // rejected: this instance finds no `.param` function, the first used one
     return Lookup::nothing(note(reasons::shadow_none_here(shown, instances, any.first->path)));
 }
 
-// With `When::Before`: whether an instance that HSPICE creates before the
-// instance of the level `level` evaluates the same text (of the kind
-// `text`) and finds no definition of the function on its instance path
-// (none of the definitions of the set `set`, see `ListIndex::definers`;
-// any instance for the empty set 0), so that it uses the top-level one (or
-// the built-in), with that instance. With `When::After`, the same for all
-// the instances that evaluate the text, in creation order.
-//
-// The instances that evaluate the text: for a text of the body each
-// instance of the definition of the level, for a default each one whose X
-// line does not override the name, for an override each instance that the
-// X line of the level makes (golden `func_sticky_ovr_local`: a `.subckt`
-// default that the X line of the first instance overrides does not count,
-// and two X lines with the same override text count separately; golden
-// `sticky_lazy_local`: x1.xl.rp, a body `.param` that the X line of the
-// first instance overrides does not count either, and x9.xl.ru, a body
-// `.param` that no element of the earlier instance uses still counts).
-// Any such earlier instance counts, not only the first one (golden
-// `func_sticky_ovr_local`: cf6, then w6, then cf6); the walk gives the
-// first one. Memoized for the call.
+// The first instance, created before the one of `level` (`When::Before`) or
+// any (`When::After`), that evaluates the same text and finds none of the
+// definitions of the set `set` on its path (any instance for the set 0).
+// Who evaluates a text: a body, each instance of the definition; a default,
+// each whose X line does not override the name; an override, each instance
+// of that X line (golden `func_sticky_ovr_local`, `sticky_lazy_local`).
+// Any earlier instance counts, not only the first (golden
+// `func_sticky_ovr_local`: cf6, then w6, then cf6).
 FuncLookup::Sticky FuncLookup::sticky(std::size_t level, std::uint32_t set, Text text,
                                       When when) {
     const StickyKey key{static_cast<std::uint32_t>(level), text.unit(), set, when};
@@ -246,9 +220,7 @@ FuncLookup::Sticky FuncLookup::sticky(std::size_t level, std::uint32_t set, Text
     if (auto known = sticky_.find(key); known != sticky_.end()) return known->second;
     Sticky found;
     if (when == When::Before && text.is(Text::Kind::Default)) {
-        // the instances that evaluate a default are some of those of the
-        // body, in the same order: the first of those is the first of
-        // these when its X line does not override the name
+        // those that evaluate a default are a subset of the body's, in order
         found = sticky(level, set, Text::body(), When::Before);
         if (found.kind == Sticky::Kind::Instance && overrides(found.first->line(), text.name)) {
             found = walk(level, set, text, when);
@@ -269,9 +241,8 @@ FuncLookup::Sticky FuncLookup::walk(std::size_t level, std::uint32_t set, Text t
     const DefId target = scopes_[level].def;
     const ElemAt line = scopes_[level].x;
     if (!line.is_set() || defines(target)) return {};
-    // a scope above every instance (the definition that the load named as
-    // the top) that defines the function hides the top-level one from all
-    // of them
+    // a definition named as the top that defines the function hides the
+    // top-level one from all instances
     for (std::size_t j = 1; j <= level; ++j) {
         if (!scopes_[j].x.is_set() && defines(scopes_[j].def)) return {};
     }
@@ -282,7 +253,6 @@ FuncLookup::Sticky FuncLookup::walk(std::size_t level, std::uint32_t set, Text t
     Until until;
     until.has_before = when == When::Before;
     if (until.has_before) {
-        // the X-line indices of the instance of `level` from the root
         for (std::size_t j = 1; j <= level; ++j) {
             if (scopes_[j].x.is_set()) until.before.push_back(scopes_[j].x.elem);
         }

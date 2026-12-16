@@ -15,18 +15,15 @@ bool starts_comparison(const Cursor& c) { return c.starts_with('<') || c.starts_
 
 // ---------------------------------------------------------- `.param` items
 
-// The key of a `.param` item
 struct ParamKey {
     Span text;
-    // A name that a parameter can have: it starts with a letter or `_`.
-    // Not so: a name that starts otherwise (`5`, a key only before a `=`),
-    // or a name with a group in parentheses right after it (`f(x)`, a
-    // malformed function, or `v(a)`).
+    // It starts with a letter or `_` and has no group in parentheses right
+    // after it: not `5` (a key only before a `=`), `f(x)` or `v(a)`
     bool is_name = false;
 };
 
 // The name at `c`, with the group in parentheses right after it when the
-// group closes on its line.
+// group closes on its line
 bool read_param_key(Cursor& c, ParamKey& key) {
     if (starts_comparison(c)) return false;
     const Cursor start = c;
@@ -44,11 +41,11 @@ bool read_param_key(Cursor& c, ParamKey& key) {
     return true;
 }
 
-// Whether the value read from `start` up to `end` is the key of the next
-// `.param` item: it is one name, and a lone `=` follows it (after spaces,
-// or on a `+` line).
+// Whether the value read from `start` to `end` is the key of the next
+// `.param` item: one name with a lone `=` after it (after spaces, or on a
+// `+` line)
 bool starts_next_item(const Cursor& start, const Cursor& end) {
-    // (the test of the `=` first: a value that no `=` follows pays only it)
+    // The `=` first: a value that no `=` follows pays only that test
     Cursor after = end;
     skip_optional_sep(after);
     bool lone_eq = after.starts_with('=') && after.peek(1) != '=';
@@ -58,9 +55,8 @@ bool starts_next_item(const Cursor& start, const Cursor& end) {
     return read_name(name_end, name) && name_end.offset == end.offset;
 }
 
-// When the value `v`, read from `start` up to `c`, is one word and a group
-// in parentheses follows it after spaces: the word and the group are one
-// call (`OPTxxx (init, min, max)`), and `c` moves after the group.
+// A word with a group in parentheses after spaces is one call
+// (`OPTxxx (init, min, max)`): `v`, read from `start` to `c`, takes the group.
 void take_call_after_space(const Cursor& start, Cursor& c, Value& v) {
     if (!v.is_expr() || starts_with_any(start.rest, "'\"")) return;
     string_view word = text_at(start, v.as_expr());
@@ -75,9 +71,8 @@ void take_call_after_space(const Cursor& start, Cursor& c, Value& v) {
     c = group;
 }
 
-// The value after the `=` of a `.param` item. False when the item has
-// none: no value reads at `c`, or the word that reads there is the key of
-// the next item (`b` of `.param a= b=1`).
+// False when no value reads at `c`, or the word there is the key of the next
+// item (`b` of `.param a= b=1`)
 bool read_param_value(Cursor& c, Value& value) {
     const Cursor start = c;
     Cursor at = start;
@@ -87,9 +82,8 @@ bool read_param_value(Cursor& c, Value& value) {
     return true;
 }
 
-// `name=value`, or a name with no value (see ParamItem::Kind::NoValue).
-// Only a key that is a name can have no value: `.param 5` and
-// `.param f(x)=` fail.
+// `name=value`, or a name with no value (ParamItem::Kind::NoValue). Only a
+// key that is a name can have no value: `.param 5` and `.param f(x)=` fail.
 bool read_param_assignment(Cursor& c, ParamItem& item) {
     Cursor at = c;
     ParamKey key;
@@ -110,16 +104,15 @@ bool read_param_assignment(Cursor& c, ParamItem& item) {
         }
     }
     if (!key.is_name) return false;
-    // The item ends after the name, or after the `=`, so the statement
-    // goes on with the next item.
+    // The statement goes on with the next item
     item.kind = ParamItem::Kind::NoValue;
     item.name = key.text;
     c = has_eq ? after_eq : after_key;
     return true;
 }
 
-// The body of a function without quotes: a formula, whose group can go on
-// on a `+` line, or else an assigned formula, whose group can hold spaces.
+// A formula (a group can go on on a `+` line), or else an assigned formula
+// (a group can hold spaces)
 bool read_function_body(Cursor& c, Span& body) {
     Cursor at = c;
     if (read_formula(at, body) && !at.starts_with('(')) {
@@ -134,7 +127,7 @@ bool read_param_function(Cursor& c, ParamFunction& function) {
     Cursor at = c;
     ParamFunction f;
     if (!read_name(at, f.name) || !at.eat('(')) return false;
-    // The arguments: keys with `,` between them. The list can be empty.
+    // Keys with `,` between them; can be empty
     for (;;) {
         Cursor arg = at;
         if (!f.args.empty() && !arg.eat(',')) break;
@@ -182,8 +175,7 @@ bool read_param_item(Cursor& c, ParamItem& item) {
 }
 
 bool read_option(Cursor& c, Option& option) {
-    // An item does not start with an operator of a conditional value, so
-    // `.option x = a > b` fails on `> b`, as a `.param` line does.
+    // `.option x = a > b` fails on `> b`, as a `.param` line does
     if (starts_with_any(c.rest, "<>!|:")) return false;
 
     // `name="string"`
@@ -260,7 +252,7 @@ bool read_ports_params(Cursor& c, std::vector<Span>& ports, std::vector<KeyValue
     }
     if (names.empty()) return false;
 
-    // A `=` after the last name: it is the key of the first parameter.
+    // A `=` after the last name makes it the key of the first parameter
     std::vector<KeyValue> items;
     Value first_value;
     bool has_params =

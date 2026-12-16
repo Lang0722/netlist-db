@@ -16,13 +16,11 @@ namespace {
 using std::string;
 
 // The definitions that the lines of one file were lowered into, by the
-// line of their `.SUBCKT` (made once for the file)
+// line of their `.SUBCKT`
 class DefsByLine {
   public:
-    // The definitions of the lines of the file `file`. `top`: those of
-    // its top-level lines. `fallback`: the definition of a block whose
-    // lines are of none (that of the first `.SUBCKT` of the file, or the
-    // top level).
+    // `top`: of the top-level lines. `fallback`: for a block whose lines are
+    // of no definition (the first `.SUBCKT` of the file, or the top level).
     DefsByLine(const Database& db, std::uint32_t file, std::vector<DefId> top, DefId fallback)
         : top_(std::move(top)), fallback_{fallback} {
         for (std::uint32_t i = 0; i < db.defs.size(); ++i) {
@@ -33,10 +31,7 @@ class DefsByLine {
         top_.erase(std::unique(top_.begin(), top_.end()), top_.end());
     }
 
-    // The definitions that hold a block whose first parasitic line is in
-    // `at`: those that its lines were lowered into, else (no parasitic
-    // line, or lines of no definition) the fallback. The block is
-    // attached to them, and its parasitics are counted there.
+    // The definitions of a block whose first parasitic line is in `at`
     const std::vector<DefId>& holders(DefLine at) const {
         if (at == kNoDefLine) return fallback_;
         if (at == kTopLevelLines) return top_.empty() ? fallback_ : top_;
@@ -46,15 +41,13 @@ class DefsByLine {
 
   private:
     std::vector<DefId> top_; // sorted, each once
-    // By the line of a `.SUBCKT` of the file: its definitions (one for
-    // each place that includes the file), in order
+    // `.SUBCKT` line -> its definitions, one per place that includes the file
     std::unordered_map<std::uint32_t, std::vector<DefId>> subckt_;
     std::vector<DefId> fallback_;
 };
 
-// Sets the keys of the net and of the nodes of `block` that the deck has.
-// The name of the block is interned: an internal net is often named only
-// on its `*|NET` line.
+// The block name is interned: an internal net is often named only on its
+// `*|NET` line.
 void set_keys(Database& db, IncludedBlock& block) {
     DspfNet& net = block.net;
     net.key = net_key(db, db.names.intern(net.name));
@@ -71,10 +64,8 @@ void set_keys(Database& db, IncludedBlock& block) {
 // The blocks of one definition, from one file
 struct DefGroup {
     DefId def;
-    // The definitions of the parasitic lines of its blocks, each once
-    // (few: the lines of the definition, and the top-level lines of the
-    // file when it is included there). The names of those lines give the
-    // levels that the file flattens.
+    // Of the parasitic lines of its blocks, each once (few); their names give
+    // the levels that the file flattens.
     std::vector<DefLine> def_lines;
     std::size_t blocks = 0;
     std::vector<DspfNet> nets;
@@ -83,7 +74,6 @@ struct DefGroup {
 // The groups of the blocks of one file, in the order of their first block
 class Groups {
   public:
-    // The group of `def`, a new one when it has none
     DefGroup& of(DefId def) {
         const auto added = by_def_.emplace(def.index, groups.size());
         if (added.second) groups.push_back(DefGroup{def, {}, 0, {}});
@@ -96,9 +86,7 @@ class Groups {
     std::unordered_map<std::uint32_t, std::size_t> by_def_;
 };
 
-// Attaches the blocks `group` of the file `file`, read from `source`: its
-// definition gets them, and is flattened by the file, whose parasitic
-// lines name the levels `prefixes`.
+// `prefixes`: the levels that the parasitic lines name
 void attach_group(Database& db, std::uint32_t file, const std::shared_ptr<const Source>& source,
                   DefGroup group, NameSet prefixes) {
     const string& path = db.files[file].path;
@@ -110,7 +98,6 @@ void attach_group(Database& db, std::uint32_t file, const std::shared_ptr<const 
                                   file);
 }
 
-// Attaches the blocks of one included file (see `attach_included`).
 void attach_file(Database& db, IncludedFile included, const std::vector<DefId>& top,
                  std::vector<Diag>& diags) {
     IncludedRead& read = included.read;
@@ -126,8 +113,6 @@ void attach_file(Database& db, IncludedFile included, const std::vector<DefId>& 
     const DefId fallback = first.kind == DefLookup::Kind::Found ? first.def : kRoot;
     const DefsByLine defs(db, file, top, fallback);
 
-    // the keys of each block, the counts of its definitions, and the size
-    // of each group
     Groups by_def;
     for (IncludedBlock& block : read.blocks) {
         set_keys(db, block);

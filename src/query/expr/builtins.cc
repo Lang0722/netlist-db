@@ -1,3 +1,4 @@
+// The table of built-in functions.
 #include "query/expr/builtins.h"
 
 #include <algorithm>
@@ -13,21 +14,20 @@ namespace {
 using std::string;
 using std::string_view;
 
-// `exp`, `sinh` and `cosh` read their argument up to this size, at both
-// ends, as measured (decks `eng_exp_large`, `eng_exp_huge` of
-// `scripts/hspice_kit/engines`). The model selector does the same.
+// `exp`, `sinh` and `cosh` clamp their argument here (decks `eng_exp_large`,
+// `eng_exp_huge`), as the model selector does.
 constexpr double kExpLimit = 80.0;
 
-// A logarithm reads a smaller size as this one, as measured (decks
-// `eng_log_zero`, `eng_db_zero`). The model selector does the same.
+// A logarithm reads a smaller size as this (decks `eng_log_zero`,
+// `eng_db_zero`), as the model selector does.
 constexpr double kLogFrom = 1e-28;
 
-// 1 with the sign of `x` (also of a zero)
+// Also for a signed zero
 double sign_of(double x) { return std::signbit(x) ? -1.0 : 1.0; }
 
 double limited_exp(double x) { return std::exp(std::clamp(x, -kExpLimit, kExpLimit)); }
 
-// A logarithm of |x|, from `kLogFrom` on, with the sign of `x`
+// Of |x| (at least `kLogFrom`), with the sign of `x`
 double signed_log(double x, double (*log)(double)) {
     double y = log(std::max(std::fabs(x), kLogFrom));
     return x < 0 ? -y : y;
@@ -41,12 +41,10 @@ double hyperbolic_sine(double x) { return (limited_exp(x) - limited_exp(-x)) / 2
 double hyperbolic_cosine(double x) { return (limited_exp(x) + limited_exp(-x)) / 2.0; }
 double signum(double x) { return x == 0 ? 0.0 : sign_of(x); }
 
-// `atanh` by this formula (that of the Rust standard library), whose last bits the
-// kept answers have
+// This formula, not `std::atanh`: the kept answers have its last bits.
 double inverse_tanh(double x) { return 0.5 * std::log1p(2.0 * x / (1.0 - x)); }
 
-// `pow(0,y)` and `pwr(0,y)` are 0 for every `y`, also 0 and -1, as for
-// `**` (decks `eng_pow_zero`, `eng_pow_zero_neg`)
+// 0 for a zero base and every `y` (decks `eng_pow_zero`, `eng_pow_zero_neg`)
 double integer_power(double x, double y) { return x == 0 ? 0.0 : std::pow(x, std::trunc(y)); }
 double signed_power(double x, double y) {
     return x == 0 ? 0.0 : sign_of(x) * std::pow(std::fabs(x), y);
@@ -97,8 +95,8 @@ constexpr Builtin two(string_view name, double (*f)(double, double)) {
 constexpr Builtin in_range(string_view name, double (*f)(double)) {
     return {name, Builtin::Form::InRange, f, nullptr, 1, 1};
 }
-// The arguments of a statistical function: the nominal value, the
-// variation, then for `agauss` and `gauss` the sigma, then a multiplier
+// Arguments: nominal value, variation, then sigma (`agauss`, `gauss`), then a
+// multiplier
 constexpr Builtin statistical(string_view name, std::size_t min_args, std::size_t max_args) {
     return {name, Builtin::Form::Statistical, nullptr, nullptr, min_args, max_args};
 }
@@ -145,7 +143,7 @@ const Builtin kBuiltins[] = {
     statistical("limit", 2, 2),
 };
 
-// The built-in function `name` (lower case); null when there is none
+// Null when `name` (lower case) is no built-in
 const Builtin* builtin_named(string_view name) {
     for (const Builtin& builtin : kBuiltins) {
         if (builtin.name == name) return &builtin;
@@ -184,7 +182,9 @@ BuiltinCall call_builtin(string_view name, const std::vector<double>& args, doub
     if (builtin == nullptr) return BuiltinCall::NoFunction;
     if (args.size() < builtin->min_args || args.size() > builtin->max_args) {
         string want = std::to_string(builtin->min_args);
-        if (builtin->max_args != builtin->min_args) want += " to " + std::to_string(builtin->max_args);
+        if (builtin->max_args != builtin->min_args) {
+            want += " to " + std::to_string(builtin->max_args);
+        }
         error = {EvalError::Kind::BadCall, string(name) + "() takes " + want + " arguments, got " +
                                                std::to_string(args.size())};
         return BuiltinCall::Failed;

@@ -1,12 +1,10 @@
-// R, C and L lines: two nodes, then a model name and a value in the orders
-// that each element reads, the numbers after the value (`tc1`, `tc2`) and
-// `key=value` parameters.
-//
+// R, C and L lines:
 //     R1 a b 1k                  value
 //     R1 a b rmod 1k             model, then value
 //     L1 a b 1n lmod             value, then model: only L reads it
 //     R1 a b rmod r=1k tc1=0.1   the value as the `r=` parameter
 //     R1 a b 1k 0.1 0.2          value, tc1, tc2
+// Rules measured on HSPICE: golden/NOTES.md, "Elements: R, C and L".
 #include <string_view>
 #include <vector>
 
@@ -23,13 +21,13 @@ namespace {
 
 using std::string_view;
 
-// What tells R, C and L lines apart
 struct RclForm {
-    string_view key;     // the letter of the element: `r`, `c` or `l`
+    string_view key;     // `r`, `c` or `l`
     string_view element; // names the element in an error: `a resistor`
-    // R and C read only "model, then value". L reads both orders.
+    // R and C read only "model, then value"; L reads both orders
     bool model_first;
     // What HSPICE does with "value, then model" when `model_first`
+    // (`res_value_model`, `cap_value_model`)
     string_view otherwise;
 };
 
@@ -41,18 +39,15 @@ constexpr RclForm kInductor = {"l", messages::kAnInductor, false, ""};
 
 // What a word after the nodes of an R, C or L line can be
 enum class Word {
-    // A model name: one word of letters, digits, `_`, `.` and `:` that does
-    // not start with a digit, not in quotes (`rmod`, `nch.1`).
+    // Letters, digits, `_`, `.` and `:`, not starting with a digit, not in
+    // quotes (`rmod`, `nch.1`)
     Name,
-    // A name that starts with a digit: such a word that is not a number
-    // (`2n7002`), or a number with other letters after its scale
-    // (`5vnmos`, `2umos`, `10pF`). HSPICE rejects it as a model name.
+    // A word that starts with a digit and is not an exact number (`2n7002`,
+    // `5vnmos`, `2umos`, `10pF`): HSPICE rejects it as a model name
     DigitFirst,
-    // An expression without quotes that is not one word (`rmod-1`, `x*2`):
-    // a value, or a name with a character that a model name does not have.
+    // An expression without quotes that is not one word (`rmod-1`, `x*2`)
     Other,
-    // One number with at most one scale (`2u`, `1e-6`), or an expression
-    // in quotes.
+    // One number with at most one scale (`2u`, `1e-6`), or a quoted expression
     Value,
 };
 
@@ -76,8 +71,7 @@ Word word_kind(string_view text, const Value& value) {
     return is_ascii_digit(text.front()) ? Word::DigitFirst : Word::Name;
 }
 
-// A word that is not the key of a `key=value` parameter (`r` in `r=1k` is
-// a key), with its text.
+// A word that is not a key (`r` in `r=1k`), with its text
 bool read_bare_word(Cursor& c, TextValue& word) {
     Cursor at = c;
     if (!read_text_value(at, word) || eq_follows(at)) return false;
@@ -85,19 +79,17 @@ bool read_bare_word(Cursor& c, TextValue& word) {
     return true;
 }
 
-// The items after the nodes of an R, C or L line, as read
+// The items after the nodes of an R, C or L line
 struct RclItems {
-    // The bare words before the first `key=value` parameter
+    // The bare words before the first `key=value`
     std::vector<TextValue> words;
-    // The value of the parameter of the element's letter (`r=`; the last
-    // one wins), when there is one
+    // The value of the key of the element's letter (`r=`; the last one wins)
     Value keyword;
-    // The other `key=value` parameters
-    std::vector<KeyValue> params;
+    std::vector<KeyValue> params; // the other `key=value` parameters
 };
 
-// Reads the items after the first word: more words (only when there is a
-// first word), then the `key=value` parameters.
+// After the first word: more words (only when there is a first word), then
+// the `key=value` parameters
 void read_items(const Cursor& line, Cursor& c, const RclForm& form, RclItems& items) {
     bool words_can_follow = !items.words.empty();
     while (!nothing_follows(c.rest)) {
@@ -125,14 +117,13 @@ class RclWords {
     RclWords(const Cursor& line, const RclForm& form, Failure& failure)
         : line_(line), form_(form), failure_(failure) {}
 
-    // Sets the model, the value and the numbers after the value of `out`
-    // from `words`. `has_keyword`: the line has the parameter of the
-    // element's letter (`r=`), which gives the value.
+    // `has_keyword`: the line has the key of the element's letter (`r=`),
+    // which gives the value
     bool place(const std::vector<TextValue>& words, bool has_keyword, Passive& out) {
         // The index of the first number after the value
         std::size_t rest = words.size();
         if (words.empty()) {
-            // no model and no value
+            // No model and no value
         } else if (words.size() == 1 && !has_keyword) {
             out.value = words[0].value; // one word alone is the value
         } else if (words.size() == 1) {
@@ -147,8 +138,8 @@ class RclWords {
   private:
     string_view text(Span span) const { return text_at(line_, span); }
 
-    // The one word before `r=`: a name there is the model; a number or an
-    // expression there is a value that `r=` replaces.
+    // The one word before `r=`: a name is the model; a number or an
+    // expression is a value that `r=` replaces
     bool before_keyword(const TextValue& word, Passive& out) {
         switch (word_kind(text(word.text), word.value)) {
         case Word::Name:
@@ -164,9 +155,8 @@ class RclWords {
         return true;
     }
 
-    // The model name and the value from the first two words. `rest` is
-    // set to the index of the first number after the value: 2, or 1 when
-    // the second word is that number.
+    // `rest`: the index of the first number after the value, 2, or 1 when
+    // the second word is that number
     bool first_two(const TextValue& first, const TextValue& second, Passive& out,
                    std::size_t& rest) {
         rest = 2;
@@ -178,11 +168,10 @@ class RclWords {
         }
         if (first_kind == Word::DigitFirst) return not_model(first, true);
 
-        // The first word is a value.
+        // The first word is a value
         switch (word_kind(text(second.text), second.value)) {
         case Word::DigitFirst:
-            // A word right after the value, with no model name before it:
-            // for R and C the place of `tc1`, for L of the model name.
+            // For R and C the place of `tc1`, for L of the model name
             return failure_.at_word(
                 messages::digit_first_model(form_.element, text(second.text), true, true),
                 second.text);
@@ -208,8 +197,7 @@ class RclWords {
         return true;
     }
 
-    // The numbers after the value: each is a number or an expression in
-    // quotes, and there are no more of them than `tc1` and `tc2`.
+    // Each a number or a quoted expression, at most `tc1` and `tc2`
     bool check_numbers(const std::vector<TextValue>& numbers) {
         for (const TextValue& n : numbers) {
             if (n.value.is_number() || starts_with(text(n.text), '\'')) continue;
@@ -226,8 +214,8 @@ class RclWords {
         return true;
     }
 
-    // The first word, in the place of the model name (before a value or
-    // `r=`), is not a model name.
+    // The word in the place of the model name (before a value or `r=`) is
+    // not a model name
     bool not_model(const TextValue& word, bool digit_first) {
         return failure_.at_word(
             messages::not_model_name(form_.element, text(word.text), digit_first), word.text);
@@ -246,7 +234,7 @@ bool read_rcl(const Cursor& line, Cursor& c, const RclForm& form, Passive& out,
     TextValue first;
     if (read_after_sep(c, [&](Cursor& at) { return read_bare_word(at, first); })) {
         if (nothing_follows(c.rest)) {
-            // the common `R1 a b 1k`
+            // The common `R1 a b 1k`
             out.value = first.value;
             return true;
         }
@@ -270,7 +258,6 @@ bool read_rcl(const Cursor& line, Cursor& c, const RclForm& form, Passive& out,
 void read_rcl_words(std::string_view text, const Passive& line, char letter,
                     std::vector<TextValue>& words, Value& keyword) {
     const RclForm& form = letter == 'r' ? kResistor : letter == 'c' ? kCapacitor : kInductor;
-    // (the words start after the second node)
     std::size_t start = line.n2.end();
     Cursor c{text.substr(start), start, line.n2.line};
     const Cursor base = c;

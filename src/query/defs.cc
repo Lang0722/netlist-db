@@ -1,3 +1,4 @@
+// The lookup of definitions by name.
 #include "query/defs.h"
 
 #include <algorithm>
@@ -11,16 +12,14 @@ namespace {
 
 using std::string_view;
 
-// The definition of the first run that `name` names in `scope`, or kNoDef
 DefId def_in(const Database& db, DefId scope, string_view name) {
     Sym sym;
     if (!db.names.find(trim_end(trim_start(name)), sym)) return kNoDef;
     return db.def_named(scope, sym);
 }
 
-// The active definition that the qualified name `rest` names below
-// `scope`: `rest` itself, else a definition named by the text before one
-// of its `>`, then the rest below that one.
+// `rest` itself, else a definition named by the text before one of its `>`,
+// then the rest below that one
 DefId find_qualified(const Database& db, DefId scope, string_view rest) {
     DefId here = def_in(db, scope, rest);
     if (here != kNoDef) return here;
@@ -33,7 +32,6 @@ DefId find_qualified(const Database& db, DefId scope, string_view rest) {
     return kNoDef;
 }
 
-// `find_def` for a name that is not qualified
 DefLookup find_plain_def(const Database& db, string_view name) {
     DefLookup result;
     Sym sym;
@@ -56,8 +54,6 @@ DefLookup find_plain_def(const Database& db, string_view name) {
         result.def = nested[0];
     } else if (nested.size() > 1) {
         result.kind = DefLookup::Kind::Ambiguous;
-        // (two active definitions have different qualified names; each
-        // name is kept once anyway)
         for (DefId id : nested) {
             std::string qualified = def_name(db, id);
             if (std::find(result.names.begin(), result.names.end(), qualified) ==

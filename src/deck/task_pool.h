@@ -1,13 +1,6 @@
-// A small pool of threads that run tasks.
-//
-//     TaskPool pool(4);
-//     pool.run([] { ... });      // a task can call `run` too
-//     pool.wait();               // until every task is done
-//
-// The thread that calls `wait` runs tasks too. So a pool of one thread
-// starts no thread at all: every task runs inside `wait`, one after the
-// other, which is the easy way to debug the loader (`ParseOptions::threads
-// = 1`).
+// A small pool of threads that run tasks; a task can add tasks. The thread
+// that calls `wait` runs tasks too, so a pool of one thread starts none
+// (`ParseOptions::threads = 1` makes the loader easy to debug).
 #pragma once
 
 #include <condition_variable>
@@ -21,22 +14,20 @@ namespace spice {
 
 class TaskPool {
   public:
-    // `threads`: how many threads run tasks, with the one that calls
-    // `wait`. At least 1.
+    // `threads`: at least 1, the one that calls `wait` included
     explicit TaskPool(unsigned threads);
     ~TaskPool();
     TaskPool(const TaskPool&) = delete;
     TaskPool& operator=(const TaskPool&) = delete;
 
-    // Adds a task. It runs on any thread of the pool.
     void run(std::function<void()> task);
 
-    // Runs tasks until none is left and none is running.
+    // Runs tasks until none is left and none is running
     void wait();
 
   private:
-    // Runs tasks until `stop_when_idle` holds and no task is left or
-    // running (`wait`), or until the pool is destroyed (a worker).
+    // Until no task is left or running when `stop_when_idle` (`wait`), else
+    // until the pool is destroyed (a worker)
     void work(bool stop_when_idle);
 
     std::mutex mutex_;

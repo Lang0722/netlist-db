@@ -16,16 +16,15 @@ namespace {
 using std::string;
 using std::string_view;
 
-// What a read does with each block of a definition: it gets the index of
-// the block in its DSPF, and the block, and gives true to stop the read.
+// Gets the index of the block in its DSPF; true stops the read.
 using EachBlock = std::function<bool(std::uint32_t, const ReadBlock&)>;
 
-// The sink of a read of the blocks of one DSPF for one definition
+// Reads the blocks of one DSPF for one definition
 class BlockSink : public Sink {
   public:
     BlockSink(const IncludedDspf& dspf, const EachBlock& each) : dspf_(dspf), each_(each) {}
 
-    // (the statements of the parasitic lines are read from the held text)
+    // the statements of the parasitic lines are read from the held text
     bool reads_text() const override { return true; }
 
     void block(const ReadBlock& block) override {
@@ -46,8 +45,7 @@ class BlockSink : public Sink {
     bool stop_ = false;
 };
 
-// Sets `error` to the error of the DSPF `dspf`, which cannot be read
-// again for the reason `why`. Returns false.
+// Returns false
 bool reread_failed(const IncludedDspf& dspf, const ReadError& why, QueryError& error) {
     const string file = ticked(dspf.blocks.file);
     if (why.changed) {
@@ -62,8 +60,7 @@ bool reread_failed(const IncludedDspf& dspf, const ReadError& why, QueryError& e
                             "): the lines of its blocks are not given");
 }
 
-// Reads the blocks `first` to `last` of `dspf` (indexes in its blocks)
-// from the file, and gives each one to `each`.
+// `first`, `last`: indexes in the blocks of `dspf`
 bool read_blocks(const IncludedDspf& dspf, std::uint32_t first, std::uint32_t last,
                  const EachBlock& each, QueryError& error) {
     const std::vector<DspfNet>& nets = dspf.blocks.nets;
@@ -80,31 +77,28 @@ bool read_blocks(const IncludedDspf& dspf, std::uint32_t first, std::uint32_t la
     return reread_failed(dspf, why, error);
 }
 
-// Reads every block of `dspf` from the file (see `read_blocks`).
 bool read_all(const IncludedDspf& dspf, const EachBlock& each, QueryError& error) {
     const std::size_t blocks = dspf.blocks.nets.size();
     if (blocks == 0) return true;
     return read_blocks(dspf, 0, static_cast<std::uint32_t>(blocks - 1), each, error);
 }
 
-// Sets `words` to the name and the nodes of the parasitic line `k` of
-// `buf`, as its first line writes them. False when the lines of the block
-// are not held.
+// The name and nodes of line `k` as its first line writes them. False when
+// the lines of the block are not held.
 bool written_words(const BlockBuf& buf, std::size_t k, RcWords& words) {
     string_view text;
     if (!buf.statement(k, text)) return false;
     return read_rc_words(text.substr(0, text.find('\n')), words);
 }
 
-// The spelling in answers of a name that a parasitic line writes as
-// `written`: that of the deck when it has the name
+// The deck's spelling when it has the name
 string spelled(const Database& db, string_view written) {
     Sym known;
     return string(db.names.find(written, known) ? db.name(known) : written);
 }
 
-// Whether the block `read` holds the node `name`: its resistors join it
-// to the block, or it is the block node of one of its capacitors.
+// Its resistors join the node to the block, or it is the block node of one
+// of its capacitors.
 bool block_holds(const ReadBlock& read, string_view name) {
     const BlockBuf& buf = read.buf;
     Sym node;
@@ -118,10 +112,9 @@ bool block_holds(const ReadBlock& read, string_view name) {
     return false;
 }
 
-// Notes in `facts` whether a parasitic line of the block `read` has a pin
-// on the node `asked`, and its first spelling there; and adds to `close`
-// the nodes of its parasitic lines whose names are close to `asked` and
-// that the deck does not have, in their first spelling.
+// Notes whether a line of the block has a pin on `asked`, and its first
+// spelling; adds to `close` the close node names that the deck does not
+// have.
 void note_node(const Database& db, const ReadBlock& read, string_view asked, NodeFacts& facts,
                NameSet& close) {
     const BlockBuf& buf = read.buf;

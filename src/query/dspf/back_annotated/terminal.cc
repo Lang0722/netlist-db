@@ -11,11 +11,10 @@ namespace {
 
 using std::string_view;
 
-// The first letters that name each terminal of a type, from the first
+// The first letters that name each terminal, from the first
 using Letters = std::array<string_view, 4>;
 
-// The default terminal names of an element type; null when the type has
-// no rule
+// Null when the type has no rule
 const Letters* letters_of(ElemKind kind, char letter) {
     static const Letters mos = {"d", "g", "s", "b"};
     static const Letters bjt = {"c", "b", "e", "s"};

@@ -29,7 +29,7 @@ void add(std::vector<string>& caveats, std::vector<string> more) {
 
 // ----------------------------------------------------------- the wording
 
-// The scope rule of a card, on each answer with a card
+// On each answer with a card
 const char* const kScopeRule =
     "the parameters of a card are evaluated where the card is defined: a top-level card with "
     "the top-level parameters, a card inside a subckt with the parameters of that subckt's "
@@ -37,26 +37,21 @@ const char* const kScopeRule =
     "`scripts/hspice_kit` for the limits of a bin, and the card kit `scripts/hspice_kit/cards` "
     "for the other parameters)";
 
-// What the values are, on each answer with a card
 const char* const kAsWritten =
     "these are the values written on the card: the simulator derives the values that a device "
     "uses from them (the `l…`, `w…` and `p…` terms of a binned model with Leff and Weff, the "
     "temperature, the defaults of the parameters that the card does not set), and those are "
     "not computed";
 
-// The caveat of a deck with a `.prot` region
 const char* const kProtected =
     "the deck has a `.prot` region, which the loader does not read: a card defined there is "
     "not seen";
 
-// The reason of a name that the card does not set
 string not_set(string_view name) {
     return "the card does not set " + ticked(name) +
            ": the simulator uses the model's default for it, which this tool does not know";
 }
 
-// The caveat of a key that the card sets more than once, on `lines`: a
-// limit of a bin uses the first item, any other key the last one.
 string set_twice(string_view name, const std::vector<std::uint32_t>& lines) {
     std::vector<string> shown;
     for (std::uint32_t line : lines) shown.push_back(std::to_string(line));
@@ -68,13 +63,11 @@ string set_twice(string_view name, const std::vector<std::uint32_t>& lines) {
            " times (lines " + join(shown, ", ") + "): " + rule;
 }
 
-// Why an item of a key that the card sets again later has no value
 string set_again(string_view name, std::uint32_t line) {
     return "the card sets " + ticked(name) + " again, on line " + std::to_string(line) +
            ": HSPICE uses the last one (card kit deck `c_dup_key`, probed for `vth0`)";
 }
 
-// Why the element `e` at `path` has no model
 string no_model(string_view path, const Element& e) {
     const string shown = ticked(path);
     const string kind(kind_name(e.kind, e.letter));
@@ -96,10 +89,8 @@ string no_model(string_view path, const Element& e) {
 
 // ----------------------------------------------------------- the element
 
-// The model name of the element `at`, as HSPICE reads the line: for an R,
-// C or L line, the reading of the words after its nodes (a word is a model
-// only when a card of that name is visible: `R1 a b rmod l=10u w=1u`,
-// golden `res_model`). kNoSym for an element with none.
+// kNoSym for an element with none. An R, C or L word is a model only when a
+// card of that name is visible (golden `res_model`).
 Sym line_model(const Database& db, ElemAt at) {
     const Element& e = db.element(at);
     if (is_rcl(e.kind)) return read_rcl(db, at).model;
@@ -110,7 +101,6 @@ Sym line_model(const Database& db, ElemAt at) {
 
 // ------------------------------------------------------------- the card
 
-// The caveats of the card `card` of the definition `def`
 std::vector<string> card_caveats(const Database& db, DefId def, const ModelDef& card) {
     const Def& d = db.def(def);
     const string name = ticked(db.name(card.name));
@@ -145,16 +135,13 @@ std::vector<string> card_caveats(const Database& db, DefId def, const ModelDef& 
     return caveats;
 }
 
-// An item of the answer: an item of the card, or (null) the name `missing`
-// that was asked for and that the card does not set
 struct Entry {
-    const CardParam* item = nullptr;
+    const CardParam* item = nullptr; // null: `missing`, asked for and not set
     string missing;
 };
 
-// The items of the answer: with no names, every item of the card `items`;
-// else, for each name of `names` (any letter case, each once), the items
-// of that name, or a missing one.
+// With no names, every item; else, for each name (any case, each once), its
+// items or a missing one.
 std::vector<Entry> card_entries(const Database& db, View<CardParam> items,
                                 const std::vector<string>& names) {
     std::vector<Entry> entries;
@@ -176,21 +163,17 @@ std::vector<Entry> card_entries(const Database& db, View<CardParam> items,
     return entries;
 }
 
-// The items of the card of an answer, at the level of the path where they
-// are evaluated, for an element at the level `elem_level`
 struct CardItems {
     Resolver& resolver;
     const ModelDef& card;
     View<CardParam> items;
-    std::size_t level;
+    std::size_t level; // where the items are evaluated
     std::size_t elem_level;
-    // For each key (the index of its name): how many items set it, and
-    // the last one
     struct Uses {
         std::size_t count = 0;
         const CardParam* last = nullptr;
     };
-    std::unordered_map<std::uint32_t, Uses> uses;
+    std::unordered_map<std::uint32_t, Uses> uses; // by name
 
     CardItems(Resolver& resolver, const ModelDef& card, View<CardParam> items, std::size_t level,
               std::size_t elem_level)
@@ -202,8 +185,8 @@ struct CardItems {
         }
     }
 
-    // The answer for `item`. HSPICE uses the last item of a key that is
-    // not a limit of a bin, and the first one of a limit.
+    // HSPICE uses the first item of a bin limit, the last of any other key
+    // (deck `mdl_dup_keys`, card kit deck `c_dup_key`).
     Resolved resolve(const CardParam& item) {
         const Database& db = resolver.db();
         const string name(db.name(item.name));
@@ -219,9 +202,8 @@ struct CardItems {
         }
         if (is_limit(name)) add(caveats, below_caveats(param));
 
-        // A statistical function directly in the card has no value: HSPICE
-        // rejects it, as in an expression of an element line (card kit
-        // deck `c_stat_direct`).
+        // HSPICE rejects a statistical call in a card (card kit deck
+        // `c_stat_direct`)
         Evaluated read = resolver.eval_param(param, level, Statistical::Rejected, Text::body());
         ChainStep step;
         step.kind = StepKind::ModelParam;
@@ -241,13 +223,10 @@ struct CardItems {
         return answer;
     }
 
-    // The caveats of `limit`, a limit of a bin, for the names that it
-    // reads and that the level of the element sees otherwise: HSPICE
-    // evaluates the limits of a bin so in the first MOSFET that looks at
-    // the bin (the known gap). Any other item has none: HSPICE evaluates
-    // it where the card is defined (card kit decks `c_top_card_local`,
-    // `c_nested_*`, `c_dynamic_local`), and stops when only a level below
-    // defines the name (`c_top_card_notop`).
+    // For the names a bin limit reads that the element's level sees
+    // otherwise (the known gap). Other items need none: HSPICE evaluates
+    // them where the card is defined (card kit decks `c_top_card_local`,
+    // `c_nested_*`, `c_dynamic_local`, `c_top_card_notop`).
     std::vector<string> below_caveats(const ParamDef& limit) {
         std::vector<string> caveats;
         for (const BoundBelow& found : bound_below(resolver, limit, level, elem_level)) {
@@ -263,8 +242,6 @@ struct CardItems {
     }
 };
 
-// Sets the card of `answer` to `card`, at the level `level` of the path of
-// `resolver`, and its page `page` of the items of `names`
 bool fill_card(Resolver& resolver, const ModelDef& card, std::size_t level,
                const std::vector<string>& names, const Page& page, ModelParams& answer,
                QueryError& error) {

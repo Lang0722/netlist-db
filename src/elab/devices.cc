@@ -1,8 +1,5 @@
-// The device that each kind of element line makes.
-//
-// Each function reads one line of the level being read: it finds its
-// nodes, computes its values with the parameters of that level, finds its
-// model, and adds the device to its list of the Circuit.
+// The device that each kind of element line makes: its nodes, its values
+// computed at the level being read, and its model.
 #include <algorithm>
 #include <string>
 
@@ -72,14 +69,13 @@ void Elaborator::element(const ElementLine& line) {
     }
 }
 
-// An R, C or L line
+// An R, C or L line.
 template <class T>
 T Elaborator::two_terminal(const ElementLine& line, ModelType type) {
     const Passive& written = line.passive();
     T device;
     device.n1 = node(line.text(written.n1));
     device.n2 = node(line.text(written.n2));
-    // (which word is the value and which the model: see rcl_line.h)
     RclReading reading =
         read_rcl_line(line, [&](string_view name) { return names_model(name, type); });
     if (!reading.model.empty()) device.model = model(line, reading.model, type, type);
@@ -90,7 +86,7 @@ T Elaborator::two_terminal(const ElementLine& line, ModelType type) {
     return device;
 }
 
-// A V or I line
+// A V or I line.
 template <class T>
 T Elaborator::source(const ElementLine& line) {
     const Source& written = line.source();
@@ -113,7 +109,7 @@ T Elaborator::source(const ElementLine& line) {
 
 void Elaborator::mosfet(const ElementLine& line) {
     MosfetDevice device;
-    // (the reader of the selector tells which words are nodes)
+    // The selector's reading tells which words are nodes.
     MosLine mos = selector().read(line, path());
     device.node_count = static_cast<std::uint8_t>(std::min(mos.nodes(), device.nodes.size()));
     for (std::size_t k = 0; k < device.node_count; ++k) device.nodes[k] = node(mos.node(k));
@@ -128,8 +124,7 @@ void Elaborator::mosfet(const ElementLine& line) {
     } else {
         error(line, why.message());
     }
-    // The places after the model name: L and W (in `l` and `w` above),
-    // then these.
+    // The places after the model name, after L and W.
     static const string_view kPlaces[] = {"ad", "as", "pd", "ps", "nrd", "nrs"};
     for (std::size_t k = 0; k < 6 && k + 2 < mos.places(); ++k) {
         ValueRef value;
@@ -160,7 +155,7 @@ void Elaborator::diode(const ElementLine& line) {
     device.anode = node(line.text(written.nplus));
     device.cathode = node(line.text(written.nminus));
     device.model = model(line, line.text(written.model), ModelType::D, ModelType::D);
-    // (the parser reads at most two values after the model)
+    // The parser reads at most two values after the model.
     static const string_view kPlaces[] = {"area", "pj"};
     std::size_t places = std::min<std::size_t>(written.positional.size(), 2);
     for (std::size_t k = 0; k < places; ++k) {
@@ -170,7 +165,7 @@ void Elaborator::diode(const ElementLine& line) {
     circuit_.diodes.push_back(device);
 }
 
-// An E, F, G or H line
+// An E, F, G or H line.
 void Elaborator::controlled_source(const ElementLine& line) {
     const ControlledSource& written = line.controlled_source();
     ControlledSourceDevice device;
@@ -178,8 +173,7 @@ void Elaborator::controlled_source(const ElementLine& line) {
     device.n1 = node(line.text(written.n1));
     device.n2 = node(line.text(written.n2));
 
-    // What controls it. The voltage sources of an F or H line are found
-    // when the level ends (see Frame::by_current).
+    // The voltage sources of an F or H line are found when the level ends.
     bool by_current = written.kind == 'F' || written.kind == 'H';
     if (by_current) {
         device.inputs.first = circuit_.control_sources.size();
@@ -194,7 +188,7 @@ void Elaborator::controlled_source(const ElementLine& line) {
         }
     }
 
-    // Its numbers. One that cannot be computed is 0, with an error: the
+    // A number that cannot be computed is 0, with an error, so that the
     // others keep their places.
     device.values.first = circuit_.values.size();
     auto add_value = [&](const Value& value, string_view what) {
@@ -219,7 +213,7 @@ void Elaborator::controlled_source(const ElementLine& line) {
     }
     device.values.count = static_cast<std::uint32_t>(circuit_.values.size() - device.values.first);
 
-    // (the parameters of an expression read voltages: they are not numbers)
+    // The parameters of an expression read voltages: they are not numbers.
     static const std::vector<KeyValue> kNoParams;
     bool behavioral = device.form == ControlledSourceDevice::Form::Behavioral;
     finish(device, line, behavioral ? kNoParams : written.params);
@@ -227,7 +221,7 @@ void Elaborator::controlled_source(const ElementLine& line) {
     circuit_.controlled_sources.push_back(device);
 }
 
-// A K line. Its inductors are found when the level ends (see Frame::mutual).
+// A K line. Its inductors are found when the level ends.
 void Elaborator::mutual_inductor(const ElementLine& line) {
     const MutualInductor& written = line.mutual_inductor();
     MutualInductorDevice device;
@@ -237,7 +231,6 @@ void Elaborator::mutual_inductor(const ElementLine& line) {
     circuit_.mutual_inductors.push_back(device);
 }
 
-// A line of a letter with no reader
 void Elaborator::other(const ElementLine& line) {
     OtherDevice device;
     device.letter = line.other_element().letter;

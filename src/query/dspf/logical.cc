@@ -17,14 +17,12 @@ bool holds(const std::vector<std::uint32_t>& list, std::uint32_t item) {
     return std::find(list.begin(), list.end(), item) != list.end();
 }
 
-// The net of the node with the key `key` (and of the block `start`, when
-// `has_start`) in `dspf`, in a definition whose `.connect` statements
-// join nodes: the blocks and the joined nets that share a node, as the
-// doc of logical.h says.
+// The net of the node `key` (and of the block `start`, when `has_start`) in
+// a definition with `.connect`: the fixed point that logical.h describes.
 LogicalNet joined_blocks(const Database& db, const DefNets& nets, const IncludedDspf& dspf,
                          std::uint32_t key, bool has_start, std::uint32_t start) {
-    // Each node once, before `.connect`; `follow`: its first block is on
-    // the net
+    // Each node once, before `.connect`; `follow`: its first block is on the
+    // net
     struct Node {
         std::uint32_t key;
         bool follow;
@@ -52,10 +50,8 @@ LogicalNet joined_blocks(const Database& db, const DefNets& nets, const Included
                 if (seen.insert(other_key).second) nodes.push_back({other_key, true});
             }
         }
-        // the node asked, and a node that `.connect` names, lead to its
-        // first block; a node that `.connect` names also to its later
-        // blocks, so the blocks of the net do not depend on which of its
-        // nodes is asked
+        // A node that `.connect` names leads to all its blocks, so the net
+        // does not depend on which node is asked.
         std::uint32_t first = 0;
         if ((node.follow || named != nullptr) && dspf.by_node.find(node.key, first)) {
             add_block(first);
@@ -131,8 +127,7 @@ LogicalNet block_net(const Database& db, const DefNets& nets, const IncludedDspf
 
 std::vector<std::size_t> ports_on_net(const Database& db, const DefNets& nets, NetView view,
                                       std::uint32_t key) {
-    // with no included DSPF, the logical net of a port is its `.connect`
-    // net: no work per port
+    // with no included DSPF, the logical net of a port is its `.connect` net
     if (view == NetView::Physical || included_dspf(db, nets.def()) == nullptr) {
         return nets.ports_on(key);
     }

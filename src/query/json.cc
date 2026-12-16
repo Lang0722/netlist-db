@@ -1,3 +1,4 @@
+// The JSON writer and the JSON form of each answer.
 #include "query/json.h"
 
 #include <cmath>
@@ -90,8 +91,7 @@ void JsonWriter::null() {
 
 namespace {
 
-// The parts of the answers: each has a `write`. They are declared here,
-// before the lists that hold them.
+// Declared before the list writers that call them
 void write(JsonWriter& out, const std::string& text);
 void write(JsonWriter& out, const Loc& loc);
 void write(JsonWriter& out, const NameText& item);
@@ -146,7 +146,7 @@ void write(JsonWriter& out, const Loc& loc) {
     out.end_object();
 }
 
-// A number that an answer may not have: `null` then
+// `null` when absent
 void write_count(JsonWriter& out, bool has_count, std::uint64_t count) {
     if (has_count) {
         out.number(count);
@@ -155,7 +155,7 @@ void write_count(JsonWriter& out, bool has_count, std::uint64_t count) {
     }
 }
 
-// A value that an answer may not have: `null` then
+// `null` when absent
 void write_value(JsonWriter& out, bool has_value, double value) {
     if (has_value) {
         out.real(value);
@@ -164,7 +164,7 @@ void write_value(JsonWriter& out, bool has_value, double value) {
     }
 }
 
-// A note that an answer may not have (an empty text): `null` then
+// `null` when empty
 void write_note(JsonWriter& out, const std::string& note) {
     if (note.empty()) {
         out.null();
@@ -376,8 +376,7 @@ void write_totals(JsonWriter& out, const std::vector<TypeTotal>& totals) {
     out.end_object();
 }
 
-// Opens `{"error": {"kind": kind, "message": message, "suggestions":
-// [...]`: `end_error` closes it.
+// Opens `{"error": {"kind", "message", "suggestions"`; `end_error` closes it.
 void begin_error(JsonWriter& out, const char* kind, const std::string& message,
                  const std::vector<std::string>& suggestions) {
     out.begin_object();
@@ -397,7 +396,6 @@ std::string end_error(JsonWriter& out) {
     return out.take();
 }
 
-// A page of a list as the whole answer
 template <class T>
 std::string page_json(const Paged<T>& page) {
     JsonWriter out;
@@ -405,7 +403,7 @@ std::string page_json(const Paged<T>& page) {
     return out.take();
 }
 
-// The card of an answer; `null` when it has none
+// `null` when there is no card
 void write_card(JsonWriter& out, bool has_card, const ModelCard& card) {
     if (!has_card) {
         out.null();
@@ -440,7 +438,7 @@ void write(JsonWriter& out, const BinRange& range) {
     out.end_object();
 }
 
-// How the card of a MOSFET was chosen; `null` for another element
+// `null` for an element that is not a MOSFET
 void write_selection(JsonWriter& out, bool has_selection, const BinChoice& choice) {
     if (!has_selection) {
         out.null();

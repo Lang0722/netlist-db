@@ -15,7 +15,7 @@ namespace {
 
 using std::string_view;
 
-// What a scale factor or a unit does to the number before it.
+// What a scale factor or a unit does to the number before it
 enum class ScaleKind {
     Pow10, // times 10^power
     Times, // times `factor` (mil, time units)
@@ -31,9 +31,8 @@ struct Scale {
 
 constexpr Scale kNoScale = {"", ScaleKind::Pow10, 0, 1.0};
 
-// The first match wins, so a longer name is before its one-letter start:
-// `min` (minute) before `mi` (mil, also `mil`), and `me` (mega, also
-// `meg`) before `m` (milli).
+// The first match wins, so a longer name comes before its start: `min`
+// (minute) before `mi` (mil), and `me` (mega) before `m` (milli).
 constexpr Scale kScales[] = {
     {"n", ScaleKind::Pow10, -9, 1.0},
     {"u", ScaleKind::Pow10, -6, 1.0},
@@ -56,7 +55,6 @@ constexpr Scale kScales[] = {
     {"y", ScaleKind::Pow10, -24, 1.0},
 };
 
-// The scale factor or unit at the start of `letters`.
 const Scale& scale_at(string_view letters) {
     if (letters.empty()) return kNoScale; // most numbers of a netlist
     for (const Scale& scale : kScales) {
@@ -65,21 +63,19 @@ const Scale& scale_at(string_view letters) {
     return kNoScale;
 }
 
-// Larger decimal exponents only give 0 or infinity.
+// Larger decimal exponents only give 0 or infinity
 constexpr std::int64_t kExponentLimit = 100000;
 
-// The powers of ten that a double holds exactly.
+// The powers of ten that a double holds exactly
 constexpr double kExactPow10[] = {
     1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,  1e8,  1e9,  1e10, 1e11,
     1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22,
 };
 constexpr std::int64_t kMaxExactPow10 = 22;
 
-// `mantissa` (digits with an optional `.`) times 10^exp10, when one
-// multiplication or division of exact values gives it: at most 15 digits
-// and a power of ten that is exact. That one operation is rounded
-// correctly, so the result is the value of a full conversion. Most numbers
-// of a netlist are read here.
+// `mantissa` (digits with an optional `.`) times 10^exp10, when at most 15
+// digits and an exact power of ten make it one correctly rounded operation,
+// equal to a full conversion. Most numbers of a netlist are read here.
 bool quick_decimal(string_view mantissa, std::int64_t exp10, double& value) {
     std::uint64_t digits = 0;
     int count = 0;
@@ -102,8 +98,7 @@ bool quick_decimal(string_view mantissa, std::int64_t exp10, double& value) {
     return true;
 }
 
-// `mantissa` times 10^exp10, as the double nearest to it. A number too
-// large for a double gives infinity.
+// The nearest double to `mantissa` times 10^exp10; infinity when too large
 double parse_decimal(string_view mantissa, std::int64_t exp10) {
     double value = 0;
     if (quick_decimal(mantissa, exp10, value)) return value;
@@ -116,8 +111,8 @@ double parse_decimal(string_view mantissa, std::int64_t exp10) {
     const char* end = text.data() + text.size();
     std::from_chars_result result = std::from_chars(text.data(), end, value);
     if (result.ec == std::errc::result_out_of_range) {
-        // too large (infinity) or too small (zero, or the nearest tiny
-        // value): `strtod` gives the value for both
+        // Too large or too small: `strtod` gives infinity, zero or the
+        // nearest tiny value
         value = std::strtod(text.c_str(), nullptr);
     }
     return value;
@@ -154,7 +149,7 @@ bool scan_number(string_view s, ScannedNumber& out) {
     string_view mantissa = s.substr(sign_len, at - sign_len);
 
     // The exponent: `e`, an optional sign, digits. An `e` with no digits
-    // after it is a letter.
+    // after it is a letter
     std::int64_t exp10 = 0;
     bool has_exponent = false;
     if (at < s.size() && (s[at] == 'e' || s[at] == 'E')) {
@@ -174,8 +169,8 @@ bool scan_number(string_view s, ScannedNumber& out) {
         }
     }
 
-    // The letters: a scale factor or unit, and letters that are ignored.
-    // After an exponent, a scale factor is ignored too.
+    // A scale factor or unit, then ignored letters; after an exponent the
+    // scale factor is ignored too
     string_view letters = s.substr(at, letters_len(s.substr(at)));
     const Scale& named = scale_at(letters);
     const Scale& scale = has_exponent ? kNoScale : named;

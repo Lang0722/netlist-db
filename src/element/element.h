@@ -10,16 +10,13 @@
 
 namespace spice {
 
-// Reads the element line at `c` (its name first) and adds the element to
-// `scope`. The line must be used as a whole: on success, `c` is at the
-// next statement. A line that does not have the form of its element gives
-// an error in plain words (NodeCount, NoModel, ...), and `scope` is not
-// changed.
+// Reads the whole element line at `c` (name first) into `scope`, leaving `c`
+// at the next statement. A line not in the form of its element fails
+// (NodeCount, NoModel, ...) with `scope` unchanged.
 bool read_element_line(Cursor& c, Scope& scope, Failure& failure);
 
-// Whether the line at `c` is an E, F, G or H line in a form that is not
-// read yet (`E1 out 0 LAPLACE ...`). `keyword` is the keyword of the form,
-// and `pos` its place.
+// An E, F, G or H line in a form not read yet (`E1 out 0 LAPLACE ...`), with
+// the form's `keyword` and its place
 bool is_unsupported_controlled_form(const Cursor& c, std::string_view& keyword, Pos& pos);
 
 } // namespace spice

@@ -20,16 +20,16 @@ namespace {
 using std::string;
 using std::string_view;
 
-// The instance (or the root) of a path whose definition has an included
-// DSPF, where the parasitic names of the rest of the path are
+// The instance (or the root) whose included DSPF holds the parasitic names
+// of the rest of the path
 struct DspfScope {
     Walk walk;
-    std::size_t rest_at = 0; // where the rest of the path starts
+    std::size_t rest_at = 0;
     DefId def;
 };
 
-// Sets `scope` to the longest instance path of `full` before a `.` (or
-// the root), when its definition has an included DSPF.
+// The longest instance path of `full` before a `.` (or the root), when its
+// definition has an included DSPF
 bool dspf_scope_of(const Database& db, string_view full, DspfScope& scope) {
     for (const ScopeCut& cut : scope_cuts(full)) {
         QueryError no_instance;
@@ -42,10 +42,8 @@ bool dspf_scope_of(const Database& db, string_view full, DspfScope& scope) {
     return false;
 }
 
-// `walk_failed` for the rest of `full` from `rest_at` in the definition
-// `def`. `close`: the close parasitic names of the first name of the
-// rest, when they were read already; else null, and they are read (an
-// error of that read is the error then).
+// `close`: the close parasitic names of the first name of the rest, when
+// already read; null to read them here.
 bool walk_failed_in(const Database& db, DefId def, string_view full, std::size_t rest_at,
                     const std::vector<string>* close, QueryError& error) {
     if (error.kind != QueryError::Kind::NotFound) return false;
@@ -73,17 +71,14 @@ bool walk_failed_in(const Database& db, DefId def, string_view full, std::size_t
     return false;
 }
 
-// The Sym of the name `name` of a kept line: that of the deck when it
-// has the name
+// The deck's Sym when it has the name
 Sym kept_sym(const Database& db, string_view name) {
     Sym known;
     return db.names.find(name, known) ? known : db.kept.add_name(name);
 }
 
-// Sets `made` to the element of the parasitic statement `text` (at `at`,
-// a line of `dspf`), lowered as the load lowers a line; its texts and
-// lines are those of the file index `file`. False when the statement is
-// no element.
+// Lowers the statement as the load lowers a line, with its texts and lines
+// in the file index `file`. False when it is no element.
 bool lower_line(const Database& db, const IncludedDspf& dspf, const string& text, LocIdx at,
                 std::uint32_t file, KeptElement& made) {
     LoadOptions options;
@@ -128,8 +123,7 @@ bool lower_line(const Database& db, const IncludedDspf& dspf, const string& text
     return true;
 }
 
-// Sets `elem` to the kept element of the parasitic line `found` of the
-// definition `def`, which is lowered on its first use.
+// Lowered on its first use
 bool keep_parasitic(const Database& db, DefId def, const NamedLine& found, std::uint32_t& elem,
                     QueryError& error) {
     const LocIdx at{found.dspf->file, found.line};
@@ -180,8 +174,7 @@ bool walk_element(const Database& db, string_view path, Walk& walked, QueryError
         walked.to_element(elem, rest);
         return true;
     }
-    // (the close names are those of the whole rest: of its first name
-    // when the rest is one name)
+    // `close` is of the whole rest: of its first name only for one name
     const bool one_name = rest.find('.') == string_view::npos;
     return walk_failed_in(db, scope.def, full, scope.rest_at, one_name ? &close : nullptr, error);
 }

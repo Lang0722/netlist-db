@@ -1,13 +1,11 @@
 // spice_query DECK [--top NAME] < QUESTIONS
 //
-// Answers questions about the deck DECK, one question a line on stdin,
-// one answer a line on stdout, as JSON: the answer of the query, or
-// `{"error": {"kind", "message", "suggestions"}}` when it fails. `--top
-// NAME` loads the deck with the definition NAME as the root of the
-// instance paths (`LoadOptions::top`).
+// Answers questions about DECK, one a line on stdin, one JSON answer a line
+// on stdout, or `{"error": {"kind", "message", "suggestions"}}`.
+// `--top NAME`: the definition NAME is the root of the instance paths.
 //
-// A question is the name of a query and its arguments, with a tab between
-// them. An empty argument is "none" (no filter, no cursor):
+// A question is a query and its arguments, separated by tabs. An empty
+// argument is "none" (no filter, no cursor):
 //
 //     load
 //     summary
@@ -23,12 +21,10 @@
 //     net_info        SCOPE_PATH  NET  VIEW  LIMIT  CURSOR
 //     trace_net       SCOPE_PATH  NET  DIRECTION  DEPTH  LIMIT  CURSOR
 //
-// `load` answers `{"ok": true}`, or the error of the load; after a load
-// that failed, every question gets that error.
-//
-// The tool asks through the C header of the engine (spice/query.h), as
-// the bindings do. The Rust tool `query/examples/ask.rs` reads the same
-// questions: `tests/answers.py` asks both and compares the answers.
+// `load` answers `{"ok": true}` or the error of the load; after a failed
+// load, every question gets that error. The tool asks through spice/query.h,
+// as the bindings do (`tests/answers.py` compares it with
+// `query/examples/ask.rs`).
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -49,7 +45,6 @@ using std::string_view;
 
 namespace {
 
-// The fields of `line`, which tabs separate
 std::vector<string_view> fields_of(string_view line) {
     std::vector<string_view> fields;
     for (;;) {
@@ -60,13 +55,11 @@ std::vector<string_view> fields_of(string_view line) {
     }
 }
 
-// The field `field` as an argument
 spice_str arg(string_view field) { return {field.data(), field.size()}; }
 
-// The field `field` as an argument that an empty field leaves out
+// An empty field is left out.
 spice_str optional(string_view field) { return field.empty() ? spice_str{} : arg(field); }
 
-// Sets `page` to the page that the fields `limit` and `cursor` ask for.
 bool read_page(string_view limit, string_view cursor, spice_page& page, QueryError& error) {
     page.limit = 0;
     if (limit.empty()) return bad_argument(error, "limit `` is not a number");
@@ -80,7 +73,6 @@ bool read_page(string_view limit, string_view cursor, spice_page& page, QueryErr
     return true;
 }
 
-// Sets `depth` to the number of steps that the field `text` asks for.
 bool read_depth(string_view text, std::uint32_t& depth, QueryError& error) {
     std::uint64_t value = 0;
     bool is_number = !text.empty();
@@ -95,7 +87,7 @@ bool read_depth(string_view text, std::uint32_t& depth, QueryError& error) {
     return true;
 }
 
-// The names of `list`, which has a `,` between them
+// Separated by `,`.
 std::vector<spice_str> names_of(string_view list) {
     std::vector<spice_str> names;
     while (!list.empty()) {
@@ -106,14 +98,13 @@ std::vector<spice_str> names_of(string_view list) {
     return names;
 }
 
-// The text `json` that the engine gave, which is freed
+// Frees `json`.
 string taken(char* json) {
     string text = json == nullptr ? "" : json;
     spice_free_text(json);
     return text;
 }
 
-// The answer to the question `line` about `deck`, as JSON
 string answer(const spice_deck* deck, string_view line) {
     const std::vector<string_view> fields = fields_of(line);
     const string_view query = fields[0];

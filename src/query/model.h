@@ -1,19 +1,10 @@
 // The model that the queries read: a loaded deck, kept for many queries.
-//
-// The lowering (lower.h) builds it from the parse tree, and the parse
-// tree is then dropped: the model keeps only the texts of the files, and
-// points into them. It is made to be small, because an extracted netlist
-// has tens of millions of element lines:
-// - a name is a Sym (interner.h): names are compared as Syms, never as
-//   texts, so letter case never counts;
-// - a text (the value of a parameter, the body of a function) is a
-//   TextRef, a byte range of the text of a file;
-// - the pins and the parameters of the elements of a definition are in
-//   two lists of that definition (`Def::pins`, `Def::element_params`), so
-//   an element owns no memory of its own.
-//
-// "No value" is a value of the type, as for `Span` in the parse tree:
-// `kNoSym`, `kNoDef`, and 0 for the `.alter` block of the first run.
+// Built by the lowering (lower.h); it keeps only the file texts and points into
+// them. Small, because an extracted netlist has tens of millions of lines:
+// names are Syms (compared as Syms, so case never counts), texts are TextRefs,
+// and the pins and parameters of a definition's elements live in two lists of
+// the definition. "No value" is a value of the type: `kNoSym`, `kNoDef`, and
+// `alter` 0 for the first run.
 #pragma once
 
 #include <cstddef>
@@ -43,22 +34,19 @@ namespace spice::query {
 // those of the whole file).
 struct File {
     std::string path; // as the parser opened it
-    // The whole file, or the body of the section. Of an included DSPF:
-    // the file without its parasitic lines (dspf/files.h).
+    // The file or the section body; an included DSPF without its parasitic lines
     std::string text;
-    // The line of the file of each line of `text`, for a text that left
-    // lines out
+    // The file line of each line of `text`, for a text that left lines out
     LineMap lines;
 };
 
-// The level of a diagnostic
 enum class Level : std::uint8_t {
     Error,   // the deck is wrong, or HSPICE rejects it, or part of it is missing
     Warning, // the answers can be incomplete
     Info,    // what the loader did
 };
 
-// The name of a level in answers: `error`, `warning`, `info`
+// `error`, `warning`, `info`
 const char* level_name(Level level);
 
 // A diagnostic of the load
@@ -70,7 +58,6 @@ struct Diag {
     LocIdx loc;
 };
 
-// A diagnostic with no line, and one of the line `loc`
 Diag diag(Level level, const char* code, std::string message);
 Diag diag(Level level, const char* code, std::string message, LocIdx loc);
 
@@ -80,22 +67,19 @@ Diag diag(Level level, const char* code, std::string message, LocIdx loc);
 // an X line, a parameter of an element or an `.option`.
 struct ParamDef {
     Sym name;
-    // The value as written (an expression without its quotes), when
-    // `has_text`. There is no text for a number whose text was not found
-    // (then `num` is the value) and for an `.option` without a value.
+    // As written (an expression without its quotes), when `has_text`; absent
+    // for a number whose text was not found and an `.option` with no value.
     TextRef text;
-    // The value when the text is one number (with its unit), when
-    // `has_num`
+    // When `has_num`: the text is one number (with its unit)
     double num = 0;
     LocIdx loc;
-    // The `.alter` block that holds the statement (from 1, in the order
-    // of the deck); 0 for the first run
+    // The `.alter` block that holds the statement, from 1; 0 for the first run
     std::uint32_t alter = 0;
     bool has_text = false;
     bool has_num = false;
 };
 
-// A function of `.param`: `.param f(a,b)='a*b'`
+// `.param f(a,b)='a*b'`
 struct FuncDef {
     Sym name;
     std::vector<Sym> args;
@@ -104,47 +88,39 @@ struct FuncDef {
     std::uint32_t alter = 0;
 };
 
-// One `key=value` of a `.model` card, in `Def::card_params`. A PDK
-// library has millions of them, so this keeps 24 bytes of each: the file
-// is the file of the card, and the `.alter` block is the card's
-// (`card_param` gives the full form).
+// One `key=value` of a `.model` card, in 24 bytes (a PDK library has millions):
+// the file and `.alter` block are the card's. `card_param` gives the full form.
 struct CardParam {
     Sym name;
     std::uint32_t line = 0; // the line of the key
-    // The value as written: the bytes [start, end) of the file of the
-    // card. `start == end` when the parser kept a number whose text was
-    // not found: then `num` is the value.
+    // The value as written, bytes [start, end) of the card's file; empty when
+    // the parser kept a number whose text was not found.
     std::uint32_t start = 0;
     std::uint32_t end = 0;
-    // The value when the text is one number; NaN when it is not (a deck
-    // cannot write a NaN)
+    // NaN when the text is not one number (a deck cannot write a NaN)
     double num = 0;
 };
 static_assert(sizeof(CardParam) == 24, "CardParam must stay 24 bytes");
 
-// A `.model` card. The queries evaluate its parameters when asked.
+// A `.model` card; its parameters are evaluated when asked.
 struct ModelDef {
     Sym name;
     Sym kind; // the type of the model: `nmos`, `r`, ...
     LocIdx loc;
     std::uint32_t alter = 0;
-    // The `level` parameter of the card (its last `level` key). HSPICE
-    // rejects an L line whose `l` card is not `level=3`.
+    // The last `level` key (HSPICE rejects an L line whose `l` card is not `level=3`)
     enum class LevelKey : std::uint8_t { None, NotNumber, Number };
     LevelKey level_key = LevelKey::None;
     double level = 0; // when `level_key` is Number
-    // The `key=value` items of the card, in order, in `Def::card_params`
+    // In `Def::card_params`, in order
     Range32 params;
 };
 
-// The compact form of `param`, a parameter of a card
 CardParam compact(const ParamDef& param);
-// The full form of `param`, a parameter of the card `card`
 ParamDef card_param(const CardParam& param, const ModelDef& card);
 
-// The `.option` items that choose the bin of a MOSFET, read as the model
-// selector reads them (src/models/options.h): those of the top level of
-// the first run.
+// The `.option` items that choose a MOSFET bin, read as the model selector
+// does (src/models/options.h): top level of the first run.
 struct BinOptions {
     double scale = 1.0; // multiplies L, W and the sheet width of a line
     double scalm = 1.0; // multiplies the limits of a bin
@@ -155,7 +131,7 @@ struct BinOptions {
 
 // -------------------------------------------------------------- elements
 
-// The type of an element line, from its first letter
+// From the first letter of the line
 enum class ElemKind : std::uint8_t {
     Resistor,
     Capacitor,
@@ -166,17 +142,15 @@ enum class ElemKind : std::uint8_t {
     Bjt,
     Diode,
     Instance, // an X line
-    // A letter with no reader of its own (E, F, G, H, K, ...): see
-    // `Element::letter`. Its list of nodes is not trusted.
+    // A letter with no reader of its own (E, F, G, H, K, ...); its nodes are
+    // not trusted.
     Other,
 };
 
-// The name of the type in answers: `resistor`, ..., `instance`, and the
-// letter itself for Other (`other` when it is not a letter).
+// `resistor`, ..., `instance`; for Other the letter (`other` when not a letter)
 std::string_view kind_name(ElemKind kind, char letter);
 
-// The role of a pin of an element, from the type of the element and the
-// place of the pin on the line
+// The role of a pin, from the element type and the pin's place on the line
 struct PinRole {
     enum class Kind : std::uint8_t {
         Fixed, // `d g s b` of a MOSFET, `c b e s` of a BJT, `p n` of a diode, `1 2` of two pins
@@ -189,32 +163,26 @@ struct PinRole {
     std::uint32_t number = 0;
 };
 
-// The role of the pin `index` of an element of type `kind`
 PinRole pin_role(ElemKind kind, std::size_t index);
 
-// One element line
 struct Element {
     Sym name; // with its letter
     ElemKind kind = ElemKind::Other;
     char letter = '?';  // Other: the first letter of the name, in lower case
     Sym model = kNoSym; // the model name (R, C, L, M, Q, D)
-    // The subckt name of an X line. It is not bound to a definition here:
-    // HSPICE binds it along the instance path.
+    // The subckt name of an X line, unbound: HSPICE binds it along the path.
     Sym callee = kNoSym;
     Range32 pins; // the nodes, in `Def::pins` (see `pin_role`)
     // The parameters, in `Def::element_params`:
-    // - R, C, L: the value as `r`, `c`, `l` (one bare name after the nodes
-    //   stays here as written: it can be a parameter or a model, which
-    //   the resolution of parameters decides), and the numbers after it
-    //   as `tc1`, `tc2`;
+    // - R, C, L: the value as `r`, `c`, `l` (a bare name stays as written:
+    //   parameter or model is decided later), then `tc1`, `tc2`;
     // - V, I: the DC value as `dc`, a source function by its name as
     //   written (`PULSE`, `pwl`) with its arguments as written, the AC
     //   magnitude and phase as `ac` and `acphase`;
     // - M, Q, D: the numbers after the model name by their names (`l`,
     //   `w`, ...; `area`; `area`, `pj`);
     // - then every `key=value` in order (the overrides of an X line).
-    // A name is here once: its last value wins, and the value of R, C, L
-    // keeps the text of the `r=`, `c=`, `l=` that wins.
+    // Each name once: its last value wins.
     Range32 params;
     LocIdx loc;
     std::uint32_t alter = 0;
@@ -229,16 +197,14 @@ struct ConnectDef {
     Sym node2;
     LocIdx loc;
     std::uint32_t alter = 0;
-    // The branch of an `.if` block that holds the statement: an index in
-    // `Database::if_branches`, or kNoBranch
+    // An index in `Database::if_branches`, or kNoBranch
     std::uint32_t branch = kNoBranch;
 
     bool in_if() const { return branch != kNoBranch; }
 };
 
-// One condition of a branch: the text in the parentheses of an `.if` or
-// `.elseif` line, and whether it must be true (the branch of the line) or
-// false (an earlier branch of the block).
+// The text in the parentheses of an `.if` or `.elseif` line, and whether the
+// branch needs it true (its own line) or false (an earlier branch).
 struct IfCondition {
     std::string text;
     bool wanted = true;
@@ -251,8 +217,7 @@ struct IfBranch {
     std::vector<IfCondition> conditions; // the outermost block first
 };
 
-// Whether HSPICE takes a branch of an `.if` block. Unknown: the queries
-// cannot tell (params/cond.h).
+// Whether HSPICE takes an `.if` branch; Unknown: cannot tell (params/cond.h).
 enum class Taken : std::uint8_t { Unknown, Yes, No };
 
 // ----------------------------------------------------------- definitions
@@ -267,87 +232,73 @@ struct Def {
     std::vector<ModelDef> models;
     std::vector<CardParam> card_params; // of `models`
     std::vector<Element> elements;
-    // The `.connect` statements of the body, in the order of the deck,
-    // with those of `.alter` blocks
+    // In deck order, with those of `.alter` blocks
     std::vector<ConnectDef> connects;
-    // For the R, C and L lines with a model word or a `key=value`: the
-    // index of the element, and the byte right after its second node in
-    // the text of its file; sorted by element. The resolution of
-    // parameters reads the words after it again. A list of its own, so
-    // that the other lines (most R and C lines of an extracted netlist)
-    // pay nothing for it.
+    // (element, byte after its second node), sorted, for the R, C and L lines
+    // with a model word or a `key=value`, whose words are read again later.
+    // Kept apart so that most R and C lines pay nothing for it.
     std::vector<std::pair<std::uint32_t, std::uint32_t>> rcl_ends;
     std::vector<Sym> pins;                // of `elements`
     std::vector<ParamDef> element_params; // of `elements`
-    // The definitions written inside this one, in the order of the deck
+    // Written inside this one, in deck order
     std::vector<DefId> nested;
     DefId parent = kNoDef; // the definition this one is written in; kNoDef at the top level
     LocIdx loc;
-    // The text of the definition: from `.subckt` to the end of its
-    // `.ends` (with no `.ends`: to `.end`, or the end of the file). Empty
-    // for the root.
+    // From `.subckt` to the end of `.ends` (else `.end` or end of file);
+    // empty for the root
     TextRef text;
     std::uint32_t text_line = 0; // the line of the start of `text`
     std::uint32_t alter = 0;
-    // For a later definition with the name of an earlier one of the same
-    // scope (HSPICE rejects the deck): the earlier one, which the queries
-    // use.
+    // For a later definition with the name of an earlier one in its scope
+    // (HSPICE rejects the deck): the earlier one, which the queries use
     DefId dup_of = kNoDef;
     // A later definition of the same scope has this name; `first_dup` is
     // the line of the first one.
     bool has_dup = false;
     LocIdx first_dup;
-    // The body has an `.if` block: two lines with one name can be in
-    // different branches.
+    // Two lines with one name can then be in different branches.
     bool has_if = false;
 
-    // The nodes and the parameters of the element `e` of `elements`
     View<Sym> pins_of(const Element& e) const {
         return {pins.data() + e.pins.start, pins.data() + e.pins.end};
     }
     View<ParamDef> params_of(const Element& e) const {
         return {element_params.data() + e.params.start, element_params.data() + e.params.end};
     }
-    // The `key=value` items of the card `card` of `models`, in order
     View<CardParam> items_of(const ModelDef& card) const {
         return {card_params.data() + card.params.start, card_params.data() + card.params.end};
     }
-    // Sets `end` to the byte right after the second node of the element
-    // `elem`, when it is in `rcl_ends`
+    // Sets `end` from `rcl_ends`, when `elem` is there
     bool rcl_end(std::size_t elem, std::uint32_t& end) const;
 };
 
 // A parasitic element kept after the load (kept.h)
 struct KeptElement {
-    // Its nodes and its parameters are all of `pins` and `params`; its
-    // texts and lines are those of its own file index
+    // Its pins and params are all of `pins` and `params`; its texts and lines
+    // are those of its own file index.
     Element element;
     std::vector<Sym> pins;
     std::vector<ParamDef> params;
-    // The byte right after its second node in `text`, when `has_rcl_end`
-    // (see `Def::rcl_ends`)
+    // As `Def::rcl_ends`, in `text`
     bool has_rcl_end = false;
     std::uint32_t rcl_end = 0;
     std::string text; // the statement: its line, and its `+` lines
     LocIdx at;        // the file and the line of the first line of `text`
 };
 
-// A name that an analysis of the first run sweeps: a parameter, a source
-// or `temp`. An answer that uses it gives the value of the deck, with a
-// caveat.
+// A parameter, source or `temp` that an analysis of the first run sweeps. An
+// answer that uses it gives the deck's value, with a caveat.
 struct Swept {
     Sym name;
     const char* command = ""; // `dc`, `tran`, `ac` or `noise`
     LocIdx loc;               // the line of the analysis
-    // When the analysis sweeps a `.data` block (`.dc data=d1`): the name
-    // of the block and its `.data` line
+    // A swept `.data` block (`.dc data=d1`)
     bool has_data = false;
     Sym data_name;
     LocIdx data_loc;
 };
 
-// An element line of the first run that an error of the load skipped:
-// its pins are not known.
+// An element line of the first run that a load error skipped (pins unknown)
 struct SkippedLine {
     DefId def;
     std::string name; // in lower case
@@ -366,7 +317,7 @@ struct SkippedLine {
 struct Root {
     enum class Kind : std::uint8_t {
         TopLevel, // the top level has element lines
-        Subckt,   // the definition that the load named as the top
+        Subckt,   // the definition the load named as the top
         None,     // a deck of definitions alone
     };
     Kind kind = Kind::None;
@@ -382,106 +333,79 @@ enum class Parhier : std::uint8_t {
 // A loaded deck
 struct Database {
     std::vector<File> files; // by the index of the parser (`Deck::files`)
-    // The number of distinct files of the deck: those of `files`, and
-    // those that an include line names and that could not be read.
-    // `a/../b.sp` and `b.sp` are one file.
+    // `files` plus unreadable included files; `a/../b.sp` and `b.sp` are one
     std::size_t distinct_files = 0;
-    // The names of the deck, each as it is first spelled
+    // Each name as first spelled
     Interner names;
     std::vector<Def> defs; // `defs[0]` is the top level
-    // The definition (its index) of the first run that a name stands for
-    // in a scope (see `def_key`). Of two definitions with one name, the
-    // first.
+    // `def_key` -> index of the first definition of the name in that scope
     FlatMap def_index;
     Root root;
     Parhier parhier = Parhier::Global;    // `.option parhier` of the first run
     std::vector<ParamDef> options;        // every `.option` item, in order
-    // The last `.option tnom` with a number at the top level of the first
-    // run, as the model selector reads it
+    // The last numeric top-level `.option tnom` of the first run
     bool has_tnom = false;
     ParamDef tnom;
     std::vector<Sym> globals;    // the `.global` node names
     std::vector<ParamDef> temps; // the first value of each `.temp` line
     std::vector<LocIdx> alters;  // the line of the `.alter` block n is `alters[n - 1]`
     std::vector<Diag> diags;
-    // The first run has a `.hdl` line (a Verilog-A file, which is not
-    // read): an X line can call one of its modules.
+    // The first run has a `.hdl` line (not read): an X line can call its modules.
     bool hdl = false;
-    // The names that the analyses of the first run sweep, sorted by name
-    // (and in line order for one name)
+    // Sorted by name, then line
     std::vector<Swept> swept;
-    // The branches of `.if` blocks that hold `.connect` statements
+    // The `.if` branches that hold `.connect` statements
     std::vector<IfBranch> if_branches;
-    // Whether HSPICE takes each of them (params/cond.h)
-    std::vector<Taken> if_taken;
-    // What the `.connect` statements of each definition that has some do,
-    // by the index of the definition (connect.h)
+    std::vector<Taken> if_taken; // by branch
+    // By definition index, for definitions with `.connect` statements
     std::unordered_map<std::uint32_t, ConnectUnion> connect_unions;
-    // The element lines that an error skipped, sorted, each once
+    // Sorted, each once
     std::vector<SkippedLine> skipped;
-    // The deck has a `.prot` region, which is not read: a name can be
-    // defined there.
+    // An unread `.prot` region can define names.
     bool has_protected = false;
     BinOptions bin_options;
-    // The lines of the `.subckt` statements with no `.ends`
-    std::vector<LocIdx> missing_ends;
-    // The hierarchy: the bindings of the X lines and the copies (hier.h)
+    std::vector<LocIdx> missing_ends; // `.subckt` lines with no `.ends`
     Hier hier;
-    // The DSPF files that the deck includes, each as the netlist of one
-    // definition, in the order of the load (dspf/files.h)
+    // Each the netlist of one definition, in load order
     std::vector<dspf::IncludedDspf> included_dspf;
-    // By definition: the numbers of the parasitic R and C of its included
-    // DSPF files. Empty when the deck includes none.
+    // By definition; empty when the deck includes no DSPF
     std::vector<dspf::RcCounts> parasitic_counts;
-    // The definitions whose netlist is an included DSPF (paths/flat.h)
+    // The definitions whose netlist is an included DSPF
     std::vector<Flattened> flattened;
-    // The DSPF files of `.option sim_dspf`, in the order of the options
+    // The files of `.option sim_dspf`, in option order
     std::vector<dspf::BackAnnotatedDspf> sim_dspf;
-    // The elements of each definition by name, made on the first walk of
-    // an instance path through the definition (paths/elem_names.h)
+    // Made on the first walk through each definition
     LazyByDef<ElemNames> elem_names;
-    // The pins of each definition by net, made on the first query about a
-    // net of the definition (net_index.h)
+    // Made on the first net query in each definition
     LazyByDef<NetIndex> net_index;
-    // Whether the name of an X line holds a `.`, found on the first
-    // question (paths/walk.h, `has_dotted_instances`)
+    // Whether an X-line name holds a `.` (paths/walk.h, `has_dotted_instances`)
     Lazy<bool> dotted_instances;
-    // The parasitic elements that queries read again from the included
-    // DSPF files after the load (kept.h)
     KeptElements kept;
 
     Def& def(DefId id) { return defs[id.index]; }
     const Def& def(DefId id) const { return defs[id.index]; }
-    // The definition of the first run that `name` stands for in the
-    // scope `scope`, or kNoDef
+    // The definition of the first run that `name` stands for in `scope`, or kNoDef
     DefId def_named(DefId scope, Sym name) const;
 
-    // What follows reads the model and what queries kept after the load
-    // (kept.h) alike.
-
-    // The element `at`, its nodes and its parameters
+    // These read model elements and kept elements (kept.h) alike.
     const Element& element(ElemAt at) const;
     View<Sym> pins_of(ElemAt at) const;
     View<ParamDef> params_of(ElemAt at) const;
-    // Sets `end` to the byte right after the second node of the R, C or
-    // L line `at`, when it is noted (`Def::rcl_ends`)
+    // As `Def::rcl_end`
     bool rcl_end(ElemAt at, std::uint32_t& end) const;
     std::string_view name(Sym sym) const {
         return (sym.index & kKeptTag) == 0 ? names.name(sym) : kept.name(sym);
     }
-    // The text of the file `file`: of a loaded file, or the statement of
-    // a kept element
+    // A loaded file, or the statement of a kept element
     std::string_view file_text(std::uint32_t file) const;
     std::string_view text(TextRef ref) const {
         return file_text(ref.file).substr(ref.start, ref.end - ref.start);
     }
-    // The line of a loaded file that `loc` is: itself, or for a line of
-    // the statement of a kept element, that line of its file
+    // `loc` itself, or for a line of a kept element, that line of its file
     LocIdx file_loc(LocIdx loc) const;
 };
 
-// The key of `Database::def_index`: the name `name` in the scope `scope`
-// (the definition around it; `kRoot` for the top level).
+// The key of `Database::def_index`; `scope` is `kRoot` for the top level.
 inline std::uint64_t def_key(DefId scope, Sym name) { return pair_key(scope.index, name.index); }
 
 inline DefId Database::def_named(DefId scope, Sym name) const {

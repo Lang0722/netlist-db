@@ -10,7 +10,7 @@ does not hide the others. Both engines now give HSPICE's result on every
 deck: the column "Was" says which engine changed. The test
 `engine_kit_values` (`query/tests/golden/evaluation.rs`) loads each deck in
 the query tool and compares its values with the listing, and
-`tests/expr_tests.cc` names the decks. `golden/NOTES.md` records the
+`tests/expr_test.cc` names the decks. `golden/NOTES.md` records the
 findings ("Numbers, units and operators"; "Built-in and statistical
 functions"), and `docs/ARCHITECTURE.md`, "Two parameter engines", lists the
 differences that remain.

@@ -10,40 +10,33 @@ namespace spice {
 
 namespace {
 
-// In an expression, a value is true from this absolute size.
 constexpr double kTrueFrom = 1e-28;
-// What a division by zero multiplies by
-constexpr double kDivideByZero = 1e28;
-// A logarithm reads a smaller size as this one.
+constexpr double kDivideByZero = 1e28; // `x/0` is `x*1e28`
 constexpr double kLogFrom = 1e-28;
-// `exp`, `sinh` and `cosh` read their argument up to this size.
-constexpr double kExpLimit = 80.0;
+constexpr double kExpLimit = 80.0; // for `exp`, `sinh` and `cosh`
 
 double flag(bool b) { return b ? 1.0 : 0.0; }
 
-// The sign of `x` as a factor: 1 or -1 (1 for 0), NaN for NaN.
+// 1 or -1 (1 for 0), NaN for NaN.
 double sign_of(double x) {
     if (std::isnan(x)) return x;
     return std::signbit(x) ? -1.0 : 1.0;
 }
 
-// `x**y`: 0 for a zero base and any `y`, and the integer part of `y` for a
-// negative base
+// `x**y`: 0 for a zero base, and the integer part of `y` for a negative base.
 double power(double x, double y) {
     if (x == 0.0) return 0.0;
     if (x < 0.0) return std::pow(x, std::trunc(y));
     return std::pow(x, y);
 }
 
-// `exp`, with its argument stopped at kExpLimit at both ends
 double limited_exp(double x) {
     if (x < -kExpLimit) x = -kExpLimit;
     if (x > kExpLimit) x = kExpLimit;
     return std::exp(x);
 }
 
-// A logarithm of `|x|`, from kLogFrom on, with the negative of the result
-// for `x < 0`
+// The log of `|x|` from kLogFrom on, negated for `x < 0`.
 double signed_log(double x, double (*log)(double)) {
     double y = log(std::fmax(std::fabs(x), kLogFrom));
     return x < 0.0 ? -y : y;
@@ -52,30 +45,26 @@ double signed_log(double x, double (*log)(double)) {
 double natural_log(double x) { return std::log(x); }
 double decimal_log(double x) { return std::log10(x); }
 
-// --- the functions of one argument that HSPICE computes in its own way
+// The functions that HSPICE computes in its own way.
 
 double f_asin(double x) { return std::fabs(x) > 1.0 ? 0.0 : std::asin(x); }
 double f_acos(double x) { return std::fabs(x) > 1.0 ? 0.0 : std::acos(x); }
 double f_sinh(double x) { return (limited_exp(x) - limited_exp(-x)) / 2.0; }
 double f_cosh(double x) { return (limited_exp(x) + limited_exp(-x)) / 2.0; }
-// (a negative argument gives the negative of the result for `|x|`)
 double f_sqrt(double x) { return sign_of(x) * std::sqrt(std::fabs(x)); }
 double f_log(double x) { return signed_log(x, natural_log); }
 double f_log10(double x) { return signed_log(x, decimal_log); }
 double f_db(double x) { return 20.0 * signed_log(x, decimal_log); }
 double f_sgn(double x) { return x > 0.0 ? 1.0 : x < 0.0 ? -1.0 : 0.0; }
 
-// --- the same, of two arguments
-
-// `pow`: the power with the integer part of the exponent
+// `pow` truncates the exponent.
 double f_pow(double x, double y) { return x == 0.0 ? 0.0 : std::pow(x, std::trunc(y)); }
-// `pwr`: the sign of `x` times `|x|^y`
 double f_pwr(double x, double y) {
     return x == 0.0 ? 0.0 : sign_of(x) * std::pow(std::fabs(x), y);
 }
 double f_sign(double x, double y) { return y >= 0.0 ? std::fabs(x) : -std::fabs(x); }
 
-// --- the functions that are the ones of the C++ library
+// The functions of the C++ library.
 
 double f_sin(double x) { return std::sin(x); }
 double f_cos(double x) { return std::cos(x); }
@@ -97,7 +86,6 @@ double f_hypot(double x, double y) { return std::hypot(x, y); }
 double f_min(double x, double y) { return std::fmin(x, y); }
 double f_max(double x, double y) { return std::fmax(x, y); }
 
-// --- the tables: a function is found by its name in lower case
 
 struct Function1 {
     std::string_view name;
@@ -191,7 +179,6 @@ bool is_simulation_function(std::string_view name) {
                                    "idb", "par", "str", "lv", "lx", "deriv", "integ", "tdelay"}) {
         if (name == known) return true;
     }
-    // `lv12`, `lx8`
     if (!starts_with(name, "lv") && !starts_with(name, "lx")) return false;
     std::string_view digits = name.substr(2);
     return std::all_of(digits.begin(), digits.end(), is_ascii_digit);

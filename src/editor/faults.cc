@@ -17,8 +17,7 @@ bool is_white_space(char c) {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
 }
 
-// The word of `text` that starts at byte `from`, after its spaces: up to
-// the next white space. False when the line ends first.
+// The word at `from`, after its spaces. False when the line ends first.
 bool word_from(string_view text, std::size_t from, std::size_t& start, std::size_t& end) {
     start = from;
     while (start < text.size() && (text[start] == ' ' || text[start] == '\t')) ++start;
@@ -87,16 +86,14 @@ Fault Faults::fault(const Diagnostic& diagnostic, std::uint32_t file) const {
     return fault;
 }
 
-// Sets the text of `fault` that `diagnostic` is about, in this order: the
-// command of an unknown command; the word that the parser kept for the
-// error, or the word where its reading stopped (`Diagnostic::at`); the
-// name of a `.param` item with no value; else the first line of the
-// statement, from its place. An error with no place marks the start of
-// the text.
+// The text that `diagnostic` is about, the first that applies: the command
+// of an unknown command; the word at `Diagnostic::at`; the name of a
+// `.param` item with no value; the first line of the statement. With no
+// place, the start of the text.
 void Faults::mark(const Diagnostic& diagnostic, string_view text, Fault& fault) const {
     Span at = diagnostic.at;
     if (diagnostic.kind == DiagnosticKind::Unknown && at.is_set()) {
-        fault.start = at.start == 0 ? 0 : at.start - 1; // (with its `.`)
+        fault.start = at.start == 0 ? 0 : at.start - 1; // with its `.`
         fault.end = at.end();
         return;
     }

@@ -27,7 +27,6 @@ std::uint64_t name_key(std::size_t level, Sym name) {
     return (static_cast<std::uint64_t>(level) << 32) | name.index;
 }
 
-// The height of the tree `expr`
 std::size_t height(const Expr& expr) {
     std::size_t below = 0;
     for (const Expr& part : expr.parts) below = std::max(below, height(part));
@@ -134,12 +133,10 @@ Val Resolver::resolve(std::size_t level, Sym name) {
     return value;
 }
 
-// The value of the cycle that `name` closes, met again at the place `at`
-// of the definitions being evaluated: its names, and the override where
-// it closes. HSPICE computes the values passed on a line in the order of
-// the line (decks `q_cycle_swap*`), so the cycle closes at the first one
-// on the line (the overrides at one level are of one X line): of the
-// level of the outermost override of the cycle.
+// The cycle that `name` closes, entered at `entered_[at]`. HSPICE computes
+// the values passed on an X line in the order of the line (decks
+// `q_cycle_swap*`), so the cycle closes at the first override on the line
+// of its outermost override.
 Val Resolver::cycle(std::size_t at, Sym name) const {
     Fail fail;
     fail.kind = Fail::Kind::Cycle;
@@ -163,11 +160,9 @@ Val Resolver::cycle(std::size_t at, Sym name) const {
     return value;
 }
 
-// The value of the text of `candidate`, the definition of `name`. A value
-// passed whose text leads back to it through other names (`a='c*k'` with
-// `.param c='a*3'`), so that the cycle closes at it, is computed, as a
-// whole, one level up. This is the measured rule (decks `q_cycle_pass_*`,
-// `q_cycle_text_*`). The frame has what both evaluations met.
+// An override where a cycle closes (`a='c*k'` with `.param c='a*3'`) is
+// computed again, as a whole, one level up (decks `q_cycle_pass_*`,
+// `q_cycle_text_*`); the frame keeps what both evaluations met.
 Evaluated Resolver::evaluate(const Candidate& candidate, Sym name) {
     const DefKey key = candidate.key();
     const bool is_override = candidate.kind == StepKind::InstanceOverride;
@@ -190,8 +185,7 @@ Evaluated Resolver::evaluate(const Candidate& candidate, Sym name) {
     return evaluated;
 }
 
-// The caveats of the definition `candidate` of `name` that do not come
-// from its text: the `.alter` blocks and the sweeps that change it.
+// The caveats that do not come from the text: `.alter` blocks and sweeps.
 std::vector<string> Resolver::definition_caveats(const Candidate& candidate, Sym name) {
     std::vector<string> caveats;
     // under LOCAL a definition below the top level wins in every run over
@@ -209,8 +203,6 @@ std::vector<string> Resolver::definition_caveats(const Candidate& candidate, Sym
     return caveats;
 }
 
-// The node of the definition `candidate` of `name`, whose evaluation gave
-// `evaluated`; the value keeps what the evaluation met.
 Val Resolver::record(const Candidate& candidate, Sym name, Evaluated evaluated) {
     ChainStep step;
     step.kind = candidate.kind;
@@ -243,9 +235,9 @@ Outcome Resolver::eval_word(string_view word, std::size_t level) {
     return std::move(evaluated.value);
 }
 
-// The view of the evaluator on the names at one level. It keeps the
-// reason of a name or a call that has no value, as it is: a cycle keeps
-// where it closes through any number of nested texts.
+// The names at one level, as the evaluator sees them. The reason of a
+// failed name is kept as it is, so a cycle keeps where it closes through
+// nested texts.
 class Resolver::LevelEnv final : public Env {
   public:
     LevelEnv(Resolver& resolver, std::size_t level, const std::vector<Argument>& args, Text kind)
@@ -283,9 +275,8 @@ class Resolver::LevelEnv final : public Env {
             }
             return read(r.resolve(level_ - 1, sym), value);
         }
-        // A body `.param` or a default `c='c*2'` reads `c` from above, as
-        // an override does. This is the measured rule (decks
-        // `q_cycle_*_self*`). With no `c` above, it is a cycle.
+        // A body `.param` or a default `c='c*2'` reads `c` from above, as an
+        // override does (decks `q_cycle_*_self*`); with none above, a cycle.
         if (kind_.is(Text::Kind::Default) && kind_.name == sym && level_ > 0 &&
             r.find(level_ - 1, sym).param != nullptr) {
             return read(r.resolve(level_ - 1, sym), value);
@@ -298,8 +289,6 @@ class Resolver::LevelEnv final : public Env {
     }
 
   private:
-    // The frame of the text takes the node of `read_value` and what it
-    // met; the value goes to the evaluator.
     bool read(const Val& read_value, double& value) {
         resolver_.graph_.top().read(read_value);
         if (!read_value.value.ok) {
@@ -366,10 +355,8 @@ Evaluated Resolver::eval_text(string_view text, std::size_t level,
     return {Outcome::of(value), std::move(frame)};
 }
 
-// Whether the calls of `expr`, at the level `level` in a text of the kind
-// `kind`, give it no value, and why: a statistical function where
-// `statistical` rejects it, or a call of a name that is neither a
-// built-in nor a visible `.param` function.
+// A statistical call where `statistical` rejects it, or a call of a name
+// that is neither a built-in nor a visible `.param` function.
 bool Resolver::rejected_calls(const Expr& expr, std::size_t level, Statistical statistical,
                               Text kind, string& why) {
     // a `.param` function hides a built-in of its name (golden
@@ -391,7 +378,6 @@ bool Resolver::rejected_calls(const Expr& expr, std::size_t level, Statistical s
     return false;
 }
 
-// The caveat of a note of the evaluator, in the evaluation of `frame`
 string Resolver::caveat_text(const Caveat& caveat, Frame& frame) {
     switch (caveat.kind) {
     case Caveat::Kind::StatisticalNominal: return reasons::statistical_nominal(caveat.function);
@@ -414,14 +400,10 @@ string Resolver::caveat_text(const Caveat& caveat, Frame& frame) {
     return reasons::uses_temper(temper.value.number, reasons::kTemperDefault);
 }
 
-// Calls the function `name` (visible from the level `level` in a text of
-// the kind `kind`, see `FuncLookup::find`) with `args`. The names in the
-// body of a `.param` function, other than its arguments, are resolved
-// where it is defined, not where it is called, and so are the functions
-// that it calls (golden `func_free_local`, `func_nested_local`,
-// `func_global_more`), with no creation-order rule. An argument hides a
-// parameter of the same name (golden `sticky_lazy_local`: r11, x10.ry,
-// x12.rz).
+// The names and calls in a function body resolve where the function is
+// defined, not where it is called, with no creation-order rule (golden
+// `func_free_local`, `func_nested_local`, `func_global_more`). An argument
+// hides a parameter of its name (golden `sticky_lazy_local`).
 Env::Called Resolver::call(std::size_t level, string_view name, const std::vector<double>& args,
                            Text kind, double& value, Fail& fail) {
     auto fails = [&](string why) {
@@ -474,8 +456,7 @@ Env::Called Resolver::call(std::size_t level, string_view name, const std::vecto
     return Env::Called::Value;
 }
 
-// The value of the body of the `.param` function `func` (`name`) of the
-// level `level` with the arguments `args`, recorded as a node
+// The body of `func`, defined at `level`, recorded as a node
 Val Resolver::call_body(std::size_t level, Sym name, const FuncDef& func,
                         const std::vector<double>& args) {
     const string shown(db_.name(func.name));

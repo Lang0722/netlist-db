@@ -8,8 +8,7 @@ namespace spice::query {
 
 namespace {
 
-// The slot where the search of `name` starts in a table of `size` slots
-// (a power of 2)
+// `size`: a power of 2
 std::size_t first_slot(Sym name, std::size_t size) {
     const std::uint64_t mixed = name.index * 0x9e3779b97f4a7c15ULL;
     return static_cast<std::size_t>(mixed >> 32) & (size - 1);

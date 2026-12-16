@@ -1,7 +1,5 @@
-// Where the `*|NET` blocks of a file start and end (`BlockEdges`): the
-// one rule that both passes over a file follow, so the first pass (the
-// facts, facts.h) and the second (the blocks, scanner.h) see the same
-// blocks.
+// Where the `*|NET` blocks of a file start and end: the one rule that both
+// passes (facts.h, scanner.h) follow, so they see the same blocks.
 //
 // A block starts at a `*|NET` line with a name and ends at the next
 // `*|NET`, at `.ENDS` (or `.EOM`), at a `*` comment that holds `Instance
@@ -20,7 +18,6 @@
 
 namespace spice::query::dspf {
 
-// What a line is to the blocks
 enum class Edge : std::uint8_t {
     Start,   // a `*|NET` line: it ends the block that is open, and starts one
     Inside,  // a line inside the block that is open
@@ -28,26 +25,24 @@ enum class Edge : std::uint8_t {
     Outside, // a line outside the blocks
 };
 
-// The definition that holds a line of a file: the line of its `.SUBCKT`
-// (or `.MACRO`) in the file, or `kTopLevelLines` for the lines of no
-// definition; `kNoDefLine` is "no line".
+// The definition that holds a line: the line of its `.SUBCKT` (or
+// `.MACRO`), `kTopLevelLines` for none; `kNoDefLine` is "no line".
 using DefLine = std::uint32_t;
 constexpr DefLine kTopLevelLines = 0;
 constexpr DefLine kNoDefLine = UINT32_MAX;
 
-// The state of the rule over the lines of a file, in order
+// Fed the lines of a file in order
 class BlockEdges {
   public:
-    // What the line `number`, of kind `kind`, is to the blocks. For
-    // `Edge::Start`, `record` is its `*|NET` record.
+    // For `Edge::Start`, `record` is its `*|NET` record.
     Edge line(std::uint32_t number, const Kind& kind, Record& record);
 
-    // The definition that holds the current line (the last one open)
+    // The last one open
     DefLine def_line() const { return open_.empty() ? kTopLevelLines : open_.back(); }
 
   private:
     bool in_block_ = false;
-    std::vector<std::uint32_t> open_; // the lines of the definitions open at this line
+    std::vector<std::uint32_t> open_; // lines of the definitions open
 };
 
 } // namespace spice::query::dspf

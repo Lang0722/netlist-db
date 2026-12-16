@@ -1,10 +1,7 @@
-// An R, C or L line as HSPICE reads it: which word is the value, which
-// the model, and which the temperature coefficients.
-//
-// The parser cannot tell: a word after the nodes is a model only when a
-// `.model` card of that name is visible from the line, and that depends on
-// the hierarchy. The rules, each measured on HSPICE P-2019.06 (see
-// golden/NOTES.md, "Elements: R, C and L"):
+// An R, C or L line as HSPICE reads it: which word is the value, the model,
+// and the temperature coefficients. The parser cannot tell: a word is a model
+// only when a card of that name is visible from the line. Measured on HSPICE
+// (golden/NOTES.md, "Elements: R, C and L"):
 //
 //     R1 a b rmod 2k          with a card `rmod`: the model, then the value
 //     R1 a b rmod r=3k        with a card `rmod`: the model, and the value
@@ -29,13 +26,11 @@ struct RclReading {
     std::string_view model; // empty: no model
     bool has_value = false;
     ValueRef value;
-    // TC1 and TC2, when the line gives them by place
-    ValueRef tc[2];
+    ValueRef tc[2]; // TC1 and TC2, when the line gives them by place
     std::size_t tcs = 0;
 };
 
-// How HSPICE reads `line`, an R, C or L line. `is_card` tells whether a
-// name is a model card that the line can use.
+// `is_card`: whether a name is a model card that the line can use.
 RclReading read_rcl_line(const ElementLine& line,
                          const std::function<bool(std::string_view)>& is_card);
 

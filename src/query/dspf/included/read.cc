@@ -11,11 +11,8 @@ namespace {
 using std::string;
 using std::string_view;
 
-// The sink of `read_included`
 class IncludedSink : public Sink {
   public:
-    // A sink for the file whose first pass gave `heads`; it fills `text`
-    // and `read`.
     IncludedSink(Heads& heads, DecodedText& text, IncludedRead& read)
         : words_(heads.words),
           divider_(heads.facts.chars.divider),
@@ -76,21 +73,17 @@ class IncludedSink : public Sink {
     }
 
   private:
-    // Notes the R or C line `line` of `buf` that is a device: its nodes
-    // are nodes of the netlist.
+    // An R or C line that is a device: its nodes are netlist nodes
     void device(const BlockBuf& buf, const RcLine& line) {
         words_.add_line(buf.node_name(line.nodes[0]));
         words_.add_line(buf.node_name(line.nodes[1]));
         if (read_.stray.count++ == 0) read_.stray.first_line = line.line;
     }
 
-    // Whether a line outside the blocks can name the node `node` of `buf`
     bool named_outside(const BlockBuf& buf, Sym node) const {
         return words_.may_hold(buf.node_name(node));
     }
 
-    // Adds the prefixes of `name`, a name of a parasitic line of the
-    // definition `def`.
     void add_prefixes_of(DefLine def, string_view name) {
         const std::size_t cut = name.rfind(divider_);
         if (cut == string_view::npos) return;
@@ -104,14 +97,12 @@ class IncludedSink : public Sink {
 
     Words& words_; // of the lines that the parser reads
     const string& divider_;
-    // The first line with a byte that is not UTF-8 and the first line
-    // that a lone CR ends, by line of the file
     const DecodeNotes notes_;
     DecodedText& text_;
     IncludedRead& read_;
     std::vector<bool> is_node_; // by node of the block being read: see `node_names`
-    // The definition and the part before its last divider of the last
-    // name whose prefixes were added
+    // The last name whose prefixes were added: its definition and the part
+    // before its last divider
     DefLine last_def_ = kNoDefLine;
     string last_above_;
 };
@@ -132,8 +123,7 @@ bool read_included(const string& path, DecodedText& text, IncludedRead& read, st
         error = lines.error();
         return false;
     }
-    // the two passes read one file: the blocks of the second are those
-    // that the first named
+    // both passes must read the same file
     ReadError changed;
     if (!source.stamp.check(path, changed)) {
         error = changed.text() + ": load the deck again";

@@ -16,15 +16,14 @@ struct ModelTail {
     bool has_model = false;
     std::size_t model_at = 0;          // the index of the model name in the words
     std::vector<TextValue> positional; // the values after the model name, last first
-    // After the model name, the first word that is not one number
-    // (`2n7002`), and the first and the last that are not one exact number
-    // (`2umos` too). Not set when there is no such word.
+    // After the model name: the first word that is not one number (`2n7002`),
+    // and the first and last that are not one exact number (`2umos` too)
     Span first_not_number = Span::none();
     Span first_inexact = Span::none();
     Span last_inexact = Span::none();
 };
 
-// One pass over `words` from the end, up to the model name.
+// One pass over `words` from the end, up to the model name
 ModelTail scan_from_end(const Cursor& line, const std::vector<Span>& words, bool is_mosfet) {
     ModelTail tail;
     for (std::size_t k = words.size(); k-- > 0;) {
@@ -37,8 +36,8 @@ ModelTail scan_from_end(const Cursor& line, const std::vector<Span>& words, bool
                 tail.model_at = k;
                 return tail;
             }
-            // `OFF` or a lone `+`: a place of a MOSFET, and dropped on
-            // the other lines
+            // `OFF` or a lone `+`: a place of a MOSFET, dropped on the
+            // other lines
             if (is_mosfet) tail.positional.push_back(TextValue{word, Value::expr(word)});
             continue;
         }
@@ -71,8 +70,8 @@ bool split_model(const Cursor& line, const std::vector<Span>& words, string_view
 
     ModelTail tail = scan_from_end(line, words, is_mosfet);
     if (!tail.has_model) {
-        // A word that is not one number is a model name that starts with
-        // a digit.
+        // A word that is not one number is a model name that starts with a
+        // digit
         if (tail.last_inexact.is_set()) return digit_first(tail.last_inexact);
         return failure.set(messages::no_model(element));
     }
@@ -87,7 +86,7 @@ bool split_model(const Cursor& line, const std::vector<Span>& words, string_view
     if (bad.is_set()) return digit_first(bad);
 
     if (!is_mosfet && tail.positional.size() > names.count) {
-        // (the values are last first: the first one that has no name)
+        // The values are last first: this is the first one with no name
         Span extra = tail.positional[tail.positional.size() - 1 - names.count].text;
         return failure.at_word(messages::too_many_values(element, tail.positional.size(), names,
                                                          "its model name"),

@@ -9,7 +9,6 @@
 
 namespace spice::query {
 
-// Names, in any letter case: a name is in the set or it is not.
 class NameSet {
   public:
     void add(std::string_view name) { names_.intern(name); }
@@ -18,8 +17,7 @@ class NameSet {
         return names_.find(name, found);
     }
     std::size_t size() const { return names_.size(); }
-    // The name `index` (from 0, in the order they were added), in the
-    // spelling it was added with
+    // In order of addition, in its first spelling
     std::string_view name(std::size_t index) const {
         return names_.name(Sym{static_cast<std::uint32_t>(index)});
     }

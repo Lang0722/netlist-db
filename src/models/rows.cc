@@ -12,8 +12,8 @@ namespace {
 
 using std::string_view;
 
-// Calls `row` with each MOSFET of the walk, and with each line that the
-// walk cannot follow
+// Calls `row` with each MOSFET, and with each line that the walk cannot
+// follow.
 class RowWalk : public HierarchyWalk {
   public:
     RowWalk(const Netlist& netlist, const std::function<void(const MosfetRow&)>& row)

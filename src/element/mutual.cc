@@ -1,6 +1,4 @@
-// K lines: the two coupled inductors and the coupling, as a value or as
-// the `K=` parameter.
-//
+// K lines:
 //     K1 L1 L2 0.9
 //     K1 L1 L2 K=0.9
 #include "element/families.h"
@@ -21,7 +19,7 @@ bool read_mutual_inductor(const Cursor& line, Cursor& c, MutualInductor& k, Fail
     std::vector<TextValue> positional;
     read_args(c, positional, k.params);
 
-    // The first `K=` parameter is the coupling, not a parameter.
+    // The first `K=` is the coupling, not a parameter
     bool keyed = false;
     for (std::size_t at = 0; at < k.params.size(); ++at) {
         if (!equals_ignore_case(text_at(line, k.params[at].key), "k")) continue;
@@ -30,7 +28,7 @@ bool read_mutual_inductor(const Cursor& line, Cursor& c, MutualInductor& k, Fail
         keyed = true;
         break;
     }
-    // The coupling is given once: as `K=`, or as one value.
+    // The coupling is given once: as `K=` or as one value
     if (keyed ? !positional.empty() : positional.size() != 1) return failure.syntax(after_name);
     if (!keyed) k.coupling = positional[0].value;
     return true;

@@ -1,3 +1,5 @@
+// Joins the nodes of `.connect` statements with a union-find that keeps the
+// name of the oldest group.
 #include "query/connect.h"
 
 #include <algorithm>
@@ -14,12 +16,11 @@ namespace {
 
 using std::uint32_t;
 
-// The groups of the joined keys, as a union-find: the root of a set is
-// the key of the node that its net keeps, and has the order in which its
-// group was made.
+// Union-find of the joined keys: the root of a set is the key of the node that
+// its net keeps.
 class Groups {
   public:
-    // The root of the set of `key`, with the path to it shortened
+    // With path compression
     uint32_t find(uint32_t key) {
         uint32_t root = key;
         for (auto up = parent_.find(root); up != parent_.end(); up = parent_.find(root)) {
@@ -32,8 +33,9 @@ class Groups {
         return root;
     }
 
-    // `.connect` of the nodes with the keys `key1` and `key2` (two keys):
-    // see connect.h.
+    // Two new nodes make a group named `key1` (`connect_basic`); a new node joins
+    // the other's group (`connect_chain`, `connect_chain_rev`); two groups keep
+    // the older one's root (`connect2_two_groups`).
     void connect(uint32_t key1, uint32_t key2) {
         const uint32_t root1 = find(key1);
         const uint32_t root2 = find(key2);
@@ -61,15 +63,13 @@ class Groups {
     uint32_t made_ = 0;                           // the number of groups made
 };
 
-// Whether the statement `connect` is one of the first run that HSPICE can
-// apply
+// A statement of the first run that HSPICE may apply
 bool applies(const Database& db, const ConnectDef& connect) {
     return connect.alter == 0 && maybe_taken(db, connect);
 }
 
-// The keys of the nodes that the statements of `id` name and that the
-// definition uses: see `connect_unions`. Linear in the pins of the
-// definition.
+// The keys named by the statements of `id` that the definition uses (see
+// `connect_unions`). Linear in the pins of the definition.
 std::unordered_set<uint32_t> used_keys(const Database& db, DefId id) {
     const Def& def = db.def(id);
     std::unordered_set<uint32_t> named;
@@ -122,7 +122,6 @@ ConnectUnion join_connects(const Database& db, const Def& def,
         uint32_t key;
         Sym name;
     };
-    // A statement that joins two nodes
     struct Join {
         uint32_t statement;
         uint32_t key1; // of its `node1`

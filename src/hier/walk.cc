@@ -12,9 +12,8 @@ namespace {
 
 using std::string_view;
 
-// The definition of the subckt `name`, seen from the end of `path`: the
-// nearest one. A definition in an active branch is nearer than one of its
-// level.
+// The nearest one; a definition in an active branch is nearer than one of
+// its level.
 const SubcktDef* find_subckt(const InstancePath& path, string_view name) {
     std::string key = subckt_key(name);
     for (std::size_t k = path.size(); k-- > 0;) {
@@ -27,15 +26,11 @@ const SubcktDef* find_subckt(const InstancePath& path, string_view name) {
     return nullptr;
 }
 
-// The parameters of an instance of `def` under `scope`, whose line passes
-// `passed` (values of `file`): the `.subckt` defaults, the `.param`
-// statements and the active `.if` branches (`active`) of `def`, and the
-// values passed. The `m` of the line multiplies the instance, and the
-// subckt does not see it.
+// The `m` of the line multiplies the instance: the subckt does not see it.
 ParamScope instance_scope(const ParamScope& scope, const SubcktDef& def, const SourceFile* file,
                           const std::vector<KeyValue>& passed, ActiveBranches& active) {
     ParamScope child = scope.child();
-    // (all the instances of `def` share its definitions)
+    // All the instances of `def` share its definitions.
     if (!child.use_shared(&def)) {
         for (const KeyValue& kv : def.def->params) {
             child.define(text_of(def.file->text, kv.key), value_ref(*def.file, kv.value));
@@ -50,8 +45,8 @@ ParamScope instance_scope(const ParamScope& scope, const SubcktDef& def, const S
         if (!is_multiplier(kv)) child.pass(text_of(file->text, kv.key), value_ref(*file, kv.value));
     }
     activate(child, def.body, active);
-    // Each value passed is computed now, so that a value passed down a
-    // deep hierarchy is not a deep recursion later.
+    // Computed now, so that a value passed down a deep hierarchy is not a
+    // deep recursion later.
     for (const KeyValue& kv : passed) {
         if (!is_multiplier(kv)) (void)child.get(text_of(file->text, kv.key));
     }
@@ -87,8 +82,6 @@ bool HierarchyWalk::run(string_view subckt) {
     return true;
 }
 
-// The level of an instance of `def`, whose parameters are `scope` and
-// whose `.if` blocks give `active`
 void HierarchyWalk::instance(const ElementLine* line, const SubcktDef& def, ParamScope& scope,
                              ActiveBranches& active) {
     PathLevel new_level{&scope, &def.body, &active.branches};
@@ -102,8 +95,6 @@ void HierarchyWalk::instance(const ElementLine* line, const SubcktDef& def, Para
     path_.pop_back();
 }
 
-// The lines of the level at the end of the path, whose `.if` blocks give
-// `active`
 void HierarchyWalk::level(const ActiveBranches& active) {
     const Level& level = *path_.back().level;
     for (const ConditionError& e : active.errors) {
@@ -134,7 +125,6 @@ void HierarchyWalk::level(const ActiveBranches& active) {
     }
 }
 
-// The instance that the X line `line` makes
 void HierarchyWalk::subckt_call(const ElementLine& line) {
     const SubcktCall& x = line.subckt_call();
     string_view subckt = line.text(x.subckt);

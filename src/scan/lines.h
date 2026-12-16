@@ -1,8 +1,5 @@
-// Scans at the level of lines: where a blank region, a line, or a statement
-// with its `+` lines ends.
-//
-// These are plain loops over bytes. They are on the path of every
-// statement, so each one reads its bytes once.
+// Where a blank region, a line, or a statement with its `+` lines ends. On
+// the path of every statement: each scan reads its bytes once.
 #pragma once
 
 #include <cstddef>
@@ -13,48 +10,42 @@
 
 namespace spice {
 
-// Moves over spaces, comments (from `*` or `$` to the end of the line) and
-// line ends, any number of them. After a line end, `+` lines with only
-// spaces and a comment (`+ $Y=0.2`, as extraction tools write) are passed
-// over too.
+// Moves over spaces, comments (`*` or `$` to the end of the line) and line
+// ends. `+` lines with only spaces and a comment (`+ $Y=0.2`, as extraction
+// tools write) are passed over too.
 void skip_blank(Cursor& c);
 
-// Whether the statement that stopped at `c` used all of its text: only
-// spaces and comments follow up to the next statement. `next` is set to
-// the place after those spaces, comments and empty lines: the start of the
-// next statement, or the text that the statement did not read (on its line
-// or on a `+` line).
+// Whether only spaces and comments follow `c` up to the next statement.
+// `next` is set after them: the next statement, or the text the statement
+// did not read (on its line or a `+` line).
 bool statement_ends(const Cursor& c, Cursor& next);
 
-// Moves to the start of the line after the statement at `c`: after the
-// rest of the line and every `+` line of the statement (with the empty
-// lines and comment lines between them).
+// Moves to the line after the rest of this line and every `+` line of the
+// statement (with the empty and comment lines between them).
 void skip_statement(Cursor& c);
 
-// Moves `c`, at the start of a line, to the first line that is not empty
-// and not a comment line, after its spaces. Unlike `skip_blank`, it stops
-// at every `+` line.
+// From the start of a line to the first line that is not empty and not a
+// comment, after its spaces. Unlike `skip_blank`, it stops at every `+` line.
 void skip_comment_lines(Cursor& c);
 
-// `s` starts at a line end. The length of the text up to the text of the
-// next `+` line of the statement, after its `+` and its spaces. Blank lines
-// and comment lines before it are passed over. kNotFound when the
-// statement ends first.
+// `s` starts at a line end. The length up to the text of the next `+` line of
+// the statement (after its `+` and spaces), past blank and comment lines;
+// kNotFound when the statement ends first.
 std::size_t plus_line_after(std::string_view s);
 
-// The length of the rest of the line of `s`, without its line break.
+// Without the line break
 inline std::size_t line_len(std::string_view s) {
     std::size_t n = s.find('\n');
     return n == kNotFound ? s.size() : n;
 }
 
-// The end of the line of `c` (before its line break).
+// Before the line break
 inline Cursor line_end(Cursor c) {
     c.skip(line_len(c.rest));
     return c;
 }
 
-// Takes the first line off `text` and returns it, without its line break.
+// Takes the first line off `text`, returned without its line break
 inline std::string_view take_line(std::string_view& text) {
     std::size_t len = line_len(text);
     std::string_view line = text.substr(0, len);
@@ -62,9 +53,8 @@ inline std::string_view take_line(std::string_view& text) {
     return line;
 }
 
-// The offset of the first line of `s`, after its first line break, whose
-// text after spaces and tabs passes `test`, or kNotFound. `test` gets the
-// rest of `s` from that text.
+// The offset of the first line after the first line break of `s` whose text
+// after spaces and tabs passes `test` (given the rest of `s`), or kNotFound
 template <class Test>
 std::size_t first_later_line(std::string_view s, Test test) {
     std::size_t newline = s.find('\n');
@@ -77,9 +67,8 @@ std::size_t first_later_line(std::string_view s, Test test) {
     return kNotFound;
 }
 
-// Whether `text`, a statement or the arguments of a function, has a `{` or
-// a `}` outside its comments (`$ ...`, and `*` lines between `+` lines),
-// also inside quotes.
+// A `{` or `}` in a statement or function arguments, also inside quotes, but
+// not in comments (`$ ...`, `*` lines between `+` lines)
 bool has_braces(std::string_view text);
 
 } // namespace spice

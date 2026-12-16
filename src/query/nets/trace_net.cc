@@ -18,32 +18,24 @@ namespace {
 
 using std::string;
 
-// The most steps of one trace
 constexpr std::size_t kMaxHops = 100000;
 
-// A net of an instance that the trace reached: the start net, then the
-// net at the end of each step, in the order the steps were found. The
-// trace goes on from each of them in that order, so the list is also the
-// queue of the breadth-first search.
+// A net that the trace reached. The list of them, in the order found, is
+// also the queue of the breadth-first search.
 struct Reached {
     NetScope at;
     std::uint32_t key = 0;
-    std::uint32_t depth = 0; // the number of steps from the start net
-    // The step that reached it (not for the start net): from the net
-    // `from` of the list, up to the parent or down into an instance
+    std::uint32_t depth = 0; // steps from the start net
+    // The step that reached it (not for the start net), from `from` in the list
     std::uint32_t from = 0;
     bool up = false;
-    // The name of the net as the step reaches it: of the port or the pin
-    // (a name of the deck); for the start net, the name of its answer
+    // The port or pin name of the deck; for the start net, its answer name
     std::string_view name;
-    // Ground or a `.global` name: the trace does not go on from it
-    bool every_level = false;
-    // As `Hop::connectivity_incomplete`
-    bool incomplete = false;
+    bool every_level = false; // ground or `.global`: the trace stops there
+    bool incomplete = false;  // as `Hop::connectivity_incomplete`
 };
 
-// A step found from a net of the trace, before it is known whether its
-// net was reached already
+// A step before it is known whether its net was reached already
 struct Next {
     NetScope to;
     std::uint32_t key = 0;
@@ -51,8 +43,8 @@ struct Next {
     std::string_view name;
 };
 
-// The nets of a list of `Reached` by (instance path, definition, net
-// key), for a set of their indexes: each such net is reached once.
+// A set of indexes of `Reached` by (instance path, definition, net key):
+// each net is reached once
 struct SameNet {
     const std::deque<Reached>* list;
 
@@ -77,8 +69,7 @@ string joined_path(const string& above, const string& name) {
     return above.empty() ? name : above + "." + name;
 }
 
-// "`x` has 3 nodes, but subckt `cell` has 2 ports: ...": the X line that
-// makes the instance `path` of `def` binds no port
+// "`x` has 3 nodes, but subckt `cell` has 2 ports: ..."
 string port_count_note(const Database& db, const string& path, std::size_t nodes, DefId def) {
     return ticked(path) + " has " + std::to_string(nodes) + " nodes, but subckt `" +
            def_name(db, def) + "` has " + std::to_string(db.def(def).ports.size()) +
@@ -86,20 +77,16 @@ string port_count_note(const Database& db, const string& path, std::size_t nodes
            "there";
 }
 
-// One breadth-first trace
 class Trace {
   public:
-    // A trace of at most `depth` steps from the net `key`, named `name`,
-    // of the scope at the end of `chain`. `name` and `chain` are read
-    // until the trace is finished.
+    // From the net `key` of the scope at the end of `chain`. `name` and
+    // `chain` must outlive the trace.
     Trace(const Database& db, const std::vector<ChainLevel>& chain, std::uint32_t key,
           std::string_view name, TraceDir direction, std::uint32_t depth);
 
-    // Finds the steps, the nearest first, until there is no net to go on
-    // from or the trace has `kMaxHops` steps
+    // Nearest first, up to `kMaxHops` steps
     void run();
-    // Sets the steps of `answer` to the page `page` of the steps found,
-    // and adds the caveats of where the trace stopped to its caveats
+    // Pages the steps, and adds the caveats of where the trace stopped
     bool finish(const Page& page, NetTrace& answer, QueryError& error);
 
   private:
@@ -110,27 +97,21 @@ class Trace {
     Hop hop(const Reached& end) const;
 
     const Database& db_;
-    // The chain of the start scope: the trace goes up along it
     const std::vector<ChainLevel>& chain_;
     bool down_;
     bool up_;
-    std::uint32_t depth_; // the most steps from the start
+    std::uint32_t depth_;
     // A path with no call cycle holds each definition at most once, so it
-    // goes at most this far up and then down. Only a call cycle (which
-    // HSPICE rejects, diagnostic `subckt_cycle`) goes further, with a
-    // longer path at each step: the cap bounds the memory.
+    // goes at most this far up and then down. Only a call cycle (rejected,
+    // `subckt_cycle`) goes further: the cap bounds the memory.
     std::uint32_t cap_;
-    // The start net, then the net at the end of each step. A deque: a
-    // trace of many steps does not copy the list as it grows.
-    std::deque<Reached> reached_;
-    // The indexes of `reached_`, to find a net that was reached before
-    std::unordered_set<std::uint32_t, NetHash, SameNet> seen_;
-    // The full names of the elements of types with no reader, and of the
-    // element lines that a load error skipped, on the nets of the trace
+    std::deque<Reached> reached_; // a deque: growing copies nothing
+    std::unordered_set<std::uint32_t, NetHash, SameNet> seen_; // indexes of `reached_`
+    // Full names of elements with no reader and of lines a load error skipped
     std::vector<string> incomplete_;
     bool full_ = false; // it stopped at `kMaxHops` steps
     bool cut_ = false;  // it stopped at `cap_` steps from the start
-    // The caveats of the places where the trace stops, one of each kind
+    // Where the trace stops, one caveat of each kind
     Capped unbound_{"`X` line"};  // an X line with no visible definition
     Capped mismatch_{"`X` line"}; // an X line whose node count is not the port count
     Capped stopped_{"net"};       // ground or a `.global` name reached
@@ -155,9 +136,8 @@ Trace::Trace(const Database& db, const std::vector<ChainLevel>& chain, std::uint
     seen_.insert(0);
 }
 
-// Records what the net `net` adds to the answer of the trace: the
-// elements that can touch it beyond those listed (true when there is
-// one), and the notes of its `.connect` statements
+// Records the elements that can touch `net` beyond those listed (true when
+// there is one), and the notes of its `.connect` statements
 bool Trace::note(const Reached& net) {
     const NetScope& at = net.at;
     const DefNets nets(db_, at.def());
@@ -205,8 +185,7 @@ void Trace::run() {
     }
 }
 
-// Adds the net at the end of the step `next` from the net `from` of the
-// list, unless it was reached before. False when the trace is full.
+// Unless the net was reached before. False when the trace is full.
 bool Trace::add(Next next, std::uint32_t from) {
     Reached net;
     net.at = std::move(next.to);
@@ -216,14 +195,16 @@ bool Trace::add(Next next, std::uint32_t from) {
     net.up = next.up;
     net.name = next.name;
     net.every_level = net.key == kGroundKey || is_global_key(db_, net.key);
-    // the set finds a net by its place in the list: it goes there first
+    // the set finds a net by its index in the list: push it there first
     const auto index = static_cast<std::uint32_t>(reached_.size());
     reached_.push_back(std::move(net));
-    const bool is_new = seen_.count(index) == 0;
-    const bool full = index > kMaxHops; // the list has the start net too
-    if (!is_new || full) {
+    if (seen_.count(index) != 0) {
         reached_.pop_back();
-        return !is_new;
+        return true;
+    }
+    if (index > kMaxHops) { // the list holds the start net too
+        reached_.pop_back();
+        return false;
     }
     seen_.insert(index);
     Reached& added = reached_.back();
@@ -237,8 +218,7 @@ bool Trace::add(Next next, std::uint32_t from) {
     return true;
 }
 
-// The steps down from the net `step`: into the instance that each X line
-// with a pin on it makes, to the port of that pin
+// Into the instance of each X line with a pin on the net, to that port
 void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
     const NetScope& from = step.at;
     const Def& def = db_.def(from.def());
@@ -264,9 +244,8 @@ void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
             mismatch_.add(port_count_note(db_, path, nodes, target));
             continue;
         }
-        // With `.` in instance names, the joined path can be the full
-        // name of an instance that HSPICE creates first: then it names
-        // that one, not this one.
+        // With `.` in instance names, the path can name another instance
+        // that HSPICE creates first
         if (has_dotted_instances(db_)) {
             Walk walked;
             QueryError error;
@@ -292,9 +271,8 @@ void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
     }
 }
 
-// The steps up from the net `step`, when its instance is on the chain of
-// the start scope: from each port on the net to the net of the parent on
-// that pin of the X line
+// Only from an instance on the start chain: from each port on the net to
+// the parent's net on that pin
 void Trace::up_hops(const Reached& step, std::vector<Next>& next) {
     const NetScope& from = step.at;
     if (!from.on_chain || from.level == 0) return;
@@ -304,8 +282,7 @@ void Trace::up_hops(const Reached& step, std::vector<Next>& next) {
     const std::vector<std::size_t> on_net =
         dspf::ports_on_net(db_, DefNets(db_, from.def()), NetView::Logical, step.key);
     if (on_net.empty()) return;
-    // as down: an X line whose node count is not the port count binds no
-    // port
+    // as down: an X line whose node count is not the port count binds no port
     if (pins.size() != db_.def(from.def()).ports.size()) {
         mismatch_.add(port_count_note(db_, from.path, pins.size(), from.def()));
         return;
@@ -322,7 +299,6 @@ void Trace::up_hops(const Reached& step, std::vector<Next>& next) {
     }
 }
 
-// The step that reached the net `end`, as the answer gives it
 Hop Trace::hop(const Reached& end) const {
     const Reached& start = reached_[end.from];
     Hop hop;
@@ -341,7 +317,7 @@ bool Trace::finish(const Page& page, NetTrace& answer, QueryError& error) {
     PageRange range;
     if (!page_range(reached_.size() - 1, page, range, error)) return false;
     answer.hops = paged<Hop>(range, page);
-    // the step `k` reached the net `k + 1` of the list: the start is first
+    // step `k` reached net `k + 1`: the start net is first
     for (std::size_t k = range.first; k < range.last; ++k) {
         answer.hops.items.push_back(hop(reached_[k + 1]));
     }
@@ -370,7 +346,7 @@ bool Trace::finish(const Page& page, NetTrace& answer, QueryError& error) {
 bool trace_net(const Database& db, std::string_view scope_path, std::string_view net,
                TraceDir direction, std::uint32_t depth, const Page& page, NetTrace& answer,
                QueryError& error) {
-    // the start net must be a net of the scope; it can be a full node name
+    // the start net can be a full node name
     NetAnswer start;
     std::vector<string> notes;
     Page no_pins;

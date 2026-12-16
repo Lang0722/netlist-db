@@ -1,9 +1,5 @@
-// The text of a file as the parser reads it.
-//
-// The parser does not read the bytes of a file as they are: it decodes
-// them first (`decode_text`). A caller that gives the parser a text in
-// place of a file (ParseOptions::supply in parser.h) gives it in this
-// form, so that the two read alike.
+// The text of a file as the parser reads it: decoded first by `decode_text`,
+// also when a caller supplies it (ParseOptions::supply in parser.h).
 #pragma once
 
 #include <cstdint>
@@ -20,23 +16,17 @@ struct DecodedText {
     std::vector<std::uint32_t> lone_cr;
 };
 
-// `bytes` as the parser reads a file before it parses it:
-//   - each byte that is not UTF-8 (a `µ` written in Latin-1) becomes its
-//     own private character (U+F780 to U+F7FF), so the file is still read
-//     and two names that differ in such a byte stay two names;
-//   - byte order marks are removed, form feeds become spaces, and lone CR
-//     line ends (classic Mac OS) become LF;
+// `bytes` as the parser reads them:
+//   - each byte that is not UTF-8 (a Latin-1 `µ`) becomes its own private
+//     character (U+F780 to U+F7FF), so names that differ in it stay apart;
+//   - byte order marks are removed, form feeds become spaces, lone CR line
+//     ends become LF;
 //   - `//` comments become `$ ` comments;
-//   - a line that ends with `\` is joined with the next line (`\\` joins
-//     with no space). Each removed line break is put back after the joined
-//     line, so the line numbers after it stay right.
-//
-// The text is always valid UTF-8, and line `n` of the text is line `n` of
-// the file, so every Span points at the right place of the file as an
-// editor shows it (when the file has no byte order mark and no `\` line
-// joins before that place). The text of a run of whole lines of a file
-// (cut after a line break that ends no `\` join) reads as those lines of
-// the text of the whole file.
+//   - a line that ends with `\` is joined with the next (`\\`: with no
+//     space), and each removed line break is put back after the joined line.
+// The result is valid UTF-8 with line `n` the file's line `n`. A run of whole
+// lines (cut after a line break that ends no `\` join) decodes as those lines
+// of the whole file do.
 DecodedText decode_text(std::string bytes);
 
 } // namespace spice

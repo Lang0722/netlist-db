@@ -1,13 +1,7 @@
-// The sections of a `.lib` library file.
-//
-//     .lib tt          opens the section `tt`
-//     ...              the text of the section
-//     .endl tt         closes it
-//
-// A library file is searched once for each section loaded from it, and PDK
-// model files are tens of MB with tens of sections. So the file is read
-// once, the lines that open or close a section are found in one pass, and
-// a search reads only those lines.
+// The sections (`.lib tt` ... `.endl tt`) of a `.lib` library file. PDK model
+// files are tens of MB with tens of sections, so the file is read once, the
+// lines that open or close a section are found in one pass, and a search
+// reads only those lines.
 #pragma once
 
 #include <cstdint>
@@ -21,18 +15,14 @@ namespace spice {
 
 class LibFile {
   public:
-    // `text`: the file as `decode_bytes` gives it (its `\` lines not
-    // joined yet).
+    // As `decode_bytes` gives it: `\` lines not joined yet
     explicit LibFile(DecodedText text);
 
-    // The text of the section `section` (in lower case): from the end of
-    // its name on the `.lib section` line, up to the next line that starts
-    // with `.endl`. So the text starts with the rest of the `.lib` line,
-    // and its first line is that line of the file. With several sections
-    // of that name, the last one. The blank lines right before the `.endl`
-    // line are not in it. `lines_before` is the number of lines of the
-    // file before the `.lib` line. False when the file has no such
-    // section.
+    // `section` in lower case. From the end of its name on the `.lib` line up
+    // to the next line that starts with `.endl`, without the blank lines
+    // right before it; of several sections of that name, the last.
+    // `lines_before`: the file's lines before the `.lib` line. False when
+    // there is no such section.
     bool section(std::string_view section, std::string& body, std::uint32_t& lines_before) const;
 
     const DecodedText& text() const { return text_; }
@@ -51,9 +41,8 @@ class LibFile {
     std::vector<SectionLine> lines_;
 };
 
-// The text `body` of a section, with its `.lib <name>` lines blank: HSPICE
-// reads on over such a line (the first `.endl` line ended the section), so
-// the text of an inner section is a part of the outer one.
+// Blanks the `.lib <name>` lines of a section: HSPICE reads on over them (the
+// first `.endl` ends the section), so an inner section is part of the outer.
 void blank_section_lines(std::string& body);
 
 } // namespace spice

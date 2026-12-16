@@ -13,9 +13,8 @@ using std::string_view;
 
 // ------------------------------------------------------------- UTF-8
 
-// The length of the UTF-8 character at the start of `s`, or 0 when no
-// well-formed character starts there (the rules of the Unicode standard:
-// no overlong form, no surrogate, nothing above U+10FFFF).
+// The length of the UTF-8 character at the start of `s`, or 0 when it is not
+// well formed (overlong, a surrogate, or above U+10FFFF)
 std::size_t utf8_char_len(string_view s) {
     auto byte = [&](std::size_t k) { return static_cast<unsigned char>(s[k]); };
     auto continues = [&](std::size_t k, unsigned char low, unsigned char high) {
@@ -38,10 +37,9 @@ std::size_t utf8_char_len(string_view s) {
     return 0;
 }
 
-// The offset of the first byte of `s` that is not ASCII, or its length.
 std::size_t ascii_prefix_len(string_view s) {
     std::size_t at = 0;
-    // eight bytes at a time: a netlist is almost always ASCII
+    // Eight bytes at a time: a netlist is almost always ASCII
     while (at + 8 <= s.size()) {
         std::uint64_t word = 0;
         std::memcpy(&word, s.data() + at, 8);
@@ -52,8 +50,7 @@ std::size_t ascii_prefix_len(string_view s) {
     return at;
 }
 
-// Appends the private character that stands for `byte`, which is not UTF-8:
-// U+F700 + byte.
+// A byte that is not UTF-8 becomes U+F700 + byte
 void push_raw_byte(std::string& out, unsigned char byte) {
     char32_t code = 0xF700 + byte;
     out.push_back(static_cast<char>(0xE0 | (code >> 12)));
@@ -61,12 +58,12 @@ void push_raw_byte(std::string& out, unsigned char byte) {
     out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
 }
 
-// `bytes` as UTF-8 text. `lossy` is set when some bytes were not UTF-8.
+// `lossy`: some bytes were not UTF-8
 std::string to_utf8(std::string bytes, bool& lossy) {
     lossy = false;
     string_view in = bytes;
     std::size_t at = ascii_prefix_len(in);
-    // The common case: nothing to change.
+    // The common case: nothing to change
     while (at < in.size()) {
         std::size_t len = utf8_char_len(in.substr(at));
         if (len == 0) break;
@@ -92,7 +89,6 @@ std::string to_utf8(std::string bytes, bool& lossy) {
     return out;
 }
 
-// `text` with every `from` replaced by `to`.
 void replace_all(std::string& text, string_view from, string_view to) {
     std::size_t at = text.find(from);
     if (at == kNotFound) return;
@@ -108,8 +104,7 @@ void replace_all(std::string& text, string_view from, string_view to) {
     text = std::move(out);
 }
 
-// Turns each CR that no LF follows into LF, and returns the lines that
-// they end.
+// Turns each CR that no LF follows into LF; returns the lines they end
 std::vector<std::uint32_t> lone_cr_to_lf(std::string& text) {
     std::vector<std::uint32_t> lines;
     if (text.find('\r') == kNotFound) return lines;
@@ -128,8 +123,7 @@ std::vector<std::uint32_t> lone_cr_to_lf(std::string& text) {
 
 // ------------------------------------------------------ `//` comments
 
-// Whether `line`, with no spaces before it, is a command with a file name:
-// a `//` on it can be in a path.
+// A command with a file name, where `//` can be in a path
 bool names_a_file(string_view line) {
     if (!starts_with(line, '.')) return false;
     std::string word;
@@ -141,14 +135,13 @@ bool names_a_file(string_view line) {
     return cmd == "include" || cmd == "lib" || cmd == "hdl" || cmd == "vec";
 }
 
-// HSPICE reads a word that starts with `//` as the start of a comment, on
-// every kind of line. This turns such a `//` of `line` into `$ `: the
-// length of the text stays, so the positions in it do too. Inside quotes,
-// and on a line that names a file, `//` stays.
+// HSPICE reads a word that starts with `//` as a comment on every kind of
+// line, except inside quotes and on a line that names a file. Such a `//`
+// becomes `$ `, which keeps the positions.
 void slash_comment_of_line(char* line, std::size_t len) {
     string_view text(line, len);
     std::size_t first = 0;
-    // (the ASCII white space, without the vertical tab)
+    // ASCII white space without the vertical tab
     while (first < len && (text[first] == ' ' || text[first] == '\t' || text[first] == '\n' ||
                            text[first] == '\f' || text[first] == '\r')) {
         ++first;
@@ -188,12 +181,11 @@ void slash_comments(std::string& text) {
 
 // ------------------------------------------------------- `\` line joins
 
-// Whether `body` has a `$` comment, outside quotes and not in a name.
-// `in_quote` is the quote state at its start, and after the call the state
-// at the comment or at the end of the line.
+// Whether `body` has a `$` comment: outside quotes and not in a name.
+// `in_quote` goes in as the quote state at its start and comes out as the
+// state at the comment or at the end of the line.
 bool has_dollar_comment(string_view body, bool& in_quote) {
-    // Whether the word here starts with a letter: a `$` in such a word is
-    // in a name. `in_word` is false between words.
+    // A `$` in a word that starts with a letter or `_` is in a name
     bool in_word = false;
     bool word_is_name = false;
     while (!body.empty()) {
@@ -215,12 +207,11 @@ bool has_dollar_comment(string_view body, bool& in_quote) {
     return false;
 }
 
-// The text of a line that a `\` (or, when `squeeze`, a `\\`) continues:
-// without a `+` that also starts it (outside quotes), and after `\\`
-// without the spaces at its start.
+// A line that a `\` (`squeeze`: a `\\`) continues, without a leading `+`
+// outside quotes, and after `\\` without its leading spaces
 string_view continued_body(string_view body, bool squeeze, bool in_quote) {
     if (squeeze) body = trim_start(body);
-    // (inside quotes a `+` at the start is an operator, and is kept)
+    // Inside quotes a leading `+` is an operator
     if (in_quote) return body;
     string_view after_spaces = trim_start(body);
     if (starts_with(after_spaces, '+')) {
@@ -243,8 +234,7 @@ std::string join_continued_lines(std::string text) {
     bool in_quote = false;   // the quote state of the statement being joined
 
     while (!in.empty()) {
-        // One line: `body` without its line break, and the line break `eol`
-        // (`\r\n`, `\n`, or none at the end of the text).
+        // `eol`: `\r\n`, `\n`, or none at the end of the text
         std::size_t newline = in.find('\n');
         string_view line = in.substr(0, newline == kNotFound ? in.size() : newline + 1);
         in.remove_prefix(line.size());
@@ -319,7 +309,7 @@ DecodedText decode_bytes(std::string bytes) {
     replace_all(text, "\xEF\xBB\xBF", ""); // byte order marks
     replace_all(text, "\f", " ");
     decoded.lone_cr = lone_cr_to_lf(text);
-    // (after the CR line ends are LF: the `//` comments are found line by line)
+    // After the lone CRs are LF: `//` comments are found line by line
     slash_comments(text);
     if (lossy) {
         std::size_t at = find_raw_byte(text);

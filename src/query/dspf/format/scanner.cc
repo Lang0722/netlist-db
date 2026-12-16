@@ -16,12 +16,12 @@ bool Scanner::run(Lines& lines, std::uint32_t first, std::uint32_t last) {
         if (!line(read)) return true;
     }
     if (!lines.error().empty()) return false;
-    // (the end of the file: the scan stops after the last block)
+    // at the end of the file the scan stops after the last block
     end_block();
     return true;
 }
 
-// Reads one line; false when the scan stops.
+// False when the scan stops
 bool Scanner::line(const Line& line) {
     const Kind kind = kind_of(line.body);
     Record rec;
@@ -53,8 +53,7 @@ bool Scanner::line(const Line& line) {
     return true;
 }
 
-// A `*|` record in a block: the `*|P`, `*|I` and `*|S` records name its
-// nodes. Past the limit, a record is counted and not held.
+// Past the limit, a record is counted, not held.
 void Scanner::record(const Line& line, const Record& record) {
     if (record.type == Record::Type::Node) {
         if (record.node != NodeRecord::S && block_.pins != UINT32_MAX) ++block_.pins;
@@ -74,7 +73,6 @@ void Scanner::record(const Line& line, const Record& record) {
     inside(line, Held{});
 }
 
-// An R or C line in a block.
 void Scanner::rc_line(const Line& line, const Kind& kind) {
     RcWords words;
     if (!read_rc_words(kind.text, words)) {
@@ -103,9 +101,7 @@ void Scanner::rc_line(const Line& line, const Kind& kind) {
     inside(line, Held{Held::Type::Rc, block_.add_rc(rc, words)});
 }
 
-// A line of the block being read: held (or, for an unchecked block, given
-// to the sink now). The block goes on unchecked once it holds more than
-// the limit.
+// Held, or for an unchecked block given to the sink now
 void Scanner::inside(const Line& line, Held held) {
     if (block_.unchecked) {
         if (!text_) return;
@@ -119,8 +115,7 @@ void Scanner::inside(const Line& line, Held held) {
     if (block_.held_bytes() > limit_) overflow();
 }
 
-// A line outside the blocks: the parser reads it, but for a `+` line of a
-// statement that it does not read.
+// The parser reads it, but for a `+` line of a statement it does not read
 void Scanner::outside(const Line& line, const Kind& kind) {
     if (!text_) return;
     Role role = Role::Other;
@@ -129,10 +124,9 @@ void Scanner::outside(const Line& line, const Kind& kind) {
     give(line.number, line.full, role);
 }
 
-// The block being read is over the limit: it is not held any more. Its R
-// and C lines so far, and the next ones, are counted with no connectivity
-// check; its lines so far go to the sink now; its records so far stay
-// (they are under the limit), and the next ones are counted.
+// The block is over the limit: its R and C lines are counted unchecked, its
+// lines so far go to the sink, its records so far stay and later ones are
+// counted.
 void Scanner::overflow() {
     block_.unchecked = true;
     const std::string_view own = block_.node_name(block_.own());
@@ -153,8 +147,8 @@ void Scanner::overflow() {
     pins_.clear();
 }
 
-// Ends the block being read: classifies it, gives its lines and then
-// itself to the sink. False when the scan stops after it.
+// Classifies the block, gives its lines and then itself to the sink. False
+// when the scan stops after it.
 bool Scanner::end_block() {
     if (!in_block_) return true;
     in_block_ = false;
@@ -170,8 +164,6 @@ bool Scanner::end_block() {
     return !last && !sink_.done();
 }
 
-// Gives the line `line` (`full`, with its line end) of role `role` to the
-// sink.
 void Scanner::give(std::uint32_t line, std::string_view full, Role role) {
     bool read = true;
     switch (role) {
@@ -187,8 +179,7 @@ void Scanner::give(std::uint32_t line, std::string_view full, Role role) {
     sink_.line(line, full, read || line == 1);
 }
 
-// Gives the held lines of the block to the sink: an R or C line is a
-// parasitic when `pins_` gives it a pin.
+// An R or C line is a parasitic when `pins_` gives it a pin
 void Scanner::give_held() {
     for (const HeldLine& held : block_.lines) {
         Role role = Role::Statement;

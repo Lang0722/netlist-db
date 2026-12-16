@@ -12,8 +12,7 @@ std::string Rejections::note() const {
     auto s = [](std::size_t n) { return plural(n, "", "s"); };
     std::vector<string> notes;
 
-    // The X lines with no visible definition: lower bounds, or lines
-    // counted as nothing
+    // X lines with no visible definition
     if (std::size_t n = unresolved) {
         notes.push_back("lower bound: " + to_string(n) + " `X` line" + s(n) + " " +
                         plural(n, "calls", "call") +
@@ -37,8 +36,7 @@ std::string Rejections::note() const {
                         " counted neither as subckt instances nor as devices");
     }
 
-    // The lines that make HSPICE reject the deck, and that the totals
-    // count
+    // Lines that make HSPICE reject the deck, and that the totals count
     if (std::size_t n = ports) {
         notes.push_back("caveat: " + to_string(n) + " `X` line" + s(n) + " on instance paths " +
                         plural(n, "has", "have") +

@@ -1,9 +1,6 @@
-// The readers of the element families. Each one reads the line after the
-// name of the element, up to the end of what it reads, and fills the
-// element (but not its name). `line` is the start of the line, to look at
-// the text of its words.
-//
-// When a reader returns false, `failure` says why, and `c` is not at a
+// The readers of the element families: each reads the line after the element
+// name and fills the element but its name. `line` is the start of the line,
+// for the text of its words. On false, `failure` says why and `c` is not at a
 // useful place.
 #pragma once
 
@@ -18,10 +15,9 @@ bool read_resistor(const Cursor& line, Cursor& c, Passive& r, Failure& failure);
 bool read_capacitor(const Cursor& line, Cursor& c, Passive& cap, Failure& failure);
 bool read_inductor(const Cursor& line, Cursor& c, Passive& l, Failure& failure);
 
-// The words of the R, C or L line `line` (of the file whose text is
-// `text`; `letter`: `r`, `c` or `l`) as written: the bare words after its
-// nodes, and the value of the parameter of its letter (`r=`; not set
-// without one). For a reader that needs more than the fields of Passive.
+// The bare words after the nodes of the R, C or L line `line` (`letter`: `r`,
+// `c` or `l`) and the value of the key of its letter (`r=`; not set without
+// one), for a reader that needs more than the fields of Passive
 void read_rcl_words(std::string_view text, const Passive& line, char letter,
                     std::vector<TextValue>& words, Value& keyword);
 

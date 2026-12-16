@@ -1,15 +1,12 @@
 // spice_dump [options] deck.sp [more files...]
 //
 // Prints the parse of a netlist, one record a line, in the netlist order of
-// each level. `tests/expected.py` compares these lines, for every deck of
-// the repository, with the kept ones: that is the test of the parser.
+// each level: the output that `tests/expected.py` compares. Also the shortest
+// example of a walk of a Deck.
 //
-// This file is also the shortest example of how to walk a Deck.
-//
-// Options:
 //   --title notdot|auto|yes|no   how line 1 of a top file is read (default notdot)
 //   --skip-prot                  do not read the text of `.prot` regions
-//   --lib-override FILE:FROM:TO  load the section TO where `.lib FILE FROM` is called
+//   --lib-override FILE:FROM:TO  load section TO where `.lib FILE FROM` is called
 //   --threads N                  the number of threads (default: one a processor)
 //
 // The format:
@@ -33,7 +30,7 @@ using namespace spice;
 using std::string;
 using std::string_view;
 
-// `s` with the characters that would break a line or a quoted text escaped
+// Escapes what would break a line or a quoted text.
 string escape(string_view s) {
     string out;
     for (char c : s) {
@@ -93,7 +90,7 @@ const char* model_type_name(ModelType type) {
     return "?";
 }
 
-// `items` printed by `print`, with a space between them
+// Separated by spaces.
 template <class Items, class Print>
 string join(const Items& items, Print print) {
     string out;
@@ -104,7 +101,6 @@ string join(const Items& items, Print print) {
     return out;
 }
 
-// The printer of one file
 class Dump {
   public:
     Dump(const Deck& deck, const SourceFile& file, string& out)
@@ -123,7 +119,9 @@ class Dump {
                         " start=" + std::to_string(end.start) +
                         " lines=" + std::to_string(end.lines));
         }
-        if (file_.non_utf8_line != 0) line(1, "non-utf8 line=" + std::to_string(file_.non_utf8_line));
+        if (file_.non_utf8_line != 0) {
+            line(1, "non-utf8 line=" + std::to_string(file_.non_utf8_line));
+        }
         if (file_.title.is_set()) line(1, "title " + span(file_.title));
         level(1, file_.root);
     }
@@ -310,7 +308,7 @@ class Dump {
             at = std::to_string(d.at.line) + ":" + std::to_string(d.at.start) + "+" +
                  std::to_string(d.at.len);
         }
-        // (the text of the system differs from one system to another)
+        // The system's text differs from one system to another.
         string message = d.kind == DiagnosticKind::Io ? "the file cannot be read" : d.message;
         return string("diag ") + kind_name(d.kind) + (d.is_warning() ? " warning" : " error") +
                " pos=" + pos(d.pos) + " at=" + at + " " + quoted(message);

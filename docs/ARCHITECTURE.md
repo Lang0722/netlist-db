@@ -16,7 +16,7 @@ a typed binding, a language server and a Python module.
 
 | Part | Path | What it is | Depends on |
 |---|---|---|---|
-| `spice` | `include/spice/`, `src/`, `tools/`, `tests/`, `CMakeLists.txt` | The engine: a C++17 library that reads an HSPICE deck (the top files and every file they include) into a parse tree, in parallel, computes its parameters, tells which model each MOSFET uses, expands the hierarchy into a flat circuit for a simulator, and answers the queries of the tools below. Written by hand: no lex, no yacc, no other library, no exceptions. | the C++ standard library |
+| `spice` | `include/spice/`, `src/`, `tools/`, `tests/`, `CMakeLists.txt` | The engine: a C++17 library that reads an HSPICE deck (the top files and every file they include) into a parse tree, in parallel, computes its parameters, tells which model each MOSFET uses, expands the hierarchy into a flat circuit for a simulator, and answers the queries of the tools below. Written by hand: no lex, no yacc, no other library, no exceptions. Its tests use GoogleTest (`third_party/`). | the C++ standard library |
 | `netlist-query` | `query/` | The queries over a deck for LLM tools: small questions, JSON answers. An answer holds each of its lists whole; a query over the whole deck answers in pages as long as the caller asks. A typed binding over the query engine, which its `build.rs` compiles from `src/`. Its module `editor` is the binding of the tables of a document for the language server. | `spice` |
 | `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It has no parser and no evaluator of its own: the engine parses a document and keeps flat tables of it (the levels, the definitions, what each word was read as, the outline, the diagnostics), which the server reads in place through `netlist_query::editor`, and `netlist-query` computes every value. The rules of an editor (what the word at a place names, where it is defined, what uses it) are the server's. One loop over events, as in rust-analyzer: an evaluation is loaded on a thread, and a request that needs it is answered when it arrives. JSON-RPC on standard input and output, written on `serde_json`. `netlist-lsp split` writes a copy of a long file in parts that an editor takes. | `netlist-query` |
 | `pybind` | `pybind/` | The Python module `netlist_db`: every query of `netlist-query`, answers as JSON. | `netlist-query` |
@@ -234,7 +234,7 @@ subckt name, the values passed that are read, and how each parameter
 read from above is bound. So a hierarchy of 300 million MOSFETs is
 counted in a fraction of a second. The comment at the top of `usage.cc`
 is the argument that two instances with the same key have the same
-counts; read it before a change there. `tests/usage_tests.cc` and
+counts; read it before a change there. `tests/usage_test.cc` and
 `tests/fuzz.py usage` compare the count with the tally of the list.
 
 **Elaboration** (`circuit.h`, `src/elab/`). `elaborate` is the other
@@ -333,7 +333,7 @@ Parameters and expressions are evaluated in two places of the engine:
 
 They implement the same HSPICE scope rules (`.option parhier`, the order of
 instance values, `.param` lines and `.subckt` defaults, a text that reads its
-own name) and `tests/selector_tests.cc` checks that the two agree on
+own name) and `tests/selector_test.cc` checks that the two agree on
 MOSFET sizes and bins. The pure bin rules are shared
 (`src/models/bin_rules.h`).
 
@@ -379,7 +379,7 @@ the end of "The stages after the parse" for the elaboration, and
 - **Cost is behavior.** The parser, the count of MOSFETs by model and the
   query loader are linear in the input by design. `query/tests/perf.rs`
   (ignored by default) gates load time, query time and peak memory;
-  `tests/params_tests.cc` and `tests/hier_tests.cc` pin work counts.
+  `tests/params_test.cc` and `tests/hier_test.cc` pin work counts.
   [NOTES.md](NOTES.md) holds the measurements and what keeps the code
   fast. Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc`
   or `src/models/`, measure; after it, measure again.
@@ -388,28 +388,31 @@ the end of "The stages after the parse" for the elaboration, and
 
 ## Tests
 
-The engine (`ctest --test-dir build` runs every row but the last two):
+The engine. `ctest --test-dir build` runs every row but the last two. The
+C++ tests (the `.cc` rows) are GoogleTest tests in one program,
+`build/spice_tests`; `build/spice_tests --gtest_filter='Lower.*'` runs one
+suite.
 
 | Test | What it checks | Needs |
 | --- | --- | --- |
-| `unit_tests` | numbers, text decoding, `.lib` sections, the pool, the loader | — |
-| `eval_tests` | the evaluator on its own: long and deep expressions, levels, `parhier`, loops, conditions, numbers as text | — |
-| `elab_tests` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, problems, the device limit, a subckt of 20,000 ports | — |
-| `query_tests` | the table of names, the matching of names, the reading of a statement byte by byte, the name that a net joined by `.connect` keeps, the key of a net and of ground | — |
-| `expr_tests` | the tree, the errors and the value of an expression, as the queries read it | — |
-| `rcl_tests` | the reading of an R, C or L line: one test for each form of the words after the nodes | — |
-| `lower_tests` | the model that the load of a small deck gives: what each kind of statement and element line gives, the include walk and its diagnostics | — |
-| `hier_tests` | the hierarchy of a small deck: nodes, contexts, cycles, the budget | — |
-| `paths_tests` | the walk of an instance path: its levels, the names that continue a wrong path, two elements with one full name, a hidden device, a deck without a top level, the caveats, the paths below a scope, the cuts of a path | — |
-| `params_tests` | the resolution of parameters on small decks: which definition wins, the reasons, the depth limit, the `.if` branches, and the work of a call, which grows linearly with the deck | — |
-| `resolve_tests` | the queries `resolve_param`, `resolve_element` and `resolve_model`: the scope that a path names, the parameters of a line, values that HSPICE measured on golden decks, the caveats of a value, the card and the bin of an element, the items of a card | — |
-| `selector_tests` | the query engine against the model selector, on 53 decks: every MOSFET has the same model, L and W in both, and `resolve_model` chooses the card (the bin) that the selector chooses, or none for a reason of the same kind | — |
-| `nets_tests` | the queries `net_info` and `trace_net`: the pins of a net and their roles, ground and `.global` names, names that a scope does not have, full node names, the nodes that `.connect` joins, where a trace goes and where it stops (a net of every level, an `X` line that binds no port, a call cycle), pages | — |
-| `dspf_tests` | the DSPF reader: the chunks and the lines of a file (line ends, `\` joins, bytes that are not UTF-8, a run of lines with no end), the records and the values of R and C lines, the edges of blocks, which lines of a block are parasitics, the text that the parser reads, a block over the size that is held, a scan of one block, the stamp of a file; the default terminal names of a device, the count of the names of a back-annotated file that do not fit, the diagnostic of each reason | — |
-| `included_tests` | a DSPF that the deck includes: the text that the parser reads and its line map, a block over the size that is held, the physical view of a net, the parasitic pins on a set of nodes, a node and an element that only parasitic lines name, the text of a definition, a file that changed after the load | — |
-| `c_api_tests` | the C header of the query engine: a load and its errors, the texts that a caller gives in place of files, pages and arguments that are left out, the JSON of an error | — |
-| `editor_tests` | the tables of a document for an editor: the levels and definitions, what each word was read as, the outline, the diagnostics | — |
-| `usage_tests` | the count of MOSFETs by model against the tally of the list: values passed and read, 2^40 MOSFETs under 40 levels, a parameter that reads differently in an `.if` condition, a read from far above | — |
+| `unit_test.cc` | numbers, text decoding, `.lib` sections, the pool, the loader | — |
+| `eval_test.cc` | the evaluator on its own: long and deep expressions, levels, `parhier`, loops, conditions, numbers as text | — |
+| `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, problems, the device limit, a subckt of 20,000 ports | — |
+| `query_test.cc` | the table of names, the matching of names, the reading of a statement byte by byte, the name that a net joined by `.connect` keeps, the key of a net and of ground | — |
+| `expr_test.cc` | the tree, the errors and the value of an expression, as the queries read it | — |
+| `rcl_test.cc` | the reading of an R, C or L line: one test for each form of the words after the nodes | — |
+| `lower_test.cc` | the model that the load of a small deck gives: what each kind of statement and element line gives, the include walk and its diagnostics | — |
+| `hier_test.cc` | the hierarchy of a small deck: nodes, contexts, cycles, the budget | — |
+| `paths_test.cc` | the walk of an instance path: its levels, the names that continue a wrong path, two elements with one full name, a hidden device, a deck without a top level, the caveats, the paths below a scope, the cuts of a path | — |
+| `params_test.cc` | the resolution of parameters on small decks: which definition wins, the reasons, the depth limit, the `.if` branches, and the work of a call, which grows linearly with the deck | — |
+| `resolve_test.cc` | the queries `resolve_param`, `resolve_element` and `resolve_model`: the scope that a path names, the parameters of a line, values that HSPICE measured on golden decks, the caveats of a value, the card and the bin of an element, the items of a card | — |
+| `selector_test.cc` | the query engine against the model selector, on 53 decks: every MOSFET has the same model, L and W in both, and `resolve_model` chooses the card (the bin) that the selector chooses, or none for a reason of the same kind | — |
+| `nets_test.cc` | the queries `net_info` and `trace_net`: the pins of a net and their roles, ground and `.global` names, names that a scope does not have, full node names, the nodes that `.connect` joins, where a trace goes and where it stops (a net of every level, an `X` line that binds no port, a call cycle), pages | — |
+| `dspf_test.cc` | the DSPF reader: the chunks and the lines of a file (line ends, `\` joins, bytes that are not UTF-8, a run of lines with no end), the records and the values of R and C lines, the edges of blocks, which lines of a block are parasitics, the text that the parser reads, a block over the size that is held, a scan of one block, the stamp of a file; the default terminal names of a device, the count of the names of a back-annotated file that do not fit, the diagnostic of each reason | — |
+| `included_test.cc` | a DSPF that the deck includes: the text that the parser reads and its line map, a block over the size that is held, the physical view of a net, the parasitic pins on a set of nodes, a node and an element that only parasitic lines name, the text of a definition, a file that changed after the load | — |
+| `c_api_test.cc` | the C header of the query engine: a load and its errors, the texts that a caller gives in place of files, pages and arguments that are left out, the JSON of an error | — |
+| `editor_test.cc` | the tables of a document for an editor: the levels and definitions, what each word was read as, the outline, the diagnostics | — |
+| `usage_test.cc` | the count of MOSFETs by model against the tally of the list: values passed and read, 2^40 MOSFETs under 40 levels, a parameter that reads differently in an `.if` condition, a read from far above | — |
 | `tests/expected.py` | the output of `spice_dump` (3 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository (455 decks), and the parse of each text of `tests/snippets.json`, against `tests/expected/` | Python |
 | `tests/golden.py` | the circuit against HSPICE: the value of each resistor and the counts of the 188 decks of `golden/cases` that HSPICE ran. 173 are the same; 15 are known differences, each with its reason in the script | Python |
 | `tests/models_cli.py` | what `spice_models` tells its user: the messages on stderr and the exit status, on small decks made in the script | Python |
@@ -447,7 +450,7 @@ it:
 ```bash
 cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -O1"
 cmake --build build-asan -j
-build-asan/unit_tests && build-asan/eval_tests && build-asan/elab_tests
+build-asan/spice_tests
 SPICE_DUMP=build-asan/spice_dump SPICE_EVAL=build-asan/spice_eval \
   SPICE_MODELS=build-asan/spice_models SPICE_ELAB=build-asan/spice_elab \
   python3 tests/expected.py

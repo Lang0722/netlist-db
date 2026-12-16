@@ -1,3 +1,5 @@
+// The walk of the lowering: the run, the split of a scope into runs of
+// statements, `.subckt`, `.param`, `.if` and `.alter`.
 #include <algorithm>
 
 #include "parse/body.h"
@@ -14,10 +16,9 @@ namespace {
 using std::string;
 using std::string_view;
 
-// The names that the lowering adds itself, not from the deck: the value
-// of R, C, L, the parts of a V or I source, `temp`, the names of the
-// numbers after a model name and the types of models. The first spelling
-// of one of them in the deck is the spelling that answers show.
+// Names the lowering adds itself, not from the deck (R/C/L values, source
+// parts, `temp`, positional names after a model name, model types). Answers
+// show the first spelling in the deck.
 const std::initializer_list<string_view> kBuiltinNames = {
     "r",    "c",  "l",    "dc", "ac",  "acphase", "temp", "tc1",  "tc2", "l",   "w",  "ad",
     "as",   "pd", "ps",   "nrd", "nrs", "area",    "pj",   "area", "amp", "c",   "core", "d",
@@ -29,14 +30,13 @@ std::size_t total_text(const Deck& deck) {
     return total;
 }
 
-// An include line, an `.if` line or an `.alter` line: the statements
-// before it and after it are read as two runs.
+// The statements before and after such a line are read as two runs
 bool splits_statements(RecordKind kind) {
     return kind == RecordKind::Include || kind == RecordKind::CondLine ||
            kind == RecordKind::Alter;
 }
 
-// The line of a record: that of its name.
+// The line of the record's name
 std::uint32_t line_of(const Scope& scope, Record record) {
     std::size_t i = record.index;
     switch (record.kind) {
@@ -72,9 +72,8 @@ std::uint32_t line_of(const Scope& scope, Record record) {
     return 0;
 }
 
-// The order of the records of one line (the items of one `.param` line
-// are parameters and functions): the notes of the line first, then by
-// kind.
+// The order of the records of one line (a `.param` line can hold
+// parameters and functions): the notes of the line first, then by kind.
 int rank_on_line(RecordKind kind) {
     switch (kind) {
     case RecordKind::ProtectedRegion:
@@ -92,17 +91,15 @@ int rank_on_line(RecordKind kind) {
     }
 }
 
-// Frees the spare room of `list`, unless the list is large. Freeing it
-// copies the list. The spare room of a large list is memory that was
-// never written, which costs nothing, and its copy would need as much
-// memory again next to it, at the moment when the load holds the most.
+// Not for a large list: its spare room was never written and costs nothing,
+// while the copy would double it at the load's peak memory.
 template <class T>
 void free_spare_room(std::vector<T>& list) {
     constexpr std::size_t kLargeList = std::size_t{1} << 20; // bytes
     if (list.capacity() * sizeof(T) < kLargeList) list.shrink_to_fit();
 }
 
-// Frees the spare room of the lists of `def`, once its body is lowered.
+// Once the body of `def` is lowered
 void free_spare_room(Def& def) {
     free_spare_room(def.elements);
     free_spare_room(def.pins);
@@ -111,7 +108,6 @@ void free_spare_room(Def& def) {
     free_spare_room(def.card_params);
 }
 
-// The first word of `line`, up to its first white space
 string_view first_word(string_view line) {
     std::size_t end = 0;
     while (end < line.size()) {
@@ -136,10 +132,8 @@ Lowering::Lowering(Deck& deck, Database& db)
     db_.files.reserve(deck.files.size());
     for (auto& file : deck.files) db_.files.push_back(File{file->path, std::move(file->text), {}});
     db_.names = Interner(kBuiltinNames);
-    // An estimate of one new name for each 48 bytes of text. It only sizes
-    // the table of names at the start: a low estimate costs a regrowth,
-    // and a high one costs memory that is not used.
-    db_.names.reserve(text_size / 48);
+    constexpr std::size_t kTextBytesPerName = 48; // an estimate: it only sizes the table
+    db_.names.reserve(text_size / kTextBytesPerName);
     mos_ = read_mos_prepass(deck_, db_.files);
 }
 
@@ -160,22 +154,22 @@ bool Lowering::run(const LoadOptions& options, LoadError& error) {
     if (!choose_root(options, error)) return false;
 
     BinOptions defaults;
-    double* numbers[] = {&db_.bin_options.scale, &db_.bin_options.scalm, &db_.bin_options.defl,
-                         &db_.bin_options.defw};
-    const double fallback[] = {defaults.scale, defaults.scalm, defaults.defl, defaults.defw};
-    for (std::size_t k = 0; k < 4; ++k) {
-        // a last number of 0 or less gives the default back
-        bool set = bins_.has_number[k] && bins_.number[k] > 0.0;
-        *numbers[k] = set ? bins_.number[k] : fallback[k];
-    }
+    // a last number of 0 or less gives the default back
+    auto chosen = [&](std::size_t k, double fallback) {
+        return bins_.has_number[k] && bins_.number[k] > 0.0 ? bins_.number[k] : fallback;
+    };
+    db_.bin_options.scale = chosen(0, defaults.scale);
+    db_.bin_options.scalm = chosen(1, defaults.scalm);
+    db_.bin_options.defl = chosen(2, defaults.defl);
+    db_.bin_options.defw = chosen(3, defaults.defw);
     db_.bin_options.wnflag = bins_.has_wnflag ? bins_.wnflag : defaults.wnflag;
     std::sort(db_.skipped.begin(), db_.skipped.end());
     db_.skipped.erase(std::unique(db_.skipped.begin(), db_.skipped.end()), db_.skipped.end());
     return true;
 }
 
-// Adds the root (the top level of the top file), and the note of the
-// title line when the parser read line 1 by `TitleLine::Auto`.
+// Adds the root, and the note of the title line when the parser read line 1
+// by `TitleLine::Auto`.
 void Lowering::start_root(std::uint32_t top) {
     Def root;
     root.name = db_.names.intern("");
@@ -192,8 +186,7 @@ void Lowering::start_root(std::uint32_t top) {
     }
 }
 
-// Notes the lines after the `.end` line of the top file, which are not
-// read.
+// Notes the unread lines after the `.end` line of the top file
 void Lowering::report_after_end(std::uint32_t top) {
     const SourceFile& file = *deck_.files[top];
     if (!file.has_after_end || file.after_end.lines == 0) return;
@@ -206,7 +199,6 @@ void Lowering::report_after_end(std::uint32_t top) {
     report(Level::Info, "after_end", std::move(message), loc(top, file.after_end.line));
 }
 
-// Warns about each `.lib` override that matched no `.lib` call.
 void Lowering::report_unused_overrides(const LoadOptions& options) {
     for (std::size_t k = 0; k < options.lib_overrides.size(); ++k) {
         if (k < deck_.lib_override_matched.size() && deck_.lib_override_matched[k]) continue;
@@ -217,8 +209,8 @@ void Lowering::report_unused_overrides(const LoadOptions& options) {
     }
 }
 
-// The root of the instance paths: `options.top`, else the top level when
-// it has element lines of the first run.
+// `options.top`, else the top level when it has element lines of the first
+// run
 bool Lowering::choose_root(const LoadOptions& options, LoadError& error) {
     if (!options.has_top) {
         const std::vector<Element>& elements = db_.def(kRoot).elements;
@@ -248,11 +240,7 @@ bool Lowering::choose_root(const LoadOptions& options, LoadError& error) {
 
 // -------------------------------------------------------------- the walk
 
-// Lowers the statements of `scope` (a file, or a `.subckt` body).
-//
-// The statements between two lines that split them (an include line, an
-// `.if` line, an `.alter` line) are one run, lowered by `statements` with
-// the diagnostics of their lines.
+// Lowers a file or a `.subckt` body, one run of statements at a time
 void Lowering::scope(const Scope& scope, const Place& at) {
     const std::vector<Record>& order = scope.order;
     const std::vector<Diagnostic>& diagnostics = scope.diagnostics;
@@ -290,11 +278,9 @@ void Lowering::scope(const Scope& scope, const Place& at) {
     }
 }
 
-// Lowers the records [first, last) of `scope`, which no line splits, and
-// reports its diagnostics [first_diagnostic, last_diagnostic), all in the
-// order of the lines: the diagnostic of a line comes before its
-// statement, so the diagnostics of a file are in line order, and a name
-// gets the spelling of its first line.
+// Lowers records and reports diagnostics in line order, the diagnostic of a
+// line before its statement: diagnostics stay in line order, and a name gets
+// the spelling of its first line.
 void Lowering::statements(const Scope& scope, std::size_t first, std::size_t last,
                           std::size_t first_diagnostic, std::size_t last_diagnostic,
                           const Place& at) {
@@ -375,8 +361,8 @@ void Lowering::statement(const Scope& scope, Record record, const Place& at) {
     }
 }
 
-// Keeps the element lines that an error skipped (a line that starts with
-// a letter): their pins are not known.
+// Keeps the element lines (starting with a letter) that an error skipped:
+// their pins are not known.
 void Lowering::skipped_elements(const Scope& scope, std::size_t first, std::size_t last,
                                 const Place& at) {
     LineMemo lines;
@@ -389,9 +375,8 @@ void Lowering::skipped_elements(const Scope& scope, std::size_t first, std::size
     }
 }
 
-// Warns, at its first bad line, that `file` has bytes that are not UTF-8.
-// One warning for a file: a file read for two `.lib` sections gives one,
-// for the first section with such bytes.
+// Once per file, at its first bad line: a file read for two `.lib` sections
+// gives one warning.
 void Lowering::non_utf8(std::uint32_t file) {
     std::uint32_t line = deck_.files[file]->non_utf8_line;
     const string& path = db_.files[file].path;
@@ -404,7 +389,7 @@ void Lowering::non_utf8(std::uint32_t file) {
            loc(file, line));
 }
 
-// Starts an `.alter` block: the statements after its line belong to it.
+// The statements after the line belong to the block
 void Lowering::alter_block(const Alter& line, const Place& at) {
     LocIdx place = loc(at, line.pos.line);
     db_.alters.push_back(place);
@@ -416,9 +401,8 @@ void Lowering::alter_block(const Alter& line, const Place& at) {
            place);
 }
 
-// Reports an `.alter` line that an `.include` brings into the body of a
-// definition, once for a line. The line is ignored: the statements after
-// it stay in the run they are in.
+// An `.alter` line that an `.include` brings into a definition body:
+// reported once, then ignored.
 void Lowering::alter_in_subckt(const Alter& line, const Place& at) {
     LocIdx place = loc(at, line.pos.line);
     if (std::find(alter_errors_.begin(), alter_errors_.end(), place) != alter_errors_.end()) {
@@ -432,8 +416,8 @@ void Lowering::alter_in_subckt(const Alter& line, const Place& at) {
            place);
 }
 
-// The queries do not evaluate `.if` blocks: they read all the branches.
-// One warning for each block says so.
+// The queries read every branch of an `.if` block; one warning per block
+// says so.
 void Lowering::cond_line(const CondLine& line, const Place& at) {
     switch (line.kind) {
     case CondLine::Kind::If:
@@ -480,8 +464,6 @@ void Lowering::end_in_include(std::uint32_t line, const Place& at) {
 
 // ------------------------------------------------- `.subckt` and `.param`
 
-// Adds the definition `subckt` inside the definition of `at`, and lowers
-// its body.
 void Lowering::subckt(const Subckt& subckt, const Place& at) {
     string_view name_text = text(subckt.name, at);
     LocIdx place = loc(at, subckt.name.line);
@@ -534,16 +516,16 @@ void Lowering::subckt(const Subckt& subckt, const Place& at) {
     free_spare_room(db_.def(id));
 }
 
-// Records that `duplicate` has the name of `first`, in the same scope.
-// HSPICE rejects the deck, at the top level and inside a definition. The
-// message names the two include lines when one definition is read twice.
+// `duplicate` has the name of `first` in the same scope. The message names
+// the two include lines when one definition is read twice.
 void Lowering::duplicate_subckt(DefId duplicate, DefId first, DefId parent) {
     LocIdx place = db_.def(duplicate).loc;
     db_.def(duplicate).dup_of = first;
     Def& f = db_.def(first);
     if (!f.has_dup) f.first_dup = place;
     f.has_dup = true;
-    string what = twice_or_first(f.loc, place, def_sites_[first.index], def_sites_[duplicate.index]);
+    string what =
+        twice_or_first(f.loc, place, def_sites_[first.index], def_sites_[duplicate.index]);
     string message = "duplicated subckt definition `" + def_name(db_, duplicate) + "` (" + what +
                      "): HSPICE rejects this deck";
     if (parent == kRoot) {
@@ -562,7 +544,7 @@ void Lowering::param(const KeyValue& param, const Place& at) {
     def(at).params.push_back(p);
 }
 
-// Keeps a `.global` node of the first run.
+// Of the first run only
 void Lowering::global(Span name, const Place& at) {
     if (alter_ != 0) return;
     Sym sym = intern(name, at);

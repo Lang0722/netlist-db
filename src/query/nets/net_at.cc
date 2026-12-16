@@ -19,15 +19,14 @@ void add(std::vector<string>& caveats, std::vector<string> more) {
     for (string& caveat : more) caveats.push_back(std::move(caveat));
 }
 
-// The notes of the pin roles of an answer: its X lines with no port names
+// X lines whose pins have no port names
 struct PinNotes {
     Capped unbound{"`X` line"};  // no visible definition
     Capped mismatch{"`X` line"}; // a node count that is not the port count
 };
 
-// The role of the pin `pin` of `def`, whose X lines bind in `scope`. An X
-// line with no visible definition, or with a node count that is not the
-// port count, has no port names: `n1`, `n2`, ... and a note in `notes`.
+// An X line with no visible definition, or with a node count that is not
+// the port count, gives `n1`, `n2`, ... and a note in `notes`.
 string pin_role_in(const Database& db, const Def& def, const BindScope& scope, NetPin pin,
                    PinNotes& notes) {
     const Element& e = def.elements[pin.elem];
@@ -53,23 +52,19 @@ string pin_role_in(const Database& db, const Def& def, const BindScope& scope, N
     return role_name(db, role, nullptr);
 }
 
-// A pin of the physical view: of an element of the model, or of a
-// parasitic line (its index in `FoundNet::parasitic`)
+// A pin of the physical view: of an element, or of a parasitic line
 struct MergedPin {
     bool is_parasitic = false;
     NetPin device;
-    std::size_t parasitic = 0;
+    std::size_t parasitic = 0; // in `FoundNet::parasitic`
 };
 
-// The device pins `pins` and the parasitic pins `parasitic` of `def` in
-// the order of the lines (the order of its elements before the load left
-// the parasitic lines out)
+// In line order, as before the load left the parasitic lines out
 std::vector<MergedPin> merged_pins(const Database& db, DefId def, View<NetPin> pins,
                                    const std::vector<dspf::ParasiticPin>& parasitic) {
     const Def& d = db.def(def);
     const dspf::IncludedDspf* dspf = dspf::included_dspf(db, def);
-    // the line of each element in the DSPF (an element of another file
-    // takes the line of the one before it)
+    // in the DSPF (an element of another file takes the line before it)
     std::vector<std::uint32_t> line_of;
     line_of.reserve(d.elements.size());
     std::uint32_t last = 0;
@@ -90,8 +85,6 @@ std::vector<MergedPin> merged_pins(const Database& db, DefId def, View<NetPin> p
     return merged;
 }
 
-// The pin `pin` of `def`, whose X lines bind in `scope`, as an answer
-// lists it; with its node in the physical view
 Conn device_conn(const Database& db, const BindScope& scope, NetPin pin, NetView view,
                  PinNotes& notes) {
     const Def& def = db.def(scope.def);
@@ -105,7 +98,6 @@ Conn device_conn(const Database& db, const BindScope& scope, NetPin pin, NetView
     return conn;
 }
 
-// The pin `pin` of a parasitic line, as an answer lists it
 Conn parasitic_conn(const dspf::ParasiticPin& pin) {
     Conn conn;
     conn.element = pin.element;
@@ -115,10 +107,8 @@ Conn parasitic_conn(const dspf::ParasiticPin& pin) {
     return conn;
 }
 
-// Sets `listed` to the page `page` of the pins of the net `found` of the
-// definition of `scope`, whose X lines bind in `scope`: the device pins,
-// and in the physical view the parasitic pins among them, in the order of
-// the lines. The notes of the pin roles go to `notes`.
+// The device pins, and in the physical view the parasitic pins among them,
+// in line order
 bool connections(const Database& db, const BindScope& scope, const FoundNet& found, NetView view,
                  const Page& page, PinNotes& notes, Paged<Conn>& listed, QueryError& error) {
     const View<NetPin> pins = found.pins.view();
@@ -141,9 +131,6 @@ bool connections(const Database& db, const BindScope& scope, const FoundNet& fou
     return true;
 }
 
-// The caveats of what the net `found` of `def` (asked as `asked`, shown
-// as `shown`) is: ground or a `.global` name, a node of parasitics only,
-// a port with such a name, a node of a DSPF net
 std::vector<string> net_caveats(const Database& db, const FoundNet& found, DefId def,
                                 std::string_view asked, const string& shown, NetView view) {
     std::vector<string> caveats;
@@ -175,10 +162,7 @@ std::vector<string> net_caveats(const Database& db, const FoundNet& found, DefId
     return caveats;
 }
 
-// The caveats of the net `found` of `def` (asked as `asked`, shown as
-// `shown`) that come from `.connect`: its joined nets, the DSPF blocks
-// that they join, and the statements of `.alter` blocks that name its
-// nodes. `sim_dspf`: a `.option sim_dspf` file gives the net parasitics.
+// `sim_dspf`: a `.option sim_dspf` file gives the net parasitics
 std::vector<string> connect_caveats(const Database& db, const FoundNet& found, DefId def,
                                     std::string_view asked, const string& shown, bool sim_dspf) {
     std::vector<string> caveats;
@@ -200,9 +184,7 @@ std::vector<string> connect_caveats(const Database& db, const FoundNet& found, D
     return caveats;
 }
 
-// Sets what makes the pin list of `info`, the pins `pins` of `def`, less
-// than complete: the elements of types with no reader among them, and the
-// lines of `def` that a load error skipped.
+// Elements with no reader among `pins`, and lines a load error skipped
 void set_incomplete(const Database& db, DefId def, View<NetPin> pins, NetInfo& info) {
     info.incomplete_due_to = unparsed_on(db, def, pins);
     const View<SkippedLine> skipped = skipped_in(db, def);
@@ -233,8 +215,8 @@ NetLookup net_at(const Database& db, std::string_view scope_path, std::string_vi
     const NetScope& here = chain.end();
     const DefId def = here.def();
     FoundNet found;
-    // (an error of a read of a DSPF is given as "no such net" too: the
-    // name is then tried as a full node name)
+    // (a DSPF read error is "no such net" too: the name is then tried as a
+    // full node name)
     if (!find_net(db, def, local, view, found, error)) return NetLookup::NoSuchNet;
 
     NetInfo& info = answer.info;

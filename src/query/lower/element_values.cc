@@ -1,8 +1,5 @@
-// The pins and the parameters of an element line, added to the lists of
-// its definition (`Def::pins`, `Def::element_params`): the value of an R,
-// C or L line, the values after the model name of a MOSFET, the values of
-// a source, the numbers that have a name by their place, and the
-// `key=value` words.
+// The pins and parameters of an element line, added to `Def::pins` and
+// `Def::element_params`.
 #include <algorithm>
 
 #include "element/shared.h"
@@ -15,8 +12,8 @@ namespace {
 
 using std::string_view;
 
-// The names of the values after the model name of a MOSFET line, in the
-// order of the line (golden `mos_positional`, `mos_positional_all`)
+// The values after a MOSFET model name, in order (golden `mos_positional`,
+// `mos_positional_all`)
 constexpr string_view kMosValues[] = {"l", "w", "ad", "as", "pd", "ps", "nrd", "nrs"};
 
 TextRef text_ref(std::uint32_t file, std::size_t start, std::size_t end) {
@@ -40,31 +37,27 @@ void Lowering::key_values(const std::vector<KeyValue>& params, const Place& at) 
     for (const KeyValue& param : params) add_key_value(param, at);
 }
 
-// The Sym of the built-in name `key`. When the deck writes `key` right
-// before the value token at `value_at` (`R=1k`, and also `DC 1` when
-// `need_equals` is false), that spelling is the spelling of the name.
+// The built-in name `key`, spelled as the deck writes it right before the
+// value at `value_at` (`R=1k`; also `DC 1` when `need_equals` is false)
 Sym Lowering::key_sym(string_view key, std::size_t value_at, bool need_equals, const Place& at) {
     string_view written = keyword_before(text(at), value_at, key, need_equals);
     return written.empty() ? db_.names.builtin(key) : db_.names.intern(written);
 }
 
-// The numbers after a model name or a value, each by its name of `names`
 void Lowering::positional(std::initializer_list<string_view> names,
                           const std::vector<TextValue>& values, const Place& at) {
     std::size_t count = std::min(names.size(), values.size());
     for (std::size_t k = 0; k < count; ++k) positional(names.begin()[k], values[k], at);
 }
 
-// The value `value` of the built-in name `name`. `OFF` or a lone `+` on a
-// MOSFET line takes a place and gives no value, and so does a parameter
-// between the values: its place holds an empty text.
+// `OFF` or a lone `+` on a MOSFET line takes a place and gives no value, and
+// so does a parameter between the values (an empty text).
 void Lowering::positional(string_view name, const TextValue& value, const Place& at) {
     if (value.text.len == 0 || gives_no_value(text(value.text, at))) return;
     token(db_.names.builtin(name), value, at);
 }
 
-// Adds the parameter `name` with the value `value`, with its token as
-// written.
+// Keeps the token as written
 void Lowering::token(Sym name, const TextValue& value, const Place& at) {
     if (!value.value.is_number()) {
         ParamDef p = value_param(name, value.value, value.text.line, false, 0, at);
@@ -82,19 +75,11 @@ void Lowering::token(Sym name, const TextValue& value, const Place& at) {
     def(at).element_params.push_back(p);
 }
 
-// The value of the R, C or L line `line`, as the parameter `key` (`r`,
-// `c` or `l`).
-//
-// The parser keeps the winning value only (a `key=` value wins over a
-// value after the nodes, and the last `key=` over the others), and of a
-// number not its text. So the text of a number is looked for here: after
-// the winning `key=`, else the token after the nodes (also before the
-// model name of an L line), else the token after the model name. Each can
-// be on a `+` line.
-//
-// The name keeps the first spelling of `key=` on the line (`R1 a b R=1k
-// r=2k` gives `R`), else the spelling right before the value, else the
-// built-in one.
+// The parser keeps only the winning value (the last `key=`, else the value
+// after the nodes), and not the text of a number. So the text is looked for
+// after the winning `key=`, else after the nodes, else after the model name.
+// The name keeps the first spelling of `key=` (`R1 a b R=1k r=2k` gives `R`),
+// else the spelling before the value, else the built-in one.
 void Lowering::rcl_value(const Passive& line, string_view key, const Place& at) {
     const Value& value = line.value;
     if (!value.is_set()) return;
@@ -105,7 +90,7 @@ void Lowering::rcl_value(const Passive& line, string_view key, const Place& at) 
     Keywords keys;
     bool has_keys = false;
     TextRange token;
-    bool found = false; // the text of a number
+    bool found = false; // the text of the number
     if (value.is_number()) {
         double number = value.as_number();
         has_keys = keywords(file_text, words_start, key, keys);
@@ -146,21 +131,15 @@ void Lowering::rcl_value(const Passive& line, string_view key, const Place& at) 
     def(at).element_params.push_back(p);
 }
 
-// The values of the MOSFET line `m`, in the order of the line: an empty
-// place stands for the next `key=value`.
-//
-// HSPICE assigns the plain numbers first and then the expressions, each
-// in the order of the line, and the last one stays. So a plain number
-// gives way to an expression of its name, and a later value of a name
-// replaces an earlier one (`finish_element`). With `.option wl`, the
-// first value is W and the second is L.
+// An empty place stands for the next `key=value`. HSPICE assigns plain
+// numbers first, then expressions, so a number gives way to an expression
+// of its name. With `.option wl`, the first value is W.
 void Lowering::mosfet_values(const Mosfet& m, const Place& at) {
     const std::size_t places = std::min(m.positional.size(), std::size(kMosValues));
     auto name_at = [&](std::size_t place) {
         return mos_.wl && place < 2 ? kMosValues[1 - place] : kMosValues[place];
     };
     auto key_of = [&](const KeyValue& param) { return text(param.key, at); };
-    // Whether the line gives `name` as an expression
     auto has_expr = [&](string_view name) {
         for (std::size_t place = 0; place < places; ++place) {
             const TextValue& value = m.positional[place];
@@ -189,9 +168,8 @@ void Lowering::mosfet_values(const Mosfet& m, const Place& at) {
     for (; next_param < m.params.size(); ++next_param) add_param(m.params[next_param]);
 }
 
-// The source of a V or I line: the DC value as `dc`, the function by its
-// name as written with its arguments as written, the AC magnitude and
-// phase as `ac` and `acphase`, then the parameters.
+// `dc`, the function by its name as written, `ac`, `acphase`, then the
+// parameters
 void Lowering::source_values(const Source& source, const Place& at) {
     if (source.dc.is_set()) {
         token(key_sym("dc", source.dc.text.start, false, at), source.dc, at);

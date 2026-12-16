@@ -21,7 +21,6 @@ Item param_item(const Database& db, const ParamDef& p) {
     return item;
 }
 
-// The parameter `p`, which has no value for the reason `why`
 Item failed_item(const Database& db, const ParamDef& p, string why) {
     Item item = param_item(db, p);
     item.source = Item::Source::Fail;
@@ -29,8 +28,7 @@ Item failed_item(const Database& db, const ParamDef& p, string why) {
     return item;
 }
 
-// An item with the built-in name `name` (in lower case) and the value
-// `number`, which the chain shows as `shown`
+// `name` in lower case; the chain shows `shown`
 Item builtin_item(const Database& db, string_view name, double number, string shown) {
     Item item;
     item.name = string(name);
@@ -57,7 +55,7 @@ Item rcl_item(RclItem read) {
     return item;
 }
 
-// The Sym of the built-in name `name`, or kNoSym
+// Or kNoSym
 Sym sym_of(const Database& db, string_view name) {
     Sym sym = kNoSym;
     db.names.find(name, sym);
@@ -103,7 +101,6 @@ bool is_source_function(const Database& db, const ParamDef& p) {
     return named && !written_with_key(db, p);
 }
 
-// The parameters of a V or I line
 std::vector<Item> source_items(const Database& db, View<ParamDef> params) {
     const Sym dc = sym_of(db, "dc");
     const Sym ac = sym_of(db, "ac");
@@ -151,8 +148,7 @@ std::vector<Item> source_items(const Database& db, View<ParamDef> params) {
                 builtin_item(db, "acphase", 0.0, "0 (no AC phase on the line: the default)"));
         }
     }
-    // the parts of a source have fixed names, whatever the deck spells
-    // (`DC 1`)
+    // fixed names, whatever the deck spells (`DC 1`)
     for (Item& item : items) {
         if (item.sym == kNoSym) continue;
         if (item.sym == dc) item.name = "dc";

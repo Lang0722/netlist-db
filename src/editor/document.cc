@@ -11,9 +11,9 @@ namespace spice::editor {
 
 namespace {
 
-// Adds the files that an include line asks for and that cannot be read:
-// each is a file with no text, which no level reads. An editor watches
-// them too, and reads the deck again when one of them appears.
+// The files that an include line asks for and that cannot be read, as
+// files with no text: an editor watches them, to read the deck again when
+// one appears.
 void add_missing_files(const Deck& deck, Document& document) {
     std::set<std::pair<std::string, std::string>> added;
     for (const IncludeResult& include : deck.includes) {
@@ -40,7 +40,7 @@ Document load(const Options& options) {
     read_names(deck, document);
     read_outline(deck, document);
     read_faults(deck, document);
-    // (the tables are made: the texts leave the tree, which ends here)
+    // The tables are made: the texts leave the tree, which ends here.
     for (std::size_t f = 0; f < deck.files.size(); ++f) {
         document.files[f].path = std::move(deck.files[f]->path);
         document.files[f].section = std::move(deck.files[f]->section);

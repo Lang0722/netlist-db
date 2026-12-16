@@ -15,7 +15,7 @@ struct CodeRange {
 
 #include "text/unicode_tables.inc"
 
-// Whether `c` is in one of `ranges`, which are sorted.
+// `ranges` are sorted
 template <std::size_t N>
 bool in_ranges(const CodeRange (&ranges)[N], char32_t c) {
     const CodeRange* end = std::end(ranges);
@@ -25,11 +25,10 @@ bool in_ranges(const CodeRange (&ranges)[N], char32_t c) {
     return it != std::begin(ranges) && c <= (it - 1)->last;
 }
 
-// One entry for each byte. The entries of the bytes from 0x80 (the parts
-// of a character that is not ASCII) are false.
+// One entry per byte; those from 0x80 are false
 using AsciiSet = std::array<bool, 256>;
 
-// The ASCII letters and digits, and the characters of `others`.
+// The ASCII letters and digits, and `others`
 constexpr AsciiSet ascii_set(std::string_view others) {
     AsciiSet set{};
     for (char c = '0'; c <= '9'; ++c) set[static_cast<unsigned char>(c)] = true;
@@ -47,8 +46,8 @@ constexpr AsciiSet kWordSet = ascii_set("_.$");
 
 bool is_ascii(char c) { return static_cast<unsigned char>(c) < 0x80; }
 
-// The length of the character at the start of `s` when it is in `set`, or,
-// from U+0080, a letter or a digit (or, with `unread`, an unread byte).
+// From U+0080 the class is the letters and digits, and with `unread` the
+// unread characters.
 std::size_t class_char_len(std::string_view s, const AsciiSet& set, bool unread) {
     if (s.empty()) return 0;
     if (is_ascii(s.front())) return set[static_cast<unsigned char>(s.front())] ? 1 : 0;
@@ -59,7 +58,7 @@ std::size_t class_char_len(std::string_view s, const AsciiSet& set, bool unread)
 std::size_t class_run_len(std::string_view s, const AsciiSet& set, bool unread) {
     std::size_t at = 0;
     for (;;) {
-        // (this loop reads almost every byte of a netlist: keep it small)
+        // This loop reads almost every byte of a netlist: keep it small.
         while (at < s.size() && set[static_cast<unsigned char>(s[at])]) ++at;
         if (at == s.size() || is_ascii(s[at])) return at;
         std::size_t len = class_char_len(s.substr(at), set, unread);
@@ -112,13 +111,13 @@ Char first_char(std::string_view s) {
                                       (byte(2) & 0x3F) << 6 | (byte(3) & 0x3F)),
                 4};
     }
-    // (not reached for valid UTF-8)
+    // Not reached for valid UTF-8
     return {0xFFFD, 1};
 }
 
 Char last_char(std::string_view s) {
     std::size_t start = s.size() - 1;
-    // (bytes 10xxxxxx go on a character)
+    // Bytes 10xxxxxx continue a character
     while (start > 0 && (static_cast<unsigned char>(s[start]) & 0xC0) == 0x80) --start;
     return first_char(s.substr(start));
 }

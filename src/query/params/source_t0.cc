@@ -20,15 +20,12 @@ using Words = std::vector<string_view>;
 
 Outcome no_value(string why) { return Outcome::failed(Fail::reason(std::move(why))); }
 
-// The value of the word `index` of `words`, a word of a source function,
-// at the level `level`
 Outcome word(Resolver& resolver, const Words& words, std::size_t index, std::size_t level) {
     if (index >= words.size()) return no_value("the function has too few arguments");
     return resolver.eval_word(words[index], level);
 }
 
-// offset + amplitude * sin(phase): the formula of SIN at t=0, also before
-// its delay (golden `src_sin_t0`)
+// offset + amplitude * sin(phase), also before the delay (golden `src_sin_t0`)
 Outcome sin_t0(Resolver& resolver, const Words& words, std::size_t level) {
     constexpr double kRadiansOfDegree = 3.14159265358979323846 / 180.0;
     const Outcome offset = word(resolver, words, 0, level);
@@ -42,9 +39,8 @@ Outcome sin_t0(Resolver& resolver, const Words& words, std::size_t level) {
     return Outcome::of(offset.number + amplitude.number * at_phase);
 }
 
-// The value of the PWL `values` (time, value, ...) at the time `t`: the
-// first value before the first time point, the last one after the last,
-// linear in between.
+// `values`: time, value, ... Constant before the first point and after the
+// last, linear in between.
 Outcome pwl_at(Resolver& resolver, const Words& values, double t, std::size_t level) {
     const std::size_t points = values.size() / 2;
     if (points == 0) return no_value("the PWL has no point");
@@ -68,8 +64,7 @@ Outcome pwl_at(Resolver& resolver, const Words& values, double t, std::size_t le
     return v0;
 }
 
-// The delay of a PWL: `TD=` among its arguments `words`, else the `TD=`
-// parameter `td` of the line, else 0
+// `TD=` among the arguments, else the `TD=` of the line, else 0
 Outcome pwl_delay(Resolver& resolver, const Words& words, const ParamDef* td, std::size_t level) {
     for (string_view argument : words) {
         const std::size_t eq = argument.find('=');

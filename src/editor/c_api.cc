@@ -1,9 +1,6 @@
-// The C header over the editor's view of a parse (spice/editor.h): the
-// tables of a document as pointers into it.
-//
-// No C++ exception leaves a function of the header: the engine throws
-// none itself, and one of the standard library (no memory left) gives a
-// null document.
+// The C header spice/editor.h: the tables of a document as pointers into
+// it. No exception leaves it: one of the standard library (no memory left)
+// gives a null document.
 #include "spice/editor.h"
 
 #include <exception>
@@ -22,7 +19,7 @@ using spice::editor::File;
 
 struct spice_document {
     Document document;
-    // The files and the faults of `document` as the header gives them
+    // The files and faults of `document` as the header gives them.
     std::vector<spice_document_file> files;
     std::vector<spice_fault> faults;
     spice_document_view view;
@@ -52,8 +49,7 @@ spice_document_file view_of_file(const File& file) {
     return view;
 }
 
-// Sets the views of `loaded` over its document, which does not change
-// from here on.
+// The document does not change from here on.
 void set_view(spice_document& loaded) {
     const Document& document = loaded.document;
     for (const File& file : document.files) loaded.files.push_back(view_of_file(file));

@@ -9,7 +9,7 @@ namespace {
 
 using std::string_view;
 
-// `name`, in lower case, is a name of the ground
+// `name` in lower case.
 bool is_ground(const std::string& name) {
     return name == "0" || name == "gnd" || name == "gnd!" || name == "ground";
 }
@@ -43,8 +43,7 @@ void Elaborator::enter(const ElementLine* line, const SubcktDef* def) {
     Frame frame;
     frame.instance = static_cast<InstanceId>(circuit_.instances.size());
     if (line == nullptr) {
-        // The level where the walk starts. The ports of a subckt there
-        // are nodes like the others.
+        // Where the walk starts: the ports of a subckt there are plain nodes.
         circuit_.instances.push_back(instance);
         frames_.push_back(std::move(frame));
         add_global_nodes();
@@ -79,7 +78,7 @@ void Elaborator::leave(const ElementLine*) {
 
 // ------------------------------------------------------------------- nodes
 
-// The nodes of the `.global` lines of the top level
+// From the `.global` lines of the top level.
 void Elaborator::add_global_nodes() {
     auto add = [&](const Level& level) {
         for (const Item<Span>& name : level.globals) {
@@ -93,11 +92,10 @@ void Elaborator::add_global_nodes() {
     for (const Level* branch : top().active.branches) add(*branch);
 }
 
-// The node that the level being read calls `name`
 NodeId Elaborator::node(string_view name) { return node_of(frames_.back(), name); }
 
-// The node that the level of `frame` calls `name`: the ground, a port or
-// a node that it has already, a global node, or else a new node inside
+// The ground, a port or known node of the level, a global node, or else a
+// new node inside.
 NodeId Elaborator::node_of(Frame& frame, string_view name) {
     lower_into(key_, name);
     if (is_ground(key_)) return kGround;
@@ -111,15 +109,14 @@ NodeId Elaborator::node_of(Frame& frame, string_view name) {
     return id;
 }
 
-// The port `port` of the new instance of `def` (its level is `frame`, its
-// line `line_name`) is the node `outer`
+// Joins the port `port` of the new instance (level `frame`) to `outer`.
 void Elaborator::join_port(Frame& frame, const SubcktDef& def, string_view port, NodeId outer,
                            string_view line_name) {
     lower_into(key_, port);
     if (!is_ground(key_)) {
         frame.nodes[key_] = outer;
     } else if (outer != kGround) {
-        // (inside the subckt, the name is the ground whatever the line gives)
+        // Inside the subckt the name is the ground, whatever the line gives.
         add_problem(false, line_name,
                     "the port " + quoted(port) + " of subckt " + quoted(def.name()) +
                         " is the ground: the node " + quoted(circuit_.node_name(outer)) +
@@ -127,8 +124,7 @@ void Elaborator::join_port(Frame& frame, const SubcktDef& def, string_view port,
     }
 }
 
-// Finds the voltage sources that control `device`, an F or H line of the
-// level of `frame`
+// The voltage sources that control an F or H line.
 void Elaborator::bind_sources(const Frame& frame, ControlledSourceDevice& device) {
     const ElementLine& line = *device.line;
     const ControlledSource& written = line.controlled_source();
@@ -143,7 +139,7 @@ void Elaborator::bind_sources(const Frame& frame, ControlledSourceDevice& device
     }
 }
 
-// Finds the two inductors of `device`, a K line of the level of `frame`
+// The two inductors of a K line.
 void Elaborator::bind_inductors(const Frame& frame, MutualInductorDevice& device) {
     const ElementLine& line = *device.line;
     auto find = [&](Span name_span, std::uint32_t& out) {
@@ -161,8 +157,7 @@ void Elaborator::bind_inductors(const Frame& frame, MutualInductorDevice& device
 
 // ---------------------------------------------------------------- problems
 
-// A problem of the line `name` of the level being read (`name` empty: of
-// the whole circuit)
+// `name` empty: a problem of the whole circuit.
 void Elaborator::add_problem(bool is_error, string_view name, std::string message) {
     ElabProblem problem;
     problem.is_error = is_error;
@@ -190,7 +185,6 @@ void Elaborator::warning(const ElementLine& line, std::string message) {
     add_problem(false, line.name(), std::move(message));
 }
 
-// A line that the walk cannot follow: an X line, or an `.if` block
 void Elaborator::problem(string_view name, string_view, SelectError error) {
     const char* left_out = ": its instance is left out";
     std::string message;
@@ -223,9 +217,8 @@ void Elaborator::problem(string_view name, string_view, SelectError error) {
 
 // ------------------------------------------------- values and parameters
 
-// The value of `value`, computed with the parameters of the level being
-// read. False, with an error of `line` that names the value `what`, when
-// it cannot be computed.
+// False, with an error of `line` that names `what`, when the value cannot
+// be computed.
 bool Elaborator::compute(const ElementLine& line, ValueRef value, string_view what, double& out) {
     EvalResult result = scope().eval(value);
     if (!result.ok) {
@@ -236,8 +229,7 @@ bool Elaborator::compute(const ElementLine& line, ValueRef value, string_view wh
     return true;
 }
 
-// The `m` of a line whose parameters are `params` (the last one), computed
-// in `scope`; 1 without one
+// The last `m` of `params`; 1 without one.
 double Elaborator::multiplier(const ElementLine& line, const std::vector<KeyValue>& params,
                               const ParamScope& scope) {
     double m = 1;
@@ -253,9 +245,8 @@ double Elaborator::multiplier(const ElementLine& line, const std::vector<KeyValu
     return m;
 }
 
-// Fills what every device has: the line and the instance of `device`, a
-// device of `line`; its parameters, which are the values placed since the
-// last device and then `params`; and its multiplier.
+// Fills what every device has: its line, instance, multiplier and
+// parameters (the values placed since the last device, then `params`).
 void Elaborator::finish(Device& device, const ElementLine& line,
                         const std::vector<KeyValue>& params) {
     device.line = &line;
@@ -277,16 +268,13 @@ void Elaborator::finish(Device& device, const ElementLine& line,
 
 // ------------------------------------------------------------- model cards
 
-// Whether `name` is a model of the type `type` that the level being read
-// can see
 bool Elaborator::names_model(string_view name, ModelType type) {
     std::size_t level = 0;
     const Item<Model>* card = finder_.find(path(), name, level);
     return card != nullptr && (*card)->type == type;
 }
 
-// The ModelCard of the model `name` of `line`, which must be of the type
-// `type` or `other_type`. kNoId, with an error, without such a model.
+// kNoId, with an error, without a model `name` of `type` or `other_type`.
 ModelId Elaborator::model(const ElementLine& line, string_view name, ModelType type,
                           ModelType other_type) {
     std::size_t level = 0;
@@ -303,8 +291,6 @@ ModelId Elaborator::model(const ElementLine& line, string_view name, ModelType t
     return card_id(line, *card, level);
 }
 
-// The ModelCard of `card`, a card of the level `level` of the path, for a
-// device of `line`
 ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, std::size_t level) {
     auto known = cards_[level].find(&card);
     if (known != cards_[level].end()) return known->second;
@@ -326,7 +312,7 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
 
     ModelId id = kNoId;
     if (level == 0) {
-        // (a card of the top level has one set of values)
+        // A card of the top level has one set of values.
         id = static_cast<ModelId>(circuit_.models.size());
         circuit_.models.push_back(ModelCard{&card, params});
     } else {
@@ -336,11 +322,10 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
     return id;
 }
 
-// The ModelCard of `card` with the values `params`, the last ones of
-// Circuit::params: one that has the same values already (then `params`
-// are taken away), or a new one
+// `params` are the last ones of Circuit::params. A card with the same values
+// is reused (and `params` are taken away); else a new one is made.
 ModelId Elaborator::shared_card(const Item<Model>& card, Slice params) {
-    // A hash of the card and of its values (FNV-1a, one number at a time)
+    // FNV-1a of the card and its values, one number at a time.
     std::uint64_t hash = 14695981039346656037ull;
     auto mix = [&](std::uint64_t bits) { hash = (hash ^ bits) * 1099511628211ull; };
     mix(reinterpret_cast<std::uintptr_t>(&card));
@@ -353,7 +338,7 @@ ModelId Elaborator::shared_card(const Item<Model>& card, Slice params) {
         const Param* a = circuit_.begin(params);
         const Param* b = circuit_.begin(other.params);
         for (std::uint32_t k = 0; k < params.count; ++k) {
-            // (the same name: a parameter that failed is in neither list)
+            // The same name: a parameter that failed is in neither list.
             if (a[k].name.data() != b[k].name.data()) return false;
             if (bits_of(a[k].value) != bits_of(b[k].value)) return false;
         }

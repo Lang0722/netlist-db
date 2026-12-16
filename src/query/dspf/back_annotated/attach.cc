@@ -23,23 +23,18 @@ namespace {
 using std::string;
 using std::string_view;
 
-// One `.option sim_dspf`: the file and the scope as written (no scope:
-// empty), and its line
 struct SimDspfOption {
     string file;
-    string scope;
+    string scope; // as written; empty: none
     LocIdx loc;
 };
 
-// The scopes of a `.option sim_dspf`, and the instance that the X lines
-// below them bind in: the instance of an instance path, else an instance
-// of the definition that sees the definitions it is written inside.
 struct Scoped {
     Target target;
-    BindScope bind;
+    BindScope bind; // where the X lines below the scope bind
 };
 
-// The items named `name` of the first run, in order
+// Of the first run, in order
 std::vector<const ParamDef*> options_named(const Database& db, string_view name) {
     std::vector<const ParamDef*> found;
     Sym sym;
@@ -50,7 +45,7 @@ std::vector<const ParamDef*> options_named(const Database& db, string_view name)
     return found;
 }
 
-// `.option sim_dspf_rail=on` (the last one of the first run)
+// The last `.option sim_dspf_rail` of the first run
 bool sim_dspf_rail(const Database& db) {
     const std::vector<const ParamDef*> items = options_named(db, "sim_dspf_rail");
     if (items.empty()) return false;
@@ -68,7 +63,6 @@ bool sim_dspf_rail(const Database& db) {
     return false;
 }
 
-// Each `.option sim_dspf` of the first run that names a file
 std::vector<SimDspfOption> sim_dspf_options(const Database& db) {
     std::vector<SimDspfOption> options;
     for (const ParamDef* p : options_named(db, "sim_dspf")) {
@@ -91,17 +85,14 @@ std::vector<SimDspfOption> sim_dspf_options(const Database& db) {
     return options;
 }
 
-// The scope of an instance of `def` that sees the definitions that `def`
-// is written inside
+// An instance of `def` that sees the definitions `def` is written inside
 BindScope definition_scope(const Database& db, DefId def) {
     return BindScope{def, root_context(db, def)};
 }
 
-// The instance that the scope `scope` of a `.option sim_dspf` names: its
-// path as written (`/` or `.` between the names), else, for one name, the
-// instance whose name is that name with an `X` in front. HSPICE reads the
-// scope `top` as the instance `xtop` when there is one, also when `top`
-// is a subckt (kit `scripts/hspice_kit/dspf_hier`: `hier_scope_twice`,
+// The path as written (`/` or `.` between names), else, for one name, with
+// an `X` in front: HSPICE reads `top` as `xtop` when there is one, also when
+// `top` is a subckt (kit `dspf_hier`: `hier_scope_twice`,
 // `hier_scope_x_dropped`).
 bool instance_scope(const Database& db, string_view scope, Scoped& scoped) {
     string path = ascii_lower(scope);
@@ -122,9 +113,8 @@ bool instance_scope(const Database& db, string_view scope, Scoped& scoped) {
     return false;
 }
 
-// The scopes that the scope `scope` of a `.option sim_dspf` names: the
-// root with no scope, else an instance path, else a definition. False
-// when it names neither.
+// No scope: the root; else an instance path, else a definition. False when
+// it names neither.
 bool sim_dspf_target(const Database& db, string_view scope, Scoped& scoped) {
     if (scope.empty()) {
         const DefId root = db.root.kind == Root::Kind::Subckt ? db.root.subckt : kRoot;
@@ -140,11 +130,9 @@ bool sim_dspf_target(const Database& db, string_view scope, Scoped& scoped) {
     return true;
 }
 
-// The sink of a back-annotated file: the blocks, with their `*|I` records
-// resolved as they come
+// Keeps the blocks, resolving their `*|I` records as they come
 class BackAnnotSink : public Sink {
   public:
-    // A sink for a file of `blocks` blocks
     BackAnnotSink(Resolver& resolver, std::size_t blocks) : resolver_(resolver) {
         nets.reserve(blocks);
     }
@@ -164,7 +152,6 @@ class BackAnnotSink : public Sink {
     Resolver& resolver_;
 };
 
-// Whether the file `path` can be opened to read it
 bool can_open(const string& path) {
     std::FILE* file = std::fopen(path.c_str(), "rb");
     if (file == nullptr) return false;
@@ -172,11 +159,8 @@ bool can_open(const string& path) {
     return true;
 }
 
-// Sets `dspf` to the back-annotated file at `path` (as the load found it:
-// `stamp`) of `option`, whose scope is `scoped`: reads its facts, matches
-// each `*|NET` name to a net of the scope (as written, else as a path
-// below the scope), then reads its blocks, matching each `*|I` record to
-// a pin. The diagnostics of the names that do not fit go to `diags`.
+// Reads the facts and matches each `*|NET` name to the scope, then reads the
+// blocks, matching each `*|I` record to a pin.
 bool back_annotate(const Database& db, const SimDspfOption& option, const Scoped& scoped,
                    const string& path, const Stamp& stamp, bool rail, BackAnnotatedDspf& dspf,
                    std::vector<Diag>& diags, ReadError& error) {
@@ -201,8 +185,7 @@ bool back_annotate(const Database& db, const SimDspfOption& option, const Scoped
         error.message = lines.error();
         return false;
     }
-    // the second pass read the blocks that the first one named: the keys
-    // of the first go with them
+    // the keys of the first pass go to the blocks of the second: same file
     if (!stamp.check(path, error)) return false;
     if (sink.nets.size() != keys.size()) {
         error.changed = true;
@@ -255,7 +238,7 @@ void attach_sim_dspf(Database& db, std::vector<Diag>& diags) {
         std::vector<Diag> found;
         ReadError error;
         if (!back_annotate(db, option, scoped, path, stamp, rail, dspf, found, error)) {
-            // (the diagnostics of the names come once the file is read)
+            // the diagnostics of the names come only once the file is read
             diags.push_back(read_failed(option.file, error, option.loc));
             continue;
         }

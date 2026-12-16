@@ -6,11 +6,11 @@ namespace spice::query {
 
 namespace {
 
-// A definition with at least this many `.param` functions gets an index
-// of them by name at the first lookup in a call.
+// A definition with at least this many `.param` functions gets an index of
+// them at the first lookup in a call.
 constexpr std::size_t kShortFuncs = 16;
 
-// The linear scans of a long list before it gets an index
+// Linear scans of a long list before it gets an index
 constexpr std::uint32_t kScans = 16;
 
 template <class T>
@@ -42,9 +42,7 @@ Listed ListIndex::override_of(DefId holder, std::uint32_t elem, Sym name) {
     return last_of({List::Kind::Overrides, holder, elem}, def.params_of(def.elements[elem]), name);
 }
 
-// The last item of the first run named `name` of `list` (the list `key`),
-// with its place: a linear scan, or, for a long list scanned kScans times
-// in this call, an index.
+// The last item of the first run named `name`
 Listed ListIndex::last_of(List key, View<ParamDef> list, Sym name) {
     auto found = [&](std::size_t i) {
         return Listed{DefAt{key, static_cast<std::uint32_t>(i)}, &list[i]};
@@ -60,7 +58,7 @@ Listed ListIndex::last_of(List key, View<ParamDef> list, Sym name) {
     Scan& entry = scans_[key];
     if (!entry.indexed) {
         if (++entry.scans <= kScans) return scan();
-        // later items replace earlier ones: the last one wins
+        // later items replace earlier ones
         budget_.step(list.size());
         for (std::size_t i = 0; i < list.size(); ++i) {
             if (list[i].alter == 0) entry.last[list[i].name.index] = static_cast<std::uint32_t>(i);
@@ -103,7 +101,6 @@ std::vector<const FuncDef*> ListIndex::func_alters(DefId def, Sym name) {
     return entry == by_name.end() ? alters : entry->second.alters;
 }
 
-// The `.param` functions of `def` by name, indexed at the first use
 const ListIndex::FuncsByName& ListIndex::funcs_by_name(DefId def) {
     auto [entry, is_new] = funcs_.try_emplace(def.index);
     if (is_new) {
@@ -128,10 +125,9 @@ std::uint32_t ListIndex::definers(Sym name) {
     return set == definers_.end() ? 0 : set->second;
 }
 
-// The sets of all the function names, built at the first use in a call
 void ListIndex::build_definers() {
     has_definers_ = true;
-    std::map<std::uint32_t, std::vector<DefId>> by_name; // function name -> its definitions
+    std::map<std::uint32_t, std::vector<DefId>> by_name;
     for (std::uint32_t d = kRoot.index + 1; d < db_.defs.size(); ++d) {
         const std::vector<FuncDef>& funcs = db_.defs[d].funcs;
         budget_.step(funcs.size());

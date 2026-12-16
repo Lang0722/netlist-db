@@ -11,10 +11,9 @@ namespace {
 
 using std::string_view;
 
-// Moves over a `.lib <section>` definition: up to and with the `.endl`
-// keyword of the first later line whose first word (after spaces) is
-// `.endl`, in any letter case. An `.endl` in a comment or in a longer word
-// (`.endlx`) does not end the section.
+// Up to and with the `.endl` keyword of the first later line that starts
+// (after spaces) with `.endl` in any letter case. An `.endl` in a comment or
+// a longer word (`.endlx`) does not end the section.
 bool skip_to_endl(Cursor& c) {
     std::size_t line = first_later_line(c.rest, [](string_view text) {
         return starts_with_ignore_case(text, ".endl") && key_char_len(text.substr(5)) == 0;
@@ -29,8 +28,8 @@ bool skip_to_endl(Cursor& c) {
 } // namespace
 
 bool read_lib_line(Cursor& c, LibLine& line) {
-    // A call: a file and a section. (`.lib "file"tt` needs no space after
-    // the quote.)
+    // A call: a file and a section (`.lib "file"tt` needs no space after
+    // the quote)
     Cursor at = c;
     Span file;
     Span section;
@@ -44,7 +43,7 @@ bool read_lib_line(Cursor& c, LibLine& line) {
             return true;
         }
     }
-    // A definition: skipped to its `.endl`, with the name after it
+    // A definition: skipped to its `.endl` and the name after it
     at = c;
     if (!skip_to_endl(at)) return false;
     Cursor name = at;

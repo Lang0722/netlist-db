@@ -37,15 +37,14 @@ bool Evaluation::stop(Stop::Kind kind, const std::string& name, std::size_t heig
     return false;
 }
 
-// An error that a definition holds. A parameter set to the error Recursive
-// (with ParamScope::set) reads as the loop that the error names.
+// An error that a definition holds. A Recursive error (set with
+// ParamScope::set) reads as the loop that it names.
 bool Evaluation::stop_on(const EvalError& error) {
     if (error.kind == EvalError::Kind::Recursive) return stop(Stop::Kind::Loop, error.name);
     return fail(error);
 }
 
-// Whether the evaluation stopped on a loop of `key`. A call too deep of a
-// function with the name of `key` counts as a loop of it.
+// A call too deep of a function named `key` counts as a loop of `key`.
 bool Evaluation::stopped_in_loop_of(const std::string& key) const {
     return (stop_.kind == Stop::Kind::Loop || stop_.kind == Stop::Kind::CallTooDeep) &&
            stop_.name == key;
@@ -77,8 +76,7 @@ EvalResult Evaluation::raw_text(const ScopeData& level, std::string_view expr) {
     return outermost(level, [&](double& out) { return eval_tree(level, *tree, Frame{}, out); });
 }
 
-// The result of `compute`. A chain that is too long for the stack is
-// computed from its far end (see `settle`), then `compute` runs again.
+// Runs `compute` again after each `settle` of a restart.
 template <class Compute>
 EvalResult Evaluation::outermost(const ScopeData& level, Compute compute) {
     for (;;) {
@@ -102,11 +100,9 @@ EvalResult Evaluation::outermost(const ScopeData& level, Compute compute) {
     }
 }
 
-// Computes the parameter `far` at the level of height `height` (`level` or
-// one above it), and the ones it leads to. The first value comes with an
-// empty stack, and its level keeps it. So the next evaluation of `far` gets
-// further. False with `error`: a name that comes again in a chain too long
-// for the stack, or a loop.
+// Computes `far` at the level of height `height` (`level` or above), and
+// the names it leads to, each with an empty stack. False with `error` on a
+// loop.
 bool Evaluation::settle(const ScopeData& level, std::string far, std::size_t height,
                         EvalError& error) {
     struct Pending {
@@ -120,15 +116,15 @@ bool Evaluation::settle(const ScopeData& level, std::string far, std::size_t hei
         while (holder->height > pending.back().height) holder = holder->parent;
         double value = 0;
         if (follow(*holder, pending.back().name, value) || stop_.kind == Stop::Kind::Fail) {
-            pending.pop_back(); // (its level keeps the value, or the error)
+            pending.pop_back(); // its level keeps the value or the error
             continue;
         }
         error.kind = EvalError::Kind::Recursive;
         error.name = stop_.name;
-        // (a level does not keep a loop, so this name would come again)
+        // A level does not keep a loop, so this name would come again.
         if (stop_.kind != Stop::Kind::Restart) return false;
         for (const Pending& p : pending) {
-            // (a name comes again only in a loop)
+            // A name comes again only in a loop.
             if (p.name == stop_.name && p.height == stop_.height) return false;
         }
         pending.push_back(Pending{stop_.name, stop_.height});
@@ -138,8 +134,7 @@ bool Evaluation::settle(const ScopeData& level, std::string far, std::size_t hei
 
 // ------------------------------------------------------------ parameters
 
-// The value of the parameter `key`, read at `level`. `written` is the name
-// as its reader wrote it.
+// `written` is the name as its reader wrote it, for the message.
 bool Evaluation::read(const ScopeData& level, const std::string& key, std::string_view written,
                       double& out) {
     Binding found = find_param(level, key);
@@ -148,8 +143,7 @@ bool Evaluation::read(const ScopeData& level, const std::string& key, std::strin
             out = kPi;
             return true;
         }
-        // Variables of a simulation: they read 0 in a value, and a
-        // condition cannot read them.
+        // Variables of a simulation: 0 in a value, an error in a condition.
         if (key == "time" || key == "hertz") {
             if (mode_ == Mode::Condition) return fail(EvalError::Kind::NotStatic, key);
             out = 0;
@@ -159,7 +153,7 @@ bool Evaluation::read(const ScopeData& level, const std::string& key, std::strin
     }
     level.session->note_read(key, found.levels_above);
     if (!level.active.empty() && *level.active.back() == key) {
-        // A text that reads its own name: the name at the level above.
+        // A text that reads its own name takes the name at the level above.
         Binding above;
         if (level.parent != nullptr) above = find_param(*level.parent, key);
         if (above.level == nullptr) return stop(Stop::Kind::Loop, key);
@@ -169,7 +163,7 @@ bool Evaluation::read(const ScopeData& level, const std::string& key, std::strin
     return follow(*found.level, key, out);
 }
 
-// The value of `key`, which `level` defines.
+// The value of `key`, which `level` defines. A passed value beats the `.param`.
 bool Evaluation::follow(const ScopeData& level, const std::string& key, double& out) {
     if (key == "temper" && mode_ == Mode::Condition) {
         return fail(EvalError::Kind::NotStatic, "temper");
@@ -196,7 +190,7 @@ bool Evaluation::follow(const ScopeData& level, const std::string& key, double& 
     bool ok = value_of(level, def->second, out);
     --depth_;
     level.active.pop_back();
-    // A value passed whose text leads back to it: as a whole, above.
+    // A passed value whose text leads back to it is evaluated above, as a whole.
     if (!ok && passed != nullptr && level.parent != nullptr && stopped_in_loop_of(key)) {
         ok = value_of(*level.parent, passed->second, out);
         if (!ok && stop_.kind != Stop::Kind::Restart) stop(Stop::Kind::Loop, key);
@@ -209,7 +203,6 @@ bool Evaluation::follow(const ScopeData& level, const std::string& key, double& 
     return ok;
 }
 
-// The value of a definition, evaluated at `level`.
 bool Evaluation::value_of(const ScopeData& level, const Def& def, double& out) {
     switch (def.kind) {
     case Def::Kind::Number:
@@ -223,7 +216,6 @@ bool Evaluation::value_of(const ScopeData& level, const Def& def, double& out) {
     return false;
 }
 
-// The value of the expression `expr` at `level`: a finite number.
 bool Evaluation::eval_text(const ScopeData& level, std::string_view expr, double& out) {
     EvalError error;
     const Expr* tree = level.session->parse(expr, error);
@@ -242,15 +234,13 @@ bool Evaluation::eval_tree(const ScopeData& level, const Expr& expr, const Frame
         return true;
     }
     if (expr.kind == Expr::Kind::Name) return eval_name(level, expr.name, frame, out);
-    // (an expression that holds other expressions counts in the depth)
     ++depth_;
     bool ok = eval_compound(level, expr, frame, out);
     --depth_;
     return ok;
 }
 
-// The name `name`: an argument of the function being evaluated, else a
-// parameter.
+// An argument of the function being evaluated, else a parameter.
 bool Evaluation::eval_name(const ScopeData& level, const std::string& name, const Frame& frame,
                            double& out) {
     if (frame.function != nullptr) {
@@ -265,7 +255,6 @@ bool Evaluation::eval_name(const ScopeData& level, const std::string& name, cons
     return read(level, name, name, out);
 }
 
-// An expression that holds other expressions
 bool Evaluation::eval_compound(const ScopeData& level, const Expr& expr, const Frame& frame,
                                double& out) {
     switch (expr.kind) {
@@ -275,7 +264,7 @@ bool Evaluation::eval_compound(const ScopeData& level, const Expr& expr, const F
         return true;
     case Expr::Kind::Not:
         if (!eval_tree(level, expr.parts[0], frame, out)) return false;
-        // (`!` is exact, also in a value: only 0 is false)
+        // `!` is exact, also in a value: only 0 is false.
         out = (out == 0.0) ? 1.0 : 0.0;
         return true;
     case Expr::Kind::Choice: {
@@ -289,13 +278,12 @@ bool Evaluation::eval_compound(const ScopeData& level, const Expr& expr, const F
         return call(level, expr, frame, out);
     case Expr::Kind::Number:
     case Expr::Kind::Name:
-        break; // (not compound: see `eval_tree`)
+        break; // handled by `eval_tree`
     }
     return false;
 }
 
-// The operands of `chain` with its operators, from left to right. `&&` and
-// `||` read their right side only when it decides.
+// From left to right. `&&` and `||` read their right side only when it decides.
 bool Evaluation::eval_chain(const ScopeData& level, const Expr& chain, const Frame& frame,
                             double& out) {
     double x = 0;
@@ -325,8 +313,8 @@ bool Evaluation::eval_args(const ScopeData& level, const Expr& call, const Frame
     return true;
 }
 
-// The call `name(args)`. A function defined with `.param` hides a built-in
-// one of the same name, also a statistical one.
+// A `.param` function hides a built-in one of its name, also a statistical
+// one (golden `stat_user_func`).
 bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& frame,
                       double& out) {
     const std::string& name = call.name;
@@ -335,7 +323,7 @@ bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& fra
     const Function* function = find_function(level, name, holder);
     if (function != nullptr) return call_user(level, call, *holder, *function, frame, out);
     if (is_statistical(name)) {
-        // the nominal value: the first argument
+        // The nominal value: the first argument.
         if (!call.parts.empty()) return eval_tree(level, call.parts[0], frame, out);
         return fail(wrong_count(name, "2 or more", 0));
     }
@@ -348,17 +336,15 @@ bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& fra
     return true;
 }
 
-// The call of `function`, which the level `holder` defines with `.param`.
-// The names and the calls of its body are read at `holder`. The result is
-// kept until the end of this evaluation: the values of the parameters do
-// not change meanwhile, so the same call gives the same result.
+// A `.param` function of `holder`: its body reads names and calls at
+// `holder`. The result is kept for this evaluation (see Call).
 bool Evaluation::call_user(const ScopeData& level, const Expr& call, const ScopeData& holder,
                            const Function& function, const Frame& frame, double& out) {
     if (function.args.size() != call.parts.size()) {
         return fail(wrong_count(call.name, "as many", call.parts.size()));
     }
-    // (twice the depth: a chain of parameters stops first, at a name that
-    // can be settled)
+    // Twice the depth, so that a chain of parameters stops first, at a name
+    // that `settle` can compute.
     if (frame.call_depth > kMaxCallDepth || depth_ > 2 * kMaxEvalDepth) {
         return stop(Stop::Kind::CallTooDeep, call.name);
     }
@@ -376,7 +362,7 @@ bool Evaluation::call_user(const ScopeData& level, const Expr& call, const Scope
 
     Frame inner{&function, values.data(), frame.call_depth + 1};
     bool ok = call_body(holder, function.body, inner, out);
-    // (a loop and the depth depend on the calls above this one: not kept)
+    // A loop or a call too deep depends on the calls above: not kept.
     if (ok) {
         calls_.emplace(std::move(key), EvalResult::of(out));
     } else if (stop_.kind == Stop::Kind::Fail) {
@@ -385,8 +371,7 @@ bool Evaluation::call_user(const ScopeData& level, const Expr& call, const Scope
     return ok;
 }
 
-// The value of `body`, the body of the function of `frame`, at the level
-// `holder` that defines the function.
+// The body of the function of `frame`, at `holder`, which defines it.
 bool Evaluation::call_body(const ScopeData& holder, const Def& body, const Frame& frame,
                            double& out) {
     switch (body.kind) {

@@ -1,18 +1,7 @@
-// Which model HSPICE uses for each MOSFET of a netlist.
-//
-//     spice::Netlist netlist = spice::build_netlist(deck);
-//     spice::for_each_mosfet_model(netlist, "", [](const spice::MosfetRow& row) { ... });
-//
-// A MOSFET line names a model. HSPICE uses the model of that very name, or,
-// in a binned library, the bin `name.N` whose ranges (LMIN, LMAX, WMIN,
-// WMAX) hold the length and the width of the transistor. Both are looked
-// up from the level of the line up to the top level. The length and the
-// width come from the line, with the parameters of every subckt instance
-// above it.
-//
-// This part follows the rules measured on HSPICE P-2019.06 for the lines it
-// reads. It will be reworked when the simulator behind this front end
-// exists: keep its users few.
+// Which model HSPICE uses for each MOSFET of a netlist: the model of that
+// name, or the bin `name.N` whose LMIN..LMAX and WMIN..WMAX hold the
+// transistor's L and W, looked up from the line's level to the top. To be
+// reworked once a simulator exists: keep its users few.
 #pragma once
 
 #include <cstddef>
@@ -41,8 +30,7 @@ struct SelectError {
         TooManyNodes,   // more than 7 nodes before the model name
         DigitFifthWord, // a word that starts with a digit in the place of the model name
         BadSize,        // L or M not positive, W or NF negative
-        // The kinds below do not concern one MOSFET, but a line that holds
-        // an unknown number of them (see `is_mosfet`).
+        // About a line that holds an unknown number of MOSFETs (`is_mosfet`)
         NoSubckt,  // an X line with no definition of its subckt
         NodeCount, // an X line whose node count is not that of the subckt
         Recursive, // an X line inside the definition that it calls
@@ -63,17 +51,15 @@ struct SelectError {
 
     // Whether this error stands for one MOSFET
     bool is_mosfet() const;
-    // One sentence for a person
     std::string message() const;
 };
 
-// The model chosen for a MOSFET
 struct Selection {
     const Item<Model>* model = nullptr;
-    // The level that defines it: its place in the instance path of the
-    // MOSFET (0: the top level). Its parameters are computed there.
+    // The level that defines it, as a depth in the MOSFET's instance path
+    // (0: the top level); its parameters are computed there
     std::size_t level = 0;
-    // The length and the width it was chosen for (after `.option scale`)
+    // The length and width it was chosen for (after `.option scale`)
     double l = 0;
     double w = 0;
     double nf = 1; // the number of fingers (`NF`, 1 if not given)
@@ -84,8 +70,7 @@ struct Selection {
 // A MOSFET of the circuit with the model chosen for it; or a line that
 // hides MOSFETs, with its error (see SelectError::is_mosfet)
 struct MosfetRow {
-    // The path of the instance: the subckt instances above it, then its own
-    // name (`Xinv.Mn`). The row of an `.if` block is named `if`.
+    // `Xinv.Mn`; `if` for the row of an `.if` block
     std::string path;
     // The model name on the line; for an X line, the subckt name
     std::string_view model_name;
@@ -94,13 +79,9 @@ struct MosfetRow {
     SelectError error;   // when not `ok`
 };
 
-// Calls `row` with each MOSFET of the circuit, in netlist order: those of
-// the top level and of the subckt instances under it. With `subckt` not
-// empty: those of an instance of that subckt (of the top level) with its
-// default parameters; false when there is no such subckt.
-//
-// `far_reads`, when not null, gets the reads where HSPICE can use another
-// value (see FarRead).
+// Calls `row` with each MOSFET of the circuit in netlist order. With `subckt`
+// not empty: those of one instance of that top-level subckt with its default
+// parameters; false when there is no such subckt. `far_reads` may be null.
 bool for_each_mosfet_model(const Netlist& netlist, std::string_view subckt,
                            const std::function<void(const MosfetRow&)>& row,
                            std::vector<FarRead>* far_reads = nullptr);
@@ -122,14 +103,12 @@ struct ModelUsage {
     std::vector<FarRead> far_reads;
 };
 
-// Counts the rows of `for_each_mosfet_model`, without reading every
-// instance: one whose counts follow from an instance read before takes
-// them from it (src/models/usage.cc). So the time grows with the size of
-// the netlist, not with the number of transistors of the hierarchy.
+// Counts the rows of `for_each_mosfet_model` in time that grows with the size
+// of the netlist, not of the expanded hierarchy: an instance whose counts
+// follow from one read before reuses them.
 bool model_usage(const Netlist& netlist, std::string_view subckt, ModelUsage& usage);
 
-// Whether the netlist only defines things: no element line at the top
-// level, also in no branch of an `.if` block
+// No element line at the top level, in any `.if` branch either
 bool is_library(const Level& top);
 
 } // namespace spice

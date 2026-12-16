@@ -1,9 +1,6 @@
-// The C header over the query engine (spice/query.h): each function
-// turns its arguments into those of the query, asks it, and gives the
-// JSON of the answer or of the error.
-//
-// No C++ exception leaves a function of the header: the engine throws
-// none itself, and one of the standard library (no memory left) becomes
+// The C API of the query engine (spice/query.h): each function asks one query
+// and gives the JSON of the answer or of the error. No exception leaves it: the
+// engine throws none, and one of the standard library (out of memory) becomes
 // the error `internal`.
 #include "spice/query.h"
 
@@ -44,17 +41,15 @@ Page page_of(spice_page page) {
     return asked;
 }
 
-// A copy of `json` for the caller, who frees it with `spice_free_text`;
-// null when there is no memory for it
+// Freed by the caller with `spice_free_text`; null when out of memory
 char* text_for_caller(const std::string& json) {
     char* text = static_cast<char*>(std::malloc(json.size() + 1));
     if (text != nullptr) std::memcpy(text, json.c_str(), json.size() + 1);
     return text;
 }
 
-// Asks one query: `ask(error, json)` sets the JSON of its answer and
-// returns true, or sets `error`. Sets `*answer` to the JSON of the answer
-// or of the error, and returns whether it is the answer.
+// `ask(error, json)` sets the answer's JSON and returns true, or sets `error`.
+// Sets `*answer` to the JSON of the answer or the error; true for the answer.
 template <class Ask>
 bool reply(char** answer, Ask ask) {
     std::string json;

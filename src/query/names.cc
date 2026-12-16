@@ -1,3 +1,4 @@
+// Name filters and "did you mean" suggestions.
 #include "query/names.h"
 
 #include <algorithm>
@@ -12,7 +13,7 @@ constexpr std::size_t kMaxSuggestions = 5;
 
 bool same_letter(char a, char b) { return ascii_lower(a) == ascii_lower(b); }
 
-// Whether `key` holds `wanted`, a name of 3 characters or more
+// `wanted` must have 3 characters or more.
 bool holds(std::string_view key, std::string_view wanted) {
     if (wanted.size() < 3) return false;
     return std::search(key.begin(), key.end(), wanted.begin(), wanted.end(), same_letter) !=
@@ -24,8 +25,8 @@ bool holds(std::string_view key, std::string_view wanted) {
 bool glob_matches(std::string_view pattern, std::string_view text) {
     std::size_t p = 0;
     std::size_t t = 0;
-    // The last `*`, and the place in `text` that it is tried at: when the
-    // rest does not match, the `*` takes one more character.
+    // The last `*` and where in `text` it is tried; on a mismatch it takes
+    // one more character.
     bool has_star = false;
     std::size_t star = 0;
     std::size_t star_text = 0;
@@ -49,8 +50,7 @@ bool glob_matches(std::string_view pattern, std::string_view text) {
 }
 
 std::size_t edit_distance(std::string_view a, std::string_view b) {
-    // `row[j]` is the distance of the part of `a` read so far and the
-    // first `j` characters of `b`.
+    // `row[j]`: distance of the part of `a` read so far to `b[0..j)`
     std::vector<std::size_t> row(b.size() + 1);
     for (std::size_t j = 0; j <= b.size(); ++j) row[j] = j;
     for (std::size_t i = 0; i < a.size(); ++i) {
@@ -69,11 +69,10 @@ std::size_t edit_distance(std::string_view a, std::string_view b) {
 
 namespace {
 
-// How far the name `key` is from `wanted`, for a suggestion: its distance
-// when that is at most `limit`; `limit + 1` for a name that only holds
-// `wanted`; `kNotClose` for any other name.
 constexpr std::size_t kNotClose = static_cast<std::size_t>(-1);
 
+// The edit distance when at most `limit`; `limit + 1` for a name that only
+// holds `wanted`; else `kNotClose`.
 std::size_t closeness(std::string_view wanted, std::size_t limit, std::string_view key) {
     const std::size_t longer = std::max(key.size(), wanted.size());
     const std::size_t shorter = std::min(key.size(), wanted.size());
@@ -84,7 +83,6 @@ std::size_t closeness(std::string_view wanted, std::size_t limit, std::string_vi
     return holds(key, wanted) ? limit + 1 : kNotClose;
 }
 
-// The most changes between a name and `wanted` for the two to be close
 std::size_t close_limit(std::string_view wanted) {
     return std::max<std::size_t>(wanted.size() / 3, 1);
 }
@@ -100,8 +98,7 @@ std::vector<std::string> suggest_names(std::string_view wanted,
                                        const std::vector<SuggestedName>& names) {
     wanted = trim_end(trim_start(wanted));
     const std::size_t limit = close_limit(wanted);
-    // (distance, name): a name that holds `wanted` comes after the close
-    // names.
+    // (distance, name): names that only hold `wanted` sort last.
     std::vector<std::pair<std::size_t, std::string>> close;
     for (const SuggestedName& name : names) {
         const std::size_t distance = closeness(wanted, limit, name.key);

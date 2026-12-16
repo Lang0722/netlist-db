@@ -27,15 +27,12 @@ struct Hit {
     const DspfBlocks* blocks = nullptr;
     std::uint32_t block = 0;
     Parasitics parasitics;
-    std::size_t owner = 0; // the level of the scope that owns the block
+    std::size_t owner = 0; // the level whose scope owns the block
     Via via = Via::Ports;
 };
 
-// Sets `hit` to the block of the net with the key `key` of the level
-// `level` of `levels` (which the ports joined the net asked to) at that
-// level: the block of its logical net in an included DSPF (as a query of
-// that level reads it), else the block of a back-annotated file for that
-// scope.
+// The block of the net at `level` itself: of its logical net in an included
+// DSPF, else of a back-annotated file for that scope.
 bool own_block(const Database& db, const std::vector<ChainLevel>& levels, std::size_t level,
                std::uint32_t key, Hit& hit) {
     const NetScope& at = levels[level].at;
@@ -56,15 +53,13 @@ bool own_block(const Database& db, const std::vector<ChainLevel>& levels, std::s
     return false;
 }
 
-// Sets `hit` to the block of the net with the key `key` of the level
-// `level` of `levels` that a back-annotated file names by its path below
-// a scope above it, the nearest scope first.
+// A block that a back-annotated file names by its path below a scope above
+// `level`, the nearest scope first.
 bool block_below_scopes(const Database& db, const std::vector<ChainLevel>& levels,
                         std::size_t level, std::uint32_t key, Via via, Hit& hit) {
     const string_view here = levels[level].at.path;
     for (std::size_t owner = level; owner-- > 0;) {
         const NetScope& at = levels[owner].at;
-        // the path of the level below the owner
         if (!at.path.empty() && here.size() <= at.path.size()) return false;
         const string_view below = at.path.empty() ? here : here.substr(at.path.size() + 1);
         for (const BackAnnotatedDspf& dspf : db.sim_dspf) {
@@ -78,10 +73,8 @@ bool block_below_scopes(const Database& db, const std::vector<ChainLevel>& level
     return false;
 }
 
-// The net keys, in the parent, of the nets that the net with the key
-// `key` of the instance `level` is joined to through its ports, in port
-// order: none when it is no port, ground or a `.global` name, or for a
-// port past the nodes of the X line.
+// The parent's nets that the ports join the net to, in port order: none for
+// ground, a `.global` name, or a port past the nodes of the X line.
 std::vector<std::uint32_t> ports_above(const Database& db, const ChainLevel& level,
                                        std::uint32_t key) {
     std::vector<std::uint32_t> keys;
@@ -96,7 +89,6 @@ std::vector<std::uint32_t> ports_above(const Database& db, const ChainLevel& lev
     return keys;
 }
 
-// The parasitics of `hit`, which say where the file has the net
 Parasitics hit_parasitics(const std::vector<ChainLevel>& levels, Hit& hit) {
     const DspfBlocks& blocks = *hit.blocks;
     const string& name = blocks.nets[hit.block].name;
@@ -130,7 +122,7 @@ bool parasitics_above(const Database& db, const std::vector<ChainLevel>& levels,
     for (std::size_t level = asked;; --level) {
         for (const std::uint32_t k : keys) {
             Hit hit;
-            // (the own block of the level asked is `net_parasitics`)
+            // the own block of the level asked is `net_parasitics`
             const Via via = level == asked ? Via::PathBelow : Via::Ports;
             if ((level != asked && own_block(db, levels, level, k, hit)) ||
                 block_below_scopes(db, levels, level, k, via, hit)) {

@@ -7,15 +7,13 @@ namespace spice::editor {
 
 namespace {
 
-// The most pins of an `X` line that have a site (the number of a pin has
-// 24 bits)
+// The pin number of a site has 24 bits.
 constexpr std::size_t kMaxPin = (std::size_t{1} << 24) - 1;
 
-// Whether a text that starts at `start` has a place in the tables of a
-// file, which keep offsets of 32 bits
+// The tables of a file keep offsets of 32 bits.
 bool fits(std::size_t start) { return start <= UINT32_MAX; }
 
-// The words that the sites of one element line share
+// The words that the sites of one element line share.
 struct Line {
     Span element;
     Span callee = Span::none(); // an `X` line: the subckt that it calls
@@ -71,15 +69,14 @@ class Names {
 
 void Names::read() {
     for (std::uint32_t top : deck_.top_files) {
-        if (document_.files[top].level != SPICE_NONE) continue; // (read by a file before it)
+        if (document_.files[top].level != SPICE_NONE) continue; // read by a file before it
         file(top, new_level(SPICE_NONE, SPICE_NONE));
     }
     finish_files();
 }
 
 // What does not come from the statements, and the order of the tables: a
-// line notes its words in the order of the text, but for a key that
-// stands before a positional value.
+// line notes its words in text order, except a key before a positional value.
 void Names::finish_files() {
     for (std::size_t f = 0; f < document_.files.size(); ++f) {
         const SourceFile& parsed = *deck_.files[f];
@@ -98,7 +95,7 @@ void Names::finish_files() {
         if (!std::is_sorted(file.values.begin(), file.values.end(), by_end)) {
             std::stable_sort(file.values.begin(), file.values.end(), by_end);
         }
-        // (the lists grew by doubling)
+        // The lists grew by doubling.
         file.sites.shrink_to_fit();
         file.statements.shrink_to_fit();
         file.values.shrink_to_fit();
@@ -134,8 +131,8 @@ void Names::site(std::uint32_t file, Span span, spice_site_kind kind, std::uint3
     document_.files[file].sites.push_back(site);
 }
 
-// A pin, a key or the subckt name of the element line `line`. The sites of one line come
-// one after the other, so they share the last statement of the file.
+// A pin, a key or the subckt name of `line`. The sites of one line come one
+// after the other, so they share the last statement of the file.
 void Names::line_site(std::uint32_t file, Span span, spice_site_kind kind, std::uint32_t level,
                       const Line& line, std::size_t pin) {
     bool has_callee = line.callee.is_set();
@@ -157,19 +154,17 @@ void Names::line_site(std::uint32_t file, Span span, spice_site_kind kind, std::
     site(file, span, kind, level, static_cast<std::uint32_t>(statements.size() - 1), pin);
 }
 
-// A value that is an expression is a place of names.
 void Names::expr(std::uint32_t file, const Value& value, std::uint32_t level) {
     if (value.is_expr() && value.as_expr().len > 0) {
         site(file, value.as_expr(), SPICE_SITE_EXPR, level);
     }
 }
 
-// A value that is an expression is a place where an editor shows what it
-// evaluates to.
+// An expression, where an editor shows what it evaluates to.
 void Names::value(std::uint32_t file, const Value& value, spice_value_owner kind, Span owner,
                   Span key) {
     if (!value.is_expr()) return;
-    // (the span of a quoted text is the text in the quotes)
+    // The span of a quoted text is the text in the quotes.
     std::string_view text = deck_.files[file]->text;
     std::size_t end = value.as_expr().end();
     if (end < text.size() && (text[end] == '\'' || text[end] == '"')) ++end;
@@ -220,10 +215,9 @@ void Names::scope(const Scope& scope, std::uint32_t file, std::uint32_t level) {
         case RecordKind::Subckt: subckt(scope.subckts[at], file, level); break;
         case RecordKind::Include: include(scope.includes[at], file, level); break;
         case RecordKind::Alter: {
-            // The statements after an `.alter` line are those of a later
-            // run: a level of their own inside the level before the line,
-            // so that a name of the first run does not find what a later
-            // run defines again, and a name of the block finds both.
+            // A later run: a level inside the one before the line, so that
+            // a name of the first run does not find what a later run defines
+            // again, and a name of the block finds both.
             level = new_level(level, SPICE_NONE);
             Pos pos = scope.alters[at].pos;
             if (pos.is_set()) {
@@ -232,7 +226,7 @@ void Names::scope(const Scope& scope, std::uint32_t file, std::uint32_t level) {
             }
             break;
         }
-        default: break; // (a statement with no name that an editor follows)
+        default: break; // a statement with no name that an editor follows
         }
     }
 }
@@ -243,7 +237,7 @@ void Names::subckt(const Subckt& subckt, std::uint32_t file, std::uint32_t level
     for (Span port : subckt.ports) define(SPICE_DEF_PORT, file, port, body);
     for (const KeyValue& param : subckt.params) {
         define(SPICE_DEF_PARAM, file, param.key, body);
-        // (a default is read where the subckt is written)
+        // A default is read where the subckt is written.
         expr(file, param.value, level);
     }
     document_.defs[def].body = body;
@@ -291,7 +285,7 @@ void Names::include(const Include& include, std::uint32_t file, std::uint32_t le
     if (include.pos.is_set()) {
         document_.files[file].includes.push_back({include.pos.line, target});
     }
-    // (a file is read once: an include cycle ends here)
+    // A file is read once: an include cycle ends here.
     if (target != SPICE_NONE && document_.files[target].level == SPICE_NONE) {
         this->file(target, level);
     }
@@ -308,8 +302,7 @@ void Names::positional(std::uint32_t file, const std::vector<TextValue>& values,
     for (const TextValue& value : values) expr(file, value.value, level);
 }
 
-// The `key=value` parameters of the element line `line`: on an `X` line a
-// key names a parameter of the subckt.
+// On an `X` line a key names a parameter of the subckt.
 void Names::keys(std::uint32_t file, const Line& line, const std::vector<KeyValue>& params,
                  std::uint32_t level) {
     for (const KeyValue& param : params) {
@@ -326,8 +319,8 @@ void Names::passive(const Passive& element, std::uint32_t file, std::uint32_t le
     bool has_model = element.model.is_set();
     if (has_model) site(file, element.model, SPICE_SITE_MODEL, level);
     const Value& main = element.value;
-    // With no model after the nodes, a word that is the whole value can
-    // be a model: the query engine reads the line that way (query/rcl.h).
+    // With no model after the nodes, a word that is the whole value can be
+    // a model (query/rcl.h).
     if (main.is_expr() && !has_model && main.as_expr().len > 0) {
         site(file, main.as_expr(), SPICE_SITE_MODEL_OR_VALUE, level);
     } else {
@@ -345,7 +338,7 @@ void Names::source(const Source& element, std::uint32_t file, std::uint32_t leve
     expr(file, element.dc.value, level);
     expr(file, element.ac_mag.value, level);
     expr(file, element.ac_phase.value, level);
-    // (the arguments of a transient function: `PWL(0 0 1n vdd)`)
+    // The arguments of a transient function: `PWL(0 0 1n vdd)`.
     if (element.func_args.is_set() && element.func_args.len > 0) {
         site(file, element.func_args, SPICE_SITE_EXPR, level);
     }

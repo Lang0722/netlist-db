@@ -17,8 +17,8 @@ namespace {
 
 using std::string_view;
 
-// The keyword of the dot command at `c` (`.SUBCKT x` gives `SUBCKT`), and
-// `after` it. False when `c` is not at a dot command.
+// `.SUBCKT x` gives `SUBCKT`, and `after` is after it. False when `c` is not
+// at a dot command.
 bool read_dot_keyword(const Cursor& c, string_view& keyword, Cursor& after) {
     after = c;
     Span word;
@@ -27,8 +27,7 @@ bool read_dot_keyword(const Cursor& c, string_view& keyword, Cursor& after) {
     return true;
 }
 
-// Whether `c` is at a `.lib <section>` definition (one word after `.lib`),
-// not at a `.lib <file> <section>` call.
+// `.lib <section>` (one word after `.lib`), not a `.lib <file> <section>` call
 bool is_lib_definition(const Cursor& c) {
     string_view keyword;
     Cursor at;
@@ -38,7 +37,6 @@ bool is_lib_definition(const Cursor& c) {
            statement_ends(at, next);
 }
 
-// Whether the dot command `keyword` closes a block of `kind`.
 bool closes(BlockKind kind, string_view keyword) {
     switch (kind) {
     case BlockKind::Subckt:
@@ -51,13 +49,10 @@ bool closes(BlockKind kind, string_view keyword) {
     return false;
 }
 
-// When the statement at `c`, with the keyword `keyword`, is one whose text
-// the parse of the statements does not read, `next` is set to the place
-// after that text: a `.prot` region (to its `.unprot` line, or to the end
-// of the text) when `skip_prot`, else a `.prot freelib` block, or a
-// `.lib <section>` definition that reads (to its `.endl` line). So the
-// pass of `Blocks::scan` reads the file as the parse does: a `.end`,
-// `.subckt` or `.ends` line in such text is not a statement.
+// Text the parse does not read, so `Blocks::scan` must not take its `.end`,
+// `.subckt` or `.ends` lines as statements: a `.prot` region when
+// `skip_prot` (to `.unprot` or the end of the text), else a `.prot freelib`
+// block, or a `.lib <section>` definition (to `.endl`). `next` is after it.
 bool unparsed_text(const Cursor& c, string_view keyword, bool skip_prot, Cursor& next) {
     std::string command = command_of(keyword);
     string_view ignored;
@@ -106,7 +101,7 @@ bool block_at(const Cursor& c, BlockKind& kind) {
 }
 
 void Blocks::scan(BlockKind kind, Lines& out) const {
-    std::vector<std::size_t> open; // the opening lines that are not closed yet
+    std::vector<std::size_t> open; // the opening lines not closed yet
     long level = 0;
     Cursor at = file_;
     skip_blank(at);
@@ -120,7 +115,7 @@ void Blocks::scan(BlockKind kind, Lines& out) const {
             skip_blank(at);
             continue;
         }
-        // every `.end` line ends a top file, as in the parse
+        // Every `.end` line ends a top file, as in the parse
         if (top_ && is_command && equals_ignore_case(keyword, "end")) {
             out.has_end = true;
             out.end = at;
@@ -143,7 +138,6 @@ void Blocks::scan(BlockKind kind, Lines& out) const {
                     open.pop_back();
                 }
             }
-            // the name after `.subckt` or `.ends`
             Cursor name_at = after_keyword;
             Span name;
             if (kind == BlockKind::Subckt && read_spaces(name_at) && read_name(name_at, name)) {
@@ -192,10 +186,11 @@ const Blocks::Line* Blocks::closing_line(const Lines& lines, const Cursor& c,
     };
     if (close_names(lines.lines[opening].name)) return close;
     if (close_names(body->name)) return nullptr;
-    // The level after `close` is the level before the failed line. The
-    // open bodies close when the level goes `depth` lower.
+    // The level after `close` is the level before the failed line; the open
+    // bodies close when the level goes `depth` lower
     long target = close->level - static_cast<long>(body->depth);
-    bool bodies_close = closing + 1 < lines.min_level.size() && lines.min_level[closing + 1] <= target;
+    bool bodies_close =
+        closing + 1 < lines.min_level.size() && lines.min_level[closing + 1] <= target;
     return bodies_close ? close : nullptr;
 }
 
@@ -206,8 +201,8 @@ Cursor Blocks::skip(const Cursor& c, BlockKind kind, const OpenBody* body) {
     } else {
         close = closing_line(lines(kind), c, nullptr);
         if (close != nullptr && body != nullptr) {
-            // a `.subckt` or `.ends` line between the first line and the
-            // closing line: the block has no closing line of its own
+            // A `.subckt` or `.ends` line before the closing line: the block
+            // has no closing line of its own
             const std::vector<Line>& subckt_lines = lines(BlockKind::Subckt).lines;
             auto it = std::upper_bound(
                 subckt_lines.begin(), subckt_lines.end(), c.offset,
@@ -234,7 +229,7 @@ Cursor Blocks::skip_nested(const Cursor& c) {
     } else if (subckt_lines.has_end) {
         next = subckt_lines.end;
     }
-    // (never a jump back: it would read the same lines again and again)
+    // Never a jump back: it would read the same lines again and again
     return next.offset > c.offset ? next : end_of_text;
 }
 

@@ -1,10 +1,5 @@
-// The lowering of the element lines: each line into its definition, the
-// MOSFET line read again with the models of the deck, the last value of a
-// repeated parameter, and the checks of the value texts and of the points
-// of a PWL.
-//
-// The names of a line are interned in the order pins, model, parameters,
-// and the name of the element last (see lowering.h).
+// The lowering of the element lines. Names are interned in the order pins,
+// model, parameters, then the element name (see lowering.h).
 #include <algorithm>
 #include <unordered_set>
 
@@ -22,12 +17,10 @@ namespace {
 using std::string;
 using std::string_view;
 
-// The most nodes that HSPICE reads on a MOSFET line
 constexpr std::size_t kMosMaxNodes = 7;
 
-// A word after the model name of a MOSFET line, as the parser reads a
-// value there: a number, but a number with an operator after it is an
-// expression.
+// As the parser reads a value after a MOSFET model name: a number followed
+// by an operator is an expression.
 Value word_value(string_view file_text, Span word) {
     string_view text = text_of(file_text, word);
     ScannedNumber number;
@@ -37,20 +30,12 @@ Value word_value(string_view file_text, Span word) {
     return Value::expr(word);
 }
 
-// The parser does not know the models, so it reads the last word of a
-// MOSFET line as the model. HSPICE reads the first word after the fourth
-// node that names a model of the deck (`models`) as the model: the words
-// before it are nodes, and the words after it are the first values.
-// `M1 d g s b nch lp wp` has the model `nch`, L=lp and W=wp
-// (golden/NOTES.md, the words before the model name of a MOSFET; decks
-// `q_positional_names`, `q_positional_mix`, `q_two_model_words`).
-//
-// When no word after the fourth node names a model but the fourth word
-// does, the line has three nodes: `M1 d g 0 nch lp` has the model `nch`
-// and L=lp, as the model selector reads it.
-//
-// Sets `reread` to the line `m` read so. False when no such word names a
-// model: the reading of the parser stands.
+// The parser takes the last word as the model. HSPICE takes the first word
+// after the fourth node that names a model of the deck: `M1 d g s b nch lp
+// wp` has the model `nch`, L=lp, W=wp (decks `q_positional_names`,
+// `q_positional_mix`, `q_two_model_words`). Else, when the fourth word names
+// a model, the line has three nodes (`M1 d g 0 nch lp`), as the model
+// selector reads it. False when no word names a model: the parser stands.
 bool reread_mosfet(const Mosfet& m, string_view file_text,
                    const std::unordered_set<string>& models, Mosfet& reread) {
     auto names_model = [&](Span word) {
@@ -83,19 +68,17 @@ bool reread_mosfet(const Mosfet& m, string_view file_text,
     return true;
 }
 
-// Whether the value of `param` is written as `key=value` in `file_text`
 bool written_as_key(const ParamDef& param, string_view file_text) {
     return param.has_text && after_eq(file_text, param.text.start);
 }
 
-// Removes from `params[start..]` (the parameters of one element line) each
-// parameter that a later one with the same name overrides: the last value
-// of a name wins (golden `elem_dup_kw`).
+// In the parameters of one line, the last value of a name wins (golden
+// `elem_dup_kw`).
 void keep_last(std::vector<ParamDef>& params, std::size_t start) {
     const std::size_t count = params.size() - start;
     if (count < 2) return;
     const ParamDef* line = params.data() + start;
-    // Most lines have a few parameters and no repeated name: nothing to do
+    // Fast path: most lines have a few parameters and no repeated name
     if (count <= 16) {
         bool repeated = false;
         for (std::size_t i = 0; i < count && !repeated; ++i) {
@@ -117,14 +100,12 @@ void keep_last(std::vector<ParamDef>& params, std::size_t start) {
     params.resize(kept);
 }
 
-// The text of a value of a line, and the line that it is on
 struct ValueText {
     TextRef text;
     LocIdx loc;
 };
 
-// The value texts among `params[start..]` that `quote_check` reads: those
-// with a line end or a `$`
+// Those with a line end or a `$`: the ones `quote_check` can reject
 std::vector<ValueText> texts_to_check(const std::vector<ParamDef>& params, std::size_t start,
                                       string_view file_text) {
     std::vector<ValueText> texts;
@@ -139,8 +120,7 @@ std::vector<ValueText> texts_to_check(const std::vector<ParamDef>& params, std::
     return texts;
 }
 
-// The number that all of `text` reads as, when it has no letters after
-// its scale factor or unit: `2u` and `1e-6`, not `2umos`.
+// All of `text` is one number: `2u` and `1e-6`, not `2umos`
 bool exact_number(string_view text, double& value) {
     ScannedNumber number;
     if (!scan_number(text, number) || !number.exact || number.len != text.size()) return false;
@@ -251,8 +231,7 @@ void Lowering::element(const OtherElement& line, const Place& at) {
 
 // ------------------------------------------------ the start and the end
 
-// An element of type `kind` on the line of `name`, whose pins and
-// parameters start at the end of the lists of its definition.
+// Its pins and parameters start at the end of the lists of its definition
 Element Lowering::start_element(ElemKind kind, Span name, const Place& at) {
     const Def& d = def(at);
     Element e;
@@ -264,10 +243,8 @@ Element Lowering::start_element(ElemKind kind, Span name, const Place& at) {
     return e;
 }
 
-// Adds `element`, whose pins and parameters are now in the lists of its
-// definition: its name is interned (last, see lowering.h), the last value
-// of a repeated parameter stays, an R, C or L line records the end of its
-// nodes (`Def::rcl_ends`), and the texts of its values are checked on the
+// Interns the name last (see lowering.h), keeps the last value of a repeated
+// parameter, records `Def::rcl_ends`, and checks the value texts on the
 // first read of the file.
 void Lowering::finish_element(Element element, Span name, const Place& at,
                               std::size_t rcl_nodes_end) {
@@ -281,14 +258,13 @@ void Lowering::finish_element(Element element, Span name, const Place& at,
     // The texts to check, also one that a later `key=` replaces
     std::vector<ValueText> check;
     if (at.report) check = texts_to_check(params, first, file_text);
-    // An R, C or L value from a `key=` (the first parameter): the parser
-    // keeps no token of a value after the nodes that it replaces.
+    // The parser keeps no token of a value after the nodes that a `key=`
+    // (the first parameter) replaces
     bool value_from_key = at.report && is_rcl && params.size() > first &&
                           written_as_key(params[first], file_text);
     keep_last(params, first);
 
-    // The resolution of parameters reads the words after the nodes of an
-    // R, C or L line again when the line has a model word or a `key=value`.
+    // The resolution of parameters reads these words after the nodes again
     bool read_again =
         is_rcl && (element.model != kNoSym ||
                    std::any_of(params.begin() + static_cast<std::ptrdiff_t>(first), params.end(),
@@ -297,10 +273,8 @@ void Lowering::finish_element(Element element, Span name, const Place& at,
         d.rcl_ends.emplace_back(static_cast<std::uint32_t>(d.elements.size()),
                                 static_cast<std::uint32_t>(rcl_nodes_end));
         if (value_from_key) {
-            // Also the tokens that the parser does not keep: a quoted
-            // value that a later `r=` replaces (`R1 a b 'rval $ c' r=5k`).
-            // The rest of the statement holds every value text of the
-            // line, so it is the one text to check.
+            // Also a value the parser did not keep (`R1 a b 'rval $ c' r=5k`):
+            // check the rest of the statement as one text
             TextRange rest = statement_rest(file_text, rcl_nodes_end);
             check.assign(1, ValueText{TextRef{at.file, static_cast<std::uint32_t>(rest.start),
                                               static_cast<std::uint32_t>(rest.end)},
@@ -314,8 +288,7 @@ void Lowering::finish_element(Element element, Span name, const Place& at,
     for (const ValueText& value : check) quote_check(value.text, value.loc);
 }
 
-// Whether the MOSFET line `m` has more nodes than HSPICE reads: the line
-// is skipped, with the node count error of the parser on the first read.
+// Such a line is skipped, with the parser's node count error
 bool Lowering::too_many_mos_nodes(const Mosfet& m, const Place& at) {
     std::size_t found = 4 + m.extra_nodes.size();
     if (found <= kMosMaxNodes) return false;
@@ -327,16 +300,10 @@ bool Lowering::too_many_mos_nodes(const Mosfet& m, const Place& at) {
     return true;
 }
 
-// The warnings that HSPICE gives for the points of the PWL source `line`,
-// which is on the line `loc`. The values are kept as written.
-// - An odd number of values: the last time point has no value. HSPICE
-//   uses a value for it, with the warning `missing terminal voltage`
-//   (golden `pwl_r_param_last`).
-// - A repeat time `R` (the last one, which wins) that is not before the
-//   last time point: HSPICE drops the repeat, with the warning `delay
-//   greater than piece-wise` (golden `pwl_repeat_key_only`;
-//   `pwl_repeat_key_mid` keeps `R=1n` before the last point 2n). Only
-//   where both read as numbers.
+// HSPICE warns on an odd number of values (golden `pwl_r_param_last`), and
+// drops a repeat time `R` (the last wins) that is not before the last time
+// point (golden `pwl_repeat_key_only`, `pwl_repeat_key_mid`); checked only
+// where both read as numbers. The values are kept as written.
 void Lowering::pwl_warnings(const Source& line, LocIdx loc, const Place& at) {
     if (!line.func_name.is_set() || !equals_ignore_case(text(line.func_name, at), "pwl")) return;
     const string arguments = one_line(text(line.func_args, at), false);

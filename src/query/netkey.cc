@@ -1,3 +1,4 @@
+// Net keys and the nets of a definition.
 #include "query/netkey.h"
 
 #include <algorithm>

@@ -10,10 +10,9 @@ namespace spice::query {
 
 namespace {
 
-// Sets `scope` to the scope `asked`, which names no instance, as a level
-// that an included DSPF flattens: for the nets, the instance that holds
-// its names; for the parameters, an error that says why. Returns false
-// with `error` as it is when `asked` is no such level.
+// For the nets: the instance that holds the names; for the parameters, an
+// error that says why. False with `error` untouched when `asked` is no
+// flattened level.
 bool flattened_scope(const Database& db, std::string_view asked, ScopeUse used,
                      InstanceScope& scope, QueryError& error) {
     FlatScope flat;

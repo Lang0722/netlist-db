@@ -17,9 +17,7 @@ namespace {
 using std::string;
 using std::string_view;
 
-// Sets `scopes` to the scopes of the instance path `scope_path` (empty:
-// the top level, also in a deck of definitions alone) and `caveats` to
-// the caveats of the path.
+// `scope_path` empty: the top level, also in a deck of definitions alone
 bool param_scopes(const Database& db, string_view scope_path, std::vector<Scope>& scopes,
                   std::vector<string>& caveats, QueryError& error) {
     InstanceScope scope;
@@ -34,8 +32,7 @@ bool param_scopes(const Database& db, string_view scope_path, std::vector<Scope>
     return true;
 }
 
-// The names of the parameters defined on the path of `resolver` that are
-// close to `wanted`
+// The parameter names defined on the path that are close to `wanted`
 std::vector<string> visible_names(const Resolver& resolver, string_view wanted) {
     const Database& db = resolver.db();
     std::vector<SuggestedName> names;

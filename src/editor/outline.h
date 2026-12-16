@@ -7,15 +7,12 @@
 
 namespace spice::editor {
 
-// The most entries of an outline that are not subckts (a deck of a
-// million devices would give an outline that no editor shows). Every
-// subckt is listed; where the entries end, each level counts the rest in
-// one last entry.
+// The most entries that are not subckts: no editor shows a million. Every
+// subckt is listed; past the limit, each level counts the rest in one entry.
 constexpr std::size_t kMaxOutlineElements = 20000;
 
-// Fills the outline of `document` from the top files of `deck`: the
-// document and each of its `.lib` sections, in the order of the files of
-// `deck`. The definitions of `document` are read already (names.h).
+// From the top files of `deck` (the document and its `.lib` sections), once
+// `read_names` has run.
 void read_outline(const Deck& deck, Document& document);
 
 } // namespace spice::editor

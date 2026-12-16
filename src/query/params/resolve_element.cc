@@ -33,13 +33,11 @@ Outcome no_value(string why) { return Outcome::failed(Fail::reason(std::move(why
 
 // --------------------------------------------------------------- one item
 
-// The answer for the element parameter `item` of the element at `path`.
-// `level` is the scope of the line; an override of an X line is evaluated
-// one level below it.
+// `level` is the scope of the line; an X-line override is evaluated one
+// level below it.
 Resolved resolve_item(Resolver& resolver, const Item& item, std::size_t level, string_view path) {
     const Database& db = resolver.db();
-    // the step of the item itself, which starts its chain
-    ChainStep step;
+    ChainStep step; // the item itself, first in its chain
     step.kind = StepKind::ElementParam;
     step.scope = string(path);
     step.name = item.name;
@@ -92,12 +90,9 @@ Resolved resolve_item(Resolver& resolver, const Item& item, std::size_t level, s
     return resolver.answer(item.name, read.value, has_step ? &step : nullptr, read.frame);
 }
 
-// The caveat of the override `written` of `name` on the X line that makes
-// the level `level`, when another definition wins there: under GLOBAL a
-// definition above the new instance beats the override (golden
-// `parhier_global`, `nested_global`), so the instance does not use the
-// value of the override. The caveats of the value that the instance uses
-// follow (a sweep or an `.alter` change of the `.param` that wins).
+// The caveat of an X-line override that another definition beats at
+// `level` (GLOBAL, golden `parhier_global`, `nested_global`), then the
+// caveats of the value the instance uses.
 std::vector<string> shadowed(Resolver& resolver, std::size_t level, Sym name,
                              const ParamDef& written) {
     std::vector<string> caveats;
@@ -123,10 +118,7 @@ std::vector<string> shadowed(Resolver& resolver, std::size_t level, Sym name,
     return caveats;
 }
 
-// `resolve_item`, with the caveat of an override that a definition above
-// the new instance beats (see `shadowed`). The text of the override and
-// the value that wins can share a caveat (an `.alter` or a sweep of a
-// `.param` of the top level): it is given once.
+// `resolve_item` with the caveats of `shadowed`, each given once.
 Resolved resolve_with_shadow(Resolver& resolver, const Item& item, std::size_t level,
                              LastLine last, string_view path) {
     std::vector<string> shadow;
@@ -146,22 +138,20 @@ Resolved resolve_with_shadow(Resolver& resolver, const Item& item, std::size_t l
 
 // ------------------------------- the passes that depend on the values
 
-// The resolved parameters of an element: `syms[i]` is the name of
-// `out[i]`.
+// `syms[i]` is the name of `out[i]`
 struct Values {
     const Database& db;
     ElemKind kind;
     const std::vector<Sym>& syms;
     std::vector<Resolved>& out;
 
-    // The parameter of the built-in name `name`, or null
     Resolved* named(string_view name) const {
         Sym sym = kNoSym;
         if (!db.names.find(name, sym)) return nullptr;
         const auto found = std::find(syms.begin(), syms.end(), sym);
         return found == syms.end() ? nullptr : &out[static_cast<std::size_t>(found - syms.begin())];
     }
-    // The name of the value of an R, C or L line, or null
+    // Of an R, C or L line, or null
     const char* value_name() const {
         switch (kind) {
         case ElemKind::Resistor: return "r";
@@ -170,23 +160,19 @@ struct Values {
         default: return nullptr;
         }
     }
-    // The value of an R, C or L line, or null
     Resolved* rcl_value() const {
         const char* name = value_name();
         return name == nullptr ? nullptr : named(name);
     }
-    // Whether the element has a multiplier and geometric parameters: a
-    // device that the parser reads
+    // A device that the parser reads: it has `m` and geometric parameters
     bool is_device() const {
         return kind != ElemKind::Vsource && kind != ElemKind::Isource &&
                kind != ElemKind::Instance && kind != ElemKind::Other;
     }
 };
 
-// The value of an R, C or L line with the `scale=` of the line, which
-// multiplies it: `res eff`, `cap eff`, `ind eff` of `.option list` and the
-// `.op` values (golden `src_delay_scale`, `elem_scale_cl`). The chain of
-// the scale follows the one of the value.
+// The `scale=` of an R, C or L line multiplies its value (golden
+// `src_delay_scale`, `elem_scale_cl`); its chain follows the value's.
 void apply_line_scale(const Values& values) {
     Resolved* value = values.rcl_value();
     const Resolved* scale = values.named("scale");
@@ -209,8 +195,7 @@ void apply_line_scale(const Values& values) {
     value->chain.insert(value->chain.end(), of_scale.begin(), of_scale.end());
 }
 
-// A coefficient or `dtemp=` of an R, C or L line: 0 when the line has
-// none
+// A coefficient or `dtemp=`: 0 when the line has none
 struct Coefficient {
     bool has_value = true;
     double value = 0;
@@ -222,9 +207,8 @@ struct Coefficient {
     }
 };
 
-// The caveat on the value of an R, C or L line with TC1 or TC2 at a
-// temperature other than TNOM: the value that `.op` uses at that
-// temperature, and the runs and sweeps that change the temperature.
+// TC1 or TC2 at a temperature other than TNOM: the value `.op` uses there,
+// and the runs and sweeps that change the temperature.
 void tc_caveats(Resolver& resolver, const Values& values) {
     Resolved* value = values.rcl_value();
     if (value == nullptr) return;
@@ -274,7 +258,6 @@ void tc_caveats(Resolver& resolver, const Values& values) {
     add(value->caveats, std::move(caveats));
 }
 
-// The caveat on an `m` of zero or less of a device or an X line
 void m_caveat(const Values& values) {
     if (!values.is_device() && values.kind != ElemKind::Instance) return;
     Resolved* m = values.named("m");
@@ -284,8 +267,6 @@ void m_caveat(const Values& values) {
                          "`m_not_positive`)");
 }
 
-// The caveat of each geometric parameter of a device when `.option scale`
-// is set: HSPICE multiplies it, and the value here is as written.
 void option_scale_caveats(const Values& values) {
     static constexpr string_view kGeometric[] = {"w", "l", "ad", "as", "pd", "ps", "area", "pj"};
     const Database& db = values.db;
@@ -310,8 +291,6 @@ void option_scale_caveats(const Values& values) {
 
 // -------------------------------------------------------------- the query
 
-// The caveats of the element `e` at the end of the walked path `walked`,
-// before those of its parameters
 std::vector<string> element_caveats(const Database& db, const Walk& walked, const Element& e) {
     std::vector<string> caveats = walked.caveats;
     if (e.kind == ElemKind::Other) {
@@ -340,8 +319,7 @@ bool resolve_element_here(const Database& db, string_view path, ElementParams& a
     answer.kind = string(kind_name(e.kind, e.letter));
     answer.caveats = element_caveats(db, walked, e);
 
-    // the overrides of an X line are evaluated in the scope of the
-    // instance that it makes, one level below the line
+    // X-line overrides are evaluated in the new instance, one level below
     const LastLine last = e.kind == ElemKind::Instance && walked.binding() != kNoDef
                               ? LastLine::Instance
                               : LastLine::Holder;

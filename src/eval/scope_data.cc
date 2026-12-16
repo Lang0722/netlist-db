@@ -58,9 +58,9 @@ Binding find_param(const ScopeData& reader, const std::string& key) {
     for (const ScopeData* level = &reader; level != nullptr; level = level->parent, ++above) {
         if (!level->binds(key)) continue;
         found = Binding{level, above};
-        if (reader.parhier == ParHier::Local) break; // the closest to the reader
+        if (reader.parhier == ParHier::Local) break; // closest to the reader
     }
-    return found; // (global: the last one found, the closest to the top)
+    return found; // global: closest to the top
 }
 
 const Function* find_function(const ScopeData& reader, const std::string& name,

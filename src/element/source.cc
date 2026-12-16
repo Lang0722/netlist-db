@@ -1,14 +1,10 @@
-// V and I lines: two nodes, then the source: a DC value, an AC magnitude
-// and phase, one transient function with its arguments, and `key=value`
-// parameters.
-//
+// V and I lines: two nodes, then an optional DC value, AC magnitude and
+// phase, transient function and `key=value` parameters (none: 0 V or 0 A).
 //     V1 a 0 1.8
 //     V1 a 0 DC 1.8 AC 1 90
 //     V1 a 0 DC=1.8 AC=1,90
 //     V1 a 0 PULSE(0 1 0 1n 1n 5n 10n)
 //     V1 a 0 PWL 0 0 1n 1 R TD=1n
-//
-// Each part is optional, and a line with no part is a 0 V (0 A) source.
 #include <string_view>
 
 #include "element/families.h"
@@ -29,16 +25,14 @@ bool is_function_name(string_view word) {
     return is_one_of(word, {"pulse", "sin", "exp", "pwl", "sffm", "am", "pat", "lfsr"});
 }
 
-// Whether `word` is a keyword of a V or I line: `DC`, `AC` or the name of
-// a transient function.
+// `DC`, `AC` or the name of a transient function
 bool is_keyword(string_view word) {
     return equals_ignore_case(word, "dc") || equals_ignore_case(word, "ac") ||
            is_function_name(word);
 }
 
-// A value that is not a keyword. A function call written with no space in
-// it (`SIN(0,1,1meg)`) is one word, so its name before the `(` is tested:
-// such a word is the function, never a value.
+// A value that is not a keyword. `SIN(0,1,1meg)` reads as one word, so the
+// name before the `(` is tested too.
 bool read_source_value(Cursor& c, TextValue& out) {
     Cursor at = c;
     if (!read_text_value(at, out)) return false;
@@ -50,8 +44,7 @@ bool read_source_value(Cursor& c, TextValue& out) {
     return true;
 }
 
-// A value after its separator that is not the key of a `key=value`
-// parameter.
+// A value after its separator that is not a key
 bool read_operand(Cursor& c, TextValue& out) {
     Cursor at = c;
     if (!read_after_sep(at, [&](Cursor& value) { return read_source_value(value, out); })) {
@@ -62,7 +55,6 @@ bool read_operand(Cursor& c, TextValue& out) {
     return true;
 }
 
-// A `,` after spaces.
 bool read_comma(Cursor& c) {
     Cursor at = c;
     skip_spaces(at);
@@ -71,8 +63,7 @@ bool read_comma(Cursor& c) {
     return true;
 }
 
-// The value after a `,`: commas are delimiters too, as in `AC=1,90` and
-// `PWL 0n 0, 4n 0, 4.05n 5`.
+// Commas are delimiters too: `AC=1,90`, `PWL 0n 0, 4n 0, 4.05n 5`
 bool read_operand_after_comma(Cursor& c, TextValue& out) {
     if (read_operand(c, out)) return true;
     Cursor at = c;
@@ -82,11 +73,9 @@ bool read_operand_after_comma(Cursor& c, TextValue& out) {
     return true;
 }
 
-// The length of the arguments at the start of `s` (after the `(` of a
-// function), up to the `)` that closes the function. Parentheses nest, and
-// a `'...'` expression or a comment does not count. A `'...'` expression
-// can go on on a `+` line. kNotFound when the function does not close on
-// its statement.
+// The length after the `(` of a function up to its closing `)`, with nested
+// parentheses, skipping `'...'` (which can go on on a `+` line) and comments.
+// kNotFound when it does not close in its statement.
 std::size_t arguments_len(string_view s) {
     std::size_t depth = 1;
     bool in_quotes = false;
@@ -100,11 +89,11 @@ std::size_t arguments_len(string_view s) {
         } else if (ch == ')' && !in_quotes) {
             if (--depth == 0) return k;
         } else if (ch == '$' && !in_quotes) {
-            k += line_len(s.substr(k)); // a comment up to the end of the line
+            k += line_len(s.substr(k)); // a comment
             continue;
         } else if (ch == '\n') {
-            // The next line that is not blank and not a comment line must
-            // be a `+` line; inside quotes too.
+            // The next line that is not blank or a comment must be a `+`
+            // line, inside quotes too
             std::size_t next = plus_line_after(s.substr(k));
             if (next == kNotFound) return kNotFound;
             k += next;
@@ -115,13 +104,12 @@ std::size_t arguments_len(string_view s) {
     return kNotFound;
 }
 
-// Reads the source of a V or I line, item by item.
+// Reads the source of a V or I line after its nodes, item by item
 class SourceReader {
   public:
     SourceReader(const Cursor& line, string_view element, Source& source, Failure& failure)
         : line_(line), element_(element), source_(source), failure_(failure) {}
 
-    // The source after the nodes of the line.
     bool read(Cursor& c) {
         for (;; ++items_) {
             KeyValue kv;
@@ -150,7 +138,6 @@ class SourceReader {
                    "parameter name and rejects the line. Write `DC` first");
     }
 
-    // `key=value`, with the text of the value.
     bool read_key_item(Cursor& c, KeyValue& kv, TextValue& value) {
         Cursor at = c;
         if (!read_name(at, kv.key)) return false;
@@ -162,8 +149,7 @@ class SourceReader {
         return true;
     }
 
-    // A keyword: `DC`, `AC`, the name of a function, or the repeat flag
-    // `R` after a PWL function.
+    // `DC`, `AC`, a function name, or the repeat flag `R` after a PWL function
     bool read_keyword(Cursor& c, Span& word) {
         Cursor at = c;
         if (!read_name(at, word)) return false;
@@ -176,7 +162,7 @@ class SourceReader {
         return repeat_ && equals_ignore_case(word, "r");
     }
 
-    // The item `key=value` (`DC=1`, `AC=1,90`, `TD=1n`), read up to `c`.
+    // `DC=1`, `AC=1,90`, `TD=1n`, read up to `c`
     bool take_key_item(Cursor& c, const KeyValue& kv, const TextValue& value) {
         string_view key = text(kv.key);
         if (equals_ignore_case(key, "dc")) {
@@ -192,11 +178,11 @@ class SourceReader {
         return true;
     }
 
-    // The item of the keyword `word`, which ends at `c`.
+    // The item of the keyword `word`, which ends at `c`
     bool take_keyword(Cursor& c, Span word) {
         string_view keyword = text(word);
         if (equals_ignore_case(keyword, "r")) {
-            // The repeat flag: the repeat time is 0, as for `R=0`.
+            // The repeat flag is `R=0`
             source_.params.push_back(KeyValue{word, Value::number(0.0)});
             repeat_ = false;
             return true;
@@ -213,10 +199,8 @@ class SourceReader {
         return take_function(c, word);
     }
 
-    // The AC phase after the AC magnitude, when there is one: a value
-    // after spaces (`AC 1 90`) or after a comma (`AC=1,90`). After a PWL
-    // function with no repeat flag yet, a bare `R` is that flag, never the
-    // phase.
+    // `AC 1 90` or `AC=1,90`, when there is a phase. After a PWL function
+    // with no repeat flag yet, a bare `R` is that flag, never the phase.
     bool read_ac_phase(Cursor& c) {
         source_.ac_phase = TextValue();
         Cursor at = c;
@@ -233,15 +217,14 @@ class SourceReader {
         return true;
     }
 
-    // The transient function `name` and its arguments, which start at `c`.
+    // The transient function `name` and its arguments, which start at `c`
     bool take_function(Cursor& c, Span name) {
         if (source_.func_name.is_set()) return bad("two transient functions. Write one");
         repeat_ = equals_ignore_case(text(name), "pwl");
         const Cursor after_name = c;
         Span args;
         if (!read_function_args(c, args)) {
-            // Not a function after all: a parameter named `exp` as the
-            // value of the line.
+            // Not a function: a parameter named `exp` as the value of the line
             Cursor next;
             if (items_ == 0 && statement_ends(after_name, next)) {
                 source_.dc = TextValue{name, Value::expr(name)};
@@ -255,9 +238,8 @@ class SourceReader {
         return true;
     }
 
-    // The arguments of a function, after its name: the text between the
-    // parentheses (`PULSE(0,1,0,1n)`, `SIN (0 1 1meg)`), or the values up
-    // to the next keyword or `key=value` (`PULSE 0 1 0 1n`).
+    // The text between the parentheses (`PULSE(0,1,0,1n)`, `SIN (0 1 1meg)`),
+    // or the values up to the next keyword or `key=value` (`PULSE 0 1 0 1n`)
     bool read_function_args(Cursor& c, Span& args) {
         Cursor at = c;
         skip_optional_sep(at);
@@ -269,13 +251,13 @@ class SourceReader {
         return read_args_without_parens(c, args);
     }
 
-    // `c` is after the `(`. Moves after the `)`.
+    // From after the `(` to after the `)`
     bool read_args_in_parens(Cursor& c, Span& args) {
         std::size_t len = arguments_len(c.rest);
         if (len == kNotFound) {
             return bad("the `(` of its transient function does not close on its logical line");
         }
-        // The arguments, without the spaces and `+` markers around them
+        // Without the spaces and `+` markers around them
         Cursor inside = c;
         inside.rest = inside.rest.substr(0, len);
         skip_optional_sep(inside);
@@ -291,8 +273,7 @@ class SourceReader {
         return true;
     }
 
-    // One argument without parentheses. The values of a PWL end at a bare
-    // `R`: it is the repeat flag, not an argument.
+    // The values of a PWL end at a bare `R`, the repeat flag
     bool read_argument(Cursor& c, TextValue& out) {
         Cursor at = c;
         bool found = read_comma(at) ? read_operand_after_comma(at, out) : read_operand(at, out);
@@ -304,7 +285,7 @@ class SourceReader {
     bool read_args_without_parens(Cursor& c, Span& args) {
         TextValue first;
         if (!read_argument(c, first)) {
-            // The values of a PWL can be absent before `PWLFILE=`.
+            // The values of a PWL can be absent before `PWLFILE=`
             Cursor at = c;
             Span word;
             bool has_word = read_after_sep(at, [&](Cursor& w) { return read_name(w, word); });
@@ -325,8 +306,8 @@ class SourceReader {
     string_view element_; // names the element in an error
     Source& source_;
     Failure& failure_;
-    std::size_t items_ = 0; // the number of items read
-    // A bare `R` can come after a PWL function, once.
+    std::size_t items_ = 0; // read so far
+    // A bare `R` can come after a PWL function, once
     bool repeat_ = false;
 };
 

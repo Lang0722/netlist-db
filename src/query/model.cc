@@ -1,3 +1,4 @@
+// The accessors and small readers of the query model.
 #include "query/model.h"
 
 #include <algorithm>

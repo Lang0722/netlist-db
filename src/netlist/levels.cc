@@ -44,7 +44,7 @@ void activate(ParamScope& scope, const Level& level, ActiveBranches& active) {
             activate(scope, inner, active);
             bool sets = !inner.params.empty() || !inner.functions.empty() || !inner.blocks.empty();
             if (sets) {
-                // (the plain statements after the block win)
+                // The plain statements after the block win.
                 define_statements(scope, level, block.at.params, block.at.functions);
             }
             break;
@@ -54,27 +54,25 @@ void activate(ParamScope& scope, const Level& level, ActiveBranches& active) {
 
 namespace {
 
-// The temperature of a circuit that sets none
 constexpr double kDefaultTemper = 25.0;
 
-// The rule of the last `.option parhier` of `options`; `global` when there
-// is none. `.option parhier` alone means `local`, as measured.
+// The last `.option parhier` wins; none is `global`. `.option parhier`
+// alone means `local`, as measured.
 ParHier parhier_of(const std::vector<const Item<Option>*>& options) {
     ParHier parhier = ParHier::Global;
     for (const Item<Option>* option : options) {
         if (!equals_ignore_case(option->text((*option)->name), "parhier")) continue;
         const Value& value = (*option)->value;
-        bool local = !value.is_set() ||
-                     (value.is_expr() && equals_ignore_case(option->text(value.as_expr()), "local"));
+        bool says_local =
+            value.is_expr() && equals_ignore_case(option->text(value.as_expr()), "local");
+        bool local = !value.is_set() || says_local;
         parhier = local ? ParHier::Local : ParHier::Global;
     }
     return parhier;
 }
 
-// Sets `temper` at `scope`: the first value of the first `.temp` line of
-// `commands`, else the last `.option tnom` of `options` that is a number.
-// With neither, or with a `.temp` value that cannot be computed, `temper`
-// stays as it is.
+// `temper`: the first value of the first `.temp` line, else the last
+// numeric `.option tnom`. Else, or when the `.temp` value fails, unchanged.
 void set_temper(ParamScope& scope, const std::vector<const Item<Option>*>& options,
                 const std::vector<const Item<Command>*>& commands) {
     for (const Item<Command>* command : commands) {
@@ -104,7 +102,7 @@ std::string_view first_temp(std::string_view raw) {
         std::size_t close = text.find(first, 1);
         return close == std::string_view::npos ? text : text.substr(0, close + 1);
     }
-    // (a `$` inside a name is a part of the name)
+    // A `$` ends a number but is a part of a name.
     bool number = is_ascii_digit(first) || first == '.' || first == '+' || first == '-';
     std::size_t len = 0;
     while (len < text.size()) {
@@ -121,8 +119,7 @@ TopLevel top_level(const Netlist& netlist) {
     ParamScope& scope = top.scope;
     scope.set("temper", EvalResult::of(kDefaultTemper));
     define_statements(scope, level);
-    // (the top level has nothing above it: its conditions do not depend on
-    // `parhier`)
+    // Nothing is above the top level, so `parhier` does not matter yet.
     activate(scope, level, top.active);
 
     const std::vector<const Level*>& active = top.active.branches;

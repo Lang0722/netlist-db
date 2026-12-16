@@ -1,3 +1,4 @@
+// The tokenizer and Pratt parser of query expressions.
 #include "query/expr/parse.h"
 
 #include <algorithm>
@@ -18,17 +19,14 @@ using std::string_view;
 // The depth of the parser and the height of a tree stay below this.
 constexpr size_t kMaxDepth = 256;
 
-// How tightly a sign binds its operand: tighter than `* /`, looser than
-// `**`. The operand binds at least as tightly as the operator before the
-// sign, which gives `2**-3**2` its meaning.
+// A sign binds tighter than `* /`, looser than `**`. Its operand binds at least
+// as tightly as the operator before the sign, which gives `2**-3**2` its meaning.
 constexpr int kSignPower = 16;
 
-// How tightly `?:` binds on its left and on its right
 constexpr int kTernaryLeft = 3;
 constexpr int kTernaryRight = 2;
 
-// How tightly `op` binds on its left and on its right. The right is the
-// tighter one: every operator associates to the left.
+// The right power is the tighter one: every operator associates to the left.
 int left_power(BinOp op) {
     switch (op) {
     case BinOp::Or: return 4;
@@ -50,10 +48,8 @@ int left_power(BinOp op) {
 
 int right_power(BinOp op) { return left_power(op) + 1; }
 
-// What groups a part of an expression
 enum class Group : std::uint8_t { Paren, Brace, Quote };
 
-// The closing sign of `group`, as a message names it
 string_view closer(Group group) {
     switch (group) {
     case Group::Paren: return "')'";
@@ -84,23 +80,22 @@ struct Token {
     size_t offset = 0;          // where it starts in the text
 };
 
-// The white space of an expression
 bool is_blank(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f'; }
 
 bool is_digit(char c) { return c >= '0' && c <= '9'; }
 
 bool is_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
 
-// The character that starts at byte `at` of `text`, which may be more
-// than one byte
+bool is_name_char(char c) { return is_letter(c) || is_digit(c) || c == '_'; }
+
+// The (UTF-8) character that starts at byte `at`
 string_view character_at(string_view text, size_t at) {
     auto lead = static_cast<unsigned char>(text[at]);
     size_t len = lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 1;
     return text.substr(at, len);
 }
 
-// Reads the operator or sign at byte `at` of `text` into `token`, and
-// its length into `len`. False when there is none.
+// The operator or sign at byte `at`, and its length. False when none.
 bool read_sign(string_view text, size_t at, bool& in_quote, Token& token, size_t& len) {
     using Kind = Token::Kind;
     char c = text[at];
@@ -147,8 +142,7 @@ bool read_sign(string_view text, size_t at, bool& in_quote, Token& token, size_t
     }
 }
 
-// Splits `text` into `tokens`; the last one is End. False with `error`
-// at a character that starts no token.
+// The last token is End. False at a character that starts no token.
 bool read_tokens(string_view text, std::vector<Token>& tokens, ExprError& error) {
     size_t at = 0;
     bool in_quote = false;
@@ -173,10 +167,7 @@ bool read_tokens(string_view text, std::vector<Token>& tokens, ExprError& error)
             len = number.len;
         } else if (is_letter(c) || c == '_') {
             len = 1;
-            while (at + len < text.size() &&
-                   (is_letter(text[at + len]) || is_digit(text[at + len]) || text[at + len] == '_')) {
-                ++len;
-            }
+            while (at + len < text.size() && is_name_char(text[at + len])) ++len;
             token.kind = Token::Kind::Ident;
             token.name = ascii_lower(text.substr(at, len));
         } else if (!read_sign(text, at, in_quote, token, len)) {
@@ -188,9 +179,8 @@ bool read_tokens(string_view text, std::vector<Token>& tokens, ExprError& error)
     }
 }
 
-// The parser: each operator has a power on its left and on its right,
-// and a value takes the operators after it that bind at least as tightly
-// as the one before it (the method of Pratt).
+// A Pratt parser: a value takes the operators after it that bind at least as
+// tightly as the one before it.
 class Parser {
   public:
     Parser(std::vector<Token> tokens, ExprError& error)
@@ -210,14 +200,13 @@ class Parser {
 
     const Token& peek() const { return tokens_[pos_]; }
 
-    // Takes the token at the place of the parser. The parser stays at End.
+    // The parser stays at End.
     Token take() {
         Token token = std::move(tokens_[pos_]);
         if (pos_ + 1 < tokens_.size()) ++pos_;
         return token;
     }
 
-    // An error at the token at the place of the parser
     bool fail(string message) { return fail_at(std::move(message), peek().offset); }
 
     bool fail_at(string message, size_t offset) {
@@ -233,9 +222,8 @@ class Parser {
         return height < kMaxDepth || fail("expression is too long (nested too deeply)");
     }
 
-    // An expression whose operators bind at least as tightly as
-    // `min_power`. `depth` is how deep the parser is; `height` becomes
-    // the height of the tree `out`.
+    // Operators that bind at least as tightly as `min_power`; `height`
+    // becomes the height of `out`.
     bool expression(int min_power, size_t depth, Expr& out, size_t& height) {
         if (depth >= kMaxDepth) return fail("expression is nested too deeply");
         if (!value(min_power, depth, out, height)) return false;
@@ -263,7 +251,7 @@ class Parser {
         }
     }
 
-    // `? a : b` after the condition `out`; the parser is at the `?`
+    // `? a : b` after the condition `out`, from the `?`
     bool ternary(size_t depth, Expr& out, size_t& height) {
         take();
         Expr then_value;
@@ -284,8 +272,8 @@ class Parser {
         return check_height(height);
     }
 
-    // A number, a name, a call, a group, or a sign with its operand.
-    // `min_power` is the power of the operator before it.
+    // A number, name, call, group, or sign with its operand. `min_power` is
+    // the power of the operator before it.
     bool value(int min_power, size_t depth, Expr& out, size_t& height) {
         Token token = take();
         height = 1;

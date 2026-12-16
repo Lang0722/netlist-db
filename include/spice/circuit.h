@@ -1,42 +1,7 @@
-// The circuit: what a netlist describes once its hierarchy is expanded.
-//
-//     spice::Deck deck = spice::parse_deck({"top.sp"});
-//     spice::Netlist netlist = spice::build_netlist(deck);
-//     spice::Circuit circuit;
-//     spice::elaborate(netlist, spice::ElabOptions(), circuit);
-//     for (const spice::MosfetDevice& m : circuit.mosfets) { ... }
-//
-// A netlist is a hierarchy: an X line makes an instance of a subckt, whose
-// lines can be X lines again. The circuit is flat. `elaborate` follows
-// every X line and gives:
-//
-// - the instances: the top level and each instance of a subckt, as a tree;
-// - the nodes: the ground, the nodes of the top level, and the nodes that
-//   each instance has inside;
-// - the devices, one list for each kind (resistors, MOSFETs, ...). A
-//   device has its nodes, its values and parameters as numbers (computed
-//   with the parameters of its instance), and its model;
-// - the model cards that the devices use, with their parameters as
-//   numbers.
-//
-// This is where the front end stops. What a simulator does with a device
-// is not here: no current, charge or derivative is computed (the device
-// equations), and nothing is written into a matrix. The lists below are
-// the input of that code.
-//
-// Nothing of the netlist is copied: a name is a view of the text of a
-// file, and a device points at its line. So the Deck and the Netlist must
-// live as long as the Circuit.
-//
-// Names and nodes follow HSPICE:
-//
-// - Names do not tell upper case from lower case.
-// - `0`, `gnd`, `gnd!` and `ground` are the ground, at every level.
-// - A node named on a `.global` line of the top level is one node at
-//   every level, unless a subckt has a port of that name.
-// - A port of a subckt is the node that the X line gives at its place.
-// - Any other node of a subckt is a node of its own in each instance. Its
-//   full name has the path of the instance: `x1.x2.n`.
+// The circuit: a netlist with its hierarchy expanded into flat lists of
+// instances, nodes, devices (values computed) and model cards. Names and lines
+// are views of the deck: the Deck and the Netlist must outlive the Circuit.
+// Rules measured on HSPICE: golden/NOTES.md, "Nodes and nets".
 #pragma once
 
 #include <array>
@@ -51,30 +16,28 @@
 
 namespace spice {
 
-// Places in the lists of a Circuit
+// Indexes into the lists of a Circuit
 using NodeId = std::uint32_t;     // in Circuit::nodes
 using InstanceId = std::uint32_t; // in Circuit::instances
 using ModelId = std::uint32_t;    // in Circuit::models
 
 constexpr NodeId kGround = 0;
 constexpr InstanceId kTopInstance = 0;
-// The place of nothing: no model, a node that the line does not give
+// No model, or a node that the line does not give
 constexpr std::uint32_t kNoId = 0xFFFFFFFFu;
 
-// One level of the expanded hierarchy: the top level, or one instance of a
-// subckt
+// The top level, or one instance of a subckt
 struct Instance {
-    InstanceId parent = kTopInstance; // (the top level is its own parent)
+    InstanceId parent = kTopInstance; // the top level is its own parent
     std::string_view name;            // of its X line (`X1`); empty for the top level
-    const SubcktDef* def = nullptr;   // its subckt; null for the top level of the netlist
-    // How many of it stand in parallel: the `m` of its X line, times the
-    // `m` of every instance above
+    const SubcktDef* def = nullptr;   // null for the top level of the netlist
+    // The `m` of its X line times the `m` of every instance above
     double m = 1;
 };
 
 struct Node {
-    InstanceId instance = kTopInstance; // the instance that has it inside
-    std::string_view name;              // in that instance, as first written
+    InstanceId instance = kTopInstance;
+    std::string_view name; // in that instance, as first written
 };
 
 // A parameter of a device or of a model card, as a number
@@ -83,21 +46,19 @@ struct Param {
     double value = 0;
 };
 
-// Some items in a row in a list of the Circuit: the parameters of a
-// device in Circuit::params, the numbers of a source in Circuit::values
+// A run of items in Circuit::params, values, control_nodes or control_sources
 struct Slice {
     std::uint64_t first = 0;
     std::uint32_t count = 0;
 };
 
-// A model card that a device uses, with its parameters computed at the
-// level that defines the card. A card of a subckt can have other values
-// in each instance: each set of values is a ModelCard of its own, and the
-// instances with the same values share one.
+// A model card that a device uses, with its parameters computed at the level
+// that defines the card. Each distinct set of values of a card in a subckt is
+// a ModelCard of its own, shared by the instances that have it.
 struct ModelCard {
     const Item<Model>* card = nullptr;
-    // In the order of the card. (Of a parameter given twice, HSPICE uses
-    // the first.) A parameter that cannot be computed is not here.
+    // In the order of the card, without those that cannot be computed. Of a
+    // parameter given twice, HSPICE uses the first.
     Slice params;
 
     std::string_view name() const { return card->text((*card)->name); }
@@ -106,23 +67,18 @@ struct ModelCard {
 
 // ---------------------------------------------------------------- devices
 //
-// A device is called `...Device` here: the plain names (`Mosfet`, `Diode`)
-// are the lines of the parse tree (tree.h).
+// The plain names (`Mosfet`, `Diode`) are the lines of the parse tree (tree.h).
 
-// What every device has
 struct Device {
     const ElementLine* line = nullptr;
     InstanceId instance = kTopInstance; // the instance that holds its line
-    // How many of it stand in parallel: its `m`, times the `m` of its
-    // instance
+    // Its `m` times the `m` of its instance
     double m = 1;
-    // The `key=value` parameters of its line, in the order of the line,
-    // and the values that the line gives by place, under the name of the
-    // place (`tc1`, `ad`, `area`). A parameter that cannot be computed is
-    // not here.
+    // The `key=value` parameters of its line in line order, and the values
+    // given by place under the name of the place (`tc1`, `ad`, `area`);
+    // without those that cannot be computed.
     Slice params;
 
-    // The name of its line (`M1`)
     std::string_view name() const { return line->name(); }
 };
 
@@ -131,8 +87,8 @@ struct TwoTerminalDevice : Device {
     NodeId n1 = kGround;
     NodeId n2 = kGround;
     ModelId model = kNoId;
-    // The resistance, capacitance or inductance of the line. Without one
-    // (`has_value` false), the model gives it, from the parameters.
+    // The resistance, capacitance or inductance of the line. False: the
+    // model gives it from the parameters.
     bool has_value = false;
     double value = 0;
 };
@@ -148,9 +104,8 @@ struct SourceDevice : Device {
     bool has_ac = false;
     double ac_mag = 0;
     double ac_phase = 0;
-    // The function of time, as written: its name (`pulse`, `pwl`, `sin`;
-    // empty without one) and the text of its arguments. Its values are
-    // not computed yet.
+    // The function of time as written, not computed: its name (`pulse`,
+    // `pwl`, `sin`; empty without one) and the text of its arguments.
     std::string_view function;
     std::string_view function_args;
 };
@@ -158,15 +113,14 @@ struct VoltageSourceDevice : SourceDevice {};
 struct CurrentSourceDevice : SourceDevice {};
 
 struct MosfetDevice : Device {
-    // The drain, the gate, the source and the bulk, then the other nodes
-    // of the line. `node_count` of them are given (3 to 7): the others are
-    // kNoId.
+    // Drain, gate, source, bulk, then the other nodes of the line. The
+    // first `node_count` (3 to 7) are given; the others are kNoId.
     std::array<NodeId, 7> nodes{kNoId, kNoId, kNoId, kNoId, kNoId, kNoId, kNoId};
     std::uint8_t node_count = 0;
     // kNoId when no model could be chosen (see Circuit::problems)
     ModelId model = kNoId;
-    // The length and the width that the model was chosen for, in meters
-    // (after `.option scale`), and the number of fingers
+    // The length and width the model was chosen for, in meters (after
+    // `.option scale`), and the number of fingers
     double l = 0;
     double w = 0;
     double nf = 1;
@@ -222,16 +176,14 @@ struct MutualInductorDevice : Device {
     double coupling = 0;
 };
 
-// A line of another letter (J, T, W, ...). The parser does not know which
-// of its words are nodes: it is kept as written in `line`, and it joins no
-// node. Each one is a problem of the circuit.
+// A line of another letter (J, T, W, ...): kept as written in `line`, joins no
+// node (its nodes are not known), and is a problem of the circuit.
 struct OtherDevice : Device {
     char letter = '?'; // in lower case
 };
 
 // ---------------------------------------------------------------- circuit
 
-// Something that `elaborate` found wrong
 struct ElabProblem {
     bool is_error = true; // false: a warning
     // The line it is about, with the path of its instance (`Xa.Xb.M1`);
@@ -269,20 +221,17 @@ struct Circuit {
 
     // The first problems (at most kMaxProblems), in the order of the walk
     std::vector<ElabProblem> problems;
-    std::uint64_t errors = 0;   // how many there are in all
+    std::uint64_t errors = 0; // all of them, also those not kept
     std::uint64_t warnings = 0;
     // The reads where HSPICE can use another value (see FarRead)
     std::vector<FarRead> far_reads;
 
-    // All the devices of all the kinds
     std::uint64_t device_count() const;
 
-    // The parameters of a device or of a model card
     const Param* begin(Slice slice) const { return params.data() + slice.first; }
     const Param* end(Slice slice) const { return begin(slice) + slice.count; }
-    // The parameter `name` (in any letter case) of `slice`, or
-    // null. Of a name given twice: the first one when `first`, else the
-    // last one.
+    // The parameter `name` (any letter case) of `slice`, or null. Of a name
+    // given twice: the first one when `first`, else the last one.
     const Param* find_param(Slice slice, std::string_view name, bool first = false) const;
 
     // The path of an instance: `X1.X2`; empty for the top level
@@ -297,21 +246,17 @@ struct Circuit {
 constexpr std::size_t kMaxProblems = 1000;
 
 struct ElabOptions {
-    // Not empty: the circuit is one instance of this subckt of the top
-    // level, with its default parameters. Its ports are nodes of the
-    // circuit, under their own names.
+    // Not empty: elaborate one instance of this top-level subckt, with its
+    // default parameters; its ports are nodes under their own names.
     std::string_view subckt;
-    // The walk stops, with an error, at this many devices: a netlist of
-    // a few megabytes can hold more devices than fit in memory. (Measured
-    // on MOSFETs with three parameters: about 400 bytes for each device
-    // while the lists grow, so 8 GB at this limit.)
+    // The walk stops with an error at this many devices: a few megabytes of
+    // netlist can expand past memory (about 400 bytes per MOSFET, so 8 GB).
     std::uint64_t max_devices = 20'000'000;
 };
 
 // Expands `netlist` into `circuit`. False when `options.subckt` names no
-// subckt of the top level. Any other trouble (a subckt that is not
-// defined, a value that cannot be computed, a MOSFET with no model) is in
-// `circuit.problems`, and the rest of the circuit is still there.
+// top-level subckt; any other trouble goes to `circuit.problems` and the rest
+// of the circuit is still built.
 bool elaborate(const Netlist& netlist, const ElabOptions& options, Circuit& circuit);
 
 } // namespace spice

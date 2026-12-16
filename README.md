@@ -7,7 +7,7 @@
 A SPICE (HSPICE) front end: a parallel parser, HSPICE's rules for
 parameters and model selection, the flat circuit of a netlist, and a query
 engine for decks too large to read. The engine is C++17 and uses no
-third-party library. A Rust crate, a Python module, an MCP server and a
+third-party library (its tests use GoogleTest, vendored). A Rust crate, a Python module, an MCP server and a
 language server are built on it.
 
 | Folder | What it holds |
@@ -546,8 +546,8 @@ its one job; this table says where to start looking.
 | Defects that were seen and left alone | `docs/KNOWN_ISSUES.md` |
 | How the Rust engine was replaced, step by step | `docs/RETIRING_THE_RUST_ENGINE.md` |
 
-Tests: `tests/*_tests.cc` are the unit tests of the engine, one program for
-each part, run by `ctest`. `tests/expected.py` compares what the tools
+Tests: `tests/*_test.cc` are the unit tests of the engine (GoogleTest,
+vendored in `third_party/`), one file for each part, run by `ctest`. `tests/expected.py` compares what the tools
 print for every deck of the repository with the kept outputs of
 `tests/expected/`, `tests/golden.py` compares the answers with the HSPICE
 runs of `golden/cases/`, and `tests/models_cli.py` checks the command line
@@ -564,14 +564,16 @@ server.
 Nothing is fetched during a build.
 
 The engine uses the C++17 standard library and the threads of the system,
-and nothing else: there is no third-party C++ code to vendor, and
-`CMakeLists.txt` downloads nothing.
+and nothing else. Its tests use GoogleTest, which is vendored in
+`third_party/googletest` (`third_party/README.md` gives the version and how
+to update it); `CMakeLists.txt` downloads nothing.
 
 The crates that the Rust workspace builds with are in `vendor/`, at the
 versions of `Cargo.lock`, and `.cargo/config.toml` tells cargo to read them
 from there: `cargo build --offline` works on a fresh clone. The crate `cc`,
-which compiles the engine into `netlist-query`, is one of them. After a change of a dependency in a
-`Cargo.toml`, write the folder again, and commit it with `Cargo.lock`:
+which compiles the engine into `netlist-query`, is one of them. After a
+change of a dependency in a `Cargo.toml`, write the folder again, and
+commit it with `Cargo.lock`:
 
 ``` bash
 cargo vendor

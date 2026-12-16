@@ -14,28 +14,22 @@ struct ModelOptions {
     double scalm = 1.0;
     double defl = 1e-4;
     double defw = 1e-4;
-    // Whether bins compare the width per finger when the line does not say
-    bool wnflag = true;
-    // The first value after the model name is W, and the second one L
-    bool wl = false;
+    bool wnflag = true; // bins compare the width per finger, when the line does not say
+    bool wl = false;    // the first value after the model name is W, the second L
 };
 
-// The options of the top level `top` and of its active branches `active`.
-//
-// Only a plain number sets `scale`, `scalm`, `defl` and `defw`: the last
-// one wins, and one of 0 or below gives the default back. HSPICE ignores
-// the other values (`'7u'`, a name, an expression). `wnflag` alone, with a
-// number, or with a number in quotes counts. `wl` counts anywhere in the
-// deck, also in a subckt that is not used: only `wl` and `wl=1` set it.
+// The options of `top` and its active branches. Only a plain number sets
+// `scale`, `scalm`, `defl` and `defw`: the last one wins, and 0 or below
+// gives the default back; HSPICE ignores `'7u'`, a name, an expression.
+// `wnflag` counts alone, with a number, or with a number in quotes. `wl`
+// counts anywhere in the deck, also in an unused subckt.
 ModelOptions model_options(const Level& top, const std::vector<const Level*>& active);
 
-// What an `.option wnflag` item with the value `value` sets (`text`: the
-// text of the value, when it is an expression). False when it sets
+// `text`: the text of an expression value. False when the item sets
 // nothing: an expression that is not a plain number.
 bool wnflag_item(const Value& value, std::string_view text, bool& flag);
 
-// Whether an `.option wl` item with the value `value` sets the option:
-// only `wl` and `wl=1` do.
+// Only `wl` and `wl=1` set the option.
 bool wl_item(const Value& value);
 
 } // namespace spice

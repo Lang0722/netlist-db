@@ -24,9 +24,7 @@ extern const char* const kNotAnalysed;
 
 // ------------------------------------------------------------- no value
 
-// A name that no scope of the path defines
 std::string undefined(const Database& db, std::string_view name);
-// A call of a function that no scope of the call defines
 std::string not_visible(std::string_view name);
 // A value that is not a finite number
 extern const char* const kOutOfRange;
@@ -37,29 +35,22 @@ extern const char* const kDollar;
 // A text with a line that HSPICE does not join to it (see `one_line`,
 // which keeps it on a line of its own)
 extern const char* const kCommentLine;
-// The statistical function `function` directly in an element expression
-// or a `.model` card
+// In an element expression or a `.model` card
 std::string statistical_direct(std::string_view function);
 // An X-line override of `name` that uses `name` itself where no scope
 // above the new instance defines it
 std::string override_self(std::string_view name);
-// Each name of a cycle
 std::string cycle(const std::vector<std::string>& names);
-// A `.param` function that calls itself
 std::string calls_itself(std::string_view name);
 // A parameter with neither a number nor a text
 extern const char* const kNoValue;
-// A number as written that is not finite
 std::string number_out_of_range(std::string_view text);
-// The text `text` (as `cut_for_reason` shows it) that cannot be read as
-// an expression, for the reason `error`
+// `text` as `cut_for_reason` shows it
 std::string unreadable(std::string_view text, std::string_view error);
-// A call of `name` with `got` arguments where it takes `takes`
 std::string arity(std::string_view name, std::size_t takes, std::size_t got);
 
 // ------------------------------------------- the choice of a function
 
-// The kind of function that a lookup uses
 enum class FuncKind : std::uint8_t { Param, Builtin };
 
 // A call that keeps the top-level `name` by the creation-order rule:
@@ -102,14 +93,10 @@ std::string shadow_none_here(std::string_view name, std::string_view what,
 
 // -------------------------------------------------------------- caveats
 
-// The parameter `name` that the `.alter` block `alter` at `at` changes
 std::string param_altered(std::string_view name, std::uint32_t alter, std::string_view at);
-// The function `name` that the `.alter` block `alter` at `at` defines again
 std::string func_altered(std::string_view name, std::uint32_t alter, std::string_view at);
-// The statistical function `function`, read at its nominal value
 std::string statistical_nominal(std::string_view function);
-// `asin` or `acos` (`function`) with the argument `argument`, out of -1
-// to 1, read as 0
+// `asin` or `acos` with an argument out of -1 to 1, read as 0
 std::string reset_to_zero(std::string_view function, double argument);
 // `time` or `hertz` read as 0
 std::string reads_zero(std::string_view name);
@@ -121,25 +108,20 @@ std::string override_shadowed(std::string_view what, std::string_view name, std:
 // value `value`, or none for the reason `why`
 std::string shadow_used(std::string_view name, bool has_value, double value,
                         std::string_view why);
-// An X line at `path` whose `m` (`text`) has the value `value`, zero or
-// less
 std::string m_not_positive(std::string_view path, std::string_view text, double value);
-// A source with no DC value, whose function `function` at t=0 gives its
-// value
+// A source with no DC value, valued by its function at t=0
 std::string source_t0(std::string_view function);
 
 // ---------------------------------------------------------- temperature
 
-// A text that uses `temper`, which has the value `value` from `source`,
-// and one that uses it when it has no value
+// A text that uses `temper`, with and without a value
 std::string uses_temper(double value, std::string_view source);
 extern const char* const kUsesTemperUnresolved;
-// Where the temperature comes from: the first `.temp` value at `at`,
-// `.option tnom` at `at`, or the default of HSPICE
+// Where the temperature comes from
 std::string temper_from_temp(std::string_view at);
 std::string temper_from_tnom(std::string_view at);
 extern const char* const kTemperDefault;
-// The text of the default temperature in a chain
+// In a chain
 extern const char* const kTemperDefaultStep;
 // A `.temp` value that uses `temper`
 extern const char* const kTempUsesTemper;

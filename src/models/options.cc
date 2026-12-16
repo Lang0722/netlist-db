@@ -13,8 +13,7 @@ namespace {
 
 using std::string_view;
 
-// Whether all of `text` is digits in plain decimal form: `1`, `0.5`,
-// `1e-3`. No sign, no unit, no space.
+// `1`, `0.5`, `1e-3`: no sign, no unit, no space.
 bool is_plain_decimal(string_view text) {
     std::size_t at = 0;
     auto skip_digits = [&] {
@@ -36,9 +35,8 @@ bool is_plain_decimal(string_view text) {
     return at == text.size();
 }
 
-// The number that `text` is, when all of it is a plain decimal number
-// with or without a sign. The words `inf`, `infinity` and `nan` are
-// numbers too.
+// A plain decimal number with or without a sign; `inf`, `infinity` and
+// `nan` count too.
 bool plain_number(string_view text, double& out) {
     string_view unsigned_text = starts_with_any(text, "+-") ? text.substr(1) : text;
     bool word = false;
@@ -54,8 +52,8 @@ bool is_named(const Item<Option>& option, string_view name) {
     return equals_ignore_case(option.text(option->name), name);
 }
 
-// `.option wl`: the last one of the first level that has one, the top
-// level first, then the subckts and the branches inside it, and so on.
+// The last `.option wl` of the first level that has one, breadth-first
+// from the top level through subckts and branches.
 bool option_wl(const Level& top) {
     std::vector<const Level*> levels{&top};
     for (std::size_t at = 0; at < levels.size(); ++at) {
@@ -99,7 +97,8 @@ ModelOptions model_options(const Level& top, const std::vector<const Level*>& ac
     };
     const Number numbers[] = {
         {"scale", &out.scale}, {"scalm", &out.scalm}, {"defl", &out.defl}, {"defw", &out.defw}};
-    for (const Item<Option>* option : in_order(top, active, &Level::options, &BlockPlace::options)) {
+    auto options = in_order(top, active, &Level::options, &BlockPlace::options);
+    for (const Item<Option>* option : options) {
         const Value& value = (*option)->value;
         for (const Number& number : numbers) {
             if (value.is_number() && is_named(*option, number.name)) {

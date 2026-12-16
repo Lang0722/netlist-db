@@ -12,8 +12,7 @@ namespace {
 
 using std::string_view;
 
-// The first parameter `key` of the model card `model`, or null. (Of a
-// parameter given twice, the first one counts.)
+// Of a parameter given twice, the first counts (deck `mdl_dup_keys`).
 const KeyValue* model_param(const Item<Model>& model, string_view key) {
     for (const KeyValue& kv : model->params) {
         if (equals_ignore_case(model.text(kv.key), key)) return &kv;
@@ -21,9 +20,7 @@ const KeyValue* model_param(const Item<Model>& model, string_view key) {
     return nullptr;
 }
 
-// What the bin `model` limits. False when it does not set the limits of
-// its level (`across_of`); level 72 is the first `level` of the card, a
-// plain number.
+// The level is the first `level` of the card, as a plain number.
 bool bin_across(const Item<Model>& model, Across& out) {
     auto sets = [&](string_view key) { return model_param(model, key) != nullptr; };
     const KeyValue* level = model_param(model, "level");
@@ -38,8 +35,7 @@ SelectError missing_limits(const Item<Model>& model) {
     return error;
 }
 
-// The ranges of the bin `model`, computed in `scope`. The lengths are
-// times `scalm`.
+// The lengths are times `scalm`.
 bool compute_limits(const Item<Model>& model, const ParamScope& scope, double scalm, Limits& out,
                     SelectError& error) {
     Across across;
@@ -52,7 +48,7 @@ bool compute_limits(const Item<Model>& model, const ParamScope& scope, double sc
         EvalResult result = scope.eval(value_ref(*model.file, kv->value));
         if (!result.ok) {
             std::string what(key);
-            for (char& c : what) c = static_cast<char>(c - ('a' - 'A')); // (`key` is letters)
+            for (char& c : what) c = static_cast<char>(c - ('a' - 'A')); // `key` is letters
             error = SelectError();
             error.kind = SelectError::Kind::Eval;
             error.name = what + " of model `" + std::string(model.text(model->name)) + "`";
@@ -83,7 +79,7 @@ std::vector<const Item<Model>*> models_of(const Level& level) {
 
 ModelIndex::ModelIndex(const std::vector<const Item<Model>*>& models) {
     for (const Item<Model>* model : models) {
-        // (no other type serves an M line, and it hides nothing)
+        // No other type serves an M line, and it hides nothing.
         ModelType type = (*model)->type;
         if (type != ModelType::Nmos && type != ModelType::Pmos) continue;
         std::string name = ascii_lower(model->text((*model)->name));
@@ -111,8 +107,7 @@ ModelIndex& Selector::index(const Level& level) {
     return *known;
 }
 
-// The models of one level of a path: its definition with its active
-// branches, in netlist order
+// A definition with its active branches, in netlist order.
 ModelIndex& Selector::level_index(const PathLevel& level) {
     if (level.branches->empty()) return index(*level.level);
     std::vector<const Level*> key{level.level};
@@ -125,7 +120,6 @@ ModelIndex& Selector::level_index(const PathLevel& level) {
     return *known;
 }
 
-// The ranges of `bin`, a bin of a level whose parameters are `scope`.
 bool Selector::bin_limits(Bin& bin, const ParamScope& scope, bool at_top, Limits& out,
                           SelectError& error) const {
     if (!at_top) return compute_limits(*bin.model, scope, options_.scalm, out, error);
@@ -144,14 +138,13 @@ bool Selector::bin_limits(Bin& bin, const ParamScope& scope, bool at_top, Limits
     return true;
 }
 
-// The model named `name` for a transistor of size `size` on the instance
-// path `path`: the nearest level that has a model or bins of the name. The
-// ranges of a bin are computed at the level that defines it.
+// The nearest level that has a model or bins of `name`. The ranges of a
+// bin are computed at the level that defines it.
 bool Selector::choose(string_view name, const Size& size, const InstancePath& path,
                       Selection& out, SelectError& error) {
     out.l = size.l;
     out.w = size.w;
-    // (a bin divides W by a smaller NF, and the circuit has one finger)
+    // A bin divides W by a smaller NF, and the circuit has one finger.
     out.nf = std::fmax(size.nf, 1.0);
     std::string key = ascii_lower(name);
     std::size_t seen = 0;
@@ -199,8 +192,6 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
 }
 
 MosLine Selector::read(const ElementLine& line, const InstancePath& path) const {
-    // Whether a word names a model that the line can see: one of a level
-    // of the path
     auto names_model = [&](const std::string& key) {
         for (const PathLevel& level : path) {
             if (level.models->names(key)) return true;

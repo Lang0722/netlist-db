@@ -1,0 +1,376 @@
+// The parts of the parser that are easy to get wrong on their own: numbers,
+// the text of a file, `.lib` sections, the pool of threads, the loader of
+// included files, and the texts that a caller supplies. (The syntax of
+// statements is tested by the dumps of whole decks, in expected.py.)
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <filesystem>
+#include <functional>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include "deck/lib_file.h"
+#include "deck/task_pool.h"
+#include "scan/number.h"
+#include "spice/parser.h"
+#include "temp_folder.h"
+#include "text/decode.h"
+
+using namespace spice;
+
+namespace {
+
+namespace fs = std::filesystem;
+
+bool near(double a, double b) { return std::fabs(a - b) <= 1e-12 * std::fabs(b); }
+
+// Whether `text` starts with a number of value `value` that is `len` bytes
+// long.
+bool number_is(std::string_view text, double value, std::size_t len, bool exact) {
+    ScannedNumber n;
+    return scan_number(text, n) && near(n.value, value) && n.len == len && n.exact == exact;
+}
+
+Deck parse_with(const std::string& top, unsigned threads) {
+    ParseOptions options;
+    options.threads = threads;
+    return parse_deck({top}, options);
+}
+
+// The paths of the files of `deck`, in its order, each with its section.
+std::vector<std::string> files_of(const Deck& deck) {
+    std::vector<std::string> names;
+    for (const auto& file : deck.files) {
+        names.push_back(file->section.empty() ? file->path : file->path + ":" + file->section);
+    }
+    return names;
+}
+
+// The file of `deck` whose path ends with `name`.
+const SourceFile& file_named(const Deck& deck, const char* name) {
+    for (const auto& file : deck.files) {
+        if (fs::path(file->path).filename() == name) return *file;
+    }
+    ADD_FAILURE() << "no file " << name << " in the deck";
+    return *deck.files[0];
+}
+
+} // namespace
+
+TEST(Number, Scan) {
+    EXPECT_TRUE(number_is("1.5", 1.5, 3, true));
+    EXPECT_TRUE(number_is("-2e-3 x", -2e-3, 5, true));
+    EXPECT_TRUE(number_is("10k", 1e4, 3, true));
+    EXPECT_TRUE(number_is("1meg", 1e6, 4, true));
+    EXPECT_TRUE(number_is("1MEG", 1e6, 4, true));
+    EXPECT_TRUE(number_is("3m", 3e-3, 2, true));     // `m` is milli
+    EXPECT_TRUE(number_is("10pF", 1e-11, 4, false)); // the `F` is ignored
+    EXPECT_TRUE(number_is("20db", 10, 4, true));
+    EXPECT_TRUE(number_is("1e-3k", 1e-3, 5, true)); // a scale after an exponent is ignored
+    EXPECT_TRUE(number_is(".5", 0.5, 2, true));
+    ScannedNumber n;
+    EXPECT_FALSE(scan_number("abc", n));
+    EXPECT_FALSE(scan_number("", n));
+    EXPECT_FALSE(scan_number("-", n));
+}
+
+TEST(Decode, ByteOrderMarkIsRemoved) {
+    EXPECT_EQ(decode_text("\xEF\xBB\xBFr1 a b 1\n").text, "r1 a b 1\n");
+}
+
+TEST(Decode, LoneCrEndsALine) {
+    // CR LF stays one line end.
+    DecodedText mac = decode_text("a\rb\r\nc\n");
+    EXPECT_EQ(count_lines(mac.text), 3u);
+    EXPECT_EQ(mac.lone_cr, std::vector<std::uint32_t>{1});
+}
+
+TEST(Decode, ByteNotUtf8IsKeptAsAPrivateCharacter) {
+    DecodedText latin1 = decode_text("r1 a b 1\nc1 a b 1\xB5\n");
+    EXPECT_EQ(latin1.first_non_utf8, 2u);
+    EXPECT_EQ(find_raw_byte(latin1.text), 17u);
+    EXPECT_EQ(decode_text("r1 a b 1\n").first_non_utf8, 0u);
+}
+
+// The joined line keeps the lines after it at their numbers.
+TEST(Decode, BackslashJoinsTheNextLine) {
+    std::string joined = decode_text("r1 a b \\\n1k\nr2 a b 2\n").text;
+    EXPECT_EQ(joined.rfind("r1 a b  1k\n", 0), 0u);
+    EXPECT_EQ(count_lines(joined), 3u);
+    EXPECT_EQ(joined.substr(joined.size() - 9), "r2 a b 2\n");
+}
+
+TEST(Decode, DoubleSlashStartsAComment) {
+    EXPECT_EQ(decode_text("r1 a b 1 // one\n").text, "r1 a b 1 $  one\n");
+}
+
+TEST(LibFile, Sections) {
+    LibFile lib(decode_bytes("* corners\n"
+                             ".lib tt\n"
+                             ".param a=1\n"
+                             "\n"
+                             ".endl tt\n"
+                             ".LIB FF\n"
+                             ".param a=2\n"
+                             ".endl\n"
+                             ".lib tt\n"
+                             ".param a=3\n"
+                             ".endl tt\n"));
+    std::string body;
+    std::uint32_t lines_before = 0;
+    EXPECT_TRUE(lib.section("ff", body, lines_before));
+    // the text starts at the end of the name, on the `.lib` line
+    EXPECT_EQ(body, "\n.param a=2\n");
+    EXPECT_EQ(lines_before, 5u);
+    // With two sections of one name, the last one is read.
+    EXPECT_TRUE(lib.section("tt", body, lines_before));
+    EXPECT_EQ(body, "\n.param a=3\n");
+    EXPECT_EQ(lines_before, 8u);
+    EXPECT_FALSE(lib.section("ss", body, lines_before));
+}
+
+TEST(LibFile, LibLineInsideASectionIsPassedOver) {
+    std::string outer = ".param a=1\n.lib inner\n.param b=2\n";
+    blank_section_lines(outer);
+    EXPECT_EQ(outer.find(".lib"), std::string::npos);
+    EXPECT_EQ(count_lines(outer), 3u);
+    EXPECT_NE(outer.find(".param b=2"), std::string::npos);
+}
+
+TEST(TaskPool, TasksStartTasks) {
+    for (unsigned threads : {1u, 4u}) {
+        SCOPED_TRACE(threads);
+        TaskPool pool(threads);
+        std::atomic<int> done{0};
+        // Each task starts two more, three levels deep: 100 * (1 + 2 + 4).
+        std::function<void(int)> task = [&](int depth) {
+            ++done;
+            if (depth == 2) return;
+            pool.run([&task, depth] { task(depth + 1); });
+            pool.run([&task, depth] { task(depth + 1); });
+        };
+        for (int k = 0; k < 100; ++k) pool.run([&task] { task(0); });
+        pool.wait();
+        EXPECT_EQ(done, 700);
+        // The pool can be used again after `wait`.
+        pool.run([&done] { ++done; });
+        pool.wait();
+        EXPECT_EQ(done, 701);
+    }
+}
+
+TEST(Loader, ReadsEachFileOnce) {
+    TempFolder folder;
+    std::string top = folder.write("top.sp", "title\n"
+                                             ".inc 'a.sp'\n"
+                                             ".inc 'b.sp'\n"
+                                             ".lib 'models.lib' tt\n"
+                                             "r1 n1 0 1k\n")
+                          .string();
+    folder.write("a.sp", ".inc 'shared.sp'\nr2 n1 0 1k\n");
+    folder.write("b.sp", ".inc 'shared.sp'\n.inc 'top.sp'\n"); // a cycle
+    folder.write("shared.sp", "c1 n1 0 1p\n");
+    folder.write("models.lib", ".lib tt\n.param corner=1\n.endl\n");
+
+    for (unsigned threads : {1u, 8u}) {
+        SCOPED_TRACE(threads);
+        Deck deck = parse_with(top, threads);
+        ASSERT_EQ(files_of(deck), (std::vector<std::string>{
+                                      folder.file("top.sp"), folder.file("a.sp"),
+                                      folder.file("shared.sp"), folder.file("b.sp"),
+                                      folder.file("models.lib") + ":tt"}));
+        ASSERT_EQ(deck.includes.size(), 6u);
+        for (const IncludeResult& include : deck.includes) EXPECT_TRUE(include.ok());
+
+        const Scope& root = deck.files[deck.top_files[0]]->root;
+        EXPECT_EQ(root.resistors.size(), 1u);
+        ASSERT_EQ(root.includes.size(), 3u);
+        EXPECT_TRUE(root.diagnostics.empty());
+        // Deck::includes is in the order of the deck: the lines of the
+        // top file, then the line of `a.sp`, then the lines of `b.sp`.
+        EXPECT_EQ(root.includes[0].request, 0u);
+        EXPECT_EQ(root.includes[2].request, 2u);
+        EXPECT_EQ(deck.files[1]->root.includes[0].request, 3u);
+        // Both lines of `shared.sp` name one file, and the cycle ends at
+        // the top file.
+        const Scope& b = deck.files[3]->root;
+        EXPECT_EQ(deck.includes[b.includes[0].request].file, 2u);
+        EXPECT_EQ(deck.includes[b.includes[1].request].file, 0u);
+        EXPECT_EQ(deck.files[4]->root.params.size(), 1u);
+    }
+}
+
+// `x.sp` is reached under three spellings; in the order of the deck, the
+// one in `sub/a.sp` is the first.
+TEST(Loader, NamesAFileByItsFirstInclude) {
+    TempFolder folder;
+    std::string top = folder.write("top.sp", "title\n"
+                                             ".inc 'sub/a.sp'\n"
+                                             ".inc 'x.sp'\n"
+                                             ".inc 'sub/../x.sp'\n")
+                          .string();
+    folder.write("sub/a.sp", ".inc '../x.sp'\n");
+    folder.write("x.sp", ".inc 'y.sp'\n");
+    folder.write("y.sp", "r1 a b 1\n");
+
+    std::vector<std::string> expected{folder.file("top.sp"), folder.file("sub/a.sp"),
+                                      folder.file("sub/../x.sp"),
+                                      folder.file("sub/../y.sp")};
+    for (unsigned threads : {1u, 2u, 8u}) {
+        SCOPED_TRACE(threads);
+        for (int run = 0; run < 20; ++run) {
+            EXPECT_EQ(files_of(parse_with(top, threads)), expected);
+        }
+    }
+}
+
+TEST(Loader, ReportsAMissingFileOnEachLine) {
+    TempFolder folder;
+    std::string top = folder.write("top.sp", "title\n"
+                                             ".inc 'missing.sp'\n"
+                                             ".inc 'missing.sp'\n"
+                                             ".lib 'models.lib' ss\n"
+                                             "r1 a b 1\n")
+                          .string();
+    folder.write("models.lib", ".lib tt\n.endl\n");
+
+    Deck deck = parse_with(top, 4);
+    ASSERT_EQ(deck.files.size(), 1u);
+    ASSERT_EQ(deck.includes.size(), 3u);
+    EXPECT_FALSE(deck.includes[0].ok());
+    EXPECT_EQ(deck.includes[0].error.kind, DiagnosticKind::Io);
+    EXPECT_FALSE(deck.includes[1].ok());
+    EXPECT_EQ(deck.includes[1].error.kind, DiagnosticKind::Io);
+    EXPECT_EQ(deck.includes[0].error.pos.line, 2u);
+    EXPECT_EQ(deck.includes[1].error.pos.line, 3u);
+    EXPECT_FALSE(deck.includes[2].ok());
+    EXPECT_EQ(deck.includes[2].error.kind, DiagnosticKind::NoLibSection);
+    // The rest of the file is read.
+    EXPECT_EQ(deck.files[0]->root.resistors.size(), 1u);
+}
+
+TEST(Loader, UnreadableTopFileHasTheError) {
+    TempFolder folder;
+    Deck none = parse_with(folder.file("no_such_file.sp"), 4);
+    ASSERT_EQ(none.files.size(), 1u);
+    ASSERT_EQ(none.files[0]->root.diagnostics.size(), 1u);
+    EXPECT_EQ(none.files[0]->root.diagnostics[0].kind, DiagnosticKind::Io);
+}
+
+TEST(Loader, LooksInSearchFolders) {
+    TempFolder folder;
+    std::string top = folder.write("top.sp", "title\n"
+                                             ".inc 'hidden.sp'\n"
+                                             ".option search='deep/er'\n")
+                          .string();
+    folder.write("deep/er/hidden.sp", "r1 a b 1\n");
+
+    Deck deck = parse_with(top, 4);
+    EXPECT_EQ(files_of(deck), (std::vector<std::string>{folder.file("top.sp"),
+                                                        folder.file("deep/er/hidden.sp")}));
+    ASSERT_FALSE(deck.includes.empty());
+    EXPECT_TRUE(deck.includes[0].ok());
+}
+
+TEST(SuppliedText, IsParsed) {
+    TempFolder folder;
+    std::string top = folder.write("top.sp", "* t\n"
+                                             ".inc 'a.sp'\n"
+                                             ".inc 'b.sp'\n"
+                                             ".lib 'l.lib' tt\n"
+                                             "R1 a b 1\n")
+                          .string();
+    folder.write("a.sp", "R2 a b 2\n");
+    folder.write("b.sp", "R3 a b 3\n");
+    folder.write("l.lib", ".lib tt\nR4 a b 4\n.endl tt\n");
+
+    std::mutex mutex;
+    std::vector<std::string> asked;
+    ParseOptions options;
+    options.supply = [&](const std::string& path, SuppliedText& supplied) {
+        std::string name = fs::path(path).filename().string();
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            asked.push_back(name);
+        }
+        if (name != "a.sp") return false;
+        // another text for `a.sp`, with an error on its line 2
+        supplied.text = decode_text("R5 a b 5\nR6 a\n");
+        return true;
+    };
+    Deck deck = parse_deck({top}, options);
+
+    const SourceFile& a = file_named(deck, "a.sp");
+    EXPECT_EQ(a.text, "R5 a b 5\nR6 a\n");
+    EXPECT_EQ(a.root.resistors.size(), 1u);
+    ASSERT_EQ(a.root.diagnostics.size(), 1u);
+    EXPECT_EQ(a.root.diagnostics[0].pos.line, 2u);
+    // The other files are read from the disk.
+    EXPECT_EQ(file_named(deck, "b.sp").text, "R3 a b 3\n");
+    // Asked for each file read as a whole, not for the `.lib` section.
+    std::sort(asked.begin(), asked.end());
+    EXPECT_EQ(asked, (std::vector<std::string>{"a.sp", "b.sp", "top.sp"}));
+}
+
+TEST(SuppliedText, ErrorIsTheReadError) {
+    TempFolder folder;
+    std::string top = folder.write("top.sp", "* t\n.inc 'a.sp'\nR1 a b 1\n").string();
+    folder.write("a.sp", "R2 a b 2\n");
+
+    ParseOptions options;
+    options.supply = [](const std::string& path, SuppliedText& supplied) {
+        if (fs::path(path).filename() != "a.sp") return false;
+        supplied.error = "supplied failure";
+        return true;
+    };
+    Deck deck = parse_deck({top}, options);
+
+    ASSERT_EQ(deck.files.size(), 1u);
+    ASSERT_EQ(deck.includes.size(), 1u);
+    EXPECT_FALSE(deck.includes[0].ok());
+    EXPECT_EQ(deck.includes[0].error.kind, DiagnosticKind::Io);
+    EXPECT_NE(deck.includes[0].error.message.find("supplied failure"), std::string::npos);
+    EXPECT_EQ(deck.files[0]->root.resistors.size(), 1u);
+}
+
+// `decode_text` has joined the `\` lines of a supplied text: the parser does
+// not join them again.
+TEST(SuppliedText, IsJoinedOnce) {
+    TempFolder folder;
+    std::string top = folder.write("top.sp", "* t\n.inc 'a.sp'\nR1 a b 1\n").string();
+    folder.write("a.sp", "R2 a b 2\n");
+
+    ParseOptions options;
+    options.supply = [](const std::string& path, SuppliedText& supplied) {
+        if (fs::path(path).filename() != "a.sp") return false;
+        supplied.text.text = "R5 a b \\\nR6 c d 6\n";
+        return true;
+    };
+    Deck deck = parse_deck({top}, options);
+    EXPECT_EQ(file_named(deck, "a.sp").text, "R5 a b \\\nR6 c d 6\n");
+}
+
+// Also for a run of whole lines of the file.
+TEST(DecodeText, ReadsAsTheParser) {
+    const std::string bytes =
+        "\xEF\xBB\xBF* t\r\nR1 a b 1 // c\rR2 a\\\n b 2\nR\xE9" "3 a\fb 3\n";
+    TempFolder folder;
+    std::string top = folder.write("top.sp", bytes).string();
+    ParseOptions options;
+    options.title_line = TitleLine::Auto;
+    Deck deck = parse_deck({top}, options);
+
+    DecodedText decoded = decode_text(bytes);
+    ASSERT_FALSE(deck.files.empty());
+    EXPECT_EQ(deck.files[0]->text, decoded.text);
+    EXPECT_EQ(decoded.first_non_utf8, 5u);
+    EXPECT_EQ(decoded.lone_cr, std::vector<std::uint32_t>{2});
+    // Lines 3 and 4 (cut after the line break that ends line 4) read as
+    // those lines of the whole text.
+    std::string part = decode_text("R2 a\\\n b 2\n").text;
+    EXPECT_NE(decoded.text.find("\n" + part), std::string::npos);
+}

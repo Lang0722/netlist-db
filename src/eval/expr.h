@@ -37,17 +37,14 @@ struct Expr {
     std::vector<Op> ops;
 };
 
-// Parses the expression `text`. False with `error` when it is not valid.
+// Parses `text`; false with `error` when it is not valid.
 //
-// The grammar, by increasing precedence: `?:`, `||`, `&&`, `== !=`,
-// `< <= > >=`, `+ -`, `* /`, the signs `- + !`, `** ^`. As in HSPICE, `**`
-// and `^` associate to the left (`2**3**2` is 64) and bind tighter than a
-// minus before them (`-2**2` is -4); a minus right after them takes the
-// next operand only (`2**-3**2` is `(2**-3)**2`). `a--b` is an operator and
-// the sign of `b`; three signs are an error.
-//
-// Quotes are white space (`'1+2'*'3'` is 7), and so is the `+` that starts
-// a continuation line. A name is letters, digits and `_.$`.
+// By increasing precedence: `?:`, `||`, `&&`, `== !=`, `< <= > >=`, `+ -`,
+// `* /`, the signs `- + !`, `** ^`. The power rules (left to right, `-2**2`
+// is -4, `2**-3**2` is `(2**-3)**2`) are in golden/NOTES.md, "Numbers, units
+// and operators". `a--b` is an operator and the sign of `b`; three signs are
+// an error. Quotes and the `+` of a continuation line are white space
+// (`'1+2'*'3'` is 7). A name is letters, digits and `_.$`.
 bool parse_expr(std::string_view text, Expr& out, EvalError& error);
 
 } // namespace spice

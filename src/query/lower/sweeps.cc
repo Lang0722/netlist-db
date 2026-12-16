@@ -1,8 +1,6 @@
-// What the analyses of the first run sweep: the names that a `.dc` line,
-// a `sweep` of `.tran`, `.ac` or `.noise`, or a `data=` names, and the
-// parameters of the `.data` blocks. The resolution of parameters gives
-// such a name the value of the deck, which is its `.op` value, and names
-// it in a caveat.
+// The names that the analyses of the first run sweep (`.dc`, `sweep`,
+// `data=` and the `.data` parameters). A swept name resolves to its deck
+// value, its `.op` value, with a caveat.
 #include <algorithm>
 #include <cmath>
 
@@ -16,15 +14,13 @@ namespace {
 
 using std::string_view;
 
-// The words of an analysis line, read one after the other
 class Words {
   public:
     Words(const std::vector<Token>& tokens, string_view text) : tokens_(tokens), text_(text) {}
 
     std::size_t size() const { return tokens_.size(); }
 
-    // The word `i`, trimmed, when it is a word and not a number or a
-    // `key=value`; else an empty text.
+    // Trimmed; empty for a number or a `key=value`
     string_view text(std::size_t i) const {
         if (i >= tokens_.size()) return {};
         const Token& token = tokens_[i];
@@ -40,8 +36,7 @@ class Words {
         return i < tokens_.size() && tokens_[i].kind == Token::Kind::KeyValue;
     }
 
-    // The word `i` when it is a name that can be swept: a parameter, a
-    // source or `temp`, and not a keyword of the analyses.
+    // A name that can be swept (a parameter, a source or `temp`), or empty
     string_view name(std::size_t i) const {
         string_view word = text(i);
         if (!is_one_name(word)) return {};
@@ -50,8 +45,7 @@ class Words {
         return keyword ? string_view() : word;
     }
 
-    // The number of values after `poi` at the word `i`. False when the
-    // word is not a whole number that the line can hold.
+    // The count after `poi`. False when not a whole number the line can hold.
     bool count(std::size_t i, std::size_t& n) const {
         if (i >= tokens_.size()) return false;
         const Token& token = tokens_[i];
@@ -67,10 +61,9 @@ class Words {
     string_view text_;
 };
 
-// The names that a `.dc` line sweeps: its first word, and a second word
-// after the values of the first sweep. Those are three values (`.dc v1 0
-// 1 0.1 v2 0 1 0.5`), a type and three values (`lin`, `dec`, `oct`), `poi`
-// with the count and that many values, or `start=`, `stop=` and `step=`.
+// The first word, and the word after the values of the first sweep: three
+// values (`.dc v1 0 1 0.1 v2 0 1 0.5`), `lin`/`dec`/`oct` and three values,
+// `poi`, the count and the values, or `start=`, `stop=` and `step=`.
 void dc_names(const Words& words, std::vector<string_view>& names) {
     std::size_t i = 0;
     for (int sweep = 0; sweep < 2; ++sweep) {
@@ -94,9 +87,6 @@ void dc_names(const Words& words, std::vector<string_view>& names) {
 
 } // namespace
 
-// Keeps the `.data` blocks among the records [first, last) of `scope`:
-// their names and the names of their parameters, for the sweeps of the
-// analyses.
 void Lowering::data_blocks(const Scope& scope, std::size_t first, std::size_t last,
                            const Place& at) {
     for (std::size_t k = first; k < last; ++k) {
@@ -106,16 +96,16 @@ void Lowering::data_blocks(const Scope& scope, std::size_t first, std::size_t la
         block.name = intern(data.name, at);
         for (Span param : data.params) block.params.push_back(intern(param, at));
         for (const DataFile& file : data.files) {
-            for (const auto& column : file.columns) block.params.push_back(intern(column.first, at));
+            for (const auto& column : file.columns) {
+                block.params.push_back(intern(column.first, at));
+            }
         }
         block.loc = loc(at, data.name.line);
         data_blocks_.push_back(std::move(block));
     }
 }
 
-// Records what the analysis line `line` (a `command` of the sweeping
-// ones) at `place` sweeps: names, and the `.data` blocks of `data=`.
-// Each analysis sweeps the word after `sweep`.
+// Each analysis also sweeps the word after `sweep`
 void Lowering::record_sweeps(const char* command, const Command& line, LocIdx place,
                              const Place& at) {
     Words words(line.tokens, text(at));
@@ -140,8 +130,7 @@ void Lowering::record_sweeps(const char* command, const Command& line, LocIdx pl
     }
 }
 
-// The swept names, also through a `.data` block, sorted by name (and in
-// the order of the lines for one name).
+// Sorted by name, then in line order
 std::vector<Swept> Lowering::swept_names() const {
     std::vector<Swept> swept;
     for (const Sweep& sweep : sweeps_) {

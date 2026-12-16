@@ -25,7 +25,6 @@ constexpr OpToken kAnd[] = {{"&&", "&&&", Op::And}};
 constexpr OpToken kEquality[] = {{"==", "===", Op::Eq}, {"!=", "!==", Op::Ne}};
 constexpr OpToken kRelational[] = {
     {"<=", "<==", Op::Le}, {">=", ">==", Op::Ge}, {"<", "<=", Op::Lt}, {">", ">=", Op::Gt}};
-// (`a--b` is an operator and the sign of `b`, as measured; three signs stop)
 constexpr OpToken kAdditive[] = {{"+", "+++", Op::Add}, {"-", "---", Op::Sub}};
 constexpr OpToken kMultiplicative[] = {{"*", "**", Op::Mul}, {"/", "//", Op::Div}};
 
@@ -44,7 +43,6 @@ bool continues_name(char32_t c) {
     return is_alphanumeric(c) || c == '_' || c == '.' || c == '$' || is_raw_byte(c);
 }
 
-// A chain whose first operand is `first`
 Expr chain_of(Expr first) {
     Expr all;
     all.kind = Expr::Kind::Chain;
@@ -53,9 +51,8 @@ Expr chain_of(Expr first) {
     return all;
 }
 
-// A parser by recursive descent: one function for each level of
-// precedence. A function fills `out`, which is empty when it is called,
-// or returns false when the text is not valid, and `error_` says why.
+// Recursive descent, one function per level of precedence. Each fills an
+// empty `out`, or returns false with `error_`.
 class ExprParser {
   public:
     explicit ExprParser(string_view text) : text_(text) {}
@@ -99,7 +96,6 @@ class ExprParser {
         }
     }
 
-    // Reads `token` (after white space) when it is next.
     bool eat(string_view token) {
         skip_space();
         if (!starts_with(rest(), token)) return false;
@@ -113,7 +109,6 @@ class ExprParser {
         return starts_with(rest(), token) && !starts_with(rest(), longer);
     }
 
-    // Counts one more level of nesting.
     bool nest() {
         if (++depth_ > kMaxExprNesting) return fail("expression nested too deeply");
         return true;
@@ -139,7 +134,6 @@ class ExprParser {
         return true;
     }
 
-    // The operator of `ops` that is next, or null.
     template <std::size_t N>
     const OpToken* next_op(const OpToken (&ops)[N]) {
         skip_space();
@@ -175,7 +169,7 @@ class ExprParser {
     bool additive(Expr& out) { return chain(kAdditive, &ExprParser::multiplicative, out); }
     bool multiplicative(Expr& out) { return chain(kMultiplicative, &ExprParser::unary, out); }
 
-    // The signs `-`, `+` and `!` before an operand that `operand` reads
+    // The signs `-`, `+` and `!`, then what `operand` reads.
     bool signed_operand(Level operand, Level self, Expr& out) {
         if (!nest()) return false;
         if (eat("-")) {
@@ -202,7 +196,7 @@ class ExprParser {
 
     bool unary(Expr& out) { return signed_operand(&ExprParser::power, &ExprParser::unary, out); }
 
-    // `a ** b ** c`, from left to right
+    // `a ** b ** c`, from left to right.
     bool power(Expr& out) {
         if (!primary(out)) return false;
         bool is_chain = false;
@@ -222,7 +216,6 @@ class ExprParser {
         return signed_operand(&ExprParser::primary, &ExprParser::exponent, out);
     }
 
-    // A number, a name, a call or an expression in parentheses
     bool primary(Expr& out) {
         skip_space();
         string_view text = rest();
@@ -236,7 +229,6 @@ class ExprParser {
         }
         if (is_ascii_digit(text.front()) || text.front() == '.') {
             ScannedNumber number;
-            // (a number too large for a double is not a number)
             if (!scan_number(text, number) || !std::isfinite(number.value)) {
                 return fail("bad number `" + std::string(text) + "`");
             }

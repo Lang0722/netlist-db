@@ -1,6 +1,4 @@
-// Q and D lines: the nodes, the model name and the numbers after it (see
-// split_model.h), then `key=value` parameters.
-//
+// Q and D lines:
 //     Q1 c b e [s] qmod [area] [OFF] params
 //     D1 a k dmod [area [pj]] [OFF] params
 #include "element/families.h"

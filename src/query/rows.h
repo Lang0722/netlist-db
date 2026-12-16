@@ -7,7 +7,6 @@
 
 namespace spice::query {
 
-// A part of a list, to read
 template <class T>
 struct View {
     const T* first = nullptr;
@@ -20,9 +19,8 @@ struct View {
     const T& operator[](std::size_t k) const { return first[k]; }
 };
 
-// Lists of numbers in rows: the row `r` is `items[start[r]]` up to
-// `items[start[r + 1]]`. It is built a row at a time: the items of the
-// row are added to `items`, then `end_row`.
+// Lists of numbers in rows: row `r` is `items[start[r]]` up to
+// `items[start[r + 1]]`. Built a row at a time: add to `items`, then `end_row`.
 struct Rows {
     std::vector<std::uint32_t> start{0};
     std::vector<std::uint32_t> items;

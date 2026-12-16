@@ -18,14 +18,13 @@ namespace {
 using std::string;
 using std::string_view;
 
-// `key` (lower-case letters) in upper case, as a reason names a parameter
+// `key` is in lower case
 string upper(string_view key) {
     string out(key);
     for (char& c : out) c = static_cast<char>(c - ('a' - 'A'));
     return out;
 }
 
-// The reason of a bin without its limits
 string missing_limits(string_view card) {
     return "model `" + string(card) +
            "` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, "
@@ -33,7 +32,6 @@ string missing_limits(string_view card) {
            "without them";
 }
 
-// The card `name` of the first run in `def`, or null
 const ModelDef* first_run_card(const Def& def, Sym name) {
     for (const ModelDef& card : def.models) {
         if (card.name == name && card.alter == 0) return &card;
@@ -41,23 +39,19 @@ const ModelDef* first_run_card(const Def& def, Sym name) {
     return nullptr;
 }
 
-// Whether `card` can serve an M line: an NMOS or PMOS card of the first
-// run. A card of another type hides nothing (decks `mt_*`,
-// `mdl_diode_on_m`).
+// A card of another type hides nothing (decks `mt_*`, `mdl_diode_on_m`).
 bool is_mos_card(const Database& db, const ModelDef& card) {
     const string_view type = db.name(card.kind);
     return card.alter == 0 &&
            (equals_ignore_case(type, "nmos") || equals_ignore_case(type, "pmos"));
 }
 
-// Whether `card` is the name of a bin of `base` (any letter case):
-// `base.suffix`
+// `base.suffix`, any letter case
 bool is_bin_of(string_view card, string_view base) {
     string_view card_base;
     return bin_base(card, card_base) && equals_ignore_case(card_base, base);
 }
 
-// The first item `key` of the card `card` of `def`, or null
 const CardParam* first_item(const Database& db, const Def& def, const ModelDef& card,
                             string_view key) {
     Sym sym = kNoSym;
@@ -68,8 +62,7 @@ const CardParam* first_item(const Database& db, const Def& def, const ModelDef& 
     return nullptr;
 }
 
-// Whether the value of `item`, an item of `card`, is a number as written,
-// not one in quotes: `number` is the number
+// A number as written, not in quotes
 bool is_plain_number(const Database& db, const ModelDef& card, const CardParam& item,
                      double& number) {
     if (std::isnan(item.num)) return false;
@@ -79,9 +72,9 @@ bool is_plain_number(const Database& db, const ModelDef& card, const CardParam& 
     return true;
 }
 
-// What the bin `card` of `def` limits besides the length. False when it
-// does not set the limits of its level (`across_of`); level 72 is the
-// first `level` of the card, a plain number.
+// What the bin limits besides the length. False when it does not set the
+// limits of its level; level 72 is read from the first `level` item, a
+// plain number.
 bool bin_across(const Database& db, const Def& def, const ModelDef& card, Across& across) {
     const CardParam* level = first_item(db, def, card, "level");
     double number = 0;
@@ -93,20 +86,15 @@ bool bin_across(const Database& db, const Def& def, const ModelDef& card, Across
 
 // ------------------------------------------------------------- the size
 
-// The size of the MOSFET `at`, evaluated at its level `level`, as the
-// model selector reads it (models/mos_line.h): L and W (else `.option
-// defl`, `defw`) times `.option scale`, NF, WNFLAG, NFIN, WSHEET. L, W and
-// NF go to `seen` as they are computed. False, with `why`, for a value
-// that cannot be computed and for a size that HSPICE stops at (L <= 0,
-// W < 0, NF < 0, M <= 0: decks `m_l_neg`, `m_l_zero`, `m_w_neg`,
-// `m_nf_neg`, `m_m_zero`).
+// The size as the model selector reads it (models/mos_line.h); L, W and NF
+// go to `seen` as they are computed. False, with `why`, for a value with
+// none and for a size that HSPICE stops at (decks `m_l_neg`, `m_l_zero`,
+// `m_w_neg`, `m_nf_neg`, `m_m_zero`).
 bool mos_size(Resolver& resolver, std::size_t level, ElemAt at, Size& size, BinChoice& seen,
               string& why) {
     const Database& db = resolver.db();
     const BinOptions& options = db.bin_options;
     const View<ParamDef> params = db.params_of(at);
-    // The value of the parameter `key` of the line, when it has one
-    // (`found`)
     auto read = [&](string_view key, bool& found, double& value) {
         found = false;
         Sym sym = kNoSym;
@@ -162,16 +150,15 @@ bool mos_size(Resolver& resolver, std::size_t level, ElemAt at, Size& size, BinC
 
 // ------------------------------------------------------------- the bins
 
-// The ranges of the bin `card` of `def`, which limits `across`, evaluated
-// at the level `level`: each limit is the first item of its key (deck
-// `mdl_dup_keys`), times `.option scalm` but for the fin counts. False,
-// with `why`, when a limit has no value.
+// Each limit is the first item of its key (deck `mdl_dup_keys`), times
+// `.option scalm` but for the fin counts. False, with `why`, when a limit has
+// no value.
 bool bin_limits(Resolver& resolver, std::size_t level, const Def& def, const ModelDef& card,
                 const Across& across, Limits& limits, string& why) {
     const Database& db = resolver.db();
     const double scalm = db.bin_options.scalm;
     auto limit = [&](string_view key, double factor, double& value) {
-        // (`across` says that the card sets the key)
+        // `across` says that the card sets the key
         const ParamDef item = card_param(*first_item(db, def, card, key), card);
         const Outcome got =
             resolver.eval_param(item, level, Statistical::Allowed, Text::body()).value;
@@ -193,8 +180,7 @@ bool bin_limits(Resolver& resolver, std::size_t level, const Def& def, const Mod
            range(across.sheet, "wsheetmin", "wsheetmax", scalm, limits.sheet);
 }
 
-// The ranges of `limits` with the sizes of `size` that they compare, for
-// an answer that says why the bin holds the MOSFET
+// For an answer that says why the bin holds the MOSFET
 std::vector<BinRange> compared_ranges(const Limits& limits, const Size& size, bool per_finger) {
     std::vector<BinRange> ranges;
     ranges.push_back({"l", size.l, limits.lmin, limits.lmax});
@@ -207,10 +193,8 @@ std::vector<BinRange> compared_ranges(const Limits& limits, const Size& size, bo
     return ranges;
 }
 
-// The caveat of the known gap, when the limits of the bins `bins` of
-// `def`, at the level `level` above the level `mos_level` of the MOSFET,
-// read a name that the level of the MOSFET sees otherwise. Adds it to
-// `caveats`.
+// The caveat of the known gap, when the limits of `bins` read a name that
+// the MOSFET's level sees otherwise.
 void limits_below(Resolver& resolver, std::size_t level, std::size_t mos_level, const Def& def,
                   const std::vector<const ModelDef*>& bins, std::vector<string>& caveats) {
     if (level >= mos_level) return;
@@ -239,8 +223,6 @@ void limits_below(Resolver& resolver, std::size_t level, std::size_t mos_level, 
         "are defined, as the model selector does");
 }
 
-// Why no card of the model name `name` holds a MOSFET of size `size`,
-// after `seen` bins
 string no_card(const Database& db, string_view name, std::size_t seen, const Size& size) {
     const string shown(name);
     if (seen == 0) {
@@ -255,10 +237,7 @@ string no_card(const Database& db, string_view name, std::size_t seen, const Siz
     return why;
 }
 
-// The card of a MOSFET of size `size` whose model name is `model`, at the
-// level `mos_level` of the path of `resolver` (see `choose_bin`), in
-// `choice`: the card, or why there is none, the bins passed, the ranges
-// and the caveats of the known gap.
+// See `choose_bin`
 void find_bin(Resolver& resolver, std::size_t mos_level, Sym model, const Size& size,
               CardChoice& choice) {
     const Database& db = resolver.db();
@@ -328,8 +307,8 @@ CardChoice choose_card(const Resolver& resolver, std::size_t level, DefId holder
         choice.why = "no `.model " + name + "` card is on the instance path of the element";
         return choice;
     }
-    // The card that the definition of the line sees. For an R line HSPICE
-    // takes the one on the instance path (card kit deck `c_r_dynamic`).
+    // For an R line HSPICE takes the card on the instance path (card kit
+    // deck `c_r_dynamic`); for other kinds this was not probed.
     const ModelDef* seen = visible_model(db, holder, model);
     if (e.kind != ElemKind::Resistor && seen != nullptr && seen != choice.card) {
         choice.caveats.push_back(

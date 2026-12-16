@@ -13,8 +13,7 @@ namespace {
 
 using std::string_view;
 
-// Where the line of `text` that holds byte `offset` starts and ends
-// (before its line break)
+// The line that holds byte `offset`, without its line break.
 spice_span line_at(string_view text, std::size_t offset) {
     std::size_t before = offset == 0 ? string_view::npos : text.rfind('\n', offset - 1);
     std::size_t start = before == string_view::npos ? 0 : before + 1;
@@ -22,12 +21,11 @@ spice_span line_at(string_view text, std::size_t offset) {
     return {start, end - start};
 }
 
-// The end of the statement of `text` whose first line ends at byte
-// `line_end`: the end of its last `+` line. The blank lines and the
-// comment lines between `+` lines are passed over.
+// The end of the last `+` line of the statement whose first line ends at
+// `line_end`, passing over blank and comment lines.
 std::size_t statement_end(string_view text, std::size_t line_end) {
     std::size_t end = line_end;
-    std::size_t at = line_end; // (the line break before the next line)
+    std::size_t at = line_end; // the line break before the next line
     while (at < text.size()) {
         std::size_t start = at + 1;
         std::size_t stop = std::min(text.find('\n', start), text.size());
@@ -42,12 +40,11 @@ std::size_t statement_end(string_view text, std::size_t line_end) {
     return end;
 }
 
-// A statement that has an entry: its kind, its name, and the subckt of an
-// `X` line or the model of a device
+// A statement that has an entry.
 struct Named {
     spice_symbol_kind kind = SPICE_SYMBOL_DEVICE;
     Span name;
-    Span detail = Span::none();
+    Span detail = Span::none(); // the subckt of an `X` line, the model of a device
 };
 
 class Outline {
@@ -63,10 +60,10 @@ class Outline {
 
     const Deck& deck_;
     Document& document_;
-    std::uint32_t file_ = 0; // the file that is read
-    // The definition of each subckt of that file, by where its name starts
+    std::uint32_t file_ = 0; // the file being read
+    // The definition of each subckt of that file, by where its name starts.
     std::unordered_map<std::size_t, std::uint32_t> subckt_defs_;
-    // The entries that are no subckt, still to give
+    // The entries that are not subckts, still to give.
     std::size_t budget_ = kMaxOutlineElements;
 };
 
@@ -86,8 +83,7 @@ void Outline::read() {
     }
 }
 
-// The statement of `record` of `scope`, when it has an entry that is no
-// subckt.
+// False when the statement has no entry, or is a subckt.
 bool named_of(const Scope& scope, Record record, Named& named) {
     std::uint32_t at = record.index;
     auto device = [&](Span name, Span model = Span::none()) {
@@ -124,9 +120,8 @@ bool named_of(const Scope& scope, Record record, Named& named) {
     }
 }
 
-// The entries of the statements of `scope`: its subckts, each with what
-// it holds, then the others, both in the order of the text. The budget is
-// spent in the order of the text. The files it includes have their own
+// Its subckts, each with what it holds, then the others, both in text
+// order; the budget is spent in text order. Included files have their own
 // outline.
 void Outline::level(const Scope& scope, std::uint32_t depth) {
     std::vector<spice_symbol> others;
@@ -147,7 +142,7 @@ void Outline::level(const Scope& scope, std::uint32_t depth) {
         }
     }
     if (dropped > 0) {
-        // (the text of the last one left out stands for all of them)
+        // The text of the last one left out stands for all of them.
         spice_symbol more = entry({SPICE_SYMBOL_MORE, last.name}, depth);
         more.of = static_cast<std::uint32_t>(std::min<std::size_t>(dropped, UINT32_MAX));
         others.push_back(more);
@@ -164,9 +159,8 @@ void Outline::subckt(const Subckt& subckt, std::uint32_t depth) {
     level(subckt.body, depth + 1);
 }
 
-// The entry of `named`, whose text is the line of the name: for a model
-// and an element, with the `+` lines of the statement (a parameter is
-// one of several of its statement).
+// Its range is the line of the name; for a model and an element, with the
+// `+` lines of the statement (a parameter is one of several of its statement).
 spice_symbol Outline::entry(const Named& named, std::uint32_t depth) const {
     string_view text = deck_.files[file_]->text;
     spice_span line = line_at(text, named.name.start);

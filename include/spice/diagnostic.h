@@ -1,9 +1,5 @@
-// The errors and warnings of a parse.
-//
-// A statement that cannot be read never stops the parse: it becomes one
-// Diagnostic in the scope it is in, and the parse goes on at the next
-// statement. Every message is built in `src/messages.cc`, the one place
-// where the wording lives.
+// The errors and warnings of a parse. A statement that cannot be read becomes
+// one Diagnostic and the parse goes on; the wording lives in src/messages.cc.
 #pragma once
 
 #include <string>
@@ -46,8 +42,7 @@ enum class DiagnosticKind {
     BadValue,           // R, C, L: text that is not a value
     ConnectNodes,       // `.connect` without exactly two node names
     ParamNoValue,       // `.param a` or `.param a=`: skipped
-    // The kinds below come from the netlist build (netlist.h), not from
-    // the parser.
+    // From the netlist build (netlist.h), not the parser
     StrayCond,          // `.elseif`, `.else` or `.endif` with no open `.if`
     AfterElse,          // `.elseif` or `.else` after the `.else` of its block
     MissingEndif,       // an `.if` block with no `.endif`
@@ -64,12 +59,11 @@ enum class Severity {
 
 struct Diagnostic {
     DiagnosticKind kind = DiagnosticKind::Syntax;
-    // Where the statement of the diagnostic starts (for an include line:
-    // where it ends). Not set for a diagnostic about a whole file.
+    // Where the statement starts (for an include line: where it ends). Not
+    // set for a diagnostic about a whole file.
     Pos pos;
-    // The text that the diagnostic is about: the wrong word, or, with no
-    // length, the place where the reading stopped. Not set when it is about
-    // the whole statement. For an editor that marks the text.
+    // The wrong word, or with no length the place where reading stopped. Not
+    // set when it is about the whole statement.
     Span at = Span::none();
     std::string message;
 
@@ -77,7 +71,7 @@ struct Diagnostic {
     bool is_warning() const { return severity() == Severity::Warning; }
 };
 
-// The name of a kind, as the dump tool prints it (`Syntax`, `NodeCount`).
+// The name of a kind, as the dump tool prints it (`Syntax`, `NodeCount`)
 const char* kind_name(DiagnosticKind kind);
 
 } // namespace spice

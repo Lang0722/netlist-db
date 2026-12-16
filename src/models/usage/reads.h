@@ -18,44 +18,38 @@
 
 namespace spice {
 
-// The parameters that the contents of a subckt read (its own lines, and
-// those of the instances under it), in lower case
+// The parameters, in lower case, that the contents of a subckt (its lines
+// and the instances under it) read.
 struct Reads {
-    // Every parameter that a level of an instance of it reads from the
-    // level of the instance or above: the values passed on its line that
-    // matter
+    // Read from the level of the instance or above: the values passed on
+    // its line that matter.
     std::unordered_set<std::string> all;
-    // Those read from above the level of the instance, in a fixed order
+    // Read from above the level of the instance, in a fixed order.
     std::vector<std::string> outside;
-    // Whether the condition of an `.if` line is among the readers. A
-    // condition compares exactly: a parameter can have another value there
-    // than in an expression.
+    // A condition compares exactly, so a parameter can have another value
+    // there than in an expression.
     bool in_conditions = false;
 };
 
-// Finds and keeps what the contents of each definition read
 class ReadFinder {
   public:
-    // For the netlist under `top`, whose parameters follow `parhier`.
-    // `selector` gives the models of a definition and `lists` the numbers
-    // of the lists of definitions: both must live as long as the finder.
+    // `selector` and `lists` must outlive the finder.
     ReadFinder(const Level& top, ParHier parhier, Selector& selector, Lists& lists);
 
-    // What the contents of `def` read, for an instance of it under the
-    // level at the end of `path`, whose lines see the list `list`. Null
-    // when that is not known: its contents call a function defined with
-    // `.param f(x)=...`, a bin of an instance above has limits that read
-    // parameters, a branch of an `.if` block defines models or subckts,
-    // or a subckt instantiates itself.
+    // For an instance of `def` under the end of `path`, whose lines see
+    // `list`. Null when not known: its contents call a `.param f(x)`
+    // function, a bin of an instance above has limits that read parameters,
+    // an `.if` branch defines models or subckts, or a subckt instantiates
+    // itself.
     const Reads* reads_on_path(const SubcktDef& def, const InstancePath& path, ListNumber list);
 
   private:
     using Names = std::vector<std::string>;
-    // Names in the order they were added, each once
+    // Each name once, in the order added.
     struct NameList {
         Names order;
         std::unordered_set<std::string> seen;
-        bool in_conditions = false; // whether a condition read one of them
+        bool in_conditions = false; // a condition read one of them
         void add(const Names& names);
     };
     using Definitions = std::vector<const Level*>;
@@ -73,16 +67,14 @@ class ReadFinder {
     ParHier parhier_;
     Selector& selector_;
     Lists& lists_;
-    // The functions defined with `.param f(x)=...` anywhere in the netlist
+    // The `.param f(x)` functions anywhere in the netlist.
     std::unordered_set<std::string> functions_;
-    // What the contents of a definition read, under each list of
-    // definitions (null: not known)
+    // By definition, then by list of definitions; null when not known.
     std::unordered_map<const SubcktDef*, std::unordered_map<ListNumber, std::unique_ptr<Reads>>>
         found_;
-    // The definitions whose reads are being found
     std::vector<const SubcktDef*> reading_;
-    // The parameters that an expression reads, by its text, and those that
-    // the limits of a bin read (null: not known)
+    // The parameters that an expression (by text) and the limits of a bin
+    // read; null when not known.
     std::unordered_map<std::string_view, std::unique_ptr<Names>> names_;
     std::unordered_map<const Item<Model>*, std::unique_ptr<Names>> limit_names_;
 };

@@ -22,8 +22,7 @@ const Param* Circuit::find_param(Slice slice, std::string_view name, bool first)
 }
 
 std::string Circuit::instance_path(InstanceId instance) const {
-    // the names from the instance up to the top level, then in the order
-    // of the path
+    // Collected upwards, written downwards.
     std::vector<std::string_view> names;
     for (InstanceId at = instance; at != kTopInstance; at = instances[at].parent) {
         names.push_back(instances[at].name);
@@ -38,7 +37,6 @@ std::string Circuit::instance_path(InstanceId instance) const {
 
 namespace {
 
-// `name` in the instance whose path is `path`
 std::string under(std::string path, std::string_view name) {
     if (!path.empty()) path.push_back('.');
     path.append(name);

@@ -1,6 +1,5 @@
-// The diagnostics of what the parser could not read, in the words of the
-// queries: each one as a code and a message (what is wrong, then what the
-// loader did), and the forms of quotes in a value that HSPICE rejects.
+// The parser's diagnostics in the words of the queries (a code, then what is
+// wrong and what the loader did), and the quote forms that HSPICE rejects.
 #include "query/lower/lowering.h"
 #include "text/chars.h"
 
@@ -13,20 +12,16 @@ using std::string_view;
 
 const char* const kSkipped = "The statement was skipped";
 
-// HSPICE rejects braces, also inside quotes.
 const char* const kBraces =
     "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, "
     "also inside quotes, and rejects this deck. Write the expression in quotes without braces, "
     "`'...'`. The statement was skipped, so it gives no value";
 
-// HSPICE P-2019.06 has no `.step` command: it warns and runs the deck.
 const char* const kStep =
     "unknown command `.step`: HSPICE P-2019.06 ignores it with a warning (`unknown command "
     "\".step\" is ignored`) and sweeps nothing. It was ignored";
 
-// Whether braces in the statement of a diagnostic of this kind are what
-// is wrong with it: the parser fails on the `{`, in the place where it
-// reads.
+// The kinds where a `{` can be what made the parser fail
 bool can_be_braces(DiagnosticKind kind) {
     switch (kind) {
     case DiagnosticKind::Syntax:
@@ -51,19 +46,17 @@ bool can_be_braces(DiagnosticKind kind) {
     }
 }
 
-// A diagnostic of the parser in the words of the queries
 struct Described {
     const char* code;
     string what;
 };
 
-// `message`, then what the loader did
 Described with(const char* code, const string& message, const char* then) {
     return Described{code, message + ". " + then};
 }
 
-// The code and the text of a diagnostic of the parser that has no text of
-// its own here. `line`: the line of the statement, as it is shown.
+// For a diagnostic with no text of its own here. `line`: the statement's
+// line, as shown.
 Described describe(const Diagnostic& d, string_view text, string_view line) {
     const string& message = d.message;
     switch (d.kind) {
@@ -110,9 +103,8 @@ Described describe(const Diagnostic& d, string_view text, string_view line) {
     case DiagnosticKind::ConnectNodes: return with("connect_form", message, kSkipped);
     case DiagnosticKind::ParamNoValue:
         return with("param_no_value", message, "Only this item was skipped");
-    // The diagnostics of an include line (`include_error`), those with a
-    // warning of their own (`parser_diagnostic`), and those of the netlist
-    // build, which the parser does not give.
+    // Include lines (`include_error`), kinds with their own warning
+    // (`parser_diagnostic`), and netlist-build kinds the parser does not give
     default:
         return {"parser_failed", message};
     }
@@ -120,17 +112,14 @@ Described describe(const Diagnostic& d, string_view text, string_view line) {
 
 } // namespace
 
-// Adds a diagnostic of a statement of the file of `at`.
 void Lowering::parser_diagnostic(const Diagnostic& d, const Place& at) {
     switch (d.kind) {
-    // a file that is not UTF-8 has its own warning (`non_utf8`), and a
-    // line inside quotes its own error (`quote_check`)
+    // reported by `non_utf8` and `quote_check`
     case DiagnosticKind::Encoding:
     case DiagnosticKind::LineInQuotes:
         return;
     case DiagnosticKind::LoneCr: {
-        // one warning for a file, also when it is read for two `.lib`
-        // sections, at the line that the first lone CR ends
+        // once per file, also when read for two `.lib` sections
         const string& path = db_.files[at.file].path;
         if (warned_lone_cr_.insert(path).second) {
             report(Level::Warning, "lone_cr", "\"" + path + "\": " + d.message,
@@ -151,15 +140,15 @@ void Lowering::parser_diagnostic(const Diagnostic& d, const Place& at) {
     string_view line;
     if (d.pos.is_set()) line = error_line_.line_at(at.file, file_text, d.pos.start);
     Described described = describe(d, file_text, line);
-    // (an item that the parser skipped with a warning)
-    Level level = d.kind == DiagnosticKind::ParamNoValue ? Level::Warning : Level::Error;
+    const bool item_skipped = d.kind == DiagnosticKind::ParamNoValue;
+    Level level = item_skipped ? Level::Warning : Level::Error;
     if (d.kind == DiagnosticKind::MissingEnds && d.pos.is_set()) {
         db_.missing_ends.push_back(loc(at, d.pos.line));
     }
     report_statement(level, described.code, std::move(described.what), d.pos, at);
 }
 
-// Adds the error of an include line whose file was not read.
+// An include line whose file was not read
 void Lowering::include_error(const IncludeResult& result, const Place& at) {
     const Diagnostic& d = result.error;
     if (d.kind == DiagnosticKind::NoLibSection) {
@@ -175,8 +164,7 @@ void Lowering::include_error(const IncludeResult& result, const Place& at) {
     }
 }
 
-// Adds the diagnostic `what` of the statement at `pos` (when it is set),
-// with the line of the statement.
+// Appends the statement's line to `what` when `pos` is set
 void Lowering::report_statement(Level level, const char* code, std::string what, Pos pos,
                                 const Place& at) {
     if (!pos.is_set()) return report(level, code, std::move(what));
@@ -186,10 +174,9 @@ void Lowering::report_statement(Level level, const char* code, std::string what,
     report(level, code, std::move(what), loc(at, pos.line));
 }
 
-// The error for the text `ref` of a value on line `loc` when HSPICE
-// rejects the deck for it: a line inside quotes that is not a `+` line, a
-// `*` comment line inside open parentheses, or a `$` inside quotes. The
-// resolution of parameters gives no value for such a text.
+// HSPICE rejects a value with a non-`+` line inside quotes, a `*` comment
+// line inside open parentheses, or a `$` inside quotes. Such a value then
+// resolves to nothing.
 void Lowering::quote_check(TextRef ref, LocIdx loc) {
     string_view file_text = db_.files[ref.file].text;
     string_view raw = file_text.substr(ref.start, ref.end - ref.start);

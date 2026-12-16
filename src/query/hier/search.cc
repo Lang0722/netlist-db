@@ -15,24 +15,21 @@ using std::uint64_t;
 // and the lookups of its binds count toward the budget.
 constexpr std::size_t kShortContext = 8;
 
-// The lookup contexts: lists of definitions, the nearest on the instance
-// path first. Each list is kept once, and all of them one after another
-// in one array. The id of the empty context is 0.
+// The lookup contexts: lists of definitions, nearest on the instance path
+// first, each kept once. The empty context has id 0.
 class Contexts {
   public:
     Contexts() : ends_(1, 0) {}
 
-    // The id of `context`, which is added when it is new. `cells` counts
-    // what it adds toward the budget of the search: 2 entries for each
-    // definition, and 3 in a long context.
+    // Adds `context` when new. `cells` counts toward the budget: 2 per
+    // definition, 3 in a long context.
     uint32_t id(const std::vector<DefId>& context, std::size_t& cells);
-    // The context `id`. It is valid until the next call of `id`.
+    // Valid until the next call of `id`
     View<DefId> get(uint32_t id) const {
         const uint32_t start = id == 0 ? 0 : ends_[id - 1];
         return {cells_.data() + start, cells_.data() + ends_[id]};
     }
-    // Sets `place` to the place of `def` in the long context `id`. False
-    // when it is not in it.
+    // For a long context only. False when `def` is not in it.
     bool place_of(uint32_t id, DefId def, uint32_t& place) const {
         return places_.find(pair_key(id, def.index), place);
     }
@@ -42,15 +39,11 @@ class Contexts {
     void grow();
 
     std::vector<DefId> cells_; // the contexts, one after another
-    // By id: where the context ends in `cells_`. It starts where the one
-    // before it ends.
-    std::vector<uint32_t> ends_;
-    // An open hash table of the contexts: a slot holds an id, or 0. A
-    // context is looked for from the slot of its hash on, slot by slot.
-    // The size is a power of 2 and at most half of the slots are used.
+    std::vector<uint32_t> ends_; // by id: the end of the context in `cells_`
+    // Open addressing with linear probing: a slot holds an id, or 0. The size
+    // is a power of 2, at most half full.
     std::vector<uint32_t> slots_;
-    // The place of each definition of a long context, by (id, definition)
-    FlatMap places_;
+    FlatMap places_; // (id, definition) -> place, for long contexts
 };
 
 uint64_t Contexts::hash(View<DefId> context) {
@@ -93,7 +86,6 @@ void Contexts::grow() {
     }
 }
 
-// One search: it fills a Searched
 class Search {
   public:
     Search(const Database& db, Searched& found) : db_(db), s_(found) {}
@@ -116,26 +108,16 @@ class Search {
 
     const Database& db_;
     Searched& s_;
-    // The definitions that nest a called name, when the root cannot
-    // reach all of them: the searches from the root read only the ones
-    // that it can reach (`s_.nested_in`), and the imagined contexts read
-    // all of these.
+    // When false, the search from the root reads only the scopes it reaches
+    // (`s_.nested_in`), and the imagined contexts read `all_nested_in_`.
     bool root_reaches_all_scopes_ = true;
     DefsByName all_nested_in_;
     Contexts contexts_;
-    // The definition (its index) that (lookup chain, name) binds to, for
-    // the names that some definition nests
-    FlatMap bind_cache_;
-    // The nodes of each definition: the one with the empty context by
-    // definition, the others by (definition, context), and the last one
-    // of its list
-    std::vector<uint32_t> plain_node_;
-    FlatMap context_node_;
-    std::vector<uint32_t> last_node_;
-    // The lookup chain that `expand` is making: kept between the calls,
-    // so that a chain that is not new allocates nothing
-    std::vector<DefId> chain_;
-    // The search stack: a node and its next edge
+    FlatMap bind_cache_; // (lookup chain, name) -> definition index
+    std::vector<uint32_t> plain_node_; // by definition: its node of the empty context
+    FlatMap context_node_;             // (definition, context) -> node
+    std::vector<uint32_t> last_node_;  // by definition: the end of its node list
+    std::vector<DefId> chain_; // reused by `expand`, so a known chain allocates nothing
     struct Frame {
         uint32_t node;
         uint32_t next_edge;
@@ -155,8 +137,8 @@ void Search::run(std::size_t budget) {
     // The root first: its nodes are the ones on instance paths
     search_root();
     s_.reached_nodes = static_cast<uint32_t>(s_.nodes.size());
-    // Then the imagined contexts, which read every scope. The binds
-    // cached so far stay right: a bind reads the scopes of its chain only.
+    // Then the imagined contexts, which read every scope. The cached binds
+    // stay right: a bind reads the scopes of its chain only.
     if (!root_reaches_all_scopes_) {
         s_.nested_in = std::move(all_nested_in_);
         s_.hot = hot_defs(db_, s_.defs.x_lines, s_.nested_in);
@@ -168,9 +150,8 @@ void Search::run(std::size_t budget) {
 // Sets the lookup scopes: `s_.scoped`, `s_.nested_in` and `s_.hot` for the
 // search from the root.
 void Search::find_scopes() {
-    // A definition is a lookup scope when it nests a definition whose
-    // name some X line calls: the other nested definitions change no
-    // lookup.
+    // A scope nests a definition whose name some X line calls: other nested
+    // definitions change no lookup.
     std::vector<NamedDef> nested;
     for (const Def& d : db_.defs) {
         if (d.parent == kNoDef || d.alter != 0 || d.dup_of != kNoDef) continue;
@@ -178,9 +159,7 @@ void Search::find_scopes() {
         nested.push_back({d.name, d.parent});
         s_.scoped[d.parent.index] = true;
     }
-    // The instance paths from the root have only the scopes that they
-    // can reach in their contexts, so a scope on no instance path makes
-    // no definition hot there.
+    // A scope on no instance path makes no definition hot on the paths.
     const std::vector<bool> reach = reach_by_name(db_, s_.defs);
     std::vector<NamedDef> on_paths;
     for (const NamedDef& scope : nested) {
@@ -192,7 +171,6 @@ void Search::find_scopes() {
     s_.hot = hot_defs(db_, s_.defs.x_lines, s_.nested_in);
 }
 
-// Searches from the root of the instance paths, if there is one
 void Search::search_root() {
     switch (db_.root.kind) {
     case Root::Kind::TopLevel:
@@ -207,11 +185,10 @@ void Search::search_root() {
     search_from(s_.root_node);
 }
 
-// Checks the definitions that no instance path from the root reaches,
-// each in a context of its own: with a `top`, the top level; then the
-// active definitions with no node yet whose name no X line calls (and
-// the definitions below them); then those that no check reached yet (in
-// a call cycle, or called only by a name that binds elsewhere).
+// Checks the definitions unreached from the root, each in a context of its
+// own: with a `top`, the top level; then the uncalled ones; then the rest.
+// Rules measured on HSPICE: golden/NOTES.md, "Subcircuit definitions and the
+// `X` lookup".
 void Search::search_unreached() {
     auto search_alone = [&](DefId def) {
         const uint32_t n = node(def, text_context(def));
@@ -230,10 +207,8 @@ void Search::search_unreached() {
     }
 }
 
-// The context of `def` from the definitions that it is written inside: as
-// if it were instantiated inside an instance of its text parent, inside
-// one of the parent of that, and so on (a definition of the top level:
-// the empty context).
+// The context of `def` as if instantiated inside its text parents, nearest
+// first (empty at the top level)
 uint32_t Search::text_context(DefId def) {
     std::vector<DefId> context;
     for (DefId at = db_.def(def).parent; at != kNoDef; at = db_.def(at).parent) {
@@ -242,9 +217,8 @@ uint32_t Search::text_context(DefId def) {
     return contexts_.id(context, s_.context_cells);
 }
 
-// The node (`def`, `context`), which is added when it is new. A
-// definition that is not hot binds the same way in every context: its
-// context is the empty one.
+// Adds the node when new. A definition that is not hot binds the same way
+// in every context, so it uses the empty one.
 uint32_t Search::node(DefId def, uint32_t context) {
     if (!s_.hot[def.index]) context = 0;
     if (context == 0) {
@@ -259,8 +233,6 @@ uint32_t Search::node(DefId def, uint32_t context) {
     return added;
 }
 
-// Adds the node (`def`, `context`) at the end of the list of the nodes of
-// `def`
 uint32_t Search::add_node(DefId def, uint32_t context) {
     const uint32_t id = static_cast<uint32_t>(s_.nodes.size());
     HierNode node;
@@ -279,11 +251,8 @@ uint32_t Search::add_node(DefId def, uint32_t context) {
     return id;
 }
 
-// The definition that an X line which calls `callee` binds to with the
-// lookup chain `chain` (the id of a context): the first definition of
-// that name nested in a definition of the chain, else the one of the top
-// level; kNoDef when there is none. A name that no scope nests needs one
-// lookup; the others are cached.
+// The first `callee` nested in a definition of the context `chain`, else
+// the top-level one, else kNoDef. Names that some scope nests are cached.
 DefId Search::bind(Sym callee, uint32_t chain) {
     if (chain == 0 || !s_.nested_in.has(callee)) return db_.def_named(kRoot, callee);
     DefId bound;
@@ -294,13 +263,10 @@ DefId Search::bind(Sym callee, uint32_t chain) {
     return bound;
 }
 
-// The definition named `callee` in the nearest scope of the context
-// `chain` that nests one, or kNoDef.
-//
-// A long context is read from its nearest scope, in turn with the place
-// in the context of each scope that nests the name, until one of the two
-// lists ends: so a bind costs at most twice the shorter of the two reads.
-// These lookups count toward the budget.
+// `callee` in the nearest scope of `chain` that nests one, or kNoDef.
+// A long context is read alternately with the scopes that nest the name,
+// until one list ends: a bind costs at most twice the shorter list. These
+// lookups count toward the budget.
 DefId Search::nearest_nested(Sym callee, uint32_t chain) {
     const View<DefId> context = contexts_.get(chain);
     if (context.size() <= kShortContext) {
@@ -311,7 +277,7 @@ DefId Search::nearest_nested(Sym callee, uint32_t chain) {
         return kNoDef;
     }
     const View<NamedDef> scopes = s_.nested_in.of(callee);
-    DefId nearest = kNoDef; // the scope of `scopes` read so far that is nearest in the context
+    DefId nearest = kNoDef; // the nearest in `context` of the `scopes` read so far
     uint32_t nearest_place = UINT32_MAX;
     for (std::size_t k = 0; k < context.size(); ++k) {
         ++s_.bind_steps;
@@ -331,13 +297,12 @@ DefId Search::nearest_nested(Sym callee, uint32_t chain) {
     return kNoDef;
 }
 
-// Binds the X lines of the node `n`: its edges
+// Makes the edges of `n`: the bindings of its X lines
 void Search::expand(uint32_t n) {
     const DefId def = s_.nodes[n].def;
-    // The lookup chain of the X lines of `def`, which is also the context
-    // of the instances that they make: `def` (when it is a scope), then
-    // the context of `n`, each definition once. A definition that is not
-    // hot calls no nested name: its chain is its context, the empty one.
+    // The lookup chain, also the context of the instances made: `def` (when
+    // a scope), then the context of `n`, each definition once. A definition
+    // that is not hot keeps its context, the empty one.
     uint32_t chain = s_.state[n].context;
     if (s_.scoped[def.index] && s_.hot[def.index]) {
         chain_.assign(1, def);
@@ -361,9 +326,7 @@ void Search::expand(uint32_t n) {
     if (s_.used() > s_.budget) s_.too_large = true;
 }
 
-// A depth-first search from the node `start` (with no recursion: a
-// hierarchy can be deep). It binds the nodes that it reaches, finds the
-// cycles, and records the order in which it finishes the nodes.
+// Depth-first, with no recursion: a hierarchy can be deep
 void Search::search_from(uint32_t start) {
     if (s_.state[start].visit != NodeState::Visit::New || s_.too_large) return;
     stack_.clear();
@@ -393,8 +356,8 @@ void Search::enter(uint32_t n) {
     stack_.push_back({n, s_.nodes[n].edges.start});
 }
 
-// The edge just taken from the top of the stack goes to the node
-// `target`, which is on the stack: a cycle.
+// The edge just taken from the top of the stack goes to `target`, which is
+// on the stack: a cycle.
 void Search::back_edge(uint32_t target) {
     s_.state[target].cyclic = true;
     const std::size_t from = s_.state[target].stack_pos;

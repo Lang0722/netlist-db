@@ -11,14 +11,13 @@ namespace {
 using std::uint32_t;
 using std::uint64_t;
 
-// Adds `a` to `total`. False when the sum is more than 2^64.
+// False on overflow
 bool add_to(uint64_t& total, uint64_t a) {
     total += a;
     return total >= a;
 }
 
-// Adds `a * b` to `total`. False when the product or the sum is more than
-// 2^64.
+// False on overflow
 bool add_product(uint64_t& total, uint64_t a, uint64_t b) {
     if (a != 0 && b > UINT64_MAX / a) return false;
     return add_to(total, a * b);
@@ -26,19 +25,17 @@ bool add_product(uint64_t& total, uint64_t a, uint64_t b) {
 
 // ------------------------------------------------------------- the copies
 
-// Sets the copies of each node of `s`: 1 for the root node, and for each
-// other node the sum of the copies of the nodes that call it, once for
-// each X line. Returns whether a call cycle that a path from the root
-// reaches makes a node infinite.
+// The copies of a node: 1 for the root, else the sum over the X lines that
+// bind to it of the copies of their node. Returns whether a call cycle that
+// the root reaches makes a node infinite.
 bool propagate_copies(const Database& db, Searched& s) {
     const std::size_t n_nodes = s.nodes.size();
     std::vector<uint64_t> count(n_nodes);
     std::vector<bool> overflow(n_nodes);
     std::vector<bool> infinite(n_nodes);
     if (s.root_node != kNoNode) count[s.root_node] = 1;
-    // In an order where each node comes after the nodes that call it (but
-    // for the edges that close a cycle). An analysis that stopped has no
-    // such order.
+    // Reverse finish order: each node after its callers (but for the edges
+    // that close a cycle). An analysis that stopped has no such order.
     if (s.too_large) s.post.clear();
     for (auto node = s.post.rbegin(); node != s.post.rend(); ++node) {
         const uint32_t n = *node;
@@ -71,8 +68,7 @@ bool propagate_copies(const Database& db, Searched& s) {
     return std::find(infinite.begin(), infinite.end(), true) != infinite.end();
 }
 
-// What the analysis found about each definition, but for its `x_lines`.
-// The copies of a definition are those of its nodes together.
+// All but `x_lines`. The copies of a definition sum those of its nodes.
 std::vector<DefHier> def_facts(const Searched& s) {
     std::vector<DefHier> defs(s.first_node.size());
     for (std::size_t i = 0; i < defs.size(); ++i) {
@@ -95,9 +91,8 @@ std::vector<DefHier> def_facts(const Searched& s) {
     return defs;
 }
 
-// Sets the `x_lines` of each definition: each X line counts once for
-// each definition that it binds to in the binding nodes of its own
-// definition.
+// Each X line counts once for each definition it binds to in the binding
+// nodes of its own definition.
 void count_x_lines(Hier& hier) {
     std::vector<DefId> targets; // of one X line
     for (uint32_t i = 0; i < hier.defs.size(); ++i) {
@@ -118,9 +113,8 @@ void count_x_lines(Hier& hier) {
 
 // ------------------------------------------------------ the expanded totals
 
-// The types of devices that the totals count apart: the types with a
-// reader, then one for each letter with none, then the names that start
-// with no letter.
+// The device types counted apart: the types with a reader (8), one per
+// other letter (26), then names that start with no letter.
 constexpr std::size_t kDeviceTypes = 35;
 
 std::size_t device_type(const Element& e) {
@@ -128,9 +122,8 @@ std::size_t device_type(const Element& e) {
     return e.letter >= 'a' && e.letter <= 'z' ? 8 + static_cast<std::size_t>(e.letter - 'a') : 34;
 }
 
-// Sets the totals of the expanded hierarchy of `db`, where every copy is
-// a count: the devices by type, the instances, and the parasitic R and C
-// of the included DSPF files. False when a total is more than 2^64.
+// The devices by type, the instances, and the parasitic R and C of the
+// included DSPF files. Every copy must be a count. False on overflow.
 bool expanded_totals(const Database& db, Hier& hier) {
     uint64_t totals[kDeviceTypes] = {};
     std::string_view names[kDeviceTypes];
@@ -171,14 +164,13 @@ bool expanded_totals(const Database& db, Hier& hier) {
     return true;
 }
 
-// Whether a definition of `hier` has copies of the kind `kind`
 bool has_copies_of(const Hier& hier, Copies::Kind kind) {
     return std::any_of(hier.defs.begin(), hier.defs.end(),
                        [kind](const DefHier& d) { return d.copies.kind == kind; });
 }
 
-// Sets the expanded totals of `hier`, with their note: why there are
-// none, or the caveats of `rejections`.
+// The note says why there are no totals, or gives the caveats of
+// `rejections`.
 void set_expanded(const Database& db, Hier& hier, const Rejections& rejections) {
     if (hier.too_large) {
         hier.expanded_note = "too many lookup contexts (diagnostic `hierarchy_too_large`)";

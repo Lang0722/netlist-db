@@ -1,3 +1,4 @@
+// The load-time checks of the forms that HSPICE rejects.
 #include "query/rejects.h"
 
 #include <algorithm>
@@ -22,7 +23,7 @@ namespace {
 using std::string;
 using std::string_view;
 
-// The number that `text` is: a sign, then one number
+// A sign, then one number
 bool signed_number(string_view text, double& value) {
     text = trim_end(trim_start(text));
     double sign = 1;
@@ -49,12 +50,9 @@ bool names_statistical(string_view text) {
     return false;
 }
 
-// Names that an expression can use with no `.param`. Only `temper` was
-// probed. `hertz` and `time` are HSPICE names for values that depend on
-// the frequency and on the time: the checks do not report them.
+// Names an expression can use with no `.param` (only `temper` was probed).
 bool is_known_name(string_view name) { return is_one_of(name, {"temper", "hertz", "time"}); }
 
-// A set of names
 class Names {
   public:
     void add(Sym name) { syms_.insert(name.index); }
@@ -64,8 +62,7 @@ class Names {
     std::unordered_set<std::uint32_t> syms_;
 };
 
-// The checks of the element lines and of the `.param` statements of one
-// deck; `errors` collects their diagnostics.
+// The checks of the element lines and `.param` statements of one deck.
 class FormCheck {
   public:
     FormCheck(const Database& db, bool names) : db_(db), names_(names) {
@@ -82,9 +79,8 @@ class FormCheck {
                 const bool level_3 = m.level_key == ModelDef::LevelKey::Number && m.level == 3;
                 if (equals_ignore_case(db.name(m.kind), "l") && !level_3) odd_l_.add(m.name);
             }
-            // An override of an X line defines its name in the new
-            // instance, also a name that the subckt does not declare
-            // (golden `pe_scope_local`).
+            // An X-line override defines its name, also one the subckt does
+            // not declare (golden `pe_scope_local`).
             for (const Element& e : d.elements) {
                 if (e.kind != ElemKind::Instance) continue;
                 for (const ParamDef& p : d.params_of(e)) anywhere_.add(p.name);
@@ -94,7 +90,6 @@ class FormCheck {
         for (const ParamDef& p : db.def(kRoot).params) top_params_.add(p.name);
     }
 
-    // Whether the checks of undefined names are on
     bool names() const { return names_; }
 
     void top_params();
@@ -120,26 +115,23 @@ class FormCheck {
 
     const Database& db_;
     const bool names_;
-    // The names that the deck defines, in any definition and any run:
-    // by a `.param`, a default of a `.subckt` line, an override of an X
-    // line, a `.param` function, a `.model` card or a sweep (also of a
-    // `.data` block)
+    // Names the deck defines anywhere, in any run: `.param`, subckt default,
+    // X-line override, function, `.model` card or sweep
     Names anywhere_;
     Names models_; // by a `.model` card
     Names funcs_;  // by a `.param` function
-    // The `l` cards with no `level=3` (a card of that name can be fine in
-    // another scope: the reading of the line decides)
+    // `l` cards with no `level=3` (another card of the name may be fine:
+    // reading the line decides)
     Names odd_l_;
     Names top_params_; // by a top-level `.param`
-    // The card of an L line by its definition, model word and value word
-    // (the card does not depend on the other words of the line)
+    // The card of an L line by (definition, model word, value word): the
+    // other words do not change it.
     std::map<std::tuple<std::uint32_t, std::uint32_t, std::uint32_t>, const ModelDef*> cards_;
 };
 
-// The first name that `expr` uses and that `defined` does not hold, or
-// null. The arguments of a call that is neither a built-in function nor a
-// `.param` function are not names: `v(out)` and `i(v1)` name a node and
-// an element (an output variable).
+// The first name of `expr` that `defined` does not hold, or null. The
+// arguments of an output variable (`v(out)`, `i(v1)`: neither a built-in nor
+// a `.param` function) are not names.
 const Expr* FormCheck::first_undefined(const Expr& expr, const Names& defined) const {
     switch (expr.kind) {
     case Expr::Kind::Num: return nullptr;
@@ -156,8 +148,6 @@ const Expr* FormCheck::first_undefined(const Expr& expr, const Names& defined) c
     return nullptr;
 }
 
-// Sets `name` to the first name that `text` uses and that `defined` does
-// not hold, when `text` is an expression that uses one
 bool FormCheck::undefined_name(string_view text, const Names& defined, string& name) const {
     Expr expr;
     ExprError error;
@@ -167,14 +157,10 @@ bool FormCheck::undefined_name(string_view text, const Names& defined, string& n
     return found != nullptr;
 }
 
-// The top-level `.param` statements of the first run whose text names a
-// parameter that no top-level statement defines. HSPICE evaluates each
-// top-level `.param` at the top level, used or not, and rejects the deck
-// (golden `pe_scope_global`, `param_undef_unused`). A definition of an
-// `.alter` block counts, so that the check never reports a name that some
-// run defines. A function body is not checked: HSPICE runs a deck with an
-// unused function whose body names an undefined parameter (golden
-// `func_body_unused`).
+// Top-level `.param` statements of the first run that name a parameter no
+// top-level statement defines: HSPICE evaluates them used or not, and rejects
+// (golden `pe_scope_global`, `param_undef_unused`). Definitions in `.alter`
+// blocks count. Function bodies are not checked (golden `func_body_unused`).
 void FormCheck::top_params() {
     const Def& root = db_.def(kRoot);
     Names top = top_params_;
@@ -201,11 +187,8 @@ void FormCheck::top_params() {
     }
 }
 
-// The top-level X line `e` with an override whose text names the
-// overridden parameter, when no top-level `.param` defines it: HSPICE
-// looks the name up above the new instance, where nothing defines it
-// (golden `ovr_self_global`). The resolution of parameters gives the same
-// reason.
+// A top-level X-line override that names the overridden parameter, which no
+// top-level `.param` defines: HSPICE rejects (golden `ovr_self_global`).
 void FormCheck::top_override_self(const Element& e) {
     for (const ParamDef& p : db_.def(kRoot).params_of(e)) {
         if (p.has_num || !p.has_text || top_params_.has(p.name)) continue;
@@ -231,8 +214,7 @@ void FormCheck::top_override_self(const Element& e) {
     }
 }
 
-// The checks of the element line `index` of the definition `id` (not an
-// X line)
+// Not for X lines
 void FormCheck::element(DefId id, std::size_t index) {
     const Element& e = db_.def(id).elements[index];
     const Sym value_word = expression_checks(id, index);
@@ -241,28 +223,23 @@ void FormCheck::element(DefId id, std::size_t index) {
     if (e.kind == ElemKind::Inductor) inductor_level(id, index, value_word);
 }
 
-// The checks of the expressions of the parameters of the line: a
-// statistical function called directly, and (on a simple R, C or L line)
-// an undefined name. Returns the value of R or L, as written, when it is
-// one word that names a `.model` card (`R1 1 0 rval rmod`, `L1 1 2 lval
-// lmod`), else kNoSym.
+// Checks for a statistical function called directly and (on a simple R, C or
+// L line) an undefined name. Returns the value of R or L when it is one word
+// that names a `.model` card (`R1 1 0 rval rmod`), else kNoSym.
 Sym FormCheck::expression_checks(DefId id, std::size_t index) {
     const Def& d = db_.def(id);
     const Element& e = d.elements[index];
     const bool rcl = is_rcl(e.kind);
-    // An R, C or L line with only nodes, a value and TC numbers: its
-    // parameters are expressions (a line with a model word or `key=` is
-    // read again by the resolution of parameters).
+    // Only nodes, a value and TC numbers: its parameters are expressions.
     std::uint32_t nodes_end = 0;
     const bool simple = rcl && e.model == kNoSym && !d.rcl_end(index, nodes_end);
-    // The name of the value of R or L
-    const string_view key =
+    const string_view value_key =
         e.kind == ElemKind::Resistor ? "r" : e.kind == ElemKind::Inductor ? "l" : "";
     Sym value_word = kNoSym;
     for (const ParamDef& p : d.params_of(e)) {
         if (p.has_num || !p.has_text) continue;
         const string text = span_text(db_, p.text);
-        if (!key.empty() && equals_ignore_case(db_.name(p.name), key)) {
+        if (!value_key.empty() && equals_ignore_case(db_.name(p.name), value_key)) {
             Sym word;
             const bool card = db_.names.find(trim_end(trim_start(text)), word) && models_.has(word);
             value_word = card ? word : kNoSym;
@@ -298,9 +275,8 @@ Sym FormCheck::expression_checks(DefId id, std::size_t index) {
     return value_word;
 }
 
-// An R line with a model word whose value `value_word` names a model card
-// too (golden `res_name_model`). The reading of the line looks the cards
-// up: only for a line that can fail.
+// An R line with a model word whose value names a card too (golden
+// `res_name_model`): only such a line is read again.
 void FormCheck::value_then_model(DefId id, std::size_t index, Sym value_word) {
     if (value_word == kNoSym) return;
     const string why = read_rcl(db_, ElemAt{id, static_cast<std::uint32_t>(index)}).rejected;
@@ -309,10 +285,9 @@ void FormCheck::value_then_model(DefId id, std::size_t index, Sym value_word) {
     errors.push_back(diag(Level::Error, "name_then_model", line_place(id, e) + ": " + why, e.loc));
 }
 
-// `L1 1 2 1n lmod` with `.model lmod l` and no `level=3` (a `level` that
-// is an expression is not checked). HSPICE reads a name, then a model
-// name, on an L line as a value and a model (golden `ind_name_model`), so
-// the line has no other reason to fail.
+// `L1 1 2 1n lmod` with `.model lmod l` and no `level=3` (an expression
+// `level` is not checked). HSPICE reads value then model on an L line
+// (golden `ind_name_model`).
 void FormCheck::inductor_level(DefId id, std::size_t index, Sym value_word) {
     const Element& e = db_.def(id).elements[index];
     const bool odd = odd_l_.has(e.model) || (value_word != kNoSym && odd_l_.has(value_word));
@@ -341,10 +316,8 @@ string statement_text(const Database& db, const ConnectDef& c) {
     return "`.connect " + string(db.name(c.node1)) + " " + string(db.name(c.node2)) + "`";
 }
 
-// The Warnings of the statements of the first run of the definition `id`
-// that name a node that the definition does not use: HSPICE ignores them
-// (connect.h). A statement with a name with a `.` has its own Warning
-// (`connect_hier_name`) and gets no other.
+// Statements that name a node `id` does not use: HSPICE ignores them. A name
+// with a `.` has its own Warning (`connect_hier_name`) instead.
 void unused_connect_nodes(const Database& db, DefId id, std::vector<Diag>& warnings) {
     const ConnectUnion* outcome = connect_outcome(db, id);
     if (outcome == nullptr) return;
@@ -364,8 +337,6 @@ void unused_connect_nodes(const Database& db, DefId id, std::vector<Diag>& warni
     }
 }
 
-// The statement `c` of the definition `id` joins two of its ports: HSPICE
-// rejects the deck. Answers still join the two ports.
 Diag two_ports(const Database& db, DefId id, const ConnectDef& c) {
     return diag(Level::Error, "connect_ports",
                 statement_text(db, c) + " joins two ports of subckt " + ticked(def_name(db, id)) +
@@ -375,9 +346,6 @@ Diag two_ports(const Database& db, DefId id, const ConnectDef& c) {
                 c.loc);
 }
 
-// The statement `c` of the definition `id` makes ground part of a net
-// that keeps the node with the key `kept`: HSPICE replaces ground, finds
-// no element on it, and rejects the deck. Answers read the net as ground.
 Diag ground_lost(const Database& db, DefId id, const ConnectDef& c, std::uint32_t kept) {
     return diag(Level::Error, "connect_ground",
                 statement_text(db, c) + " " + def_place(db, id) +

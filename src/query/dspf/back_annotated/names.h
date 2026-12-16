@@ -1,8 +1,7 @@
-// The names of a back-annotated DSPF below its scope (`.option
-// sim_dspf`): each `*|NET` name that is no net of the definition of the
-// scope, and each `*|I` record, found through the X lines of the scope
-// (paths/below.h), and the reasons of the names that do not resolve
-// (`NameFit`). The rules are in files.h.
+// The names of a back-annotated DSPF below its scope: each `*|NET` name that
+// is no net of the scope's definition, and each `*|I` record, found through
+// the X lines (paths/below.h). Rules measured on HSPICE: golden/NOTES.md,
+// "DSPF" (kit `dspf_hier`).
 #pragma once
 
 #include <cstdint>
@@ -16,26 +15,19 @@
 
 namespace spice::query::dspf {
 
-// Resolves the names of a back-annotated file below the instance of its
-// scope: every block first, in order (`block`), then each `*|I` record as
-// the file is read (`record`). Only the counts and the first names of
-// each reason are kept.
+// Every block first, in order, then each `*|I` record as the file is read.
+// Only the counts and the first names of each reason are kept.
 class Resolver {
   public:
-    // A resolver below the instance `scope`, for a file with the header
-    // characters `chars`
     Resolver(const Database& db, BindScope scope, Chars chars);
 
-    // The block `index` of the file, named `name`, whose net key is `key`
-    // (`kNoKey` when the deck does not have the name): nothing when it is
-    // a net of the scope, else a path below the scope.
+    // `key` is kNoKey when the deck does not have the name. A net of the
+    // scope as written stays that net; else the name is a path below.
     void block(std::uint32_t index, std::string_view name, std::uint32_t key);
-    // The `*|I` record of the pin `pin` of the instance path `instance`,
-    // as written, in the block `block` named `net`. A path that names no
-    // element marks the block as not expanded.
+    // A path that names no element marks the block as not expanded
+    // (golden `hier_missing_instance`).
     void record(std::uint32_t block, std::string_view net, std::string_view instance,
                 std::string_view pin);
-    // What the names resolved to, once the file is read
     NameFit finish();
 
   private:
@@ -46,7 +38,7 @@ class Resolver {
     std::string miss_text(std::string_view written, const BelowMiss& miss) const;
 
     const Database& db_;
-    DefId def_; // the definition of the scope
+    DefId def_; // of the scope
     PathsBelow tree_;
     Chars chars_;
     NameFit fit_;

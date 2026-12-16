@@ -1,3 +1,4 @@
+// The reading of the words after the nodes of R, C and L lines.
 #include "query/rcl.h"
 
 #include <algorithm>
@@ -18,16 +19,13 @@ using std::size_t;
 using std::string;
 using std::string_view;
 
-// No place in a text, and no index
 constexpr size_t kNone = SIZE_MAX;
 
-// The caveat of a model word `m` that names no visible card
 string no_card(string_view m) {
     return "no `.model " + string(m) + "` card is visible from the line";
 }
 
-// The reason of `R1 1 0 rval rmod`, `C1 1 0 cval cmod`: a value `value`,
-// then the model name `model` (HSPICE rejects it for an R line).
+// The reason of `R1 1 0 rval rmod`, `C1 1 0 cval cmod`
 string name_then_model(ElemKind kind, string_view value, string_view model) {
     string start = ticked(value) + " is followed by the model name " + ticked(model) + ": HSPICE ";
     if (kind == ElemKind::Resistor) {
@@ -40,33 +38,22 @@ string name_then_model(ElemKind kind, string_view value, string_view model) {
            "`cap_name_model`)";
 }
 
-// How HSPICE reads the words after the nodes
+// The form of the words after the nodes
 struct Form {
     enum class Kind : std::uint8_t {
         Plain,     // `R1 a b 2k`, `R1 a b r=2k`: the parameters as they are
         ModelCard, // `R1 a b rmod 2k`: the model, with its visible card, and the value
         ModelOnly, // `R1 a b rmod`: one bare name of a visible card; the value is the card's
         NoValue,
-        // `R1 a b 'rval' r=5k`: the quoted expression `text` in the place
-        // of the value, then the words `words`
+        // `R1 a b 'rval' r=5k`: quoted `text` is the value, `words` TC1, TC2
         QuotedValue,
-        // `r6 6 0 rval r=5k`: a name with no visible card before the
-        // `key=` value is the value, and the words `words` after it are
-        // TC1, TC2. `L1 a b lval lmod l=5n` also has the model word `word`
-        // after the name, with its card when one is visible.
+        // `r6 6 0 rval r=5k`: a name with no card before `key=` is the value,
+        // `words` TC1, TC2; `L1 a b lval lmod l=5n` also has the model `word`
         NameBeforeKey,
-        // `L1 a b 1n lmod`, `L1 a b 1n lmod l=5n`: a value, then a model
-        // word with no visible card
-        ValueThenModel,
-        // `R1 1 0 rval rmod`: a value, then the word `word` of the visible
-        // card `card`
-        NameModel,
-        // `L1 a b lval lmod`: a model word with no visible card is the
-        // value, and the word `word` after it the model
-        InductorValueModel,
-        // `R1 a 0 rval 0.004`: a model word with no visible card is the
-        // value, and the numbers after it TC1, TC2
-        ShiftedTc,
+        ValueThenModel,     // `L1 a b 1n lmod` (also with `l=5n`), no card
+        NameModel,          // `R1 1 0 rval rmod`: `word` of the visible `card`
+        InductorValueModel, // `L1 a b lval lmod`: no card for `lval`; `word` is the model
+        ShiftedTc,          // `R1 a 0 rval 0.004`: no card for `rval`; numbers are TCs
     };
     Kind kind = Kind::Plain;
     const ModelDef* card = nullptr;
@@ -75,7 +62,6 @@ struct Form {
     string_view word; // empty when the form has none
 };
 
-// One R, C or L line, and its reading
 class RclLine {
   public:
     RclLine(const Database& db, ElemAt at)
@@ -100,19 +86,18 @@ class RclLine {
 
     string_view name(Sym sym) const { return db_.name(sym); }
 
-    // The name of the model word of the line; empty when it has none
+    // Empty when none
     string_view model_name() const { return e_.model == kNoSym ? string_view() : name(e_.model); }
 
     const ModelDef* card(Sym model) const { return visible_model(db_, holder_, model); }
 
-    // The visible card that the word `word` names
     const ModelDef* card_named(string_view word) const {
         Sym model;
         return db_.names.find(word, model) ? card(model) : nullptr;
     }
 
-    // The end of the model word of the line, when it is the first word
-    // after the nodes (`R1 a b rval 0.004 r=5k`)
+    // When the model word is the first word after the nodes
+    // (`R1 a b rval 0.004 r=5k`)
     size_t model_end() const {
         TextRange token;
         if (e_.model == kNoSym || nodes_end_ == kNone ||
@@ -123,8 +108,7 @@ class RclLine {
         return equals_ignore_case(word, name(e_.model)) ? token.end : kNone;
     }
 
-    // The word right after the text of `p` on its statement; empty when
-    // there is none
+    // Empty when none
     string_view word_after(const ParamDef& p) const {
         if (!p.has_text) return {};
         string_view text = db_.file_text(p.text.file);
@@ -135,9 +119,8 @@ class RclLine {
         return text.substr(token.start, token.end - token.start);
     }
 
-    // The word of the line that starts first at or after the byte `at`,
-    // when it is a quoted expression (`R1 a b 'rval' r=5k`): its text
-    // inside the quotes on one line, and the end of the word
+    // When the next word at `at` is quoted (`R1 a b 'rval' r=5k`): its text
+    // inside the quotes, on one line, and its end
     bool quoted_at(size_t at, string& text, size_t& end) const {
         TextRange token;
         if (!positional_token(file_, at, token)) return false;
@@ -150,8 +133,7 @@ class RclLine {
         return true;
     }
 
-    // The text of `p` when it is one bare name (not quoted, not a
-    // number); else empty
+    // The text of `p` when it is one bare name (not quoted, not a number)
     string_view plain_word(const ParamDef& p) const {
         if (!p.has_text || p.has_num) return {};
         string_view text = db_.file_text(p.text.file);
@@ -160,15 +142,13 @@ class RclLine {
         return is_one_name(word) ? word : string_view();
     }
 
-    // `R1 a b 'rval' r=5k`: a quoted expression in the place of the value,
-    // which the `key=` value replaced in the parameters. It stands right
-    // after the nodes, or after the name of a visible card that comes
-    // first (`R1 a b rmod 'rval' r=5k`); an L line can also have its model
-    // after it.
+    // `R1 a b 'rval' r=5k`: a quoted value that `key=` replaced in the
+    // parameters, right after the nodes or after a visible card's name
+    // (`R1 a b rmod 'rval' r=5k`); an L line can have its model after it.
     bool quoted_value(string& text, size_t& end) const {
         if (!written_with_key(db_, params_[value_])) return false;
         if (e_.model != kNoSym && model_end_ != kNone) {
-            // a first name with no visible card is the value
+            // A first name with no visible card is the value.
             return card(e_.model) != nullptr && quoted_at(model_end_, text, end);
         }
         if (e_.model != kNoSym && e_.kind != ElemKind::Inductor) return false;
@@ -202,8 +182,7 @@ class RclLine {
         form.card = card(e_.model);
         if (form.card != nullptr) return is(Kind::ModelCard);
         if (with_key) {
-            // `L1 a b 1n lmod l=5n`: the model comes after a number, which
-            // `l=` replaces
+            // `L1 a b 1n lmod l=5n`: `l=` replaces the number before the model
             if (model_end_ == kNone) return is(Kind::ValueThenModel);
             return name_before_key_form();
         }
@@ -216,9 +195,7 @@ class RclLine {
         return is(form.card != nullptr ? Kind::NameModel : Kind::ShiftedTc);
     }
 
-    // `r6 6 0 rval r=5k`: a name that names no visible card before the
-    // `key=` value. HSPICE uses the name as the value and not the `r=`
-    // after it.
+    // `r6 6 0 rval r=5k`: HSPICE uses the name and not the `r=`.
     Form name_before_key_form() const {
         Form form;
         form.kind = Kind::NameBeforeKey;
@@ -247,8 +224,7 @@ class RclLine {
         return item;
     }
 
-    // An item with the built-in name `name` (lower case) and the value of
-    // the parameter `p`
+    // `item_name` is a lower-case built-in name.
     RclItem named_item(const char* item_name, const ParamDef& p) const {
         RclItem item;
         item.name = item_name;
@@ -257,7 +233,6 @@ class RclLine {
         return item;
     }
 
-    // An item of the word `word` of the line of the value
     RclItem word_item(RclItem item, string word) const {
         item.source = RclItem::Source::Word;
         item.param = nullptr;
@@ -266,7 +241,6 @@ class RclLine {
         return item;
     }
 
-    // An item with the built-in name `name` and the word `word`
     RclItem named_word(const char* item_name, string word) const {
         RclItem item;
         item.name = item_name;
@@ -316,8 +290,7 @@ class RclLine {
             r.items = shifted_tc();
             break;
         }
-        // the value has a fixed name, however the deck spells `r=` or a
-        // `.param R`
+        // The value has a fixed name, however the deck spells `r=`.
         Sym key;
         if (db_.names.find(key_, key)) {
             for (RclItem& item : r.items) {
@@ -360,8 +333,7 @@ class RclLine {
         }
     }
 
-    // `R1 a b 'rval' r=5k`: the quoted text `form.text`, then the words
-    // `form.words`
+    // `R1 a b 'rval' r=5k`
     void read_quoted_value(const Form& form, RclReading& r) const {
         std::vector<string> why;
         why.push_back(before_key_why(form.text, form.words, true));
@@ -383,7 +355,6 @@ class RclLine {
         r.items = name_before_key(form.text, form.words, std::move(why));
     }
 
-    // The caveat on a value whose element has the visible card `card`
     string model_caveat(const ModelDef& card) const {
         string caveat = "the element has the model " + ticked(name(card.name)) + " (`.model` at " +
                         loc_text(db_, card.loc) +
@@ -399,8 +370,7 @@ class RclLine {
         return caveat;
     }
 
-    // Why the value of `R1 a b rmod`, whose one bare name names the
-    // visible card `card`, is not known
+    // Why the value of `R1 a b rmod` (`rmod` a visible card) is not known
     string model_only(const ModelDef& card) const {
         string model = string(name(card.name));
         return ticked(model) + " is a model (`.model " + model + " " + string(name(card.kind)) +
@@ -409,10 +379,8 @@ class RclLine {
                "(resolve_model gives the card's parameters)";
     }
 
-    // The caveat on the value `value` right after the nodes, before the
-    // `key=` value of the line, with the words `tcs` between them.
-    // `quoted`: `value` is the text of a quoted expression; else it is a
-    // name that names no visible card.
+    // The caveat on `value` right after the nodes and before the `key=`, with
+    // `tcs` between. `quoted`: a quoted expression; else a name with no card.
     string before_key_why(string_view value, const std::vector<string_view>& tcs,
                           bool quoted) const {
         const ParamDef& v = params_[value_];
@@ -449,8 +417,6 @@ class RclLine {
         return why;
     }
 
-    // The names `tc1` and `tc2`, and the parameters of the line that have
-    // them
     struct Tcs {
         Sym tc1 = kNoSym;
         Sym tc2 = kNoSym;
@@ -466,8 +432,7 @@ class RclLine {
         return found;
     }
 
-    // The last parameter named `tc` that is written with its key, or as a
-    // bare word (`with_key`); null when there is none
+    // The last parameter `tc` written with its key or (`!with_key`) bare
     const ParamDef* last_tc(Sym tc, bool with_key) const {
         const ParamDef* found = nullptr;
         for (const ParamDef& p : params_) {
@@ -476,8 +441,6 @@ class RclLine {
         return found;
     }
 
-    // The first parameter named `tc` that is a bare word; null when there
-    // is none
     const ParamDef* first_bare_tc(Sym tc) const {
         for (const ParamDef& p : params_) {
             if (Tcs::is(p, tc) && !written_with_key(db_, p)) return &p;
@@ -485,12 +448,9 @@ class RclLine {
         return nullptr;
     }
 
-    // The items of `R1 a b rval 0.004 1e-5 r=5k`, where `rval` names no
-    // visible card and the `key=` value follows: HSPICE uses the name as
-    // the value and not the `key=` value, and the words `words` after the
-    // name are TC1, TC2. The same for a quoted expression. A `tc1=` or
-    // `tc2=` wins over the word in its place. `value`: the text of the
-    // value; `caveats`: the caveats on it.
+    // `R1 a b rval 0.004 1e-5 r=5k` (no card for `rval`), or a quoted value:
+    // `value` is the value and `words` TC1, TC2; a `tc1=` or `tc2=` wins over
+    // the word in its place.
     std::vector<RclItem> name_before_key(string_view value, const std::vector<string_view>& words,
                                          std::vector<string> caveats) const {
         const Tcs tc = tcs();
@@ -509,7 +469,7 @@ class RclLine {
                 if (const ParamDef* keyed = last_tc(places[k].first, true)) {
                     items.push_back(param_item(*keyed));
                 } else if (k < words.size()) {
-                    // a quoted word can go on on a `+` line
+                    // A quoted word can go on on a `+` line.
                     items.push_back(named_word(places[k].second, one_line(words[k], false)));
                 }
             }
@@ -517,21 +477,17 @@ class RclLine {
         return items;
     }
 
-    // The items of `R1 a 0 rval 0.004 1e-5`, where `rval` names no visible
-    // card (kept as the model `rval`, the value `0.004` and `tc1` `1e-5`):
-    // the value `rval`, then TC1 and TC2 from the numbers after it. A
-    // third number has no place. A `tc1=` or `tc2=` wins over the number
-    // in its place; the lowering keeps only the keyword when it replaced
-    // the kept `tc1`, so the number after the value is read again from
-    // the line.
+    // `R1 a 0 rval 0.004 1e-5`, no card for `rval` (lowered as model `rval`,
+    // value `0.004`, `tc1` `1e-5`): the value is `rval`, then TC1, TC2. A
+    // `tc1=` or `tc2=` wins over the number in its place; the lowering keeps
+    // only the keyword then, so the number after the value is read again.
     std::vector<RclItem> shifted_tc() const {
         const Tcs tc = tcs();
         const ParamDef& v = params_[value_];
         string_view mname = model_name();
         const ParamDef* keyed1 = last_tc(tc.tc1, true);
         const ParamDef* keyed2 = last_tc(tc.tc2, true);
-        // the number right after the value: the kept bare `tc1`, else the
-        // word after the value on the line
+        // The number after the value: the bare `tc1`, else the word on the line
         const ParamDef* second = first_bare_tc(tc.tc1);
         string_view second_word = second == nullptr ? number_word_after(v) : string_view();
         const ParamDef* third = first_bare_tc(tc.tc2);
@@ -567,8 +523,7 @@ class RclLine {
         return items;
     }
 
-    // The word after the text of `p` when it is a number, with or without
-    // a sign; else empty
+    // The word after `p` when it is a signed or unsigned number
     string_view number_word_after(const ParamDef& p) const {
         string_view word = word_after(p);
         string_view digits = word;
@@ -585,10 +540,9 @@ class RclLine {
     View<ParamDef> params_;
     string_view file_; // the text of the file of the line
     const char* key_;  // the name of the value: `r`, `c` or `l`
-    size_t value_ = kNone;     // the index of the value among `params_`
-    size_t nodes_end_ = kNone; // the end of the second node of the line
-    // The end of the model word, when it is the first word after the nodes
-    size_t model_end_ = kNone;
+    size_t value_ = kNone;     // in `params_`
+    size_t nodes_end_ = kNone; // the end of the second node
+    size_t model_end_ = kNone; // see `model_end()`
 };
 
 } // namespace

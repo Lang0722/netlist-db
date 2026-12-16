@@ -1,8 +1,5 @@
-// The small values that name the parts of a loaded deck: a definition, an
-// element line, a line of a file, a text of a file, a range of a list.
-//
-// "No value" is a value of the type, as for `Span` in the parse tree:
-// `kNoSym`, `kNoDef`.
+// The small values that name the parts of a loaded deck. "No value" is a
+// value of the type: `kNoSym`, `kNoDef`.
 #pragma once
 
 #include <cstddef>
@@ -12,11 +9,9 @@
 
 namespace spice::query {
 
-// "No name", where a name is optional (the model of an element)
 constexpr Sym kNoSym{UINT32_MAX};
 
-// A definition: the top level (`kRoot`) or one `.subckt` or `.macro`. An
-// index in `Database::defs`.
+// An index in `Database::defs`: the top level (`kRoot`), a `.subckt` or `.macro`
 struct DefId {
     std::uint32_t index = 0;
 
@@ -25,15 +20,12 @@ struct DefId {
     bool operator<(DefId other) const { return index < other.index; }
 };
 
-// The statements of the top level: a definition with no name
-constexpr DefId kRoot{0};
-// "No definition", where a definition is optional
+constexpr DefId kRoot{0}; // the top level: a definition with no name
 constexpr DefId kNoDef{UINT32_MAX};
 // The name of `kRoot` in answers
 constexpr const char* kRootName = "(top level)";
 
-// An element line: the definition that holds it, and its index in the
-// elements of that definition. `holder` is kNoDef for "no line".
+// An element line: its definition and its index there; `holder` kNoDef: none
 struct ElemAt {
     DefId holder = kNoDef;
     std::uint32_t elem = 0;
@@ -42,8 +34,7 @@ struct ElemAt {
     bool operator==(ElemAt other) const { return holder == other.holder && elem == other.elem; }
 };
 
-// A line of a loaded file: an index in `Database::files`, and the line
-// (from 1; 0 is "no line").
+// An index in `Database::files`, and a line from 1 (0: no line)
 struct LocIdx {
     std::uint32_t file = 0;
     std::uint32_t line = 0;

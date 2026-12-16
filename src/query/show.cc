@@ -1,3 +1,4 @@
+// The text forms of places, names and lists in answers.
 #include "query/show.h"
 
 #include <algorithm>

@@ -21,8 +21,7 @@ using std::string_view;
 // The bytes read at a time
 constexpr std::size_t kChunk = std::size_t{4} << 20;
 
-// Sets `c` to the character that the bytes `s` are, when they are one
-// character of well-formed UTF-8.
+// When `s` is one character of well-formed UTF-8
 bool one_char(string_view s, char32_t& c) {
     auto byte = [&](std::size_t k) { return static_cast<unsigned char>(s[k]); };
     auto tail = [&](std::size_t k) { return (byte(k) & 0xC0) == 0x80; };
@@ -47,14 +46,9 @@ bool one_char(string_view s, char32_t& c) {
     return false;
 }
 
-// Whether the line `line` (without its line end) ends with a `\` that may
-// join the next line: the trimming rule of the join of the parser, which
-// trims the white space of Unicode after the decoding removed the byte
-// order marks (a byte that is not UTF-8 is no white space). It reads the
-// line from its end, a character at a time, so its cost is that of the
-// white space at the end of the line. It does not ask whether the line is
-// a comment, which the join does: a line that does not join may be read
-// as one that does, which only cuts the chunk earlier.
+// Whether the line ends with a `\` that may join the next, trimming Unicode
+// white space as the parser's join does. It does not check for a comment
+// line, so it may say yes wrongly, which only cuts the chunk earlier.
 bool joins_next(string_view line) {
     std::size_t end = line.size();
     while (end > 0) {
@@ -72,7 +66,7 @@ bool joins_next(string_view line) {
     return false;
 }
 
-// Moves `file` to the byte `offset` (which can be past 2 GiB).
+// `offset` can be past 2 GiB
 bool seek_to(std::FILE* file, std::uint64_t offset) {
 #ifdef _WIN32
     return _fseeki64(file, static_cast<long long>(offset), SEEK_SET) == 0;
@@ -108,8 +102,7 @@ void line_starts(string_view bytes, std::vector<std::uint32_t>& starts) {
     starts.push_back(0);
     std::size_t k = 0;
     for (;;) {
-        // The line ends at its first `\n` or `\r`: both are looked for a
-        // line at a time, which is far faster than a byte at a time.
+        // searching a line at a time is far faster than a byte at a time
         const std::size_t lf = bytes.find('\n', k);
         const std::size_t cr = bytes.substr(k, lf == string_view::npos ? lf : lf - k).find('\r');
         const std::size_t end = cr == string_view::npos ? lf : k + cr;
@@ -128,8 +121,7 @@ class Lines::Chunker {
     Chunker(const Chunker&) = delete;
     Chunker& operator=(const Chunker&) = delete;
 
-    // Sets `chunk` to the next chunk. False at the end of the file, and
-    // when the read failed: then `error` says why.
+    // False at the end of the file, and when the read failed (`error`)
     bool next(Chunk& chunk, string& error) {
         std::size_t cut = 0;
         for (;;) {
@@ -162,7 +154,6 @@ class Lines::Chunker {
     }
 
   private:
-    // Reads more bytes into `pending_`.
     bool fill(string& error) {
         const std::size_t at = pending_.size();
         pending_.resize(at + kChunk);
@@ -182,14 +173,12 @@ class Lines::Chunker {
     bool eof_ = false;
 };
 
-// A thread that reads the chunks of a file ahead: one chunk waits here
-// while the thread reads the next.
+// Reads chunks ahead on a thread: one waits here while the next is read.
 class Lines::Reader {
   public:
     explicit Reader(std::unique_ptr<Chunker> chunker)
         : chunker_(std::move(chunker)), thread_([this] { run(); }) {}
 
-    // Stops and joins the thread.
     ~Reader() {
         {
             std::lock_guard<std::mutex> lock(mutex_);
@@ -249,7 +238,7 @@ class Lines::Reader {
     Chunk ready_;
     string error_;
     bool closing_ = false;
-    std::thread thread_; // (the last member: it starts when the others are made)
+    std::thread thread_; // the last member: it starts once the others are made
 };
 
 Lines::Lines() = default;
@@ -287,10 +276,9 @@ bool Lines::next(Line& line) {
     if (!line.body.empty() && line.body.back() == '\n') line.body.remove_suffix(1);
     if (!line.body.empty() && line.body.back() == '\r') line.body.remove_suffix(1);
     line.number = line_;
-    // the decoding keeps the line ends of the bytes (a lone CR is a LF, a
-    // `\` join moves its line ends after the statement), so the decoded
-    // lines of a chunk are its lines; a decoding that broke that would
-    // place the next reads at the wrong offsets
+    // The decoding keeps the line count (a lone CR is a LF, a `\` join
+    // moves its line ends after the statement); else the next reads would
+    // start at wrong offsets.
     const std::size_t k = line_ - chunk_line_;
     if (k >= chunk_.starts.size()) {
         error_ = "line " + std::to_string(line_) +
@@ -309,8 +297,6 @@ bool Lines::next(Line& line) {
     return true;
 }
 
-// Takes the next chunk. False at the end of the file, or when the read
-// failed.
 bool Lines::next_chunk() {
     if (done_) return false;
     const std::uint64_t read = chunk_.bytes;

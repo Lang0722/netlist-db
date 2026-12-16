@@ -133,8 +133,9 @@ CondOp cond_operator(string_view s, bool question_open, std::size_t& len) {
     len = 1;
     if (first == '?') return CondOp::Question;
     if (first == ':' && question_open) return CondOp::Colon;
-    bool two_chars = ((first == '<' || first == '>' || first == '=' || first == '!') && second == '=') ||
-                     (first == '&' && second == '&') || (first == '|' && second == '|');
+    bool two_chars =
+        ((first == '<' || first == '>' || first == '=' || first == '!') && second == '=') ||
+        (first == '&' && second == '&') || (first == '|' && second == '|');
     if (two_chars) {
         len = 2;
         return CondOp::Binary;

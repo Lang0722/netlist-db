@@ -9,8 +9,8 @@ namespace {
 
 using std::string;
 
-// An X line on the path whose node count is not the port count of the
-// definition that it binds to (golden `hier_port_more`, `hier_port_fewer`)
+// A port count mismatch on the path (golden `hier_port_more`,
+// `hier_port_fewer`)
 void port_counts(const Database& db, const Walk& walked, std::vector<string>& caveats) {
     Capped capped("`X` line");
     for (const Walk::Line& line : walked.lines()) {
@@ -55,8 +55,7 @@ void multipliers(const Database& db, const Walk& walked, std::vector<string>& ca
     capped.add_to(caveats);
 }
 
-// A name of more than one line of its definition: the walk took the first
-// line.
+// A name of more than one line: the walk took the first
 void duplicate_names(const Database& db, const Walk& walked, std::vector<string>& caveats) {
     Capped capped("name");
     for (const Walk::Line& line : walked.lines()) {

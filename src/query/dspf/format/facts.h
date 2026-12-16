@@ -1,7 +1,6 @@
-// The first pass over a file (`read_facts`): the facts that every block
-// is classified with (the names of its `*|NET` blocks, the ports of its
-// first `.SUBCKT`, its header characters), and the detection of a DSPF
-// (`is_dspf_file`).
+// The first pass over a file: the facts that every block is classified with
+// (the `*|NET` names, the ports of the first `.SUBCKT`, the header
+// characters), and the detection of a DSPF.
 #pragma once
 
 #include <cstddef>
@@ -17,16 +16,11 @@
 
 namespace spice::query::dspf {
 
-// What every block of a file is classified with: read by `read_facts`
-// before the blocks.
 struct FileFacts {
-    // The last `*|DIVIDER` and `*|DELIMITER` of the file
-    Chars chars;
-    // The name of the first definition (`.SUBCKT` or `.MACRO`); empty
-    // when the file has none
-    std::string subckt;
-    // The names of nets: the blocks, the ports of the first definition
-    // (also on its `+` lines), ground
+    Chars chars;        // the last `*|DIVIDER` and `*|DELIMITER`
+    std::string subckt; // the first `.SUBCKT` or `.MACRO`; empty: none
+    // The blocks, the ports of the first definition (also on its `+` lines),
+    // ground
     NameSet nets;
 };
 
@@ -34,40 +28,29 @@ struct FileFacts {
 // two words, so a hit says that a word can be one of the set.
 class Words {
   public:
-    // Adds the words of `line` (split at white space, parentheses, `=`,
-    // `,` and quotes).
+    // Split at white space, parentheses, `=`, `,` and quotes
     void add_line(std::string_view line);
-    // Whether `word` can be one of the set
     bool may_hold(std::string_view word) const;
 
   private:
     FlatMap hashes_;
 };
 
-// What `read_facts` gives
 struct Heads {
     FileFacts facts;
-    // The name of each block, as written, in order
-    std::vector<std::string> names;
-    // The words of the lines outside the blocks (the devices of the
-    // instance section, the `.` lines), when asked for: a node of a block
-    // whose name is one of them can be a node of the netlist.
+    std::vector<std::string> names; // of the blocks, as written, in order
+    // Of the lines outside the blocks, when asked for: a block node named
+    // there can be a netlist node.
     Words words;
-    DecodeNotes notes; // what the decoding found to report
+    DecodeNotes notes;
 };
 
-// Whether the file `path` has a `*|DSPF` line in its first 50 lines (as
-// the parser reads them). A file that cannot be read is no DSPF.
+// A `*|DSPF` line in the first 50 lines (as the parser reads them). A file
+// that cannot be read is no DSPF.
 bool is_dspf_file(const std::string& path);
 
-// Which words `read_facts` collects
-enum class WantWords : std::uint8_t {
-    Yes, // the words of the lines outside the blocks (`Heads::words`)
-    No,
-};
+enum class WantWords : std::uint8_t { Yes, No };
 
-// Reads the facts of the file `path` into `heads`. False with the reason
-// in `error` when the file cannot be read.
 bool read_facts(const std::string& path, WantWords want, Heads& heads, std::string& error);
 
 } // namespace spice::query::dspf

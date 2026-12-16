@@ -24,7 +24,7 @@ const Item<Model>* CardFinder::find(const InstancePath& path, std::string_view n
     };
     for (std::size_t k = path.size(); k-- > 0;) {
         level = k;
-        // (a card of an active `.if` branch is nearer than one of its level)
+        // A card of an active `.if` branch is nearer than one of its level.
         const std::vector<const Level*>& branches = *path[k].branches;
         for (std::size_t b = branches.size(); b-- > 0;) {
             if (const Item<Model>* card = in_level(*branches[b])) return card;

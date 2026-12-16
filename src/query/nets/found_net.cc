@@ -12,19 +12,15 @@ using std::string;
 
 namespace {
 
-// The net of a node in a view, with its pins and what the parasitic
-// lines say of the node
 struct ViewNet {
     dspf::LogicalNet net;
     NetPins pins;
     dspf::NodeFacts facts;
 };
 
-// Sets `found` to the net of the node `asked` (with the key `asked_key`)
-// of the definition of `nets` in `view`, and its pins. In a definition
-// with an included DSPF, a node with no pin (that no block holds, in the
-// logical view) is looked for among the parasitic lines: in the logical
-// view it is then on the net of the first block that holds it.
+// With an included DSPF, a node with no pin (and, in the logical view, in no
+// block) is looked for among the parasitic lines; in the logical view it is
+// then on the net of the first block that holds it.
 bool view_net(const Database& db, const DefNets& nets, std::string_view asked,
               std::uint32_t asked_key, NetView view, ViewNet& found, QueryError& error) {
     const bool physical = view == NetView::Physical;
@@ -42,9 +38,8 @@ bool view_net(const Database& db, const DefNets& nets, std::string_view asked,
     return true;
 }
 
-// Sets `pins` to the parasitic pins of `net` (the physical view of the
-// node `asked` of the definition of `nets`): on the nodes of its block,
-// or on the node itself, and on the nodes that `.connect` joins to them.
+// On the nodes of the block of `net` (else on `asked`), and on the nodes
+// that `.connect` joins to them
 bool parasitic_pins_of(const Database& db, const DefNets& nets, const dspf::LogicalNet& net,
                        std::string_view asked, std::vector<dspf::ParasiticPin>& pins,
                        QueryError& error) {
@@ -58,9 +53,8 @@ bool parasitic_pins_of(const Database& db, const DefNets& nets, const dspf::Logi
            dspf::parasitic_pins(db, nets.def(), nodes, pins, error);
 }
 
-// Sets `error` to the error of the net `asked`, which the definition of
-// `nets` does not have, with the close names of its nets, its ports and
-// `close` (the close names of the parasitic lines). Returns false.
+// With the close names of the nets, the ports and `close` (of the parasitic
+// lines). Returns false.
 bool no_such_net(const Database& db, const DefNets& nets, std::string_view asked,
                  const std::vector<string>& close, QueryError& error) {
     const DefId def = nets.def();

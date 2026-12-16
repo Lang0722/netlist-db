@@ -1,37 +1,7 @@
-// The values of HSPICE expressions and parameters.
-//
-//     spice::ParamScope top(spice::ParHier::Global);
-//     top.set("wn", spice::EvalResult::of(1e-6));
-//     spice::EvalResult v = top.eval_text("2*wn + 100n");   // 2.1e-6
-//
-// An expression has HSPICE's syntax: numbers with scale factors (`2.5u`),
-// parameters, `+ - * /`, `**` and `^` (power), comparisons, `&&`, `||`,
-// `!`, `cond ? a : b`, the built-in functions (`sqrt`, `exp`, `log`, `min`,
-// `max`, `pow`, ...) and functions defined with `.param f(x)='...'`. The
-// statistical functions (`agauss`, `gauss`, `aunif`, `unif`, `limit`) give
-// their nominal value.
-//
-// A ParamScope holds the parameters of one level of the hierarchy: the top
-// level, or one instance of a subckt. A name that several levels define is
-// found with HSPICE's rules (measured on HSPICE P-2019.06):
-//
-// - At one level, a value passed on the instance line hides the `.param`
-//   statements of the level, which hide its `.subckt` defaults.
-// - `.option parhier=global` (the default) takes the level closest to the
-//   top that defines the name; `parhier=local` the level closest to the
-//   reader.
-// - The text that wins is evaluated at the level that holds it. So the
-//   text of a value passed is evaluated in the new instance.
-// - A text that reads its own name reads that name at the level above
-//   (`w='w*k'`: `w` from above, `k` as usual).
-// - A value passed whose text leads back to it through other names is
-//   evaluated, as a whole, at the level above. Any other loop is an error.
-// - The same order chooses among functions. The names in the body of a
-//   function are read at the level that holds the function.
-//
-// The arithmetic follows HSPICE where it is unusual (see src/eval/math.h):
-// two values within a relative 1e-13 are equal, `x/0` is `x*1e28`, the
-// argument of `exp` stops at 80, `log(0)` is `log(1e-28)`.
+// The values of HSPICE expressions and parameters, read through a ParamScope
+// per level of the hierarchy. Statistical functions give their nominal value.
+// Rules measured on HSPICE: golden/NOTES.md, "Parameters and `parhier`",
+// "`.param` functions" and "Numbers, units and operators".
 #pragma once
 
 #include <cstddef>
@@ -61,7 +31,7 @@ struct EvalError {
     std::string detail;
     std::size_t found = 0; // Arguments: how many were given
 
-    // One sentence for a person: "undefined parameter `w`".
+    // "undefined parameter `w`"
     std::string message() const;
 };
 
@@ -75,9 +45,8 @@ struct EvalResult {
     static EvalResult failed(EvalError error);
 };
 
-// A value of a netlist as the evaluator takes it: a number, or the text of
-// an expression (without its quotes). The text is not copied here: it must
-// live until the call returns.
+// A number, or the text of an expression without its quotes (not copied: it
+// must live until the call returns)
 struct ValueRef {
     bool is_number = true;
     double number = 0;
@@ -95,13 +64,12 @@ enum class ParHier {
 };
 
 // How many levels above its reader HSPICE finds a parameter or a function.
-// This looks like a limit of HSPICE and not a rule, so a value here does
-// not follow it: a read past it is kept as a FarRead.
+// It looks like a limit, not a rule, so it is not followed: a read past it is
+// kept as a FarRead.
 constexpr std::size_t kHspiceReadReach = 31;
 
-// A read of a definition more than kHspiceReadReach levels above its
-// reader. HSPICE does not use that definition, so the value here can
-// differ from the value that HSPICE simulates.
+// A read of a definition more than kHspiceReadReach levels above its reader,
+// where HSPICE's value can differ
 struct FarRead {
     std::string name;       // the parameter or function, in lower case
     std::size_t levels = 0; // how many levels above the reader, at most
@@ -111,16 +79,9 @@ struct FarRead {
 
 struct ScopeData; // (src/eval/scope_data.h)
 
-// The parameters of one level of the hierarchy.
-//
-// A level below is made with `child`, and keeps a link to this one: this
-// ParamScope must live as long as its children. It can be moved (its link
-// stays good).
-//
-// A value that was computed is kept, so `get` and `eval` are fast the
-// second time. Every function that changes the definitions of the level
-// forgets those values. One hierarchy of levels is for one thread at a
-// time.
+// The parameters of one level of the hierarchy. It must outlive its children
+// (made by `child`), and can be moved. Computed values are cached until the
+// level's definitions change. One hierarchy is for one thread at a time.
 class ParamScope {
   public:
     // An empty top level
@@ -137,26 +98,21 @@ class ParamScope {
 
     // --- what the level defines
 
-    // An assignment of a `.param` or `.subckt` line: `name=value`. A key
-    // of the form `f(a, b)` defines a function. A later definition of a
-    // name replaces an earlier one.
+    // A `name=value` of a `.param` or `.subckt` line; a key `f(a, b)`
+    // defines a function. A later definition replaces an earlier one.
     void define(std::string_view key, ValueRef value);
     // `.param name(args)='body'`
     void define_function(std::string_view name, const std::vector<std::string_view>& args,
                          std::string_view body);
-    // A parameter with a value (or the error that computing it gave), as a
-    // `.param` statement of this level
+    // A computed value (or its error), as a `.param` of this level
     void set(std::string_view name, const EvalResult& value);
-    // A value passed to this level, as the line of an instance does
-    // (`X1 a b inv w='2*p'`)
+    // A value passed by an instance line (`X1 a b inv w='2*p'`)
     void pass(std::string_view key, ValueRef value);
 
-    // The definitions of a subckt, which all its instances share: `id` is
-    // a key that stands for the subckt (the address of its definition).
-    // The first call for an `id` returns false: the caller then defines
-    // the statements of the subckt with `define` and `define_function`,
-    // and calls `keep_shared(id)`. A later call returns true, and this
-    // level has those definitions without a copy.
+    // The definitions of a subckt, shared by all its instances; `id` is the
+    // address of its definition. False on the first call for an `id`: the
+    // caller then defines the subckt's statements and calls
+    // `keep_shared(id)`. True later, with the definitions shared, not copied.
     bool use_shared(const void* id);
     void keep_shared(const void* id);
 
@@ -165,28 +121,22 @@ class ParamScope {
 
     // --- values
 
-    // The value of the parameter `name`, read at this level
     EvalResult get(std::string_view name) const;
     EvalResult eval(ValueRef value) const;
-    // The value of the expression `expr`
     EvalResult eval_text(std::string_view expr) const;
 
-    // How the parameter `name` is bound, seen from this level: its value
-    // (or why it has none) at the level whose definition this level reads.
-    // `in_condition`: the value that the condition of an `.if` line reads
-    // there, which can be another one (see `condition`). False when no
-    // level defines the name. Two levels with the same bindings of the
-    // names that an expression reads give it the same value.
+    // The value (or error) of `name` at the level whose definition this level
+    // reads; `in_condition`: as an `.if` condition reads it. False when no
+    // level defines it. Two levels with the same bindings of the names an
+    // expression reads give it the same value.
     bool binding(std::string_view name, bool in_condition, EvalResult& value) const;
 
-    // Whether the condition `text` of an `.if` or `.elseif` line holds. A
-    // condition has its own rules: any value that is not 0 is true, `<`
-    // and `>` compare exactly, and it cannot read `temper` or `time`.
-    // False with `error` when it cannot be computed.
+    // Whether the `.if`/`.elseif` condition `text` holds: any value but 0 is
+    // true, `<` and `>` compare exactly, and `temper` and `time` cannot be
+    // read. False with `error` when it cannot be computed.
     bool condition(std::string_view text, bool& holds, EvalError& error) const;
 
-    // The reads past kHspiceReadReach so far, in this level and all the
-    // levels of its hierarchy, by name
+    // The reads past kHspiceReadReach so far in this whole hierarchy, by name
     std::vector<FarRead> far_reads() const;
 
   private:

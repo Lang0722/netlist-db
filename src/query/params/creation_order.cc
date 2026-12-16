@@ -8,15 +8,14 @@ namespace spice::query {
 
 namespace {
 
-// How the X-line indices of an instance compare with those of the
-// instance of `Until::before`, as far as they go
+// The X-line indices of an instance against `Until::before`, as far as they go
 enum class Order : std::uint8_t { Less, Equal, Greater };
 
 // One instance that the walk reached
 struct Step {
-    std::uint32_t node = 0; // its node of the hierarchy graph
+    std::uint32_t node = 0; // of the hierarchy graph
     std::uint32_t prev = 0; // the step of its parent
-    std::uint32_t elem = 0; // the index of the X line that makes it
+    std::uint32_t elem = 0; // the X line that makes it
     Order order = Order::Equal;
 };
 
@@ -42,8 +41,8 @@ class CreationWalk {
     }
 
   private:
-    // Starts the walk: only the root node is reached. False when the
-    // budget of the call cannot pay for a new list of the nodes.
+    // Marks only the root as reached. False when the budget cannot pay for
+    // a new list of the nodes.
     bool start() {
         const std::size_t nodes = db_.hier.nodes.size();
         ++reached_.walks;
@@ -65,10 +64,8 @@ class CreationWalk {
         return elem < wanted ? Order::Less : elem == wanted ? Order::Equal : Order::Greater;
     }
 
-    // Reads the X lines of the instances `level_steps`, at the depth
-    // `depth - 1`, and replaces them by the steps of the instances at
-    // `depth` that the walk goes on with. True when the walk ends here,
-    // with `outcome_`.
+    // Replaces `level_steps` (at `depth - 1`) by the instances at `depth`
+    // that the walk goes on with. True when the walk ends, with `outcome_`.
     bool level(std::vector<std::uint32_t>& level_steps, std::size_t depth) {
         const Hier& hier = db_.hier;
         const bool last = until_.has_before && depth == until_.before.size();
@@ -79,8 +76,7 @@ class CreationWalk {
             for (std::uint32_t e = node.edges.start; e < node.edges.end; ++e) {
                 const HierEdge& edge = hier.edges[e];
                 const Order order = order_of(step, edge.elem, depth);
-                // as deep as the instance of `until`: the instances from
-                // here on come after it
+                // at the depth of `until`, the rest are created after it
                 if (last && order != Order::Less) return ends(WalkOutcome::Kind::None);
                 if (budget_.sticky_over(1)) return ends(WalkOutcome::Kind::TooLarge);
                 if (edge.target == kNoNode) continue; // no visible definition
@@ -110,8 +106,6 @@ class CreationWalk {
         return true;
     }
 
-    // The instance that the X line `line` makes in the instance of the
-    // step `at`
     First instance_of(std::uint32_t at, ElemAt line) const {
         First first;
         first.lines.push_back(line);
@@ -134,7 +128,7 @@ class CreationWalk {
     const EvaluatesText& evaluates_;
     Budget& budget_;
     Reached& reached_;
-    std::vector<Step> steps_; // the instances reached so far, the root first
+    std::vector<Step> steps_; // the root first
     WalkOutcome outcome_;
 };
 

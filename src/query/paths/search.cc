@@ -1,14 +1,10 @@
-// The search of `walk`: the instances whose full names are prefixes of
-// the path, in the creation order of HSPICE, the element that the path
-// names, the caveats of a shared full name, and the errors of a path that
-// names no element.
+// The search of `walk`: the instances whose full names are prefixes of the
+// path, in HSPICE creation order, and the element that the path names.
 //
 // Two instances with one place in the path, one definition and one lookup
 // context have the same instances below them, and the later one never
-// creates an instance first, so only the first is kept, and it counts for
-// both. A definition that is not hot has one context, so on a deck with
-// no nested definitions the search has at most one instance for each `.`
-// of the path.
+// creates an instance first: only the first is kept, counting for both. So
+// with no nested definitions there is at most one instance per `.`.
 #include <algorithm>
 #include <unordered_map>
 
@@ -28,23 +24,18 @@ using std::string_view;
 using std::uint32_t;
 using std::uint64_t;
 
-// "No instance"
 constexpr uint32_t kNoInst = UINT32_MAX;
 
-// One instance of a search: its full name is the path up to `pos`,
-// without the `.` there.
+// Its full name is the path up to `pos`, without the `.` there
 struct Inst {
     DefId def;
     size_t pos = 0;       // the start of the rest of the path (0 for the root)
-    uint32_t context = 0; // its lookup context (WalkContexts): 0 when `def` is not hot
-    // The instance above it (kNoInst for the root), and its X line in the
-    // definition of that instance
+    uint32_t context = 0; // in WalkContexts; 0 when `def` is not hot
     uint32_t parent = kNoInst;
-    uint32_t elem = 0;
+    uint32_t elem = 0; // the X line in the definition of `parent`
 };
 
-// An element that the whole path names: the element `elem` of the
-// definition of the instance `inst` of the search.
+// An element that the whole path names
 struct Found {
     uint32_t inst = kNoInst;
     uint32_t elem = 0;
@@ -53,15 +44,13 @@ struct Found {
     bool operator==(Found other) const { return inst == other.inst && elem == other.elem; }
 };
 
-// A kept instance of the search, and an instance whose X line makes an
-// instance that it stands for.
+// `by` makes an instance that `kept` stands for
 struct Made {
     uint32_t kept = 0;
     uint32_t by = 0;
 };
 
-// What a kept instance is kept for: a place in the path, a definition and
-// a lookup context
+// The key of a kept instance
 struct Place {
     size_t pos = 0;
     DefId def;
@@ -83,22 +72,20 @@ struct PlaceHash {
     }
 };
 
-// Which rule picked the element of a path
 enum class PickedBy {
     ElementRule,  // the element rule of HSPICE (golden `elem_dotted_name_collision`)
     InstanceRule, // the instance rule (golden `hier_dotted_collision_order`)
-    // Neither: a device with a `.` in its name, whose instance does not
-    // have the full name before the last `.` of the path (not probed)
+    // A device with a `.` in its name, whose instance does not have the full
+    // name before the last `.` (not probed)
     DottedName,
 };
 
-// The element that a search takes, and why
 struct Pick {
     Found found;
     PickedBy by = PickedBy::ElementRule;
 };
 
-// The first item of `items` that `wanted` accepts, or one that is not set
+// Unset when none
 template <class Wanted>
 Found first_where(const std::vector<Found>& items, Wanted wanted) {
     for (Found f : items) {
@@ -107,20 +94,16 @@ Found first_where(const std::vector<Found>& items, Wanted wanted) {
     return {};
 }
 
-// The search of one path through the instances whose full names are
-// prefixes of it
 class Search {
   public:
-    // A search of `full` (the path, trimmed, as asked) from the root `root`
+    // `full`: the path, trimmed, as asked
     Search(const Database& db, string_view full, DefId root);
 
-    // Visits the instances in creation order. False, with `error`, when
-    // the path has more readings than the budget allows.
+    // Visits the instances in creation order. False when the path has more
+    // readings than the budget allows.
     bool expand(QueryError& error);
-    // Sets `pick` to the element that the path names for `want`. False,
-    // with `error`, when it names none.
+    // False when the path names no element
     bool pick(Want want, Pick& pick, QueryError& error) const;
-    // The walk that ends at the element of `pick`
     Walk walked(const Pick& pick) const;
 
   private:
@@ -142,19 +125,16 @@ class Search {
     string_view full_;
     string lower_; // `full_` in lower case
     WalkContexts contexts_;
-    std::vector<Inst> insts_; // in creation order
-    // By place in the path: the first instance there
-    std::vector<uint32_t> first_;
+    std::vector<Inst> insts_;     // in creation order
+    std::vector<uint32_t> first_; // by place in the path: the first instance there
     std::unordered_map<Place, uint32_t, PlaceHash> kept_;
-    // The instances that are not kept count through these (sorted by the
-    // place of the kept instance once the search is done)
+    // The instances not kept count through these (sorted by the place of the
+    // kept instance once the search is done)
     std::vector<Made> made_;
-    // The elements that the whole path names, in creation order: X lines
-    // and devices
+    // The elements that the whole path names, in creation order
     std::vector<Found> found_x_;
     std::vector<Found> found_dev_;
-    // The most instances and lookup scopes of the search
-    size_t budget_ = 0;
+    size_t budget_ = 0; // of instances and lookup scopes
 };
 
 Search::Search(const Database& db, string_view full, DefId root)
@@ -164,22 +144,19 @@ Search::Search(const Database& db, string_view full, DefId root)
     top.context = contexts_.id(root_context(db, root));
     insts_.push_back(top);
     first_[0] = 0;
-    // as the hierarchy analysis: only a deck that also stops it can get
-    // over this
+    // as the hierarchy analysis: only a deck that also stops it gets over this
     size_t lines = 0;
     for (const Def& d : db.defs) lines += d.elements.size();
     budget_ = 4 * (db.defs.size() + lines) + kBaseBudget;
 }
 
-// The definition that an X line calling `callee` in the instance `it`
-// binds to, or kNoDef
 DefId Search::bind(const Inst& it, Sym callee) const {
     if (callee == kNoSym) return kNoDef;
     return bind_in(db_, it.def, contexts_.get(it.context), callee);
 }
 
-// At each instance, the elements whose names continue the path either end
-// it (they are found) or are X lines that make the next instances.
+// At each instance, an element whose name continues the path either ends it
+// (found) or is an X line that makes a next instance.
 bool Search::expand(QueryError& error) {
     for (uint32_t k = 0; k < insts_.size(); ++k) {
         const Inst it = insts_[k];
@@ -214,16 +191,14 @@ bool Search::expand(QueryError& error) {
             made_.push_back({kept, k});
         }
     }
-    // for the multiplicities: a maker is at a lower place than the
-    // instance that it makes
+    // for `multiplicities`: a maker is at a lower place than what it makes
     std::sort(made_.begin(), made_.end(), [&](const Made& a, const Made& b) {
         return insts_[a.kept].pos < insts_[b.kept].pos;
     });
     return true;
 }
 
-// Sets `kept` to the instance kept for `place`, made by the X line `elem`
-// of the instance `parent`: a new one when none is kept there yet.
+// The instance kept for `place`; a new one when none is kept there yet
 bool Search::keep(const Place& place, uint32_t parent, uint32_t elem, uint32_t& kept,
                   QueryError& error) {
     auto found = kept_.find(place);
@@ -252,16 +227,13 @@ bool Search::keep(const Place& place, uint32_t parent, uint32_t elem, uint32_t& 
     return true;
 }
 
-// `a + b`, or the largest number when the sum is larger
 uint64_t saturating_add(uint64_t a, uint64_t b) { return a > UINT64_MAX - b ? UINT64_MAX : a + b; }
 
 // By place in the path: the number of instances with that full name. The
-// X lines that the whole path names make the instances at the place
-// `full.size() + 1`.
+// place `full.size() + 1` holds those that the X lines at the end make.
 std::vector<uint64_t> Search::multiplicities() const {
-    // the number of instances that each kept one stands for: the sum over
-    // the instances that make it (`made_` is sorted by place, and a maker
-    // is at a lower place, so its number is known first)
+    // the sum over the makers; `made_` is sorted by place, so a maker's
+    // number is known first
     std::vector<uint64_t> stands_for(insts_.size(), 0);
     stands_for[0] = 1;
     for (const Made& m : made_) {
@@ -276,16 +248,14 @@ std::vector<uint64_t> Search::multiplicities() const {
     return count;
 }
 
-// The place of the element part of the path: after its last `.` (0 when
-// it has none)
+// After the last `.` of the path (0 when none)
 size_t Search::element_place() const {
     const size_t dot = full_.rfind('.');
     return dot == string_view::npos ? 0 : dot + 1;
 }
 
-// The element rule of HSPICE takes the first instance with the full name
-// before the last `.` (the root when the path has none), then the device
-// of that name in it.
+// The HSPICE element rule: the first instance with the full name before
+// the last `.`, then the device of that name in it
 bool Search::pick(Want want, Pick& pick, QueryError& error) const {
     const uint32_t owner = first_[element_place()];
     const Found device = first_where(found_dev_, [&](Found f) { return f.inst == owner; });
@@ -301,9 +271,8 @@ bool Search::pick(Want want, Pick& pick, QueryError& error) const {
     return dotted_device(pick.found, error);
 }
 
-// The path names no device of the element rule and no X line: a device
-// with a `.` in its name in the first instance with its full name, else
-// the error.
+// With no device by the element rule and no X line: a device with a `.` in
+// its name in the first instance with its full name, else the error
 bool Search::dotted_device(Found& found, QueryError& error) const {
     const size_t place = element_place();
     // a device that only a later instance with that full name holds
@@ -319,7 +288,6 @@ bool Search::dotted_device(Found& found, QueryError& error) const {
     return found_dev_.empty() ? no_element(error) : hidden(found_dev_.front(), error);
 }
 
-// The instances of the search from the root to the instance `at`
 std::vector<uint32_t> Search::chain(uint32_t at) const {
     std::vector<uint32_t> chain;
     for (uint32_t k = at; k != kNoInst; k = insts_[k].parent) chain.push_back(k);
@@ -327,9 +295,8 @@ std::vector<uint32_t> Search::chain(uint32_t at) const {
     return chain;
 }
 
-// The caveats of the path whose instances are `chain`: a full name on the
-// path that more than one instance gets, and a path that names more than
-// one element.
+// A full name that more than one instance gets, and a path that names more
+// than one element
 std::vector<string> Search::caveats(const std::vector<uint32_t>& chain, const Pick& pick) const {
     std::vector<string> caveats;
     const std::vector<uint64_t> count = multiplicities();

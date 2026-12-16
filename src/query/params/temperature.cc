@@ -1,6 +1,4 @@
-// The temperature of the circuit (`temper`), as the resolver reads it:
-// the first `.temp` value of the first run, else the last `.option tnom`
-// number, else 25.
+// The temperature of the circuit (`temper`), as the resolver reads it.
 #include "query/other_runs.h"
 #include "query/params/reasons.h"
 #include "query/params/resolver.h"
@@ -14,8 +12,7 @@ namespace {
 using std::string;
 using std::string_view;
 
-// Whether the `.temp` line of `temp` has more text after its first value
-// (a list of temperatures)
+// Whether the `.temp` line lists more than one temperature
 bool more_on_line(const Database& db, const ParamDef& temp) {
     if (!temp.has_text) return false;
     string_view rest = string_view(db.files[temp.text.file].text).substr(temp.text.end);
@@ -28,7 +25,6 @@ bool more_on_line(const Database& db, const ParamDef& temp) {
     return !trim_start(line).empty();
 }
 
-// The step of `temper` in a chain: its text, and its line when it has one
 ChainStep temper_step(const Database& db, string text, const ParamDef* line) {
     ChainStep step;
     step.kind = StepKind::Builtin;
@@ -73,8 +69,8 @@ Val Resolver::temperature() {
         }
         step = temper_step(db_, param_shown(db_, first), &first);
     } else if (const ParamDef* tnom = tnom_option()) {
-        // As measured, with no `.temp` HSPICE runs at TNOM: `.option
-        // tnom=27` gives temp=27 (decks `t_tnom_op`, `p_option_tnom`)
+        // with no `.temp` HSPICE runs at TNOM (decks `t_tnom_op`,
+        // `p_option_tnom`)
         value = Outcome::of(tnom->num);
         step = temper_step(db_, param_shown(db_, *tnom), tnom);
     } else {

@@ -1,3 +1,4 @@
+// The query `element_info`.
 #include "query/element_info.h"
 
 #include <algorithm>
@@ -21,11 +22,8 @@ void add(std::vector<string>& caveats, std::vector<string> more) {
     for (string& caveat : more) caveats.push_back(std::move(caveat));
 }
 
-// The pins of the element `e`, whose nodes are `nodes`, in the order of
-// its line, with their roles: the port names of `ports` for an X line (null: its node
-// count is not the port count, or no definition is visible). A pin on a
-// node that `.connect` joins to a node that HSPICE keeps names that net
-// too.
+// In line order. An X line takes the port names of `ports` (null: no visible
+// definition, or a node count that is not its port count).
 std::vector<PinNet> pin_nets(const Database& db, const DefNets& nets, const Element& e,
                              View<Sym> nodes, const Def* ports) {
     std::vector<PinNet> pins;
@@ -39,17 +37,14 @@ std::vector<PinNet> pin_nets(const Database& db, const DefNets& nets, const Elem
     return pins;
 }
 
-// The caveats of the pins `pins` of the element `e` (on `nodes`) that come from
-// `.connect`, as `net_info` gives them for their nets: the pins that it
-// moves to another net, then for each net of a pin (in the order of the
-// pins, each once) its statements in `.if` branches and in `.alter`
-// blocks.
+// The `.connect` caveats of the pins, as `net_info` gives them: the moved pins,
+// then per net (each once) its statements in `.if` branches and `.alter` blocks
 std::vector<string> pin_connect_caveats(const Database& db, const DefNets& nets, const Element& e,
                                         View<Sym> nodes, const std::vector<PinNet>& pins) {
     std::vector<string> caveats;
     const Def& holder = db.def(nets.def());
     if (holder.connects.empty()) return caveats;
-    // two nets can name one `.alter` statement: each caveat once
+    // Two nets can name one `.alter` statement: each caveat once.
     auto add_once = [&](string caveat) {
         if (caveat.empty()) return;
         if (std::find(caveats.begin(), caveats.end(), caveat) != caveats.end()) return;
@@ -71,10 +66,8 @@ std::vector<string> pin_connect_caveats(const Database& db, const DefNets& nets,
     return caveats;
 }
 
-// The caveats of the element `e` at the end of the walked path `walked`:
-// a type with no reader, an X line with no visible definition, or one
-// whose node count is not the port count (`port_names`: it is; `e` has
-// `pins` nodes).
+// A type with no reader, an X line with no visible definition, or one whose
+// `pins` count is not the port count (`port_names` false)
 std::vector<string> element_caveats(const Database& db, const Walk& walked, const Element& e,
                                     std::size_t pins, bool port_names) {
     std::vector<string> caveats;
@@ -97,8 +90,7 @@ std::vector<string> element_caveats(const Database& db, const Walk& walked, cons
     return caveats;
 }
 
-// Sets the model and the parameters of `answer` as the line `at` writes
-// them: for an R, C or L line, as HSPICE reads the words after the nodes.
+// Sets the model and parameters as written (R, C, L: as HSPICE reads them).
 // Returns why such a line has no value, or why HSPICE rejects it.
 std::vector<string> set_written(const Database& db, ElemAt at, ElementInfo& answer) {
     const Element& e = db.element(at);
@@ -128,8 +120,7 @@ bool element_info(const Database& db, std::string_view path, ElementInfo& answer
     const Element& e = db.element(at);
     const View<Sym> pins = db.pins_of(at);
     const std::size_t pin_count = pins.size();
-    // port names only when the node count is the port count, as in
-    // `net_info`: else `n1`, `n2`, ...
+    // Port names only when the node count is the port count, as in `net_info`
     const DefId binding = walked.binding();
     const Def* ports = binding != kNoDef ? &db.def(binding) : nullptr;
     if (ports != nullptr && ports->ports.size() != pin_count) ports = nullptr;

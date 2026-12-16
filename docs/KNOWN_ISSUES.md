@@ -65,7 +65,7 @@ them").
    `src/eval/evaluation.cc`), so its text is evaluated one level up.
    Example: `parhier=local`, `.param w(x)='w(x)'` in the child,
    `.param w(x)='x'` above, an X line passing `w='w(1)'`: a MOSFET with
-   `w='w'` in the child gets W=1 instead of an error. `tests/eval_tests.cc`
+   `w='w'` in the child gets W=1 instead of an error. `tests/eval_test.cc`
    pins the present result. HSPICE not asked.
 9. **"depends on itself" is also the message when the call depth stopped
    the evaluation.** `kMaxCallDepth` is 64 (`src/eval/limits.h`). With 80

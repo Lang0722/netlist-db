@@ -9,10 +9,9 @@ namespace {
 
 using std::string_view;
 
-// A quick test, true whenever `read_continuation` can match at `s`: after
-// the spaces comes a `+` or a comment, or a line break and then a line
-// that starts with `+`, a comment, or is blank. (Most statements end with
-// a line break and the next statement: this avoids the scan of it.)
+// A quick test, true whenever `read_continuation` can match at `s`. Most
+// statements end with a line break and the next statement: this avoids
+// scanning it.
 bool may_continue(string_view s) {
     s = trim_spaces_start(s);
     if (starts_with_any(s, "+*$")) return true;
@@ -42,7 +41,7 @@ bool read_separator(Cursor& c, SeparatorRules rules) {
                             after == '(' || after == ')' || after == ',';
                 if (lone) break;
             }
-            // (a `+` line can only start with one of these)
+            // A `+` line can only start with one of these
             if (!read_continuation(at)) break;
         } else {
             break;
@@ -53,7 +52,6 @@ bool read_separator(Cursor& c, SeparatorRules rules) {
     return true;
 }
 
-// Whether the text from `from` up to `to` has one of the characters of `set`.
 bool skipped_any(const Cursor& from, const Cursor& to, string_view set) {
     string_view skipped = from.rest.substr(0, to.offset - from.offset);
     return skipped.find_first_of(set) != kNotFound;
@@ -116,7 +114,7 @@ bool read_close_parens(Cursor& c) {
 }
 
 bool read_trailing_delims(Cursor& c) {
-    // (a quick test first: most lists end with a line break or a comment)
+    // A quick test first: most lists end with a line break or a comment
     if (!starts_with_any(trim_spaces_start(c.rest), "(),\n+")) return false;
     Cursor at = c;
     if (!read_node_sep(at) || !skipped_any(c, at, "(),")) return false;

@@ -1,29 +1,15 @@
-// M lines: 3 to 7 nodes, the model name, then values, `OFF` and
-// `key=value` parameters in the order of the line.
-//
+// M lines: 3 to 7 nodes, the model name (split_model.h), then values
+// (`l w ad as pd ps nrd nrs`), `OFF` and `key=value` parameters mixed.
 //     M1 d g s b nch l=1u w=2u
 //     M1 d g s b nch 1u 2u            l and w by their place
 //     M1 d g s e p b t soi w=1u       more than 4 nodes (BSIM-SOI)
 //
-// The numbers after the model name are `l w ad as pd ps nrd nrs`, in that
-// order. See split_model.h for how the model name is found.
-//
-// Values, `OFF` and `key=value` parameters can mix after the model name,
-// and each takes a place: `M1 d g 0 0 n w=2u 1u 3u` has W=1u, because
-// `w=2u` takes the place of L and `1u` is at the place of W. A place that
-// a parameter takes holds an empty value in `positional`. This keeps the
-// order of the line for the readers of the tree, which choose among the
-// values of one name. The parser cannot choose, because it does not know
-// the models.
-//
-// `(`, `)` and `,` separate the values, also after `key=`: `w=(2u + 3u)`
-// has W=2u, and `w=(2u+3u)` has W=5u, because a space ends a word. A comma
-// ends the value of a parameter (`l=1u,3u` has W=3u), but not of `ic=`.
-// A lone `+` takes a place and gives no value.
-//
-// Only too few nodes are an error here: in `M1 d g s b nch pl pw` the
-// parser has `nch` and `pl` in the place of nodes, and the readers that
-// know the models count the nodes.
+// Each item after the model name takes a place: `n w=2u 1u 3u` has W=1u. A
+// place a parameter takes holds an empty value in `positional`, so readers
+// that know the models can choose among the values of one name.
+// Only too few nodes are an error here: in `M1 d g s b nch pl pw` only the
+// readers that know the models can tell `nch` and `pl` are not nodes.
+// Rules measured on HSPICE: golden/NOTES.md, "Rules that the code now follows".
 #include <string_view>
 #include <vector>
 
@@ -44,10 +30,8 @@ using std::string_view;
 
 constexpr string_view kElement = "a MOSFET";
 
-// The value after `key=`. `(` and `)` only separate words here, so the
-// value is the first word in them: `w=(2u + 3u)` is 2u. A conditional
-// value whose condition is in parentheses is one value, `l=(a>b)?1u:2u`,
-// which the element line then rejects, as HSPICE does.
+// `(` and `)` only separate words here: `w=(2u + 3u)` is 2u. `l=(a>b)?1u:2u`
+// is one value, which the element line then rejects, as HSPICE does.
 bool read_mos_value(Cursor& c, Value& value) {
     if (!c.starts_with('(')) return read_group_value(c, value);
     if (read_conditional_value(c, value)) return true;
@@ -59,7 +43,7 @@ bool read_mos_value(Cursor& c, Value& value) {
 
 bool is_ic(const Cursor& line, Span key) { return equals_ignore_case(text_at(line, key), "ic"); }
 
-// `key=value`. The value of `ic=` can be a list: `ic=1,2,3`.
+// The value of `ic=` can be a list: `ic=1,2,3`
 bool read_mos_key_value(const Cursor& line, Cursor& c, KeyValue& kv) {
     Cursor at = c;
     KeyValue item;
@@ -74,7 +58,6 @@ bool read_mos_key_value(const Cursor& line, Cursor& c, KeyValue& kv) {
     return true;
 }
 
-// One item after the model name: a parameter or a value
 struct MosItem {
     bool is_param = false;
     KeyValue param;
@@ -82,8 +65,8 @@ struct MosItem {
 };
 
 bool read_mos_item(const Cursor& line, Cursor& c, MosItem& item) {
-    // A `+` here is a word: `read_mos_sep` stops at a `+` only then. It
-    // takes a place and gives no value, as in `l=1u (2u + 3u)`.
+    // `read_mos_sep` stops at a `+` only when it is a word: it takes a place
+    // and gives no value, as in `l=1u (2u + 3u)`
     if (c.starts_with('+')) {
         Span word = span_at(c, 1);
         item.is_param = false;
@@ -103,16 +86,13 @@ bool read_mos_item(const Cursor& line, Cursor& c, MosItem& item) {
     return true;
 }
 
-// A value without quotes that reads as one number becomes that number
-// (see `plain_word`).
 void read_as_plain_word(const Cursor& line, Value& value) {
     if (!value.is_expr() || is_quoted(line, value.as_expr())) return;
     double number = 0;
     if (plain_word(text_at(line, value.as_expr()), number)) value = Value::number(number);
 }
 
-// The rest of a MOSFET line after the words before the first parameter:
-// values and parameters, each at its place.
+// The values and parameters after the first parameter, each at its place
 void read_mixed_args(const Cursor& line, Cursor& c, std::vector<TextValue>& positional,
                      std::vector<KeyValue>& params) {
     std::size_t place = positional.size();
@@ -130,7 +110,7 @@ void read_mixed_args(const Cursor& line, Cursor& c, std::vector<TextValue>& posi
             params.push_back(item.param);
             ++place;
         } else if (!after_ic) {
-            // The places that parameters took hold an empty value.
+            // The places parameters took hold an empty value
             Span hole = span_at(item_start, 0);
             positional.resize(place, TextValue{hole, Value::expr(hole)});
             read_as_plain_word(line, item.value.value);
@@ -147,8 +127,7 @@ void read_mixed_args(const Cursor& line, Cursor& c, std::vector<TextValue>& posi
 } // namespace
 
 bool read_mosfet(const Cursor& line, Cursor& c, Mosfet& m, Failure& failure) {
-    // The words up to the first `key=`: the nodes, the model name and the
-    // values after it.
+    // The nodes, the model name and the values up to the first `key=`
     std::vector<Span> words;
     Cursor last_word_start = c;
     for (;;) {
@@ -162,10 +141,10 @@ bool read_mosfet(const Cursor& line, Cursor& c, Mosfet& m, Failure& failure) {
         c = at;
     }
     if (words.empty()) {
-        read_mos_sep(c); // (no word comes after it)
+        read_mos_sep(c); // no word comes after it
         return failure.syntax(c);
     }
-    // The last word is the first key when `=` comes after it.
+    // The last word is the first key when `=` comes after it
     Cursor after_words = c;
     skip_optional_sep(after_words);
     if (after_words.starts_with('=')) {

@@ -1,3 +1,4 @@
+// Readers of the hierarchy analysis.
 #include "query/hier.h"
 
 #include <algorithm>
@@ -10,8 +11,7 @@ Copies sum(Copies a, Copies b) {
         std::uint64_t total = a.count + b.count;
         return total < a.count ? Copies::none(Kind::Overflow) : Copies::of(total);
     }
-    // the reason that says most wins; a definition that is not used adds
-    // nothing
+    // The reason that says most wins; an unused definition adds nothing.
     for (Kind why : {Kind::Cycle, Kind::Overflow, Kind::NoRoot, Kind::TooLarge}) {
         if (a.kind == why || b.kind == why) return Copies::none(why);
     }
@@ -27,8 +27,7 @@ bool Hier::binding_node(std::uint32_t node) const {
 }
 
 std::uint32_t Hier::next_binding_node(std::uint32_t node) const {
-    // the nodes of a definition that the root reaches come first in its
-    // list
+    // The reached nodes of a definition come first in its list.
     std::uint32_t next = nodes[node].next;
     return next != kNoNode && binding_node(next) ? next : kNoNode;
 }

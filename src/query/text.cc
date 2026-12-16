@@ -1,3 +1,4 @@
+// Byte-level readers of statement texts.
 #include "query/text.h"
 
 #include <algorithm>
@@ -18,7 +19,6 @@ constexpr std::size_t kQuoteMax = 120;
 
 bool is_blank(char c) { return c == ' ' || c == '\t'; }
 
-// The white space of ASCII
 bool is_ascii_space(char c) {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f';
 }
@@ -28,19 +28,18 @@ std::size_t skip_blanks(string_view text, std::size_t at) {
     return at;
 }
 
-// `at` moved back over the blanks before it
 std::size_t before_blanks(string_view text, std::size_t at) {
     while (at > 0 && is_blank(text[at - 1])) --at;
     return at;
 }
 
-// The place of the line break that ends the line of `at`, or the size
+// The line break that ends the line of `at`, or the size
 std::size_t line_end(string_view text, std::size_t at) {
     std::size_t end = text.find('\n', std::min(at, text.size()));
     return end == npos ? text.size() : end;
 }
 
-// The first of `text` up to its first `c`, and the rest after that `c`
+// The part of `text` before its first `c`; `text` becomes the rest after it
 // (`more` is false when there is no `c`)
 string_view split_at(string_view& text, char c, bool& more) {
     std::size_t at = text.find(c);
@@ -50,7 +49,7 @@ string_view split_at(string_view& text, char c, bool& more) {
     return first;
 }
 
-// Whether `c` is a byte of a UTF-8 character after its first
+// A UTF-8 continuation byte
 bool continues_character(char c) { return (static_cast<unsigned char>(c) & 0xC0) == 0x80; }
 
 // `at`, moved back into `text` and to the start of a character
@@ -60,18 +59,14 @@ std::size_t character_start(string_view text, std::size_t at) {
     return at;
 }
 
-// Where the line of `text` that holds `at` starts and ends (before its
-// line break)
+// The line that holds `at`, without its line break
 TextRange line_span(string_view text, std::size_t at) {
     std::size_t before = at == 0 ? npos : text.rfind('\n', at - 1);
     return {before == npos ? 0 : before + 1, line_end(text, at)};
 }
 
-// Whether the `=` at `at` is in a comparison (`==`, `<=`, `>=`, `!=`), and
-// so is not the `=` of a `key=value`. In a value it is an operator of a
-// condition without quotes (`m=2==1k?1:2`). In the place of a key the
-// parser reads no key there either: the `<`, `>` or `!` before the `=` is
-// a character of the name, and `r==1k` has no value after its `=`.
+// Whether the `=` at `at` is in a comparison (`==`, `<=`, `>=`, `!=`), not a
+// `key=value` (`m=2==1k?1:2`). The parser reads no key there either.
 bool in_comparison(string_view text, std::size_t at) {
     bool second = at > 0 && string_view("<>!=").find(text[at - 1]) != npos;
     bool first_of_two = at + 1 < text.size() && text[at + 1] == '=';
@@ -454,8 +449,8 @@ bool after_eq(string_view text, std::size_t start) {
     // the `+` that starts the line of the value
     if (at == 0 || text[at - 1] != '+') return false;
     std::size_t line_start = before_blanks(text, at - 1);
-    // Up the lines before it: the last one that is not blank, not a
-    // comment line and not a `+` line with only a comment ends with `=`.
+    // The last line before it with code (not blank, not a comment, not a `+`
+    // with only a comment) must end with `=`.
     while (line_start > 0 && text[line_start - 1] == '\n') {
         std::size_t end = line_start - 1;
         line_start = line_span(text, end).start;

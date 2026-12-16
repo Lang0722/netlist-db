@@ -1,6 +1,5 @@
-// Which R and C lines of one `*|NET` block are its parasitics: a
-// union-find over the nodes of the resistors of the block, for one block
-// at a time.
+// Which R and C lines of one `*|NET` block are its parasitics: a union-find
+// over the nodes of its resistors.
 //
 // A resistor is a parasitic when a chain of the resistors of the block
 // joins it to a record name (the net, or the first name of a `*|P`, `*|I`
@@ -19,19 +18,16 @@
 
 namespace spice::query::dspf {
 
-// The nodes of one block after `classify`: the record names, and the
-// nodes that the resistors of the block join to them.
+// The record names of one block, and the nodes its resistors join to them
 class BlockNodes {
   public:
-    // Whether the node `node` of the block is in a set that holds a
-    // record name
     bool holds(Sym node) { return inside_[root(node.index)] != 0; }
 
   private:
     friend void classify(const BlockBuf&, const NameSet&, std::string_view, std::vector<Pin>&,
                          BlockNodes&);
 
-    // The root of the set of `x` (with path halving)
+    // With path halving
     std::uint32_t root(std::uint32_t x);
 
     std::vector<std::uint32_t> parent_; // by node
@@ -40,17 +36,12 @@ class BlockNodes {
     std::vector<std::uint8_t> other_;
 };
 
-// Picks the parasitics among the R and C lines of `block` (see above;
-// `nets`: the other nets of the file, `delimiter`: its `*|DELIMITER`).
-// The pin of each line goes to `pins`, by `block.rc`, and the nodes of
-// the block to `nodes`.
+// `nets`: the other nets of the file. `pins` by `block.rc`.
 void classify(const BlockBuf& block, const NameSet& nets, std::string_view delimiter,
               std::vector<Pin>& pins, BlockNodes& nodes);
 
-// The pin of an R or C line (`letter`, with the nodes `nodes`) of a block
-// of the net `own` that is not held (over the limit), with no
-// connectivity check: a resistor that touches no other net, and every
-// capacitor, are parasitics.
+// For a block over the limit, with no connectivity check: a resistor that
+// touches no other net, and every capacitor, are parasitics.
 Pin unchecked_pin(RcLetter letter, const std::string_view nodes[2], std::string_view own,
                   const NameSet& nets);
 

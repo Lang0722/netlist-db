@@ -11,7 +11,7 @@ namespace {
 
 constexpr std::uint32_t kNoFile = IncludeResult::kNoFile;
 
-// A file to visit, and the path that it gets when this is its first visit
+// A file to visit, and the path it gets when this is its first visit
 struct Visit {
     std::uint32_t file = kNoFile;
     std::string path;
@@ -32,8 +32,8 @@ class DeckOrder {
 
     LoadedDeck loaded_;
     Deck deck_;
-    // The files in their new order (their indexes in loaded_.files), and
-    // the new index of each file: kNoFile when it is not visited.
+    // Indexes in loaded_.files in the new order, and the new index of each
+    // file (kNoFile when not visited)
     std::vector<std::uint32_t> order_;
     std::vector<std::uint32_t> new_index_;
 };
@@ -44,16 +44,15 @@ Deck DeckOrder::make_deck() {
     return std::move(deck_);
 }
 
-// Visits the files in the order of the deck. The first visit of a file
-// gives it its place and its path.
+// In deck order; the first visit of a file gives it its place and its path
 void DeckOrder::visit_files() {
     new_index_.assign(loaded_.files.size(), kNoFile);
 
-    // The visits to make, the next one last. A list, not calls on the
-    // stack: a chain of includes can be very long.
+    // The next visit last. A list, not the call stack: a chain of includes
+    // can be very long.
     std::vector<Visit> todo;
     for (auto top = loaded_.top_files.rbegin(); top != loaded_.top_files.rend(); ++top) {
-        // (a top file keeps the path that was given)
+        // A top file keeps the path that was given
         todo.push_back(Visit{*top, loaded_.files[*top]->path});
     }
     std::vector<Visit> included;
@@ -73,10 +72,9 @@ void DeckOrder::visit_files() {
     }
 }
 
-// Makes the results of the include lines of `scope`, a scope of a file in
-// `folder`, and adds the files that they read to `included`, in the order
-// of the lines. (This calls itself for the body of each `.subckt`, which
-// the parser nests 256 deep at most.)
+// Makes the results of the include lines of `scope` (of a file in `folder`)
+// and appends the files they read to `included`, in line order. Recursion
+// over `.subckt` bodies is bounded by kMaxNesting.
 void DeckOrder::take_includes(Scope& scope, const std::string& folder,
                               std::vector<Visit>& included) {
     for (Record record : scope.order) {
@@ -92,7 +90,7 @@ void DeckOrder::take_includes(Scope& scope, const std::string& folder,
             IncludeResult result;
             auto failure = loaded_.failed.find(line.file);
             if (failure == loaded_.failed.end()) {
-                result.file = line.file; // (use_new_indexes sets the new index)
+                result.file = line.file; // use_new_indexes sets the new index
                 included.push_back(Visit{line.file, std::move(path)});
             } else {
                 result.error = error_of(failure->second, line, path);

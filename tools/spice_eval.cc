@@ -1,8 +1,7 @@
 // spice_eval deck.sp [more files...]
 //
-// Prints the value of each top-level parameter of a netlist, one a line,
-// in the order of the netlist: `name = value`, or `name = error: why`. A
-// value is written in the shortest form that reads back the same.
+// Prints each top-level parameter, one a line in netlist order: `name =
+// value` (the shortest form that reads back the same) or `name = error: why`.
 #include <cstdio>
 #include <set>
 #include <string>
@@ -22,8 +21,7 @@ void print_value(const spice::ParamScope& scope, std::string_view name) {
     std::printf("%.*s = %s\n", static_cast<int>(name.size()), name.data(), text.c_str());
 }
 
-// Prints the parameters that the `.if` blocks of `level` define, in every
-// branch, active or not.
+// In every branch, active or not.
 void print_branches(const spice::ParamScope& scope, const spice::Level& level,
                     std::set<std::string>& seen) {
     for (const spice::IfBlock& block : level.blocks) {
@@ -50,7 +48,8 @@ int main(int argc, char** argv) {
     spice::TopLevel top = spice::top_level(netlist);
 
     std::printf("errors = %s\n", netlist.has_errors ? "true" : "false");
-    std::printf("parhier = %s\n", top.scope.parhier() == spice::ParHier::Global ? "global" : "local");
+    bool global = top.scope.parhier() == spice::ParHier::Global;
+    std::printf("parhier = %s\n", global ? "global" : "local");
     std::set<std::string> seen;
     seen.insert("temper");
     print_value(top.scope, "temper");

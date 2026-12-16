@@ -10,8 +10,7 @@ namespace {
 
 using std::string_view;
 
-// Calls `visit(start, line)` for each line of `text`: where it starts, and
-// its text with its line break.
+// `visit(start, line)`, with the line break in `line`
 template <class Visit>
 void for_each_line(string_view text, Visit visit) {
     std::size_t start = 0;
@@ -30,12 +29,11 @@ bool ends_with_key_char(string_view s) {
     return key_char_len(s.substr(s.size() - last.len)) != 0;
 }
 
-// Where the run of blank lines that ends at byte `at` of `text` (the start
-// of a line) starts. The run does not pass `floor`, the start of an
-// earlier line.
+// The start of the run of blank lines that ends at `at` (a line start), not
+// before `floor` (an earlier line start)
 std::size_t blank_lines_before(string_view text, std::size_t at, std::size_t floor) {
     while (at > floor) {
-        // the line before `at`: it starts after the line break before its own
+        // The line before `at` starts after the line break before its own
         std::size_t newline = text.substr(0, at - 1).rfind('\n');
         std::size_t line = newline == kNotFound ? 0 : newline + 1;
         if (!trim_start(text.substr(line, at - line)).empty()) break;
@@ -44,7 +42,6 @@ std::size_t blank_lines_before(string_view text, std::size_t at, std::size_t flo
     return at;
 }
 
-// The number of words of `s`, with white space between them.
 std::size_t count_words(string_view s) {
     std::size_t words = 0;
     bool in_word = false;
@@ -68,13 +65,12 @@ LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
         found.end = start + line.size();
         found.number = number++;
         string_view words = trim_start(line);
-        // (a word ends where the key characters end: `.endlx` closes nothing)
+        // A word ends where the key characters end: `.endlx` closes nothing
         if (starts_with_ignore_case(words, ".endl") && !starts_with_key_char(words.substr(5))) {
             found.opens = false;
         } else if (starts_with_ignore_case(words, ".lib") && words.size() > 4 &&
                    is_whitespace(first_char(words.substr(4)).code)) {
-            // `.lib`, at least one space, and the text that can start with
-            // the name of a section
+            // `.lib`, at least one space, then maybe the name of a section
             string_view after_space = words.substr(4 + first_char(words.substr(4)).len);
             found.opens = true;
             found.name = found.end - trim_start(after_space).size();
@@ -97,7 +93,7 @@ bool LibFile::section(string_view section, std::string& body,
     std::size_t open_body = 0;         // where its text starts
     for (const SectionLine& line : lines_) {
         if (open != nullptr && !line.opens) {
-            // an `.endl` line closes the section
+            // An `.endl` line closes it; a later section of the name wins
             found = true;
             found_start = open_body;
             found_end = blank_lines_before(text, line.start, open->end);
@@ -106,6 +102,7 @@ bool LibFile::section(string_view section, std::string& body,
         } else if (open == nullptr && line.opens) {
             // `section` at a word boundary: a word ends after it, or, when
             // `section` does not end with a word character, a word starts
+            // after it
             string_view name = text.substr(line.name, line.end - line.name);
             if (!starts_with_ignore_case(name, section)) continue;
             string_view after = name.substr(section.size());
@@ -114,7 +111,7 @@ bool LibFile::section(string_view section, std::string& body,
             open_body = line.end - after.size();
         }
         // A `.lib` line inside the section is a part of it, and an `.endl`
-        // line outside a section closes nothing.
+        // line outside a section closes nothing
     }
     if (!found) return false;
     body.assign(text.substr(found_start, found_end - found_start));
@@ -122,14 +119,14 @@ bool LibFile::section(string_view section, std::string& body,
 }
 
 void blank_section_lines(std::string& body) {
-    // (the lines are found first: `body` changes under a string_view)
+    // The lines are found first: `body` would change under a string_view
     std::vector<std::pair<std::size_t, std::size_t>> blanks; // start, length
     for_each_line(body, [&](std::size_t start, string_view line) {
         string_view words = trim_start(line);
         if (!starts_with_ignore_case(words, ".lib")) return;
         string_view rest = words.substr(4);
         if (!starts_with_any(rest, " \t")) return;
-        // one word before any `$` comment: the name of a section
+        // One word before any `$` comment: the name of a section
         if (count_words(rest.substr(0, rest.find('$'))) != 1) return;
         blanks.emplace_back(start, trim_end(line).size());
     });

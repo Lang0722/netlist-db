@@ -15,8 +15,7 @@ namespace {
 using std::string;
 using std::string_view;
 
-// Whether the definition `def` has the net of the node with the key `key`
-// (before `.connect`): a pin on it, or a port
+// A pin on the net, or a port; `key` before `.connect`
 bool def_has_net(const Database& db, DefId def, std::uint32_t key) {
     if (key == kNoKey) return false;
     const DefNets nets(db, def);
@@ -98,11 +97,9 @@ void Resolver::record(std::uint32_t block, string_view net, string_view instance
     });
 }
 
-// Sets `read` to the path `instance` without its first letter, when the
-// path fails at its first name (`miss`) and names an element so
-// (`MXB0/XI0/MN1` for `XB0/XI0/MN1`, as an instance section writes a
-// device below an X path). HSPICE does not read it so (kit `dspf_hier`,
-// `hier_device_letter`): the diagnostic only says what it would name.
+// `MXB0/XI0/MN1` read as `XB0/XI0/MN1`. HSPICE does not read it so (kit
+// `dspf_hier`, `hier_device_letter`): the diagnostic only says what it
+// would name.
 bool Resolver::without_letter(string_view instance, const BelowMiss& miss, string_view& read) {
     if (miss.start != 0 || !without_device_letter(instance, chars_.divider, read)) return false;
     BelowElement found;
@@ -110,8 +107,7 @@ bool Resolver::without_letter(string_view instance, const BelowMiss& miss, strin
     return tree_.element(read, found, ignored);
 }
 
-// Why the pin `pin` of the element `found` names no terminal; empty when
-// it names one.
+// Empty when the pin names a terminal
 string Resolver::pin_problem(const BelowElement& found, string_view pin) const {
     const BindScope& scope = tree_.level(found.at).scope;
     const Def& def = db_.def(scope.def);
@@ -142,15 +138,12 @@ string Resolver::pin_problem(const BelowElement& found, string_view pin) const {
     return "subckt `" + def_name(db_, target) + "` has no port " + ticked(pin);
 }
 
-// Where the instance `at` is: its definition, and its path below the
-// scope
 string Resolver::place(std::uint32_t at) const {
     const Below& level = tree_.level(at);
     const string def = ticked(def_name(db_, level.scope.def));
     return level.path.empty() ? def : def + " at " + ticked(level.path);
 }
 
-// Why the path `written` names no instance: `miss`
 string Resolver::miss_text(string_view written, const BelowMiss& miss) const {
     const string name = ticked(written.substr(miss.start, miss.end - miss.start));
     const string where = place(miss.at);

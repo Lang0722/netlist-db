@@ -1,17 +1,6 @@
-// The parse tree: what the parser makes of the netlist files.
-//
-// A Deck holds the files that were read. A SourceFile holds its text and
-// one Scope, the statements at file level. A `.subckt` body is a Scope of
-// its own, inside its Subckt.
-//
-// A Scope keeps each kind of record in its own list (`mosfets`, `params`,
-// `models`, ...), so a reader of one kind walks one plain array. The list
-// `order` gives the netlist order across kinds: one entry for each record,
-// in the order of the text.
-//
-// Texts are Spans into the text of the file (see span.h); `text_of` reads
-// them. Nothing here is evaluated: a value is a number as written or the
-// text of an expression.
+// The parse tree: a Deck of SourceFiles, each with a Scope of statements (a
+// `.subckt` body is a Scope of its own). A Scope keeps one list per record
+// kind, and `order` gives the text order across kinds. Nothing is evaluated.
 #pragma once
 
 #include <cstddef>
@@ -28,8 +17,8 @@ namespace spice {
 
 // ---------------------------------------------------------------- values
 
-// A value as written: a number with its scale factor applied (`1k` is
-// 1000), or the text of an expression, without its quotes (`2*w`).
+// A number with its scale factor applied (`1k` is 1000), or the text of an
+// expression without its quotes (`2*w`)
 class Value {
   public:
     enum class Kind : std::uint8_t { None, Number, Expr };
@@ -71,7 +60,7 @@ struct KeyValue {
 };
 
 // A value with its text as written (an expression with its quotes): the
-// numbers after a model name, `DC` and `AC` values.
+// numbers after a model name, `DC` and `AC` values
 struct TextValue {
     Span text = Span::none();
     Value value;
@@ -87,10 +76,9 @@ struct Passive {
     Span n1, n2;
     Span model = Span::none();
     Value value; // not set when the line gives none
-    // The line has words after its nodes and the parameter of its letter
-    // (`R1 a b rval 0.004 r=5k`): `value` is that parameter, and the fields
-    // do not tell every word. HSPICE can use a word instead: a reader of
-    // the value reads the words again (see src/elab/rcl_line.h).
+    // Words after the nodes and also the key of its letter (`R1 a b rval
+    // 0.004 r=5k`): `value` is the key's, but HSPICE can use a word instead,
+    // so a reader of the value reads the words again (src/elab/rcl_line.h).
     bool word_and_key = false;
     std::vector<TextValue> positional; // tc1, tc2
     std::vector<KeyValue> params;
@@ -176,8 +164,7 @@ struct MutualInductor {
     std::vector<KeyValue> params;
 };
 
-// An element line of a letter with no reader of its own: its nodes and
-// parameters as written.
+// An element line of a letter with no reader of its own, as written
 struct OtherElement {
     Span name;
     char letter = '?'; // the first letter of the name, in lower case
@@ -249,7 +236,7 @@ struct NodeVoltage {
     Span subckt = Span::none();
 };
 
-// One word of a command that is kept as written (see Command)
+// One word of a Command
 struct Token {
     enum class Kind : std::uint8_t { KeyValue, Value, V, I };
     Kind kind = Kind::Value;
@@ -257,9 +244,8 @@ struct Token {
     Value value;              // KeyValue, Value
 };
 
-// A dot command that the parser keeps as written: the analyses and outputs
-// (`.tran`, `.dc`, `.print`, `.meas`, ...) and every command it does not
-// know.
+// A dot command kept as written: the analyses and outputs (`.tran`, `.dc`,
+// `.print`, `.meas`, ...) and every command the parser does not know
 struct Command {
     Span name;                 // `tran`
     std::vector<Token> tokens; // best effort; empty when the text does not read as words
@@ -272,16 +258,14 @@ struct ProtectedRegion {
     std::uint32_t last_line = 0;
 };
 
-// An `.include` or `.lib 'file' section` line. `request` is the index of
-// its result in Deck::includes.
+// An `.include` or `.lib 'file' section` line
 struct Include {
-    Pos pos; // the end of the line
-    std::uint32_t request = 0;
+    Pos pos;                   // the end of the line
+    std::uint32_t request = 0; // index of its result in Deck::includes
 };
 
-// An `.if`, `.elseif`, `.else` or `.endif` line. A block can open in one
-// file and close in another, so the lines are matched by the reader of the
-// tree, not by the parser.
+// An `.if`, `.elseif`, `.else` or `.endif` line. A block can open in one file
+// and close in another, so the reader of the tree matches them, not the parser.
 struct CondLine {
     enum class Kind : std::uint8_t { If, ElseIf, Else, EndIf };
     Kind kind = Kind::If;
@@ -290,19 +274,19 @@ struct CondLine {
 };
 
 // An `.alter` line. The records after it, up to the next Alter, are those
-// of that run. `raw` keeps the text from this line to the end of the file.
+// of that run.
 struct Alter {
     std::size_t index = 0; // from 1: `.alter` #1 describes the second run
     Pos pos;
     Span name; // `alter`
-    Span raw;
+    Span raw;  // from this line to the end of the file
 };
 
 struct Subckt;
 
 // ----------------------------------------------------------------- scope
 
-// The kind of a record, and so the list of the Scope that holds it.
+// The kind of a record, and so the list of the Scope that holds it
 enum class RecordKind : std::uint8_t {
     Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Mosfet, Bjt,
     Diode, SubcktCall, ControlledSource, MutualInductor, OtherElement,
@@ -311,15 +295,14 @@ enum class RecordKind : std::uint8_t {
     Include, CondLine, Alter, Subckt,
 };
 
-// One record of a Scope: `index` in the list of its `kind`.
+// One record of a Scope: `index` in the list of its `kind`
 struct Record {
     RecordKind kind;
     std::uint32_t index;
 };
 
-// The statements of one level: a file, or the body of a `.subckt`.
+// The statements of one level: a file, or the body of a `.subckt`
 struct Scope {
-    // Elements
     std::vector<Passive> resistors;
     std::vector<Passive> capacitors;
     std::vector<Passive> inductors;
@@ -333,7 +316,6 @@ struct Scope {
     std::vector<MutualInductor> mutual_inductors;
     std::vector<OtherElement> other_elements;
 
-    // Statements
     std::vector<KeyValue> params;
     std::vector<ParamFunction> param_functions;
     std::vector<Span> globals;
@@ -345,24 +327,22 @@ struct Scope {
     std::vector<NodeVoltage> nodesets;           // `.nodeset`
     std::vector<Command> commands;
     std::vector<ProtectedRegion> protected_regions;
-    // The lines of the `.end` statements of a file that is not a top file:
-    // HSPICE ignores them with a warning and reads on.
+    // The lines of `.end` in a file that is not a top file: HSPICE ignores
+    // them with a warning and reads on.
     std::vector<std::uint32_t> ignored_ends;
 
-    // Structure
     std::vector<Include> includes;
     std::vector<CondLine> cond_lines;
     std::vector<Alter> alters;
     std::vector<Subckt> subckts;
 
-    // Every record above, in the order of the netlist text.
+    // Every record above, in text order
     std::vector<Record> order;
 
-    // The errors and warnings of the statements of this level, in the
-    // order they were found.
+    // In the order they were found
     std::vector<Diagnostic> diagnostics;
 
-    // Adds `item` to `list`, a list of this scope, as the next record.
+    // Appends `item` to `list`, a list of this scope, as the next record
     template <class T>
     void add(RecordKind kind, std::vector<T>& list, T item) {
         order.push_back({kind, static_cast<std::uint32_t>(list.size())});
@@ -376,8 +356,8 @@ struct Subckt {
     std::vector<Span> ports;
     std::vector<KeyValue> params;
     Scope body;
-    // The whole definition: from the `.` of `.subckt` to the end of its
-    // `.ends` statement (with no `.ends`: to `.end`, or the end of the file).
+    // From the `.` of `.subckt` to the end of its `.ends` statement (with no
+    // `.ends`: to `.end`, or the end of the file)
     Span text;
 };
 
@@ -387,22 +367,22 @@ struct Subckt {
 struct TitleLineInfo {
     Span line;            // line 1, without its line end
     bool skipped = false; // true: line 1 is the title line and was not parsed
-    std::string message;  // one sentence: what was done, and why
+    std::string message;  // what was done, and why
 };
 
-// The `.end` line of a top file: HSPICE reads nothing after it.
+// The `.end` line of a top file: HSPICE reads nothing after it
 struct AfterEnd {
     std::uint32_t line = 0;  // the line of `.end`
     std::size_t start = 0;   // its offset in the text
     std::uint32_t lines = 0; // the lines after it that are statements
 };
 
-// One parsed file, or one `.lib` section of a file.
+// One parsed file, or one `.lib` section of a file
 struct SourceFile {
     std::string path;
     std::string section; // empty for a whole file
-    // The text that the spans point into. For a section: the text of the
-    // section alone (its line numbers are those of the file).
+    // What the spans point into; for a section, the section alone (with the
+    // file's line numbers)
     std::string text;
     // The line of the file where `text` starts: 1 for a whole file
     std::uint32_t first_line = 1;
@@ -420,25 +400,21 @@ struct SourceFile {
     std::uint32_t lone_cr_line = 0;
 };
 
-// The result of one include line
 struct IncludeResult {
     static constexpr std::uint32_t kNoFile = UINT32_MAX;
     std::uint32_t file = kNoFile; // an index in Deck::files
     Diagnostic error;             // when `file` is kNoFile: why
-    // When `file` is kNoFile: the file that the line asked for, as the
-    // line spells its path, and the section of a `.lib` call (empty for a
-    // whole file)
+    // When `file` is kNoFile: the path as the line spells it, and the
+    // section of a `.lib` call (empty for a whole file)
     std::string path;
     std::string section;
     bool ok() const { return file != kNoFile; }
 };
 
-// The longest chain of includes that is followed. HSPICE reads a chain of
-// 1000 files, and a real deck has a short chain.
+// The longest chain of includes followed: HSPICE reads a chain of 1000 files
 constexpr std::size_t kMaxIncludeDepth = 1100;
 
-// The parse of a netlist: the top files and every file they include, each
-// one read once.
+// The top files and every file they include, each read once
 struct Deck {
     std::vector<std::unique_ptr<SourceFile>> files;
     std::vector<std::uint32_t> top_files; // indexes in `files`, in the order given

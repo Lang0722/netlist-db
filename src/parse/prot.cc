@@ -15,9 +15,8 @@ namespace {
 
 using std::string_view;
 
-// The offset of the first line after the first line break of `s` that
-// starts, after spaces, with `.unprot` or one of its short forms, or
-// kNotFound.
+// The first line after the first line break of `s` that starts, after
+// spaces, with `.unprot` or a short form; or kNotFound
 std::size_t unprot_line(string_view s) {
     return first_later_line(s, [](string_view text) {
         if (!starts_with(text, '.')) return false;
@@ -52,8 +51,7 @@ bool skip_encrypted_block(Cursor& c, Diagnostic& report) {
         report = messages::missing_unprot();
         at.skip_lines(at.rest.size());
     } else {
-        // stop at the line break before `.unprot`, which is then parsed as
-        // usual
+        // Stop at the line break before `.unprot`, which is parsed as usual
         std::size_t end = line - 1;
         std::size_t lines = 0;
         for (char ch : at.rest.substr(0, end)) {

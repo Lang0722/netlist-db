@@ -6,12 +6,9 @@ namespace spice::query {
 
 namespace {
 
-// The lookup scopes `scopes` (the nearest first) without those that
-// change no lookup: a scope is kept when it is the nearest one for a name
-// that it nests. A lookup takes the nearest scope that nests the name, so
-// a scope that is dropped is never taken. A context is at most as long as
-// the number of names that are nested somewhere, so a deep chain of
-// scopes that nest the same names has short contexts.
+// Keeps a scope only when it is the nearest one for a name that it nests: a
+// lookup takes the nearest, so a dropped scope is never taken. A context is
+// then at most as long as the number of nested names.
 std::vector<DefId> lookup_context(const Database& db, const std::vector<DefId>& scopes) {
     std::unordered_set<std::uint32_t> covered; // the names that a nearer scope nests
     std::vector<DefId> context;

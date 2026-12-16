@@ -1,6 +1,4 @@
-// The query `element_info`: one element by its instance path, as its line
-// writes it (type, pins and nets, model, binding, parameters), with the
-// caveats of its path and the nets that `.connect` joins its pins to.
+// The query `element_info`: one element by its instance path, as written.
 #pragma once
 
 #include <string_view>
@@ -10,10 +8,7 @@
 
 namespace spice::query {
 
-// One element (a device or an X line) by its instance path from the root
-// (`x1.x2.m3`, in any letter case): its type, the definition that holds
-// it, its pins and their nets, its model, the definition that an X line
-// binds to on this path, and its parameters as written.
+// One device or X line by its path from the root (`x1.x2.m3`, any case)
 bool element_info(const Database& db, std::string_view path, ElementInfo& answer,
                   QueryError& error);
 

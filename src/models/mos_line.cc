@@ -13,23 +13,20 @@ namespace {
 
 using std::string_view;
 
-// The most nodes that HSPICE reads before the model name of a MOSFET
+// Before the model name.
 constexpr std::size_t kMaxMosfetNodes = 7;
 
-// Whether a place after the model name holds a `key=value` parameter. Each
-// such parameter takes a place and leaves an empty value there, so the
-// empty values tell the order of the line.
+// A `key=value` parameter takes a place and leaves an empty value there, so
+// the empty values tell the order of the line.
 bool is_key_place(const Value& value) { return value.is_expr() && value.as_expr().len == 0; }
 
-// A place that gives no value: an empty one, `OFF`, or a lone `+`
+// An empty place, `OFF`, or a lone `+`.
 bool is_empty_place(const ValueRef& value) {
     return !value.is_number && (value.expr.empty() || gives_no_value(value.expr));
 }
 
-// The place of a parameter that no place after the model name gives
 constexpr std::size_t kNoPlace = static_cast<std::size_t>(-1);
 
-// Which size the parameter `key` of a MOSFET line sets
 SizeKey size_key(string_view key) {
     auto is = [key](string_view name) { return equals_ignore_case(key, name); };
     switch (key.size()) {
@@ -46,7 +43,6 @@ SizeKey size_key(string_view key) {
     }
 }
 
-// The name of a size in an error message
 const char* size_name(SizeKey key) {
     static const char* const kNames[] = {"L", "W", "NF", "WNFLAG", "NFIN", "WSHEET", "M", ""};
     return kNames[static_cast<std::size_t>(key)];
@@ -149,13 +145,12 @@ std::vector<ValueRef> MosLine::size_values() const {
     return values;
 }
 
-// The value of the parameter `key`, which the place `position` can also
-// give (unless it is kNoPlace). HSPICE assigns the plain numbers first and then
-// the expressions, each in the order of the line, and the last one stays:
-// `1u 2u w=5u` has W=5u, and `1u k w=5u` has W=k.
+// The parameter `key`, which the place `position` can also give (unless
+// kNoPlace). HSPICE assigns the plain numbers first, then the expressions,
+// each in line order, and the last one stays: `1u k w=5u` has W=k.
 bool MosLine::param(SizeKey key, std::size_t position, ValueRef& out) const {
     bool has_position = position != kNoPlace;
-    // How many `key=value` parameters come before the place on the line
+    // The `key=value` parameters before the place on the line.
     std::size_t keys_before = 0;
     if (has_position && position > words_after()) {
         std::size_t places = std::min(position - words_after(), m_.positional.size());
@@ -195,8 +190,7 @@ bool MosLine::param(SizeKey key, std::size_t position, ValueRef& out) const {
 
 bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& out,
                    SelectError& error) const {
-    // The value of `key`; `position`: the place after the model name that
-    // gives it too, or kNoPlace. `found` tells whether the line gives one.
+    // `found`: the line gives `key`.
     auto value = [&](SizeKey key, std::size_t position, bool& found, double& v) {
         ValueRef ref;
         found = param(key, position, ref);
@@ -226,7 +220,7 @@ bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& o
     if (!value(SizeKey::Wsheet, kNoPlace, found, v)) return false;
     size.wsheet = (found ? v : 0.0) * options.scale;
 
-    // The sizes that HSPICE stops at, then the multiplier M
+    // The sizes that HSPICE stops at, then M.
     BadSize bad;
     if (size.is_bad(bad)) {
         error = bad_size(bad);

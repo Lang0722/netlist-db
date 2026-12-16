@@ -1,3 +1,4 @@
+// The caveats of answers about `.connect` nets.
 #include "query/connect_notes.h"
 
 #include <algorithm>
@@ -10,7 +11,6 @@ namespace {
 
 using std::string;
 
-// The places of the statements `statements` of `def`, listed
 string statement_places(const Database& db, DefId def,
                         const std::vector<std::uint32_t>& statements) {
     std::vector<string> places;
@@ -18,17 +18,14 @@ string statement_places(const Database& db, DefId def,
     return capped_list(places, kMaxListed);
 }
 
-// The names of `nodes`, each between ticks
 std::vector<string> ticked_names(const Database& db, const std::vector<Sym>& nodes) {
     std::vector<string> names;
     for (Sym node : nodes) names.push_back(ticked(db.name(node)));
     return names;
 }
 
-// The caveat of the joined net `joined` of the answer `asked`, whose
-// statements are at `places`: its nodes, and what makes it ground or a
-// `.global` net, the `.global` names that it replaces in its definition,
-// or the ports that it joins.
+// Its nodes, what makes it ground or a `.global` net, the `.global` names it
+// replaces in a subckt, and the ports it joins.
 string joined_net_caveat(const Database& db, const DefNets& nets, const AskedNet& asked,
                          const ConnectedNet& joined, const string& places) {
     const DefId def = nets.def();
@@ -49,8 +46,7 @@ string joined_net_caveat(const Database& db, const DefNets& nets, const AskedNet
                 " is a `.global` name, so the joined net is that `.global` net (deck "
                 "`connect3_global_first`)";
     }
-    // in a subckt, a `.global` name that the net replaces (at the top
-    // level the `.global` net is the net of the top level)
+    // At the top level the `.global` net is the top net, so nothing is replaced.
     std::vector<Sym> replaced;
     for (Sym node : joined.nodes) {
         const std::uint32_t key = net_key(db, node);

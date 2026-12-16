@@ -16,14 +16,12 @@ namespace {
 
 using std::string_view;
 
-// Whether `key`, the key of a `.param` assignment, defines a function
-// (`f(a, b)`); `name` is then the name of the function
+// A `.param` key `f(a, b)`; `name` is then `f`.
 bool defines_function(string_view key, std::string& name) {
     std::vector<std::string> args;
     return function_key(key, name, args);
 }
 
-// Adds to `names` the functions that the statements under `level` define
 void add_function_names(const Level& level, std::unordered_set<std::string>& names) {
     std::string name;
     for (const Item<KeyValue>& param : level.params) {
@@ -43,9 +41,9 @@ void add_function_names(const Level& level, std::unordered_set<std::string>& nam
     }
 }
 
-// Adds to `names` the parameters that `expr` reads, each once. False when
-// it calls one of `functions`: the body of a function reads the parameters
-// of the level that holds it, which depends on the levels above.
+// Each name once. False on a call of one of `functions`: a function body
+// reads the parameters of the level that holds it, which depends on the
+// levels above.
 bool add_names_read(const Expr& expr, const std::unordered_set<std::string>& functions,
                     std::vector<std::string>& names) {
     if (expr.kind == Expr::Kind::Name) {
@@ -61,14 +59,14 @@ bool add_names_read(const Expr& expr, const std::unordered_set<std::string>& fun
     return true;
 }
 
-// A parameter that a subckt binds for its instances: a default of its
-// `.subckt` line or a `.param` of its body (not of its `.if` blocks)
+// A default of a `.subckt` line or a `.param` of its body (not of its `.if`
+// blocks).
 struct Definition {
     std::string key; // in lower case
     ValueRef value;
 };
 
-// The parameters that `def` binds, without the functions that it defines
+// Without the functions that `def` defines.
 std::vector<Definition> definitions_of(const SubcktDef& def) {
     std::vector<Definition> definitions;
     std::string function;
@@ -84,8 +82,7 @@ std::vector<Definition> definitions_of(const SubcktDef& def) {
     return definitions;
 }
 
-// The definition of the subckt `name` that the lines of a level which
-// sees `defs` (from the top down) find: the nearest one
+// The nearest definition of `name` in `defs` (from the top down).
 const SubcktDef* nearest_subckt(const std::vector<const Level*>& defs, string_view name) {
     std::string key = subckt_key(name);
     for (std::size_t k = defs.size(); k-- > 0;) {
@@ -120,14 +117,12 @@ const Reads* ReadFinder::reads_on_path(const SubcktDef& def, const InstancePath&
     return reads(def, above, list);
 }
 
-// What the contents of `def` read, for an instance of it under a level
-// whose lines see the definitions `on_path`, with the number `list`
 const Reads* ReadFinder::reads(const SubcktDef& def, const Definitions& on_path,
                                ListNumber list) {
     auto& of_def = found_[&def];
     auto known = of_def.find(list);
     if (known != of_def.end()) return known->second.get();
-    // a subckt that instantiates itself, or too deep a hierarchy
+    // A subckt that instantiates itself, or too deep a hierarchy.
     bool reading = std::find(reading_.begin(), reading_.end(), &def) != reading_.end();
     if (reading || reading_.size() >= kMaxHierarchyDepth) return nullptr;
     reading_.push_back(&def);
@@ -153,11 +148,10 @@ std::unique_ptr<Reads> ReadFinder::find_reads(const SubcktDef& def, const Defini
     reads->in_conditions = all.in_conditions;
     reads->outside = all.order;
     if (parhier_ == ParHier::Local) {
-        // The closest definition is used: one of this level hides those
-        // above. But a text that reads its own name reads it at the level
-        // above, so that name stays a read from outside. A name that is
-        // defined twice on the level stays outside when one of its texts
-        // reads it: an extra name outside costs only a miss of the memo.
+        // A definition of this level hides those above, except for a text
+        // that reads its own name, which reads it above. A name defined twice
+        // here stays outside when one of its texts reads it: an extra name
+        // outside costs only a memo miss.
         std::unordered_set<std::string> here;
         for (const Definition& definition : definitions) here.insert(definition.key);
         for (const Definition& definition : definitions) {
@@ -174,12 +168,10 @@ std::unique_ptr<Reads> ReadFinder::find_reads(const SubcktDef& def, const Defini
     return reads;
 }
 
-// Adds to `all` what the lines of `level` read, and what its `.if` blocks
-// read in all their branches (any of them can be active). False when that
-// is not known: so also for a branch with models or subckts, as what the
-// lines of the level see then depends on the branch. `inner`: the
-// definitions that the lines of the level see, and `inner_list` their
-// number.
+// What the lines of `level` read, with all the branches of its `.if`
+// blocks (any can be active). False when not known, also for a branch with
+// models or subckts: what the lines see then depends on the branch.
+// `inner`: the definitions the lines see; `inner_list`: their number.
 bool ReadFinder::lines_read(const Level& level, const Definitions& inner, ListNumber inner_list,
                             NameList& all) {
     auto add = [&](const Names* read) {
@@ -221,8 +213,7 @@ bool ReadFinder::lines_read(const Level& level, const Definitions& inner, ListNu
     return true;
 }
 
-// Adds to `all` what the MOSFET line `line` reads, at a level whose lines
-// see the definitions `inner`. False when that is not known.
+// False when not known.
 bool ReadFinder::mosfet_reads(const ElementLine& line, const Definitions& inner, NameList& all) {
     auto names_model = [&](const std::string& key) {
         for (const Level* level : inner) {
@@ -236,11 +227,9 @@ bool ReadFinder::mosfet_reads(const ElementLine& line, const Definitions& inner,
         if (read == nullptr) return false;
         all.add(*read);
     }
-    // The ranges of the bins that it may use, read where each is defined:
-    // those of the top level read the parameters of the top level (the
-    // same everywhere), those of this subckt its own. Those of an instance
-    // above it read the parameters of that instance, which are not
-    // followed: not known.
+    // The ranges of the bins it may use, read where each is defined: the top
+    // level's are the same everywhere, this subckt's read its own. Those of
+    // an instance in between read parameters that are not followed: not known.
     std::string name = ascii_lower(mos.model_name());
     std::size_t last = inner.size() - 1;
     for (std::size_t depth = 1; depth < inner.size(); ++depth) {
@@ -256,15 +245,14 @@ bool ReadFinder::mosfet_reads(const ElementLine& line, const Definitions& inner,
     return true;
 }
 
-// The parameters that `value` reads (null: not known)
+// Null when not known.
 const ReadFinder::Names* ReadFinder::names(ValueRef value) {
     static const Names kNone;
     return value.is_number ? &kNone : text_names(value.expr);
 }
 
-// The parameters that the expression `text` reads (null: not known). An
-// expression that is not valid reads nothing: it is an error wherever it
-// is.
+// Null when not known. An invalid expression reads nothing: it is an
+// error wherever it is.
 const ReadFinder::Names* ReadFinder::text_names(string_view text) {
     auto known = names_.find(text);
     if (known != names_.end()) return known->second.get();
@@ -275,7 +263,7 @@ const ReadFinder::Names* ReadFinder::text_names(string_view text) {
     return (names_[text] = std::move(read)).get();
 }
 
-// The parameters that the ranges of the bin `model` read (null: not known)
+// Null when not known.
 const ReadFinder::Names* ReadFinder::limit_names(const Item<Model>& model) {
     auto known = limit_names_.find(&model);
     if (known != limit_names_.end()) return known->second.get();

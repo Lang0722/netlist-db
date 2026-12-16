@@ -1,10 +1,6 @@
-// The diagnostics of the parser: one function for each kind, which gives
-// the Diagnostic with its message. This is the one place where the wording
-// lives.
-//
-// A function here sets the kind and the message. The parser adds the
-// place: `pos` when the diagnostic is recorded, and `at` when it is about
-// one word.
+// The diagnostics of the parser, one function per kind: the one place where
+// the wording lives. A function sets the kind and the message; the caller
+// adds the place (`pos`, and `at` for a diagnostic about one word).
 #pragma once
 
 #include <cstddef>
@@ -17,8 +13,7 @@
 namespace spice {
 namespace messages {
 
-// The names of the numbers that can follow a model name or a value, in
-// order: how many they are, and their text for a message.
+// The names of the numbers that can follow a model name or a value, in order.
 struct Names {
     std::size_t count;
     std::string_view text;
@@ -81,7 +76,7 @@ Diagnostic bad_value(std::string_view element);
 Diagnostic connect_nodes(std::size_t names, bool then_other_word);
 Diagnostic param_no_value(std::string_view name);
 
-// --- the diagnostics of the netlist build (src/netlist/build.cc)
+// The diagnostics of the netlist build.
 
 // `keyword`: `elseif`, `else` or `endif`
 Diagnostic stray_cond(std::string_view keyword);

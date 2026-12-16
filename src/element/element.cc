@@ -1,5 +1,4 @@
-// The element line: this file reads the name of the element and hands the
-// rest of the line to the reader of its family (families.h).
+// An element line: its name, then the reader of its family (families.h).
 #include "element/element.h"
 
 #include <string_view>
@@ -22,11 +21,9 @@ using std::string_view;
 
 // ------------------------------------------------- conditional values
 //
-// A value of an element line that is a conditional value without quotes
-// (`r=a<b?1k:2k`): HSPICE reads such a value as one word there. A word
-// that starts with a number is that number (`w=2<3` is 2, see
-// `plain_word`), and any other word makes the line an error. The values of
-// an X line are not checked: they are read as on a `.param` line.
+// HSPICE reads a conditional value without quotes on an element line as one
+// word: `w=2<3` is 2 (`ut3_r_number`), `r=a<b?1k:2k` is an error
+// (`ut2_r_key`). X line values are read as on a `.param` line.
 
 bool check_value(const Cursor& line, Value& value, Failure& failure) {
     if (!value.is_expr()) return true;
@@ -70,9 +67,8 @@ bool check_values(const Cursor& line, Element& e, Failure& failure) {
 
 // ------------------------------------------------------------ the line
 
-// The last steps of every element line: its values are checked, the
-// statement must end where the element ends, and the element is added to
-// `list`, a list of `scope`.
+// Checks the values, requires the statement to end with the element, and
+// adds it to `list` of `scope`
 template <class Element>
 bool finish(const Cursor& line, Cursor& c, Scope& scope, RecordKind kind,
             std::vector<Element>& list, Element& element, Failure& failure) {
@@ -90,7 +86,6 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
     const Cursor line = c;
     Span name;
     if (!read_name(c, name)) return failure.syntax(c);
-    // Element names start with a letter: anything else is not an element.
     if (!is_ascii_letter(line.peek())) return failure.set(messages::syntax());
 
     char letter = ascii_lower(line.peek());
@@ -170,8 +165,6 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
                       failure);
     }
     default: {
-        // A letter with no reader of its own: its nodes and parameters
-        // are kept as written.
         OtherElement other;
         other.name = name;
         other.letter = letter;

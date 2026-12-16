@@ -18,10 +18,7 @@ bool on_path(const Hier& hier, DefId def) { return hier.too_large || hier.reache
 
 // ------------------------------------------------------------ call cycles
 
-// The diagnostics of the call cycles that the search reported, and the
-// note that there can be more
 void cycle_diags(const Database& db, const Searched& s, bool infinite, std::vector<Diag>& diags) {
-    // A cycle is on an instance path from the root when its first node is
     bool some_reached = false;
     for (const CycleReport& cycle : s.cycles.cycles) {
         const bool reached = cycle.first < s.reached_nodes;
@@ -44,8 +41,8 @@ void cycle_diags(const Database& db, const Searched& s, bool infinite, std::vect
 
 // --------------------------------------- X lines with no visible definition
 
-// The types of the `.model` cards of the first run, by scope and name:
-// an X line can call a model of a Verilog-A module.
+// The types of the `.model` cards of the first run, by scope and name: an X
+// line can call a model of a Verilog-A module.
 class ModelTypes {
   public:
     explicit ModelTypes(const Database& db) : db_(db) {
@@ -57,9 +54,8 @@ class ModelTypes {
         }
     }
 
-    // Sets `type` to the type of the card named `name` that is visible
-    // from `def`: in it, in a definition that it is written inside, or
-    // at the top level. False when there is none.
+    // The card visible from `def`: in it, in its text parents, or at the top
+    // level. False when there is none.
     bool visible(DefId def, Sym name, Sym& type) const {
         for (DefId at = def;; at = db_.def(at).parent == kNoDef ? kRoot : db_.def(at).parent) {
             auto found = types_.find(def_key(at, name));
@@ -76,12 +72,10 @@ class ModelTypes {
     std::unordered_map<std::uint64_t, Sym> types_;
 };
 
-// The diagnostics of the X lines of `s.unbound`, one for each line: on
-// its instance paths only, for a definition that the root reaches.
-// Counts the lines of each kind in `counts`.
+// One diagnostic per X line of `s.unbound`, on its instance paths only for
+// a definition that the root reaches
 void unresolved_diags(const Database& db, const Hier& hier, const Searched& s,
                       Rejections& counts, std::vector<Diag>& diags) {
-    // By line: the nodes of its definition where it has no definition
     std::vector<Unbound> unbound;
     for (const Unbound& u : s.unbound) {
         if (hier.binding_node(u.node)) unbound.push_back(u);
@@ -136,8 +130,7 @@ void unresolved_diags(const Database& db, const Hier& hier, const Searched& s,
 
 // ------------------------------------------------------------ port counts
 
-// An X line whose node count is not the port count of `callee`, the
-// definition that it binds to
+// An X line whose node count is not the port count of `callee`
 struct PortMismatch {
     DefId def;
     uint32_t elem = 0;
@@ -163,9 +156,9 @@ std::vector<PortMismatch> port_mismatches(const Database& db, const Hier& hier) 
     return bad;
 }
 
-// `port_mismatches` for an analysis that stopped, which has no bindings:
-// it checks the X lines that bind the same way in every context, to a
-// definition nested in their own, or by a name that no scope nests.
+// For an analysis that stopped, which has no bindings: checks only the X
+// lines that bind the same way in every context (to a definition nested in
+// their own, or by a name that no scope nests).
 std::vector<PortMismatch> port_mismatches_unbound(const Database& db, const Searched& s) {
     std::vector<PortMismatch> bad;
     for (uint32_t i = 0; i < db.defs.size(); ++i) {
@@ -187,9 +180,8 @@ std::vector<PortMismatch> port_mismatches_unbound(const Database& db, const Sear
     return bad;
 }
 
-// The diagnostics of the X lines whose node count is not the port count
-// of the definition that they bind to: one for each X line, for the first
-// such definition. Returns the number of them on instance paths.
+// One diagnostic per X line, for the first mismatched callee. Returns the
+// number on instance paths.
 std::size_t port_diags(const Database& db, const Hier& hier, const Searched& s,
                        std::vector<Diag>& diags) {
     std::vector<PortMismatch> bad =
@@ -211,8 +203,7 @@ std::size_t port_diags(const Database& db, const Hier& hier, const Searched& s,
 
 // ---------------------------------------------------------------- `m` <= 0
 
-// The diagnostics of the lines with `m` <= 0 of the active definitions.
-// Returns the number of them on instance paths.
+// Returns the number on instance paths
 std::size_t m_diags(const Database& db, const Hier& hier, const std::vector<bool>& active,
                     std::vector<Diag>& diags) {
     Sym m;
@@ -234,14 +225,14 @@ std::size_t m_diags(const Database& db, const Hier& hier, const std::vector<bool
 
 // -------------------------------------------------- names given twice
 
-// An element line of the first run of an active definition that has the
-// name of an earlier line of its definition
+// An element line of the first run of an active definition with the name
+// of an earlier line of its definition
 struct RepeatedName {
     DefId def;
     uint32_t elem = 0;
 };
 
-// Those lines, in the order of the deck
+// In deck order
 std::vector<RepeatedName> repeated_names(const Database& db, const std::vector<bool>& active) {
     // By name: the last definition that has it
     std::vector<uint32_t> seen_in(db.names.size(), UINT32_MAX);
@@ -259,14 +250,12 @@ std::vector<RepeatedName> repeated_names(const Database& db, const std::vector<b
     return repeated;
 }
 
-// The diagnostics of the lines of `repeated_names`, and their names in
-// `hier.dup_elements`. Returns the number of them on instance paths.
+// Also fills `hier.dup_elements`. Returns the number on instance paths.
 std::size_t dup_element_diags(const Database& db, Hier& hier, const std::vector<bool>& active,
                               std::vector<Diag>& diags) {
     const std::vector<RepeatedName> repeated = repeated_names(db, active);
     std::size_t rejected = 0;
-    // The first line of each repeated name of one definition
-    std::unordered_map<uint32_t, uint32_t> first_line;
+    std::unordered_map<uint32_t, uint32_t> first_line; // by name, in one definition
     for (std::size_t first = 0, next = 0; first < repeated.size(); first = next) {
         const DefId id = repeated[first].def;
         const Def& d = db.def(id);
@@ -305,8 +294,8 @@ Rejections check_hierarchy(const Database& db, Hier& hier, const Searched& s,
     counts.ports = port_diags(db, hier, s, diags);
     counts.m = m_diags(db, hier, s.defs.active, diags);
     counts.dups = dup_element_diags(db, hier, s.defs.active, diags);
-    // The undefined names are checked only when the load read every
-    // statement that can define one.
+    // Undefined names are checked only when every statement that can define
+    // one was read
     const bool names = facts.errors == 0 && facts.protected_regions == 0;
     const FormCounts forms = check_forms(
         db, s.defs.active, names, [&](DefId def) { return on_path(hier, def); }, diags);

@@ -8,14 +8,11 @@ namespace spice {
 
 namespace {
 
-// The names that the lines of each subckt call, by the name of the
-// subckt, both as `subckt_key` gives them
+// By subckt: the subckts its lines call, both as `subckt_key` gives them.
 using Callees = std::unordered_set<std::string>;
 using Calls = std::unordered_map<std::string, Callees>;
 
-// Adds to `defs` the subckts of `level` and of its branches, and to
-// `calls` the names that the lines of each one call. `owner`: the name of
-// the subckt that `level` is in, or null at the top level.
+// `owner`: the subckt that `level` is in; null at the top level.
 void collect_calls(const Level& level, const std::string* owner,
                    std::vector<const SubcktDef*>& defs, Calls& calls) {
     if (owner != nullptr && !level.elements.empty()) {
@@ -37,8 +34,8 @@ void collect_calls(const Level& level, const std::string* owner,
     }
 }
 
-// The names of `calls` that are on a cycle or lead to one. The search
-// keeps its own stack, because a chain of calls can be long.
+// The names on a cycle or leading to one. The search keeps its own stack,
+// because a chain of calls can be long.
 std::unordered_set<std::string> names_that_reach_a_cycle(const Calls& calls) {
     struct Visit {
         const std::string* name;

@@ -15,8 +15,7 @@ using std::string_view;
 
 string_view trimmed(string_view text) { return trim_end(trim_start(text)); }
 
-// Sets `names` to the names of `rest`, the part of a path after a cut,
-// split at each `.`. False when one of them is empty.
+// Splits `rest` at each `.`. False when a name is empty.
 bool names_after(string_view rest, std::vector<string_view>& names) {
     names.clear();
     for (std::size_t start = 0; start <= rest.size();) {
@@ -28,7 +27,6 @@ bool names_after(string_view rest, std::vector<string_view>& names) {
     return true;
 }
 
-// The first `count` of `names` with `divider` between them
 string joined(const std::vector<string_view>& names, std::size_t count, string_view divider) {
     string text;
     for (std::size_t k = 0; k < count; ++k) {
@@ -38,9 +36,7 @@ string joined(const std::vector<string_view>& names, std::size_t count, string_v
     return text;
 }
 
-// Sets `walked` to the walk of the instance (or the root) that `at`
-// names, and `flat` to the DSPF that flattens its definition. False when
-// `at` names no instance, or no DSPF flattens it.
+// False when `at` names no instance (or the root) that a DSPF flattens
 bool flattened_at(const Database& db, string_view at, Walk& walked, const Flattened*& flat) {
     QueryError ignored;
     if (!walk_literal(db, at, Want::Instance, walked, ignored)) return false;

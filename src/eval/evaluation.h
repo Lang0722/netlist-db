@@ -1,29 +1,17 @@
 // One evaluation: the value of a parameter or of an expression at a level.
 //
-// How a read flows. The interpreter (`eval_tree`) meets a name that is not
-// an argument of the function being evaluated, and calls `read` at its
-// level. `read` finds the level that defines the name (the `parhier` rule).
-// A name that no level defines is `pi`, `time` or `hertz`, or undefined. If
-// the level is evaluating the text of that very name, the text reads its
-// own name: `read` takes the name at the level above. Else `follow` runs at
-// the level that defines the name: it uses the value kept there if there is
-// one; a name that the level is already evaluating is a loop; else it takes
-// the value passed on the instance line, else the `.param` or the default,
-// and evaluates that text there (`value_of`). A value passed whose text
-// loops back to it is evaluated, as a whole, at the level above. The result
-// is kept at the level.
+// A name is read at the level that defines it (`parhier`). A text that reads
+// its own name takes it at the level above (golden `ovr_self_local`,
+// `body_self_ref_global`), and a passed value whose text loops back to it is
+// evaluated, as a whole, at the level above. A level keeps the values and
+// errors it computes, but no loop, call too deep or restart: those depend on
+// where the evaluation started.
 //
-// A function of this class returns false when there is no value: `stop_`
-// then says why. A loop, a call too deep and a restart are not kept by a
-// level: they depend on where the evaluation started. (The same name read
-// later, from elsewhere, can have a value.)
-//
-// Chains of any length. An evaluation that has followed kMaxChain names at
-// one level, or that nests deeper than kMaxEvalDepth, gives up at the name
-// it was about to follow (Stop::Kind::Restart). The outermost evaluation
-// then computes that name first, with an empty stack (`settle`): its value
-// is kept, so the next attempt gets further. There are finitely many
-// names, so this ends.
+// Chains of any length: past kMaxChain names at one level or kMaxEvalDepth
+// of nesting, the evaluation stops at the next name (Stop::Kind::Restart).
+// The outermost evaluation computes that name first with an empty stack
+// (`settle`) and its level keeps it, so the next attempt gets further. There
+// are finitely many names, so this ends.
 #pragma once
 
 #include <cstddef>
@@ -44,15 +32,14 @@ class Evaluation {
   public:
     explicit Evaluation(Mode mode) : mode_(mode) {}
 
-    // The value of the parameter `name`, read at `level`.
     EvalResult get(const ScopeData& level, std::string_view name);
-    // The value of the expression `expr` at `level`: a finite number.
+    // A finite number.
     EvalResult text(const ScopeData& level, std::string_view expr);
-    // The value of the expression `expr` at `level`, as it comes.
+    // Any number, also not finite.
     EvalResult raw_text(const ScopeData& level, std::string_view expr);
 
   private:
-    // Why there is no value
+    // Why there is no value.
     struct Stop {
         enum class Kind {
             Fail,        // an error, wherever the evaluation started
@@ -66,16 +53,15 @@ class Evaluation {
         std::size_t height = 0; // Restart: the height of the level of `name`
     };
 
-    // Where an expression is evaluated, besides its level: the function
-    // that is being evaluated, with the values of its arguments
+    // The function whose body is being evaluated, with its argument values.
     struct Frame {
         const Function* function = nullptr;
         const double* values = nullptr;
         std::size_t call_depth = 0; // how many calls are under way
     };
 
-    // One call of a function: the same call gives the same result all
-    // through one evaluation
+    // Parameter values do not change during one evaluation, so one call
+    // gives one result.
     struct Call {
         const Function* function;
         std::vector<std::uint64_t> args; // the bits of the values
@@ -117,8 +103,7 @@ class Evaluation {
 
     Mode mode_;
     Stop stop_;
-    // How deeply the evaluation nests now: the parameters it is following
-    // and the expressions inside expressions (see kMaxEvalDepth)
+    // The parameters being followed plus the nested expressions (kMaxEvalDepth).
     std::size_t depth_ = 0;
     std::unordered_map<Call, EvalResult, CallHash> calls_;
 };

@@ -1,7 +1,5 @@
-// The lowering of the dot statements: `.model` cards, the functions of
-// `.param`, `.connect`, the `.option` items (with `parhier`, `tnom` and
-// the options of bins), and the analysis and output commands (`.temp`,
-// `.hdl`, the sweeps).
+// The lowering of the dot statements: `.model`, `.param` functions,
+// `.connect`, `.option` items, and the analysis and output commands.
 #include <algorithm>
 
 #include "command_names.h"
@@ -19,17 +17,15 @@ namespace {
 using std::string;
 using std::string_view;
 
-// The analysis and output commands that the parser keeps without an
-// error. The queries do not use them, but for `.temp`.
+// The commands that the parser keeps without an error. The queries use only
+// `.temp` and `.hdl`.
 constexpr string_view kAnalysis[] = {"tran", "op",    "dc",   "ac",      "temp",
                                      "print", "probe", "meas", "measure", "hdl",
                                      "save",  "tf",    "noise", "sens",   "four"};
 
-// The analysis commands whose sweeps the resolution of parameters names
-// in a caveat. Not `.step`: HSPICE P-2019.06 ignores it.
+// Their sweeps get a caveat. Not `.step`: HSPICE P-2019.06 ignores it.
 constexpr const char* kSweeping[] = {"dc", "tran", "ac", "noise"};
 
-// The name of a type of model that the parser knows, in lower case
 string_view type_name(ModelType type) {
     constexpr string_view names[] = {"amp", "c",   "core", "d",   "l", "njf", "nmos", "npn",
                                      "opt", "pjf", "pmos", "pnp", "r", "u",   "w",    "s"};
@@ -69,10 +65,8 @@ void IfChain::close() {
 
 // --------------------------------------------------------------- `.model`
 
-// Lowers a `.model` card, with its `key=value` items in
-// `Def::card_params`. A second card with the name of one of the same
-// scope is an error: HSPICE aborts on a card read twice (a file included
-// twice).
+// A second card of one name in one scope is an error, also when read twice
+// (golden `inc_twice_params`).
 void Lowering::model(const Model& model, const Place& at) {
     std::size_t first = def(at).card_params.size();
     for (const KeyValue& param : model.params) {
@@ -108,8 +102,6 @@ void Lowering::model(const Model& model, const Place& at) {
     def(at).models.push_back(card);
 }
 
-// Records the card `name` of the first run in the scope `def`, at `loc`,
-// or reports it as a duplicate of the first card of that name.
 void Lowering::first_card(DefId def, Sym name, LocIdx loc) {
     auto added = first_cards_.emplace(def_key(def, name), FirstCard{loc, site_});
     if (added.second) return;
@@ -146,15 +138,8 @@ void Lowering::function(const ParamFunction& function, const Place& at) {
     def(at).funcs.push_back(std::move(f));
 }
 
-// Adds a `.connect` statement: its two names are interned here, in the
-// order of the deck, so the first spelling of a name can be in a
-// `.connect` line. A statement of an `.alter` block, which answers do not
-// apply, gets no diagnostic.
-//
-// The warnings here are those of a statement alone: a node joined to
-// itself, and a name with a `.`. Two ports of one definition, which
-// HSPICE rejects, is checked on instance paths with the other rejected
-// forms.
+// Only the warnings of a statement alone are given here; two ports of one
+// definition are checked on instance paths (`check_forms`).
 void Lowering::connect(const Connect& connect, const Place& at) {
     ConnectDef c;
     c.node1 = intern(connect.node1, at);
@@ -199,9 +184,8 @@ void Lowering::connect(const Connect& connect, const Place& at) {
 
 // --------------------------------------------------------------- `.option`
 
-// Lowers one `.option` item. `parhier` sets the mode at the top level
-// only, and `tnom` is read there only too, as the model selector reads
-// it.
+// `parhier`, `tnom` and the bin options are read at the top level only, as
+// the model selector reads them.
 void Lowering::option(const Option& option, const Place& at) {
     Sym name = intern(option.name, at);
     ParamDef p;
@@ -226,7 +210,6 @@ void Lowering::option(const Option& option, const Place& at) {
     db_.options.push_back(p);
 }
 
-// Reads an `.option parhier` item of the top level of the first run.
 void Lowering::parhier(const ParamDef& option, const Place& at) {
     string_view value;
     if (option.has_text) value = trim_end(trim_start(db_.text(option.text)));
@@ -243,10 +226,8 @@ void Lowering::parhier(const ParamDef& option, const Place& at) {
     }
 }
 
-// Reads an `.option` item of the top level of the first run with the
-// rules of the model selector: only a plain number sets `scale`, `scalm`,
-// `defl` and `defw`, and `wnflag` is set by an item alone, a number, or a
-// number in quotes.
+// As the model selector: only a plain number sets `scale`, `scalm`, `defl`
+// and `defw`; `wnflag` is set alone, by a number, or by a number in quotes.
 void Lowering::bin_option(const Option& option, const Place& at) {
     string_view name = text(option.name, at);
     constexpr string_view numbers[] = {"scale", "scalm", "defl", "defw"};
@@ -270,8 +251,6 @@ void Lowering::bin_option(const Option& option, const Place& at) {
 
 // ----------------------------------------------------------- the commands
 
-// Lowers an analysis or output command (a command that HSPICE does not
-// know has an error of its own).
 void Lowering::command(const Command& command, const Place& at) {
     string_view name = text(command.name, at);
     LocIdx place = loc(at, command.name.line);
@@ -280,8 +259,7 @@ void Lowering::command(const Command& command, const Place& at) {
             if (equals_ignore_case(name, sweeping)) record_sweeps(sweeping, command, place, at);
         }
     }
-    // HSPICE reads the short and the long forms of some commands: `.te`
-    // and `.temperature` are `.temp`
+    // `.te` and `.temperature` are `.temp`
     string canonical = command_of(name);
     const string_view* known = std::find(std::begin(kAnalysis), std::end(kAnalysis), canonical);
     if (known == std::end(kAnalysis)) return;
@@ -307,19 +285,18 @@ void Lowering::command(const Command& command, const Place& at) {
     }
 }
 
-// Lowers a `.temp` line: its first value, or a warning when it has none.
+// Keeps the first value, or warns when there is none
 void Lowering::temp(const Command& command, LocIdx place, const Place& at) {
     string_view name = text(command.name, at);
     Value first;
     if (command.tokens.empty()) {
-        // The parser gives no words for `.temp 50,75`. HSPICE splits the
-        // values of `.temp` at commas, and a `$` right after a number
-        // starts a comment: `first_temp` holds that rule, so the model
-        // selector and the queries read one value.
+        // The parser gives no words for `.temp 50,75`: `first_temp` holds the
+        // HSPICE rule, shared with the model selector.
         string_view raw = text(command.raw, at);
         string_view word = first_temp(raw);
         if (!word.empty()) {
-            std::size_t start = command.raw.start + static_cast<std::size_t>(word.data() - raw.data());
+            std::size_t start =
+                command.raw.start + static_cast<std::size_t>(word.data() - raw.data());
             first = Value::expr(Span(start, start + word.size(), command.raw.line));
         }
     } else if (command.tokens.front().kind == Token::Kind::Value) {
@@ -331,7 +308,6 @@ void Lowering::temp(const Command& command, LocIdx place, const Place& at) {
         db_.temps.push_back(
             value_param(temp, first, command.name.line, true, command.name.end(), at));
     } else if (at.report) {
-        // (the line is kept, but it gives no temperature)
         report(Level::Warning, "temp_not_read",
                "the `." + string(name) +
                    "` line has no value that the loader reads, so it gives no temperature. "
@@ -341,11 +317,9 @@ void Lowering::temp(const Command& command, LocIdx place, const Place& at) {
     }
 }
 
-// Puts the diagnostic of each analysis command among the diagnostics of
-// the load, at its first line.
+// Inserts each command's diagnostic at the place of its first line
 void Lowering::write_analysis_counts() {
-    // the commands are in the order of their first lines, and each
-    // diagnostic before goes in first
+    // in order of first lines, so each earlier insert shifts the place by one
     for (std::size_t k = 0; k < analysis_counts_.size(); ++k) {
         const AnalysisCount& c = analysis_counts_[k];
         Diag d;

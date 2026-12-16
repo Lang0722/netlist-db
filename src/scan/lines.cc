@@ -12,15 +12,13 @@ bool is_comment_start(string_view s, std::size_t at) {
     return at < s.size() && (s[at] == '*' || s[at] == '$');
 }
 
-// The offset in `s` after the comment at `at`, if one starts there: the
-// line end, or the end of the text.
+// The line end (or end of text) when a comment starts at `at`, else `at`
 std::size_t after_comment(string_view s, std::size_t at) {
     if (!is_comment_start(s, at)) return at;
     std::size_t newline = s.find('\n', at);
     return newline == kNotFound ? s.size() : newline;
 }
 
-// The length of the blank text at the start of `s` (see `skip_blank`).
 std::size_t blank_len(string_view s) {
     std::size_t at = 0;
     for (;;) {
@@ -52,8 +50,6 @@ bool statement_ends(const Cursor& c, Cursor& next) {
     next = c;
     skip_blank(next);
     if (next.at_end()) return true;
-    // `next` must be on a new line, and that line must not go on with this
-    // statement.
     bool new_line = next.line != c.line || c.at_line_start();
     return new_line && !next.starts_with('+');
 }
@@ -65,7 +61,7 @@ void skip_statement(Cursor& c) {
         std::size_t newline = s.find('\n', from);
         return newline == kNotFound ? kNotFound : newline + 1;
     };
-    // `line_start` is the start of the line after the statement so far.
+    // The start of the line after the statement so far
     std::size_t line_start = next_line(0);
     while (line_start != kNotFound) {
         std::size_t at = line_start;
@@ -73,12 +69,11 @@ void skip_statement(Cursor& c) {
         for (;;) {
             at = after_spaces(s, at);
             if (at < s.size() && s[at] == '+') {
-                // a `+` line: it belongs to this statement
                 line_start = next_line(at);
                 continued = true;
                 break;
             }
-            // an empty line or a comment line: look further
+            // An empty or comment line: look further
             if (at < s.size() && s[at] == '\n') {
                 ++at;
             } else if (is_comment_start(s, at) && next_line(at) != kNotFound) {

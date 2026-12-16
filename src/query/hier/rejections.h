@@ -1,6 +1,5 @@
 // What makes HSPICE reject the deck, counted for the note of the expanded
-// totals: the totals still count these lines, or leave out what they
-// would make.
+// totals.
 #pragma once
 
 #include <cstddef>
@@ -8,8 +7,8 @@
 
 namespace spice::query {
 
-// The numbers of lines on instance paths that make HSPICE reject the
-// deck, and of what the load did not read
+// Lines on instance paths that make HSPICE reject the deck, and what the
+// load did not read
 struct Rejections {
     // X lines with no visible definition on some instance path:
     std::size_t unresolved = 0;           // HSPICE rejects the deck
@@ -24,9 +23,7 @@ struct Rejections {
     std::size_t load_errors = 0;          // Error diagnostics of the load
     std::size_t protected_regions = 0;    // `.prot` regions
 
-    // The note of the expanded totals: what makes them a lower bound,
-    // then the caveats, joined by `; `. Empty when there is nothing to
-    // say.
+    // The lower bounds, then the caveats, joined by `; `. Empty when none.
     std::string note() const;
 };
 

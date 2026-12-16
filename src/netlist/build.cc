@@ -1,11 +1,9 @@
 // Builds the netlist of a deck: the walk of its files, `.subckt` bodies
 // and `.if` blocks.
 //
-// A file (or a `.subckt` body) is read in segments: the records between
-// two lines that change where statements go (an include, an `.if` line, an
-// `.alter` line). The diagnostics of a segment are reported after its
-// records, so that the diagnostics of a part that is not in the netlist
-// (after `.alter`, in a block that is nested too deep) are left out.
+// A file or body is read in segments, split at each include, `.if` or
+// `.alter` line. A segment that is not in the netlist (after `.alter`, in a
+// block nested too deep) reports no diagnostics.
 #include <algorithm>
 #include <limits>
 #include <utility>
@@ -22,13 +20,11 @@ namespace {
 
 using std::string_view;
 
-// A place after the text of any file
-constexpr std::size_t kEndOfText = std::numeric_limits<std::size_t>::max();
+constexpr std::size_t kEndOfText = std::numeric_limits<std::size_t>::max(); // of any file
 
-// Where the statements go: a level, or the last branch of the innermost
-// open `.if` block of that level. A block can open in one file and close in
-// another, so a Target goes through the includes. Each `.subckt` body has
-// its own.
+// Where the statements go: a level, or the last branch of its innermost
+// open `.if` block. A block can open in one file and close in another, so a
+// Target goes through the includes. Each `.subckt` body has its own.
 struct Target {
     Level* level = nullptr;
     std::vector<IfBlock> open; // the open blocks, the outermost first
@@ -37,7 +33,6 @@ struct Target {
     Level& current() { return open.empty() ? *level : open.back().branches.back().level; }
 };
 
-// The bytes of the texts of all the files of `deck`
 std::size_t total_text(const Deck& deck) {
     std::size_t total = 0;
     for (const auto& file : deck.files) total += file->text.size();
@@ -61,7 +56,7 @@ class Builder {
             last = &file;
         }
         if (last != nullptr) {
-            // (the error is at the `.end` line)
+            // The error is at the `.end` line.
             Pos end;
             if (last->has_after_end) end = Pos{last->after_end.start, last->after_end.line};
             close_all(to, end, *last);
@@ -78,11 +73,10 @@ class Builder {
         netlist_.diagnostics.push_back(NetlistDiagnostic{&file, diagnostic});
     }
 
-    // Adds the statements of `scope` (a file, or a `.subckt` body) of
-    // `file` to `to`. `depth`: how many `.subckt` bodies are around it,
-    // counted across the include lines.
+    // Adds the statements of `scope` (a file or a `.subckt` body) to `to`.
+    // `depth`: the `.subckt` bodies around it, across includes.
     void scope(const SourceFile& file, const Scope& scope, Target& to, std::size_t depth) {
-        // The diagnostics of the scope, by place: each segment takes its own.
+        // By place: each segment reports its own.
         std::vector<const Diagnostic*> diagnostics;
         diagnostics.reserve(scope.diagnostics.size());
         for (const Diagnostic& d : scope.diagnostics) diagnostics.push_back(&d);
@@ -94,9 +88,7 @@ class Builder {
         std::size_t begin = 0;    // the first record of the segment
         bool after_alter = false; // the netlist of a file ends at its first `.alter` line
 
-        // Ends the segment at the record `end`, a line at the place
-        // `line_start` of the text: adds the records of the segment and
-        // reports its diagnostics, unless this part is not in the netlist.
+        // `end` is the record of the line that starts at `line_start`.
         auto end_segment = [&](std::size_t end, std::size_t line_start) {
             bool kept = !after_alter && to.deep == 0;
             if (kept) segment(file, scope, begin, end, to, depth);
@@ -126,21 +118,19 @@ class Builder {
             case RecordKind::Alter: {
                 Pos pos = scope.alters[record.index].pos;
                 end_segment(k, pos.start);
-                // (HSPICE stops at an `.alter` line in an `.if` block)
+                // HSPICE stops at an `.alter` line in an `.if` block.
                 close_all(to, pos, file);
                 to.current().alter_runs += 1;
                 after_alter = true;
                 break;
             }
             default:
-                break; // (a record of the segment)
+                break; // a record of the segment
             }
         }
         end_segment(scope.order.size(), kEndOfText);
     }
 
-    // Adds the records `begin..end` of `scope` to the level that takes
-    // statements now.
     void segment(const SourceFile& file, const Scope& scope, std::size_t begin, std::size_t end,
                  Target& to, std::size_t depth) {
         Level& level = to.current();
@@ -178,15 +168,14 @@ class Builder {
         }
     }
 
-    // Adds the definition `def` to `level`, with its body. A later
-    // definition of a name replaces an earlier one, at the place of the
-    // earlier one.
+    // A later definition of a name replaces the earlier one, in its place
+    // (HSPICE rejects the deck: golden `dup_subckt`).
     void subckt(const SourceFile& file, const Subckt& def, Level& level, std::size_t depth) {
         string_view name = text_of(file.text, def.name);
         Pos name_pos{def.name.start, def.name.line};
         if (depth >= kMaxNesting) {
-            string_view keyword =
-                starts_with_ignore_case(text_of(file.text, def.text), ".macro") ? "macro" : "subckt";
+            bool is_macro = starts_with_ignore_case(text_of(file.text, def.text), ".macro");
+            string_view keyword = is_macro ? "macro" : "subckt";
             report(file, messages::nesting_too_deep(keyword, name, kMaxNesting), name_pos);
             return;
         }
@@ -211,7 +200,6 @@ class Builder {
         close_all(body, name_pos, file);
     }
 
-    // Reads an `.if`, `.elseif`, `.else` or `.endif` line.
     void cond_line(const SourceFile& file, const CondLine& line, Target& to, std::size_t depth) {
         string_view condition = text_of(file.text, line.condition);
         switch (line.kind) {
@@ -244,7 +232,7 @@ class Builder {
             return;
         case CondLine::Kind::ElseIf:
         case CondLine::Kind::Else: {
-            if (to.deep > 0) return; // (a line of a block that is not kept)
+            if (to.deep > 0) return; // a block that is not kept
             bool is_else = line.kind == CondLine::Kind::Else;
             string_view keyword = is_else ? "else" : "elseif";
             if (to.open.empty()) {
@@ -271,24 +259,21 @@ class Builder {
         return at;
     }
 
-    // Ends the innermost open block: it goes to the level around it.
+    // The innermost open block goes to the level around it.
     static void close_block(Target& to) {
         IfBlock block = std::move(to.open.back());
         to.open.pop_back();
         to.current().blocks.push_back(std::move(block));
     }
 
-    // The end of a level (or a line that cannot be in a block, at `pos`):
-    // the blocks that are still open are an error, and their statements
-    // stay in the netlist as the blocks are read so far.
+    // At the end of a level, or a line that cannot be in a block: an open
+    // block is an error, and its statements so far stay in the netlist.
     void close_all(Target& to, Pos pos, const SourceFile& file) {
         if (!to.open.empty() || to.deep > 0) report(file, messages::missing_endif(), pos);
         to.deep = 0;
         while (!to.open.empty()) close_block(to);
     }
 
-    // Follows the include line `line` of `file`: the statements of the
-    // file that it names go to `to`.
     void include(const SourceFile& file, const Include& line, Target& to, std::size_t depth) {
         const IncludeResult& result = deck_.includes[line.request];
         if (!result.ok()) {
@@ -302,8 +287,7 @@ class Builder {
         case IncludeLimits::Step::Skip: report(file, past_limit, line.pos); return;
         case IncludeLimits::Step::SkipQuietly: return;
         }
-        // The parser reads a file once, so it does not see a cycle: this
-        // walk does, and does not follow it.
+        // The parser reads a file once, so only this walk sees a cycle.
         auto again = std::find(reading_.begin(), reading_.end(), result.file);
         if (again != reading_.end()) {
             std::string chain;
@@ -321,8 +305,7 @@ class Builder {
 
     const Deck& deck_;
     Netlist& netlist_;
-    // The files being read (indexes in Deck::files), the top file first:
-    // an include of one of them is an include cycle.
+    // The files being read (indexes in Deck::files), the top file first.
     std::vector<std::uint32_t> reading_;
     IncludeLimits limits_;
 };
@@ -344,7 +327,7 @@ const SubcktDef* Level::find_subckt(std::string_view name) const {
 }
 
 const SubcktDef* Level::find_subckt_key(const std::string& key) const {
-    if (subckts.empty()) return nullptr; // (most levels define none)
+    if (subckts.empty()) return nullptr; // most levels define none
     auto found = subckt_index.find(key);
     return found == subckt_index.end() ? nullptr : &subckts[found->second];
 }

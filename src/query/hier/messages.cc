@@ -12,8 +12,7 @@ namespace {
 using std::string;
 using std::to_string;
 
-// "`x1` in subckt `a` calls subckt `c`, which has no visible definition":
-// the start of the messages of an X line with no visible definition
+// "`x1` in subckt `a` calls subckt `c`, which has no visible definition"
 string no_definition(const Database& db, const UnresolvedLine& line) {
     const Element& x = db.def(line.def).elements[line.elem];
     const std::string_view callee = x.callee == kNoSym ? "" : db.name(x.callee);
@@ -21,8 +20,8 @@ string no_definition(const Database& db, const UnresolvedLine& line) {
            ticked(callee) + ", which has no visible definition";
 }
 
-// "`x1` in subckt `a` calls `c`: no subckt; can be Verilog-A": short, as a
-// deck loaded without its cell library has one for each X line
+// "`x1` in subckt `a` calls `c`: no subckt; can be Verilog-A". Short: a deck
+// loaded without its cell library has one per X line.
 string can_be_verilog_a(const Database& db, const UnresolvedLine& line) {
     const Element& x = db.def(line.def).elements[line.elem];
     const std::string_view callee = x.callee == kNoSym ? "" : db.name(x.callee);
@@ -30,8 +29,7 @@ string can_be_verilog_a(const Database& db, const UnresolvedLine& line) {
            ": no subckt; can be Verilog-A";
 }
 
-// On which of the instance paths of its definition `line` has no
-// definition: " on 2 of the 3 instance paths of `a`", or nothing to say
+// " on 2 of the 3 instance paths of `a`", or empty
 string paths_without_definition(const Database& db, const UnresolvedLine& line) {
     const string shown = ticked(def_name(db, line.def));
     if (line.missing.has_count() && line.total.has_count()) {
@@ -187,8 +185,7 @@ Diag m_diag(const Database& db, DefId def, const Element& e, const string& text,
 
 Diag dup_element_diag(const Database& db, DefId def, const Element& e, const Element& earlier,
                       bool on_path) {
-    // (shorter than `def_place`: a file included twice gives one
-    // diagnostic for each of its lines)
+    // shorter than `def_place`: a file included twice gives one per line
     const string place = def == kRoot ? "at the top level" : "in " + ticked(def_name(db, def));
     string what;
     if (earlier.loc == e.loc) {

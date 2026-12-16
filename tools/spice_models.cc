@@ -1,20 +1,15 @@
 // spice_models [--summary] [--subckt NAME] deck.sp [more files...]
 //
-// Prints the model that HSPICE uses for every MOSFET of a netlist: one line
-// for each transistor, with its instance path, the model name on its line,
-// its L and W (with every parameter computed), and the model chosen (the
-// bin `name.N` of a binned library), or why none could be chosen.
+// Prints the model that HSPICE uses for each MOSFET: its instance path, the
+// model name on its line, L, W, NF and the model chosen (or why none was).
 //
-// With `--summary`, prints instead how many MOSFETs use each model.
+//   --summary      how many MOSFETs use each model, instead
+//   --subckt NAME  the MOSFETs of one instance of NAME with its defaults
 //
-// The MOSFETs are those of the circuit under the top level; with
-// `--subckt NAME`, those of an instance of the subckt NAME with its default
-// parameters. A netlist without element lines at the top level (a library)
-// is shown subckt by subckt.
-//
-// The rows go to stdout; the diagnostics of the netlist and the notes go to
-// stderr. The exit status is 1 when the netlist has an error, a MOSFET has
-// no model or a line hides MOSFETs; 2 for a wrong command line.
+// A library (no element lines at the top level) is shown subckt by subckt.
+// Rows go to stdout, diagnostics and notes to stderr. Exit status: 1 when the
+// netlist has an error, a MOSFET has no model or a line hides MOSFETs; 2 for
+// a wrong command line.
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -36,14 +31,14 @@ namespace {
 using std::string_view;
 
 [[noreturn]] void exit_with_usage() {
-    std::fprintf(stderr, "usage: spice_models [--summary] [--subckt NAME] deck.sp [more files...]\n");
+    std::fputs("usage: spice_models [--summary] [--subckt NAME] deck.sp [more files...]\n",
+               stderr);
     std::exit(2);
 }
 
-// How many rows of each kind the tool wrote
 struct Totals {
-    std::uint64_t mosfets = 0; // the MOSFETs
-    std::uint64_t chosen = 0;  // those with a model
+    std::uint64_t mosfets = 0;
+    std::uint64_t chosen = 0;  // with a model
     std::uint64_t hiding = 0;  // the X lines and `.if` blocks that hide MOSFETs
 };
 
@@ -54,8 +49,7 @@ std::string percent(std::uint64_t n, std::uint64_t total) {
     return text;
 }
 
-// The rows of the MOSFETs of `netlist`, or of its subckt `subckt`: listed,
-// or counted (`summary`). `prefix` starts each row.
+// The MOSFETs of `netlist`, or of its subckt `subckt`: listed, or counted.
 void report(const spice::Netlist& netlist, string_view subckt, bool summary, Totals& totals) {
     std::string prefix = subckt.empty() ? "" : std::string(subckt) + ":";
     std::vector<spice::FarRead> far_reads;
@@ -69,7 +63,7 @@ void report(const spice::Netlist& netlist, string_view subckt, bool summary, Tot
             totals.chosen += use.mosfets;
         }
         for (const auto& failure : usage.errors) {
-            // (an X line or an `.if` block is not a share of the MOSFETs)
+            // An X line or an `.if` block is not a share of the MOSFETs.
             bool is_mosfet = failure.error.is_mosfet();
             print(prefix + "error: " + failure.error.message() + "\t" +
                   std::to_string(failure.count) + "\t" +
@@ -94,7 +88,7 @@ void report(const spice::Netlist& netlist, string_view subckt, bool summary, Tot
             }
             line.append("\n");
             print(line);
-            // (a row that stands for a line that hides MOSFETs is not one)
+            // A row for a line that hides MOSFETs is not a MOSFET.
             if (!m.ok && !m.error.is_mosfet()) {
                 totals.hiding += 1;
             } else {
@@ -114,9 +108,8 @@ void report(const spice::Netlist& netlist, string_view subckt, bool summary, Tot
     }
 }
 
-// Notes on stderr which `parhier` rule the selector follows, when the
-// netlist does not say it in so many words. (The notes look at the `.option`
-// lines of the top level only.)
+// Notes on stderr the `parhier` rule, when the top-level `.option` lines do
+// not say it in so many words.
 void parhier_note(const spice::Netlist& netlist) {
     bool local = spice::top_level(netlist).scope.parhier() == spice::ParHier::Local;
     const spice::Item<spice::Option>* parhier = nullptr;
@@ -159,14 +152,14 @@ int main(int argc, char** argv) {
     parhier_note(netlist);
 
     start = std::chrono::steady_clock::now();
-    // (the header waits for `flush`: a `--subckt` name that does not exist
-    // prints nothing on stdout)
+    // The header waits for `flush`: an unknown `--subckt` name prints nothing
+    // on stdout.
     print(summary ? "model\tMOSFETs\tshare\n" : "path\tmodel name\tL\tW\tNF\tmodel\n");
     Totals totals;
     if (!subckt.empty() || !spice::is_library(netlist.top)) {
         report(netlist, subckt, summary, totals);
     } else {
-        // a library: each subckt, with its default parameters
+        // A library: each subckt, with its default parameters.
         for (const spice::SubcktDef& def : netlist.top.subckts) {
             report(netlist, def.name(), summary, totals);
         }
@@ -179,7 +172,8 @@ int main(int argc, char** argv) {
                      static_cast<unsigned long long>(totals.hiding));
     }
     std::fprintf(stderr,
-                 "%llu MOSFET(s), a model chosen for %llu; parsed in %.2f s, models chosen in %.2f s\n",
+                 "%llu MOSFET(s), a model chosen for %llu; parsed in %.2f s, "
+                 "models chosen in %.2f s\n",
                  static_cast<unsigned long long>(totals.mosfets),
                  static_cast<unsigned long long>(totals.chosen), parsed_in, seconds_since(start));
     bool failed = netlist.has_errors || totals.hiding > 0 || totals.chosen != totals.mosfets;

@@ -1,29 +1,11 @@
+// The helpers of query answers: errors, pages and enum names.
 #include "query/answers.h"
 
 #include "query/show.h"
+#include "query/text.h"
 #include "text/chars.h"
 
 namespace spice::query {
-
-namespace {
-
-// The offset that `cursor` writes: decimal digits, with white space
-// around them and a `+` before them allowed.
-bool read_offset(std::string_view cursor, std::size_t& offset) {
-    std::string_view digits = trim_end(trim_start(cursor));
-    if (!digits.empty() && digits.front() == '+') digits.remove_prefix(1);
-    if (digits.empty()) return false;
-    offset = 0;
-    for (char c : digits) {
-        if (c < '0' || c > '9') return false;
-        std::size_t digit = static_cast<std::size_t>(c - '0');
-        if (offset > (SIZE_MAX - digit) / 10) return false;
-        offset = offset * 10 + digit;
-    }
-    return true;
-}
-
-} // namespace
 
 const char* kind_name(QueryError::Kind kind) {
     switch (kind) {
@@ -38,7 +20,6 @@ const char* kind_name(QueryError::Kind kind) {
 
 namespace {
 
-// The message of the "not found" error `error`
 std::string not_found_message(const QueryError& error) {
     std::string message = "no " + error.what + " named `" + error.name + "`";
     if (!error.suggestions.empty()) {
@@ -122,7 +103,8 @@ bool read_trace_dir(std::string_view text, TraceDir& direction, QueryError& erro
 
 bool page_range(std::size_t total, const Page& page, PageRange& range, QueryError& error) {
     std::size_t offset = 0;
-    if (page.has_cursor && !read_offset(page.cursor, offset)) {
+    // A decimal offset, with white space around it and one `+` allowed
+    if (page.has_cursor && !read_count(trim_end(trim_start(page.cursor)), offset)) {
         return bad_argument(error, "cursor `" + page.cursor +
                                        "` is not a decimal offset: pass the `next_cursor` of "
                                        "the previous page");

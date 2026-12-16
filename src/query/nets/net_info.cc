@@ -13,13 +13,9 @@ using std::string_view;
 
 string_view trimmed(string_view text) { return trim_end(trim_start(text)); }
 
-// Reads `asked`, which is no net of `scope_path`, as an instance path
-// below the scope, a `.` and a net of that instance, at each `.` from the
-// last one. The first reading that names a net sets `answer`, and `local`
-// to the net as its instance names it. With no such reading, `error`
-// becomes the error of the first reading (the name has a `.` and is no
-// net of the scope, so the errors of the full name are the useful ones),
-// and stays as it is when there is no reading.
+// Reads `asked` as `instance.net` below the scope, at each `.` from the
+// last. `local`: the net as its instance names it. With no net found,
+// `error` is that of the first reading, the useful one for a dotted name.
 bool below_scope(const Database& db, string_view scope_path, string_view asked, NetView view,
                  const Page& page, NetAnswer& answer, string& local, QueryError& error) {
     const string_view scope = trimmed(scope_path);
@@ -44,8 +40,7 @@ bool below_scope(const Database& db, string_view scope_path, string_view asked, 
     return false;
 }
 
-// Whether the instance `scope_path` has a net `net`, as written (in the
-// logical view)
+// In the logical view, as written
 bool has_net(const Database& db, string_view scope_path, string_view net) {
     Chain chain;
     FoundNet found;
@@ -55,11 +50,8 @@ bool has_net(const Database& db, string_view scope_path, string_view net) {
            find_net(db, chain.end().def(), chain.local(asked), NetView::Logical, found, error);
 }
 
-// A caveat for each other net with the HSPICE full name of the net
-// `local` of the instance `info.scope` (`x1.n` is the net `n` of `x1`,
-// and also a top-level net written `x1.n`): HSPICE joins them into one
-// node, so their pins are on this net too. Ground and the `.global` names
-// are one net already.
+// A caveat for each other net with the same full name (`x1.n`: the net `n`
+// of `x1`, and a top-level net written `x1.n`), which HSPICE joins
 std::vector<string> full_name_collisions(const Database& db, const NetInfo& info,
                                          string_view local_as_asked) {
     std::vector<string> caveats;

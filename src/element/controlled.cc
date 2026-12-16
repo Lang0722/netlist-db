@@ -1,6 +1,5 @@
-// E, F, G and H lines: the controlled sources. E and G are controlled by
-// node voltages, F and H by the currents of voltage sources.
-//
+// E, F, G and H lines: E and G are controlled by node voltages, F and H by
+// the currents of voltage sources.
 //     E1 o 0 [VCVS] in+ in- gain                    linear
 //     E1 o 0 POLY(2) a 0 b 0  0 1 1                 polynomial
 //     G1 o 0 PWL(1) a 0  0,0 1,1m                   piecewise linear
@@ -8,9 +7,8 @@
 //     F1 o 0 [CCCS] vsense gain
 //     F1 o 0 POLY(2) v1 v2  0 1 1
 //
-// The forms DELAY, LAPLACE, POLE, FREQ, OPAMP and TRANSFORMER are not
-// read: `is_unsupported_controlled_form` finds them, so that they are
-// reported instead of being misread as nodes.
+// DELAY, LAPLACE, POLE, FREQ, OPAMP and TRANSFORMER are not read; they are
+// reported rather than misread as nodes.
 #include <memory>
 #include <string_view>
 
@@ -39,7 +37,7 @@ bool is_pwl_function(string_view word) {
     return is_one_of(word, {"pwl", "npwl", "ppwl", "and", "nand", "or", "nor"});
 }
 
-// The optional `VCVS`, `VCCS`, ... keyword after the two nodes.
+// The optional `VCVS`, `VCCS`, ... keyword after the two nodes
 bool read_controlled_keyword(Cursor& c, Span& keyword) {
     Span word;
     bool found = read_after_sep(c, [&](Cursor& at) {
@@ -50,7 +48,7 @@ bool read_controlled_keyword(Cursor& c, Span& keyword) {
     return found;
 }
 
-// `NAME(n)`, where `accept` takes the word `NAME`.
+// `NAME(n)`, where `accept` takes `NAME`
 bool read_counted_function(Cursor& c, bool (*accept)(string_view), Span& name,
                            std::size_t& count) {
     Cursor at = c;
@@ -67,8 +65,7 @@ bool read_counted_function(Cursor& c, bool (*accept)(string_view), Span& name,
 
 bool is_poly(string_view word) { return equals_ignore_case(word, "poly"); }
 
-// When the word after a separator at `c` is the keyword of a form that is
-// not read: the keyword, and its place.
+// The word after a separator at `c` is the keyword of a form that is not read
 bool unsupported_form_at(const Cursor& c, string_view& keyword, Pos& pos) {
     Cursor at = c;
     if (!read_item_sep(at)) return false;
@@ -80,7 +77,7 @@ bool unsupported_form_at(const Cursor& c, string_view& keyword, Pos& pos) {
     return true;
 }
 
-// A coefficient: a value that does not start a `key=value` parameter.
+// A value that does not start a `key=value`
 bool read_coeff(Cursor& c, Value& value) {
     Cursor at = c;
     KeyValue kv;
@@ -88,8 +85,7 @@ bool read_coeff(Cursor& c, Value& value) {
     return read_value(c, value);
 }
 
-// The `n` inputs of a `POLY(n)` or `PWL(n)` form: `n` voltage sources when
-// `by_current` (F, H), else `n` node pairs.
+// `n` voltage sources when `by_current` (F, H), else `n` node pairs
 bool read_inputs(Cursor& c, std::size_t n, bool by_current, ControlledSource& source,
                  Failure& failure) {
     for (std::size_t k = 0; k < n; ++k) {
@@ -105,10 +101,8 @@ bool read_inputs(Cursor& c, std::size_t n, bool by_current, ControlledSource& so
     return true;
 }
 
-// The points of a piecewise-linear source, written `x1,y1 x2,y2`,
-// `(x1,y1) (x2,y2)` or `x1 y1 x2 y2`, with its parameters (`DELTA=`,
-// `SMOOTH=`, ...) among them. The points fail as a whole: with no point,
-// or with half a point.
+// `x1,y1 x2,y2`, `(x1,y1) (x2,y2)` or `x1 y1 x2 y2`, with parameters
+// (`DELTA=`, `SMOOTH=`, ...) among them. Fails with no point or half a point.
 bool read_pwl_points(Cursor& c, ControlledPwl& pwl, std::vector<KeyValue>& params,
                      Failure& failure) {
     const Cursor start = c;
@@ -135,8 +129,7 @@ bool read_pwl_points(Cursor& c, ControlledPwl& pwl, std::vector<KeyValue>& param
     return true;
 }
 
-// The linear form: one voltage source (F, H) or one node pair (E, G), and
-// the gain.
+// One voltage source (F, H) or node pair (E, G), and the gain
 bool read_linear(Cursor& c, bool by_current, ControlledSource& source, Failure& failure) {
     if (!read_inputs(c, 1, by_current, source, failure)) return false;
     Value gain;
@@ -145,8 +138,7 @@ bool read_linear(Cursor& c, bool by_current, ControlledSource& source, Failure& 
     return true;
 }
 
-// What controls the source, after its nodes and its keyword: one of the
-// forms at the top of this file.
+// One of the forms at the top of this file
 bool read_control(Cursor& c, ControlledSource& source, Failure& failure) {
     bool by_current = source.kind == 'F' || source.kind == 'H';
     Span function;
@@ -175,8 +167,7 @@ bool read_control(Cursor& c, ControlledSource& source, Failure& failure) {
         return read_pwl_points(c, *source.pwl, source.params, failure);
     }
 
-    // Behavioral (`VOL='...'`, `CUR='...'`): the parameters are read by
-    // the caller.
+    // Behavioral (`VOL='...'`, `CUR='...'`): the caller reads the parameters
     Cursor at = c;
     KeyValue kv;
     if (read_after_sep(at, [&](Cursor& item) { return read_key_value(item, kv); })) return true;
@@ -192,7 +183,6 @@ bool is_unsupported_controlled_form(const Cursor& c, string_view& keyword, Pos& 
     Cursor at = c;
     Span word;
     if (!read_name(at, word)) return false;
-    // the two nodes and the optional keyword
     for (int node = 0; node < 2; ++node) {
         if (!read_after_sep(at, [&](Cursor& n) { return read_name(n, word); })) return false;
     }
@@ -202,7 +192,6 @@ bool is_unsupported_controlled_form(const Cursor& c, string_view& keyword, Pos& 
 
 bool read_controlled_source(const Cursor&, Cursor& c, ControlledSource& source,
                             Failure& failure) {
-    // (nodes can be delimited by `(`, `)` and `,`: `E1 o 0 (p,n) 1`)
     if (!read_node(c, source.n1, failure) || !read_node(c, source.n2, failure)) return false;
     read_controlled_keyword(c, source.keyword); // optional
 

@@ -82,8 +82,8 @@ bool PathsBelow::element(string_view path, BelowElement& found, BelowMiss& miss)
     return false;
 }
 
-// Sets `made` to the instance that the X line `name` (at `start` in the
-// path) of the instance `at` makes.
+// `made`: the instance that the X line `name` (at `start` in the path) of
+// `at` makes
 bool PathsBelow::step(std::uint32_t at, string_view name, std::size_t start, std::uint32_t& made,
                       BelowMiss& miss) {
     const BindScope& parent = levels_[at].scope;

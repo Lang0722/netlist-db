@@ -1,3 +1,4 @@
+// The caveats of `.alter` blocks and sweeps.
 #include "query/other_runs.h"
 
 #include <algorithm>
@@ -86,7 +87,6 @@ std::vector<std::string> connect_alter_caveats(const Database& db, const DefNets
 
 std::vector<std::string> swept_caveats(const Database& db, Sym name) {
     std::vector<std::string> caveats;
-    // `swept` is sorted by name
     auto before = [](const Swept& swept, Sym wanted) { return swept.name < wanted; };
     auto first = std::lower_bound(db.swept.begin(), db.swept.end(), name, before);
     for (auto swept = first; swept != db.swept.end() && swept->name == name; ++swept) {

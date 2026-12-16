@@ -1,3 +1,4 @@
+// The load of a deck into the query model.
 #include "query/load.h"
 
 #include <algorithm>
@@ -27,8 +28,7 @@ bool io_error(LoadError& error, string message) {
     return false;
 }
 
-// The error of a top file that could not be read: the parser then gives
-// one error with no place.
+// An unreadable top file gives one Io error with no place.
 const Diagnostic* top_io_error(const Deck& deck) {
     for (const Diagnostic& d : deck.files[deck.top_files[0]]->root.diagnostics) {
         if (d.kind == DiagnosticKind::Io && !d.pos.is_set()) return &d;
@@ -36,9 +36,7 @@ const Diagnostic* top_io_error(const Deck& deck) {
     return nullptr;
 }
 
-// The number of distinct files of the deck: those that were read, and
-// those that an include line of `deck` names and that could not be read.
-// `a/../b.sp` and `b.sp` are one file.
+// See `Database::distinct_files`
 std::size_t distinct_files(const std::vector<File>& files, const Deck& deck) {
     std::vector<string> paths;
     auto add = [&](const string& path) {
@@ -54,13 +52,11 @@ std::size_t distinct_files(const std::vector<File>& files, const Deck& deck) {
     return static_cast<std::size_t>(std::unique(paths.begin(), paths.end()) - paths.begin());
 }
 
-// The included DSPF files that the parser got without their parasitic
-// lines (`dspf::read_included`), by path. The parser asks on its threads,
-// several at once.
+// The included DSPF files, given to the parser without their parasitic lines.
+// The parser asks from several threads at once.
 class IncludedReads {
   public:
-    // `ParseOptions::supply`: the text of a file that is a DSPF. The
-    // parser reads any other file itself.
+    // `ParseOptions::supply`: false for a file that is not a DSPF
     bool supply(const string& path, SuppliedText& supplied) {
         if (!dspf::is_dspf_file(path)) return false;
         dspf::IncludedRead read;
@@ -71,8 +67,7 @@ class IncludedReads {
         return true;
     }
 
-    // The reads, each with its file of `deck`, in the order of the files.
-    // The line map of each goes to its file of `files`.
+    // The reads in file order; each line map moves to its entry of `files`.
     std::vector<dspf::IncludedFile> by_file(const Deck& deck, std::vector<File>& files) {
         std::vector<dspf::IncludedFile> included;
         for (auto& entry : reads_) {
@@ -100,7 +95,7 @@ class IncludedReads {
 
 bool load(const LoadOptions& options, Database& db, LoadError& error) {
     const string shown = "\"" + options.path + "\"";
-    std::error_code not_found; // (the parser reports a file that is not there)
+    std::error_code not_found; // the parser reports a missing file
     if (fs::is_directory(options.path, not_found)) {
         return io_error(error, shown + " is a directory, not a netlist file");
     }
@@ -108,7 +103,7 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     ParseOptions parse;
     parse.title_line = options.title_line;
     parse.lib_overrides = options.lib_overrides;
-    // the load reports a `.prot` region, and reads none of it
+    // A `.prot` region is reported, not read.
     parse.skip_prot = true;
     IncludedReads dspf_reads;
     parse.supply = [&](const string& path, SuppliedText& supplied) {
@@ -130,9 +125,8 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     std::vector<dspf::IncludedFile> included = dspf_reads.by_file(deck, db.files);
     if (!lowering.run(options, error)) return false;
     db.distinct_files = distinct_files(db.files, deck);
-    // (before the `.connect` outcomes and the hierarchy analysis: the
-    // nodes of the blocks are nodes of the netlist, and their parasitics
-    // are not devices)
+    // Before `.connect` and the hierarchy: block nodes are netlist nodes, and
+    // their parasitics are not devices.
     dspf::attach_included(db, std::move(included), lowering.file_defs(), db.diags);
 
     db.if_taken = branches_taken(db);

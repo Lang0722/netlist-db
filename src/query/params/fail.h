@@ -10,8 +10,8 @@
 
 namespace spice::query {
 
-// A definition at the level that its text is evaluated at: the identity
-// of an evaluation of a name
+// The identity of an evaluation: a definition and the level it is
+// evaluated at
 struct DefKey {
     DefAt at;
     std::uint32_t level = 0;
@@ -19,7 +19,6 @@ struct DefKey {
     bool operator==(const DefKey& other) const { return at == other.at && level == other.level; }
 };
 
-// Why a value has none
 struct Fail {
     enum class Kind : std::uint8_t {
         Reason, // any reason but the two below
@@ -28,10 +27,8 @@ struct Fail {
     };
     Kind kind = Kind::Reason;
     std::string why; // the reason, as the answers give it
-    // Cycle: the X-line override where it closes, when `closes`: the first
-    // one on its line among the overrides of the cycle (the resolver
-    // evaluates its text one level up). A cycle with no override closes
-    // at none.
+    // Cycle: the X-line override where it closes, if any (the resolver
+    // evaluates its text one level up)
     bool closes = false;
     DefKey closes_at;
 
@@ -49,10 +46,9 @@ struct Outcome {
     static Outcome failed(Fail fail) { return {false, 0, std::move(fail)}; }
 };
 
-// What the computation of a value met: a cycle, or a limit of the budget.
-// A value is memoized only when it does not depend on where the
-// evaluation started: no limit was met, and it has a value or no cycle
-// was met. A value read from a memo met nothing in this computation.
+// What the computation of a value met. A value is memoized only when it
+// does not depend on where the evaluation started: no limit, and a value or
+// no cycle. A value read from a memo met nothing.
 struct Taint {
     bool cycle = false;
     bool limit = false;
@@ -61,8 +57,6 @@ struct Taint {
         cycle |= other.cycle;
         limit |= other.limit;
     }
-    // Whether a value computed with this taint, with a value or not
-    // (`ok`), may be memoized
     bool memoizable(bool ok) const { return !limit && (ok || !cycle); }
 };
 

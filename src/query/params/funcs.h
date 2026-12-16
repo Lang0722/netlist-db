@@ -1,5 +1,6 @@
 // Which function a call of a name uses: a `.param` function of a scope of
-// the path, or the built-in function of the name. Memoized for one call.
+// the path, or the built-in. Rules measured on HSPICE: golden/NOTES.md,
+// "`.param` functions".
 #pragma once
 
 #include <cstddef>
@@ -21,7 +22,6 @@ namespace spice::query {
 
 constexpr std::uint32_t kNoNote = UINT32_MAX;
 
-// What a call of a function name uses, and a caveat on the choice
 struct Lookup {
     enum class Kind : std::uint8_t {
         User,    // the `.param` function `func`, defined at the level `level`
@@ -32,7 +32,7 @@ struct Lookup {
     std::size_t level = 0;
     const FuncDef* func = nullptr;
     std::uint32_t why = kNoNote;
-    // A caveat on the choice: a note (`FuncLookup::note_text`), or kNoNote
+    // A caveat on the choice (`FuncLookup::note_text`), or kNoNote
     std::uint32_t note = kNoNote;
 
     static Lookup user(std::size_t level, const FuncDef* func) {
@@ -44,64 +44,45 @@ struct Lookup {
     bool is_user() const { return kind == Kind::User; }
 };
 
-// The function lookups of one call, memoized, with their notes
+// Memoized for one call
 class FuncLookup {
   public:
     FuncLookup(const Database& db, const std::vector<Scope>& scopes, ListIndex& index,
                Budget& budget)
         : db_(db), scopes_(scopes), index_(index), budget_(budget) {}
 
-    // What a call of the function `name` at the level `level`, in a text
-    // of the kind `text`, uses, and a caveat on the choice.
-    //
-    // GLOBAL: the top level first, then the instances down the path, as
-    // for a parameter (golden `func_scope`: the own `f` of a subckt loses
-    // to the top-level `f`; `func_two_levels_global`: the outer of two
-    // instances wins). LOCAL: the nearest definition up the instance path
-    // (the level of the call first), then the top level (golden
-    // `ovr_self_combo`, `func_three_local`, `func_levels_local`,
-    // `func_first_inst_local`). A function defined only in an instance
-    // above is visible below it in both modes. In one scope the last
-    // definition wins (golden `func_redef`).
-    //
-    // The creation-order rule: under LOCAL, HSPICE keeps the top-level `f`
-    // for a text once an instance that it creates before this one
-    // evaluated the same text and found no `f` above it (golden
-    // `func_scope_local`, where the top-level `xt` of `leaf` comes before
-    // `x1.xl`, `func_sticky_local`, `func_sticky_more_local`,
-    // `func_sticky_ovr_local`).
-    //
-    // A name of a built-in function (`max`, `sgn`, ...): a visible
-    // `.param` function of that name hides the built-in, and the built-in
-    // is used where none is visible (golden `func_shadow_top`,
-    // `func_shadow_sub`, `func_shadow_scope`). With no top-level `.param`
-    // function of the name, the instance that HSPICE creates first among
-    // those that evaluate the text decides for the later ones, in both
-    // modes: when it finds no `.param` function above it, the later ones
-    // use the built-in too (golden `func_shadow_scope`: x2.xk.rk = 1k);
-    // when it finds one, a later one that finds none makes HSPICE reject
-    // the deck (golden `func_shadow_more`, `func_shadow_more_local`).
-    //
-    // A call in the body of a function takes the nearest definition (the
-    // GLOBAL order under GLOBAL), or the built-in, with no creation-order
-    // rule (golden `sticky_lazy_local`: x5.xc.rh = 3k, x7.xc.rk = 3k,
-    // where the first instance of the subckt that defines the function
-    // found the top-level `f`).
+    // The function that a call of `name` at `level`, in a text of the kind
+    // `text`, uses.
+    // - GLOBAL: the top level first, then down the path (golden
+    //   `func_scope`, `func_two_levels_global`). LOCAL: the nearest up the
+    //   path, then the top level (golden `ovr_self_combo`,
+    //   `func_three_local`, `func_levels_local`, `func_first_inst_local`).
+    //   In one scope the last definition wins (golden `func_redef`).
+    // - Creation order, under LOCAL: the top-level `f` is kept for a text
+    //   once an instance created earlier evaluated it and found no `f`
+    //   above it (golden `func_scope_local`, `func_sticky_local`,
+    //   `func_sticky_more_local`, `func_sticky_ovr_local`).
+    // - A built-in name: a visible `.param` function hides the built-in
+    //   (golden `func_shadow_top`, `func_shadow_sub`, `func_shadow_scope`).
+    //   With no top-level one, the first instance created decides for the
+    //   later ones: if it used the built-in, so do they; if it found a
+    //   `.param` function, a later one that finds none is rejected (golden
+    //   `func_shadow_more`, `func_shadow_more_local`).
+    // - In a function body: the nearest, with no creation-order rule (golden
+    //   `sticky_lazy_local`).
     Lookup find(std::size_t level, Sym name, Text text);
 
-    // Whether a `.param` function `name` is visible at `level` for `text`
     bool is_user(std::size_t level, std::string_view name, Text text);
 
-    // The first call in `expr` of a name that is neither a built-in nor a
-    // `.param` function visible at `level`; null when there is none
+    // The first call in `expr` that is neither a built-in nor a visible
+    // `.param` function, or null
     const Expr* unknown_call(const Expr& expr, std::size_t level, Text text);
 
-    // The text of the note `id`
     const std::string& note_text(std::uint32_t id) const { return notes_[id]; }
 
   private:
-    // Whether an instance that evaluates a text finds no definition of
-    // the function above it (see `sticky`)
+    // Whether an instance that evaluates a text finds no definition of the
+    // function above it (see `sticky`)
     struct Sticky {
         enum class Kind : std::uint8_t {
             No,       // there is no such instance
@@ -112,16 +93,13 @@ class FuncLookup {
         std::shared_ptr<const First> first;
         const char* why = "";
     };
-    // The instances that a creation-order check looks at, against the
-    // instance of the level
+    // Which instances a creation-order check looks at, against the one of
+    // the level
     enum class When : std::uint8_t {
         Before, // those that HSPICE creates before it
-        // All of them; asked when none before it qualifies, so the one
-        // found comes after it
-        After,
+        After,  // all; asked when none before qualifies
     };
-    // A `.param` function and the level that defines it; `func` is null
-    // for "none"
+    // `func` is null for "none"
     struct Near {
         std::size_t level = 0;
         const FuncDef* func = nullptr;
@@ -160,7 +138,7 @@ class FuncLookup {
     ListIndex& index_;
     Budget& budget_;
     std::unordered_map<FoundKey, Lookup, KeyHash> found_;
-    std::vector<std::string> notes_; // the caveats and reasons of the lookups, by id
+    std::vector<std::string> notes_; // by id
     std::unordered_map<StickyKey, Sticky, KeyHash> sticky_;
     Reached reached_;
 };

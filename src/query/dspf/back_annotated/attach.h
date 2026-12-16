@@ -1,7 +1,5 @@
-// The DSPF files of `.option sim_dspf` at the load (`attach_sim_dspf`):
-// the names of the blocks of each file matched to the nets of its scope
-// (names.h for the names below the scope, terminal.h for the pins of its
-// `*|I` records), then its blocks read.
+// The DSPF files of `.option sim_dspf`, read at the load: block names
+// matched to the nets of the scope (names.h, terminal.h), then the blocks.
 #pragma once
 
 #include <vector>
@@ -10,9 +8,8 @@
 
 namespace spice::query::dspf {
 
-// Reads the files of the `.option sim_dspf` items of the first run into
-// `db.sim_dspf`, and adds their diagnostics to `diags`. It runs after the
-// analysis of the hierarchy: an instance scope is a walked path.
+// Into `db.sim_dspf`, for the first run. Runs after the hierarchy
+// analysis: an instance scope is a walked path.
 void attach_sim_dspf(Database& db, std::vector<Diag>& diags);
 
 } // namespace spice::query::dspf

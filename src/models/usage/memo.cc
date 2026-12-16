@@ -6,16 +6,12 @@ namespace spice {
 
 namespace {
 
-// How many instances of a definition are read before judging how often
-// they repeat
+// After kTrial misses, a definition found less than once per kFoundOneIn
+// misses is no longer kept.
 constexpr std::uint64_t kTrial = 4096;
-
-// A definition whose instances are found in the memo less than once for
-// this many missing ones, after kTrial missing, is not kept any more
 constexpr std::uint64_t kFoundOneIn = 16;
 
-// How many entries the memo holds at most: it is emptied then, misses
-// more, and counts the same
+// Past this the memo is emptied: it misses more and counts the same.
 constexpr std::size_t kMaxEntries = std::size_t{1} << 22;
 
 } // namespace

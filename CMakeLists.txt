@@ -18,34 +18,31 @@ target_include_directories(spice PUBLIC include PRIVATE src)
 target_link_libraries(spice PUBLIC Threads::Threads)
 target_compile_options(spice PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
 
-# The tools, and the tests: `ctest --test-dir build` (see README.md).
+# The tools
 set(SPICE_TOOLS spice_dump spice_bench spice_eval spice_models spice_elab spice_query)
-set(SPICE_TESTS unit_tests eval_tests elab_tests query_tests expr_tests rcl_tests lower_tests hier_tests
-    params_tests paths_tests resolve_tests selector_tests nets_tests dspf_tests included_tests
-    c_api_tests editor_tests usage_tests)
-enable_testing()
 foreach(tool ${SPICE_TOOLS})
   add_executable(${tool} tools/${tool}.cc)
+  target_link_libraries(${tool} PRIVATE spice)
+  target_include_directories(${tool} PRIVATE src)
+  target_compile_options(${tool} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()
-foreach(test ${SPICE_TESTS})
-  add_executable(${test} tests/${test}.cc)
-  add_test(NAME ${test} COMMAND ${test})
-endforeach()
-foreach(program ${SPICE_TOOLS} ${SPICE_TESTS})
-  target_link_libraries(${program} PRIVATE spice)
-  target_compile_options(${program} PRIVATE -Wall -Wextra -Wpedantic)
-endforeach()
-# These also use headers of src/; the others use the public API alone.
-foreach(program spice_eval spice_models spice_elab spice_query unit_tests eval_tests query_tests expr_tests
-        rcl_tests lower_tests hier_tests params_tests paths_tests resolve_tests selector_tests nets_tests
-        dspf_tests included_tests)
-  target_include_directories(${program} PRIVATE src)
-endforeach()
-# These read decks of the repository (tests/decks/, query/tests/,
-# golden/cases/).
-foreach(test lower_tests paths_tests resolve_tests)
-  target_compile_definitions(${test} PRIVATE SPICE_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-endforeach()
+
+# The tests: `ctest --test-dir build`, or `build/spice_tests` for the C++
+# tests alone (GoogleTest, vendored in third_party/).
+enable_testing()
+set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
+set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+add_subdirectory(third_party/googletest EXCLUDE_FROM_ALL)
+include(GoogleTest)
+
+file(GLOB SPICE_TEST_SOURCES CONFIGURE_DEPENDS tests/*_test.cc)
+add_executable(spice_tests ${SPICE_TEST_SOURCES})
+target_link_libraries(spice_tests PRIVATE spice GTest::gtest_main)
+target_include_directories(spice_tests PRIVATE src)
+target_compile_options(spice_tests PRIVATE -Wall -Wextra -Wpedantic)
+# The decks of the repository that the tests read
+target_compile_definitions(spice_tests PRIVATE SPICE_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+gtest_discover_tests(spice_tests)
 
 # The tests that run the tools of this build (tests/repo.py finds them by
 # these variables).

@@ -1,7 +1,5 @@
-// The walk into included files: which files are being read (an include
-// cycle), the limits of includes, the first visit of a file (its
-// diagnostics are reported once), and each read of a file with the include
-// line that made it, which names the lines of a statement read twice.
+// The walk into included files: include cycles, include limits, and each
+// read of a file with its include line (to name a statement read twice).
 #include <algorithm>
 
 #include "query/lower/lowering.h"
@@ -13,7 +11,6 @@ namespace {
 
 using std::string;
 
-// A file in a diagnostic: its path, and the section of a `.lib` section.
 string shown_file(const SourceFile& file) {
     if (file.section.empty()) return file.path;
     return file.path + " (section " + file.section + ")";
@@ -21,15 +18,13 @@ string shown_file(const SourceFile& file) {
 
 } // namespace
 
-// Follows the include line `line` into the definition of `at`.
 void Lowering::include(const Include& line, const Place& at) {
     const IncludeResult& result = deck_.includes[line.request];
     if (!result.ok()) {
         if (at.report) include_error(result, at);
         return;
     }
-    // The parser reads a file once, so it does not see an include cycle:
-    // this walk, in the order of the deck, finds it and does not follow it.
+    // The parser reads a file once, so only this walk sees an include cycle
     if (std::find(reading_.begin(), reading_.end(), result.file) != reading_.end()) {
         if (at.report) include_cycle(result.file, line, at);
         return;
@@ -44,7 +39,6 @@ void Lowering::include(const Include& line, const Place& at) {
     }
 }
 
-// Lowers the included file `file` into the definition of `at`.
 void Lowering::read_included(std::uint32_t file, const Include& line, const Place& at) {
     bool first_visit = !visited_[file];
     visited_[file] = true;
@@ -59,8 +53,7 @@ void Lowering::read_included(std::uint32_t file, const Include& line, const Plac
     site_ = outer;
 }
 
-// Reports that the file of `at` includes the file `again`, which is being
-// lowered (it includes the file of `at`, directly or not).
+// `again` is being read: it includes the file of `at`, directly or not
 void Lowering::include_cycle(std::uint32_t again, const Include& line, const Place& at) {
     auto from = std::find(reading_.begin(), reading_.end(), again);
     string chain;
@@ -74,15 +67,12 @@ void Lowering::include_cycle(std::uint32_t again, const Include& line, const Pla
            loc(at, line.pos.line));
 }
 
-// Each read has a chain of include lines from the top file. Only the lines
-// where the two chains differ are named (`a.sp` included twice from
-// `main.sp`, and `sub.sp` from `a.sp`: "through the include line at
-// main.sp:2 and again through the include line at main.sp:3"), so no line
-// is named twice.
+// Names only the include lines where the two chains of reads from the top
+// file differ, so no line is named twice.
 std::string Lowering::read_twice(LocIdx a, LocIdx b, std::uint32_t a_site,
                                  std::uint32_t b_site) const {
     if (!(a == b)) return {};
-    // the reads of a read's chain, from the top file in
+    // from the top file in
     auto reads = [&](std::uint32_t site) {
         std::vector<std::uint32_t> sites;
         for (; site != kTopFile; site = sites_[site].outer) sites.push_back(site);
@@ -91,8 +81,8 @@ std::string Lowering::read_twice(LocIdx a, LocIdx b, std::uint32_t a_site,
     };
     std::vector<std::uint32_t> a_reads = reads(a_site);
     std::vector<std::uint32_t> b_reads = reads(b_site);
-    // where the chains part (neither starts with the other: a file that
-    // includes itself is an include cycle, which is not followed)
+    // where the chains part (one cannot start with the other: that would be
+    // an include cycle, which is not followed)
     std::size_t parts = 0;
     while (parts < a_reads.size() && parts < b_reads.size() && a_reads[parts] == b_reads[parts]) {
         ++parts;
@@ -113,8 +103,7 @@ std::string Lowering::read_twice(LocIdx a, LocIdx b, std::uint32_t a_site,
                 only.push_back(loc_text(line));
             }
         }
-        // (not expected: two reads part at two include lines of one read
-        // of a file)
+        // (not expected: two reads that part at two lines of one file read)
         if (only.empty()) only.push_back(loc_text(own[0]));
         string last = std::move(only.back());
         only.pop_back();

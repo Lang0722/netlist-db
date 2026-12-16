@@ -17,14 +17,12 @@ bool holds_ignore_case(string_view text, string_view words) {
     return false;
 }
 
-// Whether the ASCII byte `c` is white space
 bool is_ascii_space(unsigned char c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
 
-// Whether the byte `c` is an ASCII character after the space: a letter, a
-// digit or a mark
+// An ASCII letter, digit or mark
 bool is_plain_ascii(unsigned char c) { return c > ' ' && c < 0x80; }
 
-// The length of the white space character at `at` in `text`, else 0
+// Of the white space character at `at`, else 0
 std::size_t space_len(string_view text, std::size_t at) {
     const unsigned char c = static_cast<unsigned char>(text[at]);
     if (c < 0x80) return is_ascii_space(c) ? 1 : 0;
@@ -32,13 +30,11 @@ std::size_t space_len(string_view text, std::size_t at) {
     return is_whitespace(ch.code) ? ch.len : 0;
 }
 
-// The length of the character at `at` in `text`
 std::size_t char_len(string_view text, std::size_t at) {
     return static_cast<unsigned char>(text[at]) < 0x80 ? 1 : first_char(text.substr(at)).len;
 }
 
-// Sets `field` to the next field of a record, and moves `text` after it:
-// the fields are split at white space and `)`.
+// Fields are split at white space and `)`; moves `text` after the field.
 bool next_field(string_view& text, string_view& field) {
     std::size_t at = 0;
     while (at < text.size()) {
@@ -55,16 +51,14 @@ bool next_field(string_view& text, string_view& field) {
     return !field.empty();
 }
 
-// The fields of a `*|P`, `*|I` or `*|S` record: the text after its
-// keyword, without the white space and the `(` at its start
+// After the keyword, without the leading white space and `(`
 string_view record_fields(string_view rest) {
     rest = trim_start(rest);
     while (!rest.empty() && rest.front() == '(') rest.remove_prefix(1);
     return rest;
 }
 
-// The text before an inline `$` comment (a `$` at the start or after a
-// space)
+// Before an inline `$` comment (a `$` at the start or after a space)
 string_view before_comment(string_view line) {
     auto is_space_before = [](char c) {
         return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\r';
@@ -86,7 +80,7 @@ bool next_word(string_view& text, string_view& word) {
     }
     std::size_t end = at;
     while (end < text.size()) {
-        // (most characters of a word are plain ASCII, which is never white space)
+        // most characters are plain ASCII, which is never white space
         if (is_plain_ascii(static_cast<unsigned char>(text[end]))) {
             ++end;
         } else if (space_len(text, end) == 0) {
@@ -136,7 +130,7 @@ Record record_of(string_view text) {
     }
     const string_view keyword = text.substr(0, end);
     string_view rest = text.substr(end);
-    // (a header record with no character sets the default one)
+    // a header record with no character sets the default
     auto header_char = [&](Record::Type type, string_view standard) {
         record.type = type;
         const string_view value = trim_start(rest);

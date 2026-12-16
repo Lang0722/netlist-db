@@ -1,3 +1,4 @@
+// The store of the elements that queries read again after the load.
 #include "query/kept.h"
 
 #include <deque>
@@ -14,8 +15,7 @@ namespace spice::query {
 
 namespace {
 
-// A name in a definition: the index of the definition, and the name in
-// lower case
+// (definition index, lower-case name)
 using NameKey = std::pair<std::uint32_t, std::string>;
 
 NameKey name_key(DefId holder, std::string_view name) {
@@ -25,23 +25,16 @@ NameKey name_key(DefId holder, std::string_view name) {
 } // namespace
 
 struct KeptElements::Store {
-    // Held while an element is made: one line is lowered at a time
-    std::mutex making;
-    // By (definition, file and line of the statement): the element
+    std::mutex making; // held while an element is made
+    // (definition, file, line of the statement) -> element
     std::map<std::tuple<std::uint32_t, std::uint32_t, std::uint32_t>, std::uint32_t> by_line;
 
-    // Guards what follows
-    std::mutex mutex;
-    // A deque: an element is never moved
-    std::deque<KeptElement> elements;
-    // By name: the element, so that a name asked again is not looked for
-    // again
+    std::mutex mutex;                 // guards what follows
+    std::deque<KeptElement> elements; // a deque: elements never move
     std::map<NameKey, std::uint32_t> by_name;
-    // By name: a name that named no parasitic line, with the close names
-    // found then
+    // Names that named no parasitic line, with their close names
     std::map<NameKey, std::vector<std::string>> misses;
-    // The names that only kept elements have: the Sym of index
-    // `kKeptTag + k` is `names[k]`
+    // The Sym of index `kKeptTag + k` is `names[k]`
     std::deque<std::string> names;
     std::unordered_map<std::string, std::uint32_t> name_index; // by the name in lower case
 };
@@ -61,7 +54,7 @@ KeptElements::Keep KeptElements::keep(DefId holder, LocIdx at, const Make& make,
         elem = kept->second;
         return Keep::Kept;
     }
-    // (only this function adds elements, under `making`)
+    // Only this function adds elements, under `making`.
     const std::size_t next = store.by_line.size();
     if (next >= kMaxKept) return Keep::Full;
     elem = kKeptTag | static_cast<std::uint32_t>(next);

@@ -1,22 +1,18 @@
 // spice_elab [--list | --nodes | --mosfets] [--subckt NAME] [--max-devices N]
 //            deck.sp [more files...]
 //
-// Expands the hierarchy of a netlist and prints the circuit: how many
-// instances, nodes and devices of each kind it has, then its problems.
+// Expands the hierarchy of a netlist and prints the circuit: its counts of
+// instances, nodes and devices, then its problems.
 //
-//   --list     every device instead, one on a line: its kind, its path,
-//              its nodes, its model, its values and its parameters
-//   --nodes    every node instead: its number and its full name
-//   --mosfets  every MOSFET instead: its path, L, W, NF and its model card
-//              (the columns of `spice_models`, without the model name of
-//              the line)
+//   --list           every device instead: kind, path, nodes, model, values,
+//                    parameters
+//   --nodes          every node instead: its number and full name
+//   --mosfets        every MOSFET instead: path, L, W, NF, model card
+//   --subckt NAME    one instance of NAME with its defaults
+//   --max-devices N  stop past N devices
 //
-// The circuit is the one under the top level; with `--subckt NAME`, one
-// instance of the subckt NAME with its default parameters.
-//
-// The circuit goes to stdout. The diagnostics of the netlist and the
-// times go to stderr. The exit status is 1 when the netlist or the circuit
-// has an error; 2 for a wrong command line.
+// The circuit goes to stdout, diagnostics and times to stderr. Exit status:
+// 1 when the netlist or the circuit has an error; 2 for a wrong command line.
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -53,7 +49,7 @@ std::string node_name(const Circuit& circuit, spice::NodeId node) {
     return node == spice::kNoId ? "-" : circuit.node_name(node);
 }
 
-// ` key=value` for each parameter of `params`
+// ` key=value` for each parameter.
 std::string params_text(const Circuit& circuit, spice::Slice params) {
     std::string text;
     for (const spice::Param* p = circuit.begin(params); p != circuit.end(params); ++p) {
@@ -62,8 +58,6 @@ std::string params_text(const Circuit& circuit, spice::Slice params) {
     return text;
 }
 
-// One device of a list: `kind`, its path, `nodes`, `model`, `values`, then
-// what every device has
 void row(const Circuit& circuit, const spice::Device& device, string_view kind,
          const std::vector<spice::NodeId>& nodes, const std::string& model,
          const std::string& values) {
@@ -166,7 +160,7 @@ void list_devices(const Circuit& circuit) {
     for (const spice::OtherDevice& d : circuit.other_devices) {
         row(circuit, d, std::string(1, d.letter), {}, "-", "");
     }
-    // The model cards in use, with their values
+    // The model cards in use, with their values.
     for (std::size_t k = 0; k < circuit.models.size(); ++k) {
         const spice::ModelCard& card = circuit.models[k];
         print("model\t" + std::string(card.name()) + "#" + std::to_string(k) + "\t" +

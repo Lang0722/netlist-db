@@ -1,5 +1,5 @@
-// The model card that a line names, for the lines other than MOSFETs (a
-// MOSFET has rules of its own: see models/selector.h).
+// The model card that a line other than a MOSFET names (a MOSFET has rules
+// of its own: models/selector.h).
 #pragma once
 
 #include <cstddef>
@@ -14,17 +14,13 @@ namespace spice {
 
 class CardFinder {
   public:
-    // The card named `name`, seen from the end of `path`: the one of the
-    // nearest level that has a card of that name (of any type). `level`
-    // gets the place of that level in the path. Null when no level has
-    // one.
-    //
-    // (This rule is the usual one of a name in a hierarchy. It was not
-    // measured on HSPICE, as the rules of the MOSFET models were.)
+    // The card of the nearest level that has one named `name` (of any type),
+    // seen from the end of `path`; `level` gets the index of that level.
+    // Probed for an R line only (card kit `c_r_dynamic`).
     const Item<Model>* find(const InstancePath& path, std::string_view name, std::size_t& level);
 
   private:
-    // The cards of a level by name in lower case (the last one of a name)
+    // By name in lower case; of a name defined twice, the last.
     using Cards = std::unordered_map<std::string, const Item<Model>*>;
     const Cards& cards_of(const Level& level);
 

@@ -13,12 +13,10 @@ namespace {
 using std::string;
 using std::to_string;
 
-// What HSPICE writes for the block `name` with the parasitics `p` that it
-// does not expand, because a `*|I` record of it names an element that is
-// not there: none of its R and C, and the total capacitance of its
-// `*|NET` line as one capacitor (kit `scripts/hspice_kit/dspf_hier`:
+// A block that HSPICE does not expand gets none of its R and C, only its
+// total capacitance as one capacitor (kit `dspf_hier`:
 // `hier_missing_instance`, `hier_missing_device`, `flat_missing_device`,
-// and `hier_lumpcap_ac` for the capacitor).
+// `hier_lumpcap_ac`).
 void set_not_expanded(Parasitics& p, const string& name) {
     p.r_count = 0;
     p.has_r_sum = true;
@@ -34,8 +32,6 @@ void set_not_expanded(Parasitics& p, const string& name) {
         "as one capacitor"};
 }
 
-// The row of the summary of the file with the blocks `blocks`, which
-// gives parasitics to the definition `def`
 DspfFile summary_row(const Database& db, const DspfBlocks& blocks, DefId def) {
     DspfFile row;
     row.file = blocks.file;
@@ -47,7 +43,6 @@ DspfFile summary_row(const Database& db, const DspfBlocks& blocks, DefId def) {
     return row;
 }
 
-// The scopes of `target`, in a sentence
 string target_text(const Database& db, const Target& target) {
     if (target.kind == Target::Kind::Def) {
         return "every instance of " + ticked(def_name(db, target.def));

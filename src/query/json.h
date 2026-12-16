@@ -1,12 +1,8 @@
-// The answers as JSON: the form in which they leave the engine (the tool
-// `spice_query`, and the bindings).
-//
-// An answer is one JSON object with the fields of its struct in
-// answers.h, under the same names. A list in pages is `{"items": [...],
-// "total": n, "next_cursor": "..."}`, with `null` for the cursor of the
-// last page. An error is `{"error": {"kind": ..., "message": ...,
-// "suggestions": [...]}}`; the error of a name that was not found also
-// has `what` (what was looked for) and `name` (the name asked).
+// The answers as JSON, as they leave the engine (`spice_query`, the bindings).
+// An answer is one object with the fields of its struct in answers.h. A page
+// is `{"items": [...], "total": n, "next_cursor": "..."}` (`null` on the last
+// page). An error is `{"error": {"kind", "message", "suggestions"}}`, plus
+// `what` and `name` for a name not found.
 #pragma once
 
 #include <cstdint>
@@ -18,33 +14,28 @@
 
 namespace spice::query {
 
-// Writes one JSON value, part by part. The commas and colons are added
-// here: a caller names the parts in their order.
+// Writes one JSON value part by part, adding the commas and colons.
 class JsonWriter {
   public:
     void begin_object();
     void end_object();
     void begin_array();
     void end_array();
-    // The key of the next value of the open object
     void key(std::string_view name);
     void string(std::string_view text);
     void number(std::uint64_t value);
-    // A number that is not whole. One that is not finite is `null`: JSON
-    // has no such number.
+    // A non-finite number is `null`: JSON has no such number.
     void real(double value);
     void boolean(bool value);
     void null();
 
-    // The text written so far
     std::string take() { return std::move(text_); }
 
   private:
     void before_value();
 
     std::string text_;
-    // Whether the next value needs a comma before it: a value was written
-    // in the open object or array, and no key since
+    // A value was written in the open object or array, and no key since
     bool needs_comma_ = false;
 };
 
@@ -62,8 +53,7 @@ std::string to_json(const NetInfo& answer);
 std::string to_json(const NetTrace& answer);
 std::string to_json(const QueryError& error);
 std::string to_json(const LoadError& error);
-// The error of the kind `internal`: a bug of the engine, which `what`
-// describes
+// An error of kind `internal`: an engine bug, described by `what`
 std::string internal_error_json(std::string_view what);
 
 } // namespace spice::query
