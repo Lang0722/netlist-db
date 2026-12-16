@@ -11,6 +11,23 @@ namespace {
 
 constexpr std::size_t kMaxBuiltins = 64;
 constexpr std::size_t kFirstSlots = 16;
+// A slot keeps the low half of a hash, which must give the place of its
+// name in the table.
+constexpr std::size_t kMaxSlots = std::size_t{1} << 32;
+
+// Whether a table of `slots` slots has room for `names` names: at most 7/8
+// of the slots are used.
+bool has_room(std::size_t slots, std::size_t names) { return 8 * names <= 7 * slots; }
+
+// The half of `hash` that a slot keeps
+std::uint32_t kept_half(std::uint64_t hash) { return static_cast<std::uint32_t>(hash); }
+
+// The value of the slot of `sym`, a name of hash `hash`, and its two parts
+std::uint64_t slot_value(Sym sym, std::uint64_t hash) {
+    return (std::uint64_t{kept_half(hash)} << 32) | (std::uint64_t{sym.index} + 1);
+}
+Sym sym_in(std::uint64_t slot) { return Sym{static_cast<std::uint32_t>(slot) - 1}; }
+std::uint32_t hash_in(std::uint64_t slot) { return static_cast<std::uint32_t>(slot >> 32); }
 
 __extension__ typedef unsigned __int128 Wide;
 
@@ -68,7 +85,7 @@ Interner::Interner(std::initializer_list<std::string_view> names) {
 
 void Interner::reserve(std::size_t names) {
     ends_.reserve(names);
-    while (slots_.size() < 2 * names) grow();
+    while (!has_room(slots_.size(), names)) grow();
 }
 
 Sym Interner::intern(std::string_view name) {
@@ -91,9 +108,9 @@ Sym Interner::builtin(std::string_view name) {
 
 bool Interner::find(std::string_view name, Sym& sym) const {
     if (slots_.empty()) return false;
-    std::uint32_t slot = slots_[slot_of(name)];
+    std::uint64_t slot = slots_[slot_of(name, hash_ignore_case(name))];
     if (slot == 0) return false;
-    sym.index = slot - 1;
+    sym = sym_in(slot);
     return true;
 }
 
@@ -103,30 +120,40 @@ std::string_view Interner::name(Sym sym) const {
 }
 
 Sym Interner::add(std::string_view name) {
-    if (2 * (ends_.size() + 1) > slots_.size()) grow();
-    std::size_t slot = slot_of(name);
-    if (slots_[slot] != 0) return Sym{slots_[slot] - 1};
+    if (!has_room(slots_.size(), ends_.size() + 1)) grow();
+    std::uint64_t hash = hash_ignore_case(name);
+    std::size_t slot = slot_of(name, hash);
+    if (slots_[slot] != 0) return sym_in(slots_[slot]);
     Sym sym{static_cast<std::uint32_t>(ends_.size())};
     text_.append(name);
     ends_.push_back(static_cast<std::uint32_t>(text_.size()));
-    slots_[slot] = sym.index + 1;
+    slots_[slot] = slot_value(sym, hash);
     return sym;
 }
 
 void Interner::grow() {
-    std::size_t size = slots_.empty() ? kFirstSlots : 2 * slots_.size();
-    slots_.assign(size, 0);
-    for (std::uint32_t index = 0; index < ends_.size(); ++index) {
-        slots_[slot_of(name(Sym{index}))] = index + 1;
+    std::vector<std::uint64_t> old = std::move(slots_);
+    slots_.assign(old.empty() ? kFirstSlots : 2 * old.size(), 0);
+    assert(slots_.size() <= kMaxSlots);
+    for (std::uint64_t slot : old) {
+        if (slot != 0) slots_[empty_slot(hash_in(slot))] = slot;
     }
 }
 
-std::size_t Interner::slot_of(std::string_view name) const {
+std::size_t Interner::slot_of(std::string_view name, std::uint64_t hash) const {
     std::size_t mask = slots_.size() - 1;
-    std::size_t slot = hash_ignore_case(name) & mask;
-    while (slots_[slot] != 0 && !equals_ignore_case(this->name(Sym{slots_[slot] - 1}), name)) {
-        slot = (slot + 1) & mask;
+    std::size_t slot = hash & mask;
+    for (; slots_[slot] != 0; slot = (slot + 1) & mask) {
+        if (hash_in(slots_[slot]) != kept_half(hash)) continue;
+        if (equals_ignore_case(this->name(sym_in(slots_[slot])), name)) break;
     }
+    return slot;
+}
+
+std::size_t Interner::empty_slot(std::uint64_t hash) const {
+    std::size_t mask = slots_.size() - 1;
+    std::size_t slot = hash & mask;
+    while (slots_[slot] != 0) slot = (slot + 1) & mask;
     return slot;
 }
 

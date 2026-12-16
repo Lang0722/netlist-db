@@ -60,19 +60,25 @@ class Interner {
   private:
     Sym add(std::string_view name);
     void grow();
-    // The slot of `name` in `slots_`: the one that holds it, else the
-    // empty one where it goes.
-    std::size_t slot_of(std::string_view name) const;
+    // The slot of `name`, whose hash is `hash`, in `slots_`: the one that
+    // holds it, else the empty one where it goes.
+    std::size_t slot_of(std::string_view name, std::uint64_t hash) const;
+    // The first empty slot for a name of hash `hash`
+    std::size_t empty_slot(std::uint64_t hash) const;
 
     // The names, one after another, each in its first spelling
     std::string text_;
     // The end of each name in `text_`, by Sym. A name starts where the one
     // before it ends.
     std::vector<std::uint32_t> ends_;
-    // An open hash table: a slot holds the index of a Sym plus 1, or 0. A
-    // name is looked for from the slot of its hash on, slot by slot. The
-    // size is a power of 2 and at most half of the slots are used.
-    std::vector<std::uint32_t> slots_;
+    // An open hash table: a slot is 0, or holds the index of a Sym plus 1
+    // in its low half and the low half of the hash of the name in its
+    // high half. A name is looked for from the slot of its hash on, slot
+    // by slot; the text of a name is read only when the hashes agree. The
+    // table grows without reading the names again. The size is a power of
+    // 2 and at most 7/8 of the slots are used: a small table matters more
+    // than short searches, which compare one number for each slot.
+    std::vector<std::uint64_t> slots_;
     // The built-in names that the deck did not spell yet: bit `k` for the
     // Sym of index `k`.
     std::uint64_t unspelled_ = 0;

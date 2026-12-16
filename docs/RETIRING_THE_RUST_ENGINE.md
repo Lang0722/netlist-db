@@ -329,6 +329,16 @@ Progress of part 2.2:
   as fast or faster (16 levels of pairs: 0.174 s and 64 MB, Rust 0.222 s
   and 79 MB; a chain of 12,000 levels: 0.163 s and 97 MB, Rust 0.209 s
   and 117 MB).
+- [x] The load of a flat deck (100,000 resistors at the top level) took
+  0.111 s, the Rust one 0.085 s. The table of names now keeps half of
+  the hash of a name in its slot, so that it compares no text on a
+  collision and grows without reading the names again, and a number
+  with no letters after it looks for no scale factor: 0.087 s and 45 MB
+  (Rust: 0.081 s and 40 MB). What is left is the growth of the lists:
+  a `std::vector` that grows copies its items to new memory, a Rust
+  `Vec` grows in place, so the C++ load touches 6,000 more pages of
+  memory on this deck. On the decks with a hierarchy the C++ load is
+  the faster one (the 16 levels of pairs: 0.16 s, Rust 0.22 s).
 - [ ] The elements of a DSPF block on a path wait for part 2.6. The
   scope of an instance and the scopes of a path with `top=` come with
   their first reader, `resolve_param` (part 2.3).

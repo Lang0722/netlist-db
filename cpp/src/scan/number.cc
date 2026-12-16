@@ -58,6 +58,7 @@ constexpr Scale kScales[] = {
 
 // The scale factor or unit at the start of `letters`.
 const Scale& scale_at(string_view letters) {
+    if (letters.empty()) return kNoScale; // most numbers of a netlist
     for (const Scale& scale : kScales) {
         if (starts_with_ignore_case(letters, scale.name)) return scale;
     }

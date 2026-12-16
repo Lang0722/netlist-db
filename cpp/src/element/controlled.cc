@@ -190,11 +190,11 @@ bool read_control(Cursor& c, ControlledSource& source) {
 } // namespace
 
 bool is_unsupported_controlled_form(const Cursor& c, string_view& keyword, Pos& pos) {
+    char letter = ascii_lower(c.peek());
+    if (letter != 'e' && letter != 'f' && letter != 'g' && letter != 'h') return false;
     Cursor at = c;
     Span word;
     if (!read_name(at, word)) return false;
-    char letter = ascii_lower(c.peek());
-    if (letter != 'e' && letter != 'f' && letter != 'g' && letter != 'h') return false;
     // the two nodes and the optional keyword
     for (int node = 0; node < 2; ++node) {
         if (!read_after_sep(at, [&](Cursor& n) { return read_name(n, word); })) return false;
