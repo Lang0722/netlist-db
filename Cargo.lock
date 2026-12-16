@@ -139,10 +139,8 @@ version = "0.4.10"
 name = "netlist-lsp"
 version = "0.4.10"
 dependencies = [
- "netlist-db",
  "netlist-query",
  "serde_json",
- "tokio",
 ]
 
 [[package]]

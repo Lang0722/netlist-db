@@ -8,7 +8,5 @@ license.workspace = true
 authors.workspace = true
 
 [dependencies]
-netlist-db = { path = ".." }
 netlist-query = { path = "../query" }
 serde_json.workspace = true
-tokio.workspace = true

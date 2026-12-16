@@ -6,12 +6,13 @@ use crate::{
     lines::{LineIndex, Position},
     uri::{self, canonical, normal},
 };
-use netlist_db::{
-    FileId, ParseOptions, Parsed, Span, TitleLine,
-    parser::{SupplyText, canonical_cmd, decode_text, parse_top_multi_with},
+use netlist_query::{
+    SupplyText, decode_text,
+    editor::{Document, Span, canonical_command},
 };
 use std::{
     collections::HashMap,
+    ops::Deref,
     path::{Path, PathBuf},
     sync::{Arc, OnceLock},
     time::{Duration, Instant},
@@ -50,20 +51,38 @@ pub struct DeckFile {
     pub uri: String,
     /// The name of the section, for a `.lib` section
     pub section: Option<String>,
-    pub text: String,
+    pub text: Text,
     lines: OnceLock<LineIndex>,
     joins: OnceLock<Joins>,
 }
 
+/// The text of a file of a deck as the parser read it (its `\` lines
+/// joined). The engine holds it with its parse; this reads it there.
+#[derive(Debug)]
+pub struct Text {
+    document: Arc<Document>,
+    file: usize,
+}
+
+impl Deref for Text {
+    type Target = str;
+
+    fn deref(&self) -> &str {
+        self.document.file(self.file).text()
+    }
+}
+
 /// A document (the root) with the files it includes, as the answers need
-/// them: the texts and the index of their names. The parse tree is not
-/// a part of it (see [`Deck::load`]).
+/// them: the texts and the index of their names. The engine parses it
+/// ([`Document`]) and keeps the texts and its tables, not the parse tree.
 #[derive(Debug)]
 pub struct Deck {
     pub root: PathBuf,
-    /// By the parser's `ParsedId`
+    /// In the order of the deck, as the engine numbers them
     pub files: Vec<DeckFile>,
     pub index: Index,
+    /// The parse of the engine
+    document: Arc<Document>,
     /// How long the parse took
     pub parse_time: Duration,
     /// The count of the changes of the texts when the parse read them
@@ -88,77 +107,55 @@ impl Deck {
     /// `uris` names the open documents: the deck is read under the name
     /// that the editor has for `root`, so the files it includes are named
     /// under the same folder.
-    ///
-    /// The parse tree comes with the deck, for what else is made from it
-    /// ([`crate::parse`]); the deck does not hold it.
-    pub fn load(
-        runtime: &tokio::runtime::Runtime,
-        root: &Path,
-        buffers: &Buffers,
-        uris: &Uris,
-        revision: u64,
-    ) -> (Deck, Parsed) {
+    pub fn load(root: &Path, buffers: &Buffers, uris: &Uris, revision: u64) -> Deck {
         let named = uris
             .get(root)
             .and_then(|uri| uri::to_path(uri))
             .unwrap_or_else(|| root.to_path_buf());
         let started = Instant::now();
-        let options = ParseOptions {
-            title_line: TitleLine::Auto,
-            supply: Some(supply(buffers)),
-            ..ParseOptions::default()
-        };
         let root_text = match buffers.get(root) {
             Some(text) => text.to_string(),
             None => std::fs::read(root)
                 .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
                 .unwrap_or_default(),
         };
-        let tops =
-            std::iter::once(FileId::Include {
-                path: named.clone(),
-            })
-            .chain(defined_sections(&root_text).into_iter().map(|section| {
-                FileId::Section {
-                    path: named.clone(),
-                    section,
-                }
-            }));
-        let (parsed, texts) = runtime.block_on(parse_top_multi_with(tops, &options));
-        let files: Vec<DeckFile> = parsed
-            .inner
-            .iter()
-            .zip(texts.inner)
-            .map(|((id, _), text)| {
-                let path = canonical(id.path());
+        let sections = defined_sections(&root_text);
+        let document = Arc::new(Document::load(&named, &sections, Some(&supply(buffers))));
+        let files: Vec<DeckFile> = (0..document.files())
+            .map(|file| {
+                let read = document.file(file);
+                let path = canonical(&read.path());
                 let uri = match uris.get(&path) {
                     Some(uri) => uri.clone(),
-                    None => uri::from_path(&normal(id.path())),
+                    None => uri::from_path(&normal(&read.path())),
                 };
-                (id, text, path, uri)
-            })
-            .map(|(id, text, path, uri)| DeckFile {
-                path,
-                uri,
-                section: match id {
-                    FileId::Section { section, .. } => Some(section.clone()),
-                    FileId::Include { .. } => None,
-                },
-                text,
-                lines: OnceLock::new(),
-                joins: OnceLock::new(),
+                DeckFile {
+                    path,
+                    uri,
+                    section: read.section(),
+                    text: Text {
+                        document: document.clone(),
+                        file,
+                    },
+                    lines: OnceLock::new(),
+                    joins: OnceLock::new(),
+                }
             })
             .collect();
-        let index = Index::build(&parsed, &files);
-        let deck = Deck {
+        Deck {
             root: root.to_path_buf(),
             files,
-            index,
+            index: Index::new(document.clone()),
+            document,
             parse_time: started.elapsed(),
             revision,
             buffers: buffers.clone(),
-        };
-        (deck, parsed)
+        }
+    }
+
+    /// The parse of the engine: its outline and its diagnostics
+    pub fn document(&self) -> &Document {
+        &self.document
     }
 
     /// The lines of file `file`
@@ -239,7 +236,7 @@ pub fn defined_sections(text: &str) -> Vec<String> {
         };
         let mut words = rest[..rest.find('$').unwrap_or(rest.len())].split_whitespace();
         let command = words.next().unwrap_or_default().to_ascii_lowercase();
-        if canonical_cmd(&command) != "lib" {
+        if canonical_command(&command) != "lib" {
             continue;
         }
         if let (Some(name), None) = (words.next(), words.next())

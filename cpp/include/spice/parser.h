@@ -86,7 +86,17 @@ struct ParseOptions {
     SupplyText supply;
 };
 
+// A top file of a parse: a whole file, or one `.lib` section of a library
+// file that is read for itself (an editor shows what each section of a
+// library holds). A section has no title line.
+struct TopFile {
+    std::string path;
+    std::string section; // empty: the whole file
+};
+
 // Parses the top files `paths` and the files that they include.
 Deck parse_deck(const std::vector<std::string>& paths, const ParseOptions& options = {});
+// The same, for top files that can be `.lib` sections.
+Deck parse_deck(const std::vector<TopFile>& tops, const ParseOptions& options = {});
 
 } // namespace spice

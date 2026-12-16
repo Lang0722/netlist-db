@@ -9,9 +9,10 @@ The Rust engine is being replaced by the C++ code of `cpp/`:
 [RETIRING_THE_RUST_ENGINE.md](RETIRING_THE_RUST_ENGINE.md) is the plan and
 its progress. The query engine is already the C++ one (`cpp/src/query/`;
 `cpp/README.md` is its map), and `netlist-query` is the binding over it.
-The Rust parser, evaluator and model selector described here (`netlist-db`,
-`netlist-expr`) still serve the index of the language server and the
-examples.
+The language server reads the tables that the C++ parser makes of a
+document (`cpp/src/editor/`). The Rust parser, evaluator and model selector
+described here (`netlist-db`, `netlist-expr`) still serve the examples and
+the comparisons of the C++ engine with them.
 
 ## The crates
 
@@ -20,8 +21,8 @@ examples.
 | `netlist-expr` | `expr/` | HSPICE number literals and expressions: a parser and an evaluator. Knows nothing about netlists. No dependencies. | — |
 | `netlist-macros` | `macros/` | The `Builder` derive (see "Two forms of every statement"). | — |
 | `netlist-db` | `src/` | The parser of HSPICE netlists, the netlist it builds, and the model selector (which `.model` bin each MOSFET uses). | `netlist-expr`, `netlist-macros` |
-| `netlist-query` | `query/` | The queries over a deck for LLM tools: small questions, JSON answers. An answer holds each of its lists whole; a query over the whole deck answers in pages as long as the caller asks. A typed binding over the C++ query engine, which its `build.rs` compiles. | `cpp/`; `netlist-db` for the types of the load options |
-| `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It reads the parse tree itself for the structure, and asks `netlist-query` for every value (it has no evaluator of its own). One loop over events, as in rust-analyzer: an evaluation is loaded on a thread, and a request that needs it is answered when it arrives. JSON-RPC on standard input and output, written on `serde_json`. `netlist-lsp split` writes a copy of a long file in parts that an editor takes. | `netlist-db`, `netlist-query` |
+| `netlist-query` | `query/` | The queries over a deck for LLM tools: small questions, JSON answers. An answer holds each of its lists whole; a query over the whole deck answers in pages as long as the caller asks. A typed binding over the C++ query engine, which its `build.rs` compiles. Its module `editor` is the binding of the tables of a document for the language server. | `cpp/`; `netlist-db` for the types of the load options |
+| `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It has no parser and no evaluator of its own: the engine parses a document and keeps flat tables of it (the levels, the definitions, what each word was read as, the outline, the diagnostics), which the server reads in place through `netlist_query::editor`, and `netlist-query` computes every value. The rules of an editor (what the word at a place names, where it is defined, what uses it) are the server's. One loop over events, as in rust-analyzer: an evaluation is loaded on a thread, and a request that needs it is answered when it arrives. JSON-RPC on standard input and output, written on `serde_json`. `netlist-lsp split` writes a copy of a long file in parts that an editor takes. | `netlist-query` |
 | `pybind` | `pybind/` | The Python module `netlist_db`: every query of `netlist-query`, answers as JSON. | `netlist-query` |
 | `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. It alone shortens a long answer for a model, and gives the rest through its tool `more`. | `pybind` |
 
@@ -33,23 +34,24 @@ module doc of `src/eval.rs` says why).
 ## From a file to an answer
 
 ```text
-            deck.sp, included files, .lib sections
-                 │                                   │
-        netlist_db::parser (Rust)             cpp/: the parser (C++)
-                 │                                   │
-        netlist_db::parse_tree                the parse tree
-          │               │                          │
-   Files::build      netlist-lsp              cpp/src/query: lower → model
-          │          (the index of a file)           │
-   AST<'s>                                    hier (bindings, copies, diagnostics)
-          │                                          │
-   eval (parameters) ── models                the queries  →  JSON
-          │                                          │
-   model_select (example, CLI)                query.h (the C header)
-                                                     │
-                                              netlist-query (typed answers)
-                                               │            │
-                                        netlist-lsp      pybind  →  mcp_server
+                deck.sp, included files, .lib sections
+          │                                    │
+ netlist_db::parser (Rust)             cpp/: the parser (C++)
+          │                                    │
+ netlist_db::parse_tree                  the parse tree
+          │                              │                    │
+   Files::build              cpp/src/query: lower → model   cpp/src/editor
+          │                              │                 (the tables of
+       AST<'s>               hier (bindings, copies,         a document)
+          │                        diagnostics)               │
+ eval (parameters) ── models             │                 editor.h
+          │                   the queries  →  JSON            │
+ model_select (example, CLI)             │                    │
+                              query.h (the C header)          │
+                                         │                    │
+                              netlist-query (typed answers; `editor`)
+                                   │                 │
+                           pybind → mcp_server   netlist-lsp
 ```
 
 Two engines read a deck today:
@@ -59,8 +61,7 @@ Two engines read a deck today:
   includes, opens `.subckt` bodies and `.if` blocks, and makes one
   `AST<'s>` that borrows its texts from the file texts. The model selector
   (`src/models/`) and its parameter evaluator (`src/eval/`) work on that
-  `AST`, and expand the hierarchy as they walk it. The language server
-  reads the parse tree for its index.
+  `AST`, and expand the hierarchy as they walk it.
 - **The query engine** is C++ (`cpp/src/query/`). It lowers the parse tree
   of the C++ parser into an owned model with interned names, because a
   query session must outlive the parse and stay small: memory follows the
@@ -75,12 +76,16 @@ Two engines read a deck today:
   the engine writes; `reply.rs` reads it into the answer types of `api.rs`;
   `lib.rs` is the typed `Netlist`. The Python module hands the JSON on as
   it is.
+- **A document of the editor** (`cpp/src/editor/`, `query/src/editor.rs`)
+  is one parse of a file with what it includes, kept as flat tables; the
+  tree is dropped in the engine. The language server reads the tables in
+  place: nothing is copied or written as JSON on an edit.
 
 ### Two forms of every statement
 
 The parser never copies text: a parsed statement holds `Span`s (offsets into
 its file). Each statement type therefore exists twice: `XBuilder` (texts are
-`Span`s, what the parser makes and the language server reads) and `X<'s>` (texts
+`Span`s, what the parser makes) and `X<'s>` (texts
 are `&str`, what `Files::build` makes). The second is generated from the
 first by `#[derive(Builder)]` (`macros/`), so a built type has no definition
 in the source: read its `XBuilder`. The trait is in `src/builder.rs`.

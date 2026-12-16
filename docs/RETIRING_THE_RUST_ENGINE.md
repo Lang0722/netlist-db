@@ -12,9 +12,9 @@ step.** A step that cannot show that does not land.
 
 | Part | Language | What it does |
 | --- | --- | --- |
-| `cpp/` | C++ | The engine: parser, netlist, parameters, models, hierarchy, the queries (with DSPF), the index of a file for the editor, the flat circuit. One C header for the other languages. |
+| `cpp/` | C++ | The engine: parser, netlist, parameters, models, hierarchy, the queries (with DSPF), the tables of a document for the editor, the flat circuit. Two C headers for the other languages: the queries, and the tables of the editor. |
 | `query/` (`netlist-query`) | Rust | The binding: the same typed API as today (`Netlist::load`, the twelve queries), each call answered by the engine. |
-| `lsp/` (`netlist-lsp`) | Rust | The language server: the protocol, the open documents, the texts of hovers and hints. Asks the binding for everything about a deck. |
+| `lsp/` (`netlist-lsp`) | Rust | The language server: the protocol, the open documents, the rules of an editor (what a word names, where it is defined, what uses it), the texts of hovers and hints. Reads the engine's tables of a document, and asks the binding for every value. |
 | `pybind/`, `mcp_server/` | Rust, Python | As today, on the binding. |
 
 Removed at the end: `src/` (the Rust parser, `eval`, `models`), `expr/`,
@@ -102,6 +102,11 @@ Why this shape:
 - **The parse tree does not cross.** A boundary that carried the tree
   would be as large as the tree (dozens of types). Each reader of the tree
   moves to the engine side instead.
+- **One answer is not JSON: the tables of a document for the editor**
+  (`cpp/include/spice/editor.h`, step 4). A language server reads a parse
+  at every key press, and a deck has a table row for nearly every word:
+  the engine keeps the rows as flat arrays of numbers, and the server
+  reads them in place, with no copy and no text to parse.
 - **No new dependency.** The binding compiles `cpp/src` with the `cc`
   crate (vendored) from its `build.rs`; `cmake` stays the build for C++
   work. Both take every `.cc` file under `cpp/src`, so there is no second
@@ -552,19 +557,110 @@ which the parser uses); a build on Windows.
 
 ### Step 4. The language server asks the engine
 
-The server reads the Rust parse tree today to build its index. The index
-moves to the engine, and the server asks by position: the symbols of a
-file, the definition and the references of the name at a place, the pins
-of a line, the folds, the diagnostics. The answers are small, so the
-boundary stays small. The other way, sending the parse tree to Rust,
-would carry every instance of a file across the boundary on every edit.
+The server read the Rust parse tree to build its index, its outline and
+its diagnostics. Each of these readers of the tree moves to the engine,
+which keeps what they made as flat tables; the server reads the tables.
 
-Stays in Rust: the protocol, the documents, cancellation, the texts of
-hovers and inlay hints, the `split` command.
+Stays in Rust: the protocol, the documents, cancellation, the rules of an
+editor (what the word at a place names, where it is defined, what uses
+it, the nets and the calls), the texts of hovers and inlay hints, the
+`split` command.
 
 Gate: `lsp/tests/session.rs` (30 end-to-end tests) passes unedited; the
 time from an edit to the diagnostics on the 30 MB deck is not longer than
 before.
+
+The plan first said that the server would ask the engine by position
+(the definition of the name at a place, its references, ...), so that
+the rules of an editor moved to C++ too. That was not done, for three
+reasons. The rules are the front end that the Rust side is kept for.
+They are 3,000 lines with 30 end-to-end tests that pass as they are, and
+a rewrite would have to show again that no answer changed. And the
+reason against the other way, the cost of sending the parse tree to Rust
+on every edit, does not hold for tables that are read in place: nothing
+is sent.
+
+Done:
+
+- [x] The parser takes `.lib` sections as top files (`TopFile` in
+  `spice/parser.h`): an editor shows what each section of a library file
+  holds. A file knows the line where its text starts
+  (`SourceFile::first_line`).
+- [x] The tables (`cpp/src/editor/`, C header
+  `cpp/include/spice/editor.h`, `editor_tests`): `names` (the levels, the
+  definitions, and what each word of a file was read as), `outline`,
+  `faults` (the diagnostics, each with the text that it marks). The tree
+  is dropped when they are made.
+- [x] The binding `netlist_query::editor` reads them in place.
+- [x] The server: `deck.rs` loads a document, `index.rs` gives the
+  tables to the lookups, `symbols.rs` and `diagnostics.rs` give texts to
+  the engine's entries. `resolve.rs`, `calls.rs`, `nets.rs`, `hover.rs`,
+  `inlay.rs` and `fold.rs` are as they were but for the type of a span.
+  The server no longer names `netlist-db` or `tokio` (the Rust parser
+  needed a runtime).
+- [x] The gate. `lsp/tests/` passes unedited (26 unit tests, 30
+  sessions, 3 of `split`). The parse that follows an edit of the 30 MB
+  deck, with its outline and its diagnostics, 5 parses, two runs each:
+  0.27 s to 0.35 s (on the Rust parser: 0.38 s to 0.57 s).
+- [x] Every answer of the old server against the new one. A program
+  (not kept) printed what the modules of the server answer about a deck
+  in a form that does not depend on the numbers of files, levels and
+  definitions: the files, every site, value and include line, what is
+  asked and found at every byte of every file, the pin hints, each
+  definition with its references, its calls and the nets through its
+  ports, the outline and the diagnostics. Three sets of decks:
+
+  | Decks | Same byte for byte | Outline order only | Other |
+  | --- | --- | --- | --- |
+  | the 455 of the repository | 398 | 57 | 0 |
+  | 23,426 texts of the Rust tests (most are wrong on purpose) | 23,331 | 47 | 48 |
+  | 8,000 decks of the repository with lines changed at random | 7,668 | 73 | 259 |
+
+  Every one of the 307 other outputs was read by its kind of difference;
+  all but three are in the list below, and the three are its last entry.
+- [x] A line that is wrong is marked where the Rust parser marked it.
+  The C++ parser reported the place where it gave up, which for some
+  lines was the separator before the word that is missing and not the
+  word. The readers of elements, `.model` and `.data` now say where the
+  word should stand (`read_node`, `read_nodes_params` in
+  `element/shared.h`; `read_model` and `read_data` take the `Failure`).
+  1,433 wrong lines written for this (every kind of element and command,
+  cut after each word and with a wrong character in each place) are
+  marked the same; `editor_tests` keeps one of each case.
+
+What an editor can see of the change:
+
+- The outline of a level: its subckts, as before, then its other
+  entries in the order of the text. The Rust parse tree kept the others
+  by kind (models, parameters, functions, elements) between two include
+  lines, and the outline followed it. Editors sort the outline
+  themselves (VS Code by position, as a default). The entries are the
+  same ones, also where a long outline leaves some out (the 30 MB deck:
+  the same 20,580, in the same order).
+- The diagnostics of a file come in the order of the text (before: in
+  the order in which the parser met them, the commands of a level before
+  its elements). 259 of the 307 outputs differ in nothing else.
+- An include line whose file cannot be read, when the same file is
+  included twice: both lines are reported (decision 4). The Rust server
+  reported one of them, and a jump from the other line led to the file
+  that is not there (7 outputs).
+- A `.lib` section that the file does not have was listed twice by the
+  Rust server, once as a file with no text; it is listed once (33
+  outputs).
+- The line where the text of a `.lib` section starts comes from the
+  parser. The Rust server took it from the first word that it met, which
+  is wrong for a section with no words and for one that starts with an
+  include line (5 outputs; the new line is the right one).
+- A `K` line (coupled inductors) that is wrong and goes on over several
+  lines: the mark is on its first line; the Rust parser marked a word of
+  a later line (3 of the 8,000 changed decks). Left as it is.
+- The files are parsed on the threads of the engine's loader.
+
+Not checked: an editor on the new server by hand (the sessions of
+`lsp/tests/session.rs` speak the protocol as an editor does). On the
+30 MB deck the comparison asked at one byte in 10,007 and about one
+definition in 997 (every answer about every definition takes hours on
+either server), and all of it was the same.
 
 ### Step 5. Delete the Rust engine
 
@@ -600,8 +696,10 @@ Rust tool on top as a front end. It is not part of this plan.
 2. **`src/sim_output`** (readers of `.mt0`, `.mc0`, `.sw0`; 440 lines; no
    user in the repository). It uses the error types of the Rust parser.
    Drop it, or keep it as a small crate of its own.
-3. **The index of the editor in the engine** (step 4), as recommended
-   above, or the parse tree sent to Rust.
+3. **The index of the editor** (step 4). Taken: the engine makes the
+   tables and the Rust server keeps the rules that read them (step 4
+   says why the rules did not move). Moving them to C++ later is
+   possible behind the same tests.
 4. **The two include differences** (a missing file included twice; a file
    under two spellings): the plan keeps the C++ behaviour, which does not
    depend on thread timing. The Rust tests that pin the other behaviour,
@@ -615,5 +713,5 @@ Rust tool on top as a front end. It is not part of this plan.
   table is not met: the load of a flat deck of 100,000 resistors (see
   part 2.2).
 - [x] Step 3. `netlist-query` becomes the binding
-- [ ] Step 4. The language server asks the engine
+- [x] Step 4. The language server asks the engine
 - [ ] Step 5. Delete the Rust engine

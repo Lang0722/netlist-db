@@ -91,7 +91,7 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
     Span name;
     if (!read_name(c, name)) return failure.syntax(c);
     // Element names start with a letter: anything else is not an element.
-    if (!is_ascii_letter(line.peek())) return failure.syntax(line);
+    if (!is_ascii_letter(line.peek())) return failure.set(messages::syntax());
 
     char letter = ascii_lower(line.peek());
     switch (letter) {
@@ -175,7 +175,7 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
         OtherElement other;
         other.name = name;
         other.letter = letter;
-        if (!read_ports_params(c, other.nodes, other.params)) return failure.syntax(c);
+        if (!read_nodes_params(c, other.nodes, other.params, failure)) return false;
         return finish(line, c, scope, RecordKind::OtherElement, scope.other_elements, other,
                       failure);
     }

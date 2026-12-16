@@ -9,7 +9,7 @@ use crate::{
     index::{DefKind, SiteKind},
     resolve::{Asked, asked, find},
 };
-use netlist_db::Span;
+use netlist_query::editor::Span;
 use std::collections::HashMap;
 
 /// The most cells that one answer lists; the rest are counted in a last
@@ -106,7 +106,6 @@ pub fn item(deck: &Deck, cell: Cell) -> Item {
         }
         Cell::TopLevel { file } => {
             let f = &deck.files[file];
-            let line = deck.index.base_line(file) + 1;
             let name = f.path.file_name().unwrap_or_default().to_string_lossy();
             Item {
                 cell: Some(cell),
@@ -116,8 +115,8 @@ pub fn item(deck: &Deck, cell: Cell) -> Item {
                 },
                 detail: "top level".to_owned(),
                 file,
-                range: Span::new(0, f.text.len(), line),
-                selection: Span::new(0, 0, line),
+                range: Span::new(0, f.text.len()),
+                selection: Span::new(0, 0),
             }
         }
     }

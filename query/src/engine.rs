@@ -22,7 +22,7 @@ use std::{
 pub type Reply = Result<String, String>;
 
 /// The declarations of `cpp/include/spice/query.h`.
-mod ffi {
+pub(crate) mod ffi {
     use std::ffi::{c_char, c_int, c_void};
 
     /// `spice_str`: a text of the caller; a null `text` is an argument
@@ -151,7 +151,7 @@ mod ffi {
 }
 
 /// `text` as an argument of the engine, which reads it during the call.
-fn arg(text: &str) -> ffi::Str {
+pub(crate) fn arg(text: &str) -> ffi::Str {
     bytes_arg(text.as_bytes())
 }
 
@@ -163,7 +163,7 @@ fn bytes_arg(bytes: &[u8]) -> ffi::Str {
 }
 
 /// `path` as an argument: its bytes as the operating system has them.
-fn path_arg(path: &Path) -> ffi::Str {
+pub(crate) fn path_arg(path: &Path) -> ffi::Str {
     bytes_arg(path.as_os_str().as_encoded_bytes())
 }
 
@@ -207,7 +207,7 @@ fn no_memory() -> String {
 }
 
 /// The path that the engine writes as `path`.
-fn path_of(path: ffi::Str) -> PathBuf {
+pub(crate) fn path_of(path: ffi::Str) -> PathBuf {
     // SAFETY: the engine gives `size` bytes at `text` for the call.
     let bytes = unsafe { std::slice::from_raw_parts(path.text.cast::<u8>(), path.size) };
     #[cfg(unix)]
@@ -222,12 +222,12 @@ fn path_of(path: ffi::Str) -> PathBuf {
 }
 
 /// `spice_supply` over a [`SupplyText`], which `context` points to.
-unsafe extern "C" fn supply(
+pub(crate) unsafe extern "C" fn supply(
     context: *mut c_void,
     path: ffi::Str,
     supplied: *mut ffi::Supplied,
 ) -> bool {
-    // SAFETY: `Deck::load` gives its `SupplyText` as the context, and it
+    // SAFETY: a load gives its `SupplyText` as the context, and it
     // outlives the load.
     let texts = unsafe { &*context.cast::<SupplyText>() };
     let path = path_of(path);

@@ -186,7 +186,7 @@ print: 106.25µs
 
 ## Language server (VS Code)
 
-`lsp/` is a language server on the same parser, and `editors/vscode/` the
+`lsp/` is a language server on the C++ parser, and `editors/vscode/` the
 VS Code extension that starts it. It makes a raw netlist readable in the
 editor: an outline of the subckts and what they hold, folding of
 `.subckt`, `.if`, `.lib`, `.data` and `.alter` blocks and of statements

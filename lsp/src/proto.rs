@@ -56,7 +56,8 @@ pub fn symbol(deck: &Deck, symbol: &Symbol) -> Value {
         SymbolKind::Instance => 19, // Object
         SymbolKind::Model => 23,    // Struct
     };
-    let span = |span: &netlist_db::Span| range(deck, symbol.file, span.start, span.end());
+    let span =
+        |span: &netlist_query::editor::Span| range(deck, symbol.file, span.start, span.end());
     let children: Vec<Value> = symbol
         .children
         .iter()
@@ -84,7 +85,7 @@ pub fn fold(fold: &Fold) -> Value {
 /// of (the URI of the document of the deck) and what it stands for, so
 /// that a later request about the item finds its cell again.
 pub fn call_item(deck: &Deck, item: &Item) -> Value {
-    let span = |span: &netlist_db::Span| range(deck, item.file, span.start, span.end());
+    let span = |span: &netlist_query::editor::Span| range(deck, item.file, span.start, span.end());
     let (kind, cell) = match item.cell {
         Some(Cell::TopLevel { .. }) => (1, "top"),  // File
         Some(Cell::Subckt { .. }) => (2, "subckt"), // Module

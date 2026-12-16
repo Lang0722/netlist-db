@@ -240,7 +240,7 @@ class RclWords {
 
 bool read_rcl(const Cursor& line, Cursor& c, const RclForm& form, Passive& out,
               Failure& failure) {
-    if (!read_two_nodes(c, out.n1, out.n2)) return failure.syntax(c);
+    if (!read_two_nodes(c, out.n1, out.n2, failure)) return false;
 
     RclItems items;
     TextValue first;

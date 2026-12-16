@@ -16,6 +16,7 @@
 
 #include "element/element.h"
 #include "element/families.h"
+#include "element/shared.h"
 #include "scan/items.h"
 #include "scan/separators.h"
 #include "scan/values.h"
@@ -36,14 +37,6 @@ bool is_unsupported_form(string_view word) {
 }
 bool is_pwl_function(string_view word) {
     return is_one_of(word, {"pwl", "npwl", "ppwl", "and", "nand", "or", "nor"});
-}
-
-// A node name after its separator.
-bool read_node(Cursor& c, Span& node) {
-    Cursor at = c;
-    if (!read_node_sep(at) || !read_name(at, node)) return false;
-    c = at;
-    return true;
 }
 
 // The optional `VCVS`, `VCCS`, ... keyword after the two nodes.
@@ -97,15 +90,16 @@ bool read_coeff(Cursor& c, Value& value) {
 
 // The `n` inputs of a `POLY(n)` or `PWL(n)` form: `n` voltage sources when
 // `by_current` (F, H), else `n` node pairs.
-bool read_inputs(Cursor& c, std::size_t n, bool by_current, ControlledSource& source) {
+bool read_inputs(Cursor& c, std::size_t n, bool by_current, ControlledSource& source,
+                 Failure& failure) {
     for (std::size_t k = 0; k < n; ++k) {
         Span first, second;
-        if (!read_node(c, first)) return false;
+        if (!read_node(c, first, failure)) return false;
         if (by_current) {
             source.ctrl_sources.push_back(first);
             continue;
         }
-        if (!read_node(c, second)) return false;
+        if (!read_node(c, second, failure)) return false;
         source.ctrl_nodes.emplace_back(first, second);
     }
     return true;
@@ -113,8 +107,11 @@ bool read_inputs(Cursor& c, std::size_t n, bool by_current, ControlledSource& so
 
 // The points of a piecewise-linear source, written `x1,y1 x2,y2`,
 // `(x1,y1) (x2,y2)` or `x1 y1 x2 y2`, with its parameters (`DELTA=`,
-// `SMOOTH=`, ...) among them.
-bool read_pwl_points(Cursor& c, ControlledPwl& pwl, std::vector<KeyValue>& params) {
+// `SMOOTH=`, ...) among them. The points fail as a whole: with no point,
+// or with half a point.
+bool read_pwl_points(Cursor& c, ControlledPwl& pwl, std::vector<KeyValue>& params,
+                     Failure& failure) {
+    const Cursor start = c;
     std::vector<Value> coords;
     for (;;) {
         Cursor at = c;
@@ -131,7 +128,7 @@ bool read_pwl_points(Cursor& c, ControlledPwl& pwl, std::vector<KeyValue>& param
         c = at;
     }
     read_trailing_delims(c); // optional
-    if (coords.empty() || coords.size() % 2 != 0) return false;
+    if (coords.empty() || coords.size() % 2 != 0) return failure.syntax(start);
     for (std::size_t k = 0; k < coords.size(); k += 2) {
         pwl.points.emplace_back(coords[k], coords[k + 1]);
     }
@@ -140,17 +137,17 @@ bool read_pwl_points(Cursor& c, ControlledPwl& pwl, std::vector<KeyValue>& param
 
 // The linear form: one voltage source (F, H) or one node pair (E, G), and
 // the gain.
-bool read_linear(Cursor& c, bool by_current, ControlledSource& source) {
-    if (!read_inputs(c, 1, by_current, source)) return false;
+bool read_linear(Cursor& c, bool by_current, ControlledSource& source, Failure& failure) {
+    if (!read_inputs(c, 1, by_current, source, failure)) return false;
     Value gain;
-    if (!read_node_sep(c) || !read_value(c, gain)) return false;
+    if (!read_node_sep(c) || !read_value(c, gain)) return failure.syntax(c);
     source.coeffs.push_back(gain);
     return true;
 }
 
 // What controls the source, after its nodes and its keyword: one of the
 // forms at the top of this file.
-bool read_control(Cursor& c, ControlledSource& source) {
+bool read_control(Cursor& c, ControlledSource& source, Failure& failure) {
     bool by_current = source.kind == 'F' || source.kind == 'H';
     Span function;
     std::size_t n = 0;
@@ -160,7 +157,7 @@ bool read_control(Cursor& c, ControlledSource& source) {
         })) {
         source.has_poly = true;
         source.poly = n;
-        if (!read_inputs(c, n, by_current, source)) return false;
+        if (!read_inputs(c, n, by_current, source, failure)) return false;
         Value coeff;
         while (read_after_sep(c, [&](Cursor& at) { return read_coeff(at, coeff); })) {
             source.coeffs.push_back(coeff);
@@ -171,11 +168,11 @@ bool read_control(Cursor& c, ControlledSource& source) {
     if (read_after_sep(c, [&](Cursor& at) {
             return read_counted_function(at, is_pwl_function, function, n);
         })) {
-        if (!read_inputs(c, n, by_current, source)) return false;
+        if (!read_inputs(c, n, by_current, source, failure)) return false;
         source.pwl = std::make_unique<ControlledPwl>();
         source.pwl->function = function;
         source.pwl->dimensions = n;
-        return read_pwl_points(c, *source.pwl, source.params);
+        return read_pwl_points(c, *source.pwl, source.params, failure);
     }
 
     // Behavioral (`VOL='...'`, `CUR='...'`): the parameters are read by
@@ -184,7 +181,7 @@ bool read_control(Cursor& c, ControlledSource& source) {
     KeyValue kv;
     if (read_after_sep(at, [&](Cursor& item) { return read_key_value(item, kv); })) return true;
 
-    return read_linear(c, by_current, source);
+    return read_linear(c, by_current, source, failure);
 }
 
 } // namespace
@@ -206,14 +203,14 @@ bool is_unsupported_controlled_form(const Cursor& c, string_view& keyword, Pos& 
 bool read_controlled_source(const Cursor&, Cursor& c, ControlledSource& source,
                             Failure& failure) {
     // (nodes can be delimited by `(`, `)` and `,`: `E1 o 0 (p,n) 1`)
-    if (!read_node(c, source.n1) || !read_node(c, source.n2)) return failure.syntax(c);
+    if (!read_node(c, source.n1, failure) || !read_node(c, source.n2, failure)) return false;
     read_controlled_keyword(c, source.keyword); // optional
 
     string_view unsupported;
     Pos pos;
     if (unsupported_form_at(c, unsupported, pos)) return failure.syntax(c);
 
-    if (!read_control(c, source)) return failure.syntax(c);
+    if (!read_control(c, source, failure)) return false;
     KeyValue kv;
     while (read_after_sep(c, [&](Cursor& at) { return read_key_value(at, kv); })) {
         source.params.push_back(kv);

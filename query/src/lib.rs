@@ -21,9 +21,12 @@
 //! - `api`: the types of the answers and of the errors;
 //! - [`engine`]: the engine through its C header, with each answer as the
 //!   JSON text that the engine writes;
-//! - `reply`: from that JSON to the types of `api`.
+//! - `reply`: from that JSON to the types of `api`;
+//! - [`editor`]: beside the queries, what an editor needs of a parse (the
+//!   language server reads it).
 
 mod api;
+pub mod editor;
 pub mod engine;
 mod reply;
 

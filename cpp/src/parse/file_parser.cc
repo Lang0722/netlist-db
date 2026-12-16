@@ -359,7 +359,7 @@ bool FileParser::dot_include(Cursor& c) {
 
 bool FileParser::dot_model(const Cursor& start, Cursor& c) {
     Model model;
-    if (!read_model(c, model)) return failure_.syntax(c);
+    if (!read_model(c, model, failure_)) return false;
     if (!end_statement(c)) return false;
     string_view name = text_at(start, model.name);
     if (is_ascii_digit(name.front())) {
@@ -432,7 +432,7 @@ bool FileParser::dot_ends(const Cursor& start, Cursor& c, string_view keyword) {
 
 bool FileParser::dot_data(Cursor& c) {
     Data data;
-    if (!read_data(c, data)) return failure_.syntax(c);
+    if (!read_data(c, data, failure_)) return false;
     if (!end_statement(c)) return false;
     scope_->add(RecordKind::Data, scope_->data, std::move(data));
     return true;

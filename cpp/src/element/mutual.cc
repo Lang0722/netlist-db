@@ -12,6 +12,7 @@
 namespace spice {
 
 bool read_mutual_inductor(const Cursor& line, Cursor& c, MutualInductor& k, Failure& failure) {
+    const Cursor after_name = c;
     auto inductor = [&](Span& name) {
         return read_after_sep(c, [&](Cursor& at) { return read_name(at, name); });
     };
@@ -30,7 +31,7 @@ bool read_mutual_inductor(const Cursor& line, Cursor& c, MutualInductor& k, Fail
         break;
     }
     // The coupling is given once: as `K=`, or as one value.
-    if (keyed ? !positional.empty() : positional.size() != 1) return failure.syntax(line);
+    if (keyed ? !positional.empty() : positional.size() != 1) return failure.syntax(after_name);
     if (!keyed) k.coupling = positional[0].value;
     return true;
 }

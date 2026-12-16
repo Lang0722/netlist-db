@@ -26,13 +26,27 @@ bool read_with_text(Cursor& c, TextValue& out, Reader read) {
 
 } // namespace
 
-bool read_two_nodes(Cursor& c, Span& n1, Span& n2) {
+bool read_node(Cursor& c, Span& node, Failure& failure) {
     Cursor at = c;
-    if (!read_node_sep(at) || !read_name(at, n1)) return false;
-    if (!read_node_sep(at) || !read_name(at, n2)) return false;
+    if (!read_node_sep(at) || !read_name(at, node)) return failure.syntax(at);
+    c = at;
+    return true;
+}
+
+bool read_two_nodes(Cursor& c, Span& n1, Span& n2, Failure& failure) {
+    Cursor at = c;
+    if (!read_node(at, n1, failure) || !read_node(at, n2, failure)) return false;
     read_close_parens(at); // optional
     c = at;
     return true;
+}
+
+bool read_nodes_params(Cursor& c, std::vector<Span>& nodes, std::vector<KeyValue>& params,
+                       Failure& failure) {
+    if (read_ports_params(c, nodes, params)) return true;
+    Cursor at = c;
+    read_node_sep(at); // (no node comes after it)
+    return failure.syntax(at);
 }
 
 bool read_text_value(Cursor& c, TextValue& out) {

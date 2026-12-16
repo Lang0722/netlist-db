@@ -13,9 +13,19 @@
 
 namespace spice {
 
+// A node after its separator. A line with no node there fails with a
+// syntax error at that place.
+bool read_node(Cursor& c, Span& node, Failure& failure);
+
 // The two nodes after the name of an R, C, L, V or I line. The nodes can
 // be in parentheses: `R1 (a b) 1k`.
-bool read_two_nodes(Cursor& c, Span& n1, Span& n2);
+bool read_two_nodes(Cursor& c, Span& n1, Span& n2, Failure& failure);
+
+// The nodes and the `key=value` parameters of an element line
+// (`read_ports_params`). A line with no node fails with a syntax error at
+// the place where the first one should stand.
+bool read_nodes_params(Cursor& c, std::vector<Span>& nodes, std::vector<KeyValue>& params,
+                       Failure& failure);
 
 // A value with its text as written (a quoted expression with its quotes).
 // A word that starts with `*` is not one: ` *` starts a comment.

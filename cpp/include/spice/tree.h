@@ -404,6 +404,8 @@ struct SourceFile {
     // The text that the spans point into. For a section: the text of the
     // section alone (its line numbers are those of the file).
     std::string text;
+    // The line of the file where `text` starts: 1 for a whole file
+    std::uint32_t first_line = 1;
     Scope root;
 
     bool has_title_info = false;

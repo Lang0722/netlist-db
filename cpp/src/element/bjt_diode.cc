@@ -4,14 +4,14 @@
 //     Q1 c b e [s] qmod [area] [OFF] params
 //     D1 a k dmod [area [pj]] [OFF] params
 #include "element/families.h"
+#include "element/shared.h"
 #include "element/split_model.h"
-#include "scan/items.h"
 
 namespace spice {
 
 bool read_bjt(const Cursor& line, Cursor& c, Bjt& q, Failure& failure) {
     std::vector<Span> words;
-    if (!read_ports_params(c, words, q.params)) return failure.syntax(c);
+    if (!read_nodes_params(c, words, q.params, failure)) return false;
     ModelSplit split;
     if (!split_model(line, words, "a BJT", messages::kBjtNames, 4, split, failure)) return false;
     std::size_t nodes = split.nodes.size();
@@ -29,7 +29,7 @@ bool read_bjt(const Cursor& line, Cursor& c, Bjt& q, Failure& failure) {
 
 bool read_diode(const Cursor& line, Cursor& c, Diode& d, Failure& failure) {
     std::vector<Span> words;
-    if (!read_ports_params(c, words, d.params)) return failure.syntax(c);
+    if (!read_nodes_params(c, words, d.params, failure)) return false;
     ModelSplit split;
     if (!split_model(line, words, "a diode", messages::kDiodeNames, 2, split, failure)) {
         return false;

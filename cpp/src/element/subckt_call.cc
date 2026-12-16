@@ -3,12 +3,12 @@
 //     X1 a b c inv w=1u
 //     XI0 A B / INV        CDL writes a `/` before the name of the subckt
 #include "element/families.h"
-#include "scan/items.h"
+#include "element/shared.h"
 
 namespace spice {
 
 bool read_subckt_call(const Cursor& line, Cursor& c, SubcktCall& x, Failure& failure) {
-    if (!read_ports_params(c, x.nodes, x.params)) return failure.syntax(c);
+    if (!read_nodes_params(c, x.nodes, x.params, failure)) return false;
     if (x.nodes.empty()) return failure.set(messages::no_subckt_name());
 
     // The last word is the name of the subckt.

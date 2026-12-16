@@ -234,12 +234,14 @@ bool read_subckt_name(Cursor& c, Span& name) {
 
 } // namespace
 
-bool read_model(Cursor& c, Model& model) {
+bool read_model(Cursor& c, Model& model, Failure& failure) {
     Cursor at = c;
     Model m;
     // (binned model names have dots: `nch.1`)
-    if (!read_after_sep(at, [&](Cursor& word) { return read_name(word, m.name); })) return false;
-    if (!read_after_sep(at, [&](Cursor& word) { return read_key(word, m.type_text); })) return false;
+    if (!read_after_sep(at, [&](Cursor& word) { return read_name(word, m.name); }) ||
+        !read_after_sep(at, [&](Cursor& word) { return read_key(word, m.type_text); })) {
+        return failure.syntax(at);
+    }
     m.type = model_type_of(text_at(c, m.type_text));
     for (;;) {
         Cursor next = at;
@@ -254,22 +256,24 @@ bool read_model(Cursor& c, Model& model) {
     return true;
 }
 
-bool read_data(Cursor& c, Data& data) {
+bool read_data(Cursor& c, Data& data, Failure& failure) {
     DataSep sep = has_enddata(c.rest) ? read_enddata_sep : read_item_sep;
     Cursor at = c;
     Data d;
     // (the name is on the `.data` line)
-    if (!read_item_sep(at) || !read_key(at, d.name)) return false;
+    if (!read_item_sep(at) || !read_key(at, d.name)) return failure.syntax(c);
+    const Cursor after_name = at;
     Span first;
-    if (!read_sep_name(at, sep, first)) return false;
+    if (!read_sep_name(at, sep, first)) return failure.syntax(after_name);
     string_view first_text = text_at(c, first);
     // a command, not a parameter
-    if (starts_with(first_text, '.')) return false;
+    if (starts_with(first_text, '.')) return failure.syntax(after_name);
 
     bool merge = equals_ignore_case(first_text, "mer");
     if (merge || equals_ignore_case(first_text, "lam")) {
         d.kind = merge ? Data::Kind::Merge : Data::Kind::Laminate;
-        if (!read_data_files(at, sep, d)) return false;
+        const Cursor after_kind = at;
+        if (!read_data_files(at, sep, d)) return failure.syntax(after_kind);
     } else {
         d.params.push_back(first);
         read_inline_data(at, sep, d);

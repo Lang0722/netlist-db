@@ -334,7 +334,7 @@ class SourceReader {
 
 bool read_source(const Cursor& line, Cursor& c, string_view element, Source& source,
                  Failure& failure) {
-    if (!read_two_nodes(c, source.n1, source.n2)) return failure.syntax(c);
+    if (!read_two_nodes(c, source.n1, source.n2, failure)) return false;
     SourceReader reader(line, element, source, failure);
     return reader.read(c);
 }

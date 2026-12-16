@@ -14,6 +14,7 @@
 #include <string_view>
 #include <vector>
 
+#include "c_text.h"
 #include "query/element_info.h"
 #include "query/json.h"
 #include "query/load.h"
@@ -31,17 +32,9 @@ struct spice_deck {
     Database db;
 };
 
-struct spice_supplied {
-    spice::SuppliedText text;
-};
-
 namespace {
 
-std::string_view view_of(spice_str text) {
-    return text.size == 0 ? std::string_view() : std::string_view(text.text, text.size);
-}
-
-spice_str str_of(std::string_view text) { return {text.data(), text.size()}; }
+using spice::view_of;
 
 Page page_of(spice_page page) {
     Page asked;
@@ -95,15 +88,7 @@ LoadOptions load_options(const spice_load_options& from) {
     case SPICE_TITLE_YES: options.title_line = spice::TitleLine::Yes; break;
     case SPICE_TITLE_NO: options.title_line = spice::TitleLine::No; break;
     }
-    if (from.supply != nullptr) {
-        options.texts = [supply = from.supply, context = from.supply_context](
-                            const std::string& path, spice::SuppliedText& supplied) {
-            spice_supplied given;
-            if (!supply(context, str_of(path), &given)) return false;
-            supplied = std::move(given.text);
-            return true;
-        };
-    }
+    options.texts = spice::supply_of(from.supply, from.supply_context);
     return options;
 }
 

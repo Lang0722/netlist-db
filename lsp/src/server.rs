@@ -559,11 +559,9 @@ impl Server {
         let (events, root) = (self.events.clone(), root.to_path_buf());
         thread::spawn(move || {
             let parse = catch_unwind(AssertUnwindSafe(|| {
-                let runtime = tokio::runtime::Builder::new_current_thread().build().ok()?;
-                Some(Box::new(parse(&runtime, &root, &buffers, &uris, revision)))
+                Box::new(parse(&root, &buffers, &uris, revision))
             }))
-            .ok()
-            .flatten();
+            .ok();
             let _ = events.send(Event::Parsed { root, parse });
         });
     }

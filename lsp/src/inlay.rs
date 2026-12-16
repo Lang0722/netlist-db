@@ -138,7 +138,7 @@ pub fn hints<'a>(
             let Some(scoped) = one else {
                 continue;
             };
-            if let Some(value) = value_of(deck, file, site, scoped, &mut element) {
+            if let Some(value) = value_of(deck, file, &site, scoped, &mut element) {
                 hints.push(Hint {
                     file,
                     offset: site.end,

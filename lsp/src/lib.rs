@@ -1,6 +1,7 @@
-//! A language server for HSPICE netlists, on the parser of `netlist-db`:
-//! the outline of a document, its folds, its diagnostics, and from a name
-//! to its definition and to the places that use it.
+//! A language server for HSPICE netlists, on the C++ engine that
+//! `netlist-query` binds: the outline of a document, its folds, its
+//! diagnostics, and from a name to its definition and to the places that
+//! use it.
 //!
 //! The modules, from the wire to the answers:
 //! - [`rpc`], [`uri`], [`lines`], [`joins`]: the messages of the protocol,

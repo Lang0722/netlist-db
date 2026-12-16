@@ -161,7 +161,10 @@ bool read_mosfet(const Cursor& line, Cursor& c, Mosfet& m, Failure& failure) {
         last_word_start = word_start;
         c = at;
     }
-    if (words.empty()) return failure.syntax(c);
+    if (words.empty()) {
+        read_mos_sep(c); // (no word comes after it)
+        return failure.syntax(c);
+    }
     // The last word is the first key when `=` comes after it.
     Cursor after_words = c;
     skip_optional_sep(after_words);

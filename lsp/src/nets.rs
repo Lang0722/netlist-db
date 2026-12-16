@@ -12,7 +12,7 @@ use crate::{
     index::{DefKind, Site, SiteKind},
     resolve::{Found, Named, named},
 };
-use netlist_db::Span;
+use netlist_query::editor::Span;
 use std::{collections::HashSet, path::Path};
 
 /// The most steps that one answer lists; the rest are counted.
@@ -78,7 +78,7 @@ pub fn net_at(deck: &Deck, place: Place) -> Option<(Net, String, Found)> {
         },
         (None, None) => Found {
             file: place.file,
-            span: Span::new(place.offset, place.offset, 1),
+            span: Span::new(place.offset, place.offset),
             def: None,
         },
     };

@@ -94,7 +94,7 @@ unsigned thread_count(const ParseOptions& options) {
 
 class Loader {
   public:
-    Loader(const std::vector<std::string>& top_paths, const ParseOptions& options);
+    Loader(const std::vector<TopFile>& tops, const ParseOptions& options);
 
     Deck load();
 
@@ -134,7 +134,7 @@ class Loader {
 
     Deck finish();
 
-    const std::vector<std::string>& top_paths_;
+    const std::vector<TopFile>& tops_;
     const ParseOptions& options_;
     // Where a relative include is looked for, after the folder of the file
     // that includes it: the folders of the top files, then the working
@@ -174,14 +174,14 @@ class FileIncludes : public IncludeSink {
     std::string folder_;
 };
 
-Loader::Loader(const std::vector<std::string>& top_paths, const ParseOptions& options)
-    : top_paths_(top_paths),
+Loader::Loader(const std::vector<TopFile>& tops, const ParseOptions& options)
+    : tops_(tops),
       options_(options),
-      top_files_(top_paths.size(), kNoFile),
+      top_files_(tops.size(), kNoFile),
       override_matched_(options.lib_overrides.size(), false),
       pool_(thread_count(options)) {
-    for (const std::string& path : top_paths) {
-        std::string folder = folder_of(path);
+    for (const TopFile& top : tops) {
+        std::string folder = folder_of(top.path);
         if (roots_.empty() || roots_.back() != folder) roots_.push_back(folder);
     }
     std::error_code no_working_folder;
@@ -203,9 +203,10 @@ Deck Loader::load() {
 // was given.
 void Loader::start_top_files() {
     std::vector<std::uint32_t> to_read;
-    for (std::size_t top = 0; top < top_paths_.size(); ++top) {
+    for (std::size_t top = 0; top < tops_.size(); ++top) {
         bool is_new = false;
-        top_files_[top] = claim(top_paths_[top], false, "", is_new);
+        const std::string& section = tops_[top].section;
+        top_files_[top] = claim(tops_[top].path, !section.empty(), section, is_new);
         if (is_new) to_read.push_back(top_files_[top]); // (not new: given twice)
     }
     for (std::uint32_t index : to_read) {
@@ -308,10 +309,13 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
     file->text = source.joined ? std::move(source.text)
                                : join_continued_lines(std::move(source.text));
 
+    file->first_line = source.first_line;
+
     FileParseOptions parse;
     parse.top = top;
-    // Only a top file has a title line.
-    parse.title_line = top ? options_.title_line : TitleLine::No;
+    // Only a top file that is a whole file has a title line.
+    bool has_title_line = top && file->section.empty();
+    parse.title_line = has_title_line ? options_.title_line : TitleLine::No;
     parse.skip_prot = options_.skip_prot;
     parse.first_line = source.first_line;
     FileIncludes includes(*this, folder_of(file->path));
@@ -527,7 +531,11 @@ Deck Loader::finish() {
         auto failure = failed_.find(top);
         if (failure == failed_.end()) continue;
         std::vector<Diagnostic>& diagnostics = files_[top]->root.diagnostics;
-        if (diagnostics.empty()) diagnostics.push_back(messages::io(failure->second.reason));
+        if (!diagnostics.empty()) continue;
+        const SourceFile& file = *files_[top];
+        diagnostics.push_back(failure->second.no_section
+                                  ? messages::no_lib_section(file.path, file.section)
+                                  : messages::io(failure->second.reason));
     }
     LoadedDeck loaded;
     loaded.files = std::move(files_);
@@ -542,9 +550,15 @@ Deck Loader::finish() {
 
 } // namespace
 
-Deck parse_deck(const std::vector<std::string>& paths, const ParseOptions& options) {
-    Loader loader(paths, options);
+Deck parse_deck(const std::vector<TopFile>& tops, const ParseOptions& options) {
+    Loader loader(tops, options);
     return loader.load();
+}
+
+Deck parse_deck(const std::vector<std::string>& paths, const ParseOptions& options) {
+    std::vector<TopFile> tops;
+    for (const std::string& path : paths) tops.push_back({path, ""});
+    return parse_deck(tops, options);
 }
 
 } // namespace spice

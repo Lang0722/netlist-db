@@ -5,7 +5,7 @@ use crate::{
     deck::{Deck, Place},
     index::{DefKind, SiteKind},
 };
-use netlist_db::{Span, parser::canonical_cmd};
+use netlist_query::editor::{Span, canonical_command};
 use std::path::Path;
 
 /// What the text at a place asks for
@@ -372,7 +372,7 @@ fn command_of(text: &str, line_start: usize) -> (Option<String>, usize) {
     let length = word
         .find(|c: char| !c.is_ascii_alphanumeric())
         .unwrap_or(word.len());
-    let command = canonical_cmd(&word[..length].to_ascii_lowercase()).to_owned();
+    let command = canonical_command(&word[..length].to_ascii_lowercase()).to_owned();
     let end = if start == line_start {
         start + lead + 1 + length
     } else {
@@ -460,7 +460,7 @@ pub fn find_all(deck: &Deck, asked: &Asked, levels: bool) -> Vec<Found> {
             };
             vec![Found {
                 file,
-                span: Span::new(0, 0, index.base_line(file) + 1),
+                span: Span::new(0, 0),
                 def: None,
             }]
         }
@@ -687,7 +687,7 @@ pub fn references(deck: &Deck, def: usize, within: Option<&Path>) -> Vec<Found> 
                     if whole && !is_def && names_def(place) {
                         found.push(Found {
                             file,
-                            span: Span::new(at, at + lower.len(), 1),
+                            span: Span::new(at, at + lower.len()),
                             def: None,
                         });
                     }

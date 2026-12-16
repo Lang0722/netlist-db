@@ -1,7 +1,6 @@
-//! The parse of a document: what the server keeps of it. The parse tree of
-//! `netlist-db` is the largest part of a parse (5 to 16 times the text),
-//! and no answer reads it once the deck, the outline and the diagnostics
-//! are made from it: it is dropped here, on the thread of the parse.
+//! The parse of a document: what the server keeps of it. The engine
+//! parses, and keeps its tables and not its parse tree, which is the
+//! largest part of a parse (5 to 16 times the text).
 use crate::{
     deck::{Buffers, Deck, Uris},
     diagnostics::{Diagnostic, diagnostics},
@@ -19,16 +18,10 @@ pub struct Parse {
 }
 
 /// Parses the document `root` and the files it includes ([`Deck::load`]).
-pub fn parse(
-    runtime: &tokio::runtime::Runtime,
-    root: &Path,
-    buffers: &Buffers,
-    uris: &Uris,
-    revision: u64,
-) -> Parse {
-    let (deck, tree) = Deck::load(runtime, root, buffers, uris, revision);
-    let outline = document_symbols(&deck, &tree, root);
-    let faults = diagnostics(&deck, &tree);
+pub fn parse(root: &Path, buffers: &Buffers, uris: &Uris, revision: u64) -> Parse {
+    let deck = Deck::load(root, buffers, uris, revision);
+    let outline = document_symbols(&deck, root);
+    let faults = diagnostics(&deck);
     Parse {
         deck,
         outline,

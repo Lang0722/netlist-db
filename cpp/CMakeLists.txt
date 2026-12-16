@@ -22,7 +22,7 @@ target_compile_options(spice PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
 set(SPICE_TOOLS spice_dump spice_bench spice_eval spice_models spice_elab spice_query)
 set(SPICE_TESTS unit_tests eval_tests elab_tests query_tests expr_tests rcl_tests lower_tests hier_tests
     params_tests paths_tests resolve_tests selector_tests nets_tests dspf_tests included_tests
-    c_api_tests)
+    c_api_tests editor_tests)
 enable_testing()
 foreach(tool ${SPICE_TOOLS})
   add_executable(${tool} tools/${tool}.cc)

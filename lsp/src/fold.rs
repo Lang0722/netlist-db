@@ -7,7 +7,7 @@
 //! 65000), and of more it keeps the first ones: the folds of a long deck
 //! stop in the middle of the text. [`within`] chooses which ones to give
 //! for a limit.
-use netlist_db::parser::canonical_cmd;
+use netlist_query::editor::canonical_command;
 use std::collections::HashMap;
 
 /// What a folded region is
@@ -72,7 +72,7 @@ pub(crate) fn classify(line: &str) -> Line {
                     .count()
                     == 1;
             Line::Command(
-                canonical_cmd(&word.to_ascii_lowercase()).to_owned(),
+                canonical_command(&word.to_ascii_lowercase()).to_owned(),
                 one_word,
             )
         }
