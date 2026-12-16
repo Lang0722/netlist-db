@@ -106,6 +106,8 @@ void write(JsonWriter& out, const PinNet& pin);
 void write(JsonWriter& out, const ChainStep& step);
 void write(JsonWriter& out, const Resolved& value);
 void write(JsonWriter& out, const BinRange& range);
+void write(JsonWriter& out, const Conn& conn);
+void write(JsonWriter& out, const Hop& hop);
 
 template <class T>
 void write(JsonWriter& out, const std::vector<T>& items) {
@@ -454,6 +456,42 @@ void write_selection(JsonWriter& out, bool has_selection, const BinChoice& choic
     out.end_object();
 }
 
+void write(JsonWriter& out, const Conn& conn) {
+    out.begin_object();
+    out.key("element");
+    out.string(conn.element);
+    out.key("kind");
+    out.string(conn.kind);
+    out.key("pin_role");
+    out.string(conn.pin_role);
+    out.key("callee");
+    write_note(out, conn.callee);
+    out.key("node");
+    write_note(out, conn.node);
+    out.end_object();
+}
+
+void write(JsonWriter& out, const Hop& hop) {
+    out.begin_object();
+    out.key("from_scope");
+    out.string(hop.from_scope);
+    out.key("from_net");
+    out.string(hop.from_net);
+    out.key("via_instance");
+    out.string(hop.via_instance);
+    out.key("to_scope");
+    out.string(hop.to_scope);
+    out.key("to_net");
+    out.string(hop.to_net);
+    out.key("direction");
+    out.string(hop.up ? "up" : "down");
+    out.key("depth");
+    out.number(hop.depth);
+    out.key("connectivity_incomplete");
+    out.boolean(hop.connectivity_incomplete);
+    out.end_object();
+}
+
 } // namespace
 
 std::string to_json(const Paged<SubcktRow>& answer) { return page_json(answer); }
@@ -646,6 +684,59 @@ std::string to_json(const QueryError& error) {
 std::string to_json(const LoadError& error) {
     const char* kind = error.kind == LoadError::Kind::Io ? "io" : "no_top_level";
     return error_json(kind, error.message, {});
+}
+
+std::string to_json(const NetInfo& answer) {
+    JsonWriter out;
+    out.begin_object();
+    out.key("scope");
+    out.string(answer.scope);
+    out.key("def");
+    out.string(answer.def);
+    out.key("net");
+    out.string(answer.net);
+    out.key("is_port");
+    out.boolean(answer.is_port);
+    out.key("is_global");
+    out.boolean(answer.is_global);
+    out.key("is_ground");
+    out.boolean(answer.is_ground);
+    out.key("connectivity_incomplete");
+    out.boolean(answer.connectivity_incomplete);
+    out.key("incomplete_due_to");
+    write(out, answer.incomplete_due_to);
+    out.key("total");
+    out.number(answer.total);
+    out.key("connections");
+    write(out, answer.connections);
+    // the parasitics of a DSPF net: none without a DSPF file
+    out.key("parasitics");
+    out.null();
+    out.key("caveats");
+    write(out, answer.caveats);
+    out.end_object();
+    return out.take();
+}
+
+std::string to_json(const NetTrace& answer) {
+    JsonWriter out;
+    out.begin_object();
+    out.key("scope");
+    out.string(answer.scope);
+    out.key("net");
+    out.string(answer.net);
+    out.key("hops");
+    write(out, answer.hops);
+    out.key("truncated");
+    out.boolean(answer.truncated);
+    out.key("connectivity_incomplete");
+    out.boolean(answer.connectivity_incomplete);
+    out.key("incomplete_due_to");
+    write(out, answer.incomplete_due_to);
+    out.key("caveats");
+    write(out, answer.caveats);
+    out.end_object();
+    return out.take();
 }
 
 } // namespace spice::query

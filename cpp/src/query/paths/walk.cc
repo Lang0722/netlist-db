@@ -1,5 +1,7 @@
 #include "query/paths/walk.h"
 
+#include <algorithm>
+
 namespace spice::query {
 
 ElemAt Walk::element() const {
@@ -25,6 +27,17 @@ std::vector<Walk::Line> Walk::lines() const {
     for (std::size_t k = 1; k < levels.size(); ++k) lines.push_back({levels[k].x, levels[k].def()});
     if (end != End::Root) lines.push_back({element(), binding()});
     return lines;
+}
+
+bool has_dotted_instances(const Database& db) {
+    auto dotted = [&](const Element& e) {
+        return e.kind == ElemKind::Instance && db.name(e.name).find('.') != std::string_view::npos;
+    };
+    return db.dotted_instances.get([&] {
+        return std::any_of(db.defs.begin(), db.defs.end(), [&](const Def& def) {
+            return std::any_of(def.elements.begin(), def.elements.end(), dotted);
+        });
+    });
 }
 
 } // namespace spice::query

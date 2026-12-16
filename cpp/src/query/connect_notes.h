@@ -6,11 +6,14 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "query/answers.h"
 #include "query/model.h"
+#include "query/netkey.h"
 
 namespace spice::query {
 
@@ -27,6 +30,29 @@ constexpr std::size_t kMaxListed = 20;
 // there is none
 std::string connect_pins_caveat(const Database& db, const Element& e,
                                 const std::vector<PinNet>& pins);
+
+// A net of a definition as `net_info` answers it, for its caveats
+struct AskedNet {
+    // The name asked, and its key (before `.connect`)
+    std::string_view asked;
+    std::uint32_t asked_key = kNoKey;
+    // The name and the key of the answer
+    std::string_view shown;
+    std::uint32_t key = kNoKey;
+};
+
+// The caveats of the net `asked` of the definition of `nets` that come
+// from the net `joined` that `.connect` statements join in it: the node
+// that HSPICE keeps, the nodes, what makes the net ground or a `.global`
+// net, and the statements in `.if` branches. Those of `.alter` blocks are
+// in other_runs.h (`connect_alter_caveats`).
+std::vector<std::string> connect_net_caveats(const Database& db, const DefNets& nets,
+                                             const AskedNet& asked, const ConnectedNet& joined);
+
+// The note of a trace that reaches the joined net `joined` (named `name`)
+// of the instance `path`: the trace goes on from all its nodes.
+std::string connect_trace_note(const Database& db, const ConnectedNet& joined,
+                               std::string_view name, std::string_view path);
 
 // The caveat of the statements of the joined net `net` of `def` that are
 // in a branch of an `.if` block whose condition has no value here

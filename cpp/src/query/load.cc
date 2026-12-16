@@ -92,6 +92,8 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     analyze(db, facts, hier, diags);
     db.hier = std::move(hier);
     db.elem_names.reset(db.defs.size());
+    db.net_index.reset(db.defs.size());
+    db.dotted_instances.reset();
     db.diags.insert(db.diags.end(), std::make_move_iterator(diags.begin()),
                     std::make_move_iterator(diags.end()));
     return true;

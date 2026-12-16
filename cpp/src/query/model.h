@@ -29,6 +29,7 @@
 #include "query/ids.h"
 #include "query/interner.h"
 #include "query/lazy.h"
+#include "query/net_index.h"
 #include "query/paths/elem_names.h"
 #include "query/rows.h"
 
@@ -405,6 +406,12 @@ struct Database {
     // The elements of each definition by name, made on the first walk of
     // an instance path through the definition (paths/elem_names.h)
     LazyByDef<ElemNames> elem_names;
+    // The pins of each definition by net, made on the first query about a
+    // net of the definition (net_index.h)
+    LazyByDef<NetIndex> net_index;
+    // Whether the name of an X line holds a `.`, found on the first
+    // question (paths/walk.h, `has_dotted_instances`)
+    Lazy<bool> dotted_instances;
 
     Def& def(DefId id) { return defs[id.index]; }
     const Def& def(DefId id) const { return defs[id.index]; }

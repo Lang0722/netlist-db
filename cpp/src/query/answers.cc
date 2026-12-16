@@ -67,6 +67,34 @@ bool read_subckt_sort(std::string_view text, SubcktSort& sort, QueryError& error
     return true;
 }
 
+bool read_net_view(std::string_view text, NetView& view, QueryError& error) {
+    const std::string name = ascii_lower(trim_end(trim_start(text)));
+    if (name == "logical") {
+        view = NetView::Logical;
+    } else if (name == "physical") {
+        view = NetView::Physical;
+    } else {
+        return bad_argument(error, "view `" + std::string(text) +
+                                       "` is not one of `logical`, `physical`");
+    }
+    return true;
+}
+
+bool read_trace_dir(std::string_view text, TraceDir& direction, QueryError& error) {
+    const std::string name = ascii_lower(trim_end(trim_start(text)));
+    if (name == "down") {
+        direction = TraceDir::Down;
+    } else if (name == "up") {
+        direction = TraceDir::Up;
+    } else if (name == "both") {
+        direction = TraceDir::Both;
+    } else {
+        return bad_argument(error, "direction `" + std::string(text) +
+                                       "` is not one of `down`, `up`, `both`");
+    }
+    return true;
+}
+
 bool page_range(std::size_t total, const Page& page, PageRange& range, QueryError& error) {
     std::size_t offset = 0;
     if (page.has_cursor && !read_offset(page.cursor, offset)) {

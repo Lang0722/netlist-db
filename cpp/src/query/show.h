@@ -50,6 +50,12 @@ std::string capped_list(const std::vector<std::string>& items, std::size_t max);
 // The root is `(top level)`.
 std::string def_name(const Database& db, DefId id);
 
+// The name in answers of the role `role` of a pin. A pin of an X line has
+// the port name of `ports`, the definition that the line binds to; with
+// no port names (`ports` is null, or has fewer ports) it is `n1`, `n2`,
+// ...
+std::string role_name(const Database& db, const PinRole& role, const Def* ports);
+
 // Where a line of the definition `def` is, in a diagnostic: `at the top
 // level`, or "in subckt `x`"
 std::string def_place(const Database& db, DefId def);

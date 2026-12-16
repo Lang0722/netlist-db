@@ -108,4 +108,10 @@ enum class Want : std::uint8_t {
 // instance with the longest full name.
 bool walk(const Database& db, std::string_view path, Want want, Walk& walked, QueryError& error);
 
+// Whether the name of an X line of the deck holds a `.`. Only then can
+// two instances get one full name: a caller that builds a path from the
+// names of X lines asks this before it walks the path to see which
+// instance it names.
+bool has_dotted_instances(const Database& db);
+
 } // namespace spice::query

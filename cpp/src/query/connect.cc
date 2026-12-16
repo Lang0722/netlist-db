@@ -76,17 +76,10 @@ std::unordered_set<uint32_t> used_keys(const Database& db, const Def& def) {
         named.insert(net_key(db, connect.node1));
         named.insert(net_key(db, connect.node2));
     }
-    // The names of ground that the deck has, so that the loop over the
-    // pins compares Syms
-    std::vector<Sym> grounds;
-    for (const char* name : {"0", "gnd", "gnd!", "ground"}) {
-        Sym sym;
-        if (db.names.find(name, sym)) grounds.push_back(sym);
-    }
+    const GroundSyms ground(db);
     std::unordered_set<uint32_t> used{kGroundKey};
     auto use = [&](Sym node) {
-        const bool ground = std::find(grounds.begin(), grounds.end(), node) != grounds.end();
-        const uint32_t key = ground ? kGroundKey : node.index;
+        const uint32_t key = ground.key(node);
         if (named.count(key) != 0) used.insert(key);
     };
     for (Sym port : def.ports) use(port);

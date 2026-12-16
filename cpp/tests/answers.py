@@ -37,7 +37,7 @@ SPICE_QUERY = cpp_tool("spice_query")
 # The queries that the C++ engine has.
 PORTED = {
     "load", "summary", "diagnostics", "list_subckts", "subckt_info", "subckt_text", "instances_of",
-    "element_info", "resolve_param", "resolve_element", "resolve_model"}
+    "element_info", "resolve_param", "resolve_element", "resolve_model", "net_info", "trace_net"}
 
 # The decks that include a DSPF file: its lines are read by part 2.6 of
 # the move.
@@ -50,7 +50,7 @@ NOT_YET = {
 # The queries whose answers hold what the DSPF files of a deck give (the
 # files of `.option sim_dspf` too): not compared for a deck that has one,
 # until part 2.6.
-DSPF_ANSWERS = {"summary", "diagnostics", "subckt_info"}
+DSPF_ANSWERS = {"summary", "diagnostics", "subckt_info", "net_info"}
 
 
 def run(tool, deck, options=(), questions=None):

@@ -382,6 +382,39 @@ Progress of part 2.4:
   a page of 50), with the load: 2.30 s and 133 MB (Rust: 4.25 s and
   145 MB).
 
+Progress of part 2.5:
+
+- [x] The queries `net_info` and `trace_net` (`cpp/src/query/nets/`,
+  with unit tests in `cpp/tests/nets_tests.cc`), the pins of a
+  definition by net (`net_index.h`) and the rest of the view of the
+  nets of a definition (`netkey.h`). The answer comparison holds their
+  answers: 97,511 answers on the 452 decks are the same. What a DSPF
+  file gives to `net_info` (its `parasitics`, the logical net of a
+  `*|NET` block, the parasitic pins of the physical view) comes with
+  part 2.6: until then `net_info` is not compared on a deck with a DSPF
+  file. With only `parasitics` left out, the decks with a `.option
+  sim_dspf` file give the same answers too. Run once on the 224 decks
+  of the Rust integration tests (599,741 answers: the same but for the
+  `parasitics` and the `summary` of the two decks with a DSPF file) and
+  on 2,600 random decks (ports, ground names, `.global`, `.connect` in
+  `.if` and `.alter`, instance and net names with a `.`, port count
+  mismatches, calls with no definition, call cycles, nested
+  definitions, types with no reader, lines that the load skips, decks
+  of definitions alone; full node names, wrong names, both views,
+  pages, traces of every direction and of depths from 0 to 1,000,000;
+  11,545,369 answers): the same results. A trace that stops at 100,000
+  steps gives the same answer. On the deck of 30 MB, with the load:
+  15,536 `net_info` queries on the nets of random elements, 0.48 s and
+  133 MB (Rust: 3.55 s and 145 MB; Rust builds the suggestions of an
+  error for each reading of a full name that names no net, the C++
+  engine does not); 7,768 `trace_net` queries (1.2 million steps), 1.43
+  s and 167 MB (Rust: 4.36 s and 173 MB). One trace of 100,000 steps on
+  that deck peaks between 135 and 166 MB from run to run (Rust: 155
+  MB): the C++ engine keeps less memory after the load, so the memory
+  of the trace is less often inside what the load already used. The
+  trace itself needs less: on a small deck with long instance names,
+  0.07 s and 29 MB (Rust: 0.14 s and 75 MB).
+
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules
 held; `spice_query` meets the numbers of the table.

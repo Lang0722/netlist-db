@@ -20,6 +20,8 @@
 //     resolve_param   SCOPE_PATH  NAME
 //     resolve_element PATH
 //     resolve_model   PATH  NAME,NAME...  LIMIT  CURSOR
+//     net_info        SCOPE_PATH  NET  VIEW  LIMIT  CURSOR
+//     trace_net       SCOPE_PATH  NET  DIRECTION  DEPTH  LIMIT  CURSOR
 //
 // `load` answers `{"ok": true}`, or the error of the load; after a load
 // that failed, every question gets that error.
@@ -28,6 +30,7 @@
 // queries that the C++ engine has so far: `tests/answers.py` asks both
 // the same questions and compares the answers.
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <iostream>
 #include <string>
@@ -37,6 +40,8 @@
 #include "query/element_info.h"
 #include "query/json.h"
 #include "query/load.h"
+#include "query/nets/net_info.h"
+#include "query/nets/trace_net.h"
 #include "query/overview.h"
 #include "query/params/resolve_element.h"
 #include "query/params/resolve_model.h"
@@ -72,6 +77,21 @@ bool read_page(string_view limit, string_view cursor, Page& page, QueryError& er
     }
     page.has_cursor = !cursor.empty();
     page.cursor = string(cursor);
+    return true;
+}
+
+// Sets `depth` to the number of steps that the field `text` asks for.
+bool read_depth(string_view text, std::uint32_t& depth, QueryError& error) {
+    std::uint64_t value = 0;
+    bool is_number = !text.empty();
+    for (char c : text) {
+        is_number = is_number && c >= '0' && c <= '9' && value <= UINT32_MAX;
+        if (is_number) value = value * 10 + static_cast<std::uint64_t>(c - '0');
+    }
+    if (!is_number || value > UINT32_MAX) {
+        return bad_argument(error, "depth `" + string(text) + "` is not a number");
+    }
+    depth = static_cast<std::uint32_t>(value);
     return true;
 }
 
@@ -156,6 +176,27 @@ string answer(const Database& db, string_view line) {
         if (read_page(fields[3], fields[4], page, error) &&
             resolve_model(db, fields[1], names_of(fields[2]), page, params, error)) {
             return to_json(params);
+        }
+        return to_json(error);
+    }
+    if (query == "net_info" && fields.size() == 6) {
+        NetView view;
+        NetInfo info;
+        if (read_net_view(fields[3], view, error) &&
+            read_page(fields[4], fields[5], page, error) &&
+            net_info(db, fields[1], fields[2], view, page, info, error)) {
+            return to_json(info);
+        }
+        return to_json(error);
+    }
+    if (query == "trace_net" && fields.size() == 7) {
+        std::uint32_t depth = 0;
+        TraceDir direction;
+        NetTrace trace;
+        if (read_depth(fields[4], depth, error) && read_trace_dir(fields[3], direction, error) &&
+            read_page(fields[5], fields[6], page, error) &&
+            trace_net(db, fields[1], fields[2], direction, depth, page, trace, error)) {
+            return to_json(trace);
         }
         return to_json(error);
     }

@@ -66,6 +66,19 @@ std::string def_name(const Database& db, DefId id) {
     return join(names, ">");
 }
 
+std::string role_name(const Database& db, const PinRole& role, const Def* ports) {
+    switch (role.kind) {
+    case PinRole::Kind::Fixed: return role.fixed;
+    case PinRole::Kind::Extra: return "e" + std::to_string(role.number);
+    case PinRole::Kind::Node: return "n" + std::to_string(role.number);
+    case PinRole::Kind::Port: break;
+    }
+    if (ports != nullptr && role.number < ports->ports.size()) {
+        return std::string(db.name(ports->ports[role.number]));
+    }
+    return "n" + std::to_string(role.number + 1);
+}
+
 std::string def_place(const Database& db, DefId def) {
     if (def == kRoot) return "at the top level";
     return "in subckt `" + def_name(db, def) + "`";

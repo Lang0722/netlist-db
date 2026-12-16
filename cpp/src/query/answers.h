@@ -492,4 +492,94 @@ struct ModelParams {
     std::vector<std::string> caveats;
 };
 
+// ------------------------------------------------------------------- nets
+
+// Which nodes `net_info` lists
+enum class NetView : std::uint8_t {
+    // The logical net: in a definition with an included DSPF, every node
+    // of its `*|NET` block, without the parasitic R and C
+    Logical,
+    // The nodes as written, with the parasitic R and C
+    Physical,
+};
+
+// Sets `view` to the view that `text` names: `logical` or `physical`, in
+// any letter case.
+bool read_net_view(std::string_view text, NetView& view, QueryError& error);
+
+// One pin on a net, in the answer of `net_info`
+struct Conn {
+    std::string element; // the element name, as written
+    std::string kind;    // `resistor`, `mosfet`, `instance`, ..., or a letter
+    // The pin: `d g s b` (MOSFET), `c b e s` (BJT), `p n` (diode), `1 2`
+    // (two pins), `e1`, ... (the nodes of a MOSFET after the 4th), the
+    // port name of the definition that an X line binds to on this path,
+    // or `n1`, `n2`, ... (a type with no reader, or an X line with no
+    // port names: see the caveats)
+    std::string pin_role;
+    std::string callee; // the subckt name of an X line, as written; empty: none
+    // The node of the pin, as the deck spells it. Only in the physical
+    // view; empty in the logical one.
+    std::string node;
+};
+
+// The answer of `net_info`: the pins on one net of one instance
+struct NetInfo {
+    std::string scope; // the instance path of the scope, in lower case (empty: the root)
+    std::string def;   // the qualified name of the definition of the scope
+    std::string net;   // the net, as the deck first spells it
+    bool is_port = false;   // a port of the definition
+    bool is_global = false; // a `.global` name: the same net at every level
+    // Ground (`0`, `gnd`, `gnd!`, `ground`, any letter case): one net at
+    // every level
+    bool is_ground = false;
+    // An element of a type with no reader appears to touch the net, or a
+    // load error skipped an element line of the definition: the list can
+    // miss pins.
+    bool connectivity_incomplete = false;
+    std::vector<std::string> incomplete_due_to; // those elements
+    std::size_t total = 0;                      // the pins on the net in this scope
+    Paged<Conn> connections;                    // in the order of the lines
+    std::vector<std::string> caveats;           // what makes the answer less certain
+};
+
+// Which way `trace_net` follows a net
+enum class TraceDir : std::uint8_t {
+    Down, // from a net into the instances whose X lines have a pin on it
+    Up,   // from a port of the scope to the net of the parent on that pin
+    Both, // both, from every net reached
+};
+
+// Sets `direction` to the one that `text` names: `down`, `up` or `both`,
+// in any letter case.
+bool read_trace_dir(std::string_view text, TraceDir& direction, QueryError& error);
+
+// One step of a net through a port, in the answer of `trace_net`
+struct Hop {
+    std::string from_scope;
+    std::string from_net;
+    std::string via_instance; // the path of the instance whose port the step goes through
+    std::string to_scope;
+    std::string to_net;
+    bool up = false;         // to the parent; else down, into an instance
+    std::uint32_t depth = 0; // the number of steps from the start net
+    // As `NetInfo::connectivity_incomplete`, for `to_net` in `to_scope`
+    bool connectivity_incomplete = false;
+};
+
+// The answer of `trace_net`: where a net goes through ports
+struct NetTrace {
+    std::string scope;
+    std::string net;
+    Paged<Hop> hops; // nearest first
+    // The trace stopped at its step limit before its depth (see the
+    // caveats); `hops.total` counts the steps found.
+    bool truncated = false;
+    // As `NetInfo::connectivity_incomplete`, for a net of the trace (the
+    // start net too)
+    bool connectivity_incomplete = false;
+    std::vector<std::string> incomplete_due_to; // those elements, as instance paths
+    std::vector<std::string> caveats;           // what makes the answer less certain
+};
+
 } // namespace spice::query

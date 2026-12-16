@@ -29,18 +29,8 @@ std::vector<PinNet> pin_nets(const Database& db, const DefNets& nets, const Elem
                              const Def* ports) {
     std::vector<PinNet> pins;
     for (Sym node : db.def(nets.def()).pins_of(e)) {
-        const PinRole role = pin_role(e.kind, pins.size());
         PinNet pin;
-        switch (role.kind) {
-        case PinRole::Kind::Fixed: pin.role = role.fixed; break;
-        case PinRole::Kind::Extra: pin.role = "e" + std::to_string(role.number); break;
-        case PinRole::Kind::Node: pin.role = "n" + std::to_string(role.number); break;
-        case PinRole::Kind::Port:
-            pin.role = ports != nullptr && role.number < ports->ports.size()
-                           ? string(db.name(ports->ports[role.number]))
-                           : "n" + std::to_string(role.number + 1);
-            break;
-        }
+        pin.role = role_name(db, pin_role(e.kind, pins.size()), ports);
         pin.net = string(db.name(node));
         pin.joined_net = string(nets.moved_to(node));
         pins.push_back(std::move(pin));
