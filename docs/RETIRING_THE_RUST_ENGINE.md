@@ -272,6 +272,12 @@ Progress of part 2.1:
   400 random decks of R, C and L lines in every form (10,837 readings:
   the model, each parameter with its source and caveats, the reason of a
   rejected line): the same results.
+- [x] The value of an expression (`cpp/src/query/expr/eval.h`,
+  `builtins.h`), with the tests of the Rust crate. Compared once with
+  the Rust evaluation on 3,200,000 random expressions (the bits of each
+  value, its caveats, the message of each error, the name that the
+  environment had no value for): the same results. `asinh` and `acosh`
+  are the C library's on both sides, so their last bits follow it.
 - [ ] The check of the forms that are read but not supported (Rust
   `rejects`), which closes the diagnostics of the load. It needs the
   `.connect` outcome (`netkey/connect`), `rcl`, and whether HSPICE takes
