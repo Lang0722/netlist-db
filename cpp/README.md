@@ -64,7 +64,7 @@ This builds the library `libspice.a` and these programs:
 | `spice_elab deck.sp` | prints the circuit: its counts and its problems (`--list`: every device; `--nodes`; `--mosfets`; `--subckt NAME`) |
 | `spice_bench deck.sp` | prints the time and the memory of a parse |
 | `spice_query deck.sp < questions` | answers the questions about the deck, one a line, as JSON (the queries that the query engine has so far: see the top of `tools/spice_query.cc`) |
-| `unit_tests`, `eval_tests`, `elab_tests`, `query_tests`, `expr_tests`, `rcl_tests`, `lower_tests`, `hier_tests` | the unit tests |
+| `unit_tests`, `eval_tests`, `elab_tests`, `query_tests`, `expr_tests`, `rcl_tests`, `lower_tests`, `hier_tests`, `params_tests` | the unit tests |
 
 These tools are the first thing to reach for when a deck is read in a way
 you did not expect: `spice_dump` for the syntax, `spice_eval` for a value,
@@ -93,6 +93,7 @@ table.
 | `src/query/expr/` | The expressions as the queries read them: `parse` (the tree of an expression and the names it uses), `eval` (its value, with the parameters and the `.param` functions of an environment that the caller gives), `builtins` (the built-in functions, with the rules measured on HSPICE). The model selector has its own grammar in `src/eval/`; the two are kept apart until the forms where they differ are measured on HSPICE |
 | `src/query/lower/` | The lowering: one walk of the parse tree in the order of the deck that fills the model. `walk` (the statements, `.subckt`, `.param`, `.if`, `.alter`), `include`, `diagnose` (the diagnostics of the parser in the words of the queries), `statements` (`.model`, `.option`, `.connect`, the commands), `sweeps`, `elements` and `element_values` (the element lines and their parameters), `prepass` (the MOSFET model names, read before the walk) |
 | `src/query/hier/` | The analysis of the hierarchy, run once at the end of the load. `tables` (what the search reads of each definition), `search` (one node for each definition in each context of lookup scopes; the call cycles), `reentry` (the cycles that the search could not see from the root), `analyze` (the copies of each node, the expanded totals), `checks` and `messages` (its diagnostics), `rejections` (the count of what the load set aside, for the note of the totals) |
+| `src/query/params/` | The resolution of parameters, for one instance path at a time. `resolver` (which definition of a name wins at a level of the path, and the value of a name, a text or a function call; `temperature` is its part for `temper`), `funcs` (which function a call uses, with the creation-order rules measured on HSPICE) and `creation_order` (the walk of the instances in the order HSPICE creates them), `index` (the lists of definitions of a scope by name), `graph` (the definitions that a value was computed from, for the chain and the caveats of an answer), `fail` (why a value has none), `budget` (the limits of one call, and the thread with a large stack that deep decks need), `reasons` and `format` (the wording of the reasons and caveats), `scope` (the levels of a path), `cond` (whether HSPICE takes an `.if` branch that holds `.connect` statements, for the load) |
 | `tools/`, `tests/` | The programs and the tests |
 
 ### The rules of the code
@@ -252,6 +253,7 @@ the other.
 | `rcl_tests` | the reading of an R, C or L line: one test for each form of the words after the nodes | — |
 | `lower_tests` | the model that the load of a small deck gives: the tests of the Rust lowering | — |
 | `hier_tests` | the hierarchy of a small deck: nodes, contexts, cycles, the budget: the tests of the Rust module | — |
+| `params_tests` | the resolution of parameters on small decks: which definition wins, the reasons, the depth limit, the `.if` branches, and the work of a call, which grows linearly with the deck | — |
 | `tests/expected.py` | the output of `spice_dump` (3 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository and of `tests/decks/` (455 decks), against `tests/expected/` | Python |
 | `tests/golden.py` | the circuit against HSPICE: the value of each resistor and the counts of the 188 decks of `golden/cases` that HSPICE ran. 173 are the same; 15 are known differences, each with its reason in the script | Python |
 | `tests/parity.py` | the same outputs against the Rust tools | Rust build |

@@ -278,6 +278,21 @@ Progress of part 2.1:
   value, its caveats, the message of each error, the name that the
   environment had no value for): the same results. `asinh` and `acosh`
   are the C library's on both sides, so their last bits follow it.
+- [x] The core of the resolution of parameters (`cpp/src/query/params/`,
+  `cpp/tests/params_tests.cc`): which definition of a name wins, the
+  value of a name, a text and a function call, the function rules of the
+  creation order, the temperature, the limits of a call, and whether
+  HSPICE takes an `.if` branch that holds `.connect` statements (the
+  load keeps it in `Database::if_taken`). Compared once with the Rust
+  resolver, on every instance path (300 a deck at most): each name of
+  the deck resolved in the scope of the path, with the bits of its
+  value or its reason, its chain and its caveats, each element text of
+  the path, the temperature, and the count of the work. The same
+  results on the 452 decks, on 1,500 random hierarchical decks (124,138
+  names), on 4,000 random decks of the function rules (45,872 paths) and
+  on 7 decks that reach each limit. The queries over it (`resolve_param`,
+  `resolve_element`, the model cards) and the scopes of a path with
+  `top=` come with parts 2.2 and 2.3.
 - [ ] The check of the forms that are read but not supported (Rust
   `rejects`), which closes the diagnostics of the load. It needs the
   `.connect` outcome (`netkey/connect`), `rcl`, and whether HSPICE takes

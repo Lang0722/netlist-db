@@ -20,7 +20,8 @@ target_compile_options(spice PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
 
 # The tools, and the tests: `ctest --test-dir build` (see README.md).
 set(SPICE_TOOLS spice_dump spice_bench spice_eval spice_models spice_elab spice_query)
-set(SPICE_TESTS unit_tests eval_tests elab_tests query_tests expr_tests rcl_tests lower_tests hier_tests)
+set(SPICE_TESTS unit_tests eval_tests elab_tests query_tests expr_tests rcl_tests lower_tests hier_tests
+    params_tests)
 enable_testing()
 foreach(tool ${SPICE_TOOLS})
   add_executable(${tool} tools/${tool}.cc)
@@ -35,7 +36,7 @@ foreach(program ${SPICE_TOOLS} ${SPICE_TESTS})
 endforeach()
 # These also use headers of src/; the others use the public API alone.
 foreach(program spice_eval spice_models spice_elab spice_query unit_tests eval_tests query_tests expr_tests
-        rcl_tests lower_tests hier_tests)
+        rcl_tests lower_tests hier_tests params_tests)
   target_include_directories(${program} PRIVATE src)
 endforeach()
 # lower_tests reads decks of the repository (tests/, golden/cases/).

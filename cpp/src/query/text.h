@@ -78,6 +78,10 @@ bool has_braces(std::string_view text, std::size_t start);
 
 // ------------------------------------------- the line of a place, to show
 
+// The byte where the first `count` characters of `text` end: its size
+// when it has no more of them.
+std::size_t characters_end(std::string_view text, std::size_t count);
+
 // `text`, cut to 120 characters (with `...` after them)
 std::string shorten(std::string_view text);
 

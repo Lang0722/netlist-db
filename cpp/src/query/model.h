@@ -237,6 +237,10 @@ struct IfBranch {
     std::vector<IfCondition> conditions; // the outermost block first
 };
 
+// Whether HSPICE takes a branch of an `.if` block. Unknown: the queries
+// cannot tell (params/cond.h).
+enum class Taken : std::uint8_t { Unknown, Yes, No };
+
 // ----------------------------------------------------------- definitions
 
 // A definition: the top level (`kRoot`) or a `.subckt` or `.macro`
@@ -371,6 +375,8 @@ struct Database {
     std::vector<Swept> swept;
     // The branches of `.if` blocks that hold `.connect` statements
     std::vector<IfBranch> if_branches;
+    // Whether HSPICE takes each of them (params/cond.h)
+    std::vector<Taken> if_taken;
     // The element lines that an error skipped, sorted, each once
     std::vector<SkippedLine> skipped;
     // The deck has a `.prot` region, which is not read: a name can be

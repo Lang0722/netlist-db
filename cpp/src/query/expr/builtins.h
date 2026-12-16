@@ -12,6 +12,7 @@
 // nominal (first) argument, as `.op` without Monte Carlo does.
 #pragma once
 
+#include <functional>
 #include <string_view>
 #include <vector>
 
@@ -26,6 +27,12 @@ bool is_builtin(std::string_view name);
 // Whether `name` (lower case) is a statistical function: `agauss`,
 // `gauss`, `aunif`, `unif`, `limit`
 bool is_statistical(std::string_view name);
+
+// The first call in `expr` of a statistical function, or null. `is_user`
+// says whether a name is a visible `.param` function, which hides the
+// built-in.
+const Expr* statistical_call(const Expr& expr,
+                             const std::function<bool(std::string_view name)>& is_user);
 
 // The result of a call of a built-in function
 enum class BuiltinCall : std::uint8_t {

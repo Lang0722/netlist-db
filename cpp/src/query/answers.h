@@ -169,4 +169,70 @@ struct SubcktText {
     std::vector<std::string> caveats;
 };
 
+// -------------------------------------------------------------- parameters
+
+// How a step of the chain of a value defines its value
+enum class StepKind : std::uint8_t {
+    // A `name=value` on the X line that makes the instance (evaluated in
+    // the scope of that instance; the overridden name itself is looked up
+    // in the scope of the parent)
+    InstanceOverride,
+    LocalParam,    // a `.param` in the body of the definition of the instance
+    SubcktDefault, // a default on the `.subckt` line of the definition of the instance
+    GlobalParam,   // a `.param` of the top level
+    ParamFunction, // a call of a `.param` function (`.param f(a,b)=...`)
+    // A parameter of the element line itself (the R value, `w=`, an
+    // override when the element is an X line, the `dc` of a source, ...)
+    ElementParam,
+    // A `key=value` of a `.model` card, evaluated in the scope of the
+    // definition that holds the card
+    ModelParam,
+    // A value that HSPICE gives with no line in the deck for it, or from
+    // a command: `temper` (the first `.temp` value, else 25), the default
+    // AC phase 0, the DC value 0 of a source with none
+    Builtin,
+};
+
+// One definition that took part in a value
+struct ChainStep {
+    StepKind kind = StepKind::Builtin;
+    // The instance path (in lower case) of the scope that holds the
+    // definition: empty for the top level; for an X-line override the
+    // path of the instance that the line makes; for an element parameter
+    // the path of the element; for the definition that the load named as
+    // the top (and each one it is written inside), its name in
+    // parentheses: `(outer>deep)`
+    std::string scope;
+    std::string name; // the name that the step defines (of the function, for a function)
+    std::string text; // the value as written, on one line (a function: `f(a,b) = body`)
+    // The value of this step, when it has one
+    bool has_value = false;
+    double value = 0;
+    // The line of the definition; a Builtin value can have no line in the
+    // deck
+    bool has_loc = false;
+    Loc loc;
+};
+
+// The value of one parameter, or why it has none
+struct Resolved {
+    std::string name; // in its first spelling in the deck
+    // The value. There is none exactly when `unresolved` says why: no
+    // guessed number is ever given.
+    bool has_value = false;
+    double value = 0;
+    // Why there is no value: a name that is not defined, a cycle, a form
+    // that HSPICE rejects, a value that comes from a model card, ...
+    std::string unresolved;
+    // The definitions that gave the value, depth first: the definition of
+    // the name itself, then the definitions of the names that its text
+    // uses, each once. The winner of a name comes before the names it
+    // uses, so the last step is the deepest definition that was used.
+    std::vector<ChainStep> chain;
+    // What makes the value less certain: the nominal value of a
+    // statistical function, `temper`, a change of an `.alter` block, a
+    // sweep, ...
+    std::vector<std::string> caveats;
+};
+
 } // namespace spice::query

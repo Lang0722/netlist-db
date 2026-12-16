@@ -179,14 +179,19 @@ bool has_braces(string_view text, std::size_t start) {
 
 // -------------------------------------------- the line of a place, to show
 
-std::string shorten(string_view text) {
+std::size_t characters_end(string_view text, std::size_t count) {
     std::size_t characters = 0;
     for (std::size_t at = 0; at < text.size(); ++at) {
         if (continues_character(text[at])) continue;
-        if (characters == kQuoteMax) return std::string(text.substr(0, at)) + "...";
+        if (characters == count) return at;
         ++characters;
     }
-    return std::string(text);
+    return text.size();
+}
+
+std::string shorten(string_view text) {
+    std::size_t end = characters_end(text, kQuoteMax);
+    return end == text.size() ? std::string(text) : std::string(text.substr(0, end)) + "...";
 }
 
 std::string line_at(string_view text, std::size_t at) {

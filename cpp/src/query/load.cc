@@ -7,6 +7,7 @@
 #include "deck/paths.h"
 #include "query/hier/analyze.h"
 #include "query/lower/lowering.h"
+#include "query/params/cond.h"
 
 namespace spice::query {
 
@@ -76,6 +77,8 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     Lowering lowering(deck, db);
     if (!lowering.run(options, error)) return false;
     db.distinct_files = distinct_files(db.files, deck);
+
+    db.if_taken = branches_taken(db);
 
     LoadFacts facts;
     facts.protected_regions = lowering.protected_regions();

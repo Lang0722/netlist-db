@@ -167,6 +167,17 @@ bool is_statistical(string_view name) {
     return builtin != nullptr && builtin->form == Builtin::Form::Statistical;
 }
 
+const Expr* statistical_call(const Expr& expr,
+                             const std::function<bool(string_view name)>& is_user) {
+    if (expr.kind == Expr::Kind::Call && is_statistical(expr.name) && !is_user(expr.name)) {
+        return &expr;
+    }
+    for (const Expr& part : expr.parts) {
+        if (const Expr* call = statistical_call(part, is_user)) return call;
+    }
+    return nullptr;
+}
+
 BuiltinCall call_builtin(string_view name, const std::vector<double>& args, double& value,
                          std::vector<Caveat>& caveats, EvalError& error) {
     const Builtin* builtin = builtin_named(name);
