@@ -1,9 +1,10 @@
-// cargo run --release -p netlist-query --example ask -- DECK [--explore] < QUESTIONS
+// cargo run --release -p netlist-query --example ask -- DECK [--top NAME] [--explore] < QUESTIONS
 //
 // Answers questions about the deck DECK, one question a line on stdin, one
 // answer a line on stdout, as JSON: the answer of the query, or
 // `{"error": {"kind", "message", "suggestions"}}` when it fails (the form
-// that the Python binding gives).
+// that the Python binding gives). `--top NAME` loads the deck with the
+// definition NAME as the root of the instance paths (`LoadOptions::top`).
 //
 // A question is the name of a query and its arguments, with a tab between
 // them. An empty argument is "none" (no filter, no cursor, every level):
@@ -42,21 +43,28 @@ use std::{
 const ALL: &str = "1000000";
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let (deck, explore) = match args.as_slice() {
-        [deck] => (deck, false),
-        [deck, flag] if flag == "--explore" => (deck, true),
-        _ => {
-            eprintln!("usage: ask DECK [--explore] < QUESTIONS");
-            exit(2)
-        }
+    let usage = || -> ! {
+        eprintln!("usage: ask DECK [--top NAME] [--explore] < QUESTIONS");
+        exit(2)
     };
-    let loaded = Netlist::load(&LoadOptions::new(deck));
+    let mut args = std::env::args().skip(1);
+    let deck = args.next().unwrap_or_else(|| usage());
+    let mut options = LoadOptions::new(&deck);
+    let mut explore = false;
+    while let Some(flag) = args.next() {
+        match flag.as_str() {
+            "--explore" => explore = true,
+            "--top" => options.top = Some(args.next().unwrap_or_else(|| usage())),
+            _ => usage(),
+        }
+    }
+    let loaded = Netlist::load(&options);
     let stdout = std::io::stdout();
     let mut out = std::io::BufWriter::new(stdout.lock());
     if explore {
-        let text = std::fs::read(deck).unwrap_or_default();
-        let questions = explore_deck(&loaded, &String::from_utf8_lossy(&text));
+        let text = std::fs::read(&deck).unwrap_or_default();
+        let top = options.top.as_deref();
+        let questions = explore_deck(&loaded, &String::from_utf8_lossy(&text), top);
         for question in questions {
             writeln!(out, "{question}").expect("stdout");
         }
@@ -268,14 +276,15 @@ fn assigned_names(text: &str) -> Vec<String> {
 }
 
 /// A scope to explore: an instance path, and the subckt of that instance
-/// (none for the top level).
+/// (none for the top level). The first scope is the root: the top level,
+/// or the definition `top` of the load.
 struct Scope {
     path: String,
     subckt: Option<String>,
     depth: usize,
 }
 
-fn explore_deck(loaded: &Loaded, top_text: &str) -> Vec<String> {
+fn explore_deck(loaded: &Loaded, top_text: &str, top: Option<&str>) -> Vec<String> {
     let mut e = Explorer {
         loaded,
         questions: Vec::new(),
@@ -309,7 +318,7 @@ fn explore_deck(loaded: &Loaded, top_text: &str) -> Vec<String> {
     let names = assigned_names(top_text);
     let mut scopes = vec![Scope {
         path: String::new(),
-        subckt: None,
+        subckt: top.map(str::to_owned),
         depth: 0,
     }];
     let mut next = 0;

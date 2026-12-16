@@ -24,9 +24,12 @@
 #include <vector>
 
 #include "query/connect.h"
+#include "query/flat_map.h"
 #include "query/hier.h"
 #include "query/ids.h"
 #include "query/interner.h"
+#include "query/lazy.h"
+#include "query/paths/elem_names.h"
 #include "query/rows.h"
 
 namespace spice::query {
@@ -357,9 +360,10 @@ struct Database {
     // The names of the deck, each as it is first spelled
     Interner names;
     std::vector<Def> defs; // `defs[0]` is the top level
-    // The definition of the first run that a name stands for in a scope
-    // (see `def_key`). Of two definitions with one name, the first.
-    std::unordered_map<std::uint64_t, DefId> def_index;
+    // The definition (its index) of the first run that a name stands for
+    // in a scope (see `def_key`). Of two definitions with one name, the
+    // first.
+    FlatMap def_index;
     Root root;
     Parhier parhier = Parhier::Global;    // `.option parhier` of the first run
     std::vector<ParamDef> options;        // every `.option` item, in order
@@ -394,6 +398,9 @@ struct Database {
     std::vector<LocIdx> missing_ends;
     // The hierarchy: the bindings of the X lines and the copies (hier.h)
     Hier hier;
+    // The elements of each definition by name, made on the first walk of
+    // an instance path through the definition (paths/elem_names.h)
+    LazyByDef<ElemNames> elem_names;
 
     Def& def(DefId id) { return defs[id.index]; }
     const Def& def(DefId id) const { return defs[id.index]; }
@@ -408,13 +415,12 @@ struct Database {
 
 // The key of `Database::def_index`: the name `name` in the scope `scope`
 // (the definition around it; `kRoot` for the top level).
-inline std::uint64_t def_key(DefId scope, Sym name) {
-    return (static_cast<std::uint64_t>(scope.index) << 32) | name.index;
-}
+inline std::uint64_t def_key(DefId scope, Sym name) { return pair_key(scope.index, name.index); }
 
 inline DefId Database::def_named(DefId scope, Sym name) const {
-    auto found = def_index.find(def_key(scope, name));
-    return found == def_index.end() ? kNoDef : found->second;
+    DefId found = kNoDef;
+    def_index.find(def_key(scope, name), found.index);
+    return found;
 }
 
 } // namespace spice::query

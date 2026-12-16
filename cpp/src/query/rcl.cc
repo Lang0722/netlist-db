@@ -591,12 +591,12 @@ class RclLine {
     size_t model_end_ = kNone;
 };
 
+} // namespace
+
 bool is_rcl(ElemKind kind) {
     return kind == ElemKind::Resistor || kind == ElemKind::Capacitor ||
            kind == ElemKind::Inductor;
 }
-
-} // namespace
 
 RclReading read_rcl(const Database& db, DefId holder, size_t index) {
     return RclLine(db, holder, index).read();

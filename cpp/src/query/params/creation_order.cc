@@ -86,7 +86,7 @@ class CreationWalk {
                 if (edge.target == kNoNode) continue; // no visible definition
                 const DefId target = hier.nodes[edge.target].def;
                 if (std::binary_search(hidden_.begin(), hidden_.end(), target)) continue;
-                const XLine line{node.def, edge.elem};
+                const ElemAt line{node.def, edge.elem};
                 switch (evaluates_(line, target)) {
                 case Evaluates::OverBudget: return ends(WalkOutcome::Kind::TooLarge);
                 case Evaluates::Yes:
@@ -112,7 +112,7 @@ class CreationWalk {
 
     // The instance that the X line `line` makes in the instance of the
     // step `at`
-    First instance_of(std::uint32_t at, XLine line) const {
+    First instance_of(std::uint32_t at, ElemAt line) const {
         First first;
         first.lines.push_back(line);
         while (at != kRootStep) {
@@ -121,7 +121,7 @@ class CreationWalk {
             at = step.prev;
         }
         std::reverse(first.lines.begin(), first.lines.end());
-        for (XLine x : first.lines) {
+        for (ElemAt x : first.lines) {
             if (!first.path.empty()) first.path += '.';
             first.path += ascii_lower(db_.name(db_.def(x.holder).elements[x.elem].name));
         }

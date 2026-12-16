@@ -1,5 +1,5 @@
-// The small values that name the parts of a loaded deck: a definition, a
-// line of a file, a text of a file, a range of a list.
+// The small values that name the parts of a loaded deck: a definition, an
+// element line, a line of a file, a text of a file, a range of a list.
 //
 // "No value" is a value of the type, as for `Span` in the parse tree:
 // `kNoSym`, `kNoDef`.
@@ -31,6 +31,16 @@ constexpr DefId kRoot{0};
 constexpr DefId kNoDef{UINT32_MAX};
 // The name of `kRoot` in answers
 constexpr const char* kRootName = "(top level)";
+
+// An element line: the definition that holds it, and its index in the
+// elements of that definition. `holder` is kNoDef for "no line".
+struct ElemAt {
+    DefId holder = kNoDef;
+    std::uint32_t elem = 0;
+
+    bool is_set() const { return holder != kNoDef; }
+    bool operator==(ElemAt other) const { return holder == other.holder && elem == other.elem; }
+};
 
 // A line of a loaded file: an index in `Database::files`, and the line
 // (from 1; 0 is "no line").

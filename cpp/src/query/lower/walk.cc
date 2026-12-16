@@ -505,8 +505,8 @@ void Lowering::subckt(const Subckt& subckt, const Place& at) {
     db_.def(at.def).nested.push_back(id);
     // a definition in an `.alter` block is not one of the first run
     if (alter_ == 0) {
-        auto added = db_.def_index.emplace(def_key(at.def, name), id);
-        if (!added.second) duplicate_subckt(id, added.first->second, at.def);
+        const bool is_first = db_.def_index.insert(def_key(at.def, name), id.index);
+        if (!is_first) duplicate_subckt(id, db_.def_named(at.def, name), at.def);
     }
     // the `.if` blocks of the parent are not open in the body
     std::uint32_t parent_ifs = open_ifs_;

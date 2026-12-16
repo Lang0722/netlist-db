@@ -1,11 +1,16 @@
-// What the `.alter` blocks change. The answers describe the first run; a
-// caveat names each block that changes what an answer shows.
+// What the runs after the first change: the `.alter` blocks that change a
+// definition, an element, the temperature or the nodes that `.connect`
+// joins, and the analyses that sweep a name. The answers describe the
+// first run; a caveat names each block that changes what an answer shows.
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
 #include "query/model.h"
+#include "query/netkey.h"
+#include "query/paths/walk.h"
 
 namespace spice::query {
 
@@ -15,6 +20,17 @@ std::vector<std::string> def_alter_caveats(const Database& db, DefId def);
 // The caveat of each `.alter` line that changes the element named `name`
 // of `holder`
 std::vector<std::string> elem_alter_caveats(const Database& db, DefId holder, Sym name);
+
+// The caveats of `.alter` blocks that define again a definition of the
+// path `walked`, or that change an X line of the path or the element at
+// its end
+std::vector<std::string> path_alter_caveats(const Database& db, const Walk& walked);
+
+// The caveats of the `.connect` statements of `.alter` blocks of the
+// definition of `nets` that name a node of the net `key` (asked with the
+// key `asked`, before `.connect`): they are not applied (connect.h).
+std::vector<std::string> connect_alter_caveats(const Database& db, const DefNets& nets,
+                                               std::uint32_t key, std::uint32_t asked);
 
 // The caveats of the analyses of the first run that sweep the name `name`
 // (a parameter, a source, `temp`): the answer gives the value of the deck,

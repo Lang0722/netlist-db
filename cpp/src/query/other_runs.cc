@@ -34,6 +34,37 @@ std::vector<std::string> elem_alter_caveats(const Database& db, DefId holder, Sy
     return caveats;
 }
 
+std::vector<std::string> path_alter_caveats(const Database& db, const Walk& walked) {
+    std::vector<std::string> caveats;
+    auto add = [&](std::vector<std::string> more) {
+        for (std::string& caveat : more) caveats.push_back(std::move(caveat));
+    };
+    for (DefId def : walked.instance_defs()) add(def_alter_caveats(db, def));
+    for (const Walk::Line& line : walked.lines()) {
+        const Sym name = db.def(line.at.holder).elements[line.at.elem].name;
+        add(elem_alter_caveats(db, line.at.holder, name));
+    }
+    return caveats;
+}
+
+std::vector<std::string> connect_alter_caveats(const Database& db, const DefNets& nets,
+                                               std::uint32_t key, std::uint32_t asked) {
+    std::vector<std::string> caveats;
+    auto on_net = [&](Sym node) {
+        const std::uint32_t own = net_key(db, node);
+        return own == asked || nets.joined(own) == key;
+    };
+    for (const ConnectDef& c : db.def(nets.def()).connects) {
+        if (c.alter == 0 || !(on_net(c.node1) || on_net(c.node2))) continue;
+        caveats.push_back("`.connect " + std::string(db.name(c.node1)) + " " +
+                          std::string(db.name(c.node2)) + "` of .alter #" +
+                          std::to_string(c.alter) + " at " + loc_text(db, c.loc) +
+                          " joins these nodes in the later runs: this answer describes the first "
+                          "run");
+    }
+    return caveats;
+}
+
 std::vector<std::string> swept_caveats(const Database& db, Sym name) {
     std::vector<std::string> caveats;
     // `swept` is sorted by name

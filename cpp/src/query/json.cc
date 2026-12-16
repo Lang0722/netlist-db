@@ -92,6 +92,7 @@ void write(JsonWriter& out, const ConnectStatement& statement);
 void write(JsonWriter& out, const DeviceGroup& group);
 void write(JsonWriter& out, const ChildCall& call);
 void write(JsonWriter& out, const ElementBrief& element);
+void write(JsonWriter& out, const PinNet& pin);
 
 template <class T>
 void write(JsonWriter& out, const std::vector<T>& items) {
@@ -275,6 +276,19 @@ void write(JsonWriter& out, const ElementBrief& element) {
     out.end_object();
 }
 
+void write(JsonWriter& out, const PinNet& pin) {
+    out.begin_object();
+    out.key("role");
+    out.string(pin.role);
+    out.key("net");
+    out.string(pin.net);
+    if (!pin.joined_net.empty()) {
+        out.key("joined_net");
+        out.string(pin.joined_net);
+    }
+    out.end_object();
+}
+
 // Totals by type, as an object: `{"mosfet": 4, "resistor": 2}`
 void write_totals(JsonWriter& out, const std::vector<TypeTotal>& totals) {
     out.begin_object();
@@ -417,6 +431,33 @@ std::string to_json(const SubcktText& answer) {
     out.number(answer.first_line);
     out.key("lines");
     write(out, answer.lines);
+    out.key("caveats");
+    write(out, answer.caveats);
+    out.end_object();
+    return out.take();
+}
+
+std::string to_json(const ElementInfo& answer) {
+    JsonWriter out;
+    out.begin_object();
+    out.key("path");
+    out.string(answer.path);
+    out.key("kind");
+    out.string(answer.kind);
+    out.key("def");
+    out.string(answer.def);
+    out.key("pins");
+    write(out, answer.pins);
+    out.key("model");
+    write_note(out, answer.model);
+    out.key("callee");
+    write_note(out, answer.callee);
+    out.key("binds_to");
+    write_note(out, answer.binds_to);
+    out.key("params");
+    write(out, answer.params);
+    out.key("loc");
+    write(out, answer.loc);
     out.key("caveats");
     write(out, answer.caveats);
     out.end_object();

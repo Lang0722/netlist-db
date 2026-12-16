@@ -310,6 +310,29 @@ Progress of part 2.1:
   same results. For a deck with a DSPF file its `parasitics` waits for
   part 2.6.
 
+Progress of part 2.2:
+
+- [x] The walk of an instance path (`cpp/src/query/paths/`, with unit
+  tests in `cpp/tests/paths_tests.cc`) and the query `element_info`
+  (`element_info.h`). The answer comparison holds its answers, and now
+  asks a deck of definitions alone again with one of its subckts as the
+  top (`--top`): 21,384 answers on the 452 decks are the same. Run once
+  on the 224 decks that the Rust integration tests write and that have
+  no DSPF file (19,727 answers), on 1,500 random decks of dotted names,
+  shared full names, cycles, `.alter` blocks and `.connect` pins
+  (154,578 answers), and on the path shapes of
+  `query/tests/hier/walk_cost.rs`: the same results. 300,000 queries on
+  a deck of 100,000 elements take 0.93 s (Rust: 1.69 s).
+- [x] The search of the hierarchy keeps its contexts and its maps in
+  flat arrays (`flat_map.h`). On decks with very many lookup contexts
+  the load was two to three times slower than the Rust one; it is now
+  as fast or faster (16 levels of pairs: 0.174 s and 64 MB, Rust 0.222 s
+  and 79 MB; a chain of 12,000 levels: 0.163 s and 97 MB, Rust 0.209 s
+  and 117 MB).
+- [ ] The elements of a DSPF block on a path wait for part 2.6. The
+  scope of an instance and the scopes of a path with `top=` come with
+  their first reader, `resolve_param` (part 2.3).
+
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules
 held; `spice_query` meets the numbers of the table.

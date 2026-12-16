@@ -1,8 +1,10 @@
-// spice_query DECK < QUESTIONS
+// spice_query DECK [--top NAME] < QUESTIONS
 //
 // Answers questions about the deck DECK, one question a line on stdin,
 // one answer a line on stdout, as JSON: the answer of the query, or
-// `{"error": {"kind", "message", "suggestions"}}` when it fails.
+// `{"error": {"kind", "message", "suggestions"}}` when it fails. `--top
+// NAME` loads the deck with the definition NAME as the root of the
+// instance paths (`LoadOptions::top`).
 //
 // A question is the name of a query and its arguments, with a tab between
 // them. An empty argument is "none" (no filter, no cursor):
@@ -14,6 +16,7 @@
 //     subckt_info     NAME  LIMIT  CURSOR
 //     subckt_text     NAME  LIMIT  CURSOR
 //     instances_of    NAME  LIMIT  CURSOR
+//     element_info    PATH
 //
 // `load` answers `{"ok": true}`, or the error of the load; after a load
 // that failed, every question gets that error.
@@ -27,6 +30,7 @@
 #include <string_view>
 #include <vector>
 
+#include "query/element_info.h"
 #include "query/json.h"
 #include "query/load.h"
 #include "query/overview.h"
@@ -116,6 +120,10 @@ string answer(const Database& db, string_view line) {
         }
         return to_json(error);
     }
+    if (query == "element_info" && fields.size() == 2) {
+        ElementInfo info;
+        return element_info(db, fields[1], info, error) ? to_json(info) : to_json(error);
+    }
     string question(line);
     for (char& c : question) {
         if (c == '\t') c = ' ';
@@ -127,12 +135,17 @@ string answer(const Database& db, string_view line) {
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 2) {
-        std::fprintf(stderr, "usage: spice_query DECK < QUESTIONS\n");
+    const bool with_top = argc == 4 && string_view(argv[2]) == "--top";
+    if (argc != 2 && !with_top) {
+        std::fprintf(stderr, "usage: spice_query DECK [--top NAME] < QUESTIONS\n");
         return 2;
     }
     LoadOptions options;
     options.path = argv[1];
+    if (with_top) {
+        options.has_top = true;
+        options.top = argv[3];
+    }
     Database db;
     LoadError load_error;
     bool loaded = load(options, db, load_error);

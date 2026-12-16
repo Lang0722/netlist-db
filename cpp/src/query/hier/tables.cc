@@ -35,10 +35,11 @@ DefsByName::DefsByName(std::vector<NamedDef> defs) : defs_(std::move(defs)) {
 }
 
 View<NamedDef> DefsByName::of(Sym name) const {
+    // two searches by halves: one name can have very many definitions
     auto first = std::lower_bound(defs_.begin(), defs_.end(), name,
                                   [](const NamedDef& d, Sym n) { return d.name < n; });
-    auto last = first;
-    while (last != defs_.end() && last->name == name) ++last;
+    auto last = std::upper_bound(first, defs_.end(), name,
+                                 [](Sym n, const NamedDef& d) { return n < d.name; });
     return {defs_.data() + (first - defs_.begin()), defs_.data() + (last - defs_.begin())};
 }
 

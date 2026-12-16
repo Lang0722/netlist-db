@@ -231,6 +231,42 @@ struct SubcktInfo {
     std::vector<ConnectStatement> connects;
 };
 
+// A pin of an element and the net on it
+struct PinNet {
+    // `d g s b` (MOSFET), `c b e s` (BJT), `p n` (diode), `1 2` (two
+    // pins), `e1`, `e2`, ... (the nodes of a MOSFET after the 4th), the
+    // name of the port (X line), or `n1`, `n2`, ... (a type with no
+    // reader, or an X line with no port names: see the caveats)
+    std::string role;
+    std::string net; // the node as the line writes it
+    // The net that HSPICE uses for this pin when a `.connect` statement
+    // of the definition joins `net` to a node that HSPICE keeps (`0` for
+    // ground): that node. `net_info` gives one net for `net` and for it.
+    // Empty otherwise, and then not in the JSON.
+    std::string joined_net;
+};
+
+// The answer of `element_info`: one element, as its line writes it
+struct ElementInfo {
+    std::string path; // the instance path, in lower case
+    std::string kind; // `resistor`, `mosfet`, `instance`, ..., or a letter
+    std::string def;  // the qualified name of the definition that holds the element
+    std::vector<PinNet> pins; // in the order of the line
+    std::string model;        // empty: none
+    std::string callee;       // the subckt name of an X line, as written; empty: none
+    // The qualified name of the definition that the X line binds to on
+    // this path; empty when no definition is visible
+    std::string binds_to;
+    // The parameters as written (`r` for the value of an R line, `dc` for
+    // a source, the overrides of an X line, ...). An R, C or L line is
+    // read as HSPICE reads the words after its nodes, as `resolve_element`
+    // does: `R1 1 0 rval 0.004` with no `.model rval` is `r=rval`,
+    // `tc1=0.004`, with no model.
+    std::vector<NameText> params;
+    Loc loc;
+    std::vector<std::string> caveats; // what makes the answer less certain
+};
+
 // The answer of `subckt_text`: the text of a definition, as its file
 // writes it
 struct SubcktText {

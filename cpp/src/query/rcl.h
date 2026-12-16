@@ -20,6 +20,9 @@
 
 namespace spice::query {
 
+// Whether `kind` is an R, C or L line
+bool is_rcl(ElemKind kind);
+
 // One parameter of an R, C or L line, as HSPICE reads it
 struct RclItem {
     enum class Source : std::uint8_t {

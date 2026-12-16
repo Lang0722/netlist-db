@@ -1,7 +1,8 @@
 #include "query/hier/search.h"
 
 #include <algorithm>
-#include <unordered_map>
+
+#include "query/flat_map.h"
 
 namespace spice::query {
 
@@ -14,59 +15,82 @@ using std::uint64_t;
 // and the lookups of its binds count toward the budget.
 constexpr std::size_t kShortContext = 8;
 
-// Two numbers as one key of a map
-uint64_t pair_key(uint32_t a, uint32_t b) { return (static_cast<uint64_t>(a) << 32) | b; }
-
-struct ContextHash {
-    std::size_t operator()(const std::vector<DefId>& context) const {
-        uint64_t hash = 0xcbf29ce484222325;
-        for (DefId def : context) hash = (hash ^ def.index) * 0x100000001b3;
-        return static_cast<std::size_t>(hash);
-    }
-};
-
 // The lookup contexts: lists of definitions, the nearest on the instance
-// path first, each list kept once. The id of the empty context is 0.
+// path first. Each list is kept once, and all of them one after another
+// in one array. The id of the empty context is 0.
 class Contexts {
   public:
-    Contexts() : list_(1) {}
+    Contexts() : ends_(1, 0) {}
 
     // The id of `context`, which is added when it is new. `cells` counts
-    // the entries that it adds.
-    uint32_t id(std::vector<DefId> context, std::size_t& cells);
-    const std::vector<DefId>& get(uint32_t id) const { return list_[id]; }
+    // what it adds toward the budget of the search: 2 entries for each
+    // definition, and 3 in a long context.
+    uint32_t id(const std::vector<DefId>& context, std::size_t& cells);
+    // The context `id`. It is valid until the next call of `id`.
+    View<DefId> get(uint32_t id) const {
+        const uint32_t start = id == 0 ? 0 : ends_[id - 1];
+        return {cells_.data() + start, cells_.data() + ends_[id]};
+    }
     // Sets `place` to the place of `def` in the long context `id`. False
     // when it is not in it.
-    bool place_of(uint32_t id, DefId def, uint32_t& place) const;
+    bool place_of(uint32_t id, DefId def, uint32_t& place) const {
+        return places_.find(pair_key(id, def.index), place);
+    }
 
   private:
-    std::vector<std::vector<DefId>> list_; // by id
-    std::unordered_map<std::vector<DefId>, uint32_t, ContextHash> ids_;
+    static uint64_t hash(View<DefId> context);
+    void grow();
+
+    std::vector<DefId> cells_; // the contexts, one after another
+    // By id: where the context ends in `cells_`. It starts where the one
+    // before it ends.
+    std::vector<uint32_t> ends_;
+    // An open hash table of the contexts: a slot holds an id, or 0. A
+    // context is looked for from the slot of its hash on, slot by slot.
+    // The size is a power of 2 and at most half of the slots are used.
+    std::vector<uint32_t> slots_;
     // The place of each definition of a long context, by (id, definition)
-    std::unordered_map<uint64_t, uint32_t> places_;
+    FlatMap places_;
 };
 
-uint32_t Contexts::id(std::vector<DefId> context, std::size_t& cells) {
+uint64_t Contexts::hash(View<DefId> context) {
+    uint64_t hash = 0xcbf29ce484222325;
+    for (DefId def : context) hash = (hash ^ def.index) * 0x100000001b3;
+    return hash;
+}
+
+uint32_t Contexts::id(const std::vector<DefId>& context, std::size_t& cells) {
     if (context.empty()) return 0;
-    auto found = ids_.find(context);
-    if (found != ids_.end()) return found->second;
-    const uint32_t id = static_cast<uint32_t>(list_.size());
-    // a context is kept twice, a long one three times
+    if (2 * ends_.size() > slots_.size()) grow();
+    const View<DefId> wanted{context.data(), context.data() + context.size()};
+    const std::size_t mask = slots_.size() - 1;
+    std::size_t at = hash(wanted) & mask;
+    for (; slots_[at] != 0; at = (at + 1) & mask) {
+        const View<DefId> kept = get(slots_[at]);
+        if (std::equal(kept.begin(), kept.end(), wanted.begin(), wanted.end())) return slots_[at];
+    }
+    const uint32_t id = static_cast<uint32_t>(ends_.size());
+    slots_[at] = id;
+    cells_.insert(cells_.end(), context.begin(), context.end());
+    ends_.push_back(static_cast<uint32_t>(cells_.size()));
     cells += 2 * context.size();
     if (context.size() > kShortContext) {
         cells += context.size();
-        for (uint32_t k = 0; k < context.size(); ++k) places_[pair_key(id, context[k].index)] = k;
+        for (uint32_t k = 0; k < context.size(); ++k) {
+            places_.insert(pair_key(id, context[k].index), k);
+        }
     }
-    list_.push_back(context);
-    ids_.emplace(std::move(context), id);
     return id;
 }
 
-bool Contexts::place_of(uint32_t id, DefId def, uint32_t& place) const {
-    auto found = places_.find(pair_key(id, def.index));
-    if (found == places_.end()) return false;
-    place = found->second;
-    return true;
+void Contexts::grow() {
+    slots_.assign(slots_.empty() ? 16 : 2 * slots_.size(), 0);
+    const std::size_t mask = slots_.size() - 1;
+    for (uint32_t id = 1; id < ends_.size(); ++id) {
+        std::size_t at = hash(get(id)) & mask;
+        while (slots_[at] != 0) at = (at + 1) & mask;
+        slots_[at] = id;
+    }
 }
 
 // One search: it fills a Searched
@@ -99,15 +123,18 @@ class Search {
     bool root_reaches_all_scopes_ = true;
     DefsByName all_nested_in_;
     Contexts contexts_;
-    // The definition that (lookup chain, name) binds to, for the names
-    // that some definition nests
-    std::unordered_map<uint64_t, DefId> bind_cache_;
+    // The definition (its index) that (lookup chain, name) binds to, for
+    // the names that some definition nests
+    FlatMap bind_cache_;
     // The nodes of each definition: the one with the empty context by
     // definition, the others by (definition, context), and the last one
     // of its list
     std::vector<uint32_t> plain_node_;
-    std::unordered_map<uint64_t, uint32_t> context_node_;
+    FlatMap context_node_;
     std::vector<uint32_t> last_node_;
+    // The lookup chain that `expand` is making: kept between the calls,
+    // so that a chain that is not new allocates nothing
+    std::vector<DefId> chain_;
     // The search stack: a node and its next edge
     struct Frame {
         uint32_t node;
@@ -212,7 +239,7 @@ uint32_t Search::text_context(DefId def) {
     for (DefId at = db_.def(def).parent; at != kNoDef; at = db_.def(at).parent) {
         if (s_.scoped[at.index]) context.push_back(at);
     }
-    return contexts_.id(std::move(context), s_.context_cells);
+    return contexts_.id(context, s_.context_cells);
 }
 
 // The node (`def`, `context`), which is added when it is new. A
@@ -225,10 +252,10 @@ uint32_t Search::node(DefId def, uint32_t context) {
         if (plain == kNoNode) plain = add_node(def, 0);
         return plain;
     }
-    auto found = context_node_.find(pair_key(def.index, context));
-    if (found != context_node_.end()) return found->second;
+    uint32_t found = 0;
+    if (context_node_.find(pair_key(def.index, context), found)) return found;
     const uint32_t added = add_node(def, context);
-    context_node_.emplace(pair_key(def.index, context), added);
+    context_node_.insert(pair_key(def.index, context), added);
     return added;
 }
 
@@ -259,11 +286,11 @@ uint32_t Search::add_node(DefId def, uint32_t context) {
 // lookup; the others are cached.
 DefId Search::bind(Sym callee, uint32_t chain) {
     if (chain == 0 || !s_.nested_in.has(callee)) return db_.def_named(kRoot, callee);
-    auto cached = bind_cache_.find(pair_key(chain, callee.index));
-    if (cached != bind_cache_.end()) return cached->second;
-    DefId bound = nearest_nested(callee, chain);
+    DefId bound;
+    if (bind_cache_.find(pair_key(chain, callee.index), bound.index)) return bound;
+    bound = nearest_nested(callee, chain);
     if (bound == kNoDef) bound = db_.def_named(kRoot, callee);
-    bind_cache_.emplace(pair_key(chain, callee.index), bound);
+    bind_cache_.insert(pair_key(chain, callee.index), bound.index);
     return bound;
 }
 
@@ -275,7 +302,7 @@ DefId Search::bind(Sym callee, uint32_t chain) {
 // lists ends: so a bind costs at most twice the shorter of the two reads.
 // These lookups count toward the budget.
 DefId Search::nearest_nested(Sym callee, uint32_t chain) {
-    const std::vector<DefId>& context = contexts_.get(chain);
+    const View<DefId> context = contexts_.get(chain);
     if (context.size() <= kShortContext) {
         for (DefId scope : context) {
             DefId nested = db_.def_named(scope, callee);
@@ -313,11 +340,11 @@ void Search::expand(uint32_t n) {
     // hot calls no nested name: its chain is its context, the empty one.
     uint32_t chain = s_.state[n].context;
     if (s_.scoped[def.index] && s_.hot[def.index]) {
-        std::vector<DefId> inner{def};
+        chain_.assign(1, def);
         for (DefId outer : contexts_.get(chain)) {
-            if (outer != def) inner.push_back(outer);
+            if (outer != def) chain_.push_back(outer);
         }
-        chain = contexts_.id(std::move(inner), s_.context_cells);
+        chain = contexts_.id(chain_, s_.context_cells);
     }
     const uint32_t first_edge = static_cast<uint32_t>(s_.edges.size());
     const std::vector<Element>& elements = db_.def(def).elements;
@@ -373,6 +400,7 @@ void Search::back_edge(uint32_t target) {
     const std::size_t from = s_.state[target].stack_pos;
     if (!s_.cycles.may_report(stack_.size() - from)) return;
     std::vector<CycleStep> steps;
+    steps.reserve(stack_.size() - from);
     for (std::size_t k = from; k < stack_.size(); ++k) {
         steps.push_back({s_.nodes[stack_[k].node].def, s_.edges[stack_[k].next_edge - 1].elem});
     }
@@ -392,6 +420,7 @@ bool CycleLog::may_report(std::size_t steps) {
 
 void CycleLog::report(std::vector<CycleStep> steps, std::uint32_t first) {
     std::vector<DefId> defs;
+    defs.reserve(steps.size());
     for (const CycleStep& step : steps) defs.push_back(step.def);
     std::sort(defs.begin(), defs.end());
     defs.erase(std::unique(defs.begin(), defs.end()), defs.end());

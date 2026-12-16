@@ -50,6 +50,12 @@ std::string join(const std::vector<std::string>& items, std::string_view separat
     return text;
 }
 
+std::string capped_list(const std::vector<std::string>& items, std::size_t max) {
+    std::vector<std::string> listed(items.begin(), items.begin() + std::min(max, items.size()));
+    if (items.size() > max) listed.push_back("and " + std::to_string(items.size() - max) + " more");
+    return join(listed, ", ");
+}
+
 std::string def_name(const Database& db, DefId id) {
     if (id == kRoot) return kRootName;
     std::vector<std::string> names; // the innermost first

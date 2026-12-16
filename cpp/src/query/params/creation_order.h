@@ -22,10 +22,10 @@ namespace spice::query {
 struct First {
     std::string path; // its instance path
     // The X lines that make it and its ancestors, from the root
-    std::vector<XLine> lines;
+    std::vector<ElemAt> lines;
 
     // The X line that makes the instance
-    XLine line() const { return lines.back(); }
+    ElemAt line() const { return lines.back(); }
 };
 
 // The number of walks in one call, and the walk that last reached each
@@ -59,7 +59,7 @@ struct WalkOutcome {
 // Whether the instance that the X line `line` makes, of the definition
 // `def`, evaluates the text that a walk asks about
 enum class Evaluates : std::uint8_t { No, Yes, OverBudget };
-using EvaluatesText = std::function<Evaluates(XLine line, DefId def)>;
+using EvaluatesText = std::function<Evaluates(ElemAt line, DefId def)>;
 
 // A breadth-first walk of the hierarchy graph from the root, through the
 // nodes whose definitions are not in `hidden` (the sorted definitions of

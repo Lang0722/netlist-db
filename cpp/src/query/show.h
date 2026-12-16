@@ -41,6 +41,10 @@ const char* plural(std::size_t count, const char* one, const char* many);
 // `items` with `separator` between them
 std::string join(const std::vector<std::string>& items, std::string_view separator);
 
+// The first `max` of `items` with `, ` between them, then how many more
+// there are (`and 3 more`): a list inside a sentence
+std::string capped_list(const std::vector<std::string>& items, std::size_t max);
+
 // The name of the definition `id` in answers: its name after the names of
 // the definitions that it is written inside, joined by `>` (`outer>cell`).
 // The root is `(top level)`.

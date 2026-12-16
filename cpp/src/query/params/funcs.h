@@ -148,7 +148,7 @@ class FuncLookup {
     Near nearest(std::size_t level, Sym name);
     std::string what(std::size_t level, Text text) const;
     std::uint32_t note(std::string text);
-    bool overrides(XLine line, Sym name);
+    bool overrides(ElemAt line, Sym name);
 
     Lookup declared_name(std::size_t level, Sym name, Text text, Near near, const FuncDef* top);
     Lookup builtin_name(std::size_t level, Sym name, Text text, Near near);

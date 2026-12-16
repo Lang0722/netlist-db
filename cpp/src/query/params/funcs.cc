@@ -84,7 +84,7 @@ std::uint32_t FuncLookup::note(string text) {
     return static_cast<std::uint32_t>(notes_.size() - 1);
 }
 
-bool FuncLookup::overrides(XLine line, Sym name) {
+bool FuncLookup::overrides(ElemAt line, Sym name) {
     return index_.override_of(line.holder, line.elem, name).param != nullptr;
 }
 
@@ -267,7 +267,7 @@ FuncLookup::Sticky FuncLookup::walk(std::size_t level, std::uint32_t set, Text t
         return std::binary_search(definers.begin(), definers.end(), def);
     };
     const DefId target = scopes_[level].def;
-    const XLine line = scopes_[level].x;
+    const ElemAt line = scopes_[level].x;
     if (!line.is_set() || defines(target)) return {};
     // a scope above every instance (the definition that the load named as
     // the top) that defines the function hides the top-level one from all
@@ -287,7 +287,7 @@ FuncLookup::Sticky FuncLookup::walk(std::size_t level, std::uint32_t set, Text t
             if (scopes_[j].x.is_set()) until.before.push_back(scopes_[j].x.elem);
         }
     }
-    auto evaluates = [&](XLine made_by, DefId def) {
+    auto evaluates = [&](ElemAt made_by, DefId def) {
         switch (text.kind) {
         case Text::Kind::Body:
         case Text::Kind::Func: break;

@@ -5,7 +5,9 @@ The Rust tool `ask` (query/examples/ask.rs) lists the questions to ask
 about a deck (`--explore`): every subckt, the elements and nets of the
 scopes from the top down, the parameters, some pages, some names that do
 not exist. This script gives those questions to `ask` and to `spice_query`,
-the C++ tool, and compares the answers as JSON values.
+the C++ tool, and compares the answers as JSON values. A deck that has
+definitions and no top level is asked again with one of its subckts as
+the top (`--top NAME`), so that its instance paths are compared too.
 
     cargo build --release -p netlist-query --example ask
     cmake -S cpp -B cpp/build && cmake --build cpp/build -j
@@ -34,7 +36,8 @@ SPICE_QUERY = cpp_tool("spice_query")
 
 # The queries that the C++ engine has.
 PORTED = {
-    "load", "summary", "diagnostics", "list_subckts", "subckt_info", "subckt_text", "instances_of"}
+    "load", "summary", "diagnostics", "list_subckts", "subckt_info", "subckt_text", "instances_of",
+    "element_info"}
 
 # The decks that include a DSPF file: its lines are read by part 2.6 of
 # the move.
@@ -69,20 +72,51 @@ def value(answer):
         return answer
 
 
+# The most definitions of a deck of definitions alone that are tried as
+# the top.
+MAX_TOPS = 2
+
+
 def compare_deck(deck):
     """Asks both tools the questions of `deck`: the number of answers
     that were compared, the questions whose answers differ (with the two
-    answers), and the number of questions that were left out."""
-    questions = run(ASK, deck, ["--explore"])
+    answers), and the number of questions that were left out. A deck of
+    definitions alone is asked again with some of them as the top."""
+    count, different, left_out, tops = compare_load(deck, [])
+    for top in tops:
+        more = compare_load(deck, ["--top", top])
+        count += more[0]
+        different += [(f"{question}  (--top {top})", r, c) for question, r, c in more[1]]
+        left_out += more[2]
+    return count, different, left_out
+
+
+def compare_load(deck, options):
+    """`compare_deck` for one load of `deck`, with `options`; and the
+    definitions to try as the top, when the load has no root."""
+    questions = run(ASK, deck, [*options, "--explore"])
     asked = [q for q in questions if q.split("\t")[0] in PORTED]
-    rust = run(ASK, deck, questions=asked)
-    cpp = run(SPICE_QUERY, deck, questions=asked)
+    rust = run(ASK, deck, options, asked)
+    cpp = run(SPICE_QUERY, deck, options, asked)
     cpp += ["<no answer>"] * (len(asked) - len(cpp))
     answers = list(zip(asked, rust, cpp))
+    tops = tops_to_try(answers)
     if has_dspf(answers):
         answers = [a for a in answers if a[0].split("\t")[0] not in DSPF_ANSWERS]
     different = [(question, r, c) for question, r, c in answers if value(r) != value(c)]
-    return len(answers), different, len(questions) - len(answers)
+    return len(answers), different, len(questions) - len(answers), tops
+
+
+def tops_to_try(answers):
+    """The first definitions of a deck with no root, from its `answers`
+    (question, Rust answer, C++ answer)."""
+    by_query = {question.split("\t")[0]: value(rust) for question, rust, _ in reversed(answers)}
+    summary, subckts = by_query.get("summary"), by_query.get("list_subckts")
+    if not isinstance(summary, dict) or summary.get("root") != "none":
+        return []
+    if not isinstance(subckts, dict):
+        return []
+    return [row["name"] for row in subckts.get("items", [])[:MAX_TOPS]]
 
 
 def has_dspf(answers):

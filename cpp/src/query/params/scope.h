@@ -8,23 +8,13 @@
 
 namespace spice::query {
 
-// An X line: the definition that holds it, and its index in the elements
-// of that definition. `holder` is kNoDef for "no X line".
-struct XLine {
-    DefId holder = kNoDef;
-    std::uint32_t elem = 0;
-
-    bool is_set() const { return holder != kNoDef; }
-    bool operator==(XLine other) const { return holder == other.holder && elem == other.elem; }
-};
-
 // One level of the scopes of a path: level 0 is the top level, level `j`
 // the instance at the `j`-th place of the path.
 struct Scope {
     DefId def = kRoot;
     // The X line that makes the instance; none for the top level and for
     // the definition that the load named as the top
-    XLine x;
+    ElemAt x;
     // The instance path, in lower case (empty for the top level)
     std::string path;
 };

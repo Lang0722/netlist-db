@@ -91,6 +91,7 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     std::vector<Diag> diags;
     analyze(db, facts, hier, diags);
     db.hier = std::move(hier);
+    db.elem_names.reset(db.defs.size());
     db.diags.insert(db.diags.end(), std::make_move_iterator(diags.begin()),
                     std::make_move_iterator(diags.end()));
     return true;

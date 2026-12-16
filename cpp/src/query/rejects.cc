@@ -249,8 +249,7 @@ void FormCheck::element(DefId id, std::size_t index) {
 Sym FormCheck::expression_checks(DefId id, std::size_t index) {
     const Def& d = db_.def(id);
     const Element& e = d.elements[index];
-    const bool rcl = e.kind == ElemKind::Resistor || e.kind == ElemKind::Capacitor ||
-                     e.kind == ElemKind::Inductor;
+    const bool rcl = is_rcl(e.kind);
     // An R, C or L line with only nodes, a value and TC numbers: its
     // parameters are expressions (a line with a model word or `key=` is
     // read again by the resolution of parameters).
