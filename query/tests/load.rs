@@ -10,7 +10,7 @@ use common::{all_diags, diags_of_level, load, load_text, of_code, repo, write_de
 
 #[test]
 fn load_counts_tests_top_sp() {
-    let net = load(repo("tests/top.sp"));
+    let net = load(repo("tests/decks/top.sp"));
     let s = net.summary();
     // DEMO and UNITS; the included files define no subcircuit
     assert_eq!(s.definitions, 2);
@@ -339,12 +339,12 @@ fn golden_alter_runs() {
 #[test]
 fn roots() {
     assert_eq!(
-        load(repo("tests/asap7_extracted.sp")).summary().root,
+        load(repo("tests/decks/asap7_extracted.sp")).summary().root,
         "none"
     );
     let net = Netlist::load(&LoadOptions {
         top: Some("demo".to_owned()),
-        ..LoadOptions::new(repo("tests/top.sp"))
+        ..LoadOptions::new(repo("tests/decks/top.sp"))
     })
     .unwrap();
     assert_eq!(net.summary().root, "subckt:DEMO");
@@ -361,7 +361,7 @@ fn roots() {
 fn load_errors() {
     let r = Netlist::load(&LoadOptions {
         top: Some("nosuch".to_owned()),
-        ..LoadOptions::new(repo("tests/top.sp"))
+        ..LoadOptions::new(repo("tests/decks/top.sp"))
     });
     assert!(matches!(r, Err(LoadError::NoTopLevel(_))), "{:?}", r.err());
     let r = Netlist::load(&LoadOptions::new(repo("tests/no_such_file.sp")));
@@ -391,17 +391,8 @@ fn load_errors() {
 }
 
 #[test]
-fn loads_inside_a_tokio_runtime() {
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .build()
-        .unwrap();
-    let net = rt.block_on(async { load(repo("golden/cases/parhier_local/deck.sp")) });
-    assert_eq!(net.summary().parhier, "local");
-}
-
-#[test]
 fn summary_and_diagnostics_serialize() {
-    let net = load(repo("tests/top.sp"));
+    let net = load(repo("tests/decks/top.sp"));
     let s = serde_json::to_value(net.summary()).unwrap();
     assert_eq!(s["root"], "top-level");
     assert_eq!(s["parhier"], "global");
@@ -689,7 +680,7 @@ fn param_without_value_is_a_warning() {
 /// the disk.
 #[test]
 fn supplied_texts_stand_for_the_files() {
-    use netlist_query::{SupplyText, decode_text};
+    use netlist_query::SupplyText;
     use std::sync::Arc;
     let deck = write_deck(
         "supplied_texts",
@@ -711,7 +702,7 @@ fn supplied_texts_stand_for_the_files() {
             "a.inc" => ".param a=2\n",
             _ => return None,
         };
-        Some(Ok(decode_text(text.as_bytes().to_vec())))
+        Some(Ok(text.into()))
     }));
     let net = Netlist::load_with_texts(&LoadOptions::new(deck.main.clone()), texts).unwrap();
     assert_eq!(value(&net, "p"), Some(112.0));

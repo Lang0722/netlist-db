@@ -1,6 +1,6 @@
 //! The outline of a document: its subckts with what they hold, its
 //! models, parameters and elements, and its `.lib` sections. The engine
-//! lists the entries (`cpp/src/editor/outline.h`); here they get their
+//! lists the entries (`../src/editor/outline.h`); here they get their
 //! texts and their tree.
 use crate::{deck::Deck, index::Index};
 use netlist_query::editor::{self, Span, symbol_kind};

@@ -9,7 +9,7 @@
 //! HSPICE uses for an instance (`.option parhier`, the values passed on
 //! `X` lines) is a question for `netlist-query`.
 //!
-//! The engine reads the names from its parse (`cpp/src/editor/names.h`)
+//! The engine reads the names from its parse (`../src/editor/names.h`)
 //! and keeps them as tables. The index reads those tables in place: the
 //! sites of a file are one for nearly every word, 20 bytes each. What it
 //! keeps of its own is small: the definitions, and for each level its

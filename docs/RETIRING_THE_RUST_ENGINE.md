@@ -1,12 +1,19 @@
 # Retiring the Rust engine
 
-The plan to make the C++ code (`cpp/`) the only engine of this repository,
-and Rust the front ends on top of it. It says where we are, where we end,
-and the steps between, each with the test that must pass before the next
-one starts.
+The plan to make the C++ code (then in `cpp/`) the only engine of this
+repository, and Rust the front ends on top of it. It says where we are,
+where we end, and the steps between, each with the test that must pass
+before the next one starts.
 
 The rule of the whole plan: **no feature and no speed is lost at any
 step.** A step that cannot show that does not land.
+
+The plan is carried out: step 5 deleted the Rust engine and moved the C++
+code from `cpp/` to the root of the repository. The text of steps 0 to 4
+is left as it was written, so a path `cpp/...` in it is the same path
+without `cpp/` today (`cpp/src/query/` is `src/query/`), and
+`cpp/tests/parity.py`, the comparison with Rust, no longer exists. The last
+commit that holds the Rust engine is `0283812`.
 
 ## Where we end
 
@@ -667,24 +674,70 @@ Not checked: an editor on the new server by hand (the sessions of
 definition in 997 (every answer about every definition takes hours on
 either server), and all of it was the same.
 
-### Step 5. Delete the Rust engine
+### Step 5. Delete the Rust engine (done)
 
-When nothing reads it:
+The owner said to delete it, and to move the C++ code out of `cpp/`.
 
-- The kept outputs replace the comparisons with Rust: `expected.py`
-  already keeps the C++ outputs of every deck; the answers of step 2 and
-  the dumps of the decks of the Rust tests are kept the same way first.
-- `src/`, `expr/`, `macros/` and the Rust examples are deleted;
-  `parity.py` and the Rust side of the fuzz scripts go with them. The
-  scripts that run `model_select` and `resolve_model` run `spice_models`
-  and `spice_query`.
-- `docs/ARCHITECTURE.md` and the README describe the new layout.
+- [x] The kept outputs replace the comparisons with Rust. Before the
+  deletion, each of these was the same from both engines:
+  - `tests/expected/*.txt`: what the tools print for the 455 decks of
+    the repository (`tests/expected.py`, run by `ctest`).
+  - `tests/snippets.json` and `tests/expected/snippets.txt`: the 1,830
+    netlist texts that the Rust tests held in their source, and the parse
+    of each.
+  - `tests/expected/answers.txt`: a digest of every answer of the query
+    engine for each deck, from `spice_query` and from the Rust binding
+    (`tests/answers.py`, run by CI: 102,966 answers of the binding).
+  - `tests/models_cli.py`: the 13 cases of `tests/model_select_cli.rs`,
+    on `spice_models`.
+  - The number literals: 23,435 of 23,440 generated literals read the same
+    in both parsers on the last run; the 5 others are decks of the include
+    difference of decision 4.
+- [x] Deleted: `src/` (Rust), `expr/`, `macros/`, the Rust examples and
+  tests, `tests/*.toml` of `cargo regression`, `cpp/tests/parity.py`,
+  `tests/fuzz_values.py`, `.github/workflows/publish.sh`. The workspace is
+  `query`, `lsp` and `pybind`.
+- [x] Moved: `cpp/CMakeLists.txt`, `cpp/include`, `cpp/src`, `cpp/tests`
+  and `cpp/tools` to the root; the decks of the old `tests/` to
+  `tests/decks/`; `cpp/README.md` into `docs/ARCHITECTURE.md` and
+  `cpp/NOTES.md` to `docs/NOTES.md`.
+- [x] The count of MOSFETs by model (`--summary`). The Rust count read an
+  instance once and kept its counts; the C++ `model_usage` read every
+  instance, and did not end on a deck of 300 million MOSFETs that Rust
+  counted in 0.08 s. It was ported before the deletion
+  (`src/models/usage.cc`, `src/models/usage/`): 0.10 s for the count on
+  that deck, and 0.35 to 0.43 s for the whole command against 0.39 to
+  0.50 s in Rust. Its output is the same as the Rust one, byte for byte,
+  on that deck and on 7,993 of 8,000 random decks; the 7 others hold a
+  parameter on a loop of names (`docs/KNOWN_ISSUES.md`).
+  The port found a fault that the Rust count had too: the key of the memo
+  held the value of a parameter as an expression reads it, and the
+  condition of an `.if` line compares exactly, so two instances with the
+  same key could take different branches. The key now holds both values
+  where a condition can read them (`tests/usage_tests.cc`, and
+  `tests/fuzz.py usage` for random decks).
+- [x] The scripts that ran `model_select` run `spice_models`
+  (`scripts/verify_params/`, `scripts/parhier_probe.py`,
+  `scripts/check_model_usage.py`, `scripts/gen_big_netlist.py`,
+  `scripts/hspice_kit/make_kit.py`), and each was run.
+- [x] `vendor/` holds the 24 crates that the three crates left need (it
+  held 45), and `cargo build --offline` works.
+- [x] The workflows: `build.yml` builds and tests the engine at the root,
+  `publish.yml` no longer publishes to crates.io, `release.yml` attaches
+  the tools, linked statically, in place of the Rust examples.
+- [x] `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md` and the README
+  describe the new layout.
 
-Gate: CI green; every script of `scripts/` and `golden/tools` that named
-a Rust tool runs.
+What ended with the Rust engine, and has no successor here: the Rust API
+of the crate `netlist-db` (the parse tree, `eval`, `models`, the `Builder`
+derive of `netlist-macros`, `netlist-expr`), the printer of a netlist as
+text (`src/display.rs`), `Subckt::append`, `AST::select_model` (the model
+for a name, L and W given by hand), and `src/sim_output`. The C++ engine
+gives the parse tree, the parameters, the models and the flat circuit
+through `include/spice/`.
 
-This step is not started without a word from the owner: see the first
-decision below.
+Not checked: the release and publish workflows on GitHub (they run on a
+tag), a build on macOS or Windows, and an editor by hand.
 
 ### After. What the swap is for
 
@@ -694,13 +747,13 @@ Rust tool on top as a front end. It is not part of this plan.
 
 ## Decisions for the owner
 
-1. **The crate `netlist-db` on crates.io.** Step 5 removes its Rust API
-   (the parser, `eval`, `models`). Either the crate ends at its last
-   version, or the name moves to the binding. Until this is decided,
-   step 5 waits; steps 1 to 4 do not depend on it.
+1. **The crate `netlist-db` on crates.io.** Step 5 removed its Rust API
+   (the parser, `eval`, `models`). Taken with the word to delete: the
+   crate ends at its last published version, and nothing here publishes
+   to crates.io. The name can still move to the binding later.
 2. **`src/sim_output`** (readers of `.mt0`, `.mc0`, `.sw0`; 440 lines; no
-   user in the repository). It uses the error types of the Rust parser.
-   Drop it, or keep it as a small crate of its own.
+   user in the repository). Taken with the word to delete: dropped. It is
+   in the history (`0283812`) if a small crate of its own is wanted.
 3. **The index of the editor** (step 4). Taken: the engine makes the
    tables and the Rust server keeps the rules that read them (step 4
    says why the rules did not move). Moving them to C++ later is
@@ -719,4 +772,4 @@ Rust tool on top as a front end. It is not part of this plan.
   part 2.2).
 - [x] Step 3. `netlist-query` becomes the binding
 - [x] Step 4. The language server asks the engine
-- [ ] Step 5. Delete the Rust engine
+- [x] Step 5. Delete the Rust engine

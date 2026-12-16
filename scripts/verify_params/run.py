@@ -9,17 +9,16 @@ For each seed, three decks (pgen.py): one that ngspice reads as HSPICE does
 (parhier=local), one with parhier=local and one with parhier=global (with
 WNFLAG, .option wnflag, names defined only in subckts, .param functions).
 For each deck:
-- the listing (model_select DECK) against the reference (pref.py): the
+- the listing (spice_models DECK) against the reference (pref.py): the
   path, L, W, NF and model of every MOSFET
-- the counts (model_select --summary) against the reference's listing
+- the counts (spice_models --summary) against the reference's listing
 - for two subckts, `--subckt NAME` listing and counts likewise
 - (ngspice decks) the reference against ngspice: L, W, NF; and the models,
   with ngspice's own rule at bin edges (a value within 1e-9 of a limit, on
   either side, matches; the model defined last wins), and with HSPICE's
 
-netlist-db's model_select is $MODEL_SELECT, or target/release/examples/
-model_select of this repository (cargo build --release --example
-model_select).
+netlist-db's spice_models is $SPICE_MODELS, or build/spice_models of this
+repository (README.md, "Build").
 """
 import collections
 import os
@@ -32,7 +31,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-MS = os.environ.get("MODEL_SELECT", os.path.join(REPO, "target/release/examples/model_select"))
+MS = os.environ.get("SPICE_MODELS", os.path.join(REPO, "build/spice_models"))
 NGSPICE = shutil.which("ngspice") is not None
 
 stats = collections.Counter()
@@ -92,7 +91,7 @@ def main():
     work = keep or tempfile.mkdtemp(prefix="verify_params_")
     os.makedirs(work, exist_ok=True)
     if not os.path.exists(MS):
-        sys.exit(f"no {MS}: cargo build --release --example model_select (or set MODEL_SELECT)")
+        sys.exit(f"no {MS}: build it (README.md, \"Build\") or set SPICE_MODELS")
     py = lambda script: ["python3", os.path.join(HERE, script)]  # noqa: E731
     for seed in range(first, last + 1):
         rng = random.Random(seed)
@@ -115,7 +114,7 @@ def main():
                 sref, sndb, ssum = deck + f".{sub}.ref", deck + f".{sub}.ndb", deck + f".{sub}.sum"
                 run(py("pref.py") + [deck, "--subckt", sub], sref)
                 run([MS, "--subckt", sub, deck], sndb)
-                # (model_select prefixes the paths with `SUBCKT:`)
+                # (spice_models prefixes the paths with `SUBCKT:`)
                 lines = open(sndb).read().splitlines()
                 with open(sndb, "w") as f:
                     f.write("\n".join([lines[0]] + [l.split(":", 1)[1] for l in lines[1:]]) + "\n")

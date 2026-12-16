@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Hand-designed decks whose answers are known in advance, for every query
-mode of model_select: the listing, --summary, --subckt NAME (listing and
+mode of spice_models: the listing, --summary, --subckt NAME (listing and
 counts), and library mode. The answers are computed here by formulas (from
 the instance path, or as closed-form counts) or by the scoping rule written
 out directly, not by another implementation.
@@ -47,7 +47,7 @@ from fractions import Fraction as F
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-MS = os.environ.get("MODEL_SELECT", os.path.join(REPO, "target/release/examples/model_select"))
+MS = os.environ.get("SPICE_MODELS", os.path.join(REPO, "build/spice_models"))
 
 results = collections.Counter()
 failures = []
@@ -89,7 +89,7 @@ class Family:
 
 
 # ---------------------------------------------------------------------------
-# running model_select
+# running spice_models
 # ---------------------------------------------------------------------------
 
 
@@ -464,7 +464,7 @@ def main():
     work = keep or tempfile.mkdtemp(prefix="torture_")
     os.makedirs(work, exist_ok=True)
     if not os.path.exists(MS):
-        sys.exit(f"no {MS}: cargo build --release --example model_select (or set MODEL_SELECT)")
+        sys.exit(f"no {MS}: build it (README.md, \"Build\") or set SPICE_MODELS")
 
     def write(name, text, drive=True):
         # (the nodes the top-level instances use are driven, for ngspice)

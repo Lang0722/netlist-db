@@ -2,14 +2,14 @@
 
 `run.py FIRST LAST` writes random decks (`pgen.py`) that pass parameters
 through subckt hierarchies into MOSFETs, and checks every query mode of
-`model_select` (the listing, `--summary`, `--subckt NAME`) against
+`spice_models` (the listing, `--summary`, `--subckt NAME`) against
 `pref.py`, a reference written separately from netlist-db that flattens a
 deck instance by instance. With [ngspice](https://ngspice.sourceforge.io/)
 installed, it also checks the reference against ngspice's own parameter
 expansion and model binning (`ngs.py`).
 
 ``` shell
-cargo build --release --example model_select
+cmake -S . -B build && cmake --build build -j --target spice_models
 python3 scripts/verify_params/run.py 1 100
 ```
 

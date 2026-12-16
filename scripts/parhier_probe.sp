@@ -4,7 +4,7 @@
 * Cases 1-6: an instance of a subckt holding a resistor R fed 1 A, whose
 * value is the parameter being resolved: HSPICE's `.measure` gives it as the
 * voltage of node `n` (the .mt0 file); and a MOSFET whose width is the same
-* value in um, which netlist-db's model_select prints.
+* value in um, which netlist-db's spice_models prints.
 * Cases 7-11: a MOSFET whose bin is the question. In each binned model, bin
 * .1 has VTH0=0.25 (on at VGS=0.5) and bin .2 VTH0=0.75 (off): HSPICE's
 * `.measure` of the drain current tells which bin it chose.
@@ -71,7 +71,7 @@ X1 d show v=b
 * 7. the limits of a global model read the global `lb` (2e-7), not the
 *    subckt's: L=5e-7 is in nch.2 (with lb=1e-6 it would be nch.1).
 *    Known gap: with parhier=local, this first MOSFET that looks at nch.1
-*    reads the subckt's lb, and HSPICE takes nch.1 (see src/models.rs).
+*    reads the subckt's lb, and HSPICE takes nch.1 (src/models/selector.h).
 .subckt c7 d g lb=1e-6
 M1 d g 0 0 nch w=1u l=5e-7
 .ends c7

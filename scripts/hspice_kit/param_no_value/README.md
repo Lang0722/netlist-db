@@ -6,8 +6,8 @@ rejects the deck (a syntax error)", and reads the other items of the
 statement: a name alone (`.param a`, `a` of `.param b=2k a c=3k`, `a` on
 a `+` line), and a name and `=` with nothing after it, or with the next
 item after it (`a` of `.param b=2k a= c=3k`: a word that a lone `=`
-follows is the key of the next item). The rule is in the module doc of
-`src/parser/tokens/assignments.rs`.
+follows is the key of the next item). The reader is `read_param_item`
+(`src/scan/items.h`).
 
 The decks here asked HSPICE P-2019.06-SP1-1 about these forms, one
 question per deck. They ran on 2026-12-06, and each listing is next to

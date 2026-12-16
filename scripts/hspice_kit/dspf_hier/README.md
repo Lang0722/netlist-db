@@ -5,7 +5,7 @@ are paths below the scope (`*|NET XB0/mid`, `*|I (XB0/XI0/MN1:G …)`), the
 form that an extraction tool such as StarRC writes for a hierarchical
 design. HSPICE P-2019.06-SP1-1 ran each of them on 2026-12-06, and its
 listing is `hspice.lis` next to the deck. `golden/NOTES.md`, Findings,
-DSPF, has what each deck measured. The module doc of `query/src/dspf.rs`
+DSPF, has what each deck measured. The top of `src/query/dspf/files.h`
 has the rules that netlist-db follows now, and `query/tests/dspf.rs`
 loads the decks (`kit_deck`).
 

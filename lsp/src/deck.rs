@@ -7,7 +7,7 @@ use crate::{
     uri::{self, canonical, normal},
 };
 use netlist_query::{
-    SupplyText, decode_text,
+    SupplyText,
     editor::{Document, Span, canonical_command},
 };
 use std::{
@@ -31,9 +31,7 @@ pub type Uris = HashMap<PathBuf, String>;
 pub fn supply(buffers: &Buffers) -> SupplyText {
     let buffers = buffers.clone();
     SupplyText(Arc::new(move |path: &Path| {
-        buffers
-            .get(&canonical(path))
-            .map(|text| Ok(decode_text(text.as_bytes().to_vec())))
+        buffers.get(&canonical(path)).map(|text| Ok(text.clone()))
     }))
 }
 

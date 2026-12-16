@@ -1,0 +1,8795 @@
+=== golden/cases/after_end/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/after_end_second_deck/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/alter/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/bjt_area/deck.sp
+instances	1
+nodes	6
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	5
+current sources	0
+mosfets	0
+bjts	3
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/body_self_ref_global/deck.sp
+instances	3
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/brace_fn_unquoted/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/brace_meas/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/brace_print/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/brace_probe/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/brace_probe_quoted/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/brace_quoted_elem/deck.sp
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/brace_quoted_fn/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/brace_quoted_param/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: R1: value: undefined parameter `p`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/brace_quoted_temp/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/brace_temp/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/builtin_body_global/deck.sp
+instances	8
+nodes	8
+resistors	7
+capacitors	0
+inductors	0
+voltage sources	7
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/builtin_body_global_rev/deck.sp
+instances	5
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/builtin_local/deck.sp
+instances	16
+nodes	9
+resistors	8
+capacitors	0
+inductors	0
+voltage sources	8
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/cap_model_value/deck.sp
+instances	1
+nodes	3
+resistors	1
+capacitors	1
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/cap_name_model/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	1
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: c1: tc1: undefined parameter `cmod`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/cap_value_model/deck.sp
+instances	1
+nodes	3
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/case_mix/deck.sp
+instances	4
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/cl_tc_positional/deck.sp
+instances	1
+nodes	9
+resistors	7
+capacitors	7
+inductors	7
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	1.25e2
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/diode_area/deck.sp
+instances	1
+nodes	6
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	5
+current sources	0
+mosfets	0
+bjts	0
+diodes	5
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/dollar_elem_line/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: r1: value: unexpected `$ c` in `rval*3 $ c`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/dollar_func_body/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: r1: value: unexpected `$ c` in `x*2 $ c`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/dollar_override/deck.sp
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1.rc: value: unexpected `$ c` in `rval $ c`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/dollar_quote_comment/deck.sp
+instances	4
+nodes	2
+resistors	14
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/dspf_backannot/deck.sp
+instances	2
+nodes	5
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/dspf_included/deck.sp
+instances	2
+nodes	9
+resistors	6
+capacitors	3
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/dup_param/deck.sp
+instances	2
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/dup_subckt/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dotted_name_collision/deck.sp
+instances	3
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dotted_name_collision_rev/deck.sp
+instances	3
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dup_kw/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dup_kw_order/deck.sp
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/elem_dup_name/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dup_name_sub/deck.sp
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dup_name_unused/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_m_negative/deck.sp
+instances	2
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_m_zero/deck.sp
+instances	2
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_m_zero_unused/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_scale_cl/deck.sp
+instances	1
+nodes	3
+resistors	1
+capacitors	1
+inductors	1
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_unquoted/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_unquoted_cmtline/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/end_in_include/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/end_in_include/inc.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/end_kv_arg/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/end_quoted_arg/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_args_cmtline/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_args_plus/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_body_undef_global/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1.r1: value: unknown function `hq`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/func_body_unused/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_first_inst_global/deck.sp
+instances	9
+nodes	5
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_first_inst_local/deck.sp
+instances	11
+nodes	6
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	5
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_free_local/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_global_more/deck.sp
+instances	11
+nodes	7
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_levels_local/deck.sp
+instances	11
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_nested_global/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1.r1: value: unknown function `h`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/func_nested_local/deck.sp
+instances	7
+nodes	5
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_redef/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_scope/deck.sp
+instances	6
+nodes	5
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_scope_local/deck.sp
+instances	6
+nodes	5
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_shadow_more/deck.sp
+instances	10
+nodes	9
+resistors	9
+capacitors	0
+inductors	0
+voltage sources	8
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_shadow_more_local/deck.sp
+instances	10
+nodes	9
+resistors	9
+capacitors	0
+inductors	0
+voltage sources	8
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_shadow_scope/deck.sp
+instances	6
+nodes	7
+resistors	7
+capacitors	0
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_shadow_sub/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_shadow_top/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_sticky_local/deck.sp
+instances	9
+nodes	5
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_sticky_more_local/deck.sp
+instances	16
+nodes	7
+resistors	10
+capacitors	0
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_sticky_ovr_local/deck.sp
+instances	17
+nodes	8
+resistors	7
+capacitors	0
+inductors	0
+voltage sources	7
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_three_local/deck.sp
+instances	9
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_two_levels_global/deck.sp
+instances	5
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_zero_args/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/funcs/deck.sp
+instances	1
+nodes	2
+resistors	19
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/funcs_extra/deck.sp
+instances	1
+nodes	2
+resistors	13
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/funcs_neg/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/global_net/deck.sp
+instances	2
+nodes	5
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ground_alias/deck.sp
+instances	2
+nodes	2
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_counts/deck.sp
+instances	25
+nodes	26
+resistors	48
+capacitors	5
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	17
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision/deck.sp
+instances	4
+nodes	5
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_below/deck.sp
+instances	6
+nodes	4
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_deep/deck.sp
+instances	6
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_hidden/deck.sp
+instances	5
+nodes	4
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_order/deck.sp
+instances	5
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_order_rev/deck.sp
+instances	5
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_shift/deck.sp
+instances	8
+nodes	5
+resistors	8
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_xline_order/deck.sp
+instances	6
+nodes	4
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_names/deck.sp
+instances	6
+nodes	7
+resistors	10
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dup_instance/deck.sp
+instances	5
+nodes	6
+resistors	7
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dup_instance_sub/deck.sp
+instances	4
+nodes	5
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dup_instance_unused/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dup_nested/deck.sp
+instances	3
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_empty_kinds/deck.sp
+instances	7
+nodes	25
+resistors	25
+capacitors	2
+inductors	4
+voltage sources	3
+current sources	2
+mosfets	0
+bjts	0
+diodes	2
+controlled sources	8
+mutual inductors	2
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_m_negative/deck.sp
+instances	3
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_m_zero/deck.sp
+instances	3
+nodes	3
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_model_callee/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1: no definition of subckt `rmod`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_port_dynamic/deck.sp
+instances	6
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x2.xt.xn: 2 node(s), and subckt `only` has 3 port(s): its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_port_fewer/deck.sp
+instances	2
+nodes	3
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1.xc: 2 node(s), and subckt `cell` has 3 port(s): its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_port_forms/deck.sp
+instances	6
+nodes	7
+resistors	11
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_port_more/deck.sp
+instances	1
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1: 3 node(s), and subckt `cell` has 2 port(s): its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_port_params_colon/deck.sp
+instances	5
+nodes	7
+resistors	10
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1: 2 node(s), and subckt `cell` has 3 port(s): its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_port_unused/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_reentry/deck.sp
+instances	3
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1.xb.xa: inside the definition of subckt `aa`, which it calls: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_reentry_unscoped/deck.sp
+instances	3
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1.xs.xa: inside the definition of subckt `a`, which it calls: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_same_name_nested/deck.sp
+instances	6
+nodes	3
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_shadow_own/deck.sp
+instances	11
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_top_nested_only/deck.sp
+instances	3
+nodes	3
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x2: no definition of subckt `only`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_unres_in_subckt/deck.sp
+instances	5
+nodes	3
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x2.xn: no definition of subckt `only`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_unused_caller_reach/deck.sp
+instances	4
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_unused_cycle_unres/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_unused_nested_cycle/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_unused_nested_unres/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_once_param_only/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_once_param_only/params.inc
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice/sub.inc
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice_param_only/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice_param_only/params.inc
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice_params/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice_params/params.inc
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/include_in_subckt/deck.sp
+instances	3
+nodes	2
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/include_in_subckt/inc.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rj: value: undefined parameter `pv`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/ind_level_twice/deck.sp
+instances	1
+nodes	3
+resistors	1
+capacitors	0
+inductors	1
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ind_model_nolevel/deck.sp
+instances	1
+nodes	3
+resistors	1
+capacitors	0
+inductors	1
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ind_model_value/deck.sp
+instances	1
+nodes	3
+resistors	1
+capacitors	0
+inductors	1
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ind_name_model/deck.sp
+instances	1
+nodes	5
+resistors	3
+capacitors	0
+inductors	3
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	1.25e2
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ind_value_model/deck.sp
+instances	1
+nodes	3
+resistors	1
+capacitors	0
+inductors	1
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inherit/deck.sp
+instances	3
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inherit_local/deck.sp
+instances	3
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/kw_value_next_line/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_corner/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_corner/models.lib
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_corner_ff/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_corner_ff/models.lib
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_once_param_only/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_once_param_only/m.lib
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_twice/deck.sp
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_twice/m.lib
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_twice_param_only/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_twice_param_only/m.lib
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/long_defs_mult/deck.sp
+instances	108
+nodes	108
+resistors	114
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/long_names/deck.sp
+instances	13
+nodes	12
+resistors	13
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/m_expr_zero/deck.sp
+instances	3
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/macro_eom/deck.sp
+instances	3
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/mos_digit_model/deck.sp
+instances	1
+nodes	5
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/mos_digit_model_33/deck.sp
+instances	1
+nodes	5
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/mos_digit_model_ref/deck.sp
+instances	1
+nodes	5
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/mos_kw_and_positional/deck.sp
+instances	1
+nodes	7
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	3
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/mos_positional/deck.sp
+instances	1
+nodes	6
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	5
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/mos_positional_all/deck.sp
+instances	1
+nodes	5
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	4
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/mos_suffix_letters/deck.sp
+instances	1
+nodes	6
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	5
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nested_def/deck.sp
+instances	6
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nested_def_dynamic/deck.sp
+instances	9
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nested_def_reach/deck.sp
+instances	7
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nested_global/deck.sp
+instances	12
+nodes	2
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nested_local/deck.sp
+instances	12
+nodes	2
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/node_angle_names/deck.sp
+instances	2
+nodes	4
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/node_dotted_collision/deck.sp
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/node_dotted_in_subckt/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/node_dotted_two_splits_a/deck.sp
+instances	3
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/node_dotted_two_splits_b/deck.sp
+instances	3
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nonutf8_comment/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ops/deck.sp
+instances	1
+nodes	2
+resistors	23
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ops2/deck.sp
+instances	1
+nodes	2
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ops_caret/deck.sp
+instances	1
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ops_not/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_body_global/deck.sp
+instances	10
+nodes	7
+resistors	7
+capacitors	0
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_scope_child_global/deck.sp
+instances	3
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_scope_local/deck.sp
+instances	6
+nodes	7
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_scope_more_local/deck.sp
+instances	3
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_self_combo/deck.sp
+instances	9
+nodes	6
+resistors	8
+capacitors	0
+inductors	0
+voltage sources	5
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_self_global/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1.r1: value: parameter `w` depends on itself
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/ovr_self_local/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_undeclared/deck.sp
+instances	3
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/param_braces/deck.sp
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/param_braces_param/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: R1: value: undefined parameter `c`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/param_output_var/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/param_redefined_text/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/param_sticky_local/deck.sp
+instances	13
+nodes	7
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/param_undef_unused/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_blank_args/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_blank_call/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_blank_pwl/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_cmtline_call/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rp: value: unexpected `*` in `max(1k, * a comment line + 3k)`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/paren_cmtline_pwl/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_plus_call/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_plus_pwl/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/parhier_default/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/parhier_dup/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/parhier_global/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/parhier_local/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pe_scope_global/deck.sp
+instances	4
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1.r1: value: undefined parameter `b`
+error: x2.xl.r3: value: undefined parameter `c`
+errors	2
+warnings	0
+<exit code 1>
+=== golden/cases/pe_scope_local/deck.sp
+instances	8
+nodes	5
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/plus_after_blank/deck.sp
+instances	2
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/plus_after_cmtline/deck.sp
+instances	2
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/prot_param/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/prot_subckt/deck.sp
+instances	2
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pulse_r_noparen/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_ac_r/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_r_param_last/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_bare/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_bare_mid/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_mid/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_only/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_noparen/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_td/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_td/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quote_tail_elem/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quote_tail_param/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_blank_line/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_blank_param/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_cmtline/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: r7: value: unexpected `comment line + *5` in `a * a comment line + *5`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_dollarline_elem/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: r1: value: unexpected `$ a dollar comment line + *5` in `a $ a dollar comment line + *5`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_dollarline_param/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: r1: value: unexpected `$ a dollar comment line + *2` in `a $ a dollar comment line + *2`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_plus_empty_elem/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_plus_empty_param/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_plus_more/deck.sp
+instances	3
+nodes	2
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_plus_pwl/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_plus_tc/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_spaces_elem/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_spaces_param/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/rcl_kw_after_more/deck.sp
+instances	1
+nodes	5
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	4
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	1.25e2
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_name_first_cl/deck.sp
+instances	1
+nodes	6
+resistors	4
+capacitors	3
+inductors	3
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	1.25e2
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_output_var/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	1
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: r1: value: `v(...)` is only known during a simulation
+error: r2: value: `i(...)` is only known during a simulation
+error: c1: value: `v(...)` is only known during a simulation
+errors	3
+warnings	0
+<exit code 1>
+=== golden/cases/rcl_param_tc/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	1.25e2
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_quoted_dollar/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: r1: value: unexpected `$ c + *2` in `rval $ c + *2`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/rcl_quoted_dollar_line/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: r1: value: unexpected `$ c` in `rval*3 $ c`
+error: r2: value: unexpected `$ c` in `rval*2 $ c`
+errors	2
+warnings	0
+<exit code 1>
+=== golden/cases/rcl_quoted_more/deck.sp
+instances	1
+nodes	9
+resistors	4
+capacitors	2
+inductors	2
+voltage sources	6
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_quoted_plus/deck.sp
+instances	1
+nodes	5
+resistors	7
+capacitors	1
+inductors	1
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_quoted_sticky_local/deck.sp
+instances	13
+nodes	11
+resistors	10
+capacitors	0
+inductors	0
+voltage sources	10
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_tc_kw_after/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	1.25e2
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/res_model/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/res_name_model/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: r1: tc1: undefined parameter `rmod`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/res_tc_positional/deck.sp
+instances	1
+nodes	6
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	5
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	1.25e2
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/res_value_model/deck.sp
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/sffm_phase/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_ac_default_phase/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_ac_phase/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_delay_scale/deck.sp
+instances	1
+nodes	7
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_fn_dc_more/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/src_fn_dc_more_noparen/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/src_fn_nodc/deck.sp
+instances	1
+nodes	7
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_forms/deck.sp
+instances	1
+nodes	8
+resistors	7
+capacitors	0
+inductors	0
+voltage sources	6
+current sources	1
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_order_ac_first/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_order_fn_first/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/src_sin_t0/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/stat_direct/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/stat_in_mos/deck.sp
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	1
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/stat_nominal/deck.sp
+instances	1
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/stat_user_func/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/step_lin/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/step_param/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/step_plain/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/sticky_lazy_local/deck.sp
+instances	23
+nodes	14
+resistors	13
+capacitors	0
+inductors	0
+voltage sources	13
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/sweep_op/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/tc_tnom_dtemp/deck.sp
+instances	1
+nodes	2
+resistors	7
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	1.25e2
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/temper/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/temper_default/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/title_dot/deck.sp
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/title_line/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/title_plus/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/title_plus_comment/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/title_plus_gap/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/title_plus_words/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/units/deck.sp
+instances	1
+nodes	2
+resistors	20
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/units2/deck.sp
+instances	1
+nodes	2
+resistors	11
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/unquoted_expr/deck.sp
+instances	3
+nodes	2
+resistors	10
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/unquoted_space/deck.sp
+instances	1
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rc2: value: undefined parameter `c2`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/unquoted_space_val/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== query/tests/dspf_hier/post.sp
+instances	2
+nodes	20
+resistors	13
+capacitors	5
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== query/tests/dspf_hier/pre.sp
+instances	8
+nodes	7
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_body_param.sp
+instances	4
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	4
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	4
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_corner_ff.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	3
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	3
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_corner_tt.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	3
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	3
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_diode.sp
+instances	3
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	3
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	3
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_dup_key.sp
+instances	1
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_dynamic_local.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_func_global.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	3
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	3
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_mac_global.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	3
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	3
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_mac_global_top.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	3
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_mac_local.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	3
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	3
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_nested_global.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_nested_local.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_r_dynamic.sp
+instances	4
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	3
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_r_global.sp
+instances	3
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	3
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_r_local.sp
+instances	3
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	4
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_stat_direct.sp
+instances	1
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_stat_param.sp
+instances	1
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_temper.sp
+instances	1
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_top_card_local.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	3
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_top_card_notop.sp
+instances	3
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	3
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+error: X1.M1: the parameter `vth0` of model `mt`: undefined parameter `dv`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/cards/kit/decks/cards_pdk.lib
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_con/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_connec/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_global_used/deck.sp
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_group_sizes/deck.sp
+instances	1
+nodes	7
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_groups_rev/deck.sp
+instances	1
+nodes	6
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_if_false_used/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_two_globals_used/deck.sp
+instances	2
+nodes	4
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_two_groups/deck.sp
+instances	1
+nodes	6
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_unused_first/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_co/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_connects/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_global_first/deck.sp
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_global_joins_group/deck.sp
+instances	2
+nodes	5
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_ground_group_second/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_ground_joins_group/deck.sp
+instances	1
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_through_unused/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_used_by_x/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_alter/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_basic/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_case/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_chain/deck.sp
+instances	1
+nodes	5
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_chain_rev/deck.sp
+instances	1
+nodes	5
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_dspf/deck.sp
+instances	2
+nodes	10
+resistors	7
+capacitors	3
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	2
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_first_replaced/deck.sp
+instances	1
+nodes	5
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_global/deck.sp
+instances	2
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_ground_first/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_ground_second/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_hier_name/deck.sp
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_if_false/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_if_true/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_key_value/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/connect/connect_one_name/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/connect/connect_port_internal/deck.sp
+instances	2
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_repeated/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_same_node/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_second_kept/deck.sp
+instances	1
+nodes	5
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_short_form/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_subckt_twice/deck.sp
+instances	3
+nodes	6
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_three_names/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/connect/connect_two_globals/deck.sp
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_two_ports/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_unused_node/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/flat_missing_device/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/flat_scope_def/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_case/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_device_letter/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_divider/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_lumpcap_ac/deck.sp
+instances	3
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_lumpcap_ac_off/deck.sp
+instances	3
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_missing_device/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_missing_instance/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_net_from_above/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_one_level/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_pin_unknown/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_instance/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice/deck.sp
+instances	15
+nodes	19
+resistors	10
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	16
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice_ac/deck.sp
+instances	5
+nodes	6
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice_ac_rev/deck.sp
+instances	5
+nodes	6
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice_names/deck.sp
+instances	5
+nodes	6
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_x_dropped/deck.sp
+instances	5
+nodes	6
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_two_levels/deck.sp
+instances	8
+nodes	11
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_acos_range/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_asin_range/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_db_zero/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_div_zero/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_exp_huge/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_exp_large/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_log_zero/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_lt_tol/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_max_one/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: v0: DC: `max` takes 2 argument(s), but 1 were given
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/engines/eng_max_three/deck.sp
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: v0: DC: `max` takes 2 argument(s), but 3 were given
+error: v1: DC: `min` takes 2 argument(s), but 3 were given
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/engines/eng_pow_zero/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_pow_zero_neg/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_tiny_true/deck.sp
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_zero_div_zero/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/odd_lines/ol_lib_bare/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rc: value: undefined parameter `c`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x1: no definition of subckt `0`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/param_no_value/pn_alone/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_between/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_eq_end/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_eq_next/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_plus_line/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_plus_mid/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rx: value: undefined parameter `x`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/param_no_value/pn_used/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: ra: value: undefined parameter `a`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_dollar_dir/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_dollar_lib/$pf_dir/pf.lib
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_dollar_lib/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_env_unset/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_installdir/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_semicolon/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_tilde/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
+instances	1
+nodes	4
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	1
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_54/deck.sp
+instances	1
+nodes	4
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	1
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_59/deck.sp
+instances	1
+nodes	4
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	1
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp
+instances	1
+nodes	4
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_ge_space/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_logic_nospace/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp
+instances	1
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_nested_nospace/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: ry: value: undefined parameter `y`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_nested_then_paren/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_paren_nospace/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_r_key/deck.sp
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_subckt_nospace/deck.sp
+instances	3
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_then_key_nospace/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_and_space/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_ne_space/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_not_space/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_r_number/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_then_compare/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: ry: value: undefined parameter `y`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_then_nested_q/deck.sp
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_x_space/deck.sp
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rx: value: undefined parameter `x`
+error: ry: value: undefined parameter `y`
+error: rz: value: undefined parameter `z`
+errors	3
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_compare_ops/deck.sp
+instances	1
+nodes	2
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: ry: value: undefined parameter `y`
+error: rz: value: undefined parameter `z`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp
+instances	1
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rns: value: undefined parameter `ns`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: ry: value: undefined parameter `y`
+error: rz: value: undefined parameter `z`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_nospace/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut_paren_cond/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: ry: value: undefined parameter `y`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rx: value: undefined parameter `x`
+error: ry: value: undefined parameter `y`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rx: value: undefined parameter `x`
+error: ry: value: undefined parameter `y`
+error: rz: value: undefined parameter `z`
+errors	3
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp
+instances	1
+nodes	2
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rx: value: undefined parameter `x`
+error: ry: value: undefined parameter `y`
+error: rz: value: undefined parameter `z`
+errors	3
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp
+instances	3
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: x4: no definition of subckt `cell2`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp
+instances	1
+nodes	2
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: rz: value: undefined parameter `z`
+error: rw: value: undefined parameter `w`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/parhier_probe.sp
+instances	16
+nodes	14
+resistors	6
+capacitors	0
+inductors	0
+voltage sources	7
+current sources	6
+mosfets	11
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	5
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/asap7_extracted.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/async_sync_dff.cdl
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/bins.sp
+instances	1
+nodes	5
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	20
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	9
+temperature	2.5e1
+error: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
+error: M7: no model `nomodel`, nor bins `nomodel.N`
+error: M8: L: undefined parameter `lx`
+error: M11: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6
+error: M12: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX)
+error: M15: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4
+error: M16: no model `dio`, nor bins `dio.N`
+error: M17: no model `nch.3`, nor bins `nch.3.N`
+error: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6
+errors	9
+warnings	0
+<exit code 1>
+=== tests/decks/cycle_ref0.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== tests/decks/cycle_ref1.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== tests/decks/data.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/elab_cards.sp
+instances	10
+nodes	6
+resistors	1
+capacitors	1
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	9
+bjts	1
+diodes	7
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	9
+temperature	2.5e1
+error: D3: no model `nomodel`
+error: D4: the model `pch` is of the type `pmos`, which this line cannot use
+error: D5: the parameter `is` of model `broken`: undefined parameter `nowhere`
+error: Q1: the model `res` is of the type `r`, which this line cannot use
+error: C1: value: undefined parameter `res`
+errors	5
+warnings	0
+<exit code 1>
+=== tests/decks/elab_devices.sp
+instances	1
+nodes	21
+resistors	5
+capacitors	3
+inductors	4
+voltage sources	4
+current sources	2
+mosfets	4
+bjts	2
+diodes	2
+controlled sources	9
+mutual inductors	3
+other devices	1
+model cards	7
+temperature	2.5e1
+warning: J1: an element of this letter is kept as written: it joins no node
+error: H2: no voltage source `Vnone` at its level
+error: K3: no inductor `Lnone` at its level
+errors	2
+warnings	1
+<exit code 1>
+=== tests/decks/elab_errors.sp
+instances	6
+nodes	3
+resistors	7
+capacitors	1
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	3
+bjts	0
+diodes	0
+controlled sources	2
+mutual inductors	1
+other devices	1
+model cards	0
+temperature	2.5e1
+error: X2.R1: value: undefined parameter `unknown_param`
+error: X3: no definition of subckt `nosuch`: its instance is left out
+error: X4: 1 node(s), and subckt `leaf` has 2 port(s): its instance is left out
+error: X5.Xagain: inside the definition of subckt `loop`, which it calls: its instance is left out
+error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
+error: X7: M: undefined parameter `bad_m`
+error: R1: value: undefined parameter `undefined1`
+error: R2: tc1: undefined parameter `undefined2`
+error: C1: value: `v(...)` is only known during a simulation
+error: V1: DC: undefined parameter `undefined3`
+error: M1: W: undefined parameter `undefined4`
+error: M2: no model `nomodel`, nor bins `nomodel.N`
+error: M3: M=0e0: HSPICE stops at this size
+error: E1: the gain: undefined parameter `undefined5`
+warning: T1: an element of this letter is kept as written: it joins no node
+error: F1: no voltage source `Vmissing` at its level
+error: K1: no inductor `Lx` at its level
+error: K1: no inductor `Ly` at its level
+errors	17
+warnings	1
+<exit code 1>
+=== tests/decks/elab_nodes.sp
+instances	12
+nodes	15
+resistors	11
+capacitors	4
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	9
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+warning: Xg2: the port `gnd` of subckt `bad_gnd` is the ground: the node `vss` of the line is not joined to it
+errors	0
+warnings	1
+<exit code 0>
+=== tests/decks/errors.sp
+instances	6
+nodes	6
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+error: X2: 1 node(s), and subckt `cell` has 2 port(s): its instance is left out
+error: X3: 3 node(s), and subckt `cell` has 2 port(s): its instance is left out
+error: X4: no definition of subckt `nowhere`: its instance is left out
+error: X6.X1: inside the definition of subckt `loop`, which it calls: its instance is left out
+error: X7.X1.X1: inside the definition of subckt `ping`, which it calls: its instance is left out
+errors	5
+warnings	0
+<exit code 1>
+=== tests/decks/hierarchy.sp
+instances	31
+nodes	7
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	28
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	6
+temperature	2.5e1
+error: X8: no definition of subckt `inner`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== tests/decks/if_blocks.sp
+instances	5
+nodes	6
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	7
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	3
+temperature	2.5e1
+error: if: the `.if` condition `nowhere > 1` cannot be computed (undefined parameter `nowhere`): the lines of its block are left out
+errors	1
+warnings	0
+<exit code 1>
+=== tests/decks/inc/inc1.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/inc/inc2.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== tests/decks/lib.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/liberate.sp
+instances	1
+nodes	22
+resistors	0
+capacitors	1
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	28
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: MM64_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM76_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM77_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM65_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM53_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM66_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM75_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM78_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM79_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM4_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM5_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM2_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM3_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM0_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MSLTp1_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM1_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MSLTn1_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM60_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM56_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM44_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM72_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM45_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM61_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM54_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM46_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM71_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM55_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM47_0: no model `nch_mac`, nor bins `nch_mac.N`
+errors	28
+warnings	0
+<exit code 1>
+=== tests/decks/library.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/mos_lines.sp
+instances	1
+nodes	9
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	30
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	1
+temperature	2.5e1
+error: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
+error: M13: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
+error: M23: L=0e0: HSPICE stops at this size
+error: M24: W=-2e-6: HSPICE stops at this size
+error: M25: M=-1e0: HSPICE stops at this size
+error: M28: L: missing value in `lg*`
+error: M29: L: undefined parameter `nowhere`
+error: M30: W: unknown function `f`
+errors	8
+warnings	0
+<exit code 1>
+=== tests/decks/options.sp
+instances	2
+nodes	6
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	6
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/parhier_global.sp
+instances	14
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	11
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/parhier_local.sp
+instances	14
+nodes	3
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	11
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/top.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+error: X0.BBB: no definition of subckt `NHVT11LL_CKT`: its instance is left out
+error: X0.AAA: no definition of subckt `NHVT11LL_CKT`: its instance is left out
+errors	2
+warnings	0
+<exit code 1>
+=== tests/decks/tran.sp
+instances	1
+nodes	7
+resistors	0
+capacitors	1
+inductors	0
+voltage sources	6
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/units.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/values.sp
+instances	1
+nodes	1
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	0
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	8.5e1
+errors	0
+warnings	0
+<exit code 0>

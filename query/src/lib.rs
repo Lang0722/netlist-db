@@ -2,7 +2,7 @@
 //!
 //! [`Netlist::load`] loads a deck once, and the queries read it; they
 //! never expand the hierarchy. The work is done by the C++ engine of
-//! `cpp/` (`cpp/src/query/`), which this crate compiles and binds: a
+//! this repository (`../src/query/`), which this crate compiles and binds: a
 //! [`Netlist`] is a deck that the engine loaded, and each query asks the
 //! engine and reads its answer.
 //!
@@ -18,6 +18,7 @@
 //! deck; instance paths are lowercase.
 //!
 //! The modules:
+//! - `load`: what a load reads;
 //! - `api`: the types of the answers and of the errors;
 //! - [`engine`]: the engine through its C header, with each answer as the
 //!   JSON text that the engine writes;
@@ -28,6 +29,7 @@
 mod api;
 pub mod editor;
 pub mod engine;
+mod load;
 mod reply;
 
 pub use api::{
@@ -37,40 +39,9 @@ pub use api::{
     NetView, Page, Paged, Parasitics, PinNet, QueryError, Resolved, StepKind, SubcktInfo,
     SubcktRow, SubcktSort, SubcktText, Summary, TraceDir,
 };
-pub use netlist_db::parser::{DecodedText, SupplyText, decode_text};
-pub use netlist_db::{LibOverride, TitleLine};
+pub use load::{LibOverride, LoadOptions, SupplyFn, SupplyText, TitleLine};
 
 use reply::{answer, load_error};
-use std::path::PathBuf;
-
-/// What [`Netlist::load`] reads.
-#[derive(Debug, Clone)]
-pub struct LoadOptions {
-    /// The top file of the deck.
-    pub path: PathBuf,
-    /// The definition to use as the root of the instance paths, for a bare
-    /// netlist (definitions only). A plain name is the active top-level
-    /// definition, else the one active nested definition with that name;
-    /// `outer>cell` names a nested definition.
-    pub top: Option<String>,
-    /// `.lib` section overrides (another corner).
-    pub lib_override: Vec<LibOverride>,
-    /// How line 1 of the top file is read.
-    pub title_line: TitleLine,
-}
-
-impl LoadOptions {
-    /// The options for the deck `path`: no `top`, no override, and
-    /// `TitleLine::Auto`.
-    pub fn new(path: impl Into<PathBuf>) -> Self {
-        Self {
-            path: path.into(),
-            top: None,
-            lib_override: Vec::new(),
-            title_line: TitleLine::Auto,
-        }
-    }
-}
 
 /// A loaded netlist. It owns its data (`Send + Sync`), so one load serves
 /// many queries.

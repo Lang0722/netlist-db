@@ -2,7 +2,7 @@
 
 The parser reads the path of an `.include` or `.lib` line as written: a
 `$name` in it is not replaced by the value of an environment variable, and
-a `~` is not the home folder (`src/parser/include/mod.rs`, `include_path`).
+a `~` is not the home folder (`include_path` in `src/deck/paths.h`).
 A file that is not found under the literal path is the Error
 `file_unreadable`, and its statements are missing. Decks that name their
 model library through a variable (`.lib '$PDK_DIR/models.lib' tt`) are

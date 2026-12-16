@@ -1,17 +1,19 @@
 # Probes: where the two expression engines differ
 
-The query tool evaluates expressions with `expr/` (crate `netlist-expr`),
-and the model selector with `src/eval/`. The two gave different results
-on the inputs below. These decks asked HSPICE P-2019.06-SP1-1 which result
+The query engine evaluates expressions with `src/query/expr/`, and the
+model selector with `src/eval/`. The two gave different results on the
+inputs below, when the first was the Rust crate `netlist-expr` (the column
+"Was" names it so; the Rust engine is deleted, and the C++ code keeps its
+results). These decks asked HSPICE P-2019.06-SP1-1 which result
 is right: one deck for each difference, so that a deck that HSPICE rejects
 does not hide the others. Both engines now give HSPICE's result on every
 deck: the column "Was" says which engine changed. The test
 `engine_kit_values` (`query/tests/golden/evaluation.rs`) loads each deck in
-the query tool and compares its values with the listing, and the tests of
-each engine name the decks. `golden/NOTES.md` records the findings
-("Numbers, units and operators"; "Built-in and statistical functions"), and
-the module doc of `src/eval.rs`, "The other engine", lists the differences
-that remain.
+the query tool and compares its values with the listing, and
+`tests/expr_tests.cc` names the decks. `golden/NOTES.md` records the
+findings ("Numbers, units and operators"; "Built-in and statistical
+functions"), and `docs/ARCHITECTURE.md`, "Two parameter engines", lists the
+differences that remain.
 
 Each deck sets `.param z=0`, then for each expression `pN` a source
 `vN nN 0 'pN'` and a resistor on `nN`. The `.op` voltage of `nN` is the

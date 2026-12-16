@@ -16,20 +16,20 @@ run and compare them.
 ## Making the kit (in the repository)
 
 ```
-cargo build --release --example model_select
+cmake -S . -B build && cmake --build build -j --target spice_models
 python3 scripts/hspice_kit/make_kit.py tmp/hspice_kit --random 30
 tar czf hspice_kit.tar.gz -C tmp hspice_kit
 ```
 
 (`tmp/` is ignored by git.)
 
-`make_kit.py` asks `model_select` (or `$MODEL_SELECT`) for the answers. It
+`make_kit.py` asks `spice_models` (or `$SPICE_MODELS`) for the answers. It
 takes its decks from three other scripts of `scripts/`, which must stay where
 they are: the hand-designed decks of `verify_params/torture.py` (imported), the
 probe `parhier_probe.sp` with its cases in `parhier_probe.py` (imported), and
 it copies `gen_big_netlist.py` into the kit's `bin/`. It also copies this
 README and `compare_hspice.py` into the kit. `--bin PATH` adds a static
-`model_select` to `bin/`.
+`spice_models` to `bin/`.
 
 ## Where things stand
 
@@ -39,8 +39,9 @@ What netlist-db does now:
 - parses HSPICE decks robustly (checked on 3,315 public decks), with `.lib`
   corner sections loaded fast (one read per library file);
 - chooses each MOSFET's model the way HSPICE's model selector does, by the
-  rules that this kit measured (`src/eval.rs` and `src/models.rs` state them);
-- query modes (`examples/model_select`): one line per MOSFET (streamed, any
+  rules that this kit measured (`include/spice/models.h` and `src/models/`
+  state them);
+- query modes (`tools/spice_models.cc`): one line per MOSFET (streamed, any
   size), `--summary` (how many MOSFETs use each model, without flattening:
   a 30 MB deck holding 300 million MOSFETs takes less than 1 second),
   `--subckt NAME` (one subckt with its defaults), library mode.
@@ -159,9 +160,9 @@ another output directory), change the one `"$HSPICE" -i ...` line of
 and `.pa0` end up in `results/` under the deck's name.
 
 Also useful, if you can (optional):
-- `bin/model_select` is netlist-db's, statically linked (any x86-64
-  Linux): `bin/model_select --summary your_deck.sp` gives the model counts
-  of your own netlist; `bin/model_select your_deck.sp > listing.tsv` one
+- `bin/spice_models` is netlist-db's, statically linked (any x86-64
+  Linux): `bin/spice_models --summary your_deck.sp` gives the model counts
+  of your own netlist; `bin/spice_models your_deck.sp > listing.tsv` one
   line per MOSFET. Bring back what you can share (the summary has no
   netlist content but model names and counts).
 - `bin/gen_big_netlist.py OUTDIR` (Python 3) writes the 300-million-MOSFET
@@ -211,7 +212,7 @@ netlist-db, or a new rule to measure.
 | `expected/` | netlist-db's answers: per MOSFET (index, path, L, W, NF, model), per probe case, and `NAME.text_error` if netlist-db reports an error in the text of a deck |
 | `run_hspice.sh` | runs HSPICE on all decks, packs the results |
 | `compare_hspice.py` | compares the results with `expected/` (run where netlist-db is) |
-| `bin/` | `model_select` (static), `gen_big_netlist.py` |
+| `bin/` | `spice_models` (static), `gen_big_netlist.py` |
 | `VERSION` | the netlist-db commit of the answers |
 
 How a deck tells HSPICE's choices: every model of the kit's decks (but the

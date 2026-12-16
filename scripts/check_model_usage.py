@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Compare the model counts of `model_select --summary` with those that
+"""Compare the model counts of `spice_models --summary` with those that
 gen_big_netlist.py computed for the deck it wrote.
 
 usage: check_model_usage.py EXPECTED.tsv SUMMARY.txt
 
 EXPECTED.tsv: `total N`, then `model N` or `error family L=..n W=..n N` lines.
-SUMMARY.txt: the output of `model_select --summary` (`model N share`,
+SUMMARY.txt: the output of `spice_models --summary` (`model N share`,
 `error: ... N share e.g. path`, `total N`). Exits with 1 if they differ.
 """
 import re
@@ -28,6 +28,9 @@ def main():
         f = line.rstrip("\n").split("\t")
         if f[0] == "model":
             continue
+        # (with `--subckt NAME`, each row starts with `NAME:`)
+        if ":" in f[0] and not f[0].startswith("error: "):
+            f[0] = f[0].split(":", 1)[1]
         if f[0] == "total":
             total_got = int(f[1])
         elif f[0].startswith("error: "):

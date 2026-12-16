@@ -1,7 +1,7 @@
 # the vendored crates: no change of line ends (cargo checks each file), and not
 # a part of the language statistics
 /vendor/** -text linguist-vendored
-# written by cpp/tests/expected.py and cpp/tools/gen_unicode_tables.rs: folded in
-# a diff on GitHub
-/cpp/tests/expected/*.txt linguist-generated
-/cpp/src/text/unicode_tables.inc linguist-generated
+# written by tests/expected.py, tests/answers.py and tools/gen_unicode_tables.rs:
+# folded in a diff on GitHub
+/tests/expected/*.txt linguist-generated
+/src/text/unicode_tables.inc linguist-generated

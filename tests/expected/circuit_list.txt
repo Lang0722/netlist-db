@@ -1,0 +1,5207 @@
+=== golden/cases/after_end/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/after_end_second_deck/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/alter/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/bjt_area/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vb	b 0	-	dc=7e-1	m=1e0	
+V	ve	e 0	-	dc=0e0	m=1e0	
+V	vc	c 0	-	dc=1e0	m=1e0	
+V	vc2	c2 0	-	dc=1e0	m=1e0	
+V	vc3	c3 0	-	dc=1e0	m=1e0	
+Q	Q1	c b e	qmod#0		m=1e0	 area=2e0
+Q	Q2	c2 b e	qmod#0		m=1e0	
+Q	Q3	c3 b e	qmod#0		m=1e0	 area=2e0
+model	qmod#0	npn	 is=1e-16 bf=1e2
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/body_self_ref_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	4e0	m=1e0	
+R	x2.r1	1 0	-	4e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/brace_fn_unquoted/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/brace_meas/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/brace_print/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/brace_probe/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/brace_probe_quoted/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/brace_quoted_elem/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/brace_quoted_fn/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/brace_quoted_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	R1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: R1: value: undefined parameter `p`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/brace_quoted_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	R1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/brace_temp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	R1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/builtin_body_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xc.rh	11 0	-	1e3	m=1e0	
+R	x2.xc.rh	12 0	-	7e3	m=1e0	
+R	x3.r3	13 0	-	1e3	m=1e0	
+R	r4	14 0	-	4e3	m=1e0	
+R	r5	15 0	-	3e3	m=1e0	
+R	x6.rd	16 0	-	6e3	m=1e0	
+R	x7.rd	17 0	-	1.2e4	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+V	v16	16 0	-	dc=1e0	m=1e0	
+V	v17	17 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/builtin_body_global_rev/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xc.rh	11 0	-	7e3	m=1e0	
+R	x2.xc.rh	12 0	-	1e3	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/builtin_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xk.rk	11 0	-	2e3	m=1e0	
+R	x2.xk.rk	12 0	-	7e3	m=1e0	
+R	x3.xk.rk2	13 0	-	7e3	m=1e0	
+R	x4.xk.rk2	14 0	-	2e3	m=1e0	
+R	x6.xk.ra	16 0	-	4e3	m=1e0	
+R	x5.ra	15 0	-	1e3	m=1e0	
+R	x7.xc.rh	17 0	-	1e3	m=1e0	
+R	x8.xc.rh	18 0	-	6e3	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+V	v16	16 0	-	dc=1e0	m=1e0	
+V	v17	17 0	-	dc=1e0	m=1e0	
+V	v18	18 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/cap_model_value/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	2 0	-	1e3	m=1e0	
+C	C1	1 2	cmod#0	1e-12	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+model	cmod#0	c	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/cap_name_model/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+C	c1	1 0	-	1e-12	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: c1: tc1: undefined parameter `cmod`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/cap_value_model/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	2 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/case_mix/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	X1.R1	1 0	-	1e1	m=1e0	
+R	xB.Xf.R1	1 0	-	6e0	m=1e0	
+R	Rtop	1 0	-	2e0	m=1e0	
+V	V1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/cl_tc_positional/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r11	11 0	-	1e3	m=1e0	
+R	r12	12 0	-	1e3	m=1e0	
+R	r13	13 0	-	1e3	m=1e0	
+R	r14	14 0	-	1e3	m=1e0	
+R	r15	15 0	-	1e3	m=1e0	
+R	r16	16 0	-	1e3	m=1e0	
+R	r17	17 0	-	1e3	m=1e0	
+C	C1	1 0	cmod#0	1e-12	m=1e0	 tc1=4e-3
+C	C2	1 0	-	1e-12	m=1e0	 tc1=4e-3
+C	C3	1 0	cmod#0	1e-12	m=1e0	 tc1=4e-3 tc2=1e-5
+C	C4	1 0	-	1e-12	m=1e0	 tc1=4e-3 tc2=1e-5
+C	C5	1 0	cmod#0	1e-12	m=1e0	 tc1=4e-3
+C	C6	1 0	-	1e-12	m=1e0	 tc1=4e-3 tc2=1e-5
+C	C7	1 0	-	1e-12	m=1e0	
+L	L1	1 11	lmod#1	1e-9	m=1e0	 tc1=4e-3
+L	L2	1 12	-	1e-9	m=1e0	 tc1=4e-3
+L	L3	1 13	lmod#1	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5
+L	L4	1 14	-	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5
+L	L5	1 15	lmod#1	1e-9	m=1e0	 tc1=4e-3
+L	L6	1 16	-	1e-9	m=1e0	 tc1=4e-3 tc2=1e-5
+L	L7	1 17	-	1e-9	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+model	cmod#0	c	
+model	lmod#1	l	 level=3e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/diode_area/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=6e-1	m=1e0	
+V	v2	2 0	-	dc=6e-1	m=1e0	
+V	v3	3 0	-	dc=6e-1	m=1e0	
+V	v4	4 0	-	dc=6e-1	m=1e0	
+V	v5	5 0	-	dc=6e-1	m=1e0	
+D	D1	1 0	dmod#0		m=1e0	 area=2e0
+D	D2	2 0	dmod#0		m=1e0	
+D	D3	3 0	dmod#0		m=1e0	 area=2e0 pj=1e-6
+D	D4	4 0	dmod#0		m=1e0	 area=2e0
+D	D5	5 0	dmod#0		m=1e0	 area=2e0 pj=1e-6
+model	dmod#0	d	 is=1e-14 jsw=1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/dollar_elem_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+R	r2	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `$ c` in `rval*3 $ c`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/dollar_func_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+R	r2	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `$ c` in `x*2 $ c`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/dollar_override/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	-	m=1e0	
+R	r2	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1.rc: value: unexpected `$ c` in `rval $ c`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/dollar_quote_comment/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+R	r2	1 0	-	4e3	m=1e0	
+R	r3	1 0	-	6e3	m=1e0	
+R	r4	1 0	-	8e3	m=1e0	
+R	r5	1 0	-	2e3	m=1e0	 tc1=0e0
+R	r6	1 0	-	3e3	m=1e0	
+R	r8	1 0	-	2e3	m=1e0	
+R	r9	1 0	-	4e3	m=1e0	
+R	r10	1 0	-	3e3	m=1e0	
+R	r11	1 0	-	2e3	m=1e0	
+R	x1.rc	1 0	-	4e3	m=1e0	
+R	x2.rc	1 0	-	6e3	m=1e0	
+R	x3.rs	1 0	-	7e3	m=1e0	
+R	x3.rt	1 0	-	1.4e4	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/dspf_backannot/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rin	vi in	-	1e3	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	vi 0	-	dc=5e-1	m=1e0	
+M	xi.MN1	out in 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xi.MP1	out in vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/dspf_included/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xi.R1	in xi.A:1	-	1e1	m=1e0	
+R	xi.R2	xi.A:1 xi.MN1:G	-	5e0	m=1e0	
+R	xi.R3	xi.A:1 xi.MP1:G	-	5e0	m=1e0	
+R	xi.R4	xi.MN1:D out	-	2e1	m=1e0	
+R	xi.R5	xi.MP1:D out	-	2e1	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+C	xi.C1	xi.A:1 0	-	1e-16	m=1e0	
+C	xi.C2	xi.MN1:G 0	-	2e-16	m=1e0	
+C	xi.C3	out 0	-	5e-16	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xi.MN1	xi.MN1:D xi.MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xi.MP1	xi.MP1:D xi.MP1:G vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/dup_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rd	1 0	-	7e0	m=1e0	
+R	ra	1 0	-	2e0	m=1e0	
+R	rc	1 0	-	3e0	m=1e0	
+R	xd.rb	1 0	-	6e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/dup_subckt/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dotted_name_collision/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.ra.rb	1 t1	-	2e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+R	x0.ra.rb	1 t2	-	3e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dotted_name_collision_rev/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.ra.rb	1 t2	-	3e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+R	x0.ra.rb	1 t1	-	2e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dup_kw/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	R1	1 0	-	2e3	m=1e0	
+R	R2	2 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dup_kw_order/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v3	3 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/elem_dup_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dup_name_sub/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	2e0	m=1e0	
+R	x1.rc	1 0	-	3e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_dup_name_unused/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_m_negative/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	1e3	m=-5e-1	 m=-5e-1
+R	x1.rd	1 0	-	3e3	m=1e0	
+R	r3	1 0	-	2e3	m=-1e0	 m=-1e0
+R	r4	1 0	-	4e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_m_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	1e3	m=0e0	 m=0e0
+R	x1.rd	1 0	-	3e3	m=1e0	
+R	r3	1 0	-	2e3	m=0e0	 m=0e0
+R	r4	1 0	-	4e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_m_zero_unused/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rl	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_scale_cl/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	2 0	-	1e3	m=1e0	
+C	c1	1 0	-	1e-12	m=1e0	 scale=3e0
+L	l1	1 2	-	1e-9	m=1e0	 scale=3e0
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_unquoted/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	re	1 0	-	4e3	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/elem_unquoted_cmtline/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	re	1 0	-	4e3	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/end_in_include/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	1 0	-	2e3	m=1e0	
+R	r3	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/end_in_include/inc.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/end_kv_arg/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/end_quoted_arg/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_args_cmtline/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	3e3	m=1e0	
+R	r2	1 0	-	6e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_args_plus/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	3e3	m=1e0	
+R	r2	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_body_undef_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1.r1: value: unknown function `hq`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/func_body_unused/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_first_inst_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x2.xl.r3	2 0	-	3e3	m=1e0	
+R	x4.xl.r3	4 0	-	5e3	m=1e0	
+R	x6.xl.r4	6 0	-	5e3	m=1e0	
+R	x8.xl.r4	8 0	-	3e3	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+V	v6	6 0	-	dc=1e0	m=1e0	
+V	v8	8 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_first_inst_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xl.rl	1 0	-	3e3	m=1e0	
+R	x2.xl.r3	2 0	-	3e3	m=1e0	
+R	x4.xl.r3	4 0	-	5e3	m=1e0	
+R	x6.xl.r4	6 0	-	5e3	m=1e0	
+R	x8.xl.r4	8 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+V	v6	6 0	-	dc=1e0	m=1e0	
+V	v8	8 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_free_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	2e3	m=1e0	
+R	r0	2 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_global_more/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rk	11 0	-	9e3	m=1e0	
+R	r2	12 0	-	3e3	m=1e0	
+R	x3.ry	13 0	-	5e3	m=1e0	
+R	x4.xc.rc	14 0	-	3e3	m=1e0	
+R	x5.xh.xk.rh	15 0	-	3e3	m=1e0	
+R	x6.xm.xk.rq	16 0	-	4e3	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+V	v16	16 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_levels_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x5.xm.xl.r5	5 0	-	5e3	m=1e0	
+R	x7.xb.xc.xd.r7	7 0	-	7e3	m=1e0	
+R	x3.xm.xl.r3	3 0	-	3e3	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+V	v5	5 0	-	dc=1e0	m=1e0	
+V	v7	7 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_nested_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1.r1: value: unknown function `h`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/func_nested_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	2e3	m=1e0	
+R	x2.xk.r2	2 0	-	5e3	m=1e0	
+R	x3.xk.r3	3 0	-	2e3	m=1e0	
+R	x4.r4	4 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_redef/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_scope/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	2e3	m=1e0	
+R	x1.xl.rl	1 0	-	2e3	m=1e0	
+R	x2.r2	2 0	-	5e3	m=1e0	
+R	x2.xl.rg	2 0	-	5e3	m=1e0	
+R	xt.rl	3 0	-	2e3	m=1e0	
+R	r0	4 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_scope_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	3e3	m=1e0	
+R	x1.xl.rl	1 0	-	3e3	m=1e0	
+R	x2.r2	2 0	-	5e3	m=1e0	
+R	x2.xl.rg	2 0	-	5e3	m=1e0	
+R	xt.rl	3 0	-	2e3	m=1e0	
+R	r0	4 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_shadow_more/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rm	11 0	-	1.6e4	m=1e0	
+R	x2.rs	12 0	-	7e3	m=1e0	
+R	x2.xk.rk	12 0	-	7e3	m=1e0	
+R	r3	13 0	-	1e3	m=1e0	
+R	x4.rk	14 0	-	1e3	m=1e0	
+R	x7.xk.rk2	17 0	-	7e3	m=1e0	
+R	x8.xk.rk2	18 0	-	1e3	m=1e0	
+R	r5	15 0	-	4e3	m=1e0	
+R	x6.rd	16 0	-	8e3	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+V	v16	16 0	-	dc=1e0	m=1e0	
+V	v17	17 0	-	dc=1e0	m=1e0	
+V	v18	18 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_shadow_more_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rm	11 0	-	1.6e4	m=1e0	
+R	x2.rs	12 0	-	7e3	m=1e0	
+R	x2.xk.rk	12 0	-	7e3	m=1e0	
+R	r3	13 0	-	1e3	m=1e0	
+R	x4.rk	14 0	-	1e3	m=1e0	
+R	x7.xk.rk2	17 0	-	7e3	m=1e0	
+R	x8.xk.rk2	18 0	-	1e3	m=1e0	
+R	r5	15 0	-	4e3	m=1e0	
+R	x6.rd	16 0	-	8e3	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+V	v16	16 0	-	dc=1e0	m=1e0	
+V	v17	17 0	-	dc=1e0	m=1e0	
+V	v18	18 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_shadow_scope/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rm	11 0	-	1.6e4	m=1e0	
+R	x2.rs	12 0	-	7e3	m=1e0	
+R	x2.xk.rk	12 0	-	7e3	m=1e0	
+R	r3	13 0	-	1e3	m=1e0	
+R	x4.rk	14 0	-	1e3	m=1e0	
+R	r5	15 0	-	4e3	m=1e0	
+R	x6.rd	16 0	-	8e3	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+V	v16	16 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_shadow_sub/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rs	1 0	-	7e3	m=1e0	
+R	r2	2 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_shadow_top/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	3e3	m=1e0	
+R	r2	2 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_sticky_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xl.rc	10 0	-	2e3	m=1e0	
+R	x1.xl.rc	11 0	-	3e3	m=1e0	
+R	x3.xl.rd	13 0	-	3e3	m=1e0	
+R	x4.xl.rd	14 0	-	2e3	m=1e0	
+V	v10	10 0	-	dc=1e0	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_sticky_more_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xm.xl.rc	10 0	-	2e3	m=1e0	
+R	x1.xl.rc	11 0	-	3e3	m=1e0	
+R	x2.xl.rf	12 0	-	2e3	m=1e0	
+R	x2.xl.rg	12 0	-	5e3	m=1e0	
+R	x3.xl.rf	13 0	-	3e3	m=1e0	
+R	x3.xl.rg	13 0	-	7e3	m=1e0	
+R	x4.xl.rs	14 0	-	2e3	m=1e0	
+R	x4.xl.xk.rn	14 0	-	1e3	m=1e0	
+R	x5.xl.rs	15 0	-	3e3	m=1e0	
+R	x5.xl.xk.rk	15 0	-	3e3	m=1e0	
+V	v10	10 0	-	dc=1e0	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_sticky_ovr_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xl.rd	10 0	-	5e3	m=1e0	
+R	x1.xl.rd	11 0	-	3e3	m=1e0	
+R	x2.xm.xl.ro	12 0	-	2e3	m=1e0	
+R	x3.xm.xl.ro	13 0	-	3e3	m=1e0	
+R	x4.xl.rb	14 0	-	3e3	m=1e0	
+R	x5.xl.rb	15 0	-	2e3	m=1e0	
+R	x6.xl.rb	16 0	-	3e3	m=1e0	
+V	v10	10 0	-	dc=1e0	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+V	v16	16 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_three_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x5.xm.xl.r5	5 0	-	7e3	m=1e0	
+R	x5.xm.r6	5 0	-	7e3	m=1e0	
+R	x7.xb.xc.xd.r7	7 0	-	7e3	m=1e0	
+R	x3.rw	3 0	-	3e3	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+V	v5	5 0	-	dc=1e0	m=1e0	
+V	v7	7 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_two_levels_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x5.xm.xl.r5	5 0	-	5e3	m=1e0	
+R	x5.xm.r6	5 0	-	5e3	m=1e0	
+R	x4.r4	4 0	-	1.2e1	m=1e0	
+R	r7	7 0	-	5e3	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+V	v5	5 0	-	dc=1e0	m=1e0	
+V	v7	7 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/func_zero_args/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/funcs/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rsqrt	1 0	-	2e0	m=1e0	
+R	rpow	1 0	-	8e0	m=1e0	
+R	rpown	1 0	-	2e0	m=1e0	
+R	rpowf	1 0	-	1e0	m=1e0	
+R	rpowt	1 0	-	4e0	m=1e0	
+R	rpwr	1 0	-	6e0	m=1e0	
+R	rpwrf	1 0	-	8.58578643763e0	m=1e0	
+R	rlog	1 0	-	4.60517018599e0	m=1e0	
+R	rlog10	1 0	-	2e0	m=1e0	
+R	rexp0	1 0	-	1e0	m=1e0	
+R	rexp	1 0	-	2.71828182846e0	m=1e0	
+R	rabs	1 0	-	1e0	m=1e0	
+R	rmin	1 0	-	1e0	m=1e0	
+R	rmax	1 0	-	2e0	m=1e0	
+R	rint	1 0	-	2e0	m=1e0	
+R	rintn	1 0	-	8e0	m=1e0	
+R	rsgn	1 0	-	9e0	m=1e0	
+R	rsign	1 0	-	7e0	m=1e0	
+R	rf	1 0	-	7e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/funcs_extra/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rnint	1 0	-	3e0	m=1e0	
+R	rfloor	1 0	-	2e0	m=1e0	
+R	rceil	1 0	-	3e0	m=1e0	
+R	rsin	1 0	-	1.08414709848e1	m=1e0	
+R	rcos	1 0	-	1.054030230587e1	m=1e0	
+R	rtan	1 0	-	1.155740772465e1	m=1e0	
+R	rasin	1 0	-	1.05235987756e1	m=1e0	
+R	racos	1 0	-	1.10471975512e1	m=1e0	
+R	ratan	1 0	-	1.07853981634e1	m=1e0	
+R	rsinh	1 0	-	1.117520119364e1	m=1e0	
+R	rcosh	1 0	-	1.154308063482e1	m=1e0	
+R	rtanh	1 0	-	1.076159415596e1	m=1e0	
+R	rdb	1 0	-	3e1	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/funcs_neg/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rsqrt	1 0	-	8e0	m=1e0	
+R	rlog	1 0	-	5.39482981401e0	m=1e0	
+R	rlog10	1 0	-	8e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/global_net/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rvss	vss 0	-	1e3	m=1e0	
+R	x1.rl	vdd n1	-	1e3	m=1e0	
+R	x1.rg	n1 0	-	1e3	m=1e0	
+R	x1.rv	x1.vss n1	-	1e3	m=1e0	
+V	vsup	vdd 0	-	dc=2e0	m=1e0	
+V	v2	vss 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ground_alias/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	1 0	-	1e0	m=1e0	
+R	r1	1 0	-	2e0	m=1e0	
+R	r2	1 0	-	4e0	m=1e0	
+R	r3	1 0	-	8e0	m=1e0	
+R	r4	1 0	-	1.6e1	m=1e0	
+R	xg.rs	1 0	-	3.2e1	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_counts/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rmk_blk	1 t1	-	3e3	m=1e0	
+R	x1.xm1.rmk_mid	1 x1.n1	-	2e3	m=1e0	
+R	x1.xm1.xl1.rmk_leaf	1 x1.xm1.n1	-	1e3	m=1e0	
+R	x1.xm1.xl2.rmk_leaf	1 x1.xm1.n2	-	1e3	m=1e0	
+R	x1.xm1.xl3.rmk_leaf	1 x1.xm1.n3	-	1e3	m=1e0	
+R	x1.xm1.rs1	x1.xm1.n1 x1.n1	-	1.1e1	m=1e0	
+R	x1.xm1.rs2	x1.xm1.n2 x1.n1	-	1.2e1	m=1e0	
+R	x1.xm1.rs3	x1.xm1.n3 x1.n1	-	1.3e1	m=1e0	
+R	x1.xm2.rmk_mid	1 x1.n2	-	2e3	m=2e0	
+R	x1.xm2.xl1.rmk_leaf	1 x1.xm2.n1	-	1e3	m=2e0	
+R	x1.xm2.xl2.rmk_leaf	1 x1.xm2.n2	-	1e3	m=2e0	
+R	x1.xm2.xl3.rmk_leaf	1 x1.xm2.n3	-	1e3	m=2e0	
+R	x1.xm2.rs1	x1.xm2.n1 x1.n2	-	1.1e1	m=2e0	
+R	x1.xm2.rs2	x1.xm2.n2 x1.n2	-	1.2e1	m=2e0	
+R	x1.xm2.rs3	x1.xm2.n3 x1.n2	-	1.3e1	m=2e0	
+R	x1.xl0.rmk_leaf	1 x1.n3	-	1e3	m=1e0	
+R	x1.rs1	x1.n1 t1	-	2.1e1	m=1e0	
+R	x1.rs2	x1.n2 t1	-	2.2e1	m=1e0	
+R	x1.rs3	x1.n3 t1	-	2.3e1	m=1e0	
+R	x2.rmk_blk	1 t2	-	3e3	m=1e0	
+R	x2.xm1.rmk_mid	1 x2.n1	-	2e3	m=1e0	
+R	x2.xm1.xl1.rmk_leaf	1 x2.xm1.n1	-	1e3	m=1e0	
+R	x2.xm1.xl2.rmk_leaf	1 x2.xm1.n2	-	1e3	m=1e0	
+R	x2.xm1.xl3.rmk_leaf	1 x2.xm1.n3	-	1e3	m=1e0	
+R	x2.xm1.rs1	x2.xm1.n1 x2.n1	-	1.1e1	m=1e0	
+R	x2.xm1.rs2	x2.xm1.n2 x2.n1	-	1.2e1	m=1e0	
+R	x2.xm1.rs3	x2.xm1.n3 x2.n1	-	1.3e1	m=1e0	
+R	x2.xm2.rmk_mid	1 x2.n2	-	2e3	m=2e0	
+R	x2.xm2.xl1.rmk_leaf	1 x2.xm2.n1	-	1e3	m=2e0	
+R	x2.xm2.xl2.rmk_leaf	1 x2.xm2.n2	-	1e3	m=2e0	
+R	x2.xm2.xl3.rmk_leaf	1 x2.xm2.n3	-	1e3	m=2e0	
+R	x2.xm2.rs1	x2.xm2.n1 x2.n2	-	1.1e1	m=2e0	
+R	x2.xm2.rs2	x2.xm2.n2 x2.n2	-	1.2e1	m=2e0	
+R	x2.xm2.rs3	x2.xm2.n3 x2.n2	-	1.3e1	m=2e0	
+R	x2.xl0.rmk_leaf	1 x2.n3	-	1e3	m=1e0	
+R	x2.rs1	x2.n1 t2	-	2.1e1	m=1e0	
+R	x2.rs2	x2.n2 t2	-	2.2e1	m=1e0	
+R	x2.rs3	x2.n3 t2	-	2.3e1	m=1e0	
+R	x3.rmk_mid	1 t3	-	2e3	m=1e0	
+R	x3.xl1.rmk_leaf	1 x3.n1	-	1e3	m=1e0	
+R	x3.xl2.rmk_leaf	1 x3.n2	-	1e3	m=1e0	
+R	x3.xl3.rmk_leaf	1 x3.n3	-	1e3	m=1e0	
+R	x3.rs1	x3.n1 t3	-	1.1e1	m=1e0	
+R	x3.rs2	x3.n2 t3	-	1.2e1	m=1e0	
+R	x3.rs3	x3.n3 t3	-	1.3e1	m=1e0	
+R	rt1	t1 0	-	3.1e1	m=1e0	
+R	rt2	t2 0	-	3.2e1	m=1e0	
+R	rt3	t3 0	-	3.3e1	m=1e0	
+C	x1.xm1.cm	1 x1.n1	-	1e-12	m=1e0	
+C	x1.xm2.cm	1 x1.n2	-	1e-12	m=2e0	
+C	x2.xm1.cm	1 x2.n1	-	1e-12	m=1e0	
+C	x2.xm2.cm	1 x2.n2	-	1e-12	m=2e0	
+C	x3.cm	1 t3	-	1e-12	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+M	x1.xm1.xl1.mn	1 1 x1.xm1.n1 x1.xm1.n1	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	x1.xm1.xl2.mn	1 1 x1.xm1.n2 x1.xm1.n2	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	x1.xm1.xl3.mn	1 1 x1.xm1.n3 x1.xm1.n3	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	x1.xm2.xl1.mn	1 1 x1.xm2.n1 x1.xm2.n1	nch#0	l=1e-6 w=1e-6 nf=1e0	m=2e0	 w=1e-6 l=1e-6
+M	x1.xm2.xl2.mn	1 1 x1.xm2.n2 x1.xm2.n2	nch#0	l=1e-6 w=1e-6 nf=1e0	m=2e0	 w=1e-6 l=1e-6
+M	x1.xm2.xl3.mn	1 1 x1.xm2.n3 x1.xm2.n3	nch#0	l=1e-6 w=1e-6 nf=1e0	m=2e0	 w=1e-6 l=1e-6
+M	x1.xl0.mn	1 1 x1.n3 x1.n3	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	x2.xm1.xl1.mn	1 1 x2.xm1.n1 x2.xm1.n1	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	x2.xm1.xl2.mn	1 1 x2.xm1.n2 x2.xm1.n2	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	x2.xm1.xl3.mn	1 1 x2.xm1.n3 x2.xm1.n3	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	x2.xm2.xl1.mn	1 1 x2.xm2.n1 x2.xm2.n1	nch#0	l=1e-6 w=1e-6 nf=1e0	m=2e0	 w=1e-6 l=1e-6
+M	x2.xm2.xl2.mn	1 1 x2.xm2.n2 x2.xm2.n2	nch#0	l=1e-6 w=1e-6 nf=1e0	m=2e0	 w=1e-6 l=1e-6
+M	x2.xm2.xl3.mn	1 1 x2.xm2.n3 x2.xm2.n3	nch#0	l=1e-6 w=1e-6 nf=1e0	m=2e0	 w=1e-6 l=1e-6
+M	x2.xl0.mn	1 1 x2.n3 x2.n3	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	x3.xl1.mn	1 1 x3.n1 x3.n1	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	x3.xl2.mn	1 1 x3.n2 x3.n2	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	x3.xl3.mn	1 1 x3.n3 x3.n3	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+model	nch#0	nmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.rw	1 t2	-	4e0	m=1e0	
+R	x0.xq.rc	1 x0.n1	-	2e0	m=1e0	
+R	x0.rq	x0.n1 t2	-	1e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+R	x0.xq.rc	1 t1	-	3e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_below/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xa.xb.rc	1 t1	-	3e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+R	x0.xa.xb.rc	1 t2	-	2e0	m=1e0	
+R	x0.xa.xb.xk.rk	1 t2	-	5e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_deep/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xa.xb.xc.rl	1 t2	-	2e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+R	x0.xa.xb.xc.rl	1 t1	-	3e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_hidden/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xa.xb.rc	1 t1	-	3e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+R	x0.xa.xb.rc	1 t2	-	2e0	m=1e0	
+R	x0.xa.xb.rz	1 t2	-	5e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_order/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xa.xb.rc	1 t1	-	3e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+R	x0.xa.xb.rc	1 t2	-	2e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_order_rev/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xa.xb.rc	1 t2	-	2e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+R	x0.xa.xb.rc	1 t1	-	3e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_shift/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xa.xb.rc	1 t1	-	3e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+R	x0.xa.xb.rc	1 t2	-	2e0	m=1e0	
+R	x0.xa.xb.xk.rk	1 t2	-	5e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+R	x9.xp.rp	1 t3	-	7e0	m=1e0	
+R	x9.ro	1 t3	-	1.1e1	m=1e0	
+R	rt3	t3 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_xline_order/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xp.rf	1 t1	-	7e0	m=1e0	
+R	x0.xa.xb.rc	1 t1	-	3e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+R	x0.xa.xb.rc	1 t2	-	2e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dotted_names/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.aaa.rc	1 t1	-	2e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+R	x0.rw	1 t2	-	4e0	m=1e0	
+R	x0.xq.rc	1 x0.n1	-	2e0	m=1e0	
+R	x0.rq	x0.n1 t2	-	1e0	m=1e0	
+R	x0.xm.n.rc	1 x0.n2	-	3e0	m=1e0	
+R	x0.rm	x0.n2 t2	-	1e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+R	x0.xm.rc	1 t3	-	3e0	m=1e0	
+R	rt3	t3 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dup_instance/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xq.rc	1 x1.n1	-	2e0	m=1e0	
+R	x1.rq	x1.n1 t1	-	1e0	m=1e0	
+R	x1.xq.rc	1 x1.n2	-	3e0	m=1e0	
+R	x1.rq2	x1.n2 t1	-	1e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+R	x1.rc	1 t2	-	3e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dup_instance_sub/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xq.rc	1 x1.n1	-	2e0	m=1e0	
+R	x1.rq	x1.n1 t1	-	1e0	m=1e0	
+R	x1.xq.rc	1 x1.n2	-	3e0	m=1e0	
+R	x1.rq2	x1.n2 t1	-	1e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dup_instance_unused/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_dup_nested/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xc.rc	1 0	-	3e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_empty_kinds/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	t1 0	-	1e3	m=1e0	
+R	r2	t2 0	-	1e3	m=1e0	
+R	r3	t3 0	-	1e3	m=1e0	
+R	x4.rk	1 t4	-	1e3	m=1e0	
+R	x4.rl	x4.n1 t4	-	1e3	m=1e0	
+R	x4.rn7	x4.n7 0	-	1e3	m=1e0	
+R	x4.rd	x4.n6 t4	-	1e3	m=1e0	
+R	x4.re	x4.n2 0	-	1e3	m=1e0	
+R	x4.rg	x4.n3 0	-	1e3	m=1e0	
+R	x4.rv	x4.n4 0	-	1e3	m=1e0	
+R	x4.ri	x4.n5 0	-	1e3	m=1e0	
+R	x4.rf	x4.n8 0	-	1e3	m=1e0	
+R	x4.rh	x4.n9 0	-	1e3	m=1e0	
+R	r4	t4 0	-	1e3	m=1e0	
+R	x5.rk	1 t5	-	1e3	m=2e0	
+R	x5.rl	x5.n1 t5	-	1e3	m=2e0	
+R	x5.rn7	x5.n7 0	-	1e3	m=2e0	
+R	x5.rd	x5.n6 t5	-	1e3	m=2e0	
+R	x5.re	x5.n2 0	-	1e3	m=2e0	
+R	x5.rg	x5.n3 0	-	1e3	m=2e0	
+R	x5.rv	x5.n4 0	-	1e3	m=2e0	
+R	x5.ri	x5.n5 0	-	1e3	m=2e0	
+R	x5.rf	x5.n8 0	-	1e3	m=2e0	
+R	x5.rh	x5.n9 0	-	1e3	m=2e0	
+R	r5	t5 0	-	1e3	m=1e0	
+C	x4.ck	1 t4	-	1e-12	m=1e0	
+C	x5.ck	1 t5	-	1e-12	m=2e0	
+L	x4.lk	1 x4.n1	-	1e-9	m=1e0	
+L	x4.lk2	x4.n7 0	-	1e-9	m=1e0	
+L	x5.lk	1 x5.n1	-	1e-9	m=2e0	
+L	x5.lk2	x5.n7 0	-	1e-9	m=2e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	x4.vk	x4.n4 0	-	dc=5e-1	m=1e0	
+V	x5.vk	x5.n4 0	-	dc=5e-1	m=2e0	
+I	x4.ik	0 x4.n5	-	dc=1e-3	m=1e0	
+I	x5.ik	0 x5.n5	-	dc=1e-3	m=2e0	
+D	x4.dk	1 x4.n6	dm#0		m=1e0	
+D	x5.dk	1 x5.n6	dm#0		m=2e0	
+E	x4.ek	x4.n2 0 1 t4	-	linear 1e0	m=1e0	
+G	x4.gk	0 x4.n3 1 t4	-	linear 1e-3	m=1e0	
+F	x4.fk	0 x4.n8	-	linear by=x4.vk 2e0	m=1e0	
+H	x4.hk	x4.n9 0	-	linear by=x4.vk 1e2	m=1e0	
+E	x5.ek	x5.n2 0 1 t5	-	linear 1e0	m=2e0	
+G	x5.gk	0 x5.n3 1 t5	-	linear 1e-3	m=2e0	
+F	x5.fk	0 x5.n8	-	linear by=x5.vk 2e0	m=2e0	
+H	x5.hk	x5.n9 0	-	linear by=x5.vk 1e2	m=2e0	
+K	x4.kk		-	x4.lk x4.lk2 k=5e-1	m=1e0	
+K	x5.kk		-	x5.lk x5.lk2 k=5e-1	m=2e0	
+model	dm#0	d	 is=1e-14
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_m_negative/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	1e3	m=-1e0	
+R	x2.rc	2 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_m_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	1e3	m=0e0	
+R	x2.rc	2 0	-	1e3	m=1e0	
+R	r3	2 0	-	2e3	m=0e0	 m=0e0
+R	r4	2 0	-	4e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_model_callee/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rt1	t1 0	-	1e0	m=1e0	
+R	r2	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1: no definition of subckt `rmod`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_port_dynamic/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xt.xn.ro	1 t1	-	5e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x2.xt.xn: 2 node(s), and subckt `only` has 3 port(s): its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_port_fewer/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rt1	t1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1.xc: 2 node(s), and subckt `cell` has 3 port(s): its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_port_forms/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 t1	-	2e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+R	x2.rc	1 t2	-	3e0	m=2e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+R	x3.rc	1 t3	-	1e0	m=1e0	
+R	rt3	t3 0	-	1e0	m=1e0	
+R	x4.rc	1 t4	-	1e0	m=1e0	
+R	x4.rd	t4 0	-	1e0	m=1e0	
+R	rt4	t4 0	-	1e0	m=1e0	
+R	x5.rm	1 t5	-	4e0	m=1e0	
+R	rt5	t5 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_port_more/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rt1	t1 0	-	1e0	m=1e0	
+R	rt3	t3 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1: 3 node(s), and subckt `cell` has 2 port(s): its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_port_params_colon/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rt1	t1 0	-	1e0	m=1e0	
+R	x2.rc	1 t2	-	3e0	m=2e0	
+R	rt2	t2 0	-	1e0	m=1e0	
+R	x3.rc	1 t3	-	1e0	m=1e0	
+R	rt3	t3 0	-	1e0	m=1e0	
+R	x4.rc	1 t4	-	1e0	m=1e0	
+R	x4.rd	t4 0	-	1e0	m=1e0	
+R	rt4	t4 0	-	1e0	m=1e0	
+R	x5.rm	1 t5	-	4e0	m=1e0	
+R	rt5	t5 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1: 2 node(s), and subckt `cell` has 3 port(s): its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_port_unused/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 t1	-	2e0	m=1e0	
+R	rt1	t1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_reentry/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.ra	1 0	-	1e0	m=1e0	
+R	x1.xb.rb	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1.xb.xa: inside the definition of subckt `aa`, which it calls: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_reentry_unscoped/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.ra	1 0	-	1e0	m=1e0	
+R	x1.xs.rs	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1.xs.xa: inside the definition of subckt `a`, which it calls: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_same_name_nested/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rout	1 0	-	1e0	m=1e0	
+R	x1.xc.rin	1 0	-	2e0	m=1e0	
+R	x2.xw.rw	2 0	-	3e0	m=1e0	
+R	x2.xw.xt.rt2	2 0	-	4e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_shadow_own/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xm.xc.rc	1 0	-	3e0	m=1e0	
+R	x1.xd.xc.rc	2 0	-	2e0	m=1e0	
+R	x1.xn.xd.xc.rc	1 0	-	4e0	m=1e0	
+R	x2.xc.rc	3 0	-	3e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=2e0	m=1e0	
+V	v3	3 0	-	dc=3e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_top_nested_only/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xo.ro	1 0	-	5e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=2e0	m=1e0	
+error: x2: no definition of subckt `only`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_unres_in_subckt/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xt.rt	1 0	-	1e0	m=1e0	
+R	x1.xt.xn.ro	1 0	-	5e0	m=1e0	
+R	x2.rt	2 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=2e0	m=1e0	
+error: x2.xn: no definition of subckt `only`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/hier_unused_caller_reach/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xt.xn.ro	1 0	-	5e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_unused_cycle_unres/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.ru	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_unused_nested_cycle/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.ro	1 0	-	5e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/hier_unused_nested_unres/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.ro	1 0	-	5e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_once_param_only/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_once_param_only/params.inc
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	1e3	m=1e0	
+R	r1	2 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice/sub.inc
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice_param_only/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice_param_only/params.inc
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice_params/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	2 0	rmod#0	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+model	rmod#0	r	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inc_twice_params/params.inc
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/include_in_subckt/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.ri	1 0	-	7e0	m=1e0	
+R	x1.rj	1 0	-	6e0	m=1e0	
+R	x1.r0	1 0	-	1e0	m=1e0	
+R	x2.ri	1 0	-	7e0	m=1e0	
+R	x2.rj	1 0	-	1e1	m=1e0	
+R	x2.r0	1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/include_in_subckt/inc.sp
+kind	path	nodes	model	values	m	parameters
+R	ri	a b	-	7e0	m=1e0	
+R	rj	a b	-	-	m=1e0	
+error: rj: value: undefined parameter `pv`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/ind_level_twice/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	2 0	-	1e3	m=1e0	
+L	L1	1 2	lmod#0	1e-9	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+model	lmod#0	l	 level=3e0 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ind_model_nolevel/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	2 0	-	1e3	m=1e0	
+L	L1	1 2	lmod#0	1e-9	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+model	lmod#0	l	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ind_model_value/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	2 0	-	1e3	m=1e0	
+L	L1	1 2	lmod#0	1e-9	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+model	lmod#0	l	 level=3e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ind_name_model/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r12	12 0	-	1e3	m=1e0	
+R	r13	13 0	-	1e3	m=1e0	
+R	r16	16 0	-	1e3	m=1e0	
+L	l2	1 12	lmod#0	2e-9	m=1e0	
+L	l3	1 13	lmod#0	2e-9	m=1e0	 tc1=4e-3
+L	l6	1 16	lmod#0	1e-9	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+model	lmod#0	l	 level=3e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ind_value_model/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	2 0	-	1e3	m=1e0	
+L	L1	1 2	lmod#0	1e-9	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+model	lmod#0	l	 level=3e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inherit/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xc.r1	1 0	-	3e0	m=1e0	
+R	x1.xc.r2	1 0	-	4e0	m=1e0	
+R	x1.xc.r3	1 0	-	6e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/inherit_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xc.r1	1 0	-	3e0	m=1e0	
+R	x1.xc.r2	1 0	-	3e0	m=1e0	
+R	x1.xc.r3	1 0	-	6e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/kw_value_next_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	5e3	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_corner/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	1 0	-	1e2	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_corner/models.lib
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_corner_ff/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+R	r2	1 0	-	1e2	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_corner_ff/models.lib
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_once_param_only/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_once_param_only/m.lib
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_twice/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	1e3	m=1e0	
+R	r1	2 0	-	1e3	m=1e0	
+R	r2	3 0	rmod#0	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+model	rmod#0	r	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_twice/m.lib
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_twice_param_only/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/lib_twice_param_only/m.lib
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/long_defs_mult/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xc0.rc	1 n1	-	1e3	m=1e0	
+R	xc1.rc	n1 n2	-	1e3	m=1e0	
+R	xc2.rc	n2 n3	-	1e3	m=1e0	
+R	xc3.rc	n3 n4	-	1e3	m=1e0	
+R	xc4.rc	n4 n5	-	1e3	m=1e0	
+R	xc5.rc	n5 n6	-	1e3	m=1e0	
+R	xc6.rc	n6 n7	-	1e3	m=1e0	
+R	xc7.rc	n7 n8	-	1e3	m=1e0	
+R	xc8.rc	n8 n9	-	1e3	m=1e0	
+R	xc9.rc	n9 n10	-	1e3	m=1e0	
+R	xc10.rc	n10 n11	-	1e3	m=1e0	
+R	xc11.rc	n11 n12	-	1e3	m=1e0	
+R	xc12.rc	n12 n13	-	1e3	m=1e0	
+R	xc13.rc	n13 n14	-	1e3	m=1e0	
+R	xc14.rc	n14 n15	-	1e3	m=1e0	
+R	xc15.rc	n15 n16	-	1e3	m=1e0	
+R	xc16.rc	n16 n17	-	1e3	m=1e0	
+R	xc17.rc	n17 n18	-	1e3	m=1e0	
+R	xc18.rc	n18 n19	-	1e3	m=1e0	
+R	xc19.rc	n19 n20	-	1e3	m=1e0	
+R	xc20.rc	n20 n21	-	1e3	m=1e0	
+R	xc21.rc	n21 n22	-	1e3	m=1e0	
+R	xc22.rc	n22 n23	-	1e3	m=1e0	
+R	xc23.rc	n23 n24	-	1e3	m=1e0	
+R	xc24.rc	n24 n25	-	1e3	m=1e0	
+R	xc25.rc	n25 n26	-	1e3	m=1e0	
+R	xc26.rc	n26 n27	-	1e3	m=1e0	
+R	xc27.rc	n27 n28	-	1e3	m=1e0	
+R	xc28.rc	n28 n29	-	1e3	m=1e0	
+R	xc29.rc	n29 n30	-	1e3	m=1e0	
+R	xc30.rc	n30 n31	-	1e3	m=1e0	
+R	xc31.rc	n31 n32	-	1e3	m=1e0	
+R	xc32.rc	n32 n33	-	1e3	m=1e0	
+R	xc33.rc	n33 n34	-	1e3	m=1e0	
+R	xc34.rc	n34 n35	-	1e3	m=1e0	
+R	xc35.rc	n35 n36	-	1e3	m=1e0	
+R	xc36.rc	n36 n37	-	1e3	m=1e0	
+R	xc37.rc	n37 n38	-	1e3	m=1e0	
+R	xc38.rc	n38 n39	-	1e3	m=1e0	
+R	xc39.rc	n39 n40	-	1e3	m=1e0	
+R	xc40.rc	n40 n41	-	1e3	m=1e0	
+R	xc41.rc	n41 n42	-	1e3	m=1e0	
+R	xc42.rc	n42 n43	-	1e3	m=1e0	
+R	xc43.rc	n43 n44	-	1e3	m=1e0	
+R	xc44.rc	n44 n45	-	1e3	m=1e0	
+R	xc45.rc	n45 n46	-	1e3	m=1e0	
+R	xc46.rc	n46 n47	-	1e3	m=1e0	
+R	xc47.rc	n47 n48	-	1e3	m=1e0	
+R	xc48.rc	n48 n49	-	1e3	m=1e0	
+R	xc49.rc	n49 n50	-	1e3	m=1e0	
+R	xc50.rc	n50 n51	-	1e3	m=1e0	
+R	xc51.rc	n51 n52	-	1e3	m=1e0	
+R	xc52.rc	n52 n53	-	1e3	m=1e0	
+R	xc53.rc	n53 n54	-	1e3	m=1e0	
+R	xc54.rc	n54 n55	-	1e3	m=1e0	
+R	xc55.rc	n55 n56	-	1e3	m=1e0	
+R	xc56.rc	n56 n57	-	1e3	m=1e0	
+R	xc57.rc	n57 n58	-	1e3	m=1e0	
+R	xc58.rc	n58 n59	-	1e3	m=1e0	
+R	xc59.rc	n59 n60	-	1e3	m=1e0	
+R	xc60.rc	n60 n61	-	1e3	m=1e0	
+R	xc61.rc	n61 n62	-	1e3	m=1e0	
+R	xc62.rc	n62 n63	-	1e3	m=1e0	
+R	xc63.rc	n63 n64	-	1e3	m=1e0	
+R	xc64.rc	n64 n65	-	1e3	m=1e0	
+R	xc65.rc	n65 n66	-	1e3	m=1e0	
+R	xc66.rc	n66 n67	-	1e3	m=1e0	
+R	xc67.rc	n67 n68	-	1e3	m=1e0	
+R	xc68.rc	n68 n69	-	1e3	m=1e0	
+R	xc69.rc	n69 n70	-	1e3	m=1e0	
+R	xc70.rc	n70 n71	-	1e3	m=1e0	
+R	xc71.rc	n71 n72	-	1e3	m=1e0	
+R	xc72.rc	n72 n73	-	1e3	m=1e0	
+R	xc73.rc	n73 n74	-	1e3	m=1e0	
+R	xc74.rc	n74 n75	-	1e3	m=1e0	
+R	xc75.rc	n75 n76	-	1e3	m=1e0	
+R	xc76.rc	n76 n77	-	1e3	m=1e0	
+R	xc77.rc	n77 n78	-	1e3	m=1e0	
+R	xc78.rc	n78 n79	-	1e3	m=1e0	
+R	xc79.rc	n79 n80	-	1e3	m=1e0	
+R	xc80.rc	n80 n81	-	1e3	m=1e0	
+R	xc81.rc	n81 n82	-	1e3	m=1e0	
+R	xc82.rc	n82 n83	-	1e3	m=1e0	
+R	xc83.rc	n83 n84	-	1e3	m=1e0	
+R	xc84.rc	n84 n85	-	1e3	m=1e0	
+R	xc85.rc	n85 n86	-	1e3	m=1e0	
+R	xc86.rc	n86 n87	-	1e3	m=1e0	
+R	xc87.rc	n87 n88	-	1e3	m=1e0	
+R	xc88.rc	n88 n89	-	1e3	m=1e0	
+R	xc89.rc	n89 n90	-	1e3	m=1e0	
+R	xc90.rc	n90 n91	-	1e3	m=1e0	
+R	xc91.rc	n91 n92	-	1e3	m=1e0	
+R	xc92.rc	n92 n93	-	1e3	m=1e0	
+R	xc93.rc	n93 n94	-	1e3	m=1e0	
+R	xc94.rc	n94 n95	-	1e3	m=1e0	
+R	xc95.rc	n95 n96	-	1e3	m=1e0	
+R	xc96.rc	n96 n97	-	1e3	m=1e0	
+R	xc97.rc	n97 n98	-	1e3	m=1e0	
+R	xc98.rc	n98 n99	-	1e3	m=1e0	
+R	xc99.rc	n99 0	-	1e3	m=1e0	
+R	xk.rc	1 nk	-	1e3	m=1e3	
+R	rk	nk 0	-	1e3	m=1e0	
+R	xh.rc	1 nh	-	1e3	m=5e-1	
+R	rh	nh 0	-	1e3	m=1e0	
+R	xmeg.rc	1 nmeg	-	1e3	m=1e6	
+R	rmeg	nmeg 0	-	1e3	m=1e0	
+R	xd.rverylongname_x	1 nd	-	7e0	m=1e0	
+R	rd	nd 0	-	1e3	m=1e0	
+R	xdk.rverylongname_x	1 ndk	-	7e0	m=1e3	
+R	rdk	ndk 0	-	1e3	m=1e0	
+R	xtop_instance_name_very_long_123456789.rverylongname_x	1 nt	-	7e0	m=5e-1	
+R	rt	nt 0	-	1e3	m=1e0	
+R	xtop_instance_name_very_long_12345678b.rc	1 nb	-	1e3	m=2e3	
+R	rb	nb 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/long_names/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop_instance_name_very_long_123456789.xlonginstname_abcdef.rverylongelementname_abc	1 0	-	7e0	m=1e0	
+R	xtop_instance_name_very_long_123456789.xlonginstname_abcdef.rshort	1 0	-	9e0	m=1e0	
+R	rverylongtoplevel	1 0	-	1.1e1	m=1e0	
+R	x1.rlongname_cell	11 12	-	1e0	m=1e0	
+R	x2.rlongname_cell	12 13	-	1e0	m=1e0	
+R	x3.rlongname_cell	13 14	-	1e0	m=1e0	
+R	x4.rlongname_cell	14 15	-	1e0	m=1e0	
+R	x5.rlongname_cell	15 16	-	1e0	m=1e0	
+R	x6.rlongname_cell	16 17	-	1e0	m=1e0	
+R	x7.rlongname_cell	17 18	-	1e0	m=1e0	
+R	x8.rlongname_cell	18 19	-	1e0	m=1e0	
+R	x9.rlongname_cell	19 20	-	1e0	m=1e0	
+R	x10.rlongname_cell	20 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	11 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/m_expr_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xq.r2	1 0	-	1e3	m=0e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/macro_eom/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	3e0	m=1e0	
+R	x2.r1	2 0	-	4e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/mos_digit_model/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+V	vs	s 0	-	dc=0e0	m=1e0	
+V	vb	b 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/mos_digit_model_33/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+V	vs	s 0	-	dc=0e0	m=1e0	
+V	vb	b 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/mos_digit_model_ref/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+V	vs	s 0	-	dc=0e0	m=1e0	
+V	vb	b 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/mos_kw_and_positional/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vd2	d2 0	-	dc=1e0	m=1e0	
+V	vd3	d3 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+V	vs	s 0	-	dc=0e0	m=1e0	
+V	vb	b 0	-	dc=0e0	m=1e0	
+M	M1	d g s b	nch#0	l=3e-6 w=1e-6 nf=1e0	m=1e0	 l=3e-6
+M	M2	d2 g s b	nch#0	l=2e-6 w=1e-6 nf=1e0	m=1e0	 l=2e-6 w=1e-6
+M	M3	d3 g s b	nch#0	l=3e-6 w=1e-6 nf=1e0	m=1e0	 l=3e-6 w=1e-6
+model	nch#0	nmos	 level=1e0 kp=1e-4 vto=5e-1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/mos_positional/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vd2	d2 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+V	vs	s 0	-	dc=0e0	m=1e0	
+V	vb	b 0	-	dc=0e0	m=1e0	
+M	M1	d g s b	nch#0	l=2e-6 w=1e-6 nf=1e0	m=1e0	
+M	M2	d2 g s b	nch#0	l=2e-6 w=1e-6 nf=1e0	m=1e0	 l=2e-6 w=1e-6
+model	nch#0	nmos	 level=1e0 kp=1e-4 vto=5e-1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/mos_positional_all/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+V	vs	s 0	-	dc=0e0	m=1e0	
+V	vb	b 0	-	dc=0e0	m=1e0	
+M	M1	d g s b	nja#0	l=2e-6 w=1e-6 nf=1e0	m=1e0	 ad=3e-12 as=4e-12 pd=5e-6 ps=6e-6 nrd=7e0 nrs=8e0
+M	M2	d g s b	nja#0	l=2e-6 w=1e-6 nf=1e0	m=1e0	 l=2e-6 w=1e-6 ad=3e-12 as=4e-12 pd=5e-6 ps=6e-6 nrd=7e0 nrs=8e0
+M	M3	d g s b	njp#1	l=2e-6 w=1e-6 nf=1e0	m=1e0	 ad=3e-12 as=4e-12 pd=5e-6 ps=6e-6 nrd=7e0 nrs=8e0
+M	M4	d g s b	njp#1	l=2e-6 w=1e-6 nf=1e0	m=1e0	 l=2e-6 w=1e-6 ad=3e-12 as=4e-12 pd=5e-6 ps=6e-6 nrd=7e0 nrs=8e0
+model	nja#0	nmos	 level=1e0 kp=1e-4 vto=5e-1 js=1e0 jsw=0e0 rsh=1e0
+model	njp#1	nmos	 level=1e0 kp=1e-4 vto=5e-1 js=0e0 jsw=1e0 rsh=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/mos_suffix_letters/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vd2	d2 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+V	vs	s 0	-	dc=0e0	m=1e0	
+V	vb	b 0	-	dc=0e0	m=1e0	
+M	M1	d g s b	nch#0	l=2e-6 w=1e-6 nf=1e0	m=1e0	
+M	M2	d2 g s b	nch#0	l=2e-6 w=1e-6 nf=1e0	m=1e0	 l=2e-6 w=1e-6
+model	nch#0	nmos	 level=1e0 kp=1e-4 vto=5e-1
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nested_def/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xc.rc	1 0	-	2e0	m=1e0	
+R	x1.xd.xc.rc	1 0	-	2e0	m=1e0	
+R	x2.rc	1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nested_def_dynamic/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xd.xc.rc	1 0	-	2e0	m=1e0	
+R	x1.xm.xd.xc.rc	2 0	-	2e0	m=1e0	
+R	x2.xc.rc	3 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=2e0	m=1e0	
+V	v3	3 0	-	dc=3e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nested_def_reach/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.xt.xn.ro	1 0	-	5e0	m=1e0	
+R	x1.xu.xd.xc.rc	2 0	-	3e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nested_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x6.xi.r6	1 0	-	3e0	m=1e0	
+R	x7.xi.r7	1 0	-	2e0	m=1e0	
+R	x8.xi.r8	1 0	-	6e0	m=1e0	
+R	x9.xm.xi.r9	1 0	-	4e0	m=1e0	
+R	x10.xi.r10	1 0	-	4.5e1	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nested_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x6.xi.r6	1 0	-	5e0	m=1e0	
+R	x7.xi.r7	1 0	-	5e0	m=1e0	
+R	x8.xi.r8	1 0	-	7e0	m=1e0	
+R	x9.xm.xi.r9	1 0	-	8e0	m=1e0	
+R	x10.xi.r10	1 0	-	1.5e1	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/node_angle_names/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	net<3> a<0>	-	1e3	m=1e0	
+R	r2	a<0> 0	-	1e3	m=1e0	
+R	r3	a<0> b>c	-	2e3	m=1e0	
+R	r4	b>c 0	-	2e3	m=1e0	
+R	x1.rc	a<0> 0	-	4e3	m=1e0	
+V	v1	net<3> 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/node_dotted_collision/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	in x1.n	-	1e3	m=1e0	
+R	x1.r2	x1.n 0	-	1e3	m=1e0	
+R	r3	x1.n 0	-	1e3	m=1e0	
+V	v1	in 0	-	dc=2e0	m=1e0	
+V	v2	x1.n 0	-	dc=5e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/node_dotted_in_subckt/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	in x1.n.1	-	1e3	m=1e0	
+R	x1.r2	x1.n.1 0	-	1e3	m=1e0	
+V	v1	in 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/node_dotted_two_splits_a/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	in x1.n.1	-	1e3	m=1e0	
+R	x1.r2	x1.n.1 0	-	3e3	m=1e0	
+R	x1.n.r1	in x1.n.1	-	1e3	m=1e0	
+R	x1.n.r2	x1.n.1 0	-	1e3	m=1e0	
+V	v1	in 0	-	dc=4e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/node_dotted_two_splits_b/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.n.r1	in x1.n.1	-	1e3	m=1e0	
+R	x1.n.r2	x1.n.1 0	-	1e3	m=1e0	
+R	x1.r1	in x1.n.1	-	1e3	m=1e0	
+R	x1.r2	x1.n.1 0	-	3e3	m=1e0	
+V	v1	in 0	-	dc=4e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/nonutf8_comment/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ops/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1.4e1	m=1e0	
+R	r2	1 0	-	6.4e1	m=1e0	
+R	r3	1 0	-	6e0	m=1e0	
+R	r4	1 0	-	6e0	m=1e0	
+R	r5	1 0	-	9e0	m=1e0	
+R	r6	1 0	-	2e0	m=1e0	
+R	r7	1 0	-	5e0	m=1e0	
+R	r8	1 0	-	4e0	m=1e0	
+R	r9	1 0	-	1.1e1	m=1e0	
+R	r10	1 0	-	1.1e1	m=1e0	
+R	r11	1 0	-	1e1	m=1e0	
+R	r12	1 0	-	2e0	m=1e0	
+R	r13	1 0	-	1.1e1	m=1e0	
+R	r14	1 0	-	1.1e1	m=1e0	
+R	r15	1 0	-	1e1	m=1e0	
+R	r16	1 0	-	3e0	m=1e0	
+R	r17	1 0	-	5e0	m=1e0	
+R	r18	1 0	-	3e0	m=1e0	
+R	r19	1 0	-	1.8e1	m=1e0	
+R	r20	1 0	-	1.1e1	m=1e0	
+R	r21	1 0	-	2e0	m=1e0	
+R	r22	1 0	-	1.414213562373e0	m=1e0	
+R	r23	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ops2/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1.5625e-2	m=1e0	
+R	r2	1 0	-	1.5625e-2	m=1e0	
+R	r3	1 0	-	1e1	m=1e0	
+R	r4	1 0	-	1e1	m=1e0	
+R	r5	1 0	-	1e1	m=1e0	
+R	r6	1 0	-	1e1	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ops_caret/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	8e0	m=1e0	
+R	r2	1 0	-	6.4e1	m=1e0	
+R	r3	1 0	-	6e0	m=1e0	
+R	r4	1 0	-	1.8e1	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ops_not/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1.1e1	m=1e0	
+R	r2	1 0	-	1e1	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_body_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	7e0	m=1e0	
+R	x2.r2	2 0	-	5e0	m=1e0	
+R	x3.r2	3 0	-	8e0	m=1e0	
+R	x4.xi.r4	4 0	-	6e0	m=1e0	
+R	x5.r5	5 0	-	1.2e1	m=1e0	
+R	x5.xc.r6	5 0	-	1.2e1	m=1e0	
+R	x6.xi.r7	6 0	-	9e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+V	v5	5 0	-	dc=1e0	m=1e0	
+V	v6	6 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_scope_child_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	6e0	m=1e0	
+R	x2.r2	2 0	-	6e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_scope_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	6e0	m=1e0	
+R	x2.r1	2 0	-	1.5e1	m=1e0	
+R	x3.r3	3 0	-	2e0	m=1e0	
+R	x4.r4	4 0	-	1.5e1	m=1e0	
+R	r5	5 0	-	1e1	m=1e0	
+R	x6.r6	6 0	-	1e1	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+V	v5	5 0	-	dc=1e0	m=1e0	
+V	v6	6 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_scope_more_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	6e0	m=1e0	
+R	x2.r2	2 0	-	1e3	m=2e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_self_combo/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	2.4e1	m=1e0	
+R	x1.r2	1 0	-	8e0	m=1e0	
+R	x2.xc.r1	2 0	-	1e0	m=1e0	
+R	x2.xc.r2	2 0	-	6e0	m=1e0	
+R	x3.r3	3 0	-	1.2e1	m=1e0	
+R	x4.r4	4 0	-	2.4e1	m=1e0	
+R	x5.xm.xl.r5	5 0	-	7e3	m=1e0	
+R	x5.xm.r6	5 0	-	7e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+V	v5	5 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_self_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1.r1: value: parameter `w` depends on itself
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/ovr_self_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	1.2e1	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/ovr_undeclared/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	5e0	m=1e0	
+R	x2.r2	2 0	-	7e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/param_braces/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/param_braces_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	R1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: R1: value: undefined parameter `c`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/param_output_var/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	out 0	-	1e3	m=1e0	
+V	v1	out 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/param_redefined_text/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/param_sticky_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xl.rp	10 0	-	2e3	m=1e0	
+R	x1.xl.rp	11 0	-	3e3	m=1e0	
+R	x2.xl.rq	12 0	-	2e3	m=1e0	
+R	x3.xl.rq	13 0	-	3e3	m=1e0	
+R	x4.xl.rs	14 0	-	2e3	m=1e0	
+R	x5.xl.rs	15 0	-	3e3	m=1e0	
+V	v10	10 0	-	dc=1e0	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/param_undef_unused/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_blank_args/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_blank_call/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rp	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_blank_pwl/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=0e0 PWL(0 0.3
+
++ 1n 1)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_cmtline_call/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rp	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rp: value: unexpected `*` in `max(1k, * a comment line + 3k)`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/paren_cmtline_pwl/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=0e0 PWL(0 0.3
+* a comment line
++ 1n 1)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_plus_call/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rp	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/paren_plus_pwl/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=0e0 PWL(0 0.3
++ 1n 1)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/parhier_default/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	4e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/parhier_dup/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	4e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/parhier_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	4e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/parhier_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	3e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pe_scope_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	-	m=1e0	
+R	x2.xl.r3	2 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+error: x1.r1: value: undefined parameter `b`
+error: x2.xl.r3: value: undefined parameter `c`
+errors	2
+warnings	0
+<exit code 1>
+=== golden/cases/pe_scope_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	2e0	m=1e0	
+R	x2.r2	2 0	-	3e0	m=1e0	
+R	x2.xl.r3	2 0	-	3e0	m=1e0	
+R	x3.xl.r4	3 0	-	4e0	m=1e0	
+R	x4.xl.r5	4 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/plus_after_blank/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	1 0	-	5e3	m=1e0	
+R	rp	1 0	-	4e3	m=1e0	
+R	x1.rc	1 0	-	3e3	m=1e0	
+R	r3	1 0	-	6e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/plus_after_cmtline/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	1 0	-	5e3	m=1e0	
+R	rp	1 0	-	4e3	m=1e0	
+R	x1.rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/prot_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	1 0	-	2e3	m=1e0	
+R	r3	1 0	rmod#0	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+model	rmod#0	r	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/prot_subckt/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	1e3	m=1e0	
+R	r2	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pulse_r_noparen/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PULSE(0 1 0 1n R)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_ac_r/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 ac=1e0,0e0 PWL(0 0.3 1n 1)	m=1e0	 R=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_r_param_last/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n)	m=1e0	 r=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 R=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_bare/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 R=1e-9 R=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_bare_mid/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1 2n 0.5)	m=1e0	 R=1e-9 R=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_mid/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1 2n 0.5)	m=1e0	 R=1e-9
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_only/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 R=1e-9
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_noparen/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 R=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_repeat_td/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 R=0e0 TD=1e-9
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/pwl_td/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 TD=1e-9
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quote_tail_elem/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quote_tail_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_blank_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r7	1 0	-	1e4	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_blank_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	4e3	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_cmtline/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r7	1 0	-	-	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: r7: value: unexpected `comment line + *5` in `a * a comment line + *5`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_dollarline_elem/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `$ a dollar comment line + *5` in `a $ a dollar comment line + *5`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_dollarline_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `$ a dollar comment line + *2` in `a $ a dollar comment line + *2`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_plus_empty_elem/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e4	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_plus_empty_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	4e3	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_plus_more/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	4e3	m=1e0	
+R	r2	1 0	-	3e3	m=1e0	
+R	r3	1 0	-	6e3	m=1e0	
+R	r4	1 0	-	1e4	m=1e0	
+R	x1.rc	1 0	-	3e3	m=1e0	
+R	x2.rc	1 0	-	8e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_plus_pwl/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	2 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=0e0 PWL(0 '0.3
++ *1' 1n 1)	m=1e0	
+V	v2	2 0	-	dc=0e0 PWL(0 '0.3
++ *2' 1n 1)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_plus_tc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	R1	1 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	R2	1 0	-	2e3	m=1e0	 tc1=4e-3 tc2=2e-5
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/quoted_spaces_elem/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e4	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/quoted_spaces_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	4e3	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/rcl_kw_after_more/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r6	6 0	-	2e3	m=1e0	
+R	r7	7 0	-	5e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	r8	8 0	-	2e3	m=1e0	 tc1=4e-3
+R	r9	9 0	-	5e3	m=1e0	 tc1=4e-3
+V	v6	6 0	-	dc=1e0	m=1e0	
+V	v7	7 0	-	dc=1e0	m=1e0	
+V	v8	8 0	-	dc=1e0	m=1e0	
+V	v9	9 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_name_first_cl/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r11	11 0	-	1e3	m=1e0	
+R	r14	14 0	-	1e3	m=1e0	
+R	r15	15 0	-	1e3	m=1e0	
+R	r2	2 0	-	1e3	m=1e0	
+C	c1	1 0	-	2e-12	m=1e0	 tc1=4e-3
+C	c2	2 0	-	2e-12	m=1e0	 tc1=4e-3 tc2=1e-5
+C	c3	1 0	-	2e-12	m=1e0	 tc1=4e-3
+L	l1	1 11	-	2e-9	m=1e0	 tc1=4e-3
+L	l4	1 14	-	2e-9	m=1e0	 tc1=4e-3 tc2=1e-5
+L	l5	1 15	-	2e-9	m=1e0	 tc1=4e-3
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_output_var/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	out 0	-	-	m=1e0	
+R	r2	out 0	-	-	m=1e0	
+C	c1	out 0	-	-	m=1e0	
+V	v1	out 0	-	dc=1e0	m=1e0	
+error: r1: value: `v(...)` is only known during a simulation
+error: r2: value: `i(...)` is only known during a simulation
+error: c1: value: `v(...)` is only known during a simulation
+errors	3
+warnings	0
+<exit code 1>
+=== golden/cases/rcl_param_tc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	 tc1=4e-3
+R	r2	2 0	-	2e3	m=1e0	
+R	r3	3 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_quoted_dollar/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+R	r2	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `$ c + *2` in `rval $ c + *2`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/rcl_quoted_dollar_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+R	r2	1 0	-	-	m=1e0	
+R	r3	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: r1: value: unexpected `$ c` in `rval*3 $ c`
+error: r2: value: unexpected `$ c` in `rval*2 $ c`
+errors	2
+warnings	0
+<exit code 1>
+=== golden/cases/rcl_quoted_more/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r14	14 0	-	2e3	m=1e0	
+R	r15	15 0	-	2e3	m=1e0	 tc1=4e-3
+R	r33	34 0	-	1e3	m=1e0	
+R	r35	36 0	-	1e3	m=1e0	
+C	c1	31 0	-	2e-12	m=1e0	
+C	c2	32 0	-	2e-12	m=1e0	
+L	l1	33 34	-	2e-9	m=1e0	
+L	l2	35 36	-	2e-9	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+V	v31	31 0	-	dc=1e0	m=1e0	
+V	v32	32 0	-	dc=1e0	m=1e0	
+V	v33	33 0	-	dc=1e0	m=1e0	
+V	v35	35 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_quoted_plus/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	6e3	m=1e0	
+R	r2	1 0	-	4e3	m=1e0	
+R	r3	1 0	-	8e3	m=1e0	
+R	r4	1 0	-	1e4	m=1e0	
+R	r5	1 0	-	3e3	m=1e0	
+R	r6	1 0	-	6e3	m=1e0	 tc1=4e-3
+R	r7	4 0	-	1e3	m=1e0	
+C	c1	2 0	-	6e-12	m=1e0	
+L	l1	3 4	-	6e-9	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_quoted_sticky_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r10	10 0	-	2e3	m=1e0	
+R	r11	11 0	-	2e3	m=1e0	
+R	r12	12 0	-	2e3	m=1e0	 tc1=4e-3
+R	r13	13 0	-	5e3	m=1e0	
+R	x0.xl.rp	20 0	-	2e3	m=1e0	
+R	x1.xl.rp	21 0	-	3e3	m=1e0	
+R	x2.xl.rh	22 0	-	2e3	m=1e0	
+R	x3.xl.rh	23 0	-	3e3	m=1e0	
+R	x4.xl.ro	24 0	-	2e3	m=1e0	
+R	x5.xl.ro	25 0	-	3e3	m=1e0	
+V	v10	10 0	-	dc=1e0	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v20	20 0	-	dc=1e0	m=1e0	
+V	v21	21 0	-	dc=1e0	m=1e0	
+V	v22	22 0	-	dc=1e0	m=1e0	
+V	v23	23 0	-	dc=1e0	m=1e0	
+V	v24	24 0	-	dc=1e0	m=1e0	
+V	v25	25 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/rcl_tc_kw_after/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r4	4 0	-	2e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	r5	5 0	-	5e3	m=1e0	 tc1=4e-3 tc2=1e-5
+V	v4	4 0	-	dc=1e0	m=1e0	
+V	v5	5 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/res_model/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	R1	1 0	rmod#0	2e3	m=1e0	
+R	R2	2 0	rmod#0	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+model	rmod#0	r	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/res_name_model/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: r1: tc1: undefined parameter `rmod`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/res_tc_positional/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	R1	1 0	-	1e3	m=1e0	 tc1=4e-3
+R	R2	2 0	-	1e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	R3	3 0	-	1e3	m=1e0	 tc1=4e-3
+R	R4	4 0	-	1e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	R5	5 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+V	v2	2 0	-	dc=1e0	m=1e0	
+V	v3	3 0	-	dc=1e0	m=1e0	
+V	v4	4 0	-	dc=1e0	m=1e0	
+V	v5	5 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/res_value_model/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/sffm_phase/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	2 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=0e0 SFFM(0.1 1 1meg 2 1k 90 0)	m=1e0	
+V	v2	2 0	-	dc=0e0 SFFM(0.1 1 1meg 2 1k 0 90)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_ac_default_phase/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=1e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_ac_phase/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	2 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=1.2e0 ac=1e0,4.5e1	m=1e0	
+V	V2	2 0	-	dc=5e-1 ac=2e0,9e1	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_delay_scale/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rl1	1 0	-	1e3	m=1e0	
+R	rl2	2 0	-	1e3	m=1e0	
+R	rl3	3 0	-	1e3	m=1e0	
+R	rl4	4 0	-	1e3	m=1e0	
+R	rl5	5 0	-	1e3	m=1e0	
+R	r6	6 0	-	1e3	m=1e0	 scale=2e0
+V	v1	1 0	-	dc=0e0 SIN(0.2 1 1meg 1n 0 90)	m=1e0	
+V	v2	2 0	-	dc=0e0 AM(1 0.5 1k 1meg 1n)	m=1e0	
+V	v3	3 0	-	dc=0e0 EXP(0.5 1 2n 1n 5n 5n)	m=1e0	
+V	v4	4 0	-	dc=0e0 PULSE(0.3 1 2n 1n 1n 5n 10n)	m=1e0	
+V	v5	5 0	-	dc=0e0 SIN(0.2 1 1meg 0 1e6 30)	m=1e0	
+V	v6	6 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_fn_dc_more/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/src_fn_dc_more_noparen/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/src_fn_nodc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	2 0	-	1e3	m=1e0	
+R	r3	3 0	-	1e3	m=1e0	
+R	r4	4 0	-	1e3	m=1e0	
+R	r5	5 0	-	1e3	m=1e0	
+R	r6	6 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 PWL(0 0.4 1n 1)	m=1e0	
+V	V2	2 0	-	dc=0e0 PWL(1n 0.6 2n 1)	m=1e0	
+V	V3	3 0	-	dc=0e0 SIN(0.2 1 1meg)	m=1e0	
+V	V4	4 0	-	dc=0e0 EXP(0.5 1 0 1n 1n 5n)	m=1e0	
+V	V5	5 0	-	dc=0e0 SFFM(0.1 1 1meg 2 1k)	m=1e0	
+V	V6	6 0	-	dc=0e0 AM(1 0.5 1k 1meg 0)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_forms/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	2 0	-	1e3	m=1e0	
+R	r3	3 0	-	1e3	m=1e0	
+R	r4	4 0	-	1e3	m=1e0	
+R	r5	5 0	-	1e3	m=1e0	
+R	r6	6 0	-	1e3	m=1e0	
+R	r7	7 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=1.2e0	m=1e0	
+V	V2	2 0	-	dc=1e0 PULSE(0 1 0 1n 1n 5n 10n)	m=1e0	
+V	V3	3 0	-	dc=1.2e0 ac=1e0,0e0	m=1e0	
+V	V4	4 0	-	dc=0e0 PULSE(0 1 0 1n 1n 5n 10n)	m=1e0	
+V	V5	5 0	-	dc=2e0	m=1e0	
+V	V7	7 0	-	dc=0e0 PULSE(0.3 1 0 1n 1n 5n 10n)	m=1e0	
+I	I1	0 6	-	dc=1e-3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_order_ac_first/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=7e-1 ac=1e0,4.5e1	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/src_order_fn_first/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/src_sin_t0/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	2 0	-	1e3	m=1e0	
+V	V1	1 0	-	dc=0e0 SIN(0.2 1 1meg 0 0 90)	m=1e0	
+V	V2	2 0	-	dc=0e0 SIN(0.2 1 1meg 1n)	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/stat_direct/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rd	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/stat_in_mos/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+M	m1	1 1 0 0	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+model	nch#0	nmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/stat_nominal/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	ra	1 0	-	1e3	m=1e0	
+R	rg	1 0	-	2e3	m=1e0	
+R	ru	1 0	-	3e3	m=1e0	
+R	rn	1 0	-	4e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/stat_user_func/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/step_lin/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+R	r2	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/step_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+R	r2	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/step_plain/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+R	r2	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/sticky_lazy_local/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x0.xl.rp	10 0	-	5e3	m=1e0	
+R	x1.xl.rp	11 0	-	3e3	m=1e0	
+R	x2.xl.rq	12 0	-	5e3	m=1e0	
+R	x3.xl.rq	13 0	-	3e3	m=1e0	
+R	x4.xc.rh	14 0	-	2e3	m=1e0	
+R	x5.xc.rh	15 0	-	3e3	m=1e0	
+R	x6.xc.rk	16 0	-	5e3	m=1e0	
+R	x7.xc.rk	17 0	-	3e3	m=1e0	
+R	x8.xl.ru	18 0	-	5e3	m=1e0	
+R	x9.xl.ru	19 0	-	3e3	m=1e0	
+R	x10.ry	20 0	-	3e3	m=1e0	
+R	r11	21 0	-	3e3	m=1e0	
+R	x12.rz	22 0	-	5e3	m=1e0	
+V	v10	10 0	-	dc=1e0	m=1e0	
+V	v11	11 0	-	dc=1e0	m=1e0	
+V	v12	12 0	-	dc=1e0	m=1e0	
+V	v13	13 0	-	dc=1e0	m=1e0	
+V	v14	14 0	-	dc=1e0	m=1e0	
+V	v15	15 0	-	dc=1e0	m=1e0	
+V	v16	16 0	-	dc=1e0	m=1e0	
+V	v17	17 0	-	dc=1e0	m=1e0	
+V	v18	18 0	-	dc=1e0	m=1e0	
+V	v19	19 0	-	dc=1e0	m=1e0	
+V	v20	20 0	-	dc=1e0	m=1e0	
+V	v21	21 0	-	dc=1e0	m=1e0	
+V	v22	22 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/sweep_op/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+R	r2	1 0	-	3e3	m=1e0	
+R	r3	1 0	-	4e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/tc_tnom_dtemp/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	 tc1=4e-3
+R	r2	1 0	-	1e3	m=1e0	 tc1=4e-3 dtemp=2e1
+R	r3	1 0	-	1e3	m=1e0	 tc1=4e-3 tc2=1e-5
+R	r4	1 0	-	2e3	m=1e0	 tc1=4e-3
+R	r5	1 0	-	1e3	m=1e0	 tc1=4e-3 scale=2e0
+R	r6	1 0	-	1e3	m=1e0	 tc1=4e-3 dtemp=-7.5e1
+R	rn	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/temper/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1.5e2	m=1e0	
+R	r2	1 0	-	1.5e2	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/temper_default/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1.25e2	m=1e0	
+R	r2	1 0	-	1.25e2	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/title_dot/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	1 0	-	3e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/title_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/title_plus/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/title_plus_comment/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== golden/cases/title_plus_gap/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/title_plus_words/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	1 0	-	2e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/units/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r_m	1 0	-	1e-3	m=1e0	
+R	r_mu	1 0	-	1e-3	m=1e0	
+R	r_meg	1 0	-	1e6	m=1e0	
+R	r_megu	1 0	-	1e6	m=1e0	
+R	r_x	1 0	-	1e6	m=1e0	
+R	r_mil	1 0	-	2.54e-5	m=1e0	
+R	r_k	1 0	-	2.5e3	m=1e0	
+R	r_v	1 0	-	1e0	m=1e0	
+R	r_t	1 0	-	1e12	m=1e0	
+R	r_g	1 0	-	1e9	m=1e0	
+R	r_ek	1 0	-	1e-3	m=1e0	
+R	r_me	1 0	-	1e6	m=1e0	
+R	r_mi	1 0	-	2.54e-5	m=1e0	
+R	r_pf	1 0	-	1e1	m=1e0	
+R	r_a	1 0	-	1e0	m=1e0	
+R	r_u	1 0	-	1e0	m=1e0	
+R	r_n	1 0	-	1e0	m=1e0	
+R	r_p	1 0	-	1e0	m=1e0	
+R	r_f	1 0	-	1e0	m=1e0	
+R	r_pm	1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/units2/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r_min	1 0	-	6e1	m=1e0	
+R	r_hr	1 0	-	3.6e3	m=1e0	
+R	r_day	1 0	-	8.64e4	m=1e0	
+R	r_yr	1 0	-	3.1536e7	m=1e0	
+R	r_db	1 0	-	1e1	m=1e0	
+R	r_db6	1 0	-	1.99526231497e0	m=1e0	
+R	r_meter	1 0	-	1e6	m=1e0	
+R	r_ms	1 0	-	1e-3	m=1e0	
+R	r_mv	1 0	-	1e-3	m=1e0	
+R	r_mohm	1 0	-	1e-3	m=1e0	
+R	r_z	1 0	-	1e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/unquoted_expr/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	4e3	m=1e0	
+R	rc	1 0	-	3e3	m=1e0	
+R	rd	1 0	-	2e3	m=1e0	
+R	re	1 0	-	5e3	m=1e0	
+R	rg	1 0	-	3e3	m=1e0	
+R	rh	1 0	-	1e3	m=1e0	
+R	x1.rl	1 0	-	1.2e4	m=1e0	
+R	x1.rw	1 0	-	4e3	m=1e0	
+R	x2.rl	1 0	-	3e3	m=1e0	
+R	x2.rw	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== golden/cases/unquoted_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rb2	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+R	rc2	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rc2: value: undefined parameter `c2`
+errors	1
+warnings	0
+<exit code 1>
+=== golden/cases/unquoted_space_val/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rb2	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== query/tests/dspf_hier/post.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.R1	in xtop.IN:1	-	1e1	m=1e0	
+R	xtop.R2	xtop.IN:1 xtop.XB0/XI0/MN1:G	-	5e0	m=1e0	
+R	xtop.R3	xtop.IN:1 xtop.XB0/XI0/MP1:G	-	5e0	m=1e0	
+R	xtop.R4	xtop.XB0/XI0/MN1:D xtop.XB0/mid:1	-	2e1	m=1e0	
+R	xtop.R5	xtop.XB0/XI0/MP1:D xtop.XB0/mid:1	-	2e1	m=1e0	
+R	xtop.R6	xtop.XB0/mid:1 xtop.XB0/XI1/MN1:G	-	5e0	m=1e0	
+R	xtop.R7	xtop.XB0/mid:1 xtop.XB0/XI1/MP1:G	-	5e0	m=1e0	
+R	xtop.R8	xtop.XB0/XI1/MN1:D xtop.n1	-	2e1	m=1e0	
+R	xtop.R9	xtop.n1 xtop.XB1/XI0/MN1:G	-	5e0	m=1e0	
+R	xtop.R10	xtop.XB1/XI0/MN1:D xtop.XB1/mid	-	2e1	m=1e0	
+R	xtop.R11	xtop.XB1/mid xtop.XB1/XI1/MN1:G	-	5e0	m=1e0	
+R	xtop.R12	xtop.XB1/XI1/MN1:D out	-	2e1	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+C	xtop.C1	xtop.IN:1 0	-	1e-16	m=1e0	
+C	xtop.C2	xtop.XB0/mid:1 0	-	3e-16	m=1e0	
+C	xtop.C3	xtop.n1 0	-	4e-16	m=1e0	
+C	xtop.C4	xtop.XB1/mid 0	-	3e-16	m=1e0	
+C	xtop.C5	out 0	-	5e-16	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.MXB0/XI0/MN1	xtop.XB0/XI0/MN1:D xtop.XB0/XI0/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.MXB0/XI0/MP1	xtop.XB0/XI0/MP1:D xtop.XB0/XI0/MP1:G vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.MXB0/XI1/MN1	xtop.XB0/XI1/MN1:D xtop.XB0/XI1/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.MXB0/XI1/MP1	xtop.XB0/mid xtop.XB0/XI1/MP1:G vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.MXB1/XI0/MN1	xtop.XB1/XI0/MN1:D xtop.XB1/XI0/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.MXB1/XI0/MP1	xtop.XB1/mid xtop.n1 vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.MXB1/XI1/MN1	xtop.XB1/XI1/MN1:D xtop.XB1/XI1/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.MXB1/XI1/MP1	out xtop.XB1/mid vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== query/tests/dspf_hier/pre.sp
+kind	path	nodes	model	values	m	parameters
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid in 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid in vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.mid 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.mid vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.n1 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.n1 vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.mid 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.mid vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_body_param.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.M0	d g 0 0	nm#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
+M	X2.M0	d g 0 0	nm#1	l=2e-6 w=1e-6 nf=1e0	m=1e0	 l=2e-6 w=1e-6
+M	X3.M0	d g 0 0	nm#2	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#3	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	nm#0	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	nm#1	nmos	 level=5.4e1 vth0=2.25e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	nm#2	nmos	 level=5.4e1 vth0=2.5e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#3	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_corner_ff.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.M0	d g 0 0	nch.1#0	l=5e-8 w=1e-6 nf=1e0	m=1e0	 l=5e-8 w=1e-6 nf=1e0
+M	X2.M0	d g 0 0	nch.2#1	l=5e-7 w=2e-6 nf=2e0	m=1e0	 l=5e-7 w=2e-6 nf=2e0
+M	mctl	d g 0 0	ctl#2	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	nch.1#0	nmos	 level=5.4e1 lmin=1e-8 lmax=2e-7 wmin=1e-8 wmax=1e-4 vth0=4.5e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	nch.2#1	nmos	 level=5.4e1 lmin=2e-7 lmax=1e-4 wmin=1e-8 wmax=1e-4 vth0=4.2e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#2	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_corner_tt.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.M0	d g 0 0	nch.1#0	l=5e-8 w=1e-6 nf=1e0	m=1e0	 l=5e-8 w=1e-6 nf=1e0
+M	X2.M0	d g 0 0	nch.2#1	l=5e-7 w=2e-6 nf=2e0	m=1e0	 l=5e-7 w=2e-6 nf=2e0
+M	mctl	d g 0 0	ctl#2	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	nch.1#0	nmos	 level=5.4e1 lmin=1e-8 lmax=2e-7 wmin=1e-8 wmax=1e-4 vth0=5e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	nch.2#1	nmos	 level=5.4e1 lmin=2e-7 lmax=1e-4 wmin=1e-8 wmax=1e-4 vth0=4.7e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#2	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_diode.sp
+kind	path	nodes	model	values	m	parameters
+V	Vp	p 0	-	dc=6e-1	m=1e0	
+D	X1.D1	p 0	dm#0		m=1e0	
+D	X2.D1	p 0	dm#1		m=1e0	
+D	dctl	p 0	dcc#2		m=1e0	
+model	dm#0	d	 is=1e-14 n=1e0
+model	dm#1	d	 is=4e-14 n=1e0
+model	dcc#2	d	 is=1e-14 n=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_dup_key.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	M1	d g 0 0	md2#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	md2#0	nmos	 level=5.4e1 vth0=2.4e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0 vth0=3.2e-1
+model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_dynamic_local.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.X1.M1	d g 0 0	md#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	md#0	nmos	 level=5.4e1 vth0=2.3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_func_global.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.M1	d g 0 0	mf#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	X2.M1	d g 0 0	mf#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#2	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	mf#0	nmos	 level=5.4e1 vth0=2.4e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	mf#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#2	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_mac_global.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.M1	d g 0 0	mn#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	X2.M1	d g 0 0	mn#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#2	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	mn#0	nmos	 level=5.4e1 vth0=2.3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	mn#1	nmos	 level=5.4e1 vth0=2.7e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#2	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_mac_global_top.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.M1	d g 0 0	mn#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	X2.M1	d g 0 0	mn#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	mn#0	nmos	 level=5.4e1 vth0=2.1e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_mac_local.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.M1	d g 0 0	mn#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	X2.M1	d g 0 0	mn#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#2	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	mn#0	nmos	 level=5.4e1 vth0=2.3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	mn#1	nmos	 level=5.4e1 vth0=2.7e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#2	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_nested_global.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.X1.M1	d g 0 0	mo#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	mo#0	nmos	 level=5.4e1 vth0=2.3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_nested_local.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.X1.M1	d g 0 0	mo#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	mo#0	nmos	 level=5.4e1 vth0=2.3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_r_dynamic.sp
+kind	path	nodes	model	values	m	parameters
+R	X1.X1.R1	a 0	rm#0	-	m=1e0	 l=1e-5 w=1e-6
+R	X2.R1	a 0	rm#1	-	m=1e0	 l=1e-5 w=1e-6
+R	rctl	a 0	rc#2	-	m=1e0	 l=1e-5 w=1e-6
+V	Va	a 0	-	dc=1e0	m=1e0	
+model	rm#0	r	 rsh=3e2
+model	rm#1	r	 rsh=2e2
+model	rc#2	r	 rsh=1e2
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_r_global.sp
+kind	path	nodes	model	values	m	parameters
+R	X1.R1	a 0	rloc#0	-	m=1e0	 l=1e-5 w=1e-6
+R	X2.R1	a 0	rloc#0	-	m=1e0	 l=1e-5 w=1e-6
+R	R0	a 0	rtop#1	-	m=1e0	 l=1e-5 w=1e-6
+R	rctl	a 0	rc#2	-	m=1e0	 l=1e-5 w=1e-6
+V	Va	a 0	-	dc=1e0	m=1e0	
+model	rloc#0	r	 rsh=1.5e2
+model	rtop#1	r	 rsh=1e2
+model	rc#2	r	 rsh=1e2
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_r_local.sp
+kind	path	nodes	model	values	m	parameters
+R	X1.R1	a 0	rloc#0	-	m=1e0	 l=1e-5 w=1e-6
+R	X2.R1	a 0	rloc#1	-	m=1e0	 l=1e-5 w=1e-6
+R	R0	a 0	rtop#2	-	m=1e0	 l=1e-5 w=1e-6
+R	rctl	a 0	rc#3	-	m=1e0	 l=1e-5 w=1e-6
+V	Va	a 0	-	dc=1e0	m=1e0	
+model	rloc#0	r	 rsh=3e1
+model	rloc#1	r	 rsh=6e1
+model	rtop#2	r	 rsh=1e2
+model	rc#3	r	 rsh=1e2
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_stat_direct.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	M1	d g 0 0	ms#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	ms#0	nmos	 level=5.4e1 vth0=2.5e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_stat_param.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	M1	d g 0 0	ms#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	ms#0	nmos	 level=5.4e1 vth0=2.5e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_temper.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	M1	d g 0 0	mtp#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	mtp#0	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0 kt1=0e0 kt1l=0e0 kt2=0e0
+model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0 kt1=0e0 kt1l=0e0 kt2=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_top_card_local.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.M1	d g 0 0	mt#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	X2.M1	d g 0 0	mt#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	mt#0	nmos	 level=5.4e1 vth0=2.1e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_top_card_notop.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+M	X1.M1	d g 0 0	mt#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	X2.M1	d g 0 0	mt#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	mt#0	nmos	 level=5.4e1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+error: X1.M1: the parameter `vth0` of model `mt`: undefined parameter `dv`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/cards/kit/decks/cards_pdk.lib
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_con/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_connec/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_global_used/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	x1.n out	-	1e3	m=1e0	
+R	x1.r9	vdd 0	-	1e6	m=1e0	
+R	r2	out 0	-	1e3	m=1e0	
+V	vsup	vdd 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_group_sizes/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b x	-	1e3	m=1e0	
+R	r2	c x	-	1e3	m=1e0	
+R	r3	d x	-	1e3	m=1e0	
+R	r4	e x	-	1e3	m=1e0	
+R	r5	x 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_groups_rev/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b x	-	1e3	m=1e0	
+R	r2	c x	-	1e3	m=1e0	
+R	r3	d x	-	1e3	m=1e0	
+R	r4	x 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_if_false_used/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_two_globals_used/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rss	vss 0	-	1e3	m=1e0	
+R	x1.rv	vdd out	-	1e6	m=1e0	
+R	x1.rs	vss out	-	1e6	m=1e0	
+R	r2	out 0	-	1e3	m=1e0	
+V	vsup	vdd 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_two_groups/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b x	-	1e3	m=1e0	
+R	r2	c x	-	1e3	m=1e0	
+R	r3	d x	-	1e3	m=1e0	
+R	r4	x 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_unused_first/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_co/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_connects/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_global_first/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	x1.n out	-	1e3	m=1e0	
+R	x1.r9	vdd 0	-	1e6	m=1e0	
+R	r2	out 0	-	1e3	m=1e0	
+V	vsup	vdd 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_global_joins_group/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	x1.n out	-	1e3	m=1e0	
+R	x1.r8	x1.m 0	-	1e6	m=1e0	
+R	x1.r9	vdd 0	-	1e6	m=1e0	
+R	r2	out 0	-	1e3	m=1e0	
+V	vsup	vdd 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_ground_group_second/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	s a	-	1e3	m=1e0	
+R	r2	s b	-	1e3	m=1e0	
+R	r3	s 0	-	1e3	m=1e0	
+V	v1	s 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_ground_joins_group/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	s a	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	s 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_through_unused/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_used_by_x/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	a 0	-	1e3	m=1e0	
+R	x1.r1	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_alter/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+R	r2	cc x	-	1e3	m=1e0	
+R	r3	x 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_basic/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_case/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a nb	-	1e3	m=1e0	
+R	r2	nb 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_chain/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b x	-	1e3	m=1e0	
+R	r2	c x	-	1e3	m=1e0	
+R	r3	x 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_chain_rev/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b x	-	1e3	m=1e0	
+R	r2	c x	-	1e3	m=1e0	
+R	r3	x 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_dspf/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xi.R1	in xi.A:1	-	1e1	m=1e0	
+R	xi.R2	xi.A:1 xi.MN1:G	-	5e0	m=1e0	
+R	xi.R3	xi.A:1 xi.MP1:G	-	5e0	m=1e0	
+R	xi.R4	xi.MN1:D out	-	2e1	m=1e0	
+R	xi.R5	xi.MP1:D out	-	2e1	m=1e0	
+R	xi.RL	xi.yy 0	-	1e3	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+C	xi.C1	xi.A:1 0	-	1e-16	m=1e0	
+C	xi.C2	xi.MN1:G 0	-	2e-16	m=1e0	
+C	xi.C3	out 0	-	5e-16	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xi.MN1	xi.MN1:D xi.MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xi.MP1	xi.MP1:D xi.MP1:G vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_first_replaced/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b x	-	1e3	m=1e0	
+R	r2	c x	-	1e3	m=1e0	
+R	r3	x 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_global/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	x1.n out	-	1e3	m=1e0	
+R	r2	out 0	-	1e3	m=1e0	
+V	vsup	vdd 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_ground_first/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a n	-	1e3	m=1e0	
+R	r2	n 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_ground_second/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a n	-	1e3	m=1e0	
+R	r2	n 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_hier_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	in x1.n	-	1e3	m=1e0	
+R	x1.r2	x1.n 0	-	1e3	m=1e0	
+R	r3	m 0	-	1e3	m=1e0	
+V	v1	in 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_if_false/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_if_true/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_key_value/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/connect/connect_one_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/connect/connect_port_internal/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	x1.n b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_repeated/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_same_node/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_second_kept/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b x	-	1e3	m=1e0	
+R	r2	c x	-	1e3	m=1e0	
+R	r3	x 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_short_form/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_subckt_twice/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	x1.n b	-	1e3	m=1e0	
+R	x2.r1	x2.n c	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+R	r3	c 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_three_names/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/connect/connect_two_globals/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rss	vss 0	-	1e3	m=1e0	
+R	x1.r1	out 0	-	1e3	m=1e0	
+R	r2	out 0	-	1e3	m=1e0	
+V	vsup	vdd 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_two_ports/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.r1	a 0	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_unused_node/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/flat_missing_device/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/flat_scope_def/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_case/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_device_letter/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_divider/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_lumpcap_ac/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.RA	in xtop.XB0.mid	-	1e6	m=1e0	
+R	xtop.XB0.RB	xtop.XB0.mid out	-	1e6	m=1e0	
+R	rl	out 0	-	1e3	m=1e0	
+V	vin	in 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_lumpcap_ac_off/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.RA	in xtop.XB0.mid	-	1e6	m=1e0	
+R	xtop.XB0.RB	xtop.XB0.mid out	-	1e6	m=1e0	
+R	rl	out 0	-	1e3	m=1e0	
+V	vin	in 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_missing_device/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_missing_instance/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_net_from_above/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_one_level/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_pin_unknown/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_instance/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	xtop2.XB0.XI0.RA	in xtop2.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop2.XB0.XI1.RA	xtop2.XB0.mid xtop2.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop2.XB1.XI0.RA	xtop2.n1 xtop2.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop2.XB1.XI1.RA	xtop2.XB1.mid xtop2.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload2	out2 0	-	1e6	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop2.XB0.XI0.MN1	xtop2.XB0.mid xtop2.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop2.XB0.XI0.MP1	xtop2.XB0.mid xtop2.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop2.XB0.XI1.MN1	xtop2.n1 xtop2.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop2.XB0.XI1.MP1	xtop2.n1 xtop2.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop2.XB1.XI0.MN1	xtop2.XB1.mid xtop2.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop2.XB1.XI0.MP1	xtop2.XB1.mid xtop2.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop2.XB1.XI1.MN1	out2 xtop2.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop2.XB1.XI1.MP1	out2 xtop2.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice_ac/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.RA	in xtop.XB0.mid	-	1e3	m=1e0	
+R	xtop.XB0.RB	xtop.XB0.mid out	-	1e3	m=1e0	
+R	xtop2.XB0.RA	in xtop2.XB0.mid	-	1e3	m=1e0	
+R	xtop2.XB0.RB	xtop2.XB0.mid out2	-	1e3	m=1e0	
+R	rl	out 0	-	1e3	m=1e0	
+R	rl2	out2 0	-	1e3	m=1e0	
+V	vin	in 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice_ac_rev/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop2.XB0.RA	in xtop2.XB0.mid	-	1e3	m=1e0	
+R	xtop2.XB0.RB	xtop2.XB0.mid out2	-	1e3	m=1e0	
+R	xtop.XB0.RA	in xtop.XB0.mid	-	1e3	m=1e0	
+R	xtop.XB0.RB	xtop.XB0.mid out	-	1e3	m=1e0	
+R	rl	out 0	-	1e3	m=1e0	
+R	rl2	out2 0	-	1e3	m=1e0	
+V	vin	in 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice_names/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xa.XB0.RA	in xa.XB0.mid	-	1e3	m=1e0	
+R	xa.XB0.RB	xa.XB0.mid out	-	1e3	m=1e0	
+R	xb.XB0.RA	in xb.XB0.mid	-	1e3	m=1e0	
+R	xb.XB0.RB	xb.XB0.mid out2	-	1e3	m=1e0	
+R	rl	out 0	-	1e3	m=1e0	
+R	rl2	out2 0	-	1e3	m=1e0	
+V	vin	in 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_x_dropped/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xa.XB0.RA	in xa.XB0.mid	-	1e3	m=1e0	
+R	xa.XB0.RB	xa.XB0.mid out	-	1e3	m=1e0	
+R	xtop.XB0.RA	in xtop.XB0.mid	-	1e3	m=1e0	
+R	xtop.XB0.RB	xtop.XB0.mid out2	-	1e3	m=1e0	
+R	rl	out 0	-	1e3	m=1e0	
+R	rl2	out2 0	-	1e3	m=1e0	
+V	vin	in 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_two_levels/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.XB0.XI0.RA	in xtop.XB0.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB0.XI1.RA	xtop.XB0.mid xtop.XB0.XI1.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI0.RA	xtop.n1 xtop.XB1.XI0.ai	-	1e0	m=1e0	
+R	xtop.XB1.XI1.RA	xtop.XB1.mid xtop.XB1.XI1.ai	-	1e0	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid xtop.XB0.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid xtop.XB0.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.XB1.XI0.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.XB1.XI0.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.XI1.ai 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.XI1.ai vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_acos_range/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_asin_range/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_db_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=-5.6e2	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_div_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=1e28	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_exp_huge/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=5.54062238439e34	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_exp_large/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+R	r1	n1 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=5.54062238439e-6	m=1e0	
+V	v1	n1 0	-	dc=2.770311192197e-6	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_log_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=-6.44723826038e1	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_lt_tol/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+R	r1	n1 0	-	1e3	m=1e0	
+R	r2	n2 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=2e0	m=1e0	
+V	v1	n1 0	-	dc=2e0	m=1e0	
+V	v2	n2 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_max_one/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=0e0	m=1e0	
+error: v0: DC: `max` takes 2 argument(s), but 1 were given
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/engines/eng_max_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+R	r1	n1 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=0e0	m=1e0	
+V	v1	n1 0	-	dc=0e0	m=1e0	
+error: v0: DC: `max` takes 2 argument(s), but 3 were given
+error: v1: DC: `min` takes 2 argument(s), but 3 were given
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/engines/eng_pow_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+R	r1	n1 0	-	1e3	m=1e0	
+R	r2	n2 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=0e0	m=1e0	
+V	v1	n1 0	-	dc=0e0	m=1e0	
+V	v2	n2 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_pow_zero_neg/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_tiny_true/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+R	r1	n1 0	-	1e3	m=1e0	
+R	r2	n2 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=2e0	m=1e0	
+V	v1	n1 0	-	dc=1e0	m=1e0	
+V	v2	n2 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_zero_div_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r0	n0 0	-	1e3	m=1e0	
+V	v0	n0 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/odd_lines/ol_lib_bare/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rc: value: undefined parameter `c`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x1: no definition of subckt `0`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/param_no_value/pn_alone/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_between/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_eq_end/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_eq_next/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_plus_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_plus_mid/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	rc	1 0	-	3e3	m=1e0	
+R	rx	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rx: value: undefined parameter `x`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/param_no_value/pn_used/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+R	ra	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: ra: value: undefined parameter `a`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_dollar_dir/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_dollar_lib/$pf_dir/pf.lib
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_dollar_lib/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_env_unset/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_installdir/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_semicolon/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rc	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_tilde/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+V	Vs	s 0	-	dc=0e0	m=1e0	
+M	M1	d g 0 0	n#0	l=1e-6 w=2e0 nf=1e0	m=1e0	 l=1e-6 w=2e0
+model	n#0	nmos	 level=5.4e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_54/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+V	Vs	s 0	-	dc=0e0	m=1e0	
+M	M1	d g 0 0	n#0	l=1e-6 w=2e0 nf=1e0	m=1e0	 l=1e-6 w=2e0
+model	n#0	nmos	 level=5.4e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_59/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+V	Vs	s 0	-	dc=0e0	m=1e0	
+M	M1	d g 0 0	n#0	l=1e-6 w=2e0 nf=1e0	m=1e0	 l=1e-6 w=2e0
+model	n#0	nmos	 level=5.4e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+V	Vs	s 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_ge_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_logic_nospace/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	ran	1 0	-	1e3	m=1e0	
+R	ro	1 0	-	3e3	m=1e0	
+R	rn	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_nested_nospace/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	2e3	m=1e0	
+R	ry	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: ry: value: undefined parameter `y`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_nested_then_paren/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	ry	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_paren_nospace/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	2e3	m=1e0	
+R	rz	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_r_key/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_subckt_nospace/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	2e3	m=1e0	
+R	x2.rc	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_then_key_nospace/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	1e3	m=1e0	
+R	ry	1 0	-	3e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_and_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_ne_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rz	1 0	-	4e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_not_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rz: value: undefined parameter `z`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_r_number/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	2e3	m=1e0	
+R	ry	1 0	-	6e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_then_compare/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	ry	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: ry: value: undefined parameter `y`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_then_nested_q/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	ry	1 0	-	4e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_x_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	-	m=1e0	
+R	ry	1 0	-	-	m=1e0	
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rx: value: undefined parameter `x`
+error: ry: value: undefined parameter `y`
+error: rz: value: undefined parameter `z`
+errors	3
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_compare_ops/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rlt	1 0	-	1e3	m=1e0	
+R	rgt	1 0	-	2e3	m=1e0	
+R	rle	1 0	-	3e3	m=1e0	
+R	rge	1 0	-	4e3	m=1e0	
+R	req	1 0	-	6e3	m=1e0	
+R	rne	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	1e3	m=1e0	
+R	ry	1 0	-	-	m=1e0	
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: ry: value: undefined parameter `y`
+error: rz: value: undefined parameter `z`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	ran	1 0	-	1e3	m=1e0	
+R	ro	1 0	-	3e3	m=1e0	
+R	rn	1 0	-	5e3	m=1e0	
+R	rns	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rns: value: undefined parameter `ns`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	2e3	m=1e0	
+R	ry	1 0	-	-	m=1e0	
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: ry: value: undefined parameter `y`
+error: rz: value: undefined parameter `z`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_nospace/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	2e3	m=1e0	
+R	ry	1 0	-	3e3	m=1e0	
+R	rq	1 0	-	6e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut_paren_cond/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	2e3	m=1e0	
+R	ry	1 0	-	-	m=1e0	
+R	rz	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: ry: value: undefined parameter `y`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	-	m=1e0	
+R	ry	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rx: value: undefined parameter `x`
+error: ry: value: undefined parameter `y`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	-	m=1e0	
+R	ry	1 0	-	-	m=1e0	
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rx: value: undefined parameter `x`
+error: ry: value: undefined parameter `y`
+error: rz: value: undefined parameter `z`
+errors	3
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	-	m=1e0	
+R	ry	1 0	-	-	m=1e0	
+R	rz	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rx: value: undefined parameter `x`
+error: ry: value: undefined parameter `y`
+error: rz: value: undefined parameter `z`
+errors	3
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	x1.rc	1 0	-	2e3	m=1e0	
+R	x2.rc	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: x4: no definition of subckt `cell2`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	1e3	m=1e0	
+R	ry	1 0	-	3e3	m=1e0	
+R	rz	1 0	-	-	m=1e0	
+R	rw	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+error: rz: value: undefined parameter `z`
+error: rw: value: undefined parameter `w`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/parhier_probe.sp
+kind	path	nodes	model	values	m	parameters
+R	Xc1.X1.R1	Xc1.X1.n 0	-	1e0	m=1e0	
+R	Xc2.X1.R1	Xc2.X1.n 0	-	1e0	m=1e0	
+R	Xc3.X1.X1.R1	Xc3.X1.X1.n 0	-	1e0	m=1e0	
+R	Xc4.X1.X1.R1	Xc4.X1.X1.n 0	-	1.5e1	m=1e0	
+R	Xc5.X1.R1	Xc5.X1.n 0	-	1e0	m=1e0	
+R	Xc6.X1.R1	Xc6.X1.n 0	-	1.2e1	m=1e0	
+V	Vd	d 0	-	dc=1e0	m=1e0	
+V	Vg	g 0	-	dc=5e-1	m=1e0	
+V	V7	d7 0	-	dc=1e0	m=1e0	
+V	V8	d8 0	-	dc=1e0	m=1e0	
+V	V9	d9 0	-	dc=1e0	m=1e0	
+V	V10	d10 0	-	dc=1e0	m=1e0	
+V	V11	d11 0	-	dc=1e0	m=1e0	
+I	Xc1.X1.I1	0 Xc1.X1.n	-	dc=1e0	m=1e0	
+I	Xc2.X1.I1	0 Xc2.X1.n	-	dc=1e0	m=1e0	
+I	Xc3.X1.X1.I1	0 Xc3.X1.X1.n	-	dc=1e0	m=1e0	
+I	Xc4.X1.X1.I1	0 Xc4.X1.X1.n	-	dc=1e0	m=1e0	
+I	Xc5.X1.I1	0 Xc5.X1.n	-	dc=1e0	m=1e0	
+I	Xc6.X1.I1	0 Xc6.X1.n	-	dc=1e0	m=1e0	
+M	M8	d8 g 0 0	nfa.1#0	l=1e-6 w=4e-6 nf=8e0	m=1e0	 w=4e-6 l=1e-6 nf=8e0
+M	M9	d9 g 0 0	nfb.1#1	l=1e-6 w=4e-6 nf=8e0	m=1e0	 w=4e-6 l=1e-6 nf=8e0
+M	M10	d10 g 0 0	edg.1#2	l=9.995e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=9.995e-7
+M	M11	d11 g 0 0	edg.2#3	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	Xc1.X1.M1	d d 0 0	nch.2#4	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	Xc2.X1.M1	d d 0 0	nch.2#4	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	Xc3.X1.X1.M1	d d 0 0	nch.2#4	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	Xc4.X1.X1.M1	d d 0 0	nch.2#4	l=1e-6 w=1.5e-5 nf=1e0	m=1e0	 w=1.5e-5 l=1e-6
+M	Xc5.X1.M1	d d 0 0	nch.2#4	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+M	Xc6.X1.M1	d d 0 0	nch.2#4	l=1e-6 w=1.2e-5 nf=1e0	m=1e0	 w=1.2e-5 l=1e-6
+M	Xc7.M1	d7 g 0 0	nch.2#4	l=5e-7 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=5e-7
+model	nfa.1#0	nmos	 level=5.4e1 version=4.7e0 vth0=2.5e-1 lmin=1e-8 lmax=1e-3 wmin=1e-8 wmax=1e-6
+model	nfb.1#1	nmos	 level=5.4e1 version=4.7e0 vth0=2.5e-1 lmin=1e-8 lmax=1e-3 wmin=1e-8 wmax=1e-6 wnflag=1e0
+model	edg.1#2	nmos	 level=5.4e1 version=4.7e0 vth0=2.5e-1 lmin=1e-8 lmax=1e-6 wmin=1e-8 wmax=1e-3
+model	edg.2#3	nmos	 level=5.4e1 version=4.7e0 vth0=7.5e-1 lmin=1e-6 lmax=1e-3 wmin=1e-8 wmax=1e-3
+model	nch.2#4	nmos	 level=5.4e1 version=4.7e0 vth0=7.5e-1 lmin=2e-7 lmax=1e-3 wmin=1e-8 wmax=1e-3
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/asap7_extracted.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/async_sync_dff.cdl
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/bins.sp
+kind	path	nodes	model	values	m	parameters
+M	M1	d g s b	nch.2#0	l=1.8e-7 w=1e-6 nf=1e0	m=1e0	 l=1.8e-7 w=1e-6
+M	M2	d g s b	nch.3#1	l=1.8e-7 w=5e-7 nf=1e0	m=1e0	 l=1.8e-7 w=5e-7
+M	M3	d g s b	nch.1#2	l=2e-6 w=1e-5 nf=1e0	m=1e0	 l=2e-6 w=1e-5
+M	M4	d g s b	nch.5#3	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	M5	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=5e-7
+M	M6	d g s b	nmod#4	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M7	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M8	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 w=1e-6
+M	M9	d g s b	pch.1#5	l=1.8e-7 w=1e-6 nf=1e0	m=1e0	 l=1.8e-7 w=1e-6
+M	M10	d g s b	pch.2#6	l=3.6e-7 w=1e-6 nf=1e0	m=1e0	 l=3.6e-7 w=1e-6
+M	M11	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=4.5e-8 w=1e-6
+M	M12	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=5e-7 w=1e-6
+M	M13	d g s b	fin.1#7	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=2e0
+M	M14	d g s b	fin.2#8	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=4e0
+M	M15	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=2e-8 nfin=2e2
+M	M16	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M17	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M18	d g s b	nch.1#2	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M19	d g s b	nch.3#1	l=1.8e-7 w=9.9999999e-7 nf=1e0	m=1e0	 l=1.8e-7 w=9.9999999e-7
+M	M20	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=2e-6 nf=4e0
+model	nch.2#0	nmos	 level=5.4e1 lmin=1.8e-7 lmax=1e-6 wmin=1e-6 wmax=1e-4
+model	nch.3#1	nmos	 level=5.4e1 lmin=1.8e-7 lmax=1e-6 wmin=2.2e-7 wmax=1e-6
+model	nch.1#2	nmos	 level=5.4e1 lmin=1e-6 lmax=1e-5 wmin=1e-6 wmax=1e-4
+model	nch.5#3	nmos	 level=5.4e1 lmin=1e-7 lmax=1.8e-7 wmin=1e-7 wmax=1e-4
+model	nmod#4	nmos	 level=1e0
+model	pch.1#5	pmos	 lmin=9e-8 lmax=3.6e-7 wmin=0e0 wmax=1e0
+model	pch.2#6	pmos	 lmin=3.6e-7 lmax=1e0 wmin=0e0 wmax=1e0
+model	fin.1#7	nmos	 level=7.2e1 lmin=1e-8 lmax=1e-7 nfinmin=1e0 nfinmax=4e0
+model	fin.2#8	nmos	 level=7.2e1 lmin=1e-8 lmax=1e-7 nfinmin=4e0 nfinmax=1e2
+error: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
+error: M7: no model `nomodel`, nor bins `nomodel.N`
+error: M8: L: undefined parameter `lx`
+error: M11: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6
+error: M12: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX)
+error: M15: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4
+error: M16: no model `dio`, nor bins `dio.N`
+error: M17: no model `nch.3`, nor bins `nch.3.N`
+error: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6
+errors	9
+warnings	0
+<exit code 1>
+=== tests/decks/cycle_ref0.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 1>
+=== tests/decks/cycle_ref1.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 1>
+=== tests/decks/data.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/elab_cards.sp
+kind	path	nodes	model	values	m	parameters
+R	R1	a b	res#7	-	m=1e0	 l=1e-6 w=1e-6
+C	C1	a b	-	-	m=1e0	 l=1e-6 w=1e-6
+M	M1	d g 0 0	nch.1#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
+M	M2	d g 0 0	nch.2#1	l=2e-6 w=1e-6 nf=1e0	m=1e0	 l=2e-6 w=1e-6
+M	M3	d g 0 0	nch.1#0	l=2e-7 w=2e-6 nf=1e0	m=1e0	 l=2e-7 w=2e-6
+M	M4	d g vdd vdd	pch#2	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
+M	Xm1.Mmain	d g 0 0	nlocal#3	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	Xm2.Mmain	d g 0 0	nlocal#3	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	Xm3.Mmain	d g 0 0	nlocal#4	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	Xm4.Mmain	d g 0 0	nlocal#4	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	Xm5.Mmain	d g 0 0	nlocal#5	l=1e-7 w=2e-6 nf=1e0	m=1e0	 l=1e-7 w=2e-6
+Q	Q1	a b 0	-		m=1e0	
+D	Xo1.Xin.D1	a b	dloc#6		m=1e0	
+D	Xo1.Xin.D2	a b	dloc#6		m=1e0	 area=3e0
+D	Xo2.Xin.D1	a b	dloc#6		m=1e0	
+D	Xo2.Xin.D2	a b	dloc#6		m=1e0	 area=3e0
+D	D3	a b	-		m=1e0	
+D	D4	a b	-		m=1e0	
+D	D5	a b	broken#8		m=1e0	
+model	nch.1#0	nmos	 level=5.4e1 lmin=1e-7 lmax=1e-6 wmin=1e-7 wmax=1e-5 vth0=4e-1 toxe=2e-9
+model	nch.2#1	nmos	 level=5.4e1 lmin=1e-6 lmax=1e-5 wmin=1e-7 wmax=1e-5 vth0=4.5e-1 toxe=2.2e-9
+model	pch#2	pmos	 level=5.4e1 vth0=-4e-1
+model	nlocal#3	nmos	 level=5.4e1 vth0=4e-1 w0=1e-6
+model	nlocal#4	nmos	 level=5.4e1 vth0=4.2e-1 w0=1e-6
+model	nlocal#5	nmos	 level=5.4e1 vth0=4e-1 w0=2e-6
+model	dloc#6	d	 is=2e-14
+model	res#7	r	 rsh=1e1
+model	broken#8	d	
+error: D3: no model `nomodel`
+error: D4: the model `pch` is of the type `pmos`, which this line cannot use
+error: D5: the parameter `is` of model `broken`: undefined parameter `nowhere`
+error: Q1: the model `res` is of the type `r`, which this line cannot use
+error: C1: value: undefined parameter `res`
+errors	5
+warnings	0
+<exit code 1>
+=== tests/decks/elab_devices.sp
+kind	path	nodes	model	values	m	parameters
+R	R1	a b	-	2e3	m=1e0	
+R	R2	a b	rpoly#0	5e2	m=1e0	 tc1=1e-2 tc2=2e-2
+R	R3	a b	rpoly#0	-	m=1e0	 l=1e-5 w=1e-6
+R	R4	a b	-	2.5e2	m=4e0	 tc1=5e-1 m=4e0
+R	R5	a b	-	1e3	m=1e0	
+C	C1	b 0	-	1e-12	m=1e0	
+C	C2	b 0	cmim#1	-	m=1e0	 l=2e-6 w=3e-6
+C	C3	b 0	-	2e-12	m=1e0	 ic=5e-1
+L	L1	c 0	-	1e-9	m=1e0	
+L	L2	d 0	-	2e-9	m=1e0	 ic=1e-3
+L	L3	e 0	-	3e-9	m=1e0	
+L	L4	f 0	-	4e-9	m=1e0	
+V	V1	a 0	-	dc=1.8e0	m=1e0	
+V	V2	in 0	-	dc=1e0 ac=1e0,9e1	m=1e0	
+V	V3	clk 0	-	dc=0e0 pulse(0 1.8 0 10p 10p 1n 2n)	m=1e0	
+V	Vsense	s1 0	-	dc=0e0	m=1e0	
+I	I1	0 b	-	dc=1e-3	m=1e0	
+I	I2	0 c	-	dc=2e-3 ac=1e-1,0e0	m=1e0	
+M	M1	d g s b	nch#2	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	M2	d g s b	pch#3	l=2e-7 w=2e-6 nf=1e0	m=1e0	 ad=1e-12 as=2e-12 pd=3e-6 ps=4e-6
+M	M3	d g s	nch#2	l=2e-7 w=1e-6 nf=2e0	m=3e0	 l=2e-7 w=1e-6 nf=2e0 m=3e0
+M	M4	d g s b	nch#2	l=2e-7 w=1e-6 nf=1e0	m=1e0	 l=2e-7 w=1e-6 ad=5e-12 as=6e-12 sa=1e-7
+Q	Q1	c b e	npn1#4		m=1e0	
+Q	Q2	c b e s	pnp1#5		m=2e0	 area=2e0 m=2e0
+D	D1	a 0	dio#6		m=1e0	
+D	D2	a 0	dio#6		m=5e0	 area=3e0 pj=4e-6 m=5e0
+E	E1	e1 0 a b	-	linear 4e0	m=1e0	
+G	G1	g1 0 a b	-	linear 1e-3	m=1e0	
+F	F1	f1 0	-	linear by=Vsense 3e0	m=1e0	
+H	H1	h1 0	-	linear by=Vsense 1e2	m=1e0	
+E	E2	e2 0 a 0 b 0	-	poly 0e0 1e0 2e0	m=1e0	
+G	G2	g2 0 a 0	-	pwl 0e0 0e0 1e0 1e-3	m=1e0	
+E	E3	e3 0	-	behavioral	m=1e0	
+F	F2	f2 0	-	poly by=Vsense by=V1 0e0 1e0 2e0	m=1e0	
+H	H2	h2 0	-	linear by=- 5e0	m=1e0	
+K	K1		-	L1 L2 k=9e-1	m=1e0	
+K	K2		-	L2 L4 k=5e-1	m=1e0	
+K	K3		-	L1 - k=5e-1	m=1e0	
+j	J1		-		m=1e0	
+model	rpoly#0	r	 rsh=1e1 tc1=1e-3
+model	cmim#1	c	 cox=1e-3
+model	nch#2	nmos	 level=5.4e1 vth0=4e-1
+model	pch#3	pmos	 level=5.4e1 vth0=-4.2e-1
+model	npn1#4	npn	 bf=1e2
+model	pnp1#5	pnp	 bf=5e1
+model	dio#6	d	 is=1e-14 n=1.05e0
+warning: J1: an element of this letter is kept as written: it joins no node
+error: H2: no voltage source `Vnone` at its level
+error: K3: no inductor `Lnone` at its level
+errors	2
+warnings	1
+<exit code 1>
+=== tests/decks/elab_errors.sp
+kind	path	nodes	model	values	m	parameters
+R	X1.R1	a b	-	1e3	m=1e0	
+R	X2.R1	a b	-	-	m=1e0	
+R	X5.R1	a b	-	1e0	m=1e0	
+R	X6.R2	a b	-	3e0	m=1e0	
+R	X7.R1	a b	-	1e3	m=1e0	
+R	R1	a b	-	-	m=1e0	
+R	R2	a b	-	1e3	m=1e0	
+C	C1	a b	-	-	m=1e0	
+V	V1	a 0	-	dc=0e0	m=1e0	
+M	M1	a b 0 0	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
+M	M2	a b 0 0	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M3	a b 0 0	-	l=0e0 w=0e0 nf=1e0	m=0e0	 l=1e-6 w=1e-6 m=0e0
+F	F1	a 0	-	linear by=- 2e0	m=1e0	
+E	E1	a 0 b 0	-	linear 0e0	m=1e0	
+K	K1		-	- - k=5e-1	m=1e0	
+t	T1		-		m=1e0	
+error: X2.R1: value: undefined parameter `unknown_param`
+error: X3: no definition of subckt `nosuch`: its instance is left out
+error: X4: 1 node(s), and subckt `leaf` has 2 port(s): its instance is left out
+error: X5.Xagain: inside the definition of subckt `loop`, which it calls: its instance is left out
+error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
+error: X7: M: undefined parameter `bad_m`
+error: R1: value: undefined parameter `undefined1`
+error: R2: tc1: undefined parameter `undefined2`
+error: C1: value: `v(...)` is only known during a simulation
+error: V1: DC: undefined parameter `undefined3`
+error: M1: W: undefined parameter `undefined4`
+error: M2: no model `nomodel`, nor bins `nomodel.N`
+error: M3: M=0e0: HSPICE stops at this size
+error: E1: the gain: undefined parameter `undefined5`
+warning: T1: an element of this letter is kept as written: it joins no node
+error: F1: no voltage source `Vmissing` at its level
+error: K1: no inductor `Lx` at its level
+error: K1: no inductor `Ly` at its level
+errors	17
+warnings	1
+<exit code 1>
+=== tests/decks/elab_nodes.sp
+kind	path	nodes	model	values	m	parameters
+R	Xb1.X1.Rx	Xb1.n1 Xb1.X1.MID	-	1e3	m=1e0	
+R	Xb1.X2.Rx	out1 Xb1.X2.MID	-	1e3	m=1e0	
+R	Xb2.X1.Rx	Xb2.n1 Xb2.X1.MID	-	1e3	m=1e0	
+R	Xb2.X2.Rx	out2 Xb2.X2.MID	-	1e3	m=1e0	
+R	Xl.Rb	out3 VBB	-	1e3	m=1e0	
+R	Xg1.R1	out3 0	-	1e0	m=1e0	
+R	Xg2.R1	out3 0	-	1e0	m=1e0	
+R	Xr.Xc.R1	out3 0	-	1e3	m=3e1	 m=2e0
+R	Rg1	out3 0	-	1e3	m=1e0	
+R	Rg2	out3 0	-	1e3	m=1e0	
+R	Rg3	out3 0	-	1e3	m=1e0	
+C	Xb1.X1.Cx	Xb1.X1.MID 0	-	1e-15	m=1e0	
+C	Xb1.X2.Cx	Xb1.X2.MID 0	-	1e-15	m=1e0	
+C	Xb2.X1.Cx	Xb2.X1.MID 0	-	1e-15	m=1e0	
+C	Xb2.X2.Cx	Xb2.X2.MID 0	-	1e-15	m=1e0	
+V	Vdd	vdd 0	-	dc=1.8e0	m=1e0	
+V	Vbb	VBB 0	-	dc=-5e-1	m=1e0	
+M	Xb1.X1.Mn	Xb1.n1 in 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	Xb1.X1.Mp	Xb1.n1 in vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 l=1e-7 w=2e-6
+M	Xb1.X2.Mn	out1 Xb1.n1 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	Xb1.X2.Mp	out1 Xb1.n1 vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 l=1e-7 w=2e-6
+M	Xb2.X1.Mn	Xb2.n1 out1 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	Xb2.X1.Mp	Xb2.n1 out1 vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 l=1e-7 w=2e-6
+M	Xb2.X2.Mn	out2 Xb2.n1 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	Xb2.X2.Mp	out2 Xb2.n1 vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 l=1e-7 w=2e-6
+M	Xl.Mp	out3 out2 vreg vreg	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 l=1e-7 w=2e-6
+model	nch#0	nmos	 level=5.4e1
+model	pch#1	pmos	 level=5.4e1
+warning: Xg2: the port `gnd` of subckt `bad_gnd` is the ground: the node `vss` of the line is not joined to it
+errors	0
+warnings	1
+<exit code 0>
+=== tests/decks/errors.sp
+kind	path	nodes	model	values	m	parameters
+M	X1.M1	a b a b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	X5.M1	a b a b	nch#0	l=2e-6 w=2e-6 nf=1e0	m=1e0	 l=2e-6 w=2e-6
+M	X5.M2	a b a b	nch#0	l=2e-6 w=2e-6 nf=1e0	m=1e0	 l=2e-6 w=2e-6
+M	X6.M1	a b a b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	X7.X1.M1	a b a b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M1	d g s b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M2	d g s b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M3	d g s b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	nch#0	nmos	 level=5.4e1
+error: X2: 1 node(s), and subckt `cell` has 2 port(s): its instance is left out
+error: X3: 3 node(s), and subckt `cell` has 2 port(s): its instance is left out
+error: X4: no definition of subckt `nowhere`: its instance is left out
+error: X6.X1: inside the definition of subckt `loop`, which it calls: its instance is left out
+error: X7.X1.X1: inside the definition of subckt `ping`, which it calls: its instance is left out
+errors	5
+warnings	0
+<exit code 1>
+=== tests/decks/hierarchy.sp
+kind	path	nodes	model	values	m	parameters
+M	X1.XN.MAIN	b a vss vss	nch.1#0	l=2e-7 w=1e-6 nf=1e0	m=1e0	 l=2e-7 w=1e-6 nf=1e0
+M	X1.XP.MAIN	b a vdd vdd	nch.2#1	l=8e-7 w=2e-6 nf=2e0	m=1e0	 l=8e-7 w=2e-6 nf=2e0
+M	X1.M1	b a vss vss	nch.1#2	l=2e-7 w=3e-6 nf=1e0	m=1e0	 l=2e-7 w=3e-6
+M	X2.XN.MAIN	b a vss vss	nch.2#1	l=1e-6 w=4e-6 nf=1e0	m=1e0	 l=1e-6 w=4e-6 nf=1e0
+M	X2.XP.MAIN	b a vdd vdd	nch.2#1	l=4e-6 w=8e-6 nf=2e0	m=1e0	 l=4e-6 w=8e-6 nf=2e0
+M	X2.M1	b a vss vss	nch.2#3	l=1e-6 w=3e-6 nf=1e0	m=1e0	 l=1e-6 w=3e-6
+M	X3.X1.XN.MAIN	X3.mid a vss vss	nch.1#0	l=2e-7 w=1e-6 nf=1e0	m=1e0	 l=2e-7 w=1e-6 nf=1e0
+M	X3.X1.XP.MAIN	X3.mid a vdd vdd	nch.2#1	l=8e-7 w=2e-6 nf=2e0	m=1e0	 l=8e-7 w=2e-6 nf=2e0
+M	X3.X1.M1	X3.mid a vss vss	nch.1#2	l=2e-7 w=3e-6 nf=1e0	m=1e0	 l=2e-7 w=3e-6
+M	X3.X2.XN.MAIN	b X3.mid vss vss	nch.2#1	l=5e-7 w=2e-6 nf=1e0	m=1e0	 l=5e-7 w=2e-6 nf=1e0
+M	X3.X2.XP.MAIN	b X3.mid vdd vdd	nch.2#1	l=2e-6 w=4e-6 nf=2e0	m=1e0	 l=2e-6 w=4e-6 nf=2e0
+M	X3.X2.M1	b X3.mid vss vss	nch.1#2	l=5e-7 w=3e-6 nf=1e0	m=1e0	 l=5e-7 w=3e-6
+M	X3.X3.XN.MAIN	b X3.mid vss vss	nch.1#0	l=2e-7 w=1e-6 nf=1e0	m=4e0	 l=2e-7 w=1e-6 nf=1e0
+M	X3.X3.XP.MAIN	b X3.mid vdd vdd	nch.2#1	l=8e-7 w=2e-6 nf=2e0	m=4e0	 l=8e-7 w=2e-6 nf=2e0
+M	X3.X3.M1	b X3.mid vss vss	nch.1#2	l=2e-7 w=3e-6 nf=1e0	m=4e0	 l=2e-7 w=3e-6
+M	X4.X1.XN.MAIN	X4.mid a vss vss	nch.1#0	l=2e-7 w=3e-6 nf=1e0	m=1e0	 l=2e-7 w=3e-6 nf=1e0
+M	X4.X1.XP.MAIN	X4.mid a vdd vdd	nch.2#1	l=8e-7 w=6e-6 nf=2e0	m=1e0	 l=8e-7 w=6e-6 nf=2e0
+M	X4.X1.M1	X4.mid a vss vss	nch.1#2	l=2e-7 w=3e-6 nf=1e0	m=1e0	 l=2e-7 w=3e-6
+M	X4.X2.XN.MAIN	b X4.mid vss vss	nch.2#1	l=5e-7 w=6e-6 nf=1e0	m=1e0	 l=5e-7 w=6e-6 nf=1e0
+M	X4.X2.XP.MAIN	b X4.mid vdd vdd	nch.2#1	l=2e-6 w=1.2e-5 nf=2e0	m=1e0	 l=2e-6 w=1.2e-5 nf=2e0
+M	X4.X2.M1	b X4.mid vss vss	nch.1#2	l=5e-7 w=3e-6 nf=1e0	m=1e0	 l=5e-7 w=3e-6
+M	X4.X3.XN.MAIN	b X4.mid vss vss	nch.1#0	l=2e-7 w=1e-6 nf=1e0	m=4e0	 l=2e-7 w=1e-6 nf=1e0
+M	X4.X3.XP.MAIN	b X4.mid vdd vdd	nch.2#1	l=8e-7 w=2e-6 nf=2e0	m=4e0	 l=8e-7 w=2e-6 nf=2e0
+M	X4.X3.M1	b X4.mid vss vss	nch.1#2	l=2e-7 w=3e-6 nf=1e0	m=4e0	 l=2e-7 w=3e-6
+M	X5.MAIN	a b vdd vss	nch.2#4	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6 nf=1e0
+M	X6.MAIN	a b vdd vss	nch.1#5	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6 nf=1e0
+M	M1	a b vss vss	nch.1#2	l=5e-7 w=3e-6 nf=1e0	m=1e0	 l=5e-7 w=3e-6
+M	X7.X1.M1	a b a b	nch.2#3	l=2e-6 w=1e-6 nf=1e0	m=1e0	 l=2e-6 w=1e-6
+model	nch.1#0	nmos	 lmin=1e-7 lmax=5e-7 wmin=1e-7 wmax=1e-5
+model	nch.2#1	nmos	 lmin=5e-7 lmax=1e-5 wmin=1e-7 wmax=1e-5
+model	nch.1#2	nmos	 lmin=1e-7 lmax=1e-6 wmin=1e-7 wmax=1e-4
+model	nch.2#3	nmos	 lmin=1e-6 lmax=1e-4 wmin=1e-7 wmax=1e-4
+model	nch.2#4	nmos	 lmin=4.99e-7 lmax=1e-5 wmin=1e-7 wmax=1e-5
+model	nch.1#5	nmos	 lmin=1.01e-7 lmax=5.01e-7 wmin=1e-7 wmax=1e-5
+error: X8: no definition of subckt `inner`: its instance is left out
+errors	1
+warnings	0
+<exit code 1>
+=== tests/decks/if_blocks.sp
+kind	path	nodes	model	values	m	parameters
+M	M2	d g s b	nch#0	l=2e-6 w=2e-6 nf=1e0	m=1e0	 l=2e-6 w=2e-6
+M	M3	d g s b	pch#1	l=2e-7 w=1e-5 nf=1e0	m=1e0	 l=2e-7 w=1e-5
+M	M6	d g s b	sel#2	l=2e-7 w=7e-6 nf=1e0	m=1e0	 l=2e-7 w=7e-6
+M	X1.M1	a b a b	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	X2.M1	a b a b	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	X3.M1	a b a b	pch#1	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
+M	X4.M1	a b a b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+model	nch#0	nmos	 level=5.4e1
+model	pch#1	pmos	 level=5.4e1
+model	sel#2	nmos	 level=1e0
+error: if: the `.if` condition `nowhere > 1` cannot be computed (undefined parameter `nowhere`): the lines of its block are left out
+errors	1
+warnings	0
+<exit code 1>
+=== tests/decks/inc/inc1.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/inc/inc2.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 1>
+=== tests/decks/lib.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/liberate.sp
+kind	path	nodes	model	values	m	parameters
+C	C0_0	altos_25 0	-	1.5000001e-16	m=1e0	
+V	VVDD	VDD 0	-	dc=8e-1	m=1e0	
+V	VVSS	VSS 0	-	dc=0e0	m=1e0	
+V	VCDN	CDN 0	-	dc=0e0 pwl(CDN_t0 CDN_v0
++ CDN_t1 CDN_v1)	m=1e0	
+V	VCP	CP 0	-	dc=0e0 pwl(0 0.800)	m=1e0	
+V	VD	D 0	-	dc=0e0 pwl(0 0.800)	m=1e0	
+V	VQ	Q altos_25	-	dc=0e0	m=1e0	
+M	MM64_0	ml_ax clkbb net176 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM76_0	sl_bx sl_a net208 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
+M	MM77_0	sl_bx sl_a VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
+M	MM65_0	net176 ml_b net184 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM53_0	clkb CP VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
+M	MM66_0	net184 CDN VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM75_0	net208 CDN VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
+M	MM78_0	sl_bx CDN VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
+M	MM79_0	ml_ax clkb net0138 VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM4_0	sl_a clkb net0152 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.65e-7
+M	MM5_0	net0152 sl_bx VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.65e-7
+M	MM2_0	net093 sl_bx VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM3_0	sl_a clkbb net093 VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM0_0	ml_b ml_ax VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MSLTp1_0	sl_a clkb ml_b VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM1_0	ml_b ml_ax VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.6e-7
+M	MSLTn1_0	sl_a clkbb ml_b VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.6e-7
+M	MM60_0	net0138 CDN VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1e-7
+M	MM56_0	clkbb clkb VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.7e-7
+M	MM44_0	net103 D VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM72_0	Q sl_bx VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
+M	MM45_0	ml_ax clkbb net103 VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM61_0	net0138 ml_b VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1e-7
+M	MM54_0	clkb CP VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.7e-7
+M	MM46_0	ml_ax clkb net212 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
+M	MM71_0	Q sl_bx VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
+M	MM55_0	clkbb clkb VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
+M	MM47_0	net212 D VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
+error: MM64_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM76_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM77_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM65_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM53_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM66_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM75_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM78_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM79_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM4_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM5_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM2_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM3_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM0_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MSLTp1_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM1_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MSLTn1_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM60_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM56_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM44_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM72_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM45_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM61_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM54_0: no model `pch_mac`, nor bins `pch_mac.N`
+error: MM46_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM71_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM55_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM47_0: no model `nch_mac`, nor bins `nch_mac.N`
+errors	28
+warnings	0
+<exit code 1>
+=== tests/decks/library.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/mos_lines.sp
+kind	path	nodes	model	values	m	parameters
+M	M1	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	
+M	M2	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M3	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 w=2e-6
+M	M4	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-6
+M	M5	d g s b	nch#0	l=5e-7 w=2e-6 nf=1e0	m=1e0	
+M	M6	d g s b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	
+M	M7	d g s b	nch#0	l=1e-6 w=4e-6 nf=1e0	m=1e0	
+M	M8	d g s b	nch#0	l=3e-6 w=4e-6 nf=1e0	m=1e0	
+M	M9	d g s	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M10	d g s b e	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M11	d g s b e f g2	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M12	d g s b e f g	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M13	d g s b 5	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M15	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 nf=4e0
+M	M16	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=2e0	 l=1e-6 w=8e-6 nf=4e0 m=2e0
+M	M17	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 nf=4e0 ad=1e-12 as=1e-12
+M	M18	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 wnflag=0e0 nf=4e0
+M	M19	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 wnflag=1e0 nf=4e0
+M	M20	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M21	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M22	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M23	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=0e0 w=2e-6
+M	M24	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=-2e-6
+M	M25	d g s b	-	l=0e0 w=0e0 nf=1e0	m=-1e0	 l=1e-6 w=2e-6 m=-1e0
+M	M26	d g s b	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6 nf=0e0
+M	M27	d g s b	nch#0	l=1e-6 w=2e-6 nf=2.5e0	m=1e0	 l=1e-6 w=2e-6 nf=2.5e0
+M	M28	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 w=2e-6
+M	M29	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 w=2e-6
+M	M30	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
+M	M31	d g s b	nch#0	l=2e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 l=2e-6 w=2e-6
+model	nch#0	nmos	 level=5.4e1
+error: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
+error: M13: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
+error: M23: L=0e0: HSPICE stops at this size
+error: M24: W=-2e-6: HSPICE stops at this size
+error: M25: M=-1e0: HSPICE stops at this size
+error: M28: L: missing value in `lg*`
+error: M29: L: undefined parameter `nowhere`
+error: M30: W: unknown function `f`
+errors	8
+warnings	0
+<exit code 1>
+=== tests/decks/options.sp
+kind	path	nodes	model	values	m	parameters
+M	M1	d g s b	nch.1#0	l=5e-7 w=2e-6 nf=1e0	m=1e0	
+M	M2	d g s b	nch.1#0	l=5e-7 w=2e-6 nf=1e0	m=1e0	 l=5e-1 w=2e0
+M	M3	d g s b	nch.2#1	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e0 w=2e0
+M	M4	d g s b	nch.2#1	l=1.5e-6 w=8e-6 nf=4e0	m=1e0	 l=1.5e0 w=8e0 nf=4e0
+M	M5	d g s b	nch.2#1	l=1.5e-6 w=8e-6 nf=4e0	m=1e0	 l=1.5e0 w=8e0 nf=4e0 wnflag=1e0
+M	X1.M1	a b a b	nch.1#0	l=9e-7 w=4e-6 nf=1e0	m=1e0	
+model	nch.1#0	nmos	 lmin=2e-7 lmax=2e-6 wmin=2e-7 wmax=2e-4
+model	nch.2#1	nmos	 lmin=2e-6 lmax=2e-4 wmin=2e-7 wmax=2e-4
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/parhier_global.sp
+kind	path	nodes	model	values	m	parameters
+M	X1.M1	a b a b	nch.2#0	l=2e-6 w=5e-6 nf=1e0	m=1e0	 l=2e-6 w=5e-6
+M	X2.M1	a b a b	nch.2#0	l=2e-6 w=5e-6 nf=1e0	m=1e0	 l=2e-6 w=5e-6
+M	X3.M1	a b a b	nch.2#0	l=2e-6 w=5e-6 nf=1e0	m=1e0	 l=2e-6 w=5e-6
+M	X4.M1	a b a b	nch.2#0	l=2e-6 w=5e-6 nf=1e0	m=1e0	 l=2e-6 w=5e-6
+M	X5.M1	a b a b	nch.2#0	l=2e-6 w=5e-6 nf=1e0	m=1e0	 l=2e-6 w=5e-6
+M	X6.X1.M1	a b a b	nch.2#0	l=2e-6 w=5e-6 nf=1e0	m=1e0	 l=2e-6 w=5e-6
+M	X6.X2.M1	a b a b	nch.2#0	l=2e-6 w=5e-6 nf=1e0	m=1e0	 l=2e-6 w=5e-6
+M	X7.X1.M1	a b a b	nch.2#0	l=2e-6 w=5e-6 nf=1e0	m=1e0	 l=2e-6 w=5e-6
+M	X7.X2.M1	a b a b	nch.2#0	l=2e-6 w=5e-6 nf=1e0	m=1e0	 l=2e-6 w=5e-6
+M	X8.M1	a b a b	nch.1#1	l=5e-7 w=3e-6 nf=1e0	m=1e0	 l=5e-7 w=3e-6
+M	X9.M1	a b a b	nch.1#1	l=5e-7 w=3e-6 nf=1e0	m=1e0	 l=5e-7 w=3e-6
+model	nch.2#0	nmos	 lmin=1e-6 lmax=1e-4 wmin=1e-7 wmax=1e-4
+model	nch.1#1	nmos	 lmin=1e-7 lmax=1e-6 wmin=1e-7 wmax=1e-4
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/parhier_local.sp
+kind	path	nodes	model	values	m	parameters
+M	X1.M1	a b a b	nch.1#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
+M	X2.M1	a b a b	nch.1#0	l=2e-7 w=1e-6 nf=1e0	m=1e0	 l=2e-7 w=1e-6
+M	X3.M1	a b a b	nch.1#0	l=5e-7 w=3e-6 nf=1e0	m=1e0	 l=5e-7 w=3e-6
+M	X4.M1	a b a b	nch.1#0	l=3e-7 w=5e-6 nf=1e0	m=1e0	 l=3e-7 w=5e-6
+M	X5.M1	a b a b	nch.2#1	l=4e-6 w=5e-6 nf=1e0	m=1e0	 l=4e-6 w=5e-6
+M	X6.X1.M1	a b a b	nch.1#0	l=4e-7 w=1e-6 nf=1e0	m=1e0	 l=4e-7 w=1e-6
+M	X6.X2.M1	a b a b	nch.1#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
+M	X7.X1.M1	a b a b	nch.2#1	l=3e-6 w=1e-6 nf=1e0	m=1e0	 l=3e-6 w=1e-6
+M	X7.X2.M1	a b a b	nch.1#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
+M	X8.M1	a b a b	nch.1#0	l=5e-7 w=6e-6 nf=1e0	m=1e0	 l=5e-7 w=6e-6
+M	X9.M1	a b a b	nch.1#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
+model	nch.1#0	nmos	 lmin=1e-7 lmax=1e-6 wmin=1e-7 wmax=1e-4
+model	nch.2#1	nmos	 lmin=1e-6 lmax=1e-4 wmin=1e-7 wmax=1e-4
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/top.sp
+kind	path	nodes	model	values	m	parameters
+error: X0.BBB: no definition of subckt `NHVT11LL_CKT`: its instance is left out
+error: X0.AAA: no definition of subckt `NHVT11LL_CKT`: its instance is left out
+errors	2
+warnings	0
+<exit code 1>
+=== tests/decks/tran.sp
+kind	path	nodes	model	values	m	parameters
+C	CY_cap_0	Y 0	-	4.608e-11	m=1e0	
+V	VA	A 0	-	dc=0e0 pwl(A_t0 A_v0
++ A_t1 A_v1)	m=1e0	
+V	VB	B 0	-	dc=7e-1	m=1e0	
+V	VC	C 0	-	dc=7e-1	m=1e0	
+V	VGND	0 0	-	dc=0e0	m=1e0	
+V	VVDD	VDD 0	-	dc=7e-1	m=1e0	
+V	VVSS	VSS 0	-	dc=0e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/units.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/values.sp
+kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>

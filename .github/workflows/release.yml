@@ -1,42 +1,36 @@
 name: release
 
+# Adds `tools.zip` to a release: the command-line tools of the C++ engine,
+# linked statically (they run on any x86-64 Linux), with the decks of
+# `tests/decks` to try them on.
 on:
   release:
     types: [published]
   workflow_dispatch:
 permissions:
   contents: write
-env:
-  CARGO_TERM_COLOR: always
-  RUST_VERSION: "1.88.0"
 jobs:
   build:
-    name: Build x86_64-unknown-linux-musl
+    name: Build the tools for x86-64 Linux
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: ${{ env.RUST_VERSION }}
-          targets: x86_64-unknown-linux-musl
-      - uses: awalsh128/cache-apt-pkgs-action@latest
-        with:
-          packages: musl-tools # provides musl-gcc
-          version: 1.0
       - name: Build
-        run: cargo build --release --target x86_64-unknown-linux-musl --example parser_multi --features tracing
+        run: |
+          cmake -S . -B build -DCMAKE_EXE_LINKER_FLAGS=-static
+          cmake --build build -j --target spice_dump spice_eval spice_models spice_elab spice_bench spice_query
       - name: Prepare files
         run: |
-          mv target/x86_64-unknown-linux-musl/release/examples/parser_multi examples/parser_multi
-          mv tests examples
-          mv examples examples_x86_64-unknown-linux-musl
-          zip -r examples.zip examples_x86_64-unknown-linux-musl
+          mkdir spice_tools_x86_64-linux
+          cp build/spice_dump build/spice_eval build/spice_models build/spice_elab build/spice_bench build/spice_query spice_tools_x86_64-linux
+          cp -r tests/decks spice_tools_x86_64-linux/decks
+          zip -r tools.zip spice_tools_x86_64-linux
       - name: Upload to Release
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ github.event.release.upload_url }}
-          asset_path: examples.zip
-          asset_name: examples.zip
+          asset_path: tools.zip
+          asset_name: tools.zip
           asset_content_type: application/zip

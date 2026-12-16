@@ -5,6 +5,16 @@ HSPICE as the reference" in `golden/NOTES.md`. They are work tools, not a test s
 They are kept as they were run, as the record of what HSPICE was asked: do not
 rewrite them to share code.
 
+They ran the Rust engine, which is deleted (the last commit with it is
+`0283812`): the binary `model_select` of the Setup and the Rust test files
+that the table names (`src/tests/*.rs`, `src/eval/tests.rs`,
+`tests/model_select_cli.rs`, `src/models/bins.rs`) are files of that commit.
+`build/spice_models` prints the same rows on stdout and can stand for
+`model_select` (`all.sh OUTDIR build/spice_models`, `rows.py KITDIR
+build/spice_models`), but its stderr does not have the text "the netlist has
+errors" that `rows.py` and `cmp_list.py` look for, so they do not see an error
+of the netlist with it.
+
 ## Setup
 
 1. Set `NDB_ROUNDS` to a work folder with free disk.

@@ -29,7 +29,7 @@
 // With `--explore` it reads no questions: it prints the questions to ask
 // about this deck, found by asking (every subckt, the elements and nets of
 // the scopes from the top down, the parameters, some pages and some names
-// that do not exist). `cpp/tests/answers.py` gives them to this tool and to
+// that do not exist). `tests/answers.py` gives them to this tool and to
 // `spice_query`, the C++ engine, and compares the answers.
 use netlist_query::{LoadOptions, Netlist, Page, QueryError};
 use serde_json::{Value, json};

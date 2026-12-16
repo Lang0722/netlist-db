@@ -27,7 +27,7 @@ usage: gen_big_netlist.py OUTDIR [--seed N] [--clusters N] [--mos N]
            [--small] [--block-scale F] [--parhier local|global] [--instance-ids]
 
 Check a tool's counts with check_model_usage.py, e.g. for netlist-db:
-  cargo run --release --example model_select -- --summary OUTDIR/chip.sp > usage.txt
+  build/spice_models --summary OUTDIR/chip.sp > usage.txt
   scripts/check_model_usage.py OUTDIR/expected.tsv usage.txt
 """
 

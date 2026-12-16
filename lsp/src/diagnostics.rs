@@ -1,6 +1,6 @@
 //! The diagnostics of a deck: what the parser could not read in each of
 //! its files, each with the text that it is about. The engine makes them
-//! (`cpp/src/editor/faults.h`): of one file it keeps a limited number,
+//! (`../src/editor/faults.h`): of one file it keeps a limited number,
 //! and counts the rest in one more.
 use crate::deck::Deck;
 

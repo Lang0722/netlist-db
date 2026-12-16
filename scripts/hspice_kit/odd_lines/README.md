@@ -7,7 +7,7 @@ choice that no HSPICE run backs:
   it, the parser gives a syntax error and reads on. With an `.endl` line
   after it, the parser takes it for the definition of a section and skips
   the lines up to the `.endl`, with no diagnostic
-  (`src/parser/lib_line.rs`: every `.lib` line that is not the call of a
+  (`src/parse/lib_line.cc`: every `.lib` line that is not the call of a
   section of a file is skipped to its `.endl`).
 - An `.endl` line where no section is open: an unknown command.
 - A `+` line that starts with `=`: the `=` joins the last word of the line

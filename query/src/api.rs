@@ -927,7 +927,7 @@ pub struct BinRange {
 }
 
 /// How the card of a MOSFET was chosen, in [`ModelParams::selection`]: as
-/// the model selector of `netlist-db` chooses it (`AST::mosfet_models`).
+/// the model selector of the engine chooses it (`../include/spice/models.h`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct BinChoice {
     /// `exact`: a card with the model name of the line; `bin`: the first

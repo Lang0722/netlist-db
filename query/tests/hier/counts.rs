@@ -208,7 +208,7 @@ fn golden_hier_empty_kinds() {
 
 #[test]
 fn bare_netlist_no_root() {
-    let path = repo("tests/asap7_extracted.sp");
+    let path = repo("tests/decks/asap7_extracted.sp");
     let net = load(&path);
     let all = rows(&net);
     assert_eq!(all.len(), 3);

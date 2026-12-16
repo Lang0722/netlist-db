@@ -3,11 +3,10 @@
 answers for each of them, and a script that runs HSPICE on all of them.
 compare_hspice.py then compares HSPICE's results with these answers.
 
-usage: make_kit.py OUTDIR [--random N] [--bin STATIC_MODEL_SELECT]
+usage: make_kit.py OUTDIR [--random N] [--bin STATIC_SPICE_MODELS]
 
---bin: a model_select to put in the kit's bin/ (a static one runs on any
-x86-64 Linux: cargo build --release --example model_select --target
-x86_64-unknown-linux-musl)
+--bin: a spice_models to put in the kit's bin/ (a static one runs on any
+x86-64 Linux: cmake -S . -B build-static -DCMAKE_EXE_LINKER_FLAGS=-static)
 
 What HSPICE reports, per MOSFET of each deck (but the probes):
 - LV1, LV2: its effective L and W (W per finger with NF > 1): the models of
@@ -38,7 +37,7 @@ sys.path.insert(0, SCRIPTS)
 import torture  # noqa: E402
 import parhier_probe  # noqa: E402
 
-MS = os.environ.get("MODEL_SELECT", os.path.join(REPO, "target/release/examples/model_select"))
+MS = os.environ.get("SPICE_MODELS", os.path.join(REPO, "build/spice_models"))
 VTH_BASE, VTH_STEP = 0.2, 0.02
 ZEROED = "k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0"
 # HSPICE stops on a binned model without its four limits ("model name X ...
@@ -78,8 +77,8 @@ def prepare_models(text):
     return "\n".join(out) + "\n"
 
 
-def model_select(deck):
-    """Runs model_select. Status 1: the deck has an error, and stdout has the
+def spice_models(deck):
+    """Runs spice_models. Status 1: the deck has an error, and stdout has the
     rows that could be read. Other statuses are failures of the tool."""
     r = subprocess.run([MS, deck], capture_output=True, text=True)
     if r.returncode not in (0, 1):
@@ -89,14 +88,14 @@ def model_select(deck):
 
 def listing(deck):
     """netlist-db's listing of a deck: (path, model name, L, W, NF, model)"""
-    out = model_select(deck).stdout
+    out = spice_models(deck).stdout
     return [line.split("\t") for line in out.splitlines()[1:]]
 
 
 def has_text_error(deck):
     """Whether netlist-db reports an error in the text of a deck (it still
     lists the MOSFETs it could read)"""
-    return "the netlist has errors" in model_select(deck).stderr
+    return "the netlist has errors" in spice_models(deck).stderr
 
 
 def finish(path, text):
@@ -135,7 +134,7 @@ def decks():
                     f"24 levels passing w='w*1.05' l='l+1n' down; lk: the top .param or the default ({mode})"))
         sub = re.sub(r"(?m)^X0 d g 0 c23 .*$", "X0 d g 0 c10", text)
         out.append((f"chain_sub_{mode}", sub,
-                    f"an instance of c10 with its defaults (model_select --subckt c10), {mode}"))
+                    f"an instance of c10 with its defaults (spice_models --subckt c10), {mode}"))
         for top in (True, False):
             text, exp = torture.matrix(mode, top)
             # (HSPICE stops at an undefined parameter: those combinations out)
@@ -605,7 +604,7 @@ def main():
     os.makedirs(os.path.join(out, "bin"))
     shutil.copy(os.path.join(SCRIPTS, "gen_big_netlist.py"), os.path.join(out, "bin", "gen_big_netlist.py"))
     if "--bin" in sys.argv:
-        dst = os.path.join(out, "bin", "model_select")
+        dst = os.path.join(out, "bin", "spice_models")
         shutil.copy(sys.argv[sys.argv.index("--bin") + 1], dst)
         os.chmod(dst, 0o755)
     commit = subprocess.run(["git", "-C", REPO, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()

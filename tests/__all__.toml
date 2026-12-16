@@ -1,3 +1,0 @@
-cmd = "{{rootdir}}/../target/release/examples/parser_multi"
-extensions = ["sp"]
-permit = 1

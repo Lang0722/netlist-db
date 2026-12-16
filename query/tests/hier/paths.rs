@@ -8,7 +8,7 @@ use netlist_query::{ElementInfo, QueryError};
 
 #[test]
 fn path_with_dotted_instance_name() {
-    let net = load(repo("tests/top.sp"));
+    let net = load(repo("tests/decks/top.sp"));
     let x = info(&net, "x0.aaa");
     assert_eq!(x.path, "x0.aaa");
     assert_eq!(x.kind, "instance");

@@ -21,7 +21,7 @@ Every deck has:
 - MOSFETs at the top level, and instances of the top subckts
 
 So that the first MOSFET that HSPICE makes for a name is at the level that
-defines the name (see the known gap in src/models.rs), a MOSFET of `gch` comes
+defines the name (see the known gap in src/models/selector.h), a MOSFET of `gch` comes
 at the top level, and one of a local model in the subckt that defines it.
 
 --ngspice: only what ngspice reads as HSPICE does (`.option wnflag=1` and no

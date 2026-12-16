@@ -1,5 +1,5 @@
 //! What an editor needs of a parse, from the engine: the C header
-//! `cpp/include/spice/editor.h` (`cpp/src/editor/`).
+//! `../include/spice/editor.h` (`../src/editor/`).
 //!
 //! [`Document::load`] parses a document and the files it includes. The
 //! engine keeps the texts and its tables (the words of each file with

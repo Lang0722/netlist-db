@@ -5,7 +5,7 @@ each MOSFET's model. Written separately from netlist-db.
 
 usage: pref.py DECK.sp [--subckt NAME] [--parhier local|global]
 
-Output (TSV, like `model_select`): path, L, W, NF, model or `error: ...`
+Output (TSV, like `spice_models`): path, L, W, NF, model or `error: ...`
 
 Rules (HSPICE, as measured with scripts/hspice_kit):
 - A level (the top, or a subckt instance) binds parameters: the .subckt
@@ -32,7 +32,7 @@ Rules (HSPICE, as measured with scripts/hspice_kit):
 - Subckts are looked up along the instance path too.
 
 Not followed (as in netlist-db): the first MOSFET HSPICE makes that uses a
-name evaluates the limits in its own instance (see src/models.rs).
+name evaluates the limits in its own instance (see src/models/selector.h).
 """
 import math
 import os

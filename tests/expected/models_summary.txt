@@ -1,0 +1,1982 @@
+=== golden/cases/after_end/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/after_end_second_deck/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/alter/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/bjt_area/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/body_self_ref_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/brace_fn_unquoted/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/brace_meas/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/brace_print/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/brace_probe/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/brace_probe_quoted/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/brace_quoted_elem/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/brace_quoted_fn/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/brace_quoted_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/brace_quoted_temp/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/brace_temp/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/builtin_body_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/builtin_body_global_rev/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/builtin_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/cap_model_value/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/cap_name_model/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/cap_value_model/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/case_mix/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/cl_tc_positional/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/diode_area/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/dollar_elem_line/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/dollar_func_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/dollar_override/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/dollar_quote_comment/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/dspf_backannot/deck.sp
+model	MOSFETs	share
+nch	1	50.000%
+pch	1	50.000%
+total	2
+<exit code 0>
+=== golden/cases/dspf_included/deck.sp
+model	MOSFETs	share
+nch	1	50.000%
+pch	1	50.000%
+total	2
+<exit code 0>
+=== golden/cases/dup_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/dup_subckt/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_dotted_name_collision/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_dotted_name_collision_rev/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_dup_kw/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_dup_kw_order/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/elem_dup_name/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_dup_name_sub/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_dup_name_unused/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_m_negative/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_m_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_m_zero_unused/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_scale_cl/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_unquoted/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/elem_unquoted_cmtline/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/end_in_include/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/end_in_include/inc.sp
+model	MOSFETs	share
+<exit code 0>
+=== golden/cases/end_kv_arg/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/end_quoted_arg/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_args_cmtline/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_args_plus/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_body_undef_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_body_unused/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_first_inst_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_first_inst_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_free_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_global_more/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_levels_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_nested_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_nested_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_redef/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_scope/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_scope_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_shadow_more/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_shadow_more_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_shadow_scope/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_shadow_sub/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_shadow_top/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_sticky_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_sticky_more_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_sticky_ovr_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_three_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_two_levels_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/func_zero_args/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/funcs/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/funcs_extra/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/funcs_neg/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/global_net/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ground_alias/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_counts/deck.sp
+model	MOSFETs	share
+nch	17	100.000%
+total	17
+<exit code 0>
+=== golden/cases/hier_dotted_collision/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_below/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_deep/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_hidden/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_order/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_order_rev/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_shift/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dotted_collision_xline_order/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dotted_names/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dup_instance/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dup_instance_sub/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dup_instance_unused/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_dup_nested/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_empty_kinds/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_m_negative/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_m_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_model_callee/deck.sp
+model	MOSFETs	share
+error: X line with no definition of subckt `rmod`: the MOSFETs below it are not counted	1	-	e.g. x1
+total	0
+<exit code 1>
+=== golden/cases/hier_port_dynamic/deck.sp
+model	MOSFETs	share
+error: X line with 2 nodes, and subckt `only` has 3: the MOSFETs below it are not counted	1	-	e.g. x2.xt.xn
+total	0
+<exit code 1>
+=== golden/cases/hier_port_fewer/deck.sp
+model	MOSFETs	share
+error: X line with 2 nodes, and subckt `cell` has 3: the MOSFETs below it are not counted	1	-	e.g. x1.xc
+total	0
+<exit code 1>
+=== golden/cases/hier_port_forms/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_port_more/deck.sp
+model	MOSFETs	share
+error: X line with 3 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted	1	-	e.g. x1
+total	0
+<exit code 1>
+=== golden/cases/hier_port_params_colon/deck.sp
+model	MOSFETs	share
+error: X line with 2 nodes, and subckt `cell` has 3: the MOSFETs below it are not counted	1	-	e.g. x1
+total	0
+<exit code 1>
+=== golden/cases/hier_port_unused/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_reentry/deck.sp
+model	MOSFETs	share
+error: X line inside the definition of subckt `aa`, which it calls: the MOSFETs below it are not counted	1	-	e.g. x1.xb.xa
+total	0
+<exit code 1>
+=== golden/cases/hier_reentry_unscoped/deck.sp
+model	MOSFETs	share
+error: X line inside the definition of subckt `a`, which it calls: the MOSFETs below it are not counted	1	-	e.g. x1.xs.xa
+total	0
+<exit code 1>
+=== golden/cases/hier_same_name_nested/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_shadow_own/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_top_nested_only/deck.sp
+model	MOSFETs	share
+error: X line with no definition of subckt `only`: the MOSFETs below it are not counted	1	-	e.g. x2
+total	0
+<exit code 1>
+=== golden/cases/hier_unres_in_subckt/deck.sp
+model	MOSFETs	share
+error: X line with no definition of subckt `only`: the MOSFETs below it are not counted	1	-	e.g. x2.xn
+total	0
+<exit code 1>
+=== golden/cases/hier_unused_caller_reach/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_unused_cycle_unres/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_unused_nested_cycle/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/hier_unused_nested_unres/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/inc_once_param_only/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/inc_once_param_only/params.inc
+model	MOSFETs	share
+<exit code 0>
+=== golden/cases/inc_twice/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/inc_twice/sub.inc
+model	MOSFETs	share
+cell:total	0
+<exit code 0>
+=== golden/cases/inc_twice_param_only/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/inc_twice_param_only/params.inc
+model	MOSFETs	share
+<exit code 0>
+=== golden/cases/inc_twice_params/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/inc_twice_params/params.inc
+model	MOSFETs	share
+<exit code 0>
+=== golden/cases/include_in_subckt/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/include_in_subckt/inc.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ind_level_twice/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ind_model_nolevel/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ind_model_value/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ind_name_model/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ind_value_model/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/inherit/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/inherit_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/kw_value_next_line/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/lib_corner/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/lib_corner/models.lib
+model	MOSFETs	share
+<exit code 0>
+=== golden/cases/lib_corner_ff/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/lib_corner_ff/models.lib
+model	MOSFETs	share
+<exit code 0>
+=== golden/cases/lib_once_param_only/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/lib_once_param_only/m.lib
+model	MOSFETs	share
+<exit code 0>
+=== golden/cases/lib_twice/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/lib_twice/m.lib
+model	MOSFETs	share
+<exit code 0>
+=== golden/cases/lib_twice_param_only/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/lib_twice_param_only/m.lib
+model	MOSFETs	share
+<exit code 0>
+=== golden/cases/long_defs_mult/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/long_names/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/m_expr_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/macro_eom/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/mos_digit_model/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/mos_digit_model_33/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/mos_digit_model_ref/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/mos_kw_and_positional/deck.sp
+model	MOSFETs	share
+nch	3	100.000%
+total	3
+<exit code 0>
+=== golden/cases/mos_positional/deck.sp
+model	MOSFETs	share
+nch	2	100.000%
+total	2
+<exit code 0>
+=== golden/cases/mos_positional_all/deck.sp
+model	MOSFETs	share
+nja	2	50.000%
+njp	2	50.000%
+total	4
+<exit code 0>
+=== golden/cases/mos_suffix_letters/deck.sp
+model	MOSFETs	share
+nch	2	100.000%
+total	2
+<exit code 0>
+=== golden/cases/nested_def/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/nested_def_dynamic/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/nested_def_reach/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/nested_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/nested_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/node_angle_names/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/node_dotted_collision/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/node_dotted_in_subckt/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/node_dotted_two_splits_a/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/node_dotted_two_splits_b/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/nonutf8_comment/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ops/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ops2/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ops_caret/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ops_not/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ovr_body_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ovr_scope_child_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ovr_scope_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ovr_scope_more_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ovr_self_combo/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ovr_self_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ovr_self_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/ovr_undeclared/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/param_braces/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/param_braces_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/param_output_var/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/param_redefined_text/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/param_sticky_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/param_undef_unused/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/paren_blank_args/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/paren_blank_call/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/paren_blank_pwl/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/paren_cmtline_call/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/paren_cmtline_pwl/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/paren_plus_call/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/paren_plus_pwl/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/parhier_default/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/parhier_dup/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/parhier_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/parhier_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pe_scope_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pe_scope_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/plus_after_blank/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/plus_after_cmtline/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/prot_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/prot_subckt/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pulse_r_noparen/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pwl_ac_r/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pwl_r_param_last/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pwl_repeat/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_bare/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_bare_mid/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_mid/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pwl_repeat_key_only/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pwl_repeat_noparen/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pwl_repeat_td/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/pwl_td/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/quote_tail_elem/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/quote_tail_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/quoted_blank_line/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/quoted_blank_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/quoted_cmtline/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/quoted_dollarline_elem/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/quoted_dollarline_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/quoted_plus_empty_elem/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/quoted_plus_empty_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/quoted_plus_more/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/quoted_plus_pwl/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/quoted_plus_tc/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/quoted_spaces_elem/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/quoted_spaces_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/rcl_kw_after_more/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/rcl_name_first_cl/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/rcl_output_var/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/rcl_param_tc/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/rcl_quoted_dollar/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/rcl_quoted_dollar_line/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/rcl_quoted_more/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/rcl_quoted_plus/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/rcl_quoted_sticky_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/rcl_tc_kw_after/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/res_model/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/res_name_model/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/res_tc_positional/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/res_value_model/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/sffm_phase/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/src_ac_default_phase/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/src_ac_phase/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/src_delay_scale/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/src_fn_dc_more/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/src_fn_dc_more_noparen/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/src_fn_nodc/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/src_forms/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/src_order_ac_first/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/src_order_fn_first/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/src_sin_t0/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/stat_direct/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/stat_in_mos/deck.sp
+model	MOSFETs	share
+nch	1	100.000%
+total	1
+<exit code 0>
+=== golden/cases/stat_nominal/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/stat_user_func/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/step_lin/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/step_param/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/step_plain/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/sticky_lazy_local/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/sweep_op/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/tc_tnom_dtemp/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/temper/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/temper_default/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/title_dot/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/title_line/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/title_plus/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/title_plus_comment/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== golden/cases/title_plus_gap/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/title_plus_words/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/units/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/units2/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/unquoted_expr/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/unquoted_space/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== golden/cases/unquoted_space_val/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== query/tests/dspf_hier/post.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== query/tests/dspf_hier/pre.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_body_param.sp
+model	MOSFETs	share
+nm	3	75.000%
+ctl	1	25.000%
+total	4
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_corner_ff.sp
+model	MOSFETs	share
+ctl	1	33.333%
+nch.1	1	33.333%
+nch.2	1	33.333%
+total	3
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_corner_tt.sp
+model	MOSFETs	share
+ctl	1	33.333%
+nch.1	1	33.333%
+nch.2	1	33.333%
+total	3
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_diode.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_dup_key.sp
+model	MOSFETs	share
+ctl	1	50.000%
+md2	1	50.000%
+total	2
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_dynamic_local.sp
+model	MOSFETs	share
+ctl	1	50.000%
+md	1	50.000%
+total	2
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_func_global.sp
+model	MOSFETs	share
+mf	2	66.667%
+ctl	1	33.333%
+total	3
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_mac_global.sp
+model	MOSFETs	share
+mn	2	66.667%
+ctl	1	33.333%
+total	3
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_mac_global_top.sp
+model	MOSFETs	share
+mn	2	66.667%
+ctl	1	33.333%
+total	3
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_mac_local.sp
+model	MOSFETs	share
+mn	2	66.667%
+ctl	1	33.333%
+total	3
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_nested_global.sp
+model	MOSFETs	share
+ctl	1	50.000%
+mo	1	50.000%
+total	2
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_nested_local.sp
+model	MOSFETs	share
+ctl	1	50.000%
+mo	1	50.000%
+total	2
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_r_dynamic.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_r_global.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_r_local.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_stat_direct.sp
+model	MOSFETs	share
+ctl	1	50.000%
+ms	1	50.000%
+total	2
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_stat_param.sp
+model	MOSFETs	share
+ctl	1	50.000%
+ms	1	50.000%
+total	2
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_temper.sp
+model	MOSFETs	share
+ctl	1	50.000%
+mtp	1	50.000%
+total	2
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_top_card_local.sp
+model	MOSFETs	share
+mt	2	66.667%
+ctl	1	33.333%
+total	3
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/c_top_card_notop.sp
+model	MOSFETs	share
+mt	2	66.667%
+ctl	1	33.333%
+total	3
+<exit code 0>
+=== scripts/hspice_kit/cards/kit/decks/cards_pdk.lib
+model	MOSFETs	share
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_con/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_connec/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_global_used/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_group_sizes/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_groups_rev/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_if_false_used/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_two_globals_used/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_two_groups/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect2_unused_first/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_co/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_connects/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_global_first/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_global_joins_group/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_ground_group_second/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_ground_joins_group/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_through_unused/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect3_used_by_x/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_alter/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_basic/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_case/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_chain/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_chain_rev/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_dspf/deck.sp
+model	MOSFETs	share
+nch	1	50.000%
+pch	1	50.000%
+total	2
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_first_replaced/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_ground_first/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_ground_second/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_hier_name/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_if_false/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_if_true/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_key_value/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/connect/connect_one_name/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/connect/connect_port_internal/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_repeated/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_same_node/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_second_kept/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_short_form/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_subckt_twice/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_three_names/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/connect/connect_two_globals/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_two_ports/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/connect/connect_unused_node/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/flat_missing_device/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/flat_scope_def/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_case/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_device_letter/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_divider/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_lumpcap_ac/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_lumpcap_ac_off/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_missing_device/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_missing_instance/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_net_from_above/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_one_level/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_pin_unknown/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_instance/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice/deck.sp
+model	MOSFETs	share
+nch	8	50.000%
+pch	8	50.000%
+total	16
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice_ac/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice_ac_rev/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_twice_names/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_scope_x_dropped/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/dspf_hier/hier_two_levels/deck.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_acos_range/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_asin_range/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_db_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_div_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_exp_huge/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_exp_large/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_log_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_lt_tol/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_max_one/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_max_three/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_pow_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_pow_zero_neg/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_tiny_true/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/engines/eng_zero_div_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/odd_lines/ol_lib_bare/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp
+model	MOSFETs	share
+error: X line with no definition of subckt `0`: the MOSFETs below it are not counted	1	-	e.g. x1
+total	0
+<exit code 1>
+=== scripts/hspice_kit/param_no_value/pn_alone/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_between/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_eq_end/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_eq_next/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_plus_line/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/param_no_value/pn_plus_mid/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/param_no_value/pn_used/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
+model	MOSFETs	share
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_dollar_dir/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_dollar_lib/$pf_dir/pf.lib
+model	MOSFETs	share
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_dollar_lib/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/path_forms/pf_env_unset/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_installdir/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_semicolon/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/path_forms/pf_tilde/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
+model	MOSFETs	share
+n	1	100.000%
+total	1
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_54/deck.sp
+model	MOSFETs	share
+n	1	100.000%
+total	1
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_59/deck.sp
+model	MOSFETs	share
+n	1	100.000%
+total	1
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_ge_space/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_logic_nospace/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_nested_nospace/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_nested_then_paren/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_paren_nospace/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_r_key/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_subckt_nospace/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut2_then_key_nospace/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_and_space/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_ne_space/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_not_space/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_r_number/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_then_compare/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut3_then_nested_q/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut3_x_space/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_compare_ops/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_nospace/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/unquoted_ternary/ut_paren_cond/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp
+model	MOSFETs	share
+error: X line with no definition of subckt `cell2`: the MOSFETs below it are not counted	1	-	e.g. x4
+total	0
+<exit code 1>
+=== scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/parhier_probe.sp
+model	MOSFETs	share
+nch.2	7	63.636%
+edg.1	1	9.091%
+edg.2	1	9.091%
+nfa.1	1	9.091%
+nfb.1	1	9.091%
+total	11
+<exit code 0>
+=== tests/decks/asap7_extracted.sp
+model	MOSFETs	share
+PM_INVx1_ASAP7_75t_R%A:total	0
+PM_INVx1_ASAP7_75t_R%Y:total	0
+INVx1_ASAP7_75t_R:error: no model `nmos_rvt`, nor bins `nmos_rvt.N`	1	50.000%	e.g. M0
+INVx1_ASAP7_75t_R:error: no model `pmos_rvt`, nor bins `pmos_rvt.N`	1	50.000%	e.g. M1
+INVx1_ASAP7_75t_R:total	2
+<exit code 1>
+=== tests/decks/async_sync_dff.cdl
+model	MOSFETs	share
+XOR2x1_ASAP7_75t_R:error: no model `nmos_rvt`, nor bins `nmos_rvt.N`	5	50.000%	e.g. MM11
+XOR2x1_ASAP7_75t_R:error: no model `pmos_rvt`, nor bins `pmos_rvt.N`	5	50.000%	e.g. MM4
+XOR2x1_ASAP7_75t_R:total	10
+NAND2x1_ASAP7_75t_R:error: no model `pmos_rvt`, nor bins `pmos_rvt.N`	2	50.000%	e.g. MM1
+NAND2x1_ASAP7_75t_R:error: no model `nmos_rvt`, nor bins `nmos_rvt.N`	2	50.000%	e.g. MM3
+NAND2x1_ASAP7_75t_R:total	4
+ASYNC_SYNC_DFF:error: no model `nmos_rvt`, nor bins `nmos_rvt.N`	25	50.000%	e.g. X1.MM11
+ASYNC_SYNC_DFF:error: no model `pmos_rvt`, nor bins `pmos_rvt.N`	25	50.000%	e.g. X1.MM4
+ASYNC_SYNC_DFF:total	50
+<exit code 1>
+=== tests/decks/bins.sp
+model	MOSFETs	share
+nch.1	2	10.000%
+nch.3	2	10.000%
+fin.1	1	5.000%
+fin.2	1	5.000%
+nch.2	1	5.000%
+nch.5	1	5.000%
+nmod	1	5.000%
+pch.1	1	5.000%
+pch.2	1	5.000%
+error: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6	1	5.000%	e.g. M11
+error: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX)	1	5.000%	e.g. M12
+error: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4	1	5.000%	e.g. M15
+error: no model `dio`, nor bins `dio.N`	1	5.000%	e.g. M16
+error: no model `nch.3`, nor bins `nch.3.N`	1	5.000%	e.g. M17
+error: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6	1	5.000%	e.g. M20
+error: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7	1	5.000%	e.g. M5
+error: no model `nomodel`, nor bins `nomodel.N`	1	5.000%	e.g. M7
+error: L: undefined parameter `lx`	1	5.000%	e.g. M8
+total	20
+<exit code 1>
+=== tests/decks/cycle_ref0.sp
+model	MOSFETs	share
+<exit code 1>
+=== tests/decks/cycle_ref1.sp
+model	MOSFETs	share
+<exit code 1>
+=== tests/decks/data.sp
+model	MOSFETs	share
+<exit code 0>
+=== tests/decks/elab_cards.sp
+model	MOSFETs	share
+nlocal	5	55.556%
+nch.1	2	22.222%
+nch.2	1	11.111%
+pch	1	11.111%
+total	9
+<exit code 0>
+=== tests/decks/elab_devices.sp
+model	MOSFETs	share
+nch	3	75.000%
+pch	1	25.000%
+total	4
+<exit code 0>
+=== tests/decks/elab_errors.sp
+model	MOSFETs	share
+error: W: undefined parameter `undefined4`	1	33.333%	e.g. M1
+error: no model `nomodel`, nor bins `nomodel.N`	1	33.333%	e.g. M2
+error: M=0e0: HSPICE stops at this size	1	33.333%	e.g. M3
+error: X line with no definition of subckt `nosuch`: the MOSFETs below it are not counted	1	-	e.g. X3
+error: X line with 1 nodes, and subckt `leaf` has 2: the MOSFETs below it are not counted	1	-	e.g. X4
+error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted	1	-	e.g. X5.Xagain
+error: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the block is not counted	1	-	e.g. X6.if
+total	3
+<exit code 1>
+=== tests/decks/elab_nodes.sp
+model	MOSFETs	share
+pch	5	55.556%
+nch	4	44.444%
+total	9
+<exit code 0>
+=== tests/decks/errors.sp
+model	MOSFETs	share
+nch	8	100.000%
+error: X line with 1 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted	1	-	e.g. X2
+error: X line with 3 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted	1	-	e.g. X3
+error: X line with no definition of subckt `nowhere`: the MOSFETs below it are not counted	1	-	e.g. X4
+error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted	1	-	e.g. X6.X1
+error: X line inside the definition of subckt `ping`, which it calls: the MOSFETs below it are not counted	1	-	e.g. X7.X1.X1
+total	8
+<exit code 1>
+=== tests/decks/hierarchy.sp
+model	MOSFETs	share
+nch.2	12	42.857%
+nch.1	8	28.571%
+nch.1	6	21.429%
+nch.2	2	7.143%
+error: X line with no definition of subckt `inner`: the MOSFETs below it are not counted	1	-	e.g. X8
+total	28
+<exit code 1>
+=== tests/decks/if_blocks.sp
+model	MOSFETs	share
+nch	3	42.857%
+pch	3	42.857%
+sel	1	14.286%
+error: the `.if` condition `nowhere > 1` cannot be computed (undefined parameter `nowhere`): the block is not counted	1	-	e.g. if
+total	7
+<exit code 1>
+=== tests/decks/inc/inc1.sp
+model	MOSFETs	share
+<exit code 0>
+=== tests/decks/inc/inc2.sp
+model	MOSFETs	share
+<exit code 1>
+=== tests/decks/lib.sp
+model	MOSFETs	share
+<exit code 0>
+=== tests/decks/liberate.sp
+model	MOSFETs	share
+error: no model `nch_mac`, nor bins `nch_mac.N`	14	50.000%	e.g. MM64_0
+error: no model `pch_mac`, nor bins `pch_mac.N`	14	50.000%	e.g. MM77_0
+total	28
+<exit code 1>
+=== tests/decks/library.sp
+model	MOSFETs	share
+inv:nch.1	1	50.000%
+inv:nch.2	1	50.000%
+inv:total	2
+buf:nch.2	3	75.000%
+buf:nch.1	1	25.000%
+buf:total	4
+broken:error: L: undefined parameter `nowhere`	1	100.000%	e.g. M1
+broken:error: X line with no definition of subckt `missing`: the MOSFETs below it are not counted	1	-	e.g. X1
+broken:total	1
+<exit code 1>
+=== tests/decks/mos_lines.sp
+model	MOSFETs	share
+nch	22	73.333%
+error: 8 nodes before the model name `nch`: HSPICE reads at most 7	1	3.333%	e.g. M12
+error: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter	1	3.333%	e.g. M13
+error: L=0e0: HSPICE stops at this size	1	3.333%	e.g. M23
+error: W=-2e-6: HSPICE stops at this size	1	3.333%	e.g. M24
+error: M=-1e0: HSPICE stops at this size	1	3.333%	e.g. M25
+error: L: missing value in `lg*`	1	3.333%	e.g. M28
+error: L: undefined parameter `nowhere`	1	3.333%	e.g. M29
+error: W: unknown function `f`	1	3.333%	e.g. M30
+total	30
+<exit code 1>
+=== tests/decks/options.sp
+model	MOSFETs	share
+nch.1	3	50.000%
+nch.2	3	50.000%
+total	6
+<exit code 0>
+=== tests/decks/parhier_global.sp
+model	MOSFETs	share
+nch.2	9	81.818%
+nch.1	2	18.182%
+total	11
+<exit code 0>
+=== tests/decks/parhier_local.sp
+model	MOSFETs	share
+nch.1	9	81.818%
+nch.2	2	18.182%
+total	11
+<exit code 0>
+=== tests/decks/top.sp
+model	MOSFETs	share
+error: X line with no definition of subckt `NHVT11LL_CKT`: the MOSFETs below it are not counted	2	-	e.g. X0.BBB
+total	0
+<exit code 1>
+=== tests/decks/tran.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== tests/decks/units.sp
+model	MOSFETs	share
+<exit code 0>
+=== tests/decks/values.sp
+model	MOSFETs	share
+<exit code 0>

@@ -1,5 +1,5 @@
-//! The C++ engine behind this crate (`cpp/`, compiled by `build.rs`),
-//! through its C header `cpp/include/spice/query.h`.
+//! The C++ engine behind this crate (`../src`, compiled by `build.rs`),
+//! through its C header `../include/spice/query.h`.
 //!
 //! [`Deck`] is a loaded deck. Each query gives the JSON text that the
 //! engine writes: a caller that hands the answers on as JSON (the Python
@@ -21,7 +21,7 @@ use std::{
 /// a bug of the engine.
 pub type Reply = Result<String, String>;
 
-/// The declarations of `cpp/include/spice/query.h`.
+/// The declarations of `../include/spice/query.h`.
 pub(crate) mod ffi {
     use std::ffi::{c_char, c_int, c_void};
 
@@ -66,13 +66,7 @@ pub(crate) mod ffi {
     pub enum Supplied {}
 
     unsafe extern "C" {
-        pub fn spice_supplied_text(
-            supplied: *mut Supplied,
-            text: Str,
-            first_non_utf8: u32,
-            lone_cr: *const u32,
-            lone_cr_count: usize,
-        );
+        pub fn spice_supplied_bytes(supplied: *mut Supplied, bytes: Str);
         pub fn spice_supplied_error(supplied: *mut Supplied, message: Str);
         pub fn spice_load(options: *const LoadOptions, error: *mut *mut c_char) -> *mut Deck;
         pub fn spice_free_deck(deck: *mut Deck);
@@ -239,13 +233,7 @@ pub(crate) unsafe extern "C" fn supply(
     unsafe {
         match text {
             None => return false,
-            Some(Ok(text)) => ffi::spice_supplied_text(
-                supplied,
-                arg(&text.text),
-                text.first_non_utf8.unwrap_or(0),
-                text.lone_cr.as_ptr(),
-                text.lone_cr.len(),
-            ),
+            Some(Ok(text)) => ffi::spice_supplied_bytes(supplied, arg(&text)),
             Some(Err(e)) => ffi::spice_supplied_error(supplied, arg(&e.to_string())),
         }
     }

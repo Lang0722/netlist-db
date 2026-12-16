@@ -120,7 +120,7 @@ NO_ANSWER = re.compile(r"definition of model/subckt .* is not found|does not fit
 # Where netlist-db differs from HSPICE on purpose. Reported, but they do not
 # fail this comparison.
 # - The first MOSFET that looks at a bin reads the bin's limits in its own
-#   instance (see the known gap in src/models.rs).
+#   instance (see the known gap in src/models/selector.h).
 # - A value in parentheses over a `+` line of a MOSFET line: HSPICE reads a part
 #   of it, and netlist-db reports an error.
 KNOWN_GAPS = {"q_limits_s1_s2", "q_limits_s2_s1", "q_limits_s1_s3", "q_limits_bfs", "q_limits_nested_local",

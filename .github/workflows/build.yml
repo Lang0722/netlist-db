@@ -44,7 +44,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ env.RUST_VERSION }}
-      - run: cargo check --all-features -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
+      - run: cargo check --all-features -p netlist-query -p netlist-lsp
 
   # Run tests.
   unit_test:
@@ -60,9 +60,9 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
           components: rustfmt
       - name: Build
-        run: cargo build --verbose
+        run: cargo build --verbose -p netlist-query -p netlist-lsp
       - name: Run Tests
-        run: cargo test --verbose --release -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
+        run: cargo test --verbose --release -p netlist-query -p netlist-lsp
   # Checks code style.
   clippy:
     needs: check
@@ -76,31 +76,28 @@ jobs:
         with:
           toolchain: ${{ env.RUST_VERSION }}
           components: clippy
-      - run: cargo clippy --all-features -p netlist-db -p netlist-query -p netlist-expr -p netlist-lsp
-  # The C++ engine (cpp/): its build and its tests, then the same results as
-  # the Rust parser and selector on every deck of the repository, and the
-  # answers of the queries against the kept ones.
+      - run: cargo clippy --all-features -p netlist-query -p netlist-lsp
+  # The C++ engine: its build and its tests (the outputs of its tools on
+  # every deck of the repository against the kept ones are among them), then
+  # the answers of the queries through the Rust binding against the answers
+  # that the engine writes, and against the kept ones.
   cpp:
     needs: fmt
-    name: C++ front end
+    name: C++ engine
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build
-        run: cmake -S cpp -B cpp/build && cmake --build cpp/build -j
+        run: cmake -S . -B build && cmake --build build -j
       - name: Run Tests
-        run: ctest --test-dir cpp/build --output-on-failure
+        run: ctest --test-dir build --output-on-failure
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ env.RUST_VERSION }}
-      - name: Compare with the Rust code
-        run: |
-          cargo build --release --examples -p netlist-db
-          python3 cpp/tests/parity.py
       - name: Check the answers of the query engine
         run: |
           cargo build --release -p netlist-query --example ask
-          python3 cpp/tests/answers.py
+          python3 tests/answers.py
   # Compute code coverage
   codecov:
     needs: [unit_test, clippy]
@@ -118,9 +115,10 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-tarpaulin
-      # The crates of `vendor/` are not this repository's code: with them, the
-      # figure was 14.8% (2% of their 37194 lines) where the code had 49%.
-      - run: cargo tarpaulin --verbose --release --lib --examples --workspace --exclude netlist-macros --exclude-files dev/* --exclude-files 'vendor/*' --out xml html --output-dir target/codecov
+      # The figure is that of the Rust code only (the binding, the language
+      # server and the Python module): the C++ engine is not measured. The
+      # crates of `vendor/` are not this repository's code.
+      - run: cargo tarpaulin --verbose --release --lib --examples --workspace --exclude-files 'vendor/*' --out xml html --output-dir target/codecov
       # Codecov takes no upload without a token for a protected branch. With
       # no secret `CODECOV_TOKEN`, the job measures and prints the figure,
       # and does not fail on the upload.

@@ -8,5 +8,5 @@ __pycache__/
 # the vendored crates are kept whole: cargo checks each of their files
 !/vendor/**
 
-# the C++ parser
-/cpp/build*/
+# the build of the C++ engine
+/build*/

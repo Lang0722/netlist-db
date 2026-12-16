@@ -3,7 +3,7 @@
 parhier=global and parhier=local; with HSPICE's .mt0 files, also what HSPICE
 measured, and whether they agree.
 
-usage: parhier_probe.py [--hspice GLOBAL.mt0 LOCAL.mt0] [--model-select PATH]
+usage: parhier_probe.py [--hspice GLOBAL.mt0 LOCAL.mt0] [--spice-models PATH]
 
 Run HSPICE on parhier_probe.sp as is (global) and with `.option
 parhier=local` (local), then pass the two .mt0 files. Cases 1-6 compare the
@@ -74,9 +74,9 @@ def mt0(path):
 
 
 def main():
-    ms = ["cargo", "run", "--quiet", "--release", "--example", "model_select", "--"]
-    if "--model-select" in sys.argv:
-        ms = [sys.argv[sys.argv.index("--model-select") + 1]]
+    ms = [os.path.join(os.path.dirname(HERE), "build", "spice_models")]
+    if "--spice-models" in sys.argv:
+        ms = [sys.argv[sys.argv.index("--spice-models") + 1]]
     text = open(os.path.join(HERE, "parhier_probe.sp")).read()
     ndb = {}
     with tempfile.TemporaryDirectory() as tmp:

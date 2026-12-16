@@ -1,8 +1,8 @@
 # Probes: conditional values without quotes
 
 The parser reads a conditional expression without quotes after the `=` of
-`key=value` (`.param x=a>b?1k:2k`): the rule is in the module doc of
-`src/parser/tokens/values.rs`. The decks here asked HSPICE P-2019.06 about
+`key=value` (`.param x=a>b?1k:2k`): the rule is at the top of
+`src/scan/values.h`. The decks here asked HSPICE P-2019.06 about
 it, one question per deck, and each folder holds its `hspice.lis`.
 `golden/NOTES.md`, "Findings" ("Numbers, units and operators" and
 "Comments, quotes and continuation lines"), says what each listing shows.

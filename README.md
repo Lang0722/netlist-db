@@ -2,40 +2,121 @@
 
 [![build](https://github.com/zao111222333/netlist-db/actions/workflows/build.yml/badge.svg)](https://github.com/zao111222333/netlist-db/actions/workflows/build.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![netlist-db](https://shields.io/crates/v/netlist-db.svg?style=flat-square&label=crates.io)](https://crates.io/crates/netlist-db)
-[![Docs](https://docs.rs/netlist-db/badge.svg)](https://docs.rs/netlist-db)
 [![codecov](https://codecov.io/github/zao111222333/netlist-db/graph/badge.svg)](https://codecov.io/github/zao111222333/netlist-db)
 
-Concurrent/Parallel SPICE (HSPICE) parser.
+A SPICE (HSPICE) front end: a parallel parser, HSPICE's rules for
+parameters and model selection, the flat circuit of a netlist, and a query
+engine for decks too large to read. The engine is C++17 and uses no
+third-party library. A Rust crate, a Python module, an MCP server and a
+language server are built on it.
+
+| Folder | What it holds |
+|---|---|
+| `include/spice/`, `src/` | the engine: the library `spice` |
+| `tools/` | its command-line tools |
+| `tests/` | its tests, with the decks (`tests/decks/`) and the kept outputs (`tests/expected/`) |
+| `query/` | `netlist-query`, the Rust crate over the query engine |
+| `pybind/`, `mcp_server/` | the Python module `netlist_db` and the MCP server |
+| `lsp/`, `editors/vscode/` | the language server and the VS Code extension |
+| `golden/`, `scripts/` | what was measured on HSPICE, and the kits that measured it |
+| `docs/` | the architecture, the notes on speed, the known issues |
 
 ## Features
-+ Concurrent/Parallel parse multi SPICE files (`.inc` and `.lib`) command
-+ Use span to store string, avoid small allocations
-+ Units system
-+ Circular definition detection
-+ HSPICE expressions and parameters, evaluated through the subckt hierarchy (`eval`)
++ Parses the files of a deck in parallel, with their `.inc` and `.lib` lines
++ Keeps spans of the file text: no small allocation for each word
++ Units and scale factors
++ Circular includes are found and reported
++ HSPICE expressions and parameters, evaluated through the subckt hierarchy
 + Conditional values without quotes after `key=`: `.param x=a>b?1:2`, `.param y = a>b?10:20` (as HSPICE, no space inside the value: `.param y = a > b ? 10 : 20` is an error)
-+ HSPICE's model selector: the model bin (`nch.1`, `nch.2`, ...) each MOSFET uses (`models`)
++ HSPICE's model selector: the model bin (`nch.1`, `nch.2`, ...) that each MOSFET uses
++ The flat circuit of a netlist (nodes, devices, model cards), as the input of a simulator
++ Small questions about a large deck, answered in JSON (`netlist-query`)
+
+## Build
+
+The engine needs a C++17 compiler and CMake 3.16 or later. Some of its
+tests are Python 3 scripts.
+
+``` bash
+cmake -S . -B build
+```
+
+``` bash
+cmake --build build -j
+```
+
+``` bash
+ctest --test-dir build --output-on-failure
+```
+
+This builds the static library `build/libspice.a`, the tools and the
+tests. The Rust crates compile the engine themselves (`query/build.rs`):
+`cargo build --release -p netlist-query -p netlist-lsp` needs no CMake.
+
+## Use from C++
+
+``` cpp
+#include <cstdio>
+#include <string>
+
+#include "spice/models.h"
+#include "spice/netlist.h"
+#include "spice/parser.h"
+
+int main(int argc, char** argv) {
+    // the files, read in parallel with their includes; then one netlist
+    spice::Deck deck = spice::parse_deck({argv[1]});
+    spice::Netlist netlist = spice::build_netlist(deck);
+
+    // every MOSFET of the hierarchy, with the model that HSPICE would choose
+    spice::for_each_mosfet_model(netlist, "", [](const spice::MosfetRow& row) {
+        if (row.ok) {
+            std::string model(row.selection.model_name());
+            std::printf("%s L=%g W=%g -> %s\n", row.path.c_str(), row.selection.l,
+                        row.selection.w, model.c_str());
+        } else {
+            std::printf("%s: %s\n", row.path.c_str(), row.error.message().c_str());
+        }
+    });
+    return argc > 1 && !netlist.has_errors ? 0 : 1;
+}
+```
+
+``` bash
+g++ -std=c++17 -O2 -Iinclude example.cc build/libspice.a -lpthread -o example
+```
+
+The public headers are in `include/spice/`: `parser.h` (a deck),
+`netlist.h` (one netlist of it), `eval.h` (parameters), `models.h` (model
+selection), `circuit.h` (the flat circuit), `editor.h` (what the language
+server reads), and `query.h`, the C header of the query engine.
+
+## The tools
+
+| Tool | What it prints |
+|---|---|
+| `spice_dump deck.sp` | what the parser read, statement by statement |
+| `spice_eval deck.sp` | the value of every parameter, level by level |
+| `spice_models deck.sp` | each MOSFET with its L, W and the model chosen; `--summary` for the counts by model, `--subckt NAME` for one subckt |
+| `spice_elab deck.sp` | the size of the flat circuit; `--list`, `--nodes` or `--mosfets` for its contents |
+| `spice_query deck.sp` | the answers to the questions it reads on standard input, in JSON (the queries of `netlist-query`) |
+| `spice_bench deck.sp` | the time of the parse |
+
+The decks of `tests/decks/` are small examples: `build/spice_dump
+tests/decks/top.sp`. That deck has errors on purpose (a file that does not
+exist, a circular include, a `.lib` section that does not exist), so the
+exit status is 1. The release workflow attaches `tools.zip` to a release:
+the tools, linked statically for Linux x86-64.
 
 ## Model selection
 For a binned model library, HSPICE chooses for each MOSFET the first bin
 `name.suffix`, in netlist order, whose ranges hold its length and width
-(`LMIN <= L < LMAX`, `WMIN <= W/NF < WMAX`). `AST::mosfet_models` gives every MOSFET of the circuit
-with its instance path, its L and W (with `.param`, subckt and instance
-parameters resolved) and the model chosen for it, or why none could be:
-
-``` rust
-let (ast, _) = files.build(parsed);
-for m in ast.mosfet_models() {
-    match &m.selection {
-        Ok(s) => println!("{} {} L={:e} W={:e} -> {}", m.path, m.mname, s.l, s.w, s.model.name),
-        Err(e) => println!("{} {}: {e}", m.path, m.mname),
-    }
-}
-```
-
-`AST::mosfet_models_of` does the same for one subckt (e.g. a library cell),
-and `AST::select_model` for a given model name, L and W.
+(`LMIN <= L < LMAX`, `WMIN <= W/NF < WMAX`). `for_each_mosfet_model`
+(`include/spice/models.h`, used in the example above) gives every MOSFET of
+the circuit with its instance path, its L and W (with `.param`, subckt and
+instance parameters resolved) and the model chosen for it, or why none
+could be. Its second argument names one subckt (e.g. a library cell) to
+read on its own.
 
 These rules were measured on HSPICE P-2019.06 (`scripts/hspice_kit`).
 
@@ -50,8 +131,8 @@ names is computed, as a whole, at the level above.
 
 The last `.option parhier` of the deck decides, wherever it is, also in an
 included file or a `.lib` section, but not inside a subckt. A netlist that a
-`parhier=local` testbench includes has no such line: give `model_select` one
-more file that holds it (`model_select netlist.sp local.sp`). It notes on
+`parhier=local` testbench includes has no such line: give `spice_models` one
+more file that holds it (`spice_models netlist.sp local.sp`). It notes on
 stderr when it finds none.
 
 Models: at each level of the MOSFET's instance path, from its own up to the
@@ -71,118 +152,42 @@ for at most one MOSFET per bin, and for none if the ranges are numbers); and
 the creation-order rules of `.param` functions.
 
 A hierarchical netlist can hold far more transistors than fit in a list (a
-30 MB netlist can flatten to hundreds of millions). `AST::for_each_mosfet_model`
-gives them one by one without keeping them, and `AST::model_usage` counts
-how many use each model (and how many have no model, with an example path)
-without visiting each one: a subckt instance is evaluated once for the
-parameters its contents read, and its counts are reused for every instance
-that sees the same values.
+30 MB netlist can flatten to hundreds of millions). `for_each_mosfet_model`
+gives them one by one without keeping them, and `model_usage` counts how
+many use each model (and how many have no model, with an example path)
+without visiting each one: a subckt instance is read once for the
+parameters its contents read, and its counts are used again for every
+instance that sees the same values (`src/models/usage.cc`). A generated
+deck of 300 million MOSFETs (`scripts/gen_big_netlist.py`) is counted in
+0.1 s after a parse of 0.3 s.
 
-``` rust
-let usage = ast.model_usage();
-for (model, n) in &usage.models {
-    println!("{} {n}", model.name);
+``` cpp
+spice::ModelUsage usage;
+spice::model_usage(netlist, "", usage);
+for (const spice::ModelUsage::Use& use : usage.models) {
+    std::string name(use.model->text((*use.model)->name));
+    std::printf("%s %llu\n", name.c_str(), static_cast<unsigned long long>(use.mosfets));
 }
-for (e, n, example) in &usage.errors {
-    println!("{e}: {n} MOSFETs, e.g. {example}");
+for (const spice::ModelUsage::Failure& failure : usage.errors) {
+    std::printf("%s: %llu, e.g. %s\n", failure.error.message().c_str(),
+                static_cast<unsigned long long>(failure.count), failure.path.c_str());
 }
 ```
 
 From the command line (`--summary` for the counts, `--subckt NAME` for one
 subckt):
 
-``` shell
-cargo run --release --example model_select -- deck.sp
-cargo run --release --example model_select -- --summary deck.sp
+``` bash
+build/spice_models deck.sp
+```
+
+``` bash
+build/spice_models --summary deck.sp
 ```
 
 Rows go to stdout. Errors and warnings go to stderr, with their file and line.
 The exit status is 1 when the netlist has an error or a MOSFET has no model. The
 rows are then those that could be read, so a count can be too low.
-
-## Example
-Download the [releases/latest/examples.zip](https://github.com/zao111222333/netlist-db/releases/latest/download/examples.zip), then
-``` shell
-cd examples_x86_64-unknown-linux-musl
-./parser_multi tests/top.sp
-```
-
-Or you can compile & run this example by
-
-``` shell
-cargo run --example parser_multi --release -- tests/top.sp
-```
-<details>
-<summary>The output should be</summary>
-
-`tests/top.sp` has errors on purpose: an include file that does not exist,
-a circular include and a `.lib` section that does not exist. So the exit
-status is 1. Here the `INFO` line for each file that is loaded is left out.
-The times change from run to run.
-
-``` text
-ERROR [netlist_db::err] 
-File "tests/top.sp", line 5
-.inc 'inc/inc0.sp'
-                  <-
-Error: No such file or directory (os error 2)
-
-ERROR [netlist_db::err] 
-File "tests/inc/../cycle_ref1.sp", line 2
-.inc 'cycle_ref0.sp'
-                    <-
-CircularDefinition: Detect circular definition in File "tests/inc/../cycle_ref0.sp", line 2
-   File "tests/top.sp", line 6
-     ↓
-   File "tests/inc/inc2.sp", line 2
-     ↓
-   File "tests/inc/../lib.sp", line 3, section pre_layout
-     ↓
- * File "tests/inc/../cycle_ref0.sp", line 2
-     ↓
-   File "tests/inc/../cycle_ref1.sp", line 2
-     ↓
- * File "tests/inc/../cycle_ref0.sp", line 2
-
-WARN  [netlist_db::err] 
-File "tests/inc/../lib.sp", line 7
-.params flag=1
-       <-
-Warning: Unknown command `params`, kept as-is
-
-ERROR [netlist_db::err] 
-File "tests/top.sp", line 8
-.lib 'lib.sp' tt
-                <-
-Error: Can NOT find section `tt` in file "tests/lib.sp"
-
-======= AST ===========
-
-.SUBCKT DEMO A1 A2 var1=1.0000000e0 var2=2.0000000e0
-.OPTION 
-+ gmindc=1.0000000e-14 scale=9.0000000e-1
-.PARAM 
-+ prelayout=1.0000000e0 flag_cc=1.0000000e0
-X0.CCC net8 net23 VSS VPW NHVT11LL_CKT W=1.3500000e-7 L=4.0000000e-8
-.params flag=1
-.ENDS DEMO
-.SUBCKT UNITS A
-.PARAM 
-+ tera=1.0000000e12 giga=1.0000000e9 mega=1.0000000e6 kilo=1.0000000e3
-+ mil=2.5400000e-5 micro=1.0000000e-6 nano=1.0000000e-9 pico=1.0000000e-12
-+ femto=1.0000000e-15 atto=1.0000000e-18 db0=1.0000000e0 db20=1.0000000e1
-+ db40=1.0000000e2 min=6.0000000e1 hr=3.6000000e3 day=8.6400000e4
-+ yr=3.1536000e7
-.ENDS UNITS
-X0.BBB net8 net23 VSS VPW NHVT11LL_CKT W=1.3500000e-7 L=4.0000000e-8
-X0.AAA net8 net23 VSS VPW NHVT11LL_CKT W=1.3500000e-7 L=4.0000000e-8
-======= stats =========
-parse: 3.149916ms
-build: 132.542µs
-print: 106.25µs
-=======================
-```
-</details>
 
 ## Language server (VS Code)
 
@@ -235,7 +240,7 @@ questions about it, in JSON:
   `resolve_element`).
 - The `.model` card that an element uses and the values of the card's
   parameters (`resolve_model`). For a MOSFET the card is the bin that HSPICE
-  chooses from its L, W and NF, as `model_select` chooses it. The parameters
+  chooses from its L, W and NF, as `spice_models` chooses it. The parameters
   are evaluated where the card is defined: a card inside a PDK wrapper
   subckt (`nch_mac`) gets the parameters of that instance, and of the corner
   that the `.lib` line (or `lib_override`) picks.
@@ -272,7 +277,7 @@ questions about it, in JSON:
 
 The same queries are available in Rust (`netlist_query::Netlist`), in Python
 (`pybind/`, module `netlist_db`) and as an MCP server (`mcp_server/`). The
-C++ engine of `cpp/` answers them: a build of `netlist-query`, and so of the
+C++ engine (`src/query/`) answers them: a build of `netlist-query`, and so of the
 Python module and of the language server, needs a C++17 compiler (`g++` or
 `clang++`), which `cargo` runs. The
 expected behavior comes from HSPICE P-2019.06 runs: `golden/cases` holds the
@@ -502,82 +507,70 @@ statement searched the block from its start).
 
 ## Where the code is
 
-`docs/ARCHITECTURE.md` explains how the crates fit together: the flow from a
-file to an answer, the layers, the rules a change must keep, and the known
-design debts. Each crate root and each module starts with a `//!` line that
-states its one job; this table says where to start looking.
-
-`cpp/` holds the C++17 engine: its own parser, parameter evaluation and
-model selection, the query engine that `netlist-query` compiles and binds,
-and an elaboration that Rust does not have: the flat circuit of a netlist,
-as the input of a simulator. It has its own `cpp/README.md`, and the
-examples `dump_parse`, `bench_parse` and `dump_eval` print what the Rust
-parser gives, for the comparison with it.
+`docs/ARCHITECTURE.md` explains how the parts fit together: the flow from a
+file to an answer, the folders of the engine, the rules a change must keep,
+and how to add a statement, an element or a query. `docs/NOTES.md` holds
+the measured speed and memory. Each file starts with a comment that states
+its one job; this table says where to start looking.
 
 | To find | Look in |
 |---|---|
-| **The parser (`netlist-db`, `src/`)** | |
-| Spans, file ids, positions | `src/span.rs` |
-| Parse errors, their severity and how they are printed; the colors of the printed lines | `src/err.rs`, `src/err/styles.rs` |
-| The types of parsed statements: values, `key=value`, `.model`, `.connect`, `.data` | `src/ast.rs` |
-| Element lines as parsed: R, C, L, sources, M, Q, D, X, E/F/G/H, K | `src/instance.rs` |
-| The parse of one file: segments, `.subckt` bodies, title and `.end` | `src/parse_tree.rs` |
-| The entry of a parse and its options (`parse_top_multi_with`) | `src/parser/mod.rs` |
-| The parallel parse of the included files (`ParseManager`) | `src/parser/manager.rs` |
-| Include lines: finding the file, reading it, `.lib` sections, limits | `src/parser/include/` |
-| The text of a file before the parse: bytes, comments, joined lines | `src/parser/file_text.rs`, `src/parser/lines.rs` |
-| Words of a line: separators, names, numbers, values, `key=value` | `src/parser/tokens/` |
-| The statement loop and what each dot command does | `src/parser/statement.rs` |
-| Dot-command names and short forms (`canonical_cmd`) | `src/parser/command_names.rs` |
-| `.model`, `.data`, `.ic`, `.nodeset`, `.connect` | `src/parser/record_commands.rs` |
-| `.subckt` headers, the title line, `.lib` lines, `.prot` regions | `src/parser/subckt.rs`, `title.rs`, `lib_line.rs`, `prot.rs` |
-| The structure of a file (segments, nested levels); blocks that a failed statement skips | `src/parser/levels.rs`, `src/parser/blocks.rs` |
-| Element lines, one module per family (R/C/L, M, Q/D, V/I, E/F/G/H, X, K) | `src/parser/instance/` |
-| The walk from a parse to a netlist (`Files::build`) | `src/netlist_build.rs` |
-| The netlist order of a level with `.if` blocks | `src/level_order.rs` |
-| Printing a netlist back as text | `src/display.rs` |
-| The `Builder` trait and its derive (the `XBuilder` and `X` forms of a type) | `src/builder.rs`, `macros/` |
-| Readers of HSPICE output files (`.mc0`, `.mt0`, `.sw0`) | `src/sim_output/` |
-| **The model selector (`netlist-db`)** | |
-| The rules of parameters and expressions, as measured | the module doc of `src/eval.rs` |
-| Parameters of a level, lookup under `parhier`, the value of a name | `src/eval/scope.rs`, `lookup.rs`, `resolve.rs` |
-| Expressions: syntax, arithmetic and built-in functions, the interpreter | `src/eval/parse.rs`, `math.rs`, `interp.rs` |
-| `.if` blocks; the top level, options and `temper` | `src/eval/activate.rs`, `src/eval/top.rs` |
-| The rules of model selection, as measured | the module doc of `src/models.rs` |
-| The choice of a model for one MOSFET | `src/models/select.rs` |
-| Bin rules on numbers; a bin's card; `.option` values; L and W of a line | `src/models/bin_rules.rs`, `bins.rs`, `options.rs`, `line.rs` |
-| Every MOSFET with its model (the list) | `src/models/walk.rs`, `src/models/path.rs` |
-| Model counts through the hierarchy (`--summary`): the result, the memo, the counting walk | `src/models/summary.rs`, `src/models/summary/` |
-| The walk of internal nodes (`Subckt::append`) | `src/hierarchy.rs` |
-| The command-line tools | `examples/model_select.rs`, `examples/parser_multi.rs` |
-| **The query tool (`netlist-query`: `query/src/`, a binding over the engine of `cpp/src/query/`)** | |
-| `Netlist`, `LoadOptions`, each query and its rules | `query/src/lib.rs` |
+| **The engine (`src/`, with its public headers in `include/spice/`)** | |
+| The text of a file: bytes, lines, `+` lines, comments | `src/text/` |
+| Words of a line: separators, names, numbers, values | `src/scan/` |
+| The parse of one file: the statement loop, `.model`, `.data`, `.subckt`, blocks | `src/parse/`, `src/command_names.cc` |
+| Element lines, one file per family (R/C/L, M, Q/D, V/I, E/F/G/H, X, K) | `src/element/` |
+| The files of a deck: includes, `.lib` sections, the parallel load, their order | `src/deck/` |
+| One netlist of a deck: levels, `.if` blocks, `.alter` runs | `src/netlist/` |
+| Parameters and expressions: the rules as measured, scopes, the evaluation | `src/eval/` |
+| The walk of the instance hierarchy, which the selector and the elaboration share | `src/hier/` |
+| The model selector: one MOSFET, bins, options, the list, the counts (`--summary`) | `src/models/`, `src/models/usage.cc` |
+| The flat circuit | `src/elab/` |
+| What the language server reads: outline, folding, names, diagnostics | `src/editor/` |
+| The query engine: the load, the model, instance paths, parameters, nets, DSPF files, each query | `src/query/` |
+| The text of every message | `src/messages.cc` |
+| The command-line tools | `tools/` |
+| **The query crate (`netlist-query`: `query/src/`, a binding over `src/query/`)** | |
+| `Netlist`, `LoadOptions`, each query and its rules | `query/src/lib.rs`, `query/src/load.rs` |
 | The answer types and paging | `query/src/api.rs` |
 | The engine through its C header, and from its JSON to the answer types | `query/src/engine.rs`, `query/src/reply.rs` |
 | The build of the engine into the crate | `query/build.rs` |
-| The C header of the engine | `cpp/include/spice/query.h`, `cpp/src/query/c_api.cc` |
-| The engine: the load, the model, the hierarchy, instance paths, parameters, nets, DSPF files, each query | `cpp/src/query/` (`cpp/README.md`, "The layout", has a row for each folder) |
+| The C header of the engine | `include/spice/query.h`, `src/query/c_api.cc` |
 | **Around the code** | |
 | The Python module and the MCP server | `pybind/`, `mcp_server/` |
+| The language server and the VS Code extension | `lsp/`, `editors/vscode/` |
 | HSPICE findings and the golden cases | `golden/NOTES.md`, `golden/cases/` |
 | HSPICE kits, comparison rounds, generators | `scripts/` (`scripts/README.md`) |
 | How to run a deck in HSPICE | `golden/NOTES.md`, "The golden cases and how to regenerate them" |
 | The HSPICE runs that are owed | `scripts/hspice_kit/HANDOVER.md` |
 | Defects that were seen and left alone | `docs/KNOWN_ISSUES.md` |
+| How the Rust engine was replaced, step by step | `docs/RETIRING_THE_RUST_ENGINE.md` |
 
-Tests: the unit tests of a module are next to it, in a `tests.rs` in the
-folder named after the file (`src/models/tests.rs`) or in a `mod tests` at
-the end of the file. Whole-deck tests of the parser are in
-`src/parser/tests/` and of the whole crate in `src/tests/`, a file for each
-topic, with their shared helpers in `src/tests/support.rs`. `query/tests/`
-holds the tests of the query tool that load decks through its public API
-(`hier/` and `golden/` are split by topic; `common/` holds the helpers).
+Tests: `tests/*_tests.cc` are the unit tests of the engine, one program for
+each part, run by `ctest`. `tests/expected.py` compares what the tools
+print for every deck of the repository with the kept outputs of
+`tests/expected/`, `tests/golden.py` compares the answers with the HSPICE
+runs of `golden/cases/`, and `tests/models_cli.py` checks the command line
+of `spice_models`; `ctest` runs these too. `tests/answers.py` compares
+every answer of the query engine and of the Rust binding with the kept
+digests, and `tests/fuzz.py` tries random decks; these two run by hand
+(CI runs the first). `query/tests/` holds the tests of the query crate
+that load decks through its public API (`hier/` and `golden/` are split by
+topic; `common/` holds the helpers), and `lsp/` those of the language
+server.
 
 ## Dependencies
 
-The crates that the workspace builds with are in `vendor/`, at the versions
-of `Cargo.lock`, and `.cargo/config.toml` tells cargo to read them from
-there: a build needs no network. After a change of a dependency in a
+Nothing is fetched during a build.
+
+The engine uses the C++17 standard library and the threads of the system,
+and nothing else: there is no third-party C++ code to vendor, and
+`CMakeLists.txt` downloads nothing.
+
+The crates that the Rust workspace builds with are in `vendor/`, at the
+versions of `Cargo.lock`, and `.cargo/config.toml` tells cargo to read them
+from there: `cargo build --offline` works on a fresh clone. The crate `cc`,
+which compiles the engine into `netlist-query`, is one of them. After a change of a dependency in a
 `Cargo.toml`, write the folder again, and commit it with `Cargo.lock`:
 
 ``` bash
@@ -596,13 +589,6 @@ cargo vendor
 
 The Python packages are not vendored: `maturin` builds the binding, and
 `mcp` is the one dependency of `mcp_server`.
-
-## Regression
-``` bash
-cargo install cargo-regression # install for first time
-cargo build --examples --release
-cargo regression ./tests/
-```
 
 ## TODO
 + Support commands
