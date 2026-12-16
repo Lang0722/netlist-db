@@ -6,15 +6,8 @@
 
 namespace spice::query::reasons {
 
-namespace {
-
 using std::string;
 using std::string_view;
-
-// `name` between backticks, as the reasons name things
-string ticked(string_view name) { return "`" + string(name) + "`"; }
-
-} // namespace
 
 const char* const kTooDeep =
     "parameter references are nested too deeply (more than 256 levels, or very "

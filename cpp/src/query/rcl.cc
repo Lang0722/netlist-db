@@ -21,8 +21,6 @@ using std::string_view;
 // No place in a text, and no index
 constexpr size_t kNone = SIZE_MAX;
 
-string ticked(string_view text) { return "`" + string(text) + "`"; }
-
 // The caveat of a model word `m` that names no visible card
 string no_card(string_view m) {
     return "no `.model " + string(m) + "` card is visible from the line";
@@ -90,10 +88,8 @@ class RclLine {
                 if (params_[i].name == key) value_ = i;
             }
         }
-        const Def& d = db.def(holder);
-        auto at = std::lower_bound(d.rcl_ends.begin(), d.rcl_ends.end(), index,
-                                   [](const auto& end, size_t i) { return end.first < i; });
-        if (at != d.rcl_ends.end() && at->first == index) nodes_end_ = at->second;
+        std::uint32_t nodes_end = 0;
+        if (db.def(holder).rcl_end(index, nodes_end)) nodes_end_ = nodes_end;
         model_end_ = model_end();
     }
 

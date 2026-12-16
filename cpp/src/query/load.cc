@@ -5,6 +5,7 @@
 #include <system_error>
 
 #include "deck/paths.h"
+#include "query/connect.h"
 #include "query/hier/analyze.h"
 #include "query/lower/lowering.h"
 #include "query/params/cond.h"
@@ -79,6 +80,7 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     db.distinct_files = distinct_files(db.files, deck);
 
     db.if_taken = branches_taken(db);
+    db.connect_unions = connect_unions(db);
 
     LoadFacts facts;
     facts.protected_regions = lowering.protected_regions();

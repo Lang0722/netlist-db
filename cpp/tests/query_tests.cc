@@ -1,6 +1,6 @@
 // Tests of the parts of the query engine that are checked on their own:
-// the table of names, the matching of names and the reading of the text
-// of a statement.
+// the table of names, the matching of names, the reading of the text of a
+// statement, and the nets that `.connect` statements join.
 //
 // The answers of the queries are tested on whole decks (see answers.py),
 // not here.
@@ -11,8 +11,11 @@
 #include <vector>
 
 #include "check.h"
+#include "query/connect.h"
 #include "query/interner.h"
+#include "query/model.h"
 #include "query/names.h"
+#include "query/netkey.h"
 #include "query/text.h"
 
 namespace {
@@ -283,6 +286,123 @@ void test_tokens_of_a_statement() {
           (std::vector<std::string_view>{"0", "1", "1n", "'2 + 1'", "(3 4)"}));
 }
 
+// -------------------------------------------- the nets that `.connect` joins
+
+using Strings = std::vector<std::string>;
+
+// A top level with the statements `statements` (`node1 node2`; a `+`
+// before a statement of an `.alter` block) and the `.global` names
+// `globals`, and what its statements do when every node is used
+struct Connected {
+    Database db;
+    ConnectUnion outcome;
+};
+
+Connected connected(const Strings& statements, const Strings& globals) {
+    Connected c;
+    c.db.defs.emplace_back();
+    for (std::string_view statement : statements) {
+        ConnectDef connect;
+        if (statement[0] == '+') {
+            connect.alter = 1;
+            statement.remove_prefix(1);
+        }
+        const std::size_t space = statement.find(' ');
+        connect.node1 = c.db.names.intern(statement.substr(0, space));
+        connect.node2 = c.db.names.intern(statement.substr(space + 1));
+        c.db.defs[0].connects.push_back(connect);
+    }
+    for (const char* name : {"a", "b", "c", "d", "e", "n", "m", "vdd", "vss"}) {
+        c.db.names.intern(name);
+    }
+    for (const std::string& global : globals) c.db.globals.push_back(c.db.names.intern(global));
+    c.outcome = join_connects(c.db, c.db.defs[0], [](std::uint32_t) { return true; });
+    // What connect.h states of an outcome
+    for (const auto& joined : c.outcome.to) CHECK(c.outcome.nets.count(joined.second) == 1);
+    for (const auto& net : c.outcome.nets) CHECK(c.outcome.to.count(net.first) == 0);
+    return c;
+}
+
+// The name that each of `names` keeps after `statements`
+Strings kept(const Strings& statements, const Strings& globals, const Strings& names) {
+    const Connected c = connected(statements, globals);
+    Strings result;
+    for (const std::string& name : names) {
+        Sym sym;
+        CHECK(c.db.names.find(name, sym));
+        const std::uint32_t key = c.outcome.key(net_key(c.db, sym));
+        result.push_back(key == kGroundKey ? "0" : std::string(c.db.name(Sym{key})));
+    }
+    return result;
+}
+
+// The statements of `statements` that replace ground, each with the name
+// that its net keeps (`1 a`)
+Strings ground_lost(const Strings& statements) {
+    const Connected c = connected(statements, {});
+    Strings lost;
+    for (const ConnectUnion::GroundLost& l : c.outcome.ground_lost) {
+        lost.push_back(std::to_string(l.statement) + " " + std::string(c.db.name(Sym{l.kept})));
+    }
+    return lost;
+}
+
+void test_the_oldest_group_keeps_its_name() {
+    // The decks of `scripts/hspice_kit/connect` are named here.
+    const Strings abc{"a", "b", "c"};
+    // `connect_basic`
+    CHECK(kept({"a b"}, {}, abc) == (Strings{"a", "a", "c"}));
+    // `connect_chain`, `connect_chain_rev`
+    CHECK(kept({"a b", "b c"}, {}, abc) == (Strings{"a", "a", "a"}));
+    CHECK(kept({"b c", "a b"}, {}, abc) == (Strings{"b", "b", "b"}));
+    // `connect_second_kept`, `connect_first_replaced`
+    CHECK(kept({"a b", "c b"}, {}, abc) == (Strings{"a", "a", "a"}));
+    CHECK(kept({"a b", "c a"}, {}, abc) == (Strings{"a", "a", "a"}));
+    CHECK(kept({"a b", "a b", "b a"}, {}, abc) == (Strings{"a", "a", "c"}));
+    // Two groups: the name of the older one, whatever the order of the
+    // names (`connect2_two_groups`, `connect2_groups_rev`) and the sizes
+    // (`connect2_group_sizes`)
+    const Strings abcde{"a", "b", "c", "d", "e"};
+    const Strings four{"a", "a", "a", "a", "e"};
+    CHECK(kept({"a b", "c d", "b d"}, {}, abcde) == four);
+    CHECK(kept({"a b", "c d", "d b"}, {}, abcde) == four);
+    CHECK(kept({"a b", "c d", "e c", "a d"}, {}, abcde) == Strings(5, "a"));
+    // A group of three that joins an older group of two
+    CHECK(kept({"d e", "a b", "c a", "a d"}, {}, abcde) == Strings(5, "d"));
+    // Nothing to join
+    CHECK(kept({"a a", "A a"}, {}, abc) == abc);
+    CHECK(!connected({"a a"}, {}).outcome.joins());
+    // `.alter` statements are not applied.
+    CHECK(kept({"a b", "+a c"}, {}, abc) == (Strings{"a", "a", "c"}));
+}
+
+void test_ground_then_the_kept_name_wins() {
+    const Strings names{"n", "m", "vdd", "vss"};
+    CHECK(kept({"0 n"}, {}, names) == (Strings{"0", "m", "vdd", "vss"}));
+    CHECK(kept({"n gnd"}, {}, names) == (Strings{"0", "m", "vdd", "vss"}));
+    CHECK(kept({"n m", "m Ground"}, {}, names) == (Strings{"0", "0", "vdd", "vss"}));
+    // The kept name, `.global` or not (`connect3_global_first`,
+    // `connect2_global_used`, `connect3_global_joins_group`,
+    // `connect2_two_globals_used`)
+    CHECK(kept({"vdd n"}, {"vdd"}, names) == (Strings{"vdd", "m", "vdd", "vss"}));
+    CHECK(kept({"n vdd"}, {"vdd"}, names) == (Strings{"n", "m", "n", "vss"}));
+    CHECK(kept({"n m", "vdd n"}, {"vdd"}, names) == (Strings{"n", "n", "n", "vss"}));
+    CHECK(kept({"vdd vss"}, {"vdd", "vss"}, names) == (Strings{"n", "m", "vdd", "vdd"}));
+    CHECK(kept({"vss n", "vdd n"}, {"vdd", "vss"}, names) == (Strings{"vss", "m", "vss", "vss"}));
+    CHECK(kept({"vdd 0"}, {"vdd"}, names) == (Strings{"n", "m", "0", "vss"}));
+}
+
+void test_ground_replaced_is_marked() {
+    // Decks `connect_ground_first`, `connect_ground_second`,
+    // `connect3_ground_joins_group`, `connect3_ground_group_second`
+    CHECK(ground_lost({"0 n"}).empty());
+    CHECK(ground_lost({"0 a", "b a"}).empty());
+    CHECK(ground_lost({"n 0"}) == (Strings{"0 n"}));
+    CHECK(ground_lost({"a b", "0 a"}) == (Strings{"1 a"}));
+    // Once only
+    CHECK(ground_lost({"a b", "0 a", "c 0"}) == (Strings{"1 a"}));
+}
+
 } // namespace
 
 int main() {
@@ -299,5 +419,8 @@ int main() {
     test_keywords_pass_over_comparisons();
     test_one_line_keeps_what_hspice_rejects();
     test_tokens_of_a_statement();
+    test_the_oldest_group_keeps_its_name();
+    test_ground_then_the_kept_name_wins();
+    test_ground_replaced_is_marked();
     return test_result("query tests");
 }

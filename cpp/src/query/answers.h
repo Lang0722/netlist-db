@@ -9,6 +9,8 @@
 #include <string_view>
 #include <vector>
 
+#include "query/hier.h"
+
 namespace spice::query {
 
 // A line of a file
@@ -167,6 +169,66 @@ struct SubcktText {
     // What the text does not show (the text of `.include` and `.lib`
     // files), or a definition with no `.ends`
     std::vector<std::string> caveats;
+};
+
+// ---------------------------------------------------------------- overview
+
+// One problem or note about the loaded deck: one item of the answer of
+// `diagnostics`
+struct DiagnosticRow {
+    std::string level; // `error`, `warning` or `info`
+    std::string code;  // a short fixed name of the kind of problem (`syntax_error`, ...)
+    std::string message;
+    bool has_loc = false;
+    Loc loc;
+};
+
+// A `.connect node1 node2` statement: HSPICE evaluates the two nodes as
+// one node. The joined net keeps `node1` of its first statement.
+struct ConnectStatement {
+    std::string node1; // as the deck writes it
+    std::string node2;
+    Loc loc;
+    // The `.alter` block (from 1) that holds the statement: it joins the
+    // nodes in the later runs only. 0: the first run.
+    std::uint32_t alter = 0;
+    // The statement is in a branch of an `.if` block. HSPICE applies it
+    // only when it takes the branch.
+    bool in_if = false;
+};
+
+// The answer of `summary`: an overview of the loaded deck
+struct Summary {
+    // The files read (a file read as a whole and as `.lib` sections
+    // counts once)
+    std::size_t files = 0;
+    // The `.subckt` and `.macro` definitions of the first run, the nested
+    // ones and the second definitions of a name too
+    std::size_t definitions = 0;
+    std::size_t alter_definitions = 0; // the definitions of `.alter` blocks
+    // `top-level`, `subckt:<name>` (the top that the load named) or `none`
+    // (no element line at the top level)
+    std::string root;
+    std::size_t top_level_instances = 0; // the X lines of the top level (first run)
+    // The totals of the expanded hierarchy of the first run, when
+    // `has_expanded`: the devices by type and the subckt instances. `m` is
+    // not multiplied in.
+    bool has_expanded = false;
+    std::vector<TypeTotal> expanded_devices;
+    std::uint64_t expanded_instances = 0;
+    // Why there are no totals, or the caveats on them, joined by `; `.
+    // Empty: nothing to say.
+    std::string expanded_note;
+    // The parasitic R and C of included DSPF files in the expanded
+    // hierarchy, by type (not in `expanded_devices`). Empty: none.
+    std::vector<TypeTotal> expanded_parasitics;
+    std::string parhier; // `.option parhier` of the first run: `global` or `local`
+    std::size_t diagnostics_count = 0; // of all levels
+    std::size_t errors = 0;            // the `error` diagnostics
+    std::size_t alter_runs = 0;        // the `.alter` blocks: the runs after the first one
+    // The `.connect` statements of the top level, in the order of the
+    // deck, with those of `.alter` blocks
+    std::vector<ConnectStatement> top_level_connects;
 };
 
 // -------------------------------------------------------------- parameters

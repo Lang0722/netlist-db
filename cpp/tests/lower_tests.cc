@@ -3,9 +3,7 @@
 // golden decks whose answers depend on the lowering.
 //
 // These are the tests of the Rust lowering (query/src/lower/tests.rs),
-// one for one. What two of them check of the `.connect` statements that
-// HSPICE rejects (`connect_unused`, `connect_ports`) is not here yet: the
-// C++ load does not have those checks.
+// one for one.
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
@@ -1639,13 +1637,23 @@ void test_connect_statements() {
                                                                    {"e", "f", 11, 0, false},
                                                                    {"Aa", "e", 14, 1, false}}));
     CHECK(connects(db, top_def(db, "s")) == (std::vector<ConnectLine>{{"p", "n", 6, 0, false}}));
+    // `c`, `d`, `e` and `f` are on no element line (and the `.if` branch
+    // is taken).
+    Strings connect_diags;
+    for (const Diag& d : db.diags) {
+        if (string(d.code).rfind("connect", 0) == 0) {
+            connect_diags.push_back(string(d.code) + " " + std::to_string(d.loc.line));
+        }
+    }
+    CHECK(connect_diags == (Strings{"connect_unused 9", "connect_unused 11"}));
 }
 
 void test_connect_forms() {
     // The forms that the manual forbids or that join nothing: each one
-    // diagnostic, at its line (decks of `scripts/hspice_kit/connect`). A
-    // statement of an `.alter` block, which answers do not apply, gets
-    // none.
+    // diagnostic, at its line (decks of `scripts/hspice_kit/connect`). Two
+    // ports are an Error of the checks of the rejected forms, on instance
+    // paths only (`unused` has no instance); a statement of an `.alter`
+    // block, which answers do not apply, gets none.
     Database db = load_deck("connect_forms", {{"main.sp", "* t\n"
                                                           ".subckt s p q\n"
                                                           ".connect p q\n"
@@ -1663,6 +1671,16 @@ void test_connect_forms() {
                                                           ".connect c c\n"
                                                           ".connect c y.z\n"
                                                           ".connect a b\n"}});
+    CHECK(diags_of(db, "connect_ports") ==
+          (std::vector<Reported>{
+              {Level::Error, "main.sp:3",
+               "`.connect p q` joins two ports of subckt `s`, which makes the definition repeat "
+               "a port: HSPICE rejects the deck (\"subcircuit definition has duplicate node\", "
+               "deck `connect_two_ports` of `scripts/hspice_kit/connect`). Answers still join "
+               "the two ports into one net"}}));
+    // counted in the note of the expanded totals
+    CHECK(db.hier.expanded_note.find("caveat: 1 `.connect` statement on instance paths joins "
+                                     "two ports of its subckt") != string::npos);
     std::vector<Reported> same = diags_of(db, "connect_same_node");
     CHECK(lines_of(db, "connect_same_node") == (Strings{"main.sp:4", "main.sp:8"}));
     for (const Reported& warning : same) CHECK(warning.level == Level::Warning);

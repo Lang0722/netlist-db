@@ -32,6 +32,9 @@ std::string span_text(const Database& db, TextRef text);
 std::string param_shown(const Database& db, const ParamDef& p);
 NameText name_text(const Database& db, const ParamDef& p);
 
+// `text` between backticks, as a message names a word of the deck
+std::string ticked(std::string_view text);
+
 // `one` when `count` is 1, else `many`
 const char* plural(std::size_t count, const char* one, const char* many);
 

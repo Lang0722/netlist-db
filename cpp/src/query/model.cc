@@ -1,5 +1,6 @@
 #include "query/model.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace spice::query {
@@ -17,6 +18,14 @@ Diag diag(Level level, const char* code, std::string message, LocIdx loc) {
     d.has_loc = true;
     d.loc = loc;
     return d;
+}
+
+bool Def::rcl_end(std::size_t elem, std::uint32_t& end) const {
+    auto at = std::lower_bound(rcl_ends.begin(), rcl_ends.end(), elem,
+                               [](const auto& entry, std::size_t i) { return entry.first < i; });
+    if (at == rcl_ends.end() || at->first != elem) return false;
+    end = at->second;
+    return true;
 }
 
 const char* level_name(Level level) {

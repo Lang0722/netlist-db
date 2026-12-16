@@ -35,6 +35,8 @@ NameText name_text(const Database& db, const ParamDef& p) {
     return NameText{std::string(db.name(p.name)), param_shown(db, p)};
 }
 
+std::string ticked(std::string_view text) { return "`" + std::string(text) + "`"; }
+
 const char* plural(std::size_t count, const char* one, const char* many) {
     return count == 1 ? one : many;
 }

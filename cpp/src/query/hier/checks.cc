@@ -305,6 +305,14 @@ Rejections check_hierarchy(const Database& db, Hier& hier, const Searched& s,
     counts.ports = port_diags(db, hier, s, diags);
     counts.m = m_diags(db, hier, s.defs.active, diags);
     counts.dups = dup_element_diags(db, hier, s.defs.active, diags);
+    // The undefined names are checked only when the load read every
+    // statement that can define one.
+    const bool names = facts.errors == 0 && facts.protected_regions == 0;
+    const FormCounts forms = check_forms(
+        db, s.defs.active, names, [&](DefId def) { return on_path(hier, def); }, diags);
+    counts.forms = forms.forms;
+    counts.connect_ports = forms.connect_ports;
+    counts.connect_ground = forms.connect_ground;
     counts.load_errors = facts.errors;
     counts.protected_regions = facts.protected_regions;
     return counts;

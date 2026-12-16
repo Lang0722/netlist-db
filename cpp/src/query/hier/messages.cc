@@ -12,9 +12,6 @@ namespace {
 using std::string;
 using std::to_string;
 
-// `name` between backticks, as the messages name things
-string ticked(std::string_view name) { return "`" + string(name) + "`"; }
-
 // "`x1` in subckt `a` calls subckt `c`, which has no visible definition":
 // the start of the messages of an X line with no visible definition
 string no_definition(const Database& db, const UnresolvedLine& line) {

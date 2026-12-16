@@ -8,6 +8,8 @@
 // them. An empty argument is "none" (no filter, no cursor):
 //
 //     load
+//     summary
+//     diagnostics     LEVEL  LIMIT  CURSOR
 //     list_subckts    FILTER  SORT  LIMIT  CURSOR
 //     subckt_text     NAME  LIMIT  CURSOR
 //     instances_of    NAME  LIMIT  CURSOR
@@ -26,6 +28,7 @@
 
 #include "query/json.h"
 #include "query/load.h"
+#include "query/overview.h"
 #include "query/subckts.h"
 
 using namespace spice::query;
@@ -67,6 +70,17 @@ string answer(const Database& db, string_view line) {
     QueryError error;
     Page page;
     if (query == "load" && fields.size() == 1) return "{\"ok\":true}";
+    if (query == "summary" && fields.size() == 1) return to_json(summary(db));
+    if (query == "diagnostics" && fields.size() == 4) {
+        LevelFilter filter;
+        Paged<DiagnosticRow> items;
+        if ((fields[1].empty() || read_level(fields[1], filter, error)) &&
+            read_page(fields[2], fields[3], page, error) &&
+            diagnostics(db, filter, page, items, error)) {
+            return to_json(items);
+        }
+        return to_json(error);
+    }
     if (query == "list_subckts" && fields.size() == 5) {
         SubcktSort sort;
         Paged<SubcktRow> rows;

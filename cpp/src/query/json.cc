@@ -87,6 +87,8 @@ void write(JsonWriter& out, const Loc& loc);
 void write(JsonWriter& out, const NameText& item);
 void write(JsonWriter& out, const SubcktRow& row);
 void write(JsonWriter& out, const InstanceRef& ref);
+void write(JsonWriter& out, const DiagnosticRow& item);
+void write(JsonWriter& out, const ConnectStatement& statement);
 
 template <class T>
 void write(JsonWriter& out, const std::vector<T>& items) {
@@ -191,6 +193,48 @@ void write(JsonWriter& out, const InstanceRef& ref) {
     out.end_object();
 }
 
+void write(JsonWriter& out, const DiagnosticRow& item) {
+    out.begin_object();
+    out.key("level");
+    out.string(item.level);
+    out.key("code");
+    out.string(item.code);
+    out.key("message");
+    out.string(item.message);
+    out.key("loc");
+    if (item.has_loc) {
+        write(out, item.loc);
+    } else {
+        out.null();
+    }
+    out.end_object();
+}
+
+void write(JsonWriter& out, const ConnectStatement& statement) {
+    out.begin_object();
+    out.key("node1");
+    out.string(statement.node1);
+    out.key("node2");
+    out.string(statement.node2);
+    out.key("loc");
+    write(out, statement.loc);
+    out.key("alter");
+    write_count(out, statement.alter != 0, statement.alter);
+    out.key("in_if");
+    out.boolean(statement.in_if);
+    out.end_object();
+}
+
+// Totals by type, as an object: `{"mosfet": 4, "resistor": 2}`
+void write_totals(JsonWriter& out, const std::vector<TypeTotal>& totals) {
+    out.begin_object();
+    for (const TypeTotal& total : totals) {
+        out.key(total.type);
+        out.number(total.count);
+    }
+    out.end_object();
+}
+
 // `{"error": {"kind": kind, "message": message, "suggestions": [...]}}`
 std::string error_json(const char* kind, const std::string& message,
                        const std::vector<std::string>& suggestions) {
@@ -221,6 +265,56 @@ std::string page_json(const Paged<T>& page) {
 
 std::string to_json(const Paged<SubcktRow>& answer) { return page_json(answer); }
 std::string to_json(const Paged<InstanceRef>& answer) { return page_json(answer); }
+std::string to_json(const Paged<DiagnosticRow>& answer) { return page_json(answer); }
+
+std::string to_json(const Summary& answer) {
+    JsonWriter out;
+    out.begin_object();
+    out.key("files");
+    out.number(answer.files);
+    out.key("definitions");
+    out.number(answer.definitions);
+    out.key("alter_definitions");
+    out.number(answer.alter_definitions);
+    out.key("root");
+    out.string(answer.root);
+    out.key("top_level_instances");
+    out.number(answer.top_level_instances);
+    out.key("expanded_devices");
+    if (answer.has_expanded) {
+        write_totals(out, answer.expanded_devices);
+    } else {
+        out.null();
+    }
+    out.key("expanded_instances");
+    write_count(out, answer.has_expanded, answer.expanded_instances);
+    out.key("expanded_note");
+    write_note(out, answer.expanded_note);
+    out.key("parhier");
+    out.string(answer.parhier);
+    out.key("diagnostics_count");
+    out.number(answer.diagnostics_count);
+    out.key("errors");
+    out.number(answer.errors);
+    out.key("alter_runs");
+    out.number(answer.alter_runs);
+    out.key("expanded_parasitics");
+    if (answer.has_expanded && !answer.expanded_parasitics.empty()) {
+        write_totals(out, answer.expanded_parasitics);
+    } else {
+        out.null();
+    }
+    // The engine does not read DSPF files yet.
+    out.key("dspf");
+    out.begin_array();
+    out.end_array();
+    if (!answer.top_level_connects.empty()) {
+        out.key("top_level_connects");
+        write(out, answer.top_level_connects);
+    }
+    out.end_object();
+    return out.take();
+}
 
 std::string to_json(const SubcktText& answer) {
     JsonWriter out;

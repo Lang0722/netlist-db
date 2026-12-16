@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "query/connect.h"
 #include "query/hier.h"
 #include "query/ids.h"
 #include "query/interner.h"
@@ -294,6 +295,9 @@ struct Def {
     View<ParamDef> params_of(const Element& e) const {
         return {element_params.data() + e.params.start, element_params.data() + e.params.end};
     }
+    // Sets `end` to the byte right after the second node of the element
+    // `elem`, when it is in `rcl_ends`
+    bool rcl_end(std::size_t elem, std::uint32_t& end) const;
 };
 
 // A name that an analysis of the first run sweeps: a parameter, a source
@@ -377,6 +381,9 @@ struct Database {
     std::vector<IfBranch> if_branches;
     // Whether HSPICE takes each of them (params/cond.h)
     std::vector<Taken> if_taken;
+    // What the `.connect` statements of each definition that has some do,
+    // by the index of the definition (connect.h)
+    std::unordered_map<std::uint32_t, ConnectUnion> connect_unions;
     // The element lines that an error skipped, sorted, each once
     std::vector<SkippedLine> skipped;
     // The deck has a `.prot` region, which is not read: a name can be

@@ -246,8 +246,7 @@ Progress of part 2.1:
   queries that the C++ engine does not have, and the 3 decks with a DSPF
   file.
 - [x] The unit tests of the Rust lowering (`cpp/tests/lower_tests.cc`,
-  44 tests). Three assertions wait for the check of the `.connect`
-  statements: they are named at the top of the file.
+  44 tests).
 - [x] `hier`, the analysis of the hierarchy (`cpp/src/query/hier.h`,
   `cpp/src/query/hier/`): the nodes and their copies, the call cycles,
   the expanded totals, and its diagnostics (call cycles, unresolved `X`
@@ -293,14 +292,19 @@ Progress of part 2.1:
   on 7 decks that reach each limit. The queries over it (`resolve_param`,
   `resolve_element`, the model cards) and the scopes of a path with
   `top=` come with parts 2.2 and 2.3.
-- [ ] The check of the forms that are read but not supported (Rust
-  `rejects`), which closes the diagnostics of the load. It needs the
-  `.connect` outcome (`netkey/connect`), `rcl`, and whether HSPICE takes
-  an `.if` branch that holds a `.connect` statement, which the
-  resolution of parameters decides. So the three queries whose answers
-  hold those diagnostics (`diagnostics`, `summary`, `subckt_info`) are
-  finished in part 2.3, after `params`, and not before part 2.2: the
-  order of the parts follows what each one needs.
+- [x] The nets that `.connect` statements join (`cpp/src/query/connect.h`,
+  with the tests of the Rust module in `query_tests.cc`), and the check
+  of the forms that HSPICE rejects (`rejects.h`), which closes the
+  diagnostics of the load. The load computes both once. With them the
+  queries `summary` and `diagnostics` (`overview.h`). The answer
+  comparison holds their answers on the 452 decks; run once on 3,000
+  random decks of `.connect` statements and rejected forms in every
+  shape (103,036 answers, every diagnostic of the check among them): the
+  same results. For a deck with a DSPF file these two answers wait for
+  part 2.6, which gives the DSPF rows of `summary`, the `dspf_*`
+  diagnostics, and the nodes of DSPF blocks that make a `.connect` node
+  used.
+- [ ] `subckt_info`, the last query of part 2.1.
 
 Gate of the step: the answer comparison has no difference and no deck
 left out; the C++ unit tests hold what the tests inside the Rust modules

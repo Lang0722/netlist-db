@@ -46,6 +46,8 @@ class JsonWriter {
 
 std::string to_json(const Paged<SubcktRow>& answer);
 std::string to_json(const Paged<InstanceRef>& answer);
+std::string to_json(const Paged<DiagnosticRow>& answer);
+std::string to_json(const Summary& answer);
 std::string to_json(const SubcktText& answer);
 std::string to_json(const QueryError& error);
 std::string to_json(const LoadError& error);
