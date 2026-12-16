@@ -40,6 +40,9 @@ class Interner {
 
     // Makes room for `names` names
     void reserve(std::size_t names);
+    // Forgets every name, to start again. The memory of the names stays
+    // for the next ones; a table that grew large is given back.
+    void clear();
 
     // The Sym of `name`, a spelling of the deck. A new name is added in
     // this spelling, and a built-in name that the deck did not spell yet
@@ -56,6 +59,8 @@ class Interner {
     std::string_view name(Sym sym) const;
     // The number of different names
     std::size_t size() const { return ends_.size(); }
+    // The bytes of the names, one after another
+    std::size_t text_bytes() const { return text_.size(); }
 
   private:
     Sym add(std::string_view name);

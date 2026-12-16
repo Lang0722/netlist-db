@@ -56,6 +56,10 @@ std::string canonical_path(const std::string& path);
 // reason in `error` when it is not one.
 bool is_regular_file(const std::string& path, std::string& error);
 
+// The message of the system for the error `code`, with the number of the
+// error: `No such file or directory (os error 2)`
+std::string system_error(int code);
+
 // Reads the file `path` into `bytes`. False with the reason in `error`
 // when the file cannot be read.
 bool read_file(const std::string& path, std::string& bytes, std::string& error);

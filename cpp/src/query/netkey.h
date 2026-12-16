@@ -25,6 +25,9 @@ constexpr std::uint32_t kGroundKey = UINT32_MAX;
 // A key that no net has
 constexpr std::uint32_t kNoKey = UINT32_MAX - 1;
 
+// The names of ground
+constexpr std::string_view kGroundNames[] = {"0", "gnd", "gnd!", "ground"};
+
 // Whether `name` is a name of ground (`0`, `gnd`, `gnd!`, `ground`), in
 // any letter case.
 bool is_ground_name(std::string_view name);

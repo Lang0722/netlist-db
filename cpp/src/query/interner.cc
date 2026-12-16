@@ -1,5 +1,6 @@
 #include "query/interner.h"
 
+#include <algorithm>
 #include <cassert>
 #include <cstring>
 
@@ -86,6 +87,19 @@ Interner::Interner(std::initializer_list<std::string_view> names) {
 void Interner::reserve(std::size_t names) {
     ends_.reserve(names);
     while (!has_room(slots_.size(), names)) grow();
+}
+
+void Interner::clear() {
+    // a small table is emptied faster than it is made again
+    constexpr std::size_t kKeptSlots = 64;
+    text_.clear();
+    ends_.clear();
+    unspelled_ = 0;
+    if (slots_.size() > kKeptSlots) {
+        slots_ = {};
+    } else {
+        std::fill(slots_.begin(), slots_.end(), 0);
+    }
 }
 
 Sym Interner::intern(std::string_view name) {

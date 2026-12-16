@@ -62,15 +62,9 @@ std::string canonical_path(const std::string& path) {
     return (real_folder / spelled.filename()).string();
 }
 
-namespace {
-
-// The message of the system for the error `code`, with the number of the
-// error: `No such file or directory (os error 2)`
 std::string system_error(int code) {
     return std::string(std::strerror(code)) + " (os error " + std::to_string(code) + ")";
 }
-
-} // namespace
 
 bool is_regular_file(const std::string& path, std::string& error) {
     std::error_code status_error;

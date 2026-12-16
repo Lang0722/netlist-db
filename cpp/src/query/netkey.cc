@@ -7,7 +7,10 @@
 namespace spice::query {
 
 bool is_ground_name(std::string_view name) {
-    return is_one_of(name, {"0", "gnd", "gnd!", "ground"});
+    for (std::string_view ground : kGroundNames) {
+        if (equals_ignore_case(name, ground)) return true;
+    }
+    return false;
 }
 
 std::uint32_t net_key(const Database& db, Sym name) {
@@ -26,7 +29,7 @@ bool is_global_key(const Database& db, std::uint32_t key) {
 }
 
 GroundSyms::GroundSyms(const Database& db) {
-    for (const char* name : {"0", "gnd", "gnd!", "ground"}) {
+    for (std::string_view name : kGroundNames) {
         if (db.names.find(name, syms_[count_])) ++count_;
     }
 }
