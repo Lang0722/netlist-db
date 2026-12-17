@@ -1321,7 +1321,9 @@ fn a_name_is_read_where_it_stands() {
     assert_eq!(definition(11), "forms.sp:16:8");
     // an `.if` block: its conditions, and what a branch defines
     assert_eq!(definition(13), "forms.sp:2:15");
-    assert_eq!(definition(15), "forms.sp:23:7");
+    // `cond` is defined in the branch that is not taken (`a > b` is
+    // false): the top level reads no `cond`
+    assert_eq!(definition(15), "");
     assert!(hover(14).contains("**g** = 3"), "{}", hover(14));
     // a section that a section loads
     assert_eq!(definition(16), "forms.lib:6:7");

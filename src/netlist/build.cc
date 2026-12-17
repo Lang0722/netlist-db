@@ -45,11 +45,12 @@ class Builder {
     Builder(const Deck& deck, Netlist& netlist)
         : deck_(deck), netlist_(netlist), limits_(total_text(deck)) {}
 
-    void run() {
+    // The top files `tops` (indexes in Deck::files), in order
+    void run(const std::vector<std::uint32_t>& tops) {
         Target to;
         to.level = &netlist_.top;
         const SourceFile* last = nullptr;
-        for (std::uint32_t top : deck_.top_files) {
+        for (std::uint32_t top : tops) {
             const SourceFile& file = *deck_.files[top];
             reading_.push_back(top);
             to.current().files.push_back(&file);
@@ -345,7 +346,13 @@ class Builder {
 
 Netlist build_netlist(const Deck& deck) {
     Netlist netlist;
-    Builder(deck, netlist).run();
+    Builder(deck, netlist).run(deck.top_files);
+    return netlist;
+}
+
+Netlist build_netlist(const Deck& deck, std::size_t top) {
+    Netlist netlist;
+    Builder(deck, netlist).run({deck.top_files[top]});
     return netlist;
 }
 

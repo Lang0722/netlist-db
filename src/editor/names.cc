@@ -1,7 +1,11 @@
+// The levels, definitions and sites of a document, read from its Netlists.
 #include "editor/names.h"
 
 #include <algorithm>
 #include <string_view>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
 
 namespace spice::editor {
 
@@ -21,12 +25,12 @@ struct Line {
 
 class Names {
   public:
-    Names(const Deck& deck, Document& document) : deck_(deck), document_(document) {}
+    Names(const Deck& deck, Document& document);
 
-    void read();
+    void read(const std::vector<const Netlist*>& netlists);
 
   private:
-    std::uint32_t new_level(std::uint32_t parent, std::uint32_t owner);
+    std::uint32_t new_level(std::uint32_t parent, std::uint32_t owner, const LevelSource& source);
     std::uint32_t define(spice_def_kind kind, std::uint32_t file, Span name, std::uint32_t level);
 
     void site(std::uint32_t file, Span span, spice_site_kind kind, std::uint32_t level,
@@ -37,16 +41,18 @@ class Names {
     void value(std::uint32_t file, const Value& value, spice_value_owner kind, Span owner,
                Span key = Span::none());
 
-    void file(std::uint32_t file, std::uint32_t level);
-    void scope(const Scope& scope, std::uint32_t file, std::uint32_t level);
-    void subckt(const Subckt& subckt, std::uint32_t file, std::uint32_t level);
+    void level(const Level& level, std::uint32_t at);
+    void subckt(const SubcktDef& subckt, std::uint32_t level);
     void model(const Model& model, std::uint32_t file, std::uint32_t level);
     void param(const KeyValue& param, std::uint32_t file, std::uint32_t level);
     void function(const ParamFunction& function, std::uint32_t file, std::uint32_t level);
     void global(Span name, std::uint32_t file, std::uint32_t level);
-    void include(const Include& include, std::uint32_t file, std::uint32_t level);
+    void includes(const Scope& scope, std::uint32_t file);
+    void alters(std::uint32_t file, std::vector<std::pair<std::uint32_t, Pos>>& found,
+                std::vector<bool>& visited) const;
 
     // The element lines: each notes its words in the order of the line.
+    void element(const ElementLine& line, std::uint32_t level);
     void passive(const Passive& element, std::uint32_t file, std::uint32_t level);
     void source(const Source& element, std::uint32_t file, std::uint32_t level);
     void mosfet(const Mosfet& element, std::uint32_t file, std::uint32_t level);
@@ -65,14 +71,64 @@ class Names {
 
     const Deck& deck_;
     Document& document_;
+    std::unordered_map<const SourceFile*, std::uint32_t> file_index_;
+    // Where the level being read is in the Netlists
+    LevelSource at_;
+    // The subckts of the parse that the Netlists hold
+    std::unordered_set<const Subckt*> held_;
 };
 
-void Names::read() {
-    for (std::uint32_t top : deck_.top_files) {
-        if (document_.files[top].level != SPICE_NONE) continue; // read by a file before it
-        file(top, new_level(SPICE_NONE, SPICE_NONE));
+Names::Names(const Deck& deck, Document& document) : deck_(deck), document_(document) {
+    for (std::size_t f = 0; f < deck.files.size(); ++f) {
+        file_index_.emplace(deck.files[f].get(), static_cast<std::uint32_t>(f));
+    }
+}
+
+void Names::read(const std::vector<const Netlist*>& netlists) {
+    for (std::size_t k = 0; k < netlists.size(); ++k) {
+        const Netlist& netlist = *netlists[k];
+        at_ = LevelSource{&netlist.top, k, 0, nullptr, nullptr};
+        std::uint32_t run = new_level(SPICE_NONE, SPICE_NONE, at_);
+        level(netlist.top, run);
+        // A later run is a level inside the one before it, so that a name of
+        // the first run does not find what a later run defines again, and a
+        // name of the run finds both.
+        std::vector<std::pair<std::uint32_t, Pos>> lines;
+        std::vector<bool> visited(deck_.files.size(), false);
+        alters(deck_.top_files[k], lines, visited);
+        for (std::size_t j = 0; j < netlist.alters.size(); ++j) {
+            at_ = LevelSource{&netlist.alters[j], k, j + 1, nullptr, nullptr};
+            run = new_level(run, SPICE_NONE, at_);
+            level(netlist.alters[j], run);
+            if (j < lines.size()) {
+                std::uint32_t file = lines[j].first;
+                std::size_t end = deck_.files[file]->text.size();
+                document_.files[file].extents.push_back({lines[j].second.start, end, run});
+            }
+        }
+    }
+    for (std::size_t f = 0; f < deck_.files.size(); ++f) {
+        includes(deck_.files[f]->root, static_cast<std::uint32_t>(f));
     }
     finish_files();
+}
+
+// The `.alter` lines of the first level of `file` and of the files it
+// includes there, in the order the Netlist reads them
+void Names::alters(std::uint32_t file, std::vector<std::pair<std::uint32_t, Pos>>& found,
+                   std::vector<bool>& visited) const {
+    if (visited[file]) return;
+    visited[file] = true;
+    const Scope& scope = deck_.files[file]->root;
+    for (Record record : scope.order) {
+        if (record.kind == RecordKind::Alter) {
+            Pos pos = scope.alters[record.index].pos;
+            if (pos.is_set()) found.push_back({file, pos});
+        } else if (record.kind == RecordKind::Include) {
+            const IncludeResult& result = deck_.includes[scope.includes[record.index].request];
+            if (result.ok()) alters(result.file, found, visited);
+        }
+    }
 }
 
 // What does not come from the statements, and the order of the tables: a
@@ -102,8 +158,10 @@ void Names::finish_files() {
     }
 }
 
-std::uint32_t Names::new_level(std::uint32_t parent, std::uint32_t owner) {
+std::uint32_t Names::new_level(std::uint32_t parent, std::uint32_t owner,
+                               const LevelSource& source) {
     document_.levels.push_back({parent, owner});
+    document_.sources.push_back(source);
     return static_cast<std::uint32_t>(document_.levels.size() - 1);
 }
 
@@ -116,6 +174,7 @@ std::uint32_t Names::define(spice_def_kind kind, std::uint32_t file, Span name,
     def.body = SPICE_NONE;
     def.name = span_of(name);
     document_.defs.push_back(def);
+    document_.subckts.push_back(nullptr);
     return static_cast<std::uint32_t>(document_.defs.size() - 1);
 }
 
@@ -179,70 +238,52 @@ void Names::value(std::uint32_t file, const Value& value, spice_value_owner kind
 
 // ------------------------------------------------------------ statements
 
-void Names::file(std::uint32_t file, std::uint32_t level) {
-    document_.files[file].level = level;
-    scope(deck_.files[file]->root, file, level);
-}
-
-void Names::scope(const Scope& scope, std::uint32_t file, std::uint32_t level) {
-    for (Record record : scope.order) {
-        std::uint32_t at = record.index;
-        switch (record.kind) {
-        case RecordKind::Resistor: passive(scope.resistors[at], file, level); break;
-        case RecordKind::Capacitor: passive(scope.capacitors[at], file, level); break;
-        case RecordKind::Inductor: passive(scope.inductors[at], file, level); break;
-        case RecordKind::VoltageSource: source(scope.voltage_sources[at], file, level); break;
-        case RecordKind::CurrentSource: source(scope.current_sources[at], file, level); break;
-        case RecordKind::Mosfet: mosfet(scope.mosfets[at], file, level); break;
-        case RecordKind::Bjt: bjt(scope.bjts[at], file, level); break;
-        case RecordKind::Diode: diode(scope.diodes[at], file, level); break;
-        case RecordKind::SubcktCall: call(scope.subckt_calls[at], file, level); break;
-        case RecordKind::ControlledSource:
-            controlled(scope.controlled_sources[at], file, level);
-            break;
-        case RecordKind::MutualInductor:
-            site(file, scope.mutual_inductors[at].name, SPICE_SITE_ELEMENT, level);
-            keys(file, {scope.mutual_inductors[at].name}, scope.mutual_inductors[at].params,
-                 level);
-            break;
-        case RecordKind::OtherElement: other(scope.other_elements[at], file, level); break;
-        case RecordKind::Param: param(scope.params[at], file, level); break;
-        case RecordKind::ParamFunction: function(scope.param_functions[at], file, level); break;
-        case RecordKind::Global: global(scope.globals[at], file, level); break;
-        case RecordKind::Model: model(scope.models[at], file, level); break;
-        case RecordKind::Subckt: subckt(scope.subckts[at], file, level); break;
-        case RecordKind::Include: include(scope.includes[at], file, level); break;
-        case RecordKind::Alter: {
-            // A later run: a level inside the one before the line, so that
-            // a name of the first run does not find what a later run defines
-            // again, and a name of the block finds both.
-            level = new_level(level, SPICE_NONE);
-            Pos pos = scope.alters[at].pos;
-            if (pos.is_set()) {
-                std::size_t end = deck_.files[file]->text.size();
-                document_.files[file].extents.push_back({pos.start, end, level});
-            }
-            break;
-        }
-        default: break; // a statement with no name that an editor follows
+// The statements of `level`, which is level `at` of the tables
+void Names::level(const Level& level, std::uint32_t at) {
+    for (const SourceFile* read : level.files) {
+        std::uint32_t& file_level = document_.files[file_index_.at(read)].level;
+        if (file_level == SPICE_NONE) file_level = at;
+    }
+    auto file_of = [&](const SourceFile* file) { return file_index_.at(file); };
+    for (const Item<KeyValue>& item : level.params) param(*item, file_of(item.file), at);
+    for (const Item<ParamFunction>& item : level.functions) {
+        function(*item, file_of(item.file), at);
+    }
+    for (const Item<Model>& item : level.models) model(*item, file_of(item.file), at);
+    for (const Item<Span>& item : level.globals) global(*item, file_of(item.file), at);
+    for (const ElementLine& line : level.elements) element(line, at);
+    for (const SubcktDef& def : level.subckts) subckt(def, at);
+    LevelSource around = at_;
+    for (const IfBlock& block : level.blocks) {
+        for (const IfBranch& branch : block.branches) {
+            at_ = LevelSource{&branch.level, around.netlist, around.alter, nullptr, &block};
+            this->level(branch.level, new_level(at, SPICE_NONE, at_));
         }
     }
+    at_ = around;
 }
 
-void Names::subckt(const Subckt& subckt, std::uint32_t file, std::uint32_t level) {
-    std::uint32_t def = define(SPICE_DEF_SUBCKT, file, subckt.name, level);
-    std::uint32_t body = new_level(level, def);
-    for (Span port : subckt.ports) define(SPICE_DEF_PORT, file, port, body);
-    for (const KeyValue& param : subckt.params) {
+void Names::subckt(const SubcktDef& subckt, std::uint32_t level) {
+    std::uint32_t file = file_index_.at(subckt.file);
+    const Subckt& written = *subckt.def;
+    held_.insert(&written);
+    std::uint32_t def = define(SPICE_DEF_SUBCKT, file, written.name, level);
+    LevelSource around = at_;
+    at_ = LevelSource{&subckt.body, around.netlist, around.alter, &subckt, nullptr};
+    std::uint32_t body = new_level(level, def, at_);
+    for (Span port : written.ports) define(SPICE_DEF_PORT, file, port, body);
+    for (const KeyValue& param : written.params) {
         define(SPICE_DEF_PARAM, file, param.key, body);
         // A default is read where the subckt is written.
         expr(file, param.value, level);
     }
     document_.defs[def].body = body;
-    document_.defs[def].ports = static_cast<std::uint32_t>(subckt.ports.size());
-    document_.defs[def].text = span_of(subckt.text);
-    document_.files[file].extents.push_back({subckt.text.start, subckt.text.end(), body});
-    scope(subckt.body, file, body);
+    document_.defs[def].ports = static_cast<std::uint32_t>(written.ports.size());
+    document_.defs[def].text = span_of(written.text);
+    document_.subckts[def] = &subckt;
+    document_.files[file].extents.push_back({written.text.start, written.text.end(), body});
+    this->level(subckt.body, body);
+    at_ = around;
 }
 
 void Names::model(const Model& model, std::uint32_t file, std::uint32_t level) {
@@ -278,19 +319,54 @@ void Names::global(Span name, std::uint32_t file, std::uint32_t level) {
     }
 }
 
-void Names::include(const Include& include, std::uint32_t file, std::uint32_t level) {
-    const IncludeResult& result = deck_.includes[include.request];
-    std::uint32_t target = result.ok() ? result.file : SPICE_NONE;
-    if (include.pos.is_set()) {
-        document_.files[file].includes.push_back({include.pos.line, target});
-    }
-    // A file is read once: an include cycle ends here.
-    if (target != SPICE_NONE && document_.files[target].level == SPICE_NONE) {
-        this->file(target, level);
+// The include lines of `scope` and of the bodies in it, and the text of each
+// subckt in it that no level holds
+void Names::includes(const Scope& scope, std::uint32_t file) {
+    for (Record record : scope.order) {
+        if (record.kind == RecordKind::Subckt) {
+            const Subckt& written = scope.subckts[record.index];
+            if (held_.count(&written) == 0) {
+                document_.files[file].extents.push_back(
+                    {written.text.start, written.text.end(), SPICE_NONE});
+            }
+            includes(written.body, file);
+            continue;
+        }
+        if (record.kind != RecordKind::Include) continue;
+        const Include& include = scope.includes[record.index];
+        const IncludeResult& result = deck_.includes[include.request];
+        std::uint32_t target = result.ok() ? result.file : SPICE_NONE;
+        if (include.pos.is_set()) {
+            document_.files[file].includes.push_back({include.pos.line, target});
+        }
     }
 }
 
 // -------------------------------------------------------------- elements
+
+void Names::element(const ElementLine& line, std::uint32_t level) {
+    const Scope& scope = *line.scope;
+    std::uint32_t file = file_index_.at(line.file);
+    std::uint32_t at = line.record.index;
+    switch (line.record.kind) {
+    case RecordKind::Resistor: passive(scope.resistors[at], file, level); break;
+    case RecordKind::Capacitor: passive(scope.capacitors[at], file, level); break;
+    case RecordKind::Inductor: passive(scope.inductors[at], file, level); break;
+    case RecordKind::VoltageSource: source(scope.voltage_sources[at], file, level); break;
+    case RecordKind::CurrentSource: source(scope.current_sources[at], file, level); break;
+    case RecordKind::Mosfet: mosfet(scope.mosfets[at], file, level); break;
+    case RecordKind::Bjt: bjt(scope.bjts[at], file, level); break;
+    case RecordKind::Diode: diode(scope.diodes[at], file, level); break;
+    case RecordKind::SubcktCall: call(scope.subckt_calls[at], file, level); break;
+    case RecordKind::ControlledSource: controlled(scope.controlled_sources[at], file, level); break;
+    case RecordKind::MutualInductor:
+        site(file, scope.mutual_inductors[at].name, SPICE_SITE_ELEMENT, level);
+        keys(file, {scope.mutual_inductors[at].name}, scope.mutual_inductors[at].params, level);
+        break;
+    case RecordKind::OtherElement: other(scope.other_elements[at], file, level); break;
+    default: break;
+    }
+}
 
 void Names::node(std::uint32_t file, Span node, std::uint32_t level) {
     if (node.is_set()) site(file, node, SPICE_SITE_NODE, level);
@@ -407,9 +483,10 @@ void Names::other(const OtherElement& element, std::uint32_t file, std::uint32_t
 
 } // namespace
 
-void read_names(const Deck& deck, Document& document) {
+void read_names(const Deck& deck, const std::vector<const Netlist*>& netlists,
+                Document& document) {
     Names names(deck, document);
-    names.read();
+    names.read(netlists);
 }
 
 } // namespace spice::editor

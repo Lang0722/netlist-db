@@ -86,6 +86,24 @@ void ParamScope::keep_shared(const void* id) { data_->session->shared[id] = data
 
 bool ParamScope::defines(std::string_view name) const { return data_->binds(ascii_lower(name)); }
 
+bool ParamScope::origin_of(std::string_view name, bool function, Origin& origin) const {
+    std::string key = ascii_lower(name);
+    if (function) {
+        const ScopeData* holder = nullptr;
+        std::size_t above = 0;
+        const Function* found = find_function(*data_, key, holder, above);
+        if (found == nullptr) return false;
+        origin = found->body.origin;
+        return true;
+    }
+    const ScopeData* level = find_param(*data_, key).level;
+    if (level == nullptr) return false;
+    const auto* found = find_in(level->statements.params, key);
+    if (found == nullptr) found = find_in(level->passed, key);
+    origin = found->second.origin;
+    return true;
+}
+
 // ----------------------------------------------------------------- values
 
 EvalResult ParamScope::get(std::string_view name, Trace* trace) const {

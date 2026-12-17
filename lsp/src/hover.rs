@@ -1,12 +1,11 @@
 //! What the editor shows over a name: the statement that defines it, and
 //! for a pin of an `X` line the port that it connects.
 use crate::{
-    deck::Deck,
+    deck::{Deck, Place},
     evaluate::{ElementValue, How, PathValue, Scoped, engineering, shown},
-    index::DefKind,
-    resolve::{Asked, Found},
 };
 use netlist_query::{ElementParams, Resolved};
+use serde_json::Value;
 use std::path::Path;
 
 /// The most parameters of an element that a hover lists
@@ -70,35 +69,38 @@ fn statement_at(text: &str, offset: usize) -> String {
 }
 
 /// The Markdown text of the hover for `asked`, which `deck` defines at
-/// `found`.
-pub fn hover(deck: &Deck, asked: &Asked, found: &Found) -> String {
-    let file = &deck.files[found.file];
-    let statement = statement_at(&file.text, found.span.start);
+/// `found` (of the answer of `netlist_query::language::definition`).
+pub fn hover(deck: &Deck, asked: &Value, found: &Value) -> String {
+    let number = |key: &str| found[key].as_u64().unwrap_or_default() as usize;
+    let (file, start, end) = (number("file"), number("start"), number("end"));
+    let text = &deck.files[file];
+    let statement = statement_at(&text.text, start);
     let code = format!("```spice\n{statement}\n```");
     let place = format!(
         "{}:{}",
-        file.path.file_name().unwrap_or_default().to_string_lossy(),
-        deck.position(crate::deck::Place {
-            file: found.file,
-            offset: found.span.start
+        text.path.file_name().unwrap_or_default().to_string_lossy(),
+        deck.position(Place {
+            file,
+            offset: start
         })
         .line
             + 1
     );
-    let what = match (asked, found.def.map(|def| deck.index.defs[def].kind)) {
-        (Asked::Include(_), _) => return format!("included file `{}`", file.path.display()),
-        (Asked::Pin { callee, at, .. }, _) => format!(
-            "pin {} of `{callee}`: port `{}`",
-            at + 1,
-            deck.text(found.file, &found.span)
+    let what = match (asked["kind"].as_str(), found["kind"].as_str()) {
+        (Some("include"), _) => return format!("included file `{}`", text.path.display()),
+        (Some("pin"), _) => format!(
+            "pin {} of `{}`: port `{}`",
+            asked["pin"].as_u64().unwrap_or_default() + 1,
+            asked["callee"].as_str().unwrap_or_default(),
+            text.text.get(start..end).unwrap_or_default()
         ),
-        (Asked::Argument { .. }, _) => "argument of the function".to_owned(),
-        (_, Some(DefKind::Subckt)) => "subckt".to_owned(),
-        (_, Some(DefKind::Model)) => "model".to_owned(),
-        (_, Some(DefKind::Param)) => "parameter".to_owned(),
-        (_, Some(DefKind::Func)) => "parameter function".to_owned(),
-        (_, Some(DefKind::Port)) => "port".to_owned(),
-        (_, None) => String::new(),
+        (Some("argument"), _) => "argument of the function".to_owned(),
+        (_, Some("subckt")) => "subckt".to_owned(),
+        (_, Some("model")) => "model".to_owned(),
+        (_, Some("param")) => "parameter".to_owned(),
+        (_, Some("function")) => "parameter function".to_owned(),
+        (_, Some("port")) => "port".to_owned(),
+        _ => String::new(),
     };
     format!("{what} ({place})\n\n{code}")
 }

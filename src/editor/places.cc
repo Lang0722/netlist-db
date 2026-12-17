@@ -30,6 +30,22 @@ string_view text_line(const File& file, std::size_t line) {
     return found;
 }
 
+// The line of the file (from 0, after `base_line`) that line `line` of the
+// text is
+std::uint32_t file_line(const File& file, std::size_t line) {
+    auto at = static_cast<std::uint32_t>(line);
+    return file.lines == nullptr ? at : file.lines->file_line(at + 1) - 1;
+}
+
+// The line of the text that line `line` of the file is (both after
+// `base_line`); none for a line that the text left out
+std::optional<std::size_t> text_line_of(const File& file, std::uint32_t line) {
+    if (file.lines == nullptr) return line;
+    std::uint32_t found = file.lines->text_line(line + 1);
+    if (found == 0) return std::nullopt;
+    return found - 1;
+}
+
 } // namespace
 
 std::vector<std::size_t> line_starts(string_view text) {
@@ -52,17 +68,19 @@ TextPlace place_of(const File& file, std::size_t offset) {
         // (past the joined line, the byte is on a line of its own)
         if (offset <= end || text.substr(end, offset - end).find('\n') == string_view::npos) {
             std::size_t within = std::min(offset - piece.joined, piece.len);
-            return {file.base_line + piece.line, piece.column + within};
+            return {file.base_line + file_line(file, piece.line), piece.column + within};
         }
     }
     auto after = std::upper_bound(file.line_starts.begin(), file.line_starts.end(), offset);
     std::size_t line = static_cast<std::size_t>(after - file.line_starts.begin()) - 1;
-    return {file.base_line + static_cast<std::uint32_t>(line), offset - file.line_starts[line]};
+    return {file.base_line + file_line(file, line), offset - file.line_starts[line]};
 }
 
 std::optional<std::size_t> offset_of(const File& file, TextPlace place) {
     if (place.line < file.base_line || place.line >= end_line(file)) return std::nullopt;
-    std::uint32_t line = place.line - file.base_line;
+    std::optional<std::size_t> in_text = text_line_of(file, place.line - file.base_line);
+    if (!in_text) return std::nullopt;
+    auto line = static_cast<std::uint32_t>(*in_text);
     if (const Piece* piece = piece_on_line(file, line)) {
         std::size_t within = place.column > piece->column ? place.column - piece->column : 0;
         return piece->joined + std::min(within, piece->len);
@@ -72,14 +90,16 @@ std::optional<std::size_t> offset_of(const File& file, TextPlace place) {
 }
 
 std::uint32_t end_line(const File& file) {
-    return file.base_line + static_cast<std::uint32_t>(file.line_starts.size());
+    return file.base_line + file_line(file, file.line_starts.size() - 1) + 1;
 }
 
 std::optional<string_view> written_line(const File& file, std::uint32_t line) {
     if (line < file.base_line || line >= end_line(file)) return std::nullopt;
-    line -= file.base_line;
-    if (const Piece* piece = piece_on_line(file, line)) return string_view(piece->written);
-    return text_line(file, line);
+    std::optional<std::size_t> in_text = text_line_of(file, line - file.base_line);
+    if (!in_text) return std::nullopt;
+    auto at = static_cast<std::uint32_t>(*in_text);
+    if (const Piece* piece = piece_on_line(file, at)) return string_view(piece->written);
+    return text_line(file, at);
 }
 
 } // namespace spice::editor

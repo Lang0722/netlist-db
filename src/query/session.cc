@@ -34,7 +34,8 @@ const Diagnostic* top_io_error(const Deck& deck) {
 }
 
 // `kept`: a copy of each text that `options.texts` gave
-bool parse(const LoadOptions& options, dspf::IncludedReads& reads, Deck& deck,
+bool parse(const LoadOptions& options, const std::vector<string>& sections,
+           dspf::IncludedReads& reads, Deck& deck,
            std::unordered_map<string, SuppliedText>& kept, LoadError& error) {
     const string shown = "\"" + options.path + "\"";
     std::error_code not_found; // the parser reports a missing file
@@ -54,7 +55,9 @@ bool parse(const LoadOptions& options, dspf::IncludedReads& reads, Deck& deck,
         kept.emplace(path, supplied);
         return true;
     };
-    deck = parse_deck({options.path}, parse);
+    std::vector<TopFile> tops = {{options.path, ""}};
+    for (const string& section : sections) tops.push_back({options.path, section});
+    deck = parse_deck(tops, parse);
     if (const Diagnostic* failed = top_io_error(deck)) {
         return io_error(error, "cannot read " + shown + ": " + failed->message);
     }
@@ -89,14 +92,32 @@ bool find_root(const Netlist& netlist, const LoadOptions& options, const SubcktD
 } // namespace
 
 std::unique_ptr<Session> Session::load(const LoadOptions& options, LoadError& error) {
+    std::shared_ptr<Parsed> parsed = parse(options, {}, error);
+    if (parsed == nullptr) return nullptr;
+    return of_parse(std::move(parsed), options, error);
+}
+
+std::shared_ptr<Parsed> Session::parse(const LoadOptions& options,
+                                       const std::vector<std::string>& sections,
+                                       LoadError& error) {
+    auto parsed = std::make_shared<Parsed>();
+    dspf::IncludedReads reads;
+    if (!spice::query::parse(options, sections, reads, parsed->deck, parsed->supplied, error)) {
+        return nullptr;
+    }
+    parsed->netlist = build_netlist(parsed->deck, 0);
+    parsed->dspf_reads = reads.take();
+    return parsed;
+}
+
+std::unique_ptr<Session> Session::of_parse(std::shared_ptr<const Parsed> parsed,
+                                           const LoadOptions& options, LoadError& error) {
     std::unique_ptr<Session> session(new Session);
     session->options_ = options;
-    dspf::IncludedReads reads;
-    if (!parse(options, reads, session->deck_, session->supplied_, error)) return nullptr;
     // The caller's supply is not asked after the load
     session->options_.texts = nullptr;
-    session->netlist_ = build_netlist(session->deck_);
-    const Netlist& netlist = session->netlist_;
+    session->parsed_ = std::move(parsed);
+    const Netlist& netlist = session->netlist();
     if (options.has_top) {
         if (!find_root(netlist, options, session->root_, error)) return nullptr;
         session->root_kind_ = RootKind::Subckt;
@@ -107,23 +128,23 @@ std::unique_ptr<Session> Session::load(const LoadOptions& options, LoadError& er
     session->order_ = std::make_unique<InstanceOrder>(netlist, session->top_->scope.parhier());
     if (session->order_->any()) session->top_->scope.set_creation_order(session->order_.get());
 
-    std::vector<std::pair<string, dspf::IncludedRead>> supplied = reads.take();
-    for (const auto& file : session->deck_.files) {
-        for (const auto& read : supplied) {
+    const std::vector<std::pair<string, dspf::IncludedRead>>& reads = session->parsed_->dspf_reads;
+    for (const auto& file : session->deck().files) {
+        for (const auto& read : reads) {
             if (file->section.empty() && file->path == read.first) {
                 session->dspf_lines_.emplace(file.get(), read.second.lines);
             }
         }
     }
     session->dspf_ = std::make_unique<dspf::DspfFiles>(netlist, *session->top_, session->root_,
-                                                       std::move(supplied));
+                                                       reads);
     return session;
 }
 
 Session::~Session() = default;
 
 const HierFacts& Session::facts() const {
-    std::call_once(facts_once_, [&] { facts_ = hierarchy_facts(netlist_, root_); });
+    std::call_once(facts_once_, [&] { facts_ = hierarchy_facts(netlist(), root_); });
     return facts_;
 }
 
@@ -150,8 +171,8 @@ const old::Database* Session::old_database(LoadError& error) const {
         asked.lib_overrides = options_.lib_overrides;
         asked.title_line = options_.title_line;
         asked.texts = [this](const string& path, SuppliedText& supplied) {
-            auto kept = supplied_.find(path);
-            if (kept == supplied_.end()) return false;
+            auto kept = parsed_->supplied.find(path);
+            if (kept == parsed_->supplied.end()) return false;
             supplied = kept->second;
             return true;
         };

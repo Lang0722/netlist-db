@@ -60,6 +60,16 @@ struct Diag {
     Loc loc;
 };
 
+// A parse that sessions share: the deck, the Netlist of its top file, and
+// what the parser was given
+struct Parsed {
+    Deck deck;
+    Netlist netlist;
+    std::vector<std::pair<std::string, dspf::IncludedRead>> dspf_reads;
+    // The texts that `LoadOptions::texts` gave, for the old database
+    std::unordered_map<std::string, SuppliedText> supplied;
+};
+
 // What the root of the instance paths is
 enum class RootKind {
     TopLevel, // the top level has element lines
@@ -72,11 +82,19 @@ class Session {
     // Null with `error` when the top file cannot be read, or `top` names no
     // definition. Every other problem is a diagnostic.
     static std::unique_ptr<Session> load(const LoadOptions& options, LoadError& error);
+    // The parse of `load`, with the `.lib` sections `sections` of the top file
+    // read as top files after it (their statements are not in the Netlist).
+    static std::shared_ptr<Parsed> parse(const LoadOptions& options,
+                                         const std::vector<std::string>& sections,
+                                         LoadError& error);
+    // A session on a parse of `options.path`, rooted as `options` says
+    static std::unique_ptr<Session> of_parse(std::shared_ptr<const Parsed> parsed,
+                                             const LoadOptions& options, LoadError& error);
     ~Session();
 
     const LoadOptions& options() const { return options_; }
-    const Deck& deck() const { return deck_; }
-    const Netlist& netlist() const { return netlist_; }
+    const Deck& deck() const { return parsed_->deck; }
+    const Netlist& netlist() const { return parsed_->netlist; }
     const TopLevel& top() const { return *top_; }
     RootKind root_kind() const { return root_kind_; }
     // Null: the top level
@@ -108,8 +126,7 @@ class Session {
     Session() = default;
 
     LoadOptions options_;
-    Deck deck_;
-    Netlist netlist_;
+    std::shared_ptr<const Parsed> parsed_;
     // The creation order of the instances, as the hierarchy walk gives it to
     // the scopes below the top level (before `top_`, which uses it)
     std::unique_ptr<InstanceOrder> order_;
@@ -118,8 +135,6 @@ class Session {
     const SubcktDef* root_ = nullptr;
     std::unique_ptr<dspf::DspfFiles> dspf_;
     mutable std::mutex dspf_lock_;
-    // The texts that `LoadOptions::texts` gave, for the old database
-    std::unordered_map<std::string, SuppliedText> supplied_;
     // The files the parser read without their parasitic lines
     std::unordered_map<const SourceFile*, LineMap> dspf_lines_;
 

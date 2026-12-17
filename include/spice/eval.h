@@ -269,6 +269,11 @@ class ParamScope {
 
     // Whether this level (not one above) defines `name`
     bool defines(std::string_view name) const;
+    // Where the definition that a read of `name` here finds is written (of
+    // a `.param` function with `function`); for a value that an instance
+    // line passes, the declaration of its level when it has one. False when
+    // no level defines it.
+    bool origin_of(std::string_view name, bool function, Origin& origin) const;
 
     // --- values
 

@@ -1,37 +1,38 @@
 //! The values of a deck: what a parameter or an element evaluates to at a
 //! place of the text. The values are those of `netlist-query`, which
 //! follows HSPICE (`.option parhier`, the values that `X` lines pass, the
-//! `.lib` sections that the deck loads); this module finds the scopes to
-//! ask it about: the top level, the instances of the subckt that holds
-//! the place, or that subckt as the top cell when nothing instantiates it.
-use crate::deck::{Buffers, Deck, Place, supply};
-use netlist_query::{ElementParams, LoadOptions, Netlist, Page, Resolved};
+//! `.lib` sections that the deck loads); the engine gives the scopes to
+//! ask it about (`netlist_query::language::scopes`): the top level, the
+//! instances of the subckt that holds the place, or that subckt as the top
+//! cell when nothing instantiates it.
+use crate::deck::{Deck, Place};
+use netlist_query::{ElementParams, Netlist, Resolved, language};
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// The most instance paths of a subckt that an answer gives values for
-pub const MAX_PATHS: usize = 3;
-
-/// The name that `netlist-query` gives the top level as the holder of an
-/// `X` line
-const TOP_LEVEL: &str = "(top level)";
-
-/// The most subckts that [`instance_paths`] looks into for the `X` lines
-/// that call them: a deck of many levels with many callers at each one
-/// must not hold up an answer.
-const MAX_SEARCH: usize = 256;
-
 /// One evaluation of a deck: the document that is its top file, and the
-/// subckt that is taken as its top cell (`None`: the deck as written).
+/// subckt that is taken as its top cell (`None`: the deck as written),
+/// rooted over the parse of the deck.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct EvalKey {
     pub root: PathBuf,
-    pub top: Option<String>,
+    pub top_cell: Option<String>,
+}
+
+impl EvalKey {
+    /// The evaluation of the deck `root` as written
+    pub fn of_deck(root: &Path) -> EvalKey {
+        EvalKey {
+            root: root.to_path_buf(),
+            top_cell: None,
+        }
+    }
 }
 
 /// An evaluation as its holder has it
 pub enum Evaluated<'a> {
     Ready(&'a Netlist),
-    /// The deck could not be loaded: why
+    /// The deck could not be evaluated: why
     Failed(&'a str),
     /// It is not computed yet
     Pending,
@@ -40,15 +41,8 @@ pub enum Evaluated<'a> {
 /// The evaluations that are computed, by key
 pub trait Evaluations {
     fn evaluated(&self, key: &EvalKey) -> Evaluated<'_>;
-}
-
-/// Loads the evaluation `key`, where `buffers` stand for their files.
-pub fn load(key: &EvalKey, buffers: &Buffers) -> Result<Netlist, String> {
-    let options = LoadOptions {
-        top: key.top.clone(),
-        ..LoadOptions::new(key.root.clone())
-    };
-    Netlist::load_with_texts(&options, supply(buffers)).map_err(|e| e.to_string())
+    /// Whether an answer waits for evaluations that are not computed
+    fn waits(&self) -> bool;
 }
 
 /// How the scopes of a place were found
@@ -78,26 +72,11 @@ pub struct Scoped<'a> {
 pub enum Blocked {
     /// This evaluation is needed, and is not computed yet.
     Wait(EvalKey),
-    /// The deck could not be loaded: why.
+    /// The deck could not be evaluated: why.
     Failed(String),
     /// The place is in a subckt that no deck instantiates, and the caller
     /// did not ask for it as the top cell.
     NoInstance,
-}
-
-/// The subckt whose body holds `level` of `deck`, as `netlist-query` names
-/// it (`outer>cell` for a nested one); `None` for the level of a file.
-fn subckt_name(deck: &Deck, level: usize) -> Option<String> {
-    let names: Vec<&str> = deck
-        .index
-        .owners(level)
-        .into_iter()
-        .map(|def| {
-            let d = &deck.index.defs[def];
-            deck.text(d.file, &d.name)
-        })
-        .collect();
-    (!names.is_empty()).then(|| names.join(">"))
 }
 
 /// The scopes of a place. `candidates` are the decks that hold its
@@ -120,13 +99,7 @@ pub fn scope_at<'a>(
     let mut unused = None;
     let mut failed = None;
     for (deck, place) in candidates {
-        let Some(level) = deck.index.level_at(place.file, place.offset) else {
-            continue;
-        };
-        let net = match ready(EvalKey {
-            root: deck.root.clone(),
-            top: None,
-        }) {
+        let net = match ready(EvalKey::of_deck(&deck.root)) {
             Ok(net) => net,
             Err(Blocked::Failed(why)) => {
                 failed = Some(why);
@@ -134,25 +107,34 @@ pub fn scope_at<'a>(
             }
             Err(blocked) => return Err(blocked),
         };
-        let Some(subckt) = subckt_name(deck, level) else {
-            return Ok(Scoped {
-                net,
-                root: &deck.root,
-                how: How::TopLevel,
-                paths: vec![String::new()],
-            });
-        };
-        let mut paths = instance_paths(net, &subckt, MAX_PATHS + 1);
-        if paths.is_empty() {
-            unused = Some((*deck, subckt));
+        let scopes = language::scopes(&deck.language_place(*place), evaluations.waits());
+        if scopes.get("waits").is_some() {
+            return Err(Blocked::Wait(EvalKey::of_deck(&deck.root)));
+        }
+        if scopes["level"].is_null() {
             continue;
         }
-        let more = paths.len() > MAX_PATHS;
-        paths.truncate(MAX_PATHS);
+        let paths: Vec<String> = scopes["paths"]
+            .as_array()
+            .map(|paths| paths.iter().filter_map(Value::as_str).map(str::to_owned))
+            .into_iter()
+            .flatten()
+            .collect();
+        let how = match scopes["how"].as_str() {
+            Some("top") => How::TopLevel,
+            Some("instances") => How::Instances {
+                more: scopes["more"] == true,
+            },
+            _ => {
+                let subckt = scopes["subckt"].as_str().unwrap_or_default().to_owned();
+                unused = Some((*deck, subckt));
+                continue;
+            }
+        };
         return Ok(Scoped {
             net,
             root: &deck.root,
-            how: How::Instances { more },
+            how,
             paths,
         });
     }
@@ -161,7 +143,7 @@ pub fn scope_at<'a>(
         Some((deck, subckt)) => {
             let net = ready(EvalKey {
                 root: deck.root.clone(),
-                top: Some(subckt.clone()),
+                top_cell: Some(subckt.clone()),
             })?;
             Ok(Scoped {
                 net,
@@ -173,74 +155,6 @@ pub fn scope_at<'a>(
         None => Err(Blocked::Failed(failed.unwrap_or_else(|| {
             "the place is in no level of the deck".to_owned()
         }))),
-    }
-}
-
-/// The first `max` instance paths (lowercase) of the subckt `subckt` of
-/// `net`, through the `X` lines that the root reaches. A subckt is not
-/// followed through itself (subckts that call each other have no paths
-/// that way), and the search ends after `MAX_SEARCH` subckts.
-pub fn instance_paths(net: &Netlist, subckt: &str, max: usize) -> Vec<String> {
-    let mut search = PathSearch {
-        net,
-        max,
-        left: MAX_SEARCH,
-        open: Vec::new(),
-    };
-    search.paths_of(subckt)
-}
-
-/// The state of [`instance_paths`]
-struct PathSearch<'a> {
-    net: &'a Netlist,
-    /// The most paths to give
-    max: usize,
-    /// The subckts that can still be looked into
-    left: usize,
-    /// The subckts whose paths are being found, innermost last
-    open: Vec<String>,
-}
-
-impl PathSearch<'_> {
-    /// At most `self.max` paths of `subckt`
-    fn paths_of(&mut self, subckt: &str) -> Vec<String> {
-        let name = subckt.to_lowercase();
-        if self.left == 0 || self.open.contains(&name) {
-            return Vec::new();
-        }
-        self.left -= 1;
-        let page = Page {
-            limit: self.max.max(8),
-            cursor: None,
-        };
-        let Ok(lines) = self.net.instances_of(subckt, &page) else {
-            return Vec::new();
-        };
-        self.open.push(name);
-        let mut paths = Vec::new();
-        for line in lines.items {
-            if paths.len() >= self.max {
-                break;
-            }
-            // (0 copies: a line in a definition that the root does not reach)
-            if line.copies == Some(0) {
-                continue;
-            }
-            let instance = line.instance.to_lowercase();
-            if line.parent == TOP_LEVEL {
-                paths.push(instance);
-                continue;
-            }
-            let parents = self.paths_of(&line.parent);
-            paths.extend(
-                parents
-                    .into_iter()
-                    .map(|parent| format!("{parent}.{instance}")),
-            );
-        }
-        self.open.pop();
-        paths.truncate(self.max);
-        paths
     }
 }
 

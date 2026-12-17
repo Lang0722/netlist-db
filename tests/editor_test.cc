@@ -24,14 +24,9 @@ struct Loaded {
     spice_document* document = nullptr;
     const spice_document_view* tables = nullptr;
 
-    explicit Loaded(const string& path, const std::vector<string>& sections = {},
-                    spice_supply supply = nullptr, void* context = nullptr) {
-        std::vector<spice_str> names;
-        for (const string& section : sections) names.push_back(arg(section));
+    explicit Loaded(const string& path, spice_supply supply = nullptr, void* context = nullptr) {
         spice_document_options options{};
         options.path = arg(path);
-        options.sections = names.data();
-        options.section_count = names.size();
         options.supply = supply;
         options.supply_context = context;
         document = spice_document_load(&options);
@@ -405,12 +400,12 @@ TEST(EditorDocument, SectionsOfALibrary) {
                               ".lib core\n"
                               ".model nch nmos level=54\n"
                               ".endl core\n");
-    const Loaded loaded(files.file("models.lib"), {"tt", "core", "none"});
+    const Loaded loaded(files.file("models.lib"));
     const spice_document_view& tables = *loaded.tables;
 
-    // the whole file, then each section with what it includes; a section
-    // that is asked for twice is one file
-    ASSERT_EQ(tables.file_count, 4u);
+    // the whole file, then each section that it defines with what it
+    // includes; a section that is read twice is one file
+    ASSERT_EQ(tables.file_count, 3u);
     EXPECT_EQ(loaded.file(0).section.text, nullptr);
     EXPECT_FALSE(loaded.file(0).has_title);
     // (the text of a section starts at the end of its `.lib` line)
@@ -439,18 +434,13 @@ TEST(EditorDocument, SectionsOfALibrary) {
     EXPECT_EQ(view(symbols[3].name), "nch");
     EXPECT_EQ(symbols[3].file, 2u);
     EXPECT_EQ(symbols[3].parent, 2u);
-
-    // a section that the file does not have is a fault of its (empty) file
-    EXPECT_EQ(view(loaded.file(3).section), "none");
-    EXPECT_EQ(loaded.file(3).text.size, 0u);
-    ASSERT_EQ(tables.fault_count, 1u);
-    EXPECT_EQ(tables.faults[0].file, 3u);
+    EXPECT_EQ(tables.fault_count, 0u);
 }
 
 TEST(EditorDocument, TextOfAnEditorInPlaceOfAFile) {
     const TempFolder files;
     string edited = "* edited\n.include 'sub.sp'\nx9 a b leaf\n";
-    const Loaded loaded(write_deck(files), {}, supply_main, &edited);
+    const Loaded loaded(write_deck(files), supply_main, &edited);
 
     ASSERT_EQ(loaded.tables->file_count, 2u);
     EXPECT_EQ(view(loaded.file(0).text), edited);

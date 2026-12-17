@@ -23,6 +23,16 @@ Definitions are found through `.include` and `.lib` lines, also in files
 that are not open. A file opened for itself (a cell library, a model file)
 finds the names that it does not define in the other decks that are open.
 
+A name is defined where HSPICE finds it: a word in a subckt is read in the
+instance paths that reach it (the first three), and the definition is the
+one that wins in each, by `.option parhier`, the values that `X` lines
+pass and the nested definitions an `X` line sees; a subckt that nothing
+instantiates is read where it is written. A word in an `.if` branch that
+is not taken is read as if it were. A node of an `X` line names a port
+only when the line has as many nodes as the subckt has ports; a MOSFET
+names the cards of the bins of its model. The uses of a name are the
+words whose definition it is.
+
 ## Install
 
 The extension needs VS Code 1.74 or later. (It uses version 8 of the
@@ -258,16 +268,12 @@ a value less certain (a temperature coefficient at another temperature,
 an `.alter` block, a form that HSPICE was not probed for) follows it as a
 caveat, and a name with no value says why.
 
-The values are computed in the background, on a second read of the deck:
-the editor stays usable while a large deck is evaluated, and a hover that
+The values are computed in the background, on the parse of the deck: the
+editor stays usable while a large deck is evaluated, and a hover that
 waits more than 5 s is answered without values.
 
 ## What it does not do yet
 
-- Go to definition finds a name where the text defines it: in its subckt,
-  then in the levels around it. The values follow HSPICE's rules; the
-  jump follows the text, and the hover names the definition that HSPICE
-  uses when it is another one.
 - A generic "Syntax error" marks the place where the grammar stopped,
   which is usually, not always, the wrong word. An error about something
   missing (no value, too few nodes) marks its line.
@@ -278,8 +284,8 @@ waits more than 5 s is answered without values.
   disk: save the file to see a change inside a section. A file that is
   changed outside the editor is read again when a document of its deck
   changes or is saved.
+- A `.prot` region is not read: its names have no definitions and its
+  words name nothing.
 - An environment variable in an include path (`.lib '$PDK/models.lib' tt`)
   is not replaced, and `~` is not the home folder. HSPICE reads such a
   path as written too (decks in `scripts/hspice_kit/path_forms/`).
-- A very large deck is held twice (the parse for the outline, the model
-  for the values).
