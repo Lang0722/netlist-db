@@ -42,6 +42,8 @@ Diagnostic stray_ends(std::string_view keyword);
 Diagnostic missing_ends(std::string_view keyword, std::string_view subckt);
 Diagnostic trailing_text();
 Diagnostic alter_in_subckt();
+// An `.alter` line in a file that an `.include` reads into a `.subckt` body
+Diagnostic alter_in_included_subckt();
 Diagnostic missing_unprot();
 Diagnostic nesting_too_deep(std::string_view keyword, std::string_view subckt, std::size_t limit);
 Diagnostic plus_after_title();

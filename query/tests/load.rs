@@ -49,7 +49,7 @@ fn diagnostic_has_file_and_line() {
         "file_and_line",
         &[
             ("main.sp", "* title\nR1 a b 1k\n.inc 'sub.sp'\nR3 c d 3k\n"),
-            ("sub.sp", "R2 a b 2k\nM1 d g s b x y z w nch W=1u\n"),
+            ("sub.sp", "R2 a b 2k\nM1 d g s b nch W=\n"),
         ],
     );
     let net = load(main);
@@ -82,8 +82,12 @@ fn every_error_message_is_plain_english() {
             assert!(!d.message.contains(bad), "{d:?}");
         }
     }
-    let unknown = of_code(&diags, "unknown_command");
-    assert_eq!(unknown.len(), 1, "{diags:#?}");
+    // HSPICE P-2019.06 ignores an unknown command with a warning (golden
+    // `step_param`)
+    let all = all_diags(&net);
+    let unknown = of_code(&all, "unknown_command");
+    assert_eq!(unknown.len(), 1, "{all:#?}");
+    assert_eq!(unknown[0].level, Level::Warning);
     assert!(
         unknown[0].message.contains(".foo"),
         "{}",
@@ -106,8 +110,9 @@ fn duplicate_subckt_diagnosed() {
         )],
     );
     let net = load(main);
-    // both `inv`, `cell`, `outer` and `outer>cell`
-    assert_eq!(net.summary().definitions, 5);
+    // `inv` (the later definition replaces the first), `cell`, `outer` and
+    // `outer>cell`
+    assert_eq!(net.summary().definitions, 4);
     let diags = all_diags(&net);
     let dups = of_code(&diags, "duplicate_subckt");
     // the nested `cell` is not a duplicate of the top-level `cell`
@@ -178,8 +183,9 @@ fn parhier_in_alter_block_is_not_the_first_run() {
 #[test]
 fn paging_limits() {
     let mut text = String::from("* paging\n");
+    // 75 resistor lines with no value: an error each
     for n in 0..75 {
-        text.push_str(&format!(".bad{n} 1\n"));
+        text.push_str(&format!("r{n} a b\n"));
     }
     let net = load(write_deck("paging", &[("main.sp", &text)]));
     let first = net
@@ -200,7 +206,7 @@ fn paging_limits() {
     assert_eq!(second.total, 75);
     assert_eq!(second.items.len(), 25);
     assert_eq!(second.next_cursor, None);
-    assert!(second.items[0].message.contains(".bad50"));
+    assert!(second.items[0].message.contains("`r50 a b`"));
     // a page holds as many items as it is asked for
     let whole = net
         .diagnostics(
@@ -427,7 +433,8 @@ fn code_file_line(diags: &[Diagnostic]) -> Vec<(&'static str, String, u32)> {
 
 #[test]
 fn interner_single_copy() {
-    // answers show the first spelling: here the `X` line's `INV`
+    // answers show the name as the definition writes it: here the later
+    // definition, which replaces the first
     let main = write_deck(
         "spelling",
         &[(
@@ -440,11 +447,11 @@ fn interner_single_copy() {
         ..LoadOptions::new(main.to_path_buf())
     })
     .unwrap();
-    assert_eq!(net.summary().root, "subckt:INV");
+    assert_eq!(net.summary().root, "subckt:inv");
     let diags = diags_of_level(&net, Level::Error);
     let dup = of_code(&diags, "duplicate_subckt");
     assert_eq!(dup.len(), 1, "{diags:#?}");
-    assert!(dup[0].message.contains("`INV`"), "{}", dup[0].message);
+    assert!(dup[0].message.contains("`inv`"), "{}", dup[0].message);
 }
 
 #[test]
@@ -470,7 +477,13 @@ fn alter_in_included_subckt() {
     let loc = errs[0].loc.as_ref().unwrap();
     assert!(loc.file.ends_with("alt.sp"), "{loc:?}");
     assert_eq!(loc.line, 2);
-    assert!(errs[0].message.contains("holder"), "{}", errs[0].message);
+    assert!(
+        errs[0]
+            .message
+            .contains("the lines after it in the file are not read"),
+        "{}",
+        errs[0].message
+    );
 }
 
 #[test]
@@ -478,9 +491,9 @@ fn include_cycle_guard() {
     // a -> b -> c -> a, and the top file includes `a` and `c`. The parser
     // reads each file once, so it gave a cycle error at an include line
     // that depended on the order in which the files were read (and so did
-    // the elements). Now lowering finds the cycles in document order: every
-    // load gives the same diagnostics and elements. One code, with the
-    // include line.
+    // the elements). Now the netlist reads each include in place, in
+    // document order: every load gives the same diagnostics and elements.
+    // One code, with the include line.
     let main = write_deck(
         "include_cycle",
         &[
@@ -512,16 +525,28 @@ fn include_cycle_guard() {
     }
     let (diags, ..) = &first;
     let cycles: Vec<&String> = diags.iter().filter(|d| d.contains("_cycle")).collect();
-    // main -> a -> b -> c: the include of `a` in c.sp closes the cycle. A
-    // later read of a file reports nothing again.
-    assert_eq!(cycles.len(), 1, "{diags:#?}");
+    // main -> a -> b -> c: the include of `a` in c.sp closes the cycle.
+    // Then main includes `c` again (HSPICE reads a file at each include of
+    // it): c -> a -> b, and the include of `c` in b.sp closes a cycle
+    assert_eq!(cycles.len(), 2, "{diags:#?}");
+    // in reading order: b.sp before c.sp
     assert!(
         cycles[0].starts_with(
-            r#"Error include_cycle /c.sp:1 circular include: "/a.sp" -> "/b.sp" -> "/c.sp" -> "/a.sp". The include of "/a.sp" in "/c.sp" was skipped"#
+            "Error include_cycle /b.sp:1 Circular definition: /c.sp -> /a.sp -> /b.sp -> /c.sp"
         ),
         "{}",
         cycles[0]
     );
+    assert!(
+        cycles[1].starts_with(
+            "Error include_cycle /c.sp:1 Circular definition: /a.sp -> /b.sp -> /c.sp -> /a.sp"
+        ),
+        "{}",
+        cycles[1]
+    );
+    // so the lines of each file are read twice
+    let twice = diags.iter().filter(|d| d.contains("is read twice")).count();
+    assert_eq!(twice, 3, "{diags:#?}");
     assert!(diags.iter().all(|d| !d.contains("circular_include")));
 }
 

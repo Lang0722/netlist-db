@@ -8,21 +8,22 @@
 #include <string_view>
 #include <vector>
 
-#include "query/defs.h"
-#include "query/dspf/fit.h"
-#include "query/load.h"
-#include "query/netkey.h"
-#include "query/paths/below.h"
-#include "query/paths/flat.h"
-#include "query/paths/caveats.h"
-#include "query/paths/elem_names.h"
-#include "query/paths/walk.h"
-#include "query/show.h"
+#include "query/old/defs.h"
+#include "query/old/dspf/fit.h"
+#include "query/old/load.h"
+#include "query/old/netkey.h"
+#include "query/old/paths/below.h"
+#include "query/old/paths/flat.h"
+#include "query/old/paths/caveats.h"
+#include "query/old/paths/elem_names.h"
+#include "query/old/paths/walk.h"
+#include "query/old/show.h"
 #include "temp_folder.h"
 
 namespace {
 
 using namespace spice::query;
+using namespace spice::query::old;
 using std::string;
 
 Database load_file(const string& path) {

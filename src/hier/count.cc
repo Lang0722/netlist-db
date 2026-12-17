@@ -79,6 +79,7 @@ void CountReader::problem(const ElementLine*, string_view, const SelectError&, C
 
 CountWalk::CountWalk(const Netlist& netlist, CountReader& reader)
     : HierarchyWalk(netlist), reader_(reader), memo_(reentrant_subckts(netlist.top)),
+      lists_(called_names(netlist)),
       reads_(netlist.top, top().scope.parhier(), selector(), lists_) {}
 
 CountWalk::~CountWalk() = default;

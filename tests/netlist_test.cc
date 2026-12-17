@@ -116,6 +116,20 @@ TEST(Netlist, AlterInAnIncludedFileStartsARun) {
     EXPECT_EQ(element_names(n.alters[0]), (Names{"R3", "R4"}));
 }
 
+// The lines after it in the file are not read, with an error at the line
+TEST(Netlist, AlterInAFileReadIntoASubcktBody) {
+    auto b = build(".subckt holder a b\n.inc 'alt.sp'\nr9 a b 9\n.ends\n",
+                   {{"alt.sp", "r1 a b 1\n.alter\nr2 a b 2\n"}});
+    const Netlist& n = b->netlist;
+    EXPECT_TRUE(n.alters.empty());
+    ASSERT_EQ(n.top.subckts.size(), 1u);
+    EXPECT_EQ(element_names(n.top.subckts[0].body), (Names{"r1", "r9"}));
+    ASSERT_EQ(n.diagnostics.size(), 1u);
+    EXPECT_EQ(n.diagnostics[0].diagnostic.kind, DiagnosticKind::AlterInSubckt);
+    EXPECT_EQ(n.diagnostics[0].diagnostic.pos.line, 2u);
+    EXPECT_TRUE(n.has_errors);
+}
+
 TEST(Netlist, ConnectStatementsInOrderWithTheirBranches) {
     auto b = build(".connect a b\n"
                    ".if (1)\n.connect c d\n.else\n.connect e f\n.endif\n"

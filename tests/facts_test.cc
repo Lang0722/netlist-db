@@ -288,6 +288,28 @@ TEST(HierFacts, Overflow) {
               (std::set<std::string>{"l64:" + std::to_string(Count{1} << 63)}));
 }
 
+// A nested subckt that no X line calls changes no lookup: 60 levels of two
+// definitions, each with a nested `help`, count as fast as with none.
+TEST(HierFacts, UncalledNestedDefinitionsAddNoLists) {
+    std::string text;
+    const int levels = 60;
+    for (int k = 0; k < levels; ++k) {
+        const std::string next = std::to_string(k + 1);
+        for (const char* x : {"a", "b"}) {
+            text += ".subckt " + std::string(x) + std::to_string(k) +
+                    " p\n.subckt help p\n.ends\nxa p a" + next + "\nxb p b" + next + "\n.ends\n";
+        }
+    }
+    const std::string last = std::to_string(levels);
+    text += ".subckt a" + last + " p\nr1 p 0 1\n.ends\n.subckt b" + last + " p\nr1 p 0 1\n.ends\n";
+    text += "x0 1 a0\n";
+    auto built = build(text);
+    HierFacts facts = hierarchy_facts(built->netlist, nullptr);
+    EXPECT_EQ(copies(facts)["a" + last], Count{1} << (levels - 1));
+    EXPECT_EQ(copies(facts)["a0>help"], 0u);
+    EXPECT_EQ(devices(facts, 'r'), Count{1} << levels);
+}
+
 // From a nested root: the top level is walked as a level the root does not
 // reach.
 TEST(HierFacts, FromANestedRoot) {

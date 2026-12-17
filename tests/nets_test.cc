@@ -8,12 +8,13 @@
 #include <string_view>
 #include <vector>
 
-#include "query/load.h"
-#include "query/nets/net_info.h"
-#include "query/nets/trace_net.h"
+#include "query/old/load.h"
+#include "query/old/nets/net_info.h"
+#include "query/old/nets/trace_net.h"
 #include "temp_folder.h"
 
 using namespace spice::query;
+using namespace spice::query::old;
 using std::string;
 using std::string_view;
 

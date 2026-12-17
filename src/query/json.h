@@ -10,7 +10,7 @@
 #include <string_view>
 
 #include "query/answers.h"
-#include "query/load.h"
+#include "query/session.h"
 
 namespace spice::query {
 

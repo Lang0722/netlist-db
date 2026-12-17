@@ -16,12 +16,12 @@
 #include "dspf/format/scanner.h"
 #include "dspf/format/source.h"
 #include "dspf/terminal.h"
-#include "query/dspf/diags.h"
-#include "query/dspf/fit.h"
+#include "query/old/dspf/diags.h"
+#include "query/old/dspf/fit.h"
 #include "temp_folder.h"
 
-using namespace spice::query::dspf;
-using spice::query::Diag;
+using namespace spice::query::old::dspf;
+using spice::query::old::Diag;
 using spice::NameSet;
 using spice::RecordKind;
 using std::string;

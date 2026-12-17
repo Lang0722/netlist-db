@@ -329,8 +329,11 @@ fn deep_and_wide_hierarchies_are_linear() {
     let t = std::time::Instant::now();
     let (_deck, net) = load_text("deep_wide", &text);
     let dt = t.elapsed();
-    assert_eq!(copies(&net, &format!("c{n}")), Some(n as u64 + 1));
-    assert_eq!(expanded(&net, "resistor"), 2 * n as u64 + 1);
+    // the walk goes no deeper than 256 levels of instances: the copies of
+    // the end of the chain are not known
+    assert_eq!(copies(&net, &format!("c{n}")), None);
+    assert_eq!(with_code(&net, "hierarchy_too_deep").len(), 1);
+    assert_eq!(copies(&net, "wide"), Some(1));
     let deep = format!("x0{}.r1", ".xn".repeat(n));
     assert_eq!(info(&net, &deep).def, format!("c{n}"));
     assert!(dt.as_secs() < 20, "{dt:?}");

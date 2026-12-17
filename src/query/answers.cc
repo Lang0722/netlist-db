@@ -1,8 +1,6 @@
-// The helpers of query answers: errors, pages and enum names.
+// The errors of the queries and the readers of their enum arguments.
 #include "query/answers.h"
 
-#include "query/show.h"
-#include "query/text.h"
 #include "text/chars.h"
 
 namespace spice::query {
@@ -22,9 +20,11 @@ namespace {
 
 std::string not_found_message(const QueryError& error) {
     std::string message = "no " + error.what + " named `" + error.name + "`";
-    if (!error.suggestions.empty()) {
-        message += "; did you mean " + join(error.suggestions, ", ") + "?";
+    for (const std::string& name : error.suggestions) {
+        message += &name == &error.suggestions.front() ? "; did you mean " : ", ";
+        message += name;
     }
+    if (!error.suggestions.empty()) message += "?";
     return message;
 }
 
@@ -80,8 +80,8 @@ bool read_net_view(std::string_view text, NetView& view, QueryError& error) {
     } else if (name == "physical") {
         view = NetView::Physical;
     } else {
-        return bad_argument(error, "view `" + std::string(text) +
-                                       "` is not one of `logical`, `physical`");
+        return bad_argument(error,
+                            "view `" + std::string(text) + "` is not one of `logical`, `physical`");
     }
     return true;
 }
@@ -98,21 +98,6 @@ bool read_trace_dir(std::string_view text, TraceDir& direction, QueryError& erro
         return bad_argument(error, "direction `" + std::string(text) +
                                        "` is not one of `down`, `up`, `both`");
     }
-    return true;
-}
-
-bool page_range(std::size_t total, const Page& page, PageRange& range, QueryError& error) {
-    std::size_t offset = 0;
-    // A decimal offset, with white space around it and one `+` allowed
-    if (page.has_cursor && !read_count(trim_end(trim_start(page.cursor)), offset)) {
-        return bad_argument(error, "cursor `" + page.cursor +
-                                       "` is not a decimal offset: pass the `next_cursor` of "
-                                       "the previous page");
-    }
-    std::size_t left = offset < total ? total - offset : 0;
-    range.first = offset;
-    range.last = offset + (left < page.limit ? left : page.limit);
-    range.total = total;
     return true;
 }
 

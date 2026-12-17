@@ -127,7 +127,7 @@ fn golden_hier_reentry() {
         let cycles = with_code(&net, "subckt_cycle");
         assert_eq!(cycles.len(), 1, "{case}: {:#?}", all_diags(&net));
         assert_eq!(cycles[0].level, Level::Error);
-        let inside = format!("an instance of `{def}` is inside an instance of `{def}`");
+        let inside = format!("calls subckt `{def}`, inside an instance of it");
         assert!(cycles[0].message.contains(&inside), "{}", cycles[0].message);
         assert_eq!(copies(&net, def), None, "{case}");
         assert!(
@@ -156,9 +156,10 @@ fn golden_hier_reentry() {
         cycle.message
     );
     assert_eq!(cycle.loc.as_ref().unwrap().line, 14);
-    // the definitions in and below the cycle have no number
+    // the definitions in and below the cycle have no number; the walk does
+    // not go into the inner `aa`, so no instance path reaches `bb>bb`
     assert_eq!(copies(&net, "bb"), None);
-    assert_eq!(copies(&net, "bb>bb"), None);
+    assert_eq!(copies(&net, "bb>bb"), Some(0));
     assert_eq!(copies(&net, "aa>zz"), Some(0));
     // the path still answers, with a caveat
     let rn = info(&net, "x1.xb.xa.xb.rn");
@@ -211,7 +212,7 @@ fn imagined_cycle_through_a_reached_definition_is_a_warning() {
     assert!(
         cycles[0]
             .message
-            .contains("`a` (`xb`) -> `spare>b` (`xa`) -> `a`"),
+            .starts_with("`xa` in subckt `spare>b` calls subckt `a`, inside an instance of it"),
         "{}",
         cycles[0].message
     );
@@ -241,7 +242,7 @@ fn golden_hier_unused_nested() {
         "{m}"
     );
     assert!(
-        m.contains("as if instantiated inside an instance of `outer`"),
+        m.contains("no visible definition where it is written"),
         "{m}"
     );
     assert!(!m.contains("at the top level"), "{m}");
@@ -265,7 +266,7 @@ fn golden_hier_unused_nested() {
     assert!(
         cycles[0]
             .message
-            .contains("`outer>loop` (`xl`) -> `outer>loop`"),
+            .contains("`xl` in subckt `outer>loop` calls subckt `outer>loop`"),
         "{}",
         cycles[0].message
     );
