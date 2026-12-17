@@ -1,7 +1,10 @@
 name: publish
 
-# Builds the wheels of the Python module `netlist_db` (`pybind/`) and uploads
-# them to PyPI.
+# Builds the wheels of the Python module `netlist_db` (`pybind/`) with
+# cibuildwheel and uploads them to PyPI. A wheel serves CPython 3.10 and
+# later (abi3): one for macOS x86-64, one for macOS arm64, one for x86-64
+# Linux with musl. Each wheel is tested with `pybind/tests` (the macOS
+# x86-64 one is built on an arm64 runner, where it does not run).
 
 on:
   push:
@@ -11,49 +14,35 @@ on:
 permissions:
   contents: write
 env:
-  CARGO_TERM_COLOR: always
-  RUST_VERSION: "1.88.0"
+  CIBW_BUILD: "cp310-macosx_x86_64 cp310-macosx_arm64 cp310-musllinux_x86_64"
+  CIBW_ARCHS_MACOS: "x86_64 arm64"
+  CIBW_ARCHS_LINUX: "x86_64"
+  # `std::to_chars` of a double, which the engine uses, needs macOS 13.3
+  MACOSX_DEPLOYMENT_TARGET: "13.3"
+  CIBW_TEST_REQUIRES: pytest
+  CIBW_TEST_COMMAND: pytest {project}/pybind/tests
+  CIBW_TEST_SKIP: "*-macosx_x86_64"
 jobs:
-  build-wheel-macos:
-    runs-on: macos-latest
+  build-wheel:
+    name: Wheels on ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
         with:
-          toolchain: ${{ env.RUST_VERSION }}
-          targets: x86_64-apple-darwin, aarch64-apple-darwin
-      # - name: Set up Python
-      #   uses: actions/setup-python@v4
-      #   with:
-      #     python-version: '3.10'
-      - run: pip install maturin
-      - run: cd pybind && maturin build --release --target x86_64-apple-darwin
-      - run: cd pybind && maturin build --release --target aarch64-apple-darwin
+          python-version: "3.12"
+      - run: pip install "cibuildwheel>=3,<4"
+      - run: cibuildwheel pybind --output-dir wheelhouse
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wheel-macos
-          path: target/wheels/*.whl
-  build-wheel-linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: ${{ env.RUST_VERSION }}
-          targets: x86_64-unknown-linux-musl, aarch64-unknown-linux-musl
-      # The module holds the C++ engine (`src/`): zig is the C++ compiler
-      # and the linker of the musl target.
-      - run: pip install "maturin[zig]"
-      - run: cd pybind && maturin build --release --target x86_64-unknown-linux-musl --zig
-      # - run: maturin build --release --target aarch64-unknown-linux-musl --zig
-      - name: Upload wheel artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: wheel-linux
-          path: target/wheels/*.whl
+          name: wheel-${{ matrix.os }}
+          path: wheelhouse/*.whl
   publish-wheel:
-    needs: [build-wheel-macos, build-wheel-linux]
+    needs: [build-wheel]
     runs-on: ubuntu-latest
     steps:
       - name: Download all wheel artifacts

@@ -98,6 +98,20 @@ jobs:
         run: |
           cargo build --release -p netlist-query --example ask
           python3 tests/answers.py
+  # The Python module (pip builds it with CMake) and the MCP server: their
+  # tests, on the oldest CPython that the module serves
+  python:
+    name: Python module and MCP server
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Build
+        run: pip install ./pybind -e mcp_server pytest "mcp>=2,<3"
+      - name: Run Tests
+        run: pytest pybind/tests mcp_server/tests
   # Compute code coverage
   codecov:
     needs: [unit_test, clippy]
@@ -115,8 +129,8 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-tarpaulin
-      # The figure is that of the Rust code only (the binding, the language
-      # server and the Python module): the C++ engine is not measured. The
+      # The figure is that of the Rust code only (the binding and the
+      # language server): the C++ engine is not measured. The
       # crates of `vendor/` are not this repository's code.
       - run: cargo tarpaulin --verbose --release --lib --examples --workspace --exclude-files 'vendor/*' --out xml html --output-dir target/codecov
       # Codecov takes no upload without a token for a protected branch. With
