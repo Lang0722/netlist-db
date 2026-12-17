@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "query/element.h"
 #include "query/net_parasitics.h"
 #include "query/show.h"
 #include "text/chars.h"
@@ -15,12 +16,6 @@ namespace {
 
 using std::string;
 using std::string_view;
-
-string_view trimmed(string_view text) { return trim_end(trim_start(text)); }
-
-void add(std::vector<string>& caveats, std::vector<string> more) {
-    for (string& caveat : more) caveats.push_back(std::move(caveat));
-}
 
 // X lines whose pins have no port names
 struct PinNotes {
@@ -242,7 +237,7 @@ std::vector<string> connect_caveats(const Session& session, const InstanceView& 
     }
     string blocks = joined_blocks_caveat(found.net);
     if (!blocks.empty()) caveats.push_back(std::move(blocks));
-    add(caveats, connect_alter_caveats(session, view, found.key, found.asked_key));
+    append(caveats, connect_alter_caveats(session, view, found.key, found.asked_key));
     return caveats;
 }
 
@@ -292,8 +287,8 @@ NetLookup net_at(NetQuestion& question, string_view scope_path, string_view aske
     info.total = found.pins.size() + found.parasitic.size();
     info.has_parasitics = net_parasitics(question, chain, in_scope, found, info.parasitics);
     info.caveats = chain.caveats;
-    add(info.caveats, net_caveats(in_scope, found, local, info.net, view));
-    add(info.caveats,
+    append(info.caveats, net_caveats(in_scope, found, local, info.net, view));
+    append(info.caveats,
         connect_caveats(session, in_scope, found, local, info.net, info.has_parasitics));
     set_incomplete(session, in_scope, found, info);
 
@@ -311,14 +306,14 @@ NetLookup net_at(NetQuestion& question, string_view scope_path, string_view aske
 // `error` is that of the first reading, the useful one for a dotted name.
 bool below_scope(NetQuestion& question, string_view scope_path, string_view asked, NetView view,
                  const Page& page, NetAnswer& answer, string& local, QueryError& error) {
-    const string_view scope = trimmed(scope_path);
+    const string_view scope = trim(scope_path);
     const string above = scope.empty() || scope == "." ? string() : string(scope) + ".";
     bool has_first = false;
     QueryError first;
     for (std::size_t dot = asked.rfind('.'); dot != string_view::npos;
          dot = dot == 0 ? string_view::npos : asked.rfind('.', dot - 1)) {
-        const string_view instance = trimmed(asked.substr(0, dot));
-        const string_view net = trimmed(asked.substr(dot + 1));
+        const string_view instance = trim(asked.substr(0, dot));
+        const string_view net = trim(asked.substr(dot + 1));
         if (instance.empty() || net.empty()) continue;
         QueryError reading;
         const string path = above + string(instance);
@@ -354,7 +349,7 @@ bool has_net(NetQuestion& question, string_view scope_path, string_view net) {
     NetChain chain;
     FoundNet found;
     QueryError error;
-    const string_view asked = trimmed(net);
+    const string_view asked = trim(net);
     if (asked.empty() || !net_chain(question, scope_path, chain, error)) return false;
     if (asked.find('.') != string_view::npos && chain.flat_prefix.empty() &&
         !may_name(question, chain.end(), asked)) {
@@ -397,7 +392,7 @@ std::vector<string> full_name_collisions(NetQuestion& question, const NetInfo& i
 
 bool net_by_full_name(NetQuestion& question, string_view scope_path, string_view net,
                       NetView view, const Page& page, NetAnswer& answer, QueryError& error) {
-    const string_view asked = trimmed(net);
+    const string_view asked = trim(net);
     string local;
     switch (net_at(question, scope_path, asked, view, page, answer, error)) {
     case NetLookup::Found: local = answer.chain.flat_prefix + string(asked); break;

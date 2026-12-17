@@ -4,7 +4,6 @@
 #include <algorithm>
 
 #include "dspf/level_nets.h"
-#include "query/other_runs.h"
 #include "query/show.h"
 #include "text/chars.h"
 
@@ -59,42 +58,40 @@ void keep_last(const ElementLine& line, std::vector<ElementValue>& values) {
     values = std::move(kept);
 }
 
-std::vector<string> roles_of(const ElementLine& line, std::size_t nodes,
-                             const SubcktDef* binds_to) {
+} // namespace
+
+string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
+                const SubcktDef* binds_to) {
     static constexpr const char* kMosfet[] = {"d", "g", "s", "b"};
     static constexpr const char* kBjt[] = {"c", "b", "e", "s"};
     static constexpr const char* kDiode[] = {"p", "n"};
     static constexpr const char* kTwoPins[] = {"1", "2"};
-    const char* const* fixed = nullptr;
-    std::size_t count = 0;
     switch (line.kind()) {
-    case RecordKind::Mosfet: fixed = kMosfet, count = 4; break;
-    case RecordKind::Bjt: fixed = kBjt, count = 4; break;
-    case RecordKind::Diode: fixed = kDiode, count = 2; break;
+    case RecordKind::Mosfet:
+        if (pin < 4) return kMosfet[pin];
+        return "e" + std::to_string(pin - 3);
+    case RecordKind::Bjt:
+        if (pin < 4) return kBjt[pin];
+        break;
+    case RecordKind::Diode:
+        if (pin < 2) return kDiode[pin];
+        break;
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
     case RecordKind::Inductor:
     case RecordKind::VoltageSource:
-    case RecordKind::CurrentSource: fixed = kTwoPins, count = 2; break;
+    case RecordKind::CurrentSource:
+        if (pin < 2) return kTwoPins[pin];
+        break;
+    case RecordKind::SubcktCall:
+        if (binds_to != nullptr && binds_to->def->ports.size() == nodes) {
+            return string(text_of(binds_to->file->text, binds_to->def->ports[pin]));
+        }
+        break;
     default: break;
     }
-    const bool ports = binds_to != nullptr && binds_to->def->ports.size() == nodes;
-    std::vector<string> roles;
-    for (std::size_t k = 0; k < nodes; ++k) {
-        if (k < count) {
-            roles.push_back(fixed[k]);
-        } else if (line.kind() == RecordKind::Mosfet) {
-            roles.push_back("e" + std::to_string(k - 3));
-        } else if (ports) {
-            roles.push_back(string(text_of(binds_to->file->text, binds_to->def->ports[k])));
-        } else {
-            roles.push_back("n" + std::to_string(k + 1));
-        }
-    }
-    return roles;
+    return "n" + std::to_string(pin + 1);
 }
-
-} // namespace
 
 void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
     const ElementLine& line = *found.element;
@@ -113,7 +110,10 @@ void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
     } else {
         dspf::element_nodes(line, out.nodes);
     }
-    out.roles = roles_of(line, out.nodes.size(), found.binds_to);
+    out.roles.clear();
+    for (std::size_t k = 0; k < out.nodes.size(); ++k) {
+        out.roles.push_back(pin_role(line, k, out.nodes.size(), found.binds_to));
+    }
 }
 
 string unread_value(const PathElement& element) {

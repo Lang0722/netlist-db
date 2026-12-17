@@ -10,7 +10,6 @@
 #include "elab/instance_nets.h"
 #include "hier/roots.h"
 #include "query/diagnostics.h"
-#include "query/old/load.h"
 #include "query/written.h"
 #include "spice/models.h"
 
@@ -35,9 +34,8 @@ const Diagnostic* top_io_error(const Deck& deck) {
     return nullptr;
 }
 
-// `kept`: a copy of each text that `options.texts` gave
 bool parse(const LoadOptions& options, dspf::IncludedReads& reads, Deck& deck,
-           std::unordered_map<string, SuppliedText>& kept, LoadError& error) {
+           LoadError& error) {
     const string shown = "\"" + options.path + "\"";
     std::error_code not_found; // the parser reports a missing file
     if (fs::is_directory(options.path, not_found)) {
@@ -48,13 +46,8 @@ bool parse(const LoadOptions& options, dspf::IncludedReads& reads, Deck& deck,
     parse.lib_overrides = options.lib_overrides;
     // A `.prot` region is reported, not read.
     parse.skip_prot = true;
-    std::mutex keeping;
     parse.supply = [&](const string& path, SuppliedText& supplied) {
-        if (reads.supply(path, supplied)) return true;
-        if (!options.texts || !options.texts(path, supplied)) return false;
-        const std::lock_guard<std::mutex> lock(keeping);
-        kept.emplace(path, supplied);
-        return true;
+        return reads.supply(path, supplied) || (options.texts && options.texts(path, supplied));
     };
     deck = parse_deck({options.path}, parse);
     if (const Diagnostic* failed = top_io_error(deck)) {
@@ -102,7 +95,7 @@ std::unique_ptr<Session> Session::load(const LoadOptions& options, LoadError& er
     std::unique_ptr<Session> session(new Session);
     session->options_ = options;
     dspf::IncludedReads reads;
-    if (!parse(options, reads, session->deck_, session->supplied_, error)) return nullptr;
+    if (!parse(options, reads, session->deck_, error)) return nullptr;
     // The caller's supply is not asked after the load
     session->options_.texts = nullptr;
     session->netlist_ = build_netlist(session->deck_);
@@ -170,34 +163,6 @@ Loc Session::loc(const SourceFile* file, std::uint32_t line) const {
     auto lines = dspf_lines_.find(file);
     at.line = lines == dspf_lines_.end() ? line : lines->second.file_line(line);
     return at;
-}
-
-const old::Database* Session::old_database(LoadError& error) const {
-    std::call_once(old_once_, [&] {
-        old::LoadOptions asked;
-        asked.path = options_.path;
-        asked.has_top = options_.has_top;
-        asked.top = options_.top;
-        asked.lib_overrides = options_.lib_overrides;
-        asked.title_line = options_.title_line;
-        asked.texts = [this](const string& path, SuppliedText& supplied) {
-            auto kept = supplied_.find(path);
-            if (kept == supplied_.end()) return false;
-            supplied = kept->second;
-            return true;
-        };
-        old::LoadError why;
-        auto db = std::make_unique<old::Database>();
-        if (old::load(asked, *db, why)) {
-            old_ = std::move(db);
-        } else {
-            old_error_.kind = why.kind == old::LoadError::Kind::Io ? LoadError::Kind::Io
-                                                                   : LoadError::Kind::NoTopLevel;
-            old_error_.message = std::move(why.message);
-        }
-    });
-    if (old_ == nullptr) error = old_error_;
-    return old_.get();
 }
 
 } // namespace spice::query

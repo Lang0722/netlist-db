@@ -1,6 +1,7 @@
 // The errors of the queries and the readers of their enum arguments.
 #include "query/answers.h"
 
+#include "dspf/format/source.h"
 #include "text/chars.h"
 
 namespace spice::query {
@@ -58,8 +59,20 @@ bool query_failed(QueryError& error, QueryError::Kind kind, std::string message)
     return false;
 }
 
+bool dspf_unread(QueryError& error, std::string_view path, const dspf::ReadError& why) {
+    const std::string file = "the DSPF `" + std::string(path) + "`";
+    if (why.changed) {
+        return query_failed(error, QueryError::Kind::SourceChanged,
+                            file + " changed since the load (its size or its modification "
+                                   "time): its lines cannot be read again. Load the deck again");
+    }
+    return query_failed(error, QueryError::Kind::SourceUnreadable,
+                        file + " cannot be read again (" + why.message +
+                            "): its lines are not given");
+}
+
 bool read_subckt_sort(std::string_view text, SubcktSort& sort, QueryError& error) {
-    const std::string name = ascii_lower(trim_end(trim_start(text)));
+    const std::string name = ascii_lower(trim(text));
     if (name == "name") {
         sort = SubcktSort::Name;
     } else if (name == "copies") {
@@ -74,7 +87,7 @@ bool read_subckt_sort(std::string_view text, SubcktSort& sort, QueryError& error
 }
 
 bool read_net_view(std::string_view text, NetView& view, QueryError& error) {
-    const std::string name = ascii_lower(trim_end(trim_start(text)));
+    const std::string name = ascii_lower(trim(text));
     if (name == "logical") {
         view = NetView::Logical;
     } else if (name == "physical") {
@@ -87,7 +100,7 @@ bool read_net_view(std::string_view text, NetView& view, QueryError& error) {
 }
 
 bool read_trace_dir(std::string_view text, TraceDir& direction, QueryError& error) {
-    const std::string name = ascii_lower(trim_end(trim_start(text)));
+    const std::string name = ascii_lower(trim(text));
     if (name == "down") {
         direction = TraceDir::Down;
     } else if (name == "up") {

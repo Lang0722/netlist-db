@@ -31,7 +31,7 @@ bool read_offset(std::string_view text, std::size_t& offset) {
 bool page_range(std::size_t total, const Page& page, PageRange& range, QueryError& error) {
     std::size_t offset = 0;
     // A decimal offset, with white space around it
-    if (page.has_cursor && !read_offset(trim_end(trim_start(page.cursor)), offset)) {
+    if (page.has_cursor && !read_offset(trim(page.cursor), offset)) {
         return bad_argument(error, "cursor `" + page.cursor +
                                        "` is not a decimal offset: pass the `next_cursor` of "
                                        "the previous page");

@@ -23,8 +23,8 @@
 namespace spice {
 
 // The most X lines that one search of the instances reads. Past it, the
-// search gives EarlierCalls::Unknown and a call takes the nearest definition,
-// as the old query engine did (golden/NOTES.md, "`.param` functions").
+// search gives EarlierCalls::Unknown and a call takes the nearest definition
+// (golden/NOTES.md, "`.param` functions").
 constexpr std::size_t kMaxOrderLines = 4000000;
 
 class InstanceOrder final : public CreationOrder {

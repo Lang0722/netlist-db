@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -11,8 +12,12 @@
 
 namespace spice::query {
 
+class Session;
+
 // The qualified name (`outer>cell`), or `(top level)` for null
 std::string def_name(const SubcktDef* def);
+// `file:line` of a line of the parse (Session::loc)
+std::string loc_text(const Session& session, const SourceFile* file, std::uint32_t line);
 // `at the top level`, or `in subckt `outer>cell``
 std::string def_place(const SubcktDef* def);
 // `resistor`, ..., `mosfet`, `instance` (an X line), else the first letter
@@ -25,6 +30,9 @@ std::string ticked(std::string_view text);
 const char* plural(std::size_t count, const char* one, const char* many);
 // `2 X lines`: the count and the noun, plural when not 1
 std::string counted(std::size_t count, const char* one, const char* many);
+
+// Adds `more` after the caveats `caveats`
+void append(std::vector<std::string>& caveats, std::vector<std::string> more);
 
 // The items, at most `max`, then ", and N more"
 std::string capped_list(const std::vector<std::string>& items, std::size_t max);

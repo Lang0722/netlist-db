@@ -27,7 +27,7 @@ const std::vector<KeyValue>* params_of(const ElementLine& line) {
 
 // A sign, then one number and its scale
 bool signed_number(std::string_view text, double& value) {
-    text = trim_end(trim_start(text));
+    text = trim(text);
     double sign = 1;
     if (!text.empty() && (text[0] == '-' || text[0] == '+')) {
         if (text[0] == '-') sign = -1;

@@ -233,13 +233,16 @@ fn perf_gate() {
         1_020_000
     );
     let page = Page::default();
+    // each answer twice: the first question of the load (cold), then again
     let (rows, t_list) = timed(|| net.list_subckts(None, SubcktSort::Copies, &page).unwrap());
+    let (_, w_list) = timed(|| net.list_subckts(None, SubcktSort::Copies, &page).unwrap());
     assert_eq!(rows.total, 1000);
-    // element_info, resolve_element and resolve_model answer on the engine:
-    // timed before any question builds the old database
     let (_, t_info) = timed(|| net.element_info("x5_3.m7").unwrap());
+    let (_, w_info) = timed(|| net.element_info("x5_3.m7").unwrap());
     let (ep, t_resolve) = timed(|| net.resolve_element("x5_3.m7").unwrap());
+    let (_, w_resolve) = timed(|| net.resolve_element("x5_3.m7").unwrap());
     let (mp, t_model) = timed(|| net.resolve_model("x5_3.m7", &[], &page).unwrap());
+    let (_, w_model) = timed(|| net.resolve_model("x5_3.m7", &[], &page).unwrap());
     assert!(mp.card.is_some(), "{mp:?}");
     // parhier GLOBAL (the default): the top-level `.param wn=1u` wins over
     // the `X` line's `wn=2u`
@@ -249,10 +252,8 @@ fn perf_gate() {
             .is_some_and(|v| (v - 1e-6).abs() < 1e-12),
         "{w:?}"
     );
-    // net_info has not moved to the engine yet: it builds the old database
-    // at its first question, before the timing
-    let (_, t_old) = timed(|| net.net_info("x5_3", "n4", NetView::Logical, &page).unwrap());
     let (ni, t_net) = timed(|| net.net_info("x5_3", "n4", NetView::Logical, &page).unwrap());
+    let (_, w_net) = timed(|| net.net_info("x5_3", "n4", NetView::Logical, &page).unwrap());
     assert_eq!(ni.total, 3);
     let base_rss = child_rss(&base);
     let ten_rss = child_rss(&ten);
@@ -267,15 +268,27 @@ fn perf_gate() {
         );
     }
     let mb = |b: u64| b as f64 / 1e6;
+    let answers = [
+        ("list_subckts", t_list, w_list),
+        ("element_info", t_info, w_info),
+        ("resolve_element", t_resolve, w_resolve),
+        ("resolve_model", t_model, w_model),
+        ("net_info", t_net, w_net),
+    ];
+    let times: Vec<String> = answers
+        .iter()
+        .map(|(what, cold, warm)| {
+            format!(
+                "{what} {:.3} ms, again {:.3} ms",
+                cold.as_secs_f64() * 1e3,
+                warm.as_secs_f64() * 1e3
+            )
+        })
+        .collect();
     println!(
-        "PERF load {:.3} s; old database {:.3} s; list_subckts {:.3} ms; element_info {:.3} ms; resolve_element {:.3} ms; resolve_model {:.3} ms; net_info {:.3} ms; peak RSS base {:.0} MB, 10x instances {:.0} MB ({:.2}x); 111x instances {:.0} MB vs the same lines unused {:.0} MB ({:.2}x)",
+        "PERF load {:.3} s; {}; peak RSS base {:.0} MB, 10x instances {:.0} MB ({:.2}x); 111x instances {:.0} MB vs the same lines unused {:.0} MB ({:.2}x)",
         load.as_secs_f64(),
-        t_old.as_secs_f64(),
-        t_list.as_secs_f64() * 1e3,
-        t_info.as_secs_f64() * 1e3,
-        t_resolve.as_secs_f64() * 1e3,
-        t_model.as_secs_f64() * 1e3,
-        t_net.as_secs_f64() * 1e3,
+        times.join("; "),
         mb(base_rss),
         mb(ten_rss),
         ten_rss as f64 / base_rss as f64,
@@ -284,14 +297,9 @@ fn perf_gate() {
         deep_rss as f64 / control_rss as f64
     );
     assert!(load < Duration::from_secs(1), "load {load:?}");
-    for (what, t) in [
-        ("list_subckts", t_list),
-        ("element_info", t_info),
-        ("resolve_element", t_resolve),
-        ("resolve_model", t_model),
-        ("net_info", t_net),
-    ] {
-        assert!(t < Duration::from_millis(10), "{what} {t:?}");
+    for (what, cold, warm) in answers {
+        assert!(cold < Duration::from_millis(10), "{what} {cold:?}");
+        assert!(warm < Duration::from_millis(10), "{what} again {warm:?}");
     }
     // the gate: one more level (10x the instances, about 10% more
     // lines) needs less than 1.3x the memory

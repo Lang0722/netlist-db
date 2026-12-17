@@ -23,10 +23,6 @@ namespace {
 using std::string;
 using std::string_view;
 
-void add(std::vector<string>& caveats, std::vector<string> more) {
-    for (string& caveat : more) caveats.push_back(std::move(caveat));
-}
-
 // ----------------------------------------------------------- the wording
 
 // On each answer with a card
@@ -335,7 +331,7 @@ std::vector<string> card_caveats(const Session& session, const Values& values, c
                           " names more than one card in " + ticked(def_name(def)) +
                           " (diagnostic `duplicate_model`); this answer uses the last");
     }
-    if (def == nullptr) add(caveats, model_alter_caveats(session, name));
+    if (def == nullptr) append(caveats, model_alter_caveats(session, name));
     if (scalm != 1.0) {
         caveats.push_back("`.option scalm` is " + short_number(scalm) +
                           ": HSPICE multiplies the geometric parameters of a card by it (the "
@@ -356,7 +352,7 @@ std::vector<Entry> card_entries(const Item<Model>& card, const std::vector<strin
     std::vector<Entry> entries;
     std::vector<string> seen;
     for (const string& name : names) {
-        const string_view wanted = trim_end(trim_start(name));
+        const string_view wanted = trim(name);
         const string key = ascii_lower(wanted);
         if (wanted.empty() || std::find(seen.begin(), seen.end(), key) != seen.end()) continue;
         seen.push_back(key);
@@ -464,7 +460,7 @@ bool resolve_model(const Session& session, string_view path, const std::vector<s
         if (!find_path(session, readers, path, PathWant::Element, found, error)) return false;
         if (found.parasitic != nullptr) {
             const bool resistor = found.parasitic->letter == dspf::RcLetter::R;
-            return bad_argument(error, ticked(ascii_lower(trim_end(trim_start(path)))) +
+            return bad_argument(error, ticked(ascii_lower(trim(path))) +
                                            " is a parasitic " +
                                            (resistor ? "resistor" : "capacitor") +
                                            " of a DSPF: it has no model card");
@@ -485,22 +481,22 @@ bool resolve_model(const Session& session, string_view path, const std::vector<s
         answer.kind = kind_name(line.kind(), line.name());
         answer.model = string(element.values.model);
         answer.caveats = reading_caveats(found, path);
-        add(answer.caveats, line_caveats(found, readers));
-        add(answer.caveats, parhier_alter_caveats(session));
-        add(answer.caveats, path_alter_caveats(session, found));
-        add(answer.caveats, values.multiplier_caveats(element.level));
+        append(answer.caveats, line_caveats(found, readers));
+        append(answer.caveats, parhier_alter_caveats(session));
+        append(answer.caveats, path_alter_caveats(session, found));
+        append(answer.caveats, values.multiplier_caveats(element.level));
 
         answer.has_selection = line.kind() == RecordKind::Mosfet;
         const Choice choice = answer.has_selection
                                   ? choose_bin(readers, values, element, answer.selection)
                                   : choose_card(readers, session, element);
-        add(answer.caveats, choice.caveats);
+        append(answer.caveats, choice.caveats);
         if (session.has_protected()) answer.caveats.push_back(kProtected);
         if (choice.card == nullptr) {
             answer.unresolved = choice.why;
             return true;
         }
-        add(answer.caveats,
+        append(answer.caveats,
             card_caveats(session, values, choice, readers.models.options().scalm));
         return fill_card(values, choice, element.level, names, page, answer, error);
     });

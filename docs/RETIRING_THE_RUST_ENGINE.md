@@ -11,8 +11,10 @@ step.** A step that cannot show that does not land.
 The plan is carried out: step 5 deleted the Rust engine and moved the C++
 code from `cpp/` to the root of the repository. The text of steps 0 to 4
 is left as it was written, so a path `cpp/...` in it is the same path
-without `cpp/` today (`cpp/src/query/` is `src/query/`), and
-`cpp/tests/parity.py`, the comparison with Rust, no longer exists. The last
+without `cpp/` today, and `cpp/tests/parity.py`, the comparison with
+Rust, no longer exists. The query engine that step 2 wrote (its model of
+the deck, its lowering, its parameter resolver) was later replaced by a
+query layer on the engine and deleted with its unit tests. The last
 commit that holds the Rust engine is `0283812`.
 
 ## Where we end
@@ -240,13 +242,12 @@ Progress of part 2.1:
 
 - [x] The Rust side of the answer comparison: the example `ask` of
   `query/` (98,979 questions on the 455 decks).
-- [x] `intern` and `names`, with their unit tests (`cpp/src/query/`,
-  `cpp/tests/query_tests.cc`).
+- [x] `intern` and `names`, with their unit tests.
 - [x] `text`, the reading of a statement byte by byte, with its unit
   tests. Compared once with the Rust functions on 60,000 random texts
   (every function, at every place of each text): the same results.
-- [x] The model of the queries and the lowering of the parse tree
-  (`cpp/src/query/model.h`, `cpp/src/query/lower/`). Compared once with
+- [x] The model of the queries and the lowering of the parse tree.
+  Compared once with
   the Rust lowering by a dump of the whole model from both sides (every
   name with its number and spelling, every definition, parameter, card,
   element, pin, text range, option and diagnostic): the same on the 452
@@ -259,40 +260,36 @@ Progress of part 2.1:
   the 452 decks. The script prints what it does not compare yet: the
   queries that the C++ engine does not have, and the 3 decks with a DSPF
   file.
-- [x] The unit tests of the Rust lowering (`cpp/tests/lower_tests.cc`,
-  44 tests).
-- [x] `hier`, the analysis of the hierarchy (`cpp/src/query/hier.h`,
-  `cpp/src/query/hier/`): the nodes and their copies, the call cycles,
+- [x] The unit tests of the Rust lowering (44 tests).
+- [x] `hier`, the analysis of the hierarchy: the nodes and their copies, the call cycles,
   the expanded totals, and its diagnostics (call cycles, unresolved `X`
   lines, port counts, `m`, duplicate element names, the budget), with the
-  tests of the Rust module (`cpp/tests/hier_tests.cc`). `list_subckts`
+  tests of the Rust module. `list_subckts`
   and `instances_of` read it: 8,200 answers of `load`, `list_subckts`,
   `subckt_text` and `instances_of` are the same on the 452 decks.
   Measured on the deck of `gen_big.py` (1,000 subckts, 10,000 `X`
   lines), whole process, load only: Rust 0.127 s and 58 MB, C++ 0.127 s
   and 54 MB; on a deck of 30 MB: Rust 0.441 s and 145 MB, C++ 0.415 s and
   132 MB. `list_subckts` on the first deck: 0.347 ms (Rust 0.351 ms).
-- [x] The parser of expressions of the queries (`cpp/src/query/expr/`,
-  Rust `netlist-expr`), with its tests (`cpp/tests/expr_tests.cc`).
+- [x] The parser of expressions of the queries (Rust `netlist-expr`),
+  with its tests.
   Compared once with the Rust parser on 1,000,000 random texts (the
   tree with the bits of each number, the message and the place of each
   error, the names that the expression uses): the same results. The
   lowering of the sweeps now reads a name with it (it used the grammar
   of the model selector, which reads `a.b` as a name).
 - [x] `rcl`, the reading of the words after the nodes of an R, C or L
-  line (`cpp/src/query/rcl.h`, `cpp/tests/rcl_tests.cc`). Compared once
+  line, with its tests. Compared once
   with the Rust reading on every element line of the 452 decks and of
   400 random decks of R, C and L lines in every form (10,837 readings:
   the model, each parameter with its source and caveats, the reason of a
   rejected line): the same results.
-- [x] The value of an expression (`cpp/src/query/expr/eval.h`,
-  `builtins.h`), with the tests of the Rust crate. Compared once with
+- [x] The value of an expression, with the tests of the Rust crate. Compared once with
   the Rust evaluation on 3,200,000 random expressions (the bits of each
   value, its caveats, the message of each error, the name that the
   environment had no value for): the same results. `asinh` and `acosh`
   are the C library's on both sides, so their last bits follow it.
-- [x] The core of the resolution of parameters (`cpp/src/query/params/`,
-  `cpp/tests/params_tests.cc`): which definition of a name wins, the
+- [x] The core of the resolution of parameters, with its tests: which definition of a name wins, the
   value of a name, a text and a function call, the function rules of the
   creation order, the temperature, the limits of a call, and whether
   HSPICE takes an `.if` branch that holds `.connect` statements (the
@@ -306,11 +303,10 @@ Progress of part 2.1:
   on 7 decks that reach each limit. The queries over it (`resolve_param`,
   `resolve_element`, the model cards) and the scopes of a path with
   `top=` come with parts 2.2 and 2.3.
-- [x] The nets that `.connect` statements join (`cpp/src/query/connect.h`,
-  with the tests of the Rust module in `query_tests.cc`), and the check
-  of the forms that HSPICE rejects (`rejects.h`), which closes the
-  diagnostics of the load. The load computes both once. With them the
-  queries `summary` and `diagnostics` (`overview.h`). The answer
+- [x] The nets that `.connect` statements join, with the tests of the
+  Rust module, and the check of the forms that HSPICE rejects, which
+  closes the diagnostics of the load. The load computes both once. With
+  them the queries `summary` and `diagnostics`. The answer
   comparison holds their answers on the 452 decks; run once on 3,000
   random decks of `.connect` statements and rejected forms in every
   shape (103,036 answers, every diagnostic of the check among them): the
@@ -326,9 +322,8 @@ Progress of part 2.1:
 
 Progress of part 2.2:
 
-- [x] The walk of an instance path (`cpp/src/query/paths/`, with unit
-  tests in `cpp/tests/paths_tests.cc`) and the query `element_info`
-  (`element_info.h`). The answer comparison holds its answers, and now
+- [x] The walk of an instance path, with unit tests, and the query
+  `element_info`. The answer comparison holds its answers, and now
   asks a deck of definitions alone again with one of its subckts as the
   top (`--top`): 21,384 answers on the 452 decks are the same. Run once
   on the 224 decks that the Rust integration tests write and that have
@@ -338,7 +333,7 @@ Progress of part 2.2:
   `query/tests/hier/walk_cost.rs`: the same results. 300,000 queries on
   a deck of 100,000 elements take 0.93 s (Rust: 1.69 s).
 - [x] The search of the hierarchy keeps its contexts and its maps in
-  flat arrays (`flat_map.h`). On decks with very many lookup contexts
+  flat arrays. On decks with very many lookup contexts
   the load was two to three times slower than the Rust one; it is now
   as fast or faster (16 levels of pairs: 0.174 s and 64 MB, Rust 0.222 s
   and 79 MB; a chain of 12,000 levels: 0.163 s and 97 MB, Rust 0.209 s
@@ -359,13 +354,10 @@ Progress of part 2.2:
 
 Progress of part 2.3:
 
-- [x] The queries `resolve_param` and `resolve_element`
-  (`cpp/src/query/params/resolve_param.h`, `resolve_element.h`, with
-  unit tests in `cpp/tests/resolve_tests.cc`), and what they read: the
-  scope of an instance (`paths/instance_scope.h`), the scopes of a path
-  with `top=` (`params/scope.h`), the parameters that a line has
-  (`element_items.h`), the value of a source at t=0 (`source_t0.h`), the
-  multipliers of a path (`path_m.h`). The answer comparison holds their
+- [x] The queries `resolve_param` and `resolve_element`, with unit
+  tests, and what they read: the scope of an instance, the scopes of a
+  path with `top=`, the parameters that a line has, the value of a
+  source at t=0, the multipliers of a path. The answer comparison holds their
   answers: 32,147 answers on the 452 decks are the same. Run once on
   the 224 decks that the Rust integration tests write and that have no
   DSPF file (23,284 answers), on 7,400 random decks of parameters,
@@ -380,9 +372,8 @@ Progress of part 2.3:
 
 Progress of part 2.4:
 
-- [x] The query `resolve_model` (`cpp/src/query/params/resolve_model.h`,
-  with unit tests in `cpp/tests/resolve_tests.cc`) and the choice of
-  the card of an element (`card_choice.h`). The rules of a bin on
+- [x] The query `resolve_model`, with unit tests, and the choice of the
+  card of an element. The rules of a bin on
   numbers are those of the model selector, now in one place
   (`cpp/src/models/bin_rules.h`). The answer comparison holds its
   answers: 44,693 answers on the 452 decks are the same. Run once on
@@ -398,10 +389,9 @@ Progress of part 2.4:
 
 Progress of part 2.5:
 
-- [x] The queries `net_info` and `trace_net` (`cpp/src/query/nets/`,
-  with unit tests in `cpp/tests/nets_tests.cc`), the pins of a
-  definition by net (`net_index.h`) and the rest of the view of the
-  nets of a definition (`netkey.h`). The answer comparison holds their
+- [x] The queries `net_info` and `trace_net`, with unit tests, the pins
+  of a definition by net and the rest of the view of the nets of a
+  definition. The answer comparison holds their
   answers: 97,511 answers on the 452 decks are the same. What a DSPF
   file gives to `net_info` (its `parasitics`, the logical net of a
   `*|NET` block, the parasitic pins of the physical view) comes with
@@ -431,11 +421,11 @@ Progress of part 2.5:
 
 Progress of part 2.6:
 
-- [x] The format and its reader (`cpp/src/query/dspf/format/`, with
-  unit tests in `cpp/tests/dspf_tests.cc`): the lines of a file in
+- [x] The format and its reader (now `src/dspf/format/`, with unit
+  tests in `tests/dspf_test.cc`): the lines of a file in
   chunks, the two passes, the classification of the R and C lines of a
   block, a block over the size that is held.
-- [x] The files of `.option sim_dspf` (`cpp/src/query/dspf/`): the
+- [x] The files of `.option sim_dspf`: the
   names below the scope, the `*|I` records, the diagnostics, the rows
   of `summary`, the caveats of `subckt_info`, the parasitics of
   `net_info` (also from a level above). The answer comparison holds
@@ -450,17 +440,15 @@ Progress of part 2.6:
   room of the small lists of a definition only: the copy of a large
   list was the peak of the load of a deck with one large definition
   (100,000 MOSFET lines: 71 MB, now 60 MB; Rust: 62 MB).
-- [x] An included DSPF file. The load (`dspf/included/`): the parser
-  gets the file without its parasitic lines, with the line of the file
-  of each line it reads (`line_map.h`), and the load holds the blocks,
-  not their lines. The answers that need the lines read them again from
-  the file (`dspf/reread.h`): the physical view of a net, a node or an
-  element that only parasitic lines name (`dspf/element.h`; such an
-  element is lowered when it is first asked for and kept, `kept.h`),
-  the logical net of a `*|NET` block and of the blocks that `.connect`
-  joins (`dspf/logical.h`), a path into a flattened block
-  (`paths/flat.h`), and the text of a definition. Unit tests in
-  `cpp/tests/included_tests.cc`. The answer comparison now compares
+- [x] An included DSPF file. The load: the parser gets the file without
+  its parasitic lines, with the line of the file of each line it reads,
+  and the load holds the blocks, not their lines. The answers that need
+  the lines read them again from the file: the physical view of a net, a
+  node or an element that only parasitic lines name (such an element is
+  lowered when it is first asked for and kept), the logical net of a
+  `*|NET` block and of the blocks that `.connect` joins, a path into a
+  flattened block, and the text of a definition. Unit tests in
+  `tests/included_test.cc`. The answer comparison now compares
   every query on every deck, and its lists of what is left out are
   gone: 102,966 answers on the 455 decks are the same. Run once on the
   262 decks that the Rust integration tests write (67,149 answers) and
@@ -539,18 +527,15 @@ Done:
   memory run one at a time (`--test-threads=1`, as the file says): a
   child process starts with the peak of the process that made it, so a
   gate that runs beside a load fails on either engine.
-- [x] The tests inside the deleted modules (98). Their C++ tests, by
-  module: `lower` in `lower_tests`; `hier` in `hier_tests`; `intern`,
-  `names`, `text`, `netkey` in `query_tests`; `params` in `params_tests`
-  and `resolve_tests`; `paths` in `paths_tests`; `dspf` in `dspf_tests`
-  and `included_tests`. Not rewritten, with what holds their subject:
-  the sizes of two structs of the Rust model and its append-only store
-  (Rust types; the memory gates), the paging helper of `api.rs` (the
-  engine pages: `resolve_tests`, `nets_tests`, `c_api_tests`, and the
-  public tests), the quotes of an `.if` condition (the tests of the `.if`
-  branches, in `params_tests` and `query/tests/conditionals.rs`), and
-  the two counts of the lines that a read of a DSPF block looks at
-  (`perf_physical_view_gate`).
+- [x] The tests inside the deleted modules (98), rewritten as C++ unit
+  tests of the query engine of step 2 (deleted with it later). Not
+  rewritten, with what holds their subject: the sizes of two structs of
+  the Rust model and its append-only store (Rust types; the memory
+  gates), the paging helper of `api.rs` (the engine pages:
+  `resolve_tests`, `nets_tests`, `c_api_tests`, and the public tests),
+  the quotes of an `.if` condition (the tests of the `.if` branches, and
+  `query/tests/conditionals.rs`), and the two counts of the lines that a
+  read of a DSPF block looks at (`perf_physical_view_gate`).
 
 - [x] Other compilers. `clang++` builds `cpp/` with no warning and
   passes its tests (two conversions of sign, a C++20 form and a constant
@@ -602,9 +587,9 @@ Done:
   is dropped when they are made.
 - [x] The binding `netlist_query::editor` reads them in place.
 - [x] The server: `deck.rs` loads a document, `index.rs` gives the
-  tables to the lookups, `symbols.rs` and `diagnostics.rs` give texts to
-  the engine's entries. `resolve.rs`, `calls.rs`, `nets.rs`, `hover.rs`,
-  `inlay.rs` and `fold.rs` are as they were but for the type of a span.
+  tables to the lookups, `diagnostics.rs` gives texts to the engine's
+  entries. `resolve.rs`, `calls.rs`, `nets.rs`, `hover.rs` and `inlay.rs`
+  are as they were but for the type of a span.
   The server no longer names `netlist-db` or `tokio` (the Rust parser
   needed a runtime).
 - [x] The gate. `lsp/tests/` passes unedited (26 unit tests, 30

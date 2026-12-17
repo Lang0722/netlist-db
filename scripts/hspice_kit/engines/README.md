@@ -1,7 +1,8 @@
 # Probes: where the two expression engines differ
 
-The query engine evaluates expressions with `src/query/expr/`, and the
-model selector with `src/eval/`. The two gave different results on the
+The query engine evaluated expressions with its own parser, and the
+model selector with `src/eval/`; both now use `src/eval/`. The two gave
+different results on the
 inputs below, when the first was the Rust crate `netlist-expr` (the column
 "Was" names it so; the Rust engine is deleted, and the C++ code keeps its
 results). These decks asked HSPICE P-2019.06-SP1-1 which result
@@ -10,10 +11,9 @@ does not hide the others. Both engines now give HSPICE's result on every
 deck: the column "Was" says which engine changed. The test
 `engine_kit_values` (`query/tests/golden/evaluation.rs`) loads each deck in
 the query tool and compares its values with the listing, and
-`tests/expr_test.cc` names the decks. `golden/NOTES.md` records the
-findings ("Numbers, units and operators"; "Built-in and statistical
-functions"), and `docs/ARCHITECTURE.md`, "Two parameter engines", lists the
-differences that remain.
+`tests/eval_test.cc` (`EvalMath`) names the decks. `golden/NOTES.md`
+records the findings ("Numbers, units and operators"; "Built-in and
+statistical functions").
 
 Each deck sets `.param z=0`, then for each expression `pN` a source
 `vN nN 0 'pN'` and a resistor on `nN`. The `.op` voltage of `nN` is the

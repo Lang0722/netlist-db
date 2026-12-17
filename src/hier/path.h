@@ -211,7 +211,7 @@ class PathFinder {
         // the names of their X lines in any scope
         std::unordered_set<const SubcktDef*> cyclic;
         // The most instances and lookup scopes of one path: 4 for each
-        // definition and line, and 4000000 more (as the old query engine)
+        // definition and line, and 4000000 more
         std::size_t budget = 0;
     };
     friend class PathSearch;

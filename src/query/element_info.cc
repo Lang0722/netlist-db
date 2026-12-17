@@ -8,6 +8,7 @@
 #include "dspf/format/syntax.h"
 #include "dspf/level_nets.h"
 #include "query/element.h"
+#include "query/nets.h"
 #include "query/other_runs.h"
 #include "query/paths.h"
 #include "query/show.h"
@@ -21,14 +22,6 @@ namespace {
 
 using std::string;
 using std::string_view;
-
-const char* const kConnectRule =
-    "HSPICE keeps the first node of the first `.connect` statement of the net, measured: decks "
-    "of `scripts/hspice_kit/connect`";
-
-void add(std::vector<string>& caveats, std::vector<string> more) {
-    for (string& caveat : more) caveats.push_back(std::move(caveat));
-}
 
 // The values as written: a V or I line has `dc`, its function with the text
 // of its arguments, then the others
@@ -97,22 +90,9 @@ void pins_and_joins(const Session& session, const FoundPath& found, const PathEl
                                  "HSPICE keeps, and `net_info` gives one net for either name");
     }
     if (element.holder != nullptr) return;
-    const std::vector<Level>& alters = session.netlist().alters;
-    for (std::size_t k = 0; k < alters.size(); ++k) {
-        for (const Item<Connect>& c : alters[k].connects) {
-            const string_view node1 = c.text(c->node1);
-            const string_view node2 = c.text(c->node2);
-            auto on_pin = [&](string_view node) {
-                return std::find(keys.begin(), keys.end(), node_key(node)) != keys.end();
-            };
-            if (!on_pin(node1) && !on_pin(node2)) continue;
-            answer.caveats.push_back("`.connect " + string(node1) + " " + string(node2) +
-                                     "` of .alter #" + std::to_string(k + 1) + " at " +
-                                     loc_text(session, c.file, c->node1.line) +
-                                     " joins these nodes in the later runs: this answer describes "
-                                     "the first run");
-        }
-    }
+    append(answer.caveats, connect_alter_caveats(session, [&](string_view node) {
+               return std::find(keys.begin(), keys.end(), node_key(node)) != keys.end();
+           }));
 }
 
 // The value of a parasitic line as written: the word after `r=` (`c=`),
@@ -140,13 +120,7 @@ bool parasitic_info(Readers& readers, const Session& session, const FoundPath& f
     const dspf::IncludedDspf& dspf = *found.flat.dspf;
     dspf::ReadError failed;
     const dspf::ParasiticLines* lines = readers.dspf.parasitics(dspf.file(), failed);
-    if (lines == nullptr) {
-        const QueryError::Kind kind = failed.changed ? QueryError::Kind::SourceChanged
-                                                     : QueryError::Kind::SourceUnreadable;
-        return query_failed(error, kind,
-                            "the DSPF " + ticked(dspf.path()) + " cannot be read again (" +
-                                failed.text() + "): its parasitic lines are not given");
-    }
+    if (lines == nullptr) return dspf_unread(error, dspf.path(), failed);
     const dspf::ParasiticLine& line = *found.parasitic;
     // the words of the statement, over its `+` lines
     const string text = one_line(lines->statement(line), false);
@@ -154,7 +128,7 @@ bool parasitic_info(Readers& readers, const Session& session, const FoundPath& f
     dspf::read_rc_words(text, words);
     const bool resistor = line.letter == dspf::RcLetter::R;
     answer = ElementInfo{};
-    answer.path = ascii_lower(trim_end(trim_start(asked)));
+    answer.path = ascii_lower(trim(asked));
     answer.kind = resistor ? "resistor" : "capacitor";
     answer.def = def_name(found.steps.back().def);
     for (std::size_t k = 0; k < 2; ++k) {
@@ -163,7 +137,7 @@ bool parasitic_info(Readers& readers, const Session& session, const FoundPath& f
     answer.params.push_back({resistor ? "r" : "c", parasitic_value(words, resistor ? 'r' : 'c')});
     answer.loc = Loc{dspf.path(), line.line};
     answer.caveats = line_caveats(found, readers);
-    add(answer.caveats, path_alter_caveats(session, found));
+    append(answer.caveats, path_alter_caveats(session, found));
     return true;
 }
 
@@ -208,9 +182,9 @@ bool element_info(const Session& session, string_view path, ElementInfo& answer,
         const string unread = unread_value(element);
         if (!unread.empty()) answer.caveats.push_back(unread);
         if (!from_card.empty()) answer.caveats.push_back(std::move(from_card));
-        add(answer.caveats, element_problems(found, true));
-        add(answer.caveats, line_caveats(found, readers));
-        add(answer.caveats, path_alter_caveats(session, found));
+        append(answer.caveats, element_problems(found, true));
+        append(answer.caveats, line_caveats(found, readers));
+        append(answer.caveats, path_alter_caveats(session, found));
         pins_and_joins(session, found, element, answer);
         return true;
     });

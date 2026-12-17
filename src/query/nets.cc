@@ -5,9 +5,8 @@
 #include <utility>
 
 #include "hier/instance.h"
-#include "query/duplicates.h"
-#include "query/multiplier.h"
 #include "query/other_runs.h"
+#include "query/paths.h"
 #include "query/show.h"
 #include "text/chars.h"
 #include "text/close_names.h"
@@ -19,8 +18,6 @@ namespace {
 
 using std::string;
 using std::string_view;
-
-string_view trimmed(string_view text) { return trim_end(trim_start(text)); }
 
 string instance_at(string_view path) { return path.empty() ? "the top level" : ticked(path); }
 
@@ -65,163 +62,6 @@ string not_followed(const string& path, const ElementLine& line, const SelectErr
            then;
 }
 
-bool reread_failed(const dspf::IncludedDspf& dspf, const dspf::ReadError& why,
-                   QueryError& error) {
-    const string file = ticked(dspf.file().file->path);
-    if (why.changed) {
-        return query_failed(error, QueryError::Kind::SourceChanged,
-                            "the DSPF " + file +
-                                " changed since the load (its size or its modification time): "
-                                "the lines of its blocks cannot be read again. Load the deck "
-                                "again");
-    }
-    return query_failed(error, QueryError::Kind::SourceUnreadable,
-                        "the DSPF " + file + " cannot be read again (" + why.message +
-                            "): the lines of its blocks are not given");
-}
-
-bool path_failed(NetQuestion& question, const PathError& e, const string& path,
-                 QueryError& error) {
-    switch (e.kind) {
-    case PathError::Kind::EndsWithDot:
-        return bad_argument(error, "the path " + ticked(path) +
-                                       " ends with `.`: name an element after it");
-    case PathError::Kind::NoSuchName: {
-        const string above = path.substr(0, e.at);
-        const string_view rest = string_view(path).substr(e.at);
-        std::vector<string> shown;
-        for (string_view name : e.names) shown.push_back(above + ascii_lower(name));
-        std::vector<NameChoice> names;
-        for (std::size_t k = 0; k < shown.size(); ++k) {
-            names.push_back({e.names[k], shown[k]});
-        }
-        return not_found(error, "element", path,
-                         closest_names(rest.substr(0, rest.find('.')), names));
-    }
-    case PathError::Kind::NotAnInstance:
-        return bad_argument(error, ticked(line_path(path, e.at, *e.line)) + " is a " +
-                                       kind_name(e.line->kind(), e.line->name()) +
-                                       ", not a subckt instance: the path cannot go on below it");
-    case PathError::Kind::NotFollowed:
-        return bad_argument(error, not_followed(line_path(path, e.at, *e.line), *e.line, e.error,
-                                                nullptr, "the path cannot go on below it"));
-    case PathError::Kind::Hidden:
-        return bad_argument(error,
-                            ticked(line_path(path, e.at, *e.line)) +
-                                " is in a later instance with the full name " +
-                                ticked(path.substr(0, e.at - 1)) + " (a " +
-                                ticked(def_name(e.def)) +
-                                "): HSPICE gives that name to the instance it creates first (a " +
-                                ticked(def_name(e.owner)) +
-                                "), which has no such element (golden "
-                                "`hier_dotted_collision_hidden`)");
-    case PathError::Kind::TooManyReadings:
-        return bad_argument(error, "the path " + ticked(path) +
-                                       " has too many readings: more than " +
-                                       std::to_string(e.budget) +
-                                       " instances and lookup scopes have full names that are "
-                                       "prefixes of it (instance names with a `.`, nested "
-                                       "definitions used in very many combinations)");
-    case PathError::Kind::ParasiticNotInstance: {
-        QueryError unread;
-        const dspf::ParasiticLines* lines = question.parasitic_lines(*e.dspf, unread);
-        const string name = lines != nullptr ? string(lines->words(*e.parasitic).name) : "";
-        const char* kind = e.parasitic->letter == dspf::RcLetter::R ? "resistor" : "capacitor";
-        return bad_argument(error, ticked(path.substr(0, e.at) + ascii_lower(name)) + " is a " +
-                                       kind +
-                                       ", not a subckt instance: the path cannot go on below it");
-    }
-    case PathError::Kind::DspfUnreadable: {
-        dspf::ReadError why;
-        why.changed = e.changed;
-        why.message = e.read_error;
-        return reread_failed(*e.dspf, why, error);
-    }
-    }
-    return false;
-}
-
-// "N instances have the full name ...", "`p` names N elements ..."
-void dotted_caveats(const FoundPath& found, std::vector<string>& caveats) {
-    std::size_t shared = 0;
-    const PathStep* first = nullptr;
-    for (std::size_t k = found.root_levels; k < found.steps.size(); ++k) {
-        if (found.steps[k].sharing < 2) continue;
-        if (first == nullptr) first = &found.steps[k];
-        ++shared;
-    }
-    if (first != nullptr) {
-        string more;
-        if (shared == 2) more = ", and 1 more full name on the path is shared";
-        if (shared > 2) {
-            more = ", and " + std::to_string(shared - 1) +
-                   " more full names on the path are shared";
-        }
-        caveats.push_back(std::to_string(first->sharing) + " instances have the full name " +
-                          ticked(found.path.substr(0, first->name_length)) +
-                          " (instance names with a `.`)" + more +
-                          ": HSPICE gives a full name to the instance it creates first, "
-                          "breadth-first, and lists the others as circuit `.` (golden "
-                          "`hier_dotted_collision_order`); this answer follows it");
-    }
-    if (found.named > 1) {
-        const char* rule =
-            found.pick == PathPick::ElementRule
-                ? "HSPICE splits an element path at its last `.` and takes the element of the "
-                  "first instance with the full name before it (golden "
-                  "`elem_dotted_name_collision`)"
-                : "an instance path names the instance created first (golden "
-                  "`hier_dotted_collision_order`)";
-        caveats.push_back(ticked(found.path) + " names " + std::to_string(found.named) +
-                          " elements (names with a `.`): " + rule + "; this answer follows it");
-    }
-}
-
-// `m` <= 0 on an X line of the path, a name of more than one line, a
-// definition that replaces another
-void path_caveats(const Session& session, const NetChain& chain,
-                  std::vector<string>& caveats) {
-    Capped multipliers("line");
-    Capped duplicates("name");
-    Capped replaced("subckt");
-    for (std::size_t k = 0; k < chain.levels.size(); ++k) {
-        const NetInstance& at = chain.levels[k];
-        if (at.line != nullptr) {
-            const ElementLine& x = *at.line;
-            string m;
-            if (m_not_positive(x, m)) {
-                multipliers.add(ticked(x.name()) + " has `m=" + m +
-                                "`: HSPICE rejects a multiplier of zero or less on an instance "
-                                "path (diagnostic `m_not_positive`)");
-            }
-            const SubcktDef* holder = chain.levels[k - 1].def;
-            const Level& level = *chain.levels[k - 1].path.back().level;
-            const std::vector<DuplicateName>* repeated = session.with_readers(
-                [&](Readers& readers) { return &readers.duplicates_of(level); });
-            for (const DuplicateName& dup : *repeated) {
-                if (!equals_ignore_case(dup.first->name(), x.name())) continue;
-                const char* why = dup.in_branch
-                                      ? "one of the lines is in an `.if` branch, so an "
-                                        "instance may read only one of them"
-                                      : "HSPICE rejects this deck";
-                duplicates.add(ticked(x.name()) + " names more than one element line in " +
-                               ticked(def_name(holder)) + ": " + why +
-                               " (diagnostic `duplicate_element`). This answer uses the "
-                               "first line");
-                break;
-            }
-        }
-        if (at.def != nullptr && !at.def->replaced.empty()) {
-            replaced.add("HSPICE rejects this deck: subckt " + ticked(def_name(at.def)) +
-                         " is defined more than once (golden `dup_subckt`). Queries use the last "
-                         "definition");
-        }
-    }
-    multipliers.add_to(caveats);
-    duplicates.add_to(caveats);
-    replaced.add_to(caveats);
-}
-
 } // namespace
 
 // ------------------------------------------------------------- question
@@ -260,7 +100,7 @@ const dspf::ParasiticLines* NetQuestion::parasitic_lines(const dspf::IncludedDsp
     const dspf::ParasiticLines* lines = session_.with_dspf(
         [&](dspf::DspfFiles& files) { return files.parasitics(*file, why); });
     if (lines == nullptr) {
-        reread_failed(dspf, why, error);
+        dspf_unread(error, dspf.file().file->path, why);
         return nullptr;
     }
     lines_.emplace_back(file, lines);
@@ -305,18 +145,20 @@ NetInstance NetQuestion::child(const NetInstance& above, const ElementLine& line
 
 bool net_chain(NetQuestion& question, string_view scope_path, NetChain& chain, QueryError& error) {
     chain = NetChain{};
-    const string_view asked = trimmed(scope_path);
+    const string_view asked = trim(scope_path);
     const Session& session = question.session();
-    if (session.root_kind() == RootKind::None && !asked.empty() && asked != ".") {
-        return bad_argument(error, "the deck has no top-level instances (a bare netlist), so "
-                                   "instance paths have no root: load it with `top` set to a "
-                                   "subckt name");
-    }
+    if (!has_root(session, asked, PathWant::Instance, error)) return false;
     FoundPath& found = chain.found;
     PathError failed;
     const string path = ascii_lower(asked);
     if (!question.find_path(asked, found, failed)) {
-        return path_failed(question, failed, path, error);
+        if (failed.kind == PathError::Kind::NotFollowed) {
+            return bad_argument(error, not_followed(line_path(path, failed.at, *failed.line),
+                                                    *failed.line, failed.error, nullptr,
+                                                    "the path cannot go on below it"));
+        }
+        return session.with_dspf(
+            [&](dspf::DspfFiles& files) { return path_error(files, failed, asked, error); });
     }
     const bool flat = found.flat.kind == FlatReading::Kind::Names;
     if (found.element != nullptr && !flat) {
@@ -361,9 +203,10 @@ bool net_chain(NetQuestion& question, string_view scope_path, NetChain& chain, Q
                                 " with the names that start with " + ticked(found.flat.prefix) +
                                 " (not probed in HSPICE)");
     } else {
-        dotted_caveats(found, chain.caveats);
+        chain.caveats = reading_caveats(found, asked);
     }
-    path_caveats(session, chain, chain.caveats);
+    session.with_readers(
+        [&](Readers& readers) { append(chain.caveats, line_caveats(found, readers)); });
     return true;
 }
 
@@ -790,25 +633,10 @@ string statement_places(const Session& session,
 
 std::vector<string> connect_alter_caveats(const Session& session, const InstanceView& view,
                                           const string& net, const string& asked) {
-    std::vector<string> caveats;
-    if (view.instance().def != nullptr) return caveats;
-    const std::vector<Level>& alters = session.netlist().alters;
-    for (std::size_t run = 0; run < alters.size(); ++run) {
-        for (const Item<Connect>& c : alters[run].connects) {
-            const string_view a = c.text(c->node1);
-            const string_view b = c.text(c->node2);
-            auto on_net = [&](string_view node) {
-                return node_key(node) == asked || view.nets().net_of(node) == net;
-            };
-            if (!on_net(a) && !on_net(b)) continue;
-            caveats.push_back("`.connect " + string(a) + " " + string(b) + "` of .alter #" +
-                              std::to_string(run + 1) + " at " +
-                              loc_text(session, c.file, c->node1.line) +
-                              " joins these nodes in the later runs: this answer describes the "
-                              "first run");
-        }
-    }
-    return caveats;
+    if (view.instance().def != nullptr) return {};
+    return connect_alter_caveats(session, [&](string_view node) {
+        return node_key(node) == asked || view.nets().net_of(node) == net;
+    });
 }
 
 string joined_blocks_caveat(const dspf::LogicalNet& net) {
@@ -830,33 +658,6 @@ string joined_blocks_caveat(const dspf::LogicalNet& net) {
 }
 
 // ------------------------------------------------------------------ text
-
-string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
-                const SubcktDef* bound) {
-    static constexpr const char* kMosfet[] = {"d", "g", "s", "b"};
-    static constexpr const char* kBjt[] = {"c", "b", "e", "s"};
-    static constexpr const char* kDiode[] = {"p", "n"};
-    static constexpr const char* kTwoPins[] = {"1", "2"};
-    switch (line.kind()) {
-    case RecordKind::Mosfet:
-        if (pin >= 4) return "e" + std::to_string(pin - 3);
-        return kMosfet[pin];
-    case RecordKind::Bjt: return kBjt[pin < 4 ? pin : 3];
-    case RecordKind::Diode: return kDiode[pin < 2 ? pin : 1];
-    case RecordKind::Resistor:
-    case RecordKind::Capacitor:
-    case RecordKind::Inductor:
-    case RecordKind::VoltageSource:
-    case RecordKind::CurrentSource: return kTwoPins[pin < 2 ? pin : 1];
-    case RecordKind::SubcktCall:
-        if (bound != nullptr && bound->def->ports.size() == nodes) {
-            return string(text_of(bound->file->text, bound->def->ports[pin]));
-        }
-        break;
-    default: break;
-    }
-    return "n" + std::to_string(pin + 1);
-}
 
 const SubcktDef* binding(const InstancePath& path, const ElementLine& line) {
     return find_subckt(path, line.text(line.subckt_call().subckt));

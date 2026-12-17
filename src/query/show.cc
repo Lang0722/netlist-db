@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "hier/roots.h"
+#include "query/session.h"
 #include "text/chars.h"
 
 namespace spice::query {
@@ -18,6 +19,11 @@ bool is_continuation(char c) { return (static_cast<unsigned char>(c) & 0xC0) == 
 
 std::string def_name(const SubcktDef* def) {
     return def == nullptr ? "(top level)" : qualified_name(*def);
+}
+
+std::string loc_text(const Session& session, const SourceFile* file, std::uint32_t line) {
+    const Loc loc = session.loc(file, line);
+    return loc.file + ":" + std::to_string(loc.line);
 }
 
 std::string def_place(const SubcktDef* def) {
@@ -62,7 +68,7 @@ std::string line_at(std::string_view text, std::size_t at) {
     start = start == std::string_view::npos ? 0 : start + 1;
     std::size_t end = text.find('\n', at);
     if (end == std::string_view::npos) end = text.size();
-    std::string_view line = trim_end(trim_start(text.substr(start, end - start)));
+    std::string_view line = trim(text.substr(start, end - start));
     std::size_t cut = 0;
     std::size_t characters = 0;
     while (cut < line.size() && characters < kLineMax) {
@@ -72,6 +78,10 @@ std::string line_at(std::string_view text, std::size_t at) {
     }
     if (cut == line.size()) return std::string(line);
     return std::string(line.substr(0, cut)) + "...";
+}
+
+void append(std::vector<std::string>& caveats, std::vector<std::string> more) {
+    for (std::string& caveat : more) caveats.push_back(std::move(caveat));
 }
 
 std::string capped_list(const std::vector<std::string>& items, std::size_t max) {

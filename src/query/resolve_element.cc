@@ -25,10 +25,6 @@ namespace {
 using std::string;
 using std::string_view;
 
-void add(std::vector<string>& caveats, std::vector<string> more) {
-    for (string& caveat : more) caveats.push_back(std::move(caveat));
-}
-
 bool is_rcl(RecordKind kind) {
     return kind == RecordKind::Resistor || kind == RecordKind::Capacitor ||
            kind == RecordKind::Inductor;
@@ -115,7 +111,7 @@ void Items::read(Readers& readers) {
                         line_.kind() == RecordKind::CurrentSource;
     Resolved* dc = named("dc");
     if (source && element_.holder == nullptr && dc != nullptr) {
-        add(dc->caveats, swept_caveats(values_.session(), line_.name()));
+        append(dc->caveats, swept_caveats(values_.session(), line_.name()));
     }
     for (Resolved& param : answer_.params) {
         if (param.has_value && !std::isfinite(param.value)) {
@@ -505,13 +501,13 @@ void Items::tc_caveats() {
                           " at that temperature; this value is the one at TNOM (golden "
                           "`res_tc_positional`, `cl_tc_positional`, `rcl_param_tc`; TNOM from "
                           "`.option tnom`, `dtemp=` and `scale=`: golden `tc_tnom_dtemp`)");
-        add(caveats, temp_alter_caveats(session));
-        add(caveats, option_alter_caveats(session, "tnom"));
+        append(caveats, temp_alter_caveats(session));
+        append(caveats, option_alter_caveats(session, "tnom"));
     }
     // A sweep of the temperature changes the value, also from TNOM
-    add(caveats, swept_caveats(session, "temp"));
-    add(caveats, swept_caveats(session, "temper"));
-    add(value->caveats, std::move(caveats));
+    append(caveats, swept_caveats(session, "temp"));
+    append(caveats, swept_caveats(session, "temper"));
+    append(value->caveats, std::move(caveats));
 }
 
 void Items::m_caveat() {
@@ -546,7 +542,7 @@ void Items::option_scale(const Readers& readers) {
                                      loc_text(session, option->file, (*option)->name.line) +
                                      "): HSPICE multiplies this geometric parameter by it; the "
                                      "value here is as written");
-        add(geometric->caveats, option_alter_caveats(session, "scale"));
+        append(geometric->caveats, option_alter_caveats(session, "scale"));
     }
 }
 
@@ -555,7 +551,7 @@ bool parasitic_params(Readers& readers, const FoundPath& found, string_view aske
     const dspf::ParasiticLine& line = *found.parasitic;
     const bool resistor = line.letter == dspf::RcLetter::R;
     answer = ElementParams{};
-    answer.path = ascii_lower(trim_end(trim_start(asked)));
+    answer.path = ascii_lower(trim(asked));
     answer.kind = resistor ? "resistor" : "capacitor";
     answer.caveats = line_caveats(found, readers);
     Resolved value;
@@ -605,11 +601,11 @@ bool resolve_element(const Session& session, string_view path, ElementParams& an
         answer.kind = kind_name(line.kind(), line.name());
         answer.model = string(element.values.model);
         answer.caveats = reading_caveats(found, path);
-        add(answer.caveats, element_problems(found, false));
-        add(answer.caveats, line_caveats(found, readers));
-        add(answer.caveats, parhier_alter_caveats(session));
-        add(answer.caveats, path_alter_caveats(session, found));
-        add(answer.caveats, values.multiplier_caveats(element.level));
+        append(answer.caveats, element_problems(found, false));
+        append(answer.caveats, line_caveats(found, readers));
+        append(answer.caveats, parhier_alter_caveats(session));
+        append(answer.caveats, path_alter_caveats(session, found));
+        append(answer.caveats, values.multiplier_caveats(element.level));
         Items(values, element, answer).read(readers);
         return true;
     });

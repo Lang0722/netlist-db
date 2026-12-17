@@ -504,7 +504,7 @@ void Gather::parhier_values() {
         if (!equals_ignore_case(option.text(option->name), "parhier")) return;
         const Value& value = option->value;
         if (!value.is_set()) return;
-        const string_view text = trim_end(trim_start(option.text(value.text())));
+        const string_view text = trim(option.text(value.text()));
         if (equals_ignore_case(text, "local") || equals_ignore_case(text, "global")) return;
         add(DiagLevel::Warning, "bad_option_value",
             "`.option parhier=" + string(text) +
@@ -1304,7 +1304,7 @@ const char* level_name(DiagLevel level) {
 }
 
 bool read_level(string_view text, DiagLevel& level, QueryError& error) {
-    const string name = ascii_lower(trim_end(trim_start(text)));
+    const string name = ascii_lower(trim(text));
     if (name == "error") {
         level = DiagLevel::Error;
     } else if (name == "warning") {

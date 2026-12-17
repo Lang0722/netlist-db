@@ -5,6 +5,8 @@
 // (tests/decks/).
 #include <gtest/gtest.h>
 
+#include <cmath>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -69,6 +71,21 @@ int holds(const ParamScope& scope, const std::string& text) {
     EvalError error;
     if (!scope.condition(text, holds, error)) return -1;
     return holds ? 1 : 0;
+}
+
+// The value of `text` with the parameter `z` = 0; not a number on an error
+double val(const std::string& text) {
+    ParamScope s(ParHier::Global);
+    s.set("z", EvalResult::of(0), {});
+    const EvalResult result = s.eval_text(text);
+    return result.ok ? result.value : std::numeric_limits<double>::quiet_NaN();
+}
+
+EvalResult result_of(const std::string& text) { return ParamScope(ParHier::Global).eval_text(text); }
+
+// For values that pass through a decimal scale
+bool close(double a, double b) {
+    return a == b || std::fabs(a - b) <= 1e-12 * std::fmax(std::fabs(a), std::fabs(b));
 }
 
 } // namespace
@@ -613,3 +630,191 @@ TEST(NumberText, ExpPlainAndShortText) {
     EXPECT_EQ(short_text(0), "0e0");
 }
 
+
+TEST(EvalMath, ValuesFollowThePrecedence) {
+    EXPECT_EQ(val("2+3*4"), 14.0);
+    // HSPICE: `**` associates to the left
+    EXPECT_EQ(val("2**3**2"), 64.0);
+    EXPECT_EQ(val("-2**2"), -4.0);
+    EXPECT_EQ(val("10-4-3"), 3.0);
+    EXPECT_EQ(val("64/4/2"), 8.0);
+    EXPECT_EQ(val("2**-1"), 0.5);
+    EXPECT_EQ(val("--3"), 3.0);
+    EXPECT_EQ(val("!0 + !5"), 1.0);
+    EXPECT_EQ(val("1 < 2 == 1"), 1.0);
+    EXPECT_EQ(val("1 || 0 && 0"), 1.0);
+    EXPECT_EQ(val("0 ? 1 : 0 ? 2 : 3"), 3.0);
+    EXPECT_EQ(val("1 ? 0 ? 4 : 5 : 6"), 5.0);
+    EXPECT_EQ(val("2^3"), 8.0);
+    // a sign after a power takes one value: `2**-3**2` is `(2**-3)**2`
+    EXPECT_EQ(val("2**-3**2"), 0.015625);
+    EXPECT_EQ(val("2**-3*4"), 0.5);
+    EXPECT_EQ(val("-2**-2"), -0.25);
+    EXPECT_EQ(val("2**+3**2"), 64.0);
+    EXPECT_EQ(val("2**-(1+2)**2"), 0.015625);
+    EXPECT_EQ(val("2*-3**2"), -18.0);
+}
+
+TEST(EvalMath, AZeroBaseGivesZero) {
+    // HSPICE gives 0 for every exponent of a zero base, with no error
+    // (golden case `ops2`)
+    for (const char* text : {"0**0", "0^0", "0**-1", "0**0.5", "0**2", "(-0)**-1"}) {
+        SCOPED_TRACE(text);
+        EXPECT_EQ(val(text), 0.0);
+    }
+}
+
+TEST(EvalMath, ADivisionByZeroIsALargeNumber) {
+    // `x/0` is `x*1e28`: deck `eng_div_zero`; `0/0` is 0: `eng_zero_div_zero`
+    EXPECT_EQ(val("1/z"), 1e28);
+    EXPECT_EQ(val("-2/0"), -2e28);
+    EXPECT_EQ(val("1/0 > 1"), 1.0);
+    EXPECT_TRUE(fails(result_of("1e300/0"), Kind::NotFinite));
+    EXPECT_EQ(val("z/z"), 0.0);
+}
+
+TEST(EvalMath, AValueIsTrueFrom1e28) {
+    // deck `eng_tiny_true` gives 2 for `1e-30 ? 1 : 2`, 1 for
+    // `1e-27 ? 1 : 2` and 0 for `1e-30 || z`
+    EXPECT_EQ(val("1e-30 ? 1 : 2"), 2.0);
+    EXPECT_EQ(val("1e-27 ? 1 : 2"), 1.0);
+    EXPECT_EQ(val("1e-30 || z"), 0.0);
+    EXPECT_EQ(val("-1e-27 ? 1 : 2"), 1.0);
+    EXPECT_EQ(val("1e-28 && 1"), 1.0);
+    EXPECT_EQ(val("1e-29 && 1"), 0.0);
+    // `!` is true only for 0
+    EXPECT_EQ(val("!1e-30"), 0.0);
+}
+
+TEST(EvalMath, ComparisonsHaveARelativeMargin) {
+    // two values within a relative 1e-13 are equal, also for `<` and `>`:
+    // deck `eng_lt_tol` gives 2, 2 and 1
+    EXPECT_EQ(val("1 < 1+1e-14 ? 1 : 2"), 2.0);
+    EXPECT_EQ(val("1+1e-14 > 1 ? 1 : 2"), 2.0);
+    EXPECT_EQ(val("1 == 1+1e-14 ? 1 : 2"), 1.0);
+}
+
+TEST(EvalMath, OnlyTheSideThatIsNeededIsEvaluated) {
+    EXPECT_EQ(val("1 ? 2 : 1e300*1e300"), 2.0);
+    EXPECT_EQ(val("0 ? 1e300*1e300 : 3"), 3.0);
+    EXPECT_EQ(val("0 && 1e300*1e300"), 0.0);
+    EXPECT_EQ(val("1 || 1e300*1e300"), 1.0);
+    EXPECT_EQ(val("0 || -2"), 1.0);
+}
+
+TEST(EvalMath, AValueIsAFiniteNumber) {
+    for (const char* text : {"1e300*1e300", "1e300/1e-300", "10**400"}) {
+        SCOPED_TRACE(text);
+        EXPECT_TRUE(fails(result_of(text), Kind::NotFinite));
+    }
+}
+
+TEST(EvalMath, FunctionsKeepTheSign) {
+    // HSPICE: sqrt, log, log10 and db work on |x| and keep the sign of x
+    EXPECT_EQ(val("sqrt(-4)"), -2.0);
+    EXPECT_TRUE(close(val("log10(-100)"), -2.0));
+    EXPECT_EQ(val("log(-1)"), 0.0);
+    EXPECT_EQ(val("db(-10)"), -20.0);
+    // pow uses the integer part of the exponent; pwr is |x|**y with the sign of x
+    EXPECT_EQ(val("pow(2,3.9)"), 8.0);
+    EXPECT_EQ(val("pow(-2,3)"), -8.0);
+    EXPECT_TRUE(close(val("pwr(-4,0.5)"), -2.0));
+    // `**` with a negative base uses the integer part of the exponent
+    EXPECT_EQ(val("(-2)**2.5"), 4.0);
+    EXPECT_EQ(val("int(-2.7)"), -2.0);
+    EXPECT_EQ(val("sign(-3,2)"), 3.0);
+    // nint rounds a half away from zero
+    EXPECT_EQ(val("nint(2.5)"), 3.0);
+    EXPECT_EQ(val("nint(-2.5)"), -3.0);
+    EXPECT_EQ(val("floor(-2.7)"), -3.0);
+    EXPECT_EQ(val("ceil(-2.2)"), -2.0);
+}
+
+TEST(EvalMath, ValuesOfHspice) {
+    struct Case {
+        const char* text;
+        double want;
+    };
+    // The golden cases `funcs`, `funcs_neg` and `funcs_extra`: the listing
+    // of HSPICE P-2019.06 prints 4 decimals
+    const Case listed[] = {
+        {"sqrt(4)", 2.0},          {"pow(2,3)", 8.0},         {"10+pow(-2,3)", 2.0},
+        {"pow(2,0.5)", 1.0},       {"pow(2,2.7)", 4.0},       {"10+pwr(-2,2)", 6.0},
+        {"10+pwr(-2,0.5)", 8.5858}, {"log(100)", 4.6052},     {"log10(100)", 2.0},
+        {"exp(1)", 2.7183},        {"10+int(-2.7)", 8.0},     {"10+sgn(-3)", 9.0},
+        {"10+sign(3,-1)", 7.0},    {"10+sqrt(-4)", 8.0},      {"10+log(-100)", 5.3948},
+        {"10+log10(-100)", 8.0},   {"10+sin(1)", 10.8415},    {"10+cos(1)", 10.5403},
+        {"10+tan(1)", 11.5574},    {"10+asin(0.5)", 10.5236}, {"10+acos(0.5)", 11.0472},
+        {"10+atan(1)", 10.7854},   {"10+sinh(1)", 11.1752},   {"10+cosh(1)", 11.5431},
+        {"10+tanh(1)", 10.7616},   {"10+db(10)", 30.0},
+    };
+    for (const Case& c : listed) {
+        SCOPED_TRACE(c.text);
+        EXPECT_NEAR(val(c.text), c.want, 5e-5);
+    }
+    // `.meas` of `.param x='f(...)'` on HSPICE P-2019.06, 11 digits
+    const Case measured[] = {
+        {"ln(2)", 6.9314718056e-01},      {"trunc(2.7)", 2.0},
+        {"round(2.5)", 3.0},              {"round(-2.5)", -3.0},
+        {"fmod(5,3)", 2.0},               {"atan2(1,1)", 7.8539816340e-01},
+        {"hypot(3,4)", 5.0},              {"asinh(1)", 8.8137358702e-01},
+        {"acosh(2)", 1.3169578969e+00},   {"atanh(0.5)", 5.4930614433e-01},
+    };
+    for (const Case& c : measured) {
+        SCOPED_TRACE(c.text);
+        EXPECT_NEAR(val(c.text), c.want, 1e-10 * std::fabs(c.want));
+    }
+    // a statistical function gives its nominal value
+    EXPECT_EQ(val("agauss(1k,0.1k,3)"), 1000.0);
+    EXPECT_EQ(val("unif(1k,0.1k)"), 1000.0);
+}
+
+TEST(EvalMath, TheNumberOfArgumentsIsChecked) {
+    for (const char* text : {"sqrt()", "sqrt(1,2)", "max(1)", "max(1,2,3)", "agauss(1,2)",
+                             "unif(1)", "sign(1)", "nint()", "floor(1,2)", "db()", "tanh(1,2)"}) {
+        SCOPED_TRACE(text);
+        EXPECT_TRUE(fails(result_of(text), Kind::Arguments));
+    }
+}
+
+TEST(EvalMath, ExpStopsAt80) {
+    // `exp(100)/1e40` and `cosh(100)/1e40` give 5.5406u and 2.7703u in deck
+    // `eng_exp_large`; `exp(1000)` is 5.540e34 in deck `eng_exp_huge`
+    EXPECT_NEAR(val("exp(100)/1e40"), 5.5406e-6, 5e-5 * 5.5406e-6);
+    EXPECT_NEAR(val("cosh(100)/1e40"), 2.7703e-6, 5e-5 * 2.7703e-6);
+    EXPECT_NEAR(val("sinh(100)/1e40"), 2.7703e-6, 5e-5 * 2.7703e-6);
+    EXPECT_EQ(val("exp(-100)"), std::exp(-80.0));
+    EXPECT_EQ(val("exp(1000)"), std::exp(80.0));
+}
+
+TEST(EvalMath, AsinAndAcosOutOfRangeGiveZero) {
+    // `asin(2)` is 0, with the warning "Reset value of asin(  2.00) to
+    // zero": decks `eng_asin_range` and `eng_acos_range`
+    EXPECT_EQ(val("asin(2)"), 0.0);
+    EXPECT_EQ(val("10+asin(-1.5)"), 10.0);
+    EXPECT_EQ(val("acos(-2)"), 0.0);
+    Trace trace;
+    EXPECT_TRUE(gives(ParamScope(ParHier::Global).eval_text("asin(2)", Origin::Kind::Param,
+                                                           &trace),
+                      0));
+    bool noted = false;
+    for (const TraceStep& step : trace.steps) noted |= step.kind == TraceStep::Kind::OutOfRange;
+    EXPECT_TRUE(noted);
+    EXPECT_TRUE(close(val("acos(-1)"), std::acos(-1.0)));
+}
+
+TEST(EvalMath, ZeroInPowLogAndDb) {
+    // decks `eng_pow_zero` and `eng_pow_zero_neg`: a zero base gives 0, also
+    // for a negative exponent
+    for (const char* text : {"pow(z,0)", "pow(z,2)", "pwr(z,0)", "pwr(z,0.5)", "pwr(-z,0)",
+                             "pow(z,-1)", "pwr(z,-1)", "pow(z,-0.5)"}) {
+        SCOPED_TRACE(text);
+        EXPECT_EQ(val(text), 0.0);
+    }
+    // `log(0)` is the logarithm of 1e-28: -64.4724 in deck `eng_log_zero`
+    EXPECT_EQ(val("log(z)"), std::log(1e-28));
+    EXPECT_TRUE(close(val("log10(1e-30)"), -28.0));
+    EXPECT_TRUE(close(val("log10(-1e-30)"), 28.0));
+    // `db(0)` is -560 in deck `eng_db_zero`
+    EXPECT_TRUE(close(val("db(z)"), -560.0));
+}

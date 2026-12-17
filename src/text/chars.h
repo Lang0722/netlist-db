@@ -76,6 +76,7 @@ bool starts_with_letter_or_underscore(std::string_view s);
 // Trim Unicode white space
 std::string_view trim_start(std::string_view s);
 std::string_view trim_end(std::string_view s);
+inline std::string_view trim(std::string_view s) { return trim_end(trim_start(s)); }
 inline std::string_view trim_spaces_start(std::string_view s) {
     return s.substr(after_spaces(s, 0));
 }

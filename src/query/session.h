@@ -26,10 +26,6 @@
 
 namespace spice::query {
 
-namespace old {
-struct Database;
-}
-
 struct LoadOptions {
     std::string path; // the top file of the deck
     // The root definition for a deck of definitions alone, as
@@ -143,11 +139,6 @@ class Session {
     // was parsed without its parasitic lines.
     Loc loc(const SourceFile* file, std::uint32_t line) const;
 
-    // The database of the old query engine (src/query/old), loaded on the
-    // first question that it still answers; null with `error` when its load
-    // fails.
-    const old::Database* old_database(LoadError& error) const;
-
   private:
     Session() = default;
 
@@ -167,8 +158,6 @@ class Session {
     bool has_protected_ = false;
     mutable std::mutex names_lock_;
     mutable std::unordered_map<const Level*, NameSet> dotted_nodes_;
-    // The texts that `LoadOptions::texts` gave, for the old database
-    std::unordered_map<std::string, SuppliedText> supplied_;
     // The files the parser read without their parasitic lines
     std::unordered_map<const SourceFile*, LineMap> dspf_lines_;
 
@@ -176,9 +165,6 @@ class Session {
     mutable HierFacts facts_;
     mutable std::once_flag diagnostics_once_;
     mutable std::vector<Diag> diagnostics_;
-    mutable std::once_flag old_once_;
-    mutable std::unique_ptr<old::Database> old_;
-    mutable LoadError old_error_;
 };
 
 } // namespace spice::query

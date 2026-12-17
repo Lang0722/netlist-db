@@ -7,17 +7,26 @@
 #include <string_view>
 #include <vector>
 
+#include "dspf/files.h"
 #include "hier/path.h"
 #include "query/answers.h"
 #include "query/session.h"
 
 namespace spice::query {
 
+// False with `error` when the deck has no root and `path` is not empty (or
+// wants an element).
+bool has_root(const Session& session, std::string_view path, PathWant want, QueryError& error);
+
 // Reads `path` from the root of `session`. False with `error` when it names
 // nothing, or when the deck has no root and the path is not empty (or wants
 // an element).
 bool find_path(const Session& session, Readers& readers, std::string_view path, PathWant want,
                FoundPath& found, QueryError& error);
+
+// Why PathFinder::find did not follow `asked`, in words. False.
+bool path_error(dspf::DspfFiles& files, const PathError& e, std::string_view asked,
+                QueryError& error);
 
 // The level `level` of `found` as ChainStep::scope names it: empty for the
 // top level, `(outer>cell)` for the root and its text parents, the instance

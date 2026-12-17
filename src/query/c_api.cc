@@ -1,9 +1,7 @@
 // The C API of the query engine (spice/query.h): each function asks one query
-// and gives the JSON of the answer or of the error. The answers that have moved
-// to the layer on the engine come from the session; the others from the old
-// query engine (src/query/old), loaded on the first of them. No exception
-// leaves it: the engine throws none, and one of the standard library (out of
-// memory) becomes the error `internal`.
+// of the session and gives the JSON of the answer or of the error. No
+// exception leaves it: the engine throws none, and one of the standard
+// library (out of memory) becomes the error `internal`.
 #include "spice/query.h"
 
 #include <cstdlib>
@@ -19,7 +17,6 @@
 #include "query/instances_of.h"
 #include "query/json.h"
 #include "query/net_info.h"
-#include "query/old/load.h"
 #include "query/resolve_element.h"
 #include "query/resolve_model.h"
 #include "query/resolve_param.h"
@@ -37,7 +34,6 @@ struct spice_deck {
 namespace {
 
 using spice::view_of;
-using OldDatabase = old::Database;
 
 Page page_of(spice_page page) {
     Page asked;
@@ -64,30 +60,6 @@ bool reply(char** answer, Ask ask) {
         QueryError error;
         answered = ask(error, json);
         if (!answered) json = to_json(error);
-    } catch (const std::exception& bug) {
-        answered = false;
-        json = internal_error_json(bug.what());
-    }
-    *answer = text_for_caller(json);
-    return answered;
-}
-
-// `reply` for a question that the old query engine answers: `ask(db, error,
-// json)`. A failed load of its database is the answer's error.
-template <class Ask>
-bool reply_old(const spice_deck* deck, char** answer, Ask ask) {
-    std::string json;
-    bool answered = false;
-    try {
-        LoadError failed;
-        const old::Database* db = deck->session->old_database(failed);
-        if (db == nullptr) {
-            json = to_json(failed);
-        } else {
-            QueryError error;
-            answered = ask(*db, error, json);
-            if (!answered) json = to_json(error);
-        }
     } catch (const std::exception& bug) {
         answered = false;
         json = internal_error_json(bug.what());

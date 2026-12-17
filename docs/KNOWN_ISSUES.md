@@ -135,113 +135,77 @@ them").
     answer on the engine gives it once (`swept_caveats`,
     `src/query/other_runs.cc`).
 15. **A MOSFET rejected for more than 7 nodes is not in `skipped`**
-    (`too_many_mos_nodes`, `src/query/lower/elements.cc`): the error
+    (`src/element/mosfet.cc`): the error
     `node_count` is given, but `net_info` of a net of that line has
     `"connectivity_incomplete": false`. A line that the parser rejects
     (`m2 n1 n2`) is in `incomplete_due_to`.
-16. **An element takes the spelling of a same-named node**: the element
-    name is interned after its nodes (`finish_element`,
-    `src/query/lower/elements.cc`). `R1 r1 0 1k` answers with the path
-    `r1`.
-17. **Two cards of one name at one level**: the selector and the
-    elaboration use the last (`src/models/selector.cc`,
-    `src/elab/card_finder.cc`), the query engine the first, with the
-    Error `duplicate_model` (`src/query/lower/statements.cc`). HSPICE
-    rejects such a deck.
-18. **`.option` items in inactive `.if` branches** are read by the query
-    engine (`Lowering::option`, `src/query/lower/statements.cc`), not by
-    the selector (`model_options`, `src/models/options.cc`): with
-    `.option scale=0.5` in a branch that is not taken, `resolve_model`
-    selects with L and W halved. **`.option wl`** is searched in a
-    different order by the two (`option_wl` in `src/models/options.cc`,
-    `src/query/lower/prepass.cc`): they disagree when a top-level `.if`
-    branch sets `wl` and a subckt sets `wl=0`.
-19. **The parasitics of a block count in one definition**
-    (`src/query/dspf/included/read.cc`, `attach.cc`): the definition of
+16. **The parasitics of a block count in one definition**
+    (`src/dspf/read.cc`, `src/dspf/included.cc`): the definition of
     a block is that of its first parasitic line. A block that starts at
     the top level and has a `.SUBCKT` line inside it counts all its
     resistors and capacitors at the top level; `subckt_info` of that
     subckt has `"parasitics": null`, though `subckt_text` shows the
     lines.
-20. **A quoted `.temp` keeps its quotes in one form**
-    (`Lowering::temp`, `src/query/lower/statements.cc`). `.temp '25'`
-    shows the text `25`. `.temp '25',75` shows `'25'`: for a list the
-    text is the first of the parser's `.temp` values (`Command::values`)
-    with its quotes. The value is 25 in both.
-21. **The text of a value is cut at a `$` inside a name**
+17. **The text of a value is cut at a `$` inside a name**
     (`one_line`, `src/query/subckts.cc`): for `.param x=a$b*2`,
     `resolve_param x` shows the text `a`; its value is the engine's, as
     `spice_eval` reads it (`a$b*2`, 10 when `a$b=5`).
-22. **On an `M` line, `w=2<3` is 2**: a word that starts with a number
+18. **On an `M` line, `w=2<3` is 2**: a word that starts with a number
     is read as that number (`plain_word`, `src/element/shared.cc`);
     `resolve_element` shows the text `2<3` with the value 2, and
     `spice_models` has W=2.
-23. **The Warnings of a `.connect` form** (`connect_same_node`,
+19. **The Warnings of a `.connect` form** (`connect_same_node`,
     `connect_hier_name`, `connect_unused`) **are given for every
     definition**, also for one that the top level does not reach
-    (`src/query/lower/statements.cc`, `src/query/rejects.cc`). The Error
-    `connect_ports` is given on instance paths only. Not probed.
-24. **`.temp "25"` (double quotes) gets the caveat "the deck sets more
+    (`src/query/diagnostics.cc`). The Error `connect_ports` is given on
+    instance paths only.
+20. **`.temp "25"` (double quotes) gets the caveat "the deck sets more
     than one temperature"**, with the value 25. Not checked against
     HSPICE.
-25. **`.temp (50)` is a syntax error**, and the statement is skipped:
+21. **`.temp (50)` is a syntax error**, and the statement is skipped:
     `resolve_param temper` answers the default 25 with "no `.temp` line
     in the first run". Whether HSPICE takes the form was not checked.
-26. **`spice_query` does not flush its answers when stdout is a pipe**
+22. **`spice_query` does not flush its answers when stdout is a pipe**
     (`tools/spice_query.cc`): a program that asks one question and waits
     for the answer gets it only when the buffer is full or stdin closes.
     `stdbuf -oL` helps.
 
 ## Scripts and CI
 
-27. **`scripts/hspice_kit/cards/make_cards_kit.py` deletes the stored
+23. **`scripts/hspice_kit/cards/make_cards_kit.py` deletes the stored
     HSPICE results** (`kit/results/`) when it remakes the kit, and that
     is the command the stale-kit message of `query/tests/cards_kit.rs`
     gives. The README says to restore them with `git checkout`.
-28. **`scripts/hspice_kit/cards/kit/run_cards.ps1`** does not parse in
+24. **`scripts/hspice_kit/cards/kit/run_cards.ps1`** does not parse in
     Windows PowerShell 5.1 (recorded in `golden/NOTES.md` and in the
     README of the kit).
-29. **`.github/workflows/publish.yml`** uploads wheels named
+25. **`.github/workflows/publish.yml`** uploads wheels named
     `netlist_db` to PyPI on a `v*.*.*` tag: the name of the upstream
     project.
-30. **CI never builds `pybind` or runs the Python and MCP tests**
+26. **CI never builds `pybind` or runs the Python and MCP tests**
     (`.github/workflows/build.yml` checks and tests `netlist-query` and
     `netlist-lsp`). The coverage job runs `--workspace`, which includes
     the pyo3 library.
 
 ## Query engine: what the DSPF stream does not keep
 
-An included DSPF is read as a stream (`src/query/dspf/`): the model
+An included DSPF is read as a stream (`src/dspf/`): the model
 holds no parasitic element. Some answers needed one element per
 parasitic line, which the load does not keep; these are left as they are
 (none of the decks of the repository or of `query/tests/dspf.rs` shows
 them).
 
-31. **No `duplicate_element` or `m_not_positive` for a parasitic line.**
+27. **No `duplicate_element` or `m_not_positive` for a parasitic line.**
     The parser never gets a parasitic line
-    (`src/query/dspf/format/scanner.cc`), and the checks read the
-    elements of the model only (`src/query/rejects.cc`). Two parasitic
-    lines with one name, a parasitic line with the name of a device, or
-    one with `m=0`, are not reported; a name that is both a device and
-    an earlier parasitic line answers as the device
-    (`src/query/dspf/element.cc`). `element_info` of a parasitic line
-    with `m=0` does carry the caveat that names the diagnostic
-    `m_not_positive`, but there is no such diagnostic.
-32. **No parse error for a malformed parasitic line**: a line that the
+    (`src/dspf/format/scanner.cc`), and the checks read the elements of
+    the netlist only (`src/query/diagnostics.cc`). Two parasitic lines
+    with one name, a parasitic line with the name of a device, or one
+    with `m=0`, are not reported.
+28. **No parse error for a malformed parasitic line**: a line that the
     parser would reject (`C1 a b {x}`) gives no diagnostic and is
-    counted as a parasitic. Naming it gives an error: `element_info`
-    answers `bad_argument`, "a parasitic line, cannot be read as an
-    element".
-33. **The spelling of a name that parasitic lines write** (`kept_sym`,
-    `src/query/dspf/element.cc`): a name that the deck also has takes
-    the deck's spelling (a node `A:X1` of a parasitic line shows as
-    `a:x1` when a device line writes that). A name that only parasitic
-    lines write takes the spelling of the line that a query read first:
-    with `R2 A:X1 A:Y2` and `R3 a:y2 M1:G`, asking R3 then R2 gives
-    `a:y2` for both, and asking R2 then R3 gives `A:Y2` for both.
-34. **Which nodes of a block are nodes of the netlist depends on the
-    order of the file** (`src/query/dspf/included/read.cc`,
-    `named_outside`): a node of a parasitic line is held as a node of
+    counted as a parasitic.
+29. **Which nodes of a block are nodes of the netlist depends on the
+    order of the file** (`named_outside`, `src/dspf/read.cc`): a node of a parasitic line is held as a node of
     the block (so the logical net of the name is the block) when a line
     that the parser reads names it before the block ends: a line outside
     the blocks (anywhere in the file: the first pass reads them), or a
@@ -252,20 +216,21 @@ them).
     blocks swapped it is the net `A`. Likewise a sub-node of a block
     that only another file of the deck names is answered as that file's
     net.
-35. **The close names of a "not found" node** (`src/query/dspf/reread.cc`)
+30. **The close names of a "not found" node** (`src/query/paths.cc`)
     include the nodes of the parasitic lines that the deck has nowhere
     else; a node that the deck has elsewhere but that only parasitic
     lines touch in the definition is not among them (`A:elsewherf` gets
     no suggestion, though `A:elsewhere` answers). Elements have no such
     filter: a parasitic line is suggested also when the deck has an
-    element of that name at another level.
-36. **A back-annotated DSPF is decoded as the parser decodes a file**
-    (`src/query/dspf/back_annotated/attach.cc`,
-    `src/query/dspf/format/lines.h`): lone CR line ends, `\` joins and
+    element of that name at another level. Not checked again since the
+    query layer moved to the engine.
+31. **A back-annotated DSPF is decoded as the parser decodes a file**
+    (`src/dspf/back_annotated.cc`,
+    `src/dspf/format/lines.h`): lone CR line ends, `\` joins and
     `//` comments read as in a deck. No `lone_cr` warning is given for
     such a file. Names with bytes that are not UTF-8 were not run.
-37. **A block with no parasitic line belongs to the file's first
-    definition** (`holders`, `src/query/dspf/included/attach.cc`): a
+32. **A block with no parasitic line belongs to the file's first
+    definition** (`Holders`, `src/dspf/included.cc`): a
     block whose lines are all records, or whose R and C lines are all
     devices, goes to the definition of the first `.SUBCKT` of the file,
     or to the top level, not to the definition that holds its `*|NET`
@@ -273,15 +238,10 @@ them).
     only, in `s2`), `net_info x2 C` has `"parasitics": null`, and
     `net_info x1 C` answers with the capacitance of C, though `s1` has
     no net C.
-38. **A remembered miss outlives a change of the file**
-    (`src/query/kept.h`, `src/query/dspf/element.cc`): a name that named
-    no parasitic line is answered "not found" again from memory, also
-    after the file changed, where a new name gets `source_changed`. A
-    parasitic line found before the change is still answered after it.
-39. **The parasitics above a level climb by the `.connect` net of a
-    port** (`ports_above`, `src/query/dspf/lookup.cc`): `trace_net` and
+33. **The parasitics above a level climb by the `.connect` net of a
+    port** (`ports_above`, `src/query/net_parasitics.cc`): `trace_net` and
     `is_port` read a port as on the logical net that holds it
-    (`ports_on_net`, `src/query/dspf/logical.h`), but the lookup of the
+    (`logical_net`, `src/dspf/logical.h`), but the lookup of the
     block of a net at the level above goes up through the ports on the
     net's own `.connect` net. Read in the code only: no deck was found
     where this changes an answer, and it may not be reachable for an

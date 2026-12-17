@@ -31,7 +31,7 @@ How they connect:
 - The findings of HSPICE go to `golden/NOTES.md`, and the tests and the comments of
   the code cite the deck names of these kits (`q_*` of `make_kit.py`, `c_*` of the card kit,
   the round decks).
-- Runtime caveats of the query engine (`src/query/params/`) name
+- Runtime caveats of the query engine (`src/query/reasons.cc`) name
   `scripts/hspice_kit` and `scripts/hspice_kit/README.md`, so those paths must stay.
 
 Elsewhere: `golden/tools/` runs one golden case on HSPICE and turns its listing

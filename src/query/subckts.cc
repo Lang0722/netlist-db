@@ -299,7 +299,6 @@ bool dspf_lines(const Session& session, const SourceFile& file, std::uint32_t fi
                     start = block.net.at;
                 }
             }
-            const string shown = ticked(file.path);
             dspf::Lines read;
             dspf::ReadError why;
             dspf::Line line;
@@ -310,16 +309,7 @@ bool dspf_lines(const Session& session, const SourceFile& file, std::uint32_t fi
                 if (read.error().empty()) return true;
                 why.message = read.error();
             }
-            if (why.changed) {
-                return query_failed(error, QueryError::Kind::SourceChanged,
-                                    "the DSPF " + shown +
-                                        " changed since the load (its size or its modification "
-                                        "time): its lines cannot be read again. Load the deck "
-                                        "again");
-            }
-            return query_failed(error, QueryError::Kind::SourceUnreadable,
-                                "the DSPF " + shown + " cannot be read again (" + why.message +
-                                    "): its lines are not given");
+            return dspf_unread(error, file.path, why);
         }
         return true;
     });
@@ -335,7 +325,7 @@ string one_line(string_view text, bool quoted) {
         std::size_t end = text.find('\n');
         string_view line = text.substr(0, end);
         text = end == string_view::npos ? string_view() : text.substr(end + 1);
-        line = trim_end(trim_start(line));
+        line = trim(line);
         if (!first) {
             if (starts_with(line, '*')) continue;
             if (starts_with(line, '+')) line = trim_start(line.substr(1));
@@ -395,7 +385,7 @@ CopiesShown copies_of(const Session& session, const SubcktDef& def) {
 
 bool list_subckts(const Session& session, string_view filter, SubcktSort sort, const Page& page,
                   Paged<SubcktRow>& answer, QueryError& error) {
-    filter = trim_end(trim_start(filter));
+    filter = trim(filter);
     const bool glob = filter.find_first_of("*?") != string_view::npos;
     const string lower_filter = ascii_lower(filter);
     std::vector<ListedDef> listed;

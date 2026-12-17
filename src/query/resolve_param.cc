@@ -19,14 +19,10 @@ namespace {
 using std::string;
 using std::string_view;
 
-void add(std::vector<string>& caveats, std::vector<string> more) {
-    for (string& caveat : more) caveats.push_back(std::move(caveat));
-}
-
 // False with `error` when the path names no instance scope: a device, an X
 // line that makes no instance, the names that an included DSPF flattens
 bool is_scope(const FoundPath& found, string_view asked, QueryError& error) {
-    const string lower = ascii_lower(trim_end(trim_start(asked)));
+    const string lower = ascii_lower(trim(asked));
     const string give = ", not a subckt instance: give the path of the instance that holds it (or "
                         "use resolve_element for its parameters)";
     if (found.flat.kind == FlatReading::Kind::Names) {
@@ -96,7 +92,7 @@ std::vector<string> close_params(const FoundPath& found, string_view wanted) {
 
 bool resolve_param(const Session& session, string_view scope_path, string_view name,
                    Resolved& answer, QueryError& error) {
-    const string_view wanted = trim_end(trim_start(name));
+    const string_view wanted = trim(name);
     if (wanted.empty()) return bad_argument(error, "the parameter name is empty");
     return session.with_readers([&](Readers& readers) {
         FoundPath found;
@@ -112,13 +108,13 @@ bool resolve_param(const Session& session, string_view scope_path, string_view n
             return not_found(error, "parameter", wanted, close_params(found, wanted));
         }
         std::vector<string> caveats = reading_caveats(found, scope_path);
-        add(caveats, line_caveats(found, readers));
+        append(caveats, line_caveats(found, readers));
         if (session.root_kind() != RootKind::None || found.element != nullptr) {
-            add(caveats, parhier_alter_caveats(session));
-            add(caveats, path_alter_caveats(session, found));
+            append(caveats, parhier_alter_caveats(session));
+            append(caveats, path_alter_caveats(session, found));
         }
         const Values values(session, found);
-        add(caveats, values.multiplier_caveats(level));
+        append(caveats, values.multiplier_caveats(level));
         answer = values.param(level, temper ? string_view("temper") : wanted);
         for (string& caveat : answer.caveats) {
             if (std::find(caveats.begin(), caveats.end(), caveat) == caveats.end()) {

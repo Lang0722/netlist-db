@@ -189,13 +189,6 @@ std::vector<std::string> connect_alter_caveats(const Session& session, const Ins
 // "`.connect` joins nodes of the DSPF nets ...", when it joins blocks
 std::string joined_blocks_caveat(const dspf::LogicalNet& net);
 
-
-// The role of pin `pin` of `line` in `instance`: `d`, `g`, ..., the port
-// name of the definition an X line binds to, or `n1`, `n2`, ...; `bound`:
-// the definition, null when the X line binds to none or to one of another
-// port count
-std::string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
-                     const SubcktDef* bound);
 // The definition that an X line at the end of `path` binds to (null: none)
 const SubcktDef* binding(const InstancePath& path, const ElementLine& line);
 

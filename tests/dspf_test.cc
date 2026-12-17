@@ -1,6 +1,6 @@
 // The DSPF reader: the lines of a file in chunks, the blocks and their
 // edges, which R and C lines of a block are parasitics, a block over the size
-// that is held, and how the names of a back-annotated file fit the netlist.
+// that is held, and the default terminal names of a pin.
 #include <gtest/gtest.h>
 
 #include <cstdint>
@@ -16,12 +16,9 @@
 #include "dspf/format/scanner.h"
 #include "dspf/format/source.h"
 #include "dspf/terminal.h"
-#include "query/old/dspf/diags.h"
-#include "query/old/dspf/fit.h"
 #include "temp_folder.h"
 
-using namespace spice::query::old::dspf;
-using spice::query::old::Diag;
+using namespace spice::dspf;
 using spice::NameSet;
 using spice::RecordKind;
 using std::string;
@@ -491,46 +488,4 @@ TEST(DspfNames, DefaultTerminals) {
     EXPECT_EQ(terminal_names(RecordKind::Mosfet, 'm'), "D, G, S, B");
     EXPECT_EQ(terminal_names(RecordKind::Resistor, 'r'), "A or P, M or B or C or N, S");
     EXPECT_EQ(terminal_names(RecordKind::Inductor, 'l'), "no default names (only terminal numbers)");
-}
-
-TEST(DspfNames, MissesCapExamples) {
-    Misses misses;
-    for (int k = 0; k < 9; ++k) {
-        misses.add(k % 2 == 0 ? NameOf::Record : NameOf::Block, [&] { return std::to_string(k); });
-    }
-    EXPECT_EQ(misses.records, 5u);
-    EXPECT_EQ(misses.blocks, 4u);
-    ASSERT_EQ(misses.examples.size(), kExamples);
-    EXPECT_EQ(misses.examples[4], "4");
-}
-
-TEST(DspfNames, OneDiagnosticPerReason) {
-    NameFit fit;
-    Misses& instances = fit.of(Reason::InstanceMissing);
-    instances.add(NameOf::Block, [] { return string("`XB9/mid` (no `XB9` in `top`)"); });
-    instances.add(NameOf::Record, [] {
-        return string("`XB9/M1` of `*|NET a` (no `XB9` in `top`)");
-    });
-    fit.of(Reason::PinUnknown).add(NameOf::Record, [] {
-        return string("`XB0/XI0/MN1:Q` (a mosfet)");
-    });
-    std::vector<Diag> diags;
-    fit_diags(fit, FitPlace{"top.dspf", {0, 2}, "top"}, diags);
-    ASSERT_EQ(diags.size(), 2u);
-    EXPECT_EQ(string(diags[0].code), "dspf_path_instance_missing");
-    EXPECT_EQ(string(diags[1].code), "dspf_pin_unknown");
-    EXPECT_TRUE(diags[0].has_loc);
-    EXPECT_EQ(diags[0].loc.line, 2u);
-    EXPECT_EQ(diags[0].message,
-              "1 `*|NET` block and 1 `*|I` record of `top.dspf` name a path through an instance "
-              "that `top` does not have below it: `XB9/mid` (no `XB9` in `top`), `XB9/M1` of "
-              "`*|NET a` (no `XB9` in `top`): the blocks give no parasitics, and HSPICE does not "
-              "expand the `*|NET` block that holds such a record (HSPICE: \"netlist missing "
-              "instance\"): its net gets none of the R and C of the block, only the total "
-              "capacitance of its `*|NET` line as one capacitor");
-    EXPECT_EQ(diags[1].message,
-              "1 `*|I` record of `top.dspf` names a pin that is no terminal of the element "
-              "(HSPICE's default terminal names of `.option BA_TERMINAL`, or a port of an `X` "
-              "line): `XB0/XI0/MN1:Q` (a mosfet): the pins are not matched. HSPICE expands the net "
-              "all the same, with no message");
 }

@@ -44,7 +44,7 @@ class Words {
         if (i >= size()) return {};
         const Token& token = command_->tokens[i];
         if (token.kind != Token::Kind::Value || !token.value.is_expr()) return {};
-        return trim_end(trim_start(command_.text(token.value.text())));
+        return trim(command_.text(token.value.text()));
     }
     bool is(std::size_t i, string_view keyword) const {
         return equals_ignore_case(text(i), keyword);
@@ -123,11 +123,6 @@ bool data_param(const Level& top, string_view name, string_view param, const Ite
 
 } // namespace
 
-string loc_text(const Session& session, const SourceFile* file, std::uint32_t line) {
-    const Loc loc = session.loc(file, line);
-    return loc.file + ":" + std::to_string(loc.line);
-}
-
 std::vector<string> subckt_alter_caveats(const Session& session, const SubcktDef& def) {
     std::vector<string> caveats;
     if (def.parent != nullptr) return caveats;
@@ -199,6 +194,24 @@ void for_each_alter_model(const Session& session, string_view name, Each each) {
 }
 
 } // namespace
+
+std::vector<string> connect_alter_caveats(const Session& session,
+                                          const std::function<bool(string_view)>& joins) {
+    std::vector<string> caveats;
+    const std::vector<Level>& alters = session.netlist().alters;
+    for (std::size_t run = 0; run < alters.size(); ++run) {
+        for (const Item<Connect>& c : alters[run].connects) {
+            const string_view a = c.text(c->node1);
+            const string_view b = c.text(c->node2);
+            if (!joins(a) && !joins(b)) continue;
+            caveats.push_back("`.connect " + string(a) + " " + string(b) + "` of " +
+                              alter_at(session, run, c.file, c->node1.line) +
+                              " joins these nodes in the later runs: this answer describes the "
+                              "first run");
+        }
+    }
+    return caveats;
+}
 
 string model_alter_note(const Session& session, string_view name) {
     string note;
@@ -299,7 +312,7 @@ std::vector<string> swept_caveats(const Session& session, string_view name) {
             const bool data = token.kind == Token::Kind::KeyValue && token.value.is_expr() &&
                               equals_ignore_case(command.text(token.text), "data");
             if (!data) continue;
-            const string_view block_name = trim_end(trim_start(command.text(token.value.text())));
+            const string_view block_name = trim(command.text(token.value.text()));
             const Item<Data>* block = nullptr;
             if (!data_param(top, block_name, name, block)) continue;
             add(command, sweeping,

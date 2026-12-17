@@ -10,6 +10,10 @@
 
 #include "query/page.h"
 
+namespace spice::dspf {
+struct ReadError;
+}
+
 namespace spice::query {
 
 struct Loc {
@@ -45,12 +49,15 @@ struct QueryError {
 // `not_found`, `bad_argument`, ...
 const char* kind_name(QueryError::Kind kind);
 
-// The next three set `error` and return false, as the query does.
+// The next four set `error` and return false, as the query does.
 // "no `what` named `name`", with the close names
 bool not_found(QueryError& error, std::string_view what, std::string_view name,
                std::vector<std::string> suggestions);
 bool bad_argument(QueryError& error, std::string message);
 bool query_failed(QueryError& error, QueryError::Kind kind, std::string message);
+// The DSPF `path` cannot be read again: `source_changed` when it changed
+// since the load, else `source_unreadable`
+bool dspf_unread(QueryError& error, std::string_view path, const dspf::ReadError& why);
 // Replaces the suggestions of a "not found" error
 void suggest_instead(QueryError& error, std::vector<std::string> suggestions);
 

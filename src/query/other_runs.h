@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -13,8 +14,6 @@
 
 namespace spice::query {
 
-// `file:line`
-std::string loc_text(const Session& session, const SourceFile* file, std::uint32_t line);
 
 // The definitions of the name of `def` (one of the top level) in the later runs
 std::vector<std::string> subckt_alter_caveats(const Session& session, const SubcktDef& def);
@@ -24,6 +23,10 @@ std::vector<std::string> line_alter_caveats(const Session& session, std::string_
 std::vector<std::string> param_alter_caveats(const Session& session, std::string_view name);
 // The `.param name(...)` of the later runs
 std::vector<std::string> function_alter_caveats(const Session& session, std::string_view name);
+// The `.connect` lines of the later runs that name a node for which
+// `joins(node)` holds
+std::vector<std::string> connect_alter_caveats(const Session& session,
+                                               const std::function<bool(std::string_view)>& joins);
 // The `.model` cards of the name in the `.alter` blocks: ". `.alter #k` at
 // file:line defines the model again (this is the first run)" for each.
 std::string model_alter_note(const Session& session, std::string_view name);

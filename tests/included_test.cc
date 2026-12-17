@@ -13,9 +13,6 @@
 
 #include "dspf/read.h"
 #include "query/element_info.h"
-#include "query/old/defs.h"
-#include "query/old/dspf/reread.h"
-#include "query/old/load.h"
 #include "query/net_info.h"
 #include "query/session.h"
 #include "query/subckts.h"
@@ -24,7 +21,7 @@
 namespace {
 
 using namespace spice::query;
-using namespace spice::query::old;
+namespace dspf = spice::dspf;
 using std::string;
 
 // A deck `main.sp` that includes `big.dspf`, in the folder of the test
@@ -39,19 +36,10 @@ struct TempDeck {
     string dspf_path() const { return (folder.path() / "big.dspf").string(); }
     void write_dspf(const string& text) const { folder.write("big.dspf", text); }
 
-    Database load() const {
-        old::LoadOptions options;
-        options.path = (folder.path() / "main.sp").string();
-        Database db;
-        old::LoadError error;
-        EXPECT_TRUE(spice::query::old::load(options, db, error));
-        return db;
-    }
-
     std::unique_ptr<Session> session() const {
-        spice::query::LoadOptions options;
+        LoadOptions options;
         options.path = (folder.path() / "main.sp").string();
-        spice::query::LoadError error;
+        LoadError error;
         std::unique_ptr<Session> loaded = Session::load(options, error);
         EXPECT_NE(loaded, nullptr);
         return loaded;
@@ -152,22 +140,22 @@ TEST(IncludedDspf, PhysicalView) {
     EXPECT_EQ(error.kind, QueryError::Kind::NotFound);
 }
 
-// A parasitic line by its element name
+// A parasitic line by its element name, far into its block: its line, its
+// value on its `+` line, and the close names of a name it does not have
 TEST(IncludedDspf, ReadsByName) {
     const TempDeck deck(chain_dspf(kChain));
-    const Database db = deck.load();
-    const DefId def = find_def(db, "big").def;
+    const auto session = deck.session();
+    ElementInfo info;
     QueryError error;
-    const string last = "A:" + std::to_string(kChain);
-    dspf::NamedLine named;
-    EXPECT_TRUE(dspf::parasitic_named(db, def, "r" + std::to_string(kChain - 1), named, error));
-    EXPECT_NE(named.dspf, nullptr);
-    EXPECT_EQ(named.line, 6 + 3 * (kChain - 1));
-    EXPECT_NE(named.statement.find(last), string::npos);
-    EXPECT_NE(named.statement.find("1.5"), string::npos);
-    EXPECT_TRUE(dspf::parasitic_named(db, def, "r" + std::to_string(kChain), named, error));
-    EXPECT_EQ(named.dspf, nullptr);
-    EXPECT_FALSE(named.close.empty());
+    ASSERT_TRUE(element_info(*session, "x1.r" + std::to_string(kChain - 1), info, error));
+    EXPECT_EQ(info.loc.line, 6 + 3 * (kChain - 1));
+    ASSERT_EQ(info.pins.size(), 2u);
+    EXPECT_EQ(info.pins[1].net, "A:" + std::to_string(kChain));
+    ASSERT_EQ(info.params.size(), 1u);
+    EXPECT_EQ(info.params[0].text, "1.5");
+    EXPECT_FALSE(element_info(*session, "x1.r" + std::to_string(kChain), info, error));
+    EXPECT_EQ(error.kind, QueryError::Kind::NotFound);
+    EXPECT_FALSE(error.suggestions.empty());
 }
 
 // A parasitic line is an element of its definition: its path names it,
@@ -203,9 +191,9 @@ TEST(IncludedDspf, AParasiticElement) {
 // parasitic lines that the parser did not read.
 TEST(IncludedDspf, TextOfADefinition) {
     const TempDeck deck(chain_dspf(4));
-    spice::query::LoadOptions options;
+    LoadOptions options;
     options.path = (deck.folder.path() / "main.sp").string();
-    spice::query::LoadError failed;
+    LoadError failed;
     const auto session = Session::load(options, failed);
     ASSERT_NE(session, nullptr);
     Page page;

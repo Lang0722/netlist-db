@@ -31,6 +31,11 @@ struct PathElement {
     std::vector<std::string> roles;
 };
 
+// The role of pin `pin` of `line`, which has `nodes` nodes: as
+// PathElement::roles. `binds_to`: the definition an X line binds to, or null.
+std::string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
+                     const SubcktDef* binds_to);
+
 // The element of `found` (not a parasitic line, not the root).
 void read_element(Readers& readers, const FoundPath& found, PathElement& out);
 

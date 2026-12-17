@@ -60,9 +60,12 @@ bool not_followed(const PathError& e, string_view full, QueryError& error) {
                                    below);
 }
 
-bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked, string_view full,
+} // namespace
+
+bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
                 QueryError& error) {
     using Kind = PathError::Kind;
+    const string_view full = trim(asked);
     switch (e.kind) {
     case Kind::EndsWithDot:
         return bad_argument(error, "the path `" + string(full) +
@@ -81,8 +84,7 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked, s
             const string_view name = lines->words(line).name;
             names.push_back({name, prefix + ascii_lower(name)});
         }
-        return not_found(error, "element", trim_end(trim_start(asked)),
-                         closest_names(segment(full, e.at), names));
+        return not_found(error, "element", full, closest_names(segment(full, e.at), names));
     }
     case Kind::NotAnInstance:
         return bad_argument(error, shown_to(full, e.at + e.line->name().size()) + " is a " +
@@ -115,20 +117,16 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked, s
                                        ", not a subckt instance: the path cannot go on below it");
     }
     case Kind::DspfUnreadable: {
-        const string file = ticked(e.dspf->path());
-        if (e.changed) {
-            return query_failed(error, QueryError::Kind::SourceChanged,
-                                "the DSPF " + file +
-                                    " changed since the load: load the deck again to read its "
-                                    "parasitic lines");
-        }
-        return query_failed(error, QueryError::Kind::SourceUnreadable,
-                            "the DSPF " + file + " cannot be read again (" + e.read_error +
-                                "): its parasitic lines are not given");
+        dspf::ReadError why;
+        why.changed = e.changed;
+        why.message = e.read_error;
+        return dspf_unread(error, e.dspf->path(), why);
     }
     }
     return bad_argument(error, "the path `" + string(full) + "` names no element");
 }
+
+namespace {
 
 // A line of the path and the definition that holds it
 struct PathLine {
@@ -152,18 +150,20 @@ std::vector<PathLine> lines_of(const FoundPath& found) {
 
 } // namespace
 
+bool has_root(const Session& session, string_view path, PathWant want, QueryError& error) {
+    const string_view full = trim(path);
+    const bool any = want == PathWant::Element || (!full.empty() && full != ".");
+    if (session.root_kind() != RootKind::None || !any) return true;
+    return bad_argument(error, "the deck has no top-level instances (a bare netlist), so instance "
+                               "paths have no root: load it with `top` set to a subckt name");
+}
+
 bool find_path(const Session& session, Readers& readers, string_view path, PathWant want,
                FoundPath& found, QueryError& error) {
-    const string_view full = trim_end(trim_start(path));
-    const bool any = want == PathWant::Element || (!full.empty() && full != ".");
-    if (session.root_kind() == RootKind::None && any) {
-        return bad_argument(error,
-                            "the deck has no top-level instances (a bare netlist), so instance "
-                            "paths have no root: load it with `top` set to a subckt name");
-    }
+    if (!has_root(session, path, want, error)) return false;
     PathError failed;
     if (readers.paths.find(session.root(), path, want, found, failed)) return true;
-    return path_error(readers.dspf, failed, path, full, error);
+    return path_error(readers.dspf, failed, path, error);
 }
 
 string scope_name(const FoundPath& found, std::size_t level) {
@@ -175,7 +175,7 @@ string scope_name(const FoundPath& found, std::size_t level) {
 
 std::vector<string> reading_caveats(const FoundPath& found, string_view asked) {
     std::vector<string> caveats;
-    const string lower = ascii_lower(trim_end(trim_start(asked)));
+    const string lower = ascii_lower(trim(asked));
     if (found.flat.kind == FlatReading::Kind::Element) {
         const dspf::IncludedDspf& dspf = *found.flat.dspf;
         const string at = found.flat.at == 0 ? string("the top level")

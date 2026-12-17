@@ -50,10 +50,6 @@ void add_once(std::vector<string>& caveats, const string& caveat) {
     }
 }
 
-void add_all(std::vector<string>& caveats, std::vector<string> more) {
-    for (string& caveat : more) caveats.push_back(std::move(caveat));
-}
-
 // The `.temp` lines of the first run
 std::vector<const Item<Command>*> temp_lines(const Level& top) {
     std::vector<const Item<Command>*> lines;
@@ -311,13 +307,13 @@ std::vector<string> Values::definition_caveats(const TraceStep& step) const {
         // A `.param` of a later run is at the top level: under GLOBAL it wins
         // over every definition below it
         if (step.height == 0 || session_.top().scope.parhier() == ParHier::Global) {
-            add_all(caveats, param_alter_caveats(session_, name));
+            append(caveats, param_alter_caveats(session_, name));
         }
         if (origin.kind == Origin::Kind::Param && step.height == 0) {
-            add_all(caveats, swept_caveats(session_, name));
+            append(caveats, swept_caveats(session_, name));
         }
         break;
-    case Origin::Kind::Function: add_all(caveats, function_alter_caveats(session_, name)); break;
+    case Origin::Kind::Function: append(caveats, function_alter_caveats(session_, name)); break;
     case Origin::Kind::Temp:
     case Origin::Kind::Tnom:
     case Origin::Kind::Engine: {
@@ -328,9 +324,9 @@ std::vector<string> Values::definition_caveats(const TraceStep& step) const {
                                        (*temps.front())->name.line) +
                               "): HSPICE runs each one; this value uses the first");
         }
-        add_all(caveats, temp_alter_caveats(session_));
-        add_all(caveats, swept_caveats(session_, "temp"));
-        add_all(caveats, swept_caveats(session_, "temper"));
+        append(caveats, temp_alter_caveats(session_));
+        append(caveats, swept_caveats(session_, "temp"));
+        append(caveats, swept_caveats(session_, "temper"));
         break;
     }
     case Origin::Kind::Element:
