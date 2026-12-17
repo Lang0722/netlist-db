@@ -103,9 +103,10 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked, s
     case Kind::TooManyReadings:
         return bad_argument(error, "the path `" + string(full) +
                                        "` has too many readings: more than " +
-                                       std::to_string(kMaxPathInstances) +
-                                       " instances have full names that are prefixes of it "
-                                       "(instance names with a `.`)");
+                                       std::to_string(e.budget) +
+                                       " instances and lookup scopes have full names that are "
+                                       "prefixes of it (instance names with a `.`, nested "
+                                       "definitions used in very many combinations)");
     case Kind::ParasiticNotInstance: {
         const char* kind =
             e.parasitic->letter == dspf::RcLetter::R ? "a resistor" : "a capacitor";

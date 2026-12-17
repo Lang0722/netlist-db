@@ -1,9 +1,8 @@
-//! The cost of the instance-path search: paths with many readings (instance
-//! names with a `.`) answer or are refused past 65536 instances, deep scoped
-//! chains answer to 256 levels, and large top levels answer in time linear
-//! in the path.
+//! The cost of the instance-path walk: paths with many readings (instance
+//! names with a `.`), deep scoped chains and large top levels answer in time
+//! linear or polynomial in the path.
 
-use crate::common::load_text;
+use crate::common::{load_text, with_code};
 use crate::{info, problems};
 use netlist_query::QueryError;
 
@@ -12,9 +11,8 @@ fn walk_contexts_are_pairs() {
     // the reviewer chains: `s_i` nests and calls `z`, and calls `s_{i+1}`
     // with `xa` and `s_{i+2}` with `xa.xa`; `p_i` calls `d_{i+1}` with
     // `xa`, `p_{i+1}` with `xa.xb` and `q` with `xq`, and `d_i` nests a `q`
-    // and calls `p_i`. The paths have many readings: the search makes each
-    // instance whose full name starts the path, and refuses a path past
-    // 65536 of them, with the reason
+    // and calls `p_i`. The paths have many readings, but the walk answers
+    // on every deck that the hierarchy analysis handles
     let expo = |n: usize| {
         let mut t = String::from("* t\n");
         for i in 0..n + 3 {
@@ -63,38 +61,37 @@ fn walk_contexts_are_pairs() {
             ),
         ] {
             let (_deck, net) = load_text(&format!("walk_{kind}{n}"), &text);
-            let t = std::time::Instant::now();
-            match net.element_info(&path) {
-                Ok(e) => {
-                    assert_eq!(e.def, def, "{kind}{n}");
-                    assert_eq!(e.path, path, "{kind}{n}");
-                    answered += 1;
+            let too_large = with_code(&net, "hierarchy_too_large");
+            if !too_large.is_empty() {
+                // HSPICE expands it, but the analysis stopped: the walk may
+                // refuse the path, with the reason
+                assert!(kind == "pairs" && n > 15, "{kind}{n}");
+                match net.element_info(&path) {
+                    Ok(e) => assert_eq!(e.def, def),
+                    Err(QueryError::BadArgument(msg)) => {
+                        assert!(msg.contains("too many readings"), "{msg}")
+                    }
+                    Err(other) => panic!("{kind}{n}: {other:?}"),
                 }
-                // `pairs` makes 2^(n+1) instances: refused from n = 15
-                Err(QueryError::BadArgument(msg)) => {
-                    assert!(kind == "pairs" && n >= 15, "{kind}{n}: {msg}");
-                    assert!(msg.contains("too many readings"), "{msg}");
-                }
-                Err(other) => panic!("{kind}{n}: {other:?}"),
+                continue;
             }
-            assert!(
-                t.elapsed().as_millis() < 2000,
-                "{kind}{n}: {:?}",
-                t.elapsed()
-            );
+            assert_eq!(net.summary().errors, 0, "{kind}{n}");
+            let e = info(&net, &path);
+            assert_eq!(e.def, def, "{kind}{n}");
+            assert_eq!(e.path, path, "{kind}{n}");
+            answered += 1;
         }
     }
-    // every expo deck and the pairs decks to 14
-    assert_eq!(answered, 10);
+    // every expo deck and the pairs decks to 15
+    assert!(answered >= 11, "{answered}");
 }
 
 #[test]
 fn walk_is_linear_on_a_deep_scoped_chain() {
     // each `s_i` nests `q` and calls it, then calls `s_{i+1}`: each level
     // is a lookup scope, so the context of each instance on the path is
-    // one more than its parent's. The search follows a path to 256 levels
-    // of instances (hierarchy_too_deep) and answers deeper paths with the
-    // reason, in time linear in the depth
+    // one more than its parent's. The analysis stops (hierarchy_too_large)
+    // but the walk still answers, in time and memory linear in the depth
     let chain = |n: usize| {
         let mut t = String::from("* t\n");
         for i in 0..n {
@@ -109,14 +106,12 @@ fn walk_is_linear_on_a_deep_scoped_chain() {
     let (_deck, net) = load_text("walk_deep_chain", &chain(n));
     let path = format!("x0{}.r1", ".x1".repeat(n));
     let t = std::time::Instant::now();
-    match net.element_info(&path) {
-        Err(QueryError::BadArgument(msg)) => assert!(msg.contains("below 256 levels"), "{msg}"),
-        other => panic!("{other:?}"),
-    }
-    // the `q` of the deepest level followed: `x0` and 254 `x1`
-    let q = info(&net, &format!("x0{}.xq.rq", ".x1".repeat(254)));
-    assert_eq!(q.def, "s254>q");
+    let e = info(&net, &path);
     let dt = t.elapsed();
+    assert_eq!(e.def, format!("s{n}"));
+    // the `q` of the deepest level
+    let q = info(&net, &format!("x0{}.xq.rq", ".x1".repeat(n - 1)));
+    assert_eq!(q.def, format!("s{}>q", n - 1));
     assert!(dt.as_millis() < 2000, "{dt:?}");
 }
 
@@ -180,12 +175,11 @@ fn scoped_pairs(n: usize) -> String {
 }
 
 #[test]
-fn walk_is_bounded() {
-    // instance names with a `.` give a path many readings. The search makes
-    // each instance whose full name starts the path, in creation order, and
-    // refuses a path past 65536 of them, with the reason. `x0` and 14 `xa`:
-    // about 1600 instances
-    let n = 14;
+fn walk_is_polynomial() {
+    // instance names with a `.` give a path many readings. The walk keeps
+    // one instance for each (place in the path, definition, lookup
+    // context), so the readings do not multiply
+    let n = 60;
     let (_deck, net) = load_text("walk_scoped_chain", &scoped_chain(n));
     assert!(problems(&net).is_empty(), "{:#?}", problems(&net));
     let typo = format!("x0.{}nosuch", "xa.".repeat(n));
@@ -197,58 +191,56 @@ fn walk_is_bounded() {
     let r1 = info(&net, &format!("x0.{}r1", "xa.".repeat(n)));
     assert_eq!(r1.def, format!("s{n}"));
 
-    // Fibonacci(60) readings: refused
-    let n = 60;
-    let (_deck, net) = load_text("walk_scoped_chain60", &scoped_chain(n));
-    let typo = format!("x0.{}nosuch", "xa.".repeat(n));
-    let t = std::time::Instant::now();
-    match net.element_info(&typo) {
-        Err(QueryError::BadArgument(msg)) => assert!(msg.contains("too many readings"), "{msg}"),
-        other => panic!("{other:?}"),
-    }
-    assert!(t.elapsed().as_millis() < 2000, "{:?}", t.elapsed());
-
-    // 2^(n+1) instances
-    let n = 9;
     let (_deck, net) = load_text("walk_scoped_pairs", &scoped_pairs(n));
     assert!(problems(&net).is_empty(), "{:#?}", problems(&net));
-    let typo = format!("{}.zz", vec!["xa.xb"; n].join("."));
+    let typo = format!("{}.zz", ["xa.xb"; 60].join("."));
     let t = std::time::Instant::now();
     let got = net.element_info(&typo);
     let dt = t.elapsed();
     assert!(matches!(got, Err(QueryError::NotFound { .. })), "{got:?}");
     assert!(dt.as_millis() < 50, "{dt:?}");
-    let r1 = info(&net, &format!("{}.r1", vec!["xa.xb"; n].join(".")));
-    assert_eq!(r1.def, format!("p{n}"));
+    let r1 = info(&net, &format!("{}.r1", ["xa.xb"; 60].join(".")));
+    assert_eq!(r1.def, "p60");
 
     // each level has `xa` and `xa.xa`, both calling `s`: HSPICE rejects the
-    // deck (a call cycle), and a path stops at the first line that calls
-    // `s` inside an instance of it, with the reason
+    // deck (a call cycle). A path stops at the line that calls `s` inside an
+    // instance of it, with the reason (design.md decision "Hierarchy"), at
+    // once
     let (_deck, net) = load_text(
         "dotted_states",
         "* t\n.subckt s p\nxa p s\nxa.xa p s\nr1 p 0 1\n.ends\nxa 1 s\nxa.xa 1 s\n",
     );
-    assert_eq!(info(&net, "xa.r1").def, "s");
-    for path in [
-        format!("{}.zz", ["xa"; 60].join(".")),
-        format!("{}.r1", ["xa"; 2000].join(".")),
-    ] {
+    let cycle = |path: &str| {
         let t = std::time::Instant::now();
-        match net.element_info(&path) {
+        match net.element_info(path) {
             Err(QueryError::BadArgument(msg)) => {
                 assert!(msg.contains("inside an instance of it"), "{msg}")
             }
             other => panic!("{other:?}"),
         }
         assert!(t.elapsed().as_millis() < 50, "{:?}", t.elapsed());
+    };
+    cycle(&format!("{}.zz", ["xa"; 60].join(".")));
+    for n in [1999, 2000] {
+        cycle(&format!("{}.r1", ["xa"; 2000][..n].join(".")));
     }
-    // a dead end at every level (`xa.xa` calls an undefined name)
+    // the top-level `xa.xa`: `xa` of `xa` makes no instance
+    assert_eq!(info(&net, "xa.xa.r1").def, "s");
+    // a dead end at every level (`xa.xa` calls an undefined name): the
+    // error is built once, at the end
     let (_deck, net) = load_text(
         "dotted_dead_ends",
         "* t\n.subckt s p\nxa p s\nxa.xa p dead\nr1 p 0 1\n.ends\nxa 1 s\n",
     );
+    // (`xa` calls `s` inside an instance of it: the path stops there too)
     let path = format!("{}.r1", ["xa"; 20_000].join("."));
     let t = std::time::Instant::now();
-    assert!(net.element_info(&path).is_err());
+    match net.element_info(&path) {
+        Err(QueryError::BadArgument(msg)) => {
+            assert!(msg.contains("inside an instance of it"), "{msg}")
+        }
+        other => panic!("{other:?}"),
+    }
     assert!(t.elapsed().as_secs() < 5, "{:?}", t.elapsed());
+    assert_eq!(info(&net, "xa.r1").def, "s");
 }

@@ -337,9 +337,11 @@ TEST(Paths, InstanceNamesWithADot) {
     EXPECT_EQ(found.element->name(), "r.x");
 }
 
-TEST(Paths, TooManyReadings) {
+TEST(Paths, ReadingsAreKeptOnce) {
     // Both `xa` and `xa.xa` continue `xa.xa.xa...`: the readings grow as
-    // the Fibonacci numbers.
+    // the Fibonacci numbers, but the instances with one place and one
+    // definition are kept once, so the search ends at once (no element
+    // after the last `c39`).
     std::string text;
     const int levels = 40;
     for (int k = 0; k < levels; ++k) {
@@ -358,5 +360,11 @@ TEST(Paths, TooManyReadings) {
     FoundPath found;
     PathError error;
     EXPECT_FALSE(finder.find(nullptr, path, PathWant::Element, found, error));
-    EXPECT_EQ(error.kind, PathError::Kind::TooManyReadings);
+    EXPECT_EQ(error.kind, PathError::Kind::NoSuchName);
+    // `xa` and 38 more name `c38`, which 2^19 and more readings reach
+    path = "xa";
+    for (int k = 0; k < levels - 2; ++k) path += ".xa";
+    ASSERT_TRUE(finder.find(nullptr, path, PathWant::Instance, found, error));
+    EXPECT_EQ(found.binds_to->name(), "c38");
+    EXPECT_GT(found.steps.back().sharing, 1u);
 }
