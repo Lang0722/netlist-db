@@ -41,41 +41,59 @@ class Value {
         CommentInParens,
     };
 
-    Value() = default;
+    Value() : start_(0), kind_(0), quoted_(0), fault_(0) {}
     static Value number(double v, Span text) {
         Value value;
-        value.kind_ = Kind::Number;
+        value.set_text(text);
+        value.kind_ = static_cast<std::uint8_t>(Kind::Number);
         value.number_ = v;
-        value.text_ = text;
         return value;
     }
     // `quoted`: written in `'...'` or `"..."`
     static Value expr(Span text, bool quoted = false) {
         Value value;
-        value.kind_ = Kind::Expr;
-        value.text_ = text;
+        value.set_text(text);
+        value.kind_ = static_cast<std::uint8_t>(Kind::Expr);
         value.quoted_ = quoted;
         return value;
     }
 
-    Kind kind() const { return kind_; }
-    bool is_set() const { return kind_ != Kind::None; }
-    bool is_number() const { return kind_ == Kind::Number; }
-    bool is_expr() const { return kind_ == Kind::Expr; }
+    Kind kind() const { return static_cast<Kind>(kind_); }
+    bool is_set() const { return kind() != Kind::None; }
+    bool is_number() const { return kind() == Kind::Number; }
+    bool is_expr() const { return kind() == Kind::Expr; }
     double as_number() const { return number_; } // when is_number()
-    Span text() const { return text_; }           // not set when !is_set()
-    bool quoted() const { return quoted_; }
-    Fault fault() const { return fault_; }
-    void set_fault(Fault fault) { fault_ = fault; }
+    Span text() const {                           // not set when !is_set()
+        Span span;
+        span.start = start_;
+        span.len = len_;
+        span.line = line_;
+        return span;
+    }
+    bool quoted() const { return quoted_ != 0; }
+    Fault fault() const { return static_cast<Fault>(fault_); }
+    void set_fault(Fault fault) { fault_ = static_cast<std::uint8_t>(fault) & 7u; }
 
   private:
-    Span text_ = Span::none();
+    // A file in memory is far below 2^48 bytes: the offset shares a word
+    // with the kind and the flags, so that a value is 24 bytes.
+    static constexpr std::uint64_t kStartMask = (std::uint64_t{1} << 48) - 1;
+
+    void set_text(Span text) {
+        start_ = text.start & kStartMask;
+        len_ = text.len;
+        line_ = text.line;
+    }
+
+    std::uint64_t start_ : 48;
+    std::uint64_t kind_ : 2;
+    std::uint64_t quoted_ : 1;
+    std::uint64_t fault_ : 3;
+    std::uint32_t len_ = 0;
+    std::uint32_t line_ = 0;
     double number_ = 0;
-    Kind kind_ = Kind::None;
-    bool quoted_ = false;
-    Fault fault_ = Fault::None;
 };
-static_assert(sizeof(Value) == 32, "Value must stay 32 bytes");
+static_assert(sizeof(Value) == 24, "Value must stay 24 bytes");
 
 // `key=value`
 struct KeyValue {
