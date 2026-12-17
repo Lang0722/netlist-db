@@ -1,0 +1,332 @@
+// The loop of a session, the texts of the editor and the parses of their
+// decks, and the diagnostics.
+#include "lsp/session.h"
+
+#include <algorithm>
+#include <thread>
+
+#include "lsp/protocol.h"
+#include "lsp/rpc.h"
+#include "lsp/uri.h"
+
+namespace spice::lsp {
+
+namespace {
+
+// The most diagnostics that are published for a file that is not open (a
+// library can have one warning for each of its lines)
+constexpr std::size_t kMaxIncludedDiagnostics = 100;
+
+// The most files that are not open that one deck publishes diagnostics for
+constexpr std::size_t kMaxIncludedFiles = 50;
+
+// The error codes of the protocol
+constexpr std::int64_t kMethodNotFound = -32601;
+constexpr std::int64_t kRequestCancelled = -32800;
+
+} // namespace
+
+Session::Session(std::chrono::milliseconds patience)
+    : patience_(patience), events_(std::make_shared<Events>()) {}
+
+void Session::run(std::istream& input, std::ostream& output) {
+    read_on_a_thread(input);
+    bool input_ended = false;
+    for (;;) {
+        bool parses_run = std::any_of(parsing_.begin(), parsing_.end(),
+                                      [](const auto& parsing) { return parsing.second.running; });
+        std::optional<Clock::time_point> deadline;
+        if (!pending_.empty()) deadline = pending_.front().deadline;
+        Event event;
+        bool arrived = true;
+        if (deadline) {
+            arrived = events_->pop_until(*deadline, event);
+        } else if (!input_ended) {
+            event = events_->pop();
+        } else if (!parses_run) {
+            break;
+        } else if (!events_->pop_until(Clock::now() + patience_, event)) {
+            // (the parses that run still have diagnostics to publish)
+            break;
+        }
+        std::vector<std::string> out;
+        // a deck or an evaluation that arrived can answer the requests that
+        // wait for it
+        std::optional<Wait> answers;
+        bool exit = false;
+        if (arrived) {
+            switch (event.kind) {
+            case Event::Kind::Message: exit = handle(event.message, out); break;
+            case Event::Kind::Loaded:
+                answers = Wait{Wait::For::Evaluation, event.loaded};
+                break;
+            case Event::Kind::Parsed:
+                answers = Wait{Wait::For::Deck, EvalKey{event.deck.root, ""}};
+                parsed(std::move(event.deck), out);
+                break;
+            case Event::Kind::InputEnd: input_ended = true; break;
+            }
+        }
+        answer_pending(answers, out);
+        for (const std::string& reply : out) write_message(output, reply);
+        if (exit) break;
+    }
+}
+
+void Session::read_on_a_thread(std::istream& input) {
+    std::thread([&input, events = events_] {
+        Event event;
+        event.kind = Event::Kind::Message;
+        while (read_message(input, event.message) == Read::Message) {
+            events->push(std::move(event));
+            event = Event();
+            event.kind = Event::Kind::Message;
+        }
+        events->push(Event());
+    }).detach();
+}
+
+bool Session::handle(const Value& message, std::vector<std::string>& out) {
+    const std::string* named = message["method"].string();
+    std::string method = named != nullptr ? *named : "";
+    const Value& params = message["params"];
+    if (message.has("id")) {
+        // (else a response to a request of the server: it sends none)
+        if (method.empty()) return false;
+        const Value& id = message["id"];
+        std::string reply;
+        Wait wait;
+        if (answer(id, method, params, Patience::Waits, reply, wait)) {
+            out.push_back(std::move(reply));
+        } else {
+            pending_.push_back(Pending{id, method, params, Clock::now() + patience_, wait});
+        }
+        return false;
+    }
+    if (method == "exit") return true;
+    if (method == "$/cancelRequest") {
+        const Value& id = params["id"];
+        auto cancelled = std::find_if(pending_.begin(), pending_.end(),
+                                      [&](const Pending& request) { return request.id == id; });
+        if (cancelled != pending_.end()) {
+            pending_.erase(cancelled);
+            out.push_back(error_response(id, kRequestCancelled, "cancelled"));
+        }
+        return false;
+    }
+    notify(method, params, out);
+    return false;
+}
+
+bool Session::answer(const Value& id, const std::string& method, const Value& params,
+                     Patience patience, std::string& reply, Wait& wait) {
+    JsonWriter json;
+    begin_response(json, id);
+    switch (request(method, params, patience, json, wait)) {
+    case Outcome::Written:
+        json.end_object();
+        reply = json.take();
+        return true;
+    case Outcome::NoMethod:
+        reply = error_response(id, kMethodNotFound, "no method " + method);
+        return true;
+    case Outcome::Waits:
+        if (wait.what == Wait::For::Evaluation) start_evaluation(wait.key);
+        return false;
+    }
+    return false;
+}
+
+void Session::answer_pending(const std::optional<Wait>& arrived, std::vector<std::string>& out) {
+    Clock::time_point now = Clock::now();
+    auto due = [&](const Pending& request) {
+        return now >= request.deadline || (arrived && *arrived == request.waits_for);
+    };
+    bool overdue = !pending_.empty() && now >= pending_.front().deadline;
+    if (!overdue && (!arrived || std::none_of(pending_.begin(), pending_.end(), due))) return;
+    std::vector<Pending> waiting = std::move(pending_);
+    pending_.clear();
+    for (Pending& request : waiting) {
+        if (!due(request)) {
+            pending_.push_back(std::move(request));
+            continue;
+        }
+        Patience patience = now >= request.deadline ? Patience::Over : Patience::Waits;
+        std::string reply;
+        if (answer(request.id, request.method, request.params, patience, reply,
+                   request.waits_for)) {
+            out.push_back(std::move(reply));
+        } else {
+            pending_.push_back(std::move(request));
+        }
+    }
+}
+
+void Session::start_evaluation(const EvalKey& key) {
+    auto deck = decks_.find(key.root);
+    if (deck == decks_.end()) return;
+    std::shared_ptr<Events> events = events_;
+    evaluations_.start(key, deck->second.revision, deck->second.language, [events, key] {
+        Event loaded;
+        loaded.kind = Event::Kind::Loaded;
+        loaded.loaded = key;
+        events->push(std::move(loaded));
+    });
+}
+
+void Session::notify(const std::string& method, const Value& params,
+                     std::vector<std::string>& out) {
+    if (method == "workspace/didChangeConfiguration") {
+        set_call_listing(params["settings"]);
+        return;
+    }
+    const std::string* uri = params["textDocument"]["uri"].string();
+    std::string path;
+    if (uri == nullptr || !path_of_uri(*uri, path)) return;
+    path = canonical(path);
+    if (method == "textDocument/didOpen") {
+        const std::string* text = params["textDocument"]["text"].string();
+        std::string none;
+        uris_[path] = *uri;
+        set_text(path, text != nullptr ? text : &none);
+        parse_readers(path);
+    } else if (method == "textDocument/didChange") {
+        // (full sync: the last change holds the whole text)
+        const std::vector<Value>& changes = params["contentChanges"].elements();
+        if (!changes.empty() && changes.back()["text"].string() != nullptr) {
+            set_text(path, changes.back()["text"].string());
+        }
+        parse_readers(path);
+    } else if (method == "textDocument/didSave") {
+        // (the files on the disk may be new too)
+        touch(path);
+        parse_readers(path);
+    } else if (method == "textDocument/didClose") {
+        set_text(path, nullptr);
+        uris_.erase(path);
+        decks_.erase(path);
+        evaluations_.forget(path);
+        out.push_back(publish_diagnostics(*uri, nullptr, {}));
+        publish_included(path, nullptr, {}, out);
+        parse_readers(path);
+    }
+}
+
+void Session::set_call_listing(const Value& options) {
+    if (std::optional<bool> by_line = options["callHierarchyInstances"].boolean()) {
+        calls_by_line_ = *by_line;
+    }
+}
+
+void Session::touch(const std::string& path) { changed_at_[path] = ++clock_; }
+
+void Session::set_text(const std::string& path, const std::string* text) {
+    if (text != nullptr) {
+        buffers_[path] = std::make_shared<const std::string>(*text);
+    } else {
+        buffers_.erase(path);
+    }
+    touch(path);
+}
+
+void Session::parse_readers(const std::string& path) {
+    std::vector<std::string> roots;
+    for (const auto& deck : decks_) {
+        if (deck.first != path && !deck.second.files_of(path).empty()) roots.push_back(deck.first);
+    }
+    std::sort(roots.begin(), roots.end(), path_before);
+    roots.insert(roots.begin(), path);
+    for (const std::string& root : roots) start_parse(root);
+}
+
+void Session::start_parse(const std::string& root) {
+    if (buffers_.count(root) == 0) return;
+    Parsing& parsing = parsing_[root];
+    if (parsing.running) {
+        parsing.again = true;
+        return;
+    }
+    parsing.running = true;
+    parsing.again = false;
+    auto buffers = std::make_shared<const Buffers>(buffers_);
+    std::thread([root, buffers, uris = uris_, revision = clock_, events = events_] {
+        Event parsed;
+        parsed.kind = Event::Kind::Parsed;
+        parsed.deck = load_deck(root, buffers, uris, revision);
+        events->push(std::move(parsed));
+    }).detach();
+}
+
+void Session::parsed(Deck deck, std::vector<std::string>& out) {
+    const std::string root = deck.root;
+    auto parsing = parsing_.find(root);
+    bool again = parsing != parsing_.end() && parsing->second.again;
+    if (parsing != parsing_.end()) parsing_.erase(parsing);
+    // (the document was closed while its deck was parsed)
+    if (buffers_.count(root) == 0) return;
+    std::vector<const editor::Fault*> own;
+    for (const editor::Fault& fault : deck.language->document().faults) {
+        if (deck.files[fault.file].path == root) own.push_back(&fault);
+    }
+    auto uri = uris_.find(root);
+    if (uri != uris_.end()) out.push_back(publish_diagnostics(uri->second, &deck, own));
+    publish_included(root, &deck, included_faults(deck), out);
+    evaluations_.forget(root);
+    auto kept = decks_.find(root);
+    if (kept == decks_.end()) {
+        kept = decks_.emplace(root, std::move(deck)).first;
+    } else {
+        // (the parse of a long deck takes a while to free)
+        std::thread([replaced = std::move(kept->second)] {}).detach();
+        kept->second = std::move(deck);
+    }
+    // a text of the deck changed after the parse read it (also a file that
+    // only this parse found the deck to include)
+    if (again || is_behind(kept->second)) start_parse(root);
+}
+
+bool Session::is_behind(const Deck& deck) const {
+    std::uint64_t changed = 0;
+    for (const DeckFile& file : deck.files) {
+        auto at = changed_at_.find(file.path);
+        if (at != changed_at_.end()) changed = std::max(changed, at->second);
+    }
+    return deck.revision < changed;
+}
+
+std::map<std::string, std::vector<const editor::Fault*>> Session::included_faults(
+    const Deck& deck) const {
+    std::map<std::string, std::vector<const editor::Fault*>> by_uri;
+    for (const editor::Fault& fault : deck.language->document().faults) {
+        const DeckFile& file = deck.files[fault.file];
+        if (uris_.count(file.path) != 0) continue;
+        if (by_uri.count(file.uri) == 0 && by_uri.size() >= kMaxIncludedFiles) continue;
+        std::vector<const editor::Fault*>& found = by_uri[file.uri];
+        if (found.size() < kMaxIncludedDiagnostics) found.push_back(&fault);
+    }
+    return by_uri;
+}
+
+void Session::publish_included(
+    const std::string& root, const Deck* deck,
+    const std::map<std::string, std::vector<const editor::Fault*>>& found,
+    std::vector<std::string>& out) {
+    for (auto before = included_.begin(); before != included_.end();) {
+        if (before->second != root || found.count(before->first) != 0) {
+            ++before;
+            continue;
+        }
+        // (a file that was opened since has the diagnostics of its own
+        // document)
+        bool open = std::any_of(uris_.begin(), uris_.end(),
+                                [&](const auto& uri) { return uri.second == before->first; });
+        if (!open) out.push_back(publish_diagnostics(before->first, nullptr, {}));
+        before = included_.erase(before);
+    }
+    for (const auto& faults : found) {
+        out.push_back(publish_diagnostics(faults.first, deck, faults.second));
+        included_[faults.first] = root;
+    }
+}
+
+} // namespace spice::lsp

@@ -43,7 +43,11 @@ fn compiler(engine: &Path) -> cc::Build {
         .cpp(true)
         .std("c++17")
         .include(engine.join("include"))
-        .include(engine.join("src"));
+        .include(engine.join("src"))
+        .define(
+            "SPICE_VERSION",
+            Some(format!("\"{}\"", env!("CARGO_PKG_VERSION")).as_str()),
+        );
     // (as the release build of CMake: the checks of `assert` are for the
     // debug build)
     if std::env::var("OPT_LEVEL").is_ok_and(|level| level != "0") {
