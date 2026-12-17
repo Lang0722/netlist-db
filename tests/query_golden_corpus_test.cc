@@ -119,7 +119,9 @@ TEST(GoldenCorpus, Sources) {
         if (extra["sources"].type() != Json::Type::Object) continue;
         if (!extra["rejected"].is_null()) continue;
         const Net net = load(dir + "/deck.sp");
-        for (const auto& [source, s] : extra["sources"].object()) {
+        for (const auto& entry : extra["sources"].object()) {
+            const string& source = entry.first;
+            const Json& s = entry.second;
             const Reply<ElementParams> ep = net.resolve_element(source);
             if (!ep.ok) {
                 failures.push_back(name + ": " + source + ": " + ep.error.message);

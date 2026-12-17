@@ -49,10 +49,10 @@ TEST(GoldenTemperature, TemperValueAndCaveat) {
         for (const char* path : {"r1", "r2"}) {
             const Resolved r = param_of(net, path, "r");
             EXPECT_EQ(value_of(r), 100.0 + t) << name << " " << path;
-            EXPECT_TRUE(std::any_of(
-                r.caveats.begin(), r.caveats.end(),
-                [&](const string& c) { return contains(c, "temper") && contains(c, shown_t); }))
-                << name << " " << path << ": " << joined(r.caveats);
+            bool found = false;
+            for (const string& c : r.caveats)
+                found |= contains(c, "temper") && contains(c, shown_t);
+            EXPECT_TRUE(found) << name << " " << path << ": " << joined(r.caveats);
             EXPECT_TRUE(std::any_of(r.chain.begin(), r.chain.end(), [](const ChainStep& s) {
                 return s.kind == StepKind::Builtin;
             }));
@@ -161,11 +161,12 @@ TEST(GoldenTemperature, GoldenTcAndSweepProbes) {
             EXPECT_TRUE(p.has_value) << name << "." << key;
             approx(p.value, want.number().value_or(0));
         }
-        const std::vector<const Json*> resistors = exp["resistors"].array();
-        const auto row = std::find_if(resistors.begin(), resistors.end(),
-                                      [&](const Json* r) { return (*r)["path"].string() == name; });
-        ASSERT_NE(row, resistors.end()) << name;
-        const std::optional<double> op = (**row)["value"].number();
+        const Json* row = nullptr;
+        for (const Json* r : exp["resistors"].array()) {
+            if ((*r)["path"].string() == name) row = r;
+        }
+        ASSERT_NE(row, nullptr) << name;
+        const std::optional<double> op = (*row)["value"].number();
         ASSERT_TRUE(op) << name;
         const Resolved r = param(ep, "r");
         if (name == "r6") {
@@ -195,14 +196,12 @@ TEST(GoldenTemperature, GoldenTcAndSweepProbes) {
          }) {
         const Resolved r = param_of(net, name, "r");
         EXPECT_EQ(value_of(r), want) << name;
-        EXPECT_TRUE(std::any_of(r.caveats.begin(), r.caveats.end(),
-                                [&](const string& c) {
-                                    return contains(c, via) &&
-                                           ends_with(c, "which is the `.op` value") &&
-                                           !contains(c, "not probed") &&
-                                           !contains(c, "before the sweep");
-                                }))
-            << name << ": " << joined(r.caveats);
+        bool found = false;
+        for (const string& c : r.caveats) {
+            found |= contains(c, via) && ends_with(c, "which is the `.op` value") &&
+                     !contains(c, "not probed") && !contains(c, "before the sweep");
+        }
+        EXPECT_TRUE(found) << name << ": " << joined(r.caveats);
     }
     net = golden("body_self_ref_global");
     EXPECT_EQ(net.summary().errors, 0u);

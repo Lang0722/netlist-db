@@ -33,10 +33,10 @@ TEST(GoldenCaveats, StatCaveat) {
          }) {
         const Resolved r = param_of(net, path, "r");
         EXPECT_EQ(value_of(r), want);
-        EXPECT_TRUE(std::any_of(
-            r.caveats.begin(), r.caveats.end(),
-            [&](const string& c) { return contains(c, "`" + f + "`") && contains(c, "nominal"); }))
-            << path << ": " << joined(r.caveats);
+        bool found = false;
+        for (const string& c : r.caveats)
+            found |= contains(c, "`" + f + "`") && contains(c, "nominal");
+        EXPECT_TRUE(found) << path << ": " << joined(r.caveats);
     }
     net = golden("stat_direct");
     const string why = unresolved(param_of(net, "rd", "r"));

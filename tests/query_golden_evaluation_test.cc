@@ -143,10 +143,10 @@ TEST(GoldenEvaluation, EngAsinRange) {
          std::vector<std::pair<string, string>>{{"p0", "`asin(2)`"}, {"p1", "`acos(-2)`"}}) {
         const Resolved p = net.resolve_param("", name).get();
         EXPECT_EQ(value_of(p), 0.0) << name;
-        EXPECT_TRUE(std::any_of(
-            p.caveats.begin(), p.caveats.end(),
-            [&](const string& c) { return contains(c, call) && contains(c, "HSPICE reads 0"); }))
-            << name << ": " << joined(p.caveats);
+        bool found = false;
+        for (const string& c : p.caveats)
+            found |= contains(c, call) && contains(c, "HSPICE reads 0");
+        EXPECT_TRUE(found) << name << ": " << joined(p.caveats);
     }
     const Resolved p = net.resolve_param("", "p2").get();
     EXPECT_TRUE(p.has_value);

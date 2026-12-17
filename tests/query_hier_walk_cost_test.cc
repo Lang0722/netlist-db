@@ -209,7 +209,7 @@ TEST(HierWalkCost, WalkIsPolynomial) {
         EXPECT_LT(took, 50) << took << " ms";
     };
     cycle(dotted("xa", 60) + ".zz");
-    for (const std::size_t count : {1999, 2000})
+    for (const std::size_t count : {std::size_t{1999}, std::size_t{2000}})
         cycle(dotted("xa", count) + ".r1");
     // the top-level `xa.xa`: `xa` of `xa` makes no instance
     EXPECT_EQ(info(net, "xa.xa.r1").def, "s");
