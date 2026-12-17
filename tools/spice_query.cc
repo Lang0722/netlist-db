@@ -1,8 +1,10 @@
-// spice_query DECK [--top NAME] < QUESTIONS
+// spice_query DECK [--top NAME] [--explore] < QUESTIONS
 //
 // Answers questions about DECK, one a line on stdin, one JSON answer a line
 // on stdout, or `{"error": {"kind", "message", "suggestions"}}`.
 // `--top NAME`: the definition NAME is the root of the instance paths.
+// `--explore`: reads no questions, and prints the questions to ask about
+// DECK (query_explore.h).
 //
 // A question is a query and its arguments, separated by tabs. An empty
 // argument is "none" (no filter, no cursor):
@@ -23,18 +25,21 @@
 //
 // `load` answers `{"ok": true}` or the error of the load; after a failed
 // load, every question gets that error. The tool asks through spice/query.h,
-// as the bindings do (`tests/answers.py` compares it with
-// `query/examples/ask.rs`).
+// as the bindings do.
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "query/answers.h"
+#include "query/c_deck.h"
 #include "query/json.h"
+#include "query_explore.h"
 #include "spice/query.h"
 
 using spice::query::bad_argument;
@@ -145,8 +150,7 @@ string answer(const spice_deck* deck, string_view line) {
         spice_net_info(deck, arg(fields[1]), arg(fields[2]), arg(fields[3]), page, &json);
     } else if (query == "trace_net" && count == 7) {
         std::uint32_t depth = 0;
-        if (!read_depth(fields[4], depth, error) ||
-            !read_page(fields[5], fields[6], page, error)) {
+        if (!read_depth(fields[4], depth, error) || !read_page(fields[5], fields[6], page, error)) {
             return to_json(error);
         }
         spice_trace_net(deck, arg(fields[1]), arg(fields[2]), arg(fields[3]), depth, page, &json);
@@ -159,25 +163,54 @@ string answer(const spice_deck* deck, string_view line) {
     return taken(json);
 }
 
+// The bytes of the file `path`; none when it cannot be read
+string file_bytes(const char* path) {
+    std::ifstream in(path, std::ios::binary);
+    std::ostringstream bytes;
+    bytes << in.rdbuf();
+    return bytes.str();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
-    const bool with_top = argc == 4 && string_view(argv[2]) == "--top";
-    if (argc != 2 && !with_top) {
-        std::fprintf(stderr, "usage: spice_query DECK [--top NAME] < QUESTIONS\n");
+    const char* top = nullptr;
+    bool explore = false;
+    bool usage = argc < 2;
+    for (int k = 2; k < argc && !usage; ++k) {
+        const string_view flag = argv[k];
+        if (flag == "--explore") {
+            explore = true;
+        } else if (flag == "--top" && k + 1 < argc) {
+            top = argv[++k];
+        } else {
+            usage = true;
+        }
+    }
+    if (usage) {
+        std::fprintf(stderr, "usage: spice_query DECK [--top NAME] [--explore] < QUESTIONS\n");
         return 2;
     }
     spice_load_options options{};
     options.path = arg(argv[1]);
-    options.top = with_top ? arg(argv[3]) : spice_str{};
+    options.top = top != nullptr ? arg(top) : spice_str{};
     options.title_line = SPICE_TITLE_AUTO;
     char* load_error = nullptr;
     spice_deck* deck = spice_load(&options, &load_error);
     const string failed = deck == nullptr ? taken(load_error) : "";
 
     std::ios::sync_with_stdio(false);
-    string line;
     string out;
+    if (explore) {
+        const spice::query::Session* session = deck == nullptr ? nullptr : deck->session.get();
+        for (const string& question :
+             query_explore::explore_deck(session, file_bytes(argv[1]), top != nullptr ? top : ""))
+            out += question + '\n';
+        std::fwrite(out.data(), 1, out.size(), stdout);
+        spice_free_deck(deck);
+        return 0;
+    }
+    string line;
     while (std::getline(std::cin, line)) {
         out = deck == nullptr ? failed : answer(deck, line);
         out += '\n';

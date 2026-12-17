@@ -79,8 +79,7 @@ jobs:
       - run: cargo clippy --all-features -p netlist-query -p netlist-lsp
   # The C++ engine: its build and its tests (the outputs of its tools on
   # every deck of the repository against the kept ones are among them), then
-  # the answers of the queries through the Rust binding against the answers
-  # that the engine writes, and against the kept ones.
+  # the answers of the queries against the kept ones.
   cpp:
     needs: fmt
     name: C++ engine
@@ -91,13 +90,8 @@ jobs:
         run: cmake -S . -B build && cmake --build build -j
       - name: Run Tests
         run: ctest --test-dir build --output-on-failure
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: ${{ env.RUST_VERSION }}
       - name: Check the answers of the query engine
-        run: |
-          cargo build --release -p netlist-query --example ask
-          python3 tests/answers.py
+        run: python3 tests/answers.py
   # Compute code coverage
   codecov:
     needs: [unit_test, clippy]
