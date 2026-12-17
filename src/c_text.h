@@ -1,6 +1,6 @@
-// The texts of the C headers (spice/query.h, spice/editor.h) as the engine
-// reads them: a `spice_str` as a string view, and the supply function of a
-// caller as the `SupplyText` of the parser.
+// The texts of the C header spice/query.h as the engine reads them: a
+// `spice_str` as a string view, and the supply function of a caller as the
+// `SupplyText` of the parser.
 #pragma once
 
 #include <string>

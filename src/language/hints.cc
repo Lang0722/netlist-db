@@ -23,12 +23,12 @@ struct LastElement {
 };
 
 // The value of `site` of `file` on the one path of `scoped`
-bool value_of(const Reader& reader, std::uint32_t file, const spice_value_site& site,
+bool value_of(const Reader& reader, std::uint32_t file, const editor::ValueSite& site,
               const Scoped& scoped, LastElement& last, double& value) {
     const std::string& path = scoped.paths.front();
     std::string_view name = reader.text(file, span_at(site.owner_start, site.owner_len));
     query::QueryError error;
-    if (site.owner_kind == SPICE_VALUE_PARAM) {
+    if (site.owner_kind == editor::ValueOwner::Param) {
         query::Resolved resolved;
         if (!query::resolve_param(*scoped.session, path, name, resolved, error)) return false;
         value = resolved.value;
@@ -42,7 +42,7 @@ bool value_of(const Reader& reader, std::uint32_t file, const spice_value_site& 
     }
     if (!last.found) return false;
     // (the answers name the value of an R, C or L line by its letter)
-    std::string_view key = site.owner_kind == SPICE_VALUE_ELEMENT
+    std::string_view key = site.owner_kind == editor::ValueOwner::Element
                                ? name.substr(0, 1)
                                : reader.text(file, span_at(site.key_start, site.key_len));
     return param_value(last.params, key, value);
@@ -77,11 +77,11 @@ Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::Te
         std::size_t stop = std::max(start, editor::offset_of(f, to).value_or(f.text.size()));
         auto site = std::lower_bound(
             f.values.begin(), f.values.end(), start,
-            [](const spice_value_site& value, std::size_t at) { return value.end < at; });
+            [](const editor::ValueSite& value, std::size_t at) { return value.end < at; });
         for (; site != f.values.end() && site->end < stop; ++site) {
             if (count >= kMaxHints) return answer;
             std::uint32_t level = reader.level_at(file, site->owner_start);
-            if (level == SPICE_NONE) continue;
+            if (level == editor::kNone) continue;
             auto known = scopes.find(level);
             if (known == scopes.end()) {
                 // the place in each deck that holds it

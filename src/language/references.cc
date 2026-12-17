@@ -38,12 +38,12 @@ string_view base_name(string_view name) {
 // `target`
 std::vector<FilePlace> sites_naming(Reader& reader, const Target& target,
                                     const std::vector<std::uint32_t>& files,
-                                    std::initializer_list<spice_site_kind> kinds, string_view name,
+                                    std::initializer_list<editor::SiteKind> kinds, string_view name,
                                     string_view other) {
     std::vector<FilePlace> found;
     for (std::uint32_t file : files) {
-        for (const spice_site& site : reader.document().files[file].sites) {
-            auto kind = static_cast<spice_site_kind>(site.kind_and_pin & 0xff);
+        for (const editor::Site& site : reader.document().files[file].sites) {
+            auto kind = site.kind();
             if (std::find(kinds.begin(), kinds.end(), kind) == kinds.end()) continue;
             Span span = span_at(site.start, site.len);
             string_view written = reader.text(file, span);
@@ -95,8 +95,8 @@ std::vector<FilePlace> words_naming(Reader& reader, const Target& target,
 std::vector<FilePlace> argument_uses(Reader& reader, const Target& target, string_view name) {
     std::vector<FilePlace> found;
     const editor::File& file = reader.document().files[target.file];
-    for (const spice_site& site : file.sites) {
-        if ((site.kind_and_pin & 0xff) != SPICE_SITE_FUNCTION) continue;
+    for (const editor::Site& site : file.sites) {
+        if (site.kind() != editor::SiteKind::Function) continue;
         for (std::size_t at : whole_words(file.text.substr(site.start, site.len), name)) {
             at += site.start;
             if (at != target.name.start && names(reader, target.file, at, target)) {
@@ -136,10 +136,11 @@ std::vector<FilePlace> uses_of(Reader& reader, const Target& target,
     string_view name = reader.text(target.file, target.name);
     switch (target.kind) {
     case Target::Kind::Subckt:
-        return sites_naming(reader, target, *files, {SPICE_SITE_CALLEE}, name, name);
+        return sites_naming(reader, target, *files, {editor::SiteKind::Callee}, name, name);
     case Target::Kind::Model:
         return sites_naming(reader, target, *files,
-                            {SPICE_SITE_MODEL, SPICE_SITE_MODEL_OR_VALUE}, name, base_name(name));
+                            {editor::SiteKind::Model, editor::SiteKind::ModelOrValue}, name,
+                            base_name(name));
     case Target::Kind::Param:
     case Target::Kind::Function: return words_naming(reader, target, *files, name);
     case Target::Kind::Argument:
@@ -207,10 +208,10 @@ std::vector<Found> distinct_places(const References& found, const std::vector<Pl
     auto number = [&](const Found& text) {
         std::vector<std::uint32_t>& of_deck = files[text.deck];
         if (of_deck.empty()) {
-            of_deck.assign(places[text.deck].deck->document().files.size(), SPICE_NONE);
+            of_deck.assign(places[text.deck].deck->document().files.size(), editor::kNone);
         }
         std::uint32_t& known = of_deck[text.file];
-        if (known == SPICE_NONE) {
+        if (known == editor::kNone) {
             const std::string& path = places[text.deck].deck->canonical_path(text.file);
             known = numbers.emplace(path, static_cast<std::uint32_t>(numbers.size())).first->second;
         }

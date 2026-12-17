@@ -65,10 +65,10 @@ class Reader {
     // The level of the tables that is the Netlist level `level`
     std::uint32_t level_of(const Level& level) const;
     // The level that holds byte `offset` of `file`: the innermost extent
-    // around it, else the level the file was read into; SPICE_NONE if none
+    // around it, else the level the file was read into; editor::kNone if none
     std::uint32_t level_at(std::uint32_t file, std::size_t offset) const;
     // The definition whose name holds byte `offset` of `file` (its end
-    // too); SPICE_NONE if none
+    // too); editor::kNone if none
     std::uint32_t def_at(std::uint32_t file, std::size_t offset);
     // The index of `file` in the deck
     std::uint32_t file_of(const SourceFile* file) const;

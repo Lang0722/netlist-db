@@ -15,7 +15,7 @@ namespace {
 using std::string_view;
 
 // The line that holds byte `offset`, without its line break.
-spice_span line_at(string_view text, std::size_t offset) {
+ByteSpan line_at(string_view text, std::size_t offset) {
     std::size_t before = offset == 0 ? string_view::npos : text.rfind('\n', offset - 1);
     std::size_t start = before == string_view::npos ? 0 : before + 1;
     std::size_t end = std::min(text.find('\n', offset), text.size());
@@ -43,7 +43,7 @@ std::size_t statement_end(string_view text, std::size_t line_end) {
 
 // A statement that has an entry.
 struct Named {
-    spice_symbol_kind kind = SPICE_SYMBOL_DEVICE;
+    SymbolKind kind = SymbolKind::Device;
     Span name;
     Span detail = Span::none(); // the subckt of an `X` line, the model of a device
 };
@@ -87,16 +87,16 @@ void Outline::read() {
         file_ = top;
         subckt_defs_.clear();
         for (std::uint32_t def = 0; def < document_.defs.size(); ++def) {
-            const spice_def& d = document_.defs[def];
-            if (d.file == top && d.kind == SPICE_DEF_SUBCKT) subckt_defs_[d.name.start] = def;
+            const NameDef& d = document_.defs[def];
+            if (d.file == top && d.kind == DefKind::Subckt) subckt_defs_[d.name.start] = def;
         }
         const SourceFile& file = *deck_.files[top];
         if (file.section.empty()) {
-            level(file.root, SPICE_NONE);
+            level(file.root, kNone);
             continue;
         }
         OutlineEntry section;
-        section.kind = SPICE_SYMBOL_SECTION;
+        section.kind = SymbolKind::Section;
         section.file = top;
         section.name = "lib " + file.section;
         section.range = {0, file.text.size()};
@@ -112,21 +112,21 @@ void Outline::read() {
 bool named_of(const Scope& scope, Record record, Named& named) {
     std::uint32_t at = record.index;
     auto device = [&](Span name, Span model = Span::none()) {
-        named = {SPICE_SYMBOL_DEVICE, name, model};
+        named = {SymbolKind::Device, name, model};
         return true;
     };
     switch (record.kind) {
     case RecordKind::Model:
-        named = {SPICE_SYMBOL_MODEL, scope.models[at].name};
+        named = {SymbolKind::Model, scope.models[at].name};
         return true;
     case RecordKind::Param:
-        named = {SPICE_SYMBOL_PARAM, scope.params[at].key};
+        named = {SymbolKind::Param, scope.params[at].key};
         return true;
     case RecordKind::ParamFunction:
-        named = {SPICE_SYMBOL_FUNC, scope.param_functions[at].name};
+        named = {SymbolKind::Func, scope.param_functions[at].name};
         return true;
     case RecordKind::SubcktCall:
-        named = {SPICE_SYMBOL_INSTANCE, scope.subckt_calls[at].name,
+        named = {SymbolKind::Instance, scope.subckt_calls[at].name,
                  scope.subckt_calls[at].subckt};
         return true;
     case RecordKind::Resistor: return device(scope.resistors[at].name, scope.resistors[at].model);
@@ -169,7 +169,7 @@ void Outline::level(const Scope& scope, std::uint32_t parent) {
     if (dropped > 0) {
         // The places of the last one left out stand for all of them.
         OutlineEntry more = entry(last, parent);
-        more.kind = SPICE_SYMBOL_MORE;
+        more.kind = SymbolKind::More;
         more.name = "\xE2\x80\xA6 " + std::to_string(dropped) + " more";
         more.detail.clear();
         others.push_back(more);
@@ -179,7 +179,7 @@ void Outline::level(const Scope& scope, std::uint32_t parent) {
 }
 
 void Outline::subckt(const Subckt& subckt, std::uint32_t parent) {
-    OutlineEntry found = entry({SPICE_SYMBOL_SUBCKT, subckt.name}, parent);
+    OutlineEntry found = entry({SymbolKind::Subckt, subckt.name}, parent);
     found.range = span_of(subckt.text);
     auto def = subckt_defs_.find(subckt.name.start);
     if (def != subckt_defs_.end()) found.detail = ports(def->second);
@@ -191,9 +191,9 @@ void Outline::subckt(const Subckt& subckt, std::uint32_t parent) {
 // `+` lines of the statement (a parameter is one of several of its statement).
 OutlineEntry Outline::entry(const Named& named, std::uint32_t parent) const {
     string_view file_text = deck_.files[file_]->text;
-    spice_span line = line_at(file_text, named.name.start);
+    ByteSpan line = line_at(file_text, named.name.start);
     std::size_t end = line.start + line.len;
-    bool one_of_several = named.kind == SPICE_SYMBOL_PARAM || named.kind == SPICE_SYMBOL_FUNC;
+    bool one_of_several = named.kind == SymbolKind::Param || named.kind == SymbolKind::Func;
     if (!one_of_several) end = statement_end(file_text, end);
     std::size_t start = std::min(line.start, named.name.start);
     end = std::max(end, named.name.end());
@@ -204,9 +204,9 @@ OutlineEntry Outline::entry(const Named& named, std::uint32_t parent) const {
     found.file = file_;
     found.name = text(file_, named.name);
     switch (named.kind) {
-    case SPICE_SYMBOL_MODEL: found.detail = "model"; break;
-    case SPICE_SYMBOL_PARAM: found.detail = "param"; break;
-    case SPICE_SYMBOL_FUNC: found.detail = "function"; break;
+    case SymbolKind::Model: found.detail = "model"; break;
+    case SymbolKind::Param: found.detail = "param"; break;
+    case SymbolKind::Func: found.detail = "function"; break;
     default:
         if (named.detail.is_set()) found.detail = text(file_, named.detail);
         break;
@@ -222,9 +222,9 @@ std::string Outline::text(std::uint32_t file, Span span) const {
 
 std::string Outline::ports(std::uint32_t def) const {
     std::string names;
-    const spice_def& subckt = document_.defs[def];
+    const NameDef& subckt = document_.defs[def];
     for (std::uint32_t port = def + 1; port <= def + subckt.ports; ++port) {
-        const spice_def& d = document_.defs[port];
+        const NameDef& d = document_.defs[port];
         if (!names.empty()) names.push_back(' ');
         names += string_view(deck_.files[d.file]->text).substr(d.name.start, d.name.len);
     }

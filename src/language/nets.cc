@@ -31,9 +31,9 @@ Net net_of(Reader& reader, std::uint32_t level, string_view name) {
     std::uint32_t cell = reader.cell_of(level);
     std::string key = node_key(reader.joins(cell).node_of(name));
     Target port;
-    if (key == "0") return Net{true, SPICE_NONE, key};
+    if (key == "0") return Net{true, editor::kNone, key};
     if (reader.is_global(level, key) && !port_named(reader, level, name, port)) {
-        return Net{true, SPICE_NONE, key};
+        return Net{true, editor::kNone, key};
     }
     return Net{false, cell, key};
 }
@@ -45,13 +45,13 @@ bool net_at(Reader& reader, std::uint32_t file, std::size_t offset, Net& net, Sp
     std::uint32_t level = asked.level;
     word = asked.word;
     if (asked.kind == Asked::Kind::Definition) {
-        const spice_def& def = reader.document().defs[asked.target];
-        if (def.kind != SPICE_DEF_PORT) return false;
+        const editor::NameDef& def = reader.document().defs[asked.target];
+        if (def.kind != editor::DefKind::Port) return false;
         level = def.level;
     } else if (asked.kind != Asked::Kind::Node && asked.kind != Asked::Kind::Pin) {
         return false;
     }
-    if (level == SPICE_NONE) return false;
+    if (level == editor::kNone) return false;
     name = std::string(reader.text(file, word));
     net = net_of(reader, level, name);
     return true;
@@ -62,9 +62,9 @@ std::vector<FilePlace> net_places(Reader& reader, const Net& net,
     std::vector<FilePlace> found;
     const editor::Document& document = reader.document();
     auto read = [&](std::uint32_t file) {
-        for (const spice_site& site : document.files[file].sites) {
-            auto kind = site.kind_and_pin & 0xff;
-            if (kind != SPICE_SITE_NODE && kind != SPICE_SITE_PIN) continue;
+        for (const editor::Site& site : document.files[file].sites) {
+            auto kind = site.kind();
+            if (kind != editor::SiteKind::Node && kind != editor::SiteKind::Pin) continue;
             std::uint32_t cell = reader.cell_of(site.level);
             if (!net.global && cell != net.cell) continue;
             Span span = span_at(site.start, site.len);
@@ -87,15 +87,15 @@ std::vector<Hop> down(Reader& reader, const Net& net, std::size_t& more) {
     if (net.global) return hops;
     const editor::Document& document = reader.document();
     for (std::uint32_t file = 0; file < document.files.size(); ++file) {
-        for (const spice_site& site : document.files[file].sites) {
-            if ((site.kind_and_pin & 0xff) != SPICE_SITE_PIN) continue;
+        for (const editor::Site& site : document.files[file].sites) {
+            if (site.kind() != editor::SiteKind::Pin) continue;
             if (reader.cell_of(site.level) != net.cell) continue;
             string_view node = reader.text(file, span_at(site.start, site.len));
             if (!(net_of(reader, site.level, node) == net)) continue;
-            const spice_statement& statement = document.files[file].statements[site.of];
+            const editor::SiteLine& statement = document.files[file].statements[site.of];
             const ElementLine* line = reader.element_at(site.level, file, statement.element_start);
             if (line == nullptr || line->kind() != RecordKind::SubcktCall) continue;
-            std::size_t pin = site.kind_and_pin >> 8;
+            std::size_t pin = site.pin();
             for (const SubcktDef* def : callees(reader, site.level, *line)) {
                 const std::vector<Span>& ports = def->def->ports;
                 if (ports.size() != line->subckt_call().nodes.size() || pin >= ports.size()) {

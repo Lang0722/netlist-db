@@ -95,13 +95,13 @@ void model_targets(Reader& reader, Context& context, const Asked& asked, const E
 } // namespace
 
 Target target_of(const Reader& reader, std::uint32_t def) {
-    const spice_def& written = reader.document().defs[def];
+    const editor::NameDef& written = reader.document().defs[def];
     Target found;
     switch (written.kind) {
-    case SPICE_DEF_SUBCKT: found.kind = Target::Kind::Subckt; break;
-    case SPICE_DEF_MODEL: found.kind = Target::Kind::Model; break;
-    case SPICE_DEF_PARAM: found.kind = Target::Kind::Param; break;
-    case SPICE_DEF_FUNC: found.kind = Target::Kind::Function; break;
+    case editor::DefKind::Subckt: found.kind = Target::Kind::Subckt; break;
+    case editor::DefKind::Model: found.kind = Target::Kind::Model; break;
+    case editor::DefKind::Param: found.kind = Target::Kind::Param; break;
+    case editor::DefKind::Func: found.kind = Target::Kind::Function; break;
     default: found.kind = Target::Kind::Port; break;
     }
     found.file = written.file;
@@ -110,7 +110,7 @@ Target target_of(const Reader& reader, std::uint32_t def) {
 }
 
 bool port_named(Reader& reader, std::uint32_t level, string_view name, Target& port) {
-    if (level == SPICE_NONE) return false;
+    if (level == editor::kNone) return false;
     const SubcktDef* def = reader.document().sources[reader.cell_of(level)].subckt;
     if (def == nullptr) return false;
     for (Span written : def->def->ports) {
@@ -194,7 +194,7 @@ std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked
         if (port_named(reader, asked.level, name, one)) found.push_back(one);
         break;
     case Asked::Kind::Include:
-        if (asked.target != SPICE_NONE) {
+        if (asked.target != editor::kNone) {
             found.push_back(Target{Target::Kind::File, asked.target, span_at(0, 0)});
         }
         break;
@@ -236,9 +236,9 @@ std::vector<LineAt> x_lines(Reader& reader, Keep keep) {
     std::vector<LineAt> found;
     const editor::Document& document = reader.document();
     for (std::uint32_t file = 0; file < document.files.size(); ++file) {
-        for (const spice_site& site : document.files[file].sites) {
-            if ((site.kind_and_pin & 0xff) != SPICE_SITE_CALLEE || !keep(file, site)) continue;
-            const spice_statement& statement = document.files[file].statements[site.of];
+        for (const editor::Site& site : document.files[file].sites) {
+            if (site.kind() != editor::SiteKind::Callee || !keep(file, site)) continue;
+            const editor::SiteLine& statement = document.files[file].statements[site.of];
             const ElementLine* line = reader.element_at(site.level, file, statement.element_start);
             if (line != nullptr && line->kind() == RecordKind::SubcktCall) {
                 found.push_back(LineAt{site.level, file, line});
@@ -252,7 +252,7 @@ std::vector<LineAt> x_lines(Reader& reader, Keep keep) {
 
 std::vector<LineAt> lines_calling(Reader& reader, const SubcktDef& def) {
     string_view name = def.name();
-    std::vector<LineAt> found = x_lines(reader, [&](std::uint32_t file, const spice_site& site) {
+    std::vector<LineAt> found = x_lines(reader, [&](std::uint32_t file, const editor::Site& site) {
         return equals_ignore_case(reader.text(file, span_at(site.start, site.len)), name);
     });
     auto calls_other = [&](const LineAt& at) {
@@ -264,7 +264,8 @@ std::vector<LineAt> lines_calling(Reader& reader, const SubcktDef& def) {
 }
 
 std::vector<LineAt> lines_in(Reader& reader, const std::function<bool(std::uint32_t)>& keep) {
-    return x_lines(reader, [&](std::uint32_t, const spice_site& site) { return keep(site.level); });
+    return x_lines(reader,
+                   [&](std::uint32_t, const editor::Site& site) { return keep(site.level); });
 }
 
 std::vector<Target> definitions(Reader& reader, const Asked& asked) {
@@ -281,7 +282,7 @@ std::vector<Target> definitions(Reader& reader, const Asked& asked) {
     default: break;
     }
     std::vector<Target> found;
-    if (asked.level == SPICE_NONE) return found;
+    if (asked.level == editor::kNone) return found;
     for (std::unique_ptr<Context>& context : reader.contexts(asked.level).list) {
         for (const Target& target : find_in(reader, *context, asked)) {
             if (std::find(found.begin(), found.end(), target) == found.end()) {

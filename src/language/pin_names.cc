@@ -22,9 +22,9 @@ PinNames pin_names(const Place& place, editor::TextPlace from, editor::TextPlace
         std::size_t stop = std::max(start, editor::offset_of(f, to).value_or(f.text.size()));
         auto first = std::lower_bound(
             f.sites.begin(), f.sites.end(), start,
-            [](const spice_site& site, std::size_t at) { return site.start < at; });
+            [](const editor::Site& site, std::size_t at) { return site.start < at; });
         for (auto site = first; site != f.sites.end() && site->start < stop; ++site) {
-            if ((site->kind_and_pin & 0xff) != SPICE_SITE_PIN) continue;
+            if (site->kind() != editor::SiteKind::Pin) continue;
             if (answer.names.size() >= kMaxHints) return answer;
             Asked asked;
             if (!asked_at(reader, file, site->start, asked)) continue;

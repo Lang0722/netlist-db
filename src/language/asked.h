@@ -6,14 +6,14 @@
 #include <cstdint>
 
 #include "language/reader.h"
-#include "spice/editor.h"
+#include "editor/tables.h"
 #include "spice/text.h"
 
 namespace spice::language {
 
 struct Asked {
     enum class Kind {
-        Include,      // an include line: `target` is the file it reads, or SPICE_NONE
+        Include,      // an include line: `target` is the file it reads, or editor::kNone
         Element,      // the name of an element, or a key of one that is no X line
         Node,         // a node of a line, or the argument of an output variable
         Pin,          // the node number `pin` of an X line
@@ -30,8 +30,8 @@ struct Asked {
     Kind kind = Kind::Element;
     std::uint32_t file = 0;
     Span word;                         // the word at the place
-    std::uint32_t level = SPICE_NONE;  // the level of the line
-    std::uint32_t target = SPICE_NONE; // Include, Definition
+    std::uint32_t level = editor::kNone;  // the level of the line
+    std::uint32_t target = editor::kNone; // Include, Definition
     std::uint32_t pin = 0;             // Pin
     Span argument;                     // Argument
     Span element;                      // the name of the element of the line, when known

@@ -173,17 +173,17 @@ Words words_of(const std::string& command) {
 }
 
 // The site of `file` that holds byte `offset`
-const spice_site* site_at(const editor::File& file, std::size_t offset) {
+const editor::Site* site_at(const editor::File& file, std::size_t offset) {
     auto after = std::upper_bound(
         file.sites.begin(), file.sites.end(), offset,
-        [](std::size_t at, const spice_site& site) { return at < site.start; });
+        [](std::size_t at, const editor::Site& site) { return at < site.start; });
     if (after == file.sites.begin()) return nullptr;
-    const spice_site& site = *(after - 1);
+    const editor::Site& site = *(after - 1);
     return offset <= std::size_t{site.start} + site.len ? &site : nullptr;
 }
 
 // What the site `site` of `file` asks for
-bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const spice_site& site,
+bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const editor::Site& site,
                    Asked& asked) {
     const editor::Document& document = reader.document();
     string_view text = document.files[file].text;
@@ -196,7 +196,7 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
     asked.level = site.level;
     auto statement = [&] { return document.files[file].statements[site.of]; };
     auto with_line = [&] {
-        spice_statement shared = statement();
+        editor::SiteLine shared = statement();
         asked.element = span_at(shared.element_start, shared.element_len);
         asked.callee = span_at(shared.callee_start, shared.callee_len);
     };
@@ -209,26 +209,26 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
         asked.word = word;
         return true;
     };
-    switch (static_cast<spice_site_kind>(site.kind_and_pin & 0xff)) {
-    case SPICE_SITE_CALLEE: asked.kind = Asked::Kind::Callee; with_line(); return true;
-    case SPICE_SITE_PIN:
+    switch (site.kind()) {
+    case editor::SiteKind::Callee: asked.kind = Asked::Kind::Callee; with_line(); return true;
+    case editor::SiteKind::Pin:
         asked.kind = Asked::Kind::Pin;
-        asked.pin = site.kind_and_pin >> 8;
+        asked.pin = site.pin();
         with_line();
         return true;
-    case SPICE_SITE_MODEL: asked.kind = Asked::Kind::Model; return true;
-    case SPICE_SITE_ELEMENT:
+    case editor::SiteKind::Model: asked.kind = Asked::Kind::Model; return true;
+    case editor::SiteKind::Element:
         asked.kind = Asked::Kind::Element;
         asked.element = asked.word;
         return true;
-    case SPICE_SITE_NODE: asked.kind = Asked::Kind::Node; return true;
-    case SPICE_SITE_KEY:
+    case editor::SiteKind::Node: asked.kind = Asked::Kind::Node; return true;
+    case editor::SiteKind::Key:
         with_line();
         // (a parameter of the element itself has no definition)
         asked.kind = asked.callee.len > 0 ? Asked::Kind::CalleeParam : Asked::Kind::Element;
         return true;
-    case SPICE_SITE_CARD_KEY: return false;
-    case SPICE_SITE_FUNCTION: {
+    case editor::SiteKind::CardKey: return false;
+    case editor::SiteKind::Function: {
         Span word;
         if (!word_at(text, offset, in_plain_name, word)) return false;
         asked.word = word;
@@ -245,12 +245,12 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
         asked.kind = Asked::Kind::Value;
         return true;
     }
-    case SPICE_SITE_MODEL_OR_VALUE:
-    case SPICE_SITE_EXPR: {
+    case editor::SiteKind::ModelOrValue:
+    case editor::SiteKind::Expr: {
         if (probed()) return true;
         Span word;
         // (a model name may hold what the name of a parameter does not: `rmod.1`)
-        bool whole = site.kind_and_pin == SPICE_SITE_MODEL_OR_VALUE &&
+        bool whole = site.kind() == editor::SiteKind::ModelOrValue &&
                      word_at(text, offset, in_wide_name, word) && word.start == site.start &&
                      word.len == site.len;
         if (whole) {
@@ -280,7 +280,7 @@ bool asked_at(Reader& reader, std::uint32_t file, std::size_t offset, Asked& ask
     asked = Asked();
     asked.file = file;
     if (offset > text.size()) return false;
-    if (const spice_site* site = site_at(f, offset)) {
+    if (const editor::Site* site = site_at(f, offset)) {
         return asked_by_site(reader, file, offset, *site, asked);
     }
     // No part of the parse holds the place: the word is read by the line.
@@ -296,14 +296,14 @@ bool asked_at(Reader& reader, std::uint32_t file, std::size_t offset, Asked& ask
     }
     asked.level = reader.level_at(file, offset);
     std::uint32_t def = reader.def_at(file, offset);
-    if (def != SPICE_NONE) {
+    if (def != editor::kNone) {
         asked.kind = Asked::Kind::Definition;
         asked.target = def;
         asked.word = span_at(document.defs[def].name.start, document.defs[def].name.len);
         return true;
     }
     std::uint32_t written_line = editor::place_of(f, offset).line + 1;
-    for (const spice_include_line& include : f.includes) {
+    for (const editor::IncludeLine& include : f.includes) {
         if (include.line != written_line) continue;
         asked.kind = Asked::Kind::Include;
         asked.target = include.target;

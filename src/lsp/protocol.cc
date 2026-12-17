@@ -2,7 +2,6 @@
 #include "lsp/protocol.h"
 
 #include "lsp/rpc.h"
-#include "spice/editor.h"
 
 namespace spice::lsp {
 
@@ -28,14 +27,14 @@ void write_root(JsonWriter& json, const Deck& deck) {
 }
 
 // The symbol kinds of the protocol
-std::uint64_t symbol_kind(spice_symbol_kind kind) {
+std::uint64_t symbol_kind(editor::SymbolKind kind) {
     switch (kind) {
-    case SPICE_SYMBOL_SUBCKT: return 2;   // Module
-    case SPICE_SYMBOL_SECTION: return 3;  // Namespace
-    case SPICE_SYMBOL_FUNC: return 12;    // Function
-    case SPICE_SYMBOL_PARAM: return 14;   // Constant
-    case SPICE_SYMBOL_INSTANCE: return 19; // Object
-    case SPICE_SYMBOL_MODEL: return 23;   // Struct
+    case editor::SymbolKind::Subckt: return 2;   // Module
+    case editor::SymbolKind::Section: return 3;  // Namespace
+    case editor::SymbolKind::Func: return 12;    // Function
+    case editor::SymbolKind::Param: return 14;   // Constant
+    case editor::SymbolKind::Instance: return 19; // Object
+    case editor::SymbolKind::Model: return 23;   // Struct
     default: return 8;                    // Field: a device, or those left out
     }
 }
@@ -118,7 +117,7 @@ void write_outline(JsonWriter& json, const Deck& deck) {
     std::vector<std::uint32_t> top;
     for (std::uint32_t entry = 0; entry < outline.size(); ++entry) {
         std::uint32_t parent = outline[entry].parent;
-        (parent == SPICE_NONE ? top : children[parent]).push_back(entry);
+        (parent == editor::kNone ? top : children[parent]).push_back(entry);
     }
     json.begin_array();
     for (std::uint32_t entry : top) write_symbol(json, deck, entry, children);

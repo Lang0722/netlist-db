@@ -8,7 +8,7 @@ namespace spice::language {
 
 bool waits_for_facts(const Place& place, std::uint32_t level, bool wait) {
     Reader& reader = place.deck->reader();
-    return wait && level != SPICE_NONE && reader.facts() == nullptr && reader.needs_facts(level);
+    return wait && level != editor::kNone && reader.facts() == nullptr && reader.needs_facts(level);
 }
 
 bool waits_for_deck(const Place& place, bool wait) {

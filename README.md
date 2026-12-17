@@ -89,8 +89,8 @@ g++ -std=c++17 -O2 -Iinclude example.cc build/libspice.a -lpthread -o example
 
 The public headers are in `include/spice/`: `parser.h` (a deck),
 `netlist.h` (one netlist of it), `eval.h` (parameters), `models.h` (model
-selection), `circuit.h` (the flat circuit), `editor.h` (what the language
-server reads), and `query.h`, the C header of the query engine.
+selection), `circuit.h` (the flat circuit), and `query.h`, the C header of
+the query engine.
 
 ## The tools
 

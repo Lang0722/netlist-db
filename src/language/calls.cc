@@ -42,7 +42,7 @@ Cell cell_of(Reader& reader, std::uint32_t level, std::uint32_t file) {
 std::string name_of(Reader& reader, const Cell& cell) {
     const editor::Document& document = reader.document();
     if (cell.is_subckt) {
-        const spice_def& def = document.defs[cell.def];
+        const editor::NameDef& def = document.defs[cell.def];
         return std::string(reader.text(def.file, span_at(def.name.start, def.name.len)));
     }
     const editor::File& file = document.files[cell.file];
@@ -63,11 +63,11 @@ CallItem item_of(Reader& reader, const Cell& cell) {
         item.selection = span_at(0, 0);
         return item;
     }
-    const spice_def& def = document.defs[cell.def];
+    const editor::NameDef& def = document.defs[cell.def];
     item.stands = Stands::Subckt;
     // (the ports of a subckt are the definitions after it)
     for (std::uint32_t port = cell.def + 1; port <= cell.def + def.ports; ++port) {
-        const spice_def& written = document.defs[port];
+        const editor::NameDef& written = document.defs[port];
         if (!item.detail.empty()) item.detail += ' ';
         item.detail += reader.text(written.file, span_at(written.name.start, written.name.len));
     }
@@ -216,7 +216,7 @@ bool line_cell(Reader& reader, const Place& place, bool down, bool& has_cell, Ce
     std::uint32_t level = reader.level_at(place.file, place.offset);
     Asked asked;
     if (asked_at(reader, place.file, place.offset, asked)) level = asked.level;
-    if (level == SPICE_NONE) return false;
+    if (level == editor::kNone) return false;
     const ElementLine* line = reader.element_at(level, place.file, place.offset);
     if (line == nullptr || line->kind() != RecordKind::SubcktCall ||
         line->name_span().start != place.offset) {
@@ -277,7 +277,7 @@ CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
                 break;
             }
         }
-        if (!found && level != SPICE_NONE) {
+        if (!found && level != editor::kNone) {
             cell = cell_of(reader, level, places[k].file);
             found = true;
         }
@@ -303,7 +303,7 @@ Calls calls(const Place& place, Stands stands, bool outgoing_calls, Listing list
     case Stands::TopLevel: cell = Cell{false, place.file, 0}; break;
     case Stands::Subckt: {
         std::uint32_t def = reader.def_at(place.file, place.offset);
-        if (def == SPICE_NONE || reader.document().defs[def].kind != SPICE_DEF_SUBCKT) {
+        if (def == editor::kNone || reader.document().defs[def].kind != editor::DefKind::Subckt) {
             return answer;
         }
         cell = Cell{true, 0, def};

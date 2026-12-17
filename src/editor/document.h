@@ -1,4 +1,4 @@
-// A document as an editor needs it: the flat tables of spice/editor.h made
+// A document as an editor needs it: the flat tables of editor/tables.h made
 // from the parse of a netlist file and the files it includes, and from its
 // Netlists, whose levels are the levels of the tables. The texts are those of
 // the parse, which outlives the tables. The rules of an editor (what a word
@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "spice/editor.h"
+#include "editor/tables.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "text/line_map.h"
@@ -37,28 +37,28 @@ struct File {
     // The lines of the file that the lines of `text` are, when the parser
     // read it without some of them (an included DSPF); null: the same
     const LineMap* lines = nullptr;
-    std::uint32_t level = SPICE_NONE;
+    std::uint32_t level = kNone;
     std::uint32_t base_line = 0;
     bool has_title = false;
-    spice_span title = {0, 0};
-    std::vector<spice_site> sites;
-    std::vector<spice_statement> statements;
-    std::vector<spice_extent> extents;
-    std::vector<spice_include_line> includes;
-    std::vector<spice_value_site> values;
+    ByteSpan title = {0, 0};
+    std::vector<Site> sites;
+    std::vector<SiteLine> statements;
+    std::vector<LevelExtent> extents;
+    std::vector<IncludeLine> includes;
+    std::vector<ValueSite> values;
     // Sorted by start; a file read into two levels has its lines twice
     std::vector<ElementAt> elements;
 };
 
 // An entry of the outline (spice_symbol), its places as bytes of its file
 struct OutlineEntry {
-    spice_symbol_kind kind = SPICE_SYMBOL_DEVICE;
-    std::uint32_t parent = SPICE_NONE;
+    SymbolKind kind = SymbolKind::Device;
+    std::uint32_t parent = kNone;
     std::uint32_t file = 0;
     std::string name;
     std::string detail;
-    spice_span range = {0, 0};
-    spice_span selection = {0, 0};
+    ByteSpan range = {0, 0};
+    ByteSpan selection = {0, 0};
 };
 
 // A diagnostic with the text that it is about.
@@ -81,15 +81,15 @@ struct LevelSource {
 
 struct Document {
     std::vector<File> files;
-    std::vector<spice_level> levels;
+    std::vector<NameLevel> levels;
     std::vector<LevelSource> sources; // one for each level
-    std::vector<spice_def> defs;
+    std::vector<NameDef> defs;
     // For each definition of a subckt, its Netlist definition; else null
     std::vector<const SubcktDef*> subckts;
-    std::vector<spice_place> globals;
+    std::vector<GlobalName> globals;
     // The arguments of the `.param` function `f`: `arguments` from
     // `functions[f]` up to `functions[f + 1]`.
-    std::vector<spice_span> arguments;
+    std::vector<ByteSpan> arguments;
     std::vector<std::uint32_t> functions = {0};
     std::vector<OutlineEntry> outline;
     std::vector<Fault> faults;
@@ -100,6 +100,6 @@ struct Document {
 Document read_document(const Deck& deck, const std::vector<const Netlist*>& netlists,
                        const std::unordered_map<const SourceFile*, LineMap>& lines);
 
-inline spice_span span_of(Span span) { return {span.start, span.len}; }
+inline ByteSpan span_of(Span span) { return {span.start, span.len}; }
 
 } // namespace spice::editor

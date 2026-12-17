@@ -75,8 +75,8 @@ std::uint32_t Reader::level_of(const Level& level) const { return levels_.at(&le
 
 std::uint32_t Reader::level_at(std::uint32_t file, std::size_t offset) const {
     const editor::File& f = document().files[file];
-    const spice_extent* inner = nullptr;
-    for (const spice_extent& extent : f.extents) {
+    const editor::LevelExtent* inner = nullptr;
+    for (const editor::LevelExtent& extent : f.extents) {
         if (offset < extent.start || offset >= extent.end) continue;
         if (inner == nullptr || extent.end - extent.start < inner->end - inner->start) {
             inner = &extent;
@@ -103,9 +103,9 @@ std::uint32_t Reader::def_at(std::uint32_t file, std::size_t offset) {
                                   [&](std::size_t at, std::uint32_t def) {
                                       return at < document.defs[def].name.start;
                                   });
-    if (after == defs.begin()) return SPICE_NONE;
-    const spice_def& found = document.defs[*(after - 1)];
-    return offset <= found.name.start + found.name.len ? *(after - 1) : SPICE_NONE;
+    if (after == defs.begin()) return editor::kNone;
+    const editor::NameDef& found = document.defs[*(after - 1)];
+    return offset <= found.name.start + found.name.len ? *(after - 1) : editor::kNone;
 }
 
 std::uint32_t Reader::file_of(const SourceFile* file) const { return files_.at(file); }

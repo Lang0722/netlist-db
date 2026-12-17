@@ -1,6 +1,6 @@
 // The names of a document: what each level defines (subckts, models,
 // parameters, functions, ports), and what each word of an element line and
-// of a value was read as (the sites of spice/editor.h).
+// of a value was read as (the sites of editor/tables.h).
 //
 // The levels are those of the Netlists: the top level of a top file, a
 // `.subckt` body inside its holder, an `.if` branch inside its level, and an

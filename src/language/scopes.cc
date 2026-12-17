@@ -9,7 +9,7 @@ Scopes scopes_at(const Place& place, bool wait) {
     Scopes answer;
     Reader& reader = place.deck->reader();
     std::uint32_t level = reader.level_at(place.file, place.offset);
-    if (level == SPICE_NONE) return answer;
+    if (level == editor::kNone) return answer;
     if (waits_for_facts(place, level, wait)) {
         answer.waits = Waits{true, 0, ""};
         return answer;
