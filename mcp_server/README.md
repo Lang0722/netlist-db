@@ -5,7 +5,7 @@ parasitic files. A real netlist is too large for the context of an LLM. The
 server parses the deck once and gives short, paged answers in JSON.
 
 The server has no query logic. Each tool calls one method of the Python
-library `netlist_db` (the Rust crate `netlist-query`).
+library `netlist_db` (`pybind/`, over the C++ query engine).
 
 ## Install
 
@@ -13,14 +13,14 @@ From the repository root:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install maturin pytest "mcp>=2,<3"
-(cd pybind && ../.venv/bin/maturin develop --release)
+.venv/bin/pip install pytest "mcp>=2,<3"
+.venv/bin/pip install ./pybind
 .venv/bin/pip install -e mcp_server
 ```
 
 The package does not depend on `netlist_db`: the PyPI package of that name
-is the upstream parser, which has no `load`. Build the binding of this
-repository with `maturin` (above). The server stops at start with a
+is the upstream parser, which has no `load`. Install the module of this
+repository from `pybind/` (above). The server stops at start with a
 message when it finds the PyPI package.
 
 ## Run
