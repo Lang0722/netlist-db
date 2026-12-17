@@ -1,4 +1,4 @@
-#include "query/dspf/format/lines.h"
+#include "dspf/format/lines.h"
 
 #include <cerrno>
 #include <condition_variable>
@@ -11,7 +11,7 @@
 #include "spice/text.h"
 #include "text/chars.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 namespace {
 
@@ -323,4 +323,4 @@ bool Lines::read_chunk(Chunk& chunk) {
     return reader_ ? reader_->next(chunk, error_) : chunker_->next(chunk, error_);
 }
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

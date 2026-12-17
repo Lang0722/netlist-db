@@ -1,6 +1,6 @@
-#include "query/dspf/format/block.h"
+#include "dspf/format/block.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 namespace {
 
@@ -141,4 +141,4 @@ RcSums ReadBlock::sums() const {
     return sums;
 }
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

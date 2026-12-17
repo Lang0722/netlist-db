@@ -7,11 +7,11 @@
 #include <string>
 #include <vector>
 
-#include "query/dspf/format/block.h"
-#include "query/dspf/format/facts.h"
-#include "query/dspf/format/lines.h"
+#include "dspf/format/block.h"
+#include "dspf/format/facts.h"
+#include "dspf/format/lines.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 // One `*|NET` block, as the load holds it
 struct DspfNet {
@@ -70,4 +70,4 @@ struct Source {
     bool lines_at(LineStart at, Ahead ahead, Lines& lines, ReadError& error) const;
 };
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

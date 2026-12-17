@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace spice::query {
+namespace spice {
 
 struct Sym {
     std::uint32_t index = 0;
@@ -69,4 +69,4 @@ std::uint64_t hash_ignore_case(std::string_view name);
 // The 8 bytes of `word` with ASCII upper case letters in lower case
 std::uint64_t ascii_lower_8(std::uint64_t word);
 
-} // namespace spice::query
+} // namespace spice

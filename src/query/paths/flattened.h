@@ -8,7 +8,7 @@
 
 #include "query/ids.h"
 #include "query/lazy.h"
-#include "query/name_set.h"
+#include "text/name_set.h"
 
 namespace spice::query {
 
@@ -33,10 +33,6 @@ class Flattened {
     NameSet parasitic_prefixes_;
     Lazy<NameSet> model_prefixes_;
 };
-
-// The prefixes that end at `divider`, also those without the first letter
-// (the device-letter form: `mxb0/xi0/mn1` for the levels `xb0/xi0/`)
-void add_prefixes(std::string_view name, std::string_view divider, NameSet& out);
 
 // Null when there is none
 const Flattened* flattened(const Database& db, DefId def);

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <functional>
 
-#include "query/dspf/format/scanner.h"
+#include "dspf/format/scanner.h"
 #include "query/names.h"
 #include "query/netkey.h"
 #include "query/show.h"
@@ -64,7 +64,7 @@ bool reread_failed(const IncludedDspf& dspf, const ReadError& why, QueryError& e
 bool read_blocks(const IncludedDspf& dspf, std::uint32_t first, std::uint32_t last,
                  const EachBlock& each, QueryError& error) {
     const std::vector<DspfNet>& nets = dspf.blocks.nets;
-    const Source& source = *dspf.blocks.source;
+    const spice::dspf::Source& source = *dspf.blocks.source;
     // one block: read on this thread; more: the next chunk on a thread
     const Ahead ahead = first == last ? Ahead::No : Ahead::Thread;
     Lines lines;

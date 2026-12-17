@@ -17,7 +17,7 @@
 #include "query/answers.h"
 #include "query/dspf/files.h"
 #include "query/model.h"
-#include "query/name_set.h"
+#include "text/name_set.h"
 #include "query/netkey.h"
 
 namespace spice::query::dspf {

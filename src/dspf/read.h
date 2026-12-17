@@ -7,17 +7,21 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <mutex>
 #include <string>
+#include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
-#include "query/dspf/format/scanner.h"
-#include "query/dspf/format/source.h"
-#include "query/line_map.h"
-#include "query/name_set.h"
+#include "dspf/format/scanner.h"
+#include "dspf/format/source.h"
+#include "spice/parser.h"
 #include "spice/text.h"
+#include "text/line_map.h"
+#include "text/name_set.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 struct IncludedBlock {
     DspfNet net;
@@ -47,4 +51,22 @@ struct IncludedRead {
 bool read_included(const std::string& path, DecodedText& text, IncludedRead& read,
                    std::string& error, std::size_t limit = kBlockLimit);
 
-} // namespace spice::query::dspf
+// The prefixes of `name` that end at `divider`, also those without its first
+// letter (the device-letter form: `mxb0/xi0/mn1` for the levels `xb0/xi0/`)
+void add_prefixes(std::string_view name, std::string_view divider, NameSet& out);
+
+// The included DSPF files, given to the parser without their parasitic lines
+// (`ParseOptions::supply`). The parser asks from several threads at once.
+class IncludedReads {
+  public:
+    // False for a file that is not a DSPF
+    bool supply(const std::string& path, SuppliedText& supplied);
+    // The files read, by path, in the order the parser asked for them
+    std::vector<std::pair<std::string, IncludedRead>> take();
+
+  private:
+    std::mutex lock_;
+    std::vector<std::pair<std::string, IncludedRead>> reads_;
+};
+
+} // namespace spice::dspf

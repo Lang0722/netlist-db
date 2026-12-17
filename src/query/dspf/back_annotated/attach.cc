@@ -7,10 +7,10 @@
 #include <utility>
 
 #include "deck/paths.h"
+#include "dspf/format/scanner.h"
 #include "query/defs.h"
 #include "query/dspf/back_annotated/names.h"
 #include "query/dspf/diags.h"
-#include "query/dspf/format/scanner.h"
 #include "query/netkey.h"
 #include "query/paths/walk.h"
 #include "query/show.h"
@@ -173,7 +173,7 @@ bool back_annotate(const Database& db, const SimDspfOption& option, const Scoped
         keys.push_back(asked_key(db, name));
         resolver.block(static_cast<std::uint32_t>(keys.size() - 1), name, keys.back());
     }
-    auto source = std::make_shared<Source>();
+    auto source = std::make_shared<spice::dspf::Source>();
     source->path = path;
     source->stamp = stamp;
     source->facts = std::move(heads.facts);

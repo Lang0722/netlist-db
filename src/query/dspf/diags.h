@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "query/dspf/fit.h"
-#include "query/dspf/format/source.h"
+#include "dspf/format/source.h"
 #include "query/model.h"
 
 namespace spice::query::dspf {

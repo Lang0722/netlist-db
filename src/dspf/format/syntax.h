@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 // Each as its UTF-8 text
 struct Chars {
@@ -104,4 +104,4 @@ bool rc_value(const RcWords& words, RcLetter letter, double& value);
 // Quotes removed, as an element parameter reads it
 bool plain_number(std::string_view word, double& value);
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

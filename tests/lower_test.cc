@@ -27,6 +27,7 @@ namespace {
 
 namespace fs = std::filesystem;
 using namespace spice::query;
+using spice::Sym;
 using spice::starts_with;
 using std::string;
 

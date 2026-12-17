@@ -11,13 +11,17 @@
 #include <vector>
 
 #include "query/connect.h"
-#include "query/interner.h"
+#include "text/interner.h"
 #include "query/model.h"
 #include "query/names.h"
 #include "query/netkey.h"
 #include "query/text.h"
 
 using namespace spice::query;
+using spice::Interner;
+using spice::Sym;
+using spice::ascii_lower_8;
+using spice::hash_ignore_case;
 
 namespace {
 

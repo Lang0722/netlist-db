@@ -1,6 +1,6 @@
-#include "query/dspf/format/edges.h"
+#include "dspf/format/edges.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 Edge BlockEdges::line(std::uint32_t number, const Kind& kind, Record& record) {
     bool ends = false;
@@ -32,4 +32,4 @@ Edge BlockEdges::line(std::uint32_t number, const Kind& kind, Record& record) {
     return Edge::End;
 }
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

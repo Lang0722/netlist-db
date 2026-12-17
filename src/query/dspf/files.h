@@ -18,10 +18,10 @@
 #include <unordered_map>
 #include <vector>
 
+#include "dspf/format/source.h"
 #include "query/dspf/fit.h"
-#include "query/dspf/format/source.h"
-#include "query/flat_map.h"
 #include "query/ids.h"
+#include "text/flat_map.h"
 
 namespace spice::query {
 
@@ -31,19 +31,23 @@ struct Database; // model.h includes this file
 
 namespace spice::query::dspf {
 
+// The DSPF reader of the engine (src/dspf), until these answers move to it
+using namespace spice::dspf;
+
 struct RcCounts {
     std::uint64_t resistors = 0;
     std::uint64_t capacitors = 0;
 };
 
 struct DspfBlocks {
-    std::string file;                     // as the deck names it
-    std::shared_ptr<const Source> source; // the file, to read its blocks again
+    std::string file;                                  // as the deck names it
+    std::shared_ptr<const spice::dspf::Source> source; // the file, to read its blocks again
     std::vector<DspfNet> nets;
     FlatMap by_name; // block-name net key -> first index in `nets`
 
     DspfBlocks() = default;
-    DspfBlocks(std::string file, std::shared_ptr<const Source> source, std::vector<DspfNet> nets);
+    DspfBlocks(std::string file, std::shared_ptr<const spice::dspf::Source> source,
+               std::vector<DspfNet> nets);
 
     // `*|DIVIDER`
     const std::string& divider() const { return source->facts.chars.divider; }

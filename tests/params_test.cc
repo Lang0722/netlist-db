@@ -19,6 +19,7 @@
 #include "text/chars.h"
 
 using namespace spice::query;
+using spice::Sym;
 using std::string;
 using std::string_view;
 using std::to_string;

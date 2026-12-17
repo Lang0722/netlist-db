@@ -14,13 +14,13 @@
 #include <string_view>
 #include <vector>
 
-#include "query/dspf/format/block.h"
-#include "query/dspf/format/classify.h"
-#include "query/dspf/format/edges.h"
-#include "query/dspf/format/facts.h"
-#include "query/dspf/format/lines.h"
+#include "dspf/format/block.h"
+#include "dspf/format/classify.h"
+#include "dspf/format/edges.h"
+#include "dspf/format/facts.h"
+#include "dspf/format/lines.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 // The most bytes of one block held to classify it; its offsets fit 32 bits.
 constexpr std::size_t kBlockLimit = std::size_t{256} << 20;
@@ -85,4 +85,4 @@ class Scanner {
     BlockNodes nodes_;
 };
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

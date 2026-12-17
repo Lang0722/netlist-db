@@ -9,12 +9,12 @@
 #include <string_view>
 #include <vector>
 
-#include "query/dspf/format/lines.h"
-#include "query/dspf/format/syntax.h"
-#include "query/flat_map.h"
-#include "query/name_set.h"
+#include "dspf/format/lines.h"
+#include "dspf/format/syntax.h"
+#include "text/flat_map.h"
+#include "text/name_set.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 struct FileFacts {
     Chars chars;        // the last `*|DIVIDER` and `*|DELIMITER`
@@ -53,4 +53,4 @@ enum class WantWords : std::uint8_t { Yes, No };
 
 bool read_facts(const std::string& path, WantWords want, Heads& heads, std::string& error);
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

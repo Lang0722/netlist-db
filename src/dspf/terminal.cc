@@ -1,11 +1,11 @@
-#include "query/dspf/back_annotated/terminal.h"
+// The default terminal names of a DSPF pin.
+#include "dspf/terminal.h"
 
 #include <array>
 
-#include "query/text.h"
 #include "text/chars.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 namespace {
 
@@ -15,27 +15,38 @@ using std::string_view;
 using Letters = std::array<string_view, 4>;
 
 // Null when the type has no rule
-const Letters* letters_of(ElemKind kind, char letter) {
+const Letters* letters_of(RecordKind kind, char letter) {
     static const Letters mos = {"d", "g", "s", "b"};
     static const Letters bjt = {"c", "b", "e", "s"};
     static const Letters two = {"ap", "mbcn", "s", ""};
     switch (kind) {
-    case ElemKind::Mosfet: return &mos;
-    case ElemKind::Bjt: return &bjt;
-    case ElemKind::Resistor:
-    case ElemKind::Capacitor:
-    case ElemKind::Diode: return &two;
-    case ElemKind::Other: return letter == 'j' ? &mos : nullptr;
+    case RecordKind::Mosfet: return &mos;
+    case RecordKind::Bjt: return &bjt;
+    case RecordKind::Resistor:
+    case RecordKind::Capacitor:
+    case RecordKind::Diode: return &two;
+    case RecordKind::OtherElement: return letter == 'j' ? &mos : nullptr;
     default: return nullptr;
     }
 }
 
 } // namespace
 
-bool terminal_of(ElemKind kind, char letter, std::size_t pins, string_view pin,
+bool terminal_number(string_view pin, std::size_t& number) {
+    if (!pin.empty() && pin[0] == '+') pin.remove_prefix(1);
+    if (pin.empty() || pin.size() > 9) return false;
+    number = 0;
+    for (const char c : pin) {
+        if (c < '0' || c > '9') return false;
+        number = number * 10 + static_cast<std::size_t>(c - '0');
+    }
+    return true;
+}
+
+bool terminal_of(RecordKind kind, char letter, std::size_t pins, string_view pin,
                  std::size_t& terminal) {
     std::size_t number = 0;
-    if (read_count(pin, number) && number >= 1) {
+    if (terminal_number(pin, number) && number >= 1) {
         terminal = number - 1;
         return terminal < pins;
     }
@@ -48,7 +59,7 @@ bool terminal_of(ElemKind kind, char letter, std::size_t pins, string_view pin,
     return false;
 }
 
-std::string terminal_names(ElemKind kind, char letter) {
+std::string terminal_names(RecordKind kind, char letter) {
     const Letters* letters = letters_of(kind, letter);
     if (letters == nullptr) return "no default names (only terminal numbers)";
     std::string names;
@@ -63,4 +74,4 @@ std::string terminal_names(ElemKind kind, char letter) {
     return names;
 }
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

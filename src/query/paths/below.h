@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-#include "query/interner.h"
+#include "text/interner.h"
 #include "query/paths/bind.h"
 #include "query/paths/elem_names.h"
 

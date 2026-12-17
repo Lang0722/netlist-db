@@ -1,10 +1,10 @@
-#include "query/dspf/format/source.h"
+#include "dspf/format/source.h"
 
 #include <system_error>
 
 #include "deck/paths.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 namespace fs = std::filesystem;
 
@@ -67,4 +67,4 @@ bool Source::lines_at(LineStart at, Ahead ahead, Lines& lines, ReadError& error)
     return lines.open(path, at, ahead, error.message);
 }
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

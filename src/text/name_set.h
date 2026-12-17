@@ -5,9 +5,9 @@
 #include <cstdint>
 #include <string_view>
 
-#include "query/interner.h"
+#include "text/interner.h"
 
-namespace spice::query {
+namespace spice {
 
 class NameSet {
   public:
@@ -26,4 +26,4 @@ class NameSet {
     Interner names_;
 };
 
-} // namespace spice::query
+} // namespace spice

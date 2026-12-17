@@ -1,5 +1,5 @@
 // The case-insensitive name table.
-#include "query/interner.h"
+#include "text/interner.h"
 
 #include <algorithm>
 #include <cassert>
@@ -7,7 +7,7 @@
 
 #include "text/chars.h"
 
-namespace spice::query {
+namespace spice {
 
 namespace {
 
@@ -164,4 +164,4 @@ std::size_t Interner::empty_slot(std::uint64_t hash) const {
     return slot;
 }
 
-} // namespace spice::query
+} // namespace spice

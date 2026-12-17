@@ -13,10 +13,10 @@
 #include <string_view>
 #include <vector>
 
-#include "query/dspf/format/block.h"
-#include "query/dspf/format/facts.h"
+#include "dspf/format/block.h"
+#include "dspf/format/facts.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 // The record names of one block, and the nodes its resistors join to them
 class BlockNodes {
@@ -45,4 +45,4 @@ void classify(const BlockBuf& block, const NameSet& nets, std::string_view delim
 Pin unchecked_pin(RcLetter letter, const std::string_view nodes[2], std::string_view own,
                   const NameSet& nets);
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf
