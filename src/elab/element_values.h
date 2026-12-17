@@ -48,6 +48,9 @@ struct ElementValues {
     std::vector<ElementValue> values;
     // R, C, L, M, D, Q: the model name; empty when the line has none
     std::string_view model;
+    // R, C: the value written before the model, which HSPICE does not read:
+    // no `r` (`c`) then (elab/rcl_line.h)
+    Span unread_value = Span::none();
     // V, I: the transient function (`pulse`) and the text of its arguments
     Span function = Span::none();
     Span function_text = Span::none();

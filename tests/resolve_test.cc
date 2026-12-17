@@ -4,38 +4,54 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include "query/old/load.h"
-#include "query/old/params/resolve_element.h"
 #include "query/old/params/resolve_model.h"
-#include "query/old/params/resolve_param.h"
+#include "query/resolve_element.h"
+#include "query/resolve_param.h"
+#include "query/session.h"
 #include "temp_folder.h"
 
 namespace {
 
 using namespace spice::query;
-using namespace spice::query::old;
 using std::string;
 using std::string_view;
 
-Database load_file(const string& path) {
+// A loaded deck: `resolve_model` still reads the database of the old
+// layer, which loads the files again on first use
+struct Deck {
+    std::shared_ptr<TempFolder> folder; // of a deck written by the test
+    std::unique_ptr<Session> session;
+    const old::Database& db() const {
+        LoadError error;
+        const old::Database* db = session->old_database(error);
+        EXPECT_NE(db, nullptr);
+        return *db;
+    }
+};
+
+Deck load_file(const string& path) {
     LoadOptions options;
     options.path = path;
-    Database db;
     LoadError error;
-    EXPECT_TRUE(load(options, db, error));
-    return db;
+    Deck deck;
+    deck.session = Session::load(options, error);
+    EXPECT_NE(deck.session, nullptr) << error.message;
+    return deck;
 }
 
-Database load_text(const string& text) {
-    TempFolder folder;
-    return load_file(folder.write("main.sp", text).string());
+Deck load_text(const string& text) {
+    auto folder = std::make_shared<TempFolder>();
+    Deck deck = load_file(folder->write("main.sp", text).string());
+    deck.folder = std::move(folder);
+    return deck;
 }
 
-Database load_golden(const string& name) {
+Deck load_golden(const string& name) {
     return load_file(string(SPICE_REPO_DIR) + "/golden/cases/" + name + "/deck.sp");
 }
 
@@ -55,34 +71,34 @@ bool close(double value, double expected) {
 }
 
 // The answer of `resolve_param` (it must have one)
-Resolved param(const Database& db, string_view scope_path, string_view name) {
+Resolved param(const Deck& deck, string_view scope_path, string_view name) {
     Resolved answer;
     QueryError error;
-    EXPECT_TRUE(resolve_param(db, scope_path, name, answer, error));
+    EXPECT_TRUE(resolve_param(*deck.session, scope_path, name, answer, error));
     return answer;
 }
 
 // The error of `resolve_param` (it must fail)
-QueryError param_error(const Database& db, string_view scope_path, string_view name) {
+QueryError param_error(const Deck& deck, string_view scope_path, string_view name) {
     Resolved answer;
     QueryError error;
-    EXPECT_FALSE(resolve_param(db, scope_path, name, answer, error));
+    EXPECT_FALSE(resolve_param(*deck.session, scope_path, name, answer, error));
     return error;
 }
 
 // The answer of `resolve_element` (it must have one)
-ElementParams element(const Database& db, string_view path) {
+ElementParams element(const Deck& deck, string_view path) {
     ElementParams answer;
     QueryError error;
-    EXPECT_TRUE(resolve_element(db, path, answer, error));
+    EXPECT_TRUE(resolve_element(*deck.session, path, answer, error));
     return answer;
 }
 
 // The error of `resolve_element` (it must fail)
-QueryError element_error(const Database& db, string_view path) {
+QueryError element_error(const Deck& deck, string_view path) {
     ElementParams answer;
     QueryError error;
-    EXPECT_FALSE(resolve_element(db, path, answer, error));
+    EXPECT_FALSE(resolve_element(*deck.session, path, answer, error));
     return error;
 }
 
@@ -100,28 +116,29 @@ Resolved named(const ElementParams& answer, string_view name) {
 
 // The answer of `resolve_model` for the items `names` of the card, on one
 // page (it must have one)
-ModelParams model(const Database& db, string_view path, const std::vector<string>& names = {}) {
+ModelParams model(const Deck& deck, string_view path,
+                  const std::vector<string>& names = {}) {
     ModelParams answer;
     QueryError error;
     Page page;
     page.limit = 1000;
-    EXPECT_TRUE(resolve_model(db, path, names, page, answer, error));
+    EXPECT_TRUE(old::resolve_model(deck.db(), path, names, page, answer, error));
     return answer;
 }
 
 // The message of the error of `resolve_model` (it must fail with a bad
 // argument)
-string model_error(const Database& db, string_view path) {
+string model_error(const Deck& deck, string_view path) {
     ModelParams answer;
     QueryError error;
-    EXPECT_FALSE(resolve_model(db, path, {}, Page{}, answer, error));
+    EXPECT_FALSE(old::resolve_model(deck.db(), path, {}, Page{}, answer, error));
     EXPECT_EQ(error.kind, QueryError::Kind::BadArgument);
     return error.message;
 }
 
 // The value of the R line at `path` (it must have one)
-double r_value(const Database& db, string_view path) {
-    const Resolved r = named(element(db, path), "r");
+double r_value(const Deck& deck, string_view path) {
+    const Resolved r = named(element(deck, path), "r");
     EXPECT_TRUE(r.has_value);
     return r.value;
 }
@@ -198,7 +215,7 @@ const char* const kCardDeck =
 } // namespace
 
 TEST(ResolveParam, ParamIsReadInTheScopeOfTheInstance) {
-    const Database db = load_text(kCellDeck);
+    const Deck db = load_text(kCellDeck);
 
     const Resolved top = param(db, "", "a");
     EXPECT_TRUE(top.has_value);
@@ -232,7 +249,7 @@ TEST(ResolveParam, ParamIsReadInTheScopeOfTheInstance) {
 }
 
 TEST(ResolveParam, ParamThatNoScopeDefinesIsNotFound) {
-    const Database db = load_text(kCellDeck);
+    const Deck db = load_text(kCellDeck);
 
     const QueryError close_name = param_error(db, "x1", "widt");
     EXPECT_EQ(close_name.kind, QueryError::Kind::NotFound);
@@ -248,7 +265,7 @@ TEST(ResolveParam, ParamThatNoScopeDefinesIsNotFound) {
 }
 
 TEST(ResolveParam, ScopeOfAParamIsAnInstanceWithADefinition) {
-    const Database db = load_text(kCellDeck);
+    const Deck db = load_text(kCellDeck);
 
     const QueryError device = param_error(db, "r9", "a");
     EXPECT_EQ(device.kind, QueryError::Kind::BadArgument);
@@ -265,7 +282,7 @@ TEST(ResolveParam, ScopeOfAParamIsAnInstanceWithADefinition) {
 }
 
 TEST(ResolveElement, ElementPathNamesAnElement) {
-    const Database db = load_text(kCellDeck);
+    const Deck db = load_text(kCellDeck);
 
     const QueryError root = element_error(db, "");
     EXPECT_EQ(root.kind, QueryError::Kind::BadArgument);
@@ -292,7 +309,7 @@ TEST(ResolveElement, ElementPathNamesAnElement) {
 // The overrides of an X line are its parameters; one with no visible
 // definition keeps them and says so.
 TEST(ResolveElement, ParametersOfAnXLine) {
-    const Database db = load_text(kCellDeck);
+    const Deck db = load_text(kCellDeck);
 
     const ElementParams x1 = element(db, "x1");
     EXPECT_EQ(x1.kind, "instance");
@@ -311,7 +328,7 @@ TEST(ResolveElement, ParametersOfAnXLine) {
 // an override whose text names a parameter that the new instance also
 // defines (`x2 ... w=5 l='w*3'`: 15, not 12).
 TEST(ResolveElement, OverridesAreReadInTheScopeOfTheNewInstance) {
-    const Database db = load_golden("ovr_scope_local");
+    const Deck db = load_golden("ovr_scope_local");
     EXPECT_EQ(r_value(db, "r5"), 10);
     EXPECT_EQ(r_value(db, "x1.r1"), 6);
     EXPECT_EQ(r_value(db, "x2.r1"), 15);
@@ -332,7 +349,7 @@ TEST(ResolveElement, OverridesAreReadInTheScopeOfTheNewInstance) {
 // a name wins. An override that it beats keeps its own value, and a
 // caveat gives the value that the instance uses.
 TEST(ResolveElement, OverrideThatAHigherDefinitionBeats) {
-    const Database db = load_golden("nested_global");
+    const Deck db = load_golden("nested_global");
     EXPECT_EQ(r_value(db, "x6.xi.r6"), 3);
     EXPECT_EQ(r_value(db, "x7.xi.r7"), 2);
     EXPECT_EQ(r_value(db, "x8.xi.r8"), 6);
@@ -354,7 +371,7 @@ TEST(ResolveElement, OverrideThatAHigherDefinitionBeats) {
 // Golden `src_delay_scale`, `elem_scale_cl`: the value of an R, C or L
 // line is its own value times its `scale=`.
 TEST(ResolveElement, ScaleOfALineMultipliesItsValue) {
-    const Database sources = load_golden("src_delay_scale");
+    const Deck sources = load_golden("src_delay_scale");
     const Resolved r = named(element(sources, "r6"), "r");
     EXPECT_TRUE(r.has_value);
     EXPECT_EQ(r.value, 2000);
@@ -365,7 +382,7 @@ TEST(ResolveElement, ScaleOfALineMultipliesItsValue) {
         has_caveat(r.caveats, "the line's `scale=2` multiplies the value as written (1000)"));
     EXPECT_TRUE(named(element(sources, "rl1"), "r").caveats.empty());
 
-    const Database cl = load_golden("elem_scale_cl");
+    const Deck cl = load_golden("elem_scale_cl");
     EXPECT_TRUE(close(named(element(cl, "c1"), "c").value, 3e-12));
     EXPECT_TRUE(close(named(element(cl, "l1"), "l").value, 3e-9));
 }
@@ -373,7 +390,7 @@ TEST(ResolveElement, ScaleOfALineMultipliesItsValue) {
 // Golden `src_delay_scale`, `src_sin_t0`: with no DC value on the line,
 // `.op` uses the value of the function at t=0.
 TEST(ResolveElement, SourceWithNoDcValueHasItsValueAtT0) {
-    const Database db = load_golden("src_delay_scale");
+    const Deck db = load_golden("src_delay_scale");
     const double op_values[] = {1.2, 0.0, 0.5, 0.3, 0.7};
     for (int i = 0; i < 5; ++i) {
         const string path = "v" + std::to_string(i + 1);
@@ -393,13 +410,13 @@ TEST(ResolveElement, SourceWithNoDcValueHasItsValueAtT0) {
     EXPECT_EQ(names(element(db, "v6")), "dc");
     EXPECT_TRUE(named(element(db, "v6"), "dc").caveats.empty());
 
-    const Database phase = load_golden("src_sin_t0");
+    const Deck phase = load_golden("src_sin_t0");
     EXPECT_TRUE(close(named(element(phase, "v1"), "dc").value, 1.2));
     EXPECT_TRUE(close(named(element(phase, "v2"), "dc").value, 0.2));
 }
 
 TEST(ResolveElement, ParametersOfASourceWithADcValue) {
-    const Database db = load_text(kCaveatDeck);
+    const Deck db = load_text(kCaveatDeck);
     const ElementParams v1 = element(db, "v1");
     EXPECT_EQ(names(v1), "dc pulse ac acphase");
     EXPECT_EQ(named(v1, "dc").value, 1);
@@ -411,7 +428,7 @@ TEST(ResolveElement, ParametersOfASourceWithADcValue) {
 }
 
 TEST(ResolveElement, CaveatsOfAValue) {
-    const Database db = load_text(kCaveatDeck);
+    const Deck db = load_text(kCaveatDeck);
 
     // TC1 at a temperature other than TNOM: 10 * (1 + 0.01 * 25)
     const Resolved r = named(element(db, "x1.r1"), "r");
@@ -443,7 +460,7 @@ TEST(ResolveElement, CaveatsOfAValue) {
 }
 
 TEST(ResolveModel, BinOfAMosfet) {
-    const Database db = load_text(kCardDeck);
+    const Deck db = load_text(kCardDeck);
 
     // the first bin holds L=0.5u
     const ModelParams first = model(db, "m1");
@@ -487,7 +504,7 @@ TEST(ResolveModel, BinOfAMosfet) {
 }
 
 TEST(ResolveModel, MosfetWithNoCard) {
-    const Database db = load_text(kCardDeck);
+    const Deck db = load_text(kCardDeck);
 
     const ModelParams outside = model(db, "m2");
     EXPECT_FALSE(outside.has_card);
@@ -510,7 +527,7 @@ TEST(ResolveModel, MosfetWithNoCard) {
 // The nearest card on the instance path is the card, and its items are
 // evaluated in the instance that holds it.
 TEST(ResolveModel, CardIsLookedUpAlongThePath) {
-    const Database db = load_text(kCardDeck);
+    const Deck db = load_text(kCardDeck);
 
     const ModelParams top = model(db, "m4");
     EXPECT_EQ(top.selection.by, "exact");
@@ -540,7 +557,7 @@ TEST(ResolveModel, CardIsLookedUpAlongThePath) {
 }
 
 TEST(ResolveModel, ItemsOfACard) {
-    const Database db = load_text(kCardDeck);
+    const Deck db = load_text(kCardDeck);
 
     const ModelParams all = model(db, "m5");
     EXPECT_EQ(names(all.params.items), "level lmin lmax wmin wmax vth0 vth0");
@@ -573,18 +590,18 @@ TEST(ResolveModel, ItemsOfACard) {
     page.limit = 2;
     page.has_cursor = true;
     page.cursor = "2";
-    EXPECT_TRUE(resolve_model(db, "m5", {}, page, part, error));
+    EXPECT_TRUE(old::resolve_model(db.db(), "m5", {}, page, part, error));
     EXPECT_EQ(names(part.params.items), "lmax wmin");
     EXPECT_EQ(part.params.total, 7u);
     EXPECT_TRUE(part.params.has_next);
     EXPECT_EQ(part.params.next_cursor, "4");
     page.cursor = "x";
-    EXPECT_FALSE(resolve_model(db, "m5", {}, page, part, error));
+    EXPECT_FALSE(old::resolve_model(db.db(), "m5", {}, page, part, error));
     EXPECT_EQ(error.kind, QueryError::Kind::BadArgument);
 }
 
 TEST(ResolveModel, ElementWithAModel) {
-    const Database db = load_text(kCardDeck);
+    const Deck db = load_text(kCardDeck);
 
     const ModelParams r1 = model(db, "r1");
     EXPECT_EQ(r1.kind, "resistor");

@@ -299,6 +299,18 @@ bool Evaluation::follow(const ScopeData& level, const std::string& key, double& 
 
     std::size_t step = 0;
     if (traced_ != nullptr) step = open_step(TraceStep::Kind::Read, key, def->second, level.height);
+    // A passed value is computed when the instance is made, before its body:
+    // the body names that this evaluation is in are not on its way, so that
+    // its value does not depend on where the evaluation started.
+    std::vector<const std::string*> outer;
+    if (passed != nullptr) {
+        outer = level.active;
+        auto is_body = [&](const std::string* name) {
+            return find_in(level.passed, *name) == nullptr;
+        };
+        level.active.erase(std::remove_if(level.active.begin(), level.active.end(), is_body),
+                           level.active.end());
+    }
     level.active.push_back(&def->first);
     ++depth_;
     TextUnit text;
@@ -311,6 +323,7 @@ bool Evaluation::follow(const ScopeData& level, const std::string& key, double& 
     bool ok = value_of(level, def->second, &text, out);
     --depth_;
     level.active.pop_back();
+    if (passed != nullptr) level.active.swap(outer);
     // A passed value whose text leads back to it is evaluated above, as a whole.
     if (!ok && passed != nullptr && level.parent != nullptr && stopped_in_loop_of(key)) {
         Stop loop = stop_;
@@ -482,7 +495,8 @@ bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& fra
 bool Evaluation::call_user(const ScopeData& level, const Expr& call, const ScopeData& holder,
                            const Function& function, const Frame& frame, double& out) {
     if (function.args.size() != call.parts.size()) {
-        return fail(wrong_count(call.name, "as many", call.parts.size()));
+        return fail(wrong_count(call.name, std::to_string(function.args.size()),
+                                call.parts.size()));
     }
     // Twice the depth, so that a chain of parameters stops first, at a name
     // that `settle` can compute.

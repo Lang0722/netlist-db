@@ -6,14 +6,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include "query/old/defs.h"
 #include "dspf/read.h"
+#include "query/element_info.h"
+#include "query/old/defs.h"
 #include "query/old/dspf/reread.h"
-#include "query/old/element_info.h"
 #include "query/old/load.h"
 #include "query/old/nets/net_info.h"
 #include "query/session.h"
@@ -46,6 +47,15 @@ struct TempDeck {
         old::LoadError error;
         EXPECT_TRUE(spice::query::old::load(options, db, error));
         return db;
+    }
+
+    std::unique_ptr<Session> session() const {
+        spice::query::LoadOptions options;
+        options.path = (folder.path() / "main.sp").string();
+        spice::query::LoadError error;
+        std::unique_ptr<Session> loaded = Session::load(options, error);
+        EXPECT_NE(loaded, nullptr);
+        return loaded;
     }
 };
 
@@ -189,10 +199,10 @@ TEST(IncludedDspf, ReadsByNodeAndName) {
 // and no path goes on below it.
 TEST(IncludedDspf, AParasiticElement) {
     const TempDeck deck(chain_dspf(4));
-    const Database db = deck.load();
+    const auto session = deck.session();
     ElementInfo info;
     QueryError error;
-    ASSERT_TRUE(element_info(db, "x1.r3", info, error));
+    ASSERT_TRUE(element_info(*session, "x1.r3", info, error));
     EXPECT_EQ(info.kind, "resistor");
     EXPECT_EQ(info.def, "big");
     EXPECT_EQ(info.loc.line, 15u);
@@ -203,13 +213,13 @@ TEST(IncludedDspf, AParasiticElement) {
     EXPECT_EQ(info.params[0].name, "r");
     EXPECT_EQ(info.params[0].text, "1.5");
     // the same element again: it is kept, not read again
-    EXPECT_TRUE(element_info(db, "X1.R3", info, error));
+    EXPECT_TRUE(element_info(*session, "X1.R3", info, error));
     EXPECT_EQ(info.path, "x1.r3");
 
-    EXPECT_FALSE(element_info(db, "x1.r3.m1", info, error));
+    EXPECT_FALSE(element_info(*session, "x1.r3.m1", info, error));
     EXPECT_EQ(error.kind, QueryError::Kind::BadArgument);
     EXPECT_NE(error.message.find("is a resistor, not a subckt instance"), string::npos);
-    EXPECT_FALSE(element_info(db, "x1.r9", info, error));
+    EXPECT_FALSE(element_info(*session, "x1.r9", info, error));
     EXPECT_EQ(error.kind, QueryError::Kind::NotFound);
     EXPECT_EQ(error.suggestions.size(), 4u);
 }
@@ -245,6 +255,7 @@ TEST(IncludedDspf, TextOfADefinition) {
 TEST(IncludedDspf, AFileThatChanged) {
     const TempDeck deck(chain_dspf(4));
     const Database db = deck.load();
+    const auto session = deck.session();
     NetInfo info;
     QueryError error;
     EXPECT_TRUE(net_info(db, "x1", "a", NetView::Physical, Page{}, info, error));
@@ -254,7 +265,7 @@ TEST(IncludedDspf, AFileThatChanged) {
     EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
     EXPECT_NE(error.message.find("changed since the load"), string::npos);
     ElementInfo element;
-    EXPECT_FALSE(element_info(db, "x1.r3", element, error));
+    EXPECT_FALSE(element_info(*session, "x1.r3", element, error));
     EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
 
     std::filesystem::remove(deck.dspf_path());

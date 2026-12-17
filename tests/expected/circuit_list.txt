@@ -171,12 +171,13 @@ warnings	0
 === golden/cases/cap_name_model/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-C	c1	1 0	-	1e-12	m=1e0	
+C	c1	1 0	cmod#0	0e0	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: c1: tc1: undefined parameter `cmod`
-errors	1
-warnings	0
-<exit code 1>
+model	cmod#0	c	
+warning: c1: the value `cval` is before the model `cmod`: HSPICE does not read it and uses a capacitance of 0
+errors	0
+warnings	1
+<exit code 0>
 === golden/cases/cap_value_model/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	2 0	-	1e3	m=1e0	
@@ -2598,9 +2599,10 @@ warnings	0
 <exit code 0>
 === golden/cases/res_name_model/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	1 0	-	2e3	m=1e0	
+R	r1	1 0	rmod#0	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: r1: tc1: undefined parameter `rmod`
+model	rmod#0	r	
+error: r1: the value `rval` is before the model `rmod`: HSPICE reads it as a third node
 errors	1
 warnings	0
 <exit code 1>

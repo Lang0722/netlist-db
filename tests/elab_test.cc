@@ -344,6 +344,24 @@ TEST(Elaborate, ProblemsLeaveTheRest) {
     EXPECT_EQ(c.diodes[0].model, kNoId);
 }
 
+// A value before the model name: HSPICE rejects an R line (it reads the value
+// as a third node; golden `res_name_model`) and gives a C line the value 0
+// with a warning (`cap_name_model`).
+TEST(Elaborate, ValueBeforeTheModel) {
+    auto b = build(".model rmod r\n.model cmod c\n.param rval=1k cval=1p\n"
+                   "R1 a b rval rmod\n"
+                   "C1 a b cval cmod\n");
+    const Circuit& c = b->circuit;
+    EXPECT_EQ(c.errors, 1u);
+    EXPECT_EQ(c.warnings, 1u);
+    EXPECT_TRUE(b->has_problem("R1", "reads it as a third node"));
+    EXPECT_TRUE(b->has_problem("C1", "uses a capacitance of 0"));
+    const CapacitorDevice* c1 = b->device(c.capacitors, "C1");
+    ASSERT_NE(c1, nullptr);
+    EXPECT_TRUE(c1->has_value);
+    EXPECT_EQ(c1->value, 0.0);
+}
+
 TEST(Elaborate, DeviceLimit) {
     ElabOptions options;
     options.max_devices = 10;

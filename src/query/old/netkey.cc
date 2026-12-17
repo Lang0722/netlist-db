@@ -72,10 +72,4 @@ const NetIndex& DefNets::index() const {
     return db_.net_index.get(def_, [&] { return NetIndex(db_, db_.def(def_), joins_); });
 }
 
-std::string_view DefNets::moved_to(Sym node) const {
-    const std::uint32_t own = net_key(db_, node);
-    const std::uint32_t key = joined(own);
-    return key == own ? std::string_view() : name(key);
-}
-
 } // namespace spice::query::old

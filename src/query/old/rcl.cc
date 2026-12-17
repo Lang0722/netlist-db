@@ -522,24 +522,6 @@ bool is_rcl(ElemKind kind) {
 
 RclReading read_rcl(const Database& db, ElemAt at) { return RclLine(db, at).read(); }
 
-std::vector<NameText> shown_params(const Database& db, const RclReading& reading,
-                                   std::vector<string>& why) {
-    std::vector<NameText> params;
-    for (const RclItem& item : reading.items) {
-        switch (item.source) {
-        case RclItem::Source::Param:
-            params.push_back({item.name, param_shown(db, *item.param)});
-            break;
-        case RclItem::Source::Word: params.push_back({item.name, item.text}); break;
-        case RclItem::Source::Fail:
-            why.push_back(item.text);
-            if (item.param != nullptr) params.push_back({item.name, param_shown(db, *item.param)});
-            break;
-        }
-    }
-    return params;
-}
-
 Sym elem_model(const Database& db, DefId holder, size_t index) {
     const ElemAt at{holder, static_cast<std::uint32_t>(index)};
     const Element& e = db.element(at);

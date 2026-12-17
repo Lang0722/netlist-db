@@ -748,8 +748,11 @@ fn a_block_named_for_a_joined_port() {
 
 #[test]
 fn every_answer_gives_the_if_and_alter_caveats() {
-    // `element_info` and `trace_net` give the caveats of the `.if` and
-    // `.alter` statements of the nets they answer for, as `net_info` does
+    // `net_info` and `trace_net` give the caveats of the `.if` and `.alter`
+    // statements of the nets they answer for. `element_info` answers on the
+    // engine: a condition with no value gives no statements (design.md
+    // decision "`.if`", diagnostic `if_condition`), so `.connect a b` joins
+    // nothing there
     let (_deck, net) = load_text(
         "if_alter_all",
         "* t\n.if (nothing>0)\n.connect a b\n.endif\nR1 a 0 1\nR2 b 0 1\nR3 c 0 1\n.alter\n.connect a c\n",
@@ -760,7 +763,7 @@ fn every_answer_gives_the_if_and_alter_caveats() {
     let a = connect_caveats(&info(&net, "", "a").caveats);
     assert!(a.contains(&if_text.to_owned()) && a.contains(&alter_text.to_owned()));
     let r2 = connect_caveats(&net.element_info("r2").unwrap().caveats);
-    assert_eq!(r2[1..], [if_text.to_owned(), alter_text.to_owned()]);
+    assert!(r2.is_empty(), "{r2:?}");
     let r3 = connect_caveats(&net.element_info("r3").unwrap().caveats);
     assert_eq!(r3, [alter_text]);
     let t = net

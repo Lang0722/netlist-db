@@ -48,7 +48,7 @@ bool out_of_range(std::string_view name, const std::vector<double>& args);
 
 // The error of a call of `name` with `found` arguments, when it takes
 // `expected` of them (`2`, `2 or more`).
-EvalError wrong_count(std::string_view name, const char* expected, std::size_t found);
+EvalError wrong_count(std::string_view name, std::string_view expected, std::size_t found);
 
 // `agauss`, `gauss`, `aunif`, `unif`, `limit`
 bool is_statistical(std::string_view name);

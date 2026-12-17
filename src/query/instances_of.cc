@@ -6,6 +6,7 @@
 #include "hier/roots.h"
 #include "query/duplicates.h"
 #include "query/multiplier.h"
+#include "query/other_runs.h"
 #include "query/show.h"
 #include "query/subckts.h"
 #include "query/suggest.h"
@@ -23,23 +24,6 @@ string dup_caveat(const SubcktDef& def) {
     return "HSPICE rejects this deck: subckt " + ticked(qualified_name(def)) +
            " is defined more than once (golden `dup_subckt`). The `X` lines and copies come from "
            "its last definition";
-}
-
-// The `.alter` runs that change the line `name` of the top level
-std::vector<string> alter_caveats(const Session& session, string_view name) {
-    std::vector<string> caveats;
-    const std::vector<Level>& alters = session.netlist().alters;
-    for (std::size_t k = 0; k < alters.size(); ++k) {
-        for (const ElementLine& line : alters[k].elements) {
-            if (!equals_ignore_case(line.name(), name)) continue;
-            const Loc loc = session.loc(line.file, line.name_span().line);
-            caveats.push_back(ticked(name) + " is changed by .alter #" + std::to_string(k + 1) +
-                              " at " + loc.file + ":" + std::to_string(loc.line) +
-                              ": this answer describes the first run (golden `alter`: the "
-                              "changes of the `.alter` blocks accumulate over the runs)");
-        }
-    }
-    return caveats;
 }
 
 InstanceRef instance_ref(const Session& session, const SubcktDef* parent, const ElementLine& line,
@@ -84,7 +68,7 @@ InstanceRef instance_ref(const Session& session, const SubcktDef* parent, const 
         ref.caveats.push_back(dup_caveat(*parent));
     }
     if (parent == nullptr) {
-        for (string& caveat : alter_caveats(session, line.name())) {
+        for (string& caveat : line_alter_caveats(session, line.name())) {
             ref.caveats.push_back(std::move(caveat));
         }
     }

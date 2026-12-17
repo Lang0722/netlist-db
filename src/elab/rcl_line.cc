@@ -42,7 +42,7 @@ RclReading read_rcl_line(const ElementLine& line,
 
     // The usual line: a value alone (`R1 a b 1k`, `R1 a b r=1k`) and numbers
     // after it. The parser's fields tell it all, except that a lone name is
-    // the model when it names a card.
+    // the model when it names a card, and a name after the value is a model.
     if (!written.model.is_set() && !written.word_and_key) {
         bool lone_name = written.value.is_expr() && written.positional.empty() &&
                          is_card(line.text(written.value.text()));
@@ -51,8 +51,18 @@ RclReading read_rcl_line(const ElementLine& line,
         } else {
             reading.value = written.value;
         }
-        for (const TextValue& number : written.positional) {
-            if (reading.tcs < 2) reading.tc[reading.tcs++] = number.value;
+        std::size_t first = 0;
+        if (!written.positional.empty()) {
+            const string_view word = line.text(written.positional[0].text);
+            const bool inductor = line.kind() == RecordKind::Inductor;
+            if (is_name(word) && (inductor || is_card(word))) {
+                reading.model = word;
+                reading.model_after_value = !inductor;
+                first = 1;
+            }
+        }
+        for (std::size_t k = first; k < written.positional.size() && reading.tcs < 2; ++k) {
+            reading.tc[reading.tcs++] = written.positional[k].value;
         }
         return reading;
     }
@@ -77,10 +87,16 @@ RclReading read_rcl_line(const ElementLine& line,
     } else {
         reading.value = keyword;
     }
-    // The model of an inductor after its value.
-    bool model_after_value = line.kind() == RecordKind::Inductor && reading.model.empty() &&
-                             next < words.size() && is_name(text(next));
-    if (model_after_value) reading.model = text(next++);
+    // A model after the value: an inductor reads it; R and C do not read
+    // their value in this order.
+    if (reading.model.empty() && next < words.size() && is_name(text(next))) {
+        if (line.kind() == RecordKind::Inductor) {
+            reading.model = text(next++);
+        } else if (is_card(text(next))) {
+            reading.model = text(next++);
+            reading.model_after_value = true;
+        }
+    }
     for (; next < words.size() && reading.tcs < 2; ++next) {
         reading.tc[reading.tcs++] = words[next].value;
     }

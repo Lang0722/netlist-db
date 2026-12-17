@@ -103,20 +103,6 @@ string connect_trace_note(const Database& db, const ConnectedNet& joined, std::s
            "), so the trace goes on from all of them";
 }
 
-string connect_pins_caveat(const Database& db, const Element& e, const std::vector<PinNet>& pins) {
-    std::vector<string> moved;
-    for (const PinNet& pin : pins) {
-        if (pin.joined_net.empty()) continue;
-        moved.push_back(pin.role + " on `" + pin.net + "` is on `" + pin.joined_net + "`");
-    }
-    if (moved.empty()) return {};
-    return "`.connect` joins nodes of " + ticked(db.name(e.name)) +
-           " to other nodes, so HSPICE evaluates them as the nodes it keeps: " + join(moved, ", ") +
-           " (" + kConnectRule +
-           "). `net` is the node as written; `joined_net` is the node that HSPICE keeps, and "
-           "`net_info` gives one net for either name";
-}
-
 string connect_if_caveat(const Database& db, DefId def, const ConnectedNet& net) {
     std::vector<std::uint32_t> unknown;
     for (std::uint32_t k : net.statements) {

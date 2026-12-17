@@ -334,7 +334,18 @@ fn deep_and_wide_hierarchies_are_linear() {
     assert_eq!(copies(&net, &format!("c{n}")), None);
     assert_eq!(with_code(&net, "hierarchy_too_deep").len(), 1);
     assert_eq!(copies(&net, "wide"), Some(1));
+    // the paths stop there too (the engine's PathFinder): the answer is
+    // the reason, at once
     let deep = format!("x0{}.r1", ".xn".repeat(n));
-    assert_eq!(info(&net, &deep).def, format!("c{n}"));
+    let t = std::time::Instant::now();
+    match net.element_info(&deep) {
+        Err(QueryError::BadArgument(msg)) => {
+            assert!(msg.contains("below 256 levels of instances"), "{msg}")
+        }
+        other => panic!("{other:?}"),
+    }
+    assert!(t.elapsed().as_secs() < 5, "{:?}", t.elapsed());
+    let shallow = format!("x0{}.r1", ".xn".repeat(200));
+    assert_eq!(info(&net, &shallow).def, "c201");
     assert!(dt.as_secs() < 20, "{dt:?}");
 }

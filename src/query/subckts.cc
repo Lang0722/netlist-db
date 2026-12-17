@@ -10,6 +10,7 @@
 #include "elab/rcl_line.h"
 #include "hier/roots.h"
 #include "query/duplicates.h"
+#include "query/other_runs.h"
 #include "query/show.h"
 #include "query/suggest.h"
 #include "query/written.h"
@@ -21,12 +22,6 @@ namespace {
 
 using std::string;
 using std::string_view;
-
-// `file:line`
-string loc_text(const Session& session, const SourceFile* file, std::uint32_t line) {
-    const Loc loc = session.loc(file, line);
-    return loc.file + ":" + std::to_string(loc.line);
-}
 
 Loc def_loc(const Session& session, const SubcktDef& def) {
     return session.loc(def.file, def.def->name.line);
@@ -148,22 +143,6 @@ NameText name_text(const SourceFile& file, const KeyValue& item) {
     if (item.value.is_set())
         shown.text = one_line(text_of(file.text, item.value.text()), item.value.quoted());
     return shown;
-}
-
-// The definitions of `def`'s name in the later runs, at its level
-std::vector<string> alter_caveats(const Session& session, const SubcktDef& def) {
-    std::vector<string> caveats;
-    if (def.parent != nullptr) return caveats;
-    const std::vector<Level>& alters = session.netlist().alters;
-    for (std::size_t k = 0; k < alters.size(); ++k) {
-        const SubcktDef* again = alters[k].find_subckt(def.name());
-        if (again == nullptr) continue;
-        caveats.push_back("subckt " + ticked(def.name()) + " is defined again by .alter #" +
-                          std::to_string(k + 1) + " at " +
-                          loc_text(session, again->file, again->def->name.line) +
-                          ": this answer describes the first run");
-    }
-    return caveats;
 }
 
 string replaced_caveat(const Session& session, const SubcktDef& def) {
@@ -523,7 +502,7 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
     answer.copies_note = std::move(row.copies_note);
 
     if (!def.replaced.empty()) answer.caveats.push_back(replaced_caveat(session, def));
-    for (string& caveat : alter_caveats(session, def)) answer.caveats.push_back(std::move(caveat));
+    for (string& caveat : subckt_alter_caveats(session, def)) answer.caveats.push_back(std::move(caveat));
     std::set<string> names; // in lower case
     for (const DuplicateName& dup : duplicate_names(def.body)) {
         names.insert(ascii_lower(dup.line->name()));
@@ -628,7 +607,7 @@ bool subckt_text(const Session& session, string_view name, const Page& page, Sub
 
     answer.caveats.clear();
     if (!def.replaced.empty()) answer.caveats.push_back(replaced_caveat(session, def));
-    for (string& caveat : alter_caveats(session, def)) answer.caveats.push_back(std::move(caveat));
+    for (string& caveat : subckt_alter_caveats(session, def)) answer.caveats.push_back(std::move(caveat));
     bool missing_ends = false;
     for (const NetlistDiagnostic& d : session.netlist().diagnostics) {
         missing_ends =

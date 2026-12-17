@@ -1,0 +1,40 @@
+// The instance paths that the answers name, read by the engine (hier/path.h):
+// what stops a path, said in words, and the caveats of a reading.
+#pragma once
+
+#include <cstddef>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "hier/path.h"
+#include "query/answers.h"
+#include "query/session.h"
+
+namespace spice::query {
+
+// Reads `path` from the root of `session`. False with `error` when it names
+// nothing, or when the deck has no root and the path is not empty (or wants
+// an element).
+bool find_path(const Session& session, Readers& readers, std::string_view path, PathWant want,
+               FoundPath& found, QueryError& error);
+
+// The level `level` of `found` as ChainStep::scope names it: empty for the
+// top level, `(outer>cell)` for the root and its text parents, the instance
+// path in lower case for an instance.
+std::string scope_name(const FoundPath& found, std::size_t level);
+
+// How `asked` was read: full names that several instances have, the element
+// chosen among several that the path names, a reading through an included
+// DSPF.
+std::vector<std::string> reading_caveats(const FoundPath& found, std::string_view asked);
+
+// What HSPICE rejects in the lines of the path, its element included: `m`
+// <= 0, a name of more than one line, a subckt defined more than once.
+std::vector<std::string> line_caveats(const FoundPath& found);
+
+// What the later runs change on the path: its definitions and the lines of
+// the top level.
+std::vector<std::string> path_alter_caveats(const Session& session, const FoundPath& found);
+
+} // namespace spice::query

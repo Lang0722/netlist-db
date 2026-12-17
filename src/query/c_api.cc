@@ -15,15 +15,15 @@
 
 #include "c_text.h"
 #include "query/diagnostics.h"
+#include "query/element_info.h"
 #include "query/instances_of.h"
 #include "query/json.h"
-#include "query/old/element_info.h"
 #include "query/old/load.h"
 #include "query/old/nets/net_info.h"
 #include "query/old/nets/trace_net.h"
-#include "query/old/params/resolve_element.h"
 #include "query/old/params/resolve_model.h"
-#include "query/old/params/resolve_param.h"
+#include "query/resolve_element.h"
+#include "query/resolve_param.h"
 #include "query/session.h"
 #include "query/subckts.h"
 #include "query/summary.h"
@@ -213,36 +213,33 @@ bool spice_instances_of(const spice_deck* deck, spice_str name, spice_page page,
 }
 
 bool spice_element_info(const spice_deck* deck, spice_str path, char** answer) {
-    return reply_old(deck, answer,
-                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
-                         ElementInfo info;
-                         if (!old::element_info(db, view_of(path), info, error)) return false;
-                         json = to_json(info);
-                         return true;
-                     });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        ElementInfo info;
+        if (!element_info(*deck->session, view_of(path), info, error)) return false;
+        json = to_json(info);
+        return true;
+    });
 }
 
 bool spice_resolve_param(const spice_deck* deck, spice_str scope_path, spice_str name,
                          char** answer) {
-    return reply_old(
-        deck, answer, [&](const OldDatabase& db, QueryError& error, std::string& json) {
-            Resolved value;
-            if (!old::resolve_param(db, view_of(scope_path), view_of(name), value, error)) {
-                return false;
-            }
-            json = to_json(value);
-            return true;
-        });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        Resolved value;
+        if (!resolve_param(*deck->session, view_of(scope_path), view_of(name), value, error)) {
+            return false;
+        }
+        json = to_json(value);
+        return true;
+    });
 }
 
 bool spice_resolve_element(const spice_deck* deck, spice_str path, char** answer) {
-    return reply_old(deck, answer,
-                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
-                         ElementParams params;
-                         if (!old::resolve_element(db, view_of(path), params, error)) return false;
-                         json = to_json(params);
-                         return true;
-                     });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        ElementParams params;
+        if (!resolve_element(*deck->session, view_of(path), params, error)) return false;
+        json = to_json(params);
+        return true;
+    });
 }
 
 bool spice_resolve_model(const spice_deck* deck, spice_str path, const spice_str* names,

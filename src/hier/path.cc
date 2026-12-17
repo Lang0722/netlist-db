@@ -16,9 +16,10 @@ using std::string_view;
 
 constexpr size_t kNone = ~size_t{0};
 
-// FNV-1a of `name` in lower case
-std::uint64_t name_hash(string_view name) {
-    std::uint64_t hash = 0xcbf29ce484222325;
+constexpr std::uint64_t kHashStart = 0xcbf29ce484222325;
+
+// FNV-1a of `name` in lower case, continued from `hash`
+std::uint64_t name_hash(string_view name, std::uint64_t hash = kHashStart) {
     for (char c : name) hash = (hash ^ static_cast<unsigned char>(ascii_lower(c))) * 0x100000001b3;
     return hash;
 }
@@ -231,12 +232,19 @@ std::vector<Candidate> PathSearch::candidates(size_t k) {
         return found;
     }
     const PathFinder::NameIndex& index = finder_.names_of(level);
+    const auto& names = index.names;
     std::vector<std::pair<std::uint32_t, size_t>> hits; // (index, length)
+    // The names that start `rest` and end at a `.` or at its end, no longer
+    // than the longest name of the level; the hash goes on from the last one.
+    std::uint64_t hash = kHashStart;
+    size_t hashed = 0;
     for (size_t end = rest.find('.');; end = rest.find('.', end + 1)) {
         string_view name = rest.substr(0, end);
-        std::uint64_t hash = name_hash(name);
-        auto at = std::lower_bound(index.begin(), index.end(), std::make_pair(hash, 0u));
-        for (; at != index.end() && at->first == hash; ++at) {
+        if (name.size() > index.longest) break;
+        hash = name_hash(name.substr(hashed), hash);
+        hashed = name.size();
+        auto at = std::lower_bound(names.begin(), names.end(), std::make_pair(hash, 0u));
+        for (; at != names.end() && at->first == hash; ++at) {
             if (equals_ignore_case(level.elements[at->second].name(), name)) {
                 hits.emplace_back(at->second, name.size());
                 break;
@@ -438,11 +446,13 @@ const PathFinder::NameIndex& PathFinder::names_of(const Level& level) {
     auto known = names_.find(&level);
     if (known != names_.end()) return known->second;
     NameIndex& index = names_[&level];
-    index.reserve(level.elements.size());
+    index.names.reserve(level.elements.size());
     for (std::uint32_t k = 0; k < level.elements.size(); ++k) {
-        index.emplace_back(name_hash(level.elements[k].name()), k);
+        const string_view name = level.elements[k].name();
+        index.names.emplace_back(name_hash(name), k);
+        index.longest = std::max(index.longest, name.size());
     }
-    std::sort(index.begin(), index.end());
+    std::sort(index.names.begin(), index.names.end());
     return index;
 }
 
@@ -474,6 +484,8 @@ bool PathFinder::literal(const SubcktDef* root, string_view full, PathWant want,
 
 bool PathFinder::flattened(const SubcktDef* root, string_view full, PathWant want, FoundPath& found,
                            PathError& error) {
+    // No DSPF file: no other reading
+    if (dspf_->included().empty()) return false;
     const PathError literal_error = error;
     // The instance at `cut.at` (or the root), and its definition
     auto instance_at = [&](const Cut& cut, FoundPath& at, const SubcktDef*& def) {

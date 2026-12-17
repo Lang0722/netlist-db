@@ -133,14 +133,6 @@ TEST(Rcl, ALineWithNoValue) {
     EXPECT_EQ(reading_of(db, 0), "model=- r=none tc1=0.01");
     ASSERT_FALSE(reading.items.empty());
     EXPECT_EQ(reading.items[0].text, "the line has no value");
-
-    std::vector<string> why;
-    std::vector<NameText> shown = shown_params(db, reading, why);
-    ASSERT_EQ(shown.size(), 1u);
-    EXPECT_EQ(shown[0].name, "tc1");
-    EXPECT_EQ(shown[0].text, "0.01");
-    ASSERT_EQ(why.size(), 1u);
-    EXPECT_EQ(why[0], "the line has no value");
 }
 
 TEST(Rcl, TheNearestCardIsTheVisibleOne) {

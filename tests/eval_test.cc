@@ -119,6 +119,8 @@ TEST(Eval, Errors) {
     EXPECT_TRUE(fails(s.eval_text("1 2"), Kind::Syntax));
     EXPECT_TRUE(fails(s.eval_text("f(1)"), Kind::UnknownFunction, "f"));
     EXPECT_TRUE(fails(s.eval_text("max(1,2,3)"), Kind::Arguments, "max"));
+    s.define("area(w, l)", ValueRef::of_expr("w*l"), {});
+    EXPECT_TRUE(fails(s.eval_text("area(1)"), Kind::Arguments, "area", "2"));
     EXPECT_TRUE(fails(s.eval_text("v(out)"), Kind::NotStatic));
     EXPECT_EQ(s.get("a").error.message(), "undefined parameter `q`");
     EXPECT_EQ(s.get("x").error.message(), "parameter `x` depends on itself");
@@ -192,6 +194,25 @@ TEST(Eval, LoopsOfAValuePassed) {
     EXPECT_TRUE(fails(child.eval_text("w(2)"), Kind::TooDeep, "w"));
     child.pass("v", ValueRef::of_expr("v+1"), {});
     EXPECT_TRUE(gives(child.get("v"), 8));
+}
+
+// A value passed does not depend on where the evaluation started: read
+// from a body name of the level, it is the value it has when read first.
+TEST(Eval, ValuePassedReadFromTheBody) {
+    for (bool traced : {false, true}) {
+        SCOPED_TRACE(traced ? "traced" : "not traced");
+        ParamScope top(ParHier::Local);
+        top.define("c", ValueRef::of_number(1), {});
+        top.define("k", ValueRef::of_number(2), {});
+        ParamScope child = top.child();
+        child.pass("a", ValueRef::of_expr("c*k"), {});
+        child.define("c", ValueRef::of_expr("a*3"), {});
+        Trace trace;
+        // `c` first: `a` loops back to itself through `c`, so it is read
+        // above (2), and `c` is 6
+        EXPECT_TRUE(gives(child.get("c", traced ? &trace : nullptr), 6));
+        EXPECT_TRUE(gives(child.get("a", traced ? &trace : nullptr), 2));
+    }
 }
 
 // In a condition a comparison is exact and any value but 0 is true; in a

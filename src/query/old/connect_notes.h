@@ -21,10 +21,6 @@ constexpr const char* kConnectRule =
 // The most names or lines that one caveat lists
 constexpr std::size_t kMaxListed = 20;
 
-// The caveat of the pins of `e` that have a `joined_net`; empty when none has
-std::string connect_pins_caveat(const Database& db, const Element& e,
-                                const std::vector<PinNet>& pins);
-
 // A net of a definition as `net_info` answers it, for its caveats
 struct AskedNet {
     // Before `.connect`

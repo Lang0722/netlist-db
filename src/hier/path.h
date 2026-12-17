@@ -192,9 +192,12 @@ class PathFinder {
               PathError& error);
 
   private:
-    // The first line of each name of a level without `.if` blocks: (hash of
-    // the name in lower case, index), sorted.
-    using NameIndex = std::vector<std::pair<std::uint64_t, std::uint32_t>>;
+    // The lines of a level without `.if` blocks: (hash of the name in lower
+    // case, index), sorted, and the length of the longest name.
+    struct NameIndex {
+        std::vector<std::pair<std::uint64_t, std::uint32_t>> names;
+        std::size_t longest = 0;
+    };
     friend class PathSearch;
 
     const NameIndex& names_of(const Level& level);
