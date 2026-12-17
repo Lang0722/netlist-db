@@ -31,8 +31,8 @@ if not hasattr(netlist_db, "load"):
     # the PyPI package `netlist_db` is the upstream parser, not this fork
     raise ImportError(
         "the installed `netlist_db` has no `load`: it is the upstream PyPI "
-        "package. Build the binding of this repository: "
-        "`cd pybind && maturin develop --release` (see mcp_server/README.md)"
+        "package. Install the module of this repository: "
+        "`pip install ./pybind` (see mcp_server/README.md)"
     )
 
 INSTRUCTIONS = """\

@@ -277,9 +277,10 @@ questions about it, in JSON:
 
 The same queries are available in Rust (`netlist_query::Netlist`), in Python
 (`pybind/`, module `netlist_db`) and as an MCP server (`mcp_server/`). The
-C++ engine (`src/query/`) answers them: a build of `netlist-query`, and so of the
-Python module and of the language server, needs a C++17 compiler (`g++` or
-`clang++`), which `cargo` runs. The
+C++ engine (`src/query/`) answers them: a build of `netlist-query`, and so of
+the language server, needs a C++17 compiler (`g++` or `clang++`), which
+`cargo` runs. The Python module is C++ too: pip builds it with CMake (3.26 or
+later) through scikit-build-core. The
 expected behavior comes from HSPICE P-2019.06 runs: `golden/cases` holds the
 decks and listings, and `golden/NOTES.md` records each finding.
 
@@ -287,8 +288,8 @@ decks and listings, and `golden/NOTES.md` records each finding.
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install maturin pytest "mcp>=2,<3"
-(cd pybind && ../.venv/bin/maturin develop --release)
+.venv/bin/pip install pytest "mcp>=2,<3"
+.venv/bin/pip install ./pybind      # compiles the engine and the module
 .venv/bin/pip install -e mcp_server
 ```
 
@@ -589,8 +590,11 @@ mv .cargo/config.off .cargo/config.toml
 cargo vendor
 ```
 
-The Python packages are not vendored: `maturin` builds the binding, and
-`mcp` is the one dependency of `mcp_server`.
+The Python packages are not vendored: `scikit-build-core` builds the
+module (pip fetches it), and `mcp` is the one dependency of `mcp_server`.
+With CMake alone, `cmake -B build -DSPICE_PYTHON=ON` and
+`cmake --build build --target netlist_db` build `build/netlist_db.abi3.so`
+(it needs the headers of Python, 3.10 or later).
 
 ## TODO
 + Support commands
