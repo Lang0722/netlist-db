@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes a StarRC-style DSPF and two decks that read it, for the DSPF
-memory gate of `query/tests/perf.rs` and for comparing answers.
+memory gate of `tests/perf/perf_gate.cc` and for comparing answers.
 
     gen_dspf.py NETS PARASITICS OUTDIR [options]
 

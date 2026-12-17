@@ -454,11 +454,13 @@ list of an answer; its tool `more` then gives the rest, to the last item
 
 ### Speed and memory
 
-`query/tests/perf.rs` (run it with `timeout 180 cargo test --release -p
-netlist-query --test perf -- --ignored --test-threads=1 --nocapture`) loads
+The gate `tests/perf/perf_gate.cc` (a release build makes `build/spice_perf`;
+run it with `timeout 300 build/spice_perf`; `ctest` does not run it) loads
 a deck of 1,000 subckts with 102 devices each, called 10 times each (10,000
 instances, 1.02M expanded devices, 114,000 lines). The decks come from
-`query/benches/gen_big.py`. On an Apple M1 Pro (release build):
+`tests/perf/gen_big.py` and are written once under `build/perf`. Each peak
+memory is that of a child process that loads one deck. On an Apple M1 Pro
+(release build):
 
 | Measure | Result | Gate |
 |---|---|---|
@@ -477,7 +479,7 @@ DSPF (100,000 nets, 400,000 parasitic R, 400,000 parasitic C, 100,000
 MOSFETs) loads in 0.84 s. The same text with no `*|DSPF` line loads in
 0.53 s.
 
-The same test file has a DSPF gate: two files of `query/benches/gen_dspf.py`
+The same gate has a DSPF part: two files of `tests/perf/gen_dspf.py`
 with the same 50,000 nets and devices, with 8 and with 80 parasitic
 elements per net (25 and 170 MB), included and back-annotated, each in a
 child process. On this VM (a Linux container with 4 cores, not the M1
@@ -500,7 +502,7 @@ The memory follows the nets and devices: the 677 MB file with ten times
 the parasitic lines of the 99 MB one takes the same memory.
 
 The physical view of a large net reads its block again: the gate
-`perf_physical_view_gate` asks it of a net of 200,000 parasitic elements
+`PerfGate.PhysicalView` asks it of a net of 200,000 parasitic elements
 (a 32 MB file of `gen_dspf.py`, 300,003 pins) and allows 3 s. On this VM
 it takes 0.6 s with a peak of 170 MB (it took 20 s when the lookup of each
 statement searched the block from its start).
