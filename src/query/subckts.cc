@@ -489,7 +489,9 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
     answer.copies_note = std::move(row.copies_note);
 
     if (!def.replaced.empty()) answer.caveats.push_back(replaced_caveat(session, def));
-    for (string& caveat : subckt_alter_caveats(session, def)) answer.caveats.push_back(std::move(caveat));
+    for (string& caveat : subckt_alter_caveats(session, def)) {
+        answer.caveats.push_back(std::move(caveat));
+    }
     std::set<string> names; // in lower case
     for (const DuplicateName& dup : duplicate_names(def.body)) {
         names.insert(ascii_lower(dup.line->name()));
@@ -594,7 +596,9 @@ bool subckt_text(const Session& session, string_view name, const Page& page, Sub
 
     answer.caveats.clear();
     if (!def.replaced.empty()) answer.caveats.push_back(replaced_caveat(session, def));
-    for (string& caveat : subckt_alter_caveats(session, def)) answer.caveats.push_back(std::move(caveat));
+    for (string& caveat : subckt_alter_caveats(session, def)) {
+        answer.caveats.push_back(std::move(caveat));
+    }
     bool missing_ends = false;
     for (const NetlistDiagnostic& d : session.netlist().diagnostics) {
         missing_ends =

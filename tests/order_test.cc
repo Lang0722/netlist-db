@@ -95,12 +95,15 @@ TEST(CreationOrder, ByDepthThenByParentThenByXLine) {
     TextUnit body;
     // x1.xl is the first instance of leafc: none before it
     EXPECT_EQ(order.earlier(b->path({":x1", "cf:xl"}), body, "f"), EarlierCalls::None);
+    // x2.xq, created after it, finds none and takes the top-level f
+    EXPECT_EQ(order.decided(), 0u);
     // before x3.xl: x1.xl (finds cf's f), then x2.xq (finds none)
     EXPECT_EQ(order.earlier(b->path({":x3", "cg:xl"}), body, "f"), EarlierCalls::LaterFoundNone);
     // before x0.xm.xl (depth 3): x2.xq, which finds none, among others
     EXPECT_EQ(order.earlier(b->path({":x0", "w:xm", "w2:xl"}), body, "f"),
               EarlierCalls::LaterFoundNone);
     EXPECT_EQ(order.asked(), 3u);
+    EXPECT_EQ(order.decided(), 2u);
     // The values: cf's and cg's f where no earlier instance found none
     EXPECT_EQ(b->r("x1.xl.rc"), 3000.0);
     EXPECT_EQ(b->r("x2.xq.rc"), 2000.0);
@@ -219,6 +222,14 @@ TEST(CreationOrder, ABuiltInName) {
     EXPECT_TRUE(b->has_problem("x8.xk.rk2", "HSPICE rejects the deck"));
     EXPECT_EQ(b->r("x9.xc.rh"), 1000.0);
     EXPECT_EQ(b->r("x10.xc.rh"), 7000.0);
+    // x7.xk finds cs2's sgn, and x8.xk, created after it, finds none: the
+    // order tells x7.xk that HSPICE rejects the deck
+    InstanceOrder order(b->netlist, ParHier::Global);
+    TextUnit body;
+    EXPECT_EQ(order.earlier(b->path({":x7", "cs2:xk"}), body, "sgn"), EarlierCalls::None);
+    ASSERT_EQ(order.decided(), 1u);
+    EXPECT_TRUE(order.last_decisions().back().after);
+    EXPECT_EQ(order.last_decisions().back().first, "x8.xk");
 }
 
 TEST(CreationOrder, ABuiltInNameUnderLocal) {

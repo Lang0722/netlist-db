@@ -63,11 +63,10 @@ bool overrides(const ElementLine& line, std::string_view name) {
 } // namespace
 
 InstanceOrder::InstanceOrder(const Netlist& netlist, ParHier parhier) : netlist_(netlist) {
-    std::unordered_set<std::string> at_top;
-    add_functions(netlist.top, at_top);
+    add_functions(netlist.top, at_top_);
     for (const SubcktDef* def : all_definitions(netlist)) {
         for (const std::string& name : functions_of(*def)) {
-            bool top = at_top.count(name) != 0;
+            bool top = at_top_.count(name) != 0;
             bool rule = parhier == ParHier::Local ? top || is_builtin(name)
                                                   : !top && is_builtin(name);
             if (!rule) continue;
@@ -89,16 +88,44 @@ EarlierCalls InstanceOrder::earlier(const std::vector<InstanceStep>& path, const
     if (path.empty()) return EarlierCalls::None;
     Search& any = search("");
     Search& none = search(name);
-    if (any.over || none.over) return EarlierCalls::Unknown;
+    if (any.over || none.over) return decide(EarlierCalls::Unknown, name, {});
     std::uint32_t first_any = first(any, path, unit);
     if (first_any == kNone) return EarlierCalls::None;
     std::vector<const ElementLine*> any_lines = lines_of(any, first_any);
-    if (!created_before(any_lines, path)) return EarlierCalls::None;
+    const EarlierCalls before =
+        created_before(any_lines, path) ? EarlierCalls::AllFound : EarlierCalls::None;
     std::uint32_t first_none = first(none, path, unit);
-    if (first_none == kNone) return EarlierCalls::AllFound;
+    if (first_none == kNone) return before;
     std::vector<const ElementLine*> none_lines = lines_of(none, first_none);
-    if (!created_before(none_lines, path)) return EarlierCalls::AllFound;
-    return none_lines == any_lines ? EarlierCalls::FirstFoundNone : EarlierCalls::LaterFoundNone;
+    if (!created_before(none_lines, path)) {
+        // This instance finds a `.param` function unless it is `first_none`;
+        // a later one that finds none takes the top-level function if any
+        bool is_this = none_lines.size() == path.size();
+        for (std::size_t k = 0; is_this && k < path.size(); ++k) {
+            is_this = none_lines[k] == path[k].line;
+        }
+        if (is_this || at_top_.count(std::string(name)) != 0) return before;
+        return decide(before, name, none_lines, true);
+    }
+    return decide(none_lines == any_lines ? EarlierCalls::FirstFoundNone
+                                          : EarlierCalls::LaterFoundNone,
+                  name, none_lines);
+}
+
+EarlierCalls InstanceOrder::decide(EarlierCalls earlier, std::string_view name,
+                                   const std::vector<const ElementLine*>& first, bool after) {
+    Decision decision;
+    decision.earlier = earlier;
+    decision.after = after;
+    decision.name = std::string(name);
+    for (const ElementLine* line : first) {
+        if (!decision.first.empty()) decision.first += '.';
+        decision.first += line->name();
+    }
+    ++decided_;
+    decisions_.push_back(std::move(decision));
+    if (decisions_.size() > kMaxDecisionsKept) decisions_.pop_front();
+    return earlier;
 }
 
 InstanceOrder::Search& InstanceOrder::search(std::string_view name) {

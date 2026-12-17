@@ -65,8 +65,8 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked, s
     using Kind = PathError::Kind;
     switch (e.kind) {
     case Kind::EndsWithDot:
-        return bad_argument(error,
-                            "the path `" + string(full) + "` ends with `.`: name an element after it");
+        return bad_argument(error, "the path `" + string(full) +
+                                       "` ends with `.`: name an element after it");
     case Kind::NoSuchName: {
         const string prefix = ascii_lower(full.substr(0, e.at));
         std::vector<NameChoice> names;
@@ -103,9 +103,10 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked, s
     case Kind::TooManyReadings:
         return bad_argument(error, "the path `" + string(full) +
                                        "` has too many readings: more than " +
-                                       std::to_string(kMaxPathInstances) +
-                                       " instances have full names that are prefixes of it "
-                                       "(instance names with a `.`)");
+                                       std::to_string(e.budget) +
+                                       " instances and lookup scopes have full names that are "
+                                       "prefixes of it (instance names with a `.`, nested "
+                                       "definitions used in very many combinations)");
     case Kind::ParasiticNotInstance: {
         const char* kind =
             e.parasitic->letter == dspf::RcLetter::R ? "a resistor" : "a capacitor";
@@ -260,7 +261,7 @@ std::vector<string> reading_caveats(const FoundPath& found, string_view asked) {
     return caveats;
 }
 
-std::vector<string> line_caveats(const FoundPath& found) {
+std::vector<string> line_caveats(const FoundPath& found, Readers& readers) {
     std::vector<string> caveats;
     const std::vector<PathLine> lines = lines_of(found);
     Capped multipliers("line");
@@ -275,8 +276,7 @@ std::vector<string> line_caveats(const FoundPath& found) {
 
     Capped names("name");
     for (const PathLine& at : lines) {
-        if (!named_twice(*at.level, at.line->name())) continue;
-        for (const DuplicateName& dup : duplicate_names(*at.level)) {
+        for (const DuplicateName& dup : readers.duplicates_of(*at.level)) {
             if (dup.first != at.line) continue;
             const char* why =
                 dup.in_branch ? "the lines can be in different `.if` branches"

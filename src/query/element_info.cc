@@ -2,6 +2,7 @@
 #include "query/element_info.h"
 
 #include <algorithm>
+#include <memory>
 
 #include "dspf/files.h"
 #include "dspf/format/syntax.h"
@@ -61,8 +62,14 @@ std::vector<NameText> written_params(const PathElement& element) {
 void pins_and_joins(const Session& session, const FoundPath& found, const PathElement& element,
                     ElementInfo& answer) {
     const PathLevel& level = found.levels[element.level];
-    const dspf::LevelNets nets(element.holder, *level.level, *level.branches);
-    const ConnectJoins& joins = nets.joins();
+    // The nets of the level only when it has `.connect` statements: they
+    // read every line of the level
+    const bool connects =
+        !in_order(*level.level, *level.branches, &Level::connects, &BlockPlace::connects).empty();
+    std::unique_ptr<dspf::LevelNets> nets;
+    if (connects) nets.reset(new dspf::LevelNets(element.holder, *level.level, *level.branches));
+    const ConnectJoins no_joins;
+    const ConnectJoins& joins = nets != nullptr ? nets->joins() : no_joins;
     std::vector<string> moved;
     std::vector<string> keys; // of the nets of the pins
     for (std::size_t k = 0; k < element.nodes.size(); ++k) {
@@ -155,7 +162,7 @@ bool parasitic_info(Readers& readers, const Session& session, const FoundPath& f
     }
     answer.params.push_back({resistor ? "r" : "c", parasitic_value(words, resistor ? 'r' : 'c')});
     answer.loc = Loc{dspf.path(), line.line};
-    answer.caveats = line_caveats(found);
+    answer.caveats = line_caveats(found, readers);
     add(answer.caveats, path_alter_caveats(session, found));
     return true;
 }
@@ -202,7 +209,7 @@ bool element_info(const Session& session, string_view path, ElementInfo& answer,
         if (!unread.empty()) answer.caveats.push_back(unread);
         if (!from_card.empty()) answer.caveats.push_back(std::move(from_card));
         add(answer.caveats, element_problems(found, true));
-        add(answer.caveats, line_caveats(found));
+        add(answer.caveats, line_caveats(found, readers));
         add(answer.caveats, path_alter_caveats(session, found));
         pins_and_joins(session, found, element, answer);
         return true;

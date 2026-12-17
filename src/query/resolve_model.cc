@@ -485,7 +485,7 @@ bool resolve_model(const Session& session, string_view path, const std::vector<s
         answer.kind = kind_name(line.kind(), line.name());
         answer.model = string(element.values.model);
         answer.caveats = reading_caveats(found, path);
-        add(answer.caveats, line_caveats(found));
+        add(answer.caveats, line_caveats(found, readers));
         add(answer.caveats, parhier_alter_caveats(session));
         add(answer.caveats, path_alter_caveats(session, found));
         add(answer.caveats, values.multiplier_caveats(element.level));

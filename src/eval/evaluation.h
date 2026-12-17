@@ -164,6 +164,9 @@ class Evaluation {
     Stop stop_;
     // The parameters being followed plus the nested expressions (kMaxEvalDepth).
     std::size_t depth_ = 0;
+    // The first operation of finite numbers whose result is not, in the text
+    // being evaluated (EvalError::detail).
+    std::string overflow_;
     std::unordered_map<Call, EvalResult, CallHash> calls_;
     std::unique_ptr<Traced> traced_; // null without a trace
 };

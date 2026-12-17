@@ -429,25 +429,27 @@ fn shared_name_counts_skipped_instances() {
 
 #[test]
 fn path_caveats_are_capped() {
-    // every `X` line of a 30-level path has `m=0` and one node too many:
-    // one caveat of each kind, with a count
+    // every `X` line of a 30-level path has `m=0`: one caveat, with a
+    // count (a line with one node too many makes no instance, so it ends
+    // the path: golden_port_count_mismatch)
     let n = 30;
     let mut text = String::from("* t\n");
     for i in 0..n {
-        text.push_str(&format!(".subckt c{i} a\nx1 a 0 c{} m=0\n.ends\n", i + 1));
+        text.push_str(&format!(".subckt c{i} a\nx1 a c{} m=0\n.ends\n", i + 1));
     }
-    text.push_str(&format!(".subckt c{n} a\nr1 a 0 1\n.ends\nx0 1 0 c0 m=0\n"));
+    text.push_str(&format!(".subckt c{n} a\nr1 a 0 1\n.ends\nx0 1 c0 m=0\n"));
     let (_deck, net) = load_text("capped_caveats", &text);
     let path = format!("x0{}.r1", ".x1".repeat(n));
     for caveats in [
         info(&net, &path).caveats,
         net.resolve_element(&path).unwrap().caveats,
     ] {
-        for code in ["port_count_mismatch", "m_not_positive"] {
-            let of: Vec<&String> = caveats.iter().filter(|c| c.contains(code)).collect();
-            assert_eq!(of.len(), 1, "{code}: {caveats:#?}");
-            assert!(of[0].contains(&format!("{} more", n)), "{}", of[0]);
-        }
+        let of: Vec<&String> = caveats
+            .iter()
+            .filter(|c| c.contains("m_not_positive"))
+            .collect();
+        assert_eq!(of.len(), 1, "{caveats:#?}");
+        assert!(of[0].contains(&format!("{} more", n)), "{}", of[0]);
         assert!(caveats.len() < 10, "{caveats:#?}");
     }
 }

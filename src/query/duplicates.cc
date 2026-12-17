@@ -61,21 +61,6 @@ bool exclusive(const std::vector<Branch>& a, const std::vector<Branch>& b) {
     return false;
 }
 
-// How many lines of `level` and its branches have the name `name`, counted
-// up to 2
-std::size_t lines_named(const Level& level, std::string_view name, std::size_t count) {
-    for (const ElementLine& line : level.elements) {
-        if (count >= 2) return count;
-        if (equals_ignore_case(line.name(), name)) ++count;
-    }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) {
-            count = lines_named(branch.level, name, count);
-        }
-    }
-    return count;
-}
-
 // FNV-1a of the name in lower case
 std::uint64_t name_hash(std::string_view name) {
     std::uint64_t h = 14695981039346656037ull;
@@ -149,10 +134,6 @@ std::vector<DuplicateName> duplicate_names(const Level& level) {
     std::vector<DuplicateName> out;
     for (const auto& item : found) out.push_back(item.second);
     return out;
-}
-
-bool named_twice(const Level& level, std::string_view name) {
-    return lines_named(level, name, 0) >= 2;
 }
 
 } // namespace spice::query

@@ -47,14 +47,14 @@ bool is_scope(const FoundPath& found, string_view asked, QueryError& error) {
     }
     if (found.parasitic != nullptr) {
         const bool resistor = found.parasitic->letter == dspf::RcLetter::R;
-        return bad_argument(error, ticked(lower) + (resistor ? " is a resistor" : " is a capacitor") +
-                                       give);
+        return bad_argument(error, ticked(lower) +
+                                       (resistor ? " is a resistor" : " is a capacitor") + give);
     }
     if (found.element == nullptr || found.makes_instance) return true;
     const ElementLine& line = *found.element;
     if (line.kind() != RecordKind::SubcktCall) {
-        return bad_argument(error,
-                            ticked(found.path) + " is a " + kind_name(line.kind(), line.name()) + give);
+        return bad_argument(error, ticked(found.path) + " is a " +
+                                       kind_name(line.kind(), line.name()) + give);
     }
     if (found.binds_to == nullptr) {
         return bad_argument(error, ticked(found.path) + " calls subckt " +
@@ -112,7 +112,7 @@ bool resolve_param(const Session& session, string_view scope_path, string_view n
             return not_found(error, "parameter", wanted, close_params(found, wanted));
         }
         std::vector<string> caveats = reading_caveats(found, scope_path);
-        add(caveats, line_caveats(found));
+        add(caveats, line_caveats(found, readers));
         if (session.root_kind() != RootKind::None || found.element != nullptr) {
             add(caveats, parhier_alter_caveats(session));
             add(caveats, path_alter_caveats(session, found));

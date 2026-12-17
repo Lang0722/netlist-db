@@ -184,18 +184,40 @@ std::vector<string> function_alter_caveats(const Session& session, string_view n
     return caveats;
 }
 
-std::vector<string> model_alter_caveats(const Session& session, string_view name) {
-    std::vector<string> caveats;
+namespace {
+
+// Calls `each` with the run (from 0) and the card of each `.model name` of
+// the `.alter` blocks
+template <typename Each>
+void for_each_alter_model(const Session& session, string_view name, Each each) {
     const std::vector<Level>& alters = session.netlist().alters;
     for (std::size_t k = 0; k < alters.size(); ++k) {
         for (const Item<Model>& model : alters[k].models) {
-            if (!equals_ignore_case(model.text(model->name), name)) continue;
-            caveats.push_back("`.alter #" + std::to_string(k + 1) + "` at " +
-                              loc_text(session, model.file, model->name.line) +
-                              " defines the card " + ticked(name) +
-                              " again: this answer describes the first run");
+            if (equals_ignore_case(model.text(model->name), name)) each(k, model);
         }
     }
+}
+
+} // namespace
+
+string model_alter_note(const Session& session, string_view name) {
+    string note;
+    for_each_alter_model(session, name, [&](std::size_t k, const Item<Model>& model) {
+        note += ". `.alter #" + std::to_string(k + 1) + "` at " +
+                loc_text(session, model.file, model->name.line) +
+                " defines the model again (this is the first run)";
+    });
+    return note;
+}
+
+std::vector<string> model_alter_caveats(const Session& session, string_view name) {
+    std::vector<string> caveats;
+    for_each_alter_model(session, name, [&](std::size_t k, const Item<Model>& model) {
+        caveats.push_back("`.alter #" + std::to_string(k + 1) + "` at " +
+                          loc_text(session, model.file, model->name.line) +
+                          " defines the card " + ticked(name) +
+                          " again: this answer describes the first run");
+    });
     return caveats;
 }
 

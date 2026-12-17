@@ -221,10 +221,9 @@ fn resolver_reasons_of_accepted_forms() {
         (p.value, p.unresolved.clone().unwrap_or_default())
     };
     let (v, why) = reason("rcl_output_var", "r1");
-    assert!(
-        v.is_none() && why.contains("no `.param` function `v`"),
-        "{why}"
-    );
+    // the engine reads `v(out)` as an output variable (golden
+    // `rcl_output_var`: HSPICE gives the resistance at the operating point)
+    assert!(v.is_none() && why.contains("output variable"), "{why}");
     let (v, why) = reason("prot_param", "r1");
     assert!(v.is_none() && why.contains("`.prot` region"), "{why}");
     assert!(!why.contains("rejects"), "{why}");

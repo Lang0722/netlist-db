@@ -79,17 +79,22 @@ class ExprParser {
         return false;
     }
 
-    // Skips white space, quotes, and the `+` of a continuation line.
+    // Skips white space, quotes, the `+` of a continuation line, and a `$`
+    // comment that a line of the text ends with (golden/NOTES.md: line breaks
+    // inside the open parentheses of an unquoted expression).
     void skip_space() {
         bool line_start = false;
         for (; pos_ < text_.size(); ++pos_) {
             char c = text_[pos_];
             // (quotes only come in the arguments of a call, `agauss(0,0,'2')`)
             if (c == ' ' || c == '\t' || c == '\r' || c == '\'' || c == '"') continue;
+            const std::size_t end_of_line = c == '$' ? text_.find('\n', pos_) : string_view::npos;
             if (c == '\n') {
                 line_start = true;
             } else if (c == '+' && line_start) {
                 line_start = false;
+            } else if (end_of_line != string_view::npos) {
+                pos_ = end_of_line - 1;
             } else {
                 break;
             }

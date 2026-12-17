@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 
+#include "hier/order.h"
 #include "spice/eval.h"
 
 namespace spice::query {
@@ -21,7 +22,8 @@ std::string reset_to_zero(std::string_view function, double argument);
 std::string reads_zero(std::string_view name);
 // A text that reads `temper` = `value`, which comes from `source`
 std::string uses_temper(double value, std::string_view source);
-// A value that calls a function chosen by the order of the instances
-extern const char* const kCreationOrder;
+// A value that calls a function chosen by the order in which HSPICE creates
+// the instances (InstanceOrder::Decision).
+std::string creation_order(const InstanceOrder::Decision& decision);
 
 } // namespace spice::query

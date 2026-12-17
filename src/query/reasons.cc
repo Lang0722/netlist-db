@@ -53,11 +53,30 @@ string fault_reason(Value::Fault fault) {
 
 } // namespace
 
-const char* const kCreationOrder =
-    "this value calls a function whose definition HSPICE chooses by the order in which it "
-    "creates the instances, breadth-first: once an instance evaluated the text with the "
-    "top-level function or the built-in one, the later instances keep it (golden "
-    "`func_sticky_local`, `func_shadow_scope`); this answer follows that order";
+string creation_order(const InstanceOrder::Decision& decision) {
+    const string& name = decision.name;
+    if (decision.after) {
+        return "HSPICE rejects this deck: the instances that HSPICE creates up to this one find "
+               "a `.param` function " + ticked(name) + " for this text, and HSPICE keeps that "
+               "kind of function for the later instances, but " + ticked(decision.first) +
+               ", created after this one, finds none (golden `func_shadow_scope`, "
+               "`func_shadow_more`, `func_shadow_more_local`: \"Undefined parameter or function "
+               "definition\" for the later instance); this answer is for this instance, which "
+               "uses the `.param` function";
+    }
+    if (decision.earlier == EarlierCalls::Unknown) {
+        return "the search of the order in which HSPICE creates the instances read more than " +
+               std::to_string(kMaxOrderLines) + " `X` lines: the call of " + ticked(name) +
+               " takes the nearest definition, which an earlier instance can change (golden "
+               "`func_sticky_local`, `func_shadow_scope`)";
+    }
+    return ticked(decision.first) +
+           ", an instance that HSPICE creates before this one (breadth-first), evaluates the "
+           "same text and finds no `.param` function " + ticked(name) +
+           " below the top level: HSPICE keeps its choice (the top-level function or the "
+           "built-in) for the text in the later instances (golden `func_sticky_local`, "
+           "`func_shadow_scope`); this answer follows that order";
+}
 
 string why_no_value(const EvalError& error, bool protected_regions) {
     using Kind = EvalError::Kind;
@@ -90,8 +109,10 @@ string why_no_value(const EvalError& error, bool protected_regions) {
     }
     case Kind::NotStatic:
         return name + " is an output variable, known only during a simulation (golden "
-                      "`func_nested_global`: `h(...)` is read as an output variable): no value";
+                      "`rcl_output_var`: `v(out)` in a resistance; `func_nested_global`: "
+                      "`h(...)` is read as an output variable): no value";
     case Kind::NotFinite:
+        if (!error.detail.empty()) return error.detail + " is not a finite number";
         return "the value of " + ticked(cut(error.name)) +
                " is out of the range of a 64-bit float (an overflow): not resolved";
     case Kind::TooManyCalls:

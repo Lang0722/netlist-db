@@ -35,6 +35,8 @@ struct RclReading {
     // R, C: a value, then the name of a card (`model`); `value` is the word
     // that HSPICE does not read as the value
     bool model_after_value = false;
+    // A word after TC2, which has no place (not set when none)
+    Span unplaced = Span::none();
 };
 
 // `is_card`: whether a name is a model card that the line can use.

@@ -16,6 +16,7 @@
 #include "hier/order.h"
 #include "hier/path.h"
 #include "models/selector.h"
+#include "query/duplicates.h"
 #include "query/answers.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
@@ -73,6 +74,16 @@ struct Readers {
     PathFinder paths;
     Selector models;
     CardFinder cards;
+    // The names of more than one element line of each level read
+    std::unordered_map<const Level*, std::vector<DuplicateName>> duplicates;
+
+    const std::vector<DuplicateName>& duplicates_of(const Level& level) {
+        auto known = duplicates.find(&level);
+        if (known == duplicates.end()) {
+            known = duplicates.emplace(&level, duplicate_names(level)).first;
+        }
+        return known->second;
+    }
 };
 
 // What the root of the instance paths is

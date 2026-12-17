@@ -57,7 +57,9 @@ struct EvalError {
     // Arguments: how many the function takes. Syntax: what is wrong, and where
     // in the text (`expected a value at offset 3`).
     // Recursive: the names of the loop, each read by the one before it, back
-    // to the first one: `a -> b -> a` (empty when not known).
+    // to the first one: `a -> b -> a` (empty when not known). NotFinite: the
+    // first operation of finite numbers whose result is not, `1e308 * 1e308`
+    // (empty when none).
     std::string detail;
     std::size_t found = 0; // Arguments: how many were given
 

@@ -24,6 +24,9 @@ std::vector<std::string> line_alter_caveats(const Session& session, std::string_
 std::vector<std::string> param_alter_caveats(const Session& session, std::string_view name);
 // The `.param name(...)` of the later runs
 std::vector<std::string> function_alter_caveats(const Session& session, std::string_view name);
+// The `.model` cards of the name in the `.alter` blocks: ". `.alter #k` at
+// file:line defines the model again (this is the first run)" for each.
+std::string model_alter_note(const Session& session, std::string_view name);
 // The `.model name` cards of the later runs
 std::vector<std::string> model_alter_caveats(const Session& session, std::string_view name);
 // The `.option name` of the later runs

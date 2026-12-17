@@ -64,14 +64,28 @@ std::vector<const Item<Command>*> temp_lines(const Level& top) {
     return lines;
 }
 
+// The caveats of the choices of functions that `order` made since it had
+// made `before`
+std::vector<string> creation_order_caveats(const InstanceOrder& order, std::uint64_t before) {
+    std::vector<string> caveats;
+    const std::uint64_t made = order.decided() - before;
+    const std::deque<InstanceOrder::Decision>& kept = order.last_decisions();
+    const std::size_t from = made >= kept.size() ? 0 : kept.size() - made;
+    for (std::size_t k = from; k < kept.size(); ++k) {
+        add_once(caveats, creation_order(kept[k]));
+    }
+    return caveats;
+}
+
 } // namespace
 
 struct Values::Read {
     EvalResult result;
     std::string why; // when not empty, the reason in place of that of `result`
     Trace trace;
-    // The value depends on the order in which HSPICE creates the instances
-    bool by_creation_order = false;
+    // The choices of functions by the order in which HSPICE creates the
+    // instances (InstanceOrder::Decision)
+    std::vector<string> by_creation_order;
     // The first step is the value asked for, not a definition it reads
     bool asked_first = false;
 };
@@ -89,10 +103,10 @@ Values::Values(const Session& session, const FoundPath& found) : session_(sessio
 
 Resolved Values::param(std::size_t level, string_view name, Origin* winner) const {
     const InstanceOrder& order = session_.order();
-    const std::uint64_t asked = order.asked();
+    const std::uint64_t decided = order.decided();
     Read read;
     read.result = found_.levels[level].scope->get(name, &read.trace);
-    read.by_creation_order = order.asked() != asked;
+    read.by_creation_order = creation_order_caveats(order, decided);
     read.asked_first = true;
     Resolved out;
     out.name = string(name);
@@ -107,10 +121,10 @@ Resolved Values::param(std::size_t level, string_view name, Origin* winner) cons
 Resolved Values::value(std::size_t level, ValueRef value, Origin::Kind kind,
                        const ChainStep& step) const {
     const InstanceOrder& order = session_.order();
-    const std::uint64_t asked = order.asked();
+    const std::uint64_t decided = order.decided();
     Read read;
     read.result = found_.levels[level].scope->eval(value, kind, &read.trace);
-    read.by_creation_order = order.asked() != asked;
+    read.by_creation_order = creation_order_caveats(order, decided);
     Resolved out;
     out.name = step.name;
     out.chain.push_back(step);
@@ -141,11 +155,13 @@ std::vector<string> Values::multiplier_caveats(std::size_t last) const {
 Resolved Values::at_t0(std::size_t level, const ElementLine& line, const ChainStep& step) const {
     const ParamScope& scope = *found_.levels[level].scope;
     const InstanceOrder& order = session_.order();
-    const std::uint64_t asked = order.asked();
+    const std::uint64_t decided = order.decided();
     Read read;
-    auto eval = [&](ValueRef value) { return scope.eval(value, Origin::Kind::Element, &read.trace); };
+    auto eval = [&](ValueRef value) {
+        return scope.eval(value, Origin::Kind::Element, &read.trace);
+    };
     const SourceT0 t0 = source_value_at_t0(line, eval);
-    read.by_creation_order = order.asked() != asked;
+    read.by_creation_order = creation_order_caveats(order, decided);
     switch (t0.status) {
     case SourceT0::Status::Value: read.result = EvalResult::of(t0.value); break;
     case SourceT0::Status::Failed: read.result = EvalResult::failed(t0.error); break;
@@ -216,7 +232,7 @@ void Values::answer(const Read& read, Resolved& out) const {
             break;
         }
     }
-    if (read.by_creation_order) frame.push_back(kCreationOrder);
+    for (const string& caveat : read.by_creation_order) frame.push_back(caveat);
 
     std::vector<string> caveats;
     for (const string& caveat : frame) add_once(caveats, caveat);
