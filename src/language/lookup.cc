@@ -65,7 +65,7 @@ bool param_of(const Reader& reader, const SubcktDef& def, string_view name, Targ
 // The card of the type of `line` named `name` in `context`
 bool line_card(Reader& reader, Context& context, const ElementLine& line, string_view name,
                Target& found) {
-    LineCard card = reader.cards().line_card(context.path, line.kind(), name);
+    LineCard card = reader.line_card(context.path, line.kind(), name);
     if (card.status != LineCard::Status::Found) return false;
     found = card_target(reader, *card.card);
     return true;
@@ -164,7 +164,7 @@ std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked
         const ElementLine* line = element();
         if (line == nullptr) break;
         auto is_card = [&](string_view card) {
-            return reader.cards().line_card(context.path, line->kind(), card).status ==
+            return reader.line_card(context.path, line->kind(), card).status ==
                    LineCard::Status::Found;
         };
         RclReading reading = read_rcl_line(*line, is_card);
@@ -185,7 +185,7 @@ std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked
             found.push_back(one);
         } else if (const SubcktDef* def = find_subckt(context.path, name)) {
             found.push_back(subckt_target(reader, *def));
-        } else if (const Item<Model>* card = reader.cards().find(context.path, name, level)) {
+        } else if (const Item<Model>* card = reader.find_card(context.path, name, level)) {
             found.push_back(card_target(reader, *card));
         }
         break;

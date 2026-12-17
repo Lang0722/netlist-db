@@ -94,7 +94,11 @@ class Reader {
     // nearest level that has one (models/selector.h)
     std::vector<const Item<Model>*> mos_cards(Context& context, std::uint32_t level,
                                               std::string_view name);
-    CardFinder& cards() { return cards_; }
+    // The card of a line of `kind` named `name` on `path`, and the card named
+    // `name` (`level`: where), with the card finder of the session
+    LineCard line_card(const InstancePath& path, RecordKind kind, std::string_view name);
+    const Item<Model>* find_card(const InstancePath& path, std::string_view name,
+                                 std::size_t& level);
     // The `.connect` joins of the cell `cell`
     const ConnectJoins& joins(std::uint32_t cell);
     // The names of the `.global` lines of the netlist of `level`, in lower case
@@ -105,6 +109,9 @@ class Reader {
     const std::vector<Caller>& callers(const SubcktDef& def);
 
   private:
+    // The query session on the deck's own Netlist, whose readers the
+    // lookups share with its answers
+    const query::Session& session() const { return *deck_.session()->session; }
     void read_contexts(std::uint32_t level, Contexts& found);
     // At most `max` instance paths of `def` from the top level
     std::vector<std::vector<Step>> chains(const SubcktDef& def, std::size_t max,
@@ -123,8 +130,8 @@ class Reader {
     std::vector<std::vector<std::uint32_t>> defs_by_file_;
     std::unordered_map<std::uint32_t, ConnectJoins> joins_;
     std::vector<std::pair<std::pair<std::size_t, std::size_t>, std::unique_ptr<Run>>> runs_;
-    std::vector<std::unique_ptr<Selector>> selectors_; // by netlist
-    CardFinder cards_;
+    // By netlist, for the `.lib` sections; the session has the one of the deck
+    std::vector<std::unique_ptr<Selector>> selectors_;
     bool have_callers_ = false;
     std::unordered_map<const SubcktDef*, std::vector<Caller>> callers_;
 };
