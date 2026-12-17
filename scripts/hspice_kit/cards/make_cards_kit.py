@@ -4,11 +4,10 @@ evaluates the parameters of a `.model` card, netlist-db's answers to them
 (from `resolve_model`), and the scripts that run HSPICE on the decks.
 compare_cards.py then compares HSPICE's results with these answers.
 
-usage: make_cards_kit.py OUTDIR [--resolve BINARY]
+usage: make_cards_kit.py OUTDIR [--query BINARY]
 
---resolve: the `resolve_model` example of the query crate (default
-target/release/examples/resolve_model; build it with `cargo build --release
--p netlist-query --example resolve_model`).
+--query: the tool `spice_query` that asks `resolve_model` (default
+build/spice_query; build it with `cmake -B build && cmake --build build`).
 
 How a deck tells HSPICE's value of a card parameter:
 - `vth0` of an NMOS card (level 54): the other threshold terms of each card
@@ -22,8 +21,8 @@ How a deck tells HSPICE's value of a card parameter:
 
 Each probe lists the value that each rule would give ("hypotheses"), so a
 difference tells which rule HSPICE follows. The kit in `kit/` next to this
-script is made by this script, and `query/tests/cards_kit.rs` checks that
-its answers are netlist-db's.
+script is made by this script, and `tests/query_cards_kit_test.cc` checks
+that its answers are netlist-db's.
 """
 import json
 import os
@@ -33,7 +32,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-RESOLVE = os.path.join(REPO, "target", "release", "examples", "resolve_model")
+QUERY = os.path.join(REPO, "build", "spice_query")
 
 # the threshold terms that make LV9 differ from VTH0 (make_kit.py)
 ZEROED = "k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0"
@@ -257,20 +256,20 @@ def deck_text(name, kind, what, body, probes):
             f"{sweep}\n" + "\n".join(meas) + "\n.end\n")
 
 
-def netlist_db(resolve, deck, probes):
+def netlist_db(query, deck, probes):
     """netlist-db's answer for each probe of `deck`: the card, its scope, and
     the values of the item (all its items, for a key set twice), or why it
     has none"""
-    args = [resolve, deck] + [f"{p['path']}={p['param']}" for p in probes]
-    out = subprocess.run(args, capture_output=True, text=True, check=True).stdout
+    questions = "".join(f"resolve_model\t{p['path']}\t{p['param']}\t1000000\t\n" for p in probes)
+    out = subprocess.run([query, deck], input=questions, capture_output=True, text=True,
+                         check=True).stdout
     answers = []
     for p, line in zip(probes, out.splitlines()):
-        row = json.loads(line)
-        assert row["path"] == p["path"], (deck, row)
-        if "error" in row:
-            answers.append({"error": row["error"]})
+        a = json.loads(line)
+        if "error" in a:
+            answers.append({"error": a["error"]["message"]})
             continue
-        a = row["answer"]
+        assert a["path"] == p["path"], (deck, a["path"])
         items = [i for i in a["params"]["items"] if i["name"].lower() == p["param"]]
         answers.append({
             "card": a["card"]["name"] if a["card"] else None,
@@ -344,9 +343,9 @@ def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     out = sys.argv[1]
-    resolve = sys.argv[sys.argv.index("--resolve") + 1] if "--resolve" in sys.argv else RESOLVE
-    if not os.path.exists(resolve):
-        sys.exit(f"no {resolve}: cargo build --release -p netlist-query --example resolve_model")
+    query = sys.argv[sys.argv.index("--query") + 1] if "--query" in sys.argv else QUERY
+    if not os.path.exists(query):
+        sys.exit(f"no {query}: cmake -B build && cmake --build build")
     # the commit of the answers, before the kit's own files change
     commit = subprocess.run(["git", "-C", REPO, "describe", "--always", "--dirty"],
                             capture_output=True, text=True).stdout.strip()
@@ -362,7 +361,7 @@ def main():
         path = os.path.join(decks_dir, f"{name}.sp")
         with open(path, "w", newline="\n") as f:
             f.write(deck_text(name, kind, what, body, probes))
-        answers = netlist_db(resolve, path, probes)
+        answers = netlist_db(query, path, probes)
         rows = []
         for i, (p, a) in enumerate(zip(probes, answers)):
             # the card sets the name once, and netlist-db's value (if any) is

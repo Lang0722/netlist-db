@@ -18,9 +18,8 @@ using std::string;
 namespace {
 
 const char* const kStale =
-    "the answers of the card kit are not resolve_model's: run `cargo build --release -p "
-    "netlist-query --example resolve_model && python3 scripts/hspice_kit/cards/make_cards_kit.py "
-    "scripts/hspice_kit/cards/kit`";
+    "the answers of the card kit are not resolve_model's: run `cmake --build build && python3 "
+    "scripts/hspice_kit/cards/make_cards_kit.py scripts/hspice_kit/cards/kit`";
 
 string shown(const std::vector<std::optional<double>>& values) {
     std::ostringstream out;

@@ -9,7 +9,7 @@ results). These decks asked HSPICE P-2019.06-SP1-1 which result
 is right: one deck for each difference, so that a deck that HSPICE rejects
 does not hide the others. Both engines now give HSPICE's result on every
 deck: the column "Was" says which engine changed. The test
-`engine_kit_values` (`query/tests/golden/evaluation.rs`) loads each deck in
+`GoldenEvaluation.EngineKitValues` (`tests/query_golden_evaluation_test.cc`) loads each deck in
 the query tool and compares its values with the listing, and
 `tests/eval_test.cc` (`EvalMath`) names the decks. `golden/NOTES.md`
 records the findings ("Numbers, units and operators"; "Built-in and

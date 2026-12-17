@@ -174,7 +174,7 @@ them").
 
 23. **`scripts/hspice_kit/cards/make_cards_kit.py` deletes the stored
     HSPICE results** (`kit/results/`) when it remakes the kit, and that
-    is the command the stale-kit message of `query/tests/cards_kit.rs`
+    is the command the stale-kit message of `tests/query_cards_kit_test.cc`
     gives. The README says to restore them with `git checkout`.
 24. **`scripts/hspice_kit/cards/kit/run_cards.ps1`** does not parse in
     Windows PowerShell 5.1 (recorded in `golden/NOTES.md` and in the
@@ -192,7 +192,7 @@ them").
 An included DSPF is read as a stream (`src/dspf/`): the model
 holds no parasitic element. Some answers needed one element per
 parasitic line, which the load does not keep; these are left as they are
-(none of the decks of the repository or of `query/tests/dspf.rs` shows
+(none of the decks of the repository or of `tests/query_dspf_test.cc` shows
 them).
 
 27. **No `duplicate_element` or `m_not_positive` for a parasitic line.**

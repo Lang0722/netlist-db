@@ -553,13 +553,14 @@ vendored in `third_party/`), one file for each part, run by `ctest`. `tests/expe
 print for every deck of the repository with the kept outputs of
 `tests/expected/`, `tests/golden.py` compares the answers with the HSPICE
 runs of `golden/cases/`, and `tests/models_cli.py` checks the command line
-of `spice_models`; `ctest` runs these too. `tests/answers.py` compares
-every answer of the query engine and of the Rust binding with the kept
-digests, and `tests/fuzz.py` tries random decks; these two run by hand
-(CI runs the first). `query/tests/` holds the tests of the query crate
-that load decks through its public API (`hier/` and `golden/` are split by
-topic; `common/` holds the helpers), and `lsp/` those of the language
-server.
+of `spice_models`; `ctest` runs these too. The tests of the queries on
+decks are `tests/query_*_test.cc` (`query_hier_*` and `query_golden_*` are
+split by topic; `tests/query_kit.h` holds the helpers). `tests/answers.py`
+compares every answer of the query engine, on the questions that
+`spice_query --explore` finds for each deck, with the kept digests, and
+`tests/fuzz.py` tries random decks; these two run by hand (CI runs the
+first). `tests/perf/` holds the speed and memory gate (see "Speed and
+memory"), and `lsp/` the tests of the language server.
 
 ## Dependencies
 

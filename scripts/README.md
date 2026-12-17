@@ -8,7 +8,7 @@ the tool `spice_models` (`cmake -S . -B build && cmake --build build -j --target
 | Path | What it is for | README |
 |---|---|---|
 | `hspice_kit/` | the HSPICE comparison kit of the model selector: `make_kit.py` writes decks and netlist-db's answers, HSPICE runs them on another machine, `compare_hspice.py` compares | `hspice_kit/README.md` |
-| `hspice_kit/cards/` | the HSPICE kit of the values of `.model` cards (`resolve_model`); its results are stored, and `query/tests/cards_kit.rs` checks its answers | `hspice_kit/cards/README.md` |
+| `hspice_kit/cards/` | the HSPICE kit of the values of `.model` cards (`resolve_model`); its results are stored, and `tests/query_cards_kit_test.cc` checks its answers | `hspice_kit/cards/README.md` |
 | `hspice_kit/connect/` | the HSPICE probes of `.connect` (25 decks, one folder each, not run yet): each asks one choice that netlist-db took from the manual | `hspice_kit/connect/README.md` |
 | `hspice_kit/dspf_hier/` | the HSPICE probes of DSPF names that are paths below the scope of `.option sim_dspf` (19 decks, one folder each, with its `top.dspf` and the `hspice.lis` of HSPICE P-2019.06): each asks one choice of the back-annotation of a hierarchical extraction | `hspice_kit/dspf_hier/README.md` |
 | `hspice_kit/engines/` | the HSPICE decks of the arithmetic where the two expression engines that the repository had gave different results, with HSPICE's listings: the engine gives its values | `hspice_kit/engines/README.md` |
@@ -35,5 +35,6 @@ How they connect:
   `scripts/hspice_kit` and `scripts/hspice_kit/README.md`, so those paths must stay.
 
 Elsewhere: `golden/tools/` runs one golden case on HSPICE and turns its listing
-into `expected.json` (`golden/NOTES.md`, top), and `query/benches/gen_big.py`
-writes the decks of the performance test (`query/tests/perf.rs`).
+into `expected.json` (`golden/NOTES.md`, top), and `tests/perf/gen_big.py`
+and `tests/perf/gen_dspf.py` write the decks of the speed and memory gate
+(`tests/perf/perf_gate.cc`).

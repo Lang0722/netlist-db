@@ -6,8 +6,8 @@ deck (`hspice.lis`). The rules of `.connect` in netlist-db (the parser
 statement, the load diagnostics `connect_*`, and the nets that
 `net_info`, `trace_net` and `element_info` join) follow these listings.
 `golden/NOTES.md`, "Nodes and nets", has each finding; "Choices not
-probed", `.connect`, has what no deck settles. `query/tests/connect.rs`
-(`probe_kit_answers`) loads every deck and checks the answer of the table
+probed", `.connect`, has what no deck settles. `tests/query_connect_test.cc`
+(`Connect.ProbeKitAnswers`) loads every deck and checks the answer of the table
 below.
 
 The `connect_*` decks came first; `connect2_*` and `connect3_*` follow up

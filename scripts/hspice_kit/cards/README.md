@@ -34,14 +34,14 @@ differ and 1 that is only probed (`c_dup_key`).
 | `kit/run_cards.sh`, `kit/run_cards.ps1` | run HSPICE on all decks (bash, or PowerShell on Windows) |
 | `kit/VERSION` | the netlist-db commit of the answers |
 | `kit/results/` | HSPICE's results of 2026-11-08 (`NAME.lis`, `NAME.ms0`, `NAME.stdout`, and `hspice_version.txt`, which holds the header line of the listings) |
-| `make_cards_kit.py` | writes `kit/` (needs the `resolve_model` example of the query crate) |
+| `make_cards_kit.py` | writes `kit/` (needs `build/spice_query`, which asks `resolve_model`) |
 | `compare_cards.py` | compares HSPICE's results with `kit/expected.json` (Python 3 only) |
 
-`query/tests/cards_kit.rs` checks that the answers in `kit/expected.json`
+`tests/query_cards_kit_test.cc` checks that the answers in `kit/expected.json`
 are still `resolve_model`'s. After a change of the query, make the kit again:
 
 ```
-cargo build --release -p netlist-query --example resolve_model
+cmake -B build && cmake --build build
 python3 scripts/hspice_kit/cards/make_cards_kit.py scripts/hspice_kit/cards/kit
 git checkout -- scripts/hspice_kit/cards/kit/results
 ```
