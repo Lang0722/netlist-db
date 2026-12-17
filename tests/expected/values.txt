@@ -990,7 +990,7 @@ temper = 2.5e1
 errors = false
 parhier = global
 temper = 2.5e1
-p = error: unexpected `*` in `max(1k, * a comment line + 3k)`
+p = error: the value has a `*` comment line inside parentheses, which HSPICE rejects
 <exit code 0>
 === golden/cases/paren_cmtline_pwl/deck.sp
 errors = false
@@ -1150,7 +1150,7 @@ errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
-q = 4e3
+q = error: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 <exit code 0>
 === golden/cases/quoted_cmtline/deck.sp
 errors = true
@@ -1169,7 +1169,7 @@ errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
-q = error: unexpected `$ a dollar comment line + *2` in `a $ a dollar comment line + *2`
+q = error: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 <exit code 0>
 === golden/cases/quoted_plus_empty_elem/deck.sp
 errors = false
@@ -1213,7 +1213,7 @@ errors = true
 parhier = global
 temper = 2.5e1
 a = 2e3
-q = 4e3
+q = error: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 <exit code 0>
 === golden/cases/rcl_kw_after_more/deck.sp
 errors = false
@@ -1250,7 +1250,7 @@ errors = false
 parhier = global
 temper = 2.5e1
 rval = 2e3
-q = error: unexpected `$ c` in `rval*2 $ c`
+q = error: the value has a `$` inside quotes, which HSPICE rejects
 <exit code 0>
 === golden/cases/rcl_quoted_more/deck.sp
 errors = false

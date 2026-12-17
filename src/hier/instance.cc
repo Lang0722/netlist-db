@@ -45,7 +45,8 @@ ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const S
     // All the instances of `def` share its definitions.
     if (!child.use_shared(&def)) {
         for (const KeyValue& kv : def.def->params) {
-            child.define(text_of(def.file->text, kv.key), value_ref(*def.file, kv.value));
+            Origin origin{Origin::Kind::Default, def.file, kv.key, kv.value.text()};
+            child.define(text_of(def.file->text, kv.key), value_ref(*def.file, kv.value), origin);
         }
         define_statements(child, def.body);
         child.keep_shared(&def);
@@ -54,7 +55,9 @@ ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const S
         return equals_ignore_case(text_of(file->text, kv.key), "m");
     };
     for (const KeyValue& kv : passed) {
-        if (!is_multiplier(kv)) child.pass(text_of(file->text, kv.key), value_ref(*file, kv.value));
+        if (is_multiplier(kv)) continue;
+        Origin origin{Origin::Kind::Override, file, kv.key, kv.value.text()};
+        child.pass(text_of(file->text, kv.key), value_ref(*file, kv.value), origin);
     }
     activate(child, def.body, active);
     // Computed now, so that a value passed down a deep hierarchy is not a

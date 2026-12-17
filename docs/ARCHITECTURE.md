@@ -205,6 +205,18 @@ comment next to its code. Three files are worth knowing:
   reads, finds loops, and stops before the stack of the program runs out
   (`limits.h`).
 
+Each definition keeps its `Origin`: what wrote it (a `.param`, a `.subckt`
+default, an `X`-line value, a function, `.temp`, `.option tnom` or the
+engine) and the file and spans of its name and value. An evaluation given a
+`Trace` records, depth first, each definition it reads with its level and
+value, each call of a `.param` function, and its notes (a statistical
+function at its nominal value, `time` read as 0, `asin` out of range, a far
+read); a traced evaluation does not use the values the levels keep. An
+evaluation is told what its text is: an element value or a card item cannot
+call a statistical function directly (golden `stat_direct`). The errors stay
+structured (`EvalError`): a loop names its cycle, and a value with a fault of
+its text (`Value::fault`) has an error that names the fault.
+
 **The parameters of a netlist** (`levels.h`). `define_statements` gives a
 scope the `.param` lines of a level, and `activate` finds the active
 branch of each `.if` block. `top_level` does both for the top, with
@@ -365,9 +377,8 @@ truth (from `1e-28`), `exp` (argument clamped at 80), `log` and `db` at 0
 (read as 1e-28), `asin`/`acos` out of range (0), `pow` and `pwr` of a zero
 base (0), and `min`/`max` (exactly two arguments). Both engines give
 HSPICE's result in each case, and the tests name the decks. They still
-differ in forms that HSPICE was not asked about: parts of the grammar, the
-arguments of a statistical function, and where a result that is not finite
-stops. They also differ on `.if`: the selector evaluates the conditions for
+differ in forms that HSPICE was not asked about: parts of the grammar and
+where a result that is not finite stops. They also differ on `.if`: the selector evaluates the conditions for
 each instance, the queries read every branch and say so in a caveat.
 Unifying them is a behavior decision, not a refactor.
 

@@ -111,6 +111,21 @@ constexpr Function2 kFunctions2[] = {
     {"atan2", f_atan2}, {"hypot", f_hypot}, {"min", f_min},   {"max", f_max},
 };
 
+// The arguments: the nominal value, the variation, then the sigma (`agauss`,
+// `gauss`), then a multiplier. The counts are those the query engine checked;
+// HSPICE was not asked about others.
+struct Statistical {
+    std::string_view name;
+    std::size_t min_args;
+    std::size_t max_args;
+    const char* expected;
+};
+
+constexpr Statistical kStatistical[] = {
+    {"agauss", 3, 4, "3 or 4"}, {"gauss", 3, 4, "3 or 4"}, {"aunif", 2, 3, "2 or 3"},
+    {"unif", 2, 3, "2 or 3"},   {"limit", 2, 2, "2"},
+};
+
 } // namespace
 
 EvalError wrong_count(std::string_view name, const char* expected, std::size_t found) {
@@ -164,12 +179,23 @@ bool builtin(std::string_view name, const std::vector<double>& args, EvalResult&
                                : EvalResult::failed(wrong_count(name, "2", args.size()));
         return true;
     }
+    for (const Statistical& function : kStatistical) {
+        if (function.name != name) continue;
+        bool counted = args.size() >= function.min_args && args.size() <= function.max_args;
+        out = counted ? EvalResult::of(args[0])
+                      : EvalResult::failed(wrong_count(name, function.expected, args.size()));
+        return true;
+    }
     return false;
 }
 
+bool out_of_range(std::string_view name, const std::vector<double>& args) {
+    return (name == "asin" || name == "acos") && args.size() == 1 && std::fabs(args[0]) > 1.0;
+}
+
 bool is_statistical(std::string_view name) {
-    for (std::string_view known : {"agauss", "gauss", "aunif", "unif", "limit"}) {
-        if (name == known) return true;
+    for (const Statistical& function : kStatistical) {
+        if (function.name == name) return true;
     }
     return false;
 }

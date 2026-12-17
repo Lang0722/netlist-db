@@ -472,7 +472,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: r1: value: unexpected `$ c` in `rval*3 $ c`
+error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -492,7 +492,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: r1: value: unexpected `$ c` in `x*2 $ c`
+error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -512,7 +512,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: x1.rc: value: unexpected `$ c` in `rval $ c`
+error: x1.rc: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -3299,7 +3299,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: x1.r1: value: parameter `w` depends on itself
+error: x1.r1: value: the `X`-line value of `w` reads `w`, which no level above the new instance defines
 errors	1
 warnings	0
 <exit code 1>
@@ -3529,7 +3529,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: rp: value: unexpected `*` in `max(1k, * a comment line + 3k)`
+error: rp: value: the value has a `*` comment line inside parentheses, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -4045,7 +4045,8 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+error: r7: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_blank_param/deck.sp
@@ -4064,7 +4065,8 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_cmtline/deck.sp
@@ -4083,7 +4085,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: r7: value: unexpected `comment line + *5` in `a * a comment line + *5`
+error: r7: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -4103,7 +4105,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: r1: value: unexpected `$ a dollar comment line + *5` in `a $ a dollar comment line + *5`
+error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -4123,7 +4125,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: r1: value: unexpected `$ a dollar comment line + *2` in `a $ a dollar comment line + *2`
+error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -4238,7 +4240,8 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_spaces_param/deck.sp
@@ -4257,7 +4260,8 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/rcl_kw_after_more/deck.sp
@@ -4355,7 +4359,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: r1: value: unexpected `$ c + *2` in `rval $ c + *2`
+error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -4375,8 +4379,8 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: r1: value: unexpected `$ c` in `rval*3 $ c`
-error: r2: value: unexpected `$ c` in `rval*2 $ c`
+error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
+error: r2: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -4758,9 +4762,10 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+error: rd: value: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/stat_in_mos/deck.sp
 instances	1
 nodes	2
@@ -4775,11 +4780,12 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	1
+model cards	0
 temperature	2.5e1
-errors	0
+error: m1: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/stat_nominal/deck.sp
 instances	1
 nodes	2
@@ -5519,9 +5525,10 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
-errors	0
+error: M1: the parameter `vth0` of model `ms`: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/cards/kit/decks/c_stat_param.sp
 instances	1
 nodes	3

@@ -7,8 +7,20 @@
 
 namespace spice {
 
-Def Def::of(ValueRef value) {
+EvalResult fault_failure(ValueRef value) {
+    EvalError error;
+    error.kind = EvalError::Kind::Fault;
+    error.name.assign(value.expr);
+    error.fault = value.fault;
+    return EvalResult::failed(std::move(error));
+}
+
+Def Def::of(ValueRef value, const Origin& origin) {
+    if (!value.is_number && value.fault != Value::Fault::None) {
+        return Def::of(fault_failure(value), origin);
+    }
     Def def;
+    def.origin = origin;
     if (value.is_number) {
         def.number = value.number;
     } else {
@@ -18,8 +30,9 @@ Def Def::of(ValueRef value) {
     return def;
 }
 
-Def Def::of(const EvalResult& value) {
+Def Def::of(const EvalResult& value, const Origin& origin) {
     Def def;
+    def.origin = origin;
     if (value.ok) {
         def.number = value.value;
     } else {
@@ -29,16 +42,29 @@ Def Def::of(const EvalResult& value) {
     return def;
 }
 
-const Expr* Session::parse(std::string_view text, EvalError& error) {
+namespace {
+
+bool calls_statistical(const Expr& expr) {
+    if (expr.kind == Expr::Kind::Call && is_statistical(expr.name)) return true;
+    for (const Expr& part : expr.parts) {
+        if (calls_statistical(part)) return true;
+    }
+    return false;
+}
+
+} // namespace
+
+const Parsed* Session::parse(std::string_view text, EvalError& error) {
     auto found = parsed_.find(text);
-    if (found != parsed_.end()) return &found->second->tree;
+    if (found != parsed_.end()) return found->second.get();
     auto parsed = std::make_unique<Parsed>();
     if (!parse_expr(text, parsed->tree, error)) return nullptr;
     parsed->text.assign(text);
-    const Expr* tree = &parsed->tree;
+    parsed->calls_statistical = calls_statistical(parsed->tree);
+    const Parsed* kept = parsed.get();
     std::string_view key = parsed->text;
     parsed_.emplace(key, std::move(parsed));
-    return tree;
+    return kept;
 }
 
 void Session::note_read(const std::string& name, std::size_t levels) {
@@ -64,19 +90,17 @@ Binding find_param(const ScopeData& reader, const std::string& key) {
 }
 
 const Function* find_function(const ScopeData& reader, const std::string& name,
-                              const ScopeData*& holder) {
+                              const ScopeData*& holder, std::size_t& levels_above) {
     const Function* found = nullptr;
-    std::size_t found_above = 0;
     std::size_t above = 0;
     for (const ScopeData* level = &reader; level != nullptr; level = level->parent, ++above) {
         const auto* entry = find_in(level->statements.functions, name);
         if (entry == nullptr) continue;
         found = &entry->second;
         holder = level;
-        found_above = above;
+        levels_above = above;
         if (reader.parhier == ParHier::Local) break;
     }
-    if (found != nullptr) reader.session->note_read(name, found_above);
     return found;
 }
 

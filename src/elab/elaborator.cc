@@ -384,7 +384,7 @@ void Elaborator::read_values(const ElementLine& line) {
 // False, with an error of `line` that names `what`, when the value cannot
 // be computed.
 bool Elaborator::compute(const ElementLine& line, ValueRef value, string_view what, double& out) {
-    EvalResult result = scope().eval(value);
+    EvalResult result = scope().eval(value, Origin::Kind::Element);
     if (!result.ok) {
         error(line, std::string(what) + ": " + result.error.message());
         return false;
@@ -460,7 +460,7 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
     params.first = circuit_.params.size();
     for (const KeyValue& kv : card->params) {
         string_view key = card.text(kv.key);
-        EvalResult result = scope_of_card.eval(value_ref(*card.file, kv.value));
+        EvalResult result = scope_of_card.eval(value_ref(*card.file, kv.value), Origin::Kind::Card);
         if (result.ok) {
             circuit_.params.push_back(Param{key, result.value});
         } else {

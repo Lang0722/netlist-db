@@ -1,3 +1,5 @@
+// The parameters of the levels of a netlist: the statements of a level, its
+// active `.if` branches, and the top level with `temper` and `parhier`.
 #include "spice/levels.h"
 
 #include <string>
@@ -9,7 +11,7 @@
 namespace spice {
 
 ValueRef value_ref(const SourceFile& file, const Value& value) {
-    if (value.is_expr()) return ValueRef::of_expr(text_of(file.text, value.text()));
+    if (value.is_expr()) return ValueRef::of_expr(text_of(file.text, value.text()), value.fault());
     return ValueRef::of_number(value.is_number() ? value.as_number() : 0.0);
 }
 
@@ -17,15 +19,18 @@ void define_statements(ParamScope& scope, const Level& level, std::size_t first_
                        std::size_t first_function) {
     for (std::size_t k = first_param; k < level.params.size(); ++k) {
         const Item<KeyValue>& param = level.params[k];
-        scope.define(param.text(param->key), value_ref(*param.file, param->value));
+        Origin origin{Origin::Kind::Param, param.file, param->key, param->value.text()};
+        scope.define(param.text(param->key), value_ref(*param.file, param->value), origin);
     }
     std::vector<std::string_view> args;
     for (std::size_t k = first_function; k < level.functions.size(); ++k) {
         const Item<ParamFunction>& function = level.functions[k];
         args.clear();
         for (Span arg : function->args) args.push_back(function.text(arg));
-        std::string_view body = function.text(function->body.text());
-        scope.define_function(function.text(function->name), args, body);
+        const Value& body = function->body;
+        Origin origin{Origin::Kind::Function, function.file, function->name, body.text()};
+        scope.define_function(function.text(function->name), args,
+                              value_ref(*function.file, body), origin);
     }
 }
 
@@ -81,13 +86,15 @@ void set_temper(ParamScope& scope, const std::vector<const Item<Option>*>& optio
         const std::vector<Value>& values = (*command)->values;
         if (values.empty()) return;
         EvalResult value = scope.eval(value_ref(*command->file, values.front()));
-        if (value.ok) scope.set("temper", value);
+        Origin origin{Origin::Kind::Temp, command->file, (*command)->name, values.front().text()};
+        if (value.ok) scope.set("temper", value, origin);
         return;
     }
     for (auto option = options.rbegin(); option != options.rend(); ++option) {
-        const Value& value = (**option)->value;
-        if (equals_ignore_case((*option)->text((**option)->name), "tnom") && value.is_number()) {
-            scope.set("temper", EvalResult::of(value.as_number()));
+        const Option& tnom = ***option;
+        if (equals_ignore_case((*option)->text(tnom.name), "tnom") && tnom.value.is_number()) {
+            Origin origin{Origin::Kind::Tnom, (*option)->file, tnom.name, tnom.value.text()};
+            scope.set("temper", EvalResult::of(tnom.value.as_number()), origin);
             return;
         }
     }
@@ -99,7 +106,7 @@ TopLevel top_level(const Netlist& netlist) {
     const Level& level = netlist.top;
     TopLevel top{ParamScope(ParHier::Global), {}};
     ParamScope& scope = top.scope;
-    scope.set("temper", EvalResult::of(kDefaultTemper));
+    scope.set("temper", EvalResult::of(kDefaultTemper), Origin{Origin::Kind::Engine});
     define_statements(scope, level);
     // Nothing is above the top level, so `parhier` does not matter yet.
     activate(scope, level, top.active);

@@ -6,6 +6,26 @@
 
 namespace spice {
 
+namespace {
+
+std::string fault_text(Value::Fault fault) {
+    switch (fault) {
+    case Value::Fault::None:
+        break;
+    case Value::Fault::Braces:
+        return "`{` or `}`";
+    case Value::Fault::DollarInQuotes:
+        return "a `$` inside quotes";
+    case Value::Fault::LineInQuotes:
+        return "a line inside quotes that is not a `+` line";
+    case Value::Fault::CommentInParens:
+        return "a `*` comment line inside parentheses";
+    }
+    return "a fault";
+}
+
+} // namespace
+
 std::string EvalError::message() const {
     switch (kind) {
     case Kind::Undefined:
@@ -26,6 +46,18 @@ std::string EvalError::message() const {
     case Kind::TooManyCalls:
         return "too many different calls of functions (more than " + std::to_string(kMaxCalls) +
                "), the last one of `" + name + "`";
+    case Kind::TooDeep:
+        return "calls of the function `" + name + "` nest more than " +
+               std::to_string(kMaxCallDepth) + " deep";
+    case Kind::OverrideSelf:
+        return "the `X`-line value of `" + name + "` reads `" + name +
+               "`, which no level above the new instance defines";
+    case Kind::Statistical:
+        return "`" + name +
+               "` cannot be called directly in an element value or a model card: it belongs "
+               "in a `.param`";
+    case Kind::Fault:
+        return "the value has " + fault_text(fault) + ", which HSPICE rejects";
     }
     return {};
 }
@@ -36,13 +68,6 @@ std::string FarRead::message() const {
            std::to_string(kHspiceReadReach) +
            " levels above: it stops, or it takes a nearer value with no message. So HSPICE can "
            "use a different value here";
-}
-
-EvalResult EvalResult::of(double value) {
-    EvalResult result;
-    result.ok = true;
-    result.value = value;
-    return result;
 }
 
 EvalResult EvalResult::failed(EvalError error) {

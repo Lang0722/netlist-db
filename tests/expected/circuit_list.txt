@@ -243,7 +243,7 @@ kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	-	m=1e0	
 R	r2	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: r1: value: unexpected `$ c` in `rval*3 $ c`
+error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -252,7 +252,7 @@ kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	-	m=1e0	
 R	r2	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: r1: value: unexpected `$ c` in `x*2 $ c`
+error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -261,7 +261,7 @@ kind	path	nodes	model	values	m	parameters
 R	x1.rc	1 0	-	-	m=1e0	
 R	r2	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: x1.rc: value: unexpected `$ c` in `rval $ c`
+error: x1.rc: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2023,7 +2023,7 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	x1.r1	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: x1.r1: value: parameter `w` depends on itself
+error: x1.r1: value: the `X`-line value of `w` reads `w`, which no level above the new instance defines
 errors	1
 warnings	0
 <exit code 1>
@@ -2122,7 +2122,7 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	rp	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: rp: value: unexpected `*` in `max(1k, * a comment line + 3k)`
+error: rp: value: the value has a `*` comment line inside parentheses, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2334,18 +2334,20 @@ warnings	0
 <exit code 0>
 === golden/cases/quoted_blank_line/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r7	1 0	-	1e4	m=1e0	
+R	r7	1 0	-	-	m=1e0	
 R	rc	1 0	-	1e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: r7: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_blank_param/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	1 0	-	4e3	m=1e0	
+R	r1	1 0	-	-	m=1e0	
 R	rc	1 0	-	1e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_cmtline/deck.sp
@@ -2353,7 +2355,7 @@ kind	path	nodes	model	values	m	parameters
 R	r7	1 0	-	-	m=1e0	
 R	rc	1 0	-	1e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: r7: value: unexpected `comment line + *5` in `a * a comment line + *5`
+error: r7: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2362,7 +2364,7 @@ kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	-	m=1e0	
 R	rc	1 0	-	1e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: r1: value: unexpected `$ a dollar comment line + *5` in `a $ a dollar comment line + *5`
+error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2371,7 +2373,7 @@ kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	-	m=1e0	
 R	rc	1 0	-	1e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: r1: value: unexpected `$ a dollar comment line + *2` in `a $ a dollar comment line + *2`
+error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2424,18 +2426,20 @@ warnings	0
 <exit code 0>
 === golden/cases/quoted_spaces_elem/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	1 0	-	1e4	m=1e0	
+R	r1	1 0	-	-	m=1e0	
 R	rc	1 0	-	1e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_spaces_param/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	1 0	-	4e3	m=1e0	
+R	r1	1 0	-	-	m=1e0	
 R	rc	1 0	-	1e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/rcl_kw_after_more/deck.sp
@@ -2495,7 +2499,7 @@ kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	-	m=1e0	
 R	r2	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: r1: value: unexpected `$ c + *2` in `rval $ c + *2`
+error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2505,8 +2509,8 @@ R	r1	1 0	-	-	m=1e0
 R	r2	1 0	-	-	m=1e0	
 R	r3	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: r1: value: unexpected `$ c` in `rval*3 $ c`
-error: r2: value: unexpected `$ c` in `rval*2 $ c`
+error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
+error: r2: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -2733,19 +2737,20 @@ warnings	0
 <exit code 0>
 === golden/cases/stat_direct/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	rd	1 0	-	5e3	m=1e0	
+R	rd	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: rd: value: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/stat_in_mos/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
-M	m1	1 1 0 0	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
-model	nch#0	nmos	 level=1e0
-errors	0
+M	m1	1 1 0 0	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
+error: m1: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/stat_nominal/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	ra	1 0	-	1e3	m=1e0	
@@ -3223,11 +3228,12 @@ V	Vd	d 0	-	dc=1e0	m=1e0
 V	Vg	g 0	-	dc=1e0	m=1e0	
 M	M1	d g 0 0	ms#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 M	mctl	d g 0 0	ctl#1	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
-model	ms#0	nmos	 level=5.4e1 vth0=2.5e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
+model	ms#0	nmos	 level=5.4e1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
 model	ctl#1	nmos	 level=5.4e1 vth0=3e-1 k1=0e0 k2=0e0 k3=0e0 dvt0=0e0 dvt0w=0e0 eta0=0e0 etab=0e0 dvtp0=0e0 lpe0=0e0 lpeb=0e0 lint=0e0 wint=0e0 xl=0e0 xw=0e0
-errors	0
+error: M1: the parameter `vth0` of model `ms`: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/cards/kit/decks/c_stat_param.sp
 kind	path	nodes	model	values	m	parameters
 V	Vd	d 0	-	dc=1e0	m=1e0	
