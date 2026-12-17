@@ -114,9 +114,13 @@ Described describe(const Diagnostic& d, string_view text, string_view line) {
 
 void Lowering::parser_diagnostic(const Diagnostic& d, const Place& at) {
     switch (d.kind) {
-    // reported by `non_utf8` and `quote_check`
+    // reported by `non_utf8`, `quote_check`, `pwl_warnings` and the lowering
+    // of functions
     case DiagnosticKind::Encoding:
     case DiagnosticKind::LineInQuotes:
+    case DiagnosticKind::FuncNoArgs:
+    case DiagnosticKind::PwlOddValues:
+    case DiagnosticKind::PwlRepeatDropped:
         return;
     case DiagnosticKind::LoneCr: {
         // once per file, also when read for two `.lib` sections

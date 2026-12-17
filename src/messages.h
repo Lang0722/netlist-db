@@ -77,6 +77,13 @@ Diagnostic bad_value(std::string_view element);
 // with `then_other_word`, with a word that is not a node name after them.
 Diagnostic connect_nodes(std::size_t names, bool then_other_word);
 Diagnostic param_no_value(std::string_view name);
+// `.param name()=...` (golden `func_zero_args`)
+Diagnostic func_no_args(std::string_view name);
+// `last`: the last time point, as written (golden `pwl_r_param_last`)
+Diagnostic pwl_odd_values(std::size_t count, std::string_view last);
+// `repeat`: the repeat time in seconds; `last`: the last time point, as
+// written (golden `pwl_repeat_key_only`)
+Diagnostic pwl_repeat_dropped(std::string_view repeat, std::string_view last);
 
 // The diagnostics of the netlist build.
 

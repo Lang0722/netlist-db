@@ -174,7 +174,7 @@ R	r1	1 0	-	1e3	m=1e0
 C	c1	1 0	cmod#0	0e0	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
 model	cmod#0	c	
-warning: c1: the value `cval` is before the model `cmod`: HSPICE does not read it and uses a capacitance of 0
+warning: c1: `cval` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
 errors	0
 warnings	1
 <exit code 0>
@@ -793,7 +793,7 @@ R	r1	1 0	-	1e3	m=1e0
 V	v1	1 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/funcs/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rsqrt	1 0	-	2e0	m=1e0	
@@ -2602,7 +2602,7 @@ kind	path	nodes	model	values	m	parameters
 R	r1	1 0	rmod#0	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
 model	rmod#0	r	
-error: r1: the value `rval` is before the model `rmod`: HSPICE reads it as a third node
+error: r1: `rval` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
 errors	1
 warnings	0
 <exit code 1>

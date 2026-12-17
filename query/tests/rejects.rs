@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 mod common;
 use common::{all_page, load_text, repo};
 
-/// The codes of the load checks of `query/src/rejects.rs`.
+/// The codes of the load checks of the forms that HSPICE rejects.
 const CODES: [&str; 5] = [
     "undefined_param",
     "override_self",
@@ -81,31 +81,10 @@ fn rejected_decks_have_errors() {
             "pulse_r_noparen"
         ]
     );
-    // The load checks of these forms were rules of the old query engine;
-    // the engine has none yet (undefined names, a self-naming override,
-    // statistical functions on element lines, a name then a model on an R
-    // line, an inductor card's level, a function with no arguments)
-    let not_checked = [
-        "func_zero_args",
-        "ind_level_twice",
-        "ind_model_nolevel",
-        "ovr_self_global",
-        "param_undef_unused",
-        "pe_scope_global",
-        "res_name_model",
-        "stat_direct",
-        "stat_in_mos",
-        "unquoted_space",
-    ];
     let mut silent = Vec::new();
     for (name, deck, rejected) in &cases {
         let quiet = errors(deck).is_empty();
-        if not_checked.contains(&name.as_str()) {
-            assert!(
-                *rejected && quiet,
-                "{name}: checked now, leave `not_checked`"
-            );
-        } else if known.contains(name) {
+        if known.contains(name) {
             // the section lists rejected decks with no Error only
             assert!(
                 *rejected && quiet,
@@ -122,7 +101,6 @@ fn rejected_decks_have_errors() {
 }
 
 #[test]
-#[ignore = "the engine does not have these load checks yet"]
 fn load_checks_name_their_form() {
     for (case, code, line) in [
         ("unquoted_space", "undefined_param", 10),
@@ -174,7 +152,6 @@ fn codes(net: &Netlist) -> Vec<&'static str> {
 }
 
 #[test]
-#[ignore = "the engine does not have these load checks yet"]
 fn load_checks_scope() {
     // only on instance paths: an unused subckt gets nothing
     let body = "rs a b 'agauss(1k,0.1k,3)'\nru a b nosuch\nl1 a b 1n lmod\n";
@@ -203,8 +180,8 @@ fn load_checks_scope() {
         "* t\n.param lv=3 a='temper*2'\n.model l3 l level=3\n.model lx l level=lv\n.subckt s a b w=1\nrw a b w\nrq a b q\n.ends\nx1 1 0 s q=2\nrt 1 0 'hertz+time+1'\nla 1 0 1n l3\nlb 1 0 1n lx\nv1 1 0 1\n.op\n.end\n",
     );
     assert_eq!(codes(&net), Vec::<&str>::new());
-    // a self-naming override in a subckt: no load check (NOTES "Known
-    // differences"); at the top level with a top-level `.param`: fine
+    // an override that names itself, in a subckt and at the top level,
+    // with a top-level `.param` of the name: fine
     let (_deck, net) = load_text(
         "ovr",
         "* t\n.param w=1\n.subckt c a b w=2\nr1 a b w\n.ends\n.subckt p a b\nxi a b c w='w*3'\n.ends\nx1 1 0 c w='w*3'\nx2 1 0 p\nv1 1 0 1\n.op\n.end\n",

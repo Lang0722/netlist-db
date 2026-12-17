@@ -23,13 +23,16 @@
 //      is evaluated, so that `far_reads` is complete).
 //  (2, 3) A `reads` key: count/reads.h finds, without evaluating, the names
 //      that the contents of `D` read at its level or above (`Reads::all`),
-//      and those that come from above it (`Reads::outside`). The key holds
-//      the list of definitions seen (`Lists`), the value of each passed value
-//      that is read, and the binding seen from `x` of each outside name. A
-//      condition compares exactly, so a parameter can have another value
-//      there: where a condition reads, the key holds that value too. The
-//      `.param` statements and defaults of `D` are its own texts, evaluated
-//      from these, so every expression below has one value. When the reads
+//      and those that come from above it (`Reads::outside`). One Reads holds
+//      for the instances whose lines see the same models (`Lists` of the
+//      levels with models) and find the same subckts (the names that the X
+//      lines in and under `D` look up above it), so the key holds the Reads,
+//      the value of each passed value that is read, and the binding seen from
+//      `x` of each outside name. A condition compares exactly, so a parameter
+//      can have another value there: where a condition reads, the key holds
+//      that value too. The `.param` statements and defaults of `D` are its
+//      own texts, evaluated from these, so every expression below has one
+//      value. When the reads
 //      cannot be known (`ReadFinder::reads_on_path` gives null), the key is
 //      a `context` key.
 //  (2, 3) A `context` key holds every value passed on `x`, as a value and as
@@ -71,16 +74,18 @@ void add(std::unordered_map<Use, Count>& counts, const Counts& more) {
 } // namespace
 
 CountReader::~CountReader() = default;
+bool CountReader::reads_values() const { return false; }
 void CountReader::enter(const ElementLine*, const SubcktDef*, CountWalk&) {}
 void CountReader::leave(const ElementLine*, CountWalk&) {}
 void CountReader::element(const ElementLine&, CountWalk&) {}
 void CountReader::subckt_line(const ElementLine&, const SubcktDef*, CountWalk&) {}
+void CountReader::instance(const ElementLine&, const SubcktDef&, const ParamScope*, CountWalk&) {}
 void CountReader::problem(const ElementLine*, string_view, const SelectError&, CountWalk&) {}
 
 CountWalk::CountWalk(const Netlist& netlist, CountReader& reader)
     : HierarchyWalk(netlist), reader_(reader), memo_(reentrant_subckts(netlist.top)),
-      lists_(called_names(netlist)),
-      reads_(netlist.top, top().scope.parhier(), selector(), lists_) {}
+      lists_(false),
+      reads_(netlist.top, top().scope.parhier(), selector(), lists_, reader.reads_values()) {}
 
 CountWalk::~CountWalk() = default;
 
@@ -94,6 +99,7 @@ void CountWalk::run(const SubcktDef* root, Counts& counts) {
 }
 
 bool CountWalk::follows(const ElementLine& line, const SubcktDef& def, const ParamScope* child) {
+    reader_.instance(line, def, child, *this);
     Open instance;
     instance.def = &def;
     instance.level = path().size() - 1;
@@ -122,7 +128,11 @@ MemoKey CountWalk::key_of(const ElementLine& line, const ParamScope* child, cons
     key.bytes.reserve(kUsualKeySize);
     key.add(reads != nullptr ? kReadsKey : kContextKey);
     key.add(reinterpret_cast<std::uintptr_t>(instance.def));
-    key.add(reads != nullptr ? here.list : here.context);
+    if (reads != nullptr) {
+        key.add(reinterpret_cast<std::uintptr_t>(reads));
+    } else {
+        key.add(here.context);
+    }
     key.add(far ? instance.level : kNoLevel);
     bool in_conditions = reads == nullptr || reads->in_conditions;
     EvalResult bound;

@@ -24,10 +24,13 @@ class CountWalk;
 // the subckts open above, and the values of the expressions that
 // count/reads.h follows (the values passed, the `.param` statements and
 // defaults, the `.if` conditions, the sizes of a MOSFET and the limits of
-// its bins). A text a reader keeps of the first use met (a path) is no count.
+// its bins; with `reads_values`, every value of an element line). A text a
+// reader keeps of the first use met (a path) is no count.
 class CountReader {
   public:
     virtual ~CountReader();
+    // Whether the uses depend on the values of the element lines.
+    virtual bool reads_values() const;
     // A level: where the walk starts (`line` null; `def` null for the top
     // level), or the instance of `def` that `line` makes.
     virtual void enter(const ElementLine* line, const SubcktDef* def, CountWalk& walk);
@@ -39,6 +42,11 @@ class CountReader {
     // An X line and the definition it binds to (null when none is visible),
     // before the walk follows it.
     virtual void subckt_line(const ElementLine& line, const SubcktDef* def, CountWalk& walk);
+    // The parameters (`child`) of the instance of `def` that the X line
+    // `line` makes, before the walk enters it or adds the counts kept for
+    // it. Null when the line passes no value and `def` has no `.if` block.
+    virtual void instance(const ElementLine& line, const SubcktDef& def, const ParamScope* child,
+                          CountWalk& walk);
     // An X line that the walk cannot follow, or an `.if` condition that
     // cannot be computed (`line` null, `name` is `if`).
     virtual void problem(const ElementLine* line, std::string_view name, const SelectError& error,
@@ -79,7 +87,7 @@ class CountWalk : private HierarchyWalk {
         // The uses of the level and below.
         std::unordered_map<Use, Count> counts;
         Context context = kTopContext;
-        ListNumber list = kTopList;
+        ListNumber list = kTopList; // of the levels with models it sees
         const SubcktDef* def = nullptr; // null for the top level
 
         // For the instance that an X line makes:
@@ -112,7 +120,7 @@ class CountWalk : private HierarchyWalk {
     std::uint64_t asked_at_line_ = 0; // InstanceOrder::asked there
 
     Memo memo_;
-    Lists lists_;
+    Lists lists_; // of the levels with models
     ReadFinder reads_;
     Context next_context_ = kFirstNewContext;
     // The most levels an instance of each definition holds: its own and

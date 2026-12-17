@@ -42,6 +42,9 @@ enum class DiagnosticKind {
     BadValue,           // R, C, L: text that is not a value
     ConnectNodes,       // `.connect` without exactly two node names
     ParamNoValue,       // `.param a` or `.param a=`: skipped
+    FuncNoArgs,         // `.param f()=...`: kept, and HSPICE rejects it
+    PwlOddValues,       // a PWL with an odd number of values: kept, HSPICE warns
+    PwlRepeatDropped,   // a PWL repeat time not before its last time point
     // From the netlist build (netlist.h), not the parser
     StrayCond,          // `.elseif`, `.else` or `.endif` with no open `.if`
     AfterElse,          // `.elseif` or `.else` after the `.else` of its block
@@ -52,7 +55,8 @@ enum class DiagnosticKind {
 };
 
 enum class Severity {
-    Error,       // a file or a part of the netlist could not be read
+    Error,       // a file or a part of the netlist could not be read, or HSPICE
+                 // rejects what the parser read
     SyntaxError, // a statement that is not valid: it is skipped
     Warning,     // reported, but nothing was dropped from the netlist
 };

@@ -12,6 +12,7 @@
 #include "messages.h"
 #include "parse/blocks.h"
 #include "parse/body.h"
+#include "parse/kept_forms.h"
 #include "parse/lib_line.h"
 #include "parse/prot.h"
 #include "parse/records.h"
@@ -197,6 +198,9 @@ void FileParser::read_statements(Cursor c) {
         std::size_t first_record = scope.order.size();
         if (read_statement(c)) {
             mark_value_faults(file_.text, scope, first_record);
+            std::vector<Diagnostic> kept;
+            kept_form_diagnostics(file_.text, scope, first_record, kept);
+            for (Diagnostic& d : kept) add_diagnostic(scope, std::move(d), start.pos());
             // A line inside quotes must be a `+` line; the statement stays.
             // Tested only for statements of several lines.
             if (c.line > start.line + 1 && has_line_in_quotes(statement_text(start))) {

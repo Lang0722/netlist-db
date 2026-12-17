@@ -296,7 +296,7 @@ total	0
 === golden/cases/func_zero_args/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/funcs/deck.sp
 model	MOSFETs	share
 total	0

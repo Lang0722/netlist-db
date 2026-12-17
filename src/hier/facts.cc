@@ -29,6 +29,7 @@ struct LevelFacts {
     // (the index of the X line in HierFacts::x_lines, the definition it binds to)
     std::vector<std::pair<size_t, const SubcktDef*>> bindings;
     std::vector<size_t> problems;                  // in FactsReader::problems
+    std::vector<size_t> rejected;                  // in FactsReader::rejected
     std::vector<std::pair<size_t, Count>> devices; // (in FactsReader::devices, count)
 };
 
@@ -36,18 +37,24 @@ class FactsReader : public CountReader {
   public:
     explicit FactsReader(HierFacts& facts) : facts_(facts) {}
 
+    bool reads_values() const override { return true; }
     void enter(const ElementLine* line, const SubcktDef* def, CountWalk& walk) override;
     void leave(const ElementLine* line, CountWalk& walk) override;
     void element(const ElementLine& line, CountWalk& walk) override;
     void subckt_line(const ElementLine& line, const SubcktDef* def, CountWalk& walk) override;
+    void instance(const ElementLine& line, const SubcktDef& def, const ParamScope* child,
+                  CountWalk& walk) override;
     void problem(const ElementLine* line, string_view name, const SelectError& error,
                  CountWalk& walk) override;
 
     std::vector<LevelFacts> levels;           // by use
     std::vector<HierFacts::Devices> devices;  // with no count
     std::vector<HierFacts::Problem> problems; // with no count
+    std::vector<HierFacts::Rejected> rejected; // with no count
 
   private:
+    void add_rejected(const ElementLine& line, CountWalk& walk);
+
     HierFacts& facts_;
     std::vector<LevelFacts> reading_; // of the levels being read
     std::unordered_map<std::string, Use> level_uses_;
@@ -58,6 +65,10 @@ class FactsReader : public CountReader {
         std::tuple<const ElementLine*, const SubcktDef*, const SubcktDef*, std::string>;
     std::map<ProblemKey, size_t> problem_index_;
     const SubcktDef* binds_to_ = nullptr; // of the X line read last
+    ValueChecks checks_;
+    std::vector<RejectedValue> found_; // at the line being read
+    using RejectedKey = std::tuple<const ElementLine*, const SubcktDef*, std::string>;
+    std::map<RejectedKey, size_t> rejected_index_;
 };
 
 void FactsReader::enter(const ElementLine*, const SubcktDef* def, CountWalk&) {
@@ -77,6 +88,8 @@ void FactsReader::leave(const ElementLine*, CountWalk& walk) {
     }
     key_.add(level.problems.size());
     for (size_t problem : level.problems) key_.add(problem);
+    key_.add(level.rejected.size());
+    for (size_t rejected : level.rejected) key_.add(rejected);
     for (const auto& device : level.devices) {
         key_.add(device.first);
         key_.add(device.second);
@@ -87,7 +100,9 @@ void FactsReader::leave(const ElementLine*, CountWalk& walk) {
     walk.count(known.first->second);
 }
 
-void FactsReader::element(const ElementLine& line, CountWalk&) {
+void FactsReader::element(const ElementLine& line, CountWalk& walk) {
+    checks_.element(line, walk.path(), walk.selector(), found_);
+    add_rejected(line, walk);
     string_view name = line.name();
     auto letter = static_cast<unsigned char>(name.empty() ? 0 : ascii_lower(name.front()));
     std::uint32_t kind = static_cast<std::uint32_t>(line.kind()) << 8 | letter;
@@ -113,6 +128,25 @@ void FactsReader::subckt_line(const ElementLine& line, const SubcktDef* def, Cou
         facts_.x_lines.push_back(HierFacts::XLine{&line, walk.definition(), {}});
     }
     reading_.back().bindings.emplace_back(known.first->second, def);
+}
+
+void FactsReader::instance(const ElementLine& line, const SubcktDef&, const ParamScope* child,
+                           CountWalk& walk) {
+    if (child == nullptr) return;
+    ValueChecks::passed(line, *child, found_);
+    add_rejected(line, walk);
+}
+
+// The problems in `found_`, of `line` at the level being read.
+void FactsReader::add_rejected(const ElementLine& line, CountWalk& walk) {
+    for (RejectedValue& what : found_) {
+        RejectedKey key{&line, walk.definition(), what.key()};
+        auto known = rejected_index_.emplace(std::move(key), rejected.size());
+        if (known.second) {
+            rejected.push_back(HierFacts::Rejected{&line, walk.definition(), std::move(what), 0});
+        }
+        reading_.back().rejected.push_back(known.first->second);
+    }
 }
 
 // An X line with no definition is in its bindings.
@@ -158,6 +192,7 @@ class Facts {
     void add_unreached_run(const Counts& counts);
     bool is_reached(const SubcktDef* owner) const;
     void mark_unknown_copies();
+    void count_x_lines();
 
     HierFacts facts_;
     FactsReader reader_;
@@ -185,7 +220,7 @@ Facts::Facts(const Netlist& netlist, const SubcktDef* root) : reader_(facts_) {
     facts_.root = root;
     for (const SubcktDef* def : all_definitions(netlist)) {
         facts_.definition_index.emplace(def, facts_.definitions.size());
-        facts_.definitions.push_back(HierFacts::Definition{def, 0, false, true});
+        facts_.definitions.push_back(HierFacts::Definition{def, 0, false, true, 0});
     }
     walked_.assign(facts_.definitions.size(), false);
     CountWalk walk(netlist, reader_);
@@ -213,6 +248,7 @@ Facts::Facts(const Netlist& netlist, const SubcktDef* root) : reader_(facts_) {
         facts_.unreached_problems.back().count = unreached_problems_[k];
     }
     mark_unknown_copies();
+    count_x_lines();
 }
 
 bool Facts::is_reached(const SubcktDef* owner) const {
@@ -223,6 +259,7 @@ bool Facts::is_reached(const SubcktDef* owner) const {
 void Facts::add_root_run(const Counts& counts) {
     std::vector<Count> devices(reader_.devices.size(), 0);
     std::vector<Count> problems(reader_.problems.size(), 0);
+    std::vector<Count> rejected(reader_.rejected.size(), 0);
     for (const auto& [use, count] : sorted(counts)) {
         const LevelFacts& level = reader_.levels[use];
         if (level.def != nullptr) {
@@ -243,6 +280,7 @@ void Facts::add_root_run(const Counts& counts) {
         for (size_t problem : level.problems) {
             problems[problem] = add_counts(problems[problem], count);
         }
+        for (size_t k : level.rejected) rejected[k] = add_counts(rejected[k], count);
     }
     for (size_t k = 0; k < devices.size(); ++k) {
         facts_.devices.push_back(reader_.devices[k]);
@@ -255,6 +293,10 @@ void Facts::add_root_run(const Counts& counts) {
     for (size_t k = 0; k < problems.size(); ++k) {
         facts_.problems.push_back(reader_.problems[k]);
         facts_.problems.back().count = problems[k];
+    }
+    for (size_t k = 0; k < rejected.size(); ++k) {
+        facts_.rejected.push_back(reader_.rejected[k]);
+        facts_.rejected.back().count = rejected[k];
     }
 }
 
@@ -300,6 +342,20 @@ void Facts::mark_unknown_copies() {
         auto below = calls.find(def);
         if (below == calls.end()) continue;
         unknown.insert(unknown.end(), below->second.begin(), below->second.end());
+    }
+}
+
+void Facts::count_x_lines() {
+    std::vector<size_t> seen; // the definitions of the bindings of a line
+    for (const HierFacts::XLine& x : facts_.x_lines) {
+        seen.clear();
+        for (const HierFacts::Binding& binding : x.bindings) {
+            if (binding.def == nullptr) continue;
+            size_t at = facts_.definition_index.at(binding.def);
+            if (std::find(seen.begin(), seen.end(), at) != seen.end()) continue;
+            seen.push_back(at);
+            ++facts_.definitions[at].x_lines;
+        }
     }
 }
 

@@ -376,7 +376,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
-warning: c1: the value `cval` is before the model `cmod`: HSPICE does not read it and uses a capacitance of 0
+warning: c1: `cval` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
 errors	0
 warnings	1
 <exit code 0>
@@ -1412,7 +1412,7 @@ model cards	0
 temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/funcs/deck.sp
 instances	1
 nodes	2
@@ -4497,7 +4497,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
-error: r1: the value `rval` is before the model `rmod`: HSPICE reads it as a third node
+error: r1: `rval` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
 errors	1
 warnings	0
 <exit code 1>

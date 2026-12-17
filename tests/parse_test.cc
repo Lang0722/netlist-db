@@ -191,3 +191,37 @@ TEST(ValueFault, IsKeptOnTheValueWithoutADiagnostic) {
     ASSERT_EQ(root.diagnostics.size(), 1u);
     EXPECT_EQ(root.diagnostics[0].kind, DiagnosticKind::LineInQuotes);
 }
+
+// The forms that the parser keeps and HSPICE rejects or warns about
+// (parse/kept_forms.h): each gives one diagnostic, at its statement.
+TEST(KeptForms, AFunctionWithNoArguments) {
+    // golden `func_zero_args`
+    Parsed p = parse(".param f0()='2' f1(x)='x'\n");
+    ASSERT_EQ(p.root().diagnostics.size(), 1u);
+    const Diagnostic& d = p.root().diagnostics[0];
+    EXPECT_EQ(d.kind, DiagnosticKind::FuncNoArgs);
+    EXPECT_EQ(d.severity(), Severity::Error);
+    EXPECT_EQ(p.text(d.at), "f0");
+    EXPECT_EQ(d.pos.line, 2u);
+}
+
+TEST(KeptForms, PwlValues) {
+    // golden `pwl_r_param_last`: the parameter `r` is a value, the fourth
+    Parsed p = parse(".param r=2\n"
+                     "V1 1 0 PWL 0 0.3 1n r\n"
+                     "V2 2 0 PWL 0 0.3 1n 1\n"
+                     "V3 3 0 PWL(0 0.3 1n 1) R=1n\n"
+                     "V4 4 0 PWL(0 0.3 1n 1 2n 0.5) R=1n\n"
+                     "V5 5 0 PWL(0 0.3 1n 1) R\n");
+    const std::vector<Diagnostic>& diagnostics = p.root().diagnostics;
+    ASSERT_EQ(diagnostics.size(), 2u);
+    // an odd count: the last time point has no value
+    EXPECT_EQ(diagnostics[0].kind, DiagnosticKind::PwlOddValues);
+    EXPECT_EQ(diagnostics[0].pos.line, 3u);
+    EXPECT_NE(diagnostics[0].message.find("`1n`"), std::string::npos);
+    // a repeat time at the last time point is dropped (golden
+    // `pwl_repeat_key_only`); before it, or a bare `R`, is kept
+    EXPECT_EQ(diagnostics[1].kind, DiagnosticKind::PwlRepeatDropped);
+    EXPECT_EQ(diagnostics[1].pos.line, 5u);
+    EXPECT_TRUE(diagnostics[1].is_warning());
+}

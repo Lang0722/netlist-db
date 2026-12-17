@@ -11,6 +11,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::Unsupported:
     case DiagnosticKind::IncludeLimit:
     case DiagnosticKind::CircularInclude:
+    case DiagnosticKind::FuncNoArgs:
         return Severity::Error;
     case DiagnosticKind::Unknown:
     case DiagnosticKind::DuplicateSubckt:
@@ -20,6 +21,8 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::LoneCr:
     case DiagnosticKind::TitleIsElement:
     case DiagnosticKind::ParamNoValue:
+    case DiagnosticKind::PwlOddValues:
+    case DiagnosticKind::PwlRepeatDropped:
         return Severity::Warning;
     default:
         return Severity::SyntaxError;
@@ -62,6 +65,9 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::BadValue: return "BadValue";
     case DiagnosticKind::ConnectNodes: return "ConnectNodes";
     case DiagnosticKind::ParamNoValue: return "ParamNoValue";
+    case DiagnosticKind::FuncNoArgs: return "FuncNoArgs";
+    case DiagnosticKind::PwlOddValues: return "PwlOddValues";
+    case DiagnosticKind::PwlRepeatDropped: return "PwlRepeatDropped";
     case DiagnosticKind::StrayCond: return "StrayCond";
     case DiagnosticKind::AfterElse: return "AfterElse";
     case DiagnosticKind::MissingEndif: return "MissingEndif";
@@ -315,6 +321,30 @@ Diagnostic param_no_value(string_view name) {
     return make(DiagnosticKind::ParamNoValue,
                 join({"`.param ", name, "` has no value: the parameter is not defined. HSPICE "
                                         "rejects the deck (a syntax error)"}));
+}
+
+Diagnostic func_no_args(string_view name) {
+    return make(DiagnosticKind::FuncNoArgs,
+                join({"the `.param` function `", name,
+                      "` has no arguments: HSPICE P-2019.06 gives a syntax error at the empty `()` "
+                      "and rejects the deck (golden `func_zero_args`). Write a `.param` with no "
+                      "`()`"}));
+}
+
+Diagnostic pwl_odd_values(std::size_t count, string_view last) {
+    return make(DiagnosticKind::PwlOddValues,
+                join({"the PWL has an odd number of values (", std::to_string(count),
+                      "), so its last time point `", last,
+                      "` has no value. HSPICE uses a value for it, with a warning (`missing "
+                      "terminal voltage`). The values are kept as written"}));
+}
+
+Diagnostic pwl_repeat_dropped(string_view repeat, string_view last) {
+    return make(DiagnosticKind::PwlRepeatDropped,
+                join({"the repeat time `R` of the PWL (", repeat,
+                      " s) is not before its last time point `", last,
+                      "`, so HSPICE drops the repeat, with a warning (`delay greater than "
+                      "piece-wise`). `R` is kept as written"}));
 }
 
 Diagnostic stray_cond(string_view keyword) {
