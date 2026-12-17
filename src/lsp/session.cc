@@ -282,9 +282,10 @@ void Session::parsed(Deck deck, std::vector<std::string>& out) {
     if (parsing != parsing_.end()) parsing_.erase(parsing);
     // (the document was closed while its deck was parsed)
     if (buffers_.count(root) == 0) return;
+    // (a parse that failed is made again for a new text only: the same text
+    // would fail again)
     if (deck.language == nullptr) {
-        auto kept = decks_.find(root);
-        if (again || (kept != decks_.end() && is_behind(kept->second))) start_parse(root);
+        if (again) start_parse(root);
         return;
     }
     std::vector<const editor::Fault*> own;
