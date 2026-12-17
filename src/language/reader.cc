@@ -234,25 +234,17 @@ Run& Reader::run(std::size_t netlist, std::size_t alter) {
 // ------------------------------------------------------------ what is read
 
 const ElementLine* Reader::element_at(std::uint32_t level, std::uint32_t file,
-                                      std::size_t offset) {
-    std::vector<ElementEntry>& entries = elements_[level];
-    const Level& netlist_level = *document().sources[level].level;
-    if (entries.empty() && !netlist_level.elements.empty()) {
-        for (const ElementLine& line : netlist_level.elements) {
-            entries.push_back(ElementEntry{file_of(line.file), line.name_span().start, &line});
-        }
-        std::sort(entries.begin(), entries.end(), [](const ElementEntry& a, const ElementEntry& b) {
-            return a.file != b.file ? a.file < b.file : a.start < b.start;
-        });
+                                      std::size_t offset) const {
+    const std::vector<editor::ElementAt>& lines = document().files[file].elements;
+    auto after = std::upper_bound(
+        lines.begin(), lines.end(), offset,
+        [](std::size_t at, const editor::ElementAt& line) { return at < line.start; });
+    // (the lines of other levels in between are those of a subckt body)
+    while (after != lines.begin()) {
+        --after;
+        if (after->level == level) return after->line;
     }
-    auto after = std::upper_bound(entries.begin(), entries.end(), std::make_pair(file, offset),
-                                  [](const std::pair<std::uint32_t, std::size_t>& at,
-                                     const ElementEntry& entry) {
-                                      return at.first != entry.file ? at.first < entry.file
-                                                                    : at.second < entry.start;
-                                  });
-    if (after == entries.begin() || (after - 1)->file != file) return nullptr;
-    return (after - 1)->line;
+    return nullptr;
 }
 
 std::vector<const Item<Model>*> Reader::mos_cards(Context& context, std::uint32_t level,

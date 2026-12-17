@@ -87,7 +87,8 @@ class Reader {
 
     // The element line of `level` whose name starts at or before `offset`
     // of `file`, the last such
-    const ElementLine* element_at(std::uint32_t level, std::uint32_t file, std::size_t offset);
+    const ElementLine* element_at(std::uint32_t level, std::uint32_t file,
+                                  std::size_t offset) const;
     // The model cards that a MOSFET line at the end of `context` can use
     // for `name`: the card of the name, or the cards of its bins, of the
     // nearest level that has one (models/selector.h)
@@ -104,12 +105,6 @@ class Reader {
     const std::vector<Caller>& callers(const SubcktDef& def);
 
   private:
-    struct ElementEntry {
-        std::uint32_t file;
-        std::size_t start;
-        const ElementLine* line;
-    };
-
     void read_contexts(std::uint32_t level, Contexts& found);
     // At most `max` instance paths of `def` from the top level
     std::vector<std::vector<Step>> chains(const SubcktDef& def, std::size_t max,
@@ -124,7 +119,6 @@ class Reader {
     std::unordered_map<const SubcktDef*, std::uint32_t> defs_;
     std::vector<std::unordered_map<std::string, bool>> globals_; // by netlist
     std::unordered_map<std::uint32_t, Contexts> contexts_;
-    std::unordered_map<std::uint32_t, std::vector<ElementEntry>> elements_;
     // By file: the definitions in the order of their names
     std::vector<std::vector<std::uint32_t>> defs_by_file_;
     std::unordered_map<std::uint32_t, ConnectJoins> joins_;

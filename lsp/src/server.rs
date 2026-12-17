@@ -20,7 +20,7 @@ use crate::{
     lines::Position,
     parse::{Parse, parse},
     proto,
-    rpc::{error_response, notification, read_message, response, write_message},
+    rpc::{error_response, notification, read_message, response, write_body},
     uri,
 };
 use netlist_query::{editor, language};
@@ -104,6 +104,8 @@ enum Wait {
 /// What a request gives
 enum Outcome {
     Done(Value),
+    /// A result as JSON text: a long list of places
+    Written(String),
     Wait(Wait),
     /// The server does not have the method.
     NoMethod,
@@ -290,7 +292,7 @@ impl Server {
             };
             self.answer_pending(&retry, &mut out);
             for reply in &out {
-                write_message(output, reply)?;
+                write_body(output, reply)?;
             }
             if next == Next::Exit {
                 break;
@@ -314,7 +316,7 @@ impl Server {
     }
 
     /// Handles `message`; the messages to send go to `out`.
-    fn handle(&mut self, message: &Value, out: &mut Vec<Value>) -> Next {
+    fn handle(&mut self, message: &Value, out: &mut Vec<String>) -> Next {
         let method = message["method"].as_str().unwrap_or_default();
         let params = &message["params"];
         match message.get("id") {
@@ -354,11 +356,12 @@ impl Server {
         method: &str,
         params: &Value,
         patience: Patience,
-    ) -> Result<Value, Wait> {
+    ) -> Result<String, Wait> {
         // (a fault in one answer must not end the session)
         let outcome = catch_unwind(AssertUnwindSafe(|| self.request(method, params, patience)));
         Ok(match outcome {
-            Ok(Outcome::Done(result)) => response(id, result),
+            Ok(Outcome::Done(result)) => response(id, &result.to_string()),
+            Ok(Outcome::Written(result)) => response(id, &result),
             Ok(Outcome::NoMethod) => {
                 error_response(id, METHOD_NOT_FOUND, &format!("no method {method}"))
             }
@@ -374,7 +377,7 @@ impl Server {
 
     /// Answers the requests that wait and that `retry` names: each one
     /// whose time is over, and each one whose deck or evaluation arrived.
-    fn answer_pending(&mut self, retry: &Retry, out: &mut Vec<Value>) {
+    fn answer_pending(&mut self, retry: &Retry, out: &mut Vec<String>) {
         let now = Instant::now();
         let due = |request: &Pending| {
             now >= request.deadline || *retry == Retry::WaitingFor(request.waits_for.clone())
@@ -452,7 +455,12 @@ impl Server {
             "textDocument/definition" | "textDocument/declaration" => {
                 self.definition(params, patience)
             }
-            "textDocument/references" => self.references(params, patience),
+            "textDocument/references" => {
+                return match self.references(params, patience) {
+                    Ok(written) => Outcome::Written(written),
+                    Err(wait) => Outcome::Wait(wait),
+                };
+            }
             "textDocument/documentHighlight" => self.highlights(params, patience),
             "textDocument/hover" => self.hover(params, patience),
             "textDocument/inlayHint" => self.inlay_hints(params, patience),
@@ -478,7 +486,7 @@ impl Server {
         }
     }
 
-    fn notify(&mut self, method: &str, params: &Value, out: &mut Vec<Value>) {
+    fn notify(&mut self, method: &str, params: &Value, out: &mut Vec<String>) {
         if method == "workspace/didChangeConfiguration" {
             self.set_call_listing(&params["settings"]);
             return;
@@ -585,7 +593,7 @@ impl Server {
     /// Takes the deck of the document `root` that a thread parsed:
     /// publishes its diagnostics, and starts the parse again when a text
     /// that it reads changed meanwhile.
-    fn parsed(&mut self, root: &Path, parse: Option<Box<Parse>>, out: &mut Vec<Value>) {
+    fn parsed(&mut self, root: &Path, parse: Option<Box<Parse>>, out: &mut Vec<String>) {
         let again = self.parsing.remove(root).is_some_and(|p| p.again);
         // (the document was closed while its deck was parsed)
         if !self.buffers.contains_key(root) {
@@ -601,7 +609,10 @@ impl Server {
             }
             let included = self.included_diagnostics(&deck, &faults);
             self.publish_included(root, included, out);
-            self.decks.insert(root.to_path_buf(), deck);
+            // (the parse of a long deck takes a while to free)
+            if let Some(replaced) = self.decks.insert(root.to_path_buf(), deck) {
+                thread::spawn(move || drop(replaced));
+            }
         }
         // a text of the deck changed after the parse read it (also a file
         // that only this parse found the deck to include)
@@ -691,7 +702,7 @@ impl Server {
         &mut self,
         root: &Path,
         found: HashMap<String, Vec<Value>>,
-        out: &mut Vec<Value>,
+        out: &mut Vec<String>,
     ) {
         let before: Vec<String> = self
             .included
@@ -815,9 +826,9 @@ impl Server {
     /// names, in every deck that holds the document: a subckt of a file
     /// that is open for itself is called from the decks that include the
     /// file.
-    fn references(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
+    fn references(&self, params: &Value, patience: Patience) -> Result<String, Wait> {
         let Some(cursor) = self.cursor(params, patience)? else {
-            return Ok(Value::Null);
+            return Ok("null".to_owned());
         };
         let with_declaration = params["context"]["includeDeclaration"].as_bool() == Some(true);
         let candidates = self.candidates(&cursor.path, cursor.position, false);
@@ -830,24 +841,31 @@ impl Server {
             return Err(Wait::Evaluation(EvalKey::of_deck(&candidates[k].0.root)));
         }
         if answer.declarations.is_empty() && answer.uses.is_empty() {
-            return Ok(Value::Null);
+            return Ok("null".to_owned());
         }
         let declarations = answer.declarations.iter().filter(|_| with_declaration);
         // (two decks that hold one file give its places twice, and the
         // uses of the cards of the bins of a model are one use)
-        let mut seen: HashSet<(&Path, usize, usize)> = HashSet::new();
-        let all = declarations
-            .chain(&answer.uses)
-            .filter(|text| {
-                let path = candidates[text.deck].0.files[text.file].path.as_path();
-                seen.insert((path, text.start, text.end))
-            })
-            .map(|text| {
-                let deck = candidates[text.deck].0;
-                proto::location_at(deck, text.file, text.start, text.end)
+        let mut numbers: HashMap<&Path, usize> = HashMap::new();
+        let file_numbers: Vec<Vec<usize>> = candidates
+            .iter()
+            .map(|(deck, _)| {
+                let mut number = |path| {
+                    let next = numbers.len();
+                    *numbers.entry(path).or_insert(next)
+                };
+                deck.files
+                    .iter()
+                    .map(|f| number(f.path.as_path()))
+                    .collect()
             })
             .collect();
-        Ok(Value::Array(all))
+        let mut seen = HashSet::with_capacity(answer.declarations.len() + answer.uses.len());
+        let all = declarations
+            .chain(&answer.uses)
+            .filter(|text| seen.insert((file_numbers[text.deck][text.file], text.start, text.end)))
+            .map(|text| (candidates[text.deck].0, text.file, text.start, text.end));
+        Ok(proto::locations(all))
     }
 
     /// The places of the document of `params` that name what its
@@ -1147,9 +1165,9 @@ fn position_of(value: &Value) -> Option<Position> {
 }
 
 /// The notification that publishes the diagnostics of the document `uri`
-fn publish(uri: &str, diagnostics: Vec<Value>) -> Value {
+fn publish(uri: &str, diagnostics: Vec<Value>) -> String {
     notification(
         "textDocument/publishDiagnostics",
-        json!({"uri": uri, "diagnostics": diagnostics}),
+        &json!({"uri": uri, "diagnostics": diagnostics}),
     )
 }

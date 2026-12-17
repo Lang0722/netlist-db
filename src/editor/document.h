@@ -18,6 +18,13 @@
 
 namespace spice::editor {
 
+// An element line of a file in a level of the tables
+struct ElementAt {
+    std::uint32_t start = 0; // of its name
+    std::uint32_t level = 0;
+    const ElementLine* line = nullptr;
+};
+
 // One text of a document, with the tables of its words.
 struct File {
     std::string path;
@@ -39,6 +46,8 @@ struct File {
     std::vector<spice_extent> extents;
     std::vector<spice_include_line> includes;
     std::vector<spice_value_site> values;
+    // Sorted by start; a file read into two levels has its lines twice
+    std::vector<ElementAt> elements;
 };
 
 // An entry of the outline (spice_symbol), its places as bytes of its file

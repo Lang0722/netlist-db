@@ -275,6 +275,27 @@ TEST(EditorDocument, WordsOfAFile) {
     EXPECT_EQ(loaded.text(0, values[3].end - 8, 8), "'2*half'");
 }
 
+TEST(EditorDocument, WordsAroundSubcktsAreInTextOrder) {
+    // The levels are read one after the other: the lines of the top level
+    // after a subckt come before its body in the walk.
+    const TempFolder files;
+    const Loaded loaded(files.write("main.sp", "* order\nr1 a b ra\n.param ra=1\n"
+                                                ".subckt c p q\nr2 p q rb\n.param rb=2\n.ends\n"
+                                                "r3 a 0 ra\nx1 a b c\n"
+                                                ".subckt d p\nr4 p 0 1\n.ends\nr5 b 0 rb\n.end\n")
+                              .string());
+    const spice_document_file& file = loaded.file(0);
+    ASSERT_GT(file.site_count, 10u);
+    for (std::size_t s = 1; s < file.site_count; ++s) {
+        EXPECT_LE(file.sites[s - 1].start, file.sites[s].start);
+    }
+    ASSERT_GE(file.value_count, 4u);
+    for (std::size_t v = 1; v < file.value_count; ++v) {
+        EXPECT_LE(file.values[v - 1].end, file.values[v].end);
+    }
+    EXPECT_EQ(loaded.site(0, "r5", SPICE_SITE_ELEMENT)->level, file.level);
+}
+
 TEST(EditorDocument, Outline) {
     const TempFolder files;
     const Loaded loaded(write_deck(files));

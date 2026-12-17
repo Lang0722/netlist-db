@@ -17,6 +17,33 @@ constexpr std::size_t kMaxPin = (std::size_t{1} << 24) - 1;
 // The tables of a file keep offsets of 32 bits.
 bool fits(std::size_t start) { return start <= UINT32_MAX; }
 
+// Sorts `items` by `less`, keeping the order of equal ones. A walk by levels
+// gives a few long sorted runs, which are merged.
+template <class T, class Less>
+void sort_runs(std::vector<T>& items, Less less) {
+    constexpr std::size_t kMaxRuns = 64;
+    std::vector<std::size_t> starts = {0};
+    for (std::size_t k = 1; k < items.size(); ++k) {
+        if (less(items[k], items[k - 1])) starts.push_back(k);
+    }
+    starts.push_back(items.size());
+    if (starts.size() > kMaxRuns + 1) {
+        std::stable_sort(items.begin(), items.end(), less);
+        return;
+    }
+    auto at = [&](std::size_t k) { return items.begin() + static_cast<std::ptrdiff_t>(k); };
+    while (starts.size() > 2) {
+        std::vector<std::size_t> merged;
+        std::size_t k = 0;
+        for (; k + 2 < starts.size(); k += 2) {
+            std::inplace_merge(at(starts[k]), at(starts[k + 1]), at(starts[k + 2]), less);
+            merged.push_back(starts[k]);
+        }
+        for (; k < starts.size(); ++k) merged.push_back(starts[k]);
+        starts = std::move(merged);
+    }
+}
+
 // The words that the sites of one element line share.
 struct Line {
     Span element;
@@ -141,20 +168,20 @@ void Names::finish_files() {
         file.has_title = parsed.has_title_info && parsed.title_info.skipped;
         if (file.has_title) file.title = span_of(parsed.title_info.line);
 
-        auto by_start = [](const spice_site& a, const spice_site& b) { return a.start < b.start; };
-        if (!std::is_sorted(file.sites.begin(), file.sites.end(), by_start)) {
-            std::stable_sort(file.sites.begin(), file.sites.end(), by_start);
-        }
-        auto by_end = [](const spice_value_site& a, const spice_value_site& b) {
+        sort_runs(file.sites, [](const spice_site& a, const spice_site& b) {
+            return a.start < b.start;
+        });
+        sort_runs(file.values, [](const spice_value_site& a, const spice_value_site& b) {
             return a.end < b.end;
-        };
-        if (!std::is_sorted(file.values.begin(), file.values.end(), by_end)) {
-            std::stable_sort(file.values.begin(), file.values.end(), by_end);
-        }
+        });
+        sort_runs(file.elements, [](const ElementAt& a, const ElementAt& b) {
+            return a.start < b.start;
+        });
         // The lists grew by doubling.
         file.sites.shrink_to_fit();
         file.statements.shrink_to_fit();
         file.values.shrink_to_fit();
+        file.elements.shrink_to_fit();
     }
 }
 
@@ -347,6 +374,11 @@ void Names::includes(const Scope& scope, std::uint32_t file) {
 void Names::element(const ElementLine& line, std::uint32_t level) {
     const Scope& scope = *line.scope;
     std::uint32_t file = file_index_.at(line.file);
+    std::size_t start = line.name_span().start;
+    if (fits(start)) {
+        document_.files[file].elements.push_back(
+            ElementAt{static_cast<std::uint32_t>(start), level, &line});
+    }
     std::uint32_t at = line.record.index;
     switch (line.record.kind) {
     case RecordKind::Resistor: passive(scope.resistors[at], file, level); break;

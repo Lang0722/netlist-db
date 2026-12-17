@@ -203,6 +203,19 @@ TEST(LanguageDefinition, AModelWordNamesTheCardsOfItsDevice) {
     EXPECT_EQ(d.definition(10, "rv"), (Places{"5:rv"}));
 }
 
+// The line of a word is the one of its level: a line of the top level after
+// a subckt is not one of the body before it.
+TEST(LanguageDefinition, ALineAfterASubcktIsOfItsOwnLevel) {
+    Opened d(".model nch nmos level=54\n"
+             ".subckt cell d g s\n"
+             ".model nch nmos level=1\n"
+             "m1 d g s s nch\n"
+             ".ends\n"
+             "m2 d g s s nch\n");
+    EXPECT_EQ(d.definition(4, "nch"), (Places{"3:nch"}));
+    EXPECT_EQ(d.definition(6, "nch"), (Places{"1:nch"}));
+}
+
 // A node of an X line names a port only when the line has as many nodes as
 // the subckt has ports.
 TEST(LanguageDefinition, APinNamesAPortWhenTheNodesMatch) {

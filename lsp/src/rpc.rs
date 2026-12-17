@@ -35,24 +35,29 @@ fn invalid(what: &str) -> io::Error {
 
 /// Writes the message `body` to `output`.
 pub fn write_message(output: &mut impl Write, body: &Value) -> io::Result<()> {
-    let text = body.to_string();
-    write!(output, "Content-Length: {}\r\n\r\n{text}", text.len())?;
+    write_body(output, &body.to_string())
+}
+
+/// Writes the message whose JSON text is `body` to `output`.
+pub fn write_body(output: &mut impl Write, body: &str) -> io::Result<()> {
+    write!(output, "Content-Length: {}\r\n\r\n{body}", body.len())?;
     output.flush()
 }
 
-/// The response to the request `id` with the result `result`
-pub fn response(id: &Value, result: Value) -> Value {
-    json!({"jsonrpc": "2.0", "id": id, "result": result})
+/// The response to the request `id` whose result is the JSON text `result`,
+/// as JSON text
+pub fn response(id: &Value, result: &str) -> String {
+    format!(r#"{{"jsonrpc":"2.0","id":{id},"result":{result}}}"#)
 }
 
-/// The error response to the request `id`
-pub fn error_response(id: &Value, code: i64, message: &str) -> Value {
-    json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
+/// The error response to the request `id`, as JSON text
+pub fn error_response(id: &Value, code: i64, message: &str) -> String {
+    json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}}).to_string()
 }
 
-/// The notification `method` with `params`
-pub fn notification(method: &str, params: Value) -> Value {
-    json!({"jsonrpc": "2.0", "method": method, "params": params})
+/// The notification `method` with `params`, as JSON text
+pub fn notification(method: &str, params: &Value) -> String {
+    json!({"jsonrpc": "2.0", "method": method, "params": params}).to_string()
 }
 
 #[cfg(test)]
@@ -82,6 +87,16 @@ mod tests {
         let mut input = io::Cursor::new(bytes);
         assert_eq!(read_message(&mut input).unwrap(), Some(Value::Null));
         assert_eq!(read_message(&mut input).unwrap(), Some(good));
+    }
+
+    #[test]
+    fn a_response_is_written_as_json() {
+        let text = response(&json!(7), r#"[{"a":1}]"#);
+        let value: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(
+            value,
+            json!({"jsonrpc": "2.0", "id": 7, "result": [{"a": 1}]})
+        );
     }
 
     #[test]

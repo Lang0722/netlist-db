@@ -7,9 +7,41 @@ use crate::{
     deck::{Deck, Place},
     diagnostics::{Diagnostic, Severity},
     inlay::{Hint, HintKind},
+    lines::Position,
 };
 use netlist_query::editor::{Fold, NONE, TextRange, symbol_kind};
 use serde_json::{Value, json};
+use std::{collections::HashMap, fmt::Write};
+
+/// The `Location`s of the bytes `start..end` of file `file` of each deck,
+/// as JSON text (as JSON values, a million of them take gigabytes)
+pub fn locations<'a>(texts: impl Iterator<Item = (&'a Deck, usize, usize, usize)>) -> String {
+    let mut uris: HashMap<(*const Deck, usize), String> = HashMap::new();
+    let mut out = String::from("[");
+    for (deck, file, start, end) in texts {
+        if out.len() > 1 {
+            out.push(',');
+        }
+        let uri = uris
+            .entry((deck, file))
+            .or_insert_with(|| Value::from(deck.files[file].uri.as_str()).to_string());
+        let at = |offset| deck.position(Place { file, offset });
+        out.push_str(r#"{"uri":"#);
+        out.push_str(uri);
+        out.push_str(r#","range":{"start":"#);
+        write_position(&mut out, at(start));
+        out.push_str(r#","end":"#);
+        write_position(&mut out, at(end));
+        out.push_str("}}");
+    }
+    out.push(']');
+    out
+}
+
+/// Writes the JSON of `p` to `out`.
+fn write_position(out: &mut String, p: Position) {
+    let _ = write!(out, r#"{{"line":{},"character":{}}}"#, p.line, p.character);
+}
 
 /// The position of byte `offset` of file `file`
 pub fn position(deck: &Deck, file: usize, offset: usize) -> Value {
@@ -36,11 +68,6 @@ fn range_of(deck: &Deck, file: usize, text: &Value) -> Value {
 pub fn location(deck: &Deck, text: &Value) -> Value {
     let file = number(text, "file");
     json!({"uri": deck.files[file].uri, "range": range_of(deck, file, text)})
-}
-
-/// The `Location` of the bytes `start..end` of file `file`
-pub fn location_at(deck: &Deck, file: usize, start: usize, end: usize) -> Value {
-    json!({"uri": deck.files[file].uri, "range": range(deck, file, start, end)})
 }
 
 pub fn diagnostic(deck: &Deck, d: &Diagnostic) -> Value {
