@@ -39,9 +39,9 @@ bool can_follow(const SubcktCall& x, const SubcktDef* def,
 }
 
 // The `m` of the line multiplies the instance: the subckt does not see it.
-ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const SourceFile* file,
-                          const std::vector<KeyValue>& passed, ActiveBranches& active) {
-    ParamScope child = above.child();
+ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const ElementLine* line,
+                          ActiveBranches& active) {
+    ParamScope child = above.child(line, &def);
     // All the instances of `def` share its definitions.
     if (!child.use_shared(&def)) {
         for (const KeyValue& kv : def.def->params) {
@@ -51,19 +51,24 @@ ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const S
         define_statements(child, def.body);
         child.keep_shared(&def);
     }
+    if (line == nullptr) {
+        activate(child, def.body, active);
+        return child;
+    }
+    const std::vector<KeyValue>& passed = line->subckt_call().params;
     auto is_multiplier = [&](const KeyValue& kv) {
-        return equals_ignore_case(text_of(file->text, kv.key), "m");
+        return equals_ignore_case(line->text(kv.key), "m");
     };
     for (const KeyValue& kv : passed) {
         if (is_multiplier(kv)) continue;
-        Origin origin{Origin::Kind::Override, file, kv.key, kv.value.text()};
-        child.pass(text_of(file->text, kv.key), value_ref(*file, kv.value), origin);
+        Origin origin{Origin::Kind::Override, line->file, kv.key, kv.value.text()};
+        child.pass(line->text(kv.key), value_ref(*line->file, kv.value), origin);
     }
     activate(child, def.body, active);
     // Computed now, so that a value passed down a deep hierarchy is not a
     // deep recursion later.
     for (const KeyValue& kv : passed) {
-        if (!is_multiplier(kv)) (void)child.get(text_of(file->text, kv.key));
+        if (!is_multiplier(kv)) (void)child.get(line->text(kv.key));
     }
     return child;
 }

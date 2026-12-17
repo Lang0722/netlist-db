@@ -58,6 +58,10 @@ std::string EvalError::message() const {
                "in a `.param`";
     case Kind::Fault:
         return "the value has " + fault_text(fault) + ", which HSPICE rejects";
+    case Kind::FunctionOrder:
+        return "the instances that evaluate this text, in the order HSPICE creates them, find "
+               "a `.param` function `" +
+               name + "` and then none: HSPICE rejects the deck";
     }
     return {};
 }

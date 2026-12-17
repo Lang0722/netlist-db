@@ -21,10 +21,12 @@ ParamScope::~ParamScope() = default;
 ParamScope::ParamScope(ParamScope&&) noexcept = default;
 ParamScope& ParamScope::operator=(ParamScope&&) noexcept = default;
 
-ParamScope ParamScope::child() const {
+ParamScope ParamScope::child(const ElementLine* line, const SubcktDef* def) const {
     auto data = std::make_unique<ScopeData>();
     data->parent = data_.get();
     data->height = data_->height + 1;
+    data->line = line;
+    data->def = def;
     data->parhier = data_->parhier;
     data->session = data_->session;
     return ParamScope(std::move(data));
@@ -32,6 +34,9 @@ ParamScope ParamScope::child() const {
 
 ParHier ParamScope::parhier() const { return data_->parhier; }
 void ParamScope::set_parhier(ParHier parhier) { data_->parhier = parhier; }
+void ParamScope::set_creation_order(CreationOrder* order) { data_->session->order = order; }
+
+CreationOrder::~CreationOrder() = default;
 
 // ------------------------------------------------------------ definitions
 

@@ -73,8 +73,8 @@ in `cpp/tests/golden.py`.
 3. Data in a diagnostic beyond kind, place and message (the path and
    section of a missing `.lib` section, the line of a lone CR, ...).
 4. The query engine, the index for the editor, a C API. None exists.
-5. The eight `func_sticky` decks: the Rust query engine gives the HSPICE
-   answer, the C++ evaluator does not yet.
+5. The eight `func_sticky` decks: done, the C++ evaluator follows the
+   creation-order rule (`src/hier/order.h`).
 
 **Known differences between the two parsers** (`cpp/NOTES.md`): a missing
 file included twice is reported on every include line in C++, on one of

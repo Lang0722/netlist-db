@@ -141,10 +141,10 @@ warnings	0
 === golden/cases/builtin_local/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	x1.xk.rk	11 0	-	2e3	m=1e0	
-R	x2.xk.rk	12 0	-	7e3	m=1e0	
+R	x2.xk.rk	12 0	-	2e3	m=1e0	
 R	x3.xk.rk2	13 0	-	7e3	m=1e0	
 R	x4.xk.rk2	14 0	-	2e3	m=1e0	
-R	x6.xk.ra	16 0	-	4e3	m=1e0	
+R	x6.xk.ra	16 0	-	1e3	m=1e0	
 R	x5.ra	15 0	-	1e3	m=1e0	
 R	x7.xc.rh	17 0	-	1e3	m=1e0	
 R	x8.xc.rh	18 0	-	6e3	m=1e0	
@@ -615,7 +615,7 @@ warnings	0
 === golden/cases/func_scope_local/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	x1.r1	1 0	-	3e3	m=1e0	
-R	x1.xl.rl	1 0	-	3e3	m=1e0	
+R	x1.xl.rl	1 0	-	2e3	m=1e0	
 R	x2.r2	2 0	-	5e3	m=1e0	
 R	x2.xl.rg	2 0	-	5e3	m=1e0	
 R	xt.rl	3 0	-	2e3	m=1e0	
@@ -631,11 +631,11 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	x1.rm	11 0	-	1.6e4	m=1e0	
 R	x2.rs	12 0	-	7e3	m=1e0	
-R	x2.xk.rk	12 0	-	7e3	m=1e0	
+R	x2.xk.rk	12 0	-	1e3	m=1e0	
 R	r3	13 0	-	1e3	m=1e0	
 R	x4.rk	14 0	-	1e3	m=1e0	
 R	x7.xk.rk2	17 0	-	7e3	m=1e0	
-R	x8.xk.rk2	18 0	-	1e3	m=1e0	
+R	x8.xk.rk2	18 0	-	-	m=1e0	
 R	r5	15 0	-	4e3	m=1e0	
 R	x6.rd	16 0	-	8e3	m=1e0	
 V	v11	11 0	-	dc=1e0	m=1e0	
@@ -646,18 +646,19 @@ V	v15	15 0	-	dc=1e0	m=1e0
 V	v16	16 0	-	dc=1e0	m=1e0	
 V	v17	17 0	-	dc=1e0	m=1e0	
 V	v18	18 0	-	dc=1e0	m=1e0	
-errors	0
+error: x8.xk.rk2: value: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/func_shadow_more_local/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	x1.rm	11 0	-	1.6e4	m=1e0	
 R	x2.rs	12 0	-	7e3	m=1e0	
-R	x2.xk.rk	12 0	-	7e3	m=1e0	
+R	x2.xk.rk	12 0	-	1e3	m=1e0	
 R	r3	13 0	-	1e3	m=1e0	
 R	x4.rk	14 0	-	1e3	m=1e0	
 R	x7.xk.rk2	17 0	-	7e3	m=1e0	
-R	x8.xk.rk2	18 0	-	1e3	m=1e0	
+R	x8.xk.rk2	18 0	-	-	m=1e0	
 R	r5	15 0	-	4e3	m=1e0	
 R	x6.rd	16 0	-	8e3	m=1e0	
 V	v11	11 0	-	dc=1e0	m=1e0	
@@ -668,14 +669,15 @@ V	v15	15 0	-	dc=1e0	m=1e0
 V	v16	16 0	-	dc=1e0	m=1e0	
 V	v17	17 0	-	dc=1e0	m=1e0	
 V	v18	18 0	-	dc=1e0	m=1e0	
-errors	0
+error: x8.xk.rk2: value: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/func_shadow_scope/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	x1.rm	11 0	-	1.6e4	m=1e0	
 R	x2.rs	12 0	-	7e3	m=1e0	
-R	x2.xk.rk	12 0	-	7e3	m=1e0	
+R	x2.xk.rk	12 0	-	1e3	m=1e0	
 R	r3	13 0	-	1e3	m=1e0	
 R	x4.rk	14 0	-	1e3	m=1e0	
 R	r5	15 0	-	4e3	m=1e0	
@@ -710,7 +712,7 @@ warnings	0
 === golden/cases/func_sticky_local/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	x0.xl.rc	10 0	-	2e3	m=1e0	
-R	x1.xl.rc	11 0	-	3e3	m=1e0	
+R	x1.xl.rc	11 0	-	2e3	m=1e0	
 R	x3.xl.rd	13 0	-	3e3	m=1e0	
 R	x4.xl.rd	14 0	-	2e3	m=1e0	
 V	v10	10 0	-	dc=1e0	m=1e0	
@@ -726,11 +728,11 @@ R	x0.xm.xl.rc	10 0	-	2e3	m=1e0
 R	x1.xl.rc	11 0	-	3e3	m=1e0	
 R	x2.xl.rf	12 0	-	2e3	m=1e0	
 R	x2.xl.rg	12 0	-	5e3	m=1e0	
-R	x3.xl.rf	13 0	-	3e3	m=1e0	
+R	x3.xl.rf	13 0	-	2e3	m=1e0	
 R	x3.xl.rg	13 0	-	7e3	m=1e0	
 R	x4.xl.rs	14 0	-	2e3	m=1e0	
 R	x4.xl.xk.rn	14 0	-	1e3	m=1e0	
-R	x5.xl.rs	15 0	-	3e3	m=1e0	
+R	x5.xl.rs	15 0	-	2e3	m=1e0	
 R	x5.xl.xk.rk	15 0	-	3e3	m=1e0	
 V	v10	10 0	-	dc=1e0	m=1e0	
 V	v11	11 0	-	dc=1e0	m=1e0	
@@ -746,10 +748,10 @@ kind	path	nodes	model	values	m	parameters
 R	x0.xl.rd	10 0	-	5e3	m=1e0	
 R	x1.xl.rd	11 0	-	3e3	m=1e0	
 R	x2.xm.xl.ro	12 0	-	2e3	m=1e0	
-R	x3.xm.xl.ro	13 0	-	3e3	m=1e0	
+R	x3.xm.xl.ro	13 0	-	2e3	m=1e0	
 R	x4.xl.rb	14 0	-	3e3	m=1e0	
 R	x5.xl.rb	15 0	-	2e3	m=1e0	
-R	x6.xl.rb	16 0	-	3e3	m=1e0	
+R	x6.xl.rb	16 0	-	2e3	m=1e0	
 V	v10	10 0	-	dc=1e0	m=1e0	
 V	v11	11 0	-	dc=1e0	m=1e0	
 V	v12	12 0	-	dc=1e0	m=1e0	
@@ -2557,9 +2559,9 @@ R	r11	11 0	-	2e3	m=1e0
 R	r12	12 0	-	2e3	m=1e0	 tc1=4e-3
 R	r13	13 0	-	5e3	m=1e0	
 R	x0.xl.rp	20 0	-	2e3	m=1e0	
-R	x1.xl.rp	21 0	-	3e3	m=1e0	
+R	x1.xl.rp	21 0	-	2e3	m=1e0	
 R	x2.xl.rh	22 0	-	2e3	m=1e0	
-R	x3.xl.rh	23 0	-	3e3	m=1e0	
+R	x3.xl.rh	23 0	-	2e3	m=1e0	
 R	x4.xl.ro	24 0	-	2e3	m=1e0	
 R	x5.xl.ro	25 0	-	3e3	m=1e0	
 V	v10	10 0	-	dc=1e0	m=1e0	
@@ -2797,13 +2799,13 @@ kind	path	nodes	model	values	m	parameters
 R	x0.xl.rp	10 0	-	5e3	m=1e0	
 R	x1.xl.rp	11 0	-	3e3	m=1e0	
 R	x2.xl.rq	12 0	-	5e3	m=1e0	
-R	x3.xl.rq	13 0	-	3e3	m=1e0	
+R	x3.xl.rq	13 0	-	2e3	m=1e0	
 R	x4.xc.rh	14 0	-	2e3	m=1e0	
 R	x5.xc.rh	15 0	-	3e3	m=1e0	
 R	x6.xc.rk	16 0	-	5e3	m=1e0	
 R	x7.xc.rk	17 0	-	3e3	m=1e0	
 R	x8.xl.ru	18 0	-	5e3	m=1e0	
-R	x9.xl.ru	19 0	-	3e3	m=1e0	
+R	x9.xl.ru	19 0	-	2e3	m=1e0	
 R	x10.ry	20 0	-	3e3	m=1e0	
 R	r11	21 0	-	3e3	m=1e0	
 R	x12.rz	22 0	-	5e3	m=1e0	

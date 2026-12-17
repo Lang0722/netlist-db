@@ -189,6 +189,16 @@ bool builtin(std::string_view name, const std::vector<double>& args, EvalResult&
     return false;
 }
 
+bool is_builtin(std::string_view name) {
+    for (const Function1& function : kFunctions1) {
+        if (function.name == name) return true;
+    }
+    for (const Function2& function : kFunctions2) {
+        if (function.name == name) return true;
+    }
+    return is_statistical(name);
+}
+
 bool out_of_range(std::string_view name, const std::vector<double>& args) {
     return (name == "asin" || name == "acos") && args.size() == 1 && std::fabs(args[0]) > 1.0;
 }

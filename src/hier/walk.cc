@@ -8,7 +8,10 @@ namespace spice {
 using std::string_view;
 
 HierarchyWalk::HierarchyWalk(const Netlist& netlist)
-    : netlist_(netlist), top_(top_level(netlist)), selector_(netlist.top, top_.active.branches) {}
+    : netlist_(netlist), top_(top_level(netlist)), order_(netlist, top_.scope.parhier()),
+      selector_(netlist.top, top_.active.branches) {
+    if (order_.any()) top_.scope.set_creation_order(&order_);
+}
 
 HierarchyWalk::~HierarchyWalk() = default;
 
@@ -56,11 +59,11 @@ void HierarchyWalk::start(const SubcktDef& root, const std::vector<const SubcktD
                           std::size_t k) {
     ActiveBranches active;
     if (k == parents.size()) {
-        ParamScope child = instance_scope(scope(), root, nullptr, {}, active);
+        ParamScope child = instance_scope(scope(), root, nullptr, active);
         instance(nullptr, root, child, active);
         return;
     }
-    ParamScope parent = instance_scope(scope(), *parents[k], nullptr, {}, active);
+    ParamScope parent = instance_scope(scope(), *parents[k], nullptr, active);
     PathLevel level{&parent, &parents[k]->body, &active.branches};
     selector_.enter(level);
     path_.push_back(level);
@@ -130,11 +133,11 @@ void HierarchyWalk::subckt_call(const ElementLine& line) {
     if (x.params.empty() && def->body.blocks.empty()) {
         if (!follows(line, *def, nullptr)) return;
         ActiveBranches active;
-        ParamScope child = instance_scope(scope(), *def, line.file, x.params, active);
+        ParamScope child = instance_scope(scope(), *def, &line, active);
         instance(&line, *def, child, active);
     } else {
         ActiveBranches active;
-        ParamScope child = instance_scope(scope(), *def, line.file, x.params, active);
+        ParamScope child = instance_scope(scope(), *def, &line, active);
         if (follows(line, *def, &child)) instance(&line, *def, child, active);
     }
 }

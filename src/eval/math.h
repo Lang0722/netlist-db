@@ -39,6 +39,9 @@ double binary(Op op, double x, double y, Mode mode);
 // argument-count error.
 bool builtin(std::string_view name, const std::vector<double>& args, EvalResult& out);
 
+// Whether `name` (in lower case) is a built-in function, a statistical one too
+bool is_builtin(std::string_view name);
+
 // Whether `asin` or `acos` of `args` is out of its range, -1 to 1, so that it
 // gives 0 (HSPICE warns: deck `eng_asin_range` of scripts/hspice_kit/engines).
 bool out_of_range(std::string_view name, const std::vector<double>& args);

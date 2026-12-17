@@ -83,6 +83,8 @@ class Session {
   public:
     // What ParamScope::keep_shared keeps for each subckt.
     std::unordered_map<const void*, Statements> shared;
+    // Null: each call takes the nearest definition.
+    CreationOrder* order = nullptr;
 
     // Parsed once; it lives as long as the session. Null with `error` when
     // `text` is not valid.
@@ -103,6 +105,10 @@ class Session {
 struct ScopeData {
     const ScopeData* parent = nullptr;
     std::size_t height = 0; // how many levels are above this one
+    // The X line that makes this instance and the definition it binds to
+    // (null at the top level and for a level that no X line makes).
+    const ElementLine* line = nullptr;
+    const SubcktDef* def = nullptr;
     ParHier parhier = ParHier::Global;
     Statements statements;
     Params passed; // the values of the instance line: they hide `statements`
