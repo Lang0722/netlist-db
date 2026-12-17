@@ -12,6 +12,7 @@
 
 #include "c_text.h"
 #include "command_names.h"
+#include "editor/c_document.h"
 #include "editor/document.h"
 #include "editor/places.h"
 
@@ -23,14 +24,6 @@ using spice::editor::File;
 using spice::editor::OutlineEntry;
 using spice::editor::TextPlace;
 
-struct spice_document {
-    Document document;
-    // The files and faults of `document` as the header gives them.
-    std::vector<spice_document_file> files;
-    std::vector<spice_symbol> symbols;
-    std::vector<spice_fault> faults;
-    spice_document_view view;
-};
 
 namespace {
 
@@ -77,7 +70,7 @@ spice_symbol symbol_of(const Document& document, const OutlineEntry& entry) {
 
 // The document does not change from here on.
 void set_view(spice_document& loaded) {
-    const Document& document = loaded.document;
+    const Document& document = loaded.deck->document();
     for (const File& file : document.files) loaded.files.push_back(view_of_file(file));
     for (const OutlineEntry& entry : document.outline) {
         loaded.symbols.push_back(symbol_of(document, entry));
@@ -112,14 +105,11 @@ extern "C" {
 spice_document* spice_document_load(const spice_document_options* options) {
     spice_document* loaded = nullptr;
     try {
-        spice::editor::Options read;
+        spice::language::DeckOptions read;
         read.path = std::string(view_of(options->path));
-        for (std::size_t k = 0; k < options->section_count; ++k) {
-            read.sections.emplace_back(view_of(options->sections[k]));
-        }
         read.supply = spice::supply_of(options->supply, options->supply_context);
         loaded = new spice_document;
-        loaded->document = spice::editor::load(read);
+        loaded->deck = spice::language::LanguageDeck::load(read);
         set_view(*loaded);
         return loaded;
     } catch (const std::exception&) {
@@ -136,24 +126,24 @@ void spice_free_document(spice_document* document) { delete document; }
 
 spice_text_place spice_document_place(const spice_document* document, size_t file,
                                       size_t offset) {
-    TextPlace place = spice::editor::place_of(document->document.files[file], offset);
+    TextPlace place = spice::editor::place_of(document->deck->document().files[file], offset);
     return {place.line, place.column};
 }
 
 size_t spice_document_offset(const spice_document* document, size_t file,
                              spice_text_place place) {
-    std::optional<std::size_t> offset =
-        spice::editor::offset_of(document->document.files[file], {place.line, place.column});
+    const spice::editor::File& of = document->deck->document().files[file];
+    std::optional<std::size_t> offset = spice::editor::offset_of(of, {place.line, place.column});
     return offset ? *offset : SIZE_MAX;
 }
 
 uint32_t spice_document_end_line(const spice_document* document, size_t file) {
-    return spice::editor::end_line(document->document.files[file]);
+    return spice::editor::end_line(document->deck->document().files[file]);
 }
 
 spice_str spice_document_line(const spice_document* document, size_t file, uint32_t line) {
     std::optional<std::string_view> text =
-        spice::editor::written_line(document->document.files[file], line);
+        spice::editor::written_line(document->deck->document().files[file], line);
     if (!text) return {nullptr, 0};
     // (an empty line is not null)
     return {text->empty() ? "" : text->data(), text->size()};

@@ -118,6 +118,29 @@ bool LibFile::section(string_view section, std::string& body,
     return true;
 }
 
+std::vector<std::string> LibFile::defined_sections() const {
+    std::vector<std::string> names;
+    string_view text = text_.text;
+    bool in_section = false;
+    for (const SectionLine& line : lines_) {
+        if (!line.opens) {
+            in_section = false;
+            continue;
+        }
+        if (in_section) continue; // a part of the section
+        string_view rest = text.substr(line.name, line.end - line.name);
+        std::size_t name_len = key_run_len(rest);
+        // One word before any `$` comment, as `blank_section_lines` reads it
+        if (name_len == 0 || count_words(rest.substr(0, rest.find('$'))) != 1) continue;
+        in_section = true;
+        string_view name = rest.substr(0, name_len);
+        bool known = false;
+        for (const std::string& seen : names) known = known || equals_ignore_case(seen, name);
+        if (!known) names.emplace_back(name);
+    }
+    return names;
+}
+
 void blank_section_lines(std::string& body) {
     // The lines are found first: `body` would change under a string_view
     std::vector<std::pair<std::size_t, std::size_t>> blanks; // start, length

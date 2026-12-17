@@ -32,6 +32,17 @@ class LineMap {
         return run.file + (text_line - run.text);
     }
 
+    // The line of the text that file line `file_line` is; 0 for a line that
+    // was left out
+    std::uint32_t text_line(std::uint32_t file_line) const {
+        auto after = [](std::uint32_t line, const Run& run) { return line < run.file; };
+        const auto next = std::upper_bound(runs_.begin(), runs_.end(), file_line, after);
+        if (file_line == 0 || next == runs_.begin()) return 0;
+        const Run& run = *(next - 1);
+        const std::uint32_t line = run.text + (file_line - run.file);
+        const std::uint32_t end = next == runs_.end() ? lines_ + 1 : next->text;
+        return line < end ? line : 0;
+    }
     // No line was left out
     bool is_identity() const {
         return std::all_of(runs_.begin(), runs_.end(),

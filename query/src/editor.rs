@@ -5,8 +5,8 @@
 //! engine keeps the texts and its tables (the words of each file with
 //! what they were read as, the definitions and their levels, the outline,
 //! the diagnostics), and a [`Document`] reads them in place: nothing is
-//! copied. The rules of an editor over these tables (what a word names,
-//! where it is defined) are the language server's.
+//! copied. What a word names, and where, is asked of the engine too
+//! ([`crate::language`]).
 //!
 //! The tables are those of the header, field for field: see it for what
 //! each one holds. Beside a document: the folds of a text ([`folds`]) and
@@ -229,8 +229,8 @@ pub struct SplitLong {
     pub size: SplitSize,
 }
 
-/// The declarations of the header that only this module reads
-mod ffi {
+/// The declarations of the header
+pub(crate) mod ffi {
     use super::*;
 
     /// `spice_document_file`
@@ -405,21 +405,20 @@ impl std::fmt::Debug for Document {
 }
 
 impl Document {
-    /// Parses the document `path` and the files it includes; the texts of
+    /// Parses the document `path` and the files it includes, with the
+    /// `.lib` sections that it defines, each for itself; the texts of
     /// `texts` stand for their files. Line 1 of the document is its title
-    /// line unless it starts a library file. Each of `sections`, `.lib`
-    /// sections of the document, is parsed too, for itself, from the file
-    /// on the disk. A file that cannot be read is a fault of the document.
-    pub fn load(path: &Path, sections: &[String], texts: Option<&SupplyText>) -> Document {
-        let sections: Vec<Str> = sections.iter().map(|section| arg(section)).collect();
+    /// line unless it starts a library file. A file that cannot be read is
+    /// a fault of the document.
+    pub fn load(path: &Path, texts: Option<&SupplyText>) -> Document {
         let options = ffi::Options {
             path: path_arg(path),
-            sections: sections.as_ptr(),
-            section_count: sections.len(),
+            sections: ptr::null(),
+            section_count: 0,
             supply: texts.map(|_| supply as Supply),
             supply_context: texts.map_or(ptr::null_mut(), |t| ptr::from_ref(t).cast_mut().cast()),
         };
-        // SAFETY: the options point to `path`, `sections` and `texts`,
+        // SAFETY: the options point to `path` and `texts`,
         // which live until the load returns.
         let loaded = unsafe { ffi::spice_document_load(&options) };
         let loaded = NonNull::new(loaded).expect("memory for the document");
@@ -435,6 +434,11 @@ impl Document {
             assert!(std::str::from_utf8(text).is_ok(), "the engine gives UTF-8");
         }
         document
+    }
+
+    /// The document of the engine
+    pub(crate) fn raw(&self) -> *const ffi::Document {
+        self.loaded.as_ptr()
     }
 
     fn view(&self) -> &ffi::View {

@@ -26,16 +26,24 @@ using editor::TextPlace;
 
 namespace {
 
-// `text` as the parser reads it, with the lines of the file before it
-File parsed(const string& text, std::uint32_t base_line = 0) {
-    DecodedText decoded = decode_text(text);
-    File file;
-    file.text = std::move(decoded.text);
-    file.joins = std::move(decoded.joins);
-    file.line_starts = editor::line_starts(file.text);
-    file.base_line = base_line;
-    return file;
-}
+// The tables of a file over `text` as the parser reads it, with the lines of
+// the file before it: the file views the text that it holds
+struct Parsed : File {
+    string held;
+
+    Parsed(const string& written, std::uint32_t base) {
+        DecodedText decoded = decode_text(written);
+        held = std::move(decoded.text);
+        text = held;
+        joins = std::move(decoded.joins);
+        line_starts = editor::line_starts(held);
+        base_line = base;
+    }
+    Parsed(const Parsed&) = delete;
+    Parsed& operator=(const Parsed&) = delete;
+};
+
+Parsed parsed(const string& text, std::uint32_t base_line = 0) { return Parsed(text, base_line); }
 
 bool same(TextPlace place, std::uint32_t line, std::size_t column) {
     return place.line == line && place.column == column;
@@ -49,7 +57,7 @@ std::size_t offset(const File& file, std::uint32_t line, std::size_t column) {
 
 // The parser joins the lines; a place of the joined line is on its own line.
 TEST(TextPlaces, APlaceOfAJoinedLineIsOnItsOwnLine) {
-    const File file = parsed("r0 a b 1\nx1 in out \\\n  inv wn=2u \\\n+ m=2\nr9 a b 1\n");
+    const Parsed file = parsed("r0 a b 1\nx1 in out \\\n  inv wn=2u \\\n+ m=2\nr9 a b 1\n");
     EXPECT_EQ(file.text, "r0 a b 1\nx1 in out    inv wn=2u   m=2\n\n\nr9 a b 1\n");
     const std::size_t inv = file.text.find("inv");
     const std::size_t m = file.text.find("m=2");
@@ -85,7 +93,7 @@ TEST(TextPlaces, APlaceOfAJoinedLineIsOnItsOwnLine) {
 // `\\` joins with no space; columns count bytes; a `.lib` section starts
 // after the lines of its file before it.
 TEST(TextPlaces, ADoubleBackslashAndWideCharacters) {
-    const File file = parsed(".param \xC2\xB5\xF0\x9D\x84\x9Ep='1+\\\\\r\n   2'\r\n", 5);
+    const Parsed file = parsed(".param \xC2\xB5\xF0\x9D\x84\x9Ep='1+\\\\\r\n   2'\r\n", 5);
     EXPECT_EQ(file.text, ".param \xC2\xB5\xF0\x9D\x84\x9Ep='1+2'\r\n\n");
     const std::size_t two = file.text.find("2'");
     EXPECT_TRUE(same(editor::place_of(file, two), 6, 3));
@@ -102,7 +110,7 @@ TEST(TextPlaces, ADoubleBackslashAndWideCharacters) {
 TEST(TextPlaces, ATextWithNoJoinHasNoPieces) {
     EXPECT_TRUE(parsed("r1 a b 1 $ a \\ in a comment\n* c \\\nr2 a b 2\n").joins.pieces.empty());
     EXPECT_TRUE(parsed("r1 a b 1\n").joins.pieces.empty());
-    const File file = parsed("r1 a b 1\r\nr2 a b 2");
+    const Parsed file = parsed("r1 a b 1\r\nr2 a b 2");
     EXPECT_EQ(offset(file, 0, 99), 8u);
     EXPECT_EQ(editor::written_line(file, 1).value_or("?"), "r2 a b 2");
 }

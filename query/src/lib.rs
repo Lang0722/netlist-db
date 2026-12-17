@@ -24,11 +24,14 @@
 //!   JSON text that the engine writes;
 //! - `reply`: from that JSON to the types of `api`;
 //! - [`editor`]: beside the queries, what an editor needs of a parse (the
-//!   language server reads it).
+//!   language server reads it);
+//! - [`language`]: what the names of an editor's documents name, and the
+//!   query session of a document.
 
 mod api;
 pub mod editor;
 pub mod engine;
+pub mod language;
 mod load;
 mod reply;
 
@@ -68,6 +71,11 @@ impl Netlist {
     /// read from the disk.
     pub fn load_with_texts(opts: &LoadOptions, texts: SupplyText) -> Result<Netlist, LoadError> {
         Self::load_from(opts, Some(&texts))
+    }
+
+    /// The netlist of the engine's deck `deck`
+    pub(crate) fn of_engine(deck: engine::Deck) -> Netlist {
+        Netlist { deck }
     }
 
     fn load_from(opts: &LoadOptions, texts: Option<&SupplyText>) -> Result<Netlist, LoadError> {

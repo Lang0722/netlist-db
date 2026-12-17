@@ -159,6 +159,9 @@ struct Netlist {
 // file and 1 GiB more are skipped with an error (files that each include the
 // next one twice expand to 2^n copies).
 Netlist build_netlist(const Deck& deck);
+// The Netlist of top file `top` of `deck` alone (a `.lib` section that an
+// editor reads for itself)
+Netlist build_netlist(const Deck& deck, std::size_t top);
 
 // `name` as the key of a subckt: ASCII letters in lower case
 std::string subckt_key(std::string_view name);

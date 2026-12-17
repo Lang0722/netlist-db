@@ -113,7 +113,8 @@ typedef struct spice_statement {
 } spice_statement;
 
 /* The text of one level: the body of a subckt, or from an `.alter` line to
- * the end of the file */
+ * the end of the file. SPICE_NONE: the text of a subckt that no level holds
+ * (a definition that a later one of its name replaces), which names nothing */
 typedef struct spice_extent {
     size_t start;
     size_t end;
@@ -255,8 +256,8 @@ typedef struct spice_document spice_document;
 
 typedef struct spice_document_options {
     spice_str path; /* the document */
-    /* `.lib` sections of the document to parse for themselves, each from
-     * the file on disk */
+    /* Not read: the `.lib` sections that the document defines are parsed
+     * with it, each for itself, from the file on disk */
     const spice_str* sections;
     size_t section_count;
     /* The editor's texts in place of files (see spice/query.h); null:
@@ -265,8 +266,11 @@ typedef struct spice_document_options {
     void* supply_context;
 } spice_document_options;
 
-/* Parses the document and its includes, with SPICE_TITLE_AUTO. A file that
- * cannot be read is a fault of the document. Null only when out of memory. */
+/* Parses the document and its includes as spice_load does, with
+ * SPICE_TITLE_AUTO, and the `.lib` sections it defines (at most 200). The
+ * levels of the tables are those of the Netlist of each (spice/netlist.h).
+ * A file that cannot be read is a fault of the document. Null only when out
+ * of memory. */
 spice_document* spice_document_load(const spice_document_options* options);
 const spice_document_view* spice_document_view_of(const spice_document* document);
 void spice_free_document(spice_document* document);

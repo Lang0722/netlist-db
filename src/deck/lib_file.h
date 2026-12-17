@@ -25,6 +25,11 @@ class LibFile {
     // there is no such section.
     bool section(std::string_view section, std::string& body, std::uint32_t& lines_before) const;
 
+    // The names of the sections that the file defines, as written, in order,
+    // each once (in any letter case): the `.lib <name>` lines outside a
+    // section. A `.lib <file> <name>` line is a call.
+    std::vector<std::string> defined_sections() const;
+
     const DecodedText& text() const { return text_; }
 
   private:

@@ -1,14 +1,14 @@
 //! A deck as the server holds it: a document and the files it includes,
-//! their texts, the index of their names, and the places in them (the
-//! engine's places of the files as written, with the columns of the editor).
+//! their texts, and the places in them (the engine's places of the files
+//! as written, with the columns of the editor).
 use crate::{
-    index::Index,
     lines::{Position, byte_column, utf16_column},
     uri::{self, canonical, normal},
 };
 use netlist_query::{
     SupplyText,
-    editor::{Document, Span, TextPlace, canonical_command},
+    editor::{Document, NONE, Span, TextPlace, ValueSite},
+    language,
 };
 use std::{
     collections::HashMap,
@@ -34,9 +34,6 @@ pub fn supply(buffers: &Buffers) -> SupplyText {
         buffers.get(&canonical(path)).map(|text| Ok(text.clone()))
     }))
 }
-
-/// The most `.lib` sections of a document that are parsed with it
-const MAX_SECTIONS: usize = 200;
 
 /// One text of a deck: a whole file, or a `.lib` section of one.
 #[derive(Debug)]
@@ -69,14 +66,13 @@ impl Deref for Text {
 }
 
 /// A document (the root) with the files it includes, as the answers need
-/// them: the texts and the index of their names. The engine parses it
-/// ([`Document`]) and keeps the texts and its tables, not the parse tree.
+/// them. The engine parses it ([`Document`]), keeps the texts and its
+/// tables, and answers what its names name.
 #[derive(Debug)]
 pub struct Deck {
     pub root: PathBuf,
     /// In the order of the deck, as the engine numbers them
     pub files: Vec<DeckFile>,
-    pub index: Index,
     /// The parse of the engine
     document: Arc<Document>,
     /// How long the parse took
@@ -96,8 +92,8 @@ pub struct Place {
 impl Deck {
     /// Parses the document `root` (a canonical path) and the files it
     /// includes; the texts of `buffers` stand for their files. The `.lib`
-    /// sections that the document defines are parsed too (from the file on
-    /// the disk), so that a library file shows what its sections hold.
+    /// sections that the document defines are parsed too, so that a
+    /// library file shows what its sections hold.
     /// `uris` names the open documents: the deck is read under the name
     /// that the editor has for `root`, so the files it includes are named
     /// under the same folder.
@@ -107,14 +103,7 @@ impl Deck {
             .and_then(|uri| uri::to_path(uri))
             .unwrap_or_else(|| root.to_path_buf());
         let started = Instant::now();
-        let root_text = match buffers.get(root) {
-            Some(text) => text.to_string(),
-            None => std::fs::read(root)
-                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-                .unwrap_or_default(),
-        };
-        let sections = defined_sections(&root_text);
-        let document = Arc::new(Document::load(&named, &sections, Some(&supply(buffers))));
+        let document = Arc::new(Document::load(&named, Some(&supply(buffers))));
         let files: Vec<DeckFile> = (0..document.files())
             .map(|file| {
                 let read = document.file(file);
@@ -137,16 +126,50 @@ impl Deck {
         Deck {
             root: root.to_path_buf(),
             files,
-            index: Index::new(document.clone()),
             document,
             parse_time: started.elapsed(),
             revision,
         }
     }
 
-    /// The parse of the engine: its outline and its diagnostics
-    pub fn document(&self) -> &Document {
+    /// The parse of the engine: its outline, its diagnostics, and the
+    /// answers about its names
+    pub fn document(&self) -> &Arc<Document> {
         &self.document
+    }
+
+    /// `place` as the engine names it
+    pub fn language_place(&self, place: Place) -> language::Place<'_> {
+        language::Place {
+            document: &self.document,
+            file: place.file,
+            offset: place.offset,
+        }
+    }
+
+    /// The level of byte `offset` of file `file`: the innermost subckt
+    /// body that holds it, else the level that the file was read into;
+    /// `None` in the text of a subckt that no level holds.
+    pub fn level_at(&self, file: usize, offset: usize) -> Option<usize> {
+        let f = self.document.file(file);
+        let inner = f
+            .extents()
+            .iter()
+            .filter(|e| (e.start..e.end).contains(&offset))
+            .min_by_key(|e| e.end - e.start);
+        match inner {
+            Some(extent) => (extent.level != NONE).then_some(extent.level as usize),
+            None => f.level(),
+        }
+    }
+
+    /// The values written as expressions of file `file` that end in the
+    /// bytes `from..to`
+    pub fn values_in(&self, file: usize, from: usize, to: usize) -> &[ValueSite] {
+        let values = self.document.file(file).values();
+        let first = values.partition_point(|value| (value.end as usize) < from);
+        let end = values.partition_point(|value| (value.end as usize) < to);
+        &values[first..end]
     }
 
     /// The lines of the file that file `file` covers: the first, and the
@@ -167,6 +190,20 @@ impl Deck {
                 column,
             },
         )
+    }
+
+    /// The place as written of the editor position `position` of the
+    /// document `path`
+    pub fn text_place(&self, path: &Path, position: Position) -> TextPlace {
+        let line = self
+            .files_of(path)
+            .find_map(|file| self.document.line(file, position.line));
+        TextPlace {
+            line: position.line,
+            column: line.map_or(position.character as usize, |line| {
+                byte_column(line, position.character)
+            }),
+        }
     }
 
     /// The place of the editor position `position` of the document `path`:
@@ -212,29 +249,4 @@ impl Deck {
     pub fn files_of<'a>(&'a self, path: &'a Path) -> impl Iterator<Item = usize> + 'a {
         (0..self.files.len()).filter(move |f| self.files[*f].path == path)
     }
-}
-
-/// The names of the sections that `text` defines: its `.lib <name>` lines
-/// (a `.lib <file> <name>` line is a call), in order, each name once.
-pub fn defined_sections(text: &str) -> Vec<String> {
-    let mut names: Vec<String> = Vec::new();
-    for line in text.lines() {
-        let line = line.trim_start();
-        let Some(rest) = line.strip_prefix('.') else {
-            continue;
-        };
-        let mut words = rest[..rest.find('$').unwrap_or(rest.len())].split_whitespace();
-        let command = words.next().unwrap_or_default().to_ascii_lowercase();
-        if canonical_command(&command) != "lib" {
-            continue;
-        }
-        if let (Some(name), None) = (words.next(), words.next())
-            && !name.starts_with(['\'', '"'])
-            && !names.iter().any(|n| n.eq_ignore_ascii_case(name))
-            && names.len() < MAX_SECTIONS
-        {
-            names.push(name.to_owned());
-        }
-    }
-    names
 }

@@ -28,27 +28,24 @@ void add_missing_files(const Deck& deck, Document& document) {
 
 } // namespace
 
-Document load(const Options& options) {
-    ParseOptions parse;
-    parse.title_line = TitleLine::Auto;
-    parse.supply = options.supply;
-    std::vector<TopFile> tops = {{options.path, ""}};
-    for (const std::string& section : options.sections) tops.push_back({options.path, section});
-    Deck deck = parse_deck(tops, parse);
-
+Document read_document(const Deck& deck, const std::vector<const Netlist*>& netlists,
+                       const std::unordered_map<const SourceFile*, LineMap>& lines) {
     Document document;
     document.files.resize(deck.files.size());
-    read_names(deck, document);
+    for (std::size_t f = 0; f < deck.files.size(); ++f) {
+        const SourceFile& parsed = *deck.files[f];
+        File& file = document.files[f];
+        file.path = parsed.path;
+        file.section = parsed.section;
+        file.text = parsed.text;
+        file.joins = parsed.joins;
+        file.line_starts = line_starts(file.text);
+        auto map = lines.find(&parsed);
+        if (map != lines.end() && !map->second.is_identity()) file.lines = &map->second;
+    }
+    read_names(deck, netlists, document);
     read_outline(deck, document);
     read_faults(deck, document);
-    // The tables are made: the texts leave the tree, which ends here.
-    for (std::size_t f = 0; f < deck.files.size(); ++f) {
-        document.files[f].path = std::move(deck.files[f]->path);
-        document.files[f].section = std::move(deck.files[f]->section);
-        document.files[f].text = std::move(deck.files[f]->text);
-        document.files[f].joins = std::move(deck.files[f]->joins);
-        document.files[f].line_starts = line_starts(document.files[f].text);
-    }
     add_missing_files(deck, document);
     return document;
 }

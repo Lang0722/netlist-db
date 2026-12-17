@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "c_text.h"
+#include "query/c_deck.h"
 #include "query/diagnostics.h"
 #include "query/element_info.h"
 #include "query/instances_of.h"
@@ -26,10 +27,6 @@
 #include "query/trace_net.h"
 
 using namespace spice::query;
-
-struct spice_deck {
-    std::unique_ptr<Session> session;
-};
 
 namespace {
 
