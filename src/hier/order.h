@@ -6,6 +6,7 @@
 #pragma once
 
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -38,9 +39,27 @@ class InstanceOrder final : public CreationOrder {
     bool concerns(std::string_view name) const override;
     EarlierCalls earlier(const std::vector<InstanceStep>& path, const TextUnit& unit,
                          std::string_view name) override;
-    // How many times `earlier` was asked: a value computed with it depends on
-    // where its instance is created.
+    // How many times `earlier` was asked
     std::uint64_t asked() const { return asked_; }
+    // An answer of `earlier` that can change the function a call takes from
+    // the nearest one: FirstFoundNone or LaterFoundNone, with the full name
+    // of the earlier instance that found none (`x0.xl`), or Unknown. Or,
+    // with `after`, an answer None or AllFound for an instance that finds a
+    // `.param` function of a built-in name that the top level does not
+    // define, where an instance created after it, named in `first`, finds
+    // none: HSPICE rejects the deck (golden `func_shadow_more`).
+    struct Decision {
+        EarlierCalls earlier = EarlierCalls::None;
+        std::string name; // the function
+        std::string first;
+        bool after = false;
+    };
+    // How many such answers were given, and the last kMaxDecisionsKept of
+    // them: a value computed with them depends on where its instance is
+    // created.
+    static constexpr std::size_t kMaxDecisionsKept = 8;
+    std::uint64_t decided() const { return decided_; }
+    const std::deque<Decision>& last_decisions() const { return decisions_; }
 
   private:
     static constexpr std::uint32_t kNone = UINT32_MAX;
@@ -77,6 +96,8 @@ class InstanceOrder final : public CreationOrder {
     // Defined below the top level, and a built-in or (under LOCAL) defined at
     // the top level too, in lower case
     std::unordered_set<std::string> concerned_;
+    // The functions that the top level defines, in lower case
+    std::unordered_set<std::string> at_top_;
     // The definitions of each of these that define it
     std::unordered_map<std::string, std::unordered_set<const SubcktDef*>> definers_;
     // By function name; "" for no hidden definition
@@ -88,6 +109,11 @@ class InstanceOrder final : public CreationOrder {
     // The place of each element line in its level, all `.if` branches included
     std::unordered_map<const Level*, std::unordered_map<const ElementLine*, std::uint32_t>> ranks_;
     std::uint64_t asked_ = 0;
+    std::uint64_t decided_ = 0;
+    std::deque<Decision> decisions_;
+
+    EarlierCalls decide(EarlierCalls earlier, std::string_view name,
+                        const std::vector<const ElementLine*>& first, bool after = false);
 };
 
 } // namespace spice

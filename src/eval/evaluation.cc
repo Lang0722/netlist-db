@@ -14,6 +14,18 @@ namespace spice {
 
 namespace {
 
+// An arithmetic operator as written: `*`
+const char* op_text(Op op) {
+    switch (op) {
+    case Op::Add: return "+";
+    case Op::Sub: return "-";
+    case Op::Mul: return "*";
+    case Op::Div: return "/";
+    case Op::Pow: return "**";
+    default: return "?";
+    }
+}
+
 constexpr double kPi = 3.14159265358979323846;
 
 // The first call of a statistical function in `expr` that no `.param`
@@ -368,8 +380,20 @@ bool Evaluation::eval_parsed(const ScopeData& level, const Parsed& parsed, const
                              double& out) {
     Frame frame;
     frame.text = text;
-    if (!eval_tree(level, parsed.tree, frame, out)) return false;
-    if (!std::isfinite(out)) return fail(EvalError::Kind::NotFinite, parsed.text);
+    std::string outer;
+    outer.swap(overflow_);
+    const bool ok = eval_tree(level, parsed.tree, frame, out);
+    std::string overflow;
+    overflow.swap(overflow_);
+    overflow_.swap(outer);
+    if (!ok) return false;
+    if (!std::isfinite(out)) {
+        EvalError error;
+        error.kind = EvalError::Kind::NotFinite;
+        error.name = parsed.text;
+        error.detail = std::move(overflow);
+        return fail(std::move(error));
+    }
     return true;
 }
 
@@ -445,7 +469,12 @@ bool Evaluation::eval_chain(const ScopeData& level, const Expr& chain, const Fra
         } else {
             double y = 0;
             if (!eval_tree(level, chain.parts[k + 1], frame, y)) return false;
-            x = binary(op, x, y, mode_);
+            const double result = binary(op, x, y, mode_);
+            if (overflow_.empty() && !std::isfinite(result) && std::isfinite(x) &&
+                std::isfinite(y)) {
+                overflow_ = short_text(x) + " " + op_text(op) + " " + short_text(y);
+            }
+            x = result;
         }
     }
     out = x;

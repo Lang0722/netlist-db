@@ -35,18 +35,26 @@ bool is_rcl_value_key(const ElementLine& line, const ElementValue& value) {
            equals_ignore_case(value.name, letter);
 }
 
+// Of the values of one name, the last one (HSPICE uses it), at the place of
+// the first: `r1 1 0 2k 0.004 1e-5 tc1=3e-3` gives r, tc1 = 3e-3, tc2.
 void keep_last(const ElementLine& line, std::vector<ElementValue>& values) {
     std::vector<ElementValue> kept;
     for (std::size_t k = 0; k < values.size(); ++k) {
         const ElementValue& value = values[k];
         if (is_rcl_value_key(line, value)) continue;
-        auto same = [&](const ElementValue& later) {
-            return !is_repeated(later) && equals_ignore_case(later.name, value.name);
+        if (is_repeated(value)) {
+            kept.push_back(value);
+            continue;
+        }
+        auto same = [&](const ElementValue& other) {
+            return !is_repeated(other) && !is_rcl_value_key(line, other) &&
+                   equals_ignore_case(other.name, value.name);
         };
-        const bool again =
-            !is_repeated(value) &&
-            std::any_of(values.begin() + static_cast<std::ptrdiff_t>(k) + 1, values.end(), same);
-        if (!again) kept.push_back(value);
+        const auto first = values.begin() + static_cast<std::ptrdiff_t>(k);
+        if (std::any_of(values.begin(), first, same)) continue; // kept at its first place
+        // the last value of the name, at the place of the first
+        const auto last = std::find_if(values.rbegin(), values.rend(), same);
+        kept.push_back(*last);
     }
     values = std::move(kept);
 }
@@ -112,8 +120,8 @@ string unread_value(const PathElement& element) {
     const ElementValues& values = element.values;
     if (!values.unread_value.is_set()) return string();
     const ElementLine& line = *element.line;
-    const string first = ticked(line.text(values.unread_value)) + " is followed by the model name " +
-                         ticked(values.model) + ": HSPICE ";
+    const string first = ticked(line.text(values.unread_value)) +
+                         " is followed by the model name " + ticked(values.model) + ": HSPICE ";
     if (line.kind() == RecordKind::Resistor) {
         return first + "reads " + ticked(line.text(values.unread_value)) +
                " as a third node and rejects the deck (golden `res_value_model`, "

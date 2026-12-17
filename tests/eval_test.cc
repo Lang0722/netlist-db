@@ -196,6 +196,23 @@ TEST(Eval, LoopsOfAValuePassed) {
     EXPECT_TRUE(gives(child.get("v"), 8));
 }
 
+// A `$` comment line and a blank line inside open parentheses are passed
+// over (golden/NOTES.md, after `paren_blank_call`).
+TEST(Eval, CommentLineInParentheses) {
+    ParamScope s(ParHier::Global);
+    EXPECT_TRUE(gives(s.eval_text("max(1k,\n$ c\n\n+ 3k)"), 3000));
+    EXPECT_TRUE(gives(s.eval_text("max(1k, $ c\n+ 3k)"), 3000));
+    EXPECT_TRUE(fails(s.eval_text("max(1k, $ c"), Kind::Syntax, "max(1k, $ c"));
+}
+
+// A result that is not finite names the first operation of finite numbers
+// that gives it.
+TEST(Eval, NotFiniteNamesTheOperation) {
+    ParamScope s(ParHier::Global);
+    s.define("big", ValueRef::of_number(1e308), {});
+    EXPECT_TRUE(fails(s.eval_text("big*big/2"), Kind::NotFinite, "big*big/2", "1e308 * 1e308"));
+}
+
 // A value passed does not depend on where the evaluation started: read
 // from a body name of the level, it is the value it has when read first.
 TEST(Eval, ValuePassedReadFromTheBody) {

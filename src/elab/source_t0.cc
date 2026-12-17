@@ -20,7 +20,9 @@ class Arguments {
         : line_(line), args_(line.source().func_args), eval_(eval) {}
 
     std::size_t size() const { return args_.size(); }
-    string_view text(std::size_t k) const { return trim_end(trim_start(line_.text(args_[k].text))); }
+    string_view text(std::size_t k) const {
+        return trim_end(trim_start(line_.text(args_[k].text)));
+    }
 
     // False with `out` set to why when the argument `k` has no value
     bool value(std::size_t k, double& number, SourceT0& out) const {

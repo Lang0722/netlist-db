@@ -346,6 +346,6 @@ fn deep_and_wide_hierarchies_are_linear() {
     }
     assert!(t.elapsed().as_secs() < 5, "{:?}", t.elapsed());
     let shallow = format!("x0{}.r1", ".xn".repeat(200));
-    assert_eq!(info(&net, &shallow).def, "c201");
+    assert_eq!(info(&net, &shallow).def, "c200");
     assert!(dt.as_secs() < 20, "{dt:?}");
 }

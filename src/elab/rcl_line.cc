@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "element/families.h"
+#include "parse/value_faults.h"
 #include "spice/levels.h"
 #include "text/chars.h"
 
@@ -71,6 +72,13 @@ RclReading read_rcl_line(const ElementLine& line,
     std::vector<TextValue> words;
     Value keyword;
     read_rcl_words(file.text, written, letter_of(line.kind()), words, keyword);
+    // The words read again keep the faults of their text, as the parser's
+    // values do (a blank line inside a quoted TC1: golden `quoted_blank_line`)
+    for (TextValue& word : words) {
+        if (word.value.is_expr()) {
+            word.value.set_fault(value_fault(line.text(word.value.text()), word.value.quoted()));
+        }
+    }
     auto text = [&](std::size_t k) { return line.text(words[k].text); };
     std::size_t next = 0;
 
@@ -100,6 +108,7 @@ RclReading read_rcl_line(const ElementLine& line,
     for (; next < words.size() && reading.tcs < 2; ++next) {
         reading.tc[reading.tcs++] = words[next].value;
     }
+    if (next < words.size()) reading.unplaced = words[next].text;
     return reading;
 }
 

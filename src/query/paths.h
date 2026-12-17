@@ -31,7 +31,7 @@ std::vector<std::string> reading_caveats(const FoundPath& found, std::string_vie
 
 // What HSPICE rejects in the lines of the path, its element included: `m`
 // <= 0, a name of more than one line, a subckt defined more than once.
-std::vector<std::string> line_caveats(const FoundPath& found);
+std::vector<std::string> line_caveats(const FoundPath& found, Readers& readers);
 
 // What the later runs change on the path: its definitions and the lines of
 // the top level.

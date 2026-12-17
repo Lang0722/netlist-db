@@ -130,14 +130,10 @@ them").
     `src/eval/scope_data.cc`), and `spice_models` warns of it. Nothing
     under `src/query/` does: `resolve_element`, `resolve_param` and
     `resolve_model` give the value with no caveat.
-14. **The sweep caveat of a temperature can come twice.** A file with a
-    `.data` block that is included twice records the block twice
-    (`Lowering::data_blocks`, `src/query/lower/sweeps.cc`). Most answers
-    give each caveat once (`src/query/params/graph.cc`). The temperature
-    caveat of `resolve_element` does not
-    (`src/query/params/resolve_element.cc`): with `.tran ... sweep
-    data=d2` over `temp` and a resistor with `tc1=`, "`temp` is swept by
-    `.tran`" is there twice.
+14. **(Fixed.)** The sweep caveat of a temperature came twice in
+    `resolve_element` when a `.data` block was included twice; the
+    answer on the engine gives it once (`swept_caveats`,
+    `src/query/other_runs.cc`).
 15. **A MOSFET rejected for more than 7 nodes is not in `skipped`**
     (`too_many_mos_nodes`, `src/query/lower/elements.cc`): the error
     `node_count` is given, but `net_info` of a net of that line has
@@ -172,14 +168,14 @@ them").
     shows the text `25`. `.temp '25',75` shows `'25'`: for a list the
     text is the first of the parser's `.temp` values (`Command::values`)
     with its quotes. The value is 25 in both.
-21. **The query engine cuts a value at a `$` inside a name**
-    (`one_line`, `src/query/text.cc`): for `.param x=a$b*2`,
-    `resolve_param x` reads `a` (3 when `a=3`), and `spice_eval` reads
-    `a$b*2` (10 when `a$b=5`).
-22. **On an `M` line, `w=2<3` shows `2` as its text in the chain**, not
-    `2<3`: a word that starts with a number is read as that number
-    (`plain_word`, `src/element/shared.cc`), and the query engine shows
-    the number. `spice_models` also has W=2.
+21. **The text of a value is cut at a `$` inside a name**
+    (`one_line`, `src/query/subckts.cc`): for `.param x=a$b*2`,
+    `resolve_param x` shows the text `a`; its value is the engine's, as
+    `spice_eval` reads it (`a$b*2`, 10 when `a$b=5`).
+22. **On an `M` line, `w=2<3` is 2**: a word that starts with a number
+    is read as that number (`plain_word`, `src/element/shared.cc`);
+    `resolve_element` shows the text `2<3` with the value 2, and
+    `spice_models` has W=2.
 23. **The Warnings of a `.connect` form** (`connect_same_node`,
     `connect_hier_name`, `connect_unused`) **are given for every
     definition**, also for one that the top level does not reach

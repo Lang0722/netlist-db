@@ -184,6 +184,20 @@ std::vector<string> function_alter_caveats(const Session& session, string_view n
     return caveats;
 }
 
+string model_alter_note(const Session& session, string_view name) {
+    string note;
+    const std::vector<Level>& alters = session.netlist().alters;
+    for (std::size_t k = 0; k < alters.size(); ++k) {
+        for (const Item<Model>& model : alters[k].models) {
+            if (!equals_ignore_case(model.text(model->name), name)) continue;
+            note += ". `.alter #" + std::to_string(k + 1) + "` at " +
+                    loc_text(session, model.file, model->name.line) +
+                    " defines the model again (this is the first run)";
+        }
+    }
+    return note;
+}
+
 std::vector<string> option_alter_caveats(const Session& session, string_view name) {
     std::vector<string> caveats;
     const std::vector<Level>& alters = session.netlist().alters;

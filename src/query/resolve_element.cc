@@ -149,7 +149,8 @@ void Items::rcl(Readers& readers) {
                             card_place(session, *card.card) +
                             "): some parameters of the card (a scale, a TC) can change the "
                             "effective value, and this value does not use them (resolve_model "
-                            "gives the card's parameters)";
+                            "gives the card's parameters)" +
+                            model_alter_note(session, model);
             item.caveats.insert(item.caveats.begin(), std::move(caveat));
         }
         if (is_value) {
@@ -181,8 +182,8 @@ bool is_name_word(string_view word) {
     if (word.empty() || is_ascii_digit(word.front())) return false;
     for (char c : word) {
         const char lower = ascii_lower(c);
-        const bool name_char = (lower >= 'a' && lower <= 'z') || is_ascii_digit(c) || c == '_' || c == '.' ||
-                               c == ':' || static_cast<unsigned char>(c) >= 0x80;
+        const bool name_char = (lower >= 'a' && lower <= 'z') || is_ascii_digit(c) || c == '_' ||
+                               c == '.' || c == ':' || static_cast<unsigned char>(c) >= 0x80;
         if (!name_char) return false;
     }
     return true;
@@ -208,24 +209,50 @@ string Items::word_reading(Readers& readers) const {
     const string word = written(file, text);
     const bool quoted =
         text.start > 0 && (file.text[text.start - 1] == '\'' || file.text[text.start - 1] == '"');
-    const string keyed = key == nullptr ? string() : "`" + letter + "=" + written(file, key->text()) + "`";
+    const string keyed =
+        key == nullptr ? string() : "`" + letter + "=" + written(file, key->text()) + "`";
+    // After the value and the key: the TCs by place, a word with no place,
+    // and the letters probed
+    string after;
+    if (reading.tcs > 0) {
+        after += quoted ? ". The numbers after it are TC1 and TC2, as after a name (golden "
+                          "`rcl_tc_kw_after`; not probed after a quoted expression)"
+                        : ". The numbers after the name are TC1 and TC2 (golden "
+                          "`rcl_tc_kw_after`)";
+    }
+    if (reading.unplaced.is_set()) {
+        after += ". The third number after the value (" +
+                 ticked(written(file, reading.unplaced)) + ") has no place and is not used";
+    }
+    if (line_.kind() != RecordKind::Resistor && !quoted) {
+        after += ". A name before the `" + letter + "=` was probed for R only";
+    }
     if (quoted) {
         if (key == nullptr) return string();
+        string model;
+        if (!reading.model.empty() && reading.model.data() < file.text.data() + text.start) {
+            model = ". " + ticked(reading.model) +
+                    " before it is the model, as in `R1 1 0 rmod 2k` (golden `res_model`); a "
+                    "quoted value after a model name, then the `" + letter + "=`, was not probed";
+        } else if (!reading.model.empty()) {
+            model = ". " + ticked(reading.model) +
+                    " after it is the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`); "
+                    "with a quoted value this was not probed";
+        }
         return "the quoted expression `'" + word +
                "'` in the place of the value is the value: HSPICE uses it and not the " + keyed +
                " after it, on R, C and L lines (golden `rcl_quoted_sticky_local`, "
                "`rcl_quoted_more`); a number there gives the " +
-               keyed + " value (golden `elem_dup_kw`)";
+               keyed + " value (golden `elem_dup_kw`)" + after + model;
     }
     if (!is_name_word(word)) return string();
-    const string first = ticked(word) + " names no visible `.model` card, so it is read as the value";
+    const string first =
+        ticked(word) + " names no visible `.model` card, so it is read as the value";
     if (key != nullptr) {
         return first + ": HSPICE uses it and not the " + keyed +
                " after it (golden `rcl_kw_after_more`: `r6 6 0 rval r=5k` gives 2k; a number "
                "before `" + letter + "=` gives the `" + letter + "=` value, golden `elem_dup_kw`)" +
-               (reading.tcs > 0 ? ". The numbers after the name are TC1 and TC2 (golden "
-                                  "`rcl_tc_kw_after`)"
-                                : "");
+               after;
     }
     const bool model_after = !reading.model.empty() &&
                              reading.model.data() > file.text.data() + text.start;
@@ -235,9 +262,15 @@ string Items::word_reading(Readers& readers) const {
                "parameter name as the value, golden `ind_name_model`)";
     }
     if (reading.tcs == 0) return string();
+    string unplaced;
+    if (reading.unplaced.is_set()) {
+        unplaced = ". The third number after the value (" +
+                   ticked(written(file, reading.unplaced)) + ") has no place and is not used";
+    }
     return first + " and " + ticked(written(file, reading.tc[0].text())) +
            " as TC1, as in `R1 1 0 1k 0.004` (golden `res_tc_positional`, `cl_tc_positional`; "
-           "with a parameter name as the value, golden `rcl_param_tc`, `rcl_name_first_cl`)";
+           "with a parameter name as the value, golden `rcl_param_tc`, `rcl_name_first_cl`)" +
+           unplaced;
 }
 
 void Items::source() {
@@ -524,7 +557,7 @@ bool parasitic_params(Readers& readers, const FoundPath& found, string_view aske
     answer = ElementParams{};
     answer.path = ascii_lower(trim_end(trim_start(asked)));
     answer.kind = resistor ? "resistor" : "capacitor";
-    answer.caveats = line_caveats(found);
+    answer.caveats = line_caveats(found, readers);
     Resolved value;
     value.name = resistor ? "r" : "c";
     value.has_value = line.has_value;
@@ -573,7 +606,7 @@ bool resolve_element(const Session& session, string_view path, ElementParams& an
         answer.model = string(element.values.model);
         answer.caveats = reading_caveats(found, path);
         add(answer.caveats, element_problems(found, false));
-        add(answer.caveats, line_caveats(found));
+        add(answer.caveats, line_caveats(found, readers));
         add(answer.caveats, parhier_alter_caveats(session));
         add(answer.caveats, path_alter_caveats(session, found));
         add(answer.caveats, values.multiplier_caveats(element.level));

@@ -120,8 +120,7 @@ class PathSearch {
     }
     PathLevel level_of(size_t k) const;
     std::vector<size_t> chain(size_t k) const;
-    InstancePath path_of(size_t k) const;
-    std::vector<const SubcktDef*> expanding_of(size_t k) const;
+    void context_of(size_t k, InstancePath& path, std::vector<const SubcktDef*>& expanding) const;
     std::vector<Candidate> candidates(size_t k);
     std::vector<const ElementLine*> lines_of(size_t k) const;
     void make(size_t k, const ElementLine& line, size_t pos, const SubcktDef* def);
@@ -185,24 +184,25 @@ std::vector<size_t> PathSearch::chain(size_t k) const {
     return chain;
 }
 
-InstancePath PathSearch::path_of(size_t k) const {
+// The levels from the top to `k`, and the definitions that they expand;
+// `path` and `expanding` keep their memory from one call to the next.
+void PathSearch::context_of(size_t k, InstancePath& path,
+                            std::vector<const SubcktDef*>& expanding) const {
     const TopLevel& top = finder_.top_;
-    InstancePath path{PathLevel{&top.scope, &finder_.netlist_.top, &top.active.branches}};
+    path.assign(1, PathLevel{&top.scope, &finder_.netlist_.top, &top.active.branches});
     for (size_t p = 0; p < root_scopes_.size(); ++p) {
         const LevelScope& level = *root_scopes_[p];
         path.push_back(PathLevel{&level.scope, &root_defs_[p]->body, &level.active.branches});
     }
-    for (size_t at : chain(k)) {
+    expanding.assign(root_defs_.begin(), root_defs_.end());
+    size_t from = path.size();
+    size_t defs_from = expanding.size();
+    for (size_t at = k; at != kNone; at = insts_[at].parent) {
         if (insts_[at].scope != nullptr) path.push_back(level_of(at));
+        if (at != 0) expanding.push_back(insts_[at].def); // the root is in root_defs_
     }
-    return path;
-}
-
-std::vector<const SubcktDef*> PathSearch::expanding_of(size_t k) const {
-    std::vector<const SubcktDef*> defs(root_defs_.begin(), root_defs_.end());
-    std::vector<size_t> on_path = chain(k);
-    for (size_t p = 1; p < on_path.size(); ++p) defs.push_back(insts_[on_path[p]].def);
-    return defs;
+    std::reverse(path.begin() + static_cast<std::ptrdiff_t>(from), path.end());
+    std::reverse(expanding.begin() + static_cast<std::ptrdiff_t>(defs_from), expanding.end());
 }
 
 // The lines of the instance `k`: those of its level and its active branches.
@@ -260,7 +260,10 @@ std::vector<Candidate> PathSearch::candidates(size_t k) {
 // At each instance, an element whose name continues the path either ends it
 // (found) or is an X line that makes the next instance.
 bool PathSearch::expand(PathError& error) {
+    InstancePath path;
+    std::vector<const SubcktDef*> expanding;
     for (size_t k = 0; k < insts_.size(); ++k) {
+        bool context_made = false; // `path` and `expanding` are those of `k`
         for (const Candidate& c : candidates(k)) {
             size_t end = insts_[k].pos + c.length;
             bool is_x = c.line->kind() == RecordKind::SubcktCall;
@@ -269,10 +272,13 @@ bool PathSearch::expand(PathError& error) {
                 continue;
             }
             if (!is_x) continue;
-            const SubcktDef* def =
-                find_subckt(path_of(k), c.line->text(c.line->subckt_call().subckt));
+            if (!context_made) {
+                context_of(k, path, expanding);
+                context_made = true;
+            }
+            const SubcktDef* def = find_subckt(path, c.line->text(c.line->subckt_call().subckt));
             SelectError not_followed;
-            if (!can_follow(c.line->subckt_call(), def, expanding_of(k), not_followed)) continue;
+            if (!can_follow(c.line->subckt_call(), def, expanding, not_followed)) continue;
             if (insts_.size() >= kMaxPathInstances) {
                 error = PathError{};
                 error.kind = PathError::Kind::TooManyReadings;
@@ -408,6 +414,9 @@ bool PathSearch::no_element(PathError& error) {
     // Its candidates do not end the path: X lines that make no instance, or
     // devices.
     const ElementLine* device = nullptr;
+    InstancePath path;
+    std::vector<const SubcktDef*> expanding;
+    context_of(k, path, expanding);
     for (const Candidate& c : candidates(k)) {
         if (c.line->kind() != RecordKind::SubcktCall) {
             if (device == nullptr) device = c.line;
@@ -415,8 +424,8 @@ bool PathSearch::no_element(PathError& error) {
         }
         const SubcktCall& x = c.line->subckt_call();
         string_view subckt = c.line->text(x.subckt);
-        const SubcktDef* def = find_subckt(path_of(k), subckt);
-        if (!can_follow(x, def, expanding_of(k), error.error)) {
+        const SubcktDef* def = find_subckt(path, subckt);
+        if (!can_follow(x, def, expanding, error.error)) {
             error.kind = PathError::Kind::NotFollowed;
             error.error.name.assign(def != nullptr ? def->name() : subckt);
             error.line = c.line;
