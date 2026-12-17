@@ -642,11 +642,7 @@ impl Server {
     /// in the editor, by URI: what the parser could not read in a file
     /// that the document includes is a fault of the deck too. An open
     /// file has the diagnostics of its own document.
-    fn included_diagnostics(
-        &self,
-        deck: &Deck,
-        faults: &[Fault],
-    ) -> HashMap<String, Vec<Value>> {
+    fn included_diagnostics(&self, deck: &Deck, faults: &[Fault]) -> HashMap<String, Vec<Value>> {
         let mut by_uri: HashMap<String, Vec<Value>> = HashMap::new();
         for fault in faults {
             let file = &deck.files[fault.file];
@@ -721,9 +717,10 @@ impl Server {
         let Some(path) = document_path(params) else {
             return Ok(None);
         };
-        let (Some(deck), Some(position)) =
-            (self.deck(&path, patience)?, position_of(&params["position"]))
-        else {
+        let (Some(deck), Some(position)) = (
+            self.deck(&path, patience)?,
+            position_of(&params["position"]),
+        ) else {
             return Ok(None);
         };
         self.readers_parsed(&path, patience)?;
@@ -775,7 +772,10 @@ impl Server {
             })
             .collect();
         found.sort_by_key(|(other, _)| (other.root != deck.root, &other.root));
-        if found.first().is_none_or(|(first, _)| first.root != deck.root) {
+        if found
+            .first()
+            .is_none_or(|(first, _)| first.root != deck.root)
+        {
             found.clear();
         }
         found
@@ -850,10 +850,14 @@ impl Server {
         if answer.places.is_empty() {
             return Ok("null".to_owned());
         }
-        let all = answer
-            .places
-            .iter()
-            .map(|text| (cursor.documents[text.deck].0, text.file, text.start, text.end));
+        let all = answer.places.iter().map(|text| {
+            (
+                cursor.documents[text.deck].0,
+                text.file,
+                text.start,
+                text.end,
+            )
+        });
         Ok(proto::locations(all))
     }
 
@@ -933,8 +937,7 @@ impl Server {
         ) else {
             return Ok(Value::Null);
         };
-        let Some((deck, document, at)) = self.entry_place(&root, &file, position, patience)?
-        else {
+        let Some((deck, document, at)) = self.entry_place(&root, &file, position, patience)? else {
             return Ok(Value::Null);
         };
         let stands = entry["data"]["cell"].as_str().unwrap_or("none");
@@ -998,8 +1001,7 @@ impl Server {
         if entry["data"]["net"] == false {
             return Ok(json!([]));
         }
-        let Some((deck, document, at)) = self.entry_place(&root, &file, position, patience)?
-        else {
+        let Some((deck, document, at)) = self.entry_place(&root, &file, position, patience)? else {
             return Ok(Value::Null);
         };
         let answer = Self::ask(&[(deck, document)], patience, |places, wait| {
