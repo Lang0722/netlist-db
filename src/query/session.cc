@@ -10,7 +10,6 @@
 #include "elab/instance_nets.h"
 #include "hier/roots.h"
 #include "query/diagnostics.h"
-#include "query/duplicates.h"
 #include "query/old/load.h"
 #include "query/written.h"
 #include "spice/models.h"
@@ -70,6 +69,14 @@ bool parse(const LoadOptions& options, dspf::IncludedReads& reads, Deck& deck,
     return true;
 }
 
+bool skips_protected(const Scope& scope) {
+    if (!scope.protected_regions.empty()) return true;
+    for (const Subckt& def : scope.subckts) {
+        if (skips_protected(def.body)) return true;
+    }
+    return false;
+}
+
 bool find_root(const Netlist& netlist, const LoadOptions& options, const SubcktDef*& root,
                LoadError& error) {
     FoundDefinition found = find_definition(netlist, options.top);
@@ -120,6 +127,10 @@ std::unique_ptr<Session> Session::load(const LoadOptions& options, LoadError& er
     }
     session->dspf_ = std::make_unique<dspf::DspfFiles>(netlist, *session->top_, session->root_,
                                                        std::move(supplied));
+    session->readers_ = std::make_unique<Readers>(netlist, *session->top_, *session->dspf_);
+    for (const auto& file : session->deck_.files) {
+        session->has_protected_ = session->has_protected_ || skips_protected(file->root);
+    }
     return session;
 }
 
@@ -139,15 +150,6 @@ const NameSet& Session::dotted_nodes(const Level& level) const {
         }
     };
     for_each_written(level, &Level::elements, &BlockPlace::elements, read);
-    return names;
-}
-
-const NameSet& Session::repeated_names(const Level& level) const {
-    std::lock_guard<std::mutex> hold(names_lock_);
-    const auto known = repeated_names_.find(&level);
-    if (known != repeated_names_.end()) return known->second;
-    NameSet& names = repeated_names_[&level];
-    for (const DuplicateName& dup : duplicate_names(level)) names.add(dup.first->name());
     return names;
 }
 

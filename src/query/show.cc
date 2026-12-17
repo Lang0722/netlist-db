@@ -1,6 +1,8 @@
 // How the answers show what they name.
 #include "query/show.h"
 
+#include <utility>
+
 #include "hier/roots.h"
 #include "text/chars.h"
 
@@ -70,6 +72,36 @@ std::string line_at(std::string_view text, std::size_t at) {
     }
     if (cut == line.size()) return std::string(line);
     return std::string(line.substr(0, cut)) + "...";
+}
+
+std::string capped_list(const std::vector<std::string>& items, std::size_t max) {
+    std::string text;
+    for (std::size_t k = 0; k < items.size() && k < max; ++k) {
+        if (k > 0) text += ", ";
+        text += items[k];
+    }
+    if (items.size() > max) text += ", and " + std::to_string(items.size() - max) + " more";
+    return text;
+}
+
+void Capped::add(std::string text) {
+    if (first_.empty()) {
+        first_ = std::move(text);
+    } else {
+        ++more_;
+    }
+}
+
+void Capped::add_to(std::vector<std::string>& caveats) const {
+    if (first_.empty()) return;
+    std::string text = first_;
+    if (more_ == 1) {
+        text += " (1 more " + std::string(what_) + " on the path has the same problem)";
+    } else if (more_ > 1) {
+        text += " (" + std::to_string(more_) + " more " + what_ +
+                "s on the path have the same problem)";
+    }
+    caveats.push_back(std::move(text));
 }
 
 } // namespace spice::query

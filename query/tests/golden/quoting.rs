@@ -115,14 +115,15 @@ fn comment_line_in_quotes() {
     let net = golden("quoted_cmtline");
     why(&net, "r7", "r");
     assert_eq!(error_lines(&net, "quoted_comment_line"), ["deck.sp:4"]);
-    // the text keeps the comment line on a line of its own
+    // the text on one line, as the engine joins the lines of a statement
+    // (the reason above names the comment line)
     let ep = net.resolve_element("r7").unwrap();
     let chain: Vec<&str> = param(&ep, "r")
         .chain
         .iter()
         .map(|s| s.text.as_str())
         .collect();
-    assert_eq!(chain, ["a\n* a comment line\n*5"]);
+    assert_eq!(chain, ["a *5"]);
     assert_eq!(value(&net, "rc", "r"), 1000.0);
     // a `'` in the comment line: the parser rejects the line
     let net = golden("elem_unquoted_cmtline");

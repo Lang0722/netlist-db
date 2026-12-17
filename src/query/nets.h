@@ -189,23 +189,6 @@ std::vector<std::string> connect_alter_caveats(const Session& session, const Ins
 // "`.connect` joins nodes of the DSPF nets ...", when it joins blocks
 std::string joined_blocks_caveat(const dspf::LogicalNet& net);
 
-// "path:line" of a line of the parse
-std::string loc_text(const Session& session, const SourceFile* file, std::uint32_t line);
-// The items, at most `max`, then "and N more"
-std::string capped_list(const std::vector<std::string>& items, std::size_t max);
-
-// The first caveat of a kind, with the count of the others
-class Capped {
-  public:
-    explicit Capped(const char* what) : what_(what) {}
-    void add(std::string text);
-    void add_to(std::vector<std::string>& caveats) const;
-
-  private:
-    const char* what_;
-    std::string first_;
-    std::size_t more_ = 0;
-};
 
 // The role of pin `pin` of `line` in `instance`: `d`, `g`, ..., the port
 // name of the definition an X line binds to, or `n1`, `n2`, ...; `bound`:

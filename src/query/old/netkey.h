@@ -66,8 +66,6 @@ class DefNets {
     std::string_view name(std::uint32_t key) const;
     // The spelling of `node` when `key` is its own, else `name(key)`
     std::string_view name_for(std::uint32_t key, Sym node) const;
-    // The net `.connect` joins `node` to, when not its own; else empty
-    std::string_view moved_to(Sym node) const;
     bool is_global(std::uint32_t key) const { return is_global_key(db_, key); }
     // The port places on the net, in order (a port joined by `.connect`
     // makes the joined net a port)

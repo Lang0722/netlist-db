@@ -7,6 +7,7 @@
 #include "hier/instance.h"
 #include "query/duplicates.h"
 #include "query/multiplier.h"
+#include "query/other_runs.h"
 #include "query/show.h"
 #include "text/chars.h"
 #include "text/close_names.h"
@@ -117,9 +118,10 @@ bool path_failed(NetQuestion& question, const PathError& e, const string& path,
     case PathError::Kind::TooManyReadings:
         return bad_argument(error, "the path " + ticked(path) +
                                        " has too many readings: more than " +
-                                       std::to_string(kMaxPathInstances) +
-                                       " instances have full names that are prefixes of it "
-                                       "(instance names with a `.`)");
+                                       std::to_string(e.budget) +
+                                       " instances and lookup scopes have full names that are "
+                                       "prefixes of it (instance names with a `.`, nested "
+                                       "definitions used in very many combinations)");
     case PathError::Kind::ParasiticNotInstance: {
         QueryError unread;
         const dspf::ParasiticLines* lines = question.parasitic_lines(*e.dspf, unread);
@@ -194,19 +196,19 @@ void path_caveats(const Session& session, const NetChain& chain,
             }
             const SubcktDef* holder = chain.levels[k - 1].def;
             const Level& level = *chain.levels[k - 1].path.back().level;
-            if (session.repeated_names(level).has(x.name())) {
-                for (const DuplicateName& dup : duplicate_names(level)) {
-                    if (!equals_ignore_case(dup.first->name(), x.name())) continue;
-                    const char* why = dup.in_branch
-                                          ? "one of the lines is in an `.if` branch, so an "
-                                            "instance may read only one of them"
-                                          : "HSPICE rejects this deck";
-                    duplicates.add(ticked(x.name()) + " names more than one element line in " +
-                                   ticked(def_name(holder)) + ": " + why +
-                                   " (diagnostic `duplicate_element`). This answer uses the "
-                                   "first line");
-                    break;
-                }
+            const std::vector<DuplicateName>* repeated = session.with_readers(
+                [&](Readers& readers) { return &readers.duplicates_of(level); });
+            for (const DuplicateName& dup : *repeated) {
+                if (!equals_ignore_case(dup.first->name(), x.name())) continue;
+                const char* why = dup.in_branch
+                                      ? "one of the lines is in an `.if` branch, so an "
+                                        "instance may read only one of them"
+                                      : "HSPICE rejects this deck";
+                duplicates.add(ticked(x.name()) + " names more than one element line in " +
+                               ticked(def_name(holder)) + ": " + why +
+                               " (diagnostic `duplicate_element`). This answer uses the "
+                               "first line");
+                break;
             }
         }
         if (at.def != nullptr && !at.def->replaced.empty()) {
@@ -230,8 +232,8 @@ NetQuestion::NetQuestion(const Session& session)
       selector_(session.netlist().top, session.top().active.branches) {}
 
 bool NetQuestion::find_path(string_view path, FoundPath& found, PathError& error) {
-    const bool ok = session_.with_paths([&](PathFinder& finder) {
-        return finder.find(session_.root(), path, PathWant::Instance, found, error);
+    const bool ok = session_.with_readers([&](Readers& readers) {
+        return readers.paths.find(session_.root(), path, PathWant::Instance, found, error);
     });
     if (ok) {
         for (PathLevel& level : found.levels) selector_.enter(level);
@@ -777,21 +779,6 @@ bool connected_net(const InstanceView& view, const string& net, ConnectedNet& jo
     return !joined.statements.empty();
 }
 
-string loc_text(const Session& session, const SourceFile* file, std::uint32_t line) {
-    const Loc loc = session.loc(file, line);
-    return loc.file + ":" + std::to_string(loc.line);
-}
-
-string capped_list(const std::vector<string>& items, std::size_t max) {
-    string text;
-    for (std::size_t k = 0; k < items.size() && k < max; ++k) {
-        if (k > 0) text += ", ";
-        text += items[k];
-    }
-    if (items.size() > max) text += ", and " + std::to_string(items.size() - max) + " more";
-    return text;
-}
-
 string statement_places(const Session& session,
                         const std::vector<const Item<Connect>*>& statements) {
     std::vector<string> places;
@@ -843,26 +830,6 @@ string joined_blocks_caveat(const dspf::LogicalNet& net) {
 }
 
 // ------------------------------------------------------------------ text
-
-void Capped::add(string text) {
-    if (first_.empty()) {
-        first_ = std::move(text);
-    } else {
-        ++more_;
-    }
-}
-
-void Capped::add_to(std::vector<string>& caveats) const {
-    if (first_.empty()) return;
-    string text = first_;
-    if (more_ == 1) {
-        text += " (1 more " + string(what_) + " on the path has the same problem)";
-    } else if (more_ > 1) {
-        text += " (" + std::to_string(more_) + " more " + what_ +
-                "s on the path have the same problem)";
-    }
-    caveats.push_back(std::move(text));
-}
 
 string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
                 const SubcktDef* bound) {

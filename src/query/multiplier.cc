@@ -57,4 +57,18 @@ bool m_not_positive(const ElementLine& line, std::string& written) {
     return false;
 }
 
+const KeyValue* m_expression(const ElementLine& line) {
+    if (line.kind() != RecordKind::SubcktCall) return nullptr;
+    const KeyValue* last = nullptr;
+    for (const KeyValue& kv : line.subckt_call().params) {
+        if (equals_ignore_case(line.text(kv.key), "m")) last = &kv;
+    }
+    double value = 0;
+    if (last == nullptr || !last->value.is_expr() ||
+        signed_number(line.text(last->value.text()), value)) {
+        return nullptr;
+    }
+    return last;
+}
+
 } // namespace spice::query

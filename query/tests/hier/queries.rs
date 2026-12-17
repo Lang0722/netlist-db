@@ -41,15 +41,17 @@ fn element_info_pins_and_params() {
     let ports: Vec<&str> = x.pins.iter().map(|p| p.role.as_str()).collect();
     assert_eq!(ports, ["in", "out", "vdd", "vss"]);
     assert_eq!(x.binds_to.as_deref(), Some("inv"));
-    // an element letter the parser does not read
+    // an E line: its nodes and gain as the engine reads them
     let e = info(&net, "xi.e1");
     assert_eq!(e.kind, "e");
-    assert!(
-        e.caveats.iter().any(|c| c.contains("not parsed")),
-        "{:?}",
-        e.caveats
-    );
-    // unparsed letters count by their letter name
+    assert!(e.caveats.is_empty(), "{:?}", e.caveats);
+    let gain: Vec<(&str, &str)> = e
+        .params
+        .iter()
+        .map(|p| (p.name.as_str(), p.text.as_str()))
+        .collect();
+    assert_eq!(gain, [("gain", "2")]);
+    // these letters count by their letter name
     assert_eq!(expanded(&net, "e"), 1);
     assert_eq!(expanded(&net, "mosfet"), 1);
     let v = serde_json::to_value(&m).unwrap();

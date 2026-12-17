@@ -48,8 +48,11 @@ void rcl_values(const ElementLine& line, CardFinder& cards, const InstancePath& 
                          : line.kind() == RecordKind::Capacitor ? 1
                                                                 : 2;
     out.model = reading.model;
-    out.name_then_model = reading.name_then_model;
-    if (reading.value.is_set()) add(out, kValueNames[letter], *line.file, reading.value);
+    if (reading.model_after_value) {
+        out.unread_value = reading.value.text();
+    } else if (reading.value.is_set()) {
+        add(out, kValueNames[letter], *line.file, reading.value);
+    }
     for (std::size_t k = 0; k < reading.tcs; ++k) {
         add(out, kTcNames[k], *line.file, reading.tc[k]);
     }
@@ -126,8 +129,8 @@ void mutual_values(const ElementLine& line, ElementValues& out) {
 void clear(ElementValues& out) {
     out.values.clear();
     out.model = string_view();
-    out.name_then_model = false;
     out.function = Span::none();
+    out.unread_value = Span::none();
     out.function_text = Span::none();
     out.form = ControlledSourceDevice::Form::Linear;
     out.controls.clear();

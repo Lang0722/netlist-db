@@ -202,40 +202,45 @@ fn walk_is_polynomial() {
     let r1 = info(&net, &format!("{}.r1", ["xa.xb"; 60].join(".")));
     assert_eq!(r1.def, "p60");
 
-    // each level has `xa` and `xa.xa`, both calling `s`: a path of 60 `xa`
-    // has Fibonacci(60) readings. HSPICE rejects the deck (a call cycle),
-    // but the walk still answers
+    // each level has `xa` and `xa.xa`, both calling `s`: HSPICE rejects the
+    // deck (a call cycle). A path stops at the line that calls `s` inside an
+    // instance of it, with the reason (design.md decision "Hierarchy"), at
+    // once
     let (_deck, net) = load_text(
         "dotted_states",
         "* t\n.subckt s p\nxa p s\nxa.xa p s\nr1 p 0 1\n.ends\nxa 1 s\nxa.xa 1 s\n",
     );
-    let path = format!("{}.zz", ["xa"; 60].join("."));
-    let t = std::time::Instant::now();
-    let got = net.element_info(&path);
-    let dt = t.elapsed();
-    assert!(matches!(got, Err(QueryError::NotFound { .. })), "{got:?}");
-    assert!(dt.as_millis() < 50, "{dt:?}");
+    let cycle = |path: &str| {
+        let t = std::time::Instant::now();
+        match net.element_info(path) {
+            Err(QueryError::BadArgument(msg)) => {
+                assert!(msg.contains("inside an instance of it"), "{msg}")
+            }
+            other => panic!("{other:?}"),
+        }
+        assert!(t.elapsed().as_millis() < 50, "{:?}", t.elapsed());
+    };
+    cycle(&format!("{}.zz", ["xa"; 60].join(".")));
     for n in [1999, 2000] {
-        let path = format!("{}.r1", ["xa"; 2000][..n].join("."));
-        let r1 = info(&net, &path);
-        assert_eq!(r1.def, "s");
-        assert_eq!(r1.path, path);
-        // every level is shared by two instances: one caveat
-        let shared: Vec<_> = r1
-            .caveats
-            .iter()
-            .filter(|c| c.contains("instances have the full name"))
-            .collect();
-        assert_eq!(shared.len(), 1, "{:?}", r1.caveats);
+        cycle(&format!("{}.r1", ["xa"; 2000][..n].join(".")));
     }
+    // the top-level `xa.xa`: `xa` of `xa` makes no instance
+    assert_eq!(info(&net, "xa.xa.r1").def, "s");
     // a dead end at every level (`xa.xa` calls an undefined name): the
     // error is built once, at the end
     let (_deck, net) = load_text(
         "dotted_dead_ends",
         "* t\n.subckt s p\nxa p s\nxa.xa p dead\nr1 p 0 1\n.ends\nxa 1 s\n",
     );
+    // (`xa` calls `s` inside an instance of it: the path stops there too)
     let path = format!("{}.r1", ["xa"; 20_000].join("."));
     let t = std::time::Instant::now();
-    assert_eq!(info(&net, &path).def, "s");
+    match net.element_info(&path) {
+        Err(QueryError::BadArgument(msg)) => {
+            assert!(msg.contains("inside an instance of it"), "{msg}")
+        }
+        other => panic!("{other:?}"),
+    }
     assert!(t.elapsed().as_secs() < 5, "{:?}", t.elapsed());
+    assert_eq!(info(&net, "xa.r1").def, "s");
 }

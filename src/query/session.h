@@ -11,9 +11,12 @@
 #include <vector>
 
 #include "dspf/files.h"
+#include "elab/card_finder.h"
 #include "hier/facts.h"
 #include "hier/order.h"
 #include "hier/path.h"
+#include "models/selector.h"
+#include "query/duplicates.h"
 #include "query/answers.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
@@ -62,6 +65,28 @@ struct Diag {
     Loc loc;
 };
 
+// The readers of the engine that keep what they read: the answers about
+// instance paths use them, one thread at a time (Session::with_readers).
+struct Readers {
+    Readers(const Netlist& netlist, const TopLevel& top, dspf::DspfFiles& files)
+        : dspf(files), paths(netlist, top, &files), models(netlist.top, top.active.branches) {}
+
+    dspf::DspfFiles& dspf;
+    PathFinder paths;
+    Selector models;
+    CardFinder cards;
+    // The names of more than one element line of each level read
+    std::unordered_map<const Level*, std::vector<DuplicateName>> duplicates;
+
+    const std::vector<DuplicateName>& duplicates_of(const Level& level) {
+        auto known = duplicates.find(&level);
+        if (known == duplicates.end()) {
+            known = duplicates.emplace(&level, duplicate_names(level)).first;
+        }
+        return known->second;
+    }
+};
+
 // What the root of the instance paths is
 enum class RootKind {
     TopLevel, // the top level has element lines
@@ -84,6 +109,11 @@ class Session {
     // Null: the top level
     const SubcktDef* root() const { return root_; }
 
+    // The order HSPICE creates the instances in, for `.param` functions
+    const InstanceOrder& order() const { return *order_; }
+    // Whether a `.prot` region was skipped: it can define names
+    bool has_protected() const { return has_protected_; }
+
     // The facts of the hierarchy from the root
     const HierFacts& facts() const;
     // Every diagnostic, in the order of `diagnostics.h`
@@ -93,27 +123,21 @@ class Session {
     // at a time.
     template <class Use>
     auto with_dspf(Use use) const {
-        std::lock_guard<std::mutex> hold(dspf_lock_);
+        std::lock_guard<std::mutex> hold(lock_);
         return use(*dspf_);
     }
-
-    // `use(finder)` with the session's PathFinder, which reads the DSPF files
-    // and keeps the names of the levels that it reads: one thread at a time,
-    // as `with_dspf`
+    // `use(readers)`: one thread at a time, as the instances that a reader
+    // makes share what the levels of the session compute.
     template <class Use>
-    auto with_paths(Use use) const {
-        std::lock_guard<std::mutex> hold(dspf_lock_);
-        if (paths_ == nullptr) paths_ = std::make_unique<PathFinder>(netlist_, *top_, dspf_.get());
-        return use(*paths_);
+    auto with_readers(Use use) const {
+        std::lock_guard<std::mutex> hold(lock_);
+        return use(*readers_);
     }
 
     // The words of the element lines of `level` as written (written.h) that
     // can be nodes and hold a `.`, read on first use: a full node name can
     // name them
     const NameSet& dotted_nodes(const Level& level) const;
-    // The names of more than one element line of `level`
-    // (query/duplicates.h), read on first use
-    const NameSet& repeated_names(const Level& level) const;
 
     // The file and line of the file of a line of the parse: an included DSPF
     // was parsed without its parasitic lines.
@@ -137,11 +161,12 @@ class Session {
     RootKind root_kind_ = RootKind::None;
     const SubcktDef* root_ = nullptr;
     std::unique_ptr<dspf::DspfFiles> dspf_;
-    mutable std::mutex dspf_lock_;
-    mutable std::unique_ptr<PathFinder> paths_; // under `dspf_lock_`
+    std::unique_ptr<Readers> readers_;
+    // For `dspf_` and `readers_`
+    mutable std::mutex lock_;
+    bool has_protected_ = false;
     mutable std::mutex names_lock_;
     mutable std::unordered_map<const Level*, NameSet> dotted_nodes_;
-    mutable std::unordered_map<const Level*, NameSet> repeated_names_;
     // The texts that `LoadOptions::texts` gave, for the old database
     std::unordered_map<std::string, SuppliedText> supplied_;
     // The files the parser read without their parasitic lines

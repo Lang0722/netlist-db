@@ -27,8 +27,9 @@ fn cycle_unresolved() {
     assert!(unresolved(&p).contains("cycle"));
 }
 
-/// A reference chain deeper than the limit is unresolved, not a stack
-/// overflow; a long chain within the limit resolves.
+/// A reference chain of 5000 names resolves, with no stack overflow: the
+/// engine settles a long chain from its far end (src/eval/evaluation.cc
+/// `settle`).
 #[test]
 fn deep_chain_no_overflow() {
     let mut text = String::from("* t\n.param p0=1\n");
@@ -37,16 +38,13 @@ fn deep_chain_no_overflow() {
     }
     text.push_str("v1 1 0 1\nr1 1 0 p4999\nr2 1 0 p50\n.end\n");
     let (_d, net) = load_text("deep", &text);
-    let ep = net.resolve_element("r1").unwrap();
-    let why = unresolved(param(&ep, "r"));
-    assert!(why.contains("deep"), "{why}");
+    assert_eq!(value(&net, "r1", "r"), 5000.0);
     assert_eq!(value(&net, "r2", "r"), 51.0);
 }
 
-/// The limits of one call: a value that needs more than 100000
-/// evaluations has none (no hang, no unbounded memory); a failure at a
-/// limit is not reused for a shallower use of the same name; a number out
-/// of range has no value.
+/// The limits of one call: calls of functions with the same arguments are
+/// computed once (2^18 calls of `f0` in `f18(1)`, in time); deep chains of
+/// names and long sums have values; a number out of range is no number.
 #[test]
 fn limits_of_one_call() {
     let mut text = String::from("* t\n.param f0(x)='x'\n");
@@ -59,9 +57,8 @@ fn limits_of_one_call() {
     text.push_str("v1 1 0 1\nr1 1 0 'f18(1)'\nr2 1 0 'f10(1)'\n.end\n");
     let (_d, net) = load_text("budget", &text);
     let start = std::time::Instant::now();
-    let ep = net.resolve_element("r1").unwrap();
-    let why = unresolved(param(&ep, "r"));
-    assert!(why.contains("100000"), "{why}");
+    // f18(1) = f0(2^18) + … + f0(2^19 - 1)
+    assert_eq!(value(&net, "r1", "r"), 103_079_084_032.0);
     assert!(start.elapsed().as_secs() < 30, "{:?}", start.elapsed());
     // f10(1) = f0(1024) + … + f0(2047)
     assert_eq!(value(&net, "r2", "r"), f64::from((1024..2048).sum::<i32>()));
@@ -69,8 +66,7 @@ fn limits_of_one_call() {
     for k in 1..=300 {
         text.push_str(&format!(".param p{k}='p{}+1'\n", k - 1));
     }
-    // h1 = 1+1+…+1 (200 ones, height 200), h{k} = h{k-1}+1+…+1 (199
-    // ones, height 200)
+    // h1 = 1+1+…+1 (200 ones), h{k} = h{k-1}+1+…+1 (199 ones)
     let ones = |n: usize| vec!["1"; n].join("+");
     text.push_str(&format!(".param h1='{}'\n", ones(200)));
     for k in 2..=12 {
@@ -81,32 +77,33 @@ fn limits_of_one_call() {
          r2 1 0 h8\nr3 1 0 h12\nr4 1 0 1e400\nr5 1 0 big\n.end\n",
     );
     let (_d, net) = load_text("limits", &text);
-    let ep = net.resolve_element("r1").unwrap();
-    assert!(unresolved(param(&ep, "r")).contains("deep"));
-    assert_eq!(param(&ep, "tc1").value, Some(101.0), "not poisoned by r");
-    // heights 8 × 200 = 1600: a value; 12 × 200 = 2400 > 2048: none
+    assert_eq!(value(&net, "r1", "r"), 301.0);
+    assert_eq!(value(&net, "r1", "tc1"), 101.0);
     assert_eq!(value(&net, "r2", "r"), f64::from(200 + 199 * 7));
-    let ep = net.resolve_element("r3").unwrap();
-    assert!(unresolved(param(&ep, "r")).contains("deep"));
+    assert_eq!(value(&net, "r3", "r"), f64::from(200 + 199 * 11));
     for path in ["r4", "r5"] {
         let ep = net.resolve_element(path).unwrap();
         let r = param(&ep, "r");
-        assert!(unresolved(r).contains("out of range"), "{path}: {r:?}");
+        assert!(
+            unresolved(r).contains("bad number `1e400`"),
+            "{path}: {r:?}"
+        );
     }
 }
 
-/// An unparsed element letter has no resolved parameters.
+/// An E line is read as the engine reads it (element_values): its gain by
+/// place and its keys.
 #[test]
-fn unparsed_letter_unresolved() {
+fn controlled_source_values() {
     let (_d, net) = load_text(
         "letters",
         "* t\n.param g=2\nv1 1 0 1\ne1 2 0 1 0 2 max=g\nr1 2 0 1k\n.end\n",
     );
     let ep = net.resolve_element("e1").unwrap();
-    assert!(ep.caveats.iter().any(|c| c.contains("not parsed")));
-    for p in &ep.params {
-        assert!(unresolved(p).contains("element type not parsed"));
-    }
+    assert!(ep.caveats.is_empty(), "{:?}", ep.caveats);
+    let names: Vec<&str> = ep.params.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, ["gain", "max"]);
+    assert!(ep.params.iter().all(|p| p.value == Some(2.0)));
 }
 
 /// Two values within a relative 1e-13 are equal, for all six comparisons,
