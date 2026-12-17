@@ -68,7 +68,6 @@ const Parsed* Session::parse(std::string_view text, EvalError& error) {
 }
 
 void Session::note_read(const std::string& name, std::size_t levels) {
-    if (levels <= kHspiceReadReach) return;
     for (FarRead& far : far_reads_) {
         if (far.name == name) {
             far.levels = std::max(far.levels, levels);

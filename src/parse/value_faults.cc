@@ -2,6 +2,8 @@
 // on HSPICE: golden/NOTES.md, "Comments, quotes and continuation lines".
 #include "parse/value_faults.h"
 
+#include <algorithm>
+
 #include "scan/lines.h"
 #include "text/chars.h"
 
@@ -11,7 +13,8 @@ using std::string_view;
 using Fault = Value::Fault;
 
 Value::Fault value_fault(string_view text, bool quoted) {
-    if (text.find_first_of("\n${}") == kNotFound) return Fault::None;
+    auto can_fault = [](char c) { return c == '\n' || c == '$' || c == '{' || c == '}'; };
+    if (std::none_of(text.begin(), text.end(), can_fault)) return Fault::None;
     bool braces = false;
     bool dollar = false;
     // The quote that is open, or 0. A quoted text is inside its quotes to
@@ -47,16 +50,6 @@ Value::Fault value_fault(string_view text, bool quoted) {
     }
     if (braces) return Fault::Braces;
     return dollar ? Fault::DollarInQuotes : Fault::None;
-}
-
-void mark_value_faults(string_view file_text, Scope& scope, std::size_t first) {
-    for (std::size_t k = first; k < scope.order.size(); ++k) {
-        for_each_value(scope, scope.order[k], [&](Value& value) {
-            if (value.is_expr()) {
-                value.set_fault(value_fault(text_of(file_text, value.text()), value.quoted()));
-            }
-        });
-    }
 }
 
 } // namespace spice

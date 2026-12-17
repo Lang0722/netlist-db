@@ -2,6 +2,7 @@
 #include "elab/element_values.h"
 
 #include <algorithm>
+#include <functional>
 
 #include "elab/rcl_line.h"
 #include "spice/levels.h"
@@ -41,7 +42,8 @@ void rcl_values(const ElementLine& line, CardFinder& cards, const InstancePath& 
     auto is_card = [&](string_view name) {
         return cards.line_card(path, line.kind(), name).status == LineCard::Status::Found;
     };
-    RclReading reading = read_rcl_line(line, is_card);
+    // By reference: a std::function would keep a copy of the lambda on the heap.
+    RclReading reading = read_rcl_line(line, std::ref(is_card));
     static constexpr string_view kValueNames[] = {"r", "c", "l"};
     static constexpr string_view kTcNames[] = {"tc1", "tc2"};
     std::size_t letter = line.kind() == RecordKind::Resistor   ? 0

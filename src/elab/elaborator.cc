@@ -115,14 +115,17 @@ NodeId Elaborator::node_of(Frame& frame, string_view name) {
             if (is_ground(key_)) return kGround;
         }
     }
-    auto own = frame.nodes.find(key_);
-    if (own != frame.nodes.end()) return own->second;
+    auto [own, is_new] = frame.nodes.try_emplace(key_, kGround);
+    if (!is_new) return own->second;
+    // A name new at this level: the global node, or a new node.
     auto global = globals_.find(key_);
-    if (global != globals_.end()) return global->second;
-    NodeId id = static_cast<NodeId>(circuit_.nodes.size());
-    circuit_.nodes.push_back(Node{frame.instance, name});
-    frame.nodes.emplace(key_, id);
-    return id;
+    if (global != globals_.end()) {
+        own->second = global->second;
+    } else {
+        own->second = static_cast<NodeId>(circuit_.nodes.size());
+        circuit_.nodes.push_back(Node{frame.instance, name});
+    }
+    return own->second;
 }
 
 // Joins the port `port` of the new instance (level `frame`) to `outer`.

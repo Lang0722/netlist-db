@@ -13,10 +13,6 @@ namespace spice {
 // The fault of the text of a value. `quoted`: all of `text` is inside quotes.
 Value::Fault value_fault(std::string_view text, bool quoted);
 
-// Sets the fault of each value of the records `scope.order[first]` and after
-// (the records of one statement)
-void mark_value_faults(std::string_view file_text, Scope& scope, std::size_t first);
-
 // Calls `f` with each value of the record `record` of `scope` (a Scope or a
 // const Scope)
 template <class S, class F>
@@ -103,6 +99,16 @@ void for_each_value(S& scope, Record record, F f) {
     case RecordKind::CondLine:
     case RecordKind::Alter: return;
     }
+}
+
+// Sets the fault of each value of `record` of `scope`. Inline: it runs on
+// every statement.
+inline void mark_value_faults(std::string_view file_text, Scope& scope, Record record) {
+    for_each_value(scope, record, [&](Value& value) {
+        if (value.is_expr()) {
+            value.set_fault(value_fault(text_of(file_text, value.text()), value.quoted()));
+        }
+    });
 }
 
 } // namespace spice

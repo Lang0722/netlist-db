@@ -87,6 +87,7 @@ class Elaborator : public HierarchyWalk {
     const ElabOptions& options_;
     Circuit& circuit_;
     std::vector<Frame> frames_; // of the levels being read, the top one first
+    std::uint64_t devices_ = 0; // made so far: Circuit::device_count()
     std::unordered_map<std::string, NodeId> globals_; // by name in lower case
     std::string key_; // a name in lower case, for a lookup
     ElementValues values_; // of the line being read

@@ -20,14 +20,16 @@ std::uint32_t next_place(const List& list) {
 
 } // namespace
 
+// Each line makes one device.
 void Elaborator::element(const ElementLine& line) {
-    if (circuit_.device_count() >= options_.max_devices) {
+    if (devices_ >= options_.max_devices) {
         add_problem(true, "",
                     "the circuit has more than " + std::to_string(options_.max_devices) +
                         " devices: the elaboration stops here");
         stop();
         return;
     }
+    ++devices_;
     Frame& frame = frames_.back();
     switch (line.kind()) {
     case RecordKind::Resistor:

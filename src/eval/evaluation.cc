@@ -380,18 +380,20 @@ bool Evaluation::eval_parsed(const ScopeData& level, const Parsed& parsed, const
                              double& out) {
     Frame frame;
     frame.text = text;
-    std::string outer;
-    outer.swap(overflow_);
+    const Overflow outer = overflow_;
+    overflow_ = Overflow();
     const bool ok = eval_tree(level, parsed.tree, frame, out);
-    std::string overflow;
-    overflow.swap(overflow_);
-    overflow_.swap(outer);
+    const Overflow overflow = overflow_;
+    overflow_ = outer;
     if (!ok) return false;
     if (!std::isfinite(out)) {
         EvalError error;
         error.kind = EvalError::Kind::NotFinite;
         error.name = parsed.text;
-        error.detail = std::move(overflow);
+        if (overflow.seen) {
+            error.detail = short_text(overflow.x) + " " + op_text(overflow.op) + " " +
+                           short_text(overflow.y);
+        }
         return fail(std::move(error));
     }
     return true;
@@ -470,9 +472,9 @@ bool Evaluation::eval_chain(const ScopeData& level, const Expr& chain, const Fra
             double y = 0;
             if (!eval_tree(level, chain.parts[k + 1], frame, y)) return false;
             const double result = binary(op, x, y, mode_);
-            if (overflow_.empty() && !std::isfinite(result) && std::isfinite(x) &&
+            if (!overflow_.seen && !std::isfinite(result) && std::isfinite(x) &&
                 std::isfinite(y)) {
-                overflow_ = short_text(x) + " " + op_text(op) + " " + short_text(y);
+                overflow_ = Overflow{true, x, op, y};
             }
             x = result;
         }

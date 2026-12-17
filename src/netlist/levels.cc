@@ -10,11 +10,6 @@
 
 namespace spice {
 
-ValueRef value_ref(const SourceFile& file, const Value& value) {
-    if (value.is_expr()) return ValueRef::of_expr(text_of(file.text, value.text()), value.fault());
-    return ValueRef::of_number(value.is_number() ? value.as_number() : 0.0);
-}
-
 void define_statements(ParamScope& scope, const Level& level, std::size_t first_param,
                        std::size_t first_function) {
     for (std::size_t k = first_param; k < level.params.size(); ++k) {

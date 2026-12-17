@@ -143,11 +143,12 @@ class Evaluation {
     bool stopped_in_loop_of(const std::string& key) const;
     EvalError error_of_stop() const;
 
-    // Keeps a read `levels` above its reader (Session::note_read), a step
-    // with a trace.
+    // Keeps a read `levels` above its reader past kHspiceReadReach
+    // (Session::note_read), a step with a trace.
     void note_read(const ScopeData& reader, const std::string& name, std::size_t levels) {
+        if (levels <= kHspiceReadReach) return;
         reader.session->note_read(name, levels);
-        if (traced_ != nullptr && levels > kHspiceReadReach) note_far(name, levels);
+        if (traced_ != nullptr) note_far(name, levels);
     }
 
     // The trace: these are called only with one.
@@ -166,7 +167,13 @@ class Evaluation {
     std::size_t depth_ = 0;
     // The first operation of finite numbers whose result is not, in the text
     // being evaluated (EvalError::detail).
-    std::string overflow_;
+    struct Overflow {
+        bool seen = false;
+        double x = 0;
+        Op op = Op::Add;
+        double y = 0;
+    };
+    Overflow overflow_;
     std::unordered_map<Call, EvalResult, CallHash> calls_;
     std::unique_ptr<Traced> traced_; // null without a trace
 };

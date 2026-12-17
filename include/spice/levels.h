@@ -13,7 +13,10 @@
 namespace spice {
 
 // A value of `file` as the evaluator takes it; a value not set is 0.
-ValueRef value_ref(const SourceFile& file, const Value& value);
+inline ValueRef value_ref(const SourceFile& file, const Value& value) {
+    if (value.is_expr()) return ValueRef::of_expr(text_of(file.text, value.text()), value.fault());
+    return ValueRef::of_number(value.is_number() ? value.as_number() : 0.0);
+}
 
 // Defines at `scope` the `.param` statements and functions of `level`, not
 // those of its `.if` blocks, from `first_param` and `first_function` on.

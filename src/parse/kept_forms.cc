@@ -20,13 +20,16 @@ bool exact_number(string_view text, double& value) {
     return true;
 }
 
+} // namespace
+
 // A `.param` function with no arguments: HSPICE P-2019.06 gives a syntax
 // error at the empty `()` (golden `func_zero_args`).
-void function_checks(string_view text, const ParamFunction& function,
+void function_checks(string_view text, const ParamFunction& function, Pos pos,
                      std::vector<Diagnostic>& out) {
     if (!function.args.empty()) return;
     Diagnostic d = messages::func_no_args(text_of(text, function.name));
     d.at = function.name;
+    d.pos = pos;
     out.push_back(std::move(d));
 }
 
@@ -34,7 +37,7 @@ void function_checks(string_view text, const ParamFunction& function,
 // and drops a repeat time `R` (the last one counts) that is not before the
 // last time point (golden `pwl_repeat_key_only`, `pwl_repeat_key_mid`);
 // checked only where both are numbers as written.
-void pwl_checks(string_view text, const Source& source, std::vector<Diagnostic>& out) {
+void pwl_checks(string_view text, const Source& source, Pos pos, std::vector<Diagnostic>& out) {
     if (!source.func_name.is_set() || !equals_ignore_case(text_of(text, source.func_name), "pwl")) {
         return;
     }
@@ -51,6 +54,7 @@ void pwl_checks(string_view text, const Source& source, std::vector<Diagnostic>&
     if (odd) {
         Diagnostic d = messages::pwl_odd_values(count, word(count - 1));
         d.at = source.func_name;
+        d.pos = pos;
         out.push_back(std::move(d));
     }
     const KeyValue* repeat = nullptr;
@@ -67,28 +71,8 @@ void pwl_checks(string_view text, const Source& source, std::vector<Diagnostic>&
     if (!r_is_number || !exact_number(last_time, last) || !(r >= last)) return;
     Diagnostic d = messages::pwl_repeat_dropped(exp_text(r), last_time);
     d.at = source.func_name;
+    d.pos = pos;
     out.push_back(std::move(d));
-}
-
-} // namespace
-
-void kept_form_diagnostics(string_view file_text, const Scope& scope, std::size_t first,
-                           std::vector<Diagnostic>& out) {
-    for (std::size_t k = first; k < scope.order.size(); ++k) {
-        const Record record = scope.order[k];
-        switch (record.kind) {
-        case RecordKind::ParamFunction:
-            function_checks(file_text, scope.param_functions[record.index], out);
-            break;
-        case RecordKind::VoltageSource:
-            pwl_checks(file_text, scope.voltage_sources[record.index], out);
-            break;
-        case RecordKind::CurrentSource:
-            pwl_checks(file_text, scope.current_sources[record.index], out);
-            break;
-        default: break;
-        }
-    }
 }
 
 } // namespace spice

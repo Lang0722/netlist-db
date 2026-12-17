@@ -90,7 +90,7 @@ class Session {
     // `text` is not valid.
     const Parsed* parse(std::string_view text, EvalError& error);
 
-    // Keeps a read of `name`, `levels` above its reader, when it is past
+    // Keeps a read of `name`, `levels` above its reader, past
     // kHspiceReadReach.
     void note_read(const std::string& name, std::size_t levels);
     const std::vector<FarRead>& far_reads() const { return far_reads_; }
