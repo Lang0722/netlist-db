@@ -90,12 +90,10 @@ fn trace_down_through_ports() {
     assert_eq!(to, ["xb1", "xb2", "xb1.x1", "xb1.x2", "xb2.x1", "xb2.x2"]);
 }
 
-/// A trace stops at 2 * (definitions) + 2 steps: a path with no call cycle
-/// never goes further, and on a call cycle each step has a longer path.
-/// The top level counts as a definition, so this deck stops at
-/// 2 x 2 + 2 = 6 steps.
+/// An `X` line inside an instance of the definition that it calls makes no
+/// instance (golden `hier_reentry`): a trace stops there.
 #[test]
-fn trace_depth_bounded_on_call_cycle() {
+fn trace_stops_at_reentering_line() {
     let (_deck, net) = load_text(
         "trace_cycle",
         "* t\n.subckt aa p\nxa p aa\nR1 p 0 1k\n.ends\nx1 n aa\nV1 n 0 1\n.end\n",
@@ -103,19 +101,16 @@ fn trace_depth_bounded_on_call_cycle() {
     let t = net
         .trace_net("", "n", TraceDir::Down, 1000, &all_page())
         .unwrap();
-    assert!(t.truncated);
-    assert_eq!(t.hops.total, 6);
+    assert!(!t.truncated);
+    assert_eq!(t.hops.total, 1);
+    assert_eq!(t.hops.items[0].to_scope, "x1");
     assert!(
-        t.caveats.iter().any(|c| c.contains("call cycle")),
+        t.caveats
+            .iter()
+            .any(|c| c.contains("`x1.xa` calls subckt `aa`, inside an instance of it")),
         "{:?}",
         t.caveats
     );
-    // a depth below the bound is not cut
-    let t = net
-        .trace_net("", "n", TraceDir::Down, 3, &all_page())
-        .unwrap();
-    assert!(!t.truncated);
-    assert_eq!(t.hops.total, 3);
 }
 
 #[test]
@@ -217,26 +212,31 @@ fn global_and_ground() {
     assert_eq!(up.hops.items[0].to_net, "n1");
 }
 
+/// E, F, G and H lines are read, so their pins are known; a line of a type
+/// that the engine does not read (here `T`) makes its nets incomplete.
 #[test]
 fn unknown_letter_incomplete() {
     let (_deck, net) = load_text(
         "unknown_letter",
-        "* t\nv1 in 0 1\nE1 out 0 in 0 2\nr1 out 0 1k\nr2 x 0 1k\n.subckt amp p q\nE2 q 0 p 0 3\n.ends\nxa x out amp\n",
+        "* t\nv1 in 0 1\nE1 out 0 in 0 2\nT1 out 0 in 0 z0=50 td=1n\nr1 out 0 1k\nr2 x 0 1k\n\
+         .subckt amp p q\nT2 q 0 p 0 z0=50 td=1n\n.ends\nxa x out amp\n",
     );
     let out = info(&net, "", "out");
     assert!(out.connectivity_incomplete);
-    assert_eq!(out.incomplete_due_to, ["E1"]);
+    assert_eq!(out.incomplete_due_to, ["T1"]);
     assert!(info(&net, "", "in").connectivity_incomplete);
     let x = info(&net, "", "x");
     assert!(!x.connectivity_incomplete && x.incomplete_due_to.is_empty());
-    // the pins of the unparsed type are `n1`, `n2`, …
+    // the pins of an E line are `n1`, `n2`, …, and so are those of a type
+    // that is not read
     assert!(pins(&out).contains(&("e1".to_owned(), "n1".to_owned())));
+    assert!(pins(&out).contains(&("t1".to_owned(), "n1".to_owned())));
     // a trace that reaches it says so
     let t = net
         .trace_net("", "x", TraceDir::Down, 2, &all_page())
         .unwrap();
     assert!(t.connectivity_incomplete);
-    assert_eq!(t.incomplete_due_to, ["xa.e2"]);
+    assert_eq!(t.incomplete_due_to, ["xa.t2"]);
     assert!(t.hops.items[0].connectivity_incomplete);
 }
 
@@ -455,23 +455,34 @@ fn skipped_lines_make_nets_incomplete() {
     assert!(info(&net, "x1", "a").connectivity_incomplete);
 }
 
+/// An `X` line whose node count is not the port count makes no instance
+/// (golden NOTES `hier_port_dynamic`): its path is no scope.
 #[test]
-fn trace_up_stops_at_a_mismatched_x_line() {
+fn mismatched_x_line_is_no_scope() {
     let (_d, net) = load_text(
         "mismatch_up",
         "* t\n.subckt cell a b\nr1 a b 1\n.ends\nx2 n1 cell\nv1 n1 0 1\n.end\n",
     );
-    let up = net
+    let err = net
         .trace_net("x2", "a", TraceDir::Up, 3, &all_page())
-        .unwrap();
-    assert!(up.hops.items.is_empty(), "{:?}", up.hops.items);
+        .unwrap_err();
     assert!(
-        up.caveats
+        matches!(&err, QueryError::BadArgument(m) if m.contains("`x2` has 1 nodes, but subckt `cell` has 2 ports")),
+        "{err:?}"
+    );
+    let down = net
+        .trace_net("", "n1", TraceDir::Down, 3, &all_page())
+        .unwrap();
+    assert!(down.hops.items.is_empty());
+    assert!(
+        down.caveats
             .iter()
             .any(|c| c.contains("the trace stops there"))
     );
 }
 
+/// A port named as a `.global` net is the port: the net of the `X` line
+/// (the elaboration's rule, tests/decks/elab_nodes.sp)
 #[test]
 fn port_that_is_global() {
     let (_d, net) = load_text(
@@ -479,12 +490,11 @@ fn port_that_is_global() {
         "* t\n.global vdd\n.subckt mid a b vdd\nr2 a vdd 1k\n.ends\nx1 n1 n2 n3 mid\nvdd vdd 0 1\n.end\n",
     );
     let i = info(&net, "x1", "vdd");
-    assert!(i.is_port && i.is_global);
-    assert!(
-        i.caveats.iter().any(|c| c.contains("not probed")),
-        "{:?}",
-        i.caveats
-    );
+    assert!(i.is_port && !i.is_global, "{i:?}");
+    let up = net
+        .trace_net("x1", "vdd", TraceDir::Up, 1, &all_page())
+        .unwrap();
+    assert_eq!(up.hops.items[0].to_net, "n3");
 }
 
 #[test]

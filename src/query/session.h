@@ -13,11 +13,13 @@
 #include "dspf/files.h"
 #include "hier/facts.h"
 #include "hier/order.h"
+#include "hier/path.h"
 #include "query/answers.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "text/line_map.h"
+#include "text/name_set.h"
 
 namespace spice::query {
 
@@ -95,6 +97,24 @@ class Session {
         return use(*dspf_);
     }
 
+    // `use(finder)` with the session's PathFinder, which reads the DSPF files
+    // and keeps the names of the levels that it reads: one thread at a time,
+    // as `with_dspf`
+    template <class Use>
+    auto with_paths(Use use) const {
+        std::lock_guard<std::mutex> hold(dspf_lock_);
+        if (paths_ == nullptr) paths_ = std::make_unique<PathFinder>(netlist_, *top_, dspf_.get());
+        return use(*paths_);
+    }
+
+    // The words of the element lines of `level` as written (written.h) that
+    // can be nodes and hold a `.`, read on first use: a full node name can
+    // name them
+    const NameSet& dotted_nodes(const Level& level) const;
+    // The names of more than one element line of `level`
+    // (query/duplicates.h), read on first use
+    const NameSet& repeated_names(const Level& level) const;
+
     // The file and line of the file of a line of the parse: an included DSPF
     // was parsed without its parasitic lines.
     Loc loc(const SourceFile* file, std::uint32_t line) const;
@@ -118,6 +138,10 @@ class Session {
     const SubcktDef* root_ = nullptr;
     std::unique_ptr<dspf::DspfFiles> dspf_;
     mutable std::mutex dspf_lock_;
+    mutable std::unique_ptr<PathFinder> paths_; // under `dspf_lock_`
+    mutable std::mutex names_lock_;
+    mutable std::unordered_map<const Level*, NameSet> dotted_nodes_;
+    mutable std::unordered_map<const Level*, NameSet> repeated_names_;
     // The texts that `LoadOptions::texts` gave, for the old database
     std::unordered_map<std::string, SuppliedText> supplied_;
     // The files the parser read without their parasitic lines

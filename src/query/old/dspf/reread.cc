@@ -1,3 +1,4 @@
+// Reads the lines of an included DSPF again from its file (reread.h)
 #include "query/old/dspf/reread.h"
 
 #include <algorithm>
@@ -5,7 +6,6 @@
 
 #include "dspf/format/scanner.h"
 #include "query/old/names.h"
-#include "query/old/netkey.h"
 #include "query/old/show.h"
 #include "text/chars.h"
 
@@ -83,67 +83,6 @@ bool read_all(const IncludedDspf& dspf, const EachBlock& each, QueryError& error
     return read_blocks(dspf, 0, static_cast<std::uint32_t>(blocks - 1), each, error);
 }
 
-// The name and nodes of line `k` as its first line writes them. False when
-// the lines of the block are not held.
-bool written_words(const BlockBuf& buf, std::size_t k, RcWords& words) {
-    string_view text;
-    if (!buf.statement(k, text)) return false;
-    return read_rc_words(text.substr(0, text.find('\n')), words);
-}
-
-// The deck's spelling when it has the name
-string spelled(const Database& db, string_view written) {
-    Sym known;
-    return string(db.names.find(written, known) ? db.name(known) : written);
-}
-
-// Its resistors join the node to the block, or it is the block node of one
-// of its capacitors.
-bool block_holds(const ReadBlock& read, string_view name) {
-    const BlockBuf& buf = read.buf;
-    Sym node;
-    if (read.nodes == nullptr || !buf.find_node(name, node)) return false;
-    if (read.nodes->holds(node)) return true;
-    for (std::size_t k = 0; k < buf.rc.size(); ++k) {
-        const RcLine& line = buf.rc[k];
-        const bool first = pin_holds(read.pins[k], 0) && line.nodes[0] == node;
-        if (first || (pin_holds(read.pins[k], 1) && line.nodes[1] == node)) return true;
-    }
-    return false;
-}
-
-// Notes whether a line of the block has a pin on `asked`, and its first
-// spelling; adds to `close` the close node names that the deck does not
-// have.
-void note_node(const Database& db, const ReadBlock& read, string_view asked, NodeFacts& facts,
-               NameSet& close) {
-    const BlockBuf& buf = read.buf;
-    auto is_close = [&](string_view name) {
-        Sym known;
-        return is_close_name(asked, name) && !db.names.find(name, known);
-    };
-    for (std::size_t k = 0; k < buf.rc.size(); ++k) {
-        if (read.pins[k] == Pin::None) continue;
-        bool same[2];
-        bool near[2];
-        for (std::size_t n = 0; n < 2; ++n) {
-            const string_view name = buf.node_name(buf.rc[k].nodes[n]);
-            same[n] = equals_ignore_case(name, asked);
-            near[n] = is_close(name);
-        }
-        RcWords words;
-        const bool named = same[0] || same[1] || near[0] || near[1];
-        if (!named || !written_words(buf, k, words)) continue;
-        for (std::size_t n = 0; n < 2; ++n) {
-            if (same[n]) {
-                facts.touched = true;
-                if (facts.spelled.empty()) facts.spelled = string(words.nodes[n]);
-            }
-            if (near[n]) close.add(words.nodes[n]);
-        }
-    }
-}
-
 std::vector<string> names_of(const NameSet& set) {
     std::vector<string> names;
     for (std::size_t i = 0; i < set.size(); ++i) names.emplace_back(set.name(i));
@@ -151,85 +90,6 @@ std::vector<string> names_of(const NameSet& set) {
 }
 
 } // namespace
-
-bool block_nodes(const IncludedDspf& dspf, std::uint32_t block, NameSet& nodes,
-                 QueryError& error) {
-    const DspfNet& net = dspf.blocks.nets[block];
-    const bool of_ground = is_ground_name(net.name);
-    bool unchecked = false;
-    auto add = [&](string_view name) {
-        if (of_ground || !is_ground_name(name)) nodes.add(name);
-    };
-    auto read = [&](std::uint32_t, const ReadBlock& read) {
-        const BlockBuf& buf = read.buf;
-        unchecked = buf.unchecked;
-        for (const NodeName& record : buf.records) add(buf.node_name(record.node));
-        for (std::size_t k = 0; k < buf.rc.size(); ++k) {
-            for (std::size_t n = 0; n < 2; ++n) {
-                if (pin_holds(read.pins[k], n)) add(buf.node_name(buf.rc[k].nodes[n]));
-            }
-        }
-        return true;
-    };
-    if (!read_blocks(dspf, block, block, read, error)) return false;
-    if (!unchecked) return true;
-    return query_failed(error, QueryError::Kind::OverLimit,
-                        "the `*|NET " + net.name + "` block of " + ticked(dspf.blocks.file) +
-                            " is larger than the " + std::to_string(kBlockLimit >> 20) +
-                            " MiB that the loader holds for one block (diagnostic "
-                            "`dspf_block_too_large`): its lines are not listed");
-}
-
-bool parasitic_pins(const Database& db, DefId def, const NameSet& nodes,
-                    std::vector<ParasiticPin>& pins, QueryError& error) {
-    auto read = [&](std::uint32_t, const ReadBlock& read) {
-        const BlockBuf& buf = read.buf;
-        for (std::size_t k = 0; k < buf.rc.size(); ++k) {
-            const RcLine& line = buf.rc[k];
-            if (read.pins[k] == Pin::None) continue;
-            const bool on[2] = {nodes.has(buf.node_name(line.nodes[0])),
-                                nodes.has(buf.node_name(line.nodes[1]))};
-            RcWords words;
-            if ((!on[0] && !on[1]) || !written_words(buf, k, words)) continue;
-            const ElemKind kind =
-                line.letter == RcLetter::R ? ElemKind::Resistor : ElemKind::Capacitor;
-            for (std::uint32_t n = 0; n < 2; ++n) {
-                if (!on[n]) continue;
-                pins.push_back({line.line, n, spelled(db, words.name), kind,
-                                spelled(db, words.nodes[n])});
-            }
-        }
-        return false;
-    };
-    pins.clear();
-    for (const IncludedDspf& dspf : db.included_dspf) {
-        if (dspf.def == def && !read_all(dspf, read, error)) return false;
-    }
-    return true;
-}
-
-bool node_facts(const Database& db, DefId def, string_view asked, NodeFacts& facts,
-                QueryError& error) {
-    facts = NodeFacts{};
-    NameSet close;
-    // (the block of a node is that of the first DSPF: `included_dspf`)
-    bool is_first = true;
-    auto read = [&](std::uint32_t block, const ReadBlock& read) {
-        if (is_first && !facts.has_block && block_holds(read, asked)) {
-            facts.has_block = true;
-            facts.block = block;
-        }
-        note_node(db, read, asked, facts, close);
-        return facts.has_block && facts.touched;
-    };
-    for (const IncludedDspf& dspf : db.included_dspf) {
-        if (dspf.def != def) continue;
-        if (!read_all(dspf, read, error)) return false;
-        is_first = false;
-    }
-    facts.close = names_of(close);
-    return true;
-}
 
 bool parasitic_named(const Database& db, DefId def, string_view name, NamedLine& found,
                      QueryError& error) {
