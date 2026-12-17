@@ -71,6 +71,11 @@ void JsonWriter::number(std::uint64_t value) {
     text_ += std::to_string(value);
 }
 
+void JsonWriter::integer(std::int64_t value) {
+    before_value();
+    text_ += std::to_string(value);
+}
+
 void JsonWriter::real(double value) {
     if (!std::isfinite(value)) return null();
     before_value();

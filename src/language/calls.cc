@@ -235,6 +235,23 @@ bool line_cell(Reader& reader, const Place& place, bool down, bool& has_cell, Ce
 
 } // namespace
 
+const char* stands_name(Stands stands) {
+    switch (stands) {
+    case Stands::TopLevel: return "top";
+    case Stands::Subckt: return "subckt";
+    case Stands::Line: return "line";
+    case Stands::Nothing: return "none";
+    }
+    return "";
+}
+
+Stands stands_of(std::string_view name) {
+    if (name == "top") return Stands::TopLevel;
+    if (name == "subckt") return Stands::Subckt;
+    if (name == "line") return Stands::Line;
+    return Stands::Nothing;
+}
+
 CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
     CallItemAnswer answer;
     for (std::size_t k = 0; k < places.size(); ++k) {

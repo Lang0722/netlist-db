@@ -5,6 +5,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "language/answers.h"
@@ -18,6 +19,11 @@ enum class Stands {
     Line,    // an X line: below it what its subckt instantiates, above it its cell
     Nothing, // a name that no subckt has, or the count of the entries left out
 };
+
+// What an entry stands for, as the protocol data of an entry names it: `top`,
+// `subckt`, `line`, `none`
+const char* stands_name(Stands stands);
+Stands stands_of(std::string_view name);
 
 // An entry: `range` is its whole text and `selection` its name, in `file`
 struct CallItem {

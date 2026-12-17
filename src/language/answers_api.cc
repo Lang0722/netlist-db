@@ -4,12 +4,10 @@
 // null answer.
 #include "spice/language.h"
 
-#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <memory>
-#include <mutex>
 #include <string>
 #include <vector>
 
@@ -20,12 +18,14 @@
 #include "language/highlights.h"
 #include "language/hints.h"
 #include "language/hover.h"
+#include "language/question.h"
 #include "language/references.h"
 #include "query/json.h"
 
 using spice::view_of;
 using spice::language::Found;
 using spice::language::Place;
+using spice::language::Question;
 using spice::language::Target;
 using spice::query::JsonWriter;
 
@@ -33,64 +33,21 @@ namespace {
 
 namespace language = spice::language;
 
-// The places of a question, with their decks locked and their facts taken.
-// The places of the caller are its document in each deck that holds it, the
-// document's own deck first.
-class Question {
-  public:
-    // At the places as given
-    Question(const spice_language_place* places, std::size_t count) {
-        std::vector<const language::LanguageDeck*> decks;
-        for (std::size_t k = 0; k < count; ++k) {
-            const language::LanguageDeck* deck = places[k].document->deck.get();
-            places_.push_back(Place{deck, static_cast<std::uint32_t>(places[k].file),
-                                    places[k].offset});
-            decks_.push_back(k);
-            decks.push_back(deck);
-        }
-        std::sort(decks.begin(), decks.end());
-        decks.erase(std::unique(decks.begin(), decks.end()), decks.end());
-        for (const language::LanguageDeck* deck : decks) {
-            locks_.emplace_back(deck->lock());
-            deck->reader().begin_answer();
-        }
+// The places of the caller as the engine names them
+std::vector<Place> places_of(const spice_language_place* places, std::size_t count) {
+    std::vector<Place> found;
+    for (std::size_t k = 0; k < count; ++k) {
+        found.push_back(Place{places[k].document->deck.get(),
+                              static_cast<std::uint32_t>(places[k].file), places[k].offset});
     }
+    return found;
+}
 
-    // At the place as written `at` of the document, in each deck that holds
-    // it: none when its own deck does not. `own_first`: in the order given,
-    // else with the own deck last (a deck that reads the document from
-    // another one has what the document does not define).
-    Question(const spice_language_place* documents, std::size_t count, spice_text_place at,
-             bool own_first)
-        : Question(documents, count) {
-        std::vector<Place> located;
-        std::vector<std::size_t> decks;
-        for (std::size_t k = 0; k < places_.size(); ++k) {
-            Place place;
-            if (!language::locate(places_[k], {at.line, at.column}, place)) {
-                if (k == 0) break;
-                continue;
-            }
-            located.push_back(place);
-            decks.push_back(k);
-        }
-        if (!own_first && !located.empty()) {
-            std::rotate(located.begin(), located.begin() + 1, located.end());
-            std::rotate(decks.begin(), decks.begin() + 1, decks.end());
-        }
-        places_ = std::move(located);
-        decks_ = std::move(decks);
-    }
-
-    const std::vector<Place>& places() const { return places_; }
-    // The place of the caller of place `k`
-    std::size_t deck(std::size_t k) const { return decks_[k]; }
-
-  private:
-    std::vector<Place> places_;
-    std::vector<std::size_t> decks_;
-    std::vector<std::unique_lock<std::mutex>> locks_;
-};
+// The question of the caller at the place as written `at` (Question)
+Question question_at(const spice_language_place* places, std::size_t count, spice_text_place at,
+                     bool own_first) {
+    return Question(places_of(places, count), {at.line, at.column}, own_first);
+}
 
 // Freed by the caller with `spice_free_text`; null when out of memory
 char* text_for_caller(const std::string& json) {
@@ -169,22 +126,12 @@ const char* kind_name(Target::Kind kind) {
     return "";
 }
 
-const char* stands_name(language::Stands stands) {
-    switch (stands) {
-    case language::Stands::TopLevel: return "top";
-    case language::Stands::Subckt: return "subckt";
-    case language::Stands::Line: return "line";
-    case language::Stands::Nothing: return "none";
-    }
-    return "";
-}
-
 void write_item(JsonWriter& json, std::size_t deck, const language::CallItem& item) {
     json.begin_object();
     json.key("deck");
     json.number(deck);
     json.key("stands");
-    json.string(stands_name(item.stands));
+    json.string(language::stands_name(item.stands));
     json.key("name");
     json.string(item.name);
     json.key("detail");
@@ -202,13 +149,6 @@ void write_item(JsonWriter& json, std::size_t deck, const language::CallItem& it
     json.end_object();
 }
 
-language::Stands stands_of(std::string_view name) {
-    if (name == "top") return language::Stands::TopLevel;
-    if (name == "subckt") return language::Stands::Subckt;
-    if (name == "line") return language::Stands::Line;
-    return language::Stands::Nothing;
-}
-
 } // namespace
 
 extern "C" {
@@ -216,7 +156,7 @@ extern "C" {
 char* spice_language_definition(const spice_language_place* places, size_t count,
                                 spice_text_place at, bool wait) {
     return answer([&](JsonWriter& json) {
-        Question question(places, count, at, true);
+        Question question = question_at(places, count, at, true);
         language::Definition found = language::definition(question.places(), wait);
         if (found.waits.waits) return write_waits(json, question.deck(found.waits.deck));
         json.begin_object();
@@ -241,7 +181,7 @@ char* spice_language_definition(const spice_language_place* places, size_t count
 char* spice_language_references(const spice_language_place* places, size_t count,
                                 spice_text_place at, bool declarations, bool wait) {
     return answer([&](JsonWriter& json) {
-        Question question(places, count, at, false);
+        Question question = question_at(places, count, at, false);
         language::References found = language::references(question.places(), wait);
         if (found.waits.waits) return write_waits(json, question.deck(found.waits.deck));
         json.begin_object();
@@ -255,7 +195,7 @@ char* spice_language_references(const spice_language_place* places, size_t count
 char* spice_language_highlights(const spice_language_place* place, spice_text_place at,
                                 bool wait) {
     return answer([&](JsonWriter& json) {
-        Question question(place, 1, at, true);
+        Question question = question_at(place, 1, at, true);
         language::Highlights found;
         if (!question.places().empty()) {
             found = language::highlights(question.places()[0], wait);
@@ -281,7 +221,7 @@ char* spice_language_highlights(const spice_language_place* place, spice_text_pl
 char* spice_language_call_item(const spice_language_place* places, size_t count,
                                spice_text_place at, bool wait) {
     return answer([&](JsonWriter& json) {
-        Question question(places, count, at, false);
+        Question question = question_at(places, count, at, false);
         language::CallItemAnswer found = language::call_item(question.places(), wait);
         if (found.waits.waits) return write_waits(json, question.deck(found.waits.deck));
         json.begin_object();
@@ -298,12 +238,12 @@ char* spice_language_call_item(const spice_language_place* places, size_t count,
 char* spice_language_calls(const spice_language_place* place, spice_text_place at,
                            spice_str stands, bool outgoing, bool by_line, bool wait) {
     return answer([&](JsonWriter& json) {
-        Question question(place, 1, at, true);
+        Question question = question_at(place, 1, at, true);
         language::Listing listing = by_line ? language::Listing::ByLine : language::Listing::ByCell;
         language::Calls found;
         if (!question.places().empty()) {
-            found = language::calls(question.places()[0], stands_of(view_of(stands)), outgoing,
-                                    listing, wait);
+            language::Stands entry = language::stands_of(view_of(stands));
+            found = language::calls(question.places()[0], entry, outgoing, listing, wait);
         }
         if (found.waits.waits) return write_waits(json, 0);
         json.begin_object();
@@ -339,7 +279,7 @@ char* spice_language_calls(const spice_language_place* place, spice_text_place a
 char* spice_language_net_item(const spice_language_place* places, size_t count,
                               spice_text_place at, bool wait) {
     return answer([&](JsonWriter& json) {
-        Question question(places, count, at, false);
+        Question question = question_at(places, count, at, false);
         const std::vector<Place>& asked = question.places();
         for (std::size_t k = 0; k < asked.size(); ++k) {
             if (language::waits_for_deck(asked[k], wait)) {
@@ -373,7 +313,7 @@ char* spice_language_net_item(const spice_language_place* places, size_t count,
 char* spice_language_net_steps(const spice_language_place* place, spice_text_place at, bool up,
                                bool wait) {
     return answer([&](JsonWriter& json) {
-        Question question(place, 1, at, true);
+        Question question = question_at(place, 1, at, true);
         if (question.places().empty()) {
             json.begin_object();
             json.key("steps");
@@ -422,7 +362,7 @@ char* spice_language_net_steps(const spice_language_place* place, spice_text_pla
 char* spice_language_hover(const spice_language_place* places, size_t count,
                            spice_text_place at, bool wait) {
     return answer([&](JsonWriter& json) {
-        Question question(places, count);
+        Question question(places_of(places, count));
         language::Hover found = language::hover(question.places(), {at.line, at.column}, wait);
         if (found.waits.waits) return write_waits(json, found.waits);
         json.begin_object();
@@ -440,7 +380,7 @@ char* spice_language_hints(const spice_language_place* places, size_t count,
                            spice_text_place from, spice_text_place to, bool values, bool pins,
                            bool wait) {
     return answer([&](JsonWriter& json) {
-        Question question(places, count);
+        Question question(places_of(places, count));
         language::Hints found = language::hints(question.places(), {from.line, from.column},
                                                 {to.line, to.column}, values, pins, wait);
         if (found.waits.waits) return write_waits(json, found.waits);

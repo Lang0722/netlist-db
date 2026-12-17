@@ -24,6 +24,7 @@ class JsonWriter {
     void key(std::string_view name);
     void string(std::string_view text);
     void number(std::uint64_t value);
+    void integer(std::int64_t value);
     // A non-finite number is `null`: JSON has no such number.
     void real(double value);
     void boolean(bool value);
