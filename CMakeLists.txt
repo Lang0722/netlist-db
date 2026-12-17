@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(spice_frontend LANGUAGES CXX)
+project(spice_frontend VERSION 0.4.10 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,6 +26,26 @@ foreach(tool ${SPICE_TOOLS})
   target_include_directories(${tool} PRIVATE src)
   target_compile_options(${tool} PRIVATE -Wall -Wextra -Wpedantic)
 endforeach()
+
+# The Python module `netlist_db.netlist_db` (pybind/), with `-DSPICE_PYTHON=ON`:
+# pip builds it so (pybind/pyproject.toml). One build serves CPython 3.10 and
+# later (the limited API).
+option(SPICE_PYTHON "Build the Python module" OFF)
+if(SPICE_PYTHON)
+  if(CMAKE_VERSION VERSION_LESS 3.26)
+    message(FATAL_ERROR "The Python module needs CMake 3.26 or later")
+  endif()
+  find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.SABIModule)
+  set_target_properties(spice PROPERTIES POSITION_INDEPENDENT_CODE ON
+                        CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+  Python_add_library(netlist_db MODULE USE_SABI 3.10 WITH_SOABI pybind/module.cc)
+  set_target_properties(netlist_db PROPERTIES CXX_VISIBILITY_PRESET hidden
+                        VISIBILITY_INLINES_HIDDEN ON)
+  target_link_libraries(netlist_db PRIVATE spice)
+  target_include_directories(netlist_db PRIVATE src)
+  target_compile_options(netlist_db PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+  install(TARGETS netlist_db LIBRARY DESTINATION netlist_db COMPONENT python)
+endif()
 
 # The tests: `ctest --test-dir build`, or `build/spice_tests` for the C++
 # tests alone (GoogleTest, vendored in third_party/).

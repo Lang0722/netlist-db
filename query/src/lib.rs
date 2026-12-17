@@ -20,7 +20,7 @@
 //! The modules:
 //! - `load`: what a load reads;
 //! - `api`: the types of the answers and of the errors;
-//! - [`engine`]: the engine through its C header, with each answer as the
+//! - `engine`: the engine through its C header, with each answer as the
 //!   JSON text that the engine writes;
 //! - `reply`: from that JSON to the types of `api`;
 //! - [`editor`]: beside the queries, what an editor needs of a parse (the
@@ -30,7 +30,7 @@
 
 mod api;
 pub mod editor;
-pub mod engine;
+mod engine;
 pub mod language;
 mod load;
 mod reply;
@@ -78,12 +78,6 @@ impl Netlist {
             Ok(deck) => Ok(Netlist { deck }),
             Err(json) => Err(load_error(&json)),
         }
-    }
-
-    /// The engine's deck of this netlist, for a caller that hands the
-    /// answers on as the JSON that the engine writes (the Python binding).
-    pub fn engine(&self) -> &engine::Deck {
-        &self.deck
     }
 
     /// An overview: files, definitions, root, `parhier`, diagnostics.
