@@ -1,0 +1,75 @@
+// How an X line makes an instance.
+#include "hier/instance.h"
+
+#include <algorithm>
+#include <string>
+
+#include "text/chars.h"
+
+namespace spice {
+
+const SubcktDef* find_subckt(const InstancePath& path, std::string_view name) {
+    std::string key = subckt_key(name);
+    for (std::size_t k = path.size(); k-- > 0;) {
+        const std::vector<const Level*>& branches = *path[k].branches;
+        for (std::size_t b = branches.size(); b-- > 0;) {
+            if (const SubcktDef* def = branches[b]->find_subckt_key(key)) return def;
+        }
+        if (const SubcktDef* def = path[k].level->find_subckt_key(key)) return def;
+    }
+    return nullptr;
+}
+
+bool can_follow(const SubcktCall& x, const SubcktDef* def,
+                const std::vector<const SubcktDef*>& expanding, SelectError& error) {
+    if (def == nullptr) {
+        error.kind = SelectError::Kind::NoSubckt;
+    } else if (x.nodes.size() != def->def->ports.size()) {
+        error.kind = SelectError::Kind::NodeCount;
+        error.ports = def->def->ports.size();
+        error.count = x.nodes.size();
+    } else if (std::find(expanding.begin(), expanding.end(), def) != expanding.end()) {
+        error.kind = SelectError::Kind::Recursive;
+    } else if (expanding.size() >= kMaxHierarchyDepth) {
+        error.kind = SelectError::Kind::TooDeep;
+    } else {
+        return true;
+    }
+    return false;
+}
+
+// The `m` of the line multiplies the instance: the subckt does not see it.
+ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const SourceFile* file,
+                          const std::vector<KeyValue>& passed, ActiveBranches& active) {
+    ParamScope child = above.child();
+    // All the instances of `def` share its definitions.
+    if (!child.use_shared(&def)) {
+        for (const KeyValue& kv : def.def->params) {
+            child.define(text_of(def.file->text, kv.key), value_ref(*def.file, kv.value));
+        }
+        define_statements(child, def.body);
+        child.keep_shared(&def);
+    }
+    auto is_multiplier = [&](const KeyValue& kv) {
+        return equals_ignore_case(text_of(file->text, kv.key), "m");
+    };
+    for (const KeyValue& kv : passed) {
+        if (!is_multiplier(kv)) child.pass(text_of(file->text, kv.key), value_ref(*file, kv.value));
+    }
+    activate(child, def.body, active);
+    // Computed now, so that a value passed down a deep hierarchy is not a
+    // deep recursion later.
+    for (const KeyValue& kv : passed) {
+        if (!is_multiplier(kv)) (void)child.get(text_of(file->text, kv.key));
+    }
+    return child;
+}
+
+std::vector<const SubcktDef*> text_parents(const SubcktDef& def) {
+    std::vector<const SubcktDef*> parents;
+    for (const SubcktDef* p = def.parent; p != nullptr; p = p->parent) parents.push_back(p);
+    std::reverse(parents.begin(), parents.end());
+    return parents;
+}
+
+} // namespace spice

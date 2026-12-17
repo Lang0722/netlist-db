@@ -11,8 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include "hier/count/memo.h"
 #include "models/selector.h"
-#include "models/usage/memo.h"
 #include "spice/eval.h"
 #include "spice/netlist.h"
 

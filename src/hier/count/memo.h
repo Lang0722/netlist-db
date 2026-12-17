@@ -1,4 +1,4 @@
-// The memo of the counting walk of usage.cc: the key of a subckt instance,
+// The memo of the counting walk (count.h): the key of a subckt instance,
 // the numbers it uses for the definitions seen and the context, and which
 // counts are kept.
 #pragma once
@@ -43,15 +43,14 @@ class Lists {
 // context see the same parameters and definitions from above.
 using Context = std::size_t;
 constexpr Context kTopContext = 0;
-constexpr Context kStartContext = 1; // where a walk from a subckt starts
-constexpr Context kFirstNewContext = 2;
+constexpr Context kFirstNewContext = 1;
 
 // The line passes values, or the definition binds parameters, defines
 // functions, models or subckts, or has `.if` blocks. Otherwise the levels
 // below see what the level above sees.
 bool has_own_context(const SubcktCall& x, const SubcktDef& def);
 
-// What the counts of a subckt instance depend on, as bytes (usage.cc).
+// What the counts of a subckt instance depend on, as bytes (count.cc).
 class MemoKey {
   public:
     void add(std::uint64_t number);
@@ -62,8 +61,21 @@ class MemoKey {
     std::string bytes;
 };
 
-// MOSFETs by use (a model or an error, by the walk's number for it).
-using Counts = std::vector<std::pair<std::uint32_t, std::uint64_t>>;
+// The number that a reader of the counting walk gives to what it counts.
+using Use = std::uint32_t;
+// How many times a use is met. kCountOverflow: 2^64 - 1 or more.
+using Count = std::uint64_t;
+constexpr Count kCountOverflow = ~Count{0};
+// `a + b`, or kCountOverflow past it.
+inline Count add_counts(Count a, Count b) {
+    return a > kCountOverflow - b ? kCountOverflow : a + b;
+}
+// `a * b`, or kCountOverflow past it.
+inline Count multiply_counts(Count a, Count b) {
+    return a != 0 && b > kCountOverflow / a ? kCountOverflow : a * b;
+}
+// Uses with their counts, in no order.
+using Counts = std::vector<std::pair<Use, Count>>;
 using Kept = std::shared_ptr<const Counts>;
 
 // The counts of the subckt instances read, by key.

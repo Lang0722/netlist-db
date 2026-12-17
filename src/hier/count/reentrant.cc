@@ -1,4 +1,5 @@
-#include "models/usage/reentrant.h"
+// The subckts that an instance path can re-enter, by the names they call.
+#include "hier/count/reentrant.h"
 
 #include <string>
 #include <unordered_map>

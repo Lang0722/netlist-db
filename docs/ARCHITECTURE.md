@@ -144,8 +144,8 @@ table.
 | `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the final order |
 | `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) |
 | `src/netlist/` | From the parse to one netlist (`build`), its parameters level by level (`levels`), and the nodes that the `.connect` statements of a level join (`connect`) |
-| `src/models/` | Model selection: the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the list of MOSFETs with their models (`rows`), and the count of the MOSFETs of each model (`usage`, with `usage/`: the memo and its keys in `memo`, what the contents of a subckt read in `reads`, the subckts that a path can re-enter in `reentrant`) |
-| `src/hier/` | The walk down the hierarchy (`walk`): one instance after the other, for a reader that derives from it |
+| `src/models/` | Model selection: the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the list of MOSFETs with their models (`rows`), and the count of the MOSFETs of each model (`usage`, a reader of the counting walk of `src/hier/`) |
+| `src/hier/` | The hierarchy: the walk down it (`walk`): one instance after the other, for a reader that derives from it; how an X line makes an instance (`instance`); the definitions by name, where a walk or a path can start (`roots`); instance and element paths with the names that hold a `.` (`path`); the counting walk with its memo (`count`, with `count/`: the memo and its keys in `memo`, what the contents of a subckt read in `reads`, the subckts that a path can re-enter in `reentrant`); and its reader of the copies, bindings, devices and problems of the hierarchy (`facts`) |
 | `src/elab/` | Elaboration: instances, nodes and model cards (`elaborator`), one function for each kind of device (`devices`), how HSPICE reads an R, C or L line (`rcl_line`), the model of a line that is not a MOSFET (`card_finder`), names (`circuit`) |
 | `src/query/` | The query engine, which the Rust crate `query/` binds: the table of names (`interner`), the matching of names (`names`), the text of a statement read again byte by byte (`text`), the model that the queries read (`model`), the load of a deck (`load`), which name names which definition (`defs`), how answers write places and names (`show`), the answers and their JSON (`answers`, `json`), the C header over the queries (`c_api`: the one place that catches an exception, of the standard library, so that none crosses into another language), the hierarchy that the load works out (`hier`), how HSPICE reads the words after the nodes of an R, C or L line (`rcl`), the key of a net and the nets of a definition as the queries read them (`netkey`), the pins of a definition by net (`net_index`) and the nets that `.connect` statements join (`connect`), the forms of lines that HSPICE rejects, which the load reports (`rejects`), and the queries: `overview` (`summary`, `diagnostics`), `subckts` (`list_subckts`, `subckt_info`, `subckt_text`), `instances_of` and `element_info`, with the caveats of `.alter` blocks (`other_runs`) and of `.connect` statements (`connect_notes`). `ids` holds the numbers that name a thing of the model, `rows` a table of rows of different lengths, `flat_map` a table from a pair of numbers to a number, `lazy` a value of the deck, or of each definition, that its first reader computes, `name_set` a set of names in any letter case, `line_map` the line of a file of each line of a text that leaves lines of the file out, `kept` the elements that a query lowered after the load (the parasitic lines of a DSPF that a path named) |
 | `src/query/expr/` | The expressions as the queries read them: `parse` (the tree of an expression and the names it uses), `eval` (its value, with the parameters and the `.param` functions of an environment that the caller gives), `builtins` (the built-in functions, with the rules measured on HSPICE). The model selector has its own grammar in `src/eval/`; the two are kept apart until the forms where they differ are measured on HSPICE |
@@ -229,18 +229,29 @@ and the model or the bin that holds the size. `selector` answers "which
 model for this line at this place" and follows the rules measured on
 HSPICE; the elaboration asks it the same question.
 
-**The count of MOSFETs by model** (`model_usage` in `models.h`,
-`src/models/usage.cc`; `spice_models --summary`). It gives the tally of
-the rows of `for_each_mosfet_model` without reading every instance. Its
-reader looks up each subckt instance in a memo before the walk goes into
-it (`follows`). The key of an instance holds what its counts depend on:
-its definition, the definitions that its lines can find for a model or
-subckt name, the values passed that are read, and how each parameter
-read from above is bound. So a hierarchy of 300 million MOSFETs is
-counted in a fraction of a second. The comment at the top of `usage.cc`
-is the argument that two instances with the same key have the same
-counts; read it before a change there. `tests/usage_test.cc` and
-`tests/fuzz.py usage` compare the count with the tally of the list.
+**The counting walk** (`src/hier/count.h`). It sums what a reader
+counts over the instances without reading every instance: it looks up
+each subckt instance in a memo before the walk goes into it (`follows`).
+The key of an instance holds what its counts depend on: its definition,
+the definitions that its lines can find for a model or subckt name, the
+values passed that are read, and how each parameter read from above is
+bound. So a hierarchy of 300 million MOSFETs is counted in a fraction of
+a second. The comment at the top of `count.cc` is the argument that two
+instances with the same key have the same counts; read it before a
+change there. Its readers: the count of MOSFETs by model (`model_usage`
+in `models.h`, `src/models/usage.cc`; `spice_models --summary`), which
+`tests/usage_test.cc` and `tests/fuzz.py usage` compare with the tally
+of `for_each_mosfet_model`; and the facts of the hierarchy
+(`src/hier/facts.h`: the copies of each definition, the bindings of each
+X line, the devices, the problems), whose uses are the levels of the
+instances, so that the counts of an instance stay small.
+
+**Paths and roots** (`src/hier/path.h`, `src/hier/roots.h`). A walk or a
+path starts at the top level or at any definition, a nested one inside
+its text parents. `find_definition` gives the definition of a name or a
+qualified name (`outer>cell`). `PathFinder` reads an instance or element
+path as HSPICE names the instances: breadth-first, the instance created
+first owns a full name, and an element path splits at its last `.`.
 
 **Elaboration** (`circuit.h`, `src/elab/`). `elaborate` is the other
 reader, and fills a `Circuit`:
