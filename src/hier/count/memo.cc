@@ -1,4 +1,6 @@
-#include "models/usage/memo.h"
+// The memo of the counting walk: the numbers of lists and contexts, the keys,
+// and which counts are kept.
+#include "hier/count/memo.h"
 
 #include <cstring>
 

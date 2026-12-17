@@ -110,11 +110,13 @@ them").
     be computed (parameter `w` depends on itself)" for `X1.X1`.
     `spice_models --summary` counts the MOSFET: the keys of its memo read
     the value passed first, also as a condition reads it
-    (`src/models/usage.cc`). `tests/fuzz.py usage` skips the decks with
-    this error for that reason. HSPICE not asked.
+    (`src/hier/count.cc`). The facts of the hierarchy
+    (`src/hier/facts.h`) come from the same walk and count that block
+    too. `tests/fuzz.py usage` skips the decks with this error for that
+    reason. HSPICE not asked.
 12. **`spice_models --summary` can name one more read from far above
     than the list does**, and can give a smaller number of levels for a
-    read that both name (`src/models/usage.cc`). The keys of its memo
+    read that both name (`src/hier/count.cc`). The keys of its memo
     evaluate the bindings of what an instance could read, and an
     instance whose counts come from the memo is not read again. The
     names that the list gives are always among those that the count
