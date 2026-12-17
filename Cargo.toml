@@ -1,5 +1,5 @@
 [workspace]
-members = ["query", "lsp", "pybind"]
+members = ["query", "pybind"]
 resolver = "3"
 
 [workspace.package]
