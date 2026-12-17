@@ -54,7 +54,8 @@ struct EvalError {
     Value::Fault fault = Value::Fault::None; // Fault
     // The parameter or the function; Syntax, NotFinite, Fault: the expression
     std::string name;
-    // Arguments: how many the function takes. Syntax: what is wrong.
+    // Arguments: how many the function takes. Syntax: what is wrong, and where
+    // in the text (`expected a value at offset 3`).
     // Recursive: the names of the loop, each read by the one before it, back
     // to the first one: `a -> b -> a` (empty when not known). NotFinite: the
     // first operation of finite numbers whose result is not, `1e308 * 1e308`

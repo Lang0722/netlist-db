@@ -31,4 +31,8 @@ std::string plain_text(double x);
 // within a relative 1e-12.
 std::string short_text(double x);
 
+// `x` for a message: 7 significant digits, without zeros at the end: `2`,
+// `1500`, `0.0015`, `1.4e-12` (an exponent past -3..6)
+std::string short_number(double x);
+
 } // namespace spice

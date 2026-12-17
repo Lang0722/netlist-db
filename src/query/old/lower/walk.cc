@@ -105,7 +105,6 @@ void free_spare_room(Def& def) {
     free_spare_room(def.pins);
     free_spare_room(def.element_params);
     free_spare_room(def.params);
-    free_spare_room(def.card_params);
 }
 
 string_view first_word(string_view line) {
@@ -153,16 +152,6 @@ bool Lowering::run(const LoadOptions& options, LoadError& error) {
     report_unused_overrides(options);
     if (!choose_root(options, error)) return false;
 
-    BinOptions defaults;
-    // a last number of 0 or less gives the default back
-    auto chosen = [&](std::size_t k, double fallback) {
-        return bins_.has_number[k] && bins_.number[k] > 0.0 ? bins_.number[k] : fallback;
-    };
-    db_.bin_options.scale = chosen(0, defaults.scale);
-    db_.bin_options.scalm = chosen(1, defaults.scalm);
-    db_.bin_options.defl = chosen(2, defaults.defl);
-    db_.bin_options.defw = chosen(3, defaults.defw);
-    db_.bin_options.wnflag = bins_.has_wnflag ? bins_.wnflag : defaults.wnflag;
     std::sort(db_.skipped.begin(), db_.skipped.end());
     db_.skipped.erase(std::unique(db_.skipped.begin(), db_.skipped.end()), db_.skipped.end());
     return true;

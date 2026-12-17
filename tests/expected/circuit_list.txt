@@ -4749,14 +4749,14 @@ model	pch.2#6	pmos	 lmin=3.6e-7 lmax=1e0 wmin=0e0 wmax=1e0
 model	fin.1#7	nmos	 level=7.2e1 lmin=1e-8 lmax=1e-7 nfinmin=1e0 nfinmax=4e0
 model	fin.2#8	nmos	 level=7.2e1 lmin=1e-8 lmax=1e-7 nfinmin=4e0 nfinmax=1e2
 error: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
-error: M7: no model `nomodel`, nor bins `nomodel.N`
+error: M7: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
 error: M8: L: undefined parameter `lx`
 error: M11: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6
-error: M12: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX)
+error: M12: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them
 error: M15: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4
-error: M16: no model `dio`, nor bins `dio.N`
-error: M17: no model `nch.3`, nor bins `nch.3.N`
-error: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6
+error: M16: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET
+error: M17: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)
+error: M20: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)
 errors	9
 warnings	0
 <exit code 1>
@@ -4896,8 +4896,8 @@ error: R2: tc1: undefined parameter `undefined2`
 error: C1: value: `v(...)` is only known during a simulation
 error: V1: DC: undefined parameter `undefined3`
 error: M1: W: undefined parameter `undefined4`
-error: M2: no model `nomodel`, nor bins `nomodel.N`
-error: M3: M=0e0: HSPICE stops at this size
+error: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
+error: M3: M=0: HSPICE stops at this size
 error: E1: the gain: undefined parameter `undefined5`
 warning: T1: an element of this letter is kept as written: it joins no node
 error: F1: no voltage source `Vmissing` at its level
@@ -5068,34 +5068,34 @@ M	MM46_0	ml_ax clkb net212 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e
 M	MM71_0	Q sl_bx VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
 M	MM55_0	clkbb clkb VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
 M	MM47_0	net212 D VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
-error: MM64_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM76_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM77_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM65_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM53_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM66_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM75_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM78_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM79_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM4_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM5_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM2_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM3_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM0_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MSLTp1_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM1_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MSLTn1_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM60_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM56_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM44_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM72_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM45_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM61_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM54_0: no model `pch_mac`, nor bins `pch_mac.N`
-error: MM46_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM71_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM55_0: no model `nch_mac`, nor bins `nch_mac.N`
-error: MM47_0: no model `nch_mac`, nor bins `nch_mac.N`
+error: MM64_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM76_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM77_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM65_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM53_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM66_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM75_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM78_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM79_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM4_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM5_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM2_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM3_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM0_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MSLTp1_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM1_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MSLTn1_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM60_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM56_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM44_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM72_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM45_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM61_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM54_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+error: MM46_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM71_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM55_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+error: MM47_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
 errors	28
 warnings	0
 <exit code 1>
@@ -5139,10 +5139,10 @@ M	M31	d g s b	nch#0	l=2e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 l=2e-6 w=2e-6
 model	nch#0	nmos	 level=5.4e1
 error: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
 error: M13: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
-error: M23: L=0e0: HSPICE stops at this size
+error: M23: L=0: HSPICE stops at this size
 error: M24: W=-2e-6: HSPICE stops at this size
-error: M25: M=-1e0: HSPICE stops at this size
-error: M28: L: missing value in `lg*`
+error: M25: M=-1: HSPICE stops at this size
+error: M28: L: expected a value at offset 3 in `lg*`
 error: M29: L: undefined parameter `nowhere`
 error: M30: W: unknown function `f`
 errors	8

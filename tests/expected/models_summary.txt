@@ -1802,20 +1802,20 @@ total	11
 model	MOSFETs	share
 PM_INVx1_ASAP7_75t_R%A:total	0
 PM_INVx1_ASAP7_75t_R%Y:total	0
-INVx1_ASAP7_75t_R:error: no model `nmos_rvt`, nor bins `nmos_rvt.N`	1	50.000%	e.g. M0
-INVx1_ASAP7_75t_R:error: no model `pmos_rvt`, nor bins `pmos_rvt.N`	1	50.000%	e.g. M1
+INVx1_ASAP7_75t_R:error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET	1	50.000%	e.g. M0
+INVx1_ASAP7_75t_R:error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET	1	50.000%	e.g. M1
 INVx1_ASAP7_75t_R:total	2
 <exit code 1>
 === tests/decks/async_sync_dff.cdl
 model	MOSFETs	share
-XOR2x1_ASAP7_75t_R:error: no model `nmos_rvt`, nor bins `nmos_rvt.N`	5	50.000%	e.g. MM11
-XOR2x1_ASAP7_75t_R:error: no model `pmos_rvt`, nor bins `pmos_rvt.N`	5	50.000%	e.g. MM4
+XOR2x1_ASAP7_75t_R:error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET	5	50.000%	e.g. MM11
+XOR2x1_ASAP7_75t_R:error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET	5	50.000%	e.g. MM4
 XOR2x1_ASAP7_75t_R:total	10
-NAND2x1_ASAP7_75t_R:error: no model `pmos_rvt`, nor bins `pmos_rvt.N`	2	50.000%	e.g. MM1
-NAND2x1_ASAP7_75t_R:error: no model `nmos_rvt`, nor bins `nmos_rvt.N`	2	50.000%	e.g. MM3
+NAND2x1_ASAP7_75t_R:error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET	2	50.000%	e.g. MM1
+NAND2x1_ASAP7_75t_R:error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET	2	50.000%	e.g. MM3
 NAND2x1_ASAP7_75t_R:total	4
-ASYNC_SYNC_DFF:error: no model `nmos_rvt`, nor bins `nmos_rvt.N`	25	50.000%	e.g. X1.MM11
-ASYNC_SYNC_DFF:error: no model `pmos_rvt`, nor bins `pmos_rvt.N`	25	50.000%	e.g. X1.MM4
+ASYNC_SYNC_DFF:error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET	25	50.000%	e.g. X1.MM11
+ASYNC_SYNC_DFF:error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET	25	50.000%	e.g. X1.MM4
 ASYNC_SYNC_DFF:total	50
 <exit code 1>
 === tests/decks/bins.sp
@@ -1830,13 +1830,13 @@ nmod	1	5.000%
 pch.1	1	5.000%
 pch.2	1	5.000%
 error: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6	1	5.000%	e.g. M11
-error: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX)	1	5.000%	e.g. M12
+error: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them	1	5.000%	e.g. M12
 error: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4	1	5.000%	e.g. M15
-error: no model `dio`, nor bins `dio.N`	1	5.000%	e.g. M16
-error: no model `nch.3`, nor bins `nch.3.N`	1	5.000%	e.g. M17
-error: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6	1	5.000%	e.g. M20
+error: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET	1	5.000%	e.g. M16
+error: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)	1	5.000%	e.g. M17
+error: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)	1	5.000%	e.g. M20
 error: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7	1	5.000%	e.g. M5
-error: no model `nomodel`, nor bins `nomodel.N`	1	5.000%	e.g. M7
+error: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET	1	5.000%	e.g. M7
 error: L: undefined parameter `lx`	1	5.000%	e.g. M8
 total	20
 <exit code 1>
@@ -1866,8 +1866,8 @@ total	4
 === tests/decks/elab_errors.sp
 model	MOSFETs	share
 error: W: undefined parameter `undefined4`	1	33.333%	e.g. M1
-error: no model `nomodel`, nor bins `nomodel.N`	1	33.333%	e.g. M2
-error: M=0e0: HSPICE stops at this size	1	33.333%	e.g. M3
+error: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET	1	33.333%	e.g. M2
+error: M=0: HSPICE stops at this size	1	33.333%	e.g. M3
 error: X line with no definition of subckt `nosuch`: the MOSFETs below it are not counted	1	-	e.g. X3
 error: X line with 1 nodes, and subckt `leaf` has 2: the MOSFETs below it are not counted	1	-	e.g. X4
 error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted	1	-	e.g. X5.Xagain
@@ -1918,8 +1918,8 @@ model	MOSFETs	share
 <exit code 0>
 === tests/decks/liberate.sp
 model	MOSFETs	share
-error: no model `nch_mac`, nor bins `nch_mac.N`	14	50.000%	e.g. MM64_0
-error: no model `pch_mac`, nor bins `pch_mac.N`	14	50.000%	e.g. MM77_0
+error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET	14	50.000%	e.g. MM64_0
+error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET	14	50.000%	e.g. MM77_0
 total	28
 <exit code 1>
 === tests/decks/library.sp
@@ -1939,10 +1939,10 @@ model	MOSFETs	share
 nch	22	73.333%
 error: 8 nodes before the model name `nch`: HSPICE reads at most 7	1	3.333%	e.g. M12
 error: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter	1	3.333%	e.g. M13
-error: L=0e0: HSPICE stops at this size	1	3.333%	e.g. M23
+error: L=0: HSPICE stops at this size	1	3.333%	e.g. M23
 error: W=-2e-6: HSPICE stops at this size	1	3.333%	e.g. M24
-error: M=-1e0: HSPICE stops at this size	1	3.333%	e.g. M25
-error: L: missing value in `lg*`	1	3.333%	e.g. M28
+error: M=-1: HSPICE stops at this size	1	3.333%	e.g. M25
+error: L: expected a value at offset 3 in `lg*`	1	3.333%	e.g. M28
 error: L: undefined parameter `nowhere`	1	3.333%	e.g. M29
 error: W: unknown function `f`	1	3.333%	e.g. M30
 total	30

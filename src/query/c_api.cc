@@ -21,8 +21,8 @@
 #include "query/json.h"
 #include "query/net_info.h"
 #include "query/old/load.h"
-#include "query/old/params/resolve_model.h"
 #include "query/resolve_element.h"
+#include "query/resolve_model.h"
 #include "query/resolve_param.h"
 #include "query/session.h"
 #include "query/subckts.h"
@@ -241,17 +241,16 @@ bool spice_resolve_element(const spice_deck* deck, spice_str path, char** answer
 
 bool spice_resolve_model(const spice_deck* deck, spice_str path, const spice_str* names,
                          size_t name_count, spice_page page, char** answer) {
-    return reply_old(
-        deck, answer, [&](const OldDatabase& db, QueryError& error, std::string& json) {
-            std::vector<std::string> wanted;
-            for (std::size_t k = 0; k < name_count; ++k) wanted.emplace_back(view_of(names[k]));
-            ModelParams params;
-            if (!old::resolve_model(db, view_of(path), wanted, page_of(page), params, error)) {
-                return false;
-            }
-            json = to_json(params);
-            return true;
-        });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        std::vector<std::string> wanted;
+        for (std::size_t k = 0; k < name_count; ++k) wanted.emplace_back(view_of(names[k]));
+        ModelParams params;
+        if (!resolve_model(*deck->session, view_of(path), wanted, page_of(page), params, error)) {
+            return false;
+        }
+        json = to_json(params);
+        return true;
+    });
 }
 
 bool spice_net_info(const spice_deck* deck, spice_str scope_path, spice_str net, spice_str view,

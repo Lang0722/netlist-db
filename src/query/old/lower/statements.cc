@@ -3,7 +3,6 @@
 #include <algorithm>
 
 #include "command_names.h"
-#include "models/options.h"
 #include "query/old/lower/lowering.h"
 #include "query/old/netkey.h"
 #include "query/old/show.h"
@@ -67,14 +66,7 @@ void IfChain::close() {
 // A second card of one name in one scope is an error, also when read twice
 // (golden `inc_twice_params`).
 void Lowering::model(const Model& model, const Place& at) {
-    std::size_t first = def(at).card_params.size();
-    for (const KeyValue& param : model.params) {
-        ParamDef p = key_value(param, at);
-        def(at).card_params.push_back(compact(p));
-    }
     ModelDef card;
-    card.params = Range32{static_cast<std::uint32_t>(first),
-                          static_cast<std::uint32_t>(def(at).card_params.size())};
     if (model.type == ModelType::Unknown) {
         card.kind = intern(model.type_text, at);
     } else {
@@ -205,7 +197,6 @@ void Lowering::option(const Option& option, const Place& at) {
             db_.has_tnom = true;
             db_.tnom = p;
         }
-        bin_option(option, at);
     }
     db_.options.push_back(p);
 }
@@ -223,29 +214,6 @@ void Lowering::parhier(const ParamDef& option, const Place& at) {
                "`.option parhier=" + string(value) +
                    "`: the value is not `local` or `global`, so it is ignored",
                option.loc);
-    }
-}
-
-// As the model selector: only a plain number sets `scale`, `scalm`, `defl`
-// and `defw`; `wnflag` is set alone, by a number, or by a number in quotes.
-void Lowering::bin_option(const Option& option, const Place& at) {
-    string_view name = text(option.name, at);
-    constexpr string_view numbers[] = {"scale", "scalm", "defl", "defw"};
-    for (std::size_t k = 0; k < 4; ++k) {
-        if (!equals_ignore_case(name, numbers[k])) continue;
-        if (option.value.is_number()) {
-            bins_.has_number[k] = true;
-            bins_.number[k] = option.value.as_number();
-        }
-        return;
-    }
-    if (!equals_ignore_case(name, "wnflag")) return;
-    string_view value_text;
-    if (option.value.is_expr()) value_text = text(option.value.text(), at);
-    bool flag = false;
-    if (wnflag_item(option.value, value_text, flag)) {
-        bins_.has_wnflag = true;
-        bins_.wnflag = flag;
     }
 }
 

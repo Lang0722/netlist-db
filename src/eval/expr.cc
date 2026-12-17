@@ -75,7 +75,7 @@ class ExprParser {
     bool fail(const std::string& message) {
         error_.kind = EvalError::Kind::Syntax;
         error_.name = on_one_line(trim_end(trim_start(text_)));
-        error_.detail = on_one_line(message);
+        error_.detail = on_one_line(message) + " at offset " + std::to_string(pos_);
         return false;
     }
 
@@ -224,7 +224,7 @@ class ExprParser {
     bool primary(Expr& out) {
         skip_space();
         string_view text = rest();
-        if (text.empty()) return fail("missing value");
+        if (text.empty()) return fail("expected a value");
         Char first = first_char(text);
         if (first.code == '(') {
             ++pos_;

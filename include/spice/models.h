@@ -44,6 +44,7 @@ struct SelectError {
     std::string word;      // DigitFifthWord: the word
     double l = 0;          // NoBin
     double w = 0;          // NoBin
+    double bin_w = 0;      // NoBin: the W the bins compare (W/NF for one finger)
     double value = 0;      // BadSize
     std::size_t count = 0; // NoBin: the bins. TooManyNodes, NodeCount: the nodes
     std::size_t ports = 0; // NodeCount: the ports of the subckt

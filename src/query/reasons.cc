@@ -1,10 +1,6 @@
 // The texts of the reasons and caveats of values.
 #include "query/reasons.h"
 
-#include <cmath>
-#include <cstdio>
-#include <cstdlib>
-
 #include "eval/limits.h"
 #include "query/show.h"
 #include "text/number_text.h"
@@ -29,13 +25,6 @@ string cut(string_view text) {
         ++characters;
     }
     return string(text);
-}
-
-string without_end_zeros(string text) {
-    if (text.find('.') == string::npos) return text;
-    text.erase(text.find_last_not_of('0') + 1);
-    if (text.back() == '.') text.pop_back();
-    return text;
 }
 
 string fault_reason(Value::Fault fault) {
@@ -87,21 +76,6 @@ string creation_order(const InstanceOrder::Decision& decision) {
            " below the top level: HSPICE keeps its choice (the top-level function or the "
            "built-in) for the text in the later instances (golden `func_sticky_local`, "
            "`func_shadow_scope`); this answer follows that order";
-}
-
-string short_number(double x) {
-    if (x == 0) return "0";
-    if (!std::isfinite(x)) return plain_text(x);
-    // 7 significant digits: `d.dddddde-12`
-    const string rounded = exp_text(x, 6);
-    const std::size_t e = rounded.find('e');
-    const int exponent = std::atoi(rounded.c_str() + e + 1);
-    if (exponent < -3 || exponent > 6) {
-        return without_end_zeros(rounded.substr(0, e)) + rounded.substr(e);
-    }
-    char plain[32];
-    std::snprintf(plain, sizeof plain, "%.*f", 6 - exponent, std::strtod(rounded.c_str(), nullptr));
-    return without_end_zeros(plain);
 }
 
 string why_no_value(const EvalError& error, bool protected_regions) {

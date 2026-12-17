@@ -11,10 +11,6 @@
 
 namespace spice::query {
 
-// `x` with 7 significant digits, without zeros at the end: `2`, `1500`,
-// `0.0015`, `1.4e-12` (an exponent past -3..6)
-std::string short_number(double x);
-
 // Why `error` gives no value. `protected_regions`: the load skipped a `.prot`
 // region, which can define a name.
 std::string why_no_value(const EvalError& error, bool protected_regions);

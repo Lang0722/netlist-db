@@ -29,6 +29,13 @@ std::string with_short_exponent(const std::string& text) {
     return out;
 }
 
+std::string without_end_zeros(std::string text) {
+    if (text.find('.') == std::string::npos) return text;
+    text.erase(text.find_last_not_of('0') + 1);
+    if (text.back() == '.') text.pop_back();
+    return text;
+}
+
 } // namespace
 
 std::string exp_text(double x) {
@@ -105,6 +112,21 @@ std::string short_text(double x) {
         }
     }
     return exp_text(x, high);
+}
+
+std::string short_number(double x) {
+    if (x == 0) return "0";
+    if (!std::isfinite(x)) return plain_text(x);
+    // 7 significant digits: `d.dddddde-12`
+    const std::string rounded = exp_text(x, 6);
+    const std::size_t e = rounded.find('e');
+    const int exponent = std::atoi(rounded.c_str() + e + 1);
+    if (exponent < -3 || exponent > 6) {
+        return without_end_zeros(rounded.substr(0, e)) + rounded.substr(e);
+    }
+    char plain[32];
+    std::snprintf(plain, sizeof plain, "%.*f", 6 - exponent, std::strtod(rounded.c_str(), nullptr));
+    return without_end_zeros(plain);
 }
 
 } // namespace spice

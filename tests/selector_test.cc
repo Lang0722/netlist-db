@@ -1,7 +1,6 @@
 // The query engine reads each MOSFET as the model selector
 // (`for_each_mosfet_model`) does: same model, L, W and card, or no card for an
-// error of the same kind. No deck has an `.if`: the query engine reads all its
-// branches.
+// error of the same kind.
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -14,9 +13,8 @@
 #include <vector>
 
 #include "query/element_info.h"
-#include "query/old/load.h"
-#include "query/old/params/resolve_model.h"
 #include "query/resolve_element.h"
+#include "query/resolve_model.h"
 #include "query/session.h"
 #include "spice/models.h"
 #include "spice/netlist.h"
@@ -26,7 +24,6 @@
 namespace {
 
 using namespace spice::query;
-using namespace spice::query::old;
 using std::string;
 using std::string_view;
 
@@ -479,7 +476,6 @@ struct Row {
 // A deck as both read it
 struct Loaded {
     std::unique_ptr<spice::query::Session> session;
-    const Database* db = nullptr; // of the session: `resolve_model` reads it
     std::vector<Row> rows;        // the MOSFETs, from the selector
 };
 
@@ -561,8 +557,6 @@ Loaded load_deck(const TestDeck& deck) {
     spice::query::LoadError error;
     loaded.session = spice::query::Session::load(options, error);
     EXPECT_NE(loaded.session, nullptr);
-    loaded.db = loaded.session->old_database(error);
-    EXPECT_NE(loaded.db, nullptr);
     loaded.rows = selector_rows(path);
     EXPECT_FALSE(loaded.rows.empty());
     return loaded;
@@ -579,10 +573,11 @@ bool has_value(const ElementParams& element, string_view name, double expected) 
 
 // True when `resolve_model` gives the outcome `row` of the selector for
 // its MOSFET: the card and the size, or no card for a reason of that kind
-bool same_card(const Database& db, const Row& row) {
+bool same_card(const spice::query::Session& session, const Row& row) {
     ModelParams answer;
     QueryError error;
-    if (!resolve_model(db, row.path, {}, Page{}, answer, error) || !answer.has_selection) {
+    if (!spice::query::resolve_model(session, row.path, {}, Page{}, answer, error) ||
+        !answer.has_selection) {
         return false;
     }
     if (!row.ok) return !answer.has_card && kind_of_reason(answer.unresolved) == row.kind;
@@ -630,7 +625,7 @@ TEST(QueryAndSelector, CardIsTheCardOfTheSelector) {
         const Loaded loaded = load_deck(deck);
         for (const Row& row : loaded.rows) {
             SCOPED_TRACE(row.path);
-            EXPECT_TRUE(same_card(*loaded.db, row));
+            EXPECT_TRUE(same_card(*loaded.session, row));
             ++(row.ok ? chosen : failed);
         }
     };
