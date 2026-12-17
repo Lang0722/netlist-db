@@ -21,10 +21,15 @@ struct Def {
     double number = 0;
     std::string expr;
     std::shared_ptr<const EvalError> error;
+    Origin origin;
 
-    static Def of(ValueRef value);
-    static Def of(const EvalResult& value);
+    // An expression with a fault is its error.
+    static Def of(ValueRef value, const Origin& origin);
+    static Def of(const EvalResult& value, const Origin& origin);
 };
+
+// The result of an expression with a fault: its error.
+EvalResult fault_failure(ValueRef value);
 
 // A function defined with `.param f(a, b) = 'expr'`
 struct Function {
@@ -66,15 +71,22 @@ const typename Map::value_type* find_in(const std::shared_ptr<Map>& map, const s
     return map ? find_in(*map, key) : nullptr;
 }
 
+// A text parsed once.
+struct Parsed {
+    std::string text;
+    Expr tree;
+    bool calls_statistical = false; // whether a statistical function is called in it
+};
+
 // What all the levels of one hierarchy share.
 class Session {
   public:
     // What ParamScope::keep_shared keeps for each subckt.
     std::unordered_map<const void*, Statements> shared;
 
-    // Parsed once; the tree lives as long as the session. Null with `error`
-    // when `text` is not valid.
-    const Expr* parse(std::string_view text, EvalError& error);
+    // Parsed once; it lives as long as the session. Null with `error` when
+    // `text` is not valid.
+    const Parsed* parse(std::string_view text, EvalError& error);
 
     // Keeps a read of `name`, `levels` above its reader, when it is past
     // kHspiceReadReach.
@@ -82,10 +94,6 @@ class Session {
     const std::vector<FarRead>& far_reads() const { return far_reads_; }
 
   private:
-    struct Parsed {
-        std::string text;
-        Expr tree;
-    };
     // The key views the `text` of its value.
     std::unordered_map<std::string_view, std::unique_ptr<Parsed>> parsed_;
     std::vector<FarRead> far_reads_;
@@ -125,9 +133,10 @@ struct Binding {
 // The level whose definition of `key` is used at `reader`: the `parhier` rule.
 Binding find_param(const ScopeData& reader, const std::string& key);
 
-// The function `name` used at `reader`, and the level that holds it.
+// The function `name` used at `reader`, the level that holds it, and how
+// many levels above the reader that is.
 const Function* find_function(const ScopeData& reader, const std::string& name,
-                              const ScopeData*& holder);
+                              const ScopeData*& holder, std::size_t& levels_above);
 
 // Splits a key `name(a, b)` in lower case; false for any other key.
 bool function_key(std::string_view key, std::string& name, std::vector<std::string>& args);

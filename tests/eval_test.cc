@@ -1,13 +1,19 @@
 // The evaluator on its own: the limits of an expression, the levels of
-// parameters, and the numbers as the tools print them. The rules of whole
-// decks are tested through the outputs of the tools (tests/decks/).
+// parameters, the rules measured on HSPICE that reject a text, the trace of
+// where a value comes from, and the numbers as the tools print them. The
+// rules of whole decks are tested through the outputs of the tools
+// (tests/decks/).
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "hier/walk.h"
 #include "spice/eval.h"
 #include "spice/levels.h"
+#include "spice/parser.h"
+#include "temp_folder.h"
 #include "text/number_text.h"
 
 namespace {
@@ -27,6 +33,35 @@ bool fails(const EvalResult& result, Kind kind) { return !result.ok && result.er
 bool fails(const EvalResult& result, Kind kind, const std::string& name) {
     return fails(result, kind) && result.error.name == name;
 }
+
+bool fails(const EvalResult& result, Kind kind, const std::string& name,
+           const std::string& detail) {
+    return fails(result, kind, name) && result.error.detail == detail;
+}
+
+// The steps of a trace in short: `name@height=value` (`!` for an error),
+// one more space in front at each depth, and the notes as `kind:name`.
+std::vector<std::string> outline(const Trace& trace) {
+    std::vector<std::string> lines;
+    for (const TraceStep& step : trace.steps) {
+        std::string line(step.depth, ' ');
+        switch (step.kind) {
+        case TraceStep::Kind::Read:
+        case TraceStep::Kind::Call:
+            line += step.name + "@" + std::to_string(step.height) + "=" +
+                    (step.value.ok ? short_text(step.value.value) : "!");
+            break;
+        case TraceStep::Kind::Nominal: line += "nominal:" + step.name; break;
+        case TraceStep::Kind::Zero: line += "zero:" + step.name; break;
+        case TraceStep::Kind::OutOfRange: line += "range:" + step.name; break;
+        case TraceStep::Kind::FarRead: line += "far:" + step.name; break;
+        }
+        lines.push_back(line);
+    }
+    return lines;
+}
+
+using Lines = std::vector<std::string>;
 
 // The result of a condition: 1 when it holds, 0 when not, -1 on an error.
 int holds(const ParamScope& scope, const std::string& text) {
@@ -64,18 +99,18 @@ TEST(Eval, DepthLimits) {
     EXPECT_TRUE(gives(s.eval_text("--1"), 1));
     for (int k = 0; k < 10000; ++k) {
         std::string value = "p" + std::to_string(k + 1) + "+1";
-        s.define("p" + std::to_string(k), ValueRef::of_expr(value));
+        s.define("p" + std::to_string(k), ValueRef::of_expr(value), {});
     }
-    s.set("p10000", EvalResult::of(0));
+    s.set("p10000", EvalResult::of(0), {});
     EXPECT_TRUE(gives(s.get("p0"), 10000));
     EXPECT_TRUE(gives(s.get("p9950"), 50));
 }
 
 TEST(Eval, Errors) {
     ParamScope s(ParHier::Global);
-    s.define("a", ValueRef::of_expr("q+1"));
-    s.define("x", ValueRef::of_expr("y"));
-    s.define("y", ValueRef::of_expr("x"));
+    s.define("a", ValueRef::of_expr("q+1"), {});
+    s.define("x", ValueRef::of_expr("y"), {});
+    s.define("y", ValueRef::of_expr("x"), {});
     EXPECT_TRUE(fails(s.get("a"), Kind::Undefined, "q"));
     EXPECT_TRUE(fails(s.get("x"), Kind::Recursive, "x"));
     EXPECT_TRUE(fails(s.get("nope"), Kind::Undefined, "nope"));
@@ -91,9 +126,9 @@ TEST(Eval, Errors) {
 
 TEST(Eval, NamesIgnoreCaseAndUserFunctionsHideBuiltIns) {
     ParamScope s(ParHier::Global);
-    s.define("Wn", ValueRef::of_number(2));
-    s.define("area(w, l)", ValueRef::of_expr("w*l"));
-    s.define_function("max", {"a", "b"}, "a+b");
+    s.define("Wn", ValueRef::of_number(2), {});
+    s.define("area(w, l)", ValueRef::of_expr("w*l"), {});
+    s.define_function("max", {"a", "b"}, ValueRef::of_expr("a+b"), {});
     EXPECT_TRUE(s.defines("WN"));
     EXPECT_FALSE(s.defines("area"));
     EXPECT_TRUE(gives(s.get("wN"), 2));
@@ -112,13 +147,13 @@ TEST(Eval, Parhier) {
         bool local = parhier == ParHier::Local;
         SCOPED_TRACE(local ? "parhier=local" : "parhier=global");
         ParamScope top(parhier);
-        top.define("w", ValueRef::of_number(1));
-        top.define("only_top", ValueRef::of_number(5));
+        top.define("w", ValueRef::of_number(1), {});
+        top.define("only_top", ValueRef::of_number(5), {});
 
         ParamScope child = top.child();
-        child.define("w", ValueRef::of_number(2));
-        child.define("l", ValueRef::of_number(3));
-        child.define("sum", ValueRef::of_expr("w+l"));
+        child.define("w", ValueRef::of_number(2), {});
+        child.define("l", ValueRef::of_number(3), {});
+        child.define("sum", ValueRef::of_expr("w+l"), {});
         EXPECT_TRUE(gives(child.get("w"), local ? 2 : 1));
         EXPECT_TRUE(gives(child.get("sum"), local ? 5 : 4));
         EXPECT_TRUE(gives(child.get("only_top"), 5));
@@ -127,7 +162,7 @@ TEST(Eval, Parhier) {
 
         // a value on the X line hides the `.param` of the subckt, and its
         // text reads the names as the level of the subckt does
-        child.pass("l", ValueRef::of_expr("w*10"));
+        child.pass("l", ValueRef::of_expr("w*10"), {});
         EXPECT_TRUE(gives(child.get("l"), local ? 20 : 10));
         EXPECT_TRUE(gives(child.get("sum"), local ? 22 : 11));
     }
@@ -137,25 +172,25 @@ TEST(Eval, Parhier) {
 // level above, and a text that reads its own name reads it above.
 TEST(Eval, LoopsOfAValuePassed) {
     ParamScope top(ParHier::Local);
-    top.set("v", EvalResult::of(7));
-    top.define("w(x)", ValueRef::of_expr("x"));
+    top.set("v", EvalResult::of(7), {});
+    top.define("w(x)", ValueRef::of_expr("x"), {});
     ParamScope child = top.child();
-    child.pass("a", ValueRef::of_expr("c*2"));
-    child.define("c", ValueRef::of_expr("a*3"));
+    child.pass("a", ValueRef::of_expr("c*2"), {});
+    child.define("c", ValueRef::of_expr("a*3"), {});
     // (`a='c*2'` above: `c` is not defined there)
     EXPECT_TRUE(fails(child.get("a"), Kind::Recursive, "a"));
-    child.pass("b", ValueRef::of_expr("v"));
+    child.pass("b", ValueRef::of_expr("v"), {});
     EvalError loop;
     loop.kind = Kind::Recursive;
     loop.name = "b";
-    child.set("v", EvalResult::failed(loop));
+    child.set("v", EvalResult::failed(loop), {});
     EXPECT_TRUE(gives(child.get("b"), 7));
     EXPECT_TRUE(fails(child.get("v"), Kind::Recursive, "b"));
-    child.pass("w", ValueRef::of_expr("w(1)"));
-    child.define("w(x)", ValueRef::of_expr("w(x)"));
+    child.pass("w", ValueRef::of_expr("w(1)"), {});
+    child.define("w(x)", ValueRef::of_expr("w(x)"), {});
     EXPECT_TRUE(gives(child.get("w"), 1));
-    EXPECT_TRUE(fails(child.eval_text("w(2)"), Kind::Recursive, "w"));
-    child.pass("v", ValueRef::of_expr("v+1"));
+    EXPECT_TRUE(fails(child.eval_text("w(2)"), Kind::TooDeep, "w"));
+    child.pass("v", ValueRef::of_expr("v+1"), {});
     EXPECT_TRUE(gives(child.get("v"), 8));
 }
 
@@ -163,11 +198,11 @@ TEST(Eval, LoopsOfAValuePassed) {
 // value a comparison has a tolerance and the truth starts at 1e-28.
 TEST(Eval, Conditions) {
     ParamScope s(ParHier::Global);
-    s.define("a", ValueRef::of_number(1));
-    s.define("b", ValueRef::of_number(1 + 1e-15));
-    s.define("t", ValueRef::of_number(1e-30));
-    s.define("c", ValueRef::of_expr("a<b"));
-    s.define("d", ValueRef::of_expr("t&&1"));
+    s.define("a", ValueRef::of_number(1), {});
+    s.define("b", ValueRef::of_number(1 + 1e-15), {});
+    s.define("t", ValueRef::of_number(1e-30), {});
+    s.define("c", ValueRef::of_expr("a<b"), {});
+    s.define("d", ValueRef::of_expr("t&&1"), {});
     EXPECT_TRUE(gives(s.get("c"), 0));
     EXPECT_EQ(holds(s, "c"), 1);
     EXPECT_TRUE(gives(s.get("c"), 0)); // (the two rules do not share their results)
@@ -192,10 +227,10 @@ TEST(Eval, SharedStatements) {
         SCOPED_TRACE(width);
         ParamScope instance = top.child();
         if (!instance.use_shared(&definition)) {
-            instance.define("twice", ValueRef::of_expr("w*2"));
+            instance.define("twice", ValueRef::of_expr("w*2"), {});
             instance.keep_shared(&definition);
         }
-        instance.pass("w", ValueRef::of_number(width));
+        instance.pass("w", ValueRef::of_number(width), {});
         EXPECT_TRUE(gives(instance.get("twice"), 2 * width));
     }
 }
@@ -204,7 +239,7 @@ TEST(Eval, SharedStatements) {
 // reach it.
 TEST(Eval, FarReads) {
     ParamScope top(ParHier::Global);
-    top.define("far", ValueRef::of_number(1));
+    top.define("far", ValueRef::of_number(1), {});
     std::vector<ParamScope> levels;
     levels.reserve(40);
     levels.push_back(top.child());
@@ -216,6 +251,304 @@ TEST(Eval, FarReads) {
     ASSERT_EQ(far.size(), 1u);
     EXPECT_EQ(far[0].name, "far");
     EXPECT_EQ(far[0].levels, 40u);
+}
+
+// A loop names its names, in the order they read each other.
+TEST(Eval, CyclesNameTheirNames) {
+    ParamScope top(ParHier::Local);
+    top.define("a", ValueRef::of_expr("b+1"), {});
+    top.define("b", ValueRef::of_expr("c"), {});
+    top.define("c", ValueRef::of_expr("2*a"), {});
+    top.define("x", ValueRef::of_expr("x+1"), {});
+    EXPECT_TRUE(fails(top.get("a"), Kind::Recursive, "a", "a -> b -> c -> a"));
+    EXPECT_TRUE(fails(top.get("b"), Kind::Recursive, "b", "b -> c -> a -> b"));
+    EXPECT_TRUE(fails(top.eval_text("1+c"), Kind::Recursive, "c", "c -> a -> b -> c"));
+    EXPECT_TRUE(fails(top.get("x"), Kind::Recursive, "x", "x -> x"));
+    EXPECT_EQ(top.get("x").error.message(), "parameter `x` depends on itself");
+    // (a value passed is evaluated above when it loops, and the loop it met
+    // is the error when that fails too)
+    ParamScope child = top.child();
+    child.pass("p", ValueRef::of_expr("q*2"), {});
+    child.define("q", ValueRef::of_expr("p*3"), {});
+    EXPECT_TRUE(fails(child.get("p"), Kind::Recursive, "p", "p -> q -> p"));
+    // (a function that calls itself)
+    top.define("f(n)", ValueRef::of_expr("f(n+1)"), {});
+    EvalResult deep = top.eval_text("f(1)");
+    EXPECT_TRUE(fails(deep, Kind::TooDeep, "f"));
+    EXPECT_EQ(deep.error.message(), "calls of the function `f` nest more than 64 deep");
+}
+
+// An `X`-line value that reads its own name reads it above the new
+// instance (golden `ovr_self_local`); with no definition there, HSPICE
+// rejects it (golden `ovr_self_global`), also when the subckt has a default.
+TEST(Eval, OverrideThatReadsItself) {
+    for (ParHier parhier : {ParHier::Local, ParHier::Global}) {
+        for (bool above : {false, true}) {
+            ParamScope top(parhier);
+            if (above) top.define("w", ValueRef::of_number(4), {});
+            ParamScope child = top.child();
+            child.define("w", ValueRef::of_number(2), {});
+            child.pass("w", ValueRef::of_expr("w*3"), {});
+            if (above) {
+                EXPECT_TRUE(gives(child.get("w"), parhier == ParHier::Local ? 12 : 4));
+                continue;
+            }
+            EvalResult self = child.get("w");
+            EXPECT_TRUE(fails(self, Kind::OverrideSelf, "w"));
+            EXPECT_EQ(self.error.message(),
+                      "the `X`-line value of `w` reads `w`, which no level above the new "
+                      "instance defines");
+            EXPECT_TRUE(fails(child.eval_text("w+1"), Kind::OverrideSelf, "w"));
+        }
+    }
+    // (a `.param` of the subckt that reads itself with nothing above is a loop)
+    ParamScope top(ParHier::Local);
+    ParamScope child = top.child();
+    child.define("v", ValueRef::of_expr("v*3"), {});
+    EXPECT_TRUE(fails(child.get("v"), Kind::Recursive, "v", "v -> v"));
+}
+
+// A statistical function gives its nominal value through a `.param`
+// (golden `stat_nominal`); HSPICE rejects it directly in an element value
+// (golden `stat_direct`, `stat_in_mos`) or a card item (card kit
+// `c_stat_direct`), also in a branch not taken. A `.param` function of its
+// name hides it (golden `stat_user_func`).
+TEST(Eval, StatisticalFunctions) {
+    ParamScope top(ParHier::Global);
+    top.define("p", ValueRef::of_expr("agauss(1k, 0.1k, 3)"), {});
+    top.define("u", ValueRef::of_expr("aunif(3k, 0.1k)"), {});
+    EXPECT_TRUE(gives(top.get("p"), 1000));
+    EXPECT_TRUE(gives(top.get("u"), 3000));
+    EXPECT_TRUE(gives(top.eval_text("gauss(2k, 0.1, 3, 2) + unif(4k, 0.1, 1) + limit(1, 0.1)"),
+                      6001));
+    EXPECT_TRUE(gives(top.eval_text("p*2", Origin::Kind::Element), 2000));
+    EXPECT_TRUE(gives(top.eval(ValueRef::of_expr("agauss(1, 0.1, 3)")), 1));
+
+    EvalResult direct = top.eval(ValueRef::of_expr("2*agauss(1, 0.1, 3)"), Origin::Kind::Element);
+    EXPECT_TRUE(fails(direct, Kind::Statistical, "agauss"));
+    EXPECT_EQ(direct.error.message(), "`agauss` cannot be called directly in an element value or "
+                                      "a model card: it belongs in a `.param`");
+    EXPECT_TRUE(fails(top.eval_text("1 ? 1 : max(1, LIMIT(1, 0.1))", Origin::Kind::Card),
+                      Kind::Statistical, "limit"));
+    EXPECT_TRUE(gives(top.eval(ValueRef::of_number(3), Origin::Kind::Element), 3));
+
+    // the counts of the arguments, and every argument is evaluated
+    EXPECT_TRUE(fails(top.eval_text("agauss(1, 0.1)"), Kind::Arguments, "agauss"));
+    EXPECT_EQ(top.eval_text("agauss(1, 0.1)").error.message(),
+              "`agauss` takes 3 or 4 argument(s), but 2 were given");
+    EXPECT_TRUE(fails(top.eval_text("gauss(1, 2, 3, 4, 5)"), Kind::Arguments, "gauss"));
+    EXPECT_TRUE(fails(top.eval_text("aunif(1)"), Kind::Arguments, "aunif"));
+    EXPECT_TRUE(fails(top.eval_text("unif(1, 2, 3, 4)"), Kind::Arguments, "unif"));
+    EXPECT_TRUE(fails(top.eval_text("limit(1)"), Kind::Arguments, "limit"));
+    EXPECT_TRUE(fails(top.eval_text("limit(1, 2, 3)"), Kind::Arguments, "limit"));
+    EXPECT_TRUE(fails(top.eval_text("agauss(1, nope, 3)"), Kind::Undefined, "nope"));
+
+    top.define_function("unif", {"a", "b"}, ValueRef::of_expr("(a+b)/2"), {});
+    EXPECT_TRUE(gives(top.eval_text("unif(1k, 3k)", Origin::Kind::Element), 2000));
+}
+
+// A value with a fault of its text has no number: HSPICE rejects the deck.
+TEST(Eval, ValuesWithAFault) {
+    ParamScope top(ParHier::Global);
+    struct Case {
+        Value::Fault fault;
+        const char* message;
+    };
+    const Case cases[] = {
+        {Value::Fault::Braces, "the value has `{` or `}`, which HSPICE rejects"},
+        {Value::Fault::DollarInQuotes, "the value has a `$` inside quotes, which HSPICE rejects"},
+        {Value::Fault::LineInQuotes,
+         "the value has a line inside quotes that is not a `+` line, which HSPICE rejects"},
+        {Value::Fault::CommentInParens,
+         "the value has a `*` comment line inside parentheses, which HSPICE rejects"},
+    };
+    for (const Case& c : cases) {
+        EvalResult value = top.eval(ValueRef::of_expr("1+2", c.fault));
+        EXPECT_TRUE(fails(value, Kind::Fault, "1+2"));
+        EXPECT_EQ(value.error.fault, c.fault);
+        EXPECT_EQ(value.error.message(), c.message);
+    }
+    top.define("p", ValueRef::of_expr("1", Value::Fault::Braces), {});
+    top.define_function("f", {"x"}, ValueRef::of_expr("x", Value::Fault::DollarInQuotes), {});
+    ParamScope child = top.child();
+    child.pass("w", ValueRef::of_expr("2", Value::Fault::LineInQuotes), {});
+    EXPECT_TRUE(fails(top.eval_text("p+1"), Kind::Fault));
+    EXPECT_TRUE(fails(top.eval_text("f(1)"), Kind::Fault));
+    EXPECT_TRUE(fails(child.get("w"), Kind::Fault));
+}
+
+// A trace: each definition read, where it is written and at which level,
+// before what its text reads; a call with its arguments; and the notes.
+TEST(Trace, StepsDepthFirst) {
+    ParamScope top(ParHier::Global);
+    top.set("temper", EvalResult::of(25), Origin{Origin::Kind::Engine});
+    top.define("k", ValueRef::of_number(2), {});
+    top.define("g(x)", ValueRef::of_expr("x*k"), {});
+    top.define("s", ValueRef::of_expr("agauss(k, 1, 3) + time + asin(k)"), {});
+    ParamScope child = top.child();
+    child.define("w", ValueRef::of_number(5), Origin{Origin::Kind::Default});
+    child.define("a", ValueRef::of_expr("w + w + g(w) + g(w) + k"), {});
+    child.pass("b", ValueRef::of_expr("a*2 + s + temper"), Origin{Origin::Kind::Override});
+
+    // (the values the levels keep do not hide a step)
+    EXPECT_TRUE(gives(child.get("b"), 32 * 2 + 2 + 25));
+    Trace trace;
+    EXPECT_TRUE(gives(child.get("b", &trace), 91));
+    EXPECT_EQ(outline(trace), (Lines{
+                                  "b@1=9.1e1",
+                                  " a@1=3.2e1",
+                                  "  w@1=5e0",
+                                  "  g@0=1e1",
+                                  "   k@0=2e0",
+                                  " s@0=2e0",
+                                  "  nominal:agauss",
+                                  "  zero:time",
+                                  "  range:asin",
+                                  " temper@0=2.5e1",
+                              }));
+    ASSERT_EQ(trace.steps.size(), 10u);
+    EXPECT_EQ(trace.steps[0].origin.kind, Origin::Kind::Override);
+    EXPECT_EQ(trace.steps[1].origin.kind, Origin::Kind::Param);
+    EXPECT_EQ(trace.steps[2].origin.kind, Origin::Kind::Default);
+    EXPECT_EQ(trace.steps[3].kind, TraceStep::Kind::Call);
+    EXPECT_EQ(trace.steps[3].origin.kind, Origin::Kind::Function);
+    EXPECT_EQ(trace.steps[3].args, std::vector<double>{5});
+    EXPECT_EQ(trace.steps[8].args, std::vector<double>{2});
+    EXPECT_EQ(trace.steps[9].origin.kind, Origin::Kind::Engine);
+
+    // a failed read is a step with its error
+    Trace failed;
+    child.define("bad", ValueRef::of_expr("w + nope"), {});
+    EXPECT_TRUE(fails(child.eval_text("bad", Origin::Kind::Element, &failed), Kind::Undefined));
+    EXPECT_EQ(outline(failed), (Lines{"bad@1=!", " w@1=5e0"}));
+    EXPECT_TRUE(fails(failed.steps[0].value, Kind::Undefined, "nope"));
+}
+
+// A read more than kHspiceReadReach levels above is a step of the trace.
+TEST(Trace, FarReads) {
+    ParamScope top(ParHier::Global);
+    top.define("far", ValueRef::of_number(1), {});
+    std::vector<ParamScope> levels;
+    levels.reserve(40);
+    levels.push_back(top.child());
+    for (int k = 1; k < 40; ++k) levels.push_back(levels.back().child());
+    Trace trace;
+    EXPECT_TRUE(gives(levels[39].eval_text("far", Origin::Kind::Param, &trace), 1));
+    EXPECT_EQ(outline(trace), (Lines{"far:far", "far@0=1e0"}));
+    EXPECT_EQ(trace.steps[0].levels, 40u);
+}
+
+// A chain too long for one pass gives its steps once, the names computed
+// first first.
+TEST(Trace, LongChain) {
+    ParamScope s(ParHier::Global);
+    const int n = 1000;
+    for (int k = 0; k < n; ++k) {
+        s.define("p" + std::to_string(k), ValueRef::of_expr("p" + std::to_string(k + 1) + "+1"),
+                 {});
+    }
+    s.define("p" + std::to_string(n), ValueRef::of_number(0), {});
+    Trace trace;
+    EXPECT_TRUE(gives(s.get("p0", &trace), n));
+    ASSERT_EQ(trace.steps.size(), static_cast<std::size_t>(n) + 1);
+    std::vector<bool> seen(static_cast<std::size_t>(n) + 1);
+    for (const TraceStep& step : trace.steps) {
+        std::size_t k = std::stoul(step.name.substr(1));
+        EXPECT_FALSE(seen[k]);
+        seen[k] = true;
+        EXPECT_TRUE(gives(step.value, n - static_cast<int>(k)));
+        if (k == 0) {
+            EXPECT_EQ(step.depth, 0u);
+        }
+    }
+}
+
+namespace {
+
+// The value and the trace of `text`, as an element value at the level of
+// the element named `element`, on a walk of a netlist.
+struct TraceAt : HierarchyWalk {
+    TraceAt(const Netlist& netlist, std::string_view element, std::string_view text)
+        : HierarchyWalk(netlist), element_(element), text_(text) {}
+
+    void enter(const ElementLine*, const SubcktDef*) override {}
+    void leave(const ElementLine*) override {}
+    void problem(std::string_view, std::string_view, SelectError) override {}
+    void element(const ElementLine& line) override {
+        if (line.name() != element_) return;
+        value = scope().eval_text(text_, Origin::Kind::Element, &trace);
+    }
+
+    std::string_view element_;
+    std::string_view text_;
+    EvalResult value;
+    Trace trace;
+};
+
+} // namespace
+
+// Where the definitions of a deck are written: a `.param`, a function, a
+// `.subckt` default, an `X`-line value, and `temper` from `.temp`,
+// `.option tnom` or the default 25.
+TEST(Trace, OriginsInADeck) {
+    TempFolder folder;
+    auto deck_of = [&](const std::string& text) {
+        return parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
+    };
+    Deck deck = deck_of(".temp 50\n"
+                        ".param p=2\n"
+                        ".param f(x)='x*p'\n"
+                        ".subckt cell a w=1 l='w+1'\n"
+                        ".param q='l*f(1)'\n"
+                        "R1 a 0 1\n"
+                        ".ends\n"
+                        "X1 n cell w=3\n");
+    Netlist netlist = build_netlist(deck);
+    TraceAt walk(netlist, "R1", "q+temper");
+    walk.run("");
+    EXPECT_TRUE(gives(walk.value, 58));
+    EXPECT_EQ(outline(walk.trace), (Lines{
+                                       "q@1=8e0",
+                                       " l@1=4e0",
+                                       "  w@1=3e0",
+                                       " f@0=2e0",
+                                       "  p@0=2e0",
+                                       "temper@0=5e1",
+                                   }));
+    const std::vector<TraceStep>& steps = walk.trace.steps;
+    ASSERT_EQ(steps.size(), 6u);
+    const Origin::Kind kinds[] = {Origin::Kind::Param, Origin::Kind::Default,
+                                  Origin::Kind::Override, Origin::Kind::Function,
+                                  Origin::Kind::Param, Origin::Kind::Temp};
+    const char* keys[] = {"q", "l", "w", "f", "p", "temp"};
+    const char* values[] = {"l*f(1)", "w+1", "3", "x*p", "2", "50"};
+    const std::uint32_t lines[] = {6, 5, 9, 4, 3, 2};
+    for (std::size_t k = 0; k < steps.size(); ++k) {
+        SCOPED_TRACE(k);
+        const Origin& origin = steps[k].origin;
+        EXPECT_EQ(origin.kind, kinds[k]);
+        ASSERT_NE(origin.file, nullptr);
+        EXPECT_EQ(text_of(origin.file->text, origin.key), keys[k]);
+        EXPECT_EQ(text_of(origin.file->text, origin.value), values[k]);
+        EXPECT_EQ(origin.value.line, lines[k]);
+    }
+
+    Deck tnom = deck_of(".option tnom=30\nR1 a 0 1\n");
+    Netlist tnom_netlist = build_netlist(tnom);
+    TraceAt at_tnom(tnom_netlist, "R1", "temper");
+    at_tnom.run("");
+    ASSERT_EQ(at_tnom.trace.steps.size(), 1u);
+    EXPECT_EQ(at_tnom.trace.steps[0].origin.kind, Origin::Kind::Tnom);
+    EXPECT_TRUE(gives(at_tnom.value, 30));
+
+    Deck none = deck_of("R1 a 0 1\n");
+    Netlist none_netlist = build_netlist(none);
+    TraceAt at_none(none_netlist, "R1", "temper");
+    at_none.run("");
+    ASSERT_EQ(at_none.trace.steps.size(), 1u);
+    EXPECT_EQ(at_none.trace.steps[0].origin.kind, Origin::Kind::Engine);
+    EXPECT_EQ(at_none.trace.steps[0].origin.file, nullptr);
+    EXPECT_TRUE(gives(at_none.value, 25));
 }
 
 TEST(NumberText, ExpPlainAndShortText) {

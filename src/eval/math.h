@@ -8,6 +8,8 @@
 //   argument at +-80. `log`, `log10`, `db` read `|x|` from 1e-28 on and negate
 //   the result for `x<0`. `asin`, `acos` out of range give 0; `pow(0,y)` and
 //   `pwr(0,y)` give 0. `min` and `max` take exactly two arguments.
+// - A statistical function gives its nominal value, the first argument
+//   (golden `stat_nominal`).
 #pragma once
 
 #include <cstdint>
@@ -32,16 +34,20 @@ bool truth(double v, Mode mode);
 
 double binary(Op op, double x, double y, Mode mode);
 
-// The built-in function `name` (in lower case) of `args`. False when
-// `name` is no built-in; else `out` is the value or an argument-count error.
+// The built-in function `name` (in lower case) of `args`, a statistical one
+// too. False when `name` is no built-in; else `out` is the value or an
+// argument-count error.
 bool builtin(std::string_view name, const std::vector<double>& args, EvalResult& out);
+
+// Whether `asin` or `acos` of `args` is out of its range, -1 to 1, so that it
+// gives 0 (HSPICE warns: deck `eng_asin_range` of scripts/hspice_kit/engines).
+bool out_of_range(std::string_view name, const std::vector<double>& args);
 
 // The error of a call of `name` with `found` arguments, when it takes
 // `expected` of them (`2`, `2 or more`).
 EvalError wrong_count(std::string_view name, const char* expected, std::size_t found);
 
-// `agauss`, ...: as in a nominal simulation, such a call gives its first
-// argument.
+// `agauss`, `gauss`, `aunif`, `unif`, `limit`
 bool is_statistical(std::string_view name);
 
 // A function of the results of a simulation: `v`, `i`, `lx8`, ...

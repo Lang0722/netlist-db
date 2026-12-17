@@ -1006,9 +1006,9 @@ total	0
 <exit code 0>
 === golden/cases/stat_in_mos/deck.sp
 model	MOSFETs	share
-nch	1	100.000%
+error: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`	1	100.000%	e.g. m1
 total	1
-<exit code 0>
+<exit code 1>
 === golden/cases/stat_nominal/deck.sp
 model	MOSFETs	share
 total	0

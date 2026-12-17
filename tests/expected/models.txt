@@ -788,8 +788,8 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/stat_in_mos/deck.sp
 path	model name	L	W	NF	model
-m1	nch	1e-6	1e-6	1	nch
-<exit code 0>
+m1	nch				error: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
+<exit code 1>
 === golden/cases/stat_nominal/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>

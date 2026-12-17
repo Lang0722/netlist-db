@@ -189,7 +189,7 @@ bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& o
         ValueRef ref;
         found = param(key, position, ref);
         if (!found) return true;
-        EvalResult result = scope.eval(ref);
+        EvalResult result = scope.eval(ref, Origin::Kind::Element);
         if (!result.ok) {
             error = eval_error(size_name(key), std::move(result.error));
             return false;

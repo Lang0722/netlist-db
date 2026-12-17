@@ -35,33 +35,36 @@ void ParamScope::set_parhier(ParHier parhier) { data_->parhier = parhier; }
 
 // ------------------------------------------------------------ definitions
 
-void ParamScope::define(std::string_view key, ValueRef value) {
+void ParamScope::define(std::string_view key, ValueRef value, const Origin& origin) {
     std::string name;
     std::vector<std::string> args;
     if (function_key(key, name, args)) {
-        own(data_->statements.functions)[name] = Function{std::move(args), Def::of(value)};
+        Origin of_function = origin;
+        of_function.kind = Origin::Kind::Function;
+        own(data_->statements.functions)[name] =
+            Function{std::move(args), Def::of(value, of_function)};
     } else {
-        own(data_->statements.params)[ascii_lower(key)] = Def::of(value);
+        own(data_->statements.params)[ascii_lower(key)] = Def::of(value, origin);
     }
     data_->forget_values();
 }
 
 void ParamScope::define_function(std::string_view name, const std::vector<std::string_view>& args,
-                                 std::string_view body) {
+                                 ValueRef body, const Origin& origin) {
     Function function;
     for (std::string_view arg : args) function.args.push_back(ascii_lower(arg));
-    function.body = Def::of(ValueRef::of_expr(body));
+    function.body = Def::of(body, origin);
     own(data_->statements.functions)[ascii_lower(name)] = std::move(function);
     data_->forget_values();
 }
 
-void ParamScope::set(std::string_view name, const EvalResult& value) {
-    own(data_->statements.params)[ascii_lower(name)] = Def::of(value);
+void ParamScope::set(std::string_view name, const EvalResult& value, const Origin& origin) {
+    own(data_->statements.params)[ascii_lower(name)] = Def::of(value, origin);
     data_->forget_values();
 }
 
-void ParamScope::pass(std::string_view key, ValueRef value) {
-    data_->passed[ascii_lower(key)] = Def::of(value);
+void ParamScope::pass(std::string_view key, ValueRef value, const Origin& origin) {
+    data_->passed[ascii_lower(key)] = Def::of(value, origin);
     data_->forget_values();
 }
 
@@ -80,28 +83,30 @@ bool ParamScope::defines(std::string_view name) const { return data_->binds(asci
 
 // ----------------------------------------------------------------- values
 
-EvalResult ParamScope::get(std::string_view name) const {
-    return Evaluation(Mode::Value).get(*data_, name);
+EvalResult ParamScope::get(std::string_view name, Trace* trace) const {
+    return Evaluation(Mode::Value, trace).get(*data_, name);
 }
 
-EvalResult ParamScope::eval(ValueRef value) const {
-    return value.is_number ? EvalResult::of(value.number) : eval_text(value.expr);
+EvalResult ParamScope::eval(ValueRef value, Origin::Kind text, Trace* trace) const {
+    if (value.is_number) return EvalResult::of(value.number);
+    if (value.fault != Value::Fault::None) return fault_failure(value);
+    return eval_text(value.expr, text, trace);
 }
 
-EvalResult ParamScope::eval_text(std::string_view expr) const {
-    return Evaluation(Mode::Value).text(*data_, expr);
+EvalResult ParamScope::eval_text(std::string_view expr, Origin::Kind text, Trace* trace) const {
+    return Evaluation::value_of_text(*data_, expr, text, trace);
 }
 
 bool ParamScope::binding(std::string_view name, bool in_condition, EvalResult& value) const {
     Binding found = find_param(*data_, ascii_lower(name));
     if (found.level == nullptr) return false;
     Mode mode = in_condition ? Mode::Condition : Mode::Value;
-    value = Evaluation(mode).get(*found.level, name);
+    value = Evaluation(mode, nullptr).get(*found.level, name);
     return true;
 }
 
 bool ParamScope::condition(std::string_view text, bool& holds, EvalError& error) const {
-    EvalResult value = Evaluation(Mode::Condition).raw_text(*data_, text);
+    EvalResult value = Evaluation(Mode::Condition, nullptr).raw_text(*data_, text);
     if (value.ok && std::isnan(value.value)) {
         value.ok = false;
         value.error.kind = EvalError::Kind::NotFinite;
