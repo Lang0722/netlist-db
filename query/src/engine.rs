@@ -149,7 +149,7 @@ pub(crate) fn arg(text: &str) -> ffi::Str {
     bytes_arg(text.as_bytes())
 }
 
-fn bytes_arg(bytes: &[u8]) -> ffi::Str {
+pub(crate) fn bytes_arg(bytes: &[u8]) -> ffi::Str {
     ffi::Str {
         text: bytes.as_ptr().cast(),
         size: bytes.len(),

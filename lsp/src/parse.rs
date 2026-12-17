@@ -4,15 +4,13 @@
 use crate::{
     deck::{Buffers, Deck, Uris},
     diagnostics::{Diagnostic, diagnostics},
-    symbols::{Symbol, document_symbols},
 };
 use std::path::Path;
 
 /// What a parse leaves
 pub struct Parse {
+    /// The deck, with the outline of the document
     pub deck: Deck,
-    /// The outline of the document
-    pub outline: Vec<Symbol>,
     /// The diagnostics of the files of the deck, in the order of the files
     pub faults: Vec<Diagnostic>,
 }
@@ -20,11 +18,6 @@ pub struct Parse {
 /// Parses the document `root` and the files it includes ([`Deck::load`]).
 pub fn parse(root: &Path, buffers: &Buffers, uris: &Uris, revision: u64) -> Parse {
     let deck = Deck::load(root, buffers, uris, revision);
-    let outline = document_symbols(&deck, root);
     let faults = diagnostics(&deck);
-    Parse {
-        deck,
-        outline,
-        faults,
-    }
+    Parse { deck, faults }
 }

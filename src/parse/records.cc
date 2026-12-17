@@ -1,5 +1,7 @@
 #include "parse/records.h"
 
+#include <string_view>
+
 #include "command_names.h"
 #include "scan/items.h"
 #include "scan/lines.h"
@@ -70,23 +72,26 @@ bool read_enddata_sep(Cursor& c) {
     return true;
 }
 
-// Whether `.enddata` closes the `.data` block that `text` follows: whether
-// the first line that is a `.data` or an `.enddata` (after spaces, tabs
-// and `+`) is the `.enddata`. `.daa` counts as a `.data` here
-// (docs/KNOWN_ISSUES.md, item 4), though it is no short form of it (see
-// `canonical_command`).
-bool has_enddata(string_view text) {
-    while (!text.empty()) {
-        string_view line = take_line(text);
+} // namespace
+
+std::size_t enddata_line(string_view text) {
+    std::size_t start = 0;
+    while (start < text.size()) {
+        string_view rest = text.substr(start);
+        string_view line = rest.substr(0, line_len(rest));
+        std::size_t line_start = start;
+        start += line.size() + 1;
         std::size_t at = line.find_first_not_of(" \t+");
         if (at == kNotFound || line[at] != '.') continue;
         string_view word = line.substr(at + 1);
         word = word.substr(0, key_run_len(word));
-        if (is_one_of(word, {"endd", "endda", "enddat", "enddata"})) return true;
-        if (is_one_of(word, {"da", "dat", "daa", "data"})) return false;
+        if (is_one_of(word, {"endd", "endda", "enddat", "enddata"})) return line_start;
+        if (is_one_of(word, {"da", "dat", "daa", "data"})) return kNotFound;
     }
-    return false;
+    return kNotFound;
 }
+
+namespace {
 
 // `.enddata`, or one of its short forms
 bool read_enddata(Cursor& c) {
@@ -257,7 +262,7 @@ bool read_model(Cursor& c, Model& model, Failure& failure) {
 }
 
 bool read_data(Cursor& c, Data& data, Failure& failure) {
-    DataSep sep = has_enddata(c.rest) ? read_enddata_sep : read_item_sep;
+    DataSep sep = enddata_line(c.rest) != kNotFound ? read_enddata_sep : read_item_sep;
     Cursor at = c;
     Data d;
     // (the name is on the `.data` line)

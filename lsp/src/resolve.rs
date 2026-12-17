@@ -141,7 +141,14 @@ pub fn asked(deck: &Deck, place: Place) -> Option<Asked> {
     let text = &deck.files[place.file].text;
     let index = &deck.index;
     let level = index.level_at(place.file, place.offset);
-    let (line_start, line_end) = deck.lines(place.file).line_span(text, place.offset);
+    // the line of the place, without its line break
+    let bytes = text.as_bytes();
+    let at = place.offset.min(bytes.len());
+    let line_start = bytes[..at].iter().rposition(|b| *b == b'\n').map_or(0, |n| n + 1);
+    let line_end = bytes[at..]
+        .iter()
+        .position(|b| *b == b'\n')
+        .map_or(bytes.len(), |n| at + n);
     let line = &text[line_start..line_end];
     // the node at the place, when the word there is the argument of an
     // output variable

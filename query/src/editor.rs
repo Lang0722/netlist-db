@@ -9,11 +9,12 @@
 //! where it is defined) are the language server's.
 //!
 //! The tables are those of the header, field for field: see it for what
-//! each one holds.
+//! each one holds. Beside a document: the folds of a text ([`folds`]) and
+//! the copy of a long file in parts ([`Split`]), which need no parse.
 
 use crate::{
     SupplyText,
-    engine::{arg, ffi::Str, ffi::Supply, path_arg, path_of, supply},
+    engine::{arg, bytes_arg, ffi::Str, ffi::Supply, path_arg, path_of, supply},
 };
 use std::{
     ffi::c_void,
@@ -156,6 +157,23 @@ pub struct ValueSite {
     pub key_len: u32,
 }
 
+/// A place of a file as it is written, before its `\\` lines are joined:
+/// a line (from 0) and a byte of that line (`spice_text_place`)
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextPlace {
+    pub line: u32,
+    pub column: usize,
+}
+
+/// `spice_text_range`
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TextRange {
+    pub start: TextPlace,
+    pub end: TextPlace,
+}
+
 /// The kinds of a [`Symbol`] (`spice_symbol_kind`)
 pub mod symbol_kind {
     pub const SUBCKT: u32 = 0;
@@ -165,19 +183,50 @@ pub mod symbol_kind {
     pub const INSTANCE: u32 = 4;
     pub const DEVICE: u32 = 5;
     pub const MORE: u32 = 6;
+    pub const SECTION: u32 = 7;
 }
 
-/// `spice_symbol`
-#[repr(C)]
+/// An entry of the outline (`spice_symbol`): it is inside entry `parent`,
+/// an earlier one ([`NONE`]: at the top).
 #[derive(Debug, Clone, Copy)]
-pub struct Symbol {
-    pub file: u32,
-    pub depth: u32,
+pub struct Symbol<'a> {
     pub kind: u32,
-    pub of: u32,
-    pub name: Span,
-    pub detail: Span,
-    pub range: Span,
+    pub parent: u32,
+    pub file: u32,
+    pub name: &'a str,
+    pub detail: &'a str,
+    pub range: TextRange,
+    pub selection: TextRange,
+}
+
+/// A region of a text that an editor can fold (`spice_fold`): lines
+/// `start` to `end`, from 0
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Fold {
+    pub start: u32,
+    pub end: u32,
+    /// A run of comment lines
+    pub comment: bool,
+}
+
+/// An amount of text (`spice_split_size`)
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct SplitSize {
+    pub bytes: usize,
+    pub lines: usize,
+}
+
+/// A piece of the original longer than the limit that cannot be split
+/// (`spice_split_long`): in file `file` of the copy, from line `line`
+/// (from 1)
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SplitLong {
+    pub file: usize,
+    pub line: usize,
+    pub size: SplitSize,
 }
 
 /// The declarations of the header that only this module reads
@@ -204,6 +253,18 @@ mod ffi {
         pub include_count: usize,
         pub values: *const ValueSite,
         pub value_count: usize,
+    }
+
+    /// `spice_symbol`
+    #[repr(C)]
+    pub struct Symbol {
+        pub kind: u32,
+        pub parent: u32,
+        pub file: u32,
+        pub name: Str,
+        pub detail: Str,
+        pub range: TextRange,
+        pub selection: TextRange,
     }
 
     /// `spice_fault`
@@ -246,14 +307,53 @@ mod ffi {
         pub supply_context: *mut c_void,
     }
 
-    /// `spice_document`
+    /// `spice_split_file`
+    #[repr(C)]
+    pub struct SplitFile {
+        pub name: Str,
+        pub text: Str,
+        pub size: SplitSize,
+    }
+
+    /// `spice_split_view`
+    #[repr(C)]
+    pub struct SplitView {
+        pub files: *const SplitFile,
+        pub file_count: usize,
+        pub long_pieces: *const SplitLong,
+        pub long_count: usize,
+        pub error: Str,
+    }
+
+    /// `spice_document`, `spice_folds`, `spice_split`
     pub enum Document {}
+    pub enum Folds {}
+    pub enum Split {}
 
     unsafe extern "C" {
         pub fn spice_document_load(options: *const Options) -> *mut Document;
         pub fn spice_document_view_of(document: *const Document) -> *const View;
         pub fn spice_free_document(document: *mut Document);
+        pub fn spice_document_place(
+            document: *const Document,
+            file: usize,
+            offset: usize,
+        ) -> TextPlace;
+        pub fn spice_document_offset(
+            document: *const Document,
+            file: usize,
+            place: TextPlace,
+        ) -> usize;
+        pub fn spice_document_end_line(document: *const Document, file: usize) -> u32;
+        pub fn spice_document_line(document: *const Document, file: usize, line: u32) -> Str;
         pub fn spice_canonical_command(command: Str) -> Str;
+        pub fn spice_folds_of(text: Str, limit: usize) -> *mut Folds;
+        pub fn spice_folds_view(folds: *const Folds, count: *mut usize) -> *const Fold;
+        pub fn spice_free_folds(folds: *mut Folds);
+        pub fn spice_split_plan(path: Str, name: Str, text: Str, limit: SplitSize) -> *mut Split;
+        pub fn spice_split_view_of(split: *const Split) -> *const SplitView;
+        pub fn spice_free_split(split: *mut Split);
+        pub fn spice_split_names(original: Str, file: Str) -> bool;
     }
 }
 
@@ -387,9 +487,57 @@ impl Document {
     }
 
     /// The outline of the document
-    pub fn symbols(&self) -> &[Symbol] {
+    pub fn symbols(&self) -> impl Iterator<Item = Symbol<'_>> + '_ {
         let view = self.view();
-        unsafe { table(view.symbols, view.symbol_count) }
+        let symbols = unsafe { table(view.symbols, view.symbol_count) };
+        symbols.iter().map(|symbol| Symbol {
+            kind: symbol.kind,
+            parent: symbol.parent,
+            file: symbol.file,
+            // SAFETY: the engine gives UTF-8 (texts of the files, and its
+            // own words).
+            name: unsafe { std::str::from_utf8_unchecked(bytes(symbol.name)) },
+            detail: unsafe { std::str::from_utf8_unchecked(bytes(symbol.detail)) },
+            range: symbol.range,
+            selection: symbol.selection,
+        })
+    }
+
+    /// The place as written of byte `offset` of the text of file `file`
+    pub fn place(&self, file: usize, offset: usize) -> TextPlace {
+        // SAFETY: the document is live; `file` is one of its files.
+        assert!(file < self.files());
+        unsafe { ffi::spice_document_place(self.loaded.as_ptr(), file, offset) }
+    }
+
+    /// The byte of the text of file `file` at the place as written
+    /// `place`; `None` for a line that the text does not cover
+    pub fn offset(&self, file: usize, place: TextPlace) -> Option<usize> {
+        assert!(file < self.files());
+        // SAFETY: as for `place`.
+        let offset = unsafe { ffi::spice_document_offset(self.loaded.as_ptr(), file, place) };
+        (offset != usize::MAX).then_some(offset)
+    }
+
+    /// The lines of file `file` that its text covers: from the first to
+    /// the one after the last
+    pub fn lines(&self, file: usize) -> (u32, u32) {
+        assert!(file < self.files());
+        // SAFETY: as for `place`.
+        let end = unsafe { ffi::spice_document_end_line(self.loaded.as_ptr(), file) };
+        (self.file(file).base_line(), end)
+    }
+
+    /// Line `line` of file `file` as it is written, without its line
+    /// break; `None` for a line that the text does not cover
+    pub fn line(&self, file: usize, line: u32) -> Option<&str> {
+        assert!(file < self.files());
+        // SAFETY: as for `place`; the line lives as long as the document,
+        // and is UTF-8 as its text is.
+        unsafe {
+            let text = ffi::spice_document_line(self.loaded.as_ptr(), file, line);
+            (!text.text.is_null()).then(|| std::str::from_utf8_unchecked(bytes(text)))
+        }
     }
 
     /// The diagnostics, in the order of the files
@@ -501,4 +649,99 @@ pub fn canonical_command(command: &str) -> &str {
             std::str::from_utf8_unchecked(bytes(name))
         }
     }
+}
+
+/// The folds of `text`, a file as it is written, at most `limit` of them
+/// (see `spice_folds_of`)
+pub fn folds(text: &str, limit: usize) -> Vec<Fold> {
+    // SAFETY: the engine reads `text` during the call; the folds live until
+    // they are freed, after they are copied.
+    unsafe {
+        let found = ffi::spice_folds_of(arg(text), limit);
+        assert!(!found.is_null(), "memory for the folds");
+        let mut count = 0;
+        let folds = table(ffi::spice_folds_view(found, &mut count), count).to_vec();
+        ffi::spice_free_folds(found);
+        folds
+    }
+}
+
+/// The copy of a file in parts that an editor takes, as the engine plans
+/// it (`spice_split_plan`): the texts of its files, which the caller
+/// writes.
+pub struct Split {
+    split: NonNull<ffi::Split>,
+    view: NonNull<ffi::SplitView>,
+}
+
+impl Drop for Split {
+    fn drop(&mut self) {
+        // SAFETY: the split is that of `spice_split_plan`, freed once.
+        unsafe { ffi::spice_free_split(self.split.as_ptr()) }
+    }
+}
+
+/// A file of a [`Split`]
+#[derive(Debug, Clone, Copy)]
+pub struct SplitFile<'a> {
+    pub name: &'a str,
+    pub text: &'a [u8],
+    /// How much of the original it holds
+    pub size: SplitSize,
+}
+
+impl Split {
+    /// The copy of `text`, the bytes of the file `name` (without its
+    /// folder), in parts that hold at most `limit` of it each; `path`
+    /// names the file in the error of a text within the limit.
+    pub fn plan(path: &str, name: &str, text: &[u8], limit: SplitSize) -> Split {
+        // SAFETY: the engine reads the arguments during the call.
+        let split = unsafe { ffi::spice_split_plan(arg(path), arg(name), bytes_arg(text), limit) };
+        let split = NonNull::new(split).expect("memory for the split");
+        // SAFETY: the split is live, and has a view.
+        let view = unsafe { ffi::spice_split_view_of(split.as_ptr()) };
+        Split {
+            split,
+            view: NonNull::new(view.cast_mut()).expect("the view of the split"),
+        }
+    }
+
+    fn view(&self) -> &ffi::SplitView {
+        // SAFETY: the view lives as long as the split, and never changes.
+        unsafe { self.view.as_ref() }
+    }
+
+    /// Why there is no copy
+    pub fn error(&self) -> Option<String> {
+        let error = self.view().error;
+        // SAFETY: a text of the live split.
+        (!error.text.is_null())
+            .then(|| String::from_utf8_lossy(unsafe { bytes(error) }).into_owned())
+    }
+
+    /// The file that includes the parts, then the parts in their order
+    pub fn files(&self) -> impl Iterator<Item = SplitFile<'_>> + '_ {
+        let view = self.view();
+        // SAFETY: the tables and texts of the live split; the names are
+        // the engine's, of a name that was UTF-8.
+        let files = unsafe { table(view.files, view.file_count) };
+        files.iter().map(|file| SplitFile {
+            name: unsafe { std::str::from_utf8_unchecked(bytes(file.name)) },
+            text: unsafe { bytes(file.text) },
+            size: file.size,
+        })
+    }
+
+    /// The pieces longer than the limit that stay whole
+    pub fn long_pieces(&self) -> &[SplitLong] {
+        let view = self.view();
+        // SAFETY: a table of the live split.
+        unsafe { table(view.long_pieces, view.long_count) }
+    }
+}
+
+/// Whether `file` is the name of a file that a split of `original` writes
+pub fn split_names(original: &str, file: &str) -> bool {
+    // SAFETY: the engine reads the names during the call.
+    unsafe { ffi::spice_split_names(arg(original), arg(file)) }
 }

@@ -17,6 +17,11 @@ struct LibLine {
     std::string section;   // a call: in lower case
 };
 
+// Whether a line, from its text after spaces and tabs, ends a section: `.endl`
+// in any letter case. An `.endl` in a comment or a longer word (`.endlx`) does
+// not.
+bool ends_section(std::string_view text);
+
 // After the keyword and its spaces. For a definition, `c` moves to the end of
 // its `.endl` line.
 bool read_lib_line(Cursor& c, LibLine& line);

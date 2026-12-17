@@ -1,20 +1,20 @@
 //! A deck as the server holds it: a document and the files it includes,
-//! their texts, the index of their names, and the places in them.
+//! their texts, the index of their names, and the places in them (the
+//! engine's places of the files as written, with the columns of the editor).
 use crate::{
     index::Index,
-    joins::Joins,
-    lines::{LineIndex, Position},
+    lines::{Position, byte_column, utf16_column},
     uri::{self, canonical, normal},
 };
 use netlist_query::{
     SupplyText,
-    editor::{Document, Span, canonical_command},
+    editor::{Document, Span, TextPlace, canonical_command},
 };
 use std::{
     collections::HashMap,
     ops::Deref,
     path::{Path, PathBuf},
-    sync::{Arc, OnceLock},
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -50,8 +50,6 @@ pub struct DeckFile {
     /// The name of the section, for a `.lib` section
     pub section: Option<String>,
     pub text: Text,
-    lines: OnceLock<LineIndex>,
-    joins: OnceLock<Joins>,
 }
 
 /// The text of a file of a deck as the parser read it (its `\` lines
@@ -86,8 +84,6 @@ pub struct Deck {
     /// The count of the changes of the texts when the parse read them
     /// (see the server): a deck is that of the texts up to this change
     pub revision: u64,
-    /// The texts of the editor that the parse read
-    buffers: Buffers,
 }
 
 /// A place in a deck: a file of it and a byte offset in its text.
@@ -135,8 +131,6 @@ impl Deck {
                         document: document.clone(),
                         file,
                     },
-                    lines: OnceLock::new(),
-                    joins: OnceLock::new(),
                 }
             })
             .collect();
@@ -147,7 +141,6 @@ impl Deck {
             document,
             parse_time: started.elapsed(),
             revision,
-            buffers: buffers.clone(),
         }
     }
 
@@ -156,34 +149,31 @@ impl Deck {
         &self.document
     }
 
-    /// The lines of file `file`
-    pub fn lines(&self, file: usize) -> &LineIndex {
-        let f = &self.files[file];
-        f.lines
-            .get_or_init(|| LineIndex::new(&f.text, self.index.base_line(file)))
+    /// The lines of the file that file `file` covers: the first, and the
+    /// one after the last
+    pub fn file_lines(&self, file: usize) -> (u32, u32) {
+        self.document.lines(file)
     }
 
-    /// The `\` joins of file `file`: where the text that the parser read
-    /// differs from the lines of the editor (or of the file on the disk).
-    fn joins(&self, file: usize) -> &Joins {
-        let f = &self.files[file];
-        f.joins.get_or_init(|| {
-            let base = self.index.base_line(file);
-            match self.buffers.get(&f.path) {
-                Some(text) => Joins::find(text, &f.text, base),
-                None => {
-                    let bytes = std::fs::read(&f.path).unwrap_or_default();
-                    Joins::find(&String::from_utf8_lossy(&bytes), &f.text, base)
-                }
-            }
-        })
+    /// The byte of the text of file `file` at the editor position
+    /// `position`; `None` for a line that the file does not cover
+    pub fn offset(&self, file: usize, position: Position) -> Option<usize> {
+        let line = self.document.line(file, position.line)?;
+        let column = byte_column(line, position.character);
+        self.document.offset(
+            file,
+            TextPlace {
+                line: position.line,
+                column,
+            },
+        )
     }
 
     /// The place of the editor position `position` of the document `path`:
     /// in the `.lib` section that holds the line, else in the whole file.
     pub fn locate(&self, path: &Path, position: Position) -> Option<Place> {
         let holds = |file: &usize| {
-            let (first, end) = self.lines(*file).file_lines();
+            let (first, end) = self.file_lines(*file);
             (first..end).contains(&position.line)
         };
         let of_path = |file: &usize| self.files[*file].path == path;
@@ -191,21 +181,22 @@ impl Deck {
         let file = candidates()
             .find(|f| self.files[*f].section.is_some())
             .or_else(|| candidates().next())?;
-        let offset = match self.joins(file).offset(position) {
-            Some(offset) => offset,
-            None => self.lines(file).offset(&self.files[file].text, position)?,
-        };
+        let offset = self.offset(file, position)?;
         Some(Place { file, offset })
     }
 
     /// The editor position of `place`
     pub fn position(&self, place: Place) -> Position {
-        self.joins(place.file)
-            .position(place.offset)
-            .unwrap_or_else(|| {
-                self.lines(place.file)
-                    .position(&self.files[place.file].text, place.offset)
-            })
+        self.editor_position(place.file, self.document.place(place.file, place.offset))
+    }
+
+    /// The editor position of the place as written `place` of file `file`
+    pub fn editor_position(&self, file: usize, place: TextPlace) -> Position {
+        let line = self.document.line(file, place.line).unwrap_or_default();
+        Position {
+            line: place.line,
+            character: utf16_column(line, place.column),
+        }
     }
 
     /// The text of `span` of file `file`

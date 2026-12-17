@@ -6,6 +6,7 @@
 #include "editor/faults.h"
 #include "editor/names.h"
 #include "editor/outline.h"
+#include "editor/places.h"
 
 namespace spice::editor {
 
@@ -45,6 +46,8 @@ Document load(const Options& options) {
         document.files[f].path = std::move(deck.files[f]->path);
         document.files[f].section = std::move(deck.files[f]->section);
         document.files[f].text = std::move(deck.files[f]->text);
+        document.files[f].joins = std::move(deck.files[f]->joins);
+        document.files[f].line_starts = line_starts(document.files[f].text);
     }
     add_missing_files(deck, document);
     return document;

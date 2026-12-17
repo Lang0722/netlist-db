@@ -4,8 +4,11 @@
  * parse tree. The view's pointers stay good until `spice_free_document`; a
  * loaded document is never changed, so threads can share it.
  *
- * Places are byte offsets. The per-file tables keep 32-bit offsets (a deck has
- * a site for nearly every word): a word past 4 GiB of its text is not in them.
+ * Places are byte offsets of the texts, whose `\` lines are joined; the outline
+ * and the place functions give places of the files as they are written. The
+ * per-file tables keep 32-bit offsets (a deck has a site for nearly every
+ * word): a word past 4 GiB of its text is not in them. The folds and the
+ * split of a file need no document.
  */
 #ifndef SPICE_EDITOR_H
 #define SPICE_EDITOR_H
@@ -163,35 +166,51 @@ typedef struct spice_document_file {
     size_t value_count;
 } spice_document_file;
 
+/* ---------------------------------------------------------- the places */
+
+/* A place in a file as it is written, before its `\` lines are joined: a
+ * line of the file (from 0) and a byte of that line. The text of a file has
+ * its `\` lines joined, so a byte of a joined line can stand on a later line
+ * of the file; `spice_document_place` and `spice_document_offset` convert. */
+typedef struct spice_text_place {
+    uint32_t line;
+    size_t column;
+} spice_text_place;
+
+typedef struct spice_text_range {
+    spice_text_place start;
+    spice_text_place end;
+} spice_text_range;
+
 /* ---------------------------------------------------------- the outline */
 
 typedef enum spice_symbol_kind {
-    SPICE_SYMBOL_SUBCKT,
-    SPICE_SYMBOL_MODEL,
-    SPICE_SYMBOL_PARAM,
-    SPICE_SYMBOL_FUNC,
-    SPICE_SYMBOL_INSTANCE, /* an `X` line */
-    SPICE_SYMBOL_DEVICE,   /* any other element */
-    /* A count of the entries of a level left out: the outline keeps a
-     * limited number of entries that are no subckt */
-    SPICE_SYMBOL_MORE
+    SPICE_SYMBOL_SUBCKT, /* the detail: its ports */
+    SPICE_SYMBOL_MODEL,  /* the detail: `model` */
+    SPICE_SYMBOL_PARAM,  /* the detail: `param` */
+    SPICE_SYMBOL_FUNC,   /* the detail: `function` */
+    SPICE_SYMBOL_INSTANCE, /* an `X` line; the detail: the subckt it calls */
+    SPICE_SYMBOL_DEVICE,   /* any other element; the detail: its model, or empty */
+    /* The entries of a level left out, named `... N more`, with the places
+     * of the last one: the outline keeps a limited number of entries that
+     * are no subckt */
+    SPICE_SYMBOL_MORE,
+    /* A `.lib` section of the document, named `lib <section>`: it holds the
+     * entries of the section (one with none is left out) */
+    SPICE_SYMBOL_SECTION
 } spice_symbol_kind;
 
-/* An entry of the outline. The entries of a level are its subckts, each
- * followed by the entries inside it (one `depth` more), then its other
- * entries; both in text order. */
+/* An entry of the outline. A level holds its subckts, each followed by the
+ * entries inside it, then its other entries; both in text order. The
+ * entries of the whole file come first, then the sections in file order. */
 typedef struct spice_symbol {
+    uint32_t kind;   /* spice_symbol_kind */
+    uint32_t parent; /* the entry that holds it (an earlier one), or SPICE_NONE */
     uint32_t file;
-    uint32_t depth; /* 0: of the file itself */
-    uint32_t kind;  /* spice_symbol_kind */
-    /* A subckt: its definition. SPICE_SYMBOL_MORE: how many were left
-     * out. */
-    uint32_t of;
-    spice_span name;   /* SPICE_SYMBOL_MORE: the name of the last one left out */
-    /* An `X` line: the subckt it calls; a device: its model (length 0:
-     * none) */
-    spice_span detail;
-    spice_span range;  /* the whole text of the entry */
+    spice_str name;
+    spice_str detail;
+    spice_text_range range;     /* the whole text of the entry */
+    spice_text_range selection; /* its name */
 } spice_symbol;
 
 /* ------------------------------------------------------ the diagnostics */
@@ -224,8 +243,7 @@ typedef struct spice_document_view {
     const spice_span* arguments;
     const uint32_t* functions;
     size_t function_count;
-    /* The outline of the whole file and of each `.lib` section, in file
-     * order */
+    /* The outline of the document */
     const spice_symbol* symbols;
     size_t symbol_count;
     /* In file order, then text order */
@@ -253,9 +271,108 @@ spice_document* spice_document_load(const spice_document_options* options);
 const spice_document_view* spice_document_view_of(const spice_document* document);
 void spice_free_document(spice_document* document);
 
+/* The written place of byte `offset` of the text of file `file` (past the
+ * text: its end). A byte between two pieces of a joined line (the space that a
+ * `\` leaves) is at the end of the piece before it, and so is its line
+ * break. */
+spice_text_place spice_document_place(const spice_document* document, size_t file,
+                                      size_t offset);
+
+/* The byte of the text of file `file` at the written place `place`: a column
+ * past the end of its line is the end of the line, and one on the `\` or the
+ * `+` of a joined line is the nearest end of what the line gives to it.
+ * SIZE_MAX: the text has no such line. */
+size_t spice_document_offset(const spice_document* document, size_t file,
+                             spice_text_place place);
+
+/* The line after the last one that the text of file `file` covers (the
+ * first is its `base_line`) */
+uint32_t spice_document_end_line(const spice_document* document, size_t file);
+
+/* Line `line` of file `file` as it is written, without its line break; a
+ * null text when the text of the file has no such line */
+spice_str spice_document_line(const spice_document* document, size_t file, uint32_t line);
+
 /* The full name of `command`, a lower-case dot command without its dot
  * (`inc` gives `include`); any other word is given back as is. */
 spice_str spice_canonical_command(spice_str command);
+
+/* ------------------------------------------------------------ the folds */
+
+/* Lines `start` to `end` of a text, from 0, that an editor can fold (line
+ * `start` stays shown): a block from the statement that opens it to the line
+ * before the one that closes it (`.subckt`, `.lib <section>`, `.data`,
+ * `.prot`, a branch of an `.if`, the run of an `.alter`), a statement of
+ * several lines, or a run of comment lines */
+typedef struct spice_fold {
+    uint32_t start;
+    uint32_t end;
+    bool comment; /* a run of comment lines */
+} spice_fold;
+
+typedef struct spice_folds spice_folds;
+
+/* The folds of `text`, a file as it is written (the buffer of an editor),
+ * read by the rules of the parser but not parsed, so that a text with errors
+ * folds too. A line starts one fold. At most `limit` of them (SIZE_MAX: all):
+ * of more, the blocks first (the outermost first, then the first in the
+ * text), then the statements and comment runs, the longest first, all those
+ * of one length or none. Null only when out of memory. */
+spice_folds* spice_folds_of(spice_str text, size_t limit);
+const spice_fold* spice_folds_view(const spice_folds* folds, size_t* count);
+void spice_free_folds(spice_folds* folds);
+
+/* ------------------------------------------------------------ the split */
+
+/* A copy of a long file in parts that an editor takes: the file `X.split.ext`
+ * includes the parts `X.split.001.ext`, ... in their order, and with each of
+ * those `.include` lines replaced by its file it is the original, byte for
+ * byte, apart from the comment lines that say what the files are. A part
+ * ends only between two statements outside of blocks; a `.subckt` or a
+ * `.lib` section keeps its first and last statement in `X.split.ext`, other
+ * blocks stay whole. */
+
+/* An amount of text; as a limit, the most that a part holds of the original */
+typedef struct spice_split_size {
+    size_t bytes;
+    size_t lines;
+} spice_split_size;
+
+typedef struct spice_split_file {
+    spice_str name;
+    spice_str text;
+    spice_split_size size; /* of the original */
+} spice_split_file;
+
+/* A piece of the original longer than the limit that cannot be split */
+typedef struct spice_split_long {
+    size_t file; /* the file that holds it */
+    size_t line; /* its first line in the original, from 1 */
+    spice_split_size size;
+} spice_split_long;
+
+typedef struct spice_split_view {
+    /* The file that includes the parts, then the parts in their order; none
+     * when `error` (a text not null) says why */
+    const spice_split_file* files;
+    size_t file_count;
+    const spice_split_long* long_pieces;
+    size_t long_count;
+    spice_str error;
+} spice_split_view;
+
+typedef struct spice_split spice_split;
+
+/* The copy of `text`, the bytes of the file named `name` (without its
+ * folder), in parts of at most `limit` each. `path` names the file in the
+ * error of a text within the limit. Null only when out of memory. */
+spice_split* spice_split_plan(spice_str path, spice_str name, spice_str text,
+                              spice_split_size limit);
+const spice_split_view* spice_split_view_of(const spice_split* split);
+void spice_free_split(spice_split* split);
+
+/* Whether `file` is the name of a file that a split of `original` writes */
+bool spice_split_names(spice_str original, spice_str file);
 
 #ifdef __cplusplus
 }

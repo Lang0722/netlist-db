@@ -1,3 +1,4 @@
+// The outline of a document, from the parse tree of its top files.
 #include "editor/outline.h"
 
 #include <algorithm>
@@ -54,9 +55,13 @@ class Outline {
     void read();
 
   private:
-    void level(const Scope& scope, std::uint32_t depth);
-    void subckt(const Subckt& subckt, std::uint32_t depth);
-    spice_symbol entry(const Named& named, std::uint32_t depth) const;
+    void level(const Scope& scope, std::uint32_t parent);
+    void subckt(const Subckt& subckt, std::uint32_t parent);
+    OutlineEntry entry(const Named& named, std::uint32_t parent) const;
+    std::string text(std::uint32_t file, Span span) const;
+    // The names of the ports of the subckt of definition `def`, with a space
+    // between them
+    std::string ports(std::uint32_t def) const;
 
     const Deck& deck_;
     Document& document_;
@@ -67,11 +72,17 @@ class Outline {
     std::size_t budget_ = kMaxOutlineElements;
 };
 
-// The entries of a file stand together, in the order of the files.
+// The entries of a file stand together, the files in the order of their
+// lines: the whole file, and each section in an entry of its own.
 void Outline::read() {
     std::vector<std::uint32_t> tops = deck_.top_files;
-    std::sort(tops.begin(), tops.end());
+    std::sort(tops.begin(), tops.end(), [&](std::uint32_t a, std::uint32_t b) {
+        std::uint32_t line_a = deck_.files[a]->first_line;
+        std::uint32_t line_b = deck_.files[b]->first_line;
+        return line_a != line_b ? line_a < line_b : a < b;
+    });
     tops.erase(std::unique(tops.begin(), tops.end()), tops.end());
+    std::vector<OutlineEntry>& outline = document_.outline;
     for (std::uint32_t top : tops) {
         file_ = top;
         subckt_defs_.clear();
@@ -79,7 +90,21 @@ void Outline::read() {
             const spice_def& d = document_.defs[def];
             if (d.file == top && d.kind == SPICE_DEF_SUBCKT) subckt_defs_[d.name.start] = def;
         }
-        level(deck_.files[top]->root, 0);
+        const SourceFile& file = *deck_.files[top];
+        if (file.section.empty()) {
+            level(file.root, SPICE_NONE);
+            continue;
+        }
+        OutlineEntry section;
+        section.kind = SPICE_SYMBOL_SECTION;
+        section.file = top;
+        section.name = "lib " + file.section;
+        section.range = {0, file.text.size()};
+        outline.push_back(section);
+        std::size_t wrapper = outline.size() - 1;
+        level(file.root, static_cast<std::uint32_t>(wrapper));
+        // (a section with no entry has none)
+        if (outline.size() == wrapper + 1) outline.pop_back();
     }
 }
 
@@ -123,14 +148,14 @@ bool named_of(const Scope& scope, Record record, Named& named) {
 // Its subckts, each with what it holds, then the others, both in text
 // order; the budget is spent in text order. Included files have their own
 // outline.
-void Outline::level(const Scope& scope, std::uint32_t depth) {
-    std::vector<spice_symbol> others;
+void Outline::level(const Scope& scope, std::uint32_t parent) {
+    std::vector<OutlineEntry> others;
     std::size_t dropped = 0;
     Named last;
     for (Record record : scope.order) {
         Named named;
         if (record.kind == RecordKind::Subckt) {
-            subckt(scope.subckts[record.index], depth);
+            subckt(scope.subckts[record.index], parent);
         } else if (!named_of(scope, record, named)) {
             continue;
         } else if (budget_ == 0) {
@@ -138,47 +163,72 @@ void Outline::level(const Scope& scope, std::uint32_t depth) {
             last = named;
         } else {
             --budget_;
-            others.push_back(entry(named, depth));
+            others.push_back(entry(named, parent));
         }
     }
     if (dropped > 0) {
-        // The text of the last one left out stands for all of them.
-        spice_symbol more = entry({SPICE_SYMBOL_MORE, last.name}, depth);
-        more.of = static_cast<std::uint32_t>(std::min<std::size_t>(dropped, UINT32_MAX));
+        // The places of the last one left out stand for all of them.
+        OutlineEntry more = entry(last, parent);
+        more.kind = SPICE_SYMBOL_MORE;
+        more.name = "\xE2\x80\xA6 " + std::to_string(dropped) + " more";
+        more.detail.clear();
         others.push_back(more);
     }
-    document_.symbols.insert(document_.symbols.end(), others.begin(), others.end());
+    std::vector<OutlineEntry>& outline = document_.outline;
+    outline.insert(outline.end(), others.begin(), others.end());
 }
 
-void Outline::subckt(const Subckt& subckt, std::uint32_t depth) {
-    spice_symbol found = entry({SPICE_SYMBOL_SUBCKT, subckt.name}, depth);
+void Outline::subckt(const Subckt& subckt, std::uint32_t parent) {
+    OutlineEntry found = entry({SPICE_SYMBOL_SUBCKT, subckt.name}, parent);
     found.range = span_of(subckt.text);
     auto def = subckt_defs_.find(subckt.name.start);
-    if (def != subckt_defs_.end()) found.of = def->second;
-    document_.symbols.push_back(found);
-    level(subckt.body, depth + 1);
+    if (def != subckt_defs_.end()) found.detail = ports(def->second);
+    document_.outline.push_back(found);
+    level(subckt.body, static_cast<std::uint32_t>(document_.outline.size() - 1));
 }
 
 // Its range is the line of the name; for a model and an element, with the
 // `+` lines of the statement (a parameter is one of several of its statement).
-spice_symbol Outline::entry(const Named& named, std::uint32_t depth) const {
-    string_view text = deck_.files[file_]->text;
-    spice_span line = line_at(text, named.name.start);
+OutlineEntry Outline::entry(const Named& named, std::uint32_t parent) const {
+    string_view file_text = deck_.files[file_]->text;
+    spice_span line = line_at(file_text, named.name.start);
     std::size_t end = line.start + line.len;
     bool one_of_several = named.kind == SPICE_SYMBOL_PARAM || named.kind == SPICE_SYMBOL_FUNC;
-    if (!one_of_several) end = statement_end(text, end);
+    if (!one_of_several) end = statement_end(file_text, end);
     std::size_t start = std::min(line.start, named.name.start);
     end = std::max(end, named.name.end());
 
-    spice_symbol found = {};
-    found.file = file_;
-    found.depth = depth;
+    OutlineEntry found;
     found.kind = named.kind;
-    found.of = SPICE_NONE;
-    found.name = span_of(named.name);
-    if (named.detail.is_set()) found.detail = span_of(named.detail);
+    found.parent = parent;
+    found.file = file_;
+    found.name = text(file_, named.name);
+    switch (named.kind) {
+    case SPICE_SYMBOL_MODEL: found.detail = "model"; break;
+    case SPICE_SYMBOL_PARAM: found.detail = "param"; break;
+    case SPICE_SYMBOL_FUNC: found.detail = "function"; break;
+    default:
+        if (named.detail.is_set()) found.detail = text(file_, named.detail);
+        break;
+    }
     found.range = {start, end - start};
+    found.selection = span_of(named.name);
     return found;
+}
+
+std::string Outline::text(std::uint32_t file, Span span) const {
+    return std::string(string_view(deck_.files[file]->text).substr(span.start, span.len));
+}
+
+std::string Outline::ports(std::uint32_t def) const {
+    std::string names;
+    const spice_def& subckt = document_.defs[def];
+    for (std::uint32_t port = def + 1; port <= def + subckt.ports; ++port) {
+        const spice_def& d = document_.defs[port];
+        if (!names.empty()) names.push_back(' ');
+        names += string_view(deck_.files[d.file]->text).substr(d.name.start, d.name.len);
+    }
+    return names;
 }
 
 } // namespace

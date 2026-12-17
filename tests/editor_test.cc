@@ -49,6 +49,12 @@ struct Loaded {
         return text(file, span.start, span.len);
     }
     string_view name(const spice_def& def) const { return text(def.file, def.name); }
+    // The text of `range`, places of file `file` as it is written
+    string_view text(std::uint32_t file, spice_text_range range) const {
+        std::size_t start = spice_document_offset(document, file, range.start);
+        std::size_t end = spice_document_offset(document, file, range.end);
+        return text(file, start, end - start);
+    }
 
     // The first site of file `file` whose word is `word` and whose kind
     // is `kind`, or null
@@ -282,17 +288,23 @@ TEST(EditorDocument, Outline) {
     // the subckt with what it holds, then the others in the order of the
     // text; an included file has no entry
     struct Entry {
-        std::uint32_t depth;
+        std::uint32_t parent;
         spice_symbol_kind kind;
         const char* name;
         const char* detail;
     };
+    const std::uint32_t top = SPICE_NONE;
     const Entry expected[] = {
-        {0, SPICE_SYMBOL_SUBCKT, "inv", ""},     {1, SPICE_SYMBOL_PARAM, "half", ""},
-        {1, SPICE_SYMBOL_DEVICE, "mn", "nch"},   {1, SPICE_SYMBOL_DEVICE, "r1", ""},
-        {1, SPICE_SYMBOL_DEVICE, "c1", ""},      {0, SPICE_SYMBOL_PARAM, "vdd", ""},
-        {0, SPICE_SYMBOL_MODEL, "nch", ""},      {0, SPICE_SYMBOL_FUNC, "f", ""},
-        {0, SPICE_SYMBOL_INSTANCE, "x1", "inv"}, {0, SPICE_SYMBOL_PARAM, "vdd", ""},
+        {top, SPICE_SYMBOL_SUBCKT, "inv", "a y vdd vss"},
+        {0, SPICE_SYMBOL_PARAM, "half", "param"},
+        {0, SPICE_SYMBOL_DEVICE, "mn", "nch"},
+        {0, SPICE_SYMBOL_DEVICE, "r1", ""},
+        {0, SPICE_SYMBOL_DEVICE, "c1", ""},
+        {top, SPICE_SYMBOL_PARAM, "vdd", "param"},
+        {top, SPICE_SYMBOL_MODEL, "nch", "model"},
+        {top, SPICE_SYMBOL_FUNC, "f", "function"},
+        {top, SPICE_SYMBOL_INSTANCE, "x1", "inv"},
+        {top, SPICE_SYMBOL_PARAM, "vdd", "param"},
     };
     const std::size_t count = sizeof(expected) / sizeof(expected[0]);
     ASSERT_EQ(tables.symbol_count, count);
@@ -300,17 +312,20 @@ TEST(EditorDocument, Outline) {
         SCOPED_TRACE(expected[s].name);
         const spice_symbol& symbol = tables.symbols[s];
         EXPECT_EQ(symbol.file, 0u);
-        EXPECT_EQ(symbol.depth, expected[s].depth);
+        EXPECT_EQ(symbol.parent, expected[s].parent);
         EXPECT_EQ(symbol.kind, static_cast<std::uint32_t>(expected[s].kind));
-        EXPECT_EQ(loaded.text(0, symbol.name), expected[s].name);
-        EXPECT_EQ(loaded.text(0, symbol.detail), expected[s].detail);
+        EXPECT_EQ(view(symbol.name), expected[s].name);
+        EXPECT_EQ(view(symbol.detail), expected[s].detail);
+        EXPECT_EQ(loaded.text(0, symbol.selection), expected[s].name);
     }
-    // a subckt knows its definition, and its text is its whole body
-    EXPECT_EQ(tables.symbols[0].of, loaded.def("inv", SPICE_DEF_SUBCKT));
-    EXPECT_EQ(tables.symbols[0].range.start, tables.defs[tables.symbols[0].of].text.start);
+    // the text of a subckt is its whole body, to the end of its `.ends` line
+    const spice_def& inv = tables.defs[loaded.def("inv", SPICE_DEF_SUBCKT)];
+    EXPECT_EQ(loaded.text(0, tables.symbols[0].range), loaded.text(0, inv.text));
     // the text of an element has its `+` lines; that of a parameter is its line
     EXPECT_EQ(loaded.text(0, tables.symbols[2].range), "mn y a vss vss nch w=wn\n+ l=0.1u");
     EXPECT_EQ(loaded.text(0, tables.symbols[1].range), ".param half='wn/2'");
+    EXPECT_EQ(tables.symbols[2].range.end.line, 7u);
+    EXPECT_EQ(tables.symbols[2].range.end.column, 8u);
 }
 
 TEST(EditorDocument, LongOutlineCountsWhatItLeavesOut) {
@@ -326,9 +341,9 @@ TEST(EditorDocument, LongOutlineCountsWhatItLeavesOut) {
     ASSERT_EQ(tables.symbol_count, 2u + 19999 + 1);
     const spice_symbol& more = tables.symbols[tables.symbol_count - 1];
     EXPECT_EQ(more.kind, SPICE_SYMBOL_MORE);
-    EXPECT_EQ(more.of, 11u);
-    EXPECT_EQ(more.depth, 0u);
-    EXPECT_EQ(loaded.text(0, more.name), "r20010");
+    EXPECT_EQ(view(more.name), "\xE2\x80\xA6 11 more");
+    EXPECT_EQ(more.parent, SPICE_NONE);
+    EXPECT_EQ(loaded.text(0, more.selection), "r20010");
 }
 
 TEST(EditorDocument, Diagnostics) {
@@ -410,12 +425,20 @@ TEST(EditorDocument, SectionsOfALibrary) {
     ASSERT_EQ(loaded.file(1).include_count, 1u);
     EXPECT_EQ(loaded.file(1).includes[0].target, 2u);
 
-    // each section has its outline, in the order of the files
-    ASSERT_EQ(tables.symbol_count, 2u);
-    EXPECT_EQ(tables.symbols[0].file, 1u);
-    EXPECT_EQ(loaded.text(1, tables.symbols[0].name), "corner");
-    EXPECT_EQ(tables.symbols[1].file, 2u);
-    EXPECT_EQ(loaded.text(2, tables.symbols[1].name), "nch");
+    // each section is an entry with its outline, in the order of the files
+    ASSERT_EQ(tables.symbol_count, 4u);
+    const spice_symbol* symbols = tables.symbols;
+    EXPECT_EQ(symbols[0].kind, SPICE_SYMBOL_SECTION);
+    EXPECT_EQ(view(symbols[0].name), "lib tt");
+    EXPECT_EQ(symbols[0].file, 1u);
+    EXPECT_EQ(loaded.text(1, symbols[0].range), view(loaded.file(1).text));
+    EXPECT_EQ(view(symbols[1].name), "corner");
+    EXPECT_EQ(symbols[1].parent, 0u);
+    EXPECT_EQ(view(symbols[2].name), "lib core");
+    EXPECT_EQ(symbols[2].parent, SPICE_NONE);
+    EXPECT_EQ(view(symbols[3].name), "nch");
+    EXPECT_EQ(symbols[3].file, 2u);
+    EXPECT_EQ(symbols[3].parent, 2u);
 
     // a section that the file does not have is a fault of its (empty) file
     EXPECT_EQ(view(loaded.file(3).section), "none");

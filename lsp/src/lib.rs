@@ -4,17 +4,17 @@
 //! use it.
 //!
 //! The modules, from the wire to the answers:
-//! - [`rpc`], [`uri`], [`lines`], [`joins`]: the messages of the protocol,
-//!   the names of documents, the places in a text as the editor counts
-//!   them, and the places of the lines that a `\` joins;
+//! - [`rpc`], [`uri`], [`lines`]: the messages of the protocol, the names
+//!   of documents, and the columns of a line as the editor counts them;
 //! - [`deck`]: a document with the files it includes, where the texts
 //!   open in the editor stand for their files;
 //! - [`parse`]: what a parse leaves (the deck, the outline, the
 //!   diagnostics), without the parse tree;
 //! - [`index`]: the names that each level of a deck defines, and the
 //!   places that name a definition;
-//! - [`resolve`], [`hover`], [`symbols`], [`fold`], [`diagnostics`],
-//!   [`calls`], [`nets`]: the answers, as plain values;
+//! - [`resolve`], [`hover`], [`diagnostics`], [`calls`], [`nets`]: the
+//!   answers, as plain values; the engine gives the outline, the folds and
+//!   the places of the files as written (`netlist_query::editor`);
 //! - [`evaluate`], [`inlay`]: the values of parameters and elements, which
 //!   `netlist-query` computes, in the scopes of a place of the text;
 //! - [`evals`]: the evaluations of the session, each loaded on a thread
@@ -22,18 +22,17 @@
 //! - [`proto`]: those values as the protocol writes them;
 //! - [`server`]: the state of a session and the dispatch of its messages.
 //!
-//! Beside the server, [`split`]: a copy of a long file in parts that an
-//! editor takes (the command `netlist-lsp split`).
+//! Beside the server, [`split`]: the command `netlist-lsp split`, which
+//! writes the copy of a long file in parts that an editor takes, as the
+//! engine plans it.
 pub mod calls;
 pub mod deck;
 pub mod diagnostics;
 pub mod evals;
 pub mod evaluate;
-pub mod fold;
 pub mod hover;
 pub mod index;
 pub mod inlay;
-pub mod joins;
 pub mod lines;
 pub mod nets;
 pub mod parse;
@@ -42,5 +41,4 @@ pub mod resolve;
 pub mod rpc;
 pub mod server;
 pub mod split;
-pub mod symbols;
 pub mod uri;

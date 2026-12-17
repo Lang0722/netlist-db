@@ -223,7 +223,7 @@ string_view continued_body(string_view body, bool squeeze, bool in_quote) {
 
 } // namespace
 
-std::string join_continued_lines(std::string text) {
+std::string join_continued_lines(std::string text, TextJoins& joins) {
     if (text.find('\\') == kNotFound) return text;
     string_view in = text;
     std::string out;
@@ -233,7 +233,7 @@ std::string join_continued_lines(std::string text) {
     bool squeeze = false;    // ... with `\\`
     bool in_quote = false;   // the quote state of the statement being joined
 
-    while (!in.empty()) {
+    for (std::uint32_t number = 0; !in.empty(); ++number) {
         // `eol`: `\r\n`, `\n`, or none at the end of the text
         std::size_t newline = in.find('\n');
         string_view line = in.substr(0, newline == kNotFound ? in.size() : newline + 1);
@@ -245,6 +245,7 @@ std::string join_continued_lines(std::string text) {
             eol = body.substr(body.size() - eol_len);
             body.remove_suffix(eol_len);
         }
+        const string_view written = body;
 
         bool comment_line = !continuing && starts_with(trim_start(body), '*');
         if (continuing) {
@@ -263,24 +264,28 @@ std::string join_continued_lines(std::string text) {
             }
         }
 
+        // What the joined line takes of this line
+        string_view piece = body;
+        if (backslashes != 0) {
+            string_view content = trimmed.substr(0, trimmed.size() - backslashes);
+            piece = backslashes == 2 ? trim_end(content) : content;
+        }
+        if (continuing || backslashes != 0) {
+            std::size_t column = static_cast<std::size_t>(piece.data() - written.data());
+            joins.pieces.push_back(
+                {out.size(), piece.size(), number, column, std::string(written)});
+        }
+        out.append(piece);
         if (backslashes == 0) {
-            out.append(body);
             out.append(eol);
             out.append(moved_newlines, '\n');
             moved_newlines = 0;
-            continuing = false;
         } else {
-            string_view content = trimmed.substr(0, trimmed.size() - backslashes);
-            if (backslashes == 2) {
-                out.append(trim_end(content));
-            } else {
-                out.append(content);
-                out.push_back(' ');
-            }
+            if (backslashes == 1) out.push_back(' ');
             if (!eol.empty()) ++moved_newlines;
-            continuing = true;
-            squeeze = backslashes == 2;
         }
+        continuing = backslashes != 0;
+        squeeze = backslashes == 2;
     }
     out.append(moved_newlines, '\n');
     return out;
@@ -322,7 +327,7 @@ DecodedText decode_bytes(std::string bytes) {
 
 DecodedText decode_text(std::string bytes) {
     DecodedText decoded = decode_bytes(std::move(bytes));
-    decoded.text = join_continued_lines(std::move(decoded.text));
+    decoded.text = join_continued_lines(std::move(decoded.text), decoded.joins);
     return decoded;
 }
 

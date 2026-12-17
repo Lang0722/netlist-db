@@ -2,11 +2,29 @@
 // also when a caller supplies it (ParseOptions::supply in parser.h).
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
 
 namespace spice {
+
+// Where the lines that a `\` joins are written. A joined line is read as one,
+// so a byte of it can stand on a later line of the file; each line of a join
+// is one piece of the joined line. Lines that no `\` joins have no piece:
+// line `n` of the joined text is line `n` as written.
+struct TextJoins {
+    struct Piece {
+        // `len` bytes of the joined text from `joined`, written from byte
+        // `column` of line `line` (from 0)
+        std::size_t joined = 0;
+        std::size_t len = 0;
+        std::uint32_t line = 0;
+        std::size_t column = 0;
+        std::string written; // the line as written, without its line break
+    };
+    std::vector<Piece> pieces; // in text order, one per line of a join
+};
 
 struct DecodedText {
     std::string text;
@@ -14,6 +32,8 @@ struct DecodedText {
     std::uint32_t first_non_utf8 = 0;
     // The lines that a lone CR ends, in order
     std::vector<std::uint32_t> lone_cr;
+    // Where the lines that `decode_text` joins are written
+    TextJoins joins;
 };
 
 // `bytes` as the parser reads them:

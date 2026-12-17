@@ -3,6 +3,8 @@
 // `.temp`.
 #pragma once
 
+#include <cstddef>
+#include <string_view>
 #include <vector>
 
 #include "failure.h"
@@ -21,6 +23,14 @@ bool read_model(Cursor& c, Model& model, Failure& failure);
 // that ends with `.enddata`, plain lines. Fails with a syntax error where the
 // name, the first parameter name or the files lack.
 bool read_data(Cursor& c, Data& data, Failure& failure);
+
+// Where the line that closes a `.data` block with `.enddata` starts in `text`,
+// the rest of the `.data` line and the lines after it: the first line that
+// is a `.data` or an `.enddata` (after spaces, tabs and `+`), when it is the
+// `.enddata`; else kNotFound. `.daa` counts as a `.data` here
+// (docs/KNOWN_ISSUES.md, item 4), though it is no short form of it (see
+// `canonical_command`).
+std::size_t enddata_line(std::string_view text);
 
 // Appends the `V(node)=value`, `node=value` or `node value` of an `.ic` or
 // `.nodeset` line, each with the `subckt=` name of the line

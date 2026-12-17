@@ -6,11 +6,10 @@ use crate::{
     calls::{Call, Cell, Item, Stands},
     deck::{Deck, Place},
     diagnostics::{Diagnostic, Severity},
-    fold::{Fold, FoldKind},
     inlay::{Hint, HintKind},
     resolve::Found,
-    symbols::{Symbol, SymbolKind},
 };
+use netlist_query::editor::{Fold, NONE, TextRange, symbol_kind};
 use serde_json::{Value, json};
 
 /// The position of byte `offset` of file `file`
@@ -44,38 +43,62 @@ pub fn diagnostic(deck: &Deck, d: &Diagnostic) -> Value {
     })
 }
 
-/// The `DocumentSymbol` of `symbol`, with its children
-pub fn symbol(deck: &Deck, symbol: &Symbol) -> Value {
-    // the symbol kinds of the protocol
-    let kind = match symbol.kind {
-        SymbolKind::Subckt => 2,    // Module
-        SymbolKind::Section => 3,   // Namespace
-        SymbolKind::Device => 8,    // Field
-        SymbolKind::Func => 12,     // Function
-        SymbolKind::Param => 14,    // Constant
-        SymbolKind::Instance => 19, // Object
-        SymbolKind::Model => 23,    // Struct
+/// The outline of `deck`, the engine's, as `DocumentSymbol`s: each entry
+/// with the entries inside it as its children
+pub fn outline(deck: &Deck) -> Value {
+    let range = |file: usize, range: &TextRange| {
+        let start = deck.editor_position(file, range.start);
+        let end = deck.editor_position(file, range.end);
+        json!({
+            "start": {"line": start.line, "character": start.character},
+            "end": {"line": end.line, "character": end.character},
+        })
     };
-    let span =
-        |span: &netlist_query::editor::Span| range(deck, symbol.file, span.start, span.end());
-    let children: Vec<Value> = symbol
-        .children
+    let entries: Vec<_> = deck.document().symbols().collect();
+    let mut symbols: Vec<Value> = entries
         .iter()
-        .map(|c| self::symbol(deck, c))
+        .map(|entry| {
+            // the symbol kinds of the protocol
+            let kind = match entry.kind {
+                symbol_kind::SUBCKT => 2,    // Module
+                symbol_kind::SECTION => 3,   // Namespace
+                symbol_kind::FUNC => 12,     // Function
+                symbol_kind::PARAM => 14,    // Constant
+                symbol_kind::INSTANCE => 19, // Object
+                symbol_kind::MODEL => 23,    // Struct
+                _ => 8,                      // Field: a device, or those left out
+            };
+            let file = entry.file as usize;
+            json!({
+                "name": entry.name,
+                "detail": entry.detail,
+                "kind": kind,
+                "range": range(file, &entry.range),
+                "selectionRange": range(file, &entry.selection),
+                "children": [],
+            })
+        })
         .collect();
-    json!({
-        "name": symbol.name,
-        "detail": symbol.detail,
-        "kind": kind,
-        "range": span(&symbol.range),
-        "selectionRange": span(&symbol.selection),
-        "children": children,
-    })
+    // (an entry comes before those inside it: from the last one, each goes
+    // into the one that holds it)
+    let mut outline = Vec::new();
+    for (at, entry) in entries.iter().enumerate().rev() {
+        let symbol = std::mem::take(&mut symbols[at]);
+        match entry.parent {
+            NONE => outline.push(symbol),
+            parent => {
+                let children = &mut symbols[parent as usize]["children"];
+                children.as_array_mut().expect("children").insert(0, symbol);
+            }
+        }
+    }
+    outline.reverse();
+    Value::Array(outline)
 }
 
 pub fn fold(fold: &Fold) -> Value {
     let mut range = json!({"startLine": fold.start, "endLine": fold.end});
-    if fold.kind == FoldKind::Comment {
+    if fold.comment {
         range["kind"] = json!("comment");
     }
     range

@@ -3,24 +3,31 @@
 // gives a null document.
 #include "spice/editor.h"
 
+#include <cstdint>
 #include <exception>
+#include <optional>
+#include <string_view>
 #include <string>
 #include <vector>
 
 #include "c_text.h"
 #include "command_names.h"
 #include "editor/document.h"
+#include "editor/places.h"
 
 using spice::str_of;
 using spice::view_of;
 using spice::editor::Document;
 using spice::editor::Fault;
 using spice::editor::File;
+using spice::editor::OutlineEntry;
+using spice::editor::TextPlace;
 
 struct spice_document {
     Document document;
     // The files and faults of `document` as the header gives them.
     std::vector<spice_document_file> files;
+    std::vector<spice_symbol> symbols;
     std::vector<spice_fault> faults;
     spice_document_view view;
 };
@@ -49,10 +56,32 @@ spice_document_file view_of_file(const File& file) {
     return view;
 }
 
+spice_text_range range_of(const File& file, spice_span span) {
+    TextPlace start = spice::editor::place_of(file, span.start);
+    TextPlace end = spice::editor::place_of(file, span.start + span.len);
+    return {{start.line, start.column}, {end.line, end.column}};
+}
+
+spice_symbol symbol_of(const Document& document, const OutlineEntry& entry) {
+    const File& file = document.files[entry.file];
+    spice_symbol symbol = {};
+    symbol.kind = entry.kind;
+    symbol.parent = entry.parent;
+    symbol.file = entry.file;
+    symbol.name = str_of(entry.name);
+    symbol.detail = str_of(entry.detail);
+    symbol.range = range_of(file, entry.range);
+    symbol.selection = range_of(file, entry.selection);
+    return symbol;
+}
+
 // The document does not change from here on.
 void set_view(spice_document& loaded) {
     const Document& document = loaded.document;
     for (const File& file : document.files) loaded.files.push_back(view_of_file(file));
+    for (const OutlineEntry& entry : document.outline) {
+        loaded.symbols.push_back(symbol_of(document, entry));
+    }
     for (const Fault& fault : document.faults) {
         loaded.faults.push_back(
             {fault.file, fault.warning, fault.start, fault.end, str_of(fault.message)});
@@ -70,8 +99,8 @@ void set_view(spice_document& loaded) {
     view.arguments = document.arguments.data();
     view.functions = document.functions.data();
     view.function_count = document.functions.size() - 1;
-    view.symbols = document.symbols.data();
-    view.symbol_count = document.symbols.size();
+    view.symbols = loaded.symbols.data();
+    view.symbol_count = loaded.symbols.size();
     view.faults = loaded.faults.data();
     view.fault_count = loaded.faults.size();
 }
@@ -104,6 +133,31 @@ const spice_document_view* spice_document_view_of(const spice_document* document
 }
 
 void spice_free_document(spice_document* document) { delete document; }
+
+spice_text_place spice_document_place(const spice_document* document, size_t file,
+                                      size_t offset) {
+    TextPlace place = spice::editor::place_of(document->document.files[file], offset);
+    return {place.line, place.column};
+}
+
+size_t spice_document_offset(const spice_document* document, size_t file,
+                             spice_text_place place) {
+    std::optional<std::size_t> offset =
+        spice::editor::offset_of(document->document.files[file], {place.line, place.column});
+    return offset ? *offset : SIZE_MAX;
+}
+
+uint32_t spice_document_end_line(const spice_document* document, size_t file) {
+    return spice::editor::end_line(document->document.files[file]);
+}
+
+spice_str spice_document_line(const spice_document* document, size_t file, uint32_t line) {
+    std::optional<std::string_view> text =
+        spice::editor::written_line(document->document.files[file], line);
+    if (!text) return {nullptr, 0};
+    // (an empty line is not null)
+    return {text->empty() ? "" : text->data(), text->size()};
+}
 
 spice_str spice_canonical_command(spice_str command) {
     return str_of(spice::canonical_command(view_of(command)));

@@ -50,6 +50,7 @@ struct SourceText {
     std::string text;
     std::uint32_t first_line = 1; // the line of the file where `text` starts
     bool joined = false;          // a supplied text: its `\` lines are joined
+    TextJoins joins;              // where its joined lines are written, once joined
     std::uint32_t lone_cr = 0;    // the first line that a lone CR ends, or 0
     std::uint32_t non_utf8 = 0;   // the first line with bytes that are not UTF-8, or 0
 };
@@ -280,7 +281,8 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
     file->non_utf8_line = source.non_utf8;
     file->lone_cr_line = source.lone_cr;
     file->text = source.joined ? std::move(source.text)
-                               : join_continued_lines(std::move(source.text));
+                               : join_continued_lines(std::move(source.text), source.joins);
+    file->joins = std::move(source.joins);
 
     file->first_line = source.first_line;
 
@@ -315,6 +317,7 @@ bool Loader::read_whole_text(const SourceFile& file, bool top, SourceText& sourc
         }
         decoded = std::move(supplied.text);
         source.joined = true;
+        source.joins = std::move(decoded.joins);
     } else {
         std::string bytes;
         if (!read_file(file.path, bytes, error)) return false;

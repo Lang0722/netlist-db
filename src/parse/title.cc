@@ -35,6 +35,12 @@ std::string library_command(string_view line) {
     return library ? command : "";
 }
 
+} // namespace
+
+bool is_library_line(string_view line) { return !library_command(line).empty(); }
+
+namespace {
+
 // What `mode` (Auto or Yes) does with line 1 of `text`. False when line 1
 // has no text.
 bool title_line_info(string_view text, TitleLine mode, TitleLineInfo& info) {

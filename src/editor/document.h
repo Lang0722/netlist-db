@@ -18,6 +18,10 @@ struct File {
     std::string path;
     std::string section; // empty for a whole file
     std::string text;
+    // Where its joined lines are written, and where each line of `text`
+    // starts (places.h)
+    TextJoins joins;
+    std::vector<std::size_t> line_starts = {0};
     std::uint32_t level = SPICE_NONE;
     std::uint32_t base_line = 0;
     bool has_title = false;
@@ -27,6 +31,17 @@ struct File {
     std::vector<spice_extent> extents;
     std::vector<spice_include_line> includes;
     std::vector<spice_value_site> values;
+};
+
+// An entry of the outline (spice_symbol), its places as bytes of its file
+struct OutlineEntry {
+    spice_symbol_kind kind = SPICE_SYMBOL_DEVICE;
+    std::uint32_t parent = SPICE_NONE;
+    std::uint32_t file = 0;
+    std::string name;
+    std::string detail;
+    spice_span range = {0, 0};
+    spice_span selection = {0, 0};
 };
 
 // A diagnostic with the text that it is about.
@@ -47,7 +62,7 @@ struct Document {
     // `functions[f]` up to `functions[f + 1]`.
     std::vector<spice_span> arguments;
     std::vector<std::uint32_t> functions = {0};
-    std::vector<spice_symbol> symbols;
+    std::vector<OutlineEntry> outline;
     std::vector<Fault> faults;
 };
 

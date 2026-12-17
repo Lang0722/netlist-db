@@ -47,13 +47,12 @@ pub fn pin_names(deck: &Deck, path: &Path, from: Position, to: Position) -> Vec<
     let mut hints = Vec::new();
     for file in deck.files_of(path) {
         let text = &deck.files[file].text;
-        let lines = deck.lines(file);
-        let (first, end) = lines.file_lines();
+        let (first, end) = deck.file_lines(file);
         if to.line < first || from.line >= end {
             continue;
         }
-        let start = lines.offset(text, from).unwrap_or(0);
-        let stop = lines.offset(text, to).unwrap_or(text.len());
+        let start = deck.offset(file, from).unwrap_or(0);
+        let stop = deck.offset(file, to).unwrap_or(text.len());
         for site in deck.index.sites_in(file, start, stop.max(start)) {
             if hints.len() >= MAX_HINTS {
                 return hints;
@@ -102,13 +101,12 @@ pub fn hints<'a>(
     let mut element: Option<(String, Option<ElementParams>)> = None;
     for file in deck.files_of(path) {
         let text = &deck.files[file].text;
-        let lines = deck.lines(file);
-        let (first, end) = lines.file_lines();
+        let (first, end) = deck.file_lines(file);
         if to.line < first || from.line >= end {
             continue;
         }
-        let start = lines.offset(text, from).unwrap_or(0);
-        let stop = lines.offset(text, to).unwrap_or(text.len());
+        let start = deck.offset(file, from).unwrap_or(0);
+        let stop = deck.offset(file, to).unwrap_or(text.len());
         for site in deck.index.values_in(file, start, stop.max(start)) {
             if hints.len() >= MAX_HINTS {
                 return Ok(hints);

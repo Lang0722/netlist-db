@@ -16,7 +16,6 @@ use crate::{
     evaluate::{
         Blocked, EvalKey, Evaluated, Evaluations, Scoped, element_values, param_values, scope_at,
     },
-    fold::{folds, within},
     hover::{element_text, hover, param_text},
     index::DefKind,
     inlay::{hints, pin_names},
@@ -26,9 +25,9 @@ use crate::{
     proto,
     resolve::{Asked, Found, Named, asked, find_all, named, net_references, references},
     rpc::{error_response, notification, read_message, response, write_message},
-    symbols::Symbol,
     uri,
 };
+use netlist_query::editor;
 use serde_json::{Value, json};
 use std::{
     collections::{HashMap, HashSet},
@@ -163,8 +162,6 @@ pub struct Server {
     uris: Uris,
     /// The deck of each open document, by canonical path
     decks: HashMap<PathBuf, Deck>,
-    /// The outline of each open document, of its last parse
-    outlines: HashMap<PathBuf, Vec<Symbol>>,
     /// The parses that run, by the document of their deck
     parsing: HashMap<PathBuf, Parsing>,
     /// The files that are not open and have diagnostics published, by
@@ -223,7 +220,6 @@ impl Server {
             buffers: HashMap::new(),
             uris: HashMap::new(),
             decks: HashMap::new(),
-            outlines: HashMap::new(),
             parsing: HashMap::new(),
             included: HashMap::new(),
             clock: 0,
@@ -516,7 +512,6 @@ impl Server {
                 self.set_text(&path, None);
                 self.uris.remove(&path);
                 self.decks.remove(&path);
-                self.outlines.remove(&path);
                 self.evals.forget(&path);
                 out.push(publish(uri, Vec::new()));
                 self.publish_included(&path, HashMap::new(), out);
@@ -595,11 +590,7 @@ impl Server {
             return;
         }
         if let Some(parse) = parse {
-            let Parse {
-                deck,
-                outline,
-                faults,
-            } = *parse;
+            let Parse { deck, faults } = *parse;
             let of_root = |fault: &&Diagnostic| deck.files[fault.file].path == root;
             let found = faults.iter().filter(of_root);
             let found = found.map(|d| proto::diagnostic(&deck, d)).collect();
@@ -609,7 +600,6 @@ impl Server {
             let included = self.included_diagnostics(&deck, &faults);
             self.publish_included(root, included, out);
             self.decks.insert(root.to_path_buf(), deck);
-            self.outlines.insert(root.to_path_buf(), outline);
         }
         // a text of the deck changed after the parse read it (also a file
         // that only this parse found the deck to include)
@@ -729,25 +719,17 @@ impl Server {
         let Some(path) = document_path(params) else {
             return Ok(Value::Null);
         };
-        Ok(
-            match (self.deck(&path, patience)?, self.outlines.get(&path)) {
-                (Some(deck), Some(outline)) => {
-                    outline.iter().map(|s| proto::symbol(deck, s)).collect()
-                }
-                _ => Value::Null,
-            },
-        )
+        Ok(match self.deck(&path, patience)? {
+            Some(deck) => proto::outline(deck),
+            None => Value::Null,
+        })
     }
 
     fn folding(&self, params: &Value) -> Value {
         let Some(text) = document_path(params).and_then(|path| self.buffers.get(&path)) else {
             return Value::Null;
         };
-        let found = folds(text);
-        let found = match self.fold_limit {
-            Some(limit) => within(found, limit),
-            None => found,
-        };
+        let found = editor::folds(text, self.fold_limit.unwrap_or(usize::MAX));
         found.iter().map(proto::fold).collect()
     }
 

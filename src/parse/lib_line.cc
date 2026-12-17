@@ -11,13 +11,10 @@ namespace {
 
 using std::string_view;
 
-// Up to and with the `.endl` keyword of the first later line that starts
-// (after spaces) with `.endl` in any letter case. An `.endl` in a comment or
-// a longer word (`.endlx`) does not end the section.
+// Up to and with the `.endl` keyword of the first later line that ends the
+// section
 bool skip_to_endl(Cursor& c) {
-    std::size_t line = first_later_line(c.rest, [](string_view text) {
-        return starts_with_ignore_case(text, ".endl") && key_char_len(text.substr(5)) == 0;
-    });
+    std::size_t line = first_later_line(c.rest, ends_section);
     if (line == kNotFound) return false;
     c.skip_lines(line);
     skip_spaces(c);
@@ -26,6 +23,10 @@ bool skip_to_endl(Cursor& c) {
 }
 
 } // namespace
+
+bool ends_section(string_view text) {
+    return starts_with_ignore_case(text, ".endl") && key_char_len(text.substr(5)) == 0;
+}
 
 bool read_lib_line(Cursor& c, LibLine& line) {
     // A call: a file and a section (`.lib "file"tt` needs no space after

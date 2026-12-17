@@ -1,5 +1,6 @@
-// The outline of a document: its subckts with what they hold, its models,
-// parameters and elements (the symbols of spice/editor.h).
+// The outline of a document: its subckts with what they hold (their ports as
+// their detail), its models, parameters and elements, and its `.lib`
+// sections, each holding its entries (the symbols of spice/editor.h).
 #pragma once
 
 #include "editor/document.h"

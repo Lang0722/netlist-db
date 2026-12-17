@@ -12,6 +12,7 @@
 
 #include "spice/diagnostic.h"
 #include "spice/span.h"
+#include "spice/text.h"
 
 namespace spice {
 
@@ -430,6 +431,9 @@ struct SourceFile {
     // What the spans point into; for a section, the section alone (with the
     // file's line numbers)
     std::string text;
+    // Where the lines of `text` that a `\` joins are written (lines from 0
+    // in `text`)
+    TextJoins joins;
     // The line of the file where `text` starts: 1 for a whole file
     std::uint32_t first_line = 1;
     Scope root;
