@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build
-        run: cmake -S . -B build && cmake --build build -j
+        run: cmake -S . -B build && cmake --build build -j4
       - name: Run Tests
         run: ctest --test-dir build --output-on-failure
       - name: Try the language server

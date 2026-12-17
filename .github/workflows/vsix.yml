@@ -54,7 +54,7 @@ jobs:
             "$RUNNER_TEMP/zig/bin/python" > "$compiler"
           chmod +x "$compiler"
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$compiler"
-          cmake --build build -j --target netlist-lsp
+          cmake --build build -j4 --target netlist-lsp
           newest=$(objdump -T build/netlist-lsp | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)
           echo "newest glibc symbol: $newest"
           printf '%s\n' "$newest" GLIBC_2.17 | sort -V -C
@@ -74,7 +74,7 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=${{ matrix.macos }}
-          cmake --build build -j --target netlist-lsp
+          cmake --build build -j4 --target netlist-lsp
 
       - name: Put the server into the extension
         shell: bash

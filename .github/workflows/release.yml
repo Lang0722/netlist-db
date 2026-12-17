@@ -18,7 +18,7 @@ jobs:
       - name: Build
         run: |
           cmake -S . -B build -DCMAKE_EXE_LINKER_FLAGS=-static
-          cmake --build build -j --target spice_dump spice_eval spice_models spice_elab spice_bench spice_query
+          cmake --build build -j4 --target spice_dump spice_eval spice_models spice_elab spice_bench spice_query
       - name: Prepare files
         run: |
           mkdir spice_tools_x86_64-linux
