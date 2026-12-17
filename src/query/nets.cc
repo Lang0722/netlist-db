@@ -370,10 +370,11 @@ bool block_nodes(NetQuestion& question, const dspf::IncludedDspf& dspf, std::uin
 }
 
 // The parasitic pins on `nodes`, of every included DSPF of the definition,
-// in file order
+// in line order
 bool parasitic_pins(NetQuestion& question, const InstanceView& view, const NameSet& nodes,
                     std::vector<ParasiticPin>& pins, QueryError& error) {
-    for (const dspf::IncludedDspf* dspf : view.all_dspf()) {
+    const std::vector<const dspf::IncludedDspf*>& files = view.all_dspf();
+    for (const dspf::IncludedDspf* dspf : files) {
         const dspf::ParasiticLines* lines = question.parasitic_lines(*dspf, error);
         if (lines == nullptr) return false;
         for (const dspf::ParasiticLine& line : lines->lines) {
@@ -385,6 +386,11 @@ bool parasitic_pins(NetQuestion& question, const InstanceView& view, const NameS
                                 line.letter == dspf::RcLetter::R, string(words.nodes[n])});
             }
         }
+    }
+    // the lines of one file are in line order
+    if (files.size() > 1) {
+        auto by_line = [](const ParasiticPin& a, const ParasiticPin& b) { return a.line < b.line; };
+        std::stable_sort(pins.begin(), pins.end(), by_line);
     }
     return true;
 }
@@ -474,10 +480,6 @@ bool find_net(NetQuestion& question, const InstanceView& view, string_view asked
             !parasitic_pins(question, view, nodes, found.parasitic, error)) {
             return false;
         }
-        std::stable_sort(found.parasitic.begin(), found.parasitic.end(),
-                         [](const ParasiticPin& a, const ParasiticPin& b) {
-                             return a.line < b.line;
-                         });
     }
     found.spelled = facts.spelled;
     found.key = net_key(found.net);

@@ -86,6 +86,7 @@ class LinesSink : public Sink {
             line.pin = block.pins[k];
             line.has_value = rc.has_value;
             line.value = rc.value;
+            for (std::size_t w = 0; w < 3; ++w) line.words[w] = rc.words[w];
             out_.text += statement;
             out_.lines.push_back(line);
         }
@@ -191,11 +192,13 @@ std::vector<IncludedDspf> attach_included(const Netlist& netlist,
     return out;
 }
 
-RcWords ParasiticLines::words(const ParasiticLine& line) const {
-    const string_view text = statement(line);
-    RcWords words;
-    read_rc_words(text.substr(0, text.find('\n')), words);
-    return words;
+void ParasiticLines::index_names() {
+    by_name.clear();
+    by_name.reserve(lines.size());
+    for (std::uint32_t k = 0; k < lines.size(); ++k) {
+        by_name.emplace_back(hash_ignore_case(words(lines[k]).name), k);
+    }
+    std::sort(by_name.begin(), by_name.end());
 }
 
 const ParasiticLine* ParasiticLines::named(string_view name, const IncludedDspf& dspf) const {
@@ -213,6 +216,13 @@ const ParasiticLine* ParasiticLines::named(string_view name, const IncludedDspf&
 bool read_parasitics(const IncludedFile& file, ParasiticLines& lines, ReadError& error) {
     const Source& source = file.read.source;
     lines = ParasiticLines{};
+    // the lines that the load counted; their text is at most the file
+    std::uint64_t count = 0;
+    for (const IncludedBlock& block : file.read.blocks) {
+        if (!block.net.unchecked) count += block.net.r.count + block.net.c.count;
+    }
+    lines.lines.reserve(static_cast<std::size_t>(count));
+    lines.text.reserve(static_cast<std::size_t>(source.stamp.size));
     Lines read;
     if (!source.lines_at(LineStart{}, Ahead::Thread, read, error)) return false;
     LinesSink sink(lines);
@@ -220,13 +230,7 @@ bool read_parasitics(const IncludedFile& file, ParasiticLines& lines, ReadError&
         error.message = read.error();
         return false;
     }
-    if (!source.stamp.check(source.path, error)) return false;
-    lines.by_name.reserve(lines.lines.size());
-    for (std::uint32_t k = 0; k < lines.lines.size(); ++k) {
-        lines.by_name.emplace_back(hash_ignore_case(lines.words(lines.lines[k]).name), k);
-    }
-    std::sort(lines.by_name.begin(), lines.by_name.end());
-    return true;
+    return source.stamp.check(source.path, error);
 }
 
 } // namespace spice::dspf

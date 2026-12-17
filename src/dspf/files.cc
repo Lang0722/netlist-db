@@ -123,9 +123,10 @@ bool DspfFiles::parasitic_named(const SubcktDef* def, std::string_view name,
     dspf = nullptr;
     line = nullptr;
     for (const IncludedDspf* of_def : included_in(def)) {
-        const ParasiticLines* lines = parasitics(of_def->file(), error);
-        if (lines == nullptr) return false;
-        line = lines->named(name, *of_def);
+        if (parasitics(of_def->file(), error) == nullptr) return false;
+        ParasiticLines& lines = lines_[&of_def->file()].lines;
+        if (lines.by_name.empty()) lines.index_names();
+        line = lines.named(name, *of_def);
         if (line != nullptr) {
             dspf = of_def;
             return true;

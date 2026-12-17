@@ -120,7 +120,13 @@ TEST(DspfEngine, ParasiticLinesAreReadOnce) {
     ASSERT_NE(lines, nullptr) << error.text();
     EXPECT_EQ(lines, built->dspf->parasitics(dspf.file(), error));
     ASSERT_EQ(lines->lines.size(), 8u);
-    const ParasiticLine* r2 = lines->named("r2", dspf);
+    auto named = [&](std::string_view name) {
+        const IncludedDspf* in = nullptr;
+        const ParasiticLine* line = nullptr;
+        EXPECT_TRUE(built->dspf->parasitic_named(inv, name, in, line, error));
+        return line;
+    };
+    const ParasiticLine* r2 = named("r2");
     ASSERT_NE(r2, nullptr);
     EXPECT_EQ(r2->line, 14u);
     EXPECT_EQ(r2->block, 0u);
@@ -128,11 +134,36 @@ TEST(DspfEngine, ParasiticLinesAreReadOnce) {
     EXPECT_EQ(lines->words(*r2).nodes[1], "MN1:G");
     EXPECT_TRUE(r2->has_value);
     EXPECT_EQ(r2->value, 5.0);
-    const ParasiticLine* c3 = lines->named("C3", dspf);
+    const ParasiticLine* c3 = named("C3");
     ASSERT_NE(c3, nullptr);
     EXPECT_EQ(c3->letter, RcLetter::C);
     EXPECT_EQ(c3->block, 1u);
-    EXPECT_EQ(lines->named("rload", dspf), nullptr);
+    EXPECT_EQ(named("rload"), nullptr);
+}
+
+// The name and nodes of a parasitic line are those of its first line, after
+// its leading white space
+TEST(DspfEngine, ParasiticWordsAreThoseOfTheFirstLine) {
+    const TempFolder folder;
+    folder.write("inv.dspf", "*|DSPF 1.0\n.SUBCKT inv A Y\n*|NET A 1e-15\n*|P (A I 0 0 0)\n"
+                             " \tR1  A\tA:1 $ x\n+ 10\nC1 A:1 0 1f\n.ENDS\n");
+    const std::string deck =
+        folder.write("deck.sp", "* words\n.include 'inv.dspf'\nxi in out inv\n.end\n").string();
+    auto built = build(deck, true);
+    const SubcktDef* inv = def_named(built->netlist, "inv");
+    const IncludedDspf* dspf = nullptr;
+    const ParasiticLine* r1 = nullptr;
+    ReadError error;
+    ASSERT_TRUE(built->dspf->parasitic_named(inv, "r1", dspf, r1, error)) << error.text();
+    ASSERT_NE(r1, nullptr);
+    const ParasiticLines* lines = built->dspf->parasitics(dspf->file(), error);
+    ASSERT_NE(lines, nullptr);
+    EXPECT_EQ(lines->statement(*r1), " \tR1  A\tA:1 $ x\n+ 10\n");
+    const RcWords words = lines->words(*r1);
+    EXPECT_EQ(words.name, "R1");
+    EXPECT_EQ(words.nodes[0], "A");
+    EXPECT_EQ(words.nodes[1], "A:1");
+    EXPECT_EQ(lines->words(lines->lines[1]).name, "C1");
 }
 
 TEST(DspfEngine, LogicalNetsJoinBlocksThroughConnect) {

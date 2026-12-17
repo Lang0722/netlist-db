@@ -372,7 +372,9 @@ void back_annotate(const Netlist& netlist, const TopLevel& top, const SubcktDef*
     }
     source.facts = std::move(heads.facts);
     NamesBelow names(netlist, top, root, out.target, source.facts.chars.divider);
+    out.fits.reserve(heads.names.size());
     for (const string& name : heads.names) out.fits.push_back(fit_block(out, names, name));
+    out.blocks.reserve(heads.names.size());
 
     Lines lines;
     BackAnnotSink sink(out, names);

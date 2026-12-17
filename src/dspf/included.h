@@ -109,6 +109,7 @@ struct ParasiticLine {
     Pin pin = Pin::Both;    // which of its nodes are nodes of the block
     bool has_value = false; // its value reads as one number
     double value = 0;
+    TextAt words[3]; // its name and its nodes in its statement
 };
 
 // The parasitic lines of an included file, in file order. A block over the
@@ -116,16 +117,27 @@ struct ParasiticLine {
 struct ParasiticLines {
     std::vector<ParasiticLine> lines;
     std::string text;
-    // (hash of the element name in lower case, index in `lines`), sorted
+    // (hash of the element name in lower case, index in `lines`), sorted;
+    // empty until `index_names`
     std::vector<std::pair<std::uint64_t, std::uint32_t>> by_name;
 
     std::string_view statement(const ParasiticLine& line) const {
         return std::string_view(text).substr(line.start, line.length);
     }
-    // Its name and nodes as its first line writes them
-    RcWords words(const ParasiticLine& line) const;
+    // Its name and nodes as its first line writes them (no `rest`)
+    RcWords words(const ParasiticLine& line) const {
+        const std::string_view text = statement(line);
+        auto word = [&](TextAt at) { return text.substr(at.start, at.end - at.start); };
+        RcWords words;
+        words.name = word(line.words[0]);
+        words.nodes[0] = word(line.words[1]);
+        words.nodes[1] = word(line.words[2]);
+        return words;
+    }
+    // Fills `by_name`
+    void index_names();
     // The first line of the blocks of `dspf` whose element is `name` (any
-    // letter case), or null
+    // letter case), or null. After `index_names`.
     const ParasiticLine* named(std::string_view name, const IncludedDspf& dspf) const;
 };
 

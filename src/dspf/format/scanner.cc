@@ -98,6 +98,13 @@ void Scanner::rc_line(const Line& line, const Kind& kind) {
         return;
     }
     rc.has_value = rc_value(words, rc.letter, rc.value);
+    if (text_) {
+        const std::string_view word[3] = {words.name, words.nodes[0], words.nodes[1]};
+        for (std::size_t k = 0; k < 3; ++k) {
+            const auto start = static_cast<std::uint32_t>(word[k].data() - line.body.data());
+            rc.words[k] = {start, start + static_cast<std::uint32_t>(word[k].size())};
+        }
+    }
     inside(line, Held{Held::Type::Rc, block_.add_rc(rc, words)});
 }
 

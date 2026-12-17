@@ -45,6 +45,9 @@ struct RcLine {
     double value = 0;
     TextAt name; // as written
     Sym nodes[2];
+    // Its name and its nodes in its line, from the start of the line; only
+    // when the sink reads the text
+    TextAt words[3];
     // Valid only in a scan from the start of the file (the load)
     DefLine def_line = kTopLevelLines;
     std::uint32_t held_at = kNotHeld; // in `BlockBuf::lines`
