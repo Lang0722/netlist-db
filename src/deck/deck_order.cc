@@ -17,117 +17,81 @@ struct Visit {
     std::string path;
 };
 
-class DeckOrder {
-  public:
-    explicit DeckOrder(LoadedDeck loaded) : loaded_(std::move(loaded)) {}
-
-    Deck make_deck();
-
-  private:
-    void visit_files();
-    void take_includes(Scope& scope, const std::string& folder, std::vector<Visit>& included);
-    Diagnostic error_of(const ReadFailure& failure, const LoadedInclude& line,
-                        const std::string& path) const;
-    void use_new_indexes();
-
-    LoadedDeck loaded_;
-    Deck deck_;
-    // Indexes in loaded_.files in the new order, and the new index of each
-    // file (kNoFile when not visited)
-    std::vector<std::uint32_t> order_;
-    std::vector<std::uint32_t> new_index_;
-};
-
-Deck DeckOrder::make_deck() {
-    visit_files();
-    use_new_indexes();
-    return std::move(deck_);
-}
-
-// In deck order; the first visit of a file gives it its place and its path
-void DeckOrder::visit_files() {
-    new_index_.assign(loaded_.files.size(), kNoFile);
-
-    // The next visit last. A list, not the call stack: a chain of includes
-    // can be very long.
-    std::vector<Visit> todo;
-    for (auto top = loaded_.top_files.rbegin(); top != loaded_.top_files.rend(); ++top) {
-        // A top file keeps the path that was given
-        todo.push_back(Visit{*top, loaded_.files[*top]->path});
-    }
-    std::vector<Visit> included;
-    while (!todo.empty()) {
-        Visit visit = std::move(todo.back());
-        todo.pop_back();
-        if (new_index_[visit.file] != kNoFile) continue; // visited already
-        new_index_[visit.file] = static_cast<std::uint32_t>(order_.size());
-        order_.push_back(visit.file);
-
-        SourceFile& file = *loaded_.files[visit.file];
-        file.path = std::move(visit.path);
-        included.clear();
-        take_includes(file.root, folder_of(file.path), included);
-        todo.insert(todo.end(), std::make_move_iterator(included.rbegin()),
-                    std::make_move_iterator(included.rend()));
-    }
-}
-
 // Makes the results of the include lines of `scope` (of a file in `folder`)
 // and appends the files they read to `included`, in line order. Recursion
 // over `.subckt` bodies is bounded by kMaxNesting.
-void DeckOrder::take_includes(Scope& scope, const std::string& folder,
-                              std::vector<Visit>& included) {
+void take_includes(const LoadedDeck& loaded, Scope& scope, const std::string& folder,
+                   std::vector<IncludeResult>& results, std::vector<Visit>& included) {
     for (Record record : scope.order) {
         if (record.kind == RecordKind::Subckt) {
-            take_includes(scope.subckts[record.index].body, folder, included);
+            take_includes(loaded, scope.subckts[record.index].body, folder, results, included);
         } else if (record.kind == RecordKind::Include) {
             Include& include = scope.includes[record.index];
-            const LoadedInclude& line = loaded_.includes[include.request];
+            const LoadedInclude& line = loaded.includes[include.request];
             // The path as this line spells it
             std::string path = line.where.in_including_folder
                                    ? join_path(folder, line.where.name)
                                    : line.where.path;
             IncludeResult result;
-            auto failure = loaded_.failed.find(line.file);
-            if (failure == loaded_.failed.end()) {
-                result.file = line.file; // use_new_indexes sets the new index
+            auto failure = loaded.failed.find(line.file);
+            if (failure == loaded.failed.end()) {
+                result.file = line.file; // an old index until the files are in deck order
                 included.push_back(Visit{line.file, std::move(path)});
             } else {
-                result.error = error_of(failure->second, line, path);
-                result.section = loaded_.files[line.file]->section;
+                const std::string& section = loaded.files[line.file]->section;
+                result.error = failure->second.no_section
+                                   ? messages::no_lib_section(path, section)
+                                   : messages::io(failure->second.reason);
+                result.error.pos = line.pos;
+                result.section = section;
                 result.path = std::move(path);
             }
-            include.request = static_cast<std::uint32_t>(deck_.includes.size());
-            deck_.includes.push_back(std::move(result));
+            include.request = static_cast<std::uint32_t>(results.size());
+            results.push_back(std::move(result));
         }
-    }
-}
-
-Diagnostic DeckOrder::error_of(const ReadFailure& failure, const LoadedInclude& line,
-                               const std::string& path) const {
-    Diagnostic error = failure.no_section
-                           ? messages::no_lib_section(path, loaded_.files[line.file]->section)
-                           : messages::io(failure.reason);
-    error.pos = line.pos;
-    return error;
-}
-
-void DeckOrder::use_new_indexes() {
-    deck_.files.reserve(order_.size());
-    for (std::uint32_t old_index : order_) {
-        deck_.files.push_back(std::move(loaded_.files[old_index]));
-    }
-    for (std::uint32_t top : loaded_.top_files) deck_.top_files.push_back(new_index_[top]);
-    for (IncludeResult& result : deck_.includes) {
-        if (result.ok()) result.file = new_index_[result.file];
     }
 }
 
 } // namespace
 
 Deck put_in_deck_order(LoadedDeck loaded) {
-    DeckOrder order(std::move(loaded));
-    return order.make_deck();
+    Deck deck;
+    // Indexes in loaded.files in deck order, and the new index of each file
+    // (kNoFile while not visited)
+    std::vector<std::uint32_t> order;
+    std::vector<std::uint32_t> new_index(loaded.files.size(), kNoFile);
+
+    // In deck order; the first visit of a file gives it its place and its
+    // path. The next visit last: a list, not the call stack, as a chain of
+    // includes can be very long.
+    std::vector<Visit> todo;
+    for (auto top = loaded.top_files.rbegin(); top != loaded.top_files.rend(); ++top) {
+        // A top file keeps the path that was given
+        todo.push_back(Visit{*top, loaded.files[*top]->path});
+    }
+    std::vector<Visit> included;
+    while (!todo.empty()) {
+        Visit visit = std::move(todo.back());
+        todo.pop_back();
+        if (new_index[visit.file] != kNoFile) continue; // visited already
+        new_index[visit.file] = static_cast<std::uint32_t>(order.size());
+        order.push_back(visit.file);
+
+        SourceFile& file = *loaded.files[visit.file];
+        file.path = std::move(visit.path);
+        included.clear();
+        take_includes(loaded, file.root, folder_of(file.path), deck.includes, included);
+        todo.insert(todo.end(), std::make_move_iterator(included.rbegin()),
+                    std::make_move_iterator(included.rend()));
+    }
+
+    deck.files.reserve(order.size());
+    for (std::uint32_t old_index : order) deck.files.push_back(std::move(loaded.files[old_index]));
+    for (std::uint32_t top : loaded.top_files) deck.top_files.push_back(new_index[top]);
+    for (IncludeResult& result : deck.includes) {
+        if (result.ok()) result.file = new_index[result.file];
+    }
+    return deck;
 }
 
 } // namespace spice

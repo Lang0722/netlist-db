@@ -49,8 +49,7 @@ enum class QuoteFault {
 // The fault of a text that `one_line` gave: a line break, else a `$`.
 QuoteFault quote_fault(std::string_view line);
 
-// `quote_fault(one_line(text, quoted))` with no copy of the text, and
-// with ParenCommentLine where it applies.
+// `quote_fault(one_line(text, quoted))`, with ParenCommentLine where it applies.
 QuoteFault raw_quote_fault(std::string_view text, bool quoted);
 
 // Whether the statement at `start` has a `{` or `}` outside its comments

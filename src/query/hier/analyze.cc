@@ -113,13 +113,16 @@ void count_x_lines(Hier& hier) {
 
 // ------------------------------------------------------ the expanded totals
 
-// The device types counted apart: the types with a reader (8), one per
-// other letter (26), then names that start with no letter.
-constexpr std::size_t kDeviceTypes = 35;
+// The device types counted apart: the kinds with a reader (those before
+// `Instance`), one per other letter, then names that start with no letter.
+constexpr std::size_t kReadKinds = static_cast<std::size_t>(ElemKind::Instance);
+constexpr std::size_t kDeviceTypes = kReadKinds + 26 + 1;
 
+// Of a device (not an X line)
 std::size_t device_type(const Element& e) {
     if (e.kind != ElemKind::Other) return static_cast<std::size_t>(e.kind);
-    return e.letter >= 'a' && e.letter <= 'z' ? 8 + static_cast<std::size_t>(e.letter - 'a') : 34;
+    if (e.letter < 'a' || e.letter > 'z') return kDeviceTypes - 1;
+    return kReadKinds + static_cast<std::size_t>(e.letter - 'a');
 }
 
 // The devices by type, the instances, and the parasitic R and C of the

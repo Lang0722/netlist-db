@@ -75,8 +75,12 @@ class Blocks {
     void scan(BlockKind kind, Lines& out) const;
     // The line that starts at `c`, or kNoLine
     static std::size_t line_at(const Lines& lines, const Cursor& c);
-    // Null when the block at `c` has no closing line of its own
-    static const Line* closing_line(const Lines& lines, const Cursor& c, const OpenBody* body);
+    // For a `.subckt` that failed in `body`: whether the `.ends` matched by
+    // nesting is its own
+    static bool ends_own_subckt(const Lines& subckts, std::size_t opening, std::size_t closing,
+                                const OpenBody& body);
+    // A `.subckt` or `.ends` line starts after offset `from` and before `to`
+    bool subckt_line_between(std::size_t from, std::size_t to);
 
     Cursor file_;
     bool top_;

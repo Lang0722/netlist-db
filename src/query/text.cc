@@ -73,14 +73,12 @@ bool in_comparison(string_view text, std::size_t at) {
     return second || first_of_two;
 }
 
-} // namespace
-
-// -------------------------------------------------- a value on one line
-
-std::string one_line(string_view text, bool quoted) {
-    if (text.find_first_of("\n$") == npos) return std::string(text);
-    std::string out;
-    out.reserve(text.size());
+// `text` with its lines joined as HSPICE joins them, appended to `out` (see
+// `one_line`). Returns the fault: CommentLine or ParenCommentLine for the first
+// line that HSPICE does not join, else Dollar for a `$` inside quotes.
+QuoteFault join_lines(string_view text, bool quoted, std::string& out) {
+    QuoteFault fault = QuoteFault::None;
+    bool dollar = false;
     bool inside = quoted;
     std::size_t depth = 0; // open parentheses outside quotes
     char separator = ' ';  // before the next line: a line break after a kept line
@@ -90,6 +88,9 @@ std::string one_line(string_view text, bool quoted) {
         if (!first) {
             bool plus = starts_with(line, '+');
             if (!plus && (inside || (depth > 0 && starts_with(line, '*')))) {
+                if (fault == QuoteFault::None) {
+                    fault = inside ? QuoteFault::CommentLine : QuoteFault::ParenCommentLine;
+                }
                 out += '\n';
                 out += line;
                 separator = '\n';
@@ -105,7 +106,7 @@ std::string one_line(string_view text, bool quoted) {
             if (c == '\'') {
                 inside = !inside;
             } else if (inside) {
-                continue;
+                dollar = dollar || c == '$';
             } else if (c == '(') {
                 ++depth;
             } else if (c == ')') {
@@ -121,6 +122,19 @@ std::string one_line(string_view text, bool quoted) {
         separator = ' ';
         out += line;
     }
+    if (fault == QuoteFault::None && dollar) fault = QuoteFault::Dollar;
+    return fault;
+}
+
+} // namespace
+
+// -------------------------------------------------- a value on one line
+
+std::string one_line(string_view text, bool quoted) {
+    if (text.find_first_of("\n$") == npos) return std::string(text);
+    std::string out;
+    out.reserve(text.size());
+    join_lines(text, quoted, out);
     return out;
 }
 
@@ -131,35 +145,8 @@ QuoteFault quote_fault(string_view line) {
 }
 
 QuoteFault raw_quote_fault(string_view text, bool quoted) {
-    bool inside = quoted;
-    std::size_t depth = 0;
-    bool dollar = false;
-    bool first = true;
-    for (bool more = true; more; first = false) {
-        string_view line = trim_start(split_at(text, '\n', more));
-        if (!first && !starts_with(line, '+')) {
-            if (inside) return QuoteFault::CommentLine;
-            if (starts_with(line, '*')) {
-                if (depth > 0) return QuoteFault::ParenCommentLine;
-                continue;
-            }
-        }
-        for (char c : line) {
-            if (c == '\'') {
-                inside = !inside;
-            } else if (c == '$') {
-                if (!inside) break;
-                dollar = true;
-            } else if (inside) {
-                continue;
-            } else if (c == '(') {
-                ++depth;
-            } else if (c == ')') {
-                if (depth > 0) --depth;
-            }
-        }
-    }
-    return dollar ? QuoteFault::Dollar : QuoteFault::None;
+    std::string joined;
+    return join_lines(text, quoted, joined);
 }
 
 bool has_braces(string_view text, std::size_t start) {

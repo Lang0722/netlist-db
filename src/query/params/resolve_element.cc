@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -195,17 +196,13 @@ void apply_line_scale(const Values& values) {
     value->chain.insert(value->chain.end(), of_scale.begin(), of_scale.end());
 }
 
-// A coefficient or `dtemp=`: 0 when the line has none
-struct Coefficient {
-    bool has_value = true;
-    double value = 0;
-
-    explicit Coefficient(const Resolved* written) {
-        if (written == nullptr) return;
-        has_value = written->has_value;
-        value = written->value;
-    }
-};
+// A coefficient or `dtemp=`: 0 when the line has none, none when it has no
+// value
+std::optional<double> coefficient(const Resolved* written) {
+    if (written == nullptr) return 0.0;
+    if (!written->has_value) return std::nullopt;
+    return written->value;
+}
 
 // TC1 or TC2 at a temperature other than TNOM: the value `.op` uses there,
 // and the runs and sweeps that change the temperature.
@@ -225,20 +222,19 @@ void tc_caveats(Resolver& resolver, const Values& values) {
     const Outcome temperature = resolver.temperature().value;
     const double tnom = resolver.tnom();
     // `dtemp=` on the line: the element is that much warmer
-    const Coefficient warmer(dtemp);
-    const bool at_tnom = warmer.has_value && temperature.number + warmer.value == tnom;
+    const std::optional<double> warmer = coefficient(dtemp);
+    const bool at_tnom = warmer && temperature.number + *warmer == tnom;
     if (temperature.ok && !at_tnom) {
         string shown;
         if (dtemp != nullptr) {
-            shown = warmer.has_value ? " + DTEMP " + plain_text(warmer.value)
-                                     : " + DTEMP (not resolved)";
+            shown = warmer ? " + DTEMP " + plain_text(*warmer) : " + DTEMP (not resolved)";
         }
-        const Coefficient a(tc1), b(tc2);
+        const std::optional<double> a = coefficient(tc1);
+        const std::optional<double> b = coefficient(tc2);
         string adjusted;
-        if (value->has_value && a.has_value && b.has_value && warmer.has_value) {
-            const double dt = temperature.number + warmer.value - tnom;
-            adjusted =
-                " = " + short_number(value->value * (1.0 + a.value * dt + b.value * dt * dt));
+        if (value->has_value && a && b && warmer) {
+            const double dt = temperature.number + *warmer - tnom;
+            adjusted = " = " + short_number(value->value * (1.0 + *a * dt + *b * dt * dt));
         }
         caveats.push_back("TC1/TC2 are set and the temperature is " +
                           plain_text(temperature.number) + shown + " (TNOM " + plain_text(tnom) +

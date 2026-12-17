@@ -1,7 +1,6 @@
 // The reading of the words after the nodes of R, C and L lines.
 #include "query/rcl.h"
 
-#include <algorithm>
 #include <cstdint>
 #include <string_view>
 #include <utility>
@@ -38,30 +37,7 @@ string name_then_model(ElemKind kind, string_view value, string_view model) {
            "`cap_name_model`)";
 }
 
-// The form of the words after the nodes
-struct Form {
-    enum class Kind : std::uint8_t {
-        Plain,     // `R1 a b 2k`, `R1 a b r=2k`: the parameters as they are
-        ModelCard, // `R1 a b rmod 2k`: the model, with its visible card, and the value
-        ModelOnly, // `R1 a b rmod`: one bare name of a visible card; the value is the card's
-        NoValue,
-        // `R1 a b 'rval' r=5k`: quoted `text` is the value, `words` TC1, TC2
-        QuotedValue,
-        // `r6 6 0 rval r=5k`: a name with no card before `key=` is the value,
-        // `words` TC1, TC2; `L1 a b lval lmod l=5n` also has the model `word`
-        NameBeforeKey,
-        ValueThenModel,     // `L1 a b 1n lmod` (also with `l=5n`), no card
-        NameModel,          // `R1 1 0 rval rmod`: `word` of the visible `card`
-        InductorValueModel, // `L1 a b lval lmod`: no card for `lval`; `word` is the model
-        ShiftedTc,          // `R1 a 0 rval 0.004`: no card for `rval`; numbers are TCs
-    };
-    Kind kind = Kind::Plain;
-    const ModelDef* card = nullptr;
-    string text;
-    std::vector<string_view> words;
-    string_view word; // empty when the form has none
-};
-
+// One R, C or L line: the facts that its reading looks at.
 class RclLine {
   public:
     RclLine(const Database& db, ElemAt at)
@@ -79,21 +55,100 @@ class RclLine {
         model_end_ = model_end();
     }
 
-    RclReading read() const { return build(classify()); }
+    RclReading read() const {
+        RclReading r = reading();
+        // The value has a fixed name, however the deck spells `r=`.
+        Sym key;
+        if (db_.names.find(key_, key)) {
+            for (RclItem& item : r.items) {
+                if (item.sym == key) item.name = key_;
+            }
+        }
+        return r;
+    }
 
   private:
-    using Kind = Form::Kind;
+    // The lowering stored the first word after the nodes as the model and the
+    // next one as the value (`R1 a b rval 0.004`); a word is a model only when
+    // a card of that name is visible, so each form below reads the line again.
+    RclReading reading() const {
+        RclReading r;
+        r.model = e_.model;
+        if (value_ == kNone) {
+            r.items = param_items();
+            if (e_.model != kNoSym) r.caveats.push_back(no_card(model_name()));
+            RclItem none = builtin_item(key_);
+            fail(none, "the line has no value", nullptr);
+            r.items.insert(r.items.begin(), std::move(none));
+            return r;
+        }
+        const ParamDef& v = params_[value_];
+        const bool with_key = written_with_key(db_, v);
+        string quoted;
+        size_t quoted_end = 0;
+        if (with_key && quoted_value(quoted, quoted_end)) {
+            // `R1 a b 'rval' r=5k`: the words after the quoted value are TC1, TC2
+            std::vector<string_view> tcs = positional_words(file_, quoted_end, 4);
+            // `L1 a b 'lval' lmod l=5n`: the value, then the model
+            if (e_.model != kNoSym && model_end_ == kNone && !tcs.empty() &&
+                equals_ignore_case(tcs[0], model_name())) {
+                tcs.erase(tcs.begin());
+            }
+            read_quoted_value(quoted, tcs, r);
+            return r;
+        }
+        r.items = param_items();
+        if (e_.model == kNoSym) {
+            // `R1 a b rmod`: one bare name of a visible card is the model, and
+            // the value is the card's. Else `R1 a b 2k`, `R1 a b r=2k`.
+            const string_view word = with_key ? string_view() : plain_word(v);
+            const ModelDef* card = word.empty() ? nullptr : card_named(word);
+            if (card != nullptr) {
+                r.model = card->name;
+                fail(r.items[value_], model_only(*card), &v);
+            }
+            return r;
+        }
+        if (const ModelDef* card = visible(e_.model)) {
+            // `R1 a b rmod 2k`
+            r.items[value_].caveats.push_back(model_caveat(*card));
+            return r;
+        }
+        if (with_key && model_end_ != kNone) {
+            read_name_before_key(r);
+            return r;
+        }
+        // `L1 a b 1n lmod`; with `L1 a b 1n lmod l=5n`, `l=` replaces the number
+        if (with_key || equals_ignore_case(word_after(v), model_name())) {
+            r.caveats.push_back(no_card(model_name()));
+            return r;
+        }
+        const string_view word = plain_word(v);
+        if (!word.empty() && e_.kind == ElemKind::Inductor) {
+            read_inductor_value_model(word, r);
+            return r;
+        }
+        const ModelDef* card = word.empty() ? nullptr : card_named(word);
+        if (card != nullptr) {
+            read_name_then_model(word, *card, r);
+            return r;
+        }
+        // `R1 a 0 rval 0.004`: no card for `rval`, so the numbers are TCs
+        r.model = kNoSym;
+        r.items = shifted_tc();
+        return r;
+    }
 
     string_view name(Sym sym) const { return db_.name(sym); }
 
     // Empty when none
     string_view model_name() const { return e_.model == kNoSym ? string_view() : name(e_.model); }
 
-    const ModelDef* card(Sym model) const { return visible_model(db_, holder_, model); }
+    const ModelDef* visible(Sym model) const { return visible_model(db_, holder_, model); }
 
     const ModelDef* card_named(string_view word) const {
         Sym model;
-        return db_.names.find(word, model) ? card(model) : nullptr;
+        return db_.names.find(word, model) ? visible(model) : nullptr;
     }
 
     // When the model word is the first word after the nodes
@@ -142,78 +197,16 @@ class RclLine {
         return is_one_name(word) ? word : string_view();
     }
 
-    // `R1 a b 'rval' r=5k`: a quoted value that `key=` replaced in the
-    // parameters, right after the nodes or after a visible card's name
+    // The value is written with its key: a quoted value that the key replaced
+    // in the parameters, right after the nodes or after a visible card's name
     // (`R1 a b rmod 'rval' r=5k`); an L line can have its model after it.
     bool quoted_value(string& text, size_t& end) const {
-        if (!written_with_key(db_, params_[value_])) return false;
         if (e_.model != kNoSym && model_end_ != kNone) {
             // A first name with no visible card is the value.
-            return card(e_.model) != nullptr && quoted_at(model_end_, text, end);
+            return visible(e_.model) != nullptr && quoted_at(model_end_, text, end);
         }
         if (e_.model != kNoSym && e_.kind != ElemKind::Inductor) return false;
         return nodes_end_ != kNone && quoted_at(nodes_end_, text, end);
-    }
-
-    Form classify() const {
-        Form form;
-        auto is = [&form](Kind kind) {
-            form.kind = kind;
-            return form;
-        };
-        if (value_ == kNone) return is(Kind::NoValue);
-        const ParamDef& v = params_[value_];
-        size_t end = 0;
-        if (quoted_value(form.text, end)) {
-            form.words = positional_words(file_, end, 4);
-            // `L1 a b 'lval' lmod l=5n`: the value, then the model
-            if (e_.model != kNoSym && model_end_ == kNone && !form.words.empty() &&
-                equals_ignore_case(form.words[0], name(e_.model))) {
-                form.words.erase(form.words.begin());
-            }
-            return is(Kind::QuotedValue);
-        }
-        const bool with_key = written_with_key(db_, v);
-        if (e_.model == kNoSym) {
-            string_view word = with_key ? string_view() : plain_word(v);
-            form.card = word.empty() ? nullptr : card_named(word);
-            return is(form.card != nullptr ? Kind::ModelOnly : Kind::Plain);
-        }
-        form.card = card(e_.model);
-        if (form.card != nullptr) return is(Kind::ModelCard);
-        if (with_key) {
-            // `L1 a b 1n lmod l=5n`: `l=` replaces the number before the model
-            if (model_end_ == kNone) return is(Kind::ValueThenModel);
-            return name_before_key_form();
-        }
-        // `L1 a b 1n lmod`: the value, then the model
-        if (equals_ignore_case(word_after(v), name(e_.model))) return is(Kind::ValueThenModel);
-        form.word = plain_word(v);
-        if (form.word.empty()) return is(Kind::ShiftedTc);
-        if (e_.kind == ElemKind::Inductor) return is(Kind::InductorValueModel);
-        form.card = card_named(form.word);
-        return is(form.card != nullptr ? Kind::NameModel : Kind::ShiftedTc);
-    }
-
-    // `r6 6 0 rval r=5k`: HSPICE uses the name and not the `r=`.
-    Form name_before_key_form() const {
-        Form form;
-        form.kind = Kind::NameBeforeKey;
-        form.words = positional_words(file_, model_end_, 4);
-        string_view first = !form.words.empty() && is_one_name(form.words[0]) ? form.words[0] : "";
-        if (first.empty()) return form;
-        const ModelDef* first_card = card_named(first);
-        if (e_.kind != ElemKind::Inductor) {
-            if (first_card == nullptr) return form;
-            form.kind = Kind::NameModel;
-            form.words.clear();
-        } else {
-            // `L1 a b lval lmod l=5n`: the value, then the model
-            form.words.erase(form.words.begin());
-        }
-        form.word = first;
-        form.card = first_card;
-        return form;
     }
 
     RclItem param_item(const ParamDef& p) const {
@@ -224,15 +217,23 @@ class RclLine {
         return item;
     }
 
-    // `item_name` is a lower-case built-in name.
-    RclItem named_item(const char* item_name, const ParamDef& p) const {
+    std::vector<RclItem> param_items() const {
+        std::vector<RclItem> items;
+        items.reserve(params_.size());
+        for (const ParamDef& p : params_) items.push_back(param_item(p));
+        return items;
+    }
+
+    // `builtin` is a lower-case built-in name (`tc1`).
+    RclItem builtin_item(const char* builtin, const ParamDef* p = nullptr) const {
         RclItem item;
-        item.name = item_name;
-        db_.names.find(item_name, item.sym);
-        item.param = &p;
+        item.name = builtin;
+        db_.names.find(builtin, item.sym);
+        item.param = p;
         return item;
     }
 
+    // `item` with a word of the line as its value
     RclItem word_item(RclItem item, string word) const {
         item.source = RclItem::Source::Word;
         item.param = nullptr;
@@ -241,102 +242,72 @@ class RclLine {
         return item;
     }
 
-    RclItem named_word(const char* item_name, string word) const {
-        RclItem item;
-        item.name = item_name;
-        db_.names.find(item_name, item.sym);
-        return word_item(std::move(item), std::move(word));
-    }
-
     static void fail(RclItem& item, string why, const ParamDef* p) {
         item.source = RclItem::Source::Fail;
         item.text = std::move(why);
         item.param = p;
     }
 
-    RclReading build(const Form& form) const {
-        RclReading r;
-        for (const ParamDef& p : params_) r.items.push_back(param_item(p));
-        r.model = e_.model;
-        switch (form.kind) {
-        case Kind::Plain: break;
-        case Kind::ModelCard: r.items[value_].caveats.push_back(model_caveat(*form.card)); break;
-        case Kind::ModelOnly:
-            r.model = form.card->name;
-            fail(r.items[value_], model_only(*form.card), &params_[value_]);
-            break;
-        case Kind::NoValue: {
-            if (e_.model != kNoSym) r.caveats.push_back(no_card(model_name()));
-            RclItem none;
-            none.name = key_;
-            db_.names.find(key_, none.sym);
-            fail(none, "the line has no value", nullptr);
-            r.items.insert(r.items.begin(), std::move(none));
-            break;
-        }
-        case Kind::QuotedValue: read_quoted_value(form, r); break;
-        case Kind::NameBeforeKey: read_name_before_key(form, r); break;
-        case Kind::ValueThenModel: r.caveats.push_back(no_card(model_name())); break;
-        case Kind::NameModel: {
-            r.model = form.card->name;
-            string why = name_then_model(e_.kind, model_name(), form.word);
-            if (e_.kind == ElemKind::Resistor) r.rejected = why;
-            fail(r.items[value_], std::move(why), &params_[value_]);
-            break;
-        }
-        case Kind::InductorValueModel: read_inductor_value_model(form, r); break;
-        case Kind::ShiftedTc:
-            r.model = kNoSym;
-            r.items = shifted_tc();
-            break;
-        }
-        // The value has a fixed name, however the deck spells `r=`.
-        Sym key;
-        if (db_.names.find(key_, key)) {
-            for (RclItem& item : r.items) {
-                if (item.sym == key) item.name = key_;
-            }
-        }
-        return r;
+    // `R1 1 0 rval rmod`: a value, then `word`, the name of the visible `card`
+    void read_name_then_model(string_view word, const ModelDef& card, RclReading& r) const {
+        r.model = card.name;
+        string why = name_then_model(e_.kind, model_name(), word);
+        if (e_.kind == ElemKind::Resistor) r.rejected = why;
+        fail(r.items[value_], std::move(why), &params_[value_]);
     }
 
-    void read_name_before_key(const Form& form, RclReading& r) const {
+    // `r6 6 0 rval r=5k`: the first name, with no visible card, is the value;
+    // HSPICE does not use the `r=`.
+    void read_name_before_key(RclReading& r) const {
+        std::vector<string_view> tcs = positional_words(file_, model_end_, 4);
+        const string_view next = !tcs.empty() && is_one_name(tcs[0]) ? tcs[0] : string_view();
+        const ModelDef* next_card = next.empty() ? nullptr : card_named(next);
+        const bool inductor = e_.kind == ElemKind::Inductor;
+        if (!inductor && next_card != nullptr) {
+            read_name_then_model(next, *next_card, r);
+            return;
+        }
+        // `L1 a b lval lmod l=5n`: the value, then the model
+        const string_view then_model = inductor ? next : string_view();
+        if (!then_model.empty()) tcs.erase(tcs.begin());
         std::vector<string> why;
-        why.push_back(before_key_why(model_name(), form.words, false));
+        why.push_back(before_key_why(model_name(), tcs, false));
         r.model = kNoSym;
-        if (!form.word.empty()) {
-            if (form.card != nullptr) r.model = form.card->name;
-            why.push_back(ticked(form.word) + " after it is the model, as in `L1 1 2 1n lmod` "
-                                              "(golden `ind_value_model`)");
-            r.caveats.push_back(form.card != nullptr ? model_caveat(*form.card)
-                                                     : no_card(form.word));
+        if (!then_model.empty()) {
+            if (next_card != nullptr) r.model = next_card->name;
+            why.push_back(ticked(then_model) + " after it is the model, as in `L1 1 2 1n lmod` "
+                                               "(golden `ind_value_model`)");
+            r.caveats.push_back(next_card != nullptr ? model_caveat(*next_card)
+                                                     : no_card(then_model));
         }
-        r.items = name_before_key(model_name(), form.words, std::move(why));
+        r.items = name_before_key(model_name(), tcs, std::move(why));
     }
 
-    void read_inductor_value_model(const Form& form, RclReading& r) const {
+    // `L1 a b lval lmod`: no card for `lval`; `word` is the model
+    void read_inductor_value_model(string_view word, RclReading& r) const {
         string_view mname = model_name();
         RclItem& value = r.items[value_];
         value = word_item(param_item(params_[value_]), string(mname));
         value.caveats.push_back(
             ticked(mname) + " names no visible `.model` card, so it is read as the value and " +
-            ticked(form.word) +
+            ticked(word) +
             " as the model, as in `L1 1 2 1n lmod` (golden `ind_value_model`; with a parameter "
             "name as the value, golden `ind_name_model`)");
         r.model = kNoSym;
-        db_.names.find(form.word, r.model);
-        const ModelDef* found = r.model == kNoSym ? nullptr : card(r.model);
+        db_.names.find(word, r.model);
+        const ModelDef* found = r.model == kNoSym ? nullptr : visible(r.model);
         if (found != nullptr) {
             value.caveats.push_back(model_caveat(*found));
         } else {
-            r.caveats.push_back(no_card(form.word));
+            r.caveats.push_back(no_card(word));
         }
     }
 
     // `R1 a b 'rval' r=5k`
-    void read_quoted_value(const Form& form, RclReading& r) const {
+    void read_quoted_value(const string& quoted, const std::vector<string_view>& tcs,
+                           RclReading& r) const {
         std::vector<string> why;
-        why.push_back(before_key_why(form.text, form.words, true));
+        why.push_back(before_key_why(quoted, tcs, true));
         if (e_.model != kNoSym) {
             string_view mname = model_name();
             if (model_end_ != kNone) {
@@ -349,10 +320,10 @@ class RclLine {
                               " after it is the model, as in `L1 1 2 1n lmod` (golden "
                               "`ind_value_model`); with a quoted value this was not probed");
             }
-            const ModelDef* found = card(e_.model);
+            const ModelDef* found = visible(e_.model);
             r.caveats.push_back(found != nullptr ? model_caveat(*found) : no_card(mname));
         }
-        r.items = name_before_key(form.text, form.words, std::move(why));
+        r.items = name_before_key(quoted, tcs, std::move(why));
     }
 
     string model_caveat(const ModelDef& card) const {
@@ -417,33 +388,27 @@ class RclLine {
         return why;
     }
 
-    struct Tcs {
-        Sym tc1 = kNoSym;
-        Sym tc2 = kNoSym;
-
-        bool has(const ParamDef& p) const { return is(p, tc1) || is(p, tc2); }
-        static bool is(const ParamDef& p, Sym tc) { return tc != kNoSym && p.name == tc; }
-    };
-
-    Tcs tcs() const {
-        Tcs found;
-        db_.names.find("tc1", found.tc1);
-        db_.names.find("tc2", found.tc2);
-        return found;
+    // kNoSym when the deck has no such name
+    Sym builtin_sym(const char* builtin) const {
+        Sym sym = kNoSym;
+        db_.names.find(builtin, sym);
+        return sym;
     }
+
+    static bool is(const ParamDef& p, Sym name) { return name != kNoSym && p.name == name; }
 
     // The last parameter `tc` written with its key or (`!with_key`) bare
     const ParamDef* last_tc(Sym tc, bool with_key) const {
         const ParamDef* found = nullptr;
         for (const ParamDef& p : params_) {
-            if (Tcs::is(p, tc) && written_with_key(db_, p) == with_key) found = &p;
+            if (is(p, tc) && written_with_key(db_, p) == with_key) found = &p;
         }
         return found;
     }
 
     const ParamDef* first_bare_tc(Sym tc) const {
         for (const ParamDef& p : params_) {
-            if (Tcs::is(p, tc) && !written_with_key(db_, p)) return &p;
+            if (is(p, tc) && !written_with_key(db_, p)) return &p;
         }
         return nullptr;
     }
@@ -453,24 +418,26 @@ class RclLine {
     // the word in its place.
     std::vector<RclItem> name_before_key(string_view value, const std::vector<string_view>& words,
                                          std::vector<string> caveats) const {
-        const Tcs tc = tcs();
+        const Sym tc1 = builtin_sym("tc1");
+        const Sym tc2 = builtin_sym("tc2");
         std::vector<RclItem> items;
         items.reserve(params_.size() + 2);
         for (size_t i = 0; i < params_.size(); ++i) {
             const ParamDef& p = params_[i];
             if (i != value_) {
-                if (!tc.has(p)) items.push_back(param_item(p));
+                if (!is(p, tc1) && !is(p, tc2)) items.push_back(param_item(p));
                 continue;
             }
             items.push_back(word_item(param_item(p), string(value)));
             items.back().caveats = std::move(caveats);
-            const std::pair<Sym, const char*> places[] = {{tc.tc1, "tc1"}, {tc.tc2, "tc2"}};
+            const std::pair<Sym, const char*> places[] = {{tc1, "tc1"}, {tc2, "tc2"}};
             for (size_t k = 0; k < 2; ++k) {
                 if (const ParamDef* keyed = last_tc(places[k].first, true)) {
                     items.push_back(param_item(*keyed));
                 } else if (k < words.size()) {
                     // A quoted word can go on on a `+` line.
-                    items.push_back(named_word(places[k].second, one_line(words[k], false)));
+                    items.push_back(
+                        word_item(builtin_item(places[k].second), one_line(words[k], false)));
                 }
             }
         }
@@ -482,15 +449,16 @@ class RclLine {
     // `tc1=` or `tc2=` wins over the number in its place; the lowering keeps
     // only the keyword then, so the number after the value is read again.
     std::vector<RclItem> shifted_tc() const {
-        const Tcs tc = tcs();
+        const Sym tc1 = builtin_sym("tc1");
+        const Sym tc2 = builtin_sym("tc2");
         const ParamDef& v = params_[value_];
         string_view mname = model_name();
-        const ParamDef* keyed1 = last_tc(tc.tc1, true);
-        const ParamDef* keyed2 = last_tc(tc.tc2, true);
+        const ParamDef* keyed1 = last_tc(tc1, true);
+        const ParamDef* keyed2 = last_tc(tc2, true);
         // The number after the value: the bare `tc1`, else the word on the line
-        const ParamDef* second = first_bare_tc(tc.tc1);
+        const ParamDef* second = first_bare_tc(tc1);
         string_view second_word = second == nullptr ? number_word_after(v) : string_view();
-        const ParamDef* third = first_bare_tc(tc.tc2);
+        const ParamDef* third = first_bare_tc(tc2);
         string why = ticked(mname) +
                      " names no visible `.model` card, so it is read as the value and " +
                      ticked(param_shown(db_, v)) +
@@ -506,18 +474,18 @@ class RclLine {
         for (size_t i = 0; i < params_.size(); ++i) {
             const ParamDef& p = params_[i];
             if (i != value_) {
-                if (!tc.has(p)) items.push_back(param_item(p));
+                if (!is(p, tc1) && !is(p, tc2)) items.push_back(param_item(p));
                 continue;
             }
             items.push_back(word_item(param_item(v), string(mname)));
             items.back().caveats.push_back(why);
-            items.push_back(keyed1 != nullptr ? param_item(*keyed1) : named_item("tc1", v));
+            items.push_back(keyed1 != nullptr ? param_item(*keyed1) : builtin_item("tc1", &v));
             if (keyed2 != nullptr) {
                 items.push_back(param_item(*keyed2));
             } else if (second != nullptr) {
-                items.push_back(named_item("tc2", *second));
+                items.push_back(builtin_item("tc2", second));
             } else if (!second_word.empty()) {
-                items.push_back(named_word("tc2", string(second_word)));
+                items.push_back(word_item(builtin_item("tc2"), string(second_word)));
             }
         }
         return items;

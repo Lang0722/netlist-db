@@ -247,8 +247,7 @@ bool ReadFinder::mosfet_reads(const ElementLine& line, const Definitions& inner,
 
 // Null when not known.
 const ReadFinder::Names* ReadFinder::names(ValueRef value) {
-    static const Names kNone;
-    return value.is_number ? &kNone : text_names(value.expr);
+    return value.is_number ? &no_names_ : text_names(value.expr);
 }
 
 // Null when not known. An invalid expression reads nothing: it is an
@@ -267,19 +266,19 @@ const ReadFinder::Names* ReadFinder::text_names(string_view text) {
 const ReadFinder::Names* ReadFinder::limit_names(const Item<Model>& model) {
     auto known = limit_names_.find(&model);
     if (known != limit_names_.end()) return known->second.get();
-    auto all = std::make_unique<NameList>();
+    NameList all;
     for (const KeyValue& kv : model->params) {
         if (!is_limit(model.text(kv.key))) continue;
         const Names* read = names(value_ref(*model.file, kv.value));
         if (read == nullptr) {
-            all.reset();
-            break;
+            limit_names_[&model] = nullptr;
+            return nullptr;
         }
-        all->add(*read);
+        all.add(*read);
     }
-    std::unique_ptr<Names> found;
-    if (all) found = std::make_unique<Names>(std::move(all->order));
-    return (limit_names_[&model] = std::move(found)).get();
+    std::unique_ptr<Names>& found = limit_names_[&model];
+    found = std::make_unique<Names>(std::move(all.order));
+    return found.get();
 }
 
 } // namespace spice

@@ -145,47 +145,41 @@ std::vector<ValueRef> MosLine::size_values() const {
     return values;
 }
 
-// The parameter `key`, which the place `position` can also give (unless
-// kNoPlace). HSPICE assigns the plain numbers first, then the expressions,
-// each in line order, and the last one stays: `1u k w=5u` has W=k.
-bool MosLine::param(SizeKey key, std::size_t position, ValueRef& out) const {
-    bool has_position = position != kNoPlace;
-    // The `key=value` parameters before the place on the line.
-    std::size_t keys_before = 0;
-    if (has_position && position > words_after()) {
-        std::size_t places = std::min(position - words_after(), m_.positional.size());
-        for (std::size_t k = 0; k < places; ++k) {
-            if (is_key_place(m_.positional[k].value)) ++keys_before;
-        }
-        keys_before = std::min(keys_before, m_.params.size());
+std::size_t MosLine::keys_before(std::size_t position) const {
+    if (position <= words_after()) return 0;
+    std::size_t places = std::min(position - words_after(), m_.positional.size());
+    std::size_t keys = 0;
+    for (std::size_t k = 0; k < places; ++k) {
+        if (is_key_place(m_.positional[k].value)) ++keys;
     }
-    bool has_number = false, has_expression = false;
-    ValueRef number, expression;
-    auto take = [&](const ValueRef& value) {
-        if (value.is_number) {
-            number = value;
-            has_number = true;
-        } else {
-            expression = value;
-            has_expression = true;
-        }
-    };
-    auto take_named = [&](std::size_t from, std::size_t to) {
-        for (std::size_t k = from; k < to; ++k) {
-            if (keys_[k] == key) take(value_ref(*line_.file, m_.params[k].value));
-        }
-    };
-    take_named(0, keys_before);
-    ValueRef placed;
-    if (has_position && value_at(position, placed)) take(placed);
-    take_named(keys_before, m_.params.size());
+    return std::min(keys, m_.params.size());
+}
 
-    if (has_expression) {
-        out = expression;
-    } else if (has_number) {
-        out = number;
+// HSPICE assigns the plain numbers of a line first, then its expressions,
+// each in line order, and the last one stays: `1u 2u w=5u` has W=5u, and
+// `1u k w=5u` has W=k (decks `kx_*`, `ky_*`, `ma_*`, `mb_*`, `mc_*` of
+// scripts/hspice_kit/rounds). So the value is the last expression of the
+// line, else its last number.
+bool MosLine::param(SizeKey key, std::size_t position, ValueRef& out) const {
+    bool found = false;
+    auto take = [&](const ValueRef& value) {
+        // A number does not replace an expression.
+        if (found && value.is_number && !out.is_number) return;
+        out = value;
+        found = true;
+    };
+    // In line order: the `key=value` parameters before the place, the
+    // place, the parameters after it.
+    std::size_t split = position == kNoPlace ? keys_.size() : keys_before(position);
+    for (std::size_t k = 0; k < split; ++k) {
+        if (keys_[k] == key) take(value_ref(*line_.file, m_.params[k].value));
     }
-    return has_expression || has_number;
+    ValueRef placed;
+    if (position != kNoPlace && value_at(position, placed)) take(placed);
+    for (std::size_t k = split; k < keys_.size(); ++k) {
+        if (keys_[k] == key) take(value_ref(*line_.file, m_.params[k].value));
+    }
+    return found;
 }
 
 bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& out,

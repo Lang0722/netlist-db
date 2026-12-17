@@ -32,9 +32,8 @@ class HierarchyWalk {
   protected:
     // Whether the walk enters the instance of `def` that `line` makes; a
     // reader that knows what it holds returns false. `child` holds its
-    // parameters; null when making it evaluates nothing (the line passes no
-    // value and `def` has no `.if` block), and it is then made only if
-    // entered.
+    // parameters; null when the line passes no value and `def` has no `.if`
+    // block, since the walk makes such a scope only to enter it.
     virtual bool follows(const ElementLine& line, const SubcktDef& def, const ParamScope* child);
     // A level, now the end of `path()`: the top level (`line` and `def`
     // null), the subckt where the walk starts (`line` null), or the

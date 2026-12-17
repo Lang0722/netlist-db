@@ -1,6 +1,5 @@
 // A folder for the files of one test, removed when the test ends. Its name
-// is that of the test, so tests that run at once in other processes do not
-// share it.
+// is that of the test with a random suffix, so that no two runs share it.
 #pragma once
 
 #include <gtest/gtest.h>
@@ -8,6 +7,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <string>
 #include <system_error>
 
@@ -15,7 +15,8 @@ class TempFolder {
 public:
     TempFolder() {
         const ::testing::TestInfo* test = ::testing::UnitTest::GetInstance()->current_test_info();
-        std::string name = std::string("spice_") + test->test_suite_name() + "_" + test->name();
+        std::string name = std::string("spice_") + test->test_suite_name() + "_" + test->name() +
+                           "_" + std::to_string(std::random_device()());
         std::replace(name.begin(), name.end(), '/', '_');
         path_ = std::filesystem::temp_directory_path() / name;
         std::filesystem::remove_all(path_);

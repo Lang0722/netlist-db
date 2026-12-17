@@ -1,6 +1,7 @@
 #include "parse/blocks.h"
 
 #include <algorithm>
+#include <limits>
 #include <string>
 
 #include "command_names.h"
@@ -150,10 +151,10 @@ void Blocks::scan(BlockKind kind, Lines& out) const {
         }
         skip_blank(at);
     }
-    out.min_level.assign(out.lines.size(), 0);
-    long low = 0;
+    out.min_level.resize(out.lines.size());
+    long low = std::numeric_limits<long>::max();
     for (std::size_t k = out.lines.size(); k-- > 0;) {
-        low = (k + 1 == out.lines.size()) ? out.lines[k].level : std::min(low, out.lines[k].level);
+        low = std::min(low, out.lines[k].level);
         out.min_level[k] = low;
     }
     out.scanned = true;
@@ -173,44 +174,38 @@ std::size_t Blocks::line_at(const Lines& lines, const Cursor& c) {
     return static_cast<std::size_t>(it - lines.lines.begin());
 }
 
-const Blocks::Line* Blocks::closing_line(const Lines& lines, const Cursor& c,
-                                         const OpenBody* body) {
-    std::size_t opening = line_at(lines, c);
-    if (opening == kNoLine || lines.lines[opening].close == kNoLine) return nullptr;
-    std::size_t closing = lines.lines[opening].close;
-    const Line* close = &lines.lines[closing];
-    if (body == nullptr) return close;
-
-    auto close_names = [&](string_view name) {
-        return !close->name.empty() && !name.empty() && equals_ignore_case(close->name, name);
-    };
-    if (close_names(lines.lines[opening].name)) return close;
-    if (close_names(body->name)) return nullptr;
+bool Blocks::ends_own_subckt(const Lines& subckts, std::size_t opening, std::size_t closing,
+                             const OpenBody& body) {
+    const Line& close = subckts.lines[closing];
+    if (!close.name.empty()) {
+        if (equals_ignore_case(close.name, subckts.lines[opening].name)) return true;
+        if (equals_ignore_case(close.name, body.name)) return false;
+    }
     // The level after `close` is the level before the failed line; the open
     // bodies close when the level goes `depth` lower
-    long target = close->level - static_cast<long>(body->depth);
-    bool bodies_close =
-        closing + 1 < lines.min_level.size() && lines.min_level[closing + 1] <= target;
-    return bodies_close ? close : nullptr;
+    long target = close.level - static_cast<long>(body.depth);
+    return closing + 1 < subckts.min_level.size() && subckts.min_level[closing + 1] <= target;
+}
+
+bool Blocks::subckt_line_between(std::size_t from, std::size_t to) {
+    const std::vector<Line>& subckt_lines = lines(BlockKind::Subckt).lines;
+    auto next = std::upper_bound(
+        subckt_lines.begin(), subckt_lines.end(), from,
+        [](std::size_t offset, const Line& line) { return offset < line.start; });
+    return next != subckt_lines.end() && next->start < to;
 }
 
 Cursor Blocks::skip(const Cursor& c, BlockKind kind, const OpenBody* body) {
-    const Line* close = nullptr;
-    if (kind == BlockKind::Subckt) {
-        close = closing_line(lines(kind), c, body);
-    } else {
-        close = closing_line(lines(kind), c, nullptr);
-        if (close != nullptr && body != nullptr) {
-            // A `.subckt` or `.ends` line before the closing line: the block
-            // has no closing line of its own
-            const std::vector<Line>& subckt_lines = lines(BlockKind::Subckt).lines;
-            auto it = std::upper_bound(
-                subckt_lines.begin(), subckt_lines.end(), c.offset,
-                [](std::size_t offset, const Line& line) { return offset < line.start; });
-            if (it != subckt_lines.end() && it->start < close->start) close = nullptr;
-        }
+    const Lines& found = lines(kind);
+    std::size_t opening = line_at(found, c);
+    std::size_t closing = opening == kNoLine ? kNoLine : found.lines[opening].close;
+    if (closing != kNoLine && body != nullptr) {
+        bool own = kind == BlockKind::Subckt
+                       ? ends_own_subckt(found, opening, closing, *body)
+                       : !subckt_line_between(c.offset, found.lines[closing].start);
+        if (!own) closing = kNoLine;
     }
-    if (close != nullptr) return close->after;
+    if (closing != kNoLine) return found.lines[closing].after;
     Cursor next = c;
     skip_statement(next);
     return next;

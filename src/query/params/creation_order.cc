@@ -8,136 +8,92 @@ namespace spice::query {
 
 namespace {
 
-// The X-line indices of an instance against `Until::before`, as far as they go
+// The X-line indices of an instance against `before`, as far as they go
 enum class Order : std::uint8_t { Less, Equal, Greater };
+
+Order compare(std::uint32_t a, std::uint32_t b) {
+    return a < b ? Order::Less : a == b ? Order::Equal : Order::Greater;
+}
 
 // One instance that the walk reached
 struct Step {
-    std::uint32_t node = 0; // of the hierarchy graph
-    std::uint32_t prev = 0; // the step of its parent
-    std::uint32_t elem = 0; // the X line that makes it
+    std::uint32_t node = 0;   // of the hierarchy graph
+    std::uint32_t parent = 0; // the step of its parent
+    std::uint32_t elem = 0;   // the X line that makes it
     Order order = Order::Equal;
 };
 
-constexpr std::uint32_t kRootStep = 0;
-
-class CreationWalk {
-  public:
-    CreationWalk(const Database& db, const Until& until, const std::vector<DefId>& hidden,
-                 const EvaluatesText& evaluates, Budget& budget, Reached& reached)
-        : db_(db), until_(until), hidden_(hidden), evaluates_(evaluates), budget_(budget),
-          reached_(reached) {}
-
-    WalkOutcome run() {
-        if (!start()) return {WalkOutcome::Kind::TooLarge, {}};
-        steps_.push_back(Step{});
-        std::vector<std::uint32_t> level_steps{kRootStep};
-        std::size_t depth = 0;
-        while (!level_steps.empty() && goes_below(depth)) {
-            ++depth;
-            if (level(level_steps, depth)) return std::move(outcome_);
-        }
-        return {WalkOutcome::Kind::None, {}};
+// The instance that `line` makes in the instance of `steps[parent]`;
+// `steps[0]` is the root.
+First instance_of(const Database& db, const std::vector<Step>& steps, std::uint32_t parent,
+                  ElemAt line) {
+    First first;
+    first.lines.push_back(line);
+    for (std::uint32_t at = parent; at != 0; at = steps[at].parent) {
+        const Step& step = steps[at];
+        first.lines.push_back({db.hier.nodes[steps[step.parent].node].def, step.elem});
     }
-
-  private:
-    // Marks only the root as reached. False when the budget cannot pay for
-    // a new list of the nodes.
-    bool start() {
-        const std::size_t nodes = db_.hier.nodes.size();
-        ++reached_.walks;
-        if (reached_.by_node.size() != nodes) {
-            if (budget_.sticky_over(nodes / 64)) return false;
-            reached_.by_node.assign(nodes, 0);
-        }
-        reached_.by_node[0] = reached_.walks;
-        return true;
+    std::reverse(first.lines.begin(), first.lines.end());
+    for (ElemAt x : first.lines) {
+        if (!first.path.empty()) first.path += '.';
+        first.path += ascii_lower(db.name(db.def(x.holder).elements[x.elem].name));
     }
-
-    bool goes_below(std::size_t depth) const {
-        return !until_.has_before || depth < until_.before.size();
-    }
-
-    Order order_of(const Step& parent, std::uint32_t elem, std::size_t depth) const {
-        if (!until_.has_before || parent.order != Order::Equal) return parent.order;
-        const std::uint32_t wanted = until_.before[depth - 1];
-        return elem < wanted ? Order::Less : elem == wanted ? Order::Equal : Order::Greater;
-    }
-
-    // Replaces `level_steps` (at `depth - 1`) by the instances at `depth`
-    // that the walk goes on with. True when the walk ends, with `outcome_`.
-    bool level(std::vector<std::uint32_t>& level_steps, std::size_t depth) {
-        const Hier& hier = db_.hier;
-        const bool last = until_.has_before && depth == until_.before.size();
-        std::vector<std::uint32_t> next;
-        for (std::uint32_t si : level_steps) {
-            const Step step = steps_[si];
-            const HierNode& node = hier.nodes[step.node];
-            for (std::uint32_t e = node.edges.start; e < node.edges.end; ++e) {
-                const HierEdge& edge = hier.edges[e];
-                const Order order = order_of(step, edge.elem, depth);
-                // at the depth of `until`, the rest are created after it
-                if (last && order != Order::Less) return ends(WalkOutcome::Kind::None);
-                if (budget_.sticky_over(1)) return ends(WalkOutcome::Kind::TooLarge);
-                if (edge.target == kNoNode) continue; // no visible definition
-                const DefId target = hier.nodes[edge.target].def;
-                if (std::binary_search(hidden_.begin(), hidden_.end(), target)) continue;
-                const ElemAt line{node.def, edge.elem};
-                switch (evaluates_(line, target)) {
-                case Evaluates::OverBudget: return ends(WalkOutcome::Kind::TooLarge);
-                case Evaluates::Yes:
-                    outcome_.first = instance_of(si, line);
-                    return ends(WalkOutcome::Kind::First);
-                case Evaluates::No: break;
-                }
-                if (!last && reached_.by_node[edge.target] != reached_.walks) {
-                    reached_.by_node[edge.target] = reached_.walks;
-                    next.push_back(static_cast<std::uint32_t>(steps_.size()));
-                    steps_.push_back({edge.target, si, edge.elem, order});
-                }
-            }
-        }
-        level_steps = std::move(next);
-        return false;
-    }
-
-    bool ends(WalkOutcome::Kind kind) {
-        outcome_.kind = kind;
-        return true;
-    }
-
-    First instance_of(std::uint32_t at, ElemAt line) const {
-        First first;
-        first.lines.push_back(line);
-        while (at != kRootStep) {
-            const Step& step = steps_[at];
-            first.lines.push_back({db_.hier.nodes[steps_[step.prev].node].def, step.elem});
-            at = step.prev;
-        }
-        std::reverse(first.lines.begin(), first.lines.end());
-        for (ElemAt x : first.lines) {
-            if (!first.path.empty()) first.path += '.';
-            first.path += ascii_lower(db_.name(db_.def(x.holder).elements[x.elem].name));
-        }
-        return first;
-    }
-
-    const Database& db_;
-    const Until& until_;
-    const std::vector<DefId>& hidden_;
-    const EvaluatesText& evaluates_;
-    Budget& budget_;
-    Reached& reached_;
-    std::vector<Step> steps_; // the root first
-    WalkOutcome outcome_;
-};
+    return first;
+}
 
 } // namespace
 
-WalkOutcome first_instance(const Database& db, const Until& until,
+WalkOutcome first_instance(const Database& db,
+                           const std::optional<std::vector<std::uint32_t>>& before,
                            const std::vector<DefId>& hidden, const EvaluatesText& evaluates,
                            Budget& budget, Reached& reached) {
-    return CreationWalk(db, until, hidden, evaluates, budget, reached).run();
+    const Hier& hier = db.hier;
+    ++reached.walks;
+    if (reached.by_node.size() != hier.nodes.size()) {
+        if (budget.sticky_over(hier.nodes.size() / 64)) return {WalkOutcome::Kind::TooLarge, {}};
+        reached.by_node.assign(hier.nodes.size(), 0);
+    }
+    reached.by_node[0] = reached.walks;
+
+    const bool ordered = before.has_value();
+    std::vector<Step> steps(1);          // the root first
+    std::vector<std::uint32_t> level{0}; // the steps at `depth - 1`
+    for (std::size_t depth = 1; !level.empty() && (!ordered || depth <= before->size());
+         ++depth) {
+        // `last`: the depth of the instance of `before`; `wanted`: its X line there
+        const bool last = ordered && depth == before->size();
+        const std::uint32_t wanted = ordered ? (*before)[depth - 1] : 0;
+        std::vector<std::uint32_t> next;
+        for (const std::uint32_t at : level) {
+            const Step step = steps[at]; // a copy: `steps` grows below
+            const HierNode& node = hier.nodes[step.node];
+            for (std::uint32_t e = node.edges.start; e < node.edges.end; ++e) {
+                const HierEdge& edge = hier.edges[e];
+                Order order = step.order;
+                if (ordered && order == Order::Equal) order = compare(edge.elem, wanted);
+                // at the depth of `before`, the rest are created after it
+                if (last && order != Order::Less) return {WalkOutcome::Kind::None, {}};
+                if (budget.sticky_over(1)) return {WalkOutcome::Kind::TooLarge, {}};
+                if (edge.target == kNoNode) continue; // no visible definition
+                const DefId target = hier.nodes[edge.target].def;
+                if (std::binary_search(hidden.begin(), hidden.end(), target)) continue;
+                const ElemAt line{node.def, edge.elem};
+                switch (evaluates(line, target)) {
+                case Evaluates::OverBudget: return {WalkOutcome::Kind::TooLarge, {}};
+                case Evaluates::Yes:
+                    return {WalkOutcome::Kind::First, instance_of(db, steps, at, line)};
+                case Evaluates::No: break;
+                }
+                if (!last && reached.by_node[edge.target] != reached.walks) {
+                    reached.by_node[edge.target] = reached.walks;
+                    next.push_back(static_cast<std::uint32_t>(steps.size()));
+                    steps.push_back({edge.target, at, edge.elem, order});
+                }
+            }
+        }
+        level = std::move(next);
+    }
+    return {WalkOutcome::Kind::None, {}};
 }
 
 } // namespace spice::query

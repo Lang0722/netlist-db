@@ -34,18 +34,13 @@ class NetIndex {
     std::vector<std::uint32_t> keys() const;
 
   private:
-    template <class KeyOf>
-    void fill_by_name(const Def& def, std::size_t names, KeyOf key_of);
-    template <class KeyOf>
-    void fill_by_net(const Def& def, KeyOf key_of);
-
-    std::vector<NetPin> pins_; // net after net
-    // Where each net's pins are in `pins_`, one of two ways. With many pins for
-    // the deck's names: `by_name_[name index]` is the start, with ground after
-    // the last name and the pin count at the end. Else `by_net_` holds a range
-    // per net and `by_name_` is empty.
-    std::vector<std::uint32_t> by_name_;
-    std::unordered_map<std::uint32_t, Range32> by_net_;
+    // Each net has a slot. With at least one pin for every 4 names of the
+    // deck, the slot is the key (ground after the last name): no map to
+    // build or read. Else `slot_of_` numbers the nets of the definition.
+    bool slot_is_key_ = false;
+    std::unordered_map<std::uint32_t, std::uint32_t> slot_of_;
+    std::vector<NetPin> pins_;          // slot after slot
+    std::vector<std::uint32_t> starts_; // where each slot starts in `pins_`, then the pin count
 };
 
 } // namespace spice::query

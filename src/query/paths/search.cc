@@ -41,7 +41,6 @@ struct Found {
     uint32_t elem = 0;
 
     bool is_set() const { return inst != kNoInst; }
-    bool operator==(Found other) const { return inst == other.inst && elem == other.elem; }
 };
 
 // `by` makes an instance that `kept` stands for
@@ -254,17 +253,19 @@ size_t Search::element_place() const {
     return dot == string_view::npos ? 0 : dot + 1;
 }
 
-// The HSPICE element rule: the first instance with the full name before
-// the last `.`, then the device of that name in it
+// The device of the element rule (the device in the first instance with the
+// full name before the last `.`) or the first X line that ends the path, in
+// the order of `want`; else a device with a `.` in its name.
 bool Search::pick(Want want, Pick& pick, QueryError& error) const {
     const uint32_t owner = first_[element_place()];
     const Found device = first_where(found_dev_, [&](Found f) { return f.inst == owner; });
     const Found x = found_x_.empty() ? Found{} : found_x_.front();
-    const Found first = want == Want::Element ? device : x;
-    const Found second = want == Want::Element ? x : device;
-    pick.found = first.is_set() ? first : second;
-    if (pick.found.is_set()) {
-        pick.by = pick.found == device ? PickedBy::ElementRule : PickedBy::InstanceRule;
+    if (device.is_set() && (want == Want::Element || !x.is_set())) {
+        pick = Pick{device, PickedBy::ElementRule};
+        return true;
+    }
+    if (x.is_set()) {
+        pick = Pick{x, PickedBy::InstanceRule};
         return true;
     }
     pick.by = PickedBy::DottedName;

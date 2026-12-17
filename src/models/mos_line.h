@@ -59,6 +59,10 @@ class MosLine {
 
   private:
     std::size_t words_after() const { return words_.size() - 1 - model_; }
+    // The `key=value` parameters before the place `position` on the line.
+    std::size_t keys_before(std::size_t position) const;
+    // The parameter `key`, which the place `position` can also give (unless
+    // kNoPlace).
     bool param(SizeKey key, std::size_t position, ValueRef& out) const;
 
     const ElementLine& line_;

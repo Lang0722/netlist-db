@@ -77,6 +77,7 @@ class ReadFinder {
     // read; null when not known.
     std::unordered_map<std::string_view, std::unique_ptr<Names>> names_;
     std::unordered_map<const Item<Model>*, std::unique_ptr<Names>> limit_names_;
+    const Names no_names_; // those of a number
 };
 
 } // namespace spice

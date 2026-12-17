@@ -264,37 +264,41 @@ DefId Search::bind(Sym callee, uint32_t chain) {
 }
 
 // `callee` in the nearest scope of `chain` that nests one, or kNoDef.
-// A long context is read alternately with the scopes that nest the name,
-// until one list ends: a bind costs at most twice the shorter list. These
-// lookups count toward the budget.
+//
+// Two reads find it: the context from its nearest scope, which stops at the
+// first scope that nests `callee`; or the place in the context of each scope
+// that nests `callee` (`s_.nested_in`), which must read them all. A context
+// can be deep and a name nested in many scopes, so a long context takes a
+// step of each read in turn: the first to end gives the answer, at most
+// twice the cheaper read. These steps count toward the budget.
 DefId Search::nearest_nested(Sym callee, uint32_t chain) {
     const View<DefId> context = contexts_.get(chain);
     if (context.size() <= kShortContext) {
         for (DefId scope : context) {
-            DefId nested = db_.def_named(scope, callee);
+            const DefId nested = db_.def_named(scope, callee);
             if (nested != kNoDef) return nested;
         }
         return kNoDef;
     }
     const View<NamedDef> scopes = s_.nested_in.of(callee);
-    DefId nearest = kNoDef; // the nearest in `context` of the `scopes` read so far
+    const std::size_t steps = std::min(context.size(), scopes.size());
+    DefId nearest = kNoDef;
     uint32_t nearest_place = UINT32_MAX;
-    for (std::size_t k = 0; k < context.size(); ++k) {
+    for (std::size_t k = 0; k < steps; ++k) {
         ++s_.bind_steps;
-        DefId nested = db_.def_named(context[k], callee);
+        const DefId nested = db_.def_named(context[k], callee);
         if (nested != kNoDef) return nested;
-        if (k >= scopes.size()) continue;
+
         ++s_.bind_steps;
         uint32_t place = 0;
         if (contexts_.place_of(chain, scopes[k].def, place) && place < nearest_place) {
             nearest = scopes[k].def;
             nearest_place = place;
         }
-        if (k + 1 == scopes.size()) {
-            return nearest == kNoDef ? kNoDef : db_.def_named(nearest, callee);
-        }
     }
-    return kNoDef;
+    // The context read to its end: none of its scopes nests `callee`
+    if (steps < scopes.size()) return kNoDef;
+    return nearest == kNoDef ? kNoDef : db_.def_named(nearest, callee);
 }
 
 // Makes the edges of `n`: the bindings of its X lines

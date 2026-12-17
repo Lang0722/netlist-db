@@ -1,6 +1,7 @@
 #include "query/params/funcs.h"
 
 #include <algorithm>
+#include <optional>
 
 #include "query/expr/builtins.h"
 #include "query/params/reasons.h"
@@ -147,62 +148,62 @@ Lookup FuncLookup::declared_name(std::size_t level, Sym name, Text text, Near ne
 }
 
 // `find` for a built-in name with no top-level `.param` function, outside a
-// function body. `any`: the first instance created before this one that
-// evaluates the text; `none`: the first of those that finds no `.param`
-// function. When they are one, the first instance used the built-in.
+// function body. The first instance created before this one that evaluates
+// the text decides; it used the built-in when it is also the first of them
+// that finds no `.param` function.
 Lookup FuncLookup::builtin_name(std::size_t level, Sym name, Text text, Near near) {
-    const std::string_view shown = db_.name(name);
     const std::uint32_t set = index_.definers(name);
     if (set == 0) return Lookup::builtin();
+    const bool finds_param = near.func != nullptr;
     // every instance of the definition of the level finds it
-    if (near.func != nullptr && near.level == level) return Lookup::user(near.level, near.func);
+    if (finds_param && near.level == level) return Lookup::user(near.level, near.func);
+    Lookup here = finds_param ? Lookup::user(near.level, near.func) : Lookup::builtin();
+    const Sticky first_any = sticky(level, 0, text, When::Before);
+    if (first_any.kind == Sticky::Kind::No && !finds_param) return here;
+
+    const std::string_view shown = db_.name(name);
     const string instances = what(level, text);
-    Lookup near_found =
-        near.func != nullptr ? Lookup::user(near.level, near.func) : Lookup::builtin();
-
-    const Sticky any = sticky(level, 0, text, When::Before);
-    if (any.kind == Sticky::Kind::No && near.func == nullptr) return Lookup::builtin();
-    if (any.kind == Sticky::Kind::Unknown) {
+    if (first_any.kind == Sticky::Kind::Unknown) {
         const reasons::FuncKind kind =
-            near.func != nullptr ? reasons::FuncKind::Param : reasons::FuncKind::Builtin;
-        near_found.note = note(reasons::shadow_unchecked(shown, instances, kind, any.why));
-        return near_found;
+            finds_param ? reasons::FuncKind::Param : reasons::FuncKind::Builtin;
+        here.note = note(reasons::shadow_unchecked(shown, instances, kind, first_any.why));
+        return here;
     }
-    const Sticky none = sticky(level, set, text, When::Before);
-    if (none.kind == Sticky::Kind::Unknown) {
-        near_found.note = note(reasons::shadow_order_unchecked(shown, instances, none.why));
-        return near_found;
+    const Sticky first_none = sticky(level, set, text, When::Before);
+    if (first_none.kind == Sticky::Kind::Unknown) {
+        here.note = note(reasons::shadow_order_unchecked(shown, instances, first_none.why));
+        return here;
     }
-    const bool first_used_builtin =
-        any.first != nullptr && none.first != nullptr && any.first->lines == none.first->lines;
+    const bool first_used_builtin = first_any.first != nullptr && first_none.first != nullptr &&
+                                    first_any.first->lines == first_none.first->lines;
 
-    if (near.func != nullptr && none.first == nullptr) {
+    if (!finds_param) {
+        if (first_used_builtin) return here;
+        // rejected: this instance finds no `.param` function, the first one used one
+        return Lookup::nothing(
+            note(reasons::shadow_none_here(shown, instances, first_any.first->path)));
+    }
+    if (first_none.first == nullptr) {
         // A later instance that finds none makes HSPICE reject the deck
         // (golden `func_shadow_more`)
         const Sticky later = sticky(level, set, text, When::After);
         if (later.kind == Sticky::Kind::Instance) {
-            near_found.note =
-                note(reasons::shadow_later_rejects(shown, instances, later.first->path));
+            here.note = note(reasons::shadow_later_rejects(shown, instances, later.first->path));
         } else if (later.kind == Sticky::Kind::Unknown) {
-            near_found.note = note(reasons::shadow_later_unchecked(shown, instances, later.why));
+            here.note = note(reasons::shadow_later_unchecked(shown, instances, later.why));
         }
-        return near_found;
+        return here;
     }
-    if (near.func != nullptr && first_used_builtin) {
+    if (first_used_builtin) {
         Lookup builtin = Lookup::builtin();
         builtin.note = note(reasons::shadow_first_builtin(shown, scopes_[near.level].path,
-                                                          instances, any.first->path));
+                                                          instances, first_any.first->path));
         return builtin;
     }
-    if (near.func != nullptr) {
-        // rejected: the first instance used a `.param` function, and
-        // `none`, created between it and this one, found none
-        return Lookup::nothing(
-            note(reasons::shadow_rejects(shown, instances, any.first->path, none.first->path)));
-    }
-    if (first_used_builtin) return Lookup::builtin();
-    // rejected: this instance finds no `.param` function, the first used one
-    return Lookup::nothing(note(reasons::shadow_none_here(shown, instances, any.first->path)));
+    // rejected: the first instance used a `.param` function, and
+    // `first_none`, created between it and this one, found none
+    return Lookup::nothing(note(reasons::shadow_rejects(shown, instances, first_any.first->path,
+                                                        first_none.first->path)));
 }
 
 // The first instance, created before the one of `level` (`When::Before`) or
@@ -250,11 +251,11 @@ FuncLookup::Sticky FuncLookup::walk(std::size_t level, std::uint32_t set, Text t
     if (db_.hier.too_large || db_.hier.nodes.empty()) {
         return {Sticky::Kind::Unknown, nullptr, reasons::kNotAnalysed};
     }
-    Until until;
-    until.has_before = when == When::Before;
-    if (until.has_before) {
+    std::optional<std::vector<std::uint32_t>> before; // the X lines of the level's instance
+    if (when == When::Before) {
+        before.emplace();
         for (std::size_t j = 1; j <= level; ++j) {
-            if (scopes_[j].x.is_set()) until.before.push_back(scopes_[j].x.elem);
+            if (scopes_[j].x.is_set()) before->push_back(scopes_[j].x.elem);
         }
     }
     auto evaluates = [&](ElemAt made_by, DefId def) {
@@ -275,7 +276,7 @@ FuncLookup::Sticky FuncLookup::walk(std::size_t level, std::uint32_t set, Text t
         }
         return def == target ? Evaluates::Yes : Evaluates::No;
     };
-    WalkOutcome outcome = first_instance(db_, until, definers, evaluates, budget_, reached_);
+    WalkOutcome outcome = first_instance(db_, before, definers, evaluates, budget_, reached_);
     switch (outcome.kind) {
     case WalkOutcome::Kind::None: break;
     case WalkOutcome::Kind::First:

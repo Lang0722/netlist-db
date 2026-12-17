@@ -104,220 +104,183 @@ std::size_t arguments_len(string_view s) {
     return kNotFound;
 }
 
-// Reads the source of a V or I line after its nodes, item by item
-class SourceReader {
-  public:
-    SourceReader(const Cursor& line, string_view element, Source& source, Failure& failure)
-        : line_(line), element_(element), source_(source), failure_(failure) {}
+// `R` after a PWL function: its repeat flag
+bool is_repeat_flag(bool after_pwl, string_view word) {
+    return after_pwl && equals_ignore_case(word, "r");
+}
 
-    bool read(Cursor& c) {
-        for (;; ++items_) {
-            KeyValue kv;
-            TextValue value;
-            Span word;
-            if (read_after_sep(c, [&](Cursor& at) { return read_key_item(at, kv, value); })) {
-                if (!take_key_item(c, kv, value)) return false;
-            } else if (read_after_sep(c, [&](Cursor& at) { return read_keyword(at, word); })) {
-                if (!take_keyword(c, word)) return false;
-            } else if (items_ == 0 && read_operand(c, value)) {
-                source_.dc = value; // a value with no keyword, as the first item
-            } else {
-                break;
-            }
-        }
-        Cursor next;
-        if (items_ == 0 && !statement_ends(c, next)) return no_value(c, element_, "dc", failure_);
+// `DC`, `AC`, a function name, or the repeat flag. (`inline` here and on
+// `read_key_item`: tried at each item, they cost 1% of a parse out of line.)
+inline bool read_keyword(Cursor& c, bool after_pwl, Span& word) {
+    Cursor at = c;
+    if (!read_name(at, word)) return false;
+    string_view text = text_at(c, word);
+    if (!is_keyword(text) && !is_repeat_flag(after_pwl, text)) return false;
+    c = at;
+    return true;
+}
+
+// `key=value`, with the text of the value
+inline bool read_key_item(Cursor& c, KeyValue& kv, TextValue& value) {
+    Cursor at = c;
+    if (!read_name(at, kv.key)) return false;
+    if (!read_equal(at, [&](Cursor& v) { return read_text_group_value(v, value); })) return false;
+    kv.value = value.value;
+    c = at;
+    return true;
+}
+
+// The phase after the AC magnitude, if any: `AC 1 90`, `AC=1,90`. False when
+// a `,` has no phase after it.
+bool read_ac_phase(const Cursor& line, Cursor& c, bool after_pwl, TextValue& phase) {
+    phase = TextValue();
+    Cursor at = c;
+    TextValue read;
+    if (read_comma(at)) {
+        if (!read_operand_after_comma(at, read)) return false;
+        if (is_repeat_flag(after_pwl, text_at(line, read.text))) return false;
+    } else {
+        if (!read_operand(at, read)) return true;
+        if (is_repeat_flag(after_pwl, text_at(line, read.text))) return true;
+    }
+    phase = read;
+    c = at;
+    return true;
+}
+
+// The text between the parentheses, from after the `(` to after the `)`,
+// without the spaces and `+` markers around it
+bool read_args_in_parens(Cursor& c, string_view element, Span& args, Failure& failure) {
+    std::size_t len = arguments_len(c.rest);
+    if (len == kNotFound) {
+        return failure.set(messages::bad_source(
+            element, "the `(` of its transient function does not close on its logical line"));
+    }
+    Cursor inside = c;
+    inside.rest = inside.rest.substr(0, len);
+    skip_optional_sep(inside);
+    string_view text = inside.rest;
+    while (!text.empty() && is_space(text.back())) text.remove_suffix(1);
+    if (has_braces(text)) {
+        return failure.set(messages::bad_source(
+            element, "`{...}` in the arguments of its transient function: HSPICE rejects `{` "
+                     "and `}`, also inside quotes. Write the expression in quotes without "
+                     "braces, `'...'`"));
+    }
+    args = span_at(inside, text.size());
+    c.skip_lines(len + 1);
+    return true;
+}
+
+// The values up to the next keyword or `key=value`, spaces or commas between
+// them. The values of a PWL end at its repeat flag, and can be absent before
+// `PWLFILE=`.
+bool read_args_without_parens(const Cursor& line, Cursor& c, bool pwl, string_view element,
+                              Span& args, Failure& failure) {
+    auto read_argument = [&](Cursor& at, TextValue& out) {
+        Cursor next = at;
+        bool found =
+            read_comma(next) ? read_operand_after_comma(next, out) : read_operand(next, out);
+        if (!found || is_repeat_flag(pwl, text_at(line, out.text))) return false;
+        at = next;
         return true;
-    }
-
-  private:
-    string_view text(Span span) const { return text_at(line_, span); }
-    bool bad(string_view what) { return failure_.set(messages::bad_source(element_, what)); }
-    bool function_before_dc() {
-        return bad("a transient function comes before `DC`, so HSPICE reads that `dc` as a "
-                   "parameter name and rejects the line. Write `DC` first");
-    }
-
-    bool read_key_item(Cursor& c, KeyValue& kv, TextValue& value) {
+    };
+    TextValue first;
+    if (!read_argument(c, first)) {
         Cursor at = c;
-        if (!read_name(at, kv.key)) return false;
-        if (!read_equal(at, [&](Cursor& v) { return read_text_group_value(v, value); })) {
-            return false;
-        }
-        kv.value = value.value;
-        c = at;
-        return true;
-    }
-
-    // `DC`, `AC`, a function name, or the repeat flag `R` after a PWL function
-    bool read_keyword(Cursor& c, Span& word) {
-        Cursor at = c;
-        if (!read_name(at, word)) return false;
-        if (!is_keyword(text_at(c, word)) && !is_repeat_flag(text_at(c, word))) return false;
-        c = at;
-        return true;
-    }
-
-    bool is_repeat_flag(string_view word) const {
-        return repeat_ && equals_ignore_case(word, "r");
-    }
-
-    // `DC=1`, `AC=1,90`, `TD=1n`, read up to `c`
-    bool take_key_item(Cursor& c, const KeyValue& kv, const TextValue& value) {
-        string_view key = text(kv.key);
-        if (equals_ignore_case(key, "dc")) {
-            if (source_.func_name.is_set()) return function_before_dc();
-            source_.dc = value;
+        Span word;
+        bool has_word = read_after_sep(at, [&](Cursor& w) { return read_name(w, word); });
+        if (pwl && has_word && equals_ignore_case(text_at(line, word), "pwlfile")) {
+            args = span_at(c, 0);
             return true;
         }
-        if (equals_ignore_case(key, "ac")) {
-            source_.ac_mag = value;
-            return read_ac_phase(c);
-        }
-        source_.params.push_back(kv);
-        return true;
+        return failure.set(
+            messages::bad_source(element, "its transient function has no arguments"));
     }
+    std::size_t end = first.text.end();
+    TextValue next;
+    while (read_argument(c, next)) end = next.text.end();
+    args = Span(first.text.start, end, first.text.line);
+    return true;
+}
 
-    // The item of the keyword `word`, which ends at `c`
-    bool take_keyword(Cursor& c, Span word) {
-        string_view keyword = text(word);
-        if (equals_ignore_case(keyword, "r")) {
-            // The repeat flag is `R=0`
-            source_.params.push_back(KeyValue{word, Value::number(0.0)});
-            repeat_ = false;
-            return true;
-        }
-        if (equals_ignore_case(keyword, "dc")) {
-            if (source_.func_name.is_set()) return function_before_dc();
-            if (!read_operand(c, source_.dc)) return bad("`DC` has no value after it");
-            return true;
-        }
-        if (equals_ignore_case(keyword, "ac")) {
-            if (!read_operand(c, source_.ac_mag)) return bad("`AC` has no magnitude after it");
-            return read_ac_phase(c);
-        }
-        return take_function(c, word);
-    }
-
-    // `AC 1 90` or `AC=1,90`, when there is a phase. After a PWL function
-    // with no repeat flag yet, a bare `R` is that flag, never the phase.
-    bool read_ac_phase(Cursor& c) {
-        source_.ac_phase = TextValue();
-        Cursor at = c;
-        TextValue phase;
-        if (read_comma(at)) {
-            if (!read_operand_after_comma(at, phase) || is_repeat_flag(text(phase.text))) {
-                return bad("the `,` after the AC magnitude has no AC phase after it");
-            }
-        } else if (!read_operand(at, phase) || is_repeat_flag(text(phase.text))) {
-            return true; // no phase
-        }
-        source_.ac_phase = phase;
-        c = at;
-        return true;
-    }
-
-    // The transient function `name` and its arguments, which start at `c`
-    bool take_function(Cursor& c, Span name) {
-        if (source_.func_name.is_set()) return bad("two transient functions. Write one");
-        repeat_ = equals_ignore_case(text(name), "pwl");
-        const Cursor after_name = c;
-        Span args;
-        if (!read_function_args(c, args)) {
-            // Not a function: a parameter named `exp` as the value of the line
-            Cursor next;
-            if (items_ == 0 && statement_ends(after_name, next)) {
-                source_.dc = TextValue{name, Value::expr(name)};
-                c = after_name;
-                return true;
-            }
-            return false;
-        }
-        source_.func_name = name;
-        source_.func_args = args;
-        return true;
-    }
-
-    // The text between the parentheses (`PULSE(0,1,0,1n)`, `SIN (0 1 1meg)`),
-    // or the values up to the next keyword or `key=value` (`PULSE 0 1 0 1n`)
-    bool read_function_args(Cursor& c, Span& args) {
-        Cursor at = c;
-        skip_optional_sep(at);
-        if (at.eat('(')) {
-            if (!read_args_in_parens(at, args)) return false;
-            c = at;
-            return true;
-        }
-        return read_args_without_parens(c, args);
-    }
-
-    // From after the `(` to after the `)`
-    bool read_args_in_parens(Cursor& c, Span& args) {
-        std::size_t len = arguments_len(c.rest);
-        if (len == kNotFound) {
-            return bad("the `(` of its transient function does not close on its logical line");
-        }
-        // Without the spaces and `+` markers around them
-        Cursor inside = c;
-        inside.rest = inside.rest.substr(0, len);
-        skip_optional_sep(inside);
-        string_view text = inside.rest;
-        while (!text.empty() && is_space(text.back())) text.remove_suffix(1);
-        if (has_braces(text)) {
-            return bad("`{...}` in the arguments of its transient function: HSPICE rejects `{` "
-                       "and `}`, also inside quotes. Write the expression in quotes without "
-                       "braces, `'...'`");
-        }
-        args = span_at(inside, text.size());
-        c.skip_lines(len + 1);
-        return true;
-    }
-
-    // The values of a PWL end at a bare `R`, the repeat flag
-    bool read_argument(Cursor& c, TextValue& out) {
-        Cursor at = c;
-        bool found = read_comma(at) ? read_operand_after_comma(at, out) : read_operand(at, out);
-        if (!found || is_repeat_flag(text(out.text))) return false;
-        c = at;
-        return true;
-    }
-
-    bool read_args_without_parens(Cursor& c, Span& args) {
-        TextValue first;
-        if (!read_argument(c, first)) {
-            // The values of a PWL can be absent before `PWLFILE=`
-            Cursor at = c;
-            Span word;
-            bool has_word = read_after_sep(at, [&](Cursor& w) { return read_name(w, word); });
-            if (repeat_ && has_word && equals_ignore_case(text(word), "pwlfile")) {
-                args = span_at(c, 0);
-                return true;
-            }
-            return bad("its transient function has no arguments");
-        }
-        std::size_t end = first.text.end();
-        TextValue next;
-        while (read_argument(c, next)) end = next.text.end();
-        args = Span(first.text.start, end, first.text.line);
-        return true;
-    }
-
-    const Cursor& line_;
-    string_view element_; // names the element in an error
-    Source& source_;
-    Failure& failure_;
-    std::size_t items_ = 0; // read so far
-    // A bare `R` can come after a PWL function, once
-    bool repeat_ = false;
-};
+// The arguments of a transient function, after its name: `PULSE(0,1,0,1n)`,
+// `SIN (0 1 1meg)`, `PULSE 0 1 0 1n`
+bool read_function_args(const Cursor& line, Cursor& c, bool pwl, string_view element,
+                        Span& args, Failure& failure) {
+    Cursor at = c;
+    skip_optional_sep(at);
+    if (!at.eat('(')) return read_args_without_parens(line, c, pwl, element, args, failure);
+    if (!read_args_in_parens(at, element, args, failure)) return false;
+    c = at;
+    return true;
+}
 
 } // namespace
 
 bool read_source(const Cursor& line, Cursor& c, string_view element, Source& source,
                  Failure& failure) {
     if (!read_two_nodes(c, source.n1, source.n2, failure)) return false;
-    SourceReader reader(line, element, source, failure);
-    return reader.read(c);
+
+    auto bad = [&](string_view what) { return failure.set(messages::bad_source(element, what)); };
+    constexpr string_view kFunctionBeforeDc =
+        "a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter "
+        "name and rejects the line. Write `DC` first";
+    constexpr string_view kNoPhase = "the `,` after the AC magnitude has no AC phase after it";
+
+    // After a PWL function, until its repeat flag: a bare `R` is that flag
+    bool after_pwl = false;
+    std::size_t items = 0;
+    for (;; ++items) {
+        KeyValue kv;
+        TextValue value;
+        Span word;
+        if (read_after_sep(c, [&](Cursor& at) { return read_key_item(at, kv, value); })) {
+            string_view key = text_at(line, kv.key);
+            if (equals_ignore_case(key, "dc")) {
+                if (source.func_name.is_set()) return bad(kFunctionBeforeDc);
+                source.dc = value;
+            } else if (equals_ignore_case(key, "ac")) {
+                source.ac_mag = value;
+                if (!read_ac_phase(line, c, after_pwl, source.ac_phase)) return bad(kNoPhase);
+            } else {
+                source.params.push_back(kv);
+            }
+        } else if (read_after_sep(c,
+                                  [&](Cursor& at) { return read_keyword(at, after_pwl, word); })) {
+            string_view keyword = text_at(line, word);
+            if (equals_ignore_case(keyword, "r")) {
+                // The repeat flag is `R=0`
+                source.params.push_back(KeyValue{word, Value::number(0.0)});
+                after_pwl = false;
+            } else if (equals_ignore_case(keyword, "dc")) {
+                if (source.func_name.is_set()) return bad(kFunctionBeforeDc);
+                if (!read_operand(c, source.dc)) return bad("`DC` has no value after it");
+            } else if (equals_ignore_case(keyword, "ac")) {
+                if (!read_operand(c, source.ac_mag)) return bad("`AC` has no magnitude after it");
+                if (!read_ac_phase(line, c, after_pwl, source.ac_phase)) return bad(kNoPhase);
+            } else {
+                if (source.func_name.is_set()) return bad("two transient functions. Write one");
+                after_pwl = equals_ignore_case(keyword, "pwl");
+                if (read_function_args(line, c, after_pwl, element, source.func_args, failure)) {
+                    source.func_name = word;
+                    continue;
+                }
+                // A function name with no arguments, alone: a parameter as the
+                // value (`V1 a 0 exp`)
+                Cursor next;
+                if (items > 0 || !statement_ends(c, next)) return false;
+                source.dc = TextValue{word, Value::expr(word)};
+            }
+        } else if (items == 0 && read_operand(c, value)) {
+            source.dc = value; // a value with no keyword, as the first item
+        } else {
+            break;
+        }
+    }
+    Cursor next;
+    if (items == 0 && !statement_ends(c, next)) return no_value(c, element, "dc", failure);
+    return true;
 }
 
 } // namespace spice

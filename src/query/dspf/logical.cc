@@ -1,6 +1,7 @@
 #include "query/dspf/logical.h"
 
 #include <algorithm>
+#include <optional>
 #include <unordered_set>
 #include <utility>
 
@@ -17,17 +18,17 @@ bool holds(const std::vector<std::uint32_t>& list, std::uint32_t item) {
     return std::find(list.begin(), list.end(), item) != list.end();
 }
 
-// The net of the node `key` (and of the block `start`, when `has_start`) in
-// a definition with `.connect`: the fixed point that logical.h describes.
+// The net of the node `key` (and of the block `start`, when given) in a
+// definition with `.connect`: the fixed point that logical.h describes.
 LogicalNet joined_blocks(const Database& db, const DefNets& nets, const IncludedDspf& dspf,
-                         std::uint32_t key, bool has_start, std::uint32_t start) {
+                         std::uint32_t key, std::optional<std::uint32_t> start) {
     // Each node once, before `.connect`; `follow`: its first block is on the
     // net
     struct Node {
         std::uint32_t key;
         bool follow;
     };
-    std::vector<Node> nodes = {{key, !has_start}};
+    std::vector<Node> nodes = {{key, !start}};
     std::unordered_set<std::uint32_t> seen = {key};
     std::vector<std::uint32_t> blocks;
     std::vector<std::uint32_t> connected;
@@ -38,7 +39,7 @@ LogicalNet joined_blocks(const Database& db, const DefNets& nets, const Included
             if (seen.insert(node).second) nodes.push_back({node, false});
         }
     };
-    if (has_start) add_block(start);
+    if (start) add_block(*start);
     for (std::size_t at = 0; at < nodes.size(); ++at) {
         const Node node = nodes[at];
         const std::uint32_t joined = nets.joined(node.key);
@@ -107,7 +108,7 @@ View<std::uint32_t> LogicalNet::nodes() const {
 LogicalNet logical_net(const Database& db, const DefNets& nets, std::uint32_t key) {
     const IncludedDspf* dspf = included_dspf(db, nets.def());
     if (dspf == nullptr) return LogicalNet(nets, key);
-    if (nets.has_connect()) return joined_blocks(db, nets, *dspf, key, false, 0);
+    if (nets.has_connect()) return joined_blocks(db, nets, *dspf, key, std::nullopt);
     std::uint32_t block = 0;
     return dspf->by_node.find(key, block) ? LogicalNet(*dspf, block, key) : LogicalNet(nets, key);
 }
@@ -121,7 +122,7 @@ LogicalNet physical_net(const Database& db, const DefNets& nets, std::uint32_t k
 
 LogicalNet block_net(const Database& db, const DefNets& nets, const IncludedDspf& dspf,
                      std::uint32_t block, std::uint32_t key) {
-    if (nets.has_connect()) return joined_blocks(db, nets, dspf, key, true, block);
+    if (nets.has_connect()) return joined_blocks(db, nets, dspf, key, block);
     return LogicalNet(dspf, block, key);
 }
 

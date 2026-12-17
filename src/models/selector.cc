@@ -35,7 +35,7 @@ SelectError missing_limits(const Item<Model>& model) {
     return error;
 }
 
-// The lengths are times `scalm`.
+// The lengths are times `scalm`. The keys are in upper case for the error.
 bool compute_limits(const Item<Model>& model, const ParamScope& scope, double scalm, Limits& out,
                     SelectError& error) {
     Across across;
@@ -47,11 +47,10 @@ bool compute_limits(const Item<Model>& model, const ParamScope& scope, double sc
         const KeyValue* kv = model_param(model, key);
         EvalResult result = scope.eval(value_ref(*model.file, kv->value));
         if (!result.ok) {
-            std::string what(key);
-            for (char& c : what) c = static_cast<char>(c - ('a' - 'A')); // `key` is letters
+            std::string name(model.text(model->name));
             error = SelectError();
             error.kind = SelectError::Kind::Eval;
-            error.name = what + " of model `" + std::string(model.text(model->name)) + "`";
+            error.name = std::string(key) + " of model `" + name + "`";
             error.error = std::move(result.error);
             return false;
         }
@@ -62,10 +61,10 @@ bool compute_limits(const Item<Model>& model, const ParamScope& scope, double sc
         r.set = set;
         return !set || (limit(min, factor, r.min) && limit(max, factor, r.max));
     };
-    return limit("lmin", scalm, out.lmin) && limit("lmax", scalm, out.lmax) &&
-           range(across.width, "wmin", "wmax", scalm, out.width) &&
-           range(across.fins, "nfinmin", "nfinmax", 1.0, out.fins) &&
-           range(across.sheet, "wsheetmin", "wsheetmax", scalm, out.sheet);
+    return limit("LMIN", scalm, out.lmin) && limit("LMAX", scalm, out.lmax) &&
+           range(across.width, "WMIN", "WMAX", scalm, out.width) &&
+           range(across.fins, "NFINMIN", "NFINMAX", 1.0, out.fins) &&
+           range(across.sheet, "WSHEETMIN", "WSHEETMAX", scalm, out.sheet);
 }
 
 std::vector<const Item<Model>*> models_of(const Level& level) {

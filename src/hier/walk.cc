@@ -53,6 +53,27 @@ ParamScope instance_scope(const ParamScope& scope, const SubcktDef& def, const S
     return child;
 }
 
+// False with the error of an X line that the walk cannot follow: no
+// definition (`def` null), another node count, a subckt open above it, or
+// too deep.
+bool can_follow(const SubcktCall& x, const SubcktDef* def,
+                const std::vector<const SubcktDef*>& expanding, SelectError& error) {
+    if (def == nullptr) {
+        error.kind = SelectError::Kind::NoSubckt;
+    } else if (x.nodes.size() != def->def->ports.size()) {
+        error.kind = SelectError::Kind::NodeCount;
+        error.ports = def->def->ports.size();
+        error.count = x.nodes.size();
+    } else if (std::find(expanding.begin(), expanding.end(), def) != expanding.end()) {
+        error.kind = SelectError::Kind::Recursive;
+    } else if (expanding.size() >= kMaxHierarchyDepth) {
+        error.kind = SelectError::Kind::TooDeep;
+    } else {
+        return true;
+    }
+    return false;
+}
+
 } // namespace
 
 HierarchyWalk::HierarchyWalk(const Netlist& netlist)
@@ -130,27 +151,24 @@ void HierarchyWalk::subckt_call(const ElementLine& line) {
     string_view subckt = line.text(x.subckt);
     const SubcktDef* def = find_subckt(path_, subckt);
     SelectError error;
-    if (def == nullptr) {
-        error.kind = SelectError::Kind::NoSubckt;
-        error.name.assign(subckt);
-    } else if (x.nodes.size() != def->def->ports.size()) {
-        error.kind = SelectError::Kind::NodeCount;
-        error.ports = def->def->ports.size();
-        error.count = x.nodes.size();
-    } else if (std::find(expanding_.begin(), expanding_.end(), def) != expanding_.end()) {
-        error.kind = SelectError::Kind::Recursive;
-    } else if (expanding_.size() >= kMaxHierarchyDepth) {
-        error.kind = SelectError::Kind::TooDeep;
-    } else {
-        bool evaluates = !x.params.empty() || !def->body.blocks.empty();
-        if (!evaluates && !follows(line, *def, nullptr)) return;
-        ActiveBranches active;
-        ParamScope child = instance_scope(scope(), *def, line.file, x.params, active);
-        if (!evaluates || follows(line, *def, &child)) instance(&line, *def, child, active);
+    if (!can_follow(x, def, expanding_, error)) {
+        error.name.assign(def != nullptr ? def->name() : subckt);
+        problem(line.text(x.name), subckt, std::move(error));
         return;
     }
-    if (def != nullptr) error.name.assign(def->name());
-    problem(line.text(x.name), subckt, std::move(error));
+    // Making the scope evaluates the values passed and the `.if` conditions,
+    // for every instance, entered or not, so that `far_reads` is complete. A
+    // scope that evaluates nothing is made only to be entered.
+    if (x.params.empty() && def->body.blocks.empty()) {
+        if (!follows(line, *def, nullptr)) return;
+        ActiveBranches active;
+        ParamScope child = instance_scope(scope(), *def, line.file, x.params, active);
+        instance(&line, *def, child, active);
+    } else {
+        ActiveBranches active;
+        ParamScope child = instance_scope(scope(), *def, line.file, x.params, active);
+        if (follows(line, *def, &child)) instance(&line, *def, child, active);
+    }
 }
 
 } // namespace spice

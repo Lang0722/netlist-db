@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -28,13 +29,6 @@ struct Reached {
     std::vector<std::uint32_t> by_node;
 };
 
-struct Until {
-    // Stop at the instance that the X-line indices `before` make from the
-    // root; else walk to the end
-    bool has_before = false;
-    std::vector<std::uint32_t> before;
-};
-
 struct WalkOutcome {
     enum class Kind : std::uint8_t {
         None,     // no instance that evaluates the text
@@ -51,8 +45,11 @@ using EvaluatesText = std::function<Evaluates(ElemAt line, DefId def)>;
 
 // The first instance that `evaluates` the text, breadth-first from the root,
 // not through the definitions in `hidden` (sorted). Each node is visited once:
-// its first instance, and those below it, come before its others.
-WalkOutcome first_instance(const Database& db, const Until& until,
+// its first instance, and those below it, come before its others. With
+// `before`, the X-line indices of an instance from the root, only the
+// instances created before that one.
+WalkOutcome first_instance(const Database& db,
+                           const std::optional<std::vector<std::uint32_t>>& before,
                            const std::vector<DefId>& hidden, const EvaluatesText& evaluates,
                            Budget& budget, Reached& reached);
 

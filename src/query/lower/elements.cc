@@ -72,32 +72,31 @@ bool written_as_key(const ParamDef& param, string_view file_text) {
     return param.has_text && after_eq(file_text, param.text.start);
 }
 
-// In the parameters of one line, the last value of a name wins (golden
-// `elem_dup_kw`).
-void keep_last(std::vector<ParamDef>& params, std::size_t start) {
-    const std::size_t count = params.size() - start;
-    if (count < 2) return;
-    const ParamDef* line = params.data() + start;
-    // Fast path: most lines have a few parameters and no repeated name
-    if (count <= 16) {
-        bool repeated = false;
-        for (std::size_t i = 0; i < count && !repeated; ++i) {
-            for (std::size_t k = i + 1; k < count && !repeated; ++k) {
-                repeated = line[i].name == line[k].name;
-            }
+// True when two parameters of `params[start..]` have one name
+bool has_repeated_name(const std::vector<ParamDef>& params, std::size_t start) {
+    for (std::size_t i = start; i < params.size(); ++i) {
+        for (std::size_t k = i + 1; k < params.size(); ++k) {
+            if (params[i].name == params[k].name) return true;
         }
-        if (!repeated) return;
     }
-    std::unordered_set<std::uint32_t> later; // the names after the parameter being read
-    std::vector<bool> overridden(count, false);
-    for (std::size_t i = count; i-- > 0;) {
-        overridden[i] = !later.insert(line[i].name.index).second;
+    return false;
+}
+
+// In the parameters `params[start..]` of one line, the last value of a name
+// wins (golden `elem_dup_kw`).
+void keep_last(std::vector<ParamDef>& params, std::size_t start) {
+    // Most lines have a few parameters, all of different names: checked
+    // pair by pair, with no allocation
+    if (params.size() - start <= 16 && !has_repeated_name(params, start)) return;
+    // From the last, a parameter is kept when no kept one has its name; the
+    // kept ones gather at the end
+    std::unordered_set<std::uint32_t> kept_names;
+    std::size_t kept = params.size();
+    for (std::size_t i = params.size(); i-- > start;) {
+        if (kept_names.insert(params[i].name.index).second) params[--kept] = params[i];
     }
-    std::size_t kept = start;
-    for (std::size_t i = 0; i < count; ++i) {
-        if (!overridden[i]) params[kept++] = params[start + i];
-    }
-    params.resize(kept);
+    params.erase(params.begin() + static_cast<std::ptrdiff_t>(start),
+                 params.begin() + static_cast<std::ptrdiff_t>(kept));
 }
 
 struct ValueText {

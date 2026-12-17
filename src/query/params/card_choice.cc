@@ -193,14 +193,16 @@ std::vector<BinRange> compared_ranges(const Limits& limits, const Size& size, bo
     return ranges;
 }
 
-// The caveat of the known gap, when the limits of `bins` read a name that
-// the MOSFET's level sees otherwise.
+// The caveat of the known gap, when the limits of the first `looked_at` of
+// `bins` read a name that the MOSFET's level sees otherwise.
 void limits_below(Resolver& resolver, std::size_t level, std::size_t mos_level, const Def& def,
-                  const std::vector<const ModelDef*>& bins, std::vector<string>& caveats) {
+                  const std::vector<const ModelDef*>& bins, std::size_t looked_at,
+                  std::vector<string>& caveats) {
     if (level >= mos_level) return;
     const Database& db = resolver.db();
     std::vector<BoundBelow> names;
-    for (const ModelDef* bin : bins) {
+    for (std::size_t n = 0; n < looked_at; ++n) {
+        const ModelDef* bin = bins[n];
         for (const CardParam& item : def.items_of(*bin)) {
             if (!is_limit(db.name(item.name))) continue;
             const ParamDef limit = card_param(item, *bin);
@@ -271,21 +273,21 @@ void find_bin(Resolver& resolver, std::size_t mos_level, Sym model, const Size& 
         }
         for (std::size_t n = 0; n < bins.size(); ++n) {
             Limits limits;
-            const bool has_limits =
-                bin_limits(resolver, level, def, *bins[n], acrosses[n], limits, choice.why);
-            if (has_limits && !limits.hold(size, per_finger)) continue;
-            selection.bins_passed += n;
-            if (!has_limits) return;
-            bins.resize(n + 1);
-            limits_below(resolver, level, mos_level, def, bins, choice.caveats);
+            if (!bin_limits(resolver, level, def, *bins[n], acrosses[n], limits, choice.why)) {
+                return;
+            }
+            if (!limits.hold(size, per_finger)) {
+                ++selection.bins_passed;
+                continue;
+            }
+            limits_below(resolver, level, mos_level, def, bins, n + 1, choice.caveats);
             choice.card = bins[n];
             choice.level = level;
             selection.by = "bin";
             selection.ranges = compared_ranges(limits, size, per_finger);
             return;
         }
-        limits_below(resolver, level, mos_level, def, bins, choice.caveats);
-        selection.bins_passed += bins.size();
+        limits_below(resolver, level, mos_level, def, bins, bins.size(), choice.caveats);
     }
     choice.why = no_card(db, name, selection.bins_passed, size);
 }
