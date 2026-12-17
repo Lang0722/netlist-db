@@ -2,11 +2,8 @@
 // and which counts are kept.
 #include "hier/count/memo.h"
 
-#include <algorithm>
 #include <cstring>
 #include <utility>
-
-#include "text/chars.h"
 
 namespace spice {
 
@@ -22,42 +19,8 @@ constexpr std::size_t kMaxEntries = std::size_t{1} << 22;
 
 } // namespace
 
-namespace {
-
-void add_called(const Level& level, std::unordered_set<std::string>& out) {
-    for (const ElementLine& line : level.elements) {
-        if (line.kind() == RecordKind::SubcktCall) {
-            out.insert(ascii_lower(line.text(line.subckt_call().subckt)));
-        }
-    }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) add_called(branch.level, out);
-    }
-    for (const SubcktDef& def : level.subckts) add_called(def.body, out);
-}
-
-} // namespace
-
-std::unordered_set<std::string> called_names(const Netlist& netlist) {
-    std::unordered_set<std::string> out;
-    add_called(netlist.top, out);
-    for (const Level& run : netlist.alters) add_called(run, out);
-    return out;
-}
-
-Lists::Lists(std::unordered_set<std::string> called)
-    : only_called_(true), called_(std::move(called)) {}
-
 ListNumber Lists::below(ListNumber above, const Level& level) {
-    // A subckt that no line calls changes no lookup (it can only shadow a
-    // name that nothing looks up)
-    auto is_called = [&](const SubcktDef& def) {
-        return !only_called_ || called_.count(ascii_lower(def.name())) != 0;
-    };
-    if (level.models.empty() &&
-        std::none_of(level.subckts.begin(), level.subckts.end(), is_called)) {
-        return above;
-    }
+    if (level.models.empty() && (!subckts_ || level.subckts.empty())) return above;
     ListNumber next = numbers_.size() + 1;
     return numbers_.emplace(std::make_pair(above, &level), next).first->second;
 }

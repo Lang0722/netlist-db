@@ -77,9 +77,15 @@ RclReading read_rcl_line(const ElementLine& line,
     } else {
         reading.value = keyword;
     }
-    // The model of an inductor after its value.
+    // The model of an inductor after its value. On an R line, a name then a
+    // card (`res_name_model`).
     bool model_after_value = line.kind() == RecordKind::Inductor && reading.model.empty() &&
                              next < words.size() && is_name(text(next));
+    if (line.kind() == RecordKind::Resistor && reading.model.empty() && next < words.size()) {
+        reading.name_then_model =
+            is_name(text(next - 1)) && is_name(text(next)) && is_card(text(next));
+        model_after_value = reading.name_then_model;
+    }
     if (model_after_value) reading.model = text(next++);
     for (; next < words.size() && reading.tcs < 2; ++next) {
         reading.tc[reading.tcs++] = words[next].value;

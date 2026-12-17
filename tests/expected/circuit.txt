@@ -1412,7 +1412,7 @@ model cards	0
 temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/funcs/deck.sp
 instances	1
 nodes	2
@@ -4495,9 +4495,9 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+model cards	1
 temperature	2.5e1
-error: r1: tc1: undefined parameter `rmod`
+error: r1: `rval` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
 errors	1
 warnings	0
 <exit code 1>

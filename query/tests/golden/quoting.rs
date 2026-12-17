@@ -210,9 +210,9 @@ v9 9 0 PWL(0 '0.3
     assert_eq!(net.summary().errors, 0);
     assert_eq!(value(&net, "rp", "r"), 4000.0);
     let net = golden("unquoted_space");
-    // HSPICE rejects the deck: `rc2` names `c2`. The engine does not check
-    // names of parameters with no definition yet (was `undefined_param`)
-    assert_eq!(net.summary().errors, 0);
+    // HSPICE rejects the deck: `rc2` names `c2`
+    assert_eq!(error_lines(&net, "undefined_param"), ["deck.sp:10"]);
+    assert_eq!(net.summary().errors, 1);
     assert_eq!(value(&net, "rb2", "r"), 2000.0);
     let ep = net.resolve_element("rc2").unwrap();
     assert!(unresolved(param(&ep, "r")).contains("`c2`"), "{ep:?}");

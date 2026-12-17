@@ -792,7 +792,7 @@ R	r1	1 0	-	1e3	m=1e0
 V	v1	1 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/funcs/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rsqrt	1 0	-	2e0	m=1e0	
@@ -2598,9 +2598,10 @@ warnings	0
 <exit code 0>
 === golden/cases/res_name_model/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	1 0	-	2e3	m=1e0	
+R	r1	1 0	rmod#0	2e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: r1: tc1: undefined parameter `rmod`
+model	rmod#0	r	
+error: r1: `rval` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
 errors	1
 warnings	0
 <exit code 1>

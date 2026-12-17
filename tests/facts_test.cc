@@ -1,5 +1,6 @@
 // The facts of the hierarchy (hier/facts.h): copies, bindings, devices,
-// problems, and the definitions that the root does not reach.
+// problems, the values that HSPICE rejects (elab/value_checks.h), and the
+// definitions that the root does not reach.
 #include <gtest/gtest.h>
 
 #include <cctype>
@@ -11,9 +12,11 @@
 #include <string_view>
 #include <vector>
 
+#include "elab/value_checks.h"
 #include "hier/facts.h"
 #include "hier/roots.h"
 #include "hier/walk.h"
+#include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "temp_folder.h"
@@ -128,6 +131,26 @@ std::map<std::string, Count> tally_of(const HierFacts& facts) {
     for (const HierFacts::Problem& p : facts.problems)
         counts["problem " + p.error.message()] += p.count;
     return counts;
+}
+
+// The values that HSPICE rejects, as `line kind name:count`
+std::vector<std::string> rejected(const HierFacts& facts) {
+    std::vector<std::string> out;
+    for (const HierFacts::Rejected& r : facts.rejected) {
+        std::string what;
+        switch (r.what.kind) {
+        case RejectedValue::Kind::Undefined: what = "undefined " + r.what.name; break;
+        case RejectedValue::Kind::Statistical: what = "statistical " + r.what.name; break;
+        case RejectedValue::Kind::OverrideSelf: what = "self " + r.what.value; break;
+        case RejectedValue::Kind::NameThenModel: what = "name_model " + r.what.name; break;
+        case RejectedValue::Kind::InductorLevel: what = "level " + r.what.name; break;
+        case RejectedValue::Kind::MosfetNodes:
+            what = "nodes " + std::to_string(r.what.nodes);
+            break;
+        }
+        out.push_back(std::string(r.line->name()) + " " + what + ":" + std::to_string(r.count));
+    }
+    return out;
 }
 
 } // namespace
@@ -328,4 +351,81 @@ TEST(HierFacts, FromANestedRoot) {
     EXPECT_EQ(bindings(facts, "outer>deep", "xc"), (std::set<std::string>{"outer>cell:1"}));
     EXPECT_EQ(bindings(facts, "", "x1"), (std::set<std::string>{"outer:0"}));
     EXPECT_FALSE(facts.definition(def_named(built->netlist, "outer"))->reached);
+}
+
+// The values of the lines on instance paths, each line once with the
+// instances that read it.
+TEST(HierFacts, RejectedValues) {
+    auto built = build(".model lmod l\n"
+                       ".model l3 l level=3\n"
+                       ".model nch nmos level=54\n"
+                       ".model rmod r\n"
+                       ".param rval=1k\n"
+                       ".subckt s a b w=1\n"
+                       "rs a b 'agauss(1k,0.1k,3)'\n"
+                       "ru a b nosuch\n"
+                       "rw a b w\n"
+                       "l1 a b 1n lmod\n"
+                       "l2 a b 1n l3\n"
+                       "m1 a b 0 0 a b a b nch\n"
+                       "r3 a b rval rmod\n"
+                       ".ends\n"
+                       ".subckt unused a\n"
+                       "rv a 0 nowhere\n"
+                       ".ends\n"
+                       "x1 1 0 s\n"
+                       "x2 1 0 s w=2\n");
+    HierFacts facts = hierarchy_facts(built->netlist, nullptr);
+    // golden `stat_direct`, `unquoted_space`, `ind_model_nolevel`,
+    // `res_name_model`; golden/NOTES.md for the 8 nodes
+    EXPECT_EQ(rejected(facts),
+              (std::vector<std::string>{"rs statistical agauss:2", "ru undefined nosuch:2",
+                                        "l1 level lmod:2", "m1 nodes 8:2",
+                                        "r3 name_model rmod:2"}));
+}
+
+// An X-line value that reads the name it passes, which no level above
+// defines (golden `ovr_self_global`), at the top level and in a subckt.
+TEST(HierFacts, AnOverrideOfItself) {
+    const std::string body = ".subckt c a b w=2\nr1 a b w\n.ends\n"
+                             ".subckt p a b\nxi a b c w='w*3'\n.ends\n"
+                             "x1 1 0 c w='w*3'\nx2 1 0 p\n";
+    auto built = build(body);
+    HierFacts facts = hierarchy_facts(built->netlist, nullptr);
+    EXPECT_EQ(rejected(facts), (std::vector<std::string>{"x1 self w:1", "xi self w:1"}));
+    // a top-level `.param` defines it
+    auto defined = build(".param w=1\n" + body);
+    EXPECT_TRUE(hierarchy_facts(defined->netlist, nullptr).rejected.empty());
+}
+
+// A top-level `.param` is evaluated at the top level, used or not (golden
+// `pe_scope_global`, `param_undef_unused`): the last of its name counts
+// (golden `dup_param`), a function body is not checked, and a name that a
+// later `.alter` run defines counts as defined.
+TEST(HierFacts, UndefinedTopParams) {
+    auto built = build(".param a='b+1' d='c*2' c=1\n"
+                       ".param g='h*2'\n"
+                       ".param g=1\n"
+                       ".param f(x)='x*q'\n"
+                       ".param k='later*2'\n"
+                       ".subckt s a\n.param inner='nowhere'\n.ends\n"
+                       ".alter\n"
+                       ".param later=1\n");
+    TopLevel top = top_level(built->netlist);
+    std::vector<UndefinedTopParam> found = undefined_top_params(built->netlist, top);
+    ASSERT_EQ(found.size(), 1u);
+    EXPECT_EQ(found[0].problem.value, "a");
+    EXPECT_EQ(found[0].problem.name, "b");
+    EXPECT_EQ(found[0].problem.text, "b+1");
+}
+
+// A name is undefined on the instance paths that lack it only: the counts
+// kept for a definition hold what its values read.
+TEST(HierFacts, AnUndefinedNameOnSomePaths) {
+    auto built = build(".subckt s a b\nr1 a b k\n.ends\n"
+                       ".subckt with a b k=1\nxs a b s\n.ends\n"
+                       ".subckt without a b\nxs a b s\n.ends\n"
+                       "x1 1 0 with\nx2 1 0 without\nx3 1 0 with k=2\nx4 1 0 without\n");
+    HierFacts facts = hierarchy_facts(built->netlist, nullptr);
+    EXPECT_EQ(rejected(facts), (std::vector<std::string>{"r1 undefined k:2"}));
 }

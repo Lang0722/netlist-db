@@ -119,6 +119,22 @@ TEST(ElementValues, RclLine) {
     EXPECT_EQ(r->values("R1").values[0].value.number, 2000.0);
 }
 
+// A name in the value place, then a card: the model on an R line, which
+// HSPICE rejects (golden `res_name_model`); on a C line, the TC1
+TEST(ElementValues, ANameThenAModelName) {
+    auto r = read(".model rmod r\n.model cmod c\n.param rval=1k cval=1p\n"
+                  "R1 1 0 rval rmod\n"
+                  "R2 1 0 rval 0.004\n"
+                  "C1 1 0 cval cmod\n");
+    ElementValues r1 = r->values("R1");
+    EXPECT_TRUE(r1.name_then_model);
+    EXPECT_EQ(r1.model, "rmod");
+    EXPECT_EQ(r->shown("R1"), (Shown{"r rval"}));
+    EXPECT_FALSE(r->values("R2").name_then_model);
+    EXPECT_FALSE(r->values("C1").name_then_model);
+    EXPECT_EQ(r->shown("C1"), (Shown{"c cval", "tc1 cmod"}));
+}
+
 TEST(ElementValues, SourceLine) {
     auto r = read("V1 a 0 DC 1 AC 2 90 PULSE(0 1 0 1n 1n 5n 10n) m=3\n"
                   "I1 a 0 'x*2'\n");

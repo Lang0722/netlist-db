@@ -49,7 +49,7 @@ fn diagnostic_has_file_and_line() {
         "file_and_line",
         &[
             ("main.sp", "* title\nR1 a b 1k\n.inc 'sub.sp'\nR3 c d 3k\n"),
-            ("sub.sp", "R2 a b 2k\nM1 d g s b nch W=\n"),
+            ("sub.sp", "R2 a b 2k\nM1 d g s b x y z w nch W=1u\n"),
         ],
     );
     let net = load(main);

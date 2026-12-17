@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <set>
-#include <unordered_map>
 #include <unordered_set>
 
 #include "dspf/format/lines.h"
@@ -30,26 +29,6 @@ string loc_text(const Session& session, const SourceFile* file, std::uint32_t li
 
 Loc def_loc(const Session& session, const SubcktDef& def) {
     return session.loc(def.file, def.def->name.line);
-}
-
-// The X lines that bind to each definition: on the paths from the root, or
-// where an unreached definition is written. A line counts once for each
-// definition it binds to.
-std::unordered_map<const SubcktDef*, std::size_t> bound_x_lines(const HierFacts& facts) {
-    std::unordered_map<const SubcktDef*, std::size_t> counts;
-    std::vector<const SubcktDef*> seen;
-    for (const HierFacts::XLine& x : facts.x_lines) {
-        seen.clear();
-        for (const HierFacts::Binding& binding : x.bindings) {
-            if (binding.def == nullptr ||
-                std::find(seen.begin(), seen.end(), binding.def) != seen.end()) {
-                continue;
-            }
-            seen.push_back(binding.def);
-            ++counts[binding.def];
-        }
-    }
-    return counts;
 }
 
 // The model cards a line of `def` sees: those of its level, of the levels it
@@ -95,15 +74,14 @@ std::size_t device_count(const SubcktDef& def) {
     return devices;
 }
 
-SubcktRow subckt_row(const Session& session, const SubcktDef& def,
-                     const std::unordered_map<const SubcktDef*, std::size_t>& x_lines) {
+SubcktRow subckt_row(const Session& session, const SubcktDef& def) {
     SubcktRow row;
     row.name = qualified_name(def);
     row.ports = def.def->ports.size();
     row.devices = device_count(def);
     row.has_x_lines = true;
-    auto bound = x_lines.find(&def);
-    row.x_lines = bound == x_lines.end() ? 0 : bound->second;
+    const HierFacts::Definition* facts = session.facts().definition(&def);
+    row.x_lines = facts == nullptr ? 0 : facts->x_lines;
     CopiesShown copies = copies_of(session, def);
     row.has_copies = copies.has_count;
     row.copies = copies.count;
@@ -122,7 +100,8 @@ struct ListedDef {
     std::size_t devices = 0;
 
     bool operator<(const ListedDef& other) const {
-        return key != other.key ? key < other.key : order < other.order;
+        int by_key = key.compare(other.key);
+        return by_key != 0 ? by_key < 0 : order < other.order;
     }
 };
 
@@ -440,7 +419,6 @@ bool list_subckts(const Session& session, string_view filter, SubcktSort sort, c
     filter = trim_end(trim_start(filter));
     const bool glob = filter.find_first_of("*?") != string_view::npos;
     const string lower_filter = ascii_lower(filter);
-    const auto x_lines = bound_x_lines(session.facts());
     std::vector<ListedDef> listed;
     const std::vector<const SubcktDef*> defs = all_definitions(session.netlist());
     for (std::size_t k = 0; k < defs.size(); ++k) {
@@ -461,13 +439,22 @@ bool list_subckts(const Session& session, string_view filter, SubcktSort sort, c
         }
         listed.push_back(std::move(def));
     }
-    std::sort(listed.begin(), listed.end(),
-              [&](const ListedDef& a, const ListedDef& b) { return listed_before(sort, a, b); });
     PageRange range;
     if (!page_range(listed.size(), page, range, error)) return false;
+    // Sorted by pointer, which moves no key, up to the end of the page
+    std::vector<const ListedDef*> sorted(listed.size());
+    for (std::size_t k = 0; k < listed.size(); ++k) sorted[k] = &listed[k];
+    auto before = [&](const ListedDef* a, const ListedDef* b) {
+        return listed_before(sort, *a, *b);
+    };
+    // A cursor past the end gives an empty page
+    const std::size_t last = std::min(range.last, sorted.size());
+    const auto end = sorted.begin() + static_cast<std::ptrdiff_t>(last);
+    std::nth_element(sorted.begin(), end, sorted.end(), before);
+    std::sort(sorted.begin(), end, before);
     answer = paged<SubcktRow>(range, page);
     for (std::size_t k = range.first; k < range.last; ++k) {
-        answer.items.push_back(subckt_row(session, *listed[k].def, x_lines));
+        answer.items.push_back(subckt_row(session, *sorted[k]->def));
     }
     return true;
 }
@@ -496,7 +483,7 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
         answer.elements.items.push_back(std::move(brief));
     }
 
-    SubcktRow row = subckt_row(session, def, bound_x_lines(session.facts()));
+    SubcktRow row = subckt_row(session, def);
     answer.name = std::move(row.name);
     answer.loc = row.loc;
     for (Span port : def.def->ports) answer.ports.emplace_back(text_of(def.file->text, port));

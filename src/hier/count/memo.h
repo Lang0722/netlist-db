@@ -19,36 +19,27 @@
 
 namespace spice {
 
-// The number of the list of definitions holding models or subckts that the
-// lines of a level see on its instance path.
+// The number of the list of definitions holding models (and subckts, see
+// Lists) that the lines of a level see on its instance path.
 using ListNumber = std::size_t;
 constexpr ListNumber kTopList = 0; // the top level with its active branches
 
-// Two levels with one list number find the same definition for each model
-// and subckt name.
+// Two levels with one list number see the same definitions: a level (a
+// definition or an active branch) adds to the list when it has models, or
+// (with `subckts`) subckts.
 class Lists {
   public:
-    // Every subckt counts
-    Lists() = default;
-    // `called`: the subckt names, in lower case, that the X lines of the
-    // netlist call (`called_names`); the others count for nothing
-    explicit Lists(std::unordered_set<std::string> called);
+    explicit Lists(bool subckts = true) : subckts_(subckts) {}
 
-    // `above` plus `level` (a definition or an active branch). A level with
-    // no models and no subckt that a line calls adds nothing.
+    // `above` plus `level`; a level that adds nothing keeps `above`.
     ListNumber below(ListNumber above, const Level& level);
     ListNumber with_branches(ListNumber above, const Level& level,
                              const std::vector<const Level*>& branches);
 
   private:
-    bool only_called_ = false;
-    std::unordered_set<std::string> called_;
+    bool subckts_ = true;
     std::map<std::pair<ListNumber, const Level*>, ListNumber> numbers_;
 };
-
-// The subckt names, in lower case, that the X lines of `netlist` call, in any
-// level, branch or `.alter` run
-std::unordered_set<std::string> called_names(const Netlist& netlist);
 
 // The context of a level: that of the nearest level at or above it with one
 // of its own. Each such instance gets a new number, so two levels with one

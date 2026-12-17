@@ -76,6 +76,12 @@ T Elaborator::two_terminal(const ElementLine& line) {
     device.n1 = node(line.text(written.n1));
     device.n2 = node(line.text(written.n2));
     read_values(line);
+    if (values_.name_then_model) {
+        // golden `res_name_model`
+        error(line, "`" + std::string(line.text(values_.values.front().text)) +
+                        "` is followed by the model name `" + std::string(values_.model) +
+                        "`: HSPICE reads it as a third node and rejects the deck");
+    }
     if (!values_.model.empty()) device.model = model(line, values_.model);
     std::uint64_t first = circuit_.params.size();
     for (const ElementValue& value : values_.values) {

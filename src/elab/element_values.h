@@ -48,6 +48,9 @@ struct ElementValues {
     std::vector<ElementValue> values;
     // R, C, L, M, D, Q: the model name; empty when the line has none
     std::string_view model;
+    // R: a name in the value place, then `model` (`R1 a b rval rmod`): HSPICE
+    // rejects the line (golden `res_name_model`)
+    bool name_then_model = false;
     // V, I: the transient function (`pulse`) and the text of its arguments
     Span function = Span::none();
     Span function_text = Span::none();

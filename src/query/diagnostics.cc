@@ -10,6 +10,7 @@
 #include "dspf/format/scanner.h"
 #include "dspf/level_nets.h"
 #include "dspf/terminal.h"
+#include "elab/value_checks.h"
 #include "hier/path.h"
 #include "hier/roots.h"
 #include "netlist/connect.h"
@@ -67,6 +68,9 @@ const char* code_of(DiagnosticKind kind) {
     case DiagnosticKind::BadValue: return "bad_value";
     case DiagnosticKind::ConnectNodes: return "connect_form";
     case DiagnosticKind::ParamNoValue: return "param_no_value";
+    case DiagnosticKind::FuncNoArgs: return "func_no_args";
+    case DiagnosticKind::PwlOddValues: return "pwl_odd_values";
+    case DiagnosticKind::PwlRepeatDropped: return "pwl_repeat_dropped";
     case DiagnosticKind::StrayCond: return "stray_cond";
     case DiagnosticKind::AfterElse: return "after_else";
     case DiagnosticKind::MissingEndif: return "missing_endif";
@@ -135,6 +139,10 @@ class Gather {
     void multipliers();
     void duplicate_models();
     void unresolved();
+    // The M lines with more than 7 nodes, sorted with the parse errors
+    void mosfet_nodes();
+    // The other values that HSPICE rejects (elab/value_checks.h)
+    void rejected_values();
     // `refused`: the X lines that the walk does not go below (Recursive,
     // TooDeep), else the other problems
     void problems(bool refused);
@@ -790,6 +798,105 @@ void Gather::unresolved() {
     }
 }
 
+// Whether a definition can be missing: a statement skipped, a file not read
+// or a `.prot` region, which is not parsed
+bool names_may_be_missing(const Session& session) {
+    for (const NetlistDiagnostic& nd : session.netlist().diagnostics) {
+        const DiagnosticKind kind = nd.diagnostic.kind;
+        // A `.param` function with no arguments is kept
+        if (!nd.diagnostic.is_warning() && kind != DiagnosticKind::FuncNoArgs) return true;
+    }
+    bool regions = false;
+    auto find = [&](const Scope& scope) { regions = regions || !scope.protected_regions.empty(); };
+    for (const auto& file : session.deck().files) for_each_scope(file->root, find);
+    return regions;
+}
+
+// HSPICE stops at the line (golden/NOTES.md, "The words before the model
+// name of a MOSFET")
+void Gather::mosfet_nodes() {
+    for (const HierFacts::Rejected& r : session_.facts().rejected) {
+        if (r.what.kind != RejectedValue::Kind::MosfetNodes) continue;
+        const ElementLine& line = *r.line;
+        const Span name = line.name_span();
+        add(DiagLevel::Error, "node_count",
+            "a MOSFET needs 3 to 7 nodes before its model name, but this line has " +
+                to_string(r.what.nodes) + ". Line: `" + line_at(line.file->text, name.start) +
+                "`",
+            line.file, name.line);
+    }
+}
+
+void Gather::rejected_values() {
+    // A name is undefined only when every definition was read
+    const bool names = !names_may_be_missing(session_);
+    if (names) {
+        for (const UndefinedTopParam& found : undefined_top_params(session_.netlist(),
+                                                                   session_.top())) {
+            const RejectedValue& p = found.problem;
+            add(DiagLevel::Error, "undefined_param",
+                "top-level `.param " + p.value + "` uses " + ticked(p.name) +
+                    ", which no top-level `.param` defines: HSPICE evaluates a top-level "
+                    "`.param` at the top level, used or not, and rejects the deck (\"Undefined "
+                    "parameter or function definition\", golden `pe_scope_global`, "
+                    "`param_undef_unused`)",
+                found.param->file, (*found.param)->key.line);
+        }
+    }
+    for (const HierFacts::Rejected& r : session_.facts().rejected) {
+        const RejectedValue& p = r.what;
+        const ElementLine& line = *r.line;
+        const string place = ticked(line.name()) + " " + def_place(r.owner);
+        const char* code = "";
+        string message;
+        switch (p.kind) {
+        case RejectedValue::Kind::Undefined:
+            if (!names) continue;
+            code = "undefined_param";
+            message = place + " uses " + ticked(p.name) +
+                      ", which no `.param`, subckt default or `X`-line override on its instance "
+                      "path defines: HSPICE rejects the deck (\"Undefined parameter or "
+                      "function definition\", golden `unquoted_space`)";
+            break;
+        case RejectedValue::Kind::Statistical:
+            code = "statistical_in_element";
+            message = place + " calls `" + p.name + "()` in " + ticked(p.value) + " = " +
+                      ticked(p.text) +
+                      ": HSPICE rejects a statistical function directly in an element "
+                      "expression (\"cannot be defined in expressions directly\", golden "
+                      "`stat_direct`, `stat_in_mos`); it belongs in a `.param`";
+            break;
+        case RejectedValue::Kind::OverrideSelf:
+            if (!names) continue;
+            code = "override_self";
+            message = place + " overrides " + ticked(p.value) + " with " + ticked(p.text) +
+                      ", which uses " + ticked(p.value) + " itself, and " +
+                      (r.owner == nullptr ? "no top-level `.param`"
+                                          : "no level above the new instance") +
+                      " defines " + ticked(p.value) +
+                      ": HSPICE rejects the deck (\"cannot redefine parameter to itself\", "
+                      "golden `ovr_self_global`)";
+            break;
+        case RejectedValue::Kind::NameThenModel:
+            code = "name_then_model";
+            message = place + ": " + ticked(p.value) + " is followed by the model name " +
+                      ticked(p.name) + ": HSPICE reads " + ticked(p.value) +
+                      " as a third node and rejects the deck (golden `res_value_model`, "
+                      "`res_name_model`)";
+            break;
+        case RejectedValue::Kind::InductorLevel:
+            code = "inductor_model_level";
+            message = place + " uses the model " + ticked(p.name) +
+                      ", an `l` card whose `level` is not 3 (the last `level` key counts): "
+                      "HSPICE rejects the deck (\"is not for L_element, its level must be 3\", "
+                      "golden `ind_model_nolevel`, `ind_level_twice`)";
+            break;
+        case RejectedValue::Kind::MosfetNodes: continue;
+        }
+        add(DiagLevel::Error, code, std::move(message), line.file, line.name_span().line);
+    }
+}
+
 // The calls from the outer instance of `p.binds_to` to the X line of `p`,
 // as "`aa` (`xb`) -> `bb` (`xa`) -> `aa`"; empty when the path is not found
 string Gather::cycle_chain(const HierFacts::Problem& p) const {
@@ -1173,6 +1280,7 @@ std::vector<Diag> load_diagnostics(const Session& session) {
     gather.alter_blocks();
     gather.duplicate_models();
     gather.connects();
+    gather.mosfet_nodes();
     gather.sort_read();
     // The lines on instance paths, then the DSPF files
     gather.multipliers();
@@ -1180,6 +1288,7 @@ std::vector<Diag> load_diagnostics(const Session& session) {
     gather.problems(true);
     gather.unresolved();
     gather.problems(false);
+    gather.rejected_values();
     gather.included_dspf();
     gather.sim_dspf();
     return gather.take();

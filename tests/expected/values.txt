@@ -396,7 +396,7 @@ temper = 2.5e1
 w = 4e0
 <exit code 0>
 === golden/cases/func_zero_args/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 <exit code 0>

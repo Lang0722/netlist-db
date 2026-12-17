@@ -223,7 +223,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/func_zero_args/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/funcs/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>

@@ -97,6 +97,11 @@ TEST(CApi, ALoadAndItsQueries) {
     EXPECT_TRUE(holds(taken(json), "\"total\":1"));
     EXPECT_TRUE(spice_list_subckts(deck, arg("zz"), arg("name"), page, &json));
     EXPECT_TRUE(holds(taken(json), "\"total\":0"));
+    // a cursor past the end: an empty page
+    page.cursor = arg("5");
+    EXPECT_TRUE(spice_list_subckts(deck, {}, arg("copies"), page, &json));
+    EXPECT_TRUE(holds(taken(json), "\"items\":[]"));
+    page = {50, {}};
     EXPECT_TRUE(spice_diagnostics(deck, {}, page, &json));
     EXPECT_TRUE(holds(taken(json), "\"code\":\"title_line\""));
     EXPECT_TRUE(spice_diagnostics(deck, arg("error"), page, &json));

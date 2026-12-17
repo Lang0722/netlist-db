@@ -362,13 +362,13 @@ void Lowering::statement(const Scope& scope, Record record, const Place& at) {
 }
 
 // Keeps the element lines (starting with a letter) that an error skipped:
-// their pins are not known.
+// their pins are not known. A warning drops nothing.
 void Lowering::skipped_elements(const Scope& scope, std::size_t first, std::size_t last,
                                 const Place& at) {
     LineMemo lines;
     for (std::size_t k = first; k < last; ++k) {
         const Diagnostic& d = scope.diagnostics[k];
-        if (!d.pos.is_set()) continue;
+        if (!d.pos.is_set() || d.is_warning()) continue;
         string_view line = lines.line_at(at.file, text(at), d.pos.start);
         if (line.empty() || !is_ascii_letter(line.front())) continue;
         db_.skipped.push_back(SkippedLine{at.def, ascii_lower(first_word(line))});

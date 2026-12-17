@@ -1,8 +1,9 @@
 // The facts of the hierarchy of a netlist, from the counting walk (count.h):
 // the copies of each definition, the definitions that each X line binds to,
-// the devices, and the problems of the walk. Definitions that no instance
-// path from the root reaches are walked too, each from where it is written
-// (HierarchyWalk::run), so that their X lines have bindings.
+// the devices, the problems of the walk and the values that HSPICE rejects.
+// Definitions that no instance path from the root reaches are walked too,
+// each from where it is written (HierarchyWalk::run), so that their X lines
+// have bindings.
 #pragma once
 
 #include <cstddef>
@@ -10,6 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "elab/value_checks.h"
 #include "hier/count/memo.h"
 #include "spice/models.h"
 #include "spice/netlist.h"
@@ -27,6 +29,8 @@ struct HierFacts {
         // False below an X line that the walk refuses (Recursive, TooDeep)
         // on a path from the root: it and the definitions it leads to.
         bool copies_known = true;
+        // The X lines with a binding to it (in `x_lines`)
+        std::size_t x_lines = 0;
     };
     struct Binding {
         const SubcktDef* def = nullptr; // null: no definition is visible
@@ -56,6 +60,13 @@ struct HierFacts {
         Count count = 0;  // the instances that met it
         std::string path; // where it was met first: `x1.x2.xbad`, `x1.x2.if`
     };
+    // A line with a value that HSPICE rejects (value_checks.h).
+    struct Rejected {
+        const ElementLine* line = nullptr;
+        const SubcktDef* owner = nullptr; // where it is written; null: the top level
+        RejectedValue what;
+        Count count = 0; // the instances that read it
+    };
 
     const SubcktDef* root = nullptr; // null: the top level
     // In the order of `all_definitions` (roots.h).
@@ -71,6 +82,8 @@ struct HierFacts {
     Count instances = 0;
     // On the paths from the root, in the order met.
     std::vector<Problem> problems;
+    // On the paths from the root, in the order met.
+    std::vector<Rejected> rejected;
     // Met in the walks of the definitions the root does not reach, in lines
     // written there.
     std::vector<Problem> unreached_problems;

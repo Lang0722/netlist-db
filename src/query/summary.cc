@@ -166,6 +166,17 @@ string caveats(const Session& session, const HierFacts& facts) {
                         " ground by another node, and HSPICE rejects the deck (diagnostic "
                         "`connect_ground`); the counts do not change");
     }
+    constexpr const char* kRejectedForms[] = {"undefined_param", "override_self",
+                                              "statistical_in_element", "name_then_model",
+                                              "inductor_model_level"};
+    std::size_t forms = 0;
+    for (const char* code : kRejectedForms) forms += errors_of(code);
+    if (std::size_t n = forms) {
+        notes.push_back("caveat: " + counted(n, "line", "lines") + " " + plural(n, "has", "have") +
+                        " a form that HSPICE rejects (diagnostics `undefined_param`, "
+                        "`override_self`, `statistical_in_element`, `name_then_model`, "
+                        "`inductor_model_level`); the counts do not change");
+    }
     // The errors of the load: those of no note above
     constexpr const char* kNoted[] = {"m_not_positive",     "duplicate_element",   "subckt_cycle",
                                       "hierarchy_too_deep", "port_count_mismatch", "if_condition",
@@ -173,9 +184,10 @@ string caveats(const Session& session, const HierFacts& facts) {
                                       "connect_ground"};
     const auto errors =
         static_cast<std::size_t>(std::count_if(diags.begin(), diags.end(), [&](const Diag& d) {
+            auto is = [&](const char* code) { return d.code == code; };
             return d.level == DiagLevel::Error &&
-                   std::none_of(std::begin(kNoted), std::end(kNoted),
-                                [&](const char* code) { return d.code == code; });
+                   std::none_of(std::begin(kNoted), std::end(kNoted), is) &&
+                   std::none_of(std::begin(kRejectedForms), std::end(kRejectedForms), is);
         }));
     if (std::size_t n = errors) {
         notes.push_back("caveat: the load gave " +

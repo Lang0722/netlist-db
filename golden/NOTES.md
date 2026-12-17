@@ -871,12 +871,13 @@ HSPICE rejects each deck below, and the loader gives no Error for it
   it is not done. `resolve_element('v1')` gives the DC value 0 (the PULSE
   value at t=0) and does not give the reason.
 - Forms with no golden case: an `X` line in a subckt whose override names
-  itself (the check needs the instance paths above the line, so only the
-  top-level form `ovr_self_global` gets an Error), and an element
-  expression that names a parameter that a subckt or an `X` line defines
-  somewhere but not on its path. After a load Error, and in a deck with a
-  `.prot` region (`prot_param`), the checks of undefined names are off: a
-  skipped statement or the region can define the name.
+  itself, and an element expression that names a parameter that a subckt
+  or an `X` line defines somewhere but not on its path. The checks follow
+  the instance paths (`src/elab/value_checks.h`), as for `ovr_self_global`
+  and `unquoted_space`, and no HSPICE run confirms them. After a load
+  Error, and in a deck with a `.prot` region (`prot_param`), the checks of
+  undefined names are off: a skipped statement or the region can define
+  the name.
 
 ## Choices not probed
 
