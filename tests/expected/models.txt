@@ -1517,75 +1517,75 @@ Xc7.M1	nch	5e-7	1e-6	1	nch.2
 <exit code 0>
 === tests/decks/asap7_extracted.sp
 path	model name	L	W	NF	model
-INVx1_ASAP7_75t_R:M0	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-INVx1_ASAP7_75t_R:M1	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
+INVx1_ASAP7_75t_R:M0	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+INVx1_ASAP7_75t_R:M1	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
 <exit code 1>
 === tests/decks/async_sync_dff.cdl
 path	model name	L	W	NF	model
-XOR2x1_ASAP7_75t_R:MM11	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-XOR2x1_ASAP7_75t_R:MM10	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-XOR2x1_ASAP7_75t_R:MM9	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-XOR2x1_ASAP7_75t_R:MM0	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-XOR2x1_ASAP7_75t_R:MM1	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-XOR2x1_ASAP7_75t_R:MM4	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-XOR2x1_ASAP7_75t_R:MM5	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-XOR2x1_ASAP7_75t_R:MM6	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-XOR2x1_ASAP7_75t_R:MM2	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-XOR2x1_ASAP7_75t_R:MM3	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-NAND2x1_ASAP7_75t_R:MM3	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-NAND2x1_ASAP7_75t_R:MM2	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-NAND2x1_ASAP7_75t_R:MM1	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-NAND2x1_ASAP7_75t_R:MM0	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X1.MM11	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X1.MM10	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X1.MM9	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X1.MM0	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X1.MM1	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X1.MM4	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X1.MM5	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X1.MM6	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X1.MM2	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X1.MM3	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X2.MM3	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X2.MM2	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X2.MM1	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X2.MM0	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X3.MM2	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X3.MM1	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X3.MM4	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X3.MM3	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM20	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM23	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM24	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM12	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM4	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM7	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM15	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM5	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM46	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM27	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM9	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM28	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM0	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM18	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM2	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM14	nmos_rvt				error: no model `nmos_rvt`, nor bins `nmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM21	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM22	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM25	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM13	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM3	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM47	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM6	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM26	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM19	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM1	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM8	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM11	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM16	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM17	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM10	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
-ASYNC_SYNC_DFF:X4.MM29	pmos_rvt				error: no model `pmos_rvt`, nor bins `pmos_rvt.N`
+XOR2x1_ASAP7_75t_R:MM11	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+XOR2x1_ASAP7_75t_R:MM10	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+XOR2x1_ASAP7_75t_R:MM9	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+XOR2x1_ASAP7_75t_R:MM0	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+XOR2x1_ASAP7_75t_R:MM1	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+XOR2x1_ASAP7_75t_R:MM4	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+XOR2x1_ASAP7_75t_R:MM5	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+XOR2x1_ASAP7_75t_R:MM6	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+XOR2x1_ASAP7_75t_R:MM2	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+XOR2x1_ASAP7_75t_R:MM3	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+NAND2x1_ASAP7_75t_R:MM3	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+NAND2x1_ASAP7_75t_R:MM2	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+NAND2x1_ASAP7_75t_R:MM1	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+NAND2x1_ASAP7_75t_R:MM0	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X1.MM11	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X1.MM10	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X1.MM9	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X1.MM0	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X1.MM1	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X1.MM4	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X1.MM5	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X1.MM6	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X1.MM2	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X1.MM3	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X2.MM3	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X2.MM2	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X2.MM1	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X2.MM0	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X3.MM2	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X3.MM1	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X3.MM4	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X3.MM3	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM20	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM23	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM24	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM12	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM4	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM7	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM15	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM5	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM46	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM27	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM9	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM28	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM0	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM18	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM2	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM14	nmos_rvt				error: no NMOS or PMOS card `nmos_rvt`, nor bins `nmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM21	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM22	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM25	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM13	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM3	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM47	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM6	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM26	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM19	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM1	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM8	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM11	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM16	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM17	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM10	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
+ASYNC_SYNC_DFF:X4.MM29	pmos_rvt				error: no NMOS or PMOS card `pmos_rvt`, nor bins `pmos_rvt.N`, on the instance path of the MOSFET
 <exit code 1>
 === tests/decks/bins.sp
 path	model name	L	W	NF	model
@@ -1595,20 +1595,20 @@ M3	nch	2e-6	1e-5	1	nch.1
 M4	nch	1e-7	1e-6	1	nch.5
 M5	NCH				error: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
 M6	nmod	1e-6	1e-6	1	nmod
-M7	nomodel				error: no model `nomodel`, nor bins `nomodel.N`
+M7	nomodel				error: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
 M8	nch				error: L: undefined parameter `lx`
 M9	pch	1.8e-7	1e-6	1	pch.1
 M10	pch	3.6e-7	1e-6	1	pch.2
 M11	pch				error: none of the 2 bins `pch.N` holds L=4.5e-8, W=1e-6
-M12	half				error: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX)
+M12	half				error: model `half.1` has a `.` in its name: it must set LMIN, LMAX, WMIN and WMAX (at level 72: LMIN, LMAX, and NFINMIN and NFINMAX, or WSHEETMIN and WSHEETMAX), and HSPICE stops at a bin without them
 M13	fin	2e-8	1e-4	1	fin.1
 M14	fin	2e-8	1e-4	1	fin.2
 M15	fin				error: none of the 2 bins `fin.N` holds L=2e-8, W=1e-4
-M16	dio				error: no model `dio`, nor bins `dio.N`
-M17	nch.3				error: no model `nch.3`, nor bins `nch.3.N`
+M16	dio				error: no NMOS or PMOS card `dio`, nor bins `dio.N`, on the instance path of the MOSFET
+M17	nch.3				error: `nch.3` has a `.`: a MOSFET line cannot name a bin, so HSPICE finds no model of that name (deck `q_bin_direct_in` of `scripts/hspice_kit`)
 M18	nch	1e-6	2e-6	1	nch.1
 M19	nch	1.8e-7	9.9999999e-7	1	nch.3
-M20	nch				error: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6
+M20	nch				error: none of the 5 bins `nch.N` holds L=1e-6, W=2e-6 (the bins compare W/NF = 5e-7)
 <exit code 1>
 === tests/decks/cycle_ref0.sp
 path	model name	L	W	NF	model
@@ -1645,8 +1645,8 @@ X4	leaf				error: X line with 1 nodes, and subckt `leaf` has 2: the MOSFETs belo
 X5.Xagain	loop				error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted
 X6.if					error: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the block is not counted
 M1	nch				error: W: undefined parameter `undefined4`
-M2	nomodel				error: no model `nomodel`, nor bins `nomodel.N`
-M3	nch				error: M=0e0: HSPICE stops at this size
+M2	nomodel				error: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
+M3	nch				error: M=0: HSPICE stops at this size
 <exit code 1>
 === tests/decks/elab_nodes.sp
 path	model name	L	W	NF	model
@@ -1730,34 +1730,34 @@ path	model name	L	W	NF	model
 <exit code 0>
 === tests/decks/liberate.sp
 path	model name	L	W	NF	model
-MM64_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM76_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM77_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM65_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM53_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM66_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM75_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM78_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM79_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM4_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM5_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM2_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM3_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM0_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MSLTp1_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM1_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MSLTn1_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM60_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM56_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM44_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM72_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM45_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM61_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM54_0	pch_mac				error: no model `pch_mac`, nor bins `pch_mac.N`
-MM46_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM71_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM55_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
-MM47_0	nch_mac				error: no model `nch_mac`, nor bins `nch_mac.N`
+MM64_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM76_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM77_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM65_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM53_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM66_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM75_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM78_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM79_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM4_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM5_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM2_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM3_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM0_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MSLTp1_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM1_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MSLTn1_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM60_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM56_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM44_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM72_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM45_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM61_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM54_0	pch_mac				error: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
+MM46_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM71_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM55_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
+MM47_0	nch_mac				error: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
 <exit code 1>
 === tests/decks/library.sp
 path	model name	L	W	NF	model
@@ -1793,12 +1793,12 @@ M19	nch	1e-6	8e-6	4	nch
 M20	nch	1e-6	2e-6	1	nch
 M21	nch	1e-6	2e-6	1	nch
 M22	nch	1e-6	2e-6	1	nch
-M23	nch				error: L=0e0: HSPICE stops at this size
+M23	nch				error: L=0: HSPICE stops at this size
 M24	nch				error: W=-2e-6: HSPICE stops at this size
-M25	nch				error: M=-1e0: HSPICE stops at this size
+M25	nch				error: M=-1: HSPICE stops at this size
 M26	nch	1e-6	2e-6	1	nch
 M27	nch	1e-6	2e-6	2.5	nch
-M28	nch				error: L: missing value in `lg*`
+M28	nch				error: L: expected a value at offset 3 in `lg*`
 M29	nch				error: L: undefined parameter `nowhere`
 M30	nch				error: W: unknown function `f`
 M31	nch	2e-6	2e-6	1	nch

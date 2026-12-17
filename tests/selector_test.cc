@@ -508,7 +508,9 @@ bool starts_with(string_view text, string_view part) { return text.substr(0, par
 
 // The kind of the reason `why` that `resolve_model` gives for no card
 string_view kind_of_reason(string_view why) {
-    if (starts_with(why, "no model `")) return "no model";
+    if (starts_with(why, "no NMOS or PMOS card") || contains(why, "cannot name a bin")) {
+        return "no model";
+    }
     if (starts_with(why, "none of the")) return "no bin";
     if (contains(why, "must set LMIN, LMAX")) return "missing limits";
     if (contains(why, "HSPICE stops at this size")) return "bad size";

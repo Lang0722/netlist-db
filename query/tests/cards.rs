@@ -367,14 +367,16 @@ fn no_card() {
         );
         m.unresolved.unwrap()
     };
-    // the messages of the model selector (spice/models.h)
-    assert_eq!(why("m1"), "no model `none`, nor bins `none.N`");
-    assert_eq!(why("m2"), "none of the 2 bins `b.N` holds L=1e-6, W=4e-6");
+    assert!(why("m1").starts_with("no NMOS or PMOS card `none`"));
+    assert_eq!(
+        why("m2"),
+        "none of the 2 bins `b.N` holds L=1e-6, W=4e-6 (the bins compare W/NF = 2e-6)"
+    );
     assert_eq!(all(&net, "m2").selection.unwrap().bins_passed, 2);
     assert!(why("m3").contains("must set LMIN, LMAX, WMIN and WMAX"));
     // a diode card does not serve an M line
-    assert_eq!(why("m4"), "no model `dio`, nor bins `dio.N`");
-    assert_eq!(why("m5"), "M=0e0: HSPICE stops at this size");
+    assert!(why("m4").starts_with("no NMOS or PMOS card `dio`"));
+    assert_eq!(why("m5"), "M=0: HSPICE stops at this size");
 }
 
 #[test]

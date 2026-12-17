@@ -189,6 +189,7 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
         error.kind = SelectError::Kind::NoBin;
         error.l = size.l;
         error.w = size.w;
+        error.bin_w = size.bin_width(options_.wnflag);
         error.count = seen;
     }
     return false;

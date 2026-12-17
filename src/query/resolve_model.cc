@@ -14,6 +14,7 @@
 #include "query/values.h"
 #include "spice/levels.h"
 #include "text/chars.h"
+#include "text/number_text.h"
 
 namespace spice::query {
 

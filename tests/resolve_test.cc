@@ -509,10 +509,11 @@ TEST(ResolveModel, MosfetWithNoCard) {
 
     const ModelParams no_limits = model(db, "m3");
     EXPECT_TRUE(contains(no_limits.unresolved, "model `nolim.1` has a `.` in its name"));
+    EXPECT_TRUE(contains(no_limits.unresolved, "HSPICE stops at a bin without them"));
 
-    // the selector's message; a size HSPICE stops at gives no L or W
+    // a size HSPICE stops at gives no L or W
     const ModelParams no_length = model(db, "m6");
-    EXPECT_EQ(no_length.unresolved, "L=0e0: HSPICE stops at this size");
+    EXPECT_EQ(no_length.unresolved, "L=0: HSPICE stops at this size");
     EXPECT_FALSE(no_length.selection.has_l);
 }
 
