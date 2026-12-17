@@ -2,9 +2,8 @@
 //! through its C header `../include/spice/query.h`.
 //!
 //! [`Deck`] is a loaded deck. Each query gives the JSON text that the
-//! engine writes: a caller that hands the answers on as JSON (the Python
-//! binding) takes it as it is, and [`crate::Netlist`] reads it into the
-//! types of the answers.
+//! engine writes, which [`crate::Netlist`] reads into the types of the
+//! answers.
 
 use crate::{LoadOptions, Page, SupplyText, TitleLine};
 use std::{

@@ -10,8 +10,8 @@ The engine is C++ and lives at the root of the repository. It replaced a
 Rust engine, which was deleted when the C++ one gave the same results
 ([RETIRING_THE_RUST_ENGINE.md](RETIRING_THE_RUST_ENGINE.md) is the record
 of that work). The Rust code that is left is a front end over the engine:
-a typed binding and a Python module. The language server is a program of
-the engine.
+a typed binding. The language server and the Python module are C++,
+built on the engine.
 
 ## The parts
 
@@ -20,13 +20,13 @@ the engine.
 | `spice` | `include/spice/`, `src/`, `tools/`, `tests/`, `CMakeLists.txt` | The engine: a C++17 library that reads an HSPICE deck (the top files and every file they include) into a parse tree, in parallel, computes its parameters, tells which model each MOSFET uses, expands the hierarchy into a flat circuit for a simulator, and answers the queries of the tools below. Written by hand: no lex, no yacc, no other library, no exceptions. Its tests use GoogleTest (`third_party/`). | the C++ standard library |
 | `netlist-query` | `query/` | The queries over a deck for LLM tools: small questions, JSON answers. An answer holds each of its lists whole; a query over the whole deck answers in pages as long as the caller asks. A typed binding over the query engine, which its `build.rs` compiles from `src/`. | `spice` |
 | `netlist-lsp` | `src/lsp/`, `tools/netlist_lsp.cc` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It has no parser and no evaluator of its own: the engine parses a document and keeps flat tables of it (the levels, the definitions, what each word was read as, the outline, the diagnostics), which the server reads in place, and the query session of the document computes every value. The engine also gives the outline as a tree, the folds of a text, the places of the files as written (the `\` joins) and the plan of the split; the server converts byte columns to the editor's UTF-16 columns. What the word at a place names, where it is defined, what uses it, the calls, the nets, the text of a hover and the hints in the text are the engine's (`src/language/`), as C++ values that the server writes as the JSON of the protocol: the server holds no rule of the language. One loop over events, as in rust-analyzer: the facts of a deck are computed on a thread, and a request that needs them is answered when they arrive. JSON-RPC on standard input and output, with a strict JSON reader of its own (`src/lsp/json`) and the engine's JSON writer. `netlist-lsp split` writes a copy of a long file in parts that an editor takes. | `spice` |
-| `pybind` | `pybind/` | The Python module `netlist_db`: every query of `netlist-query`, answers as JSON. | `netlist-query` |
+| `pybind` | `pybind/` | The Python module `netlist_db`: every query of the query engine (`src/query/`), answers as the JSON that the engine writes. One C++ file over the limited API of CPython 3.10, built by CMake (`SPICE_PYTHON`), which pip runs (scikit-build-core). | `spice` |
 | `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. It alone shortens a long answer for a model, and gives the rest through its tool `more`. | `pybind` |
 
 Dependencies point one way: a part never reaches into the internals of
-the part it uses. The Rust crates see the engine only through its C header
-`include/spice/query.h`; the language server is built with the engine and
-calls its C++.
+the part it uses. The Rust crate sees the engine only through its C header
+`include/spice/query.h`; the language server and the Python module are
+built with the engine and call its C++.
 
 ## From a file to an answer
 
@@ -48,8 +48,9 @@ calls its C++.
  rows    usage     elab       │                  src/lsp
    │        │        │     netlist-query        (the protocol)
  spice_models     spice_elab  (typed answers)        │
-                              │                  netlist-lsp
-                           pybind → mcp_server
+                                                 netlist-lsp
+                pybind → mcp_server
+           (the queries and their JSON)
 ```
 
 One parser reads a deck, and three readers use its tree:
@@ -90,8 +91,11 @@ One parser reads a deck, and three readers use its tree:
 (`include/spice/query.h`) and gives each answer as the JSON text that the
 engine writes; `reply.rs` reads it into the answer types of `api.rs`;
 `load.rs` holds what a load reads (the deck, the `.lib` overrides, the
-texts that stand for files); `lib.rs` is the typed `Netlist`. The Python
-module hands the JSON on as it is.
+texts that stand for files); `lib.rs` is the typed `Netlist`.
+
+**The Python module** (`pybind/module.cc`): each method of `Netlist` asks
+one query of `src/query/` without the GIL and returns the JSON that
+`query/json.h` writes, which `netlist_db/__init__.py` reads into a `dict`.
 
 ## The engine
 
@@ -495,13 +499,14 @@ The Rust front end and the Python code:
 |---|---|---|
 | The queries through the public API of the binding | `query/tests/` (`hier/`, `golden/` by topic) | `cargo test -p netlist-query` |
 | Speed and memory gates | `query/tests/perf.rs` | `cargo test --release -p netlist-query --test perf -- --ignored --test-threads=1 --nocapture` |
-| Python API, MCP server | `pybind/tests/`, `mcp_server/tests/` | need the built Python module (see the README); not run in CI |
+| Python API, MCP server | `pybind/tests/`, `mcp_server/tests/` | `pytest pybind/tests mcp_server/tests`, with the module installed (see the README) |
 
 CI (`.github/workflows/build.yml`) runs `cargo fmt --check`, `cargo check`,
 `cargo test --release` and `cargo clippy` on `netlist-query`. Its job for
 the engine builds it (with the language server), runs `ctest`, has a short
 session with the server (`.github/scripts/lsp-smoke.js`), builds `ask` and
-runs `tests/answers.py`.
+runs `tests/answers.py`. Its job for Python installs the module and runs
+the tests of the module and of the MCP server.
 
 ## Known design debts
 

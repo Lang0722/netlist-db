@@ -10,8 +10,8 @@ endif()
 
 find_package(Threads REQUIRED)
 
-# The warnings of every target; MSVC (the language server for Windows) reads
-# the sources as UTF-8 and takes its own options
+# The warnings of every target; MSVC (the language server and the Python
+# module for Windows) reads the sources as UTF-8 and takes its own options
 if(MSVC)
   add_compile_options(/utf-8)
   set(SPICE_WARNINGS /W3)
@@ -45,6 +45,26 @@ add_executable(netlist-lsp tools/netlist_lsp.cc)
 target_link_libraries(netlist-lsp PRIVATE spice)
 target_include_directories(netlist-lsp PRIVATE src)
 target_compile_options(netlist-lsp PRIVATE ${SPICE_WARNINGS})
+
+# The Python module `netlist_db.netlist_db` (pybind/), with `-DSPICE_PYTHON=ON`:
+# pip builds it so (pybind/pyproject.toml). One build serves CPython 3.10 and
+# later (the limited API).
+option(SPICE_PYTHON "Build the Python module" OFF)
+if(SPICE_PYTHON)
+  if(CMAKE_VERSION VERSION_LESS 3.26)
+    message(FATAL_ERROR "The Python module needs CMake 3.26 or later")
+  endif()
+  find_package(Python 3.10 REQUIRED COMPONENTS Interpreter Development.SABIModule)
+  set_target_properties(spice PROPERTIES POSITION_INDEPENDENT_CODE ON
+                        CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+  Python_add_library(netlist_db MODULE USE_SABI 3.10 WITH_SOABI pybind/module.cc)
+  set_target_properties(netlist_db PROPERTIES CXX_VISIBILITY_PRESET hidden
+                        VISIBILITY_INLINES_HIDDEN ON)
+  target_link_libraries(netlist_db PRIVATE spice)
+  target_include_directories(netlist_db PRIVATE src)
+  target_compile_options(netlist_db PRIVATE ${SPICE_LIBRARY_WARNINGS})
+  install(TARGETS netlist_db LIBRARY DESTINATION netlist_db COMPONENT python)
+endif()
 
 # The tests: `ctest --test-dir build`, or `build/spice_tests` for the C++
 # tests alone (GoogleTest, vendored in third_party/).
