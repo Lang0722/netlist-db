@@ -396,3 +396,97 @@ TEST(Elaborate, ManyPorts) {
     EXPECT_EQ(c.node_name(r1->n1), "n0");
     EXPECT_EQ(c.node_name(r1->n2), "n19999");
 }
+
+// `.connect`: the decks of scripts/hspice_kit/connect.
+TEST(Elaborate, ConnectJoinsNodesUnderTheNameKept) {
+    // `connect_basic`: one node `a`
+    auto b = build("v1 a 0 2\nr1 a 0 1k\nr2 b c 1k\nr3 c 0 1k\n.connect a b\n");
+    const Circuit& c = b->circuit;
+    EXPECT_EQ(c.warnings + c.errors, 0u);
+    EXPECT_EQ(c.nodes.size(), 3u);
+    EXPECT_EQ(b->node("b"), kNoId);
+    ASSERT_NE(b->device(c.resistors, "r2"), nullptr);
+    EXPECT_EQ(b->device(c.resistors, "r2")->n1, b->node("a"));
+
+    // `connect_chain_rev`: `.connect b c`, then `.connect a b`: one node `b`,
+    // also for a line before the statements
+    b = build("v1 a 0 2\nr1 b x 1k\nr2 c x 1k\nr3 x 0 1k\n.connect b c\n.connect a b\n");
+    EXPECT_EQ(b->node("a"), kNoId);
+    EXPECT_EQ(b->circuit.voltage_sources[0].n1, b->node("b"));
+    EXPECT_EQ(b->device(b->circuit.resistors, "r2")->n1, b->node("b"));
+
+    // `connect2_two_groups`: two nets keep the name of the older one
+    b = build("v1 a 0 2\nr1 b x 1k\nr2 c x 1k\nr3 d x 1k\nr4 x 0 1k\n"
+              ".connect a b\n.connect c d\n.connect b d\n");
+    EXPECT_EQ(b->circuit.nodes.size(), 3u);
+    EXPECT_EQ(b->device(b->circuit.resistors, "r3")->n1, b->node("a"));
+}
+
+TEST(Elaborate, ConnectWithGroundPortsAndGlobals) {
+    // `connect_ground_first`: `n` is the ground
+    auto b = build("v1 a 0 2\nr1 a n 1k\nr2 n 0 1k\n.connect 0 n\n");
+    EXPECT_EQ(b->device(b->circuit.resistors, "r1")->n2, kGround);
+    EXPECT_EQ(b->circuit.errors, 0u);
+    // `connect_ground_second`: HSPICE rejects it; the net is read as ground
+    b = build("v1 a 0 2\nr1 a n 1k\nr2 n 0 1k\n.connect n 0\n");
+    EXPECT_EQ(b->device(b->circuit.resistors, "r1")->n2, kGround);
+    EXPECT_EQ(b->circuit.errors, 1u);
+    EXPECT_TRUE(b->has_problem("connect", "joins the ground to the net `n`"));
+
+    // `connect_port_internal`, `connect_subckt_twice`: a net that holds a
+    // port is the node of the X line, in each instance
+    b = build(".subckt s p q\n.connect n p\nr1 n q 1k\n.ends\n"
+              "v1 a 0 2\nx1 a b s\nx2 a c s\n");
+    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, b->node("a"));
+    EXPECT_EQ(b->device(b->circuit.resistors, "x2.r1")->n1, b->node("a"));
+    EXPECT_EQ(b->node("x1.n"), kNoId);
+
+    // `connect_two_ports`: joined, and an error
+    b = build(".subckt s p q\n.connect p q\nr1 p 0 1k\n.ends\nx1 a b s\nr2 b 0 1k\n");
+    EXPECT_EQ(b->circuit.errors, 1u);
+    EXPECT_TRUE(b->has_problem("x1.connect", "joins two ports of subckt `s`"));
+
+    // `connect2_global_used`: the `.global` name is the local net
+    b = build(".global vdd\n.subckt s out\n.connect n vdd\nr8 n out 1k\nr9 vdd 0 1meg\n"
+              ".ends\nv1 vdd 0 2\nx1 o s\n");
+    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r9")->n1, b->node("x1.n"));
+    // `connect3_global_first`: the local name is the `.global` net
+    b = build(".global vdd\n.subckt s out\n.connect vdd n\nr1 n out 1k\nr9 vdd 0 1meg\n"
+              ".ends\nv1 vdd 0 2\nx1 o s\n");
+    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, b->node("vdd"));
+    EXPECT_EQ(b->node("x1.n"), kNoId);
+    // at the top level, the net of a `.global` name is that node in the
+    // subckts too (not probed)
+    const std::string cell = ".global vdd\n.subckt s\nr1 vdd 0 1k\n.ends\nx1 s\nr2 vdd 0 1k\n";
+    b = build(cell + "v1 a 0 2\n.connect a vdd\n");
+    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, b->circuit.voltage_sources[0].n1);
+    EXPECT_EQ(b->device(b->circuit.resistors, "r2")->n1, b->circuit.voltage_sources[0].n1);
+    b = build(cell + ".connect 0 vdd\n");
+    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, kGround);
+}
+
+TEST(Elaborate, ConnectStatementsThatJoinNothing) {
+    // `connect_unused_node`, `connect_same_node`, `connect_hier_name`
+    auto b = build("v1 a 0 2\nr1 a 0 1k\nr2 b 0 1k\nx1 a s\n"
+                   ".subckt s n\nr1 n 0 1\n.ends\n"
+                   ".connect a zz\n.connect a a\n.connect b x1.n\n");
+    const Circuit& c = b->circuit;
+    EXPECT_EQ(c.errors, 0u);
+    EXPECT_EQ(c.warnings, 3u);
+    EXPECT_TRUE(b->has_problem("connect", "uses the node `zz`"));
+    EXPECT_TRUE(b->has_problem("connect", "names one node twice"));
+    EXPECT_TRUE(b->has_problem("connect", "`x1.n` names a node of another level"));
+    EXPECT_NE(b->node("b"), b->node("a"));
+
+    // `connect_if_false`, `connect2_if_false_used`: the statements of the
+    // branches taken
+    b = build(".param p=0\nv1 a 0 2\nr1 a 0 1k\nr2 b c 1k\nr3 c 0 1k\n"
+              ".if (p>0)\n.connect a c\n.else\n.connect a b\n.endif\n");
+    EXPECT_EQ(b->device(b->circuit.resistors, "r2")->n1, b->node("a"));
+    EXPECT_NE(b->node("c"), kNoId);
+
+    // `connect3_used_by_x`: a node on an X line only is used
+    b = build(".subckt s p\nr1 p 0 1k\n.ends\nv1 a 0 2\nx1 b s\n.connect a b\n");
+    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, b->node("a"));
+    EXPECT_EQ(b->circuit.warnings, 0u);
+}

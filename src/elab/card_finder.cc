@@ -4,6 +4,21 @@
 
 namespace spice {
 
+namespace {
+
+bool line_uses(RecordKind kind, ModelType type) {
+    switch (kind) {
+    case RecordKind::Resistor: return type == ModelType::R;
+    case RecordKind::Capacitor: return type == ModelType::C;
+    case RecordKind::Inductor: return type == ModelType::L;
+    case RecordKind::Diode: return type == ModelType::D;
+    case RecordKind::Bjt: return type == ModelType::Npn || type == ModelType::Pnp;
+    default: return false;
+    }
+}
+
+} // namespace
+
 const CardFinder::Cards& CardFinder::cards_of(const Level& level) {
     auto known = by_level_.find(&level);
     if (known != by_level_.end()) return known->second;
@@ -32,6 +47,18 @@ const Item<Model>* CardFinder::find(const InstancePath& path, std::string_view n
         if (const Item<Model>* card = in_level(*path[k].level)) return card;
     }
     return nullptr;
+}
+
+LineCard CardFinder::line_card(const InstancePath& path, RecordKind kind, std::string_view name) {
+    LineCard out;
+    out.card = find(path, name, out.level);
+    if (out.card == nullptr) {
+        out.status = LineCard::Status::NoCard;
+    } else {
+        bool usable = line_uses(kind, (*out.card)->type);
+        out.status = usable ? LineCard::Status::Found : LineCard::Status::WrongType;
+    }
+    return out;
 }
 
 } // namespace spice

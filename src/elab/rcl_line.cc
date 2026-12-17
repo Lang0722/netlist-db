@@ -48,12 +48,11 @@ RclReading read_rcl_line(const ElementLine& line,
                          is_card(line.text(written.value.text()));
         if (lone_name) {
             reading.model = line.text(written.value.text());
-        } else if (written.value.is_set()) {
-            reading.has_value = true;
-            reading.value = value_ref(file, written.value);
+        } else {
+            reading.value = written.value;
         }
         for (const TextValue& number : written.positional) {
-            if (reading.tcs < 2) reading.tc[reading.tcs++] = value_ref(file, number.value);
+            if (reading.tcs < 2) reading.tc[reading.tcs++] = number.value;
         }
         return reading;
     }
@@ -73,20 +72,17 @@ RclReading read_rcl_line(const ElementLine& line,
     // number gives way to the parameter; a name or an expression does not.
     if (next < words.size()) {
         bool plain_number = words[next].value.is_number() && !words[next].value.quoted();
-        const Value& value = plain_number && keyword.is_set() ? keyword : words[next].value;
-        reading.has_value = true;
-        reading.value = value_ref(file, value);
+        reading.value = plain_number && keyword.is_set() ? keyword : words[next].value;
         ++next;
-    } else if (keyword.is_set()) {
-        reading.has_value = true;
-        reading.value = value_ref(file, keyword);
+    } else {
+        reading.value = keyword;
     }
     // The model of an inductor after its value.
     bool model_after_value = line.kind() == RecordKind::Inductor && reading.model.empty() &&
                              next < words.size() && is_name(text(next));
     if (model_after_value) reading.model = text(next++);
     for (; next < words.size() && reading.tcs < 2; ++next) {
-        reading.tc[reading.tcs++] = value_ref(file, words[next].value);
+        reading.tc[reading.tcs++] = words[next].value;
     }
     return reading;
 }

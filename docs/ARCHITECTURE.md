@@ -146,7 +146,7 @@ table.
 | `src/netlist/` | From the parse to one netlist (`build`), its parameters level by level (`levels`), and the nodes that the `.connect` statements of a level join (`connect`) |
 | `src/models/` | Model selection: the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the list of MOSFETs with their models (`rows`), and the count of the MOSFETs of each model (`usage`, with `usage/`: the memo and its keys in `memo`, what the contents of a subckt read in `reads`, the subckts that a path can re-enter in `reentrant`) |
 | `src/hier/` | The walk down the hierarchy (`walk`): one instance after the other, for a reader that derives from it |
-| `src/elab/` | Elaboration: instances, nodes and model cards (`elaborator`), one function for each kind of device (`devices`), how HSPICE reads an R, C or L line (`rcl_line`), the model of a line that is not a MOSFET (`card_finder`), names (`circuit`) |
+| `src/elab/` | Elaboration: instances, nodes and model cards (`elaborator`), one function for each kind of device (`devices`), the values of each kind of element line, read once for every reader (`element_values`), how HSPICE reads an R, C or L line (`rcl_line`), the model card of a line that is not a MOSFET, or why it has none (`card_finder`), names (`circuit`) |
 | `src/query/` | The query engine, which the Rust crate `query/` binds: the table of names (`interner`), the matching of names (`names`), the text of a statement read again byte by byte (`text`), the model that the queries read (`model`), the load of a deck (`load`), which name names which definition (`defs`), how answers write places and names (`show`), the answers and their JSON (`answers`, `json`), the C header over the queries (`c_api`: the one place that catches an exception, of the standard library, so that none crosses into another language), the hierarchy that the load works out (`hier`), how HSPICE reads the words after the nodes of an R, C or L line (`rcl`), the key of a net and the nets of a definition as the queries read them (`netkey`), the pins of a definition by net (`net_index`) and the nets that `.connect` statements join (`connect`), the forms of lines that HSPICE rejects, which the load reports (`rejects`), and the queries: `overview` (`summary`, `diagnostics`), `subckts` (`list_subckts`, `subckt_info`, `subckt_text`), `instances_of` and `element_info`, with the caveats of `.alter` blocks (`other_runs`) and of `.connect` statements (`connect_notes`). `ids` holds the numbers that name a thing of the model, `rows` a table of rows of different lengths, `flat_map` a table from a pair of numbers to a number, `lazy` a value of the deck, or of each definition, that its first reader computes, `name_set` a set of names in any letter case, `line_map` the line of a file of each line of a text that leaves lines of the file out, `kept` the elements that a query lowered after the load (the parasitic lines of a DSPF that a path named) |
 | `src/query/expr/` | The expressions as the queries read them: `parse` (the tree of an expression and the names it uses), `eval` (its value, with the parameters and the `.param` functions of an environment that the caller gives), `builtins` (the built-in functions, with the rules measured on HSPICE). The model selector has its own grammar in `src/eval/`; the two are kept apart until the forms where they differ are measured on HSPICE |
 | `src/query/lower/` | The lowering: one walk of the parse tree in the order of the deck that fills the model. `walk` (the statements, `.subckt`, `.param`, `.if`, `.alter`), `include`, `diagnose` (the diagnostics of the parser in the words of the queries), `statements` (`.model`, `.option`, `.connect`, the commands), `sweeps`, `elements` and `element_values` (the element lines and their parameters), `prepass` (the MOSFET model names, read before the walk) |
@@ -262,11 +262,17 @@ reader, and fills a `Circuit`:
   that have the same values.
 
 While it reads a level, the elaborator keeps a `Frame`: the names of the
-nodes of that level, and its V sources and inductors by name, because F,
-H and K lines name them (also before their line: they are bound when the
-level ends). `devices.cc` has one function for each kind of line, and
-each one is short: find the nodes, compute the values, find the model,
-add the device.
+nodes of that level, the nodes that its `.connect` statements join
+(`join_nodes`: a node is the node of the name that its net keeps, a net
+that holds a port is the port's node, and the problems of the statements
+are problems of the circuit), and its V sources and inductors by name,
+because F, H and K lines name them (also before their line: they are
+bound when the level ends). `devices.cc` has one function for each kind
+of line, and each one is short: find the nodes, compute the values that
+`element_values` reads, find the model, add the device. `element_values`
+is the one reader of the values of a line (each with its name and where
+it is written), and `CardFinder::line_card` the one choice of the card of
+an R, C, L, D or Q line; the answers about an element use them too.
 
 What is **not** there, by decision: nothing computes a current, a charge
 or a derivative, and nothing knows a matrix. The device structs are plain
@@ -276,8 +282,8 @@ data, ready for that code. Also not done yet:
   its name and the text of its arguments, not as numbers;
 - a controlled source given by an expression (`vol='v(a)*2'`) is kept as
   written (`Form::Behavioral`);
-- `.connect`, `.ic`, `.nodeset` and the analysis lines are not read, and
-  a node cannot be found by its full name yet;
+- `.ic`, `.nodeset` and the analysis lines are not read, and a node
+  cannot be found by its full name yet;
 - an element of another letter (J, T, W, ...) is kept as an `OtherDevice`
   with a warning: the parser does not know which of its words are nodes;
 - a device takes about 400 bytes while the lists grow, so `elaborate`
@@ -402,7 +408,8 @@ suite.
 | --- | --- | --- |
 | `unit_test.cc` | numbers, text decoding, `.lib` sections, the pool, the loader | — |
 | `eval_test.cc` | the evaluator on its own: long and deep expressions, levels, `parhier`, loops, conditions, numbers as text | — |
-| `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, problems, the device limit, a subckt of 20,000 ports | — |
+| `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, problems, the device limit, a subckt of 20,000 ports, the nodes that `.connect` joins | — |
+| `element_values_test.cc` | the values of each kind of element line, the card of a line that is not a MOSFET, the bins passed and the ranges compared by the choice of a model | — |
 | `query_test.cc` | the table of names, the matching of names, the reading of a statement byte by byte, the name that a net joined by `.connect` keeps, the key of a net and of ground | — |
 | `expr_test.cc` | the tree, the errors and the value of an expression, as the queries read it | — |
 | `rcl_test.cc` | the reading of an R, C or L line: one test for each form of the words after the nodes | — |

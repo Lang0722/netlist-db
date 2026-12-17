@@ -63,6 +63,11 @@ struct Selection {
     double l = 0;
     double w = 0;
     double nf = 1; // the number of fingers (`NF`, 1 if not given)
+    bool binned = false; // the model is a bin `name.N`
+    // The bins of the name looked at before the model, none of which holds
+    // the MOSFET: those of the levels below the model's, then those before
+    // it at its level
+    std::size_t bins_passed = 0;
 
     std::string_view model_name() const { return model->text((*model)->name); }
 };

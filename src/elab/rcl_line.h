@@ -22,11 +22,11 @@
 
 namespace spice {
 
+// The values as the parser keeps them (Value::text tells where each is written).
 struct RclReading {
     std::string_view model; // empty: no model
-    bool has_value = false;
-    ValueRef value;
-    ValueRef tc[2]; // TC1 and TC2, when the line gives them by place
+    Value value;            // not set: no value
+    Value tc[2];            // TC1 and TC2, when the line gives them by place
     std::size_t tcs = 0;
 };
 

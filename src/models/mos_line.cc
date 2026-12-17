@@ -43,6 +43,8 @@ SizeKey size_key(string_view key) {
     }
 }
 
+std::uint32_t key_bit(SizeKey key) { return 1u << static_cast<unsigned>(key); }
+
 const char* size_name(SizeKey key) {
     static const char* const kNames[] = {"L", "W", "NF", "WNFLAG", "NFIN", "WSHEET", "M", ""};
     return kNames[static_cast<std::size_t>(key)];
@@ -71,21 +73,24 @@ MosLine::MosLine(const ElementLine& line,
     : line_(line), m_(line.mosfet()) {
     bool has_fourth = m_.nb.is_set();
     words_.reserve(m_.extra_nodes.size() + 2);
-    if (has_fourth) words_.push_back(line.text(m_.nb));
-    for (Span node : m_.extra_nodes) words_.push_back(line.text(node));
-    words_.push_back(line.text(m_.model));
+    if (has_fourth) words_.push_back(m_.nb);
+    words_.insert(words_.end(), m_.extra_nodes.begin(), m_.extra_nodes.end());
+    words_.push_back(m_.model);
     keys_.reserve(m_.params.size());
-    for (const KeyValue& kv : m_.params) keys_.push_back(size_key(line.text(kv.key)));
+    for (const KeyValue& kv : m_.params) {
+        keys_.push_back(size_key(line.text(kv.key)));
+        keys_set_ |= key_bit(keys_.back());
+    }
 
     model_ = words_.size() - 1;
     std::size_t first = has_fourth ? 1 : 0;
     for (std::size_t k = first; k < words_.size(); ++k) {
-        if (names_model(ascii_lower(words_[k]))) {
+        if (names_model(ascii_lower(word(k)))) {
             model_ = k;
             return;
         }
     }
-    if (has_fourth && names_model(ascii_lower(words_[0]))) model_ = 0;
+    if (has_fourth && names_model(ascii_lower(word(0)))) model_ = 0;
 }
 
 bool MosLine::check(SelectError& error) const {
@@ -114,22 +119,28 @@ string_view MosLine::node(std::size_t k) const {
     case 0: return line_.text(m_.nd);
     case 1: return line_.text(m_.ng);
     case 2: return line_.text(m_.ns);
-    default: return words_[k - 3];
+    default: return word(k - 3);
     }
 }
 
 bool MosLine::value_at(std::size_t position, ValueRef& out) const {
     std::size_t after = words_after();
     if (position < after) {
-        string_view word = words_[model_ + 1 + position];
+        string_view text = word(model_ + 1 + position);
         double number = 0;
-        out = plain_word(word, number) ? ValueRef::of_number(number) : ValueRef::of_expr(word);
+        out = plain_word(text, number) ? ValueRef::of_number(number) : ValueRef::of_expr(text);
     } else if (position - after < m_.positional.size()) {
         out = value_ref(*line_.file, m_.positional[position - after].value);
     } else {
         return false;
     }
     return !is_empty_place(out);
+}
+
+Span MosLine::place_text(std::size_t position) const {
+    std::size_t after = words_after();
+    if (position < after) return words_[model_ + 1 + position];
+    return m_.positional[position - after].value.text();
 }
 
 std::vector<ValueRef> MosLine::size_values() const {
@@ -161,6 +172,8 @@ std::size_t MosLine::keys_before(std::size_t position) const {
 // scripts/hspice_kit/rounds). So the value is the last expression of the
 // line, else its last number.
 bool MosLine::param(SizeKey key, std::size_t position, ValueRef& out) const {
+    // No parameter of the key: the place alone.
+    if ((keys_set_ & key_bit(key)) == 0) return position != kNoPlace && value_at(position, out);
     bool found = false;
     auto take = [&](const ValueRef& value) {
         // A number does not replace an expression.

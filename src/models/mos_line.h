@@ -32,7 +32,8 @@ class MosLine {
     // error names it).
     MosLine(const ElementLine& line, const std::function<bool(const std::string&)>& names_model);
 
-    std::string_view model_name() const { return words_[model_]; }
+    const ElementLine& line() const { return line_; }
+    std::string_view model_name() const { return word(model_); }
 
     // The words before the model name (3 or more).
     std::size_t nodes() const { return 3 + model_; }
@@ -56,8 +57,11 @@ class MosLine {
     // The place `position` after the model name (L, W, AD, AS, PD, PS, NRD,
     // NRS). False when it gives no value: there is none, or a bare `OFF`.
     bool value_at(std::size_t position, ValueRef& out) const;
+    // Where the place `position` is written (`position < places()`).
+    Span place_text(std::size_t position) const;
 
   private:
+    std::string_view word(std::size_t k) const { return line_.text(words_[k]); }
     std::size_t words_after() const { return words_.size() - 1 - model_; }
     // The `key=value` parameters before the place `position` on the line.
     std::size_t keys_before(std::size_t position) const;
@@ -67,8 +71,9 @@ class MosLine {
 
     const ElementLine& line_;
     const Mosfet& m_;
-    std::vector<std::string_view> words_;
+    std::vector<Span> words_;
     std::vector<SizeKey> keys_; // of each `key=value` parameter of the line
+    std::uint32_t keys_set_ = 0; // a bit for each SizeKey in `keys_`
     std::size_t model_ = 0;     // the index of the model name in `words_`
 };
 

@@ -1,0 +1,69 @@
+// The values of an element line, by kind, each with its name and where it is
+// written: the one reader of them, for the elaboration and for the answers
+// about an element. Which word of an R, C, L or M line is its model depends
+// on the cards on the instance path of the line, so the line is read there.
+#pragma once
+
+#include <cstdint>
+#include <string_view>
+#include <vector>
+
+#include "elab/card_finder.h"
+#include "models/mos_line.h"
+#include "models/selector.h"
+#include "spice/circuit.h"
+#include "spice/eval.h"
+#include "spice/netlist.h"
+
+namespace spice {
+
+struct ElementValue {
+    enum class Form : std::uint8_t {
+        Place,    // by its place, or after its word (`DC 1`): named by its place
+        Key,      // `key=value`: named by its key as written
+        Argument, // an argument of the function of a V or I line, named by the function
+    };
+    std::string_view name;
+    ValueRef value;
+    Span text; // where the value is written (an expression without its quotes)
+    Form form = Form::Place;
+};
+
+// Of two values with one name, the later one counts (golden `elem_dup_kw`,
+// `mos_kw_and_positional`).
+struct ElementValues {
+    // By the kind of the line, in this order:
+    //   R, C, L     `r`, `c` or `l`; `tc1`, `tc2`; the keys, each once (its last)
+    //   V, I        `dc`, `ac`, `acphase`; the arguments of the function that
+    //               are values; the keys
+    //   M           by place `l`, `w` (`w`, `l` with `.option wl`), `ad`, `as`,
+    //               `pd`, `ps`, `nrd`, `nrs`; the keys
+    //   D           `area`, `pj`; the keys
+    //   Q           `area`; the keys
+    //   X           the keys: the values passed and `m`
+    //   E, F, G, H  the `gain` (linear), each `coefficient` (poly) or each
+    //               `point`, x then y (pwl); the keys
+    //   K           `k`; the keys
+    //   other       the keys
+    std::vector<ElementValue> values;
+    // R, C, L, M, D, Q: the model name; empty when the line has none
+    std::string_view model;
+    // V, I: the transient function (`pulse`) and the text of its arguments
+    Span function = Span::none();
+    Span function_text = Span::none();
+    // E, F, G, H
+    ControlledSourceDevice::Form form = ControlledSourceDevice::Form::Linear;
+    // E, G: the controlling nodes, by pairs. F, H: the controlling voltage
+    // sources. K: its two inductors
+    std::vector<Span> controls;
+};
+
+// The values of `line` at the end of `path`. `out` is cleared first; its
+// lists keep their memory for the next line.
+void element_values(const ElementLine& line, const InstancePath& path, CardFinder& cards,
+                    const Selector& selector, ElementValues& out);
+
+// The values of an M line as `mos` reads it; `wl`: `.option wl`.
+void mosfet_values(const MosLine& mos, bool wl, ElementValues& out);
+
+} // namespace spice

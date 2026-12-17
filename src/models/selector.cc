@@ -153,6 +153,8 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
         if (exact != index.exact.end()) {
             out.model = exact->second;
             out.level = k;
+            out.binned = false;
+            out.bins_passed = seen;
             return true;
         }
         auto found = index.bins.find(key);
@@ -172,10 +174,12 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
             if (limits.hold(size, options_.wnflag)) {
                 out.model = bin.model;
                 out.level = k;
+                out.binned = true;
+                out.bins_passed = seen;
                 return true;
             }
+            ++seen;
         }
-        seen += bins.size();
     }
     error = SelectError();
     error.name.assign(name);
@@ -205,6 +209,26 @@ bool Selector::select(const MosLine& mos, const InstancePath& path, Selection& o
     Size size;
     return mos.size(*path.back().scope, options_, size, error) &&
            choose(mos.model_name(), size, path, out, error) && mos.check(error);
+}
+
+std::vector<BinRange> Selector::ranges(const MosLine& mos, const InstancePath& path,
+                                       const Selection& selection) const {
+    std::vector<BinRange> out;
+    Size size;
+    Limits limits;
+    SelectError error;
+    bool known = selection.binned && mos.size(*path.back().scope, options_, size, error) &&
+                 compute_limits(*selection.model, *path[selection.level].scope, options_.scalm,
+                                limits, error);
+    if (!known) return out;
+    out.push_back(BinRange{"l", size.l, limits.lmin, limits.lmax});
+    auto add = [&](std::string_view name, double value, const Range& range) {
+        if (range.set) out.push_back(BinRange{name, value, range.min, range.max});
+    };
+    add("w", size.bin_width(options_.wnflag), limits.width);
+    add("nfin", size.nfin, limits.fins);
+    add("wsheet", size.wsheet, limits.sheet);
+    return out;
 }
 
 } // namespace spice

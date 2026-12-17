@@ -4,7 +4,6 @@
 #include <string>
 
 #include "elab/elaborator.h"
-#include "elab/rcl_line.h"
 #include "models/mos_line.h"
 #include "text/chars.h"
 
@@ -32,14 +31,14 @@ void Elaborator::element(const ElementLine& line) {
     Frame& frame = frames_.back();
     switch (line.kind()) {
     case RecordKind::Resistor:
-        circuit_.resistors.push_back(two_terminal<ResistorDevice>(line, ModelType::R));
+        circuit_.resistors.push_back(two_terminal<ResistorDevice>(line));
         break;
     case RecordKind::Capacitor:
-        circuit_.capacitors.push_back(two_terminal<CapacitorDevice>(line, ModelType::C));
+        circuit_.capacitors.push_back(two_terminal<CapacitorDevice>(line));
         break;
     case RecordKind::Inductor:
         frame.inductors[ascii_lower(line.name())] = next_place(circuit_.inductors);
-        circuit_.inductors.push_back(two_terminal<InductorDevice>(line, ModelType::L));
+        circuit_.inductors.push_back(two_terminal<InductorDevice>(line));
         break;
     case RecordKind::VoltageSource:
         frame.voltage_sources[ascii_lower(line.name())] = next_place(circuit_.voltage_sources);
@@ -71,18 +70,24 @@ void Elaborator::element(const ElementLine& line) {
 
 // An R, C or L line.
 template <class T>
-T Elaborator::two_terminal(const ElementLine& line, ModelType type) {
+T Elaborator::two_terminal(const ElementLine& line) {
     const Passive& written = line.passive();
     T device;
     device.n1 = node(line.text(written.n1));
     device.n2 = node(line.text(written.n2));
-    RclReading reading =
-        read_rcl_line(line, [&](string_view name) { return names_model(name, type); });
-    if (!reading.model.empty()) device.model = model(line, reading.model, type, type);
-    if (reading.has_value) device.has_value = compute(line, reading.value, "value", device.value);
-    static const string_view kPlaces[] = {"tc1", "tc2"};
-    for (std::size_t k = 0; k < reading.tcs; ++k) place(kPlaces[k], reading.tc[k]);
-    finish(device, line, written.params);
+    read_values(line);
+    if (!values_.model.empty()) device.model = model(line, values_.model);
+    std::uint64_t first = circuit_.params.size();
+    for (const ElementValue& value : values_.values) {
+        bool is_value = value.form == ElementValue::Form::Place &&
+                        (value.name == "r" || value.name == "c" || value.name == "l");
+        if (is_value) {
+            device.has_value = compute(line, value.value, "value", device.value);
+        } else {
+            add_param(line, value);
+        }
+    }
+    finish(device, line, first);
     return device;
 }
 
@@ -93,17 +98,24 @@ T Elaborator::source(const ElementLine& line) {
     T device;
     device.n1 = node(line.text(written.n1));
     device.n2 = node(line.text(written.n2));
-    auto value = [&](const TextValue& text, string_view what, double& out) {
-        return text.is_set() && compute(line, value_ref(*line.file, text.value), what, out);
-    };
-    (void)value(written.dc, "DC", device.dc);
-    device.has_ac = value(written.ac_mag, "AC", device.ac_mag);
-    (void)value(written.ac_phase, "AC phase", device.ac_phase);
-    if (written.func_name.is_set()) {
-        device.function = line.text(written.func_name);
-        device.function_args = line.text(written.func_text);
+    read_values(line);
+    std::uint64_t first = circuit_.params.size();
+    for (const ElementValue& value : values_.values) {
+        if (value.form == ElementValue::Form::Key) {
+            add_param(line, value);
+        } else if (value.name == "dc") {
+            (void)compute(line, value.value, "DC", device.dc);
+        } else if (value.name == "ac") {
+            device.has_ac = compute(line, value.value, "AC", device.ac_mag);
+        } else if (value.name == "acphase") {
+            (void)compute(line, value.value, "AC phase", device.ac_phase);
+        }
     }
-    finish(device, line, written.params);
+    if (values_.function.is_set()) {
+        device.function = line.text(values_.function);
+        device.function_args = line.text(values_.function_text);
+    }
+    finish(device, line, first);
     return device;
 }
 
@@ -124,13 +136,15 @@ void Elaborator::mosfet(const ElementLine& line) {
     } else {
         error(line, why.message());
     }
-    // The places after the model name, after L and W.
-    static const string_view kPlaces[] = {"ad", "as", "pd", "ps", "nrd", "nrs"};
-    for (std::size_t k = 0; k < 6 && k + 2 < mos.places(); ++k) {
-        ValueRef value;
-        if (mos.value_at(k + 2, value)) place(kPlaces[k], value);
+    // L and W are the size of the selection.
+    mosfet_values(mos, selector().options().wl, values_);
+    std::uint64_t first = circuit_.params.size();
+    for (const ElementValue& value : values_.values) {
+        bool is_size = value.form == ElementValue::Form::Place &&
+                       (value.name == "l" || value.name == "w");
+        if (!is_size) add_param(line, value);
     }
-    finish(device, line, line.mosfet().params);
+    finish(device, line, first);
     circuit_.mosfets.push_back(device);
 }
 
@@ -141,11 +155,11 @@ void Elaborator::bjt(const ElementLine& line) {
     device.base = node(line.text(written.nb));
     device.emitter = node(line.text(written.ne));
     if (written.ns.is_set()) device.substrate = node(line.text(written.ns));
-    device.model = model(line, line.text(written.model), ModelType::Npn, ModelType::Pnp);
-    if (!written.positional.empty()) {
-        place("area", value_ref(*line.file, written.positional[0].value));
-    }
-    finish(device, line, written.params);
+    read_values(line);
+    device.model = model(line, values_.model);
+    std::uint64_t first = circuit_.params.size();
+    for (const ElementValue& value : values_.values) add_param(line, value);
+    finish(device, line, first);
     circuit_.bjts.push_back(device);
 }
 
@@ -154,79 +168,73 @@ void Elaborator::diode(const ElementLine& line) {
     DiodeDevice device;
     device.anode = node(line.text(written.nplus));
     device.cathode = node(line.text(written.nminus));
-    device.model = model(line, line.text(written.model), ModelType::D, ModelType::D);
-    // The parser reads at most two values after the model.
-    static const string_view kPlaces[] = {"area", "pj"};
-    std::size_t places = std::min<std::size_t>(written.positional.size(), 2);
-    for (std::size_t k = 0; k < places; ++k) {
-        place(kPlaces[k], value_ref(*line.file, written.positional[k].value));
-    }
-    finish(device, line, written.params);
+    read_values(line);
+    device.model = model(line, values_.model);
+    std::uint64_t first = circuit_.params.size();
+    for (const ElementValue& value : values_.values) add_param(line, value);
+    finish(device, line, first);
     circuit_.diodes.push_back(device);
 }
 
 // An E, F, G or H line.
 void Elaborator::controlled_source(const ElementLine& line) {
+    using Form = ControlledSourceDevice::Form;
     const ControlledSource& written = line.controlled_source();
     ControlledSourceDevice device;
     device.kind = written.kind;
     device.n1 = node(line.text(written.n1));
     device.n2 = node(line.text(written.n2));
+    read_values(line);
+    device.form = values_.form;
 
     // The voltage sources of an F or H line are found when the level ends.
     bool by_current = written.kind == 'F' || written.kind == 'H';
     if (by_current) {
         device.inputs.first = circuit_.control_sources.size();
-        device.inputs.count = static_cast<std::uint32_t>(written.ctrl_sources.size());
+        device.inputs.count = static_cast<std::uint32_t>(values_.controls.size());
         circuit_.control_sources.resize(device.inputs.first + device.inputs.count, kNoId);
     } else {
         device.inputs.first = circuit_.control_nodes.size();
-        device.inputs.count = static_cast<std::uint32_t>(written.ctrl_nodes.size());
-        for (const auto& pair : written.ctrl_nodes) {
-            circuit_.control_nodes.push_back(node(line.text(pair.first)));
-            circuit_.control_nodes.push_back(node(line.text(pair.second)));
-        }
+        device.inputs.count = static_cast<std::uint32_t>(values_.controls.size() / 2);
+        for (Span name : values_.controls) circuit_.control_nodes.push_back(node(line.text(name)));
     }
 
     // A number that cannot be computed is 0, with an error, so that the
-    // others keep their places.
+    // others keep their places. The parameters of an expression read
+    // voltages: they are not numbers.
+    const char* what = device.form == Form::Pwl    ? "a point"
+                       : device.form == Form::Poly ? "a coefficient"
+                                                   : "the gain";
     device.values.first = circuit_.values.size();
-    auto add_value = [&](const Value& value, string_view what) {
-        double number = 0;
-        (void)compute(line, value_ref(*line.file, value), what, number);
-        circuit_.values.push_back(number);
-    };
-    if (written.pwl) {
-        device.form = ControlledSourceDevice::Form::Pwl;
-        for (const auto& point : written.pwl->points) {
-            add_value(point.first, "a point");
-            add_value(point.second, "a point");
+    std::uint64_t first = circuit_.params.size();
+    for (const ElementValue& value : values_.values) {
+        if (value.form != ElementValue::Form::Key) {
+            double number = 0;
+            (void)compute(line, value.value, what, number);
+            circuit_.values.push_back(number);
+        } else if (device.form != Form::Behavioral) {
+            add_param(line, value);
         }
-    } else if (written.has_poly) {
-        device.form = ControlledSourceDevice::Form::Poly;
-        for (const Value& coeff : written.coeffs) add_value(coeff, "a coefficient");
-    } else if (device.inputs.count == 0) {
-        device.form = ControlledSourceDevice::Form::Behavioral;
-    } else {
-        device.form = ControlledSourceDevice::Form::Linear;
-        for (const Value& gain : written.coeffs) add_value(gain, "the gain");
     }
     device.values.count = static_cast<std::uint32_t>(circuit_.values.size() - device.values.first);
-
-    // The parameters of an expression read voltages: they are not numbers.
-    static const std::vector<KeyValue> kNoParams;
-    bool behavioral = device.form == ControlledSourceDevice::Form::Behavioral;
-    finish(device, line, behavioral ? kNoParams : written.params);
+    finish(device, line, first);
     if (by_current) frames_.back().by_current.push_back(next_place(circuit_.controlled_sources));
     circuit_.controlled_sources.push_back(device);
 }
 
 // A K line. Its inductors are found when the level ends.
 void Elaborator::mutual_inductor(const ElementLine& line) {
-    const MutualInductor& written = line.mutual_inductor();
     MutualInductorDevice device;
-    (void)compute(line, value_ref(*line.file, written.coupling), "K", device.coupling);
-    finish(device, line, written.params);
+    read_values(line);
+    std::uint64_t first = circuit_.params.size();
+    for (const ElementValue& value : values_.values) {
+        if (value.form == ElementValue::Form::Key) {
+            add_param(line, value);
+        } else {
+            (void)compute(line, value.value, "K", device.coupling);
+        }
+    }
+    finish(device, line, first);
     frames_.back().mutual.push_back(next_place(circuit_.mutual_inductors));
     circuit_.mutual_inductors.push_back(device);
 }
@@ -234,7 +242,7 @@ void Elaborator::mutual_inductor(const ElementLine& line) {
 void Elaborator::other(const ElementLine& line) {
     OtherDevice device;
     device.letter = line.other_element().letter;
-    finish(device, line, {});
+    finish(device, line, circuit_.params.size());
     warning(line, "an element of this letter is kept as written: it joins no node");
     circuit_.other_devices.push_back(device);
 }

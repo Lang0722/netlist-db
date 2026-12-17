@@ -187,7 +187,8 @@ struct OtherDevice : Device {
 struct ElabProblem {
     bool is_error = true; // false: a warning
     // The line it is about, with the path of its instance (`Xa.Xb.M1`);
-    // `if` for an `.if` block; empty when it is about the whole circuit
+    // `if` for an `.if` block, `connect` for a `.connect` statement; empty
+    // when it is about the whole circuit
     std::string path;
     std::string message;
 };

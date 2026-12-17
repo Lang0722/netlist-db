@@ -30,6 +30,17 @@
 
 namespace spice {
 
+// A range of a bin that the choice of a model compared
+struct BinRange {
+    std::string_view name; // `l`, `w`, `nfin` or `wsheet`
+    // The MOSFET's: L, W (W/NF when the bins compare one finger), NFIN or
+    // WSHEET, after `.option scale`
+    double value = 0;
+    // The bin's, after `.option scalm` (but for `nfin`)
+    double min = 0;
+    double max = 0;
+};
+
 // A bin `name.N` of a binned model.
 struct Bin {
     const Item<Model>* model = nullptr;
@@ -69,6 +80,8 @@ class Selector {
   public:
     Selector(const Level& top, const std::vector<const Level*>& active);
 
+    const ModelOptions& options() const { return options_; }
+
     // Without the models of its `.if` blocks.
     ModelIndex& index(const Level& level);
 
@@ -82,6 +95,12 @@ class Selector {
     // For a line at the end of `path`. False with `error` when no model can
     // be chosen.
     bool select(const MosLine& mos, const InstancePath& path, Selection& out, SelectError& error);
+
+    // The ranges of the bin that `select` chose for `mos` at the end of
+    // `path` (`selection`), as it compared them; none when the model is not
+    // a bin. Computed again, so that a choice does not keep them.
+    std::vector<BinRange> ranges(const MosLine& mos, const InstancePath& path,
+                                 const Selection& selection) const;
 
   private:
     bool choose(std::string_view name, const Size& size, const InstancePath& path,

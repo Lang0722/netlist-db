@@ -5620,7 +5620,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_con/deck.sp
 instances	1
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -5639,7 +5639,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_connec/deck.sp
 instances	1
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -5677,7 +5677,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_group_sizes/deck.sp
 instances	1
-nodes	7
+nodes	3
 resistors	5
 capacitors	0
 inductors	0
@@ -5696,7 +5696,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_groups_rev/deck.sp
 instances	1
-nodes	6
+nodes	3
 resistors	4
 capacitors	0
 inductors	0
@@ -5715,7 +5715,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_if_false_used/deck.sp
 instances	1
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -5753,7 +5753,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_two_groups/deck.sp
 instances	1
-nodes	6
+nodes	3
 resistors	4
 capacitors	0
 inductors	0
@@ -5786,12 +5786,13 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+warning: connect: `.connect zz a`: no line of this level uses the node `zz`, so HSPICE ignores the statement
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_co/deck.sp
 instances	1
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -5829,7 +5830,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_global_first/deck.sp
 instances	2
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -5848,7 +5849,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_global_joins_group/deck.sp
 instances	2
-nodes	5
+nodes	4
 resistors	4
 capacitors	0
 inductors	0
@@ -5867,7 +5868,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_ground_group_second/deck.sp
 instances	1
-nodes	4
+nodes	2
 resistors	3
 capacitors	0
 inductors	0
@@ -5886,7 +5887,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_ground_joins_group/deck.sp
 instances	1
-nodes	4
+nodes	2
 resistors	2
 capacitors	0
 inductors	0
@@ -5900,9 +5901,10 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+error: connect: `.connect 0 a` joins the ground to the net `a`, which keeps that name: HSPICE rejects the deck; the net is read as the ground
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect3_through_unused/deck.sp
 instances	1
 nodes	4
@@ -5919,12 +5921,14 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+warning: connect: `.connect a zz`: no line of this level uses the node `zz`, so HSPICE ignores the statement
+warning: connect: `.connect zz b`: no line of this level uses the node `zz`, so HSPICE ignores the statement
 errors	0
-warnings	0
+warnings	2
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_used_by_x/deck.sp
 instances	2
-nodes	3
+nodes	2
 resistors	2
 capacitors	0
 inductors	0
@@ -5962,7 +5966,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_basic/deck.sp
 instances	1
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -5995,12 +5999,13 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+warning: connect: `.connect Nb nb` names one node twice: it joins nothing
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect_chain/deck.sp
 instances	1
-nodes	5
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -6019,7 +6024,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_chain_rev/deck.sp
 instances	1
-nodes	5
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -6038,7 +6043,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_dspf/deck.sp
 instances	2
-nodes	10
+nodes	9
 resistors	7
 capacitors	3
 inductors	0
@@ -6057,7 +6062,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_first_replaced/deck.sp
 instances	1
-nodes	5
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -6090,12 +6095,13 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+warning: x1.connect: `.connect n vdd`: no line of this level uses the node `vdd`, so HSPICE ignores the statement
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect_ground_first/deck.sp
 instances	1
-nodes	3
+nodes	2
 resistors	2
 capacitors	0
 inductors	0
@@ -6114,7 +6120,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_ground_second/deck.sp
 instances	1
-nodes	3
+nodes	2
 resistors	2
 capacitors	0
 inductors	0
@@ -6128,9 +6134,10 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+error: connect: `.connect n 0` joins the ground to the net `n`, which keeps that name: HSPICE rejects the deck; the net is read as the ground
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect_hier_name/deck.sp
 instances	2
 nodes	4
@@ -6147,8 +6154,9 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+warning: connect: `.connect m x1.n`: `x1.n` names a node of another level, which HSPICE does not allow; it is read as a node of this level
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect_if_false/deck.sp
 instances	1
@@ -6171,7 +6179,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_if_true/deck.sp
 instances	1
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -6228,7 +6236,7 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/connect/connect_port_internal/deck.sp
 instances	2
-nodes	4
+nodes	3
 resistors	2
 capacitors	0
 inductors	0
@@ -6247,7 +6255,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_repeated/deck.sp
 instances	1
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -6280,12 +6288,13 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+warning: connect: `.connect a a` names one node twice: it joins nothing
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect_second_kept/deck.sp
 instances	1
-nodes	5
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -6304,7 +6313,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_short_form/deck.sp
 instances	1
-nodes	4
+nodes	3
 resistors	3
 capacitors	0
 inductors	0
@@ -6323,7 +6332,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_subckt_twice/deck.sp
 instances	3
-nodes	6
+nodes	4
 resistors	4
 capacitors	0
 inductors	0
@@ -6375,8 +6384,9 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+warning: x1.connect: `.connect vdd vss`: no line of this level uses the node `vdd`, so HSPICE ignores the statement
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect_two_ports/deck.sp
 instances	2
@@ -6394,9 +6404,10 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+error: x1.connect: `.connect p q` joins two ports of subckt `s`: HSPICE rejects the definition
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/connect/connect_unused_node/deck.sp
 instances	1
 nodes	4
@@ -6413,8 +6424,9 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+warning: connect: `.connect a zz`: no line of this level uses the node `zz`, so HSPICE ignores the statement
 errors	0
-warnings	0
+warnings	1
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/flat_missing_device/deck.sp
 instances	8
