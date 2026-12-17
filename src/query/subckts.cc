@@ -476,7 +476,11 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
         answer.caveats.push_back(std::move(caveat));
     }
     std::set<string> names; // in lower case
-    for (const DuplicateName& dup : duplicate_names(def.body)) {
+    const std::vector<DuplicateName>& dups =
+        session.with_readers([&](Readers& readers) -> const std::vector<DuplicateName>& {
+            return readers.duplicates_of(def.body);
+        });
+    for (const DuplicateName& dup : dups) {
         names.insert(ascii_lower(dup.line->name()));
     }
     if (const std::size_t n = names.size()) {

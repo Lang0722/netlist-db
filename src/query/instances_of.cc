@@ -10,7 +10,6 @@
 #include "query/show.h"
 #include "query/subckts.h"
 #include "query/suggest.h"
-#include "query/written.h"
 #include "text/chars.h"
 
 namespace spice::query {
@@ -77,24 +76,7 @@ bool instances_of(const Session& session, string_view name, const Page& page,
     if (!subckt_found(found, name, error)) return false;
     const SubcktDef& def = *found.def;
     const HierFacts& facts = session.facts();
-
-    // (the definition that holds the line, the line)
-    std::vector<std::pair<const SubcktDef*, const ElementLine*>> lines;
-    auto add_lines = [&](const SubcktDef* parent, const Level& level) {
-        for (const ElementLine* line : written_elements(level)) {
-            const HierFacts::XLine* x = facts.x_line(line);
-            if (x == nullptr) continue;
-            for (const HierFacts::Binding& binding : x->bindings) {
-                if (binding.def != &def) continue;
-                lines.emplace_back(parent, line);
-                break;
-            }
-        }
-    };
-    add_lines(nullptr, session.netlist().top);
-    for (const SubcktDef* parent : all_definitions(session.netlist())) {
-        add_lines(parent, parent->body);
-    }
+    const std::vector<BoundLine>& lines = session.bound_lines(def);
     PageRange range;
     if (!page_range(lines.size(), page, range, error)) return false;
     answer = paged<InstanceRef>(range, page);
@@ -106,7 +88,11 @@ bool instances_of(const Session& session, string_view name, const Page& page,
         const SubcktDef* parent = lines[k].first;
         if (!checked.insert(parent).second) continue;
         const Level& level = parent == nullptr ? session.netlist().top : parent->body;
-        for (const DuplicateName& dup : duplicate_names(level)) {
+        const std::vector<DuplicateName>& dups =
+            session.with_readers([&](Readers& readers) -> const std::vector<DuplicateName>& {
+                return readers.duplicates_of(level);
+            });
+        for (const DuplicateName& dup : dups) {
             duplicates.insert(dup.line);
             duplicates.insert(dup.first);
         }

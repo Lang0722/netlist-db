@@ -8,6 +8,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "dspf/files.h"
@@ -91,6 +92,9 @@ struct Readers {
     }
 };
 
+// An X line and the definition that holds it (null: the top level)
+using BoundLine = std::pair<const SubcktDef*, const ElementLine*>;
+
 // What the root of the instance paths is
 enum class RootKind {
     TopLevel, // the top level has element lines
@@ -130,6 +134,10 @@ class Session {
     const HierFacts& facts() const;
     // Every diagnostic, in the order of `diagnostics.h`
     const std::vector<Diag>& diagnostics() const;
+    // The X lines that bind to `def` on the paths from the root, or where an
+    // unreached definition is written: the top level's, then those of each
+    // definition in the order of `all_definitions`, each in netlist order
+    const std::vector<BoundLine>& bound_lines(const SubcktDef& def) const;
 
     // `use(files)` with the DSPF files, which read on first use: one thread
     // at a time.
@@ -180,6 +188,8 @@ class Session {
     mutable HierFacts facts_;
     mutable std::once_flag diagnostics_once_;
     mutable std::vector<Diag> diagnostics_;
+    mutable std::once_flag bound_once_;
+    mutable std::unordered_map<const SubcktDef*, std::vector<BoundLine>> bound_;
 };
 
 } // namespace spice::query
