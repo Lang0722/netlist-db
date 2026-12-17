@@ -1,8 +1,10 @@
 // The load of the deck of a document: its sections, one parse, the Netlists,
-// the tables and the session.
+// the tables and the session; and the sessions with a subckt as their root.
 #include "language/deck.h"
 
 #include <atomic>
+#include <filesystem>
+#include <system_error>
 #include <utility>
 
 #include "deck/lib_file.h"
@@ -116,20 +118,60 @@ const HierFacts* LanguageDeck::facts() const {
     return evaluated_ ? &session_->session->facts() : nullptr;
 }
 
-std::unique_ptr<spice_deck> LanguageDeck::rooted(const SubcktDef& def,
-                                                 std::string& error) const {
+Rooted LanguageDeck::rooted(std::string_view top) const {
+    Rooted made;
+    if (session_ == nullptr) {
+        made.error = "the document cannot be read";
+        return made;
+    }
+    FoundDefinition def = find_definition(netlist(0), top);
+    if (def.result != FoundDefinition::Result::Found) {
+        made.error = "no subckt named `" + std::string(top) + "`";
+        return made;
+    }
     query::LoadOptions asked = session_->session->options();
     asked.has_top = true;
-    asked.top = qualified_name(def);
+    asked.top = qualified_name(*def.def);
     query::LoadError why;
-    auto made = std::make_unique<spice_deck>();
-    made->session = query::Session::of_parse(parsed_, asked, why);
-    if (made->session == nullptr) {
-        error = why.message;
-        return nullptr;
+    made.deck = std::make_unique<spice_deck>();
+    made.deck->session = query::Session::of_parse(parsed_, asked, why);
+    if (made.deck->session == nullptr) {
+        made.deck = nullptr;
+        made.error = why.message;
+        return made;
     }
-    made->session->facts();
+    made.deck->session->facts();
     return made;
+}
+
+void LanguageDeck::evaluate_as_top(std::string_view top) const {
+    if (as_top(top) != nullptr) return;
+    auto made = std::make_shared<const Rooted>(rooted(top));
+    std::lock_guard<std::mutex> held(rooted_lock_);
+    for (const auto& kept : rooted_) {
+        if (kept.first == top) return;
+    }
+    if (rooted_.size() == kMaxTopCells) rooted_.erase(rooted_.begin());
+    rooted_.emplace_back(std::string(top), std::move(made));
+}
+
+std::shared_ptr<const Rooted> LanguageDeck::as_top(std::string_view top) const {
+    std::lock_guard<std::mutex> held(rooted_lock_);
+    for (const auto& kept : rooted_) {
+        if (kept.first == top) return kept.second;
+    }
+    return nullptr;
+}
+
+const std::string& LanguageDeck::canonical_path(std::uint32_t file) const {
+    canonical_.resize(document_.files.size());
+    std::string& found = canonical_[file];
+    if (found.empty()) {
+        std::error_code error;
+        std::filesystem::path path = std::filesystem::canonical(document_.files[file].path, error);
+        found = error ? document_.files[file].path : path.string();
+    }
+    return found;
 }
 
 Reader& LanguageDeck::reader() const {

@@ -9,24 +9,20 @@
 //! so an answer is never one of an older text. The other messages are
 //! answered meanwhile.
 use crate::{
-    deck::{Buffers, Deck, Place, Uris},
-    diagnostics::Diagnostic,
-    evals::{EvalCache, Loaded},
-    evaluate::{
-        Blocked, EvalKey, Evaluated, Evaluations, Scoped, element_values, param_values, scope_at,
-    },
-    hover::{element_text, hover, param_text},
-    inlay::{hints, pin_names},
+    deck::{Buffers, Deck, Parse, Place, Uris, parse},
+    evals::{EvalKey, Evaluations, Loaded},
     lines::Position,
-    parse::{Parse, parse},
     proto,
     rpc::{error_response, notification, read_message, response, write_body},
     uri,
 };
-use netlist_query::{editor, language};
+use netlist_query::{
+    editor::{self, Fault, TextPlace},
+    language,
+};
 use serde_json::{Value, json};
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     io::{self, BufRead, Write},
     panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
@@ -49,9 +45,6 @@ const MAX_INCLUDED_DIAGNOSTICS: usize = 100;
 /// The most files that are not open that one deck publishes diagnostics
 /// for
 const MAX_INCLUDED_FILES: usize = 50;
-
-/// What a request says in place of values that are not computed in time
-const STILL_COMPUTING: &str = "the values are still being computed";
 
 // The error codes of the protocol
 const METHOD_NOT_FOUND: i64 = -32601;
@@ -169,7 +162,7 @@ pub struct Server {
     clock: u64,
     /// The count at the last change of each file
     changed_at: HashMap<PathBuf, u64>,
-    evals: EvalCache,
+    evals: Evaluations,
     pending: Vec<Pending>,
     events: Sender<Event>,
     inbox: Receiver<Event>,
@@ -184,38 +177,14 @@ pub struct Server {
     calls_by_line: bool,
 }
 
-/// The evaluations of a session as a request sees them: one whose time is
-/// over sees an evaluation that is not there as failed.
-struct View<'a> {
-    server: &'a Server,
-    patience: Patience,
-}
-
-impl Evaluations for View<'_> {
-    fn evaluated(&self, key: &EvalKey) -> Evaluated<'_> {
-        let Some(deck) = self.server.decks.get(&key.root) else {
-            return Evaluated::Failed("the document is closed");
-        };
-        match self.server.evals.get(key, deck.revision) {
-            Evaluated::Pending if self.patience == Patience::Over => {
-                Evaluated::Failed(STILL_COMPUTING)
-            }
-            other => other,
-        }
-    }
-
-    fn waits(&self) -> bool {
-        self.patience == Patience::Waits
-    }
-}
-
-/// The document and the position of a request, in the deck of the
-/// document
+/// The document and the position of a request
 struct Cursor<'a> {
-    path: PathBuf,
-    position: Position,
+    /// The deck of the document
     deck: &'a Deck,
-    place: Place,
+    /// The document in each deck that holds it, its own first
+    documents: Vec<(&'a Deck, Place)>,
+    /// The position, as the engine counts the columns
+    at: TextPlace,
 }
 
 impl Server {
@@ -229,7 +198,7 @@ impl Server {
             included: HashMap::new(),
             clock: 0,
             changed_at: HashMap::new(),
-            evals: EvalCache::default(),
+            evals: Evaluations::default(),
             pending: Vec::new(),
             events,
             inbox,
@@ -275,8 +244,7 @@ impl Server {
             let next = match event {
                 Some(Event::Message(message)) => self.handle(&message, &mut out),
                 Some(Event::Loaded(loaded)) => {
-                    retry = Retry::WaitingFor(Wait::Evaluation(loaded.key.clone()));
-                    self.evals.finish(loaded);
+                    retry = Retry::WaitingFor(Wait::Evaluation(loaded.key));
                     Next::Continue
                 }
                 Some(Event::Parsed { root, parse }) => {
@@ -406,7 +374,7 @@ impl Server {
     }
 
     /// Starts the evaluation `key` of the deck that is there, unless it
-    /// is running.
+    /// was started.
     fn start_evaluation(&mut self, key: EvalKey) {
         let Some(deck) = self.decks.get(&key.root) else {
             return;
@@ -601,7 +569,7 @@ impl Server {
         }
         if let Some(parse) = parse {
             let Parse { deck, faults } = *parse;
-            let of_root = |fault: &&Diagnostic| deck.files[fault.file].path == root;
+            let of_root = |fault: &&Fault| deck.files[fault.file].path == root;
             let found = faults.iter().filter(of_root);
             let found = found.map(|d| proto::diagnostic(&deck, d)).collect();
             if let Some(uri) = self.uris.get(root) {
@@ -609,6 +577,7 @@ impl Server {
             }
             let included = self.included_diagnostics(&deck, &faults);
             self.publish_included(root, included, out);
+            self.evals.forget(root);
             // (the parse of a long deck takes a while to free)
             if let Some(replaced) = self.decks.insert(root.to_path_buf(), deck) {
                 thread::spawn(move || drop(replaced));
@@ -676,7 +645,7 @@ impl Server {
     fn included_diagnostics(
         &self,
         deck: &Deck,
-        faults: &[Diagnostic],
+        faults: &[Fault],
     ) -> HashMap<String, Vec<Value>> {
         let mut by_uri: HashMap<String, Vec<Value>> = HashMap::new();
         for fault in faults {
@@ -746,41 +715,69 @@ impl Server {
         found.iter().map(proto::fold).collect()
     }
 
-    /// The document and the position of `params`, in the deck of the
-    /// document; `None` for a document that is not open and for a
-    /// position outside its text.
+    /// The document and the position of `params`; `None` for a document
+    /// that is not open.
     fn cursor(&self, params: &Value, patience: Patience) -> Result<Option<Cursor<'_>>, Wait> {
         let Some(path) = document_path(params) else {
             return Ok(None);
         };
-        let Some(deck) = self.deck(&path, patience)? else {
+        let (Some(deck), Some(position)) =
+            (self.deck(&path, patience)?, position_of(&params["position"]))
+        else {
             return Ok(None);
         };
         self.readers_parsed(&path, patience)?;
-        let cursor = position_of(&params["position"]).and_then(|position| {
-            let place = deck.locate(&path, position)?;
-            Some(Cursor {
-                path,
-                position,
-                deck,
-                place,
-            })
-        });
-        Ok(cursor)
+        let documents = self.documents(deck, &path);
+        if documents.is_empty() {
+            return Ok(None);
+        }
+        let at = deck.text_place(&path, position);
+        Ok(Some(Cursor {
+            deck,
+            documents,
+            at,
+        }))
     }
 
-    /// The decks that hold the document `path`, each with the place of
-    /// `position` in it: the deck of the document itself first when
-    /// `own_first`, else last (the order of
-    /// [`crate::evaluate::scope_at`]: a deck that reads the document from
-    /// another one has what the document does not define).
-    fn candidates(&self, path: &Path, position: Position, own_first: bool) -> Vec<(&Deck, Place)> {
+    /// The place of an entry of a tree that an answer gave: the position
+    /// `position` of the file `file` in the deck of the open document
+    /// `root`, with the document of the file in that deck. `None` when
+    /// the deck is closed or does not hold the file.
+    fn entry_place(
+        &self,
+        root: &Path,
+        file: &Path,
+        position: Position,
+        patience: Patience,
+    ) -> Result<Option<(&Deck, Place, TextPlace)>, Wait> {
+        let Some(deck) = self.deck(root, patience)? else {
+            return Ok(None);
+        };
+        Ok(deck.files_of(file).next().map(|first| {
+            let document = Place {
+                file: first,
+                offset: 0,
+            };
+            (deck, document, deck.text_place(file, position))
+        }))
+    }
+
+    /// The document `path` in each deck that holds it (its first file),
+    /// the deck of the document `deck` first; none when that deck does not
+    /// hold it.
+    fn documents(&self, deck: &'_ Deck, path: &Path) -> Vec<(&Deck, Place)> {
         let mut found: Vec<(&Deck, Place)> = self
             .decks
             .values()
-            .filter_map(|deck| Some((deck, deck.locate(path, position)?)))
+            .filter_map(|other| {
+                let file = other.files_of(path).next()?;
+                Some((other, Place { file, offset: 0 }))
+            })
             .collect();
-        found.sort_by_key(|(deck, _)| ((deck.root == path) != own_first, &deck.root));
+        found.sort_by_key(|(other, _)| (other.root != deck.root, &other.root));
+        if found.first().is_none_or(|(first, _)| first.root != deck.root) {
+            found.clear();
+        }
         found
     }
 
@@ -797,9 +794,10 @@ impl Server {
             .collect();
         let answer = question(&places, patience == Patience::Waits);
         match answer["waits"].as_u64() {
-            Some(k) => Err(Wait::Evaluation(EvalKey::of_deck(
-                &candidates[k as usize].0.root,
-            ))),
+            Some(k) => Err(Wait::Evaluation(EvalKey {
+                root: candidates[k as usize].0.root.clone(),
+                top_cell: answer["top"].as_str().map(str::to_owned),
+            })),
             None => Ok(answer),
         }
     }
@@ -811,14 +809,19 @@ impl Server {
         let Some(cursor) = self.cursor(params, patience)? else {
             return Ok(Value::Null);
         };
-        let candidates = self.candidates(&cursor.path, cursor.position, true);
-        let answer = Self::ask(&candidates, patience, language::definition)?;
+        let at = cursor.at;
+        let answer = Self::ask(&cursor.documents, patience, |places, wait| {
+            language::definition(places, at, wait)
+        })?;
         let found = answer["found"].as_array().map_or(&[][..], Vec::as_slice);
-        let deck = candidates[answer["deck"].as_u64().unwrap_or_default() as usize].0;
+        let location = |text: &Value| {
+            let deck = cursor.documents[text["deck"].as_u64().unwrap_or_default() as usize].0;
+            proto::location(deck, text)
+        };
         Ok(match found {
             [] => Value::Null,
-            [one] => proto::location(deck, one),
-            several => several.iter().map(|f| proto::location(deck, f)).collect(),
+            [one] => location(one),
+            several => several.iter().map(location).collect(),
         })
     }
 
@@ -831,40 +834,26 @@ impl Server {
             return Ok("null".to_owned());
         };
         let with_declaration = params["context"]["includeDeclaration"].as_bool() == Some(true);
-        let candidates = self.candidates(&cursor.path, cursor.position, false);
-        let places: Vec<language::Place> = candidates
+        let places: Vec<language::Place> = cursor
+            .documents
             .iter()
             .map(|(deck, place)| deck.language_place(*place))
             .collect();
-        let answer = language::references(&places, patience == Patience::Waits);
+        let wait = patience == Patience::Waits;
+        let answer = language::references(&places, cursor.at, with_declaration, wait);
         if let Some(k) = answer.waits {
-            return Err(Wait::Evaluation(EvalKey::of_deck(&candidates[k].0.root)));
+            return Err(Wait::Evaluation(EvalKey {
+                root: cursor.documents[k].0.root.clone(),
+                top_cell: None,
+            }));
         }
-        if answer.declarations.is_empty() && answer.uses.is_empty() {
+        if answer.places.is_empty() {
             return Ok("null".to_owned());
         }
-        let declarations = answer.declarations.iter().filter(|_| with_declaration);
-        // (two decks that hold one file give its places twice, and the
-        // uses of the cards of the bins of a model are one use)
-        let mut numbers: HashMap<&Path, usize> = HashMap::new();
-        let file_numbers: Vec<Vec<usize>> = candidates
+        let all = answer
+            .places
             .iter()
-            .map(|(deck, _)| {
-                let mut number = |path| {
-                    let next = numbers.len();
-                    *numbers.entry(path).or_insert(next)
-                };
-                deck.files
-                    .iter()
-                    .map(|f| number(f.path.as_path()))
-                    .collect()
-            })
-            .collect();
-        let mut seen = HashSet::with_capacity(answer.declarations.len() + answer.uses.len());
-        let all = declarations
-            .chain(&answer.uses)
-            .filter(|text| seen.insert((file_numbers[text.deck][text.file], text.start, text.end)))
-            .map(|text| (candidates[text.deck].0, text.file, text.start, text.end));
+            .map(|text| (cursor.documents[text.deck].0, text.file, text.start, text.end));
         Ok(proto::locations(all))
     }
 
@@ -876,9 +865,9 @@ impl Server {
         let Some(cursor) = self.cursor(params, patience)? else {
             return Ok(Value::Null);
         };
-        let candidates = [(cursor.deck, cursor.place)];
-        let answer = Self::ask(&candidates, patience, |places, wait| {
-            language::highlights(&places[0], wait)
+        let at = cursor.at;
+        let answer = Self::ask(&cursor.documents[..1], patience, |places, wait| {
+            language::highlights(&places[0], at, wait)
         })?;
         let marks = answer["marks"].as_array().map_or(&[][..], Vec::as_slice);
         Ok(if marks.is_empty() {
@@ -897,48 +886,14 @@ impl Server {
         let Some(cursor) = self.cursor(params, patience)? else {
             return Ok(Value::Null);
         };
-        let candidates = self.candidates(&cursor.path, cursor.position, true);
-        let answer = Self::ask(&candidates, patience, language::definition)?;
-        let asked = &answer["asked"];
-        if asked.is_null() {
-            return Ok(Value::Null);
-        }
-        let deck = candidates[answer["deck"].as_u64().unwrap_or_default() as usize].0;
-        let found = answer["found"].as_array().map_or(&[][..], Vec::as_slice);
-        let mut parts: Vec<String> = Vec::new();
-        if let Some(first) = found.first() {
-            let mut text = hover(deck, asked, first);
-            if found.len() > 1 {
-                text.push_str(&format!(
-                    "\n\n_The first of {} cards: HSPICE chooses one by the size of the device._",
-                    found.len()
-                ));
-            }
-            parts.push(text);
-        }
-        // what to evaluate: an element (also from the key of one of its
-        // parameters), or a name that is a parameter
-        let kind = asked["kind"].as_str().unwrap_or_default();
-        let is_param = found.first().is_some_and(|f| f["kind"] == "param");
-        let names = !matches!(kind, "include" | "pin" | "node" | "argument");
-        let evaluated = matches!(kind, "element" | "callee_param") || (is_param && names);
-        if evaluated {
-            let view = View {
-                server: self,
-                patience,
-            };
-            let candidates = self.candidates(&cursor.path, cursor.position, false);
-            match scope_at(&candidates, &view, true) {
-                Ok(scoped) => parts.push(values_text(asked, &scoped, &cursor.path)),
-                Err(Blocked::Wait(key)) => return Err(Wait::Evaluation(key)),
-                Err(Blocked::Failed(why)) => parts.push(format!("_No values: {why}._")),
-                Err(Blocked::NoInstance) => {}
-            }
-        }
-        if parts.is_empty() {
-            return Ok(Value::Null);
-        }
-        Ok(proto::hover(&parts.join("\n\n---\n\n")))
+        let at = cursor.at;
+        let answer = Self::ask(&cursor.documents, patience, |places, wait| {
+            language::hover(places, at, wait)
+        })?;
+        Ok(match answer["hover"].as_str() {
+            Some(text) => proto::hover(text),
+            None => Value::Null,
+        })
     }
 
     /// The entry of the call tree for the place of `params`: of the deck
@@ -949,11 +904,13 @@ impl Server {
         let Some(cursor) = self.cursor(params, patience)? else {
             return Ok(Value::Null);
         };
-        let candidates = self.candidates(&cursor.path, cursor.position, false);
-        let answer = Self::ask(&candidates, patience, language::call_item)?;
+        let at = cursor.at;
+        let answer = Self::ask(&cursor.documents, patience, |places, wait| {
+            language::call_item(places, at, wait)
+        })?;
         let item = &answer["item"];
         Ok(match item["deck"].as_u64() {
-            Some(k) => json!([proto::call_item(candidates[k as usize].0, item)]),
+            Some(k) => json!([proto::call_item(cursor.documents[k as usize].0, item)]),
             None => Value::Null,
         })
     }
@@ -976,20 +933,19 @@ impl Server {
         ) else {
             return Ok(Value::Null);
         };
-        let Some(deck) = self.deck(&root, patience)? else {
-            return Ok(Value::Null);
-        };
-        let Some(place) = deck.locate(&file, position) else {
+        let Some((deck, document, at)) = self.entry_place(&root, &file, position, patience)?
+        else {
             return Ok(Value::Null);
         };
         let stands = entry["data"]["cell"].as_str().unwrap_or("none");
         let outgoing = direction == Direction::Outgoing;
-        let answer = Self::ask(&[(deck, place)], patience, |places, wait| {
-            language::calls(&places[0], stands, outgoing, self.calls_by_line, wait)
+        let answer = Self::ask(&[(deck, document)], patience, |places, wait| {
+            language::calls(&places[0], at, stands, outgoing, self.calls_by_line, wait)
         })?;
         let Some(calls) = answer["calls"].as_array() else {
             return Ok(Value::Null);
         };
+        let file = answer["file"].as_u64().unwrap_or_default() as usize;
         Ok(calls
             .iter()
             .map(|call| match direction {
@@ -999,7 +955,7 @@ impl Server {
                     proto::call(deck, call, "from", holder)
                 }
                 // the entry is in the file of its cell, or of its `X` line
-                Direction::Outgoing => proto::call(deck, call, "to", place.file),
+                Direction::Outgoing => proto::call(deck, call, "to", file),
             })
             .collect())
     }
@@ -1010,14 +966,16 @@ impl Server {
         let Some(cursor) = self.cursor(params, patience)? else {
             return Ok(Value::Null);
         };
-        let candidates = self.candidates(&cursor.path, cursor.position, false);
-        let answer = Self::ask(&candidates, patience, language::net_item)?;
+        let at = cursor.at;
+        let answer = Self::ask(&cursor.documents, patience, |places, wait| {
+            language::net_item(places, at, wait)
+        })?;
         let net = &answer["net"];
         Ok(match net["deck"].as_u64() {
             Some(k) => {
                 let name = net["name"].as_str().unwrap_or_default();
                 let detail = net["detail"].as_str().unwrap_or_default();
-                let deck = candidates[k as usize].0;
+                let deck = cursor.documents[k as usize].0;
                 json!([proto::net_item(deck, name, detail, net, true)])
             }
             None => Value::Null,
@@ -1040,14 +998,12 @@ impl Server {
         if entry["data"]["net"] == false {
             return Ok(json!([]));
         }
-        let Some(deck) = self.deck(&root, patience)? else {
+        let Some((deck, document, at)) = self.entry_place(&root, &file, position, patience)?
+        else {
             return Ok(Value::Null);
         };
-        let Some(place) = deck.locate(&file, position) else {
-            return Ok(Value::Null);
-        };
-        let answer = Self::ask(&[(deck, place)], patience, |places, wait| {
-            language::net_steps(&places[0], way == Way::Up, wait)
+        let answer = Self::ask(&[(deck, document)], patience, |places, wait| {
+            language::net_steps(&places[0], at, way == Way::Up, wait)
         })?;
         let Some(hops) = answer["steps"].as_array() else {
             return Ok(Value::Null);
@@ -1068,7 +1024,8 @@ impl Server {
         Ok(Value::Array(steps))
     }
 
-    /// The values to show in the lines of the range of `params`
+    /// The port names and the values to show in the lines of the range
+    /// of `params`
     fn inlay_hints(&self, params: &Value, patience: Patience) -> Result<Value, Wait> {
         let Some(path) = document_path(params) else {
             return Ok(Value::Null);
@@ -1081,49 +1038,20 @@ impl Server {
             return Ok(Value::Null);
         };
         self.readers_parsed(&path, patience)?;
-        let mut found = Vec::new();
-        if self.pin_names {
-            let wait = patience == Patience::Waits;
-            found = pin_names(deck, &path, from, to, wait)
-                .ok_or_else(|| Wait::Evaluation(EvalKey::of_deck(&deck.root)))?;
+        let documents = self.documents(deck, &path);
+        if documents.is_empty() {
+            return Ok(json!([]));
         }
-        if self.inlay_hints {
-            let view = View {
-                server: self,
-                patience,
-            };
-            let mut scope = |place: Place| {
-                let candidates = self.candidates(&path, deck.position(place), false);
-                scope_at(&candidates, &view, false)
-            };
-            match hints(deck, &path, from, to, &mut scope) {
-                Ok(values) => found.extend(values),
-                Err(key) => return Err(Wait::Evaluation(key)),
-            }
-        }
-        Ok(found
+        let (from, to) = (deck.text_place(&path, from), deck.text_place(&path, to));
+        let (values, pins) = (self.inlay_hints, self.pin_names);
+        let answer = Self::ask(&documents, patience, |places, wait| {
+            language::hints(places, from, to, values, pins, wait)
+        })?;
+        let hints = answer["hints"].as_array().map_or(&[][..], Vec::as_slice);
+        Ok(hints
             .iter()
             .map(|hint| proto::inlay_hint(deck, hint))
             .collect())
-    }
-}
-
-/// The Markdown text of the values of what `asked` (of the answer of
-/// `netlist_query::language::definition`) names, in the scopes of
-/// `scoped`, for a hover in the document `document`
-fn values_text(asked: &Value, scoped: &Scoped, document: &Path) -> String {
-    let text = |key: &str| asked[key].as_str().unwrap_or_default();
-    match text("kind") {
-        "element" | "callee_param" => {
-            let name = Some(text("element"))
-                .filter(|name| !name.is_empty())
-                .unwrap_or(text("word"));
-            element_text(name, scoped, &element_values(scoped, name), document)
-        }
-        _ => {
-            let name = text("word");
-            param_text(name, scoped, &param_values(scoped, name), document)
-        }
     }
 }
 

@@ -3,25 +3,25 @@
 //! (`../src/language/`). Each answer is the JSON that the engine writes;
 //! the header gives its shape.
 //!
-//! A question names a place in each open document whose deck holds it,
-//! the document's own deck first. An answer that needs the hierarchy facts
+//! A question is about a place as written of a document: it names the
+//! document in each open document whose deck holds it, the document's own
+//! deck first. An answer that needs the hierarchy facts
 //! of a deck that are not computed yet is `{"waits": k}` when it is asked
 //! with `wait`: [`Document::evaluate`] computes them (on a thread of its
-//! own), and the question is asked again.
+//! own), and the question is asked again. So does a hover that waits for
+//! a session with a subckt as its root ([`Document::evaluate_as_top`]).
 
 use crate::{
-    Netlist,
     editor::{Document, TextPlace},
-    engine::{self, arg, take_text},
+    engine::{arg, take_text},
 };
 use serde::Deserialize;
 use serde_json::Value;
-use std::{ptr::NonNull, sync::Arc};
 
 mod ffi {
     use crate::{
         editor::{TextPlace, ffi::Document},
-        engine::ffi::{Deck, Str},
+        engine::ffi::Str,
     };
     use std::ffi::c_char;
 
@@ -37,21 +37,30 @@ mod ffi {
         pub fn spice_language_definition(
             places: *const Place,
             count: usize,
+            at: TextPlace,
             wait: bool,
         ) -> *mut c_char;
         pub fn spice_language_references(
             places: *const Place,
             count: usize,
+            at: TextPlace,
+            declarations: bool,
             wait: bool,
         ) -> *mut c_char;
-        pub fn spice_language_highlights(place: *const Place, wait: bool) -> *mut c_char;
+        pub fn spice_language_highlights(
+            place: *const Place,
+            at: TextPlace,
+            wait: bool,
+        ) -> *mut c_char;
         pub fn spice_language_call_item(
             places: *const Place,
             count: usize,
+            at: TextPlace,
             wait: bool,
         ) -> *mut c_char;
         pub fn spice_language_calls(
             place: *const Place,
+            at: TextPlace,
             stands: Str,
             outgoing: bool,
             by_line: bool,
@@ -60,27 +69,37 @@ mod ffi {
         pub fn spice_language_net_item(
             places: *const Place,
             count: usize,
+            at: TextPlace,
             wait: bool,
         ) -> *mut c_char;
-        pub fn spice_language_net_steps(place: *const Place, up: bool, wait: bool) -> *mut c_char;
-        pub fn spice_language_scopes(place: *const Place, wait: bool) -> *mut c_char;
-        pub fn spice_language_pin_names(
+        pub fn spice_language_net_steps(
             place: *const Place,
+            at: TextPlace,
+            up: bool,
+            wait: bool,
+        ) -> *mut c_char;
+        pub fn spice_language_hover(
+            places: *const Place,
+            count: usize,
+            at: TextPlace,
+            wait: bool,
+        ) -> *mut c_char;
+        pub fn spice_language_hints(
+            places: *const Place,
+            count: usize,
             from: TextPlace,
             to: TextPlace,
+            values: bool,
+            pins: bool,
             wait: bool,
         ) -> *mut c_char;
         pub fn spice_document_evaluate(document: *const Document);
-        pub fn spice_document_session(document: *const Document) -> *const Deck;
-        pub fn spice_document_rooted(
-            document: *const Document,
-            top: Str,
-            error: *mut *mut c_char,
-        ) -> *mut Deck;
+        pub fn spice_document_evaluate_as_top(document: *const Document, top: Str);
     }
 }
 
-/// A place of a document's deck: a file of it and a byte of its text
+/// The document of a question in the deck of an open document that holds
+/// it: a file of it (the offset is any)
 #[derive(Debug, Clone, Copy)]
 pub struct Place<'a> {
     pub document: &'a Document,
@@ -115,10 +134,10 @@ fn ask_all(
 // that the caller borrows for the call, and the engine reads them during
 // the call only.
 
-/// Where the name at the places is defined
-pub fn definition(places: &[Place], wait: bool) -> Value {
+/// Where the name at `at` of the document of the places is defined
+pub fn definition(places: &[Place], at: TextPlace, wait: bool) -> Value {
     ask_all(places, |places, count| unsafe {
-        ffi::spice_language_definition(places, count, wait)
+        ffi::spice_language_definition(places, count, at, wait)
     })
 }
 
@@ -140,59 +159,84 @@ pub struct References {
     #[serde(default)]
     pub waits: Option<usize>,
     #[serde(default)]
-    pub declarations: Vec<Text>,
-    #[serde(default)]
-    pub uses: Vec<Text>,
+    pub places: Vec<Text>,
 }
 
-/// The places that name what the name at the places names
-pub fn references(places: &[Place], wait: bool) -> References {
+/// The places that name what the name at `at` names, the declarations
+/// too when `declarations`
+pub fn references(places: &[Place], at: TextPlace, declarations: bool, wait: bool) -> References {
     let places: Vec<ffi::Place> = places.iter().map(raw).collect();
     // SAFETY: as for the questions above.
-    let json = unsafe { ffi::spice_language_references(places.as_ptr(), places.len(), wait) };
+    let json = unsafe {
+        ffi::spice_language_references(places.as_ptr(), places.len(), at, declarations, wait)
+    };
     let text = take_text(json).expect("memory for the answer");
     serde_json::from_str(&text).expect("the engine writes JSON")
 }
 
-/// The places of the document of `place` that name what the name there
+/// The places of the document of `place` that name what the name at `at`
 /// names
-pub fn highlights(place: &Place, wait: bool) -> Value {
-    answer(unsafe { ffi::spice_language_highlights(&raw(place), wait) })
+pub fn highlights(place: &Place, at: TextPlace, wait: bool) -> Value {
+    answer(unsafe { ffi::spice_language_highlights(&raw(place), at, wait) })
 }
 
-/// The entry of the call tree for the places
-pub fn call_item(places: &[Place], wait: bool) -> Value {
+/// The entry of the call tree for `at`
+pub fn call_item(places: &[Place], at: TextPlace, wait: bool) -> Value {
     ask_all(places, |places, count| unsafe {
-        ffi::spice_language_call_item(places, count, wait)
+        ffi::spice_language_call_item(places, count, at, wait)
     })
 }
 
-/// The calls of the entry at `place` that stands for `stands`
-pub fn calls(place: &Place, stands: &str, outgoing: bool, by_line: bool, wait: bool) -> Value {
-    answer(unsafe { ffi::spice_language_calls(&raw(place), arg(stands), outgoing, by_line, wait) })
-}
-
-/// The net that the word at the places names
-pub fn net_item(places: &[Place], wait: bool) -> Value {
-    ask_all(places, |places, count| unsafe {
-        ffi::spice_language_net_item(places, count, wait)
+/// The calls of the entry at `at` that stands for `stands`
+pub fn calls(
+    place: &Place,
+    at: TextPlace,
+    stands: &str,
+    outgoing: bool,
+    by_line: bool,
+    wait: bool,
+) -> Value {
+    answer(unsafe {
+        ffi::spice_language_calls(&raw(place), at, arg(stands), outgoing, by_line, wait)
     })
 }
 
-/// Where the net named at `place` goes on, up or down
-pub fn net_steps(place: &Place, up: bool, wait: bool) -> Value {
-    answer(unsafe { ffi::spice_language_net_steps(&raw(place), up, wait) })
+/// The net that the word at `at` names
+pub fn net_item(places: &[Place], at: TextPlace, wait: bool) -> Value {
+    ask_all(places, |places, count| unsafe {
+        ffi::spice_language_net_item(places, count, at, wait)
+    })
 }
 
-/// The instance paths in which `place` is read
-pub fn scopes(place: &Place, wait: bool) -> Value {
-    answer(unsafe { ffi::spice_language_scopes(&raw(place), wait) })
+/// Where the net named at `at` goes on, up or down
+pub fn net_steps(place: &Place, at: TextPlace, up: bool, wait: bool) -> Value {
+    answer(unsafe { ffi::spice_language_net_steps(&raw(place), at, up, wait) })
 }
 
-/// The port names of the nodes of the `X` lines of the document of
-/// `place`, from `from` to `to`
-pub fn pin_names(place: &Place, from: TextPlace, to: TextPlace, wait: bool) -> Value {
-    answer(unsafe { ffi::spice_language_pin_names(&raw(place), from, to, wait) })
+/// What an editor shows over the name at `at` of the document of
+/// `places[0]` (the places: the document in each deck that holds it):
+/// `{"hover"}`, or `{"waits": k, "top": subckt}` for a session with that
+/// subckt as its root
+pub fn hover(places: &[Place], at: TextPlace, wait: bool) -> Value {
+    ask_all(places, |places, count| unsafe {
+        ffi::spice_language_hover(places, count, at, wait)
+    })
+}
+
+/// What an editor shows between the words of the document of `places[0]`,
+/// from `from` to `to`: the port names of the nodes of `X` lines (`pins`)
+/// and the values of expressions (`values`)
+pub fn hints(
+    places: &[Place],
+    from: TextPlace,
+    to: TextPlace,
+    values: bool,
+    pins: bool,
+    wait: bool,
+) -> Value {
+    ask_all(places, |places, count| unsafe {
+        ffi::spice_language_hints(places, count, from, to, values, pins, wait)
+    })
 }
 
 impl Document {
@@ -202,29 +246,10 @@ impl Document {
         unsafe { ffi::spice_document_evaluate(self.raw()) }
     }
 
-    /// The query session on the deck of `document`; `None` when the
-    /// document cannot be read.
-    pub fn session(document: &Arc<Document>) -> Option<Netlist> {
-        // SAFETY: the document is live, and owns its session.
-        let deck = unsafe { ffi::spice_document_session(document.raw()) };
-        let deck = NonNull::new(deck.cast_mut())?;
-        // SAFETY: the session lives as long as the document, which the
-        // netlist keeps.
-        let deck = unsafe { engine::Deck::borrowed(deck, document.clone()) };
-        Some(Netlist::of_engine(deck))
-    }
-
-    /// A query session on the parse of this document with the subckt
-    /// `top` as its root, with its hierarchy facts computed. `Err`: why
-    /// there is none.
-    pub fn rooted(&self, top: &str) -> Result<Netlist, String> {
-        let mut error = std::ptr::null_mut();
+    /// Computes the session with the subckt `top` as its root, which
+    /// [`hover`] reads.
+    pub fn evaluate_as_top(&self, top: &str) {
         // SAFETY: the document is live, and `top` lives during the call.
-        let deck = unsafe { ffi::spice_document_rooted(self.raw(), arg(top), &mut error) };
-        match NonNull::new(deck) {
-            // SAFETY: the session is new, and nothing else frees it.
-            Some(deck) => Ok(Netlist::of_engine(unsafe { engine::Deck::owned(deck) })),
-            None => Err(take_text(error).unwrap_or_else(|| "no memory for the session".to_owned())),
-        }
+        unsafe { ffi::spice_document_evaluate_as_top(self.raw(), arg(top)) }
     }
 }

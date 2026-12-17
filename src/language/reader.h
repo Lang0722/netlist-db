@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <utility>
@@ -99,6 +100,11 @@ class Reader {
     LineCard line_card(const InstancePath& path, RecordKind kind, std::string_view name);
     const Item<Model>* find_card(const InstancePath& path, std::string_view name,
                                  std::size_t& level);
+    // The parasitic line of an included DSPF on line `line` (from 0) of
+    // `file`, which the parser read without it: the name of its element and
+    // where the name starts on the line. False for none.
+    bool parasitic_at(std::uint32_t file, std::uint32_t line, std::string& name,
+                      std::size_t& column) const;
     // The `.connect` joins of the cell `cell`
     const ConnectJoins& joins(std::uint32_t cell);
     // The names of the `.global` lines of the netlist of `level`, in lower case

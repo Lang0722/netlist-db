@@ -12,7 +12,7 @@ Definition definition(const std::vector<Place>& places, bool wait) {
         Asked asked;
         if (!asked_at(reader, places[k].file, places[k].offset, asked)) continue;
         if (waits_for_facts(places[k], asked.level, wait)) {
-            answer.waits = Waits{true, k};
+            answer.waits = Waits{true, k, ""};
             return answer;
         }
         std::vector<Target> found = definitions(reader, asked);

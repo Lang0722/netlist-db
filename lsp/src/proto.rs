@@ -5,11 +5,9 @@
 //! modules give plain values.
 use crate::{
     deck::{Deck, Place},
-    diagnostics::{Diagnostic, Severity},
-    inlay::{Hint, HintKind},
     lines::Position,
 };
-use netlist_query::editor::{Fold, NONE, TextRange, symbol_kind};
+use netlist_query::editor::{Fault, Fold, NONE, TextRange, symbol_kind};
 use serde_json::{Value, json};
 use std::{collections::HashMap, fmt::Write};
 
@@ -70,15 +68,14 @@ pub fn location(deck: &Deck, text: &Value) -> Value {
     json!({"uri": deck.files[file].uri, "range": range_of(deck, file, text)})
 }
 
-pub fn diagnostic(deck: &Deck, d: &Diagnostic) -> Value {
+/// The `Diagnostic` of `fault`, a fault of the parse of `deck`
+pub fn diagnostic(deck: &Deck, fault: &Fault) -> Value {
     json!({
-        "range": range(deck, d.file, d.start, d.end),
-        "severity": match d.severity {
-            Severity::Error => 1,
-            Severity::Warning => 2,
-        },
+        "range": range(deck, fault.file, fault.start, fault.end),
+        // 2: Warning, 1: Error
+        "severity": if fault.warning { 2 } else { 1 },
         "source": "netlist",
-        "message": d.message,
+        "message": fault.message,
     })
 }
 
@@ -216,22 +213,24 @@ pub fn hover(text: &str) -> Value {
     json!({"contents": {"kind": "markdown", "value": text}})
 }
 
-/// The `InlayHint` of `hint`: a value after its text, a port name before
-/// its node (as the name of a parameter before an argument).
-pub fn inlay_hint(deck: &Deck, hint: &Hint) -> Value {
-    let position = position(deck, hint.file, hint.offset);
-    match hint.kind {
-        HintKind::Value => json!({
+/// The `InlayHint` of `hint`, a hint of an answer of the engine: a value
+/// after its text, a port name before its node (as the name of a
+/// parameter before an argument).
+pub fn inlay_hint(deck: &Deck, hint: &Value) -> Value {
+    let position = position(deck, number(hint, "file"), number(hint, "offset"));
+    let label = &hint["label"];
+    match hint["kind"].as_str() {
+        Some("pin") => json!({
             "position": position,
-            "label": hint.label,
-            "paddingLeft": true,
-        }),
-        HintKind::PinName => json!({
-            "position": position,
-            "label": hint.label,
+            "label": label,
             // 2: Parameter
             "kind": 2,
             "paddingRight": true,
+        }),
+        _ => json!({
+            "position": position,
+            "label": label,
+            "paddingLeft": true,
         }),
     }
 }

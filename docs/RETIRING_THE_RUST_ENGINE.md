@@ -23,7 +23,7 @@ commit that holds the Rust engine is `0283812`.
 | --- | --- | --- |
 | `cpp/` | C++ | The engine: parser, netlist, parameters, models, hierarchy, the queries (with DSPF), the tables of a document for the editor, the flat circuit. Two C headers for the other languages: the queries, and the tables of the editor. |
 | `query/` (`netlist-query`) | Rust | The binding: the same typed API as today (`Netlist::load`, the twelve queries), each call answered by the engine. |
-| `lsp/` (`netlist-lsp`) | Rust | The language server: the protocol, the open documents, the rules of an editor (what a word names, where it is defined, what uses it), the texts of hovers and hints. Reads the engine's tables of a document, and asks the binding for every value. |
+| `lsp/` (`netlist-lsp`) | Rust | The language server: the protocol (JSON-RPC, its shapes and kind codes), the open documents and their revisions, the threads, waits and cancellation, the URIs and the UTF-16 columns. Reads the engine's tables of a document; every rule of an editor (what a word names, where it is defined, what uses it, the calls, the nets) and the texts of hovers and hints are the engine's (`src/language/`), asked through the binding. |
 | `pybind/`, `mcp_server/` | Rust, Python | As today, on the binding. |
 
 Removed at the end: `src/` (the Rust parser, `eval`, `models`), `expr/`,
@@ -555,24 +555,21 @@ The server read the Rust parse tree to build its index, its outline and
 its diagnostics. Each of these readers of the tree moves to the engine,
 which keeps what they made as flat tables; the server reads the tables.
 
-Stays in Rust: the protocol, the documents, cancellation, the rules of an
-editor (what the word at a place names, where it is defined, what uses
-it, the nets and the calls), the texts of hovers and inlay hints, the
-`split` command.
+Stays in Rust: the protocol, the documents, cancellation, the URIs and
+the UTF-16 columns. The rules of an editor (what the word at a place
+names, where it is defined, what uses it, the nets and the calls), the
+texts of hovers and inlay hints and the plan of the `split` command are
+the engine's (`src/language/`, C header `include/spice/language.h`).
 
 Gate: `lsp/tests/session.rs` (30 end-to-end tests) passes unedited; the
 time from an edit to the diagnostics on the 30 MB deck is not longer than
 before.
 
-The plan first said that the server would ask the engine by position
-(the definition of the name at a place, its references, ...), so that
-the rules of an editor moved to C++ too. That was not done, for three
-reasons. The rules are the front end that the Rust side is kept for.
-They are 3,000 lines with 30 end-to-end tests that pass as they are, and
-a rewrite would have to show again that no answer changed. And the
-reason against the other way, the cost of sending the parse tree to Rust
-on every edit, does not hold for tables that are read in place: nothing
-is sent.
+The server asks the engine by position: the definition of the name at
+a place, its references, the calls, the nets, the hover and the hints,
+each answered as JSON. An answer that needs the hierarchy facts of a
+deck says so (`waits`), and the server asks again when the thread that
+computes them is done.
 
 Done:
 
@@ -592,6 +589,16 @@ Done:
   are as they were but for the type of a span.
   The server no longer names `netlist-db` or `tokio` (the Rust parser
   needed a runtime).
+- [x] The rules move to the engine (`src/language/`: `definition`,
+  `references`, `highlights`, `calls`, `nets`, `hover`, `hints`, with
+  `language_names_test.cc` and `language_values_test.cc`). The hover and
+  the value hints ask the query session (`resolve_param`,
+  `resolve_element`) in C++. `lsp/src/` keeps the protocol: `rpc`,
+  `proto` (the shapes and kind codes), `uri`, `lines` (UTF-16 columns),
+  `server` and `evals` (the loop, the revisions, the threads, the waits,
+  cancellation, when to publish), `deck` (a document and its parse),
+  `split` (the command). 2,070 lines, from 3,191 before the hover and
+  the hints moved.
 - [x] The gate. `lsp/tests/` passes unedited (26 unit tests, 30
   sessions, 3 of `split`). While this step was done, `main` gained the
   call tree by `X` line, with one more session; it is merged, and the
@@ -740,9 +747,8 @@ Rust tool on top as a front end. It is not part of this plan.
    user in the repository). Taken with the word to delete: dropped. It is
    in the history (`0283812`) if a small crate of its own is wanted.
 3. **The index of the editor** (step 4). Taken: the engine makes the
-   tables and the Rust server keeps the rules that read them (step 4
-   says why the rules did not move). Moving them to C++ later is
-   possible behind the same tests.
+   tables and holds the rules that read them; the Rust server keeps the
+   protocol.
 4. **The two include differences** (a missing file included twice; a file
    under two spellings): the plan keeps the C++ behaviour, which does not
    depend on thread timing. The Rust tests that pin the other behaviour,

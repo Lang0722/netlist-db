@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 
+#include "dspf/files.h"
 #include "hier/instance.h"
 #include "query/written.h"
 #include "text/chars.h"
@@ -287,6 +288,29 @@ const Item<Model>* Reader::find_card(const InstancePath& path, std::string_view 
                                      std::size_t& level) {
     return session().with_readers(
         [&](query::Readers& readers) { return readers.cards.find(path, name, level); });
+}
+
+bool Reader::parasitic_at(std::uint32_t file, std::uint32_t line, std::string& name,
+                          std::size_t& column) const {
+    return session().with_readers([&](query::Readers& readers) {
+        for (const dspf::IncludedFile& included : readers.dspf.included_files()) {
+            auto known = files_.find(included.file);
+            if (known == files_.end() || known->second != file) continue;
+            dspf::ReadError error;
+            const dspf::ParasiticLines* lines = readers.dspf.parasitics(included, error);
+            if (lines == nullptr) return false;
+            // (the lines of a file count from 1)
+            auto at = std::lower_bound(
+                lines->lines.begin(), lines->lines.end(), line + 1,
+                [](const dspf::ParasiticLine& each, std::uint32_t l) { return each.line < l; });
+            if (at == lines->lines.end() || at->line != line + 1) return false;
+            std::string_view words = lines->words(*at).name;
+            name = std::string(words);
+            column = static_cast<std::size_t>(words.data() - lines->statement(*at).data());
+            return !name.empty();
+        }
+        return false;
+    });
 }
 
 const ConnectJoins& Reader::joins(std::uint32_t cell) {

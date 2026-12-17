@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "editor/places.h"
 #include "language/asked.h"
 #include "language/reader.h"
 
@@ -46,10 +47,12 @@ struct Found {
 };
 
 // An answer that needs the hierarchy facts of a deck that are not computed
-// yet: the place whose deck it is
+// yet: the place whose deck it is. With `top`: the session of that deck with
+// the subckt `top` as its root (LanguageDeck::evaluate_as_top).
 struct Waits {
     bool waits = false;
     std::size_t deck = 0;
+    std::string top;
 };
 
 // Whether an answer that reads the contexts of `level` of `place` waits for
@@ -61,5 +64,10 @@ bool waits_for_deck(const Place& place, bool wait);
 // The files of the deck of `place` that are of its document: the whole file
 // and its sections
 std::vector<std::uint32_t> files_of_document(const Place& place);
+
+// The place of the written place `at` of the document of `document` in its
+// deck: in the `.lib` section that holds the line, else in the whole file.
+// False for a line that no file of the document covers.
+bool locate(const Place& document, editor::TextPlace at, Place& found);
 
 } // namespace spice::language

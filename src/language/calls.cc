@@ -243,7 +243,7 @@ CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
         Asked asked;
         bool asks = asked_at(reader, places[k].file, places[k].offset, asked);
         if (asks && waits_for_facts(places[k], asked.level, wait)) {
-            answer.waits = Waits{true, k};
+            answer.waits = Waits{true, k, ""};
             return answer;
         }
         Cell cell;
@@ -276,7 +276,7 @@ CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
 Calls calls(const Place& place, Stands stands, bool outgoing_calls, Listing listing, bool wait) {
     Calls answer;
     if (waits_for_deck(place, wait)) {
-        answer.waits = Waits{true, 0};
+        answer.waits = Waits{true, 0, ""};
         return answer;
     }
     Reader& reader = place.deck->reader();

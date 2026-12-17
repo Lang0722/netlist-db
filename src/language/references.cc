@@ -2,7 +2,10 @@
 #include "language/references.h"
 
 #include <algorithm>
+#include <functional>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 
 #include "language/lookup.h"
 #include "text/chars.h"
@@ -152,7 +155,7 @@ References references(const std::vector<Place>& places, bool wait) {
     References answer;
     for (std::size_t k = 0; k < places.size(); ++k) {
         if (waits_for_deck(places[k], wait)) {
-            answer.waits = Waits{true, k};
+            answer.waits = Waits{true, k, ""};
             return answer;
         }
     }
@@ -194,6 +197,50 @@ References references(const std::vector<Place>& places, bool wait) {
         }
     }
     return answer;
+}
+
+std::vector<Found> distinct_places(const References& found, const std::vector<Place>& places,
+                                   bool declarations) {
+    // A number for each file, the same in every deck
+    std::unordered_map<std::string, std::uint32_t> numbers;
+    std::vector<std::vector<std::uint32_t>> files(places.size());
+    auto number = [&](const Found& text) {
+        std::vector<std::uint32_t>& of_deck = files[text.deck];
+        if (of_deck.empty()) {
+            of_deck.assign(places[text.deck].deck->document().files.size(), SPICE_NONE);
+        }
+        std::uint32_t& known = of_deck[text.file];
+        if (known == SPICE_NONE) {
+            const std::string& path = places[text.deck].deck->canonical_path(text.file);
+            known = numbers.emplace(path, static_cast<std::uint32_t>(numbers.size())).first->second;
+        }
+        return known;
+    };
+    struct Key {
+        std::uint32_t file;
+        std::size_t start;
+        std::size_t end;
+        bool operator==(const Key& other) const {
+            return file == other.file && start == other.start && end == other.end;
+        }
+    };
+    struct Hash {
+        std::size_t operator()(const Key& key) const {
+            return std::hash<std::size_t>()((key.start * 31 + key.end) * 1000003 + key.file);
+        }
+    };
+    std::unordered_set<Key, Hash> seen;
+    std::vector<Found> listed;
+    auto add = [&](const std::vector<Found>& texts) {
+        for (const Found& text : texts) {
+            if (seen.insert(Key{number(text), text.span.start, text.span.end()}).second) {
+                listed.push_back(text);
+            }
+        }
+    };
+    if (declarations) add(found.declarations);
+    add(found.uses);
+    return listed;
 }
 
 } // namespace spice::language

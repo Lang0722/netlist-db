@@ -73,11 +73,6 @@ impl Netlist {
         Self::load_from(opts, Some(&texts))
     }
 
-    /// The netlist of the engine's deck `deck`
-    pub(crate) fn of_engine(deck: engine::Deck) -> Netlist {
-        Netlist { deck }
-    }
-
     fn load_from(opts: &LoadOptions, texts: Option<&SupplyText>) -> Result<Netlist, LoadError> {
         match engine::Deck::load(opts, texts) {
             Ok(deck) => Ok(Netlist { deck }),

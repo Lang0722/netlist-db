@@ -8,12 +8,10 @@
 
 use crate::{LoadOptions, Page, SupplyText, TitleLine};
 use std::{
-    any::Any,
     ffi::{CStr, c_char, c_void},
     panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
     ptr::{self, NonNull},
-    sync::Arc,
 };
 
 /// The JSON of the answer of a query, or (`Err`) the JSON of its error:
@@ -246,9 +244,6 @@ pub(crate) unsafe extern "C" fn supply(
 /// serves many queries, from several threads at once.
 pub struct Deck {
     deck: NonNull<ffi::Deck>,
-    /// What owns the deck when this does not: it is kept alive while the
-    /// deck is used, and frees it.
-    owner: Option<Arc<dyn Any + Send + Sync>>,
 }
 
 // SAFETY: the engine reads a loaded deck without changing it (what a
@@ -260,11 +255,9 @@ unsafe impl Sync for Deck {}
 
 impl Drop for Deck {
     fn drop(&mut self) {
-        if self.owner.is_none() {
-            // SAFETY: the deck is one of the engine that this owns, and
-            // is freed once.
-            unsafe { ffi::spice_free_deck(self.deck.as_ptr()) }
-        }
+        // SAFETY: the deck is one of the engine that this owns, and is
+        // freed once.
+        unsafe { ffi::spice_free_deck(self.deck.as_ptr()) }
     }
 }
 
@@ -307,30 +300,8 @@ impl Deck {
         // which live until the load returns.
         let deck = unsafe { ffi::spice_load(&options, &mut error) };
         match NonNull::new(deck) {
-            Some(deck) => Ok(Deck { deck, owner: None }),
+            Some(deck) => Ok(Deck { deck }),
             None => Err(take_text(error).unwrap_or_else(no_memory)),
-        }
-    }
-
-    /// The deck `deck` of the engine, which this frees.
-    ///
-    /// # Safety
-    /// `deck` is a live deck of the engine that nothing else frees.
-    pub(crate) unsafe fn owned(deck: NonNull<ffi::Deck>) -> Deck {
-        Deck { deck, owner: None }
-    }
-
-    /// The deck `deck` of the engine, which `owner` owns.
-    ///
-    /// # Safety
-    /// `deck` lives as long as `owner`.
-    pub(crate) unsafe fn borrowed(
-        deck: NonNull<ffi::Deck>,
-        owner: Arc<dyn Any + Send + Sync>,
-    ) -> Deck {
-        Deck {
-            deck,
-            owner: Some(owner),
         }
     }
 

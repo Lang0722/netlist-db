@@ -1,6 +1,8 @@
-// What the answers share: when they wait for the facts, and the files of a
-// document.
+// What the answers share: when they wait for the facts, the files of a
+// document, and a place of it in a deck.
 #include "language/answers.h"
+
+#include <optional>
 
 namespace spice::language {
 
@@ -26,6 +28,25 @@ std::vector<std::uint32_t> files_of_document(const Place& place) {
         if (document.files[f].path == path) files.push_back(f);
     }
     return files;
+}
+
+bool locate(const Place& document, editor::TextPlace at, Place& found) {
+    const editor::Document& tables = document.deck->document();
+    const editor::File* chosen = nullptr;
+    std::uint32_t file = 0;
+    for (std::uint32_t f : files_of_document(document)) {
+        const editor::File& of = tables.files[f];
+        if (at.line < of.base_line || at.line >= editor::end_line(of)) continue;
+        if (chosen == nullptr || (chosen->section.empty() && !of.section.empty())) {
+            chosen = &of;
+            file = f;
+        }
+    }
+    if (chosen == nullptr) return false;
+    std::optional<std::size_t> offset = editor::offset_of(*chosen, at);
+    if (!offset) return false;
+    found = Place{document.deck, file, *offset};
+    return true;
 }
 
 } // namespace spice::language

@@ -11,7 +11,7 @@ namespace spice::language {
 Highlights highlights(const Place& place, bool wait) {
     Highlights answer;
     if (waits_for_deck(place, wait)) {
-        answer.waits = Waits{true, 0};
+        answer.waits = Waits{true, 0, ""};
         return answer;
     }
     Reader& reader = place.deck->reader();

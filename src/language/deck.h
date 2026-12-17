@@ -3,6 +3,8 @@
 // from that parse and those Netlists, and the query session on the Netlist of
 // the document. The hierarchy facts are computed when the caller asks
 // (`evaluate`, on a thread of its own); the lookups read them once they are.
+// So are the sessions with a subckt as their root (`evaluate_as_top`), which
+// give the values of a subckt that no deck instantiates.
 #pragma once
 
 #include <atomic>
@@ -11,6 +13,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -29,6 +32,17 @@ class Reader;
 
 // The most `.lib` sections of a document that are read with it
 constexpr std::size_t kMaxSections = 200;
+
+// The most sessions with a subckt as their root that a deck keeps; the
+// oldest goes first
+constexpr std::size_t kMaxTopCells = 4;
+
+// A session over the parse of a deck with a subckt as its root, with its
+// facts; null with why there is none
+struct Rooted {
+    std::unique_ptr<spice_deck> deck;
+    std::string error;
+};
 
 struct DeckOptions {
     std::string path; // the document
@@ -55,9 +69,15 @@ class LanguageDeck {
     // Null until `evaluate` is done
     const HierFacts* facts() const;
 
-    // A session with `def` as its root over the same parse, with its facts;
-    // null with `error` when it cannot be made.
-    std::unique_ptr<spice_deck> rooted(const SubcktDef& def, std::string& error) const;
+    // Computes the session with the subckt `top` (as `find_definition` reads
+    // a name) as its root, and keeps it.
+    void evaluate_as_top(std::string_view top) const;
+    // The session that `evaluate_as_top(top)` keeps; null until it is done
+    std::shared_ptr<const Rooted> as_top(std::string_view top) const;
+
+    // The path of file `file` with its links followed, as files of two decks
+    // are compared; as read when it cannot be followed. Under `lock`.
+    const std::string& canonical_path(std::uint32_t file) const;
 
     // The lookups of the deck: one at a time, under `lock`.
     std::mutex& lock() const { return lock_; }
@@ -65,6 +85,7 @@ class LanguageDeck {
 
   private:
     LanguageDeck() = default;
+    Rooted rooted(std::string_view top) const;
 
     std::shared_ptr<query::Parsed> parsed_;
     std::vector<Netlist> sections_;
@@ -73,9 +94,13 @@ class LanguageDeck {
     editor::Document document_;
     std::unique_ptr<spice_deck> session_;
     mutable std::atomic<bool> evaluated_{false};
+    // The oldest first
+    mutable std::vector<std::pair<std::string, std::shared_ptr<const Rooted>>> rooted_;
+    mutable std::mutex rooted_lock_;
 
     mutable std::mutex lock_;
     mutable std::unique_ptr<Reader> reader_;
+    mutable std::vector<std::string> canonical_; // by file, "" until asked for
 };
 
 } // namespace spice::language
