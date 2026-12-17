@@ -8,15 +8,16 @@
 #include <string_view>
 #include <vector>
 
-#include "query/load.h"
-#include "query/params/resolve_element.h"
-#include "query/params/resolve_model.h"
-#include "query/params/resolve_param.h"
+#include "query/old/load.h"
+#include "query/old/params/resolve_element.h"
+#include "query/old/params/resolve_model.h"
+#include "query/old/params/resolve_param.h"
 #include "temp_folder.h"
 
 namespace {
 
 using namespace spice::query;
+using namespace spice::query::old;
 using std::string;
 using std::string_view;
 

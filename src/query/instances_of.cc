@@ -1,120 +1,142 @@
-// The query `instances_of` (declared in subckts.h).
-#include <algorithm>
+// The answer `instances_of`, from the bindings of the hierarchy facts.
+#include "query/instances_of.h"
 
-#include "query/other_runs.h"
-#include "query/rejects.h"
+#include <set>
+
+#include "hier/roots.h"
+#include "query/duplicates.h"
+#include "query/multiplier.h"
 #include "query/show.h"
 #include "query/subckts.h"
+#include "query/suggest.h"
+#include "query/written.h"
+#include "text/chars.h"
 
 namespace spice::query {
 
 namespace {
 
 using std::string;
+using std::string_view;
 
-// An X line that binds to the definition asked for, and the copies of its own
-// definition where it does
-struct CallingLine {
-    DefId def;
-    std::uint32_t elem = 0;
-    Copies copies;
-};
-
-// In deck order, one entry per line
-std::vector<CallingLine> calling_lines(const Hier& hier, DefId callee) {
-    std::vector<CallingLine> lines;
-    for (std::uint32_t n = 0; n < hier.nodes.size(); ++n) {
-        if (!hier.binding_node(n)) continue;
-        const HierNode& node = hier.nodes[n];
-        for (std::uint32_t e = node.edges.start; e < node.edges.end; ++e) {
-            const HierEdge& edge = hier.edges[e];
-            if (edge.target != kNoNode && hier.nodes[edge.target].def == callee) {
-                lines.push_back({node.def, edge.elem, node.copies});
-            }
-        }
-    }
-    std::sort(lines.begin(), lines.end(), [](const CallingLine& a, const CallingLine& b) {
-        return a.def != b.def ? a.def < b.def : a.elem < b.elem;
-    });
-    // Merge the nodes of one line, summing their copies.
-    std::size_t kept = 0;
-    for (const CallingLine& line : lines) {
-        if (kept > 0 && lines[kept - 1].def == line.def && lines[kept - 1].elem == line.elem) {
-            lines[kept - 1].copies = sum(lines[kept - 1].copies, line.copies);
-        } else {
-            lines[kept++] = line;
-        }
-    }
-    lines.resize(kept);
-    return lines;
+string dup_caveat(const SubcktDef& def) {
+    return "HSPICE rejects this deck: subckt " + ticked(qualified_name(def)) +
+           " is defined more than once (golden `dup_subckt`). The `X` lines and copies come from "
+           "its last definition";
 }
 
-string dup_caveat(const Database& db, DefId def) {
-    return "HSPICE rejects this deck: subckt `" + def_name(db, def) +
-           "` is defined more than once (golden `dup_subckt`). The `X` lines and copies come "
-           "from its first definition";
+// The `.alter` runs that change the line `name` of the top level
+std::vector<string> alter_caveats(const Session& session, string_view name) {
+    std::vector<string> caveats;
+    const std::vector<Level>& alters = session.netlist().alters;
+    for (std::size_t k = 0; k < alters.size(); ++k) {
+        for (const ElementLine& line : alters[k].elements) {
+            if (!equals_ignore_case(line.name(), name)) continue;
+            const Loc loc = session.loc(line.file, line.name_span().line);
+            caveats.push_back(ticked(name) + " is changed by .alter #" + std::to_string(k + 1) +
+                              " at " + loc.file + ":" + std::to_string(loc.line) +
+                              ": this answer describes the first run (golden `alter`: the "
+                              "changes of the `.alter` blocks accumulate over the runs)");
+        }
+    }
+    return caveats;
 }
 
-InstanceRef instance_ref(const Database& db, DefId callee, const CallingLine& line) {
-    const Def& d = db.def(line.def);
-    const Element& x = d.elements[line.elem];
-    Sym m = kNoSym;
-    db.names.find("m", m);
-
+InstanceRef instance_ref(const Session& session, const SubcktDef* parent, const ElementLine& line,
+                         const SubcktDef& def, const HierFacts::XLine& x, bool duplicate) {
     InstanceRef ref;
-    ref.parent = def_name(db, line.def);
-    ref.instance = string(db.name(x.name));
-    ref.loc = loc_of(db, x.loc);
-    for (const ParamDef& p : d.params_of(x)) {
-        if (p.name == m) {
+    ref.parent = def_name(parent);
+    ref.instance = string(line.name());
+    ref.loc = session.loc(line.file, line.name_span().line);
+    for (const KeyValue& item : line.subckt_call().params) {
+        const string_view key = line.text(item.key);
+        const string text =
+            item.value.is_set() ? one_line(line.text(item.value.text()), item.value.quoted()) : "";
+        if (equals_ignore_case(key, "m")) {
             ref.has_m = true;
-            ref.m = param_shown(db, p);
+            ref.m = text;
         } else {
-            ref.overrides.push_back(name_text(db, p));
+            ref.overrides.push_back({string(key), text});
         }
     }
-    ref.has_copies = line.copies.has_count();
-    ref.copies = line.copies.count;
-
-    if (db.def(callee).has_dup) ref.caveats.push_back(dup_caveat(db, callee));
-    if (line.def != callee && d.has_dup) ref.caveats.push_back(dup_caveat(db, line.def));
-    string m_text;
-    if (m != kNoSym && m_not_positive(db, x, d.params_of(x), m, m_text)) {
-        ref.caveats.push_back("`m=" + m_text +
+    // The copies of the parent where the line binds to `def`: a number when
+    // the copies of the parent are known
+    ref.has_copies = session.root_kind() != RootKind::None &&
+                     (parent == nullptr || copies_of(session, *parent).has_count);
+    for (const HierFacts::Binding& binding : x.bindings) {
+        if (binding.def == &def) ref.copies = add_counts(ref.copies, binding.count);
+    }
+    if (duplicate) {
+        ref.caveats.push_back(ticked(line.name()) + " names more than one line of " +
+                              ticked(def_name(parent)) +
+                              " (diagnostic `duplicate_element`): HSPICE rejects the deck when an "
+                              "instance path reaches it");
+    }
+    string m;
+    if (m_not_positive(line, m)) {
+        ref.caveats.push_back("`m=" + m +
                               "`: HSPICE rejects an `X` line whose multiplier is zero or less on "
                               "an instance path (diagnostic `m_not_positive`). The copies still "
                               "count its instances");
     }
-    if (db.hier.dup_element(line.def, x.name)) {
-        ref.caveats.push_back("`" + ref.instance + "` names more than one line of `" +
-                              ref.parent +
-                              "` (diagnostic `duplicate_element`): HSPICE rejects the deck when "
-                              "an instance path reaches it");
+    if (!def.replaced.empty()) ref.caveats.push_back(dup_caveat(def));
+    if (parent != nullptr && parent != &def && !parent->replaced.empty()) {
+        ref.caveats.push_back(dup_caveat(*parent));
     }
-    for (string& caveat : def_alter_caveats(db, line.def)) ref.caveats.push_back(std::move(caveat));
-    for (string& caveat : elem_alter_caveats(db, line.def, x.name)) {
-        ref.caveats.push_back(std::move(caveat));
+    if (parent == nullptr) {
+        for (string& caveat : alter_caveats(session, line.name())) {
+            ref.caveats.push_back(std::move(caveat));
+        }
     }
     return ref;
 }
 
 } // namespace
 
-bool instances_of(const Database& db, std::string_view name, const Page& page,
+bool instances_of(const Session& session, string_view name, const Page& page,
                   Paged<InstanceRef>& answer, QueryError& error) {
-    DefId id;
-    if (!subckt_by_name(db, name, id, error)) return false;
-    if (db.hier.too_large) {
-        return bad_argument(error, "the hierarchy was not analysed (diagnostic "
-                                   "`hierarchy_too_large`), so the `X` lines of a definition "
-                                   "are not known");
+    FoundDefinition found = find_definition(session.netlist(), name);
+    if (!subckt_found(found, name, error)) return false;
+    const SubcktDef& def = *found.def;
+    const HierFacts& facts = session.facts();
+
+    // (the definition that holds the line, the line)
+    std::vector<std::pair<const SubcktDef*, const ElementLine*>> lines;
+    auto add_lines = [&](const SubcktDef* parent, const Level& level) {
+        for (const ElementLine* line : written_elements(level)) {
+            const HierFacts::XLine* x = facts.x_line(line);
+            if (x == nullptr) continue;
+            for (const HierFacts::Binding& binding : x->bindings) {
+                if (binding.def != &def) continue;
+                lines.emplace_back(parent, line);
+                break;
+            }
+        }
+    };
+    add_lines(nullptr, session.netlist().top);
+    for (const SubcktDef* parent : all_definitions(session.netlist())) {
+        add_lines(parent, parent->body);
     }
-    const std::vector<CallingLine> lines = calling_lines(db.hier, id);
     PageRange range;
     if (!page_range(lines.size(), page, range, error)) return false;
     answer = paged<InstanceRef>(range, page);
+    // The lines of a name that more than one line of their level has, of
+    // the levels of the page
+    std::set<const ElementLine*> duplicates;
+    std::set<const SubcktDef*> checked;
     for (std::size_t k = range.first; k < range.last; ++k) {
-        answer.items.push_back(instance_ref(db, id, lines[k]));
+        const SubcktDef* parent = lines[k].first;
+        if (!checked.insert(parent).second) continue;
+        const Level& level = parent == nullptr ? session.netlist().top : parent->body;
+        for (const DuplicateName& dup : duplicate_names(level)) {
+            duplicates.insert(dup.line);
+            duplicates.insert(dup.first);
+        }
+    }
+    for (std::size_t k = range.first; k < range.last; ++k) {
+        const auto& [parent, line] = lines[k];
+        answer.items.push_back(instance_ref(session, parent, *line, def, *facts.x_line(line),
+                                            duplicates.count(line) != 0));
     }
     return true;
 }

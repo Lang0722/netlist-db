@@ -8,12 +8,12 @@
 #include <string_view>
 #include <vector>
 
-#include "query/hier.h"
+#include "query/page.h"
 
 namespace spice::query {
 
 struct Loc {
-    std::string file; // as the parser opened it
+    std::string file;       // as the parser opened it
     std::uint32_t line = 0; // from 1
 };
 
@@ -54,49 +54,13 @@ bool query_failed(QueryError& error, QueryError::Kind kind, std::string message)
 // Replaces the suggestions of a "not found" error
 void suggest_instead(QueryError& error, std::vector<std::string> suggestions);
 
-// ----------------------------------------------------------------- pages
-
-// Which part of a list to answer
-struct Page {
-    static constexpr std::size_t kDefaultLimit = 50;
-
-    std::size_t limit = kDefaultLimit; // 0 gives no item, only the total
-    // The previous page's `next_cursor` (a decimal offset); none: first page
-    bool has_cursor = false;
-    std::string cursor;
-};
-
-template <class T>
-struct Paged {
-    std::vector<T> items;
-    std::size_t total = 0; // the items of the whole list
-    // None: this is the last page
-    bool has_next = false;
-    std::string next_cursor;
-};
-
-// The items [first, last) of a list
-struct PageRange {
-    std::size_t first = 0;
-    std::size_t last = 0;
-    std::size_t total = 0;
-};
-
-// False, with `error`, for a cursor that is not an offset
-bool page_range(std::size_t total, const Page& page, PageRange& range, QueryError& error);
-
-// A page with the size and the cursor of `range`, and no items yet
-template <class T>
-Paged<T> paged(const PageRange& range, const Page& page) {
-    Paged<T> result;
-    result.items.reserve(range.last - range.first);
-    result.total = range.total;
-    result.has_next = page.limit > 0 && range.last < range.total;
-    if (result.has_next) result.next_cursor = std::to_string(range.last);
-    return result;
-}
-
 // --------------------------------------------------------------- answers
+
+// The devices of one type, in `Summary`
+struct TypeTotal {
+    std::string type; // `resistor`, `mosfet`, ...
+    std::uint64_t count = 0;
+};
 
 // The order of `list_subckts`
 enum class SubcktSort {
@@ -230,9 +194,9 @@ struct PinNet {
 
 // The answer of `element_info`: one element, as written
 struct ElementInfo {
-    std::string path; // the instance path, in lower case
-    std::string kind; // `resistor`, `mosfet`, `instance`, ..., or a letter
-    std::string def;  // the qualified name of the definition that holds the element
+    std::string path;         // the instance path, in lower case
+    std::string kind;         // `resistor`, `mosfet`, `instance`, ..., or a letter
+    std::string def;          // the qualified name of the definition that holds the element
     std::vector<PinNet> pins; // in the order of the line
     std::string model;        // empty: none
     std::string callee;       // the subckt name of an X line, as written; empty: none
@@ -247,7 +211,7 @@ struct ElementInfo {
 
 // The answer of `subckt_text`: the text of a definition, as written
 struct SubcktText {
-    std::string name; // the qualified name (`outer>cell`)
+    std::string name;             // the qualified name (`outer>cell`)
     Loc loc;                      // of the `.subckt` (or `.macro`) line
     std::uint32_t first_line = 0; // of this page
     // From `.subckt` to `.ends`, without line ends, nested definitions too
@@ -321,7 +285,7 @@ struct Summary {
     std::string expanded_note;
     // Of included DSPF files, by type (not in `expanded_devices`)
     std::vector<TypeTotal> expanded_parasitics;
-    std::string parhier; // `.option parhier` of the first run: `global` or `local`
+    std::string parhier;               // `.option parhier` of the first run: `global` or `local`
     std::size_t diagnostics_count = 0; // of all levels
     std::size_t errors = 0;
     std::size_t alter_runs = 0; // the runs after the first one

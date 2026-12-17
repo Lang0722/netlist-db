@@ -109,9 +109,10 @@ fn golden_elem_m_zero_unused() {
     assert_eq!(lines, [5, 6]);
 }
 
-/// The query layer reads every branch of an `.if` block, so one name in two
-/// branches is a Warning, not an Error: HSPICE runs such a macro (golden/NOTES.md,
-/// the `.if` macro that has `M0` in each branch).
+/// One name in two branches of one `.if` block is no duplicate: an instance
+/// reads one branch. HSPICE runs such a macro (golden/NOTES.md, the `.if`
+/// macro that has `M0` in each branch). A name in a branch and outside the
+/// block is a Warning: an instance that reads the branch reads both lines.
 #[test]
 fn duplicate_in_if_branches_is_a_warning() {
     let (_d, net) = load_text(
@@ -121,19 +122,26 @@ fn duplicate_in_if_branches_is_a_warning() {
          X0 d g s 0 mac ll=5u\nV1 d 0 1\n.end\n",
     );
     assert_eq!(net.summary().errors, 0, "{:#?}", all_diags(&net));
-    let ds = with_code(&net, "duplicate_element");
-    assert_eq!(ds.len(), 1, "{ds:#?}");
-    assert_eq!(ds[0].level, Level::Warning);
-    assert!(
-        ds[0].message.contains("`.if` branches"),
-        "{}",
-        ds[0].message
-    );
+    assert!(with_code(&net, "duplicate_element").is_empty());
     let m0 = info(&net, "x0.m0");
     assert!(
         m0.caveats.iter().all(|c| !c.contains("HSPICE rejects")),
         "{:?}",
         m0.caveats
+    );
+    let (_d, net) = load_text(
+        "dup_if_outside",
+        "* t\n.model n nmos level=54\n.subckt mac d g s b ll=1u\nM0 d g s b n l=ll w=1u\n\
+         .if (ll<4u)\nM0 d g s b n l=ll w=1u\n.endif\n.ends\nX0 d g s 0 mac ll=5u\n",
+    );
+    assert_eq!(net.summary().errors, 0, "{:#?}", all_diags(&net));
+    let ds = with_code(&net, "duplicate_element");
+    assert_eq!(ds.len(), 1, "{ds:#?}");
+    assert_eq!(ds[0].level, Level::Warning);
+    assert!(
+        ds[0].message.contains("in an `.if` branch"),
+        "{}",
+        ds[0].message
     );
 }
 

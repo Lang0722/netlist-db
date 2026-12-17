@@ -10,14 +10,15 @@
 #include <string>
 #include <vector>
 
-#include "query/connect.h"
+#include "query/old/connect.h"
 #include "text/interner.h"
-#include "query/model.h"
-#include "query/names.h"
-#include "query/netkey.h"
-#include "query/text.h"
+#include "query/old/model.h"
+#include "query/old/names.h"
+#include "query/old/netkey.h"
+#include "query/old/text.h"
 
 using namespace spice::query;
+using namespace spice::query::old;
 using spice::Interner;
 using spice::Sym;
 using spice::ascii_lower_8;

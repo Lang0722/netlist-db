@@ -28,15 +28,27 @@ constexpr ListNumber kTopList = 0; // the top level with its active branches
 // and subckt name.
 class Lists {
   public:
+    // Every subckt counts
+    Lists() = default;
+    // `called`: the subckt names, in lower case, that the X lines of the
+    // netlist call (`called_names`); the others count for nothing
+    explicit Lists(std::unordered_set<std::string> called);
+
     // `above` plus `level` (a definition or an active branch). A level with
-    // no models and no subckts adds nothing.
+    // no models and no subckt that a line calls adds nothing.
     ListNumber below(ListNumber above, const Level& level);
     ListNumber with_branches(ListNumber above, const Level& level,
                              const std::vector<const Level*>& branches);
 
   private:
+    bool only_called_ = false;
+    std::unordered_set<std::string> called_;
     std::map<std::pair<ListNumber, const Level*>, ListNumber> numbers_;
 };
+
+// The subckt names, in lower case, that the X lines of `netlist` call, in any
+// level, branch or `.alter` run
+std::unordered_set<std::string> called_names(const Netlist& netlist);
 
 // The context of a level: that of the nearest level at or above it with one
 // of its own. Each such instance gets a new number, so two levels with one

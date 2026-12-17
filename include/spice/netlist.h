@@ -50,7 +50,9 @@ struct ElementLine {
     }
     const MutualInductor& mutual_inductor() const { return scope->mutual_inductors[record.index]; }
     const OtherElement& other_element() const { return scope->other_elements[record.index]; }
-    std::string_view name() const;
+    std::string_view name() const { return text(name_span()); }
+    // The name as written, with its line
+    Span name_span() const;
 };
 
 struct SubcktDef;

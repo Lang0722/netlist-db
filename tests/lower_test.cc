@@ -13,11 +13,11 @@
 #include <utility>
 #include <vector>
 
-#include "query/load.h"
-#include "query/lower/lowering.h"
-#include "query/model.h"
-#include "query/show.h"
-#include "query/text.h"
+#include "query/old/load.h"
+#include "query/old/lower/lowering.h"
+#include "query/old/model.h"
+#include "query/old/show.h"
+#include "query/old/text.h"
 #include "spice/tree.h"
 #include "text/chars.h"
 #include "temp_folder.h"
@@ -27,6 +27,7 @@ namespace {
 
 namespace fs = std::filesystem;
 using namespace spice::query;
+using namespace spice::query::old;
 using spice::Sym;
 using spice::starts_with;
 using std::string;
@@ -45,7 +46,7 @@ Database load(const string& path) {
     options.path = path;
     Database db;
     LoadError error;
-    EXPECT_TRUE(spice::query::load(options, db, error)) << path;
+    EXPECT_TRUE(spice::query::old::load(options, db, error)) << path;
     return db;
 }
 

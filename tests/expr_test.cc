@@ -10,13 +10,14 @@
 #include <string_view>
 #include <vector>
 
-#include "query/expr/builtins.h"
-#include "query/expr/eval.h"
-#include "query/expr/parse.h"
+#include "query/old/expr/builtins.h"
+#include "query/old/expr/eval.h"
+#include "query/old/expr/parse.h"
 
 namespace {
 
 using namespace spice::query;
+using namespace spice::query::old;
 using std::string;
 using std::string_view;
 

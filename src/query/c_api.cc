@@ -1,7 +1,9 @@
 // The C API of the query engine (spice/query.h): each function asks one query
-// and gives the JSON of the answer or of the error. No exception leaves it: the
-// engine throws none, and one of the standard library (out of memory) becomes
-// the error `internal`.
+// and gives the JSON of the answer or of the error. The answers that have moved
+// to the layer on the engine come from the session; the others from the old
+// query engine (src/query/old), loaded on the first of them. No exception
+// leaves it: the engine throws none, and one of the standard library (out of
+// memory) becomes the error `internal`.
 #include "spice/query.h"
 
 #include <cstdlib>
@@ -12,26 +14,30 @@
 #include <vector>
 
 #include "c_text.h"
-#include "query/element_info.h"
+#include "query/diagnostics.h"
+#include "query/instances_of.h"
 #include "query/json.h"
-#include "query/load.h"
-#include "query/nets/net_info.h"
-#include "query/nets/trace_net.h"
-#include "query/overview.h"
-#include "query/params/resolve_element.h"
-#include "query/params/resolve_model.h"
-#include "query/params/resolve_param.h"
+#include "query/old/element_info.h"
+#include "query/old/load.h"
+#include "query/old/nets/net_info.h"
+#include "query/old/nets/trace_net.h"
+#include "query/old/params/resolve_element.h"
+#include "query/old/params/resolve_model.h"
+#include "query/old/params/resolve_param.h"
+#include "query/session.h"
 #include "query/subckts.h"
+#include "query/summary.h"
 
 using namespace spice::query;
 
 struct spice_deck {
-    Database db;
+    std::unique_ptr<Session> session;
 };
 
 namespace {
 
 using spice::view_of;
+using OldDatabase = old::Database;
 
 Page page_of(spice_page page) {
     Page asked;
@@ -58,6 +64,30 @@ bool reply(char** answer, Ask ask) {
         QueryError error;
         answered = ask(error, json);
         if (!answered) json = to_json(error);
+    } catch (const std::exception& bug) {
+        answered = false;
+        json = internal_error_json(bug.what());
+    }
+    *answer = text_for_caller(json);
+    return answered;
+}
+
+// `reply` for a question that the old query engine answers: `ask(db, error,
+// json)`. A failed load of its database is the answer's error.
+template <class Ask>
+bool reply_old(const spice_deck* deck, char** answer, Ask ask) {
+    std::string json;
+    bool answered = false;
+    try {
+        LoadError failed;
+        const old::Database* db = deck->session->old_database(failed);
+        if (db == nullptr) {
+            json = to_json(failed);
+        } else {
+            QueryError error;
+            answered = ask(*db, error, json);
+            if (!answered) json = to_json(error);
+        }
     } catch (const std::exception& bug) {
         answered = false;
         json = internal_error_json(bug.what());
@@ -105,7 +135,8 @@ spice_deck* spice_load(const spice_load_options* options, char** error) {
     try {
         deck = new spice_deck;
         LoadError why;
-        if (load(load_options(*options), deck->db, why)) return deck;
+        deck->session = Session::load(load_options(*options), why);
+        if (deck->session != nullptr) return deck;
         failed = to_json(why);
     } catch (const std::exception& bug) {
         failed = internal_error_json(bug.what());
@@ -121,29 +152,32 @@ void spice_free_text(char* text) { std::free(text); }
 
 bool spice_summary(const spice_deck* deck, char** answer) {
     return reply(answer, [&](QueryError&, std::string& json) {
-        json = to_json(summary(deck->db));
+        json = to_json(summary(*deck->session));
         return true;
     });
 }
 
 bool spice_diagnostics(const spice_deck* deck, spice_str level, spice_page page, char** answer) {
     return reply(answer, [&](QueryError& error, std::string& json) {
-        LevelFilter filter;
+        DiagLevel only = DiagLevel::Error;
+        const bool all = level.text == nullptr;
         Paged<DiagnosticRow> rows;
-        if (level.text != nullptr && !read_level(view_of(level), filter, error)) return false;
-        if (!diagnostics(deck->db, filter, page_of(page), rows, error)) return false;
+        if (!all && !read_level(view_of(level), only, error)) return false;
+        if (!diagnostics(*deck->session, all ? nullptr : &only, page_of(page), rows, error)) {
+            return false;
+        }
         json = to_json(rows);
         return true;
     });
 }
 
-bool spice_list_subckts(const spice_deck* deck, spice_str filter, spice_str sort,
-                        spice_page page, char** answer) {
+bool spice_list_subckts(const spice_deck* deck, spice_str filter, spice_str sort, spice_page page,
+                        char** answer) {
     return reply(answer, [&](QueryError& error, std::string& json) {
         SubcktSort order;
         Paged<SubcktRow> rows;
         if (!read_subckt_sort(view_of(sort), order, error) ||
-            !list_subckts(deck->db, view_of(filter), order, page_of(page), rows, error)) {
+            !list_subckts(*deck->session, view_of(filter), order, page_of(page), rows, error)) {
             return false;
         }
         json = to_json(rows);
@@ -154,7 +188,7 @@ bool spice_list_subckts(const spice_deck* deck, spice_str filter, spice_str sort
 bool spice_subckt_info(const spice_deck* deck, spice_str name, spice_page page, char** answer) {
     return reply(answer, [&](QueryError& error, std::string& json) {
         SubcktInfo info;
-        if (!subckt_info(deck->db, view_of(name), page_of(page), info, error)) return false;
+        if (!subckt_info(*deck->session, view_of(name), page_of(page), info, error)) return false;
         json = to_json(info);
         return true;
     });
@@ -163,7 +197,7 @@ bool spice_subckt_info(const spice_deck* deck, spice_str name, spice_page page, 
 bool spice_subckt_text(const spice_deck* deck, spice_str name, spice_page page, char** answer) {
     return reply(answer, [&](QueryError& error, std::string& json) {
         SubcktText text;
-        if (!subckt_text(deck->db, view_of(name), page_of(page), text, error)) return false;
+        if (!subckt_text(*deck->session, view_of(name), page_of(page), text, error)) return false;
         json = to_json(text);
         return true;
     });
@@ -172,84 +206,90 @@ bool spice_subckt_text(const spice_deck* deck, spice_str name, spice_page page, 
 bool spice_instances_of(const spice_deck* deck, spice_str name, spice_page page, char** answer) {
     return reply(answer, [&](QueryError& error, std::string& json) {
         Paged<InstanceRef> lines;
-        if (!instances_of(deck->db, view_of(name), page_of(page), lines, error)) return false;
+        if (!instances_of(*deck->session, view_of(name), page_of(page), lines, error)) return false;
         json = to_json(lines);
         return true;
     });
 }
 
 bool spice_element_info(const spice_deck* deck, spice_str path, char** answer) {
-    return reply(answer, [&](QueryError& error, std::string& json) {
-        ElementInfo info;
-        if (!element_info(deck->db, view_of(path), info, error)) return false;
-        json = to_json(info);
-        return true;
-    });
+    return reply_old(deck, answer,
+                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
+                         ElementInfo info;
+                         if (!old::element_info(db, view_of(path), info, error)) return false;
+                         json = to_json(info);
+                         return true;
+                     });
 }
 
 bool spice_resolve_param(const spice_deck* deck, spice_str scope_path, spice_str name,
                          char** answer) {
-    return reply(answer, [&](QueryError& error, std::string& json) {
-        Resolved value;
-        if (!resolve_param(deck->db, view_of(scope_path), view_of(name), value, error)) {
-            return false;
-        }
-        json = to_json(value);
-        return true;
-    });
+    return reply_old(
+        deck, answer, [&](const OldDatabase& db, QueryError& error, std::string& json) {
+            Resolved value;
+            if (!old::resolve_param(db, view_of(scope_path), view_of(name), value, error)) {
+                return false;
+            }
+            json = to_json(value);
+            return true;
+        });
 }
 
 bool spice_resolve_element(const spice_deck* deck, spice_str path, char** answer) {
-    return reply(answer, [&](QueryError& error, std::string& json) {
-        ElementParams params;
-        if (!resolve_element(deck->db, view_of(path), params, error)) return false;
-        json = to_json(params);
-        return true;
-    });
+    return reply_old(deck, answer,
+                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
+                         ElementParams params;
+                         if (!old::resolve_element(db, view_of(path), params, error)) return false;
+                         json = to_json(params);
+                         return true;
+                     });
 }
 
 bool spice_resolve_model(const spice_deck* deck, spice_str path, const spice_str* names,
                          size_t name_count, spice_page page, char** answer) {
-    return reply(answer, [&](QueryError& error, std::string& json) {
-        std::vector<std::string> wanted;
-        for (std::size_t k = 0; k < name_count; ++k) wanted.emplace_back(view_of(names[k]));
-        ModelParams params;
-        if (!resolve_model(deck->db, view_of(path), wanted, page_of(page), params, error)) {
-            return false;
-        }
-        json = to_json(params);
-        return true;
-    });
+    return reply_old(
+        deck, answer, [&](const OldDatabase& db, QueryError& error, std::string& json) {
+            std::vector<std::string> wanted;
+            for (std::size_t k = 0; k < name_count; ++k) wanted.emplace_back(view_of(names[k]));
+            ModelParams params;
+            if (!old::resolve_model(db, view_of(path), wanted, page_of(page), params, error)) {
+                return false;
+            }
+            json = to_json(params);
+            return true;
+        });
 }
 
 bool spice_net_info(const spice_deck* deck, spice_str scope_path, spice_str net, spice_str view,
                     spice_page page, char** answer) {
-    return reply(answer, [&](QueryError& error, std::string& json) {
-        NetView in_view;
-        NetInfo info;
-        if (!read_net_view(view_of(view), in_view, error) ||
-            !net_info(deck->db, view_of(scope_path), view_of(net), in_view, page_of(page), info,
-                      error)) {
-            return false;
-        }
-        json = to_json(info);
-        return true;
-    });
+    return reply_old(deck, answer,
+                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
+                         NetView in_view;
+                         NetInfo info;
+                         if (!read_net_view(view_of(view), in_view, error) ||
+                             !old::net_info(db, view_of(scope_path), view_of(net), in_view,
+                                            page_of(page), info, error)) {
+                             return false;
+                         }
+                         json = to_json(info);
+                         return true;
+                     });
 }
 
 bool spice_trace_net(const spice_deck* deck, spice_str scope_path, spice_str net,
                      spice_str direction, uint32_t depth, spice_page page, char** answer) {
-    return reply(answer, [&](QueryError& error, std::string& json) {
-        TraceDir way;
-        NetTrace trace;
-        if (!read_trace_dir(view_of(direction), way, error) ||
-            !trace_net(deck->db, view_of(scope_path), view_of(net), way, depth, page_of(page),
-                       trace, error)) {
-            return false;
-        }
-        json = to_json(trace);
-        return true;
-    });
+    return reply_old(deck, answer,
+                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
+                         TraceDir way;
+                         NetTrace trace;
+                         if (!read_trace_dir(view_of(direction), way, error) ||
+                             !old::trace_net(db, view_of(scope_path), view_of(net), way, depth,
+                                             page_of(page), trace, error)) {
+                             return false;
+                         }
+                         json = to_json(trace);
+                         return true;
+                     });
 }
 
 } // extern "C"

@@ -8,17 +8,18 @@
 #include <string_view>
 #include <vector>
 
-#include "query/load.h"
-#include "query/params/budget.h"
-#include "query/params/cond.h"
-#include "query/params/format.h"
-#include "query/params/reasons.h"
-#include "query/params/resolver.h"
-#include "query/show.h"
+#include "query/old/load.h"
+#include "query/old/params/budget.h"
+#include "query/old/params/cond.h"
+#include "query/old/params/format.h"
+#include "query/old/params/reasons.h"
+#include "query/old/params/resolver.h"
+#include "query/old/show.h"
 #include "temp_folder.h"
 #include "text/chars.h"
 
 using namespace spice::query;
+using namespace spice::query::old;
 using spice::Sym;
 using std::string;
 using std::string_view;

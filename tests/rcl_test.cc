@@ -7,14 +7,15 @@
 #include <string>
 #include <vector>
 
-#include "query/load.h"
-#include "query/rcl.h"
-#include "query/show.h"
+#include "query/old/load.h"
+#include "query/old/rcl.h"
+#include "query/old/show.h"
 #include "temp_folder.h"
 
 namespace {
 
 using namespace spice::query;
+using namespace spice::query::old;
 using spice::Sym;
 using std::string;
 

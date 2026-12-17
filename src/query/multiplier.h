@@ -1,0 +1,18 @@
+// The `m` of an element or `X` line that is a number of zero or less. HSPICE
+// rejects such a line on an instance path ("Multiplication factor(M) ...
+// cannot be < or = zero", golden `elem_m_zero`, `hier_m_zero`) and runs a
+// deck where no instance path reaches it (`elem_m_zero_unused`).
+#pragma once
+
+#include <string>
+
+#include "spice/netlist.h"
+
+namespace spice::query {
+
+// True when `line` (not a V, I or unparsed line) has `m=` with a number of
+// zero or less, also in quotes and with a sign; `written` gets it as written.
+// An expression is not computed.
+bool m_not_positive(const ElementLine& line, std::string& written);
+
+} // namespace spice::query

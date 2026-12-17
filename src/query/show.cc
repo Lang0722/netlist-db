@@ -1,99 +1,75 @@
-// The text forms of places, names and lists in answers.
+// How the answers show what they name.
 #include "query/show.h"
 
-#include <algorithm>
-
-#include "query/text.h"
-#include "text/number_text.h"
+#include "hier/roots.h"
+#include "text/chars.h"
 
 namespace spice::query {
 
-std::string file_line(std::string_view path, std::uint32_t line) {
-    std::string text(path);
-    text += ':';
-    text += std::to_string(line);
-    return text;
+namespace {
+
+constexpr std::size_t kLineMax = 120;
+
+bool is_continuation(char c) { return (static_cast<unsigned char>(c) & 0xC0) == 0x80; }
+
+} // namespace
+
+std::string def_name(const SubcktDef* def) {
+    return def == nullptr ? "(top level)" : qualified_name(*def);
 }
 
-Loc loc_of(const Database& db, LocIdx loc) {
-    const LocIdx in_file = db.file_loc(loc);
-    return Loc{db.files[in_file.file].path, in_file.line};
+std::string def_place(const SubcktDef* def) {
+    return def == nullptr ? "at the top level" : "in subckt " + ticked(qualified_name(*def));
 }
 
-std::string loc_text(const Database& db, LocIdx loc) {
-    const LocIdx in_file = db.file_loc(loc);
-    return file_line(db.files[in_file.file].path, in_file.line);
+std::string kind_name(RecordKind kind, char letter) {
+    switch (kind) {
+    case RecordKind::Resistor: return "resistor";
+    case RecordKind::Capacitor: return "capacitor";
+    case RecordKind::Inductor: return "inductor";
+    case RecordKind::VoltageSource: return "vsource";
+    case RecordKind::CurrentSource: return "isource";
+    case RecordKind::Mosfet: return "mosfet";
+    case RecordKind::Bjt: return "bjt";
+    case RecordKind::Diode: return "diode";
+    case RecordKind::SubcktCall: return "instance";
+    default: break;
+    }
+    letter = ascii_lower(letter);
+    if (letter < 'a' || letter > 'z') return "other";
+    return std::string(1, letter);
 }
 
-std::string span_text(const Database& db, TextRef text) {
-    const std::string_view file = db.file_text(text.file);
-    const bool quoted = text.start > 0 && file[text.start - 1] == '\'';
-    return one_line(db.text(text), quoted);
-}
-
-std::string param_shown(const Database& db, const ParamDef& p) {
-    if (p.has_text) return span_text(db, p.text);
-    return p.has_num ? plain_text(p.num) : std::string();
-}
-
-NameText name_text(const Database& db, const ParamDef& p) {
-    return NameText{std::string(db.name(p.name)), param_shown(db, p)};
+std::string kind_name(RecordKind kind, std::string_view name) {
+    return kind_name(kind, name.empty() ? '\0' : name.front());
 }
 
 std::string ticked(std::string_view text) { return "`" + std::string(text) + "`"; }
-
-std::string instance_at(std::string_view path) {
-    return path.empty() ? "the top level" : ticked(path);
-}
 
 const char* plural(std::size_t count, const char* one, const char* many) {
     return count == 1 ? one : many;
 }
 
-std::string join(const std::vector<std::string>& items, std::string_view separator) {
-    std::string text;
-    for (const std::string& item : items) {
-        if (&item != &items.front()) text += separator;
-        text += item;
-    }
-    return text;
+std::string counted(std::size_t count, const char* one, const char* many) {
+    return std::to_string(count) + " " + plural(count, one, many);
 }
 
-std::string capped_list(const std::vector<std::string>& items, std::size_t max) {
-    std::vector<std::string> listed = items;
-    if (items.size() > max) {
-        listed.resize(max);
-        listed.push_back("and " + std::to_string(items.size() - max) + " more");
+std::string line_at(std::string_view text, std::size_t at) {
+    if (at > text.size()) at = text.size();
+    std::size_t start = at == 0 ? std::string_view::npos : text.rfind('\n', at - 1);
+    start = start == std::string_view::npos ? 0 : start + 1;
+    std::size_t end = text.find('\n', at);
+    if (end == std::string_view::npos) end = text.size();
+    std::string_view line = trim_end(trim_start(text.substr(start, end - start)));
+    std::size_t cut = 0;
+    std::size_t characters = 0;
+    while (cut < line.size() && characters < kLineMax) {
+        ++cut;
+        while (cut < line.size() && is_continuation(line[cut])) ++cut;
+        ++characters;
     }
-    return join(listed, ", ");
-}
-
-std::string def_name(const Database& db, DefId id) {
-    if (id == kRoot) return kRootName;
-    std::vector<std::string> names; // the innermost first
-    for (DefId at = id; at != kNoDef; at = db.def(at).parent) {
-        names.emplace_back(db.name(db.def(at).name));
-    }
-    std::reverse(names.begin(), names.end());
-    return join(names, ">");
-}
-
-std::string role_name(const Database& db, const PinRole& role, const Def* ports) {
-    switch (role.kind) {
-    case PinRole::Kind::Fixed: return role.fixed;
-    case PinRole::Kind::Extra: return "e" + std::to_string(role.number);
-    case PinRole::Kind::Node: return "n" + std::to_string(role.number);
-    case PinRole::Kind::Port: break;
-    }
-    if (ports != nullptr && role.number < ports->ports.size()) {
-        return std::string(db.name(ports->ports[role.number]));
-    }
-    return "n" + std::to_string(role.number + 1);
-}
-
-std::string def_place(const Database& db, DefId def) {
-    if (def == kRoot) return "at the top level";
-    return "in subckt `" + def_name(db, def) + "`";
+    if (cut == line.size()) return std::string(line);
+    return std::string(line.substr(0, cut)) + "...";
 }
 
 } // namespace spice::query

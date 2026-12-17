@@ -1,0 +1,135 @@
+// A loaded deck for the queries: the parse, the Netlist, its top level, the
+// root of the instance paths, the DSPF files, and what the answers compute
+// on first use (the hierarchy facts, the diagnostics). Queries never change
+// what a load holds, so threads can share a session.
+#pragma once
+
+#include <memory>
+#include <mutex>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "dspf/files.h"
+#include "hier/facts.h"
+#include "hier/order.h"
+#include "query/answers.h"
+#include "spice/levels.h"
+#include "spice/netlist.h"
+#include "spice/parser.h"
+#include "text/line_map.h"
+
+namespace spice::query {
+
+namespace old {
+struct Database;
+}
+
+struct LoadOptions {
+    std::string path; // the top file of the deck
+    // The root definition for a deck of definitions alone, as
+    // `find_definition` (hier/roots.h) reads it: `cell`, `outer>cell`
+    bool has_top = false;
+    std::string top;
+    std::vector<LibOverride> lib_overrides; // another corner
+    TitleLine title_line = TitleLine::Auto; // how line 1 of the top file is read
+    // Texts in place of files (an editor's open documents); empty: read the
+    // disk. `.lib` sections and included DSPF files are read from the disk.
+    // Asked during `Session::load` only.
+    SupplyText texts;
+};
+
+struct LoadError {
+    enum class Kind {
+        Io,         // the top file cannot be read
+        NoTopLevel, // `LoadOptions::top` names no definition, or several
+    };
+    Kind kind = Kind::Io;
+    std::string message;
+};
+
+// The level of a diagnostic
+enum class DiagLevel { Error, Warning, Info };
+
+// One diagnostic of the load
+struct Diag {
+    DiagLevel level = DiagLevel::Error;
+    std::string code; // `syntax_error`, ...
+    std::string message;
+    bool has_loc = false;
+    Loc loc;
+};
+
+// What the root of the instance paths is
+enum class RootKind {
+    TopLevel, // the top level has element lines
+    Subckt,   // the definition `LoadOptions::top` names
+    None,     // a deck of definitions alone
+};
+
+class Session {
+  public:
+    // Null with `error` when the top file cannot be read, or `top` names no
+    // definition. Every other problem is a diagnostic.
+    static std::unique_ptr<Session> load(const LoadOptions& options, LoadError& error);
+    ~Session();
+
+    const LoadOptions& options() const { return options_; }
+    const Deck& deck() const { return deck_; }
+    const Netlist& netlist() const { return netlist_; }
+    const TopLevel& top() const { return *top_; }
+    RootKind root_kind() const { return root_kind_; }
+    // Null: the top level
+    const SubcktDef* root() const { return root_; }
+
+    // The facts of the hierarchy from the root
+    const HierFacts& facts() const;
+    // Every diagnostic, in the order of `diagnostics.h`
+    const std::vector<Diag>& diagnostics() const;
+
+    // `use(files)` with the DSPF files, which read on first use: one thread
+    // at a time.
+    template <class Use>
+    auto with_dspf(Use use) const {
+        std::lock_guard<std::mutex> hold(dspf_lock_);
+        return use(*dspf_);
+    }
+
+    // The file and line of the file of a line of the parse: an included DSPF
+    // was parsed without its parasitic lines.
+    Loc loc(const SourceFile* file, std::uint32_t line) const;
+
+    // The database of the old query engine (src/query/old), loaded on the
+    // first question that it still answers; null with `error` when its load
+    // fails.
+    const old::Database* old_database(LoadError& error) const;
+
+  private:
+    Session() = default;
+
+    LoadOptions options_;
+    Deck deck_;
+    Netlist netlist_;
+    // The creation order of the instances, as the hierarchy walk gives it to
+    // the scopes below the top level (before `top_`, which uses it)
+    std::unique_ptr<InstanceOrder> order_;
+    std::unique_ptr<TopLevel> top_;
+    RootKind root_kind_ = RootKind::None;
+    const SubcktDef* root_ = nullptr;
+    std::unique_ptr<dspf::DspfFiles> dspf_;
+    mutable std::mutex dspf_lock_;
+    // The texts that `LoadOptions::texts` gave, for the old database
+    std::unordered_map<std::string, SuppliedText> supplied_;
+    // The files the parser read without their parasitic lines
+    std::unordered_map<const SourceFile*, LineMap> dspf_lines_;
+
+    mutable std::once_flag facts_once_;
+    mutable HierFacts facts_;
+    mutable std::once_flag diagnostics_once_;
+    mutable std::vector<Diag> diagnostics_;
+    mutable std::once_flag old_once_;
+    mutable std::unique_ptr<old::Database> old_;
+    mutable LoadError old_error_;
+};
+
+} // namespace spice::query

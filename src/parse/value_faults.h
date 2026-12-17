@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <string_view>
 
 #include "spice/tree.h"
@@ -15,5 +16,93 @@ Value::Fault value_fault(std::string_view text, bool quoted);
 // Sets the fault of each value of the records `scope.order[first]` and after
 // (the records of one statement)
 void mark_value_faults(std::string_view file_text, Scope& scope, std::size_t first);
+
+// Calls `f` with each value of the record `record` of `scope` (a Scope or a
+// const Scope)
+template <class S, class F>
+void for_each_value(S& scope, Record record, F f) {
+    auto key_values = [&](auto& list) {
+        for (auto& kv : list) f(kv.value);
+    };
+    auto text_values = [&](auto& list) {
+        for (auto& v : list) f(v.value);
+    };
+    std::uint32_t i = record.index;
+    switch (record.kind) {
+    case RecordKind::Resistor:
+    case RecordKind::Capacitor:
+    case RecordKind::Inductor: {
+        auto& e = record.kind == RecordKind::Resistor    ? scope.resistors[i]
+                  : record.kind == RecordKind::Capacitor ? scope.capacitors[i]
+                                                         : scope.inductors[i];
+        f(e.value);
+        text_values(e.positional);
+        key_values(e.params);
+        return;
+    }
+    case RecordKind::VoltageSource:
+    case RecordKind::CurrentSource: {
+        auto& e = record.kind == RecordKind::VoltageSource ? scope.voltage_sources[i]
+                                                           : scope.current_sources[i];
+        f(e.dc.value);
+        f(e.ac_mag.value);
+        f(e.ac_phase.value);
+        text_values(e.func_args);
+        key_values(e.params);
+        return;
+    }
+    case RecordKind::Mosfet:
+        text_values(scope.mosfets[i].positional);
+        key_values(scope.mosfets[i].params);
+        return;
+    case RecordKind::Bjt:
+        text_values(scope.bjts[i].positional);
+        key_values(scope.bjts[i].params);
+        return;
+    case RecordKind::Diode:
+        text_values(scope.diodes[i].positional);
+        key_values(scope.diodes[i].params);
+        return;
+    case RecordKind::SubcktCall: key_values(scope.subckt_calls[i].params); return;
+    case RecordKind::ControlledSource: {
+        auto& e = scope.controlled_sources[i];
+        if (e.pwl) {
+            for (auto& point : e.pwl->points) {
+                f(point.first);
+                f(point.second);
+            }
+        }
+        for (auto& coeff : e.coeffs) f(coeff);
+        key_values(e.params);
+        return;
+    }
+    case RecordKind::MutualInductor:
+        f(scope.mutual_inductors[i].coupling);
+        key_values(scope.mutual_inductors[i].params);
+        return;
+    case RecordKind::OtherElement: key_values(scope.other_elements[i].params); return;
+    case RecordKind::Param: f(scope.params[i].value); return;
+    case RecordKind::ParamFunction: f(scope.param_functions[i].body); return;
+    case RecordKind::Option: f(scope.options[i].value); return;
+    case RecordKind::Model: key_values(scope.models[i].params); return;
+    case RecordKind::Data:
+        for (auto& value : scope.data[i].expressions) f(value);
+        return;
+    case RecordKind::InitialCondition: f(scope.initial_conditions[i].value); return;
+    case RecordKind::Nodeset: f(scope.nodesets[i].value); return;
+    case RecordKind::Command:
+        for (auto& token : scope.commands[i].tokens) f(token.value);
+        for (auto& value : scope.commands[i].values) f(value);
+        return;
+    case RecordKind::Subckt: key_values(scope.subckts[i].params); return;
+    case RecordKind::Global:
+    case RecordKind::Connect:
+    case RecordKind::ProtectedRegion:
+    case RecordKind::IgnoredEnd:
+    case RecordKind::Include:
+    case RecordKind::CondLine:
+    case RecordKind::Alter: return;
+    }
+}
 
 } // namespace spice

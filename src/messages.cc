@@ -177,6 +177,13 @@ Diagnostic alter_in_subckt() {
     return make(DiagnosticKind::AlterInSubckt, "`.alter` inside a `.subckt`");
 }
 
+Diagnostic alter_in_included_subckt() {
+    return make(DiagnosticKind::AlterInSubckt,
+                "`.alter` in a file that an `.include` reads into a `.subckt` body: `.alter` "
+                "belongs at the top level of the deck, and the lines after it in the file are "
+                "not read");
+}
+
 Diagnostic missing_unprot() {
     return make(DiagnosticKind::MissingUnprot, "`.prot` has no `.unprot`");
 }

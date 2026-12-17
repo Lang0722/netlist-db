@@ -132,6 +132,7 @@ class Builder {
                     netlist_.alters.emplace_back();
                     to.level = &netlist_.alters.back();
                 } else {
+                    report(file, messages::alter_in_included_subckt(), pos);
                     after_alter = true;
                 }
                 break;
@@ -382,20 +383,20 @@ const Source& ElementLine::source() const {
     return scope->voltage_sources[record.index];
 }
 
-std::string_view ElementLine::name() const {
+Span ElementLine::name_span() const {
     switch (record.kind) {
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
-    case RecordKind::Inductor: return text(passive().name);
+    case RecordKind::Inductor: return passive().name;
     case RecordKind::VoltageSource:
-    case RecordKind::CurrentSource: return text(source().name);
-    case RecordKind::Mosfet: return text(mosfet().name);
-    case RecordKind::Bjt: return text(bjt().name);
-    case RecordKind::Diode: return text(diode().name);
-    case RecordKind::SubcktCall: return text(subckt_call().name);
-    case RecordKind::ControlledSource: return text(controlled_source().name);
-    case RecordKind::MutualInductor: return text(mutual_inductor().name);
-    default: return text(other_element().name);
+    case RecordKind::CurrentSource: return source().name;
+    case RecordKind::Mosfet: return mosfet().name;
+    case RecordKind::Bjt: return bjt().name;
+    case RecordKind::Diode: return diode().name;
+    case RecordKind::SubcktCall: return subckt_call().name;
+    case RecordKind::ControlledSource: return controlled_source().name;
+    case RecordKind::MutualInductor: return mutual_inductor().name;
+    default: return other_element().name;
     }
 }
 

@@ -235,6 +235,9 @@ fn perf_gate() {
     let page = Page::default();
     let (rows, t_list) = timed(|| net.list_subckts(None, SubcktSort::Copies, &page).unwrap());
     assert_eq!(rows.total, 1000);
+    // the answers that have not moved to the engine yet build the old
+    // database at their first question: build it before the timings
+    let (_, t_old) = timed(|| net.element_info("x5_3.m7").unwrap());
     let (ep, t_resolve) = timed(|| net.resolve_element("x5_3.m7").unwrap());
     // parhier GLOBAL (the default): the top-level `.param wn=1u` wins over
     // the `X` line's `wn=2u`
@@ -260,8 +263,9 @@ fn perf_gate() {
     }
     let mb = |b: u64| b as f64 / 1e6;
     println!(
-        "PERF load {:.3} s; list_subckts {:.3} ms; resolve_element {:.3} ms; net_info {:.3} ms; peak RSS base {:.0} MB, 10x instances {:.0} MB ({:.2}x); 111x instances {:.0} MB vs the same lines unused {:.0} MB ({:.2}x)",
+        "PERF load {:.3} s; old database {:.3} s; list_subckts {:.3} ms; resolve_element {:.3} ms; net_info {:.3} ms; peak RSS base {:.0} MB, 10x instances {:.0} MB ({:.2}x); 111x instances {:.0} MB vs the same lines unused {:.0} MB ({:.2}x)",
         load.as_secs_f64(),
+        t_old.as_secs_f64(),
         t_list.as_secs_f64() * 1e3,
         t_resolve.as_secs_f64() * 1e3,
         t_net.as_secs_f64() * 1e3,

@@ -74,7 +74,7 @@ fn instances_of_lists_overrides() {
     );
     let refs = net.instances_of("inv", &all_page()).unwrap();
     assert_eq!(refs.total, 3);
-    // `parent | instance | overrides | m`
+    // `parent | instance | overrides | m`, the names as the lines write them
     let got: Vec<String> = refs
         .items
         .iter()
@@ -98,7 +98,7 @@ fn instances_of_lists_overrides() {
         [
             "(top level) | X1 | wn=2u | 3",
             "(top level) | x2 |  | -",
-            "buf | Xi | wn=w*2 | -",
+            "buf | Xi | WN=w*2 | -",
         ]
     );
     assert_eq!(refs.items[0].loc.line, 9);
@@ -309,45 +309,29 @@ fn list_subckts_sort_filter_page() {
 
 #[test]
 fn duplicate_subckt_caveats() {
+    // the later definition of a name replaces the earlier one (golden
+    // `dup_subckt`: HSPICE rejects the deck), so `inv` has one row
     let net = load(repo("golden/cases/dup_subckt/deck.sp"));
     let all = rows(&net);
     let invs: Vec<&SubcktRow> = all.iter().filter(|r| r.name == "inv").collect();
-    assert_eq!(invs.len(), 2, "{all:#?}");
-    // the first is used, with a caveat; the second is not used
-    assert!(invs[0].copies.is_some());
-    assert!(
-        invs[0]
-            .copies_note
-            .as_deref()
-            .is_some_and(|n| n.contains("HSPICE rejects")),
-        "{:?}",
-        invs[0]
-    );
-    assert_eq!(invs[1].copies, None);
-    assert!(
-        invs[1]
-            .copies_note
-            .as_deref()
-            .is_some_and(|n| n.contains("duplicate")),
-        "{:?}",
-        invs[1]
-    );
-    // the row of the duplicate counts its own devices
-    assert_eq!(invs[1].devices, 1);
+    assert_eq!(invs.len(), 1, "{all:#?}");
+    assert_eq!(invs[0].copies, Some(1));
+    assert_eq!(invs[0].loc.line, 5);
+    assert_eq!(invs[0].devices, 1);
     let info = net.subckt_info("inv", &Page::default()).unwrap();
     assert!(
         info.caveats.iter().any(|c| c.contains("HSPICE rejects")),
         "{:?}",
         info.caveats
     );
-    // the X lines and copies come from the first definition
+    // the X lines and copies come from the last definition
     let refs = net.instances_of("inv", &Page::default()).unwrap();
     assert_eq!(refs.total, 1);
     assert!(
         refs.items[0]
             .caveats
             .iter()
-            .any(|c| c.contains("HSPICE rejects") && c.contains("first definition")),
+            .any(|c| c.contains("HSPICE rejects") && c.contains("last definition")),
         "{:?}",
         refs.items[0].caveats
     );

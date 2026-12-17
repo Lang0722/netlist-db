@@ -9,15 +9,15 @@
 #include <utility>
 #include <vector>
 
-#include "query/defs.h"
-#include "query/hier/analyze.h"
-#include "query/hier/rejections.h"
-#include "query/load.h"
-#include "query/show.h"
-#include "query/subckts.h"
+#include "query/old/defs.h"
+#include "query/old/hier/analyze.h"
+#include "query/old/hier/rejections.h"
+#include "query/old/load.h"
+#include "query/old/show.h"
 #include "temp_folder.h"
 
 using namespace spice::query;
+using namespace spice::query::old;
 using std::string;
 using std::to_string;
 
@@ -85,16 +85,24 @@ string layered(int levels) {
     return text;
 }
 
-// The row of the definition `name` in the answer of `list_subckts`
-SubcktRow row(const Database& db, const string& name) {
-    Paged<SubcktRow> rows;
-    QueryError error;
-    EXPECT_TRUE(list_subckts(db, name, SubcktSort::Name, Page(), rows, error));
-    for (const SubcktRow& r : rows.items) {
-        if (r.name == name) return r;
-    }
-    ADD_FAILURE() << "no row of `" << name << "`";
-    return SubcktRow();
+DefId def(const Database& db, const string& name);
+
+// The counts of the definition `name`
+struct Row {
+    bool has_copies = false;
+    std::uint64_t copies = 0;
+    bool has_x_lines = false;
+    std::size_t x_lines = 0;
+};
+
+Row row(const Database& db, const string& name) {
+    const DefHier& facts = db.hier.defs[def(db, name).index];
+    Row r;
+    r.has_copies = facts.copies.has_count();
+    r.copies = facts.copies.count;
+    r.has_x_lines = !db.hier.too_large;
+    r.x_lines = facts.x_lines;
+    return r;
 }
 
 DefId def(const Database& db, const string& name) {
@@ -172,7 +180,7 @@ TEST(Hierarchy, OneNodePerContext) {
 }
 
 TEST(Hierarchy, TooManyContextsStop) {
-    Database db = load_text(layered(6));
+    const Database db = load_text(layered(6));
     Analysis stopped = analyze_again(db, 50);
     EXPECT_TRUE(stopped.hier.too_large);
     for (std::size_t i = 1; i < stopped.hier.defs.size(); ++i) {
@@ -181,21 +189,6 @@ TEST(Hierarchy, TooManyContextsStop) {
     EXPECT_FALSE(stopped.hier.has_expanded);
     EXPECT_NE(stopped.hier.expanded_note.find("too many"), string::npos);
     EXPECT_EQ(codes(stopped.diags), std::vector<string>{"hierarchy_too_large"});
-    // the queries say so
-    db.hier = std::move(stopped.hier);
-    Paged<InstanceRef> lines;
-    QueryError error;
-    EXPECT_FALSE(instances_of(db, "a6", Page(), lines, error));
-    EXPECT_EQ(error.kind, QueryError::Kind::BadArgument);
-    SubcktInfo a5;
-    EXPECT_TRUE(subckt_info(db, "a5", Page(), a5, error));
-    EXPECT_FALSE(a5.has_copies);
-    EXPECT_EQ(a5.copies_note, "too many lookup contexts");
-    for (const ChildCall& call : a5.children) EXPECT_FALSE(call.analysed);
-    EXPECT_FALSE(a5.has_x_lines);
-    Paged<SubcktRow> rows;
-    EXPECT_TRUE(list_subckts(db, "", SubcktSort::Name, Page(), rows, error));
-    for (const SubcktRow& r : rows.items) EXPECT_FALSE(r.has_x_lines);
 }
 
 TEST(Hierarchy, StoppedAnalysisKeepsACycleOnTheRootPathAnError) {
@@ -373,11 +366,12 @@ TEST(Hierarchy, UnusedDefinitionsAreCheckedInAnyDocumentOrder) {
         const Database db = load_text("* t\n" + body + rest);
         const std::vector<string> found = codes(db.diags);
         EXPECT_EQ(std::find(found.begin(), found.end(), "unresolved_subckt"), found.end());
-        SubcktInfo u2_info;
-        QueryError error;
-        EXPECT_TRUE(subckt_info(db, "u2", Page(), u2_info, error));
-        ASSERT_EQ(u2_info.children.size(), 1u);
-        EXPECT_EQ(u2_info.children[0].binds_to, std::vector<string>{"u1>only"});
+        // `xq` binds to `u1>only`
+        const std::uint32_t n = db.hier.first_node(def(db, "u2"));
+        ASSERT_NE(n, kNoNode);
+        const std::uint32_t target = db.hier.edges[db.hier.nodes[n].edges.start].target;
+        ASSERT_NE(target, kNoNode);
+        EXPECT_EQ(db.hier.nodes[target].def.index, def(db, "u1>only").index);
         diag_counts.push_back(found.size());
     }
     ASSERT_EQ(diag_counts.size(), 2u);

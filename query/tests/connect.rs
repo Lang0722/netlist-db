@@ -43,9 +43,10 @@ fn statements_listed() {
         [("p", "n", 3, None, false), ("n", "m", 5, None, true)]
     );
     let sum = net.summary();
+    // each name as its own line writes it (`.alter` writes `a`)
     assert_eq!(
         stmts(&sum.top_level_connects),
-        [("A", "b", 12, None, false), ("A", "c", 16, Some(1), false)]
+        [("A", "b", 12, None, false), ("a", "c", 16, Some(1), false)]
     );
     // the fields are in the JSON only when there are statements
     let plain = json(&net.subckt_info("plain", &all_page()).unwrap());

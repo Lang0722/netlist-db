@@ -10,18 +10,20 @@
 #include <string_view>
 #include <vector>
 
-#include "query/defs.h"
+#include "query/old/defs.h"
 #include "dspf/read.h"
-#include "query/dspf/reread.h"
-#include "query/element_info.h"
-#include "query/load.h"
-#include "query/nets/net_info.h"
+#include "query/old/dspf/reread.h"
+#include "query/old/element_info.h"
+#include "query/old/load.h"
+#include "query/old/nets/net_info.h"
+#include "query/session.h"
 #include "query/subckts.h"
 #include "temp_folder.h"
 
 namespace {
 
 using namespace spice::query;
+using namespace spice::query::old;
 using spice::NameSet;
 using std::string;
 
@@ -38,11 +40,11 @@ struct TempDeck {
     void write_dspf(const string& text) const { folder.write("big.dspf", text); }
 
     Database load() const {
-        LoadOptions options;
+        old::LoadOptions options;
         options.path = (folder.path() / "main.sp").string();
         Database db;
-        LoadError error;
-        EXPECT_TRUE(spice::query::load(options, db, error));
+        old::LoadError error;
+        EXPECT_TRUE(spice::query::old::load(options, db, error));
         return db;
     }
 };
@@ -216,14 +218,18 @@ TEST(IncludedDspf, AParasiticElement) {
 // parasitic lines that the parser did not read.
 TEST(IncludedDspf, TextOfADefinition) {
     const TempDeck deck(chain_dspf(4));
-    const Database db = deck.load();
+    spice::query::LoadOptions options;
+    options.path = (deck.folder.path() / "main.sp").string();
+    spice::query::LoadError failed;
+    const auto session = Session::load(options, failed);
+    ASSERT_NE(session, nullptr);
     Page page;
     page.limit = 3;
     page.has_cursor = true;
     page.cursor = "3";
     SubcktText text;
     QueryError error;
-    EXPECT_TRUE(subckt_text(db, "big", page, text, error));
+    EXPECT_TRUE(subckt_text(*session, "big", page, text, error));
     // lines 3 to 18 of the file: the page starts at line 6
     EXPECT_EQ(text.loc.line, 3u);
     EXPECT_EQ(text.first_line, 6u);
