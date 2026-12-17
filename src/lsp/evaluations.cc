@@ -1,6 +1,7 @@
 // An evaluation on a thread of its own.
 #include "lsp/evaluations.h"
 
+#include <iostream>
 #include <thread>
 #include <utility>
 
@@ -11,13 +12,23 @@ void Evaluations::start(const EvalKey& key, std::uint64_t revision,
                         std::function<void()> done) {
     if (!started_.emplace(key.root, key.top, revision).second) return;
     std::thread([deck = std::move(deck), top = key.top, done = std::move(done)] {
-        if (top.empty()) {
-            deck->evaluate();
-        } else {
-            deck->evaluate_as_top(top);
+        // (one that fails leaves the deck without it: a request then answers
+        // without it when its time is over)
+        try {
+            if (top.empty()) {
+                deck->evaluate();
+            } else {
+                deck->evaluate_as_top(top);
+            }
+        } catch (const std::exception& error) {
+            report_failure(top.empty() ? "an evaluation" : "the evaluation of " + top, error);
         }
         done();
     }).detach();
+}
+
+void report_failure(const std::string& what, const std::exception& error) {
+    std::cerr << "netlist-lsp: " << what << " failed: " << error.what() << std::endl;
 }
 
 void Evaluations::forget(const std::string& root) {

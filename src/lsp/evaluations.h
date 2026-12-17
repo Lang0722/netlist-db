@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <exception>
 #include <functional>
 #include <memory>
 #include <set>
@@ -40,5 +41,9 @@ class Evaluations {
   private:
     std::set<std::tuple<std::string, std::string, std::uint64_t>> started_;
 };
+
+// Tells on standard error that `what` failed with `error`: an answer, a parse
+// or an evaluation of the server, which goes on without it
+void report_failure(const std::string& what, const std::exception& error);
 
 } // namespace spice::lsp

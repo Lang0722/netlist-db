@@ -3,6 +3,7 @@
 #include "lsp/session.h"
 
 #include <algorithm>
+#include <exception>
 #include <thread>
 
 #include "lsp/protocol.h"
@@ -22,6 +23,7 @@ constexpr std::size_t kMaxIncludedFiles = 50;
 
 // The error codes of the protocol
 constexpr std::int64_t kMethodNotFound = -32601;
+constexpr std::int64_t kInternalError = -32603;
 constexpr std::int64_t kRequestCancelled = -32800;
 
 } // namespace
@@ -122,7 +124,16 @@ bool Session::answer(const Value& id, const std::string& method, const Value& pa
                      Patience patience, std::string& reply, Wait& wait) {
     JsonWriter json;
     begin_response(json, id);
-    switch (request(method, params, patience, json, wait)) {
+    Outcome outcome = Outcome::Written;
+    // (a failure of one answer does not end the session: the editor is told)
+    try {
+        outcome = request(method, params, patience, json, wait);
+    } catch (const std::exception& error) {
+        report_failure(method, error);
+        reply = error_response(id, kInternalError, method + " failed");
+        return true;
+    }
+    switch (outcome) {
     case Outcome::Written:
         json.end_object();
         reply = json.take();
@@ -252,7 +263,14 @@ void Session::start_parse(const std::string& root) {
     std::thread([root, buffers, uris = uris_, revision = clock_, events = events_] {
         Event parsed;
         parsed.kind = Event::Kind::Parsed;
-        parsed.deck = load_deck(root, buffers, uris, revision);
+        // (a parse that fails leaves the deck that was there)
+        try {
+            parsed.deck = load_deck(root, buffers, uris, revision);
+        } catch (const std::exception& error) {
+            report_failure("the parse of " + root, error);
+            parsed.deck = Deck();
+            parsed.deck.root = root;
+        }
         events->push(std::move(parsed));
     }).detach();
 }
@@ -264,6 +282,11 @@ void Session::parsed(Deck deck, std::vector<std::string>& out) {
     if (parsing != parsing_.end()) parsing_.erase(parsing);
     // (the document was closed while its deck was parsed)
     if (buffers_.count(root) == 0) return;
+    if (deck.language == nullptr) {
+        auto kept = decks_.find(root);
+        if (again || (kept != decks_.end() && is_behind(kept->second))) start_parse(root);
+        return;
+    }
     std::vector<const editor::Fault*> own;
     for (const editor::Fault& fault : deck.language->document().faults) {
         if (deck.files[fault.file].path == root) own.push_back(&fault);
