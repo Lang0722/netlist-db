@@ -84,13 +84,12 @@ struct NetChain {
 bool net_chain(NetQuestion& question, std::string_view scope_path, NetChain& chain,
                QueryError& error);
 
-// A pin of a parasitic R or C of an included DSPF
+// A pin of a parasitic R or C of an included DSPF, on its line as the
+// session holds it (dspf/files.h)
 struct ParasiticPin {
-    std::uint32_t line = 0; // of the file
-    std::uint32_t pin = 0;  // from 0
-    std::string element;    // as written
-    bool resistor = true;
-    std::string node; // as written
+    const dspf::ParasiticLines* lines = nullptr;
+    const dspf::ParasiticLine* line = nullptr;
+    std::uint32_t pin = 0; // from 0
 };
 
 // The nets of one instance, with the included DSPFs of its definition

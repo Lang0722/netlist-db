@@ -65,7 +65,6 @@ void BlockBuf::add_inst_pin(std::string_view instance, std::string_view pin) {
 }
 
 std::uint32_t BlockBuf::add_rc(RcLine line, const RcWords& words) {
-    line.name = write(words.name);
     line.nodes[0] = nodes_.intern(words.nodes[0]);
     line.nodes[1] = nodes_.intern(words.nodes[1]);
     rc.push_back(line);
@@ -85,10 +84,6 @@ void BlockBuf::count_record_past_limit() {
 
 std::string_view BlockBuf::written(TextAt at) const {
     return std::string_view(written_).substr(at.start, at.end - at.start);
-}
-
-std::string_view BlockBuf::held_text(const HeldLine& line) const {
-    return std::string_view(text_).substr(line.text.start, line.text.end - line.text.start);
 }
 
 bool BlockBuf::statement(std::size_t k, std::string_view& text) const {

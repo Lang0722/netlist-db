@@ -74,26 +74,47 @@ class LinesSink : public Sink {
     void block(const ReadBlock& block) override {
         const BlockBuf& buf = block.buf;
         for (std::size_t k = 0; k < buf.rc.size(); ++k) {
-            string_view statement;
-            if (block.pins[k] == Pin::None || !buf.statement(k, statement)) continue;
             const RcLine& rc = buf.rc[k];
+            if (block.pins[k] == Pin::None || rc.held_at == RcLine::kNotHeld) continue;
             ParasiticLine line;
-            line.start = out_.text.size();
-            line.length = static_cast<std::uint32_t>(statement.size());
+            line.at = out_.text.size();
+            for (std::size_t w = 0; w < 3; ++w) {
+                if (w > 0) out_.text += ' ';
+                out_.text += buf.word(rc, w);
+            }
+            line.length = static_cast<std::uint32_t>(out_.text.size() - line.at);
             line.line = rc.line;
             line.block = buf.index;
+            line.column = rc.words[0].start;
             line.letter = rc.letter;
             line.pin = block.pins[k];
-            line.has_value = rc.has_value;
-            line.value = rc.value;
-            for (std::size_t w = 0; w < 3; ++w) line.words[w] = rc.words[w];
-            out_.text += statement;
             out_.lines.push_back(line);
         }
     }
 
   private:
     ParasiticLines& out_;
+};
+
+// Keeps the statement of the R or C line `line`
+class StatementSink : public Sink {
+  public:
+    StatementSink(std::uint32_t line, std::string& text) : line_(line), text_(text) {}
+
+    bool reads_text() const override { return true; }
+
+    void block(const ReadBlock& block) override {
+        const BlockBuf& buf = block.buf;
+        for (std::size_t k = 0; k < buf.rc.size(); ++k) {
+            string_view statement;
+            if (buf.rc[k].line != line_ || !buf.statement(k, statement)) continue;
+            text_ = std::string(statement);
+        }
+    }
+
+  private:
+    std::uint32_t line_;
+    std::string& text_;
 };
 
 } // namespace
@@ -216,7 +237,7 @@ const ParasiticLine* ParasiticLines::named(string_view name, const IncludedDspf&
 bool read_parasitics(const IncludedFile& file, ParasiticLines& lines, ReadError& error) {
     const Source& source = file.read.source;
     lines = ParasiticLines{};
-    // the lines that the load counted; their text is at most the file
+    // the lines that the load counted; their words are at most the file
     std::uint64_t count = 0;
     for (const IncludedBlock& block : file.read.blocks) {
         if (!block.net.unchecked) count += block.net.r.count + block.net.c.count;
@@ -227,6 +248,21 @@ bool read_parasitics(const IncludedFile& file, ParasiticLines& lines, ReadError&
     if (!source.lines_at(LineStart{}, Ahead::Thread, read, error)) return false;
     LinesSink sink(lines);
     if (!Scanner(source.facts, sink).run(read)) {
+        error.message = read.error();
+        return false;
+    }
+    return source.stamp.check(source.path, error);
+}
+
+bool read_statement(const IncludedFile& file, const ParasiticLine& line, std::string& text,
+                    ReadError& error) {
+    const Source& source = file.read.source;
+    text.clear();
+    Lines read;
+    const LineStart start = file.read.blocks[line.block].net.at;
+    if (!source.lines_at(start, Ahead::No, read, error)) return false;
+    StatementSink sink(line.line, text);
+    if (!Scanner(source.facts, sink).run(read, line.block, line.block)) {
         error.message = read.error();
         return false;
     }

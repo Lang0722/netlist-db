@@ -130,10 +130,10 @@ TEST(DspfEngine, ParasiticLinesAreReadOnce) {
     ASSERT_NE(r2, nullptr);
     EXPECT_EQ(r2->line, 14u);
     EXPECT_EQ(r2->block, 0u);
-    EXPECT_EQ(lines->statement(*r2), "R2 A:1 MN1:G 5\n");
+    std::string statement;
+    EXPECT_TRUE(read_statement(dspf.file(), *r2, statement, error));
+    EXPECT_EQ(statement, "R2 A:1 MN1:G 5\n");
     EXPECT_EQ(lines->words(*r2).nodes[1], "MN1:G");
-    EXPECT_TRUE(r2->has_value);
-    EXPECT_EQ(r2->value, 5.0);
     const ParasiticLine* c3 = named("C3");
     ASSERT_NE(c3, nullptr);
     EXPECT_EQ(c3->letter, RcLetter::C);
@@ -142,7 +142,7 @@ TEST(DspfEngine, ParasiticLinesAreReadOnce) {
 }
 
 // The name and nodes of a parasitic line are those of its first line, after
-// its leading white space
+// its leading white space; its statement is read again with its `+` lines
 TEST(DspfEngine, ParasiticWordsAreThoseOfTheFirstLine) {
     const TempFolder folder;
     folder.write("inv.dspf", "*|DSPF 1.0\n.SUBCKT inv A Y\n*|NET A 1e-15\n*|P (A I 0 0 0)\n"
@@ -158,7 +158,10 @@ TEST(DspfEngine, ParasiticWordsAreThoseOfTheFirstLine) {
     ASSERT_NE(r1, nullptr);
     const ParasiticLines* lines = built->dspf->parasitics(dspf->file(), error);
     ASSERT_NE(lines, nullptr);
-    EXPECT_EQ(lines->statement(*r1), " \tR1  A\tA:1 $ x\n+ 10\n");
+    std::string statement;
+    EXPECT_TRUE(read_statement(dspf->file(), *r1, statement, error));
+    EXPECT_EQ(statement, " \tR1  A\tA:1 $ x\n+ 10\n");
+    EXPECT_EQ(r1->column, 2u);
     const RcWords words = lines->words(*r1);
     EXPECT_EQ(words.name, "R1");
     EXPECT_EQ(words.nodes[0], "A");

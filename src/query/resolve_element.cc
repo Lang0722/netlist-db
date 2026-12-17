@@ -548,32 +548,39 @@ void Items::option_scale(const Readers& readers) {
 
 bool parasitic_params(Readers& readers, const FoundPath& found, string_view asked,
                       ElementParams& answer, QueryError& error) {
+    const dspf::IncludedDspf& dspf = *found.flat.dspf;
     const dspf::ParasiticLine& line = *found.parasitic;
+    string statement;
+    dspf::ReadError failed;
+    if (!dspf::read_statement(dspf.file(), line, statement, failed)) {
+        return dspf_unread(error, dspf.path(), failed);
+    }
+    // the value on its first line, as the load reads it
+    dspf::RcWords words;
+    Resolved value;
+    value.has_value = dspf::read_rc_words(string_view(statement).substr(0, statement.find('\n')),
+                                          words) &&
+                      dspf::rc_value(words, line.letter, value.value);
     const bool resistor = line.letter == dspf::RcLetter::R;
     answer = ElementParams{};
     answer.path = ascii_lower(trim(asked));
     answer.kind = resistor ? "resistor" : "capacitor";
     answer.caveats = line_caveats(found, readers);
-    Resolved value;
     value.name = resistor ? "r" : "c";
-    value.has_value = line.has_value;
-    value.value = line.value;
-    if (!line.has_value) {
+    if (!value.has_value) {
         value.unresolved = "the value of the parasitic line is not one number: not resolved";
     }
     ChainStep own;
     own.kind = StepKind::ElementParam;
     own.scope = answer.path;
     own.name = value.name;
-    own.text = line.has_value ? plain_text(line.value) : string();
-    own.has_value = line.has_value;
-    own.value = line.value;
+    own.text = value.has_value ? plain_text(value.value) : string();
+    own.has_value = value.has_value;
+    own.value = value.value;
     own.has_loc = true;
-    own.loc = Loc{found.flat.dspf->path(), line.line};
+    own.loc = Loc{dspf.path(), line.line};
     value.chain.push_back(own);
     answer.params.push_back(std::move(value));
-    (void)readers;
-    (void)error;
     return true;
 }
 

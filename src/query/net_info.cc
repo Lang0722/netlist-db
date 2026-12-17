@@ -51,11 +51,12 @@ Conn device_conn(const InstanceView& view, LinePin pin, NetView in_view, PinNote
 }
 
 Conn parasitic_conn(const ParasiticPin& pin) {
+    const dspf::RcWords words = pin.lines->words(*pin.line);
     Conn conn;
-    conn.element = pin.element;
-    conn.kind = pin.resistor ? "resistor" : "capacitor";
+    conn.element = string(words.name);
+    conn.kind = pin.line->letter == dspf::RcLetter::R ? "resistor" : "capacitor";
     conn.pin_role = std::to_string(pin.pin + 1);
-    conn.node = pin.node;
+    conn.node = string(words.nodes[pin.pin]);
     return conn;
 }
 
@@ -83,7 +84,7 @@ std::vector<MergedPin> merged_pins(const Session& session, const InstanceView& v
     std::size_t device = 0;
     for (std::size_t k = 0; k < found.parasitic.size(); ++k) {
         for (; device < found.pins.size() &&
-               line_of[found.pins[device].element] <= found.parasitic[k].line;
+               line_of[found.pins[device].element] <= found.parasitic[k].line->line;
              ++device) {
             merged.push_back({false, device});
         }

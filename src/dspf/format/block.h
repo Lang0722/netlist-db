@@ -43,10 +43,9 @@ struct RcLine {
     RcLetter letter = RcLetter::R;
     bool has_value = false; // its value reads as one number
     double value = 0;
-    TextAt name; // as written
     Sym nodes[2];
     // Its name and its nodes in its line, from the start of the line; only
-    // when the sink reads the text
+    // when the sink reads the text (`BlockBuf::word`)
     TextAt words[3];
     // Valid only in a scan from the start of the file (the load)
     DefLine def_line = kTopLevelLines;
@@ -142,8 +141,16 @@ class BlockBuf {
     std::string_view node_name(Sym node) const { return nodes_.name(node); }
     bool find_node(std::string_view name, Sym& node) const { return nodes_.find(name, node); }
     std::string_view written(TextAt at) const;
+    // Word `k` of an R or C line as its line writes it: 0 its name, 1 and 2
+    // its nodes. Only when the sink reads the text.
+    std::string_view word(const RcLine& line, std::size_t k) const {
+        const TextAt at = line.words[k];
+        return held_text(lines[line.held_at]).substr(at.start, at.end - at.start);
+    }
     // With its line end
-    std::string_view held_text(const HeldLine& line) const;
+    std::string_view held_text(const HeldLine& line) const {
+        return std::string_view(text_).substr(line.text.start, line.text.end - line.text.start);
+    }
 
     // The statement of line `k` as the file writes it: its line and its `+`
     // lines, with the comment lines between them. False when the lines were
@@ -159,7 +166,7 @@ class BlockBuf {
     TextAt write(std::string_view text);
 
     Interner nodes_;
-    std::string written_; // element names and `*|I` names
+    std::string written_; // `*|I` names
     std::string text_;    // the held lines
 };
 

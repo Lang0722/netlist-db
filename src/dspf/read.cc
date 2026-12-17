@@ -46,7 +46,7 @@ class IncludedSink : public Sink {
             const Pin pin = block.pins[k];
             if (pin == Pin::None) continue;
             if (held.def == kNoDefLine) held.def = line.def_line;
-            add_prefixes_of(line.def_line, buf.written(line.name));
+            add_prefixes_of(line.def_line, buf.word(line, 0));
             for (std::size_t n = 0; n < 2; ++n) {
                 add_prefixes_of(line.def_line, buf.node_name(line.nodes[n]));
                 if (pin_holds(pin, n) && named_outside(buf, line.nodes[n])) {

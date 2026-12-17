@@ -304,9 +304,8 @@ bool Reader::parasitic_at(std::uint32_t file, std::uint32_t line, std::string& n
                 lines->lines.begin(), lines->lines.end(), line + 1,
                 [](const dspf::ParasiticLine& each, std::uint32_t l) { return each.line < l; });
             if (at == lines->lines.end() || at->line != line + 1) return false;
-            std::string_view words = lines->words(*at).name;
-            name = std::string(words);
-            column = static_cast<std::size_t>(words.data() - lines->statement(*at).data());
+            name = std::string(lines->words(*at).name);
+            column = at->column;
             return !name.empty();
         }
         return false;

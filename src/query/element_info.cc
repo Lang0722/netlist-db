@@ -118,12 +118,14 @@ string parasitic_value(const dspf::RcWords& words, char letter) {
 bool parasitic_info(Readers& readers, const Session& session, const FoundPath& found,
                     string_view asked, ElementInfo& answer, QueryError& error) {
     const dspf::IncludedDspf& dspf = *found.flat.dspf;
-    dspf::ReadError failed;
-    const dspf::ParasiticLines* lines = readers.dspf.parasitics(dspf.file(), failed);
-    if (lines == nullptr) return dspf_unread(error, dspf.path(), failed);
     const dspf::ParasiticLine& line = *found.parasitic;
+    string statement;
+    dspf::ReadError failed;
+    if (!dspf::read_statement(dspf.file(), line, statement, failed)) {
+        return dspf_unread(error, dspf.path(), failed);
+    }
     // the words of the statement, over its `+` lines
-    const string text = one_line(lines->statement(line), false);
+    const string text = one_line(statement, false);
     dspf::RcWords words;
     dspf::read_rc_words(text, words);
     const bool resistor = line.letter == dspf::RcLetter::R;

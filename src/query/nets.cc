@@ -381,15 +381,15 @@ bool parasitic_pins(NetQuestion& question, const InstanceView& view, const NameS
             if (line.pin == dspf::Pin::None || !dspf->holds_file_block(line.block)) continue;
             const dspf::RcWords words = lines->words(line);
             for (std::uint32_t n = 0; n < 2; ++n) {
-                if (!nodes.has(words.nodes[n])) continue;
-                pins.push_back({line.line, n, string(words.name),
-                                line.letter == dspf::RcLetter::R, string(words.nodes[n])});
+                if (nodes.has(words.nodes[n])) pins.push_back({lines, &line, n});
             }
         }
     }
     // the lines of one file are in line order
     if (files.size() > 1) {
-        auto by_line = [](const ParasiticPin& a, const ParasiticPin& b) { return a.line < b.line; };
+        auto by_line = [](const ParasiticPin& a, const ParasiticPin& b) {
+            return a.line->line < b.line->line;
+        };
         std::stable_sort(pins.begin(), pins.end(), by_line);
     }
     return true;

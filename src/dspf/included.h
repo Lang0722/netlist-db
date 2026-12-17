@@ -101,38 +101,37 @@ std::vector<IncludedDspf> attach_included(const Netlist& netlist,
 
 // A parasitic R or C line of a block, which the parser does not read
 struct ParasiticLine {
-    std::size_t start = 0;    // of its statement in `ParasiticLines::text`
-    std::uint32_t length = 0; // its line and `+` lines, with the comment lines between
+    std::uint64_t at = 0;     // of its words in `ParasiticLines::text`
+    std::uint32_t length = 0; // of its words there
     std::uint32_t line = 0;   // of the file
     std::uint32_t block = 0;  // in `IncludedRead::blocks`
+    std::uint32_t column = 0; // of its name in its line
     RcLetter letter = RcLetter::R;
-    Pin pin = Pin::Both;    // which of its nodes are nodes of the block
-    bool has_value = false; // its value reads as one number
-    double value = 0;
-    TextAt words[3]; // its name and its nodes in its statement
+    Pin pin = Pin::Both; // which of its nodes are nodes of the block
 };
 
 // The parasitic lines of an included file, in file order. A block over the
 // held size (`IncludedBlock::net.unchecked`) has none here.
 struct ParasiticLines {
     std::vector<ParasiticLine> lines;
+    // The name and the nodes of each line as its first line writes them, a
+    // space between them (a word holds none)
     std::string text;
     // (hash of the element name in lower case, index in `lines`), sorted;
     // empty until `index_names`
     std::vector<std::pair<std::uint64_t, std::uint32_t>> by_name;
 
-    std::string_view statement(const ParasiticLine& line) const {
-        return std::string_view(text).substr(line.start, line.length);
-    }
-    // Its name and nodes as its first line writes them (no `rest`)
+    // Its name and nodes (no `rest`)
     RcWords words(const ParasiticLine& line) const {
-        const std::string_view text = statement(line);
-        auto word = [&](TextAt at) { return text.substr(at.start, at.end - at.start); };
-        RcWords words;
-        words.name = word(line.words[0]);
-        words.nodes[0] = word(line.words[1]);
-        words.nodes[1] = word(line.words[2]);
-        return words;
+        std::string_view held = std::string_view(text).substr(line.at, line.length);
+        RcWords read;
+        const std::size_t name_end = held.find(' ');
+        read.name = held.substr(0, name_end);
+        held.remove_prefix(name_end + 1);
+        const std::size_t node_end = held.find(' ');
+        read.nodes[0] = held.substr(0, node_end);
+        read.nodes[1] = held.substr(node_end + 1);
+        return read;
     }
     // Fills `by_name`
     void index_names();
@@ -143,5 +142,11 @@ struct ParasiticLines {
 
 // Reads the file again; false when it is not the one that `file` read.
 bool read_parasitics(const IncludedFile& file, ParasiticLines& lines, ReadError& error);
+
+// The statement of `line` as the file writes it: its line and its `+` lines,
+// with the comment lines between them. Reads its block again; false when the
+// file is not the one that `file` read.
+bool read_statement(const IncludedFile& file, const ParasiticLine& line, std::string& text,
+                    ReadError& error);
 
 } // namespace spice::dspf
