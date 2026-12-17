@@ -1,12 +1,9 @@
-/target
 pybind/netlist_db/netlist_db.abi3.so
 pybind/netlist_db/__pycache__
 tmp
 __pycache__/
 .venv/
 *.egg-info/
-# the vendored crates are kept whole: cargo checks each of their files
-!/vendor/**
 
 # the build of the C++ engine
 /build*/

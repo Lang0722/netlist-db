@@ -1,6 +1,6 @@
-// The pages of a list answer (the `Paged` contract of query/src/api.rs):
-// at most `limit` items after the offset that the cursor gives, the size of
-// the whole list, and the cursor of the next page.
+// The pages of a list answer: at most `limit` items after the offset that
+// the cursor gives, the size of the whole list, and the cursor of the next
+// page (none on the last).
 #pragma once
 
 #include <cstddef>

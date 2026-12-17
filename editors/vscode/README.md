@@ -248,7 +248,7 @@ last one, and the statements of two lines do not. A deck with more than
 
 ## Values
 
-The values are those of `netlist-query`, which follows HSPICE as measured
+The values are those of the query engine, which follows HSPICE as measured
 (`.option parhier`, the values that `X` lines pass, the `.lib` sections
 that the deck loads), for the text in the editor, saved or not.
 

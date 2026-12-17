@@ -7,7 +7,7 @@
 A SPICE (HSPICE) front end: a parallel parser, HSPICE's rules for
 parameters and model selection, the flat circuit of a netlist, and a query
 engine for decks too large to read. The engine is C++17 and uses no
-third-party library (its tests use GoogleTest, vendored). A Rust crate, a Python module, an MCP server and a
+third-party library (its tests use GoogleTest, vendored). A Python module, an MCP server and a
 language server are built on it.
 
 | Folder | What it holds |
@@ -15,7 +15,6 @@ language server are built on it.
 | `include/spice/`, `src/` | the engine: the library `spice` |
 | `tools/` | its command-line tools |
 | `tests/` | its tests, with the decks (`tests/decks/`) and the kept outputs (`tests/expected/`) |
-| `query/` | `netlist-query`, the Rust crate over the query engine |
 | `pybind/`, `mcp_server/` | the Python module `netlist_db` and the MCP server |
 | `src/lsp/`, `editors/vscode/` | the language server and the VS Code extension |
 | `golden/`, `scripts/` | what was measured on HSPICE, and the kits that measured it |
@@ -30,7 +29,7 @@ language server are built on it.
 + Conditional values without quotes after `key=`: `.param x=a>b?1:2`, `.param y = a>b?10:20` (as HSPICE, no space inside the value: `.param y = a > b ? 10 : 20` is an error)
 + HSPICE's model selector: the model bin (`nch.1`, `nch.2`, ...) that each MOSFET uses
 + The flat circuit of a netlist (nodes, devices, model cards), as the input of a simulator
-+ Small questions about a large deck, answered in JSON (`netlist-query`)
++ Small questions about a large deck, answered in JSON (`spice_query`, the Python module, the MCP server)
 
 ## Build
 
@@ -50,9 +49,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 This builds the static library `build/libspice.a`, the tools, the
-language server `build/netlist-lsp` and the tests. The Rust crate
-compiles the engine itself (`query/build.rs`): `cargo build --release -p
-netlist-query` needs no CMake.
+language server `build/netlist-lsp` and the tests.
 
 ## Use from C++
 
@@ -100,7 +97,7 @@ the query engine.
 | `spice_eval deck.sp` | the value of every parameter, level by level |
 | `spice_models deck.sp` | each MOSFET with its L, W and the model chosen; `--summary` for the counts by model, `--subckt NAME` for one subckt |
 | `spice_elab deck.sp` | the size of the flat circuit; `--list`, `--nodes` or `--mosfets` for its contents |
-| `spice_query deck.sp` | the answers to the questions it reads on standard input, in JSON (the queries of `netlist-query`) |
+| `spice_query deck.sp` | the answers to the questions it reads on standard input, in JSON (the queries of the query engine; `--explore` lists questions that cover a deck) |
 | `spice_bench deck.sp` | the time of the parse |
 
 The decks of `tests/decks/` are small examples: `build/spice_dump
@@ -208,7 +205,7 @@ port before each node of an `X` line, marks on every place that names
 what the cursor is on, hover, and the parser's
 errors as diagnostics with the wrong word underlined. Definitions are
 found through includes, in files that are not open. Over a parameter or
-an element the hover gives its values in each instance, as `netlist-query`
+an element the hover gives its values in each instance, as the query engine
 computes them for the text in the editor, and a value written as an
 expression shows what it evaluates to after it.
 
@@ -229,8 +226,8 @@ order and is the same deck. The file itself is only read.
 
 ## LLM query tool
 
-A real netlist is too large for the context of an LLM. The crate
-`netlist-query` (`query/`) parses an HSPICE deck once and answers small
+A real netlist is too large for the context of an LLM. The query
+engine (`src/query/`) parses an HSPICE deck once and answers small
 questions about it, in JSON:
 
 - Which subcircuits the deck defines, and how many instances each one has
@@ -278,12 +275,10 @@ questions about it, in JSON:
   element by name, the text of the definition) reads them again from the
   file.
 
-The same queries are available in Rust (`netlist_query::Netlist`), in Python
-(`pybind/`, module `netlist_db`) and as an MCP server (`mcp_server/`). The
-C++ engine (`src/query/`) answers them: a build of `netlist-query`, and so of
-the language server, needs a C++17 compiler (`g++` or `clang++`), which
-`cargo` runs. The Python module is C++ too: pip builds it with CMake (3.26 or
-later) through scikit-build-core. The
+The queries are available in C (`include/spice/query.h`), in Python
+(`pybind/`, module `netlist_db`), as an MCP server (`mcp_server/`) and on the
+command line (`spice_query`). The Python module is C++: pip builds it with
+CMake (3.26 or later) through scikit-build-core. The
 expected behavior comes from HSPICE P-2019.06 runs: `golden/cases` holds the
 decks and listings, and `golden/NOTES.md` records each finding.
 
@@ -536,12 +531,7 @@ its one job; this table says where to start looking.
 | The query engine: the load, the model, instance paths, parameters, nets, DSPF files, each query | `src/query/` |
 | The text of every message | `src/messages.cc` |
 | The command-line tools | `tools/` |
-| **The query crate (`netlist-query`: `query/src/`, a binding over `src/query/`)** | |
-| `Netlist`, `LoadOptions`, each query and its rules | `query/src/lib.rs`, `query/src/load.rs` |
-| The answer types and paging | `query/src/api.rs` |
-| The engine through its C header, and from its JSON to the answer types | `query/src/engine.rs`, `query/src/reply.rs` |
-| The build of the engine into the crate | `query/build.rs` |
-| The C header of the engine | `include/spice/query.h`, `src/query/c_api.cc` |
+| The C header of the query engine | `include/spice/query.h`, `src/query/c_api.cc` |
 | **Around the code** | |
 | The Python module and the MCP server | `pybind/`, `mcp_server/` |
 | The language server and the VS Code extension | `src/lsp/`, `tools/netlist_lsp.cc`, `editors/vscode/` |
@@ -550,7 +540,7 @@ its one job; this table says where to start looking.
 | How to run a deck in HSPICE | `golden/NOTES.md`, "The golden cases and how to regenerate them" |
 | The HSPICE runs that are owed | `scripts/hspice_kit/HANDOVER.md` |
 | Defects that were seen and left alone | `docs/KNOWN_ISSUES.md` |
-| How the Rust engine was replaced, step by step | `docs/RETIRING_THE_RUST_ENGINE.md` |
+| How the Rust engine was replaced, step by step | `docs/history/RETIRING_THE_RUST_ENGINE.md` |
 
 Tests: `tests/*_test.cc` are the unit tests of the engine (GoogleTest,
 vendored in `third_party/`), one file for each part, run by `ctest`. `tests/expected.py` compares what the tools
@@ -576,27 +566,6 @@ The engine uses the C++17 standard library and the threads of the system,
 and nothing else. Its tests use GoogleTest, which is vendored in
 `third_party/googletest` (`third_party/README.md` gives the version and how
 to update it); `CMakeLists.txt` downloads nothing.
-
-The crates that the Rust workspace builds with are in `vendor/`, at the
-versions of `Cargo.lock`, and `.cargo/config.toml` tells cargo to read them
-from there: `cargo build --offline` works on a fresh clone. The crate `cc`,
-which compiles the engine into `netlist-query`, is one of them. After a
-change of a dependency in a `Cargo.toml`, write the folder again, and
-commit it with `Cargo.lock`:
-
-``` bash
-cargo vendor
-```
-
-`cargo update` finds a newer version only when it reads crates.io and not
-`vendor/`:
-
-``` bash
-mv .cargo/config.toml .cargo/config.off
-cargo update
-mv .cargo/config.off .cargo/config.toml
-cargo vendor
-```
 
 The Python packages are not vendored: `scikit-build-core` builds the
 module (pip fetches it), and `mcp` is the one dependency of `mcp_server`.

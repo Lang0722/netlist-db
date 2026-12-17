@@ -2,7 +2,7 @@
 
 What `ARCHITECTURE.md` leaves out: the measurements of the C++ engine,
 and what it does differently from the Rust engine it replaced. The Rust
-engine was deleted in step 5 of `RETIRING_THE_RUST_ENGINE.md`; the last
+engine was deleted in step 5 of `history/RETIRING_THE_RUST_ENGINE.md`; the last
 commit with it is `0283812`. Its numbers and its behavior are kept here
 as a record: they can be measured again only from that commit.
 
@@ -116,10 +116,12 @@ The two parsers gave the same dump, with these differences:
    stopped) could differ. The place of the statement was the same.
 
 `src/text/unicode_tables.inc` holds the Unicode classes that Rust's
-`char` methods use (white space, letters, digits), so that the C++
-readers class a character as the Rust parser did. It is made by
-`tools/gen_unicode_tables.rs`, a program for `rustc` alone (how to run
-it is at its top).
+`char` methods used (white space: White_Space; letters: Alphabetic;
+digits: the general categories Nd, Nl and No), so that the C++ readers
+class a character as the Rust parser did. It is made by
+`tools/gen_unicode_tables.py` from the files of the Unicode Character
+Database (how to run it is at its top); from Unicode 17.0.0 it gives the
+tables that Rust 1.97 gave.
 
 ### Parameters and models
 

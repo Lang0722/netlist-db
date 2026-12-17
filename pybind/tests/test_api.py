@@ -33,7 +33,7 @@ def test_load_and_summary():
     assert netlist_db.load(str(CASES / "hier_counts" / "deck.sp")).summary() == s
 
 
-def test_counts_match_rust():
+def test_counts_match_the_golden_case():
     net = golden("hier_counts")
     rows = net.list_subckts(limit=500)
     copies = {r["name"]: r["copies"] for r in rows["items"]}

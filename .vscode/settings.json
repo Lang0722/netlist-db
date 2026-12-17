@@ -1,14 +1,4 @@
 {
-    "[rust]": {
-        "editor.defaultFormatter": "rust-lang.rust-analyzer",
-        "editor.formatOnSave": true,
-    },
-    // "rust-analyzer.checkOnSave": true,
-    // "rust-analyzer.check.command": "clippy",
-    // "rust-analyzer.check.extraArgs": [], // "--all-features"
-    "rust-analyzer.procMacro.enable": true,
-    "rust-analyzer.showUnlinkedFileNotification": false,
-    // "rust-analyzer.cargo.features": ["tracing"],
     "terminal.integrated.copyOnSelection": true,
     "todo-tree.general.tags":[
         "BUG",
