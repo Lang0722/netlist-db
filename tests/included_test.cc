@@ -238,17 +238,21 @@ TEST(IncludedDspf, AFileThatChanged) {
     QueryError error;
     EXPECT_TRUE(net_info(*read, "x1", "a", NetView::Physical, Page{}, info, error));
 
+    // the lines read before the edit answer no more: the answer does not
+    // depend on which net was asked first
     deck.write_dspf(chain_dspf(5));
-    EXPECT_TRUE(net_info(*read, "x1", "a", NetView::Physical, Page{}, info, error));
-    EXPECT_EQ(info.total, 8u);
-    EXPECT_FALSE(net_info(*unread, "x1", "a", NetView::Physical, Page{}, info, error));
-    EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
-    EXPECT_NE(error.message.find("changed since the load"), string::npos);
+    for (const Session* session : {read.get(), unread.get()}) {
+        EXPECT_FALSE(net_info(*session, "x1", "a", NetView::Physical, Page{}, info, error));
+        EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
+        EXPECT_NE(error.message.find("changed since the load"), string::npos);
+    }
     ElementInfo element;
     EXPECT_FALSE(element_info(db, "x1.r3", element, error));
     EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
 
     std::filesystem::remove(deck.dspf_path());
-    EXPECT_FALSE(net_info(*gone, "x1", "a", NetView::Physical, Page{}, info, error));
-    EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
+    for (const Session* session : {read.get(), gone.get()}) {
+        EXPECT_FALSE(net_info(*session, "x1", "a", NetView::Physical, Page{}, info, error));
+        EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
+    }
 }

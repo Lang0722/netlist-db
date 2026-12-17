@@ -48,7 +48,8 @@ class NetQuestion {
     // The included DSPFs of `def` (null: the top level), in load order
     const std::vector<const dspf::IncludedDspf*>& included(const SubcktDef* def);
     // The parasitic lines of the file of `dspf`, read on first use; null
-    // with `error` when the file cannot be read again
+    // with `error` when the file is not the one that the load read, or cannot
+    // be read. The file is checked once a question.
     const dspf::ParasiticLines* parasitic_lines(const dspf::IncludedDspf& dspf, QueryError& error);
     const std::vector<dspf::BackAnnotated>& back_annotated();
     bool any_dspf();
@@ -61,6 +62,7 @@ class NetQuestion {
     std::unordered_set<std::string> globals_;
     Selector selector_;
     std::vector<std::pair<const SubcktDef*, std::vector<const dspf::IncludedDspf*>>> included_;
+    std::vector<std::pair<const dspf::IncludedFile*, const dspf::ParasiticLines*>> lines_;
     bool has_any_ = false;
     bool any_known_ = false;
 };

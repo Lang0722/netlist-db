@@ -250,10 +250,18 @@ const std::vector<const dspf::IncludedDspf*>& NetQuestion::included(const Subckt
 
 const dspf::ParasiticLines* NetQuestion::parasitic_lines(const dspf::IncludedDspf& dspf,
                                                          QueryError& error) {
+    const dspf::IncludedFile* file = &dspf.file();
+    for (const auto& known : lines_) {
+        if (known.first == file) return known.second;
+    }
     dspf::ReadError why;
     const dspf::ParasiticLines* lines = session_.with_dspf(
-        [&](dspf::DspfFiles& files) { return files.parasitics(dspf.file(), why); });
-    if (lines == nullptr) reread_failed(dspf, why, error);
+        [&](dspf::DspfFiles& files) { return files.parasitics(*file, why); });
+    if (lines == nullptr) {
+        reread_failed(dspf, why, error);
+        return nullptr;
+    }
+    lines_.emplace_back(file, lines);
     return lines;
 }
 

@@ -45,12 +45,14 @@ fn dspf_changed_since_the_load() {
         &[("main.sp", MAIN), ("inv.dspf", &inv_dspf())],
     );
     let net = load(&deck.main);
-    // the answers read the file at their first question, so ask before the
-    // edit
+    // the answers read the file at their first question: the physical view
+    // reads its lines before the edit
     let a = net
         .net_info("xi", "A", NetView::Logical, &all_page())
         .unwrap();
     assert_eq!(a.parasitics.unwrap().r_count, 3);
+    net.net_info("xi", "A", NetView::Physical, &all_page())
+        .unwrap();
     net.element_info("xi").unwrap();
     std::fs::write(
         deck.dir.join("inv.dspf"),
@@ -62,7 +64,7 @@ fn dspf_changed_since_the_load() {
         .net_info("xi", "A", NetView::Logical, &all_page())
         .unwrap();
     assert_eq!(a.parasitics.unwrap().r_count, 3);
-    // what reads the file again says that it changed
+    // the lines read before the edit answer no more
     let err = net
         .net_info("xi", "A", NetView::Physical, &all_page())
         .unwrap_err();

@@ -1,6 +1,7 @@
 // The DSPF files of a loaded netlist: those it includes (included.h) and
 // those of `.option sim_dspf` (back_annotated.h). Each file is read once, on
-// first use; what an answer needs of its lines is then a lookup.
+// first use; what an answer needs of its lines is then a lookup, once the
+// file is checked to be the one that the load read.
 #pragma once
 
 #include <memory>
@@ -40,8 +41,9 @@ class DspfFiles {
     // parasitic lines, or of the element names, nodes and ports of `def`
     const IncludedDspf* flattening(const SubcktDef* def, std::string_view prefix);
 
-    // Read on first use; null with `error` when the file is not the one that
-    // was read first, or cannot be read
+    // Read on first use and held; null with `error` when the file is not the
+    // one that the load read (its size or modification time, checked at each
+    // call), or cannot be read
     const ParasiticLines* parasitics(const IncludedFile& file, ReadError& error);
 
     // The first parasitic line named `name` (any letter case) of the included
@@ -58,6 +60,8 @@ class DspfFiles {
         bool read = false;
         ReadError error;
         ParasiticLines lines;
+
+        bool failed() const { return error.changed || !error.message.empty(); }
     };
 
     const Netlist& netlist_;
