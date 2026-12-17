@@ -317,14 +317,6 @@ inline std::vector<std::string> codes_of(const std::vector<DiagnosticRow>& diags
     return codes;
 }
 
-// The lines of `diags`
-inline std::vector<std::uint32_t> lines_of(const std::vector<DiagnosticRow>& diags) {
-    std::vector<std::uint32_t> lines;
-    for (const DiagnosticRow& d : diags)
-        lines.push_back(d.loc.line);
-    return lines;
-}
-
 // A diagnostic on one line, for the messages of failures
 inline std::string shown(const DiagnosticRow& d) {
     return d.level + " " + d.code + " " + d.loc.file + ":" + std::to_string(d.loc.line) + " " +
@@ -336,6 +328,26 @@ inline std::string shown(const std::vector<DiagnosticRow>& diags) {
     for (const DiagnosticRow& d : diags)
         text += shown(d) + "\n";
     return text;
+}
+
+// The lines of `diags`; a test failure for a diagnostic with no location
+inline std::vector<std::uint32_t> lines_of(const std::vector<DiagnosticRow>& diags) {
+    std::vector<std::uint32_t> lines;
+    for (const DiagnosticRow& d : diags) {
+        EXPECT_TRUE(d.has_loc) << shown(d);
+        lines.push_back(d.loc.line);
+    }
+    return lines;
+}
+
+// The level and line of each of `diags`
+inline std::vector<std::pair<std::string, std::uint32_t>> levels_and_lines(
+    const std::vector<DiagnosticRow>& diags) {
+    std::vector<std::pair<std::string, std::uint32_t>> out;
+    const std::vector<std::uint32_t> lines = lines_of(diags);
+    for (std::size_t i = 0; i < diags.size(); ++i)
+        out.emplace_back(diags[i].level, lines[i]);
+    return out;
 }
 
 // ----------------------------------------------------------------- answers
