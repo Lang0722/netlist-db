@@ -4,7 +4,7 @@
 
 use crate::common::{all_diags, all_page, expected, load, load_text, repo, with_code};
 use crate::{expanded, info, problems};
-use netlist_query::{Level, Page};
+use netlist_query::{Level, Page, QueryError};
 
 #[test]
 fn golden_m_not_positive() {
@@ -308,13 +308,14 @@ fn golden_port_count_mismatch() {
                 .is_some_and(|n| n.contains("port_count_mismatch")),
             "{case}: {s:?}"
         );
-        // the paths below the line say so
-        let e = info(&net, path);
-        assert!(
-            e.caveats.iter().any(|c| c.contains("port_count_mismatch")),
-            "{case}: {:?}",
-            e.caveats
-        );
+        // the line makes no instance (hier/instance.h): the paths below it
+        // stop, with the reason
+        match net.element_info(path) {
+            Err(QueryError::BadArgument(msg)) => {
+                assert!(msg.contains("port_count_mismatch"), "{case}: {msg}")
+            }
+            other => panic!("{case}: {other:?}"),
+        }
     }
     // in a subckt that no instance path reaches, HSPICE runs the deck with
     // no warning (`hier_port_unused`): a Warning for each line

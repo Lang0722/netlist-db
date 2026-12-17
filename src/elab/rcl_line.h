@@ -11,8 +11,10 @@
 //     R1 a b 'rval*1' r=5k    an expression in quotes wins over `r=`
 //     R1 a b 1k 0.004 r=5k    a number does not: 5k, and TC1
 //     L1 a b 1n lmod          an inductor has its model after its value too
-//     R1 a b rval rmod        with a card `rmod`: HSPICE reads `rval` as a third
-//                             node and rejects the line (`res_name_model`)
+//     R1 a b rval rmod        a value, then a card: HSPICE rejects the line
+//                             (golden `res_value_model`, `res_name_model`)
+//     C1 a b cval cmod        a value, then a card: HSPICE does not read the
+//                             value and uses 0 (`cap_value_model`, `cap_name_model`)
 #pragma once
 
 #include <cstddef>
@@ -30,9 +32,11 @@ struct RclReading {
     Value value;            // not set: no value
     Value tc[2];            // TC1 and TC2, when the line gives them by place
     std::size_t tcs = 0;
-    // R: a name in the value place, then the name of a card, which is the
-    // model: HSPICE rejects the line
-    bool name_then_model = false;
+    // R, C: a value, then the name of a card (`model`); `value` is the word
+    // that HSPICE does not read as the value
+    bool model_after_value = false;
+    // A word after TC2, which has no place (not set when none)
+    Span unplaced = Span::none();
 };
 
 // `is_card`: whether a name is a model card that the line can use.

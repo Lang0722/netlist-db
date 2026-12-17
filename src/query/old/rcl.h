@@ -41,11 +41,6 @@ struct RclReading {
 
 RclReading read_rcl(const Database& db, ElemAt at);
 
-// The parameters as answers show them; `why` gets the reasons that the line
-// has no value or is rejected.
-std::vector<NameText> shown_params(const Database& db, const RclReading& reading,
-                                   std::vector<std::string>& why);
-
 // The model as HSPICE reads the line (`R1 1 0 rval 0.004` has none when no
 // `.model rval` is visible); kNoSym when none.
 Sym elem_model(const Database& db, DefId holder, std::size_t index);

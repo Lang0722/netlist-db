@@ -374,12 +374,12 @@ diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
-model cards	0
+model cards	1
 temperature	2.5e1
-error: c1: tc1: undefined parameter `cmod`
-errors	1
-warnings	0
-<exit code 1>
+warning: c1: `cval` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
+errors	0
+warnings	1
+<exit code 0>
 === golden/cases/cap_value_model/deck.sp
 instances	1
 nodes	3

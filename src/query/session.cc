@@ -7,9 +7,11 @@
 #include <utility>
 
 #include "dspf/read.h"
+#include "elab/instance_nets.h"
 #include "hier/roots.h"
 #include "query/diagnostics.h"
 #include "query/old/load.h"
+#include "query/written.h"
 #include "spice/models.h"
 
 namespace spice::query {
@@ -68,6 +70,14 @@ bool parse(const LoadOptions& options, const std::vector<string>& sections,
         }
     }
     return true;
+}
+
+bool skips_protected(const Scope& scope) {
+    if (!scope.protected_regions.empty()) return true;
+    for (const Subckt& def : scope.subckts) {
+        if (skips_protected(def.body)) return true;
+    }
+    return false;
 }
 
 bool find_root(const Netlist& netlist, const LoadOptions& options, const SubcktDef*& root,
@@ -138,10 +148,31 @@ std::unique_ptr<Session> Session::of_parse(std::shared_ptr<const Parsed> parsed,
     }
     session->dspf_ = std::make_unique<dspf::DspfFiles>(netlist, *session->top_, session->root_,
                                                        reads);
+    session->readers_ = std::make_unique<Readers>(netlist, *session->top_, *session->dspf_);
+    for (const auto& file : session->deck().files) {
+        session->has_protected_ = session->has_protected_ || skips_protected(file->root);
+    }
     return session;
 }
 
 Session::~Session() = default;
+
+const NameSet& Session::dotted_nodes(const Level& level) const {
+    std::lock_guard<std::mutex> hold(names_lock_);
+    const auto known = dotted_nodes_.find(&level);
+    if (known != dotted_nodes_.end()) return known->second;
+    NameSet& names = dotted_nodes_[&level];
+    std::vector<std::string_view> nodes;
+    auto read = [&](const ElementLine& line, bool) {
+        nodes.clear();
+        written_nodes(line, nodes);
+        for (std::string_view node : nodes) {
+            if (node.find('.') != std::string_view::npos) names.add(node);
+        }
+    };
+    for_each_written(level, &Level::elements, &BlockPlace::elements, read);
+    return names;
+}
 
 const HierFacts& Session::facts() const {
     std::call_once(facts_once_, [&] { facts_ = hierarchy_facts(netlist(), root_); });

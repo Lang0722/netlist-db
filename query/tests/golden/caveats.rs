@@ -353,11 +353,20 @@ fn unprobed_choices() {
          x1 1 0 s w='agauss(1,0.1,3)'\nx2 1 0 s w=3\nrf 1 0 'f(3)'\nr9 1 0 rm 0.004\n\
          r8 1 0 rval 0.004 1e-5 3\nrt 1 0 'temper'\n.end\n",
     );
-    let ep = net.resolve_element("rf").unwrap();
-    assert!(unresolved(param(&ep, "r")).contains("calls itself"));
+    // a function that calls itself with other arguments has the value of
+    // its calls when they end (the engine: only calls nested more than
+    // kMaxCallDepth deep have no value)
+    assert_eq!(value(&net, "rf", "r"), 6.0);
+    // a statistical function in an `X`-line override is not an element
+    // value: its nominal value, with a caveat (the engine's rule)
     let ep = net.resolve_element("x1.r2").unwrap();
-    let why = unresolved(param(&ep, "r"));
-    assert!(why.contains("agauss") && why.contains("directly"), "{why}");
+    let r = param(&ep, "r");
+    assert_eq!(r.value, Some(2.0));
+    assert!(
+        caveats_hold(r, "`agauss` gives its nominal"),
+        "{:?}",
+        r.caveats
+    );
     assert_eq!(value(&net, "x2.r2", "r"), 6.0);
     // the card in the subckt is visible from its lines only
     let ep = net.resolve_element("x2.r1").unwrap();

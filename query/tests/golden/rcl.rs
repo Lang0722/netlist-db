@@ -446,7 +446,8 @@ fn scale_dtemp_and_duplicate_caveats() {
         "* t\n.subckt inv a b\nr1 a b 1k\n.ends\n.subckt inv a b\nr1 a b 2k\n.ends\nx1 1 0 inv\n.end\n",
     );
     let ep = net.resolve_element("x1.r1").unwrap();
-    assert_eq!(param(&ep, "r").value, Some(1000.0), "the first definition");
+    // the last definition (design.md decision "Duplicate subckt")
+    assert_eq!(param(&ep, "r").value, Some(2000.0), "the last definition");
     assert!(
         ep.caveats.iter().any(|c| c.contains("more than once")),
         "{:?}",

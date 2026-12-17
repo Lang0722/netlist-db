@@ -15,4 +15,8 @@ namespace spice::query {
 // An expression is not computed.
 bool m_not_positive(const ElementLine& line, std::string& written);
 
+// The last `m=` of an X line, when it is an expression and not a number
+// (also in quotes, with a sign); null otherwise.
+const KeyValue* m_expression(const ElementLine& line);
+
 } // namespace spice::query

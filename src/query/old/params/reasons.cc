@@ -244,19 +244,6 @@ string reads_zero(string_view name) {
     return ticked(name) + " reads 0: in a value HSPICE gives it the value at the `.op` point";
 }
 
-string override_shadowed(string_view what, string_view name, string_view text, string_view at,
-                         string_view used, string_view path) {
-    return "HSPICE does not use this override: under parhier=global " + string(what) + " `" +
-           string(name) + "=" + string(text) + "` at " + string(at) + " wins over it, so " +
-           string(used) + " (golden `parhier_global`, `nested_global`; resolve_param on " +
-           ticked(path) + " gives the chain)";
-}
-
-string shadow_used(string_view name, bool has_value, double value, string_view why) {
-    if (has_value) return "the instance uses " + string(name) + " = " + short_number(value);
-    return "the instance's " + ticked(name) + " has no value (" + string(why) + ")";
-}
-
 string m_not_positive(string_view path, string_view text, double value) {
     return ticked(path) + " has `m=" + string(text) + "` = " + plain_text(value) +
            ": HSPICE rejects a multiplier of zero or less on an instance path (golden "

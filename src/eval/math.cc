@@ -128,11 +128,11 @@ constexpr Statistical kStatistical[] = {
 
 } // namespace
 
-EvalError wrong_count(std::string_view name, const char* expected, std::size_t found) {
+EvalError wrong_count(std::string_view name, std::string_view expected, std::size_t found) {
     EvalError error;
     error.kind = EvalError::Kind::Arguments;
     error.name = std::string(name);
-    error.detail = expected;
+    error.detail = std::string(expected);
     error.found = found;
     return error;
 }

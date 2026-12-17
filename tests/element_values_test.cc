@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "elab/element_values.h"
+#include "elab/source_t0.h"
 #include "spice/levels.h"
 #include "spice/models.h"
 #include "spice/netlist.h"
@@ -119,20 +120,28 @@ TEST(ElementValues, RclLine) {
     EXPECT_EQ(r->values("R1").values[0].value.number, 2000.0);
 }
 
-// A name in the value place, then a card: the model on an R line, which
-// HSPICE rejects (golden `res_name_model`); on a C line, the TC1
-TEST(ElementValues, ANameThenAModelName) {
-    auto r = read(".model rmod r\n.model cmod c\n.param rval=1k cval=1p\n"
-                  "R1 1 0 rval rmod\n"
-                  "R2 1 0 rval 0.004\n"
-                  "C1 1 0 cval cmod\n");
-    ElementValues r1 = r->values("R1");
-    EXPECT_TRUE(r1.name_then_model);
+// A value, then the name of a card: HSPICE reads an R value as a third node
+// (golden `res_name_model`) and does not read a C value (`cap_name_model`);
+// an inductor reads its model there (`ind_name_model`).
+TEST(ElementValues, ValueBeforeTheModel) {
+    auto r = read(".model rmod r\n.model cmod c\n.model lmod l\n"
+                  "R1 a b rval rmod\n"
+                  "C1 a b cval cmod\n"
+                  "L1 a b lval lmod\n"
+                  "R3 a b rval nocard\n");
+    const ElementValues r1 = r->values("R1");
     EXPECT_EQ(r1.model, "rmod");
-    EXPECT_EQ(r->shown("R1"), (Shown{"r rval"}));
-    EXPECT_FALSE(r->values("R2").name_then_model);
-    EXPECT_FALSE(r->values("C1").name_then_model);
-    EXPECT_EQ(r->shown("C1"), (Shown{"c cval", "tc1 cmod"}));
+    EXPECT_EQ(r->line("R1").text(r1.unread_value), "rval");
+    EXPECT_TRUE(r->shown("R1").empty());
+    EXPECT_EQ(r->values("C1").model, "cmod");
+    EXPECT_TRUE(r->shown("C1").empty());
+    const ElementValues l1 = r->values("L1");
+    EXPECT_EQ(l1.model, "lmod");
+    EXPECT_FALSE(l1.unread_value.is_set());
+    EXPECT_EQ(r->shown("L1"), (Shown{"l lval"}));
+    // no card: a value, then TC1 (golden `rcl_param_tc`)
+    EXPECT_FALSE(r->values("R3").unread_value.is_set());
+    EXPECT_EQ(r->shown("R3"), (Shown{"r rval", "tc1 nocard"}));
 }
 
 TEST(ElementValues, SourceLine) {
@@ -146,6 +155,43 @@ TEST(ElementValues, SourceLine) {
                      "PULSE(1n)", "PULSE(1n)", "PULSE(5n)", "PULSE(10n)", "m=3"}));
     EXPECT_EQ(r->shown("I1"), (Shown{"dc x*2"}));
     EXPECT_FALSE(r->values("I1").values[0].value.is_number);
+}
+
+// The DC value of a source with none is its function at t=0 (golden
+// `src_forms`, `src_fn_nodc`, `src_sin_t0`, `src_delay_scale`).
+TEST(SourceT0, ValueOfTheFunctionAtT0) {
+    auto r = read(".param amp=2\n"
+                  "V1 a 0 PULSE(0.5 1 0 1n 1n 5n 10n)\n"
+                  "V2 a 0 SIN(0.2 'amp' 1meg 0 0 30)\n"
+                  "V3 a 0 SIN(0.2 1 1meg)\n"
+                  "V4 a 0 PWL(0 0 1n 1 td=-0.5n)\n"
+                  "V5 a 0 PWL(1n 0.3 2n 1)\n"
+                  "V6 a 0 PWL(0 1 0 2 1n 3)\n"
+                  "V7 a 0 EXP(0.7 1 0 1n)\n"
+                  "V8 a 0 AM(1 0 1k 1meg 0)\n"
+                  "V9 a 0 PULSE()\n"
+                  "I1 a 0 PULSE(nothere 1)\n");
+    auto at_t0 = [&](std::string_view name) {
+        auto eval = [&](ValueRef value) { return r->top->scope.eval(value); };
+        return source_value_at_t0(r->line(name), eval);
+    };
+    auto value = [&](std::string_view name) {
+        const SourceT0 t0 = at_t0(name);
+        EXPECT_EQ(t0.status, SourceT0::Status::Value) << name;
+        return t0.value;
+    };
+    EXPECT_EQ(value("V1"), 0.5);
+    EXPECT_NEAR(value("V2"), 0.2 + 2 * 0.5, 1e-12); // sin(30 degrees)
+    EXPECT_EQ(value("V3"), 0.2);
+    EXPECT_NEAR(value("V4"), 0.5, 1e-12); // at t = 0.5n
+    EXPECT_EQ(value("V5"), 0.3);          // before the first point
+    EXPECT_EQ(value("V6"), 1.0);          // the first of two points at t = 0
+    EXPECT_EQ(value("V7"), 0.7);
+    EXPECT_EQ(value("V8"), 0.0);
+    EXPECT_EQ(at_t0("V9").status, SourceT0::Status::TooFewArguments);
+    const SourceT0 failed = at_t0("I1");
+    EXPECT_EQ(failed.status, SourceT0::Status::Failed);
+    EXPECT_EQ(failed.error.kind, EvalError::Kind::Undefined);
 }
 
 TEST(ElementValues, MosfetLine) {

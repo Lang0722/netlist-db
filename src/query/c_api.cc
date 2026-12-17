@@ -16,18 +16,18 @@
 #include "c_text.h"
 #include "query/c_deck.h"
 #include "query/diagnostics.h"
+#include "query/element_info.h"
 #include "query/instances_of.h"
 #include "query/json.h"
-#include "query/old/element_info.h"
+#include "query/net_info.h"
 #include "query/old/load.h"
-#include "query/old/nets/net_info.h"
-#include "query/old/nets/trace_net.h"
-#include "query/old/params/resolve_element.h"
 #include "query/old/params/resolve_model.h"
-#include "query/old/params/resolve_param.h"
+#include "query/resolve_element.h"
+#include "query/resolve_param.h"
 #include "query/session.h"
 #include "query/subckts.h"
 #include "query/summary.h"
+#include "query/trace_net.h"
 
 using namespace spice::query;
 
@@ -210,36 +210,33 @@ bool spice_instances_of(const spice_deck* deck, spice_str name, spice_page page,
 }
 
 bool spice_element_info(const spice_deck* deck, spice_str path, char** answer) {
-    return reply_old(deck, answer,
-                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
-                         ElementInfo info;
-                         if (!old::element_info(db, view_of(path), info, error)) return false;
-                         json = to_json(info);
-                         return true;
-                     });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        ElementInfo info;
+        if (!element_info(*deck->session, view_of(path), info, error)) return false;
+        json = to_json(info);
+        return true;
+    });
 }
 
 bool spice_resolve_param(const spice_deck* deck, spice_str scope_path, spice_str name,
                          char** answer) {
-    return reply_old(
-        deck, answer, [&](const OldDatabase& db, QueryError& error, std::string& json) {
-            Resolved value;
-            if (!old::resolve_param(db, view_of(scope_path), view_of(name), value, error)) {
-                return false;
-            }
-            json = to_json(value);
-            return true;
-        });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        Resolved value;
+        if (!resolve_param(*deck->session, view_of(scope_path), view_of(name), value, error)) {
+            return false;
+        }
+        json = to_json(value);
+        return true;
+    });
 }
 
 bool spice_resolve_element(const spice_deck* deck, spice_str path, char** answer) {
-    return reply_old(deck, answer,
-                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
-                         ElementParams params;
-                         if (!old::resolve_element(db, view_of(path), params, error)) return false;
-                         json = to_json(params);
-                         return true;
-                     });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        ElementParams params;
+        if (!resolve_element(*deck->session, view_of(path), params, error)) return false;
+        json = to_json(params);
+        return true;
+    });
 }
 
 bool spice_resolve_model(const spice_deck* deck, spice_str path, const spice_str* names,
@@ -259,34 +256,32 @@ bool spice_resolve_model(const spice_deck* deck, spice_str path, const spice_str
 
 bool spice_net_info(const spice_deck* deck, spice_str scope_path, spice_str net, spice_str view,
                     spice_page page, char** answer) {
-    return reply_old(deck, answer,
-                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
-                         NetView in_view;
-                         NetInfo info;
-                         if (!read_net_view(view_of(view), in_view, error) ||
-                             !old::net_info(db, view_of(scope_path), view_of(net), in_view,
-                                            page_of(page), info, error)) {
-                             return false;
-                         }
-                         json = to_json(info);
-                         return true;
-                     });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        NetView in_view;
+        NetInfo info;
+        if (!read_net_view(view_of(view), in_view, error) ||
+            !net_info(*deck->session, view_of(scope_path), view_of(net), in_view, page_of(page),
+                      info, error)) {
+            return false;
+        }
+        json = to_json(info);
+        return true;
+    });
 }
 
 bool spice_trace_net(const spice_deck* deck, spice_str scope_path, spice_str net,
                      spice_str direction, uint32_t depth, spice_page page, char** answer) {
-    return reply_old(deck, answer,
-                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
-                         TraceDir way;
-                         NetTrace trace;
-                         if (!read_trace_dir(view_of(direction), way, error) ||
-                             !old::trace_net(db, view_of(scope_path), view_of(net), way, depth,
-                                             page_of(page), trace, error)) {
-                             return false;
-                         }
-                         json = to_json(trace);
-                         return true;
-                     });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        TraceDir way;
+        NetTrace trace;
+        if (!read_trace_dir(view_of(direction), way, error) ||
+            !trace_net(*deck->session, view_of(scope_path), view_of(net), way, depth,
+                       page_of(page), trace, error)) {
+            return false;
+        }
+        json = to_json(trace);
+        return true;
+    });
 }
 
 } // extern "C"

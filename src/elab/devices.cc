@@ -76,12 +76,6 @@ T Elaborator::two_terminal(const ElementLine& line) {
     device.n1 = node(line.text(written.n1));
     device.n2 = node(line.text(written.n2));
     read_values(line);
-    if (values_.name_then_model) {
-        // golden `res_name_model`
-        error(line, "`" + std::string(line.text(values_.values.front().text)) +
-                        "` is followed by the model name `" + std::string(values_.model) +
-                        "`: HSPICE reads it as a third node and rejects the deck");
-    }
     if (!values_.model.empty()) device.model = model(line, values_.model);
     std::uint64_t first = circuit_.params.size();
     for (const ElementValue& value : values_.values) {
@@ -92,6 +86,20 @@ T Elaborator::two_terminal(const ElementLine& line) {
         } else {
             add_param(line, value);
         }
+    }
+    // A value before the model: HSPICE reads an R value as a third node and
+    // rejects the line (golden `res_value_model`, `res_name_model`); it does
+    // not read a C value and uses 0 (`cap_value_model`, `cap_name_model`).
+    if (values_.unread_value.is_set() && line.kind() == RecordKind::Resistor) {
+        error(line, "`" + std::string(line.text(values_.unread_value)) +
+                        "` is followed by the model name `" + std::string(values_.model) +
+                        "`: HSPICE reads it as a third node and rejects the deck");
+    } else if (values_.unread_value.is_set()) {
+        device.has_value = true;
+        device.value = 0.0;
+        warning(line, "`" + std::string(line.text(values_.unread_value)) +
+                          "` is followed by the model name `" + std::string(values_.model) +
+                          "`: HSPICE does not read it and uses a capacitance of 0");
     }
     finish(device, line, first);
     return device;

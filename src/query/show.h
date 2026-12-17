@@ -1,10 +1,11 @@
 // How the answers show what they name: definitions, places, element kinds,
-// counted words, and the line of a statement.
+// counted words, capped lists, and the line of a statement.
 #pragma once
 
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "spice/netlist.h"
 
@@ -24,6 +25,23 @@ std::string ticked(std::string_view text);
 const char* plural(std::size_t count, const char* one, const char* many);
 // `2 X lines`: the count and the noun, plural when not 1
 std::string counted(std::size_t count, const char* one, const char* many);
+
+// The items, at most `max`, then ", and N more"
+std::string capped_list(const std::vector<std::string>& items, std::size_t max);
+
+// Keeps the first of the texts added, and says how many more there were
+class Capped {
+  public:
+    explicit Capped(const char* what) : what_(what) {}
+    void add(std::string text);
+    // The first text, with the count of the others
+    void add_to(std::vector<std::string>& caveats) const;
+
+  private:
+    const char* what_;
+    std::string first_;
+    std::size_t more_ = 0;
+};
 
 // The line of `text` that holds the byte `at`, without white space around
 // it, cut to 120 characters (`...` added)

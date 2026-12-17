@@ -4,7 +4,7 @@
 
 use crate::common::{all_diags, all_page, expected, load, load_text, repo, with_code};
 use crate::{binds, copies, expanded, info, row};
-use netlist_query::Level;
+use netlist_query::{Level, QueryError};
 
 #[test]
 fn cycle_reported() {
@@ -161,14 +161,17 @@ fn golden_hier_reentry() {
     assert_eq!(copies(&net, "bb"), None);
     assert_eq!(copies(&net, "bb>bb"), Some(0));
     assert_eq!(copies(&net, "aa>zz"), Some(0));
-    // the path still answers, with a caveat
-    let rn = info(&net, "x1.xb.xa.xb.rn");
-    assert_eq!(rn.def, "bb>bb");
-    assert!(
-        rn.caveats.iter().any(|c| c.contains("subckt_cycle")),
-        "{:?}",
-        rn.caveats
-    );
+    // the paths stop at the line that re-enters, with the reason (design.md
+    // decision "Hierarchy")
+    match net.element_info("x1.xb.xa.xb.rn") {
+        Err(QueryError::BadArgument(msg)) => {
+            assert!(msg.contains("inside an instance of it"), "{msg}");
+            assert!(msg.contains("subckt_cycle"), "{msg}");
+        }
+        other => panic!("{other:?}"),
+    }
+    // the instance line itself is in `aa`
+    assert_eq!(info(&net, "x1.xb").def, "aa");
 }
 
 #[test]
