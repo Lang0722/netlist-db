@@ -1,6 +1,8 @@
 #include "dspf/format/lines.h"
 
+#include <algorithm>
 #include <cerrno>
+#include <cstdint>
 #include <condition_variable>
 #include <cstdio>
 #include <mutex>
@@ -116,7 +118,7 @@ void line_starts(string_view bytes, std::vector<std::uint32_t>& starts) {
 // Reads a file in chunks of whole lines.
 class Lines::Chunker {
   public:
-    explicit Chunker(std::FILE* file) : file_(file) {}
+    explicit Chunker(std::FILE* file) : file_(file), left_(bytes_left(file)) {}
     ~Chunker() { std::fclose(file_); }
     Chunker(const Chunker&) = delete;
     Chunker& operator=(const Chunker&) = delete;
@@ -155,11 +157,18 @@ class Lines::Chunker {
 
   private:
     bool fill(string& error) {
+        // No more than the file holds, and one byte to see its end: the bytes
+        // a read is given are cleared first.
+        const std::size_t want = std::min(kChunk, left_ + 1);
         const std::size_t at = pending_.size();
-        pending_.resize(at + kChunk);
-        const std::size_t got = std::fread(&pending_[at], 1, kChunk, file_);
+        pending_.resize(at + want);
+        const std::size_t got = std::fread(&pending_[at], 1, want, file_);
         pending_.resize(at + got);
-        if (got == kChunk) return true;
+        if (got == want) {
+            // More than the file held when it was opened: it grew
+            left_ = got > left_ ? kUnknownLeft : left_ - got;
+            return true;
+        }
         if (std::ferror(file_) != 0) {
             error = system_error(errno);
             return false;
@@ -168,8 +177,21 @@ class Lines::Chunker {
         return true;
     }
 
+    static constexpr std::size_t kUnknownLeft = SIZE_MAX - 1;
+
+    // The bytes from the place of `file` to its end; kUnknownLeft when that is
+    // not known (not a regular file)
+    static std::size_t bytes_left(std::FILE* file) {
+        const long at = std::ftell(file);
+        if (at < 0 || std::fseek(file, 0, SEEK_END) != 0) return kUnknownLeft;
+        const long end = std::ftell(file);
+        if (std::fseek(file, at, SEEK_SET) != 0 || end < at) return kUnknownLeft;
+        return static_cast<std::size_t>(end - at);
+    }
+
     std::FILE* file_;
-    string pending_; // the bytes read after the last chunk
+    std::size_t left_; // what the file holds after the bytes read, as far as known
+    string pending_;   // the bytes read after the last chunk
     bool eof_ = false;
 };
 
