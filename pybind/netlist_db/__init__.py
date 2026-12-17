@@ -2,8 +2,9 @@
 
 `load(path)` parses the deck once. Each method of `Netlist` answers one small
 question as a `dict`. A query error is a `dict` with one key, `error`
-(`kind`, `message`, `suggestions`). Only `load` raises: `OSError` when the
-top file cannot be read, `ValueError` for a bad option.
+(`kind`, `message`, `suggestions`); the kind `internal` is a bug in the
+library. Only `load` raises: `OSError` when the top file cannot be read,
+`ValueError` for a bad option, `RuntimeError` for a bug.
 
 The lists that can have very many items (subckt rows, element lines,
 instances, the pins on a net, diagnostics) come in pages: `limit` (any

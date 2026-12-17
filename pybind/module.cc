@@ -3,9 +3,12 @@
 // the engine writes, which `netlist_db/__init__.py` turns into a `dict`. A
 // query error is a JSON object `{"error": {"kind", "message", "suggestions"}}`
 // (a name that was not found has `what` and `name` beside them), never an
-// exception. `load` raises `OSError` when the top file cannot be read and
-// `ValueError` for a bad option; an argument of the wrong type raises
-// `TypeError`. The engine runs without the GIL.
+// exception; the kind `internal` is an exception of the standard library in
+// the engine (out of memory). `load` raises `OSError` when the top file cannot
+// be read, `ValueError` for a bad option and `RuntimeError` for an exception
+// of the engine; an argument of the wrong type raises `TypeError`. The engine
+// runs without the GIL. This file is a boundary between C++ and a C caller:
+// it catches the exceptions of the standard library there, as c_api.cc does.
 //
 // The module uses the limited API of CPython 3.10 (CMake defines
 // Py_LIMITED_API), so one build serves CPython 3.10 and later.
@@ -14,6 +17,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <exception>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -145,13 +149,18 @@ PyObject* str_of(std::string_view text) {
 }
 
 // The JSON of the answer of `ask(error, json)`, which sets `json` and returns
-// true or sets `error`, or the JSON of the error. Asked without the GIL.
+// true or sets `error`, or the JSON of the error (`internal` for an exception
+// of the engine). Asked without the GIL.
 template <class Ask>
 PyObject* reply(Ask ask) {
     std::string json;
     Py_BEGIN_ALLOW_THREADS
-    QueryError error;
-    if (!ask(error, json)) json = to_json(error);
+    try {
+        QueryError error;
+        if (!ask(error, json)) json = to_json(error);
+    } catch (const std::exception& bug) {
+        json = internal_error_json(bug.what());
+    }
     Py_END_ALLOW_THREADS
     return str_of(json);
 }
@@ -563,9 +572,23 @@ PyObject* module_load(PyObject* module, PyObject* args, PyObject* kwargs) {
     options.top = std::string(top_text);
     LoadError error;
     std::unique_ptr<Session> session;
+    bool failed = false;
+    std::string bug;
     Py_BEGIN_ALLOW_THREADS
-    session = Session::load(options, error);
+    try {
+        session = Session::load(options, error);
+    } catch (const std::exception& thrown) {
+        failed = true;
+        bug = thrown.what();
+    }
     Py_END_ALLOW_THREADS
+    if (failed) {
+        PyObject* message = str_of("internal error while loading: internal error: " + bug);
+        if (message == nullptr) return nullptr;
+        PyErr_SetObject(PyExc_RuntimeError, message);
+        Py_DECREF(message);
+        return nullptr;
+    }
     if (session == nullptr) {
         PyObject* message = str_of(error.message);
         if (message == nullptr) return nullptr;
