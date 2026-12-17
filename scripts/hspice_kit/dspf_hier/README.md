@@ -6,7 +6,7 @@ form that an extraction tool such as StarRC writes for a hierarchical
 design. HSPICE P-2019.06-SP1-1 ran each of them on 2026-12-06, and its
 listing is `hspice.lis` next to the deck. `golden/NOTES.md`, Findings,
 DSPF, has what each deck measured. The top of `src/dspf/back_annotated.h`
-has the rules that netlist-db follows now, and `query/tests/dspf.rs`
+has the rules that netlist-db follows now, and `tests/query_dspf_test.cc`
 loads the decks (`kit_deck`).
 
 The golden case `dspf_backannot` measures the flat case (the scope `inv`

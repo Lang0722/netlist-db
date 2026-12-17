@@ -83,6 +83,15 @@ target_compile_options(spice_tests PRIVATE ${SPICE_WARNINGS})
 target_compile_definitions(spice_tests PRIVATE SPICE_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 gtest_discover_tests(spice_tests)
 
+# The speed and memory gate of the queries: `build/spice_perf`, run on
+# purpose, not by ctest. Its decks are written once under build/perf.
+add_executable(spice_perf tests/perf/perf_gate.cc)
+target_link_libraries(spice_perf PRIVATE spice GTest::gtest_main)
+target_include_directories(spice_perf PRIVATE src tests)
+target_compile_options(spice_perf PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_definitions(spice_perf PRIVATE SPICE_REPO_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+                                              SPICE_PERF_DIR="${CMAKE_CURRENT_BINARY_DIR}/perf")
+
 # The tests that run the tools of this build (tests/repo.py finds them by
 # these variables).
 find_package(Python3 COMPONENTS Interpreter)

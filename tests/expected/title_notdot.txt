@@ -4363,69 +4363,6 @@ file "golden/cases/unquoted_space_val/deck.sp"
   elem R 8:160:"rb2" nodes=(8:164:"1" 8:166:"0") model=- value='8:168:"b2"' pos=<> params=[]
   elem R 9:171:"rc" nodes=(9:174:"1" 9:176:"0") model=- value='9:178:"c"' pos=<> params=[]
   command cmd=10:181:"op" raw=10:183:"" tokens=<>
-=== query/tests/dspf_hier/post.sp
-file "query/tests/dspf_hier/post.sp"
-  after-end line=10 start=180 lines=0
-  model 2:51:"nch" type=NMOS params=[2:60:"level"=#3ff0000000000000]
-  model 3:75:"pch" type=PMOS params=[3:84:"level"=#3ff0000000000000]
-  include pos=4:111 -> file "query/tests/dspf_hier/top.dspf"
-  elem X 5:112:"xtop" nodes=(5:117:"in" 5:120:"out" 5:124:"vdd" 5:128:"0") subckt=5:130:"top" params=[]
-  elem V 6:134:"vdd" nodes=(6:138:"vdd" 6:142:"0") dc=6:144:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  elem V 7:146:"vin" nodes=(7:150:"in" 7:153:"0") dc=7:155:"0.5":#3fe0000000000000 ac=- phase=- func=- params=[]
-  elem R 8:159:"rload" nodes=(8:165:"out" 8:169:"0") model=- value=#412e848000000000 pos=<> params=[]
-  command cmd=9:177:"op" raw=9:179:"" tokens=<>
-file "query/tests/dspf_hier/top.dspf"
-  subckt 9:128:"top" ports=(9:132:"IN" 9:135:"OUT" 9:139:"VDD" 9:143:"VSS") params=[] text=9:120+1583
-    elem R 15:288:"R1" nodes=(15:291:"IN" 15:294:"IN:1") model=- value=#4024000000000000 pos=<> params=[]
-    elem R 16:302:"R2" nodes=(16:305:"IN:1" 16:310:"XB0/XI0/MN1:G") model=- value=#4014000000000000 pos=<> params=[]
-    elem R 17:326:"R3" nodes=(17:329:"IN:1" 17:334:"XB0/XI0/MP1:G") model=- value=#4014000000000000 pos=<> params=[]
-    elem C 18:350:"C1" nodes=(18:353:"IN:1" 18:358:"VSS") model=- value=#3c9cd2b297d889bc pos=<> params=[]
-    elem R 25:584:"R4" nodes=(25:587:"XB0/XI0/MN1:D" 25:601:"XB0/mid:1") model=- value=#4034000000000000 pos=<> params=[]
-    elem R 26:614:"R5" nodes=(26:617:"XB0/XI0/MP1:D" 26:631:"XB0/mid:1") model=- value=#4034000000000000 pos=<> params=[]
-    elem R 27:644:"R6" nodes=(27:647:"XB0/mid:1" 27:657:"XB0/XI1/MN1:G") model=- value=#4014000000000000 pos=<> params=[]
-    elem R 28:673:"R7" nodes=(28:676:"XB0/mid:1" 28:686:"XB0/XI1/MP1:G") model=- value=#4014000000000000 pos=<> params=[]
-    elem C 29:702:"C2" nodes=(29:705:"XB0/mid:1" 29:715:"VSS") model=- value=#3cb59e05f1e2674d pos=<> params=[]
-    elem R 33:828:"R8" nodes=(33:831:"XB0/XI1/MN1:D" 33:845:"n1") model=- value=#4034000000000000 pos=<> params=[]
-    elem R 34:851:"R9" nodes=(34:854:"n1" 34:857:"XB1/XI0/MN1:G") model=- value=#4014000000000000 pos=<> params=[]
-    elem C 35:873:"C3" nodes=(35:876:"n1" 35:879:"VSS") model=- value=#3cbcd2b297d889bc pos=<> params=[]
-    elem R 39:997:"R10" nodes=(39:1001:"XB1/XI0/MN1:D" 39:1015:"XB1/mid") model=- value=#4034000000000000 pos=<> params=[]
-    elem R 40:1026:"R11" nodes=(40:1030:"XB1/mid" 40:1038:"XB1/XI1/MN1:G") model=- value=#4014000000000000 pos=<> params=[]
-    elem C 41:1054:"C4" nodes=(41:1057:"XB1/mid" 41:1065:"VSS") model=- value=#3cb59e05f1e2674d pos=<> params=[]
-    elem R 45:1151:"R12" nodes=(45:1155:"XB1/XI1/MN1:D" 45:1169:"OUT") model=- value=#4034000000000000 pos=<> params=[]
-    elem C 46:1176:"C5" nodes=(46:1179:"OUT" 46:1183:"VSS") model=- value=#3cc203af9ee75616 pos=<> params=[]
-    elem M 50:1216:"MXB0/XI0/MN1" nodes=(50:1229:"XB0/XI0/MN1:D" 50:1243:"XB0/XI0/MN1:G" 50:1257:"VSS" 50:1261:"VSS") extra=() model=50:1265:"nch" pos=<> params=[50:1269:"W"=#3eb0c6f7a0b5ed8d 50:1274:"L"=#3e7ad7f29abcaf48]
-    elem M 51:1281:"MXB0/XI0/MP1" nodes=(51:1294:"XB0/XI0/MP1:D" 51:1308:"XB0/XI0/MP1:G" 51:1322:"VDD" 51:1326:"VDD") extra=() model=51:1330:"pch" pos=<> params=[51:1334:"W"=#3ec0c6f7a0b5ed8d 51:1339:"L"=#3e7ad7f29abcaf48]
-    elem M 52:1346:"MXB0/XI1/MN1" nodes=(52:1359:"XB0/XI1/MN1:D" 52:1373:"XB0/XI1/MN1:G" 52:1387:"VSS" 52:1391:"VSS") extra=() model=52:1395:"nch" pos=<> params=[52:1399:"W"=#3eb0c6f7a0b5ed8d 52:1404:"L"=#3e7ad7f29abcaf48]
-    elem M 53:1411:"MXB0/XI1/MP1" nodes=(53:1424:"XB0/mid" 53:1432:"XB0/XI1/MP1:G" 53:1446:"VDD" 53:1450:"VDD") extra=() model=53:1454:"pch" pos=<> params=[53:1458:"W"=#3ec0c6f7a0b5ed8d 53:1463:"L"=#3e7ad7f29abcaf48]
-    elem M 54:1470:"MXB1/XI0/MN1" nodes=(54:1483:"XB1/XI0/MN1:D" 54:1497:"XB1/XI0/MN1:G" 54:1511:"VSS" 54:1515:"VSS") extra=() model=54:1519:"nch" pos=<> params=[54:1523:"W"=#3eb0c6f7a0b5ed8d 54:1528:"L"=#3e7ad7f29abcaf48]
-    elem M 55:1535:"MXB1/XI0/MP1" nodes=(55:1548:"XB1/mid" 55:1556:"n1" 55:1559:"VDD" 55:1563:"VDD") extra=() model=55:1567:"pch" pos=<> params=[55:1571:"W"=#3ec0c6f7a0b5ed8d 55:1576:"L"=#3e7ad7f29abcaf48]
-    elem M 56:1583:"MXB1/XI1/MN1" nodes=(56:1596:"XB1/XI1/MN1:D" 56:1610:"XB1/XI1/MN1:G" 56:1624:"VSS" 56:1628:"VSS") extra=() model=56:1632:"nch" pos=<> params=[56:1636:"W"=#3eb0c6f7a0b5ed8d 56:1641:"L"=#3e7ad7f29abcaf48]
-    elem M 57:1648:"MXB1/XI1/MP1" nodes=(57:1661:"OUT" 57:1665:"XB1/mid" 57:1673:"VDD" 57:1677:"VDD") extra=() model=57:1681:"pch" pos=<> params=[57:1685:"W"=#3ec0c6f7a0b5ed8d 57:1690:"L"=#3e7ad7f29abcaf48]
-  ends
-=== query/tests/dspf_hier/pre.sp
-file "query/tests/dspf_hier/pre.sp"
-  after-end line=23 start=470 lines=0
-  option 2:59:"sim_dspf"='2:69:"top top.dspf"'
-  option 3:91:"sim_dspf_rail"='3:105:"on"'
-  model 4:115:"nch" type=NMOS params=[4:124:"level"=#3ff0000000000000]
-  model 5:139:"pch" type=PMOS params=[5:148:"level"=#3ff0000000000000]
-  subckt 6:164:"inv" ports=(6:168:"A" 6:170:"Y" 6:172:"VDD" 6:176:"VSS") params=[] text=6:156+94
-    elem M 7:180:"MN1" nodes=(7:184:"Y" 7:186:"A" 7:188:"VSS" 7:192:"VSS") extra=() model=7:196:"nch" pos=<> params=[7:200:"W"=#3eb0c6f7a0b5ed8d 7:205:"L"=#3e7ad7f29abcaf48]
-    elem M 8:212:"MP1" nodes=(8:216:"Y" 8:218:"A" 8:220:"VDD" 8:224:"VDD") extra=() model=8:228:"pch" pos=<> params=[8:232:"W"=#3ec0c6f7a0b5ed8d 8:237:"L"=#3e7ad7f29abcaf48]
-  ends
-  subckt 10:258:"buf" ports=(10:262:"A" 10:264:"Y" 10:266:"VDD" 10:270:"VSS") params=[] text=10:250+74
-    elem X 11:274:"XI0" nodes=(11:278:"A" 11:280:"mid" 11:284:"VDD" 11:288:"VSS") subckt=11:292:"inv" params=[]
-    elem X 12:296:"XI1" nodes=(12:300:"mid" 12:304:"Y" 12:306:"VDD" 12:310:"VSS") subckt=12:314:"inv" params=[]
-  ends
-  subckt 14:332:"top" ports=(14:336:"IN" 14:339:"OUT" 14:343:"VDD" 14:347:"VSS") params=[] text=14:324+78
-    elem X 15:351:"XB0" nodes=(15:355:"IN" 15:358:"n1" 15:361:"VDD" 15:365:"VSS") subckt=15:369:"buf" params=[]
-    elem X 16:373:"XB1" nodes=(16:377:"n1" 16:380:"OUT" 16:384:"VDD" 16:388:"VSS") subckt=16:392:"buf" params=[]
-  ends
-  elem X 18:402:"xtop" nodes=(18:407:"in" 18:410:"out" 18:414:"vdd" 18:418:"0") subckt=18:420:"top" params=[]
-  elem V 19:424:"vdd" nodes=(19:428:"vdd" 19:432:"0") dc=19:434:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  elem V 20:436:"vin" nodes=(20:440:"in" 20:443:"0") dc=20:445:"0.5":#3fe0000000000000 ac=- phase=- func=- params=[]
-  elem R 21:449:"rload" nodes=(21:455:"out" 21:459:"0") model=- value=#412e848000000000 pos=<> params=[]
-  command cmd=22:467:"op" raw=22:469:"" tokens=<>
 === scripts/hspice_kit/cards/kit/decks/c_body_param.sp
 file "scripts/hspice_kit/cards/kit/decks/c_body_param.sp"
   after-end line=23 start=753 lines=0
@@ -6894,6 +6831,69 @@ file "tests/decks/cycle_ref0.sp"
 file "tests/decks/data.sp"
   data 1:6:"inputdata1" mer files=<2:29:"file1"[2:36:"p1"=1 2:41:"p2"=3 2:46:"p3"=4] 3:59:"file2"[3:66:"p1"=1] 4:79:"file3"[4:86:"p1"=1]> out=-
   data 7:107:"inputdata2" lam files=<8:130:"file1"[8:137:"p1"=1 8:142:"p2"=3 8:147:"p3"=4] 9:160:"file2"[9:167:"p1"=1] 10:180:"file3"[10:187:"p1"=1]> out=11:199:"file4"
+=== tests/decks/dspf_hier/post.sp
+file "tests/decks/dspf_hier/post.sp"
+  after-end line=10 start=180 lines=0
+  model 2:51:"nch" type=NMOS params=[2:60:"level"=#3ff0000000000000]
+  model 3:75:"pch" type=PMOS params=[3:84:"level"=#3ff0000000000000]
+  include pos=4:111 -> file "tests/decks/dspf_hier/top.dspf"
+  elem X 5:112:"xtop" nodes=(5:117:"in" 5:120:"out" 5:124:"vdd" 5:128:"0") subckt=5:130:"top" params=[]
+  elem V 6:134:"vdd" nodes=(6:138:"vdd" 6:142:"0") dc=6:144:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 7:146:"vin" nodes=(7:150:"in" 7:153:"0") dc=7:155:"0.5":#3fe0000000000000 ac=- phase=- func=- params=[]
+  elem R 8:159:"rload" nodes=(8:165:"out" 8:169:"0") model=- value=#412e848000000000 pos=<> params=[]
+  command cmd=9:177:"op" raw=9:179:"" tokens=<>
+file "tests/decks/dspf_hier/top.dspf"
+  subckt 9:128:"top" ports=(9:132:"IN" 9:135:"OUT" 9:139:"VDD" 9:143:"VSS") params=[] text=9:120+1583
+    elem R 15:288:"R1" nodes=(15:291:"IN" 15:294:"IN:1") model=- value=#4024000000000000 pos=<> params=[]
+    elem R 16:302:"R2" nodes=(16:305:"IN:1" 16:310:"XB0/XI0/MN1:G") model=- value=#4014000000000000 pos=<> params=[]
+    elem R 17:326:"R3" nodes=(17:329:"IN:1" 17:334:"XB0/XI0/MP1:G") model=- value=#4014000000000000 pos=<> params=[]
+    elem C 18:350:"C1" nodes=(18:353:"IN:1" 18:358:"VSS") model=- value=#3c9cd2b297d889bc pos=<> params=[]
+    elem R 25:584:"R4" nodes=(25:587:"XB0/XI0/MN1:D" 25:601:"XB0/mid:1") model=- value=#4034000000000000 pos=<> params=[]
+    elem R 26:614:"R5" nodes=(26:617:"XB0/XI0/MP1:D" 26:631:"XB0/mid:1") model=- value=#4034000000000000 pos=<> params=[]
+    elem R 27:644:"R6" nodes=(27:647:"XB0/mid:1" 27:657:"XB0/XI1/MN1:G") model=- value=#4014000000000000 pos=<> params=[]
+    elem R 28:673:"R7" nodes=(28:676:"XB0/mid:1" 28:686:"XB0/XI1/MP1:G") model=- value=#4014000000000000 pos=<> params=[]
+    elem C 29:702:"C2" nodes=(29:705:"XB0/mid:1" 29:715:"VSS") model=- value=#3cb59e05f1e2674d pos=<> params=[]
+    elem R 33:828:"R8" nodes=(33:831:"XB0/XI1/MN1:D" 33:845:"n1") model=- value=#4034000000000000 pos=<> params=[]
+    elem R 34:851:"R9" nodes=(34:854:"n1" 34:857:"XB1/XI0/MN1:G") model=- value=#4014000000000000 pos=<> params=[]
+    elem C 35:873:"C3" nodes=(35:876:"n1" 35:879:"VSS") model=- value=#3cbcd2b297d889bc pos=<> params=[]
+    elem R 39:997:"R10" nodes=(39:1001:"XB1/XI0/MN1:D" 39:1015:"XB1/mid") model=- value=#4034000000000000 pos=<> params=[]
+    elem R 40:1026:"R11" nodes=(40:1030:"XB1/mid" 40:1038:"XB1/XI1/MN1:G") model=- value=#4014000000000000 pos=<> params=[]
+    elem C 41:1054:"C4" nodes=(41:1057:"XB1/mid" 41:1065:"VSS") model=- value=#3cb59e05f1e2674d pos=<> params=[]
+    elem R 45:1151:"R12" nodes=(45:1155:"XB1/XI1/MN1:D" 45:1169:"OUT") model=- value=#4034000000000000 pos=<> params=[]
+    elem C 46:1176:"C5" nodes=(46:1179:"OUT" 46:1183:"VSS") model=- value=#3cc203af9ee75616 pos=<> params=[]
+    elem M 50:1216:"MXB0/XI0/MN1" nodes=(50:1229:"XB0/XI0/MN1:D" 50:1243:"XB0/XI0/MN1:G" 50:1257:"VSS" 50:1261:"VSS") extra=() model=50:1265:"nch" pos=<> params=[50:1269:"W"=#3eb0c6f7a0b5ed8d 50:1274:"L"=#3e7ad7f29abcaf48]
+    elem M 51:1281:"MXB0/XI0/MP1" nodes=(51:1294:"XB0/XI0/MP1:D" 51:1308:"XB0/XI0/MP1:G" 51:1322:"VDD" 51:1326:"VDD") extra=() model=51:1330:"pch" pos=<> params=[51:1334:"W"=#3ec0c6f7a0b5ed8d 51:1339:"L"=#3e7ad7f29abcaf48]
+    elem M 52:1346:"MXB0/XI1/MN1" nodes=(52:1359:"XB0/XI1/MN1:D" 52:1373:"XB0/XI1/MN1:G" 52:1387:"VSS" 52:1391:"VSS") extra=() model=52:1395:"nch" pos=<> params=[52:1399:"W"=#3eb0c6f7a0b5ed8d 52:1404:"L"=#3e7ad7f29abcaf48]
+    elem M 53:1411:"MXB0/XI1/MP1" nodes=(53:1424:"XB0/mid" 53:1432:"XB0/XI1/MP1:G" 53:1446:"VDD" 53:1450:"VDD") extra=() model=53:1454:"pch" pos=<> params=[53:1458:"W"=#3ec0c6f7a0b5ed8d 53:1463:"L"=#3e7ad7f29abcaf48]
+    elem M 54:1470:"MXB1/XI0/MN1" nodes=(54:1483:"XB1/XI0/MN1:D" 54:1497:"XB1/XI0/MN1:G" 54:1511:"VSS" 54:1515:"VSS") extra=() model=54:1519:"nch" pos=<> params=[54:1523:"W"=#3eb0c6f7a0b5ed8d 54:1528:"L"=#3e7ad7f29abcaf48]
+    elem M 55:1535:"MXB1/XI0/MP1" nodes=(55:1548:"XB1/mid" 55:1556:"n1" 55:1559:"VDD" 55:1563:"VDD") extra=() model=55:1567:"pch" pos=<> params=[55:1571:"W"=#3ec0c6f7a0b5ed8d 55:1576:"L"=#3e7ad7f29abcaf48]
+    elem M 56:1583:"MXB1/XI1/MN1" nodes=(56:1596:"XB1/XI1/MN1:D" 56:1610:"XB1/XI1/MN1:G" 56:1624:"VSS" 56:1628:"VSS") extra=() model=56:1632:"nch" pos=<> params=[56:1636:"W"=#3eb0c6f7a0b5ed8d 56:1641:"L"=#3e7ad7f29abcaf48]
+    elem M 57:1648:"MXB1/XI1/MP1" nodes=(57:1661:"OUT" 57:1665:"XB1/mid" 57:1673:"VDD" 57:1677:"VDD") extra=() model=57:1681:"pch" pos=<> params=[57:1685:"W"=#3ec0c6f7a0b5ed8d 57:1690:"L"=#3e7ad7f29abcaf48]
+  ends
+=== tests/decks/dspf_hier/pre.sp
+file "tests/decks/dspf_hier/pre.sp"
+  after-end line=23 start=470 lines=0
+  option 2:59:"sim_dspf"='2:69:"top top.dspf"'
+  option 3:91:"sim_dspf_rail"='3:105:"on"'
+  model 4:115:"nch" type=NMOS params=[4:124:"level"=#3ff0000000000000]
+  model 5:139:"pch" type=PMOS params=[5:148:"level"=#3ff0000000000000]
+  subckt 6:164:"inv" ports=(6:168:"A" 6:170:"Y" 6:172:"VDD" 6:176:"VSS") params=[] text=6:156+94
+    elem M 7:180:"MN1" nodes=(7:184:"Y" 7:186:"A" 7:188:"VSS" 7:192:"VSS") extra=() model=7:196:"nch" pos=<> params=[7:200:"W"=#3eb0c6f7a0b5ed8d 7:205:"L"=#3e7ad7f29abcaf48]
+    elem M 8:212:"MP1" nodes=(8:216:"Y" 8:218:"A" 8:220:"VDD" 8:224:"VDD") extra=() model=8:228:"pch" pos=<> params=[8:232:"W"=#3ec0c6f7a0b5ed8d 8:237:"L"=#3e7ad7f29abcaf48]
+  ends
+  subckt 10:258:"buf" ports=(10:262:"A" 10:264:"Y" 10:266:"VDD" 10:270:"VSS") params=[] text=10:250+74
+    elem X 11:274:"XI0" nodes=(11:278:"A" 11:280:"mid" 11:284:"VDD" 11:288:"VSS") subckt=11:292:"inv" params=[]
+    elem X 12:296:"XI1" nodes=(12:300:"mid" 12:304:"Y" 12:306:"VDD" 12:310:"VSS") subckt=12:314:"inv" params=[]
+  ends
+  subckt 14:332:"top" ports=(14:336:"IN" 14:339:"OUT" 14:343:"VDD" 14:347:"VSS") params=[] text=14:324+78
+    elem X 15:351:"XB0" nodes=(15:355:"IN" 15:358:"n1" 15:361:"VDD" 15:365:"VSS") subckt=15:369:"buf" params=[]
+    elem X 16:373:"XB1" nodes=(16:377:"n1" 16:380:"OUT" 16:384:"VDD" 16:388:"VSS") subckt=16:392:"buf" params=[]
+  ends
+  elem X 18:402:"xtop" nodes=(18:407:"in" 18:410:"out" 18:414:"vdd" 18:418:"0") subckt=18:420:"top" params=[]
+  elem V 19:424:"vdd" nodes=(19:428:"vdd" 19:432:"0") dc=19:434:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 20:436:"vin" nodes=(20:440:"in" 20:443:"0") dc=20:445:"0.5":#3fe0000000000000 ac=- phase=- func=- params=[]
+  elem R 21:449:"rload" nodes=(21:455:"out" 21:459:"0") model=- value=#412e848000000000 pos=<> params=[]
+  command cmd=22:467:"op" raw=22:469:"" tokens=<>
 === tests/decks/elab_cards.sp
 file "tests/decks/elab_cards.sp"
   after-end line=50 start=1246 lines=0

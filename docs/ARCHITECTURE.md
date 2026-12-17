@@ -143,7 +143,7 @@ This builds the library `libspice.a`, the test programs (the table of
 | `spice_models deck.sp` | prints the model of each MOSFET (`--summary`: counts; `--subckt NAME`: one subckt as the top) |
 | `spice_elab deck.sp` | prints the circuit: its counts and its problems (`--list`: every device; `--nodes`; `--mosfets`; `--subckt NAME`) |
 | `spice_bench deck.sp` | prints the time and the memory of a parse |
-| `spice_query deck.sp [--top NAME] < questions` | answers the questions about the deck (with `--top`, the subckt `NAME` is the top level), one a line, as JSON (the queries: see the top of `tools/spice_query.cc`) |
+| `spice_query deck.sp [--top NAME] < questions` | answers the questions about the deck (with `--top`, the subckt `NAME` is the top level), one a line, as JSON (the queries: see the top of `tools/spice_query.cc`); with `--explore`, prints the questions that `tests/answers.py` asks about the deck (`tools/query_explore.h`) |
 
 These tools are the first thing to reach for when a deck is read in a way
 you did not expect: `spice_dump` for the syntax, `spice_eval` for a value,
@@ -412,8 +412,9 @@ the end of "The stages after the parse" for the elaboration, and
   its first appearance in the deck. The same deck gives the same `Deck`,
   with any number of threads.
 - **Cost is behavior.** The parser, the count of MOSFETs by model and the
-  query loader are linear in the input by design. `query/tests/perf.rs`
-  (ignored by default) gates load time, query time and peak memory.
+  query loader are linear in the input by design. The gate
+  `tests/perf/perf_gate.cc` (`build/spice_perf`, not run by `ctest`) gates
+  load time, query time and peak memory.
   [NOTES.md](NOTES.md) holds the measurements and what keeps the code
   fast. Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc`
   or `src/models/`, measure; after it, measure again.
@@ -446,11 +447,12 @@ suite.
 | `language_test.cc` | the places of a file as written (the `\` joins, wide characters, a `.lib` section), the statements of a text, the folds and the limit of an editor, the split of a long file (the copy is the original, what stays whole, the title, the names) | — |
 | `language_names_test.cc` | the answers about names on the deck of a document: the `.lib` sections, the contexts of a level, the definition, references, highlights, calls and nets | — |
 | `language_values_test.cc` | the hover and the hints: the number format, the statement shown, the values of each instance, the multiplier of a path, a subckt read as the top cell, a parasitic line of a DSPF, the value and port hints | — |
+| `query_*_test.cc` | the queries on decks, with the helpers of `query_kit.h`: the rules of the query layer (`query_layer`), the load and its options (`query_load`), `.if` blocks, rejected decks, model cards and the card kit, `.connect`, nets, DSPF files and streams; the hierarchy (`query_hier_*`: counts, cycles, the checks of lines, nested definitions, instance paths, the subckt queries and texts, names with no definition, the cost of the path walk); the golden cases (`query_golden_*`, by topic), against what HSPICE printed | — |
 | `usage_test.cc` | the count of MOSFETs by model against the tally of the list: values passed and read, 2^40 MOSFETs under 40 levels, a parameter that reads differently in an `.if` condition, a read from far above | — |
 | `tests/expected.py` | the output of `spice_dump` (3 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository (455 decks), and the parse of each text of `tests/snippets.json`, against `tests/expected/` | Python |
 | `tests/golden.py` | the circuit against HSPICE: the value of each resistor and the counts of the 188 decks of `golden/cases` that HSPICE ran. 181 are the same; 7 are known differences, each with its reason in the script | Python |
 | `tests/models_cli.py` | what `spice_models` tells its user: the messages on stderr and the exit status, on small decks made in the script | Python |
-| `tests/answers.py` | the answers of the query engine on the questions that `ask --explore` (the Rust tool over the binding) finds for every deck: those that the binding reads and writes again against those of `spice_query`, and those of `spice_query` against the kept ones (`tests/expected/answers.txt`: a digest for each deck) | Python, Rust build |
+| `tests/answers.py` | the answers of `spice_query` on the questions that `spice_query --explore` finds for every deck, against the kept ones (`tests/expected/answers.txt`: a digest for each deck) | Python |
 | `tests/fuzz.py` | many small random decks. `mutations`: `spice_dump` ends, with no crash and in time. `circuit`: the MOSFETs of the circuit of `spice_elab` are the rows of `spice_models`. `usage`: the counts of `spice_models --summary` are the tally of its rows | Python; run by hand |
 
 `tests/decks/` holds one small deck for each group of rules (bins, the
@@ -471,11 +473,11 @@ stand where a comparison with the Rust engine stood: they were its
 outputs when it was removed, but for the differences that
 [NOTES.md](NOTES.md) lists.
 
-`tests/answers.py` needs the Rust tool `ask`:
+The speed and memory gate is a release build of `tests/perf/perf_gate.cc`.
+It writes its decks once under `build/perf`:
 
 ```bash
-cargo build --release -p netlist-query --example ask
-python3 tests/answers.py
+timeout 300 build/spice_perf
 ```
 
 To run with the sanitizers, make a second build and point the scripts at
@@ -497,16 +499,14 @@ The Rust front end and the Python code:
 
 | What | Where | Run |
 |---|---|---|
-| The queries through the public API of the binding | `query/tests/` (`hier/`, `golden/` by topic) | `cargo test -p netlist-query` |
-| Speed and memory gates | `query/tests/perf.rs` | `cargo test --release -p netlist-query --test perf -- --ignored --test-threads=1 --nocapture` |
 | Python API, MCP server | `pybind/tests/`, `mcp_server/tests/` | `pytest pybind/tests mcp_server/tests`, with the module installed (see the README) |
 
 CI (`.github/workflows/build.yml`) runs `cargo fmt --check`, `cargo check`,
 `cargo test --release` and `cargo clippy` on `netlist-query`. Its job for
 the engine builds it (with the language server), runs `ctest`, has a short
-session with the server (`.github/scripts/lsp-smoke.js`), builds `ask` and
-runs `tests/answers.py`. Its job for Python installs the module and runs
-the tests of the module and of the MCP server.
+session with the server (`.github/scripts/lsp-smoke.js`) and runs
+`tests/answers.py`. Its job for Python installs the module and runs the
+tests of the module and of the MCP server.
 
 ## Known design debts
 

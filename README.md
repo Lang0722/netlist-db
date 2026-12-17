@@ -50,8 +50,8 @@ ctest --test-dir build --output-on-failure
 ```
 
 This builds the static library `build/libspice.a`, the tools, the
-language server `build/netlist-lsp` and the tests. The Rust crates compile
-the engine themselves (`query/build.rs`): `cargo build --release -p
+language server `build/netlist-lsp` and the tests. The Rust crate
+compiles the engine itself (`query/build.rs`): `cargo build --release -p
 netlist-query` needs no CMake.
 
 ## Use from C++
@@ -458,11 +458,13 @@ list of an answer; its tool `more` then gives the rest, to the last item
 
 ### Speed and memory
 
-`query/tests/perf.rs` (run it with `timeout 180 cargo test --release -p
-netlist-query --test perf -- --ignored --test-threads=1 --nocapture`) loads
+The gate `tests/perf/perf_gate.cc` (a release build makes `build/spice_perf`;
+run it with `timeout 300 build/spice_perf`; `ctest` does not run it) loads
 a deck of 1,000 subckts with 102 devices each, called 10 times each (10,000
 instances, 1.02M expanded devices, 114,000 lines). The decks come from
-`query/benches/gen_big.py`. On an Apple M1 Pro (release build):
+`tests/perf/gen_big.py` and are written once under `build/perf`. Each peak
+memory is that of a child process that loads one deck. On an Apple M1 Pro
+(release build):
 
 | Measure | Result | Gate |
 |---|---|---|
@@ -481,7 +483,7 @@ DSPF (100,000 nets, 400,000 parasitic R, 400,000 parasitic C, 100,000
 MOSFETs) loads in 0.84 s. The same text with no `*|DSPF` line loads in
 0.53 s.
 
-The same test file has a DSPF gate: two files of `query/benches/gen_dspf.py`
+The same gate has a DSPF part: two files of `tests/perf/gen_dspf.py`
 with the same 50,000 nets and devices, with 8 and with 80 parasitic
 elements per net (25 and 170 MB), included and back-annotated, each in a
 child process. On this VM (a Linux container with 4 cores, not the M1
@@ -504,7 +506,7 @@ The memory follows the nets and devices: the 677 MB file with ten times
 the parasitic lines of the 99 MB one takes the same memory.
 
 The physical view of a large net reads its block again: the gate
-`perf_physical_view_gate` asks it of a net of 200,000 parasitic elements
+`PerfGate.PhysicalView` asks it of a net of 200,000 parasitic elements
 (a 32 MB file of `gen_dspf.py`, 300,003 pins) and allows 3 s. On this VM
 it takes 0.6 s with a peak of 170 MB (it took 20 s when the lookup of each
 statement searched the block from its start).
@@ -555,14 +557,16 @@ vendored in `third_party/`), one file for each part, run by `ctest`. `tests/expe
 print for every deck of the repository with the kept outputs of
 `tests/expected/`, `tests/golden.py` compares the answers with the HSPICE
 runs of `golden/cases/`, and `tests/models_cli.py` checks the command line
-of `spice_models`; `ctest` runs these too. `tests/answers.py` compares
-every answer of the query engine and of the Rust binding with the kept
-digests, and `tests/fuzz.py` tries random decks; these two run by hand
-(CI runs the first). `query/tests/` holds the tests of the query crate
-that load decks through its public API (`hier/` and `golden/` are split by
-topic; `common/` holds the helpers). The sessions of the language server
-are tests of `tests/lsp_*_test.cc`: each one runs the server in the test, on
-the messages of an editor.
+of `spice_models`; `ctest` runs these too. The tests of the queries on
+decks are `tests/query_*_test.cc` (`query_hier_*` and `query_golden_*` are
+split by topic; `tests/query_kit.h` holds the helpers). `tests/answers.py`
+compares every answer of the query engine, on the questions that
+`spice_query --explore` finds for each deck, with the kept digests, and
+`tests/fuzz.py` tries random decks; these two run by hand (CI runs the
+first). `tests/perf/` holds the speed and memory gate (see "Speed and
+memory"). The sessions of the language server are tests of
+`tests/lsp_*_test.cc`: each one runs the server in the test, on the
+messages of an editor.
 
 ## Dependencies
 

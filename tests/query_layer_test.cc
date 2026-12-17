@@ -33,7 +33,8 @@ struct Built {
 std::unique_ptr<Built> build(const std::string& text,
                              const std::vector<std::pair<std::string, std::string>>& more = {}) {
     TempFolder folder;
-    for (const auto& file : more) folder.write(file.first, file.second);
+    for (const auto& file : more)
+        folder.write(file.first, file.second);
     auto built = std::make_unique<Built>();
     built->deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
     built->netlist = build_netlist(built->deck);

@@ -5188,44 +5188,6 @@ temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
-=== query/tests/dspf_hier/post.sp
-instances	2
-nodes	20
-resistors	13
-capacitors	5
-inductors	0
-voltage sources	2
-current sources	0
-mosfets	8
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-model cards	2
-temperature	2.5e1
-errors	0
-warnings	0
-<exit code 0>
-=== query/tests/dspf_hier/pre.sp
-instances	8
-nodes	7
-resistors	1
-capacitors	0
-inductors	0
-voltage sources	2
-current sources	0
-mosfets	8
-bjts	0
-diodes	0
-controlled sources	0
-mutual inductors	0
-other devices	0
-model cards	2
-temperature	2.5e1
-errors	0
-warnings	0
-<exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_body_param.sp
 instances	4
 nodes	3
@@ -8358,6 +8320,44 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/dspf_hier/post.sp
+instances	2
+nodes	20
+resistors	13
+capacitors	5
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/dspf_hier/pre.sp
+instances	8
+nodes	7
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	8
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	2
 temperature	2.5e1
 errors	0
 warnings	0
