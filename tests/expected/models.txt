@@ -853,28 +853,6 @@ path	model name	L	W	NF	model
 === golden/cases/unquoted_space_val/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
-=== query/tests/dspf_hier/post.sp
-path	model name	L	W	NF	model
-xtop.MXB0/XI0/MN1	nch	1e-7	1e-6	1	nch
-xtop.MXB0/XI0/MP1	pch	1e-7	2e-6	1	pch
-xtop.MXB0/XI1/MN1	nch	1e-7	1e-6	1	nch
-xtop.MXB0/XI1/MP1	pch	1e-7	2e-6	1	pch
-xtop.MXB1/XI0/MN1	nch	1e-7	1e-6	1	nch
-xtop.MXB1/XI0/MP1	pch	1e-7	2e-6	1	pch
-xtop.MXB1/XI1/MN1	nch	1e-7	1e-6	1	nch
-xtop.MXB1/XI1/MP1	pch	1e-7	2e-6	1	pch
-<exit code 0>
-=== query/tests/dspf_hier/pre.sp
-path	model name	L	W	NF	model
-xtop.XB0.XI0.MN1	nch	1e-7	1e-6	1	nch
-xtop.XB0.XI0.MP1	pch	1e-7	2e-6	1	pch
-xtop.XB0.XI1.MN1	nch	1e-7	1e-6	1	nch
-xtop.XB0.XI1.MP1	pch	1e-7	2e-6	1	pch
-xtop.XB1.XI0.MN1	nch	1e-7	1e-6	1	nch
-xtop.XB1.XI0.MP1	pch	1e-7	2e-6	1	pch
-xtop.XB1.XI1.MN1	nch	1e-7	1e-6	1	nch
-xtop.XB1.XI1.MP1	pch	1e-7	2e-6	1	pch
-<exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_body_param.sp
 path	model name	L	W	NF	model
 X1.M0	nm	5e-7	1e-6	1	nm
@@ -1618,6 +1596,28 @@ path	model name	L	W	NF	model
 <exit code 1>
 === tests/decks/data.sp
 path	model name	L	W	NF	model
+<exit code 0>
+=== tests/decks/dspf_hier/post.sp
+path	model name	L	W	NF	model
+xtop.MXB0/XI0/MN1	nch	1e-7	1e-6	1	nch
+xtop.MXB0/XI0/MP1	pch	1e-7	2e-6	1	pch
+xtop.MXB0/XI1/MN1	nch	1e-7	1e-6	1	nch
+xtop.MXB0/XI1/MP1	pch	1e-7	2e-6	1	pch
+xtop.MXB1/XI0/MN1	nch	1e-7	1e-6	1	nch
+xtop.MXB1/XI0/MP1	pch	1e-7	2e-6	1	pch
+xtop.MXB1/XI1/MN1	nch	1e-7	1e-6	1	nch
+xtop.MXB1/XI1/MP1	pch	1e-7	2e-6	1	pch
+<exit code 0>
+=== tests/decks/dspf_hier/pre.sp
+path	model name	L	W	NF	model
+xtop.XB0.XI0.MN1	nch	1e-7	1e-6	1	nch
+xtop.XB0.XI0.MP1	pch	1e-7	2e-6	1	pch
+xtop.XB0.XI1.MN1	nch	1e-7	1e-6	1	nch
+xtop.XB0.XI1.MP1	pch	1e-7	2e-6	1	pch
+xtop.XB1.XI0.MN1	nch	1e-7	1e-6	1	nch
+xtop.XB1.XI0.MP1	pch	1e-7	2e-6	1	pch
+xtop.XB1.XI1.MN1	nch	1e-7	1e-6	1	nch
+xtop.XB1.XI1.MP1	pch	1e-7	2e-6	1	pch
 <exit code 0>
 === tests/decks/elab_cards.sp
 path	model name	L	W	NF	model

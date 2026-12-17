@@ -1509,16 +1509,6 @@ b = 2e3
 b2 = 2e3
 c = 1e3
 <exit code 0>
-=== query/tests/dspf_hier/post.sp
-errors = false
-parhier = global
-temper = 2.5e1
-<exit code 0>
-=== query/tests/dspf_hier/pre.sp
-errors = false
-parhier = global
-temper = 2.5e1
-<exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_body_param.sp
 errors = false
 parhier = global
@@ -2530,6 +2520,16 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === tests/decks/data.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== tests/decks/dspf_hier/post.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== tests/decks/dspf_hier/pre.sp
 errors = false
 parhier = global
 temper = 2.5e1

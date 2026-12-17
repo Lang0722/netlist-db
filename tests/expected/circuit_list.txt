@@ -2986,59 +2986,6 @@ V	v1	1 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 0>
-=== query/tests/dspf_hier/post.sp
-kind	path	nodes	model	values	m	parameters
-R	xtop.R1	in xtop.IN:1	-	1e1	m=1e0	
-R	xtop.R2	xtop.IN:1 xtop.XB0/XI0/MN1:G	-	5e0	m=1e0	
-R	xtop.R3	xtop.IN:1 xtop.XB0/XI0/MP1:G	-	5e0	m=1e0	
-R	xtop.R4	xtop.XB0/XI0/MN1:D xtop.XB0/mid:1	-	2e1	m=1e0	
-R	xtop.R5	xtop.XB0/XI0/MP1:D xtop.XB0/mid:1	-	2e1	m=1e0	
-R	xtop.R6	xtop.XB0/mid:1 xtop.XB0/XI1/MN1:G	-	5e0	m=1e0	
-R	xtop.R7	xtop.XB0/mid:1 xtop.XB0/XI1/MP1:G	-	5e0	m=1e0	
-R	xtop.R8	xtop.XB0/XI1/MN1:D xtop.n1	-	2e1	m=1e0	
-R	xtop.R9	xtop.n1 xtop.XB1/XI0/MN1:G	-	5e0	m=1e0	
-R	xtop.R10	xtop.XB1/XI0/MN1:D xtop.XB1/mid	-	2e1	m=1e0	
-R	xtop.R11	xtop.XB1/mid xtop.XB1/XI1/MN1:G	-	5e0	m=1e0	
-R	xtop.R12	xtop.XB1/XI1/MN1:D out	-	2e1	m=1e0	
-R	rload	out 0	-	1e6	m=1e0	
-C	xtop.C1	xtop.IN:1 0	-	1e-16	m=1e0	
-C	xtop.C2	xtop.XB0/mid:1 0	-	3e-16	m=1e0	
-C	xtop.C3	xtop.n1 0	-	4e-16	m=1e0	
-C	xtop.C4	xtop.XB1/mid 0	-	3e-16	m=1e0	
-C	xtop.C5	out 0	-	5e-16	m=1e0	
-V	vdd	vdd 0	-	dc=1e0	m=1e0	
-V	vin	in 0	-	dc=5e-1	m=1e0	
-M	xtop.MXB0/XI0/MN1	xtop.XB0/XI0/MN1:D xtop.XB0/XI0/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
-M	xtop.MXB0/XI0/MP1	xtop.XB0/XI0/MP1:D xtop.XB0/XI0/MP1:G vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
-M	xtop.MXB0/XI1/MN1	xtop.XB0/XI1/MN1:D xtop.XB0/XI1/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
-M	xtop.MXB0/XI1/MP1	xtop.XB0/mid xtop.XB0/XI1/MP1:G vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
-M	xtop.MXB1/XI0/MN1	xtop.XB1/XI0/MN1:D xtop.XB1/XI0/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
-M	xtop.MXB1/XI0/MP1	xtop.XB1/mid xtop.n1 vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
-M	xtop.MXB1/XI1/MN1	xtop.XB1/XI1/MN1:D xtop.XB1/XI1/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
-M	xtop.MXB1/XI1/MP1	out xtop.XB1/mid vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
-model	nch#0	nmos	 level=1e0
-model	pch#1	pmos	 level=1e0
-errors	0
-warnings	0
-<exit code 0>
-=== query/tests/dspf_hier/pre.sp
-kind	path	nodes	model	values	m	parameters
-R	rload	out 0	-	1e6	m=1e0	
-V	vdd	vdd 0	-	dc=1e0	m=1e0	
-V	vin	in 0	-	dc=5e-1	m=1e0	
-M	xtop.XB0.XI0.MN1	xtop.XB0.mid in 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
-M	xtop.XB0.XI0.MP1	xtop.XB0.mid in vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
-M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.mid 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
-M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.mid vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
-M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.n1 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
-M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.n1 vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
-M	xtop.XB1.XI1.MN1	out xtop.XB1.mid 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
-M	xtop.XB1.XI1.MP1	out xtop.XB1.mid vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
-model	nch#0	nmos	 level=1e0
-model	pch#1	pmos	 level=1e0
-errors	0
-warnings	0
-<exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_body_param.sp
 kind	path	nodes	model	values	m	parameters
 V	Vd	d 0	-	dc=1e0	m=1e0	
@@ -4772,6 +4719,59 @@ warnings	0
 <exit code 1>
 === tests/decks/data.sp
 kind	path	nodes	model	values	m	parameters
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/dspf_hier/post.sp
+kind	path	nodes	model	values	m	parameters
+R	xtop.R1	in xtop.IN:1	-	1e1	m=1e0	
+R	xtop.R2	xtop.IN:1 xtop.XB0/XI0/MN1:G	-	5e0	m=1e0	
+R	xtop.R3	xtop.IN:1 xtop.XB0/XI0/MP1:G	-	5e0	m=1e0	
+R	xtop.R4	xtop.XB0/XI0/MN1:D xtop.XB0/mid:1	-	2e1	m=1e0	
+R	xtop.R5	xtop.XB0/XI0/MP1:D xtop.XB0/mid:1	-	2e1	m=1e0	
+R	xtop.R6	xtop.XB0/mid:1 xtop.XB0/XI1/MN1:G	-	5e0	m=1e0	
+R	xtop.R7	xtop.XB0/mid:1 xtop.XB0/XI1/MP1:G	-	5e0	m=1e0	
+R	xtop.R8	xtop.XB0/XI1/MN1:D xtop.n1	-	2e1	m=1e0	
+R	xtop.R9	xtop.n1 xtop.XB1/XI0/MN1:G	-	5e0	m=1e0	
+R	xtop.R10	xtop.XB1/XI0/MN1:D xtop.XB1/mid	-	2e1	m=1e0	
+R	xtop.R11	xtop.XB1/mid xtop.XB1/XI1/MN1:G	-	5e0	m=1e0	
+R	xtop.R12	xtop.XB1/XI1/MN1:D out	-	2e1	m=1e0	
+R	rload	out 0	-	1e6	m=1e0	
+C	xtop.C1	xtop.IN:1 0	-	1e-16	m=1e0	
+C	xtop.C2	xtop.XB0/mid:1 0	-	3e-16	m=1e0	
+C	xtop.C3	xtop.n1 0	-	4e-16	m=1e0	
+C	xtop.C4	xtop.XB1/mid 0	-	3e-16	m=1e0	
+C	xtop.C5	out 0	-	5e-16	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.MXB0/XI0/MN1	xtop.XB0/XI0/MN1:D xtop.XB0/XI0/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.MXB0/XI0/MP1	xtop.XB0/XI0/MP1:D xtop.XB0/XI0/MP1:G vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.MXB0/XI1/MN1	xtop.XB0/XI1/MN1:D xtop.XB0/XI1/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.MXB0/XI1/MP1	xtop.XB0/mid xtop.XB0/XI1/MP1:G vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.MXB1/XI0/MN1	xtop.XB1/XI0/MN1:D xtop.XB1/XI0/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.MXB1/XI0/MP1	xtop.XB1/mid xtop.n1 vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.MXB1/XI1/MN1	xtop.XB1/XI1/MN1:D xtop.XB1/XI1/MN1:G 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.MXB1/XI1/MP1	out xtop.XB1/mid vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
+errors	0
+warnings	0
+<exit code 0>
+=== tests/decks/dspf_hier/pre.sp
+kind	path	nodes	model	values	m	parameters
+R	rload	out 0	-	1e6	m=1e0	
+V	vdd	vdd 0	-	dc=1e0	m=1e0	
+V	vin	in 0	-	dc=5e-1	m=1e0	
+M	xtop.XB0.XI0.MN1	xtop.XB0.mid in 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI0.MP1	xtop.XB0.mid in vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB0.XI1.MN1	xtop.n1 xtop.XB0.mid 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB0.XI1.MP1	xtop.n1 xtop.XB0.mid vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI0.MN1	xtop.XB1.mid xtop.n1 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI0.MP1	xtop.XB1.mid xtop.n1 vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+M	xtop.XB1.XI1.MN1	out xtop.XB1.mid 0 0	nch#0	l=1e-7 w=1e-6 nf=1e0	m=1e0	 W=1e-6 L=1e-7
+M	xtop.XB1.XI1.MP1	out xtop.XB1.mid vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 W=2e-6 L=1e-7
+model	nch#0	nmos	 level=1e0
+model	pch#1	pmos	 level=1e0
 errors	0
 warnings	0
 <exit code 0>

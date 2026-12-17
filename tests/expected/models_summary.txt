@@ -1093,18 +1093,6 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
-=== query/tests/dspf_hier/post.sp
-model	MOSFETs	share
-nch	4	50.000%
-pch	4	50.000%
-total	8
-<exit code 0>
-=== query/tests/dspf_hier/pre.sp
-model	MOSFETs	share
-nch	4	50.000%
-pch	4	50.000%
-total	8
-<exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_body_param.sp
 model	MOSFETs	share
 nm	3	75.000%
@@ -1848,6 +1836,18 @@ model	MOSFETs	share
 <exit code 1>
 === tests/decks/data.sp
 model	MOSFETs	share
+<exit code 0>
+=== tests/decks/dspf_hier/post.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
+<exit code 0>
+=== tests/decks/dspf_hier/pre.sp
+model	MOSFETs	share
+nch	4	50.000%
+pch	4	50.000%
+total	8
 <exit code 0>
 === tests/decks/elab_cards.sp
 model	MOSFETs	share

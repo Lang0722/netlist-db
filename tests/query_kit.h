@@ -367,6 +367,15 @@ inline std::string joined(const std::vector<std::string>& texts, std::string_vie
     return text;
 }
 
+// `text` with every `from` replaced by `to`
+inline std::string replaced(std::string text, std::string_view from, std::string_view to) {
+    for (std::size_t at = text.find(from); at != std::string::npos;
+         at = text.find(from, at + to.size())) {
+        text.replace(at, from.size(), to);
+    }
+    return text;
+}
+
 inline std::string lower(std::string text) {
     for (char& ch : text)
         ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
@@ -431,22 +440,20 @@ std::vector<std::string> names_of(const std::vector<T>& items) {
     return names;
 }
 
-// The device totals by type
-inline std::map<std::string, std::uint64_t> totals_of(const std::vector<TypeTotal>& totals) {
-    std::map<std::string, std::uint64_t> map;
-    for (const TypeTotal& total : totals)
-        map[total.type] = total.count;
-    return map;
+// The total of `type` in `totals`, if it is there
+inline std::optional<std::uint64_t> total_of(const std::vector<TypeTotal>& totals,
+                                             std::string_view type) {
+    for (const TypeTotal& total : totals) {
+        if (total.type == type) return total.count;
+    }
+    return std::nullopt;
 }
 
 // (element in lower case, pin role) of each connection
 inline std::vector<std::pair<std::string, std::string>> pins(const NetInfo& info) {
     std::vector<std::pair<std::string, std::string>> out;
     for (const Conn& c : info.connections.items) {
-        std::string element = c.element;
-        for (char& ch : element)
-            ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-        out.emplace_back(element, c.pin_role);
+        out.emplace_back(lower(c.element), c.pin_role);
     }
     return out;
 }
