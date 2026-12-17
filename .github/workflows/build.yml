@@ -44,7 +44,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ env.RUST_VERSION }}
-      - run: cargo check --all-features -p netlist-query -p netlist-lsp
+      - run: cargo check --all-features -p netlist-query
 
   # Run tests.
   unit_test:
@@ -60,9 +60,9 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
           components: rustfmt
       - name: Build
-        run: cargo build --verbose -p netlist-query -p netlist-lsp
+        run: cargo build --verbose -p netlist-query
       - name: Run Tests
-        run: cargo test --verbose --release -p netlist-query -p netlist-lsp
+        run: cargo test --verbose --release -p netlist-query
   # Checks code style.
   clippy:
     needs: check
@@ -76,11 +76,13 @@ jobs:
         with:
           toolchain: ${{ env.RUST_VERSION }}
           components: clippy
-      - run: cargo clippy --all-features -p netlist-query -p netlist-lsp
+      - run: cargo clippy --all-features -p netlist-query
   # The C++ engine: its build and its tests (the outputs of its tools on
-  # every deck of the repository against the kept ones are among them), then
-  # the answers of the queries through the Rust binding against the answers
-  # that the engine writes, and against the kept ones.
+  # every deck of the repository against the kept ones are among them, and
+  # the sessions of the language server), a short session with the language
+  # server as VS Code holds it, then the answers of the queries through the
+  # Rust binding against the answers that the engine writes, and against the
+  # kept ones.
   cpp:
     needs: fmt
     name: C++ engine
@@ -91,6 +93,8 @@ jobs:
         run: cmake -S . -B build && cmake --build build -j
       - name: Run Tests
         run: ctest --test-dir build --output-on-failure
+      - name: Try the language server
+        run: node .github/scripts/lsp-smoke.js build/netlist-lsp
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ env.RUST_VERSION }}
@@ -115,8 +119,8 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-tarpaulin
-      # The figure is that of the Rust code only (the binding, the language
-      # server and the Python module): the C++ engine is not measured. The
+      # The figure is that of the Rust code only (the binding and the Python
+      # module): the C++ engine and its language server are not measured. The
       # crates of `vendor/` are not this repository's code.
       - run: cargo tarpaulin --verbose --release --lib --examples --workspace --exclude-files 'vendor/*' --out xml html --output-dir target/codecov
       # Codecov takes no upload without a token for a protected branch. With

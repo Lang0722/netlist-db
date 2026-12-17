@@ -17,7 +17,7 @@ language server are built on it.
 | `tests/` | its tests, with the decks (`tests/decks/`) and the kept outputs (`tests/expected/`) |
 | `query/` | `netlist-query`, the Rust crate over the query engine |
 | `pybind/`, `mcp_server/` | the Python module `netlist_db` and the MCP server |
-| `lsp/`, `editors/vscode/` | the language server and the VS Code extension |
+| `src/lsp/`, `editors/vscode/` | the language server and the VS Code extension |
 | `golden/`, `scripts/` | what was measured on HSPICE, and the kits that measured it |
 | `docs/` | the architecture, the notes on speed, the known issues |
 
@@ -49,9 +49,10 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
-This builds the static library `build/libspice.a`, the tools and the
-tests. The Rust crates compile the engine themselves (`query/build.rs`):
-`cargo build --release -p netlist-query -p netlist-lsp` needs no CMake.
+This builds the static library `build/libspice.a`, the tools, the
+language server `build/netlist-lsp` and the tests. The Rust crates compile
+the engine themselves (`query/build.rs`): `cargo build --release -p
+netlist-query` needs no CMake.
 
 ## Use from C++
 
@@ -191,7 +192,8 @@ rows are then those that could be read, so a count can be too low.
 
 ## Language server (VS Code)
 
-`lsp/` is a language server on the C++ parser, and `editors/vscode/` the
+`netlist-lsp` (`src/lsp/`, `tools/netlist_lsp.cc`) is a language server
+of the C++ engine, and `editors/vscode/` the
 VS Code extension that starts it. It makes a raw netlist readable in the
 editor: an outline of the subckts and what they hold, folding of
 `.subckt`, `.if`, `.lib`, `.data` and `.alter` blocks and of statements
@@ -211,7 +213,8 @@ computes them for the text in the editor, and a value written as an
 expression shows what it evaluates to after it.
 
 ```
-cargo build --release -p netlist-lsp     # target/release/netlist-lsp
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j --target netlist-lsp     # build/netlist-lsp
 ```
 
 `editors/vscode/README.md` says how to build and install the extension,
@@ -538,7 +541,7 @@ its one job; this table says where to start looking.
 | The C header of the engine | `include/spice/query.h`, `src/query/c_api.cc` |
 | **Around the code** | |
 | The Python module and the MCP server | `pybind/`, `mcp_server/` |
-| The language server and the VS Code extension | `lsp/`, `editors/vscode/` |
+| The language server and the VS Code extension | `src/lsp/`, `tools/netlist_lsp.cc`, `editors/vscode/` |
 | HSPICE findings and the golden cases | `golden/NOTES.md`, `golden/cases/` |
 | HSPICE kits, comparison rounds, generators | `scripts/` (`scripts/README.md`) |
 | How to run a deck in HSPICE | `golden/NOTES.md`, "The golden cases and how to regenerate them" |
@@ -556,8 +559,9 @@ every answer of the query engine and of the Rust binding with the kept
 digests, and `tests/fuzz.py` tries random decks; these two run by hand
 (CI runs the first). `query/tests/` holds the tests of the query crate
 that load decks through its public API (`hier/` and `golden/` are split by
-topic; `common/` holds the helpers), and `lsp/` those of the language
-server.
+topic; `common/` holds the helpers). The sessions of the language server
+are tests of `tests/lsp_*_test.cc`: each one runs the server in the test, on
+the messages of an editor.
 
 ## Dependencies
 

@@ -183,8 +183,8 @@ them").
     `netlist_db` to PyPI on a `v*.*.*` tag: the name of the upstream
     project.
 26. **CI never builds `pybind` or runs the Python and MCP tests**
-    (`.github/workflows/build.yml` checks and tests `netlist-query` and
-    `netlist-lsp`). The coverage job runs `--workspace`, which includes
+    (`.github/workflows/build.yml` checks and tests `netlist-query`). The
+    coverage job runs `--workspace`, which includes
     the pyo3 library.
 
 ## Query engine: what the DSPF stream does not keep

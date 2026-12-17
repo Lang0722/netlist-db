@@ -10,11 +10,6 @@ on:
   push:
     tags: ["v*"]
 
-env:
-  CARGO_TERM_COLOR: always
-  # The toolchain of the build workflow.
-  RUST_VERSION: "1.88.0"
-
 jobs:
   package:
     name: ${{ matrix.target }}
@@ -24,46 +19,68 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # `target` is the platform name of VS Code, `rust` the one of rustc.
+          # `target` is the platform name of VS Code, `server` the path of
+          # the server that CMake builds.
           - target: linux-x64
             os: ubuntu-latest
-            rust: x86_64-unknown-linux-gnu
+            server: build/netlist-lsp
           - target: win32-x64
             os: windows-latest
-            rust: x86_64-pc-windows-msvc
+            server: build/Release/netlist-lsp.exe
           - target: darwin-arm64
             os: macos-latest
-            rust: aarch64-apple-darwin
+            server: build/netlist-lsp
+            arch: arm64
+            macos: "11.0"
           - target: darwin-x64
             os: macos-latest
-            rust: x86_64-apple-darwin
+            server: build/netlist-lsp
+            arch: x86_64
+            macos: "10.15"
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: ${{ env.RUST_VERSION }}
-          targets: ${{ matrix.rust }}
 
       # Linux: the server is linked against glibc 2.17, so that it also runs
       # on the older systems of EDA machines (CentOS 7 and later), not only
-      # on the system of the runner. zig is the linker that can do this.
+      # on the system of the runner. zig is the compiler that can do this;
+      # it links its C++ library into the server.
       - name: Build the server (Linux, glibc 2.17)
         if: runner.os == 'Linux'
         run: |
           python3 -m venv "$RUNNER_TEMP/zig"
-          "$RUNNER_TEMP/zig/bin/pip" install --quiet cargo-zigbuild ziglang
-          export PATH="$RUNNER_TEMP/zig/bin:$PATH"
-          cargo zigbuild --locked --release -p netlist-lsp --target ${{ matrix.rust }}.2.17
-          objdump -T target/${{ matrix.rust }}/release/netlist-lsp | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1
-      - name: Build the server
-        if: runner.os != 'Linux'
-        run: cargo build --locked --release -p netlist-lsp --target ${{ matrix.rust }}
+          "$RUNNER_TEMP/zig/bin/pip" install --quiet ziglang
+          compiler="$RUNNER_TEMP/zig-c++"
+          printf '#!/bin/sh\nexec "%s" -m ziglang c++ -target x86_64-linux-gnu.2.17 "$@"\n' \
+            "$RUNNER_TEMP/zig/bin/python" > "$compiler"
+          chmod +x "$compiler"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER="$compiler"
+          cmake --build build -j --target netlist-lsp
+          newest=$(objdump -T build/netlist-lsp | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)
+          echo "newest glibc symbol: $newest"
+          printf '%s\n' "$newest" GLIBC_2.17 | sort -V -C
+          ! objdump -p build/netlist-lsp | grep -E 'NEEDED.*lib(std)?c\+\+'
+      # Windows: the C++ runtime is linked in, so the server needs no DLL of
+      # Visual C++.
+      - name: Build the server (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cmake -S . -B build -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          cmake --build build --config Release --target netlist-lsp
+      # macOS: both platforms on the same runner, for the oldest systems that
+      # have the C++17 library of the server.
+      - name: Build the server (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=${{ matrix.macos }}
+          cmake --build build -j --target netlist-lsp
 
       - name: Put the server into the extension
         shell: bash
         run: |
           mkdir -p editors/vscode/server
-          cp target/${{ matrix.rust }}/release/netlist-lsp${{ runner.os == 'Windows' && '.exe' || '' }} editors/vscode/server/
+          cp ${{ matrix.server }} editors/vscode/server/
 
       - uses: actions/setup-node@v4
         with:

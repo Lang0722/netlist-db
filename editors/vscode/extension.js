@@ -73,8 +73,8 @@ function startClient() {
   return client.start().catch((error) => {
     vscode.window.showErrorMessage(
       `HSPICE Netlist: cannot start the language server "${command}" (${error.message}). ` +
-        "Install the package of your platform, or build the server with " +
-        "`cargo build --release -p netlist-lsp` and set hspiceNetlist.server.path."
+        "Install the package of your platform, or build the server with CMake " +
+        "(`cmake --build build --target netlist-lsp`) and set hspiceNetlist.server.path."
     );
   });
 }

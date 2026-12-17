@@ -1,8 +1,8 @@
 # HSPICE Netlist for VS Code
 
 Makes a raw HSPICE netlist readable in the editor. It starts the language
-server `netlist-lsp` (the crate `lsp/` of this repository, on the parser of
-`netlist-db`) and gives:
+server `netlist-lsp` (`src/lsp/` of this repository, a program of the C++
+engine of `netlist-db`) and gives:
 
 | In the editor | What it does |
 |---|---|
@@ -54,14 +54,17 @@ holds.
 
 **From the sources.**
 
-1. Build the server (Rust 1.88 or later), from the root of the repository:
+1. Build the server (CMake 3.16 and a C++17 compiler), from the root of the
+   repository:
 
    ```
-   cargo build --release -p netlist-lsp
+   cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+   cmake --build build -j --target netlist-lsp
    ```
 
-   The program is `target/release/netlist-lsp`. Put it on `PATH`, or give
-   its full path in the setting `hspiceNetlist.server.path`.
+   The program is `build/netlist-lsp` (with Visual Studio:
+   `build/Release/netlist-lsp.exe`). Put it on `PATH`, or give its full
+   path in the setting `hspiceNetlist.server.path`.
 
 2. Build and install the extension, from this folder:
 

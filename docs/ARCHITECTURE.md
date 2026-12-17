@@ -10,21 +10,23 @@ The engine is C++ and lives at the root of the repository. It replaced a
 Rust engine, which was deleted when the C++ one gave the same results
 ([RETIRING_THE_RUST_ENGINE.md](RETIRING_THE_RUST_ENGINE.md) is the record
 of that work). The Rust code that is left is a front end over the engine:
-a typed binding, a language server and a Python module.
+a typed binding and a Python module. The language server is a program of
+the engine.
 
 ## The parts
 
 | Part | Path | What it is | Depends on |
 |---|---|---|---|
 | `spice` | `include/spice/`, `src/`, `tools/`, `tests/`, `CMakeLists.txt` | The engine: a C++17 library that reads an HSPICE deck (the top files and every file they include) into a parse tree, in parallel, computes its parameters, tells which model each MOSFET uses, expands the hierarchy into a flat circuit for a simulator, and answers the queries of the tools below. Written by hand: no lex, no yacc, no other library, no exceptions. Its tests use GoogleTest (`third_party/`). | the C++ standard library |
-| `netlist-query` | `query/` | The queries over a deck for LLM tools: small questions, JSON answers. An answer holds each of its lists whole; a query over the whole deck answers in pages as long as the caller asks. A typed binding over the query engine, which its `build.rs` compiles from `src/`. Its module `editor` is the binding of the tables of a document for the language server, and `language` that of the answers about its names and its query session. | `spice` |
-| `netlist-lsp` | `lsp/` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It has no parser and no evaluator of its own: the engine parses a document and keeps flat tables of it (the levels, the definitions, what each word was read as, the outline, the diagnostics), which the server reads in place through `netlist_query::editor`, and `netlist-query` computes every value. The engine also gives the outline as a tree, the folds of a text, the places of the files as written (the `\` joins) and the plan of the split; the server converts byte columns to the editor's UTF-16 columns. What the word at a place names, where it is defined, what uses it, the calls, the nets, the text of a hover and the hints in the text are the engine's (`netlist_query::language`), as JSON that the server writes as the protocol does: the server holds no rule of the language. One loop over events, as in rust-analyzer: the facts of a deck are computed on a thread, and a request that needs them is answered when they arrive. JSON-RPC on standard input and output, written on `serde_json`. `netlist-lsp split` writes a copy of a long file in parts that an editor takes. | `netlist-query` |
+| `netlist-query` | `query/` | The queries over a deck for LLM tools: small questions, JSON answers. An answer holds each of its lists whole; a query over the whole deck answers in pages as long as the caller asks. A typed binding over the query engine, which its `build.rs` compiles from `src/`. | `spice` |
+| `netlist-lsp` | `src/lsp/`, `tools/netlist_lsp.cc` | A language server for editors (the VS Code extension is in `editors/vscode/`): outline, folds, diagnostics on the wrong word, go to definition, references, hover, and the values of parameters and elements in the text. It has no parser and no evaluator of its own: the engine parses a document and keeps flat tables of it (the levels, the definitions, what each word was read as, the outline, the diagnostics), which the server reads in place, and the query session of the document computes every value. The engine also gives the outline as a tree, the folds of a text, the places of the files as written (the `\` joins) and the plan of the split; the server converts byte columns to the editor's UTF-16 columns. What the word at a place names, where it is defined, what uses it, the calls, the nets, the text of a hover and the hints in the text are the engine's (`src/language/`), as C++ values that the server writes as the JSON of the protocol: the server holds no rule of the language. One loop over events, as in rust-analyzer: the facts of a deck are computed on a thread, and a request that needs them is answered when they arrive. JSON-RPC on standard input and output, with a strict JSON reader of its own (`src/lsp/json`) and the engine's JSON writer. `netlist-lsp split` writes a copy of a long file in parts that an editor takes. | `spice` |
 | `pybind` | `pybind/` | The Python module `netlist_db`: every query of `netlist-query`, answers as JSON. | `netlist-query` |
 | `netlist_mcp` | `mcp_server/` | An MCP server (Python) over the Python module. It alone shortens a long answer for a model, and gives the rest through its tool `more`. | `pybind` |
 
 Dependencies point one way: a part never reaches into the internals of
-the part it uses. The Rust crates see the engine only through its two C
-headers, `include/spice/query.h` and `include/spice/editor.h`.
+the part it uses. The Rust crates see the engine only through its C header
+`include/spice/query.h`; the language server is built with the engine and
+calls its C++.
 
 ## From a file to an answer
 
@@ -39,14 +41,15 @@ headers, `include/spice/query.h` and `include/spice/editor.h`.
         │                     │                  (the tables of
      Netlist            hier (bindings, copies,    a document)
         │                    diagnostics)            │
- src/eval (parameters)        │                   editor.h
-        │               the queries → JSON           │
+ src/eval (parameters)        │                 src/language
+        │               the queries → JSON     (the answers)
  src/hier: the walk           │                      │
    │        │        │     query.h (the C header)    │
- rows    usage     elab       │                      │
-   │        │        │     netlist-query (typed answers; `editor`)
- spice_models     spice_elab       │                 │
-                           pybind → mcp_server   netlist-lsp
+ rows    usage     elab       │                  src/lsp
+   │        │        │     netlist-query        (the protocol)
+ spice_models     spice_elab  (typed answers)        │
+                              │                  netlist-lsp
+                           pybind → mcp_server
 ```
 
 One parser reads a deck, and three readers use its tree:
@@ -64,16 +67,16 @@ One parser reads a deck, and three readers use its tree:
   the parser its text without the parasitic lines, and the answers that
   need those lines read the blocks again from the file.
 - **A document of the editor** (`src/editor/`, `src/language/deck`,
-  `query/src/editor.rs`) is one parse of a file with what it includes and
+  `src/lsp/deck`) is one parse of a file with what it includes and
   the `.lib` sections it defines, the Netlist of each, flat tables made
   from them, and the query session on the Netlist of the file: one load
   serves the tables, the answers about names and the values. The
   hierarchy facts are computed when the server asks, on a thread of its
   own. The language server reads the tables in place: nothing is copied
   or written as JSON on an edit. The answers about names
-  (`src/language/`, `query/src/language.rs`) read a place in its
-  contexts (the instance paths that reach its level, else where it is
-  written) by the engine's rules, and are JSON. A hover and the value
+  (`src/language/`) read a place in its contexts (the instance paths that
+  reach its level, else where it is written) by the engine's rules; the
+  server writes them as the protocol's JSON (`src/lsp/protocol`). A hover and the value
   hints ask the query session of the deck (`resolve_param`,
   `resolve_element`); a subckt that no open deck instantiates is read as
   the top cell of a session of its own, which the document keeps for its
@@ -164,8 +167,9 @@ table.
 | `src/query/` | The query layer on the engine, which the Rust crate `query/` binds: `session` (the load: the deck with the texts an editor supplies, the `Netlist`, the DSPF files, the root, the walk's creation order, and the hierarchy facts on first use), one file per answer (`summary`, `diagnostics`, `subckts` for `list_subckts`, `subckt_info` and `subckt_text`, `instances_of`, `element_info`, `resolve_param`, `resolve_element`, `resolve_model`, `net_info`, `trace_net`), the nets of an instance path and their parasitics (`nets`, `net_parasitics`), what they share: the instance paths that the engine finds, said in words, with their caveats (`paths`), the element line of a path as the engine reads it at its place (`element`), the values with their chains and caveats (`values`), why a value has none (`reasons`), what the `.alter` blocks and the sweeps change (`other_runs`), the checks the answers report on the netlist (`duplicates`: names that two lines of a level have; `multiplier`: `m` <= 0; `doc_order`: the reading order of the lines through includes), `written` (the statements of a level as written, every `.if` branch), `page` (cursor and limit), `suggest` (closest names), `show` (places and names), `answers` and `json` (the answers and their JSON), and `c_api` (the C header over the queries: the one place that catches an exception, so that none crosses into another language) |
 | `src/dspf/format/` | The DSPF format and its reader: a file read as a stream, a `*\|NET` block at a time, so memory follows one block and not the file. `lines` (the lines of a file in chunks of whole lines, decoded as the parser decodes a file, the next chunk read on a thread), `syntax` (the kind of a line, the `*\|` records, the words and the value of an R or C line), `edges` (where a block starts and ends: the one rule of both passes), `facts` (the first pass: the block names, the ports of the first `.SUBCKT`, the header characters; and the detection of a DSPF), `block` (a block while it is read: its node names are interned in the block), `classify` (which R and C lines of a block are parasitics: a union-find over the nodes of its resistors), `scanner` (the second pass: each block held until it ends, classified, given to a sink and dropped; a block over 256 MiB is counted, not held), `source` (what the load holds of a block and of a file to read it again) |
 | `src/dspf/` | The DSPF files of a netlist (`files`), each read once, on first use. `read` (the read of an included DSPF that gives the parser the file without its parasitic lines, and the reads of a parse), `included` (its blocks given to the definitions whose netlist it is, and its parasitic lines), `logical` (how blocks and `.connect` make the net of a node), `back_annotated` (the files of `.option sim_dspf`: the scope, and how the names of the file fit the instances below it), `level_nets` (the nets of a level as a DSPF names them), `terminal` (the default terminal names of a pin). `hier/path` reads a path through the levels that an included DSPF flattens |
-| `src/editor/` | The tables of a document for an editor (the language server `lsp/` reads them through the Rust module `netlist_query::editor`), made from the parse and the Netlists of its deck (`src/language/deck`). `document` (the files, the tables), `names` (the levels, which are the Netlists', the definitions, and what each word of a file was read as), `outline` (the tree of the outline: the subckts of a level, then its other statements, with their names and details, and each `.lib` section of the document), `places` (a byte of a text as a line and a column of the file as written: the pieces of the lines that a `\` joins, which `src/text/decode` records), `faults` (the diagnostics, each with the text that it marks), `c_api` (the C header `editor.h`) |
+| `src/editor/` | The tables of a document for an editor (the language server `src/lsp/` reads them), made from the parse and the Netlists of its deck (`src/language/deck`). `document` (the files, the tables), `names` (the levels, which are the Netlists', the definitions, and what each word of a file was read as), `outline` (the tree of the outline: the subckts of a level, then its other statements, with their names and details, and each `.lib` section of the document), `places` (a byte of a text as a line and a column of the file as written: the pieces of the lines that a `\` joins, which `src/text/decode` records), `faults` (the diagnostics, each with the text that it marks), `c_api` (the C header `editor.h`) |
 | `src/language/` | The language of an editor. Without a parse: `statements` (the statements of a text by the scanner's lines and the parser's block rules, each with its lines as written), `folds` (the regions an editor folds, and which to give for its limit), `split` (the plan of the copy of a long file in parts, which `netlist-lsp split` writes), `c_api` (their part of `editor.h`). On the deck of a document: `deck` (one parse, its Netlists, the tables and the query session), `contexts` (the instance paths that reach a level, else where it is written, with the `.if` branches read as taken), `reader` (what the answers of a deck share), `asked` (what the word at a place asks for), `lookup` (where it is defined in a context), `definition`, `references`, `highlights`, `calls`, `nets`, `scopes`, `pin_names`, `hover`, `hints` (one answer each), `values` (what a hover and the hints share: the scope of a place in the query session, the number format, the multiplier of a path), `answers_api` (the C header `language.h`) |
+| `src/lsp/` | The language server `netlist-lsp` (`tools/netlist_lsp.cc` is its `main`): `json` (a strict reader of the editor's JSON), `rpc` (the framing of the messages), `columns` (UTF-16 columns and bytes), `uri` (`file:` URIs and the paths of files), `deck` (the deck of an open document, read with the texts of the editor), `protocol` (the shapes of the protocol, written with the engine's JSON writer), `events` and `evaluations` (the queue of the loop and the evaluations on threads), `session` and `requests` (the loop, the open documents, the waits and the answers), `split` (the command `netlist-lsp split`) |
 | `tools/`, `tests/` | The programs and the tests. `tests/decks/` holds the decks of the tests, `tests/expected/` the kept outputs |
 
 ### The rules of the code
@@ -482,8 +486,8 @@ SPICE_DUMP=build-asan/spice_dump SPICE_EVAL=build-asan/spice_eval \
   python3 tests/expected.py
 ```
 
-(`-fsanitize=thread` for the thread sanitizer. Only the parse uses
-threads.)
+(`-fsanitize=thread` for the thread sanitizer. Only the parse and the
+language server use threads.)
 
 The Rust front end and the Python code:
 
@@ -491,14 +495,13 @@ The Rust front end and the Python code:
 |---|---|---|
 | The queries through the public API of the binding | `query/tests/` (`hier/`, `golden/` by topic) | `cargo test -p netlist-query` |
 | Speed and memory gates | `query/tests/perf.rs` | `cargo test --release -p netlist-query --test perf -- --ignored --test-threads=1 --nocapture` |
-| The language server, as sessions of an editor | `lsp/tests/session.rs` | `cargo test -p netlist-lsp` |
-| The copy of a file in parts, read by the parser | `lsp/tests/split.rs` | same |
 | Python API, MCP server | `pybind/tests/`, `mcp_server/tests/` | need the built Python module (see the README); not run in CI |
 
 CI (`.github/workflows/build.yml`) runs `cargo fmt --check`, `cargo check`,
-`cargo test --release` and `cargo clippy` on `netlist-query` and
-`netlist-lsp`. Its job for the engine builds it, runs `ctest`, builds
-`ask` and runs `tests/answers.py`.
+`cargo test --release` and `cargo clippy` on `netlist-query`. Its job for
+the engine builds it (with the language server), runs `ctest`, has a short
+session with the server (`.github/scripts/lsp-smoke.js`), builds `ask` and
+runs `tests/answers.py`.
 
 ## Known design debts
 
