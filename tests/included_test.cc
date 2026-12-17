@@ -16,7 +16,7 @@
 #include "query/old/defs.h"
 #include "query/old/dspf/reread.h"
 #include "query/old/load.h"
-#include "query/old/nets/net_info.h"
+#include "query/net_info.h"
 #include "query/session.h"
 #include "query/subckts.h"
 #include "temp_folder.h"
@@ -25,7 +25,6 @@ namespace {
 
 using namespace spice::query;
 using namespace spice::query::old;
-using spice::NameSet;
 using std::string;
 
 // A deck `main.sp` that includes `big.dspf`, in the folder of the test
@@ -126,7 +125,8 @@ TEST(IncludedDspf, ABlockTooLarge) {
 // logical view has none of them.
 TEST(IncludedDspf, PhysicalView) {
     const TempDeck deck(chain_dspf(kChain));
-    const Database db = deck.load();
+    const auto session = deck.session();
+    const Session& db = *session;
     Page page;
     page.limit = 1;
     NetInfo info;
@@ -152,38 +152,13 @@ TEST(IncludedDspf, PhysicalView) {
     EXPECT_EQ(error.kind, QueryError::Kind::NotFound);
 }
 
-// The parasitic pins on a set of nodes, what the parasitic lines say of
-// a node, and a parasitic line by its element name.
-TEST(IncludedDspf, ReadsByNodeAndName) {
+// A parasitic line by its element name
+TEST(IncludedDspf, ReadsByName) {
     const TempDeck deck(chain_dspf(kChain));
     const Database db = deck.load();
     const DefId def = find_def(db, "big").def;
     QueryError error;
-
-    NameSet nodes;
-    for (std::size_t k = 1; k <= kChain; ++k) nodes.add("a:" + std::to_string(k));
-    std::vector<dspf::ParasiticPin> pins;
-    EXPECT_TRUE(dspf::parasitic_pins(db, def, nodes, pins, error));
-    // every pin but the first one of `R0`, which is on `A`
-    ASSERT_EQ(pins.size(), 2 * kChain - 1);
-    EXPECT_EQ(pins[0].element, "R0");
-    EXPECT_EQ(pins[0].pin, 1u);
-    EXPECT_EQ(pins[0].node, "A:1");
-    EXPECT_EQ(pins[0].line, 6u);
-    EXPECT_EQ(pins[1].line, 9u);
-
     const string last = "A:" + std::to_string(kChain);
-    dspf::NodeFacts facts;
-    EXPECT_TRUE(dspf::node_facts(db, def, "a:" + std::to_string(kChain), facts, error));
-    EXPECT_TRUE(facts.has_block);
-    EXPECT_EQ(facts.block, 0u);
-    EXPECT_TRUE(facts.touched);
-    EXPECT_EQ(facts.spelled, last);
-    EXPECT_TRUE(dspf::node_facts(db, def, "nowhere", facts, error));
-    EXPECT_FALSE(facts.has_block);
-    EXPECT_FALSE(facts.touched);
-    EXPECT_TRUE(facts.spelled.empty());
-
     dspf::NamedLine named;
     EXPECT_TRUE(dspf::parasitic_named(db, def, "r" + std::to_string(kChain - 1), named, error));
     EXPECT_NE(named.dspf, nullptr);
@@ -251,24 +226,32 @@ TEST(IncludedDspf, TextOfADefinition) {
 }
 
 // A read after the file changed is an error that says so; a file that is
-// gone changed.
+// gone changed. The net answers read the parasitic lines once, at their
+// first question: what that read kept still answers.
 TEST(IncludedDspf, AFileThatChanged) {
     const TempDeck deck(chain_dspf(4));
-    const Database db = deck.load();
-    const auto session = deck.session();
+    const auto read = deck.session();
+    const auto unread = deck.session();
+    const auto gone = deck.session();
     NetInfo info;
     QueryError error;
-    EXPECT_TRUE(net_info(db, "x1", "a", NetView::Physical, Page{}, info, error));
+    EXPECT_TRUE(net_info(*read, "x1", "a", NetView::Physical, Page{}, info, error));
 
+    // the lines read before the edit answer no more: the answer does not
+    // depend on which net was asked first
     deck.write_dspf(chain_dspf(5));
-    EXPECT_FALSE(net_info(db, "x1", "a", NetView::Physical, Page{}, info, error));
-    EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
-    EXPECT_NE(error.message.find("changed since the load"), string::npos);
-    ElementInfo element;
-    EXPECT_FALSE(element_info(*session, "x1.r3", element, error));
-    EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
+    for (const Session* session : {read.get(), unread.get()}) {
+        EXPECT_FALSE(net_info(*session, "x1", "a", NetView::Physical, Page{}, info, error));
+        EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
+        EXPECT_NE(error.message.find("changed since the load"), string::npos);
+        ElementInfo element;
+        EXPECT_FALSE(element_info(*session, "x1.r3", element, error));
+        EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
+    }
 
     std::filesystem::remove(deck.dspf_path());
-    EXPECT_FALSE(net_info(db, "x1", "a", NetView::Physical, Page{}, info, error));
-    EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
+    for (const Session* session : {read.get(), gone.get()}) {
+        EXPECT_FALSE(net_info(*session, "x1", "a", NetView::Physical, Page{}, info, error));
+        EXPECT_EQ(error.kind, QueryError::Kind::SourceChanged);
+    }
 }

@@ -130,35 +130,6 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked, s
     return bad_argument(error, "the path `" + string(full) + "` names no element");
 }
 
-// Keeps the first of the texts added, and says how many more there were
-class Capped {
-  public:
-    explicit Capped(const char* what) : what_(what) {}
-    void add(string text) {
-        if (first_.empty()) {
-            first_ = std::move(text);
-        } else {
-            ++more_;
-        }
-    }
-    void add_to(std::vector<string>& caveats) const {
-        if (first_.empty()) return;
-        string text = first_;
-        if (more_ == 1) {
-            text += " (1 more " + string(what_) + " on the path has the same problem)";
-        } else if (more_ > 1) {
-            text += " (" + std::to_string(more_) + " more " + what_ +
-                    "s on the path have the same problem)";
-        }
-        caveats.push_back(std::move(text));
-    }
-
-  private:
-    const char* what_;
-    string first_;
-    std::size_t more_ = 0;
-};
-
 // A line of the path and the definition that holds it
 struct PathLine {
     const ElementLine* line = nullptr;

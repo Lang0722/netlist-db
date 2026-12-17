@@ -7,9 +7,11 @@
 #include <utility>
 
 #include "dspf/read.h"
+#include "elab/instance_nets.h"
 #include "hier/roots.h"
 #include "query/diagnostics.h"
 #include "query/old/load.h"
+#include "query/written.h"
 #include "spice/models.h"
 
 namespace spice::query {
@@ -133,6 +135,23 @@ std::unique_ptr<Session> Session::load(const LoadOptions& options, LoadError& er
 }
 
 Session::~Session() = default;
+
+const NameSet& Session::dotted_nodes(const Level& level) const {
+    std::lock_guard<std::mutex> hold(names_lock_);
+    const auto known = dotted_nodes_.find(&level);
+    if (known != dotted_nodes_.end()) return known->second;
+    NameSet& names = dotted_nodes_[&level];
+    std::vector<std::string_view> nodes;
+    auto read = [&](const ElementLine& line, bool) {
+        nodes.clear();
+        written_nodes(line, nodes);
+        for (std::string_view node : nodes) {
+            if (node.find('.') != std::string_view::npos) names.add(node);
+        }
+    };
+    for_each_written(level, &Level::elements, &BlockPlace::elements, read);
+    return names;
+}
 
 const HierFacts& Session::facts() const {
     std::call_once(facts_once_, [&] { facts_ = hierarchy_facts(netlist_, root_); });

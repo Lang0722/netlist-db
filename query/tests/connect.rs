@@ -536,23 +536,22 @@ fn if_branches_that_hspice_takes() {
             "{name}"
         );
     }
-    // in a subckt, a condition that names a parameter depends on the
-    // instance: applied, with a caveat; one with no name is evaluated
+    // in a subckt, a condition that names a parameter is evaluated for each
+    // instance (the engine's branches)
     let (_deck, net) = load_text(
         "if_subckt",
         "* t\n.subckt s p w=1\n.if (w>0)\n.connect a b\n.endif\n.if (0)\n.connect a c\n.endif\n\
-         R1 a p 1\nR2 b 0 1\nR3 c 0 1\n.ends\nX1 x s\n",
+         R1 a p 1\nR2 b 0 1\nR3 c 0 1\n.ends\nX1 x s\nX2 y s w=0\n",
     );
     let b = info(&net, "x1", "b");
     assert_eq!(b.net, "a");
     assert!(
-        connect_caveats(&b.caveats).iter().any(|c| c.starts_with(
-            "the `.connect` line at main.sp:4 is in a branch of an `.if` block whose condition the query layer cannot evaluate here"
-        )),
+        !b.caveats.iter().any(|c| c.contains("`.if`")),
         "{:?}",
         b.caveats
     );
     assert_eq!(info(&net, "x1", "c").net, "c");
+    assert_eq!(info(&net, "x2", "b").net, "b");
 }
 
 #[test]
@@ -747,33 +746,27 @@ fn a_block_named_for_a_joined_port() {
 }
 
 #[test]
-fn every_answer_gives_the_if_and_alter_caveats() {
-    // `net_info` and `trace_net` give the caveats of the `.if` and `.alter`
-    // statements of the nets they answer for. `element_info` answers on the
-    // engine: a condition with no value gives no statements (design.md
-    // decision "`.if`", diagnostic `if_condition`), so `.connect a b` joins
-    // nothing there
+fn every_answer_gives_the_alter_caveats() {
+    // `net_info`, `element_info` and `trace_net` give the caveats of the
+    // `.alter` statements of the nets they answer for. A condition with no
+    // value gives no statements (design.md decision "`.if`", diagnostic
+    // `if_condition`), so `.connect a b` joins nothing there
     let (_deck, net) = load_text(
         "if_alter_all",
         "* t\n.if (nothing>0)\n.connect a b\n.endif\nR1 a 0 1\nR2 b 0 1\nR3 c 0 1\n.alter\n.connect a c\n",
     );
-    // a condition with no value: the branch is applied, with a caveat
-    let if_text = "the `.connect` line at main.sp:3 is in a branch of an `.if` block whose condition the query layer cannot evaluate here (in a subckt, a condition that names a parameter, which each instance evaluates; or a condition with no value), so the nodes are joined whatever the condition. HSPICE joins nothing in a branch that it does not take (decks `connect_if_false`, `connect2_if_false_used`)";
     let alter_text = "`.connect a c` of .alter #1 at main.sp:9 joins these nodes in the later runs: this answer describes the first run";
-    let a = connect_caveats(&info(&net, "", "a").caveats);
-    assert!(a.contains(&if_text.to_owned()) && a.contains(&alter_text.to_owned()));
+    let a = info(&net, "", "a");
+    assert_eq!(pins(&a), owned(&[("r1", "1")]));
+    assert_eq!(connect_caveats(&a.caveats), [alter_text]);
     let r2 = connect_caveats(&net.element_info("r2").unwrap().caveats);
     assert!(r2.is_empty(), "{r2:?}");
     let r3 = connect_caveats(&net.element_info("r3").unwrap().caveats);
     assert_eq!(r3, [alter_text]);
     let t = net
-        .trace_net("", "b", TraceDir::Both, 3, &all_page())
+        .trace_net("", "a", TraceDir::Both, 3, &all_page())
         .unwrap();
-    let t = connect_caveats(&t.caveats);
-    assert!(
-        t.contains(&if_text.to_owned()) && t.contains(&alter_text.to_owned()),
-        "{t:?}"
-    );
+    assert_eq!(connect_caveats(&t.caveats), [alter_text]);
 }
 
 #[test]

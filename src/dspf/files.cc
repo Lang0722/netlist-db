@@ -108,10 +108,13 @@ const ParasiticLines* DspfFiles::parasitics(const IncludedFile& file, ReadError&
     if (!lines.read) {
         lines.read = true;
         if (!read_parasitics(file, lines.lines, lines.error)) lines.lines = ParasiticLines{};
+    } else if (!lines.failed()) {
+        error = ReadError{};
+        const Source& source = file.read.source;
+        return source.stamp.check(source.path, error) ? &lines.lines : nullptr;
     }
     error = lines.error;
-    const bool failed = lines.error.changed || !lines.error.message.empty();
-    return failed ? nullptr : &lines.lines;
+    return lines.failed() ? nullptr : &lines.lines;
 }
 
 bool DspfFiles::parasitic_named(const SubcktDef* def, std::string_view name,

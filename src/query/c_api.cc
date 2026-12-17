@@ -18,15 +18,15 @@
 #include "query/element_info.h"
 #include "query/instances_of.h"
 #include "query/json.h"
+#include "query/net_info.h"
 #include "query/old/load.h"
-#include "query/old/nets/net_info.h"
-#include "query/old/nets/trace_net.h"
 #include "query/resolve_element.h"
 #include "query/resolve_model.h"
 #include "query/resolve_param.h"
 #include "query/session.h"
 #include "query/subckts.h"
 #include "query/summary.h"
+#include "query/trace_net.h"
 
 using namespace spice::query;
 
@@ -258,34 +258,32 @@ bool spice_resolve_model(const spice_deck* deck, spice_str path, const spice_str
 
 bool spice_net_info(const spice_deck* deck, spice_str scope_path, spice_str net, spice_str view,
                     spice_page page, char** answer) {
-    return reply_old(deck, answer,
-                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
-                         NetView in_view;
-                         NetInfo info;
-                         if (!read_net_view(view_of(view), in_view, error) ||
-                             !old::net_info(db, view_of(scope_path), view_of(net), in_view,
-                                            page_of(page), info, error)) {
-                             return false;
-                         }
-                         json = to_json(info);
-                         return true;
-                     });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        NetView in_view;
+        NetInfo info;
+        if (!read_net_view(view_of(view), in_view, error) ||
+            !net_info(*deck->session, view_of(scope_path), view_of(net), in_view, page_of(page),
+                      info, error)) {
+            return false;
+        }
+        json = to_json(info);
+        return true;
+    });
 }
 
 bool spice_trace_net(const spice_deck* deck, spice_str scope_path, spice_str net,
                      spice_str direction, uint32_t depth, spice_page page, char** answer) {
-    return reply_old(deck, answer,
-                     [&](const OldDatabase& db, QueryError& error, std::string& json) {
-                         TraceDir way;
-                         NetTrace trace;
-                         if (!read_trace_dir(view_of(direction), way, error) ||
-                             !old::trace_net(db, view_of(scope_path), view_of(net), way, depth,
-                                             page_of(page), trace, error)) {
-                             return false;
-                         }
-                         json = to_json(trace);
-                         return true;
-                     });
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        TraceDir way;
+        NetTrace trace;
+        if (!read_trace_dir(view_of(direction), way, error) ||
+            !trace_net(*deck->session, view_of(scope_path), view_of(net), way, depth,
+                       page_of(page), trace, error)) {
+            return false;
+        }
+        json = to_json(trace);
+        return true;
+    });
 }
 
 } // extern "C"

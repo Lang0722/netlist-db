@@ -22,6 +22,7 @@
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "text/line_map.h"
+#include "text/name_set.h"
 
 namespace spice::query {
 
@@ -133,6 +134,11 @@ class Session {
         return use(*readers_);
     }
 
+    // The words of the element lines of `level` as written (written.h) that
+    // can be nodes and hold a `.`, read on first use: a full node name can
+    // name them
+    const NameSet& dotted_nodes(const Level& level) const;
+
     // The file and line of the file of a line of the parse: an included DSPF
     // was parsed without its parasitic lines.
     Loc loc(const SourceFile* file, std::uint32_t line) const;
@@ -159,6 +165,8 @@ class Session {
     // For `dspf_` and `readers_`
     mutable std::mutex lock_;
     bool has_protected_ = false;
+    mutable std::mutex names_lock_;
+    mutable std::unordered_map<const Level*, NameSet> dotted_nodes_;
     // The texts that `LoadOptions::texts` gave, for the old database
     std::unordered_map<std::string, SuppliedText> supplied_;
     // The files the parser read without their parasitic lines
