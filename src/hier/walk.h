@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "hier/instance.h"
+#include "hier/order.h"
 #include "models/selector.h"
 #include "spice/levels.h"
 #include "spice/models.h"
@@ -65,6 +66,8 @@ class HierarchyWalk {
     const ParamScope& scope() const { return *path_.back().scope; }
     Selector& selector() { return selector_; }
     const TopLevel& top() const { return top_; }
+    // The creation order that the levels of the walk follow
+    const InstanceOrder& order() const { return order_; }
     // No other line is read.
     void stop() { stopped_ = true; }
 
@@ -78,6 +81,7 @@ class HierarchyWalk {
 
     const Netlist& netlist_;
     TopLevel top_;
+    InstanceOrder order_;
     Selector selector_;
     InstancePath path_;
     std::vector<const SubcktDef*> expanding_;

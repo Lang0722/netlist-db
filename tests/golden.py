@@ -29,20 +29,9 @@ CASES = os.path.join(ROOT, "golden", "cases")
 TOOL = tool("spice_elab")
 
 # The cases where the circuit is known to differ from HSPICE, and why.
-STICKY = ("HSPICE keeps, for a text that calls a function, the function that an instance created "
-          "earlier found (golden/NOTES.md, `func_sticky_local`); the evaluator takes the nearest "
-          "one for each instance")
 SAME_NAME = ("two instances have the same full name (an X line named `xa.xb`); HSPICE gives the "
              "name to the one it creates first, and the circuit holds both")
 KNOWN = {
-    "builtin_local": STICKY,
-    "func_scope_local": STICKY,
-    "func_shadow_scope": STICKY,
-    "func_sticky_local": STICKY,
-    "func_sticky_more_local": STICKY,
-    "func_sticky_ovr_local": STICKY,
-    "rcl_quoted_sticky_local": STICKY,
-    "sticky_lazy_local": STICKY,
     "hier_dotted_collision_order": SAME_NAME,
     "hier_dotted_collision_order_rev": SAME_NAME,
     "hier_dotted_collision_shift": SAME_NAME,

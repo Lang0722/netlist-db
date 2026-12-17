@@ -145,7 +145,7 @@ table.
 | `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) |
 | `src/netlist/` | From the parse to one netlist (`build`), its parameters level by level (`levels`), and the nodes that the `.connect` statements of a level join (`connect`) |
 | `src/models/` | Model selection: the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the list of MOSFETs with their models (`rows`), and the count of the MOSFETs of each model (`usage`, a reader of the counting walk of `src/hier/`) |
-| `src/hier/` | The hierarchy: the walk down it (`walk`): one instance after the other, for a reader that derives from it; how an X line makes an instance (`instance`); the definitions by name, where a walk or a path can start (`roots`); instance and element paths with the names that hold a `.` (`path`); the counting walk with its memo (`count`, with `count/`: the memo and its keys in `memo`, what the contents of a subckt read in `reads`, the subckts that a path can re-enter in `reentrant`); and its reader of the copies, bindings, devices and problems of the hierarchy (`facts`) |
+| `src/hier/` | The hierarchy: the walk down it (`walk`): one instance after the other, for a reader that derives from it; how an X line makes an instance (`instance`); the definitions by name, where a walk or a path can start (`roots`); instance and element paths with the names that hold a `.` (`path`); the order in which HSPICE creates the instances, for the creation-order rule of `.param` functions (`order`); the counting walk with its memo (`count`, with `count/`: the memo and its keys in `memo`, what the contents of a subckt read in `reads`, the subckts that a path can re-enter in `reentrant`); and its reader of the copies, bindings, devices and problems of the hierarchy (`facts`) |
 | `src/elab/` | Elaboration: instances, nodes and model cards (`elaborator`), one function for each kind of device (`devices`), the values of each kind of element line, read once for every reader (`element_values`), how HSPICE reads an R, C or L line (`rcl_line`), the model card of a line that is not a MOSFET, or why it has none (`card_finder`), names (`circuit`) |
 | `src/query/` | The query engine, which the Rust crate `query/` binds: the table of names (`interner`), the matching of names (`names`), the text of a statement read again byte by byte (`text`), the model that the queries read (`model`), the load of a deck (`load`), which name names which definition (`defs`), how answers write places and names (`show`), the answers and their JSON (`answers`, `json`), the C header over the queries (`c_api`: the one place that catches an exception, of the standard library, so that none crosses into another language), the hierarchy that the load works out (`hier`), how HSPICE reads the words after the nodes of an R, C or L line (`rcl`), the key of a net and the nets of a definition as the queries read them (`netkey`), the pins of a definition by net (`net_index`) and the nets that `.connect` statements join (`connect`), the forms of lines that HSPICE rejects, which the load reports (`rejects`), and the queries: `overview` (`summary`, `diagnostics`), `subckts` (`list_subckts`, `subckt_info`, `subckt_text`), `instances_of` and `element_info`, with the caveats of `.alter` blocks (`other_runs`) and of `.connect` statements (`connect_notes`). `ids` holds the numbers that name a thing of the model, `rows` a table of rows of different lengths, `flat_map` a table from a pair of numbers to a number, `lazy` a value of the deck, or of each definition, that its first reader computes, `name_set` a set of names in any letter case, `line_map` the line of a file of each line of a text that leaves lines of the file out, `kept` the elements that a query lowered after the load (the parasitic lines of a DSPF that a path named) |
 | `src/query/expr/` | The expressions as the queries read them: `parse` (the tree of an expression and the names it uses), `eval` (its value, with the parameters and the `.param` functions of an environment that the caller gives), `builtins` (the built-in functions, with the rules measured on HSPICE). The model selector has its own grammar in `src/eval/`; the two are kept apart until the forms where they differ are measured on HSPICE |
@@ -234,6 +234,19 @@ instance: a reader that already knows what the instance holds answers
 no, and the walk goes on after the X line. The readers are the list of
 MOSFET models, the count of MOSFETs by model and the elaboration, so the
 hierarchy is expanded by one piece of code.
+
+**The creation order** (`src/hier/order.h`). HSPICE creates the instances
+breadth-first, and the `.param` function that a call in a text takes can
+depend on what the instances created earlier found for that text (golden
+`func_sticky_local`, `func_shadow_scope`; the rule is written in
+`spice/eval.h`). The walk gives its top level an `InstanceOrder` when a
+subckt defines a function that the rule concerns, so other decks pay
+nothing. At such a call the evaluation asks it what the earlier instances
+found. It searches the instances once per function name and keeps the
+result: breadth-first, each definition entered once per list of visible
+definitions, at most 4,000,000 X lines (past it the call takes the nearest
+definition). The counting walk keeps no instance in its memo in which the
+rule was asked.
 
 **Model selection** (`models.h`, `src/models/`). `for_each_mosfet_model`
 is the small reader: it calls back with each MOSFET, its path, its size,
@@ -430,6 +443,7 @@ suite.
 | --- | --- | --- |
 | `unit_test.cc` | numbers, text decoding, `.lib` sections, the pool, the loader | — |
 | `eval_test.cc` | the evaluator on its own: long and deep expressions, levels, `parhier`, loops, conditions, numbers as text | — |
+| `order_test.cc` | the creation order of the instances, and the creation-order rule of `.param` functions on small forms of the golden cases | — |
 | `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, problems, the device limit, a subckt of 20,000 ports, the nodes that `.connect` joins | — |
 | `element_values_test.cc` | the values of each kind of element line, the card of a line that is not a MOSFET, the bins passed and the ranges compared by the choice of a model | — |
 | `query_test.cc` | the table of names, the matching of names, the reading of a statement byte by byte, the name that a net joined by `.connect` keeps, the key of a net and of ground | — |
@@ -448,7 +462,7 @@ suite.
 | `editor_test.cc` | the tables of a document for an editor: the levels and definitions, what each word was read as, the outline, the diagnostics | — |
 | `usage_test.cc` | the count of MOSFETs by model against the tally of the list: values passed and read, 2^40 MOSFETs under 40 levels, a parameter that reads differently in an `.if` condition, a read from far above | — |
 | `tests/expected.py` | the output of `spice_dump` (3 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository (455 decks), and the parse of each text of `tests/snippets.json`, against `tests/expected/` | Python |
-| `tests/golden.py` | the circuit against HSPICE: the value of each resistor and the counts of the 188 decks of `golden/cases` that HSPICE ran. 173 are the same; 15 are known differences, each with its reason in the script | Python |
+| `tests/golden.py` | the circuit against HSPICE: the value of each resistor and the counts of the 188 decks of `golden/cases` that HSPICE ran. 181 are the same; 7 are known differences, each with its reason in the script | Python |
 | `tests/models_cli.py` | what `spice_models` tells its user: the messages on stderr and the exit status, on small decks made in the script | Python |
 | `tests/answers.py` | the answers of the query engine on the questions that `ask --explore` (the Rust tool over the binding) finds for every deck: those that the binding reads and writes again against those of `spice_query`, and those of `spice_query` against the kept ones (`tests/expected/answers.txt`: a digest for each deck) | Python, Rust build |
 | `tests/fuzz.py` | many small random decks. `mutations`: `spice_dump` ends, with no crash and in time. `circuit`: the MOSFETs of the circuit of `spice_elab` are the rows of `spice_models`. `usage`: the counts of `spice_models --summary` are the tally of its rows | Python; run by hand |

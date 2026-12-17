@@ -4,6 +4,7 @@
 // was met before adds the counts kept for it, and the walk does not go in.
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -87,6 +88,10 @@ class CountWalk : private HierarchyWalk {
         std::size_t deepest_before = 0; // `deepest_` when the walk went in
         bool kept = false;              // its counts go to the memo, under `key`
         MemoKey key;
+        // InstanceOrder::asked at its X line, before its parameters: a value
+        // computed with the creation order depends on where the instance is,
+        // so it is not kept
+        std::uint64_t asked = 0;
     };
 
     bool follows(const ElementLine& line, const SubcktDef& def, const ParamScope* child) override;
@@ -104,6 +109,7 @@ class CountWalk : private HierarchyWalk {
     std::string prefix_;
     // The X line that the walk reads, for `problem`.
     const ElementLine* subckt_line_ = nullptr;
+    std::uint64_t asked_at_line_ = 0; // InstanceOrder::asked there
 
     Memo memo_;
     Lists lists_;

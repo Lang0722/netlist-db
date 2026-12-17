@@ -17,6 +17,9 @@
 
 namespace spice {
 
+struct ElementLine; // (spice/netlist.h)
+struct SubcktDef;
+
 // Why a value could not be computed
 struct EvalError {
     enum class Kind {
@@ -41,6 +44,11 @@ struct EvalError {
         // expressions directly"). Through a `.param` it is its nominal value.
         Statistical,
         Fault, // a value with a fault of its text (`fault`): HSPICE rejects it
+        // A call of a built-in name in a text that the instances, in the order
+        // HSPICE creates them, evaluate with a `.param` function of the name
+        // and then with none: HSPICE rejects it (golden `func_shadow_more`:
+        // "Undefined parameter or function definition")
+        FunctionOrder,
     };
     Kind kind = Kind::Undefined;
     Value::Fault fault = Value::Fault::None; // Fault
@@ -158,6 +166,62 @@ struct Trace {
     std::vector<TraceStep> steps;
 };
 
+// The creation-order rule of `.param` functions (golden `func_sticky_local`,
+// `func_sticky_ovr_local`, `func_shadow_scope`, `func_shadow_more`): HSPICE
+// creates the instances breadth-first. Once an instance evaluated a text that
+// calls a function, found no `.param` function of that name below the top
+// level and took the top-level one (or the built-in), every instance created
+// after it takes that one for the text too. A function body has no such rule
+// (golden `sticky_lazy_local`, `builtin_body_global`).
+
+// Which instances evaluate a text
+struct TextUnit {
+    enum class Kind {
+        // Each instance of the definition: an element value, a card item, a
+        // condition, the `m` of an X line
+        Body,
+        // A `.param` or `.subckt` default of `name`: each instance whose X line
+        // does not override it (golden `func_sticky_ovr_local`, `sticky_lazy_local`)
+        Named,
+        // A value of an X line: each instance that the line makes (golden
+        // `rcl_quoted_sticky_local`)
+        Override,
+    };
+    Kind kind = Kind::Body;
+    std::string_view name; // Named, in lower case
+};
+
+// An instance on a path from the top level: the X line that makes it and the
+// definition it binds to
+struct InstanceStep {
+    const ElementLine* line = nullptr;
+    const SubcktDef* def = nullptr;
+};
+
+// What the instances created before one, that evaluate one of its texts, found
+// for a function name
+enum class EarlierCalls {
+    None,           // no such instance
+    AllFound,       // each found a `.param` function of the name below the top level
+    FirstFoundNone, // the first one found none
+    LaterFoundNone, // the first one found one, a later one none
+    Unknown,        // not known: the search went past its limit
+};
+
+// The order of the instances of a hierarchy, given by its walk (src/hier/order.h)
+class CreationOrder {
+  public:
+    virtual ~CreationOrder();
+    // Whether a definition below the top level defines a `.param` function
+    // `name` (in lower case) for which the rule can choose another function
+    // than the nearest one
+    virtual bool concerns(std::string_view name) const = 0;
+    // For the instance at the end of `path` (from the top level down) and
+    // its texts of `unit`, about the function `name`
+    virtual EarlierCalls earlier(const std::vector<InstanceStep>& path, const TextUnit& unit,
+                                 std::string_view name) = 0;
+};
+
 struct ScopeData; // (src/eval/scope_data.h)
 
 // The parameters of one level of the hierarchy. It must outlive its children
@@ -171,11 +235,16 @@ class ParamScope {
     ParamScope(ParamScope&&) noexcept;
     ParamScope& operator=(ParamScope&&) noexcept;
 
-    // An empty level below this one (an instance of a subckt)
-    ParamScope child() const;
+    // An empty level below this one: the instance of `def` that `line` makes
+    // (both null for a level that no X line makes)
+    ParamScope child(const ElementLine* line = nullptr, const SubcktDef* def = nullptr) const;
 
     ParHier parhier() const;
     void set_parhier(ParHier parhier);
+    // The creation-order rule for this top level and every level below it;
+    // `order` must outlive them. Without one, a call takes the nearest
+    // definition.
+    void set_creation_order(CreationOrder* order);
 
     // --- what the level defines
 

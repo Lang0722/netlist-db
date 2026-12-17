@@ -8,7 +8,9 @@
 //      subckt names: those on the instance path, with their active branches;
 //  (3) the value of each expression evaluated in or below it (a MOSFET size,
 //      a value passed, an `.if` condition, a bin limit);
-//  (4) the subckts open above it (Recursive) and its depth (TooDeep).
+//  (4) the subckts open above it (Recursive) and its depth (TooDeep);
+//  (5) where it is created, for a call that follows the creation-order rule
+//      of `.param` functions (hier/order.h).
 // The key covers each:
 //  (1) Both kinds of key hold the address of `D`.
 //  (4) The instances of a definition that a path can re-enter
@@ -36,6 +38,7 @@
 //      context, any other keeps the one above; where a walk starts gets a new
 //      one too. So two levels with one context are under one instance and see
 //      the same definitions and parameters.
+//  (5) An instance in or below which the rule was asked is not kept.
 // The memo forgets entries (seldom repeated, or all when too big): it then
 // misses more and counts the same. Lists, contexts, reads and the memo stay
 // valid from one run to the next: the top level is the same in each.
@@ -149,6 +152,7 @@ MemoKey CountWalk::key_of(const ElementLine& line, const ParamScope* child, cons
 
 void CountWalk::subckt_line(const ElementLine& line, const SubcktDef* def) {
     subckt_line_ = &line;
+    asked_at_line_ = order().asked();
     reader_.subckt_line(line, def, *this);
 }
 
@@ -157,6 +161,7 @@ void CountWalk::enter(const ElementLine* line, const SubcktDef* def) {
     if (line != nullptr) {
         const Open& above = open_.back();
         level = std::move(next_);
+        level.asked = asked_at_line_;
         bool own = has_own_context(line->subckt_call(), *def);
         level.context = own ? next_context_++ : above.context;
         level.list = lists_.with_branches(above.list, def->body, *path().back().branches);
@@ -189,7 +194,7 @@ void CountWalk::leave(const ElementLine* line) {
     if (deepest_ - level.level > level.height) heights_[level.def] = deepest_ - level.level;
     deepest_ = std::max(deepest_, level.deepest_before);
     add(open_.back().counts, counts);
-    if (level.kept) {
+    if (level.kept && order().asked() == level.asked) {
         memo_.keep(level.def, std::move(level.key.bytes),
                    std::make_shared<const Counts>(std::move(counts)));
     }

@@ -104,7 +104,7 @@ PathSearch::PathSearch(PathFinder& finder, const SubcktDef* root, string_view fu
     const ParamScope* above = &finder_.top_.scope;
     for (const SubcktDef* def : root_defs_) {
         ActiveBranches active;
-        ParamScope scope = instance_scope(*above, *def, nullptr, {}, active);
+        ParamScope scope = instance_scope(*above, *def, nullptr, active);
         root_scopes_.push_back(
             std::unique_ptr<LevelScope>(new LevelScope{std::move(scope), std::move(active)}));
         above = &root_scopes_.back()->scope;
@@ -230,8 +230,7 @@ bool PathSearch::expand(PathError& error) {
 
 void PathSearch::make(size_t k, const ElementLine& line, size_t pos, const SubcktDef* def) {
     ActiveBranches active;
-    ParamScope scope =
-        instance_scope(scope_of(k), *def, line.file, line.subckt_call().params, active);
+    ParamScope scope = instance_scope(scope_of(k), *def, &line, active);
     PathInstance made;
     made.def = def;
     made.line = &line;
@@ -321,8 +320,8 @@ void PathSearch::found_path(Found end, PathPick pick, FoundPath& found) {
         return;
     }
     ActiveBranches active;
-    ParamScope scope = instance_scope(*found.levels.back().scope, *found.binds_to, end.line->file,
-                                      x.params, active);
+    ParamScope scope =
+        instance_scope(*found.levels.back().scope, *found.binds_to, end.line, active);
     found.scopes.push_back(
         std::unique_ptr<LevelScope>(new LevelScope{std::move(scope), std::move(active)}));
     const LevelScope& made = *found.scopes.back();

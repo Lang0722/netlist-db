@@ -2,6 +2,7 @@
 // loops, restarts, and the steps of a trace.
 #include "eval/evaluation.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -28,6 +29,52 @@ const Expr* direct_statistical(const ScopeData& level, const Expr& expr) {
         if (const Expr* call = direct_statistical(level, part)) return call;
     }
     return nullptr;
+}
+
+// The creation-order rule (spice/eval.h) for a call of `name` in a text of
+// `unit` at `level`: `function` and `holder`, the nearest definition (null:
+// none), become the one the call takes (null: the built-in). False when HSPICE
+// rejects the call.
+// - A name the top level defines: under LOCAL, the top-level one once an
+//   earlier instance found none below the top level (golden
+//   `func_sticky_local`, `builtin_local`).
+// - A built-in name the top level does not define: the first instance decides
+//   for the later ones. The built-in when it found none (golden
+//   `func_shadow_scope`); when it found one, a later one that finds none is
+//   rejected (golden `func_shadow_more`).
+bool by_creation_order(const ScopeData& level, const std::string& name, const TextUnit& unit,
+                       const Function*& function, const ScopeData*& holder) {
+    if (level.parent == nullptr) return true;
+    const ScopeData* top = &level;
+    while (top->parent != nullptr) top = top->parent;
+    CreationOrder& order = *level.session->order;
+    const Functions::value_type* at_top = find_in(top->statements.functions, name);
+    if (at_top != nullptr) {
+        if (level.parhier == ParHier::Global || holder == top || holder == &level) return true;
+    } else if (!is_builtin(name)) {
+        return true;
+    } else if (function == nullptr ? !order.concerns(name) : holder == &level) {
+        return true;
+    }
+    std::vector<InstanceStep> path;
+    for (const ScopeData* at = &level; at != top; at = at->parent) {
+        if (at->line == nullptr) return true; // a walk that starts at a definition
+        path.push_back(InstanceStep{at->line, at->def});
+    }
+    std::reverse(path.begin(), path.end());
+    EarlierCalls earlier = order.earlier(path, unit, name);
+    if (at_top != nullptr) {
+        if (earlier == EarlierCalls::FirstFoundNone || earlier == EarlierCalls::LaterFoundNone) {
+            function = &at_top->second;
+            holder = top;
+        }
+        return true;
+    }
+    if (function != nullptr) {
+        if (earlier == EarlierCalls::FirstFoundNone) function = nullptr;
+        return earlier != EarlierCalls::LaterFoundNone;
+    }
+    return earlier != EarlierCalls::AllFound && earlier != EarlierCalls::LaterFoundNone;
 }
 
 } // namespace
@@ -120,15 +167,20 @@ EvalResult Evaluation::text(const ScopeData& level, std::string_view expr, Origi
             return EvalResult::failed(std::move(error));
         }
     }
-    return outermost(level, [&](double& out) { return eval_parsed(level, *parsed, out); });
+    TextUnit body;
+    return outermost(level,
+                     [&](double& out) { return eval_parsed(level, *parsed, &body, out); });
 }
 
 EvalResult Evaluation::raw_text(const ScopeData& level, std::string_view expr) {
     EvalError error;
     const Parsed* parsed = level.session->parse(expr, error);
     if (parsed == nullptr) return EvalResult::failed(std::move(error));
+    TextUnit body;
+    Frame frame;
+    frame.text = &body;
     return outermost(level,
-                     [&](double& out) { return eval_tree(level, parsed->tree, Frame{}, out); });
+                     [&](double& out) { return eval_tree(level, parsed->tree, frame, out); });
 }
 
 // Runs `compute` again after each `settle` of a restart.
@@ -249,13 +301,20 @@ bool Evaluation::follow(const ScopeData& level, const std::string& key, double& 
     if (traced_ != nullptr) step = open_step(TraceStep::Kind::Read, key, def->second, level.height);
     level.active.push_back(&def->first);
     ++depth_;
-    bool ok = value_of(level, def->second, out);
+    TextUnit text;
+    if (passed != nullptr) {
+        text.kind = TextUnit::Kind::Override;
+    } else {
+        text.kind = TextUnit::Kind::Named;
+        text.name = key;
+    }
+    bool ok = value_of(level, def->second, &text, out);
     --depth_;
     level.active.pop_back();
     // A passed value whose text leads back to it is evaluated above, as a whole.
     if (!ok && passed != nullptr && level.parent != nullptr && stopped_in_loop_of(key)) {
         Stop loop = stop_;
-        ok = value_of(*level.parent, passed->second, out);
+        ok = value_of(*level.parent, passed->second, nullptr, out);
         if (!ok && stop_.kind != Stop::Kind::Restart) stop_ = std::move(loop);
     }
     if (!ok && stop_.kind == Stop::Kind::Loop && !stop_.closed) {
@@ -270,28 +329,33 @@ bool Evaluation::follow(const ScopeData& level, const std::string& key, double& 
     return ok;
 }
 
-bool Evaluation::value_of(const ScopeData& level, const Def& def, double& out) {
+bool Evaluation::value_of(const ScopeData& level, const Def& def, const TextUnit* text,
+                          double& out) {
     switch (def.kind) {
     case Def::Kind::Number:
         out = def.number;
         return true;
     case Def::Kind::Expr:
-        return eval_text(level, def.expr, out);
+        return eval_text(level, def.expr, text, out);
     case Def::Kind::Error:
         return stop_on(*def.error);
     }
     return false;
 }
 
-bool Evaluation::eval_text(const ScopeData& level, std::string_view expr, double& out) {
+bool Evaluation::eval_text(const ScopeData& level, std::string_view expr, const TextUnit* text,
+                           double& out) {
     EvalError error;
     const Parsed* parsed = level.session->parse(expr, error);
     if (parsed == nullptr) return fail(std::move(error));
-    return eval_parsed(level, *parsed, out);
+    return eval_parsed(level, *parsed, text, out);
 }
 
-bool Evaluation::eval_parsed(const ScopeData& level, const Parsed& parsed, double& out) {
-    if (!eval_tree(level, parsed.tree, Frame{}, out)) return false;
+bool Evaluation::eval_parsed(const ScopeData& level, const Parsed& parsed, const TextUnit* text,
+                             double& out) {
+    Frame frame;
+    frame.text = text;
+    if (!eval_tree(level, parsed.tree, frame, out)) return false;
     if (!std::isfinite(out)) return fail(EvalError::Kind::NotFinite, parsed.text);
     return true;
 }
@@ -394,7 +458,12 @@ bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& fra
     const ScopeData* holder = nullptr;
     std::size_t above = 0;
     const Function* function = find_function(level, name, holder, above);
+    if (frame.text != nullptr && level.session->order != nullptr &&
+        !by_creation_order(level, name, *frame.text, function, holder)) {
+        return fail(EvalError::Kind::FunctionOrder, name);
+    }
     if (function != nullptr) {
+        above = level.height - holder->height;
         note_read(level, name, above);
         return call_user(level, call, *holder, *function, frame, out);
     }

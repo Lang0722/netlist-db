@@ -1218,9 +1218,10 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+error: x8.xk.rk2: value: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/func_shadow_more_local/deck.sp
 instances	10
 nodes	9
@@ -1237,9 +1238,10 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+error: x8.xk.rk2: value: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/func_shadow_scope/deck.sp
 instances	6
 nodes	7

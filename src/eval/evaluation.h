@@ -74,6 +74,9 @@ class Evaluation {
         const Function* function = nullptr;
         const double* values = nullptr;
         std::size_t call_depth = 0; // how many calls are under way
+        // Outside a function body: which instances evaluate the text, for the
+        // creation-order rule; null: the rule does not apply.
+        const TextUnit* text = nullptr;
     };
 
     // Parameter values do not change during one evaluation, so one call
@@ -115,9 +118,11 @@ class Evaluation {
     bool read(const ScopeData& level, const std::string& key, std::string_view written,
               double& out);
     bool follow(const ScopeData& level, const std::string& key, double& out);
-    bool value_of(const ScopeData& level, const Def& def, double& out);
-    bool eval_text(const ScopeData& level, std::string_view expr, double& out);
-    bool eval_parsed(const ScopeData& level, const Parsed& parsed, double& out);
+    bool value_of(const ScopeData& level, const Def& def, const TextUnit* text, double& out);
+    bool eval_text(const ScopeData& level, std::string_view expr, const TextUnit* text,
+                   double& out);
+    bool eval_parsed(const ScopeData& level, const Parsed& parsed, const TextUnit* text,
+                     double& out);
     bool eval_tree(const ScopeData& level, const Expr& expr, const Frame& frame, double& out);
     bool eval_name(const ScopeData& level, const std::string& name, const Frame& frame,
                    double& out);

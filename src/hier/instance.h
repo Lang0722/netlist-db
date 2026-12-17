@@ -24,10 +24,11 @@ const SubcktDef* find_subckt(const InstancePath& path, std::string_view name);
 bool can_follow(const SubcktCall& x, const SubcktDef* def,
                 const std::vector<const SubcktDef*>& expanding, SelectError& error);
 
-// The parameters of an instance of `def` below the level `above`, with the
-// values `passed` on its line (of `file`), and its active branches.
-ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const SourceFile* file,
-                          const std::vector<KeyValue>& passed, ActiveBranches& active);
+// The parameters of the instance of `def` that `line` makes below the level
+// `above` (null `line`: an instance with its defaults), and its active
+// branches.
+ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const ElementLine* line,
+                          ActiveBranches& active);
 
 // The definitions that `def` is written inside, the outermost first.
 std::vector<const SubcktDef*> text_parents(const SubcktDef& def);
