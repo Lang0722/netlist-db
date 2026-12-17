@@ -146,7 +146,7 @@ class Dump {
 
     string value(const Value& v) const {
         if (v.is_number()) return number(v.as_number());
-        return "'" + span(v.as_expr()) + "'";
+        return "'" + span(v.text()) + "'";
     }
     string opt_value(const Value& v) const { return v.is_set() ? value(v) : "-"; }
 
@@ -171,7 +171,7 @@ class Dump {
 
     string source(const char* letter, const Source& e) const {
         string func = "-";
-        if (e.func_name.is_set()) func = span(e.func_name) + "{" + span(e.func_args) + "}";
+        if (e.func_name.is_set()) func = span(e.func_name) + "{" + span(e.func_text) + "}";
         return string("elem ") + letter + " " + span(e.name) + " nodes=" + spans({e.n1, e.n2}) +
                " dc=" + opt_text_value(e.dc) + " ac=" + opt_text_value(e.ac_mag) +
                " phase=" + opt_text_value(e.ac_phase) + " func=" + func +
@@ -340,7 +340,7 @@ class Dump {
             case RecordKind::ParamFunction: {
                 const ParamFunction& f = s.param_functions[k];
                 line(depth, "func " + span(f.name) + " args=" + spans(f.args) +
-                                " body=" + span(f.body));
+                                " body=" + span(f.body.text()));
                 break;
             }
             case RecordKind::Global: line(depth, "global " + span(s.globals[k])); break;

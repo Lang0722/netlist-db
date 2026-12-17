@@ -61,11 +61,6 @@ bool eq_follows(const Cursor& c) {
     return c.peek(spaces_len(c.rest)) == '=';
 }
 
-bool is_quoted(const Cursor& line, Span text) {
-    std::size_t at = text.start - line.offset;
-    return at > 0 && (line.rest[at - 1] == '\'' || line.rest[at - 1] == '"');
-}
-
 void read_args(Cursor& c, std::vector<TextValue>& positional, std::vector<KeyValue>& params) {
     for (;;) {
         KeyValue kv;

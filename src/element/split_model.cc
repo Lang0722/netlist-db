@@ -52,7 +52,7 @@ ModelTail scan_from_end(const Cursor& line, const std::vector<Span>& words, bool
             tail.first_inexact = word;
             if (!tail.last_inexact.is_set()) tail.last_inexact = word;
         }
-        tail.positional.push_back(TextValue{word, Value::number(n.value)});
+        tail.positional.push_back(TextValue{word, Value::number(n.value, word)});
     }
     return tail;
 }

@@ -1,0 +1,235 @@
+// The netlist of small decks: the parents of definitions, the definitions
+// that a later one replaces, the `.alter` runs, and the joins of `.connect`.
+#include <gtest/gtest.h>
+
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "netlist/connect.h"
+#include "spice/levels.h"
+#include "spice/netlist.h"
+#include "spice/parser.h"
+#include "temp_folder.h"
+
+using namespace spice;
+
+namespace {
+
+struct Built {
+    Deck deck;
+    Netlist netlist;
+};
+
+// The netlist of `text` (a title line is added), with the files `more`
+// (name, text) beside it
+std::unique_ptr<Built> build(const std::string& text,
+                             const std::vector<std::pair<std::string, std::string>>& more = {}) {
+    TempFolder folder;
+    for (const auto& file : more) folder.write(file.first, file.second);
+    auto built = std::make_unique<Built>();
+    built->deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
+    built->netlist = build_netlist(built->deck);
+    return built;
+}
+
+std::vector<std::string_view> element_names(const Level& level) {
+    std::vector<std::string_view> names;
+    for (const ElementLine& line : level.elements) names.push_back(line.name());
+    return names;
+}
+
+using Names = std::vector<std::string_view>;
+
+} // namespace
+
+TEST(Netlist, ParentIsTheDefinitionWrittenAround) {
+    auto b = build(".subckt outer a\n"
+                   ".subckt inner b\n"
+                   "R1 b 0 1\n"
+                   ".ends\n"
+                   ".if (1)\n"
+                   ".subckt branch c\n"
+                   ".ends\n"
+                   ".endif\n"
+                   ".ends\n"
+                   ".subckt top2 d\n"
+                   ".ends\n");
+    const Level& top = b->netlist.top;
+    const SubcktDef* outer = top.find_subckt("outer");
+    ASSERT_NE(outer, nullptr);
+    EXPECT_EQ(outer->parent, nullptr);
+    EXPECT_EQ(top.find_subckt("top2")->parent, nullptr);
+    const SubcktDef* inner = outer->body.find_subckt("inner");
+    ASSERT_NE(inner, nullptr);
+    EXPECT_EQ(inner->parent, outer);
+    const SubcktDef& branch = outer->body.blocks.at(0).branches.at(0).level.subckts.at(0);
+    EXPECT_EQ(branch.name(), "branch");
+    EXPECT_EQ(branch.parent, outer);
+}
+
+// golden `dup_subckt`: the later definition replaces the earlier one in its
+// place; HSPICE rejects the deck
+TEST(Netlist, ReplacedDefinitionsAreKept) {
+    auto b = build(".subckt a x\nR1 x 0 1\n.ends\n"
+                   ".subckt b y\n.ends\n"
+                   ".SUBCKT A x\nR2 x 0 2\n.ends\n"
+                   ".subckt a x\nR3 x 0 3\n.ends\n");
+    const Level& top = b->netlist.top;
+    ASSERT_EQ(top.subckts.size(), 2u);
+    const SubcktDef& a = top.subckts[0];
+    EXPECT_EQ(element_names(a.body), Names{"R3"});
+    ASSERT_EQ(a.replaced.size(), 2u);
+    EXPECT_EQ(a.replaced[0].pos.line, 2u);
+    EXPECT_EQ(a.replaced[1].pos.line, 7u);
+    EXPECT_EQ(a.replaced[0].file, a.file);
+    EXPECT_TRUE(top.subckts[1].replaced.empty());
+    ASSERT_EQ(b->netlist.diagnostics.size(), 2u);
+    EXPECT_EQ(b->netlist.diagnostics[0].diagnostic.kind, DiagnosticKind::DuplicateSubckt);
+}
+
+// golden `alter`: each run after the first is the statements of its block
+TEST(Netlist, AlterRunsAreLevels) {
+    auto b = build("R1 a 0 1\n"
+                   ".alter one\n"
+                   "R2 a 0 2\n"
+                   ".inc 'more.sp'\n"
+                   ".alter two\n"
+                   ".param p=3\n",
+                   {{"more.sp", "R3 a 0 3\n"}});
+    const Netlist& n = b->netlist;
+    EXPECT_EQ(element_names(n.top), Names{"R1"});
+    ASSERT_EQ(n.alters.size(), 2u);
+    EXPECT_EQ(element_names(n.alters[0]), (Names{"R2", "R3"}));
+    EXPECT_TRUE(n.alters[1].elements.empty());
+    ASSERT_EQ(n.alters[1].params.size(), 1u);
+    EXPECT_EQ(n.alters[1].params[0].text(n.alters[1].params[0]->key), "p");
+}
+
+TEST(Netlist, AlterInAnIncludedFileStartsARun) {
+    auto b = build("R1 a 0 1\n.inc 'more.sp'\nR4 a 0 4\n",
+                   {{"more.sp", "R2 a 0 2\n.alter\nR3 a 0 3\n"}});
+    const Netlist& n = b->netlist;
+    EXPECT_EQ(element_names(n.top), (Names{"R1", "R2"}));
+    ASSERT_EQ(n.alters.size(), 1u);
+    EXPECT_EQ(element_names(n.alters[0]), (Names{"R3", "R4"}));
+}
+
+TEST(Netlist, ConnectStatementsInOrderWithTheirBranches) {
+    auto b = build(".connect a b\n"
+                   ".if (1)\n.connect c d\n.else\n.connect e f\n.endif\n"
+                   ".connect g h\n");
+    TopLevel top = top_level(b->netlist);
+    auto statements = in_order(b->netlist.top, top.active.branches, &Level::connects,
+                               &BlockPlace::connects);
+    std::vector<std::string_view> firsts;
+    for (const Item<Connect>* c : statements) firsts.push_back(c->text((*c)->node1));
+    EXPECT_EQ(firsts, (Names{"a", "c", "g"}));
+}
+
+namespace {
+
+// The joins of the `.connect` lines `lines` at a level with `ports` whose
+// element lines use `used`
+struct Joined {
+    std::unique_ptr<Built> built;
+    ConnectJoins joins;
+};
+
+Joined join(const std::string& lines, const Names& ports, const Names& used) {
+    Joined out;
+    out.built = build(lines);
+    std::vector<const Item<Connect>*> statements;
+    for (const Item<Connect>& c : out.built->netlist.top.connects) statements.push_back(&c);
+    out.joins = join_nodes(statements, ports, used);
+    return out;
+}
+
+const Names kUsed = {"a", "b", "c", "d", "n", "m", "Nb", "x1.n", "vdd"};
+
+} // namespace
+
+// The decks are those of scripts/hspice_kit/connect.
+TEST(ConnectJoins, NetKeepsTheFirstNodeOfItsFirstStatement) {
+    // `connect_basic`
+    EXPECT_EQ(join(".connect a b\n", {}, kUsed).joins.node_of("b"), "a");
+    // `connect_chain`, `connect_second_kept`, `connect_first_replaced`
+    for (const char* second : {".connect b c\n", ".connect c b\n", ".connect c a\n"}) {
+        Joined j = join(std::string(".connect a b\n") + second, {}, kUsed);
+        EXPECT_EQ(j.joins.node_of("b"), "a");
+        EXPECT_EQ(j.joins.node_of("c"), "a");
+        EXPECT_EQ(j.joins.node_of("a"), "a");
+    }
+    // `connect_chain_rev`
+    EXPECT_EQ(join(".connect b c\n.connect a b\n", {}, kUsed).joins.node_of("a"), "b");
+    // `connect2_two_groups`, `connect2_groups_rev`: the older net wins
+    Joined two = join(".connect a b\n.connect c d\n.connect d b\n", {}, kUsed);
+    EXPECT_EQ(two.joins.node_of("c"), "a");
+    EXPECT_EQ(two.joins.node_of("d"), "a");
+    EXPECT_TRUE(two.joins.problems.empty());
+    // any letter case: the name as the statement writes it
+    EXPECT_EQ(join(".connect A b\n", {}, kUsed).joins.node_of("B"), "A");
+}
+
+TEST(ConnectJoins, GroundMakesTheNetGround) {
+    // `connect_ground_first`
+    Joined first = join(".connect 0 n\n", {}, kUsed);
+    EXPECT_EQ(first.joins.node_of("n"), "0");
+    EXPECT_TRUE(first.joins.problems.empty());
+    // `connect3_ground_group_second`
+    EXPECT_EQ(join(".connect 0 a\n.connect b a\n", {}, kUsed).joins.node_of("b"), "0");
+    // `connect_ground_second`: ground is replaced, and HSPICE rejects the deck
+    Joined second = join(".connect n GND\n", {}, kUsed);
+    EXPECT_EQ(second.joins.node_of("n"), "0");
+    ASSERT_EQ(second.joins.problems.size(), 1u);
+    EXPECT_EQ(second.joins.problems[0].kind, ConnectProblem::Kind::GroundReplaced);
+    EXPECT_EQ(second.joins.problems[0].node, "n");
+    // `connect3_ground_joins_group`
+    Joined group = join(".connect a b\n.connect 0 a\n", {}, kUsed);
+    EXPECT_EQ(group.joins.node_of("b"), "0");
+    ASSERT_EQ(group.joins.problems.size(), 1u);
+    EXPECT_EQ(group.joins.problems[0].statement, 1u);
+    EXPECT_EQ(group.joins.problems[0].node, "a");
+}
+
+TEST(ConnectJoins, UnusedNodeIgnoresTheStatement) {
+    // `connect_unused_node`, `connect2_unused_first`
+    for (const char* line : {".connect a zz\n", ".connect zz a\n"}) {
+        Joined j = join(line, {}, kUsed);
+        EXPECT_EQ(j.joins.node_of("a"), "a");
+        ASSERT_EQ(j.joins.problems.size(), 1u);
+        EXPECT_EQ(j.joins.problems[0].kind, ConnectProblem::Kind::Unused);
+        EXPECT_EQ(j.joins.problems[0].node, "zz");
+    }
+    // `connect3_through_unused`: another `.connect` does not use a node
+    Joined through = join(".connect a zz\n.connect zz b\n", {}, kUsed);
+    EXPECT_EQ(through.joins.node_of("b"), "b");
+    EXPECT_EQ(through.joins.problems.size(), 2u);
+    // a port is used; ground is always used
+    EXPECT_EQ(join(".connect p a\n", {"p"}, kUsed).joins.node_of("a"), "p");
+    EXPECT_EQ(join(".connect a ground\n", {}, kUsed).joins.node_of("a"), "0");
+}
+
+TEST(ConnectJoins, ProblemsOfTheForm) {
+    // `connect_same_node`, `connect_case`: nothing is joined
+    for (const char* line : {".connect a a\n", ".connect Nb nb\n", ".connect 0 gnd\n"}) {
+        Joined j = join(line, {}, kUsed);
+        EXPECT_TRUE(j.joins.joined.empty());
+        ASSERT_EQ(j.joins.problems.size(), 1u);
+        EXPECT_EQ(j.joins.problems[0].kind, ConnectProblem::Kind::SameNode);
+    }
+    // `connect_two_ports`: joined, and HSPICE rejects the definition
+    Joined ports = join(".connect p q\n", {"p", "Q"}, kUsed);
+    EXPECT_EQ(ports.joins.node_of("q"), "p");
+    ASSERT_EQ(ports.joins.problems.size(), 1u);
+    EXPECT_EQ(ports.joins.problems[0].kind, ConnectProblem::Kind::TwoPorts);
+    // `connect_hier_name`: a name with a `.` joins only a node of this level
+    Joined hier = join(".connect m x1.n\n.connect n x2.n\n", {}, kUsed);
+    EXPECT_EQ(hier.joins.node_of("x1.n"), "m");
+    ASSERT_EQ(hier.joins.problems.size(), 2u);
+    EXPECT_EQ(hier.joins.problems[0].kind, ConnectProblem::Kind::Hierarchical);
+    EXPECT_EQ(hier.joins.problems[0].node, "x1.n");
+    EXPECT_EQ(hier.joins.problems[1].kind, ConnectProblem::Kind::Hierarchical);
+    EXPECT_EQ(hier.joins.node_of("n"), "n");
+}

@@ -344,12 +344,12 @@ bool read_quoted_expr(Cursor& c, Span& text) {
 bool read_value(Cursor& c, Value& value) {
     Span text;
     if (c.starts_with('\'') && read_quoted_expr(c, text)) {
-        value = Value::expr(text);
+        value = Value::expr(text, true);
         return true;
     }
     // HSPICE also reads an expression in double quotes: `size="2"`
     if (c.starts_with('"') && read_quoted(c, '"', text)) {
-        value = Value::expr(text);
+        value = Value::expr(text, true);
         return true;
     }
 
@@ -359,7 +359,7 @@ bool read_value(Cursor& c, Value& value) {
     // (a number that a white space ends: a formula stops there too)
     char next = after_number.peek();
     if (is_number && (after_number.at_end() || is_space(next) || next == '\n')) {
-        value = Value::number(number);
+        value = Value::number(number, span_between(c, after_number));
         c = after_number;
         return true;
     }
@@ -372,7 +372,7 @@ bool read_value(Cursor& c, Value& value) {
         value = Value::expr(text);
         c = after_formula;
     } else {
-        value = Value::number(number);
+        value = Value::number(number, span_between(c, after_number));
         c = after_number;
     }
     return true;

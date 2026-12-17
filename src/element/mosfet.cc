@@ -87,9 +87,10 @@ bool read_mos_item(const Cursor& line, Cursor& c, MosItem& item) {
 }
 
 void read_as_plain_word(const Cursor& line, Value& value) {
-    if (!value.is_expr() || is_quoted(line, value.as_expr())) return;
+    if (!value.is_expr() || value.quoted()) return;
     double number = 0;
-    if (plain_word(text_at(line, value.as_expr()), number)) value = Value::number(number);
+    Span text = value.text();
+    if (plain_word(text_at(line, text), number)) value = Value::number(number, text);
 }
 
 // The values and parameters after the first parameter, each at its place

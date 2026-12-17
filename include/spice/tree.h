@@ -17,23 +17,44 @@ namespace spice {
 
 // ---------------------------------------------------------------- values
 
-// A number with its scale factor applied (`1k` is 1000), or the text of an
-// expression without its quotes (`2*w`)
+// A value as written: a number with its scale factor applied (`1k` is
+// 1000), or an expression (`2*w`). `text` is the text of either: a number as
+// written (`1k`), an expression without its quotes.
 class Value {
   public:
     enum class Kind : std::uint8_t { None, Number, Expr };
 
-    Value() : kind_(Kind::None), number_(0) {}
-    static Value number(double v) {
+    // What HSPICE rejects inside the text of a value: it rejects the deck
+    enum class Fault : std::uint8_t {
+        None,
+        // `{` or `}`, also inside quotes (golden `param_braces`,
+        // `brace_quoted_param`). Where a value reader stops at them, the
+        // statement fails instead.
+        Braces,
+        // `$` inside quotes: no comment there (golden `rcl_quoted_dollar`)
+        DollarInQuotes,
+        // A line inside quotes that is not a `+` line: a comment line or a
+        // blank line (golden `quoted_cmtline`, `quoted_blank_line`)
+        LineInQuotes,
+        // A `*` comment line inside open parentheses, with no quotes
+        // (golden `paren_cmtline_call`)
+        CommentInParens,
+    };
+
+    Value() = default;
+    static Value number(double v, Span text) {
         Value value;
         value.kind_ = Kind::Number;
         value.number_ = v;
+        value.text_ = text;
         return value;
     }
-    static Value expr(Span text) {
+    // `quoted`: written in `'...'` or `"..."`
+    static Value expr(Span text, bool quoted = false) {
         Value value;
         value.kind_ = Kind::Expr;
-        value.expr_ = text;
+        value.text_ = text;
+        value.quoted_ = quoted;
         return value;
     }
 
@@ -42,16 +63,19 @@ class Value {
     bool is_number() const { return kind_ == Kind::Number; }
     bool is_expr() const { return kind_ == Kind::Expr; }
     double as_number() const { return number_; } // when is_number()
-    Span as_expr() const { return expr_; }       // when is_expr()
+    Span text() const { return text_; }           // not set when !is_set()
+    bool quoted() const { return quoted_; }
+    Fault fault() const { return fault_; }
+    void set_fault(Fault fault) { fault_ = fault; }
 
   private:
-    Kind kind_;
-    union {
-        double number_;
-        Span expr_;
-    };
+    Span text_ = Span::none();
+    double number_ = 0;
+    Kind kind_ = Kind::None;
+    bool quoted_ = false;
+    Fault fault_ = Fault::None;
 };
-static_assert(sizeof(Value) == 24, "Value must stay 24 bytes");
+static_assert(sizeof(Value) == 32, "Value must stay 32 bytes");
 
 // `key=value`
 struct KeyValue {
@@ -92,7 +116,10 @@ struct Source {
     TextValue ac_mag;
     TextValue ac_phase;
     Span func_name = Span::none(); // `pulse`, `pwl`, `sin`, ...
-    Span func_args = Span::none(); // the text of its arguments
+    Span func_text = Span::none(); // the text of its arguments
+    // Its arguments. In parentheses a word that is no value (`td=1n` of
+    // `PWL(0 0 1n 1 td=1n)`) has its text and no value.
+    std::vector<TextValue> func_args;
     std::vector<KeyValue> params;
 };
 
@@ -178,7 +205,7 @@ struct OtherElement {
 struct ParamFunction {
     Span name;
     std::vector<Span> args;
-    Span body; // the expression, without its quotes
+    Value body; // an expression
 };
 
 // `.connect node1 node2`
@@ -250,6 +277,7 @@ struct Command {
     Span name;                 // `tran`
     std::vector<Token> tokens; // best effort; empty when the text does not read as words
     Span raw;                  // the text after the name, `+` lines included
+    std::vector<Value> values; // `.temp`: its temperatures (empty for another command)
 };
 
 // The lines of a `.prot` ... `.unprot` region whose text was not read

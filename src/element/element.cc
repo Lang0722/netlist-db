@@ -27,13 +27,13 @@ using std::string_view;
 
 bool check_value(const Cursor& line, Value& value, Failure& failure) {
     if (!value.is_expr()) return true;
-    Span span = value.as_expr();
+    Span span = value.text();
     string_view text = text_at(line, span);
     std::size_t at = conditional_operator_at(text);
-    if (at == kNotFound || is_quoted(line, span)) return true;
+    if (at == kNotFound || value.quoted()) return true;
     double number = 0;
     if (plain_word(text, number)) {
-        value = Value::number(number);
+        value = Value::number(number, span);
         return true;
     }
     Span from_operator(span.start + at, span.end(), span.line);

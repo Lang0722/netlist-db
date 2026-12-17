@@ -25,7 +25,7 @@ class Words {
         if (i >= tokens_.size()) return {};
         const Token& token = tokens_[i];
         if (token.kind != Token::Kind::Value || !token.value.is_expr()) return {};
-        return trim_end(trim_start(text_of(text_, token.value.as_expr())));
+        return trim_end(trim_start(text_of(text_, token.value.text())));
     }
 
     bool is(std::size_t i, string_view keyword) const {
@@ -126,7 +126,7 @@ void Lowering::record_sweeps(const char* command, const Command& line, LocIdx pl
     for (const Token& token : line.tokens) {
         bool data = token.kind == Token::Kind::KeyValue && token.value.is_expr() &&
                     equals_ignore_case(text(token.text, at), "data");
-        if (data) add(trim_end(trim_start(text(token.value.as_expr(), at))), true);
+        if (data) add(trim_end(trim_start(text(token.value.text(), at))), true);
     }
 }
 

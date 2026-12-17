@@ -1,0 +1,193 @@
+// What the parse tree keeps of a value: its text, its quotes and the faults
+// that HSPICE rejects in it; the arguments of a source function; the values
+// of a `.temp` line.
+#include <gtest/gtest.h>
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "parse/value_faults.h"
+#include "spice/parser.h"
+#include "temp_folder.h"
+
+using namespace spice;
+
+namespace {
+
+using Fault = Value::Fault;
+
+// The parse of the netlist `text` (a title line is added)
+struct Parsed {
+    Deck deck;
+
+    const SourceFile& file() const { return *deck.files[deck.top_files[0]]; }
+    const Scope& root() const { return file().root; }
+    std::string_view text(Span span) const { return text_of(file().text, span); }
+};
+
+Parsed parse(const std::string& text) {
+    TempFolder folder;
+    Parsed parsed;
+    parsed.deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
+    return parsed;
+}
+
+} // namespace
+
+TEST(ParsedValue, NumberKeepsItsText) {
+    Parsed p = parse("R1 a b 1k\nR2 a b r=2.5e-6\n.param w=3u\n");
+    const Value& r1 = p.root().resistors[0].value;
+    ASSERT_TRUE(r1.is_number());
+    EXPECT_EQ(r1.as_number(), 1000.0);
+    EXPECT_EQ(p.text(r1.text()), "1k");
+    EXPECT_FALSE(r1.quoted());
+    EXPECT_EQ(p.text(p.root().resistors[1].value.text()), "2.5e-6");
+    EXPECT_EQ(p.text(p.root().params[0].value.text()), "3u");
+}
+
+TEST(ParsedValue, ExpressionKeepsWhetherItIsQuoted) {
+    Parsed p = parse(".param a='2*w' b=\"3*w\" c=w*4\n.option x=\"str\"\n");
+    const std::vector<KeyValue>& params = p.root().params;
+    ASSERT_EQ(params.size(), 3u);
+    EXPECT_EQ(p.text(params[0].value.text()), "2*w");
+    EXPECT_TRUE(params[0].value.quoted());
+    EXPECT_EQ(p.text(params[1].value.text()), "3*w");
+    EXPECT_TRUE(params[1].value.quoted());
+    EXPECT_EQ(p.text(params[2].value.text()), "w*4");
+    EXPECT_FALSE(params[2].value.quoted());
+    EXPECT_TRUE(p.root().options[0].value.quoted());
+}
+
+TEST(ParsedValue, FunctionBodyIsAValue) {
+    Parsed p = parse(".param f(x)='x*2' g(y)=y+1\n");
+    const std::vector<ParamFunction>& functions = p.root().param_functions;
+    ASSERT_EQ(functions.size(), 2u);
+    EXPECT_EQ(p.text(functions[0].body.text()), "x*2");
+    EXPECT_TRUE(functions[0].body.quoted());
+    EXPECT_EQ(p.text(functions[1].body.text()), "y+1");
+    EXPECT_FALSE(functions[1].body.quoted());
+}
+
+TEST(ParsedValue, NumberOfAWordKeepsTheWord) {
+    // HSPICE reads `2<3` on an element line as 2 (`ut3_r_number`)
+    Parsed p = parse("M1 d g 0 0 nch w=2<3\n");
+    const Value& w = p.root().mosfets[0].params[0].value;
+    ASSERT_TRUE(w.is_number());
+    EXPECT_EQ(w.as_number(), 2.0);
+    EXPECT_EQ(p.text(w.text()), "2<3");
+}
+
+TEST(SourceFunction, ArgumentsInParentheses) {
+    Parsed p = parse("V1 a 0 PULSE(0 1.8, 0 '2*t'\n+ 1n)\n");
+    const Source& v = p.root().voltage_sources[0];
+    EXPECT_EQ(p.text(v.func_name), "PULSE");
+    EXPECT_EQ(p.text(v.func_text), "0 1.8, 0 '2*t'\n+ 1n");
+    ASSERT_EQ(v.func_args.size(), 5u);
+    EXPECT_EQ(p.text(v.func_args[1].text), "1.8");
+    EXPECT_EQ(v.func_args[1].value.as_number(), 1.8);
+    EXPECT_EQ(p.text(v.func_args[3].text), "'2*t'");
+    EXPECT_TRUE(v.func_args[3].value.quoted());
+    EXPECT_EQ(p.text(v.func_args[3].value.text()), "2*t");
+    EXPECT_EQ(v.func_args[4].value.as_number(), 1e-9);
+}
+
+TEST(SourceFunction, ArgumentsWithoutParentheses) {
+    Parsed p = parse("I1 a 0 SIN 0 1 1meg ac=1\n");
+    const Source& i = p.root().current_sources[0];
+    EXPECT_EQ(p.text(i.func_text), "0 1 1meg");
+    ASSERT_EQ(i.func_args.size(), 3u);
+    EXPECT_EQ(i.func_args[2].value.as_number(), 1e6);
+    EXPECT_EQ(p.text(i.ac_mag.text), "1");
+}
+
+TEST(SourceFunction, WordThatIsNoValueHasItsText) {
+    Parsed p = parse("V1 a 0 PWL(0 0 1n 1 R td=1n)\n");
+    const Source& v = p.root().voltage_sources[0];
+    ASSERT_EQ(v.func_args.size(), 6u);
+    EXPECT_EQ(p.text(v.func_args[4].text), "R");
+    EXPECT_TRUE(v.func_args[4].value.is_expr());
+    EXPECT_EQ(p.text(v.func_args[5].text), "td=1n");
+    EXPECT_FALSE(v.func_args[5].value.is_set());
+}
+
+TEST(SourceFunction, PwlFileHasNoArguments) {
+    Parsed p = parse("V1 a 0 PWL pwlfile='w.txt'\n");
+    const Source& v = p.root().voltage_sources[0];
+    EXPECT_TRUE(v.func_args.empty());
+    EXPECT_EQ(v.func_text.len, 0u);
+}
+
+// golden/NOTES.md: `.temp 50,75`, `.temp 50$room`, ... (decks `t_*`)
+TEST(TempValues, AreReadByTheParser) {
+    auto values = [](const std::string& line) {
+        Parsed p = parse(line + "\n");
+        std::vector<std::string> out;
+        for (const Value& v : p.root().commands.at(0).values) {
+            std::string text(p.text(v.text()));
+            out.push_back(v.is_number() ? "n:" + text : v.quoted() ? "q:" + text : "e:" + text);
+        }
+        return out;
+    };
+    using Words = std::vector<std::string>;
+    EXPECT_EQ(values(".temp 85 125"), (Words{"n:85", "n:125"}));
+    EXPECT_EQ(values(".temp = '2*10' 30"), (Words{"q:2*10", "n:30"}));
+    EXPECT_EQ(values(".temp=25"), (Words{"n:25"}));
+    EXPECT_EQ(values(".temp 50,75"), (Words{"n:50", "n:75"}));
+    EXPECT_EQ(values(".temp 50, 75"), (Words{"n:50", "n:75"}));
+    EXPECT_EQ(values(".temp 50,"), (Words{"n:50"}));
+    EXPECT_EQ(values(".temp 50$room"), (Words{"n:50"}));
+    EXPECT_EQ(values(".temp 50 $room"), (Words{"n:50"}));
+    EXPECT_EQ(values(".temp t$1 2"), (Words{"e:t$1", "n:2"}));
+    EXPECT_EQ(values(".temp \"50\""), (Words{"q:50"}));
+    EXPECT_EQ(values(".temp 25\n+ 50"), (Words{"n:25", "n:50"}));
+    EXPECT_EQ(values(".temp"), Words{});
+    // `.te` and `.temperature` are `.temp`
+    EXPECT_EQ(values(".temperature 30"), (Words{"n:30"}));
+}
+
+TEST(TempValues, OtherCommandsHaveNone) {
+    Parsed p = parse(".tran 1n 10n\n");
+    EXPECT_TRUE(p.root().commands.at(0).values.empty());
+}
+
+TEST(ValueFault, OfAText) {
+    EXPECT_EQ(value_fault("2*w", true), Fault::None);
+    EXPECT_EQ(value_fault("a $ b", true), Fault::DollarInQuotes);
+    // outside quotes a `$` starts a comment
+    EXPECT_EQ(value_fault("max(1k, $ c\n+ 3k)", false), Fault::None);
+    EXPECT_EQ(value_fault("agauss(0,0,'1 $ 2')", false), Fault::DollarInQuotes);
+    EXPECT_EQ(value_fault("a\n* c\n+ b", true), Fault::LineInQuotes);
+    EXPECT_EQ(value_fault("a\n\n+ b", true), Fault::LineInQuotes);
+    EXPECT_EQ(value_fault("a\n   \n+ b", true), Fault::LineInQuotes);
+    EXPECT_EQ(value_fault("a\n$ c\n+ b", true), Fault::LineInQuotes);
+    EXPECT_EQ(value_fault("a\n+\n+ b", true), Fault::None);
+    EXPECT_EQ(value_fault("max(1k,\n* c\n+ 3k)", false), Fault::CommentInParens);
+    EXPECT_EQ(value_fault("max(1k,\n\n+ 3k)", false), Fault::None);
+    // a comment line outside quotes and parentheses is passed over
+    EXPECT_EQ(value_fault("a+\n* (note {x} $\n+ b", false), Fault::None);
+    EXPECT_EQ(value_fault("{a}", true), Fault::Braces);
+    // the first line that HSPICE does not join comes first
+    EXPECT_EQ(value_fault("{a} $\n* c\n+ b", true), Fault::LineInQuotes);
+}
+
+TEST(ValueFault, IsKeptOnTheValueWithoutADiagnostic) {
+    Parsed p = parse(".param a='1 $ 2' b='3\n* note\n+ *4' c=max(1k,\n* note\n+ 3k)\n"
+                     ".param f(x)='x $ 2'\n"
+                     "V1 n 0 PWL(0 '0.3 $ c' 1n 1)\n"
+                     "R1 n 0 r='1k'\n"
+                     ".option sim=\"{x}\"\n");
+    const Scope& root = p.root();
+    ASSERT_EQ(root.params.size(), 3u);
+    EXPECT_EQ(root.params[0].value.fault(), Fault::DollarInQuotes);
+    EXPECT_EQ(root.params[1].value.fault(), Fault::LineInQuotes);
+    EXPECT_EQ(root.params[2].value.fault(), Fault::CommentInParens);
+    EXPECT_EQ(root.param_functions[0].body.fault(), Fault::DollarInQuotes);
+    EXPECT_EQ(root.voltage_sources[0].func_args.at(1).value.fault(), Fault::DollarInQuotes);
+    EXPECT_EQ(root.resistors[0].value.fault(), Fault::None);
+    EXPECT_EQ(root.options[0].value.fault(), Fault::Braces);
+    // The parser's diagnostics stay those of the statements: the line inside
+    // quotes of the `.param` line.
+    ASSERT_EQ(root.diagnostics.size(), 1u);
+    EXPECT_EQ(root.diagnostics[0].kind, DiagnosticKind::LineInQuotes);
+}

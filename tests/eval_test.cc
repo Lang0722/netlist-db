@@ -218,16 +218,6 @@ TEST(Eval, FarReads) {
     EXPECT_EQ(far[0].levels, 40u);
 }
 
-// (from the text after the `.temp`)
-TEST(Levels, FirstTemp) {
-    EXPECT_EQ(first_temp(" 85 125"), "85");
-    EXPECT_EQ(first_temp(" = '2*10' 30"), "'2*10'");
-    EXPECT_EQ(first_temp(" 50,75"), "50");
-    EXPECT_EQ(first_temp(" 50$room"), "50");
-    EXPECT_EQ(first_temp(" t$1 2"), "t$1");
-    EXPECT_EQ(first_temp(""), "");
-}
-
 TEST(NumberText, ExpPlainAndShortText) {
     // the shortest text that reads back
     EXPECT_EQ(exp_text(1e-6), "1e-6");

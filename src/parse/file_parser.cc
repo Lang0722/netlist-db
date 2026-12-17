@@ -17,6 +17,7 @@
 #include "parse/records.h"
 #include "parse/simulator_lang.h"
 #include "parse/title.h"
+#include "parse/value_faults.h"
 #include "scan/items.h"
 #include "scan/lines.h"
 #include "scan/separators.h"
@@ -138,7 +139,7 @@ class FileParser {
     bool dot_else(const Cursor& start, Cursor& c, CondLine::Kind kind);
     bool dot_node_voltages(Cursor& c, RecordKind kind, std::vector<NodeVoltage>& into);
     bool dot_end(const Cursor& start, Cursor& c);
-    void keep_as_written(Cursor& c, Span cmd, bool all_or_none);
+    Command& keep_as_written(Cursor& c, Span cmd, bool all_or_none);
 
     // Moves `c` to the next statement, or fails with TrailingText
     bool end_statement(Cursor& c);
@@ -193,7 +194,9 @@ void FileParser::read_statements(Cursor c) {
     while (!c.at_end() && !ended_) {
         const Cursor start = c;
         Scope& scope = *scope_; // the level of this statement
+        std::size_t first_record = scope.order.size();
         if (read_statement(c)) {
+            mark_value_faults(file_.text, scope, first_record);
             // A line inside quotes must be a `+` line; the statement stays.
             // Tested only for statements of several lines.
             if (c.line > start.line + 1 && has_line_in_quotes(statement_text(start))) {
@@ -569,13 +572,15 @@ bool FileParser::dot_analysis(const Cursor& start, Cursor& c, string_view comman
     if (command == "temp" && has_group_outside_quotes(statement_text(c))) {
         return failure_.set(messages::syntax());
     }
-    keep_as_written(c, cmd, true);
+    const Cursor after_name = c;
+    Command& kept = keep_as_written(c, cmd, true);
+    if (command == "temp") read_temp_values(after_name, kept.values);
     return true;
 }
 
 // With the tokens that can be read; with `all_or_none`, none unless the
 // whole text reads as tokens
-void FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
+Command& FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
     Cursor end = c;
     skip_statement(end);
     Command kept;
@@ -590,6 +595,7 @@ void FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
     if (all_or_none && !statement_ends(at, next)) kept.tokens.clear();
     scope_->add(RecordKind::Command, scope_->commands, std::move(kept));
     c = end;
+    return scope_->commands.back();
 }
 
 // The condition of an `.if` or `.elseif` line: the text in its parentheses.

@@ -155,8 +155,8 @@ void Names::line_site(std::uint32_t file, Span span, spice_site_kind kind, std::
 }
 
 void Names::expr(std::uint32_t file, const Value& value, std::uint32_t level) {
-    if (value.is_expr() && value.as_expr().len > 0) {
-        site(file, value.as_expr(), SPICE_SITE_EXPR, level);
+    if (value.is_expr() && value.text().len > 0) {
+        site(file, value.text(), SPICE_SITE_EXPR, level);
     }
 }
 
@@ -165,9 +165,7 @@ void Names::value(std::uint32_t file, const Value& value, spice_value_owner kind
                   Span key) {
     if (!value.is_expr()) return;
     // The span of a quoted text is the text in the quotes.
-    std::string_view text = deck_.files[file]->text;
-    std::size_t end = value.as_expr().end();
-    if (end < text.size() && (text[end] == '\'' || text[end] == '"')) ++end;
+    std::size_t end = value.text().end() + (value.quoted() ? 1 : 0);
     if (!fits(end) || !fits(owner.start) || !fits(key.start)) return;
     spice_value_site site = {};
     site.end = static_cast<std::uint32_t>(end);
@@ -269,7 +267,8 @@ void Names::function(const ParamFunction& function, std::uint32_t file, std::uin
         site(file, argument, SPICE_SITE_FUNCTION, level, number);
     }
     document_.functions.push_back(static_cast<std::uint32_t>(document_.arguments.size()));
-    if (function.body.len > 0) site(file, function.body, SPICE_SITE_FUNCTION, level, number);
+    Span body = function.body.text();
+    if (body.len > 0) site(file, body, SPICE_SITE_FUNCTION, level, number);
 }
 
 void Names::global(Span name, std::uint32_t file, std::uint32_t level) {
@@ -321,8 +320,8 @@ void Names::passive(const Passive& element, std::uint32_t file, std::uint32_t le
     const Value& main = element.value;
     // With no model after the nodes, a word that is the whole value can be
     // a model (query/rcl.h).
-    if (main.is_expr() && !has_model && main.as_expr().len > 0) {
-        site(file, main.as_expr(), SPICE_SITE_MODEL_OR_VALUE, level);
+    if (main.is_expr() && !has_model && main.text().len > 0) {
+        site(file, main.text(), SPICE_SITE_MODEL_OR_VALUE, level);
     } else {
         expr(file, main, level);
     }
@@ -339,8 +338,8 @@ void Names::source(const Source& element, std::uint32_t file, std::uint32_t leve
     expr(file, element.ac_mag.value, level);
     expr(file, element.ac_phase.value, level);
     // The arguments of a transient function: `PWL(0 0 1n vdd)`.
-    if (element.func_args.is_set() && element.func_args.len > 0) {
-        site(file, element.func_args, SPICE_SITE_EXPR, level);
+    if (element.func_text.is_set() && element.func_text.len > 0) {
+        site(file, element.func_text, SPICE_SITE_EXPR, level);
     }
     keys(file, {element.name}, element.params, level);
 }

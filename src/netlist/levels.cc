@@ -9,7 +9,7 @@
 namespace spice {
 
 ValueRef value_ref(const SourceFile& file, const Value& value) {
-    if (value.is_expr()) return ValueRef::of_expr(text_of(file.text, value.as_expr()));
+    if (value.is_expr()) return ValueRef::of_expr(text_of(file.text, value.text()));
     return ValueRef::of_number(value.is_number() ? value.as_number() : 0.0);
 }
 
@@ -24,7 +24,8 @@ void define_statements(ParamScope& scope, const Level& level, std::size_t first_
         const Item<ParamFunction>& function = level.functions[k];
         args.clear();
         for (Span arg : function->args) args.push_back(function.text(arg));
-        scope.define_function(function.text(function->name), args, function.text(function->body));
+        std::string_view body = function.text(function->body.text());
+        scope.define_function(function.text(function->name), args, body);
     }
 }
 
@@ -64,7 +65,7 @@ ParHier parhier_of(const std::vector<const Item<Option>*>& options) {
         if (!equals_ignore_case(option->text((*option)->name), "parhier")) continue;
         const Value& value = (*option)->value;
         bool says_local =
-            value.is_expr() && equals_ignore_case(option->text(value.as_expr()), "local");
+            value.is_expr() && equals_ignore_case(option->text(value.text()), "local");
         bool local = !value.is_set() || says_local;
         parhier = local ? ParHier::Local : ParHier::Global;
     }
@@ -77,7 +78,9 @@ void set_temper(ParamScope& scope, const std::vector<const Item<Option>*>& optio
                 const std::vector<const Item<Command>*>& commands) {
     for (const Item<Command>* command : commands) {
         if (command_of(command->text((*command)->name)) != "temp") continue;
-        EvalResult value = scope.eval_text(first_temp(command->text((*command)->raw)));
+        const std::vector<Value>& values = (*command)->values;
+        if (values.empty()) return;
+        EvalResult value = scope.eval(value_ref(*command->file, values.front()));
         if (value.ok) scope.set("temper", value);
         return;
     }
@@ -91,27 +94,6 @@ void set_temper(ParamScope& scope, const std::vector<const Item<Option>*>& optio
 }
 
 } // namespace
-
-std::string_view first_temp(std::string_view raw) {
-    std::string_view text = trim_start(raw);
-    while (starts_with(text, '=')) text.remove_prefix(1);
-    text = trim_start(text);
-    if (text.empty()) return text;
-    char first = text.front();
-    if (first == '\'' || first == '"') {
-        std::size_t close = text.find(first, 1);
-        return close == std::string_view::npos ? text : text.substr(0, close + 1);
-    }
-    // A `$` ends a number but is a part of a name.
-    bool number = is_ascii_digit(first) || first == '.' || first == '+' || first == '-';
-    std::size_t len = 0;
-    while (len < text.size()) {
-        Char c = first_char(text.substr(len));
-        if (is_whitespace(c.code) || c.code == ',' || (number && c.code == '$')) break;
-        len += c.len;
-    }
-    return text.substr(0, len);
-}
 
 TopLevel top_level(const Netlist& netlist) {
     const Level& level = netlist.top;

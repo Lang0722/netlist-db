@@ -579,7 +579,7 @@ ParamDef Lowering::value_param(Sym name, const Value& value, std::uint32_t line,
     p.alter = alter_;
     p.loc = loc(at, line);
     if (value.is_expr()) {
-        Span span = value.as_expr();
+        Span span = value.text();
         p.has_text = true;
         p.text = TextRef{at.file, static_cast<std::uint32_t>(span.start),
                          static_cast<std::uint32_t>(span.end())};

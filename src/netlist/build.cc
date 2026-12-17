@@ -1,9 +1,10 @@
-// Builds the netlist of a deck: the walk of its files, `.subckt` bodies
-// and `.if` blocks.
+// Builds the netlist of a deck: the walk of its files, `.subckt` bodies,
+// `.if` blocks and `.alter` runs.
 //
 // A file or body is read in segments, split at each include, `.if` or
-// `.alter` line. A segment that is not in the netlist (after `.alter`, in a
-// block nested too deep) reports no diagnostics.
+// `.alter` line. A segment that is not in the netlist (in a block nested too
+// deep, after an `.alter` line that an include brings into a `.subckt` body)
+// reports no diagnostics.
 #include <algorithm>
 #include <limits>
 #include <utility>
@@ -61,6 +62,9 @@ class Builder {
             if (last->has_after_end) end = Pos{last->after_end.start, last->after_end.line};
             close_all(to, end, *last);
         }
+        // The levels move no more.
+        link_parents(netlist_.top, nullptr);
+        for (Level& run : netlist_.alters) link_parents(run, nullptr);
     }
 
   private:
@@ -85,8 +89,10 @@ class Builder {
                              return a->pos.start < b->pos.start;
                          });
         std::size_t next_diagnostic = 0;
-        std::size_t begin = 0;    // the first record of the segment
-        bool after_alter = false; // the netlist of a file ends at its first `.alter` line
+        std::size_t begin = 0; // the first record of the segment
+        // After an `.alter` line that an include brings into a `.subckt` body:
+        // the rest of the file is not read
+        bool after_alter = false;
 
         // `end` is the record of the line that starts at `line_start`.
         auto end_segment = [&](std::size_t end, std::size_t line_start) {
@@ -120,8 +126,13 @@ class Builder {
                 end_segment(k, pos.start);
                 // HSPICE stops at an `.alter` line in an `.if` block.
                 close_all(to, pos, file);
-                to.current().alter_runs += 1;
-                after_alter = true;
+                if (depth == 0) {
+                    // The statements after it, up to the next one, are its run.
+                    netlist_.alters.emplace_back();
+                    to.level = &netlist_.alters.back();
+                } else {
+                    after_alter = true;
+                }
                 break;
             }
             default:
@@ -168,8 +179,9 @@ class Builder {
         }
     }
 
-    // A later definition of a name replaces the earlier one, in its place
-    // (HSPICE rejects the deck: golden `dup_subckt`).
+    // A later definition of a name replaces the earlier one, in its place,
+    // and keeps where the earlier ones are written (HSPICE rejects the deck:
+    // golden `dup_subckt`).
     void subckt(const SourceFile& file, const Subckt& def, Level& level, std::size_t depth) {
         string_view name = text_of(file.text, def.name);
         Pos name_pos{def.name.start, def.name.line};
@@ -190,6 +202,10 @@ class Builder {
             place = known->second;
         }
         SubcktDef& subckt = level.subckts[place];
+        if (subckt.def != nullptr) {
+            Pos written{subckt.def->text.start, subckt.def->text.line};
+            subckt.replaced.push_back(WrittenAt{subckt.file, written});
+        }
         subckt.file = &file;
         subckt.def = &def;
         subckt.body = Level();
@@ -248,6 +264,17 @@ class Builder {
         }
     }
 
+    // Sets the parent of each definition of `level` and of the levels in it
+    static void link_parents(Level& level, const SubcktDef* parent) {
+        for (SubcktDef& def : level.subckts) {
+            def.parent = parent;
+            link_parents(def.body, &def);
+        }
+        for (IfBlock& block : level.blocks) {
+            for (IfBranch& branch : block.branches) link_parents(branch.level, parent);
+        }
+    }
+
     static BlockPlace place_after(const Level& level) {
         BlockPlace at;
         at.params = level.params.size();
@@ -256,6 +283,7 @@ class Builder {
         at.elements = level.elements.size();
         at.options = level.options.size();
         at.commands = level.commands.size();
+        at.connects = level.connects.size();
         return at;
     }
 
@@ -320,6 +348,11 @@ Netlist build_netlist(const Deck& deck) {
 
 std::string subckt_key(std::string_view name) {
     return ascii_lower(name);
+}
+
+bool is_ground_name(std::string_view node) {
+    return node == "0" || equals_ignore_case(node, "gnd") || equals_ignore_case(node, "gnd!") ||
+           equals_ignore_case(node, "ground");
 }
 
 const SubcktDef* Level::find_subckt(std::string_view name) const {

@@ -18,7 +18,7 @@ constexpr std::size_t kMaxMosfetNodes = 7;
 
 // A `key=value` parameter takes a place and leaves an empty value there, so
 // the empty values tell the order of the line.
-bool is_key_place(const Value& value) { return value.is_expr() && value.as_expr().len == 0; }
+bool is_key_place(const Value& value) { return value.is_expr() && value.text().len == 0; }
 
 // An empty place, `OFF`, or a lone `+`.
 bool is_empty_place(const ValueRef& value) {

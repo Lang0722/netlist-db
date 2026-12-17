@@ -25,7 +25,7 @@ Value word_value(string_view file_text, Span word) {
     string_view text = text_of(file_text, word);
     ScannedNumber number;
     if (scan_number(text, number) && !starts_with_any(text.substr(number.len), "*/+-")) {
-        return Value::number(number.value);
+        return Value::number(number.value, word);
     }
     return Value::expr(word);
 }
@@ -305,7 +305,7 @@ bool Lowering::too_many_mos_nodes(const Mosfet& m, const Place& at) {
 // where both read as numbers. The values are kept as written.
 void Lowering::pwl_warnings(const Source& line, LocIdx loc, const Place& at) {
     if (!line.func_name.is_set() || !equals_ignore_case(text(line.func_name, at), "pwl")) return;
-    const string arguments = one_line(text(line.func_args, at), false);
+    const string arguments = one_line(text(line.func_text, at), false);
     const std::vector<string_view> values = pwl_values(arguments);
     const std::size_t count = values.size();
     const bool odd = count % 2 == 1;
@@ -330,7 +330,7 @@ void Lowering::pwl_warnings(const Source& line, LocIdx loc, const Place& at) {
     double r = value.is_number() ? value.as_number() : 0;
     double last = 0;
     bool r_is_number =
-        value.is_number() || (value.is_expr() && exact_number(text(value.as_expr(), at), r));
+        value.is_number() || (value.is_expr() && exact_number(text(value.text(), at), r));
     if (!r_is_number || !exact_number(last_time, last) || !(r >= last)) return;
     report(Level::Warning, "pwl_repeat_dropped",
            "the repeat time `R` of the PWL (" + exp_text(r) +

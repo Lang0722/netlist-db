@@ -45,9 +45,9 @@ RclReading read_rcl_line(const ElementLine& line,
     // the model when it names a card.
     if (!written.model.is_set() && !written.word_and_key) {
         bool lone_name = written.value.is_expr() && written.positional.empty() &&
-                         is_card(line.text(written.value.as_expr()));
+                         is_card(line.text(written.value.text()));
         if (lone_name) {
-            reading.model = line.text(written.value.as_expr());
+            reading.model = line.text(written.value.text());
         } else if (written.value.is_set()) {
             reading.has_value = true;
             reading.value = value_ref(file, written.value);
@@ -72,7 +72,7 @@ RclReading read_rcl_line(const ElementLine& line,
     // The value: a word, or the parameter of the letter (`r=`). A plain
     // number gives way to the parameter; a name or an expression does not.
     if (next < words.size()) {
-        bool plain_number = words[next].value.is_number() && !starts_with_quote(text(next));
+        bool plain_number = words[next].value.is_number() && !words[next].value.quoted();
         const Value& value = plain_number && keyword.is_set() ? keyword : words[next].value;
         reading.has_value = true;
         reading.value = value_ref(file, value);

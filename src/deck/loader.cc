@@ -456,7 +456,7 @@ void Loader::add_search_folders(const Scope& scope, const SourceFile& file, std:
             const Option& option = scope.options[record.index];
             if (equals_ignore_case(text_of(file.text, option.name), "search") &&
                 option.value.is_expr()) {
-                folders.emplace_back(text_of(file.text, option.value.as_expr()));
+                folders.emplace_back(text_of(file.text, option.value.text()));
             }
         } else if (record.kind == RecordKind::Subckt) {
             add_search_folders(scope.subckts[record.index].body, file, depth, seen, folders);

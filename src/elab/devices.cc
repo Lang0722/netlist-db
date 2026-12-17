@@ -101,7 +101,7 @@ T Elaborator::source(const ElementLine& line) {
     (void)value(written.ac_phase, "AC phase", device.ac_phase);
     if (written.func_name.is_set()) {
         device.function = line.text(written.func_name);
-        device.function_args = line.text(written.func_args);
+        device.function_args = line.text(written.func_text);
     }
     finish(device, line, written.params);
     return device;

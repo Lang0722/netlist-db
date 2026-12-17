@@ -143,7 +143,7 @@ table.
 | `src/parse/` | The parse of one file: its statements (`file_parser`), `.subckt` and `.data` blocks, the title line, `.prot` |
 | `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the final order |
 | `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) |
-| `src/netlist/` | From the parse to one netlist (`build`), and its parameters level by level (`levels`) |
+| `src/netlist/` | From the parse to one netlist (`build`), its parameters level by level (`levels`), and the nodes that the `.connect` statements of a level join (`connect`) |
 | `src/models/` | Model selection: the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the list of MOSFETs with their models (`rows`), and the count of the MOSFETs of each model (`usage`, with `usage/`: the memo and its keys in `memo`, what the contents of a subckt read in `reads`, the subckts that a path can re-enter in `reentrant`) |
 | `src/hier/` | The walk down the hierarchy (`walk`): one instance after the other, for a reader that derives from it |
 | `src/elab/` | Elaboration: instances, nodes and model cards (`elaborator`), one function for each kind of device (`devices`), how HSPICE reads an R, C or L line (`rcl_line`), the model of a line that is not a MOSFET (`card_finder`), names (`circuit`) |
@@ -180,10 +180,15 @@ table.
 
 **The netlist** (`netlist.h`, `src/netlist/build.cc`). The parse gives one
 tree for each file. `build_netlist` follows the include lines and gives
-one `Level` for the top and one for each `.subckt` body. An item of a
-level is a pointer to its record with its file (`Item<T>`), so nothing is
-copied. A `.if` block is an `IfBlock` with one `Level` for each branch:
-the build does not choose a branch, because the choice needs parameters.
+one `Level` for the top (the first run), one for each `.subckt` body (with
+the definition it is written inside, and where the definitions it
+replaces are written), and one for each later `.alter` run (its
+statements alone). An item of a level is a pointer to its record with its
+file (`Item<T>`), so nothing is copied. A `.if` block is an `IfBlock` with
+one `Level` for each branch: the build does not choose a branch, because
+the choice needs parameters. `join_nodes` (`src/netlist/connect.h`) gives
+the nodes that the `.connect` statements of a level join, and their
+problems.
 
 **Parameters** (`eval.h`, `src/eval/`). A `ParamScope` is one level of
 parameters: the top level, or one instance of a subckt

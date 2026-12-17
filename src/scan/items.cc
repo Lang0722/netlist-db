@@ -59,7 +59,7 @@ bool starts_next_item(const Cursor& start, const Cursor& end) {
 // (`OPTxxx (init, min, max)`): `v`, read from `start` to `c`, takes the group.
 void take_call_after_space(const Cursor& start, Cursor& c, Value& v) {
     if (!v.is_expr() || starts_with_any(start.rest, "'\"")) return;
-    string_view word = text_at(start, v.as_expr());
+    string_view word = text_at(start, v.text());
     if (word.empty() || !is_ascii_letter(word.front()) || key_run_len(word) != word.size()) return;
     Cursor group = c;
     skip_spaces(group);
@@ -67,7 +67,7 @@ void take_call_after_space(const Cursor& start, Cursor& c, Value& v) {
     std::size_t len = balanced_group_len(group.rest);
     if (len == kNotFound) return;
     group.skip(len);
-    v = Value::expr(Span(v.as_expr().start, group.offset, v.as_expr().line));
+    v = Value::expr(Span(v.text().start, group.offset, v.text().line));
     c = group;
 }
 
@@ -139,10 +139,14 @@ bool read_param_function(Cursor& c, ParamFunction& function) {
         at = arg;
     }
     if (!at.eat(')')) return false;
-    bool has_body = read_equal(at, [&](Cursor& body) {
-        return read_quoted_expr(body, f.body) || read_function_body(body, f.body);
+    Span body;
+    bool quoted = false;
+    bool has_body = read_equal(at, [&](Cursor& text) {
+        quoted = read_quoted_expr(text, body);
+        return quoted || read_function_body(text, body);
     });
     if (!has_body) return false;
+    f.body = Value::expr(body, quoted);
     function = std::move(f);
     c = at;
     return true;
@@ -184,7 +188,7 @@ bool read_option(Cursor& c, Option& option) {
     Span text;
     if (read_name(at, name) &&
         read_equal(at, [&](Cursor& value) { return read_quoted(value, '"', text); })) {
-        option = Option{name, Value::expr(text)};
+        option = Option{name, Value::expr(text, true)};
         c = at;
         return true;
     }

@@ -319,4 +319,49 @@ bool read_connect(Cursor& c, Connect& connect, Failure& failure) {
     return failure.set(messages::connect_nodes(names.size(), !ends));
 }
 
+// ---------------------------------------------------------------- .temp
+
+namespace {
+
+// A quoted expression, or a word up to a space or a comma. A `$` ends a word
+// that starts as a number does (golden/NOTES.md: `.temp 50$room`, decks `t_*`).
+bool read_temp_value(Cursor& c, Value& value) {
+    Span inside;
+    char first = c.peek();
+    if ((first == '\'' || first == '"') && read_quoted(c, first, inside)) {
+        value = Value::expr(inside, true);
+        return true;
+    }
+    bool number_like = is_ascii_digit(first) || first == '.' || first == '+' || first == '-';
+    std::size_t len = 0;
+    while (len < c.rest.size()) {
+        Char ch = first_char(c.rest.substr(len));
+        if (is_whitespace(ch.code) || ch.code == ',' || (number_like && ch.code == '$')) break;
+        len += ch.len;
+    }
+    if (len == 0) return false;
+    Span word = span_at(c, len);
+    Cursor number_end = c;
+    double number = 0;
+    bool is_number = read_number(number_end, number) && number_end.offset == word.end();
+    value = is_number ? Value::number(number, word) : Value::expr(word);
+    c.skip(len);
+    return true;
+}
+
+} // namespace
+
+void read_temp_values(Cursor c, std::vector<Value>& values) {
+    // `.temp =75`
+    skip_optional_sep(c);
+    while (c.eat('=')) skip_optional_sep(c);
+    for (;;) {
+        read_list_sep(c); // optional
+        Cursor next;
+        Value value;
+        if (statement_ends(c, next) || !read_temp_value(c, value)) return;
+        values.push_back(value);
+    }
+}
+
 } // namespace spice

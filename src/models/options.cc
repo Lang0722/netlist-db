@@ -106,7 +106,7 @@ ModelOptions model_options(const Level& top, const std::vector<const Level*>& ac
             }
         }
         bool flag = false;
-        string_view text = value.is_expr() ? option->text(value.as_expr()) : string_view();
+        string_view text = value.is_expr() ? option->text(value.text()) : string_view();
         if (is_named(*option, "wnflag") && wnflag_item(value, text, flag)) out.wnflag = flag;
     }
     ModelOptions defaults;

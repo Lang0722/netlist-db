@@ -1,7 +1,8 @@
 // The netlist: the statements of a parsed deck level by level (the top level,
-// a `.subckt` body or an `.if` branch), with includes expanded in place. It
-// stops at the first `.alter`. Items point into the parse tree: the Deck must
-// outlive the Netlist, and a Netlist must not move while its levels are used.
+// a `.subckt` body or an `.if` branch), with includes expanded in place, and
+// the statements of each `.alter` run. Items point into the parse tree: the
+// Deck must outlive the Netlist, and a Netlist must not move while its levels
+// are used.
 #pragma once
 
 #include <cstddef>
@@ -64,6 +65,7 @@ struct BlockPlace {
     std::size_t elements = 0;
     std::size_t options = 0;
     std::size_t commands = 0;
+    std::size_t connects = 0;
 };
 
 // The statements of one level: the top level, the body of a `.subckt`, or
@@ -84,8 +86,6 @@ struct Level {
     // In netlist order; a later definition of a name replaces an earlier one
     std::vector<SubcktDef> subckts;
     std::vector<IfBlock> blocks; // in netlist order
-    // How many `.alter` lines ended this level
-    std::size_t alter_runs = 0;
 
     // The subckt `name` (any letter case) defined at this level, or null
     const SubcktDef* find_subckt(std::string_view name) const;
@@ -97,11 +97,23 @@ struct Level {
     std::unordered_map<std::string, std::uint32_t> subckt_index;
 };
 
+// Where a statement is written: its file and the start of its line
+struct WrittenAt {
+    const SourceFile* file = nullptr;
+    Pos pos;
+};
+
 // `.subckt name ports... [key=value...]` with its body
 struct SubcktDef {
     const SourceFile* file = nullptr;
     const Subckt* def = nullptr; // the name, the ports and the defaults
     Level body;
+    // The definition that this one is written inside; null at the top level
+    // (also in an `.if` branch of the top level)
+    const SubcktDef* parent = nullptr;
+    // The earlier definitions of the name at this level, which this one
+    // replaces (HSPICE rejects the deck: golden `dup_subckt`), in netlist order
+    std::vector<WrittenAt> replaced;
 
     std::string_view name() const { return text_of(file->text, def->name); }
 };
@@ -127,7 +139,12 @@ struct NetlistDiagnostic {
 };
 
 struct Netlist {
+    // The first run: the deck up to its first `.alter` line
     Level top;
+    // The later runs: `alters[k]` holds the statements after the `.alter`
+    // line #k+1 up to the next one (HSPICE adds them to the runs before:
+    // golden `alter`)
+    std::vector<Level> alters;
     // Of the parser and of the build, for the statements the netlist holds,
     // in netlist order
     std::vector<NetlistDiagnostic> diagnostics;
@@ -141,5 +158,9 @@ Netlist build_netlist(const Deck& deck);
 
 // `name` as the key of a subckt: ASCII letters in lower case
 std::string subckt_key(std::string_view name);
+
+// `0`, `gnd`, `gnd!` and `ground`, in any letter case, are the ground
+// (golden `ground_alias`)
+bool is_ground_name(std::string_view node);
 
 } // namespace spice

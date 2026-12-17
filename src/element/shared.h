@@ -32,8 +32,6 @@ bool read_text_group_value(Cursor& c, TextValue& out);
 // A `=` comes next, after spaces: the word before it is a key
 bool eq_follows(const Cursor& c);
 
-bool is_quoted(const Cursor& line, Span text);
-
 // Positional values and `key=value` parameters in any order, each after a
 // separator. Never fails: the lists can be empty.
 void read_args(Cursor& c, std::vector<TextValue>& positional, std::vector<KeyValue>& params);

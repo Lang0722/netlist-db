@@ -168,8 +168,8 @@ them").
 20. **A quoted `.temp` keeps its quotes in one form**
     (`Lowering::temp`, `src/query/lower/statements.cc`). `.temp '25'`
     shows the text `25`. `.temp '25',75` shows `'25'`: for a list the
-    text comes from `first_temp` (`src/netlist/levels.cc`). The value is
-    25 in both.
+    text is the first of the parser's `.temp` values (`Command::values`)
+    with its quotes. The value is 25 in both.
 21. **The query engine cuts a value at a `$` inside a name**
     (`one_line`, `src/query/text.cc`): for `.param x=a$b*2`,
     `resolve_param x` reads `a` (3 when `a=3`), and `spice_eval` reads

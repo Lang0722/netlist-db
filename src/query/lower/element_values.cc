@@ -97,7 +97,7 @@ void Lowering::rcl_value(const Passive& line, string_view key, const Place& at) 
         found = (has_keys && number_token(file_text, keys.last_value, number, token)) ||
                 number_token(file_text, nodes_end, number, token) ||
                 (line.model.is_set() && number_token(file_text, line.model.end(), number, token));
-    } else if (!keyword_before(file_text, value.as_expr().start, key, true).empty()) {
+    } else if (!keyword_before(file_text, value.text().start, key, true).empty()) {
         has_keys = keywords(file_text, words_start, key, keys);
     }
 
@@ -108,7 +108,7 @@ void Lowering::rcl_value(const Passive& line, string_view key, const Place& at) 
     } else if (found) {
         name = key_sym(key, token.start, true, at);
     } else if (value.is_expr()) {
-        name = key_sym(key, value.as_expr().start, true, at);
+        name = key_sym(key, value.text().start, true, at);
     } else {
         name = db_.names.builtin(key);
     }
@@ -178,8 +178,8 @@ void Lowering::source_values(const Source& source, const Place& at) {
         ParamDef p;
         p.name = intern(source.func_name, at);
         p.has_text = true;
-        p.text = text_ref(at.file, source.func_args.start, source.func_args.end());
-        p.loc = loc(at, source.func_args.line);
+        p.text = text_ref(at.file, source.func_text.start, source.func_text.end());
+        p.loc = loc(at, source.func_text.line);
         p.alter = alter_;
         def(at).element_params.push_back(p);
     }

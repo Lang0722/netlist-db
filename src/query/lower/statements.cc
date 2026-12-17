@@ -7,7 +7,6 @@
 #include "query/lower/lowering.h"
 #include "query/netkey.h"
 #include "query/show.h"
-#include "spice/levels.h"
 #include "text/chars.h"
 
 namespace spice::query {
@@ -120,8 +119,9 @@ void Lowering::function(const ParamFunction& function, const Place& at) {
     f.name = intern(function.name, at);
     f.args.reserve(function.args.size());
     for (Span arg : function.args) f.args.push_back(intern(arg, at));
-    f.body = TextRef{at.file, static_cast<std::uint32_t>(function.body.start),
-                     static_cast<std::uint32_t>(function.body.end())};
+    Span body = function.body.text();
+    f.body = TextRef{at.file, static_cast<std::uint32_t>(body.start),
+                     static_cast<std::uint32_t>(body.end())};
     f.loc = loc(at, function.name.line);
     f.alter = alter_;
     if (at.report) {
@@ -241,7 +241,7 @@ void Lowering::bin_option(const Option& option, const Place& at) {
     }
     if (!equals_ignore_case(name, "wnflag")) return;
     string_view value_text;
-    if (option.value.is_expr()) value_text = text(option.value.as_expr(), at);
+    if (option.value.is_expr()) value_text = text(option.value.text(), at);
     bool flag = false;
     if (wnflag_item(option.value, value_text, flag)) {
         bins_.has_wnflag = true;
@@ -290,14 +290,13 @@ void Lowering::temp(const Command& command, LocIdx place, const Place& at) {
     string_view name = text(command.name, at);
     Value first;
     if (command.tokens.empty()) {
-        // The parser gives no words for `.temp 50,75`: `first_temp` holds the
-        // HSPICE rule, shared with the model selector.
-        string_view raw = text(command.raw, at);
-        string_view word = first_temp(raw);
-        if (!word.empty()) {
-            std::size_t start =
-                command.raw.start + static_cast<std::size_t>(word.data() - raw.data());
-            first = Value::expr(Span(start, start + word.size(), command.raw.line));
+        // The parser gives no words for `.temp 50,75`: its first value as
+        // written, with its quotes
+        if (!command.values.empty()) {
+            const Value& value = command.values.front();
+            std::size_t quotes = value.quoted() ? 1 : 0;
+            first = Value::expr(Span(value.text().start - quotes, value.text().end() + quotes,
+                                     command.raw.line));
         }
     } else if (command.tokens.front().kind == Token::Kind::Value) {
         first = command.tokens.front().value;

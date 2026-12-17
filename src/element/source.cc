@@ -148,9 +148,57 @@ bool read_ac_phase(const Cursor& line, Cursor& c, bool after_pwl, TextValue& pha
     return true;
 }
 
+// Whether a word of the arguments in parentheses ends at `c`
+bool ends_argument(const Cursor& c) {
+    char next = c.peek();
+    return c.at_end() || is_space(next) || next == ',' || next == '\n' || next == '$';
+}
+
+// The word at `c` (at least one character) up to the next space, comma or
+// line end outside quotes and parentheses
+Span skip_word(Cursor& c) {
+    const Cursor start = c;
+    std::size_t depth = 0;
+    char quote = 0; // the quote that is open, or 0
+    std::size_t len = 0;
+    for (; len < c.rest.size(); ++len) {
+        char ch = c.rest[len];
+        if (quote != 0) {
+            if (ch == quote) quote = 0;
+        } else if (ch == '\'' || ch == '"') {
+            quote = ch;
+        } else if (ch == '(') {
+            ++depth;
+        } else if (ch == ')') {
+            if (depth > 0) --depth;
+        } else if (depth == 0 && len > 0 && (is_space(ch) || ch == ',' || ch == '\n')) {
+            break;
+        }
+    }
+    c.skip_lines(len);
+    return span_between(start, c);
+}
+
+// The arguments in the parentheses (`inside` ends before the `)`): values
+// between spaces, commas and `+` lines
+void read_args_inside(Cursor inside, std::vector<TextValue>& args) {
+    for (;;) {
+        read_list_sep(inside); // optional
+        if (inside.at_end()) return;
+        TextValue arg;
+        Cursor at = inside;
+        if (read_text_value(at, arg) && ends_argument(at)) {
+            inside = at;
+        } else {
+            arg = TextValue{skip_word(inside), Value()};
+        }
+        args.push_back(arg);
+    }
+}
+
 // The text between the parentheses, from after the `(` to after the `)`,
-// without the spaces and `+` markers around it
-bool read_args_in_parens(Cursor& c, string_view element, Span& args, Failure& failure) {
+// without the spaces and `+` markers around it, and its arguments
+bool read_args_in_parens(Cursor& c, string_view element, Source& source, Failure& failure) {
     std::size_t len = arguments_len(c.rest);
     if (len == kNotFound) {
         return failure.set(messages::bad_source(
@@ -167,7 +215,9 @@ bool read_args_in_parens(Cursor& c, string_view element, Span& args, Failure& fa
                      "and `}`, also inside quotes. Write the expression in quotes without "
                      "braces, `'...'`"));
     }
-    args = span_at(inside, text.size());
+    source.func_text = span_at(inside, text.size());
+    inside.rest = text;
+    read_args_inside(inside, source.func_args);
     c.skip_lines(len + 1);
     return true;
 }
@@ -176,7 +226,7 @@ bool read_args_in_parens(Cursor& c, string_view element, Span& args, Failure& fa
 // them. The values of a PWL end at its repeat flag, and can be absent before
 // `PWLFILE=`.
 bool read_args_without_parens(const Cursor& line, Cursor& c, bool pwl, string_view element,
-                              Span& args, Failure& failure) {
+                              Source& source, Failure& failure) {
     auto read_argument = [&](Cursor& at, TextValue& out) {
         Cursor next = at;
         bool found =
@@ -185,33 +235,34 @@ bool read_args_without_parens(const Cursor& line, Cursor& c, bool pwl, string_vi
         at = next;
         return true;
     };
-    TextValue first;
-    if (!read_argument(c, first)) {
+    TextValue arg;
+    if (!read_argument(c, arg)) {
         Cursor at = c;
         Span word;
         bool has_word = read_after_sep(at, [&](Cursor& w) { return read_name(w, word); });
         if (pwl && has_word && equals_ignore_case(text_at(line, word), "pwlfile")) {
-            args = span_at(c, 0);
+            source.func_text = span_at(c, 0);
             return true;
         }
         return failure.set(
             messages::bad_source(element, "its transient function has no arguments"));
     }
-    std::size_t end = first.text.end();
-    TextValue next;
-    while (read_argument(c, next)) end = next.text.end();
-    args = Span(first.text.start, end, first.text.line);
+    Span first = arg.text;
+    do {
+        source.func_args.push_back(arg);
+    } while (read_argument(c, arg));
+    source.func_text = Span(first.start, source.func_args.back().text.end(), first.line);
     return true;
 }
 
 // The arguments of a transient function, after its name: `PULSE(0,1,0,1n)`,
 // `SIN (0 1 1meg)`, `PULSE 0 1 0 1n`
 bool read_function_args(const Cursor& line, Cursor& c, bool pwl, string_view element,
-                        Span& args, Failure& failure) {
+                        Source& source, Failure& failure) {
     Cursor at = c;
     skip_optional_sep(at);
-    if (!at.eat('(')) return read_args_without_parens(line, c, pwl, element, args, failure);
-    if (!read_args_in_parens(at, element, args, failure)) return false;
+    if (!at.eat('(')) return read_args_without_parens(line, c, pwl, element, source, failure);
+    if (!read_args_in_parens(at, element, source, failure)) return false;
     c = at;
     return true;
 }
@@ -251,7 +302,7 @@ bool read_source(const Cursor& line, Cursor& c, string_view element, Source& sou
             string_view keyword = text_at(line, word);
             if (equals_ignore_case(keyword, "r")) {
                 // The repeat flag is `R=0`
-                source.params.push_back(KeyValue{word, Value::number(0.0)});
+                source.params.push_back(KeyValue{word, Value::number(0.0, word)});
                 after_pwl = false;
             } else if (equals_ignore_case(keyword, "dc")) {
                 if (source.func_name.is_set()) return bad(kFunctionBeforeDc);
@@ -262,7 +313,7 @@ bool read_source(const Cursor& line, Cursor& c, string_view element, Source& sou
             } else {
                 if (source.func_name.is_set()) return bad("two transient functions. Write one");
                 after_pwl = equals_ignore_case(keyword, "pwl");
-                if (read_function_args(line, c, after_pwl, element, source.func_args, failure)) {
+                if (read_function_args(line, c, after_pwl, element, source, failure)) {
                     source.func_name = word;
                     continue;
                 }

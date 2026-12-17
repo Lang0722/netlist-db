@@ -57,11 +57,6 @@ struct TopLevel {
 };
 TopLevel top_level(const Netlist& netlist);
 
-// The first value of the text after a `.temp`: `75`, `=75`, `'50+25'`, `t`.
-// A comma also ends it (`50,75`), and a `$` right after a number starts a
-// comment (`50$room`).
-std::string_view first_temp(std::string_view raw);
-
 // ---------------------------------------------------------------- inline
 
 namespace detail {
