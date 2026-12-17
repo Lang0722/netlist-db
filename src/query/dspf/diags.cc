@@ -1,6 +1,6 @@
 #include "query/dspf/diags.h"
 
-#include "query/dspf/format/scanner.h"
+#include "dspf/format/scanner.h"
 #include "query/show.h"
 
 namespace spice::query::dspf {

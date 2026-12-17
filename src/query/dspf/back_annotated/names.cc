@@ -2,7 +2,7 @@
 
 #include <utility>
 
-#include "query/dspf/back_annotated/terminal.h"
+#include "dspf/terminal.h"
 #include "query/netkey.h"
 #include "query/paths/flat.h"
 #include "query/show.h"
@@ -21,6 +21,22 @@ bool def_has_net(const Database& db, DefId def, std::uint32_t key) {
     const DefNets nets(db, def);
     key = nets.joined(key);
     return !nets.pins(key).empty() || nets.is_port(key);
+}
+
+// The record of the engine for an element kind of this model
+RecordKind record_kind(ElemKind kind) {
+    switch (kind) {
+    case ElemKind::Resistor: return RecordKind::Resistor;
+    case ElemKind::Capacitor: return RecordKind::Capacitor;
+    case ElemKind::Inductor: return RecordKind::Inductor;
+    case ElemKind::Vsource: return RecordKind::VoltageSource;
+    case ElemKind::Isource: return RecordKind::CurrentSource;
+    case ElemKind::Mosfet: return RecordKind::Mosfet;
+    case ElemKind::Bjt: return RecordKind::Bjt;
+    case ElemKind::Diode: return RecordKind::Diode;
+    case ElemKind::Instance: return RecordKind::SubcktCall;
+    default: return RecordKind::OtherElement;
+    }
 }
 
 } // namespace
@@ -115,9 +131,9 @@ string Resolver::pin_problem(const BelowElement& found, string_view pin) const {
     if (e.kind != ElemKind::Instance) {
         const std::size_t pins = def.pins_of(e).size();
         std::size_t terminal = 0;
-        if (terminal_of(e.kind, e.letter, pins, pin, terminal)) return "";
+        if (terminal_of(record_kind(e.kind), e.letter, pins, pin, terminal)) return "";
         return "a " + string(kind_name(e.kind, e.letter)) + " with " + std::to_string(pins) +
-               " pins; default terminal names " + terminal_names(e.kind, e.letter);
+               " pins; default terminal names " + terminal_names(record_kind(e.kind), e.letter);
     }
     const DefId target =
         e.callee != kNoSym ? bind_in(db_, scope.def, scope.context, e.callee) : kNoDef;

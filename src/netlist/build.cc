@@ -52,6 +52,7 @@ class Builder {
         for (std::uint32_t top : deck_.top_files) {
             const SourceFile& file = *deck_.files[top];
             reading_.push_back(top);
+            to.current().files.push_back(&file);
             scope(file, file.root, to, 0);
             reading_.pop_back();
             last = &file;
@@ -326,6 +327,7 @@ class Builder {
             report(file, messages::circular_include(chain), line.pos);
             return;
         }
+        to.current().files.push_back(&included);
         reading_.push_back(result.file);
         scope(included, included.root, to, depth);
         reading_.pop_back();
@@ -351,8 +353,10 @@ std::string subckt_key(std::string_view name) {
 }
 
 bool is_ground_name(std::string_view node) {
-    return node == "0" || equals_ignore_case(node, "gnd") || equals_ignore_case(node, "gnd!") ||
-           equals_ignore_case(node, "ground");
+    for (std::string_view ground : kGroundNames) {
+        if (equals_ignore_case(node, ground)) return true;
+    }
+    return false;
 }
 
 const SubcktDef* Level::find_subckt(std::string_view name) const {

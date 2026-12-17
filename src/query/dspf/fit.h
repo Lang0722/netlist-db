@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "query/flat_map.h"
+#include "text/flat_map.h"
 #include "query/ids.h"
 
 namespace spice::query {

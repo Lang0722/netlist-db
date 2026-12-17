@@ -9,7 +9,7 @@
 #include <string_view>
 
 #include "query/dspf/fit.h"
-#include "query/dspf/format/syntax.h"
+#include "dspf/format/syntax.h"
 #include "query/model.h"
 #include "query/paths/below.h"
 

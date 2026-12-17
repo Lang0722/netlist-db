@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <mutex>
 #include <system_error>
 #include <utility>
 
@@ -52,44 +51,25 @@ std::size_t distinct_files(const std::vector<File>& files, const Deck& deck) {
     return static_cast<std::size_t>(std::unique(paths.begin(), paths.end()) - paths.begin());
 }
 
-// The included DSPF files, given to the parser without their parasitic lines.
-// The parser asks from several threads at once.
-class IncludedReads {
-  public:
-    // `ParseOptions::supply`: false for a file that is not a DSPF
-    bool supply(const string& path, SuppliedText& supplied) {
-        if (!dspf::is_dspf_file(path)) return false;
-        dspf::IncludedRead read;
-        if (dspf::read_included(path, supplied.text, read, supplied.error)) {
-            const std::lock_guard<std::mutex> held(lock_);
-            reads_.emplace_back(path, std::move(read));
-        }
-        return true;
+// The reads in file order; each line map moves to its entry of `files`.
+std::vector<dspf::IncludedFile> by_file(dspf::IncludedReads& reads, const Deck& deck,
+                                        std::vector<File>& files) {
+    std::vector<dspf::IncludedFile> included;
+    for (auto& entry : reads.take()) {
+        const string& path = entry.first;
+        dspf::IncludedRead& read = entry.second;
+        const auto file = std::find_if(deck.files.begin(), deck.files.end(), [&](auto& f) {
+            return f->section.empty() && f->path == path;
+        });
+        if (file == deck.files.end()) continue;
+        const auto index = static_cast<std::uint32_t>(file - deck.files.begin());
+        files[index].lines = std::move(read.lines);
+        included.push_back({index, std::move(read)});
     }
-
-    // The reads in file order; each line map moves to its entry of `files`.
-    std::vector<dspf::IncludedFile> by_file(const Deck& deck, std::vector<File>& files) {
-        std::vector<dspf::IncludedFile> included;
-        for (auto& entry : reads_) {
-            const string& path = entry.first;
-            dspf::IncludedRead& read = entry.second;
-            const auto file = std::find_if(deck.files.begin(), deck.files.end(), [&](auto& f) {
-                return f->section.empty() && f->path == path;
-            });
-            if (file == deck.files.end()) continue;
-            const auto index = static_cast<std::uint32_t>(file - deck.files.begin());
-            files[index].lines = std::move(read.lines);
-            included.push_back({index, std::move(read)});
-        }
-        std::stable_sort(included.begin(), included.end(),
-                         [](const auto& a, const auto& b) { return a.file < b.file; });
-        return included;
-    }
-
-  private:
-    std::mutex lock_;
-    std::vector<std::pair<string, dspf::IncludedRead>> reads_;
-};
+    std::stable_sort(included.begin(), included.end(),
+                     [](const auto& a, const auto& b) { return a.file < b.file; });
+    return included;
+}
 
 } // namespace
 
@@ -105,7 +85,7 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     parse.lib_overrides = options.lib_overrides;
     // A `.prot` region is reported, not read.
     parse.skip_prot = true;
-    IncludedReads dspf_reads;
+    dspf::IncludedReads dspf_reads;
     parse.supply = [&](const string& path, SuppliedText& supplied) {
         return dspf_reads.supply(path, supplied) ||
                (options.texts && options.texts(path, supplied));
@@ -122,7 +102,7 @@ bool load(const LoadOptions& options, Database& db, LoadError& error) {
     }
 
     Lowering lowering(deck, db);
-    std::vector<dspf::IncludedFile> included = dspf_reads.by_file(deck, db.files);
+    std::vector<dspf::IncludedFile> included = by_file(dspf_reads, deck, db.files);
     if (!lowering.run(options, error)) return false;
     db.distinct_files = distinct_files(db.files, deck);
     // Before `.connect` and the hierarchy: block nodes are netlist nodes, and

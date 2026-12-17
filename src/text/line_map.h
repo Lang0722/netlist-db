@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace spice::query {
+namespace spice {
 
 // One entry per run of lines that follow each other in both (so one per gap).
 // An empty map is the identity.
@@ -48,4 +48,4 @@ class LineMap {
     std::uint32_t lines_ = 0;
 };
 
-} // namespace spice::query
+} // namespace spice

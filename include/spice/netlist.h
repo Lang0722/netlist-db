@@ -82,6 +82,8 @@ struct Level {
     std::vector<Item<Data>> data;
     std::vector<Item<NodeVoltage>> initial_conditions;
     std::vector<Item<NodeVoltage>> nodesets;
+    // The files read at this level, top files and includes, in netlist order
+    std::vector<const SourceFile*> files;
 
     // In netlist order; a later definition of a name replaces an earlier one
     std::vector<SubcktDef> subckts;
@@ -159,8 +161,10 @@ Netlist build_netlist(const Deck& deck);
 // `name` as the key of a subckt: ASCII letters in lower case
 std::string subckt_key(std::string_view name);
 
-// `0`, `gnd`, `gnd!` and `ground`, in any letter case, are the ground
-// (golden `ground_alias`)
+// The names of the ground, in any letter case (golden `ground_alias`)
+constexpr std::string_view kGroundNames[] = {"0", "gnd", "gnd!", "ground"};
+
+// One of `kGroundNames`
 bool is_ground_name(std::string_view node);
 
 } // namespace spice

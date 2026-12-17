@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <vector>
 
-#include "query/dspf/included/read.h"
+#include "dspf/read.h"
 #include "query/model.h"
 
 namespace spice::query::dspf {

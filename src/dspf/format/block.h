@@ -9,12 +9,12 @@
 #include <string_view>
 #include <vector>
 
-#include "query/dspf/format/edges.h"
-#include "query/dspf/format/lines.h"
-#include "query/dspf/format/syntax.h"
-#include "query/interner.h"
+#include "dspf/format/edges.h"
+#include "dspf/format/lines.h"
+#include "dspf/format/syntax.h"
+#include "text/interner.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 class BlockNodes;
 
@@ -170,4 +170,4 @@ struct ReadBlock {
     RcSums sums() const;
 };
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

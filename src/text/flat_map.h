@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace spice::query {
+namespace spice {
 
 inline std::uint64_t pair_key(std::uint32_t a, std::uint32_t b) {
     return (static_cast<std::uint64_t>(a) << 32) | b;
@@ -71,4 +71,4 @@ class FlatMap {
     std::size_t size_ = 0;
 };
 
-} // namespace spice::query
+} // namespace spice

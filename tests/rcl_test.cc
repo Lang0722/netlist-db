@@ -15,6 +15,7 @@
 namespace {
 
 using namespace spice::query;
+using spice::Sym;
 using std::string;
 
 // The deck of `lines` after a title line

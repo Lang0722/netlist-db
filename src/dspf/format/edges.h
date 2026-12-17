@@ -14,9 +14,9 @@
 #include <cstdint>
 #include <vector>
 
-#include "query/dspf/format/syntax.h"
+#include "dspf/format/syntax.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 enum class Edge : std::uint8_t {
     Start,   // a `*|NET` line: it ends the block that is open, and starts one
@@ -45,4 +45,4 @@ class BlockEdges {
     std::vector<std::uint32_t> open_; // lines of the definitions open
 };
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

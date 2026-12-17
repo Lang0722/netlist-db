@@ -25,6 +25,12 @@
 
 namespace spice {
 
+namespace dspf {
+class DspfFiles;
+class IncludedDspf;
+struct ParasiticLine;
+} // namespace dspf
+
 // What a path names when it names more than one element.
 enum class PathWant {
     // The element rule (the device of the first instance with the full name
@@ -45,6 +51,38 @@ enum class PathPick {
     // Neither rule names an element: a device with a `.` in its name, in the
     // first instance with its own full name (not probed: HSPICE may not find it).
     DottedName,
+};
+
+// A reading of a path through the levels that an included DSPF flattens
+// (golden/NOTES.md, "Hierarchical DSPF names"; a reading of this tool, not
+// probed in HSPICE). Such a DSPF names the devices and nets of the levels
+// below by paths joined by its divider (`MXB0/XI0/MN1`), so a path such as
+// `xtop.xb0.xi0.mn1` names no element as written. The literal reading comes
+// first; then, from the deepest `.` to the root, an instance whose netlist a
+// DSPF is:
+//   1. the rest of the path joined by its divider, the longest run of names
+//      first, as written, then with the element letter in front
+//      (`xtop.mxb0/xi0/mn1`); a shorter run must end at an X line that the
+//      path goes on through;
+//   2. for PathWant::Instance, the names of that instance that start with
+//      the rest so joined (`xtop.xb0`: the names `xb0/...` of `xtop`);
+//   3. a parasitic line of the DSPF named by the rest (`xtop.r1`), at the
+//      deepest instance that the path names.
+struct FlatReading {
+    enum class Kind : std::uint8_t {
+        None,    // the path is read as written
+        Element, // reading 1: `FoundPath::path` is the path as read
+        // Reading 2: the names that start with `prefix` in the instance that
+        // the FoundPath names (its last level)
+        Names,
+        // Reading 3: `FoundPath::parasitic`, in the instance that the
+        // FoundPath names (its last level)
+        Parasitic,
+    };
+    Kind kind = Kind::None;
+    const dspf::IncludedDspf* dspf = nullptr;
+    std::size_t at = 0; // where the names below the instance start in the path asked
+    std::string prefix; // Names: in lower case, ending with the divider
 };
 
 // The parameters and active branches of a level that a FoundPath owns.
@@ -91,6 +129,8 @@ struct FoundPath {
     // first one has no element of the name after it).
     bool has_owner = false;
     std::string path; // trimmed, in lower case
+    FlatReading flat;
+    const dspf::ParasiticLine* parasitic = nullptr; // FlatReading::Kind::Parasitic
 
     // The level that holds `element`.
     std::size_t element_level() const { return levels.size() - (makes_instance ? 2 : 1); }
@@ -111,6 +151,11 @@ struct PathError {
         // More than kMaxPathInstances instances have full names that start
         // the path.
         TooManyReadings,
+        // `parasitic`, a parasitic line of `dspf`, continues the path and
+        // does not end it (`x.r1` is a resistor, not a subckt instance)
+        ParasiticNotInstance,
+        // The parasitic lines of `dspf` cannot be read again (`read_error`)
+        DspfUnreadable,
     };
     Kind kind = Kind::NoSuchName;
     // Where the name of `line`, or the name not found, starts in the path.
@@ -121,6 +166,12 @@ struct PathError {
     SelectError error;                   // NotFollowed
     const SubcktDef* owner = nullptr;    // Hidden
     std::vector<std::string_view> names; // NoSuchName: the names of the elements there
+    // NoSuchName at a level whose netlist is an included DSPF: its parasitic
+    // lines have more names. ParasiticNotInstance, DspfUnreadable: the DSPF.
+    const dspf::IncludedDspf* dspf = nullptr;
+    const dspf::ParasiticLine* parasitic = nullptr;
+    std::string read_error; // DspfUnreadable
+    bool changed = false;   // DspfUnreadable: the file is not the one read first
 };
 
 // The most instances that the readings of one path make.
@@ -130,8 +181,9 @@ constexpr std::size_t kMaxPathInstances = std::size_t{1} << 16;
 class PathFinder {
   public:
     // `netlist` and `top`, its top level, must outlive the finder and what
-    // it finds.
-    PathFinder(const Netlist& netlist, const TopLevel& top);
+    // it finds. With `dspf`, a path is also read through the levels that its
+    // included DSPFs flatten (FlatReading).
+    PathFinder(const Netlist& netlist, const TopLevel& top, dspf::DspfFiles* dspf = nullptr);
 
     // `path` from `root` (null: the top level; see HierarchyWalk::run), in
     // any letter case, with white space around it; empty or `.` names the
@@ -146,9 +198,14 @@ class PathFinder {
     friend class PathSearch;
 
     const NameIndex& names_of(const Level& level);
+    bool literal(const SubcktDef* root, std::string_view full, PathWant want, FoundPath& found,
+                 PathError& error);
+    bool flattened(const SubcktDef* root, std::string_view full, PathWant want, FoundPath& found,
+                   PathError& error);
 
     const Netlist& netlist_;
     const TopLevel& top_;
+    dspf::DspfFiles* dspf_ = nullptr;
     std::unordered_map<const Level*, NameIndex> names_;
 };
 

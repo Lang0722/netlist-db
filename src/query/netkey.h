@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "query/model.h"
+#include "spice/netlist.h"
 
 namespace spice::query {
 
@@ -17,8 +18,6 @@ namespace spice::query {
 constexpr std::uint32_t kGroundKey = UINT32_MAX;
 
 constexpr std::uint32_t kNoKey = UINT32_MAX - 1;
-
-constexpr std::string_view kGroundNames[] = {"0", "gnd", "gnd!", "ground"};
 
 // In any letter case
 bool is_ground_name(std::string_view name);

@@ -11,7 +11,7 @@
 #include <vector>
 
 #include "query/defs.h"
-#include "query/dspf/included/read.h"
+#include "dspf/read.h"
 #include "query/dspf/reread.h"
 #include "query/element_info.h"
 #include "query/load.h"
@@ -22,6 +22,7 @@
 namespace {
 
 using namespace spice::query;
+using spice::NameSet;
 using std::string;
 
 // A deck `main.sp` that includes `big.dspf`, in the folder of the test

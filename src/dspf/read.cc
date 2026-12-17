@@ -1,10 +1,12 @@
-#include "query/dspf/included/read.h"
+// The read of an included DSPF for the parser, and the reads of a parse.
+#include "dspf/read.h"
 
+#include <mutex>
 #include <utility>
 
-#include "query/paths/flattened.h"
+#include "text/chars.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 namespace {
 
@@ -109,6 +111,17 @@ class IncludedSink : public Sink {
 
 } // namespace
 
+void add_prefixes(string_view name, string_view divider, NameSet& out) {
+    auto add = [&](string_view from) {
+        for (std::size_t at = from.find(divider); at != string_view::npos;
+             at = from.find(divider, at + divider.size())) {
+            out.add(from.substr(0, at + divider.size()));
+        }
+    };
+    add(name);
+    if (!name.empty()) add(name.substr(first_char(name).len));
+}
+
 bool read_included(const string& path, DecodedText& text, IncludedRead& read, string& error,
                    std::size_t limit) {
     Source& source = read.source;
@@ -133,4 +146,21 @@ bool read_included(const string& path, DecodedText& text, IncludedRead& read, st
     return true;
 }
 
-} // namespace spice::query::dspf
+bool IncludedReads::supply(const string& path, SuppliedText& supplied) {
+    if (!is_dspf_file(path)) return false;
+    IncludedRead read;
+    if (read_included(path, supplied.text, read, supplied.error)) {
+        const std::lock_guard<std::mutex> held(lock_);
+        reads_.emplace_back(path, std::move(read));
+    }
+    return true;
+}
+
+std::vector<std::pair<string, IncludedRead>> IncludedReads::take() {
+    std::vector<std::pair<string, IncludedRead>> taken;
+    const std::lock_guard<std::mutex> held(lock_);
+    taken.swap(reads_);
+    return taken;
+}
+
+} // namespace spice::dspf

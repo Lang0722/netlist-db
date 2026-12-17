@@ -87,8 +87,9 @@ class Groups {
 };
 
 // `prefixes`: the levels that the parasitic lines name
-void attach_group(Database& db, std::uint32_t file, const std::shared_ptr<const Source>& source,
-                  DefGroup group, NameSet prefixes) {
+void attach_group(Database& db, std::uint32_t file,
+                  const std::shared_ptr<const spice::dspf::Source>& source, DefGroup group,
+                  NameSet prefixes) {
     const string& path = db.files[file].path;
     if (flattened(db, group.def) == nullptr) {
         db.flattened.emplace_back(group.def, path, source->facts.chars.divider,
@@ -139,7 +140,7 @@ void attach_file(Database& db, IncludedFile included, const std::vector<DefId>& 
     }
     read.blocks = {};
 
-    const auto source = std::make_shared<const Source>(std::move(read.source));
+    const auto source = std::make_shared<const spice::dspf::Source>(std::move(read.source));
     for (DefGroup& group : by_def.groups) {
         NameSet prefixes;
         for (const DefLine line : group.def_lines) {

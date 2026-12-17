@@ -1,9 +1,9 @@
-#include "query/dspf/format/syntax.h"
+#include "dspf/format/syntax.h"
 
-#include "query/text.h"
+#include "scan/number.h"
 #include "text/chars.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 namespace {
 
@@ -229,7 +229,10 @@ bool plain_number(string_view word, double& value) {
     auto is_quote = [](char c) { return c == '\'' || c == '"'; };
     while (!word.empty() && is_quote(word.front())) word.remove_prefix(1);
     while (!word.empty() && is_quote(word.back())) word.remove_suffix(1);
-    return whole_number(word, value);
+    ScannedNumber number;
+    if (!scan_number(word, number) || number.len != word.size()) return false;
+    value = number.value;
+    return true;
 }
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

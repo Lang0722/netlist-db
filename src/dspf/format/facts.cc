@@ -1,14 +1,14 @@
-#include "query/dspf/format/facts.h"
+#include "dspf/format/facts.h"
 
 #include <algorithm>
 #include <cstdio>
 
-#include "query/dspf/format/edges.h"
-#include "query/netkey.h"
+#include "dspf/format/edges.h"
+#include "spice/netlist.h"
 #include "spice/text.h"
 #include "text/chars.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 namespace {
 
@@ -153,4 +153,4 @@ bool read_facts(const string& path, WantWords want, Heads& heads, string& error)
     return true;
 }
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

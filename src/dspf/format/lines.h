@@ -18,7 +18,7 @@
 #include <string_view>
 #include <vector>
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 constexpr std::size_t kMaxChunk = std::size_t{64} << 20;
 
@@ -95,4 +95,4 @@ bool cut_point(std::string_view bytes, std::size_t& cut);
 // A line ends at a LF, or at a CR that no LF follows.
 void line_starts(std::string_view bytes, std::vector<std::uint32_t>& starts);
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

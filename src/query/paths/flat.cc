@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "dspf/read.h"
 #include "query/model.h"
 #include "query/show.h"
 #include "text/chars.h"
@@ -64,21 +65,10 @@ bool Flattened::has_prefix(const Database& db, string_view prefix) const {
         std::sort(names.begin(), names.end());
         names.erase(std::unique(names.begin(), names.end()), names.end());
         NameSet prefixes;
-        for (const Sym name : names) add_prefixes(db.name(name), divider, prefixes);
+        for (const Sym name : names) dspf::add_prefixes(db.name(name), divider, prefixes);
         return prefixes;
     });
     return of_model.has(prefix);
-}
-
-void add_prefixes(string_view name, string_view divider, NameSet& out) {
-    auto add = [&](string_view from) {
-        for (std::size_t at = from.find(divider); at != string_view::npos;
-             at = from.find(divider, at + divider.size())) {
-            out.add(from.substr(0, at + divider.size()));
-        }
-    };
-    add(name);
-    if (!name.empty()) add(name.substr(first_char(name).len));
 }
 
 const Flattened* flattened(const Database& db, DefId def) {

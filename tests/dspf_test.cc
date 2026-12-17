@@ -9,21 +9,21 @@
 #include <string_view>
 #include <vector>
 
-#include "query/dspf/back_annotated/terminal.h"
+#include "dspf/format/classify.h"
+#include "dspf/format/edges.h"
+#include "dspf/format/facts.h"
+#include "dspf/format/lines.h"
+#include "dspf/format/scanner.h"
+#include "dspf/format/source.h"
+#include "dspf/terminal.h"
 #include "query/dspf/diags.h"
 #include "query/dspf/fit.h"
-#include "query/dspf/format/classify.h"
-#include "query/dspf/format/edges.h"
-#include "query/dspf/format/facts.h"
-#include "query/dspf/format/lines.h"
-#include "query/dspf/format/scanner.h"
-#include "query/dspf/format/source.h"
 #include "temp_folder.h"
 
 using namespace spice::query::dspf;
 using spice::query::Diag;
-using spice::query::ElemKind;
-using spice::query::NameSet;
+using spice::NameSet;
+using spice::RecordKind;
 using std::string;
 using std::string_view;
 
@@ -92,7 +92,7 @@ const char* const kTwoBlocks =
     "C2 B:2 0 1f\n* Instance Section\nM1 A B 0 0 n\n.ENDS\n";
 
 // The terminal that `pin` names of an element with `pins` nodes; -1: none
-int terminal(ElemKind kind, std::size_t pins, string_view pin, char letter = '?') {
+int terminal(RecordKind kind, std::size_t pins, string_view pin, char letter = '?') {
     std::size_t found = 0;
     return terminal_of(kind, letter, pins, pin, found) ? static_cast<int>(found) : -1;
 }
@@ -323,7 +323,7 @@ TEST(DspfClassify, PicksParasiticsInAnyOrder) {
                                      Pin::First, Pin::None, Pin::None, Pin::Second};
     EXPECT_EQ(pins, wanted);
     auto holds = [&](string_view name) {
-        spice::query::Sym node;
+        spice::Sym node;
         return block.find_node(name, node) && nodes.holds(node);
     };
     EXPECT_TRUE(holds("out:3"));
@@ -473,24 +473,24 @@ TEST(DspfFile, IsDspfFile) {
 }
 
 TEST(DspfNames, DefaultTerminals) {
-    EXPECT_EQ(terminal(ElemKind::Mosfet, 4, "G"), 1);
-    EXPECT_EQ(terminal(ElemKind::Mosfet, 4, "drain"), 0);
-    EXPECT_EQ(terminal(ElemKind::Mosfet, 4, "b"), 3);
-    EXPECT_EQ(terminal(ElemKind::Mosfet, 4, "Q"), -1);
-    EXPECT_EQ(terminal(ElemKind::Bjt, 3, "E"), 2);
-    EXPECT_EQ(terminal(ElemKind::Bjt, 3, "S"), -1);
-    EXPECT_EQ(terminal(ElemKind::Resistor, 2, "PLUS"), 0);
-    EXPECT_EQ(terminal(ElemKind::Resistor, 2, "N"), 1);
-    EXPECT_EQ(terminal(ElemKind::Diode, 2, "C"), 1);
-    EXPECT_EQ(terminal(ElemKind::Capacitor, 2, "2"), 1);
-    EXPECT_EQ(terminal(ElemKind::Capacitor, 2, "3"), -1);
-    EXPECT_EQ(terminal(ElemKind::Capacitor, 2, "0"), -1);
-    EXPECT_EQ(terminal(ElemKind::Inductor, 2, "A"), -1);
-    EXPECT_EQ(terminal(ElemKind::Other, 3, "g", 'j'), 1);
-    EXPECT_EQ(terminal(ElemKind::Other, 3, "g", 'e'), -1);
-    EXPECT_EQ(terminal_names(ElemKind::Mosfet, 'm'), "D, G, S, B");
-    EXPECT_EQ(terminal_names(ElemKind::Resistor, 'r'), "A or P, M or B or C or N, S");
-    EXPECT_EQ(terminal_names(ElemKind::Inductor, 'l'), "no default names (only terminal numbers)");
+    EXPECT_EQ(terminal(RecordKind::Mosfet, 4, "G"), 1);
+    EXPECT_EQ(terminal(RecordKind::Mosfet, 4, "drain"), 0);
+    EXPECT_EQ(terminal(RecordKind::Mosfet, 4, "b"), 3);
+    EXPECT_EQ(terminal(RecordKind::Mosfet, 4, "Q"), -1);
+    EXPECT_EQ(terminal(RecordKind::Bjt, 3, "E"), 2);
+    EXPECT_EQ(terminal(RecordKind::Bjt, 3, "S"), -1);
+    EXPECT_EQ(terminal(RecordKind::Resistor, 2, "PLUS"), 0);
+    EXPECT_EQ(terminal(RecordKind::Resistor, 2, "N"), 1);
+    EXPECT_EQ(terminal(RecordKind::Diode, 2, "C"), 1);
+    EXPECT_EQ(terminal(RecordKind::Capacitor, 2, "2"), 1);
+    EXPECT_EQ(terminal(RecordKind::Capacitor, 2, "3"), -1);
+    EXPECT_EQ(terminal(RecordKind::Capacitor, 2, "0"), -1);
+    EXPECT_EQ(terminal(RecordKind::Inductor, 2, "A"), -1);
+    EXPECT_EQ(terminal(RecordKind::OtherElement, 3, "g", 'j'), 1);
+    EXPECT_EQ(terminal(RecordKind::OtherElement, 3, "g", 'e'), -1);
+    EXPECT_EQ(terminal_names(RecordKind::Mosfet, 'm'), "D, G, S, B");
+    EXPECT_EQ(terminal_names(RecordKind::Resistor, 'r'), "A or P, M or B or C or N, S");
+    EXPECT_EQ(terminal_names(RecordKind::Inductor, 'l'), "no default names (only terminal numbers)");
 }
 
 TEST(DspfNames, MissesCapExamples) {

@@ -1,9 +1,9 @@
-#include "query/dspf/format/scanner.h"
+#include "dspf/format/scanner.h"
 
 #include <algorithm>
 #include <string>
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 Scanner::Scanner(const FileFacts& facts, Sink& sink, std::size_t limit)
     : facts_(facts), sink_(sink), text_(sink.reads_text()), limit_(std::min(limit, kBlockLimit)) {}
@@ -195,4 +195,4 @@ void Scanner::give_held() {
     }
 }
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

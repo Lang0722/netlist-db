@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "query/flat_map.h"
+#include "text/flat_map.h"
 
 namespace spice::query {
 

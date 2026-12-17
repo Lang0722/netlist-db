@@ -4,6 +4,7 @@
 
 #include <algorithm>
 
+#include "dspf/files.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -35,6 +36,53 @@ struct Found {
 
     bool is_set() const { return inst != kNone; }
 };
+
+// Where a path can leave the instances for the names that a DSPF flattens:
+// `at` the instance path before a `.`, the deepest first, then the root
+struct Cut {
+    string_view at;
+    size_t rest_at = 0;
+};
+
+std::vector<Cut> cuts_of(string_view full) {
+    std::vector<Cut> cuts;
+    for (size_t dot = full.rfind('.'); dot != string_view::npos && dot > 0;
+         dot = full.rfind('.', dot - 1)) {
+        cuts.push_back(Cut{full.substr(0, dot), dot + 1});
+    }
+    cuts.push_back(Cut{});
+    return cuts;
+}
+
+// Splits `rest` at each `.`; false when a name is empty
+bool names_after(string_view rest, std::vector<string_view>& names) {
+    names.clear();
+    for (size_t start = 0; start <= rest.size();) {
+        size_t dot = std::min(rest.find('.', start), rest.size());
+        if (dot == start) return false;
+        names.push_back(rest.substr(start, dot - start));
+        start = dot + 1;
+    }
+    return true;
+}
+
+std::string joined(const std::vector<string_view>& names, size_t count, string_view divider) {
+    std::string text;
+    for (size_t k = 0; k < count; ++k) {
+        if (k > 0) text += divider;
+        text += names[k];
+    }
+    return text;
+}
+
+// A device below X instances is written with its element letter in front
+// (`MXB0/XI0/MN1` for `MN1` of `XB0/XI0`). Empty when the last name is empty.
+std::string with_element_letter(string_view names, string_view divider) {
+    size_t cut = names.rfind(divider);
+    string_view last = cut == string_view::npos ? names : names.substr(cut + divider.size());
+    if (last.empty()) return {};
+    return std::string(last.substr(0, first_char(last).len)) + std::string(names);
+}
 
 template <class Wanted> Found first_where(const std::vector<Found>& items, Wanted wanted) {
     for (const Found& f : items) {
@@ -384,8 +432,8 @@ bool PathSearch::no_element(PathError& error) {
     return false;
 }
 
-PathFinder::PathFinder(const Netlist& netlist, const TopLevel& top)
-    : netlist_(netlist), top_(top) {}
+PathFinder::PathFinder(const Netlist& netlist, const TopLevel& top, dspf::DspfFiles* dspf)
+    : netlist_(netlist), top_(top), dspf_(dspf) {}
 
 const PathFinder::NameIndex& PathFinder::names_of(const Level& level) {
     auto known = names_.find(&level);
@@ -403,6 +451,14 @@ bool PathFinder::find(const SubcktDef* root, string_view path, PathWant want, Fo
                       PathError& error) {
     string_view full = trim_end(trim_start(path));
     if (full == ".") full = string_view();
+    if (literal(root, full, want, found, error)) return true;
+    bool readable = error.kind != PathError::Kind::EndsWithDot &&
+                    error.kind != PathError::Kind::TooManyReadings;
+    return dspf_ != nullptr && readable && flattened(root, full, want, found, error);
+}
+
+bool PathFinder::literal(const SubcktDef* root, string_view full, PathWant want, FoundPath& found,
+                         PathError& error) {
     if (!full.empty() && full.back() == '.') {
         error = PathError{};
         error.kind = PathError::Kind::EndsWithDot;
@@ -415,6 +471,98 @@ bool PathFinder::find(const SubcktDef* root, string_view path, PathWant want, Fo
         return true;
     }
     return search.expand(error) && search.pick(want, found, error);
+}
+
+bool PathFinder::flattened(const SubcktDef* root, string_view full, PathWant want, FoundPath& found,
+                           PathError& error) {
+    const PathError literal_error = error;
+    // The instance at `cut.at` (or the root), and its definition
+    auto instance_at = [&](const Cut& cut, FoundPath& at, const SubcktDef*& def) {
+        PathError ignored;
+        if (!literal(root, cut.at, PathWant::Instance, at, ignored)) return false;
+        if (!cut.at.empty() && !at.makes_instance) return false;
+        def = cut.at.empty() ? root : at.binds_to;
+        return true;
+    };
+    const std::vector<Cut> cuts = cuts_of(full);
+    std::vector<string_view> names;
+    for (const Cut& cut : cuts) {
+        FoundPath above;
+        const SubcktDef* def = nullptr;
+        if (!names_after(full.substr(cut.rest_at), names) || !instance_at(cut, above, def)) {
+            continue;
+        }
+        std::vector<const dspf::IncludedDspf*> of_def = dspf_->included_in(def);
+        if (of_def.empty()) continue;
+        const std::string& divider = of_def.front()->chars().divider;
+        for (size_t run = names.size(); run > 0; --run) {
+            std::string as_written = joined(names, run, divider);
+            for (const std::string& name : {as_written, with_element_letter(as_written, divider)}) {
+                if (name.empty()) continue;
+                std::string read = cut.at.empty() ? name : std::string(cut.at) + "." + name;
+                for (size_t k = run; k < names.size(); ++k) read += "." + std::string(names[k]);
+                PathError ignored;
+                if (!literal(root, read, want, found, ignored)) continue;
+                found.flat = FlatReading{FlatReading::Kind::Element, of_def.front(), cut.rest_at,
+                                         std::string()};
+                return true;
+            }
+        }
+        if (want != PathWant::Instance) continue;
+        std::string prefix = ascii_lower(joined(names, names.size(), divider) + divider);
+        if (const dspf::IncludedDspf* flat = dspf_->flattening(def, prefix)) {
+            found = std::move(above);
+            found.flat = FlatReading{FlatReading::Kind::Names, flat, cut.rest_at, prefix};
+            return true;
+        }
+    }
+    // A parasitic line, in the deepest instance that the path names
+    for (const Cut& cut : cuts) {
+        FoundPath above;
+        const SubcktDef* def = nullptr;
+        if (!instance_at(cut, above, def)) continue;
+        std::vector<const dspf::IncludedDspf*> of_def = dspf_->included_in(def);
+        if (of_def.empty()) break;
+        string_view rest = full.substr(cut.rest_at);
+        string_view first = rest.substr(0, rest.find('.'));
+        const dspf::IncludedDspf* holder = nullptr;
+        const dspf::ParasiticLine* line = nullptr;
+        dspf::ReadError read;
+        for (string_view name : {rest, first}) {
+            if (!dspf_->parasitic_named(def, name, holder, line, read)) {
+                error = PathError{};
+                error.kind = PathError::Kind::DspfUnreadable;
+                error.at = cut.rest_at;
+                error.def = def;
+                error.dspf = of_def.front();
+                error.read_error = read.text();
+                error.changed = read.changed;
+                return false;
+            }
+            if (line == nullptr) continue;
+            if (name.size() < rest.size()) {
+                error = PathError{};
+                error.kind = PathError::Kind::ParasiticNotInstance;
+                error.at = cut.rest_at;
+                error.def = def;
+                error.dspf = holder;
+                error.parasitic = line;
+                return false;
+            }
+            found = std::move(above);
+            found.parasitic = line;
+            found.flat =
+                FlatReading{FlatReading::Kind::Parasitic, holder, cut.rest_at, std::string()};
+            return true;
+        }
+        error = literal_error;
+        if (error.kind == PathError::Kind::NoSuchName && error.def == def) {
+            error.dspf = of_def.front();
+        }
+        return false;
+    }
+    error = literal_error;
+    return false;
 }
 
 } // namespace spice

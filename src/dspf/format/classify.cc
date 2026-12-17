@@ -1,8 +1,8 @@
-#include "query/dspf/format/classify.h"
+#include "dspf/format/classify.h"
 
 #include "text/chars.h"
 
-namespace spice::query::dspf {
+namespace spice::dspf {
 
 std::uint32_t BlockNodes::root(std::uint32_t x) {
     while (parent_[x] != x) {
@@ -65,4 +65,4 @@ Pin unchecked_pin(RcLetter letter, const std::string_view nodes[2], std::string_
     return Pin::Both;
 }
 
-} // namespace spice::query::dspf
+} // namespace spice::dspf

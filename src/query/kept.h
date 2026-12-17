@@ -27,7 +27,7 @@
 #include <vector>
 
 #include "query/ids.h"
-#include "query/interner.h"
+#include "text/interner.h"
 
 namespace spice::query {
 

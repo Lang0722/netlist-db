@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "query/interner.h"
+#include "text/interner.h"
 
 namespace spice::query {
 

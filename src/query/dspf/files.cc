@@ -7,7 +7,7 @@
 
 namespace spice::query::dspf {
 
-DspfBlocks::DspfBlocks(std::string file_, std::shared_ptr<const Source> source_,
+DspfBlocks::DspfBlocks(std::string file_, std::shared_ptr<const spice::dspf::Source> source_,
                        std::vector<DspfNet> nets_)
     : file(std::move(file_)), source(std::move(source_)), nets(std::move(nets_)) {
     for (std::size_t i = 0; i < nets.size(); ++i) {
