@@ -232,7 +232,7 @@ r1 n
 )");
     const NetInfo n = info(*db, "", "n");
     EXPECT_EQ(pins(n), list({"x1.n1", "x2.n1", "x2.n2", "y1.n1"}));
-    EXPECT_TRUE(has_caveat(n.caveats, "`x1` has 1 nodes, but subckt `cell` has 2 ports"));
+    EXPECT_TRUE(has_caveat(n.caveats, "`x1` has 1 node, but subckt `cell` has 2 ports"));
     EXPECT_TRUE(
         has_caveat(n.caveats, "`x2` calls subckt `nosuch`, which has no visible definition"));
     // a type with no reader, and a line that the load skipped
@@ -301,7 +301,7 @@ x1 in cell
     // an X line whose node count is not the port count makes no instance
     const QueryError error = info_error(*db, "x1", "a");
     EXPECT_EQ(error.kind, QueryError::Kind::BadArgument);
-    EXPECT_TRUE(contains(error.message, "has 1 nodes, but subckt `cell` has 2 ports"));
+    EXPECT_TRUE(contains(error.message, "has 1 node, but subckt `cell` has 2 ports"));
 }
 
 TEST(TraceNet, GoesDownThroughPorts) {
@@ -378,7 +378,7 @@ y1 n 0
 )");
     const NetTrace down = trace(*db, "", "n", TraceDir::Down, 5);
     EXPECT_TRUE(steps(down).empty());
-    EXPECT_TRUE(has_caveat(down.caveats, "`x1` has 1 nodes, but subckt `cell` has 2 ports"));
+    EXPECT_TRUE(has_caveat(down.caveats, "`x1` has 1 node, but subckt `cell` has 2 ports"));
     EXPECT_TRUE(has_caveat(down.caveats, "`x2` calls subckt `nosuch`"));
     EXPECT_TRUE(down.connectivity_incomplete);
     EXPECT_EQ(down.incomplete_due_to, list({"y1"}));
@@ -396,7 +396,7 @@ x0 n loop
     const NetTrace down = trace(*db, "", "n", TraceDir::Down, 1000);
     EXPECT_EQ(steps(down), list({":n > x0:a"}));
     EXPECT_FALSE(down.truncated);
-    EXPECT_TRUE(has_caveat(down.caveats, "`x0.x1` calls subckt `loop`, inside an instance of it"));
+    EXPECT_TRUE(has_caveat(down.caveats, "`x0.x1` calls subckt `loop` inside an instance of it"));
     // and a path through it is an error
     NetInfo answer;
     QueryError error;

@@ -314,7 +314,8 @@ TEST(ResolveElement, ParametersOfAnXLine) {
 
     const ElementParams x3 = element(db, "x3");
     EXPECT_EQ(names(x3), "a");
-    EXPECT_TRUE(has_caveat(x3.caveats, "no definition of subckt `nocell` is visible on this path"));
+    EXPECT_TRUE(has_caveat(x3.caveats,
+                           "`x3` calls subckt `nocell`, which has no visible definition"));
 }
 
 // Golden `ovr_scope_local`: the R values that HSPICE prints, among them

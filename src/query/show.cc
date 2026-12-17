@@ -21,6 +21,11 @@ std::string def_name(const SubcktDef* def) {
     return def == nullptr ? "(top level)" : qualified_name(*def);
 }
 
+std::string duplicate_subckt(const SubcktDef& def) {
+    return "HSPICE rejects this deck: subckt " + ticked(qualified_name(def)) +
+           " is defined more than once (golden `dup_subckt`). Queries use the last definition";
+}
+
 std::string loc_text(const Session& session, const SourceFile* file, std::uint32_t line) {
     const Loc loc = session.loc(file, line);
     return loc.file + ":" + std::to_string(loc.line);

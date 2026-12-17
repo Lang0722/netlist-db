@@ -20,12 +20,6 @@ namespace {
 using std::string;
 using std::string_view;
 
-string dup_caveat(const SubcktDef& def) {
-    return "HSPICE rejects this deck: subckt " + ticked(qualified_name(def)) +
-           " is defined more than once (golden `dup_subckt`). The `X` lines and copies come from "
-           "its last definition";
-}
-
 InstanceRef instance_ref(const Session& session, const SubcktDef* parent, const ElementLine& line,
                          const SubcktDef& def, const HierFacts::XLine& x, bool duplicate) {
     InstanceRef ref;
@@ -63,9 +57,9 @@ InstanceRef instance_ref(const Session& session, const SubcktDef* parent, const 
                               "an instance path (diagnostic `m_not_positive`). The copies still "
                               "count its instances");
     }
-    if (!def.replaced.empty()) ref.caveats.push_back(dup_caveat(def));
+    if (!def.replaced.empty()) ref.caveats.push_back(duplicate_subckt(def));
     if (parent != nullptr && parent != &def && !parent->replaced.empty()) {
-        ref.caveats.push_back(dup_caveat(*parent));
+        ref.caveats.push_back(duplicate_subckt(*parent));
     }
     if (parent == nullptr) {
         for (string& caveat : line_alter_caveats(session, line.name())) {

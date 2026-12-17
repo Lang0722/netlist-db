@@ -195,7 +195,7 @@ fn subckt_text_of_a_duplicate_definition() {
     let net = load(repo("golden/cases/dup_subckt/deck.sp"));
     let t = net.subckt_text("inv", &all_page()).unwrap();
     assert!(
-        t.caveats.iter().any(|c| c.contains("also defined")),
+        t.caveats.iter().any(|c| c.contains("is defined more than once")),
         "{:?}",
         t.caveats
     );

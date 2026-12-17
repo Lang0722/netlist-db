@@ -16,6 +16,9 @@ class Session;
 
 // The qualified name (`outer>cell`), or `(top level)` for null
 std::string def_name(const SubcktDef* def);
+
+// The caveat of a subckt that is defined more than once (`def` is the last)
+std::string duplicate_subckt(const SubcktDef& def);
 // `file:line` of a line of the parse (Session::loc)
 std::string loc_text(const Session& session, const SourceFile* file, std::uint32_t line);
 // `at the top level`, or `in subckt `outer>cell``

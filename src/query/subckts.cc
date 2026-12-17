@@ -124,13 +124,6 @@ NameText name_text(const SourceFile& file, const KeyValue& item) {
     return shown;
 }
 
-string replaced_caveat(const Session& session, const SubcktDef& def) {
-    const WrittenAt& first = def.replaced.front();
-    return "HSPICE rejects this deck: " + ticked(qualified_name(def)) + " is also defined at " +
-           loc_text(session, first.file, first.pos.line) +
-           " (golden `dup_subckt`). Queries use this definition, the last one";
-}
-
 // The children of `def`: its X lines as written, by the subckt name they
 // call, in the order of the first line
 std::vector<ChildCall> children(const Session& session, const SubcktDef& def) {
@@ -379,7 +372,7 @@ CopiesShown copies_of(const Session& session, const SubcktDef& def) {
     }
     shown.has_count = true;
     shown.count = facts->copies;
-    if (!def.replaced.empty()) shown.note = replaced_caveat(session, def);
+    if (!def.replaced.empty()) shown.note = duplicate_subckt(def);
     return shown;
 }
 
@@ -478,7 +471,7 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
     answer.copies = row.copies;
     answer.copies_note = std::move(row.copies_note);
 
-    if (!def.replaced.empty()) answer.caveats.push_back(replaced_caveat(session, def));
+    if (!def.replaced.empty()) answer.caveats.push_back(duplicate_subckt(def));
     for (string& caveat : subckt_alter_caveats(session, def)) {
         answer.caveats.push_back(std::move(caveat));
     }
@@ -585,7 +578,7 @@ bool subckt_text(const Session& session, string_view name, const Page& page, Sub
         first_line > UINT32_MAX ? UINT32_MAX : static_cast<std::uint32_t>(first_line);
 
     answer.caveats.clear();
-    if (!def.replaced.empty()) answer.caveats.push_back(replaced_caveat(session, def));
+    if (!def.replaced.empty()) answer.caveats.push_back(duplicate_subckt(def));
     for (string& caveat : subckt_alter_caveats(session, def)) {
         answer.caveats.push_back(std::move(caveat));
     }

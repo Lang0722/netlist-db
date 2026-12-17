@@ -11,6 +11,7 @@
 
 #include "hier/instance.h"
 #include "hier/roots.h"
+#include "query/element.h"
 #include "query/net_info.h"
 #include "query/nets.h"
 #include "query/show.h"
@@ -259,30 +260,15 @@ void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
         }
         SelectError why;
         if (!can_follow(x.subckt_call(), def, expanding, why)) {
+            const string subckt =
+                def != nullptr ? def_name(def) : string(x.text(x.subckt_call().subckt));
+            const string note =
+                no_instance(ticked(path), subckt, why) + ": the trace stops there";
             switch (why.kind) {
-            case SelectError::Kind::NodeCount:
-                mismatch_.add(ticked(path) + " has " + std::to_string(why.count) +
-                              " nodes, but subckt " + ticked(def_name(def)) + " has " +
-                              std::to_string(why.ports) +
-                              " ports: HSPICE rejects the deck (diagnostic `port_count_mismatch`); "
-                              "the trace stops there");
-                break;
+            case SelectError::Kind::NodeCount: mismatch_.add(note); break;
             case SelectError::Kind::Recursive:
-            case SelectError::Kind::TooDeep:
-                cycle_.add(ticked(path) + " calls subckt " + ticked(def_name(def)) +
-                           (why.kind == SelectError::Kind::Recursive
-                                ? ", inside an instance of it (diagnostic `subckt_cycle`, which "
-                                  "HSPICE rejects)"
-                                : " below " + std::to_string(kMaxHierarchyDepth) +
-                                      " levels of instances (diagnostic `hierarchy_too_deep`)") +
-                           ": the walk does not go below it, so the trace stops there");
-                break;
-            default:
-                unbound_.add(ticked(path) + " calls subckt " +
-                             ticked(x.text(x.subckt_call().subckt)) +
-                             ", which has no visible definition on this path (diagnostic "
-                             "`unresolved_subckt`): the trace stops there");
-                break;
+            case SelectError::Kind::TooDeep: cycle_.add(note); break;
+            default: unbound_.add(note); break;
             }
             continue;
         }

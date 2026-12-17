@@ -93,6 +93,28 @@ string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
     return "n" + std::to_string(pin + 1);
 }
 
+string no_instance(const string& shown, string_view subckt, const SelectError& why) {
+    const string calls = shown + " calls subckt " + ticked(subckt);
+    const string none = ", and the line makes no instance";
+    switch (why.kind) {
+    case SelectError::Kind::NodeCount:
+        return shown + " has " + counted(why.count, "node", "nodes") + ", but subckt " +
+               ticked(subckt) + " has " + counted(why.ports, "port", "ports") +
+               ": HSPICE rejects the deck (diagnostic `port_count_mismatch`)" + none;
+    case SelectError::Kind::Recursive:
+        return calls + " inside an instance of it: HSPICE rejects the deck (diagnostic "
+                       "`subckt_cycle`)" +
+               none;
+    case SelectError::Kind::TooDeep:
+        return calls + " below " + std::to_string(kMaxHierarchyDepth) +
+               " levels of instances (diagnostic `hierarchy_too_deep`)" + none;
+    default: break;
+    }
+    return calls + ", which has no visible definition on this path (diagnostic "
+                   "`unresolved_subckt`)" +
+           none;
+}
+
 void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
     const ElementLine& line = *found.element;
     out.line = &line;
@@ -161,35 +183,11 @@ std::vector<string> element_problems(const FoundPath& found, bool pins) {
         return caveats;
     }
     if (line.kind() != RecordKind::SubcktCall || found.makes_instance) return caveats;
-    const string_view callee = line.text(line.subckt_call().subckt);
-    const string listed = pins ? "; its pins are listed as n1, n2, …" : "";
-    const SelectError& why = found.not_followed;
-    switch (why.kind) {
-    case SelectError::Kind::NodeCount:
-        caveats.push_back(ticked(line.name()) + " has " + counted(why.count, "node", "nodes") +
-                          ", but subckt " + ticked(def_name(found.binds_to)) + " has " +
-                          counted(why.ports, "port", "ports") +
-                          ": HSPICE rejects the deck (diagnostic `port_count_mismatch`), "
-                          "and the line makes no instance" +
-                          listed);
-        break;
-    case SelectError::Kind::Recursive:
-        caveats.push_back(ticked(line.name()) + " calls subckt " +
-                          ticked(def_name(found.binds_to)) +
-                          " inside an instance of it: HSPICE rejects the deck (diagnostic "
-                          "`subckt_cycle`), and the line makes no instance");
-        break;
-    case SelectError::Kind::TooDeep:
-        caveats.push_back(ticked(line.name()) + " is below " +
-                          std::to_string(kMaxHierarchyDepth) +
-                          " levels of instances (diagnostic `hierarchy_too_deep`): the line "
-                          "makes no instance");
-        break;
-    default:
-        caveats.push_back("no definition of subckt " + ticked(callee) +
-                          " is visible on this path (diagnostic `unresolved_subckt`)" + listed);
-        break;
-    }
+    const SubcktDef* bound = found.binds_to;
+    const string subckt =
+        bound != nullptr ? def_name(bound) : string(line.text(line.subckt_call().subckt));
+    caveats.push_back(no_instance(ticked(line.name()), subckt, found.not_followed) +
+                      (pins ? "; its pins are listed as n1, n2, …" : ""));
     return caveats;
 }
 

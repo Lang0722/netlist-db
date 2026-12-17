@@ -216,20 +216,12 @@ them).
     blocks swapped it is the net `A`. Likewise a sub-node of a block
     that only another file of the deck names is answered as that file's
     net.
-30. **The close names of a "not found" node** (`src/query/paths.cc`)
-    include the nodes of the parasitic lines that the deck has nowhere
-    else; a node that the deck has elsewhere but that only parasitic
-    lines touch in the definition is not among them (`A:elsewherf` gets
-    no suggestion, though `A:elsewhere` answers). Elements have no such
-    filter: a parasitic line is suggested also when the deck has an
-    element of that name at another level. Not checked again since the
-    query layer moved to the engine.
-31. **A back-annotated DSPF is decoded as the parser decodes a file**
+30. **A back-annotated DSPF is decoded as the parser decodes a file**
     (`src/dspf/back_annotated.cc`,
     `src/dspf/format/lines.h`): lone CR line ends, `\` joins and
     `//` comments read as in a deck. No `lone_cr` warning is given for
     such a file. Names with bytes that are not UTF-8 were not run.
-32. **A block with no parasitic line belongs to the file's first
+31. **A block with no parasitic line belongs to the file's first
     definition** (`Holders`, `src/dspf/included.cc`): a
     block whose lines are all records, or whose R and C lines are all
     devices, goes to the definition of the first `.SUBCKT` of the file,
@@ -238,7 +230,7 @@ them).
     only, in `s2`), `net_info x2 C` has `"parasitics": null`, and
     `net_info x1 C` answers with the capacitance of C, though `s1` has
     no net C.
-33. **The parasitics above a level climb by the `.connect` net of a
+32. **The parasitics above a level climb by the `.connect` net of a
     port** (`ports_above`, `src/query/net_parasitics.cc`): `trace_net` and
     `is_port` read a port as on the logical net that holds it
     (`logical_net`, `src/dspf/logical.h`), but the lookup of the

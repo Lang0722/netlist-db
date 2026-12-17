@@ -36,6 +36,11 @@ struct PathElement {
 std::string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
                      const SubcktDef* binds_to);
 
+// Why the X line `shown` (as the answer shows it), which calls subckt
+// `subckt`, makes no instance: one sentence, which the caller ends
+std::string no_instance(const std::string& shown, std::string_view subckt,
+                        const SelectError& why);
+
 // The element of `found` (not a parasitic line, not the root).
 void read_element(Readers& readers, const FoundPath& found, PathElement& out);
 

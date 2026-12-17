@@ -7,6 +7,7 @@
 #include "dspf/files.h"
 #include "dspf/included.h"
 #include "query/duplicates.h"
+#include "query/element.h"
 #include "query/multiplier.h"
 #include "query/other_runs.h"
 #include "query/show.h"
@@ -33,31 +34,8 @@ string_view segment(string_view full, std::size_t at) {
 
 bool not_followed(const PathError& e, string_view full, QueryError& error) {
     const string shown = shown_to(full, e.at + e.line->name().size());
-    const string below = ": the path cannot go on below it";
-    const SelectError& why = e.error;
-    switch (why.kind) {
-    case SelectError::Kind::NodeCount:
-        return bad_argument(error, shown + " has " + counted(why.count, "node", "nodes") +
-                                       ", but subckt " + ticked(why.name) + " has " +
-                                       counted(why.ports, "port", "ports") +
-                                       ": HSPICE rejects the deck (diagnostic "
-                                       "`port_count_mismatch`), and the line makes no instance" +
-                                       below);
-    case SelectError::Kind::Recursive:
-        return bad_argument(error, shown + " calls subckt " + ticked(why.name) +
-                                       " inside an instance of it: HSPICE rejects the deck "
-                                       "(diagnostic `subckt_cycle`)" +
-                                       below);
-    case SelectError::Kind::TooDeep:
-        return bad_argument(error, shown + " is below " + std::to_string(kMaxHierarchyDepth) +
-                                       " levels of instances (diagnostic `hierarchy_too_deep`)" +
-                                       below);
-    default: break;
-    }
-    return bad_argument(error, shown + " calls subckt " + ticked(why.name) +
-                                   ", which has no visible definition on this path (diagnostic "
-                                   "`unresolved_subckt`)" +
-                                   below);
+    return bad_argument(error, no_instance(shown, e.error.name, e.error) +
+                                   ": the path cannot go on below it");
 }
 
 } // namespace
@@ -264,9 +242,7 @@ std::vector<string> line_caveats(const FoundPath& found, Readers& readers) {
     for (std::size_t k = 1; k < found.steps.size(); ++k) {
         const SubcktDef* def = found.steps[k].def;
         if (def == nullptr || def->replaced.empty()) continue;
-        subckts.add("HSPICE rejects this deck: subckt " + ticked(def_name(def)) +
-                    " is defined more than once (golden `dup_subckt`). Queries use the last "
-                    "definition");
+        subckts.add(duplicate_subckt(*def));
     }
     subckts.add_to(caveats);
     return caveats;

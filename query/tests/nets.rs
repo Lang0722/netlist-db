@@ -107,7 +107,7 @@ fn trace_stops_at_reentering_line() {
     assert!(
         t.caveats
             .iter()
-            .any(|c| c.contains("`x1.xa` calls subckt `aa`, inside an instance of it")),
+            .any(|c| c.contains("`x1.xa` calls subckt `aa` inside an instance of it")),
         "{:?}",
         t.caveats
     );
@@ -467,7 +467,7 @@ fn mismatched_x_line_is_no_scope() {
         .trace_net("x2", "a", TraceDir::Up, 3, &all_page())
         .unwrap_err();
     assert!(
-        matches!(&err, QueryError::BadArgument(m) if m.contains("`x2` has 1 nodes, but subckt `cell` has 2 ports")),
+        matches!(&err, QueryError::BadArgument(m) if m.contains("`x2` has 1 node, but subckt `cell` has 2 ports")),
         "{err:?}"
     );
     let down = net

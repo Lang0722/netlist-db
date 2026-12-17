@@ -33,16 +33,16 @@ Conn device_conn(const InstanceView& view, LinePin pin, NetView in_view, PinNote
     if (line.kind() == RecordKind::SubcktCall) {
         conn.callee = string(line.text(line.subckt_call().subckt));
         bound = binding(view.instance().path, line);
+        const string listed = "; its pins are listed as n1, n2, …";
+        SelectError why;
         if (bound == nullptr) {
-            notes.unbound.add(ticked(line.name()) + " calls subckt " + ticked(conn.callee) +
-                              ", which has no visible definition on this path (diagnostic "
-                              "`unresolved_subckt`); its pins are listed as n1, n2, …");
+            why.kind = SelectError::Kind::NoSubckt;
+            notes.unbound.add(no_instance(ticked(line.name()), conn.callee, why) + listed);
         } else if (bound->def->ports.size() != nodes.size()) {
-            notes.mismatch.add(ticked(line.name()) + " has " + std::to_string(nodes.size()) +
-                               " nodes, but subckt " + ticked(def_name(bound)) + " has " +
-                               std::to_string(bound->def->ports.size()) +
-                               " ports: HSPICE rejects the deck (diagnostic "
-                               "`port_count_mismatch`); its pins are listed as n1, n2, …");
+            why.kind = SelectError::Kind::NodeCount;
+            why.count = nodes.size();
+            why.ports = bound->def->ports.size();
+            notes.mismatch.add(no_instance(ticked(line.name()), def_name(bound), why) + listed);
         }
     }
     conn.pin_role = pin_role(line, pin.pin, nodes.size(), bound);

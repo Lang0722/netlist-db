@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "hier/instance.h"
+#include "query/element.h"
 #include "query/other_runs.h"
 #include "query/paths.h"
 #include "query/show.h"
@@ -35,31 +36,8 @@ string callee(const ElementLine& line) {
 // Why the X line at `path` makes no instance; `then` ends the sentence
 string not_followed(const string& path, const ElementLine& line, const SelectError& why,
                     const SubcktDef* bound, const char* then) {
-    const string def = bound != nullptr ? def_name(bound) : callee(line);
-    switch (why.kind) {
-    case SelectError::Kind::NodeCount:
-        return ticked(path) + " has " + std::to_string(why.count) + " nodes, but subckt " +
-               ticked(def) + " has " + std::to_string(why.ports) +
-               " ports: HSPICE rejects the deck (diagnostic `port_count_mismatch`), and the line "
-               "makes no instance: " +
-               then;
-    case SelectError::Kind::Recursive:
-        return ticked(path) + " calls subckt " + ticked(def) +
-               ", inside an instance of it: HSPICE rejects a deck where an instance path goes "
-               "through a cycle (diagnostic `subckt_cycle`), and the walk does not go below "
-               "the line: " +
-               then;
-    case SelectError::Kind::TooDeep:
-        return ticked(path) + " calls subckt " + ticked(def) + " below " +
-               std::to_string(kMaxHierarchyDepth) +
-               " levels of instances (diagnostic `hierarchy_too_deep`), and the walk does not "
-               "go below the line: " +
-               then;
-    default: break;
-    }
-    return ticked(path) + " calls subckt " + ticked(callee(line)) +
-           ", which has no visible definition on this path (diagnostic `unresolved_subckt`): " +
-           then;
+    const string subckt = bound != nullptr ? def_name(bound) : callee(line);
+    return no_instance(ticked(path), subckt, why) + ": " + then;
 }
 
 } // namespace
@@ -535,13 +513,6 @@ std::vector<string> unread_on(const InstanceView& view, const std::vector<LinePi
 
 namespace {
 
-// The line that holds `at`
-string_view line_at(string_view text, std::size_t at) {
-    const std::size_t end = at == 0 ? string_view::npos : text.rfind('\n', at - 1);
-    const string_view line = text.substr(end == string_view::npos ? 0 : end + 1);
-    return line.substr(0, line.find_first_of("\r\n"));
-}
-
 // The non-warning diagnostics of `scope` before its first `.alter`, on lines
 // that start with a letter: element lines that a load error skipped
 void skipped_lines(const SourceFile& file, const Scope& scope, std::vector<string>& names) {
@@ -549,8 +520,8 @@ void skipped_lines(const SourceFile& file, const Scope& scope, std::vector<strin
         scope.alters.empty() ? UINT32_MAX : scope.alters.front().pos.line;
     for (const Diagnostic& d : scope.diagnostics) {
         if (!d.pos.is_set() || d.is_warning() || d.pos.line > alter) continue;
-        const string_view line = line_at(file.text, d.pos.start);
-        const string_view first = line.substr(0, line.find_first_of(" \t"));
+        const string line = line_at(file.text, d.pos.start);
+        const string_view first = string_view(line).substr(0, line.find_first_of(" \t"));
         if (first.empty() || !is_ascii_letter(first.front())) continue;
         string name = ascii_lower(first);
         if (std::find(names.begin(), names.end(), name) == names.end()) names.push_back(name);
