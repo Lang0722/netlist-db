@@ -367,16 +367,14 @@ fn no_card() {
         );
         m.unresolved.unwrap()
     };
-    assert!(why("m1").starts_with("no NMOS or PMOS card `none`"));
-    assert_eq!(
-        why("m2"),
-        "none of the 2 bins `b.N` holds L=1e-6, W=4e-6 (the bins compare W/NF = 2e-6)"
-    );
+    // the messages of the model selector (spice/models.h)
+    assert_eq!(why("m1"), "no model `none`, nor bins `none.N`");
+    assert_eq!(why("m2"), "none of the 2 bins `b.N` holds L=1e-6, W=4e-6");
     assert_eq!(all(&net, "m2").selection.unwrap().bins_passed, 2);
     assert!(why("m3").contains("must set LMIN, LMAX, WMIN and WMAX"));
     // a diode card does not serve an M line
-    assert!(why("m4").starts_with("no NMOS or PMOS card `dio`"));
-    assert_eq!(why("m5"), "M=0: HSPICE stops at this size");
+    assert_eq!(why("m4"), "no model `dio`, nor bins `dio.N`");
+    assert_eq!(why("m5"), "M=0e0: HSPICE stops at this size");
 }
 
 #[test]
@@ -414,12 +412,15 @@ fn caveats_of_a_card() {
     assert!(why.contains("c_stat_direct"), "{why}");
     assert!(has(&m.caveats, "`.option scalm` is 2"));
     assert!(has(&m.caveats, "defines the card `n` again"));
-    // an `.if` block in the definition of the card
+    // an `.if` block in the definition of the card: the card of the branch
+    // taken, as the elaboration reads it
     let text = "* t\n.param s=1\n.if (s==1)\n.model n nmos level=54 vth0=0.3\n.else\n\
         .model n nmos level=54 vth0=0.7\n.endif\nM1 d g 0 0 n l=1u w=1u\nV1 d 0 1\n.end\n";
     let (_deck, net) = load_text("caveats_if", text);
     let m = all(&net, "m1");
-    assert!(has(&m.caveats, "has an `.if` block"));
+    assert_eq!(m.card.as_ref().unwrap().loc.line, 4);
+    assert!(close(value(&m, "vth0"), 0.3));
+    assert!(!has(&m.caveats, "`.if`"), "{:?}", m.caveats);
 }
 
 #[test]

@@ -184,6 +184,21 @@ std::vector<string> function_alter_caveats(const Session& session, string_view n
     return caveats;
 }
 
+std::vector<string> model_alter_caveats(const Session& session, string_view name) {
+    std::vector<string> caveats;
+    const std::vector<Level>& alters = session.netlist().alters;
+    for (std::size_t k = 0; k < alters.size(); ++k) {
+        for (const Item<Model>& model : alters[k].models) {
+            if (!equals_ignore_case(model.text(model->name), name)) continue;
+            caveats.push_back("`.alter #" + std::to_string(k + 1) + "` at " +
+                              loc_text(session, model.file, model->name.line) +
+                              " defines the card " + ticked(name) +
+                              " again: this answer describes the first run");
+        }
+    }
+    return caveats;
+}
+
 std::vector<string> option_alter_caveats(const Session& session, string_view name) {
     std::vector<string> caveats;
     const std::vector<Level>& alters = session.netlist().alters;

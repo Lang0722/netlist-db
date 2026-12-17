@@ -9,8 +9,8 @@
 #include <string_view>
 #include <vector>
 
-#include "query/old/params/resolve_model.h"
 #include "query/resolve_element.h"
+#include "query/resolve_model.h"
 #include "query/resolve_param.h"
 #include "query/session.h"
 #include "temp_folder.h"
@@ -21,17 +21,10 @@ using namespace spice::query;
 using std::string;
 using std::string_view;
 
-// A loaded deck: `resolve_model` still reads the database of the old
-// layer, which loads the files again on first use
+// A loaded deck
 struct Deck {
     std::shared_ptr<TempFolder> folder; // of a deck written by the test
     std::unique_ptr<Session> session;
-    const old::Database& db() const {
-        LoadError error;
-        const old::Database* db = session->old_database(error);
-        EXPECT_NE(db, nullptr);
-        return *db;
-    }
 };
 
 Deck load_file(const string& path) {
@@ -122,7 +115,7 @@ ModelParams model(const Deck& deck, string_view path,
     QueryError error;
     Page page;
     page.limit = 1000;
-    EXPECT_TRUE(old::resolve_model(deck.db(), path, names, page, answer, error));
+    EXPECT_TRUE(resolve_model(*deck.session, path, names, page, answer, error));
     return answer;
 }
 
@@ -131,7 +124,7 @@ ModelParams model(const Deck& deck, string_view path,
 string model_error(const Deck& deck, string_view path) {
     ModelParams answer;
     QueryError error;
-    EXPECT_FALSE(old::resolve_model(deck.db(), path, {}, Page{}, answer, error));
+    EXPECT_FALSE(resolve_model(*deck.session, path, {}, Page{}, answer, error));
     EXPECT_EQ(error.kind, QueryError::Kind::BadArgument);
     return error.message;
 }
@@ -516,12 +509,11 @@ TEST(ResolveModel, MosfetWithNoCard) {
 
     const ModelParams no_limits = model(db, "m3");
     EXPECT_TRUE(contains(no_limits.unresolved, "model `nolim.1` has a `.` in its name"));
-    EXPECT_TRUE(contains(no_limits.unresolved, "HSPICE stops at a bin without them"));
 
+    // the selector's message; a size HSPICE stops at gives no L or W
     const ModelParams no_length = model(db, "m6");
-    EXPECT_EQ(no_length.unresolved, "L=0: HSPICE stops at this size");
-    EXPECT_TRUE(no_length.selection.has_l);
-    EXPECT_EQ(no_length.selection.l, 0);
+    EXPECT_EQ(no_length.unresolved, "L=0e0: HSPICE stops at this size");
+    EXPECT_FALSE(no_length.selection.has_l);
 }
 
 // The nearest card on the instance path is the card, and its items are
@@ -590,13 +582,13 @@ TEST(ResolveModel, ItemsOfACard) {
     page.limit = 2;
     page.has_cursor = true;
     page.cursor = "2";
-    EXPECT_TRUE(old::resolve_model(db.db(), "m5", {}, page, part, error));
+    EXPECT_TRUE(resolve_model(*db.session, "m5", {}, page, part, error));
     EXPECT_EQ(names(part.params.items), "lmax wmin");
     EXPECT_EQ(part.params.total, 7u);
     EXPECT_TRUE(part.params.has_next);
     EXPECT_EQ(part.params.next_cursor, "4");
     page.cursor = "x";
-    EXPECT_FALSE(old::resolve_model(db.db(), "m5", {}, page, part, error));
+    EXPECT_FALSE(resolve_model(*db.session, "m5", {}, page, part, error));
     EXPECT_EQ(error.kind, QueryError::Kind::BadArgument);
 }
 

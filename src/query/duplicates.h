@@ -4,6 +4,7 @@
 // reaches (`elem_dup_name_unused`). A path lookup takes the first line.
 #pragma once
 
+#include <string_view>
 #include <vector>
 
 #include "spice/netlist.h"
@@ -22,5 +23,10 @@ struct DuplicateName {
 // order. Two lines in two branches of one block are never read together, so
 // they are not duplicates.
 std::vector<DuplicateName> duplicate_names(const Level& level);
+
+// Whether more than one line of `level` as written, its `.if` branches
+// included, has the name `name` (any letter case): a quick test before
+// `duplicate_names`.
+bool named_twice(const Level& level, std::string_view name);
 
 } // namespace spice::query

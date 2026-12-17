@@ -237,8 +237,10 @@ fn perf_gate() {
     assert_eq!(rows.total, 1000);
     // the answers that have not moved to the engine yet build the old
     // database at their first question: build it before the timings
-    let (_, t_old) = timed(|| net.element_info("x5_3.m7").unwrap());
+    let (_, t_old) = timed(|| net.net_info("x5_3", "n4", NetView::Logical, &page).unwrap());
     let (ep, t_resolve) = timed(|| net.resolve_element("x5_3.m7").unwrap());
+    let (mp, t_model) = timed(|| net.resolve_model("x5_3.m7", &[], &page).unwrap());
+    assert!(mp.card.is_some(), "{mp:?}");
     // parhier GLOBAL (the default): the top-level `.param wn=1u` wins over
     // the `X` line's `wn=2u`
     let w = ep.params.iter().find(|p| p.name.eq_ignore_ascii_case("w"));
@@ -263,11 +265,12 @@ fn perf_gate() {
     }
     let mb = |b: u64| b as f64 / 1e6;
     println!(
-        "PERF load {:.3} s; old database {:.3} s; list_subckts {:.3} ms; resolve_element {:.3} ms; net_info {:.3} ms; peak RSS base {:.0} MB, 10x instances {:.0} MB ({:.2}x); 111x instances {:.0} MB vs the same lines unused {:.0} MB ({:.2}x)",
+        "PERF load {:.3} s; old database {:.3} s; list_subckts {:.3} ms; resolve_element {:.3} ms; resolve_model {:.3} ms; net_info {:.3} ms; peak RSS base {:.0} MB, 10x instances {:.0} MB ({:.2}x); 111x instances {:.0} MB vs the same lines unused {:.0} MB ({:.2}x)",
         load.as_secs_f64(),
         t_old.as_secs_f64(),
         t_list.as_secs_f64() * 1e3,
         t_resolve.as_secs_f64() * 1e3,
+        t_model.as_secs_f64() * 1e3,
         t_net.as_secs_f64() * 1e3,
         mb(base_rss),
         mb(ten_rss),
@@ -280,6 +283,7 @@ fn perf_gate() {
     for (what, t) in [
         ("list_subckts", t_list),
         ("resolve_element", t_resolve),
+        ("resolve_model", t_model),
         ("net_info", t_net),
     ] {
         assert!(t < Duration::from_millis(10), "{what} {t:?}");

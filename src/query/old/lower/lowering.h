@@ -154,7 +154,6 @@ class Lowering {
     void connect(const Connect& connect, const Place& at);
     void option(const Option& option, const Place& at);
     void parhier(const ParamDef& option, const Place& at);
-    void bin_option(const Option& option, const Place& at);
     void command(const Command& command, const Place& at);
     void temp(const Command& command, LocIdx loc, const Place& at);
     void write_analysis_counts();
@@ -244,13 +243,6 @@ class Lowering {
     std::vector<AnalysisCount> analysis_counts_;
     std::vector<DataBlock> data_blocks_;
     std::vector<Sweep> sweeps_; // each one once: a file included twice is read twice
-    // The last value of each bin option read so far (see `BinOptions`)
-    struct BinOptionsRead {
-        bool has_number[4] = {false, false, false, false}; // scale, scalm, defl, defw
-        double number[4] = {0, 0, 0, 0};
-        bool has_wnflag = false;
-        bool wnflag = true;
-    } bins_;
     std::size_t protected_regions_ = 0;
 };
 

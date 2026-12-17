@@ -88,20 +88,6 @@ struct FuncDef {
     std::uint32_t alter = 0;
 };
 
-// One `key=value` of a `.model` card, in 24 bytes (a PDK library has millions):
-// the file and `.alter` block are the card's. `card_param` gives the full form.
-struct CardParam {
-    Sym name;
-    std::uint32_t line = 0; // the line of the key
-    // The value as written, bytes [start, end) of the card's file; empty when
-    // the parser kept a number whose text was not found.
-    std::uint32_t start = 0;
-    std::uint32_t end = 0;
-    // NaN when the text is not one number (a deck cannot write a NaN)
-    double num = 0;
-};
-static_assert(sizeof(CardParam) == 24, "CardParam must stay 24 bytes");
-
 // A `.model` card; its parameters are evaluated when asked.
 struct ModelDef {
     Sym name;
@@ -112,21 +98,6 @@ struct ModelDef {
     enum class LevelKey : std::uint8_t { None, NotNumber, Number };
     LevelKey level_key = LevelKey::None;
     double level = 0; // when `level_key` is Number
-    // In `Def::card_params`, in order
-    Range32 params;
-};
-
-CardParam compact(const ParamDef& param);
-ParamDef card_param(const CardParam& param, const ModelDef& card);
-
-// The `.option` items that choose a MOSFET bin, read as the model selector
-// does (src/models/options.h): top level of the first run.
-struct BinOptions {
-    double scale = 1.0; // multiplies L, W and the sheet width of a line
-    double scalm = 1.0; // multiplies the limits of a bin
-    double defl = 1e-4; // the L of a line with none
-    double defw = 1e-4; // the W of a line with none
-    bool wnflag = true; // the bins compare W/NF
 };
 
 // -------------------------------------------------------------- elements
@@ -230,7 +201,6 @@ struct Def {
     std::vector<ParamDef> params;   // the `.param` statements of the body
     std::vector<FuncDef> funcs;
     std::vector<ModelDef> models;
-    std::vector<CardParam> card_params; // of `models`
     std::vector<Element> elements;
     // In deck order, with those of `.alter` blocks
     std::vector<ConnectDef> connects;
@@ -264,9 +234,6 @@ struct Def {
     }
     View<ParamDef> params_of(const Element& e) const {
         return {element_params.data() + e.params.start, element_params.data() + e.params.end};
-    }
-    View<CardParam> items_of(const ModelDef& card) const {
-        return {card_params.data() + card.params.start, card_params.data() + card.params.end};
     }
     // Sets `end` from `rcl_ends`, when `elem` is there
     bool rcl_end(std::size_t elem, std::uint32_t& end) const;
@@ -363,7 +330,6 @@ struct Database {
     std::vector<SkippedLine> skipped;
     // An unread `.prot` region can define names.
     bool has_protected = false;
-    BinOptions bin_options;
     std::vector<LocIdx> missing_ends; // `.subckt` lines with no `.ends`
     Hier hier;
     // Each the netlist of one definition, in load order

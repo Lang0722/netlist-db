@@ -2,7 +2,6 @@
 #include "query/old/model.h"
 
 #include <algorithm>
-#include <cmath>
 
 namespace spice::query::old {
 
@@ -70,30 +69,6 @@ const char* level_name(Level level) {
     case Level::Info: return "info";
     }
     return "";
-}
-
-CardParam compact(const ParamDef& param) {
-    CardParam card;
-    card.name = param.name;
-    card.line = param.loc.line;
-    if (param.has_text) {
-        card.start = param.text.start;
-        card.end = param.text.end;
-    }
-    card.num = param.has_num ? param.num : std::nan("");
-    return card;
-}
-
-ParamDef card_param(const CardParam& param, const ModelDef& card) {
-    ParamDef full;
-    full.name = param.name;
-    full.has_text = param.start < param.end;
-    full.text = TextRef{card.loc.file, param.start, param.end};
-    full.has_num = !std::isnan(param.num);
-    full.num = param.num;
-    full.loc = LocIdx{card.loc.file, param.line};
-    full.alter = card.alter;
-    return full;
 }
 
 std::string_view kind_name(ElemKind kind, char letter) {

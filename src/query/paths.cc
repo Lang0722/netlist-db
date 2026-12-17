@@ -275,6 +275,7 @@ std::vector<string> line_caveats(const FoundPath& found) {
 
     Capped names("name");
     for (const PathLine& at : lines) {
+        if (!named_twice(*at.level, at.line->name())) continue;
         for (const DuplicateName& dup : duplicate_names(*at.level)) {
             if (dup.first != at.line) continue;
             const char* why =

@@ -24,6 +24,8 @@ std::vector<std::string> line_alter_caveats(const Session& session, std::string_
 std::vector<std::string> param_alter_caveats(const Session& session, std::string_view name);
 // The `.param name(...)` of the later runs
 std::vector<std::string> function_alter_caveats(const Session& session, std::string_view name);
+// The `.model name` cards of the later runs
+std::vector<std::string> model_alter_caveats(const Session& session, std::string_view name);
 // The `.option name` of the later runs
 std::vector<std::string> option_alter_caveats(const Session& session, std::string_view name);
 // The `.option parhier` of the later runs: a later run can take other definitions

@@ -203,10 +203,11 @@ impl Netlist {
     /// element's level up: for a MOSFET, an NMOS or PMOS card of the model
     /// name, else the first bin `name.N` whose ranges hold its L and W (W/NF
     /// unless `WNFLAG=0`), as the model selector chooses it (`selection`
-    /// gives the size and the ranges). With no card, the answer has
-    /// `unresolved` and no items. A path that names no element, or an
-    /// element with no model (an `X` line, a source, an R with no model
-    /// word), is a bad argument.
+    /// gives the size and the ranges); for an R, C, L, D or Q line, the
+    /// card of its name, which must be of the line's type. With no card,
+    /// the answer has `unresolved` and no items. A path that names no
+    /// element, or an element with no model (an `X` line, a source, an R
+    /// with no model word), is a bad argument.
     ///
     /// The values are those written on the card. The simulator derives the
     /// values that a transistor uses from them (bin terms with Leff and
