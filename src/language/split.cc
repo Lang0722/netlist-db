@@ -2,6 +2,7 @@
 // comment lines before it, or a block), and a planner fills parts with them.
 #include "language/split.h"
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <utility>
@@ -350,6 +351,21 @@ bool is_split_file(string_view original, string_view file) {
     string_view number =
         file.substr(prefix.size(), file.size() - prefix.size() - names.extension.size());
     return number.find_first_not_of("0123456789") == string_view::npos;
+}
+
+string split_top(string_view file) {
+    // (a part is `<stem>.split.<number><extension>`, of the original
+    // `<stem><extension>`)
+    const string_view split = ".split.";
+    std::size_t at = file.rfind(split);
+    if (at == string_view::npos || at == 0) return {};
+    string_view after = file.substr(at + split.size());
+    std::size_t digits = std::min(after.find_first_not_of("0123456789"), after.size());
+    string_view extension = after.substr(digits);
+    if (digits == 0 || (!extension.empty() && extension.front() != '.')) return {};
+    Names original(string(file.substr(0, at)) + string(extension));
+    if (!is_split_file(original.original, file) || file == original.top()) return {};
+    return original.top();
 }
 
 } // namespace spice::language

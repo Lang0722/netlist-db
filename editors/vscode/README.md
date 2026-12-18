@@ -203,8 +203,10 @@ big.split.002.sp
 `big.split.sp` is the same deck as `big.sp`: with each `.include` line
 replaced by its file it is the text of `big.sp`. Every part has the
 outline, the folds and the colors, and the names are found from one part
-to another, also in parts that are not open. Keep `big.split.sp` open: a
-part finds the names of the other parts through it.
+to another, also in parts that are not open: a part is read in the whole
+deck that `big.split.sp` includes, whether that file is open or not, so
+go to definition, references, hover and the call tree go through the
+parts.
 
 - A part ends between two statements, outside of the blocks. A `.subckt`
   that is too long for one part has its first and its last line in

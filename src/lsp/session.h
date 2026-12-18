@@ -123,9 +123,16 @@ class Session {
     // The text of the document `path` is now `text` (null: it was closed).
     void set_text(const std::string& path, const std::string* text);
     // Starts the parse of the decks that read `path`: the deck of the document
-    // itself, and the decks of the other open documents that include it.
+    // itself, the deck of the file that includes it when it is a part of a
+    // split, and the other decks that include it.
     void parse_readers(const std::string& path);
-    // Starts the parse of the deck of the open document `root`, on a thread,
+    // Whether the session holds the deck of `root`: it is open, or a part of
+    // its split is (see `split_tops_`)
+    bool held(const std::string& root) const;
+    // Forgets the deck of `root` and the diagnostics that it published, when
+    // the session no longer holds it
+    void release(const std::string& root, std::vector<std::string>& out);
+    // Starts the parse of the deck of `root`, which the session holds, on a thread,
     // for the texts as they are now. While one runs, one more is noted for the
     // end of it: the texts changed since it started.
     void start_parse(const std::string& root);
@@ -198,8 +205,14 @@ class Session {
     // The URI of each open document, as the editor names it, by canonical
     // path: the answers name the files as the editor does
     Uris uris_;
-    // The deck of each open document, by canonical path
+    // The deck of each open document, by canonical path, and of each file that
+    // includes the parts of a split of which a part is open
     std::unordered_map<std::string, Deck> decks_;
+    // The file that includes the parts (`big.split.sp`) of each open document
+    // that is a part of a split (`big.split.004.sp`): a part is read in the
+    // deck of the whole netlist too, so its names find the definitions of the
+    // other parts, also when that file is not open
+    std::unordered_map<std::string, std::string> split_tops_;
     // The parses that run, by the document of their deck
     std::unordered_map<std::string, Parsing> parsing_;
     // The files that are not open and have diagnostics published, by URI,

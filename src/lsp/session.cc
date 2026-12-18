@@ -4,8 +4,11 @@
 
 #include <algorithm>
 #include <exception>
+#include <filesystem>
+#include <system_error>
 #include <thread>
 
+#include "language/split.h"
 #include "lsp/protocol.h"
 #include "lsp/rpc.h"
 #include "lsp/uri.h"
@@ -25,6 +28,18 @@ constexpr std::size_t kMaxIncludedFiles = 50;
 constexpr std::int64_t kMethodNotFound = -32601;
 constexpr std::int64_t kInternalError = -32603;
 constexpr std::int64_t kRequestCancelled = -32800;
+
+// The file beside `path` that includes the parts of its split, when `path` is
+// a part and the file is there (canonical); else empty
+std::string split_top_of(const std::string& path) {
+    std::filesystem::path part(path);
+    std::string top = language::split_top(part.filename().string());
+    if (top.empty()) return {};
+    std::filesystem::path beside = part.parent_path() / top;
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(beside, error)) return {};
+    return canonical(beside.string());
+}
 
 } // namespace
 
@@ -199,6 +214,8 @@ void Session::notify(const std::string& method, const Value& params,
         const std::string* text = params["textDocument"]["text"].string();
         std::string none;
         uris_[path] = *uri;
+        std::string top = split_top_of(path);
+        if (!top.empty()) split_tops_[path] = top;
         set_text(path, text != nullptr ? text : &none);
         parse_readers(path);
     } else if (method == "textDocument/didChange") {
@@ -215,10 +232,12 @@ void Session::notify(const std::string& method, const Value& params,
     } else if (method == "textDocument/didClose") {
         set_text(path, nullptr);
         uris_.erase(path);
-        decks_.erase(path);
-        evaluations_.forget(path);
+        auto top = split_tops_.find(path);
+        std::string split_top = top != split_tops_.end() ? top->second : std::string();
+        if (top != split_tops_.end()) split_tops_.erase(top);
         out.push_back(publish_diagnostics(*uri, nullptr, {}));
-        publish_included(path, nullptr, {}, out);
+        release(path, out);
+        if (!split_top.empty()) release(split_top, out);
         parse_readers(path);
     }
 }
@@ -241,17 +260,34 @@ void Session::set_text(const std::string& path, const std::string* text) {
 }
 
 void Session::parse_readers(const std::string& path) {
+    auto top = split_tops_.find(path);
+    std::vector<std::string> first{path};
+    if (top != split_tops_.end()) first.push_back(top->second);
     std::vector<std::string> roots;
     for (const auto& deck : decks_) {
-        if (deck.first != path && !deck.second.files_of(path).empty()) roots.push_back(deck.first);
+        bool listed = std::find(first.begin(), first.end(), deck.first) != first.end();
+        if (!listed && !deck.second.files_of(path).empty()) roots.push_back(deck.first);
     }
     std::sort(roots.begin(), roots.end(), path_before);
-    roots.insert(roots.begin(), path);
+    roots.insert(roots.begin(), first.begin(), first.end());
     for (const std::string& root : roots) start_parse(root);
 }
 
+bool Session::held(const std::string& root) const {
+    if (buffers_.count(root) != 0) return true;
+    return std::any_of(split_tops_.begin(), split_tops_.end(),
+                       [&](const auto& part) { return part.second == root; });
+}
+
+void Session::release(const std::string& root, std::vector<std::string>& out) {
+    if (held(root)) return;
+    decks_.erase(root);
+    evaluations_.forget(root);
+    publish_included(root, nullptr, {}, out);
+}
+
 void Session::start_parse(const std::string& root) {
-    if (buffers_.count(root) == 0) return;
+    if (!held(root)) return;
     Parsing& parsing = parsing_[root];
     if (parsing.running) {
         parsing.again = true;
@@ -281,7 +317,7 @@ void Session::parsed(Deck deck, std::vector<std::string>& out) {
     bool again = parsing != parsing_.end() && parsing->second.again;
     if (parsing != parsing_.end()) parsing_.erase(parsing);
     // (the document was closed while its deck was parsed)
-    if (buffers_.count(root) == 0) return;
+    if (!held(root)) return;
     // (a parse that failed is made again for a new text only: the same text
     // would fail again)
     if (deck.language == nullptr) {

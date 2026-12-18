@@ -116,6 +116,64 @@ TEST(LspTrees, TheCallTreeListsWhatACellCallsAndWhatCallsIt) {
               (Calls{{"buf", "×2", {3, 4}}, {"top.sp", "×1", {7}}}));
 }
 
+// A netlist split in parts (`netlist-lsp split`): a part that is open alone
+// is read in the whole netlist, which `big.split.sp` includes, so a subckt
+// called in one part is defined in another, and the call tree goes through
+// the parts.
+TEST(LspTrees, APartOfASplitIsReadInTheWholeNetlist) {
+    Folder folder;
+    folder.write("big.split.sp",
+                 "* title\n"
+                 ".include 'big.split.001.sp'\n"
+                 ".include 'big.split.002.sp'\n"
+                 ".end\n");
+    const char* first = "* the first part\n"
+                        ".subckt inv a y\n"
+                        "m1 y a 0 0 nch\n"
+                        ".ends inv\n"
+                        ".subckt buf a y\n"
+                        "x1 a m inv\n"
+                        "x2 m y inv\n"
+                        ".ends buf\n";
+    const char* second = "* the second part\n"
+                         "xb in out buf\n"
+                         "xi in out2 inv\n";
+    folder.write("big.split.001.sp", first);
+    folder.write("big.split.002.sp", second);
+    std::string part1 = folder.uri("big.split.001.sp");
+    std::string part2 = folder.uri("big.split.002.sp");
+
+    Value buf_item;
+    {
+        Batch s;
+        s.open(part2, second);
+        auto definition = s.at("textDocument/definition", part2, 1, 11);
+        auto at_buf = s.at("textDocument/prepareCallHierarchy", part2, 1, 11);
+        auto at_top = s.at("textDocument/prepareCallHierarchy", part2, 1, 0);
+        Answers a = s.run();
+        EXPECT_EQ(a.result(definition)["uri"], json(json_string(part1)));
+        EXPECT_EQ(a.result(definition)["range"]["start"],
+                  json(R"({"line": 4, "character": 8})"));
+        buf_item = a.result(at_buf)[0];
+        EXPECT_EQ(buf_item["name"], json(R"("buf")"));
+        EXPECT_EQ(buf_item["uri"], json(json_string(part1)));
+        Batch again;
+        again.open(part2, second);
+        auto from_top = again.request("callHierarchy/outgoingCalls", about(a.result(at_top)[0]));
+        Answers b = again.run();
+        EXPECT_EQ(calls(b.result(from_top), "to"),
+                  (Calls{{"buf", "×1", {1}}, {"inv", "×1", {2}}}));
+    }
+    // from the part that defines `buf`, the part that calls it
+    Batch s;
+    s.open(part1, first);
+    auto to_buf = s.request("callHierarchy/incomingCalls", about(buf_item));
+    auto from_buf = s.request("callHierarchy/outgoingCalls", about(buf_item));
+    Answers a = s.run();
+    EXPECT_EQ(calls(a.result(to_buf), "from"), (Calls{{"big.split.002.sp", "×1", {1}}}));
+    EXPECT_EQ(calls(a.result(from_buf), "to"), (Calls{{"inv", "×2", {5, 6}}}));
+}
+
 // The editor can ask for the call tree by X line: each line is an entry with
 // its name, and opens to the lines of the subckt that it calls (down) or to
 // the lines that call its cell (up).

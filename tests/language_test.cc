@@ -508,6 +508,18 @@ TEST(Split, TheNamesOfTheCopy) {
     EXPECT_TRUE(is_split_file("netlist", "netlist.split.001"));
 }
 
+TEST(Split, APartNamesTheFileThatIncludesIt) {
+    EXPECT_EQ(split_top("big.split.004.sp"), "big.split.sp");
+    EXPECT_EQ(split_top("big.split.1234.sp"), "big.split.sp");
+    EXPECT_EQ(split_top("a.b.split.001.sp"), "a.b.split.sp");
+    EXPECT_EQ(split_top("netlist.split.001"), "netlist.split");
+    EXPECT_EQ(split_top("big.split.sp"), "");
+    EXPECT_EQ(split_top("big.sp"), "");
+    EXPECT_EQ(split_top("big.split.old.sp"), "");
+    EXPECT_EQ(split_top("big.split..sp"), "");
+    EXPECT_EQ(split_top(".split.001.sp"), "");
+}
+
 TEST(Split, ATextWithinTheLimitHasNoCopy) {
     SplitPlan plan = split_plan("dir/big.sp", "big.sp", "r1 a b 1\n", lines_limit(1));
     EXPECT_TRUE(plan.files.empty());

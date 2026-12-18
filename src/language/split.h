@@ -68,4 +68,8 @@ SplitPlan split_plan(std::string_view path, std::string_view name, std::string_v
 // Whether `file` is the name of a file that a split of `original` writes
 bool is_split_file(std::string_view original, std::string_view file);
 
+// The name of the file that includes the parts, when `file` is the name of a
+// part (`big.split.004.sp` gives `big.split.sp`); empty for another name
+std::string split_top(std::string_view file);
+
 } // namespace spice::language
