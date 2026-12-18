@@ -1,7 +1,7 @@
 // An evaluation on a thread of its own.
 #include "lsp/evaluations.h"
 
-#include <iostream>
+#include <cstdio>
 #include <thread>
 #include <utility>
 
@@ -28,7 +28,11 @@ void Evaluations::start(const EvalKey& key, std::uint64_t revision,
 }
 
 void report_failure(const std::string& what, const std::exception& error) {
-    std::cerr << "netlist-lsp: " << what << " failed: " << error.what() << std::endl;
+    // (the threads of the server report at once: one call of C stdio, which
+    // locks the stream, writes the line whole; `std::cerr` would also flush
+    // `std::cout`, which only the loop writes)
+    std::string line = "netlist-lsp: " + what + " failed: " + error.what() + "\n";
+    std::fputs(line.c_str(), stderr);
 }
 
 void Evaluations::forget(const std::string& root) {

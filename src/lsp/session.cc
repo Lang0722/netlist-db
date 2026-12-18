@@ -91,6 +91,10 @@ void Session::run(std::istream& input, std::ostream& output) {
 }
 
 void Session::read_on_a_thread(std::istream& input) {
+    // (a read of a stream flushes the stream tied to it, as `std::cin` is tied
+    // to `std::cout`: the thread that reads would flush the output while the
+    // loop writes it, and an answer would leave broken)
+    input.tie(nullptr);
     std::thread([&input, events = events_] {
         Event event;
         event.kind = Event::Kind::Message;

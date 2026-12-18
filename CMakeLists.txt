@@ -97,12 +97,15 @@ target_compile_definitions(spice_perf PRIVATE SPICE_REPO_DIR="${CMAKE_CURRENT_SO
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
   set(SPICE_TOOL_PATHS SPICE_DUMP=$<TARGET_FILE:spice_dump> SPICE_EVAL=$<TARGET_FILE:spice_eval>
-      SPICE_MODELS=$<TARGET_FILE:spice_models> SPICE_ELAB=$<TARGET_FILE:spice_elab>)
+      SPICE_MODELS=$<TARGET_FILE:spice_models> SPICE_ELAB=$<TARGET_FILE:spice_elab>
+      NETLIST_LSP=$<TARGET_FILE:netlist-lsp>)
   # expected_outputs: the outputs of the tools on the decks of the
   # repository against tests/expected/. golden_circuits: the circuits of
   # the decks of golden/cases against what HSPICE printed. models_cli:
-  # what `spice_models` tells its user.
-  foreach(test expected_outputs:expected golden_circuits:golden models_cli:models_cli)
+  # what `spice_models` tells its user. lsp_stdio: the frames that the
+  # language server writes while the editor writes to it.
+  foreach(test expected_outputs:expected golden_circuits:golden models_cli:models_cli
+          lsp_stdio:lsp_stdio)
     string(REPLACE ":" ";" test ${test})
     list(GET test 0 name)
     list(GET test 1 script)
