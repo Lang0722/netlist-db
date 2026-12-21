@@ -43,6 +43,7 @@ const char* code_of(DiagnosticKind kind) {
     case DiagnosticKind::Unsupported: return "unsupported_form";
     case DiagnosticKind::NonHspice: return "not_hspice";
     case DiagnosticKind::Encrypted: return "encrypted_block";
+    case DiagnosticKind::UnreadBlock: return "unread_block";
     case DiagnosticKind::Encoding: return "non_utf8";
     case DiagnosticKind::LoneCr: return "lone_cr";
     case DiagnosticKind::TitleIsElement: return "title_is_element";

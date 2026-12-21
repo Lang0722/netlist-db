@@ -567,10 +567,11 @@ bool FileParser::dot_alter(const Cursor& start, Cursor& c, Span cmd) {
 }
 
 // `.variation` or `.design_exploration`: the block up to its `.end_...` line
-// is one command whose `raw` is the text of the block, with an error that
-// says it is not read. Its lines are no element lines (`parameter a=...`,
-// `nmos nch vth0=...`). With no closing line, as a `.prot freelib` with no
-// `.unprot`, the block takes the rest of the file.
+// is one command whose `raw` is the text of the block, with a warning that
+// says it is not read (as for a `.prot freelib` block: no statement of the
+// netlist is lost). Its lines are no element lines (`parameter a=...`,
+// `nmos nch vth0=...`). With no closing line the block takes the rest of
+// the file, which is an error.
 bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view command,
                                   Span cmd) {
     Cursor end;

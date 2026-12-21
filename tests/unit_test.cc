@@ -388,9 +388,13 @@ TEST(Loader, AVariationBlockIsKeptAsText) {
               ".end_global_variation\n.END_VARIATION");
     EXPECT_EQ(text_of(file.text, root.commands[1].name), "design_exploration");
     ASSERT_EQ(root.diagnostics.size(), 3u);
-    for (const Diagnostic& d : root.diagnostics) {
-        EXPECT_EQ(d.kind, DiagnosticKind::Unsupported);
-    }
+    // A block that is closed drops no statement of the netlist: a warning.
+    // One with no closing line takes the rest of the file: an error.
+    EXPECT_EQ(root.diagnostics[0].kind, DiagnosticKind::UnreadBlock);
+    EXPECT_EQ(root.diagnostics[1].kind, DiagnosticKind::UnreadBlock);
+    EXPECT_TRUE(root.diagnostics[0].is_warning());
+    EXPECT_EQ(root.diagnostics[2].kind, DiagnosticKind::Unsupported);
+    EXPECT_FALSE(root.diagnostics[2].is_warning());
     EXPECT_EQ(root.diagnostics[0].pos.line, 2u);
     EXPECT_EQ(root.diagnostics[0].message,
               "`.variation` block of 6 line(s) is not read yet: its statements are skipped");

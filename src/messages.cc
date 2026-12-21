@@ -17,6 +17,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::DuplicateSubckt:
     case DiagnosticKind::NonHspice:
     case DiagnosticKind::Encrypted:
+    case DiagnosticKind::UnreadBlock:
     case DiagnosticKind::Encoding:
     case DiagnosticKind::LoneCr:
     case DiagnosticKind::TitleIsElement:
@@ -39,6 +40,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::Unsupported: return "Unsupported";
     case DiagnosticKind::NonHspice: return "NonHspice";
     case DiagnosticKind::Encrypted: return "Encrypted";
+    case DiagnosticKind::UnreadBlock: return "UnreadBlock";
     case DiagnosticKind::Encoding: return "Encoding";
     case DiagnosticKind::LoneCr: return "LoneCr";
     case DiagnosticKind::TitleIsElement: return "TitleIsElement";
@@ -195,7 +197,7 @@ Diagnostic missing_unprot() {
 }
 
 Diagnostic unread_block(string_view command, std::size_t lines) {
-    return make(DiagnosticKind::Unsupported,
+    return make(DiagnosticKind::UnreadBlock,
                 join({"`.", command, "` block of ", std::to_string(lines),
                       " line(s) is not read yet: its statements are skipped"}));
 }

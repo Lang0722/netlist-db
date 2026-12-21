@@ -17,6 +17,7 @@ enum class DiagnosticKind {
     Unsupported,        // valid HSPICE that this parser does not read yet
     NonHspice,          // syntax of another simulator; ignored
     Encrypted,          // a `.prot freelib` block, skipped
+    UnreadBlock,        // a `.variation` or `.design_exploration` block, kept as text
     Encoding,           // the file is not valid UTF-8; it was read anyway
     LoneCr,             // lone CR line ends, read as line ends
     TitleIsElement,     // the title line is also a well-formed element
