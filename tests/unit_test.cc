@@ -325,6 +325,54 @@ TEST(Loader, ALibLineThatIsNotACallOrADefinitionFailsAlone) {
     EXPECT_TRUE(deck.includes.empty());
 }
 
+// The body of a `.variation` or `.design_exploration` block is not read: it
+// is one command with the text of the block, and one error says so.
+TEST(Loader, AVariationBlockIsKeptAsText) {
+    TempFolder folder;
+    std::string top = folder.write("top.sp", "* t\n"
+                                             ".variation\n"
+                                             ".global_variation\n"
+                                             "parameter a_vth0=n()\n"
+                                             "nmos nch vth0=a_vth0\n"
+                                             ".end_global_variation\n"
+                                             ".END_VARIATION\n"
+                                             "r1 a b 1\n"
+                                             ".design_exploration\n"
+                                             "x a b\n"
+                                             ".end_design_exploration\n"
+                                             "r2 a b 1\n"
+                                             ".variation\n"
+                                             "r3 a b 1\n")
+                          .string();
+    Deck deck = parse_with(top, 1);
+    const SourceFile& file = *deck.files[0];
+    const Scope& root = file.root;
+    std::vector<std::string> names;
+    for (const auto& r : root.resistors) names.emplace_back(text_of(file.text, r.name));
+    EXPECT_EQ(names, (std::vector<std::string>{"r1", "r2"}));
+    EXPECT_TRUE(root.other_elements.empty());
+    EXPECT_TRUE(root.subckt_calls.empty());
+    ASSERT_EQ(root.commands.size(), 3u);
+    EXPECT_EQ(text_of(file.text, root.commands[0].name), "variation");
+    EXPECT_EQ(text_of(file.text, root.commands[0].raw),
+              "\n.global_variation\nparameter a_vth0=n()\nnmos nch vth0=a_vth0\n"
+              ".end_global_variation\n.END_VARIATION");
+    EXPECT_EQ(text_of(file.text, root.commands[1].name), "design_exploration");
+    ASSERT_EQ(root.diagnostics.size(), 3u);
+    for (const Diagnostic& d : root.diagnostics) {
+        EXPECT_EQ(d.kind, DiagnosticKind::Unsupported);
+    }
+    EXPECT_EQ(root.diagnostics[0].pos.line, 2u);
+    EXPECT_EQ(root.diagnostics[0].message,
+              "`.variation` block of 6 line(s) is not read yet: its statements are skipped");
+    EXPECT_EQ(root.diagnostics[1].pos.line, 9u);
+    // With no `.end_variation`, the block takes the rest of the file
+    EXPECT_EQ(root.diagnostics[2].pos.line, 13u);
+    EXPECT_EQ(root.diagnostics[2].message,
+              "`.variation` has no `.end_variation`: it is not read yet, and the rest of the "
+              "file is skipped");
+}
+
 TEST(Loader, UnreadableTopFileHasTheError) {
     TempFolder folder;
     Deck none = parse_with(folder.file("no_such_file.sp"), 4);

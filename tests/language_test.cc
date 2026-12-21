@@ -276,6 +276,18 @@ TEST(Statements, ALibLineOpensASectionAsTheParserReadsIt) {
     EXPECT_EQ(read.statements[5].closes, Block::Lib);
 }
 
+// The parser reads a `.variation` block as one statement, so its lines are one
+TEST(Statements, AVariationBlockIsOneStatement) {
+    const TextStatements read = read_statements("t\n.variation\n.global_variation\n"
+                                                "parameter a=1\n.end_global_variation\n"
+                                                ".end_variation\nr1 a b 1\n");
+    ASSERT_EQ(read.statements.size(), 3u);
+    EXPECT_EQ(read.statements[1].command, "variation");
+    EXPECT_EQ(read.statements[1].first, 1u);
+    EXPECT_EQ(read.statements[1].last, 5u);
+    EXPECT_EQ(read.statements[2].first, 6u);
+}
+
 namespace {
 
 SplitSize lines_limit(std::size_t lines) { return {static_cast<std::size_t>(-1), lines}; }
@@ -492,6 +504,21 @@ TEST(Split, ABlockThatIsNotClosedStaysWhole) {
     using Whole = std::vector<std::pair<std::size_t, std::size_t>>;
     EXPECT_EQ(whole(plan), (Whole{{5, 3}, {10, 3}}));
     EXPECT_TRUE(a_file_ends_with(files, "\n.if (x)\nr3 p 0 1\nr6 p 0 1\n"));
+}
+
+// A `.variation` block is one statement of the parser: no part holds a piece
+// of it, which the parser would read as a block with no `.end_variation`
+TEST(Split, AVariationBlockStaysWhole) {
+    const string text = "t\nr1 a b 1\n.variation\n.global_variation\nparameter a=1\n"
+                        "nmos nch vth0=a\n.end_global_variation\n.end_variation\nr2 a b 1\n";
+    SplitPlan plan = copy(text, lines_limit(2));
+    Files files = files_of(plan);
+    EXPECT_EQ(joined(files, "big.split.sp"), text);
+    using Whole = std::vector<std::pair<std::size_t, std::size_t>>;
+    EXPECT_EQ(whole(plan), (Whole{{3, 6}})); // (lines from 1)
+    EXPECT_TRUE(a_file_ends_with(files, "\n.variation\n.global_variation\nparameter a=1\n"
+                                        "nmos nch vth0=a\n.end_global_variation\n"
+                                        ".end_variation\n"));
 }
 
 // A library loaded directly has no title line: its first statement can go to

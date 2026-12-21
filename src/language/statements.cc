@@ -14,6 +14,7 @@
 #include "parse/lib_line.h"
 #include "parse/prot.h"
 #include "parse/records.h"
+#include "parse/unread_block.h"
 #include "scan/cursor.h"
 #include "scan/lines.h"
 #include "scan/separators.h"
@@ -127,7 +128,13 @@ void Reader::statement(Cursor& c) {
         return;
     }
     Cursor end = c;
-    skip_statement(end);
+    if (opens_unread_block(command)) {
+        // A `.variation` block is one statement of the parser, up to its
+        // `.end_variation` line or the end of the text
+        find_block_end(after, command, end);
+    } else {
+        skip_statement(end);
+    }
     s.last = line_before(end.offset);
     add_comments(s.first + 1, s.last);
     c = at_line(s.last + 1);

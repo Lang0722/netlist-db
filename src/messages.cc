@@ -194,6 +194,18 @@ Diagnostic missing_unprot() {
     return make(DiagnosticKind::MissingUnprot, "`.prot` has no `.unprot`");
 }
 
+Diagnostic unread_block(string_view command, std::size_t lines) {
+    return make(DiagnosticKind::Unsupported,
+                join({"`.", command, "` block of ", std::to_string(lines),
+                      " line(s) is not read yet: its statements are skipped"}));
+}
+
+Diagnostic unread_block_no_end(string_view command) {
+    return make(DiagnosticKind::Unsupported,
+                join({"`.", command, "` has no `.end_", command,
+                      "`: it is not read yet, and the rest of the file is skipped"}));
+}
+
 Diagnostic nesting_too_deep(string_view keyword, string_view subckt, std::size_t limit) {
     return make(DiagnosticKind::NestingTooDeep,
                 join({"`.", keyword, " ", subckt, "` is nested deeper than ",

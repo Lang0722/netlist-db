@@ -295,7 +295,8 @@ struct Token {
 struct Command {
     Span name;                 // `tran`
     std::vector<Token> tokens; // best effort; empty when the text does not read as words
-    Span raw;                  // the text after the name, `+` lines included
+    Span raw;                  // the text after the name, `+` lines included; for
+                               // `.variation`, the block up to `.end_variation`
     std::vector<Value> values; // `.temp`: its temperatures (empty for another command)
 };
 

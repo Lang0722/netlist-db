@@ -18,6 +18,7 @@
 #include "parse/records.h"
 #include "parse/simulator_lang.h"
 #include "parse/title.h"
+#include "parse/unread_block.h"
 #include "parse/value_faults.h"
 #include "scan/items.h"
 #include "scan/lines.h"
@@ -135,6 +136,7 @@ class FileParser {
     bool dot_protect_read(Cursor& c, Span cmd);
     bool dot_protect_skipped(const Cursor& start, Cursor& c);
     bool dot_alter(const Cursor& start, Cursor& c, Span cmd);
+    bool dot_unread_block(const Cursor& start, Cursor& c, string_view command, Span cmd);
     bool dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd);
     bool dot_if(const Cursor& start, Cursor& c, CondLine::Kind kind);
     bool dot_else(const Cursor& start, Cursor& c, CondLine::Kind kind);
@@ -303,6 +305,7 @@ bool FileParser::read_dot_command(Cursor& c) {
         return options_.skip_prot ? dot_protect_skipped(start, c) : dot_protect_read(c, cmd);
     }
     if (command == "alter") return dot_alter(start, c, cmd);
+    if (opens_unread_block(command)) return dot_unread_block(start, c, command, cmd);
     if (command == "if") return dot_if(start, c, CondLine::Kind::If);
     if (command == "elseif") return dot_if(start, c, CondLine::Kind::ElseIf);
     if (command == "else") return dot_else(start, c, CondLine::Kind::Else);
@@ -559,6 +562,29 @@ bool FileParser::dot_alter(const Cursor& start, Cursor& c, Span cmd) {
     // The rest of the line is the title of the run
     skip_statement(c);
     scope_->add(RecordKind::Alter, scope_->alters, alter);
+    return true;
+}
+
+// `.variation` or `.design_exploration`: the block up to its `.end_...` line
+// is one command whose `raw` is the text of the block, with an error that
+// says it is not read. Its lines are no element lines (`parameter a=...`,
+// `nmos nch vth0=...`). With no closing line, as a `.prot freelib` with no
+// `.unprot`, the block takes the rest of the file.
+bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view command,
+                                  Span cmd) {
+    Cursor end;
+    bool closed = find_block_end(c, command, end);
+    Command kept;
+    kept.name = cmd;
+    kept.raw = trimmed_span_between(c, end);
+    scope_->add(RecordKind::Command, scope_->commands, std::move(kept));
+    std::size_t lines = 1;
+    for (char ch : trim_end(start.rest.substr(0, end.offset - start.offset))) lines += ch == '\n';
+    add_diagnostic(*scope_,
+                   closed ? messages::unread_block(command, lines)
+                          : messages::unread_block_no_end(command),
+                   start.pos());
+    c = end;
     return true;
 }
 
