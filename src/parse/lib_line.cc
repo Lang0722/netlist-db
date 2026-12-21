@@ -28,6 +28,16 @@ bool ends_section(string_view text) {
     return starts_with_ignore_case(text, ".endl") && key_char_len(text.substr(5)) == 0;
 }
 
+bool is_section_definition(const Cursor& c) {
+    Cursor at = c;
+    skip_optional_sep(at);
+    Span name;
+    // A quoted word is a file: the call is missing its section
+    if (!at.starts_with('\'') && !at.starts_with('"')) read_path(at, name);
+    Cursor next;
+    return statement_ends(at, next);
+}
+
 bool read_lib_line(Cursor& c, LibLine& line) {
     // A call: a file and a section (`.lib "file"tt` needs no space after
     // the quote)
@@ -44,7 +54,10 @@ bool read_lib_line(Cursor& c, LibLine& line) {
             return true;
         }
     }
-    // A definition: skipped to its `.endl` and the name after it
+    // A definition: skipped to its `.endl` and the name after it. Any other
+    // line is not taken as one, or it would hide the lines up to the next
+    // `.endl`.
+    if (!is_section_definition(c)) return false;
     at = c;
     if (!skip_to_endl(at)) return false;
     Cursor name = at;

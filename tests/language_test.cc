@@ -262,6 +262,20 @@ TEST(Statements, EachWithItsLinesAndItsBlock) {
     EXPECT_EQ(read.last_line, 8u);
 }
 
+// A `.lib` line opens a section only in the parser's form: one word not in
+// quotes, or none. A call that does not parse opens nothing.
+TEST(Statements, ALibLineOpensASectionAsTheParserReadsIt) {
+    const TextStatements read = read_statements("* t\n.lib \"m.lib\" \"tt\"\n.lib \"m.lib\"\n"
+                                                ".lib ff\n.endl\n.lib\n.endl\n");
+    ASSERT_EQ(read.statements.size(), 6u);
+    EXPECT_EQ(read.statements[0].opens, Block::None);
+    EXPECT_EQ(read.statements[1].opens, Block::None);
+    EXPECT_EQ(read.statements[2].opens, Block::Lib);
+    EXPECT_EQ(read.statements[3].closes, Block::Lib);
+    EXPECT_EQ(read.statements[4].opens, Block::Lib);
+    EXPECT_EQ(read.statements[5].closes, Block::Lib);
+}
+
 namespace {
 
 SplitSize lines_limit(std::size_t lines) { return {static_cast<std::size_t>(-1), lines}; }

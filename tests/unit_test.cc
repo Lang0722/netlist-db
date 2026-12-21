@@ -291,6 +291,40 @@ TEST(Loader, ReportsAMissingFileOnEachLine) {
     EXPECT_EQ(deck.files[0]->root.resistors.size(), 1u);
 }
 
+// A `.lib` line that is neither a call nor `.lib <section>` is a syntax
+// error on its own line; it does not hide the lines up to the next `.endl`.
+TEST(Loader, ALibLineThatIsNotACallOrADefinitionFailsAlone) {
+    TempFolder folder;
+    std::string top = folder.write("top.sp", "* t\n"
+                                             ".lib \"m.lib\" \"tt\"\n"
+                                             "r1 a b 1\n"
+                                             ".lib \"m.lib\"\n"
+                                             "r2 a b 1\n"
+                                             ".lib ff\n"
+                                             "r3 a b 1\n"
+                                             ".endl\n"
+                                             "r4 a b 1\n"
+                                             ".lib\n"
+                                             "r5 a b 1\n"
+                                             ".endl\n")
+                          .string();
+    folder.write("m.lib", ".lib tt\n.endl tt\n");
+
+    Deck deck = parse_with(top, 2);
+    ASSERT_EQ(deck.files.size(), 1u);
+    const SourceFile& file = *deck.files[0];
+    std::vector<std::string> names;
+    for (const auto& r : file.root.resistors) names.emplace_back(text_of(file.text, r.name));
+    // r3 is in the section `ff`, and r5 in the section of the bare `.lib`
+    EXPECT_EQ(names, (std::vector<std::string>{"r1", "r2", "r4"}));
+    ASSERT_EQ(file.root.diagnostics.size(), 2u);
+    EXPECT_EQ(file.root.diagnostics[0].kind, DiagnosticKind::Syntax);
+    EXPECT_EQ(file.root.diagnostics[0].pos.line, 2u);
+    EXPECT_EQ(file.root.diagnostics[1].kind, DiagnosticKind::Syntax);
+    EXPECT_EQ(file.root.diagnostics[1].pos.line, 4u);
+    EXPECT_TRUE(deck.includes.empty());
+}
+
 TEST(Loader, UnreadableTopFileHasTheError) {
     TempFolder folder;
     Deck none = parse_with(folder.file("no_such_file.sp"), 4);

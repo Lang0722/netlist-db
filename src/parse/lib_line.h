@@ -22,8 +22,16 @@ struct LibLine {
 // not.
 bool ends_section(std::string_view text);
 
+// After the `.lib` keyword: whether the line has the form of the definition
+// of a section, `.lib <section>`. That is one word not in quotes, or no word
+// (golden/NOTES.md, "Choices not probed": a bare `.lib`), and then the end of
+// the statement. The parser, the skip of a failed block and the statements of
+// an editor all read a definition by this rule.
+bool is_section_definition(const Cursor& c);
+
 // After the keyword and its spaces. For a definition, `c` moves to the end of
-// its `.endl` line.
+// its `.endl` line. False for a line that is neither a call nor a definition
+// with an `.endl` after it.
 bool read_lib_line(Cursor& c, LibLine& line);
 
 } // namespace spice

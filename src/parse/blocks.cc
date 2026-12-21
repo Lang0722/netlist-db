@@ -28,14 +28,11 @@ bool read_dot_keyword(const Cursor& c, string_view& keyword, Cursor& after) {
     return true;
 }
 
-// `.lib <section>` (one word after `.lib`), not a `.lib <file> <section>` call
+// `.lib <section>`, not a `.lib <file> <section>` call: the parser's rule
 bool is_lib_definition(const Cursor& c) {
     string_view keyword;
     Cursor at;
-    Span name;
-    Cursor next;
-    return read_dot_keyword(c, keyword, at) && read_spaces(at) && read_path(at, name) &&
-           statement_ends(at, next);
+    return read_dot_keyword(c, keyword, at) && is_section_definition(at);
 }
 
 bool closes(BlockKind kind, string_view keyword) {
@@ -75,7 +72,8 @@ bool unparsed_text(const Cursor& c, string_view keyword, bool skip_prot, Cursor&
     if (command == "lib") {
         LibLine line;
         Cursor at = after;
-        if (read_spaces(at) && read_lib_line(at, line) && !line.is_call) {
+        skip_optional_sep(at);
+        if (read_lib_line(at, line) && !line.is_call) {
             return statement_ends(at, next);
         }
     }
