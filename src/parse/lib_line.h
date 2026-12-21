@@ -29,9 +29,17 @@ bool ends_section(std::string_view text);
 // an editor all read a definition by this rule.
 bool is_section_definition(const Cursor& c);
 
+// What the searches for an `.endl` line of one file learned: no line after
+// the first line break after `none_after` ends a section. Without it, each
+// `.lib <section>` line with no `.endl` after it would search to the end of
+// the file again: quadratic time in a file of many.
+struct EndlSearch {
+    std::size_t none_after = static_cast<std::size_t>(-1);
+};
+
 // After the keyword and its spaces. For a definition, `c` moves to the end of
 // its `.endl` line. False for a line that is neither a call nor a definition
-// with an `.endl` after it.
-bool read_lib_line(Cursor& c, LibLine& line);
+// with an `.endl` after it. `search` is the same for every line of the file.
+bool read_lib_line(Cursor& c, LibLine& line, EndlSearch& search);
 
 } // namespace spice

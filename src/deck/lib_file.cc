@@ -89,36 +89,49 @@ LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
         }
         lines_.push_back(found);
     });
+    index_sections();
+}
+
+// For each name, the first `.lib` line of it opens a section, which the
+// first `.endl` line after it closes; a `.lib` line inside the section is a
+// part of it, and an `.endl` line outside a section closes nothing. The next
+// line of the name after that `.endl` opens the next section of the name,
+// and a later section of the name wins. Each name is followed on its own: a
+// section of one name can start inside a section of another.
+void LibFile::index_sections() {
+    constexpr std::size_t kNone = static_cast<std::size_t>(-1);
+    string_view text = text_.text;
+    // next_close[k]: the first `.endl` line at or after lines_[k]
+    std::vector<std::size_t> next_close(lines_.size() + 1, kNone);
+    for (std::size_t k = lines_.size(); k-- > 0;) {
+        next_close[k] = lines_[k].opens ? next_close[k + 1] : k;
+    }
+    // By name: the `.endl` line that closes its open section, or kNone when
+    // no line closes it
+    std::unordered_map<std::string, std::size_t> open_until;
+    for (std::size_t k = 0; k < lines_.size(); ++k) {
+        const SectionLine& line = lines_[k];
+        if (!line.opens || line.name_len == 0) continue;
+        std::string name = ascii_lower(text.substr(line.name, line.name_len));
+        auto open = open_until.find(name);
+        if (open != open_until.end() && (open->second == kNone || open->second > k)) continue;
+        std::size_t close = next_close[k + 1];
+        open_until[name] = close;
+        if (close == kNone) continue;
+        Section& found = sections_[name];
+        found.start = line.name + line.name_len;
+        found.end = blank_lines_before(text, lines_[close].start, line.end);
+        found.lines_before = line.number;
+    }
 }
 
 bool LibFile::section(string_view section, std::string& body,
                       std::uint32_t& lines_before) const {
-    if (section.empty()) return false;
-    string_view text = text_.text;
-
-    bool found = false;
-    std::size_t found_start = 0, found_end = 0;
-    const SectionLine* open = nullptr; // the line that opened the section we are in
-    std::size_t open_body = 0;         // where its text starts
-    for (const SectionLine& line : lines_) {
-        if (open != nullptr && !line.opens) {
-            // An `.endl` line closes it; a later section of the name wins
-            found = true;
-            found_start = open_body;
-            found_end = blank_lines_before(text, line.start, open->end);
-            lines_before = open->number;
-            open = nullptr;
-        } else if (open == nullptr && line.opens) {
-            // The whole name, in any letter case
-            if (!equals_ignore_case(text.substr(line.name, line.name_len), section)) continue;
-            open = &line;
-            open_body = line.name + line.name_len;
-        }
-        // A `.lib` line inside the section is a part of it, and an `.endl`
-        // line outside a section closes nothing
-    }
-    if (!found) return false;
-    body.assign(text.substr(found_start, found_end - found_start));
+    auto found = sections_.find(ascii_lower(section));
+    if (found == sections_.end()) return false;
+    const Section& at = found->second;
+    body.assign(string_view(text_.text).substr(at.start, at.end - at.start));
+    lines_before = at.lines_before;
     return true;
 }
 

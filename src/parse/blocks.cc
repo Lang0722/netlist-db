@@ -51,7 +51,8 @@ bool closes(BlockKind kind, string_view keyword) {
 // `.subckt` or `.ends` lines as statements: a `.prot` region when
 // `skip_prot` (to `.unprot` or the end of the text), else a `.prot freelib`
 // block, or a `.lib <section>` definition (to `.endl`). `next` is after it.
-bool unparsed_text(const Cursor& c, string_view keyword, bool skip_prot, Cursor& next) {
+bool unparsed_text(const Cursor& c, string_view keyword, bool skip_prot, EndlSearch& search,
+                   Cursor& next) {
     std::string command = command_of(keyword);
     string_view ignored;
     Cursor after;
@@ -73,7 +74,7 @@ bool unparsed_text(const Cursor& c, string_view keyword, bool skip_prot, Cursor&
         LibLine line;
         Cursor at = after;
         skip_optional_sep(at);
-        if (read_lib_line(at, line) && !line.is_call) {
+        if (read_lib_line(at, line, search) && !line.is_call) {
             return statement_ends(at, next);
         }
     }
@@ -102,6 +103,7 @@ bool block_at(const Cursor& c, BlockKind& kind) {
 void Blocks::scan(BlockKind kind, Lines& out) const {
     std::vector<std::size_t> open; // the opening lines not closed yet
     long level = 0;
+    EndlSearch endl_search;
     Cursor at = file_;
     skip_blank(at);
     while (!at.at_end()) {
@@ -109,7 +111,7 @@ void Blocks::scan(BlockKind kind, Lines& out) const {
         Cursor after_keyword;
         bool is_command = read_dot_keyword(at, keyword, after_keyword);
         Cursor next;
-        if (is_command && unparsed_text(at, keyword, skip_prot_, next)) {
+        if (is_command && unparsed_text(at, keyword, skip_prot_, endl_search, next)) {
             at = next;
             skip_blank(at);
             continue;

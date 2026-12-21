@@ -350,3 +350,27 @@ TEST(PerfGate, ResolveElementBigDeck) {
     EXPECT_EQ(value_of(named(ep.params, "w")), 1e-6);
     EXPECT_LT(took, 0.010);
 }
+
+// 40,000 `.lib` lines: definitions with no `.endl` (each one searched to the
+// end of the file again: 25 s), and calls of 40,000 sections of one library
+// (each call walked every section line: 2 s). Each loads in < 1 s.
+TEST(PerfGate, LibLines) {
+    if (!release_build()) return;
+    string open = "* open\n", calls = "* calls\n", library;
+    for (int k = 0; k < 40000; ++k) {
+        const string n = std::to_string(k);
+        open += ".lib s" + n + "\nr" + n + " a b 1\n";
+        calls += ".lib 'lib.l' s" + n + "\n";
+        library += ".lib s" + n + "\nr" + n + " a b 1\n.endl\n";
+    }
+    TempFolder folder;
+    const string open_deck = write_deck(folder, "open", {{"a.sp", open}});
+    const string calls_deck = write_deck(folder, "calls", {{"b.sp", calls}, {"lib.l", library}});
+    for (const auto& [name, deck] : Files{{"open", open_deck}, {"calls", calls_deck}}) {
+        const Clock::time_point start = Clock::now();
+        const Net net = load(deck);
+        const double took = seconds_since(start);
+        std::printf("PERF load of 40,000 `.lib` lines (%s) %.3f s\n", name.c_str(), took);
+        EXPECT_LT(took, 1.0) << name;
+    }
+}

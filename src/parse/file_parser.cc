@@ -168,6 +168,7 @@ class FileParser {
     // The body of the innermost open `.subckt`, or the root of the file
     Scope* scope_;
     std::size_t alters_ = 0; // `.alter` lines so far
+    EndlSearch endl_search_; // for the `.lib <section>` lines
     // The parse of a top file stopped at its `.end`, at this byte
     bool ended_ = false;
     std::size_t end_offset_ = 0;
@@ -336,7 +337,7 @@ bool FileParser::dot_lib(Cursor& c) {
     skip_optional_sep(c);
     const Cursor name_start = c;
     LibLine line;
-    if (!read_lib_line(c, line)) return failure_.syntax(name_start);
+    if (!read_lib_line(c, line, endl_search_)) return failure_.syntax(name_start);
     Cursor next = c;
     if (!end_statement(next)) return false;
     if (line.is_call) {

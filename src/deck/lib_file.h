@@ -1,11 +1,13 @@
 // The sections (`.lib tt` ... `.endl tt`) of a `.lib` library file. PDK model
-// files are tens of MB with tens of sections, so the file is read once, the
-// lines that open or close a section are found in one pass, and a search
-// reads only those lines.
+// files are tens of MB with tens of sections, so the file is read once, and
+// the lines that open or close a section are found in one pass, which makes
+// the index of the sections by name: a call is a look-up, so a deck that
+// calls each of many sections loads in linear time.
 #pragma once
 
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <string_view>
 #include <vector>
 
@@ -45,8 +47,18 @@ class LibFile {
         std::size_t name_len = 0; // and its length: 0 when there is none
     };
 
+    // Where the text of a section is, as `section` gives it
+    struct Section {
+        std::size_t start = 0;
+        std::size_t end = 0;
+        std::uint32_t lines_before = 0;
+    };
+
+    void index_sections();
+
     DecodedText text_;
     std::vector<SectionLine> lines_;
+    std::unordered_map<std::string, Section> sections_; // by name in lower case
 };
 
 // Blanks the `.lib <name>` lines of a section: HSPICE reads on over them (the

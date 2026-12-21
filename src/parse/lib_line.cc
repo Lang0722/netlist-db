@@ -13,9 +13,13 @@ using std::string_view;
 
 // Up to and with the `.endl` keyword of the first later line that ends the
 // section
-bool skip_to_endl(Cursor& c) {
+bool skip_to_endl(Cursor& c, EndlSearch& search) {
+    if (c.offset >= search.none_after) return false;
     std::size_t line = first_later_line(c.rest, ends_section);
-    if (line == kNotFound) return false;
+    if (line == kNotFound) {
+        search.none_after = c.offset;
+        return false;
+    }
     c.skip_lines(line);
     skip_spaces(c);
     c.skip(5);
@@ -38,7 +42,7 @@ bool is_section_definition(const Cursor& c) {
     return statement_ends(at, next);
 }
 
-bool read_lib_line(Cursor& c, LibLine& line) {
+bool read_lib_line(Cursor& c, LibLine& line, EndlSearch& search) {
     // A call: a file and a section (`.lib "file"tt` needs no space after
     // the quote)
     Cursor at = c;
@@ -59,7 +63,7 @@ bool read_lib_line(Cursor& c, LibLine& line) {
     // `.endl`.
     if (!is_section_definition(c)) return false;
     at = c;
-    if (!skip_to_endl(at)) return false;
+    if (!skip_to_endl(at, search)) return false;
     Cursor name = at;
     Span ignored;
     if (read_spaces(name) && read_key(name, ignored)) at = name;

@@ -158,6 +158,35 @@ TEST(LibFile, SectionIsFoundByItsWholeName) {
     EXPECT_EQ(lib.defined_sections(), (std::vector<std::string>{"TT", "tt-lv", "tt.hv"}));
 }
 
+// The index of the sections keeps the rules of a walk over the lines for
+// each name: a `.lib` line inside a section is a part of it, the first
+// `.endl` closes it, a section of one name can start inside one of another,
+// and a section with no `.endl` is not one.
+TEST(LibFile, EachNameIsReadOnItsOwn) {
+    LibFile lib(decode_bytes(".lib a\n"      // 0
+                             "ra\n"
+                             ".lib b\n"      // 2: inside `a`, and opens `b`
+                             "rb\n"
+                             ".lib a\n"      // 4: a part of `a`
+                             ".endl\n"       // 5: closes `a` and `b`
+                             ".endl\n"       // 6: closes nothing
+                             ".lib a\n"      // 7: the last `a`
+                             "ra2\n"
+                             ".endl\n"
+                             ".lib c\n"      // 10: no `.endl` after it
+                             "rc\n"));
+    std::string body;
+    std::uint32_t lines_before = 0;
+    EXPECT_TRUE(lib.section("a", body, lines_before));
+    EXPECT_EQ(body, "\nra2\n");
+    EXPECT_EQ(lines_before, 7u);
+    EXPECT_TRUE(lib.section("b", body, lines_before));
+    EXPECT_EQ(body, "\nrb\n.lib a\n");
+    EXPECT_EQ(lines_before, 2u);
+    EXPECT_FALSE(lib.section("c", body, lines_before));
+    EXPECT_FALSE(lib.section("", body, lines_before));
+}
+
 TEST(Loader, LoadsTheSectionOfExactlyItsName) {
     TempFolder folder;
     std::string top = folder.write("top.sp", "* t\n.lib 'm.lib' tt\n").string();
