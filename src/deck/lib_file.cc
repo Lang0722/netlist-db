@@ -23,10 +23,19 @@ void for_each_line(string_view text, Visit visit) {
 }
 
 bool starts_with_key_char(string_view s) { return key_char_len(s) != 0; }
-bool ends_with_key_char(string_view s) {
-    if (s.empty()) return false;
-    Char last = last_char(s);
-    return key_char_len(s.substr(s.size() - last.len)) != 0;
+
+// The name of a section on its `.lib` line, from `rest` (after the spaces
+// that follow `.lib`): the whole first word, up to a space or a `$` comment.
+// So `.lib tt` does not define `tt-lv`, nor `.lib tt-lv` define `tt`. Not
+// probed (golden/NOTES.md, "Choices not probed").
+string_view section_name(string_view rest) {
+    std::size_t len = 0;
+    while (len < rest.size()) {
+        Char ch = first_char(rest.substr(len));
+        if (is_whitespace(ch.code) || ch.code == '$') break;
+        len += ch.len;
+    }
+    return rest.substr(0, len);
 }
 
 // The start of the run of blank lines that ends at `at` (a line start), not
@@ -74,6 +83,7 @@ LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
             string_view after_space = words.substr(4 + first_char(words.substr(4)).len);
             found.opens = true;
             found.name = found.end - trim_start(after_space).size();
+            found.name_len = section_name(trim_start(after_space)).size();
         } else {
             return;
         }
@@ -85,7 +95,6 @@ bool LibFile::section(string_view section, std::string& body,
                       std::uint32_t& lines_before) const {
     if (section.empty()) return false;
     string_view text = text_.text;
-    bool last_is_word = ends_with_key_char(section);
 
     bool found = false;
     std::size_t found_start = 0, found_end = 0;
@@ -100,15 +109,10 @@ bool LibFile::section(string_view section, std::string& body,
             lines_before = open->number;
             open = nullptr;
         } else if (open == nullptr && line.opens) {
-            // `section` at a word boundary: a word ends after it, or, when
-            // `section` does not end with a word character, a word starts
-            // after it
-            string_view name = text.substr(line.name, line.end - line.name);
-            if (!starts_with_ignore_case(name, section)) continue;
-            string_view after = name.substr(section.size());
-            if (last_is_word == starts_with_key_char(after)) continue;
+            // The whole name, in any letter case
+            if (!equals_ignore_case(text.substr(line.name, line.name_len), section)) continue;
             open = &line;
-            open_body = line.end - after.size();
+            open_body = line.name + line.name_len;
         }
         // A `.lib` line inside the section is a part of it, and an `.endl`
         // line outside a section closes nothing
@@ -129,11 +133,10 @@ std::vector<std::string> LibFile::defined_sections() const {
         }
         if (in_section) continue; // a part of the section
         string_view rest = text.substr(line.name, line.end - line.name);
-        std::size_t name_len = key_run_len(rest);
         // One word before any `$` comment, as `blank_section_lines` reads it
-        if (name_len == 0 || count_words(rest.substr(0, rest.find('$'))) != 1) continue;
+        if (line.name_len == 0 || count_words(rest.substr(0, rest.find('$'))) != 1) continue;
         in_section = true;
-        string_view name = rest.substr(0, name_len);
+        string_view name = rest.substr(0, line.name_len);
         bool known = false;
         for (const std::string& seen : names) known = known || equals_ignore_case(seen, name);
         if (!known) names.emplace_back(name);

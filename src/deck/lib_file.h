@@ -18,7 +18,9 @@ class LibFile {
     // As `decode_bytes` gives it: `\` lines not joined yet
     explicit LibFile(DecodedText text);
 
-    // `section` in lower case. From the end of its name on the `.lib` line up
+    // `section` in lower case. The section whose name, the first word after
+    // `.lib`, is `section` in any letter case. From the end of its name on
+    // the `.lib` line up
     // to the next line that starts with `.endl`, without the blank lines
     // right before it; of several sections of that name, the last.
     // `lines_before`: the file's lines before the `.lib` line. False when
@@ -39,7 +41,8 @@ class LibFile {
         std::size_t end = 0;      // where it ends, after its line break
         std::uint32_t number = 0; // the number of the line, from 0
         bool opens = false;       // `.lib <name>`; else `.endl`
-        std::size_t name = 0;     // when `opens`: where the name can start
+        std::size_t name = 0;     // when `opens`: where the name starts
+        std::size_t name_len = 0; // and its length: 0 when there is none
     };
 
     DecodedText text_;

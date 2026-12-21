@@ -133,6 +133,44 @@ TEST(LibFile, Sections) {
     EXPECT_FALSE(lib.section("ss", body, lines_before));
 }
 
+// The name of a section is the whole first word of its `.lib` line: `tt` is
+// not a part of `tt-lv` or `tt.hv`, wherever they are in the file.
+TEST(LibFile, SectionIsFoundByItsWholeName) {
+    LibFile lib(decode_bytes(".lib TT $ typical\n"
+                             ".param a=1\n"
+                             ".endl tt\n"
+                             ".lib tt-lv\n"
+                             ".param a=2\n"
+                             ".endl tt-lv\n"
+                             ".lib tt.hv\n"
+                             ".param a=3\n"
+                             ".endl\n"));
+    std::string body;
+    std::uint32_t lines_before = 0;
+    EXPECT_TRUE(lib.section("tt", body, lines_before));
+    // the comment after the name is a part of the first line of the text
+    EXPECT_EQ(body, " $ typical\n.param a=1\n");
+    EXPECT_EQ(lines_before, 0u);
+    EXPECT_TRUE(lib.section("tt-lv", body, lines_before));
+    EXPECT_EQ(body, "\n.param a=2\n");
+    EXPECT_FALSE(lib.section("t", body, lines_before));
+    EXPECT_FALSE(lib.section("tt-", body, lines_before));
+    EXPECT_EQ(lib.defined_sections(), (std::vector<std::string>{"TT", "tt-lv", "tt.hv"}));
+}
+
+TEST(Loader, LoadsTheSectionOfExactlyItsName) {
+    TempFolder folder;
+    std::string top = folder.write("top.sp", "* t\n.lib 'm.lib' tt\n").string();
+    folder.write("m.lib", ".lib tt\nr_tt a b 1\n.endl tt\n.lib tt-lv\nr_ttlv a b 2\n.endl tt-lv\n");
+
+    Deck deck = parse_with(top, 2);
+    ASSERT_EQ(deck.files.size(), 2u);
+    const Scope& section = deck.files[1]->root;
+    EXPECT_TRUE(section.diagnostics.empty());
+    ASSERT_EQ(section.resistors.size(), 1u);
+    EXPECT_EQ(text_of(deck.files[1]->text, section.resistors[0].name), "r_tt");
+}
+
 TEST(LibFile, LibLineInsideASectionIsPassedOver) {
     std::string outer = ".param a=1\n.lib inner\n.param b=2\n";
     blank_section_lines(outer);
