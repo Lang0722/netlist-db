@@ -4,6 +4,7 @@
 #pragma once
 
 #include <functional>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -77,5 +78,13 @@ struct TopFile {
 Deck parse_deck(const std::vector<std::string>& paths, const ParseOptions& options = {});
 // The same, for top files that can be `.lib` sections
 Deck parse_deck(const std::vector<TopFile>& tops, const ParseOptions& options = {});
+
+// The same for a list in braces. `parse_deck({"a.sp", "b.sp"})` matches both
+// vectors above (two `const char*` are also the iterators of a range), and a
+// list parameter wins over both. The list of `TopFile` keeps
+// `parse_deck({{"a.sp", "tt"}})` ambiguous, as it was: else it would read
+// the two texts as the iterators of one path.
+Deck parse_deck(std::initializer_list<std::string> paths, const ParseOptions& options = {});
+Deck parse_deck(std::initializer_list<TopFile> tops, const ParseOptions& options = {});
 
 } // namespace spice

@@ -527,4 +527,12 @@ Deck parse_deck(const std::vector<std::string>& paths, const ParseOptions& optio
     return parse_deck(tops, options);
 }
 
+Deck parse_deck(std::initializer_list<std::string> paths, const ParseOptions& options) {
+    return parse_deck(std::vector<std::string>(paths), options);
+}
+
+Deck parse_deck(std::initializer_list<TopFile> tops, const ParseOptions& options) {
+    return parse_deck(std::vector<TopFile>(tops), options);
+}
+
 } // namespace spice
