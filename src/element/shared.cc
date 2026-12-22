@@ -58,7 +58,9 @@ bool read_text_group_value(Cursor& c, TextValue& out) {
 }
 
 bool eq_follows(const Cursor& c) {
-    return c.peek(spaces_len(c.rest)) == '=';
+    Cursor at = c;
+    skip_optional_sep(at);
+    return at.starts_with('=');
 }
 
 void read_args(Cursor& c, std::vector<TextValue>& positional, std::vector<KeyValue>& params) {

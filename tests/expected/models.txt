@@ -1318,7 +1318,7 @@ path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp
 path	model name	L	W	NF	model
 x1	0				error: X line with no definition of subckt `0`: the MOSFETs below it are not counted

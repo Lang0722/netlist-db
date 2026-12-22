@@ -4170,11 +4170,12 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
 kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	-	m=1e0	 b=5e0
 R	rc	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rc	1 0	-	3e3	m=1e0	

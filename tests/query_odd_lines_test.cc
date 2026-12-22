@@ -39,3 +39,25 @@ TEST(OddLines, LoneEndlIsAWarningThatHspiceDoesNotGive) {
     EXPECT_EQ(value(net, "rb", "r"), 2e3);
     EXPECT_EQ(value(net, "rc", "r"), 3e3);
 }
+
+// A `+` line that starts with `=` joins the word before it, as on one line:
+// HSPICE reads the parameter `b=5` of `rb`, and `rb` has no value.
+TEST(OddLines, ContinuedEqualsOnAResistorLine) {
+    for (const char* deck : {"ol_plus_eq", "ol2_r_eq"}) {
+        Net net = odd_line(deck);
+        EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty()) << deck;
+        EXPECT_EQ(value(net, "rb", "b"), 5.0) << deck;
+        EXPECT_EQ(unresolved(param_of(net, "rb", "r")), "the line has no value") << deck;
+        EXPECT_EQ(value(net, "rc", "r"), 3e3) << deck;
+    }
+}
+
+// HSPICE stops on the `X` line, in both forms
+TEST(OddLines, ContinuedEqualsOnAnXLine) {
+    for (const char* deck : {"ol_x_plus_eq", "ol2_x_eq"}) {
+        Net net = odd_line(deck);
+        EXPECT_EQ(of_code(diags_of_level(net, DiagLevel::Error), "unresolved_subckt").size(), 1u)
+            << deck;
+        EXPECT_EQ(value(net, "rc", "r"), 3e3) << deck;
+    }
+}

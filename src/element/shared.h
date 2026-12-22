@@ -29,7 +29,7 @@ bool read_text_value(Cursor& c, TextValue& out);
 // (`AC=1,90`)
 bool read_text_group_value(Cursor& c, TextValue& out);
 
-// A `=` comes next, after spaces: the word before it is a key
+// A `=` comes next, after spaces or on a `+` line: the word before it is a key
 bool eq_follows(const Cursor& c);
 
 // Positional values and `key=value` parameters in any order, each after a

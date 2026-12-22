@@ -2079,7 +2079,7 @@ b = 2e3
 c = 3e3
 <exit code 0>
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
 b = 2e3

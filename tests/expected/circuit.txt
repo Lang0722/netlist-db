@@ -7147,7 +7147,7 @@ warnings	0
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
 instances	1
 nodes	2
-resistors	1
+resistors	2
 capacitors	0
 inductors	0
 voltage sources	1
@@ -7162,7 +7162,7 @@ model cards	0
 temperature	2.5e1
 errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp
 instances	1
 nodes	2
