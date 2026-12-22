@@ -423,21 +423,17 @@ void Names::passive(const Passive& element, std::uint32_t file, std::uint32_t le
     site(file, element.name, SiteKind::Element, level);
     node(file, element.n1, level);
     node(file, element.n2, level);
-    bool has_model = element.model.is_set();
-    if (has_model) site(file, element.model, SiteKind::Model, level);
-    const Value& main = element.value;
-    // With no model after the nodes, a word that is the whole value can be
-    // a model (query/rcl.h).
-    if (main.is_expr() && !has_model && main.text().len > 0) {
-        site(file, main.text(), SiteKind::ModelOrValue, level);
-    } else {
-        expr(file, main, level);
-    }
-    value(file, main, ValueOwner::Element, element.name);
-    // (with `word_and_key`, the model name is one of the words)
-    for (const TextValue& word : element.positional) {
-        if (word.text.start != element.model.start) expr(file, word.value, level);
-    }
+    // A word can be a model name or a value (elab/rcl_line.h)
+    auto word = [&](const Value& word) {
+        if (word.is_expr() && word.text().len > 0) {
+            site(file, word.text(), SiteKind::ModelOrValue, level);
+        }
+    };
+    word(element.word);
+    for (const Value& more : element.more_words) word(more);
+    expr(file, element.key, level);
+    value(file, element.word.is_set() ? element.word : element.key, ValueOwner::Element,
+          element.name);
     keys(file, {element.name}, element.params, level);
 }
 

@@ -64,9 +64,7 @@ enum class SiteKind : std::uint8_t {
     CardKey,  // the key of a `key=value` of a `.model` card
     Expr,     // a value that is an expression
     Function, // an argument in the header of a `.param` function, or its body
-    // The value of an R, C or L line with no model after it: a lone word
-    // there can be a model name
-    ModelOrValue,
+    ModelOrValue, // a word after the nodes of an R, C or L line
 };
 
 // A word of a file and what the parser read it as. Kept at 20 bytes.
@@ -131,7 +129,9 @@ enum class SymbolKind {
     Param,    // the detail: `param`
     Func,     // the detail: `function`
     Instance, // an `X` line; the detail: the subckt it calls
-    Device,   // any other element; the detail: its model, or empty
+    // Any other element; the detail: its model (of an R, C or L line: the
+    // word after its nodes, a model or a value), or empty
+    Device,
     // The entries of a level left out, named `... N more`, with the places of
     // the last one: the outline keeps a limited number of entries that are no
     // subckt

@@ -48,7 +48,11 @@ bool check_params(const Cursor& line, std::vector<KeyValue>& params, Failure& fa
 }
 
 bool check_values(const Cursor& line, Passive& e, Failure& failure) {
-    return check_params(line, e.params, failure) && check_value(line, e.value, failure);
+    for (Value& word : e.more_words) {
+        if (!check_value(line, word, failure)) return false;
+    }
+    return check_params(line, e.params, failure) && check_value(line, e.key, failure) &&
+           check_value(line, e.word, failure);
 }
 bool check_values(const Cursor& line, Source& e, Failure& failure) {
     return check_params(line, e.params, failure) && check_value(line, e.dc.value, failure) &&

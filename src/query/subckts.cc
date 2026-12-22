@@ -48,7 +48,6 @@ string_view model_of(const Netlist& netlist, const SubcktDef* def, const Element
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
     case RecordKind::Inductor:
-        if (!line.passive().model.is_set()) return {};
         return read_rcl_line(line,
                              [&](string_view name) { return is_visible_card(netlist, def, name); })
             .model;

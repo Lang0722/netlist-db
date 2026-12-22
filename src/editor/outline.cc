@@ -27,7 +27,9 @@ ByteSpan line_at(string_view text, std::size_t offset) {
 struct Named {
     SymbolKind kind = SymbolKind::Device;
     Span name;
-    Span detail = Span::none(); // the subckt of an `X` line, the model of a device
+    // The subckt of an `X` line, the model of a device, or the word after the
+    // nodes of an R, C or L line
+    Span detail = Span::none();
 };
 
 class Outline {
@@ -97,6 +99,8 @@ bool named_of(const Scope& scope, Record record, Named& named) {
         named = {SymbolKind::Device, name, model};
         return true;
     };
+    // The word after the nodes: its model or its value (elab/rcl_line.h)
+    auto passive = [&](const Passive& e) { return device(e.name, e.word.text()); };
     switch (record.kind) {
     case RecordKind::Model:
         named = {SymbolKind::Model, scope.models[at].name};
@@ -111,10 +115,9 @@ bool named_of(const Scope& scope, Record record, Named& named) {
         named = {SymbolKind::Instance, scope.subckt_calls[at].name,
                  scope.subckt_calls[at].subckt};
         return true;
-    case RecordKind::Resistor: return device(scope.resistors[at].name, scope.resistors[at].model);
-    case RecordKind::Capacitor:
-        return device(scope.capacitors[at].name, scope.capacitors[at].model);
-    case RecordKind::Inductor: return device(scope.inductors[at].name, scope.inductors[at].model);
+    case RecordKind::Resistor: return passive(scope.resistors[at]);
+    case RecordKind::Capacitor: return passive(scope.capacitors[at]);
+    case RecordKind::Inductor: return passive(scope.inductors[at]);
     case RecordKind::Mosfet: return device(scope.mosfets[at].name, scope.mosfets[at].model);
     case RecordKind::Bjt: return device(scope.bjts[at].name, scope.bjts[at].model);
     case RecordKind::Diode: return device(scope.diodes[at].name, scope.diodes[at].model);

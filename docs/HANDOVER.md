@@ -123,11 +123,12 @@ goes wrong without an error:
    lines**: it prints `Alter::raw`, which goes to the end of the file, for
    each one (`tools/spice_dump.cc`): 255 MB of output for 4,000 lines. The
    parse of 20,000 takes 0.01 s.
-7. **A trap for a reader of the parse tree**: in `R1 a b rmod w=1u l=10u`
-   the model name is `Passive::value`, not `Passive::model` (the reading is
-   decided later, in `src/elab/rcl_line.cc`), and in `J1 d g s jmod` the
-   model name is among the nodes of the `OtherElement`. A rule checker
-   should read the circuit, not the tree.
+7. **The parse tree does not tell the model name of every line.** An R, C
+   or L line has its words as written (`Passive::word`, `more_words`): only
+   the cards that it can use tell which is the model
+   (`src/elab/rcl_line.cc`). In `J1 d g s jmod` the model name is among the
+   nodes of the `OtherElement`. A rule checker should read the circuit, not
+   the tree.
 
 ## Open: the circuit (what ERC needs)
 

@@ -145,6 +145,34 @@ TEST(ElementValues, ValueBeforeTheModel) {
     EXPECT_EQ(r->shown("R3"), (Shown{"r rval", "tc1 nocard"}));
 }
 
+// Only a word can name a card: the value of a key and a text in quotes are
+// expressions
+TEST(ElementValues, AParameterWithTheNameOfACard) {
+    auto r = read(".param rx=2k\n.model rx r\n"
+                  "R1 a b rx\n"
+                  "R2 a b r=rx tc1=0.1\n"
+                  "R3 a b 'rx'\n"
+                  "R4 a b rx r=rx\n");
+    EXPECT_EQ(r->values("R1").model, "rx");
+    EXPECT_TRUE(r->shown("R1").empty());
+    for (const char* name : {"R2", "R3"}) EXPECT_EQ(r->values(name).model, "") << name;
+    EXPECT_EQ(r->shown("R2"), (Shown{"r rx", "tc1=0.1"}));
+    EXPECT_EQ(r->shown("R3"), (Shown{"r rx"}));
+    EXPECT_EQ(r->values("R4").model, "rx");
+    EXPECT_EQ(r->shown("R4"), (Shown{"r rx"}));
+}
+
+TEST(ElementValues, TheNumbersAfterAnRclValue) {
+    auto r = read("L1 a b 1n .5\n"
+                  "R1 a b \"2k\" 0.004\n"
+                  "R2 a b '2k' \"0.004\"\n"
+                  "R3 a b 1k .004 -1e-6\n");
+    EXPECT_EQ(r->shown("L1"), (Shown{"l 1n", "tc1 .5"}));
+    EXPECT_EQ(r->shown("R1"), (Shown{"r 2k", "tc1 0.004"}));
+    EXPECT_EQ(r->shown("R2"), (Shown{"r 2k", "tc1 0.004"}));
+    EXPECT_EQ(r->shown("R3"), (Shown{"r 1k", "tc1 .004", "tc2 -1e-6"}));
+}
+
 TEST(ElementValues, SourceLine) {
     auto r = read("V1 a 0 DC 1 AC 2 90 PULSE(0 1 0 1n 1n 5n 10n) m=3\n"
                   "I1 a 0 'x*2'\n");

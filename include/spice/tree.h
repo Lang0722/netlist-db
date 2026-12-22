@@ -72,6 +72,15 @@ class Value {
         return span;
     }
     bool quoted() const { return quoted_ != 0; }
+    // text() with its quotes
+    Span written() const {
+        Span span = text();
+        if (quoted()) {
+            span.start -= 1;
+            span.len += 2;
+        }
+        return span;
+    }
     Fault fault() const { return static_cast<Fault>(fault_); }
     void set_fault(Fault fault) { fault_ = static_cast<std::uint8_t>(fault) & 7u; }
 
@@ -113,19 +122,16 @@ struct TextValue {
 
 // -------------------------------------------------------------- elements
 
-// An R, C or L line: `Rxxx n1 n2 [model] [value] [tc1 [tc2]] [key=value...]`
+// An R, C or L line: `Rxxx n1 n2 [words] [key=value...]`. Which of the words
+// are the model name, the value, TC1 and TC2 depends on the model cards that
+// the line can use: src/elab/rcl_line.h tells.
 struct Passive {
     Span name;
     Span n1, n2;
-    Span model = Span::none();
-    Value value; // not set when the line gives none
-    // Words after the nodes and also the key of its letter (`R1 a b rval
-    // 0.004 r=5k`): `value` is the key's, and `positional` holds all the
-    // words, because HSPICE can use one of them as the value
-    // (src/elab/rcl_line.h).
-    bool word_and_key = false;
-    std::vector<TextValue> positional; // tc1, tc2: the words after the value
-    std::vector<KeyValue> params;
+    Value word;                    // the first one; not set when there is none
+    std::vector<Value> more_words; // (`R1 a b 1k` needs no list)
+    Value key; // the value of the key of its letter (`r=`; the last one wins)
+    std::vector<KeyValue> params; // the other `key=value` parameters
 };
 
 // A V or I line: `Vxxx n+ n- [[DC] value] [AC mag [phase]] [func(args)]`

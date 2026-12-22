@@ -20,7 +20,7 @@ struct Asked {
         Callee,       // the subckt name of an X line
         CalleeParam,  // a key of an X line: a parameter of its subckt
         Model,        // the model name of a device line
-        ModelOrValue, // the value of an R, C or L line with no model after it
+        ModelOrValue, // a word after the nodes of an R, C or L line
         Value,        // a name in an expression: a parameter or a function
         Argument,     // an argument of a `.param` function, named in its header at `argument`
         Definition,   // the name of the definition `target`, where it is defined

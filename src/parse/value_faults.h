@@ -31,8 +31,9 @@ void for_each_value(S& scope, Record record, F f) {
         auto& e = record.kind == RecordKind::Resistor    ? scope.resistors[i]
                   : record.kind == RecordKind::Capacitor ? scope.capacitors[i]
                                                          : scope.inductors[i];
-        f(e.value);
-        text_values(e.positional);
+        f(e.word);
+        for (auto& word : e.more_words) f(word);
+        f(e.key);
         key_values(e.params);
         return;
     }

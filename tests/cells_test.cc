@@ -61,7 +61,7 @@ class TextReader : public CellWalk {
     void element(const ElementLine& line) override {
         double value = 0;
         if (line.kind() == RecordKind::Resistor) {
-            value = scope().eval(value_ref(*line.file, line.passive().value)).value;
+            value = scope().eval(value_ref(*line.file, line.passive().word)).value;
         } else if (line.kind() == RecordKind::Mosfet) {
             std::size_t level = 0;
             const Item<Model>* card = cards_.find(path(), line.text(line.mosfet().model), level);

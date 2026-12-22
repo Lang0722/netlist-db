@@ -37,12 +37,12 @@ Parsed parse(const std::string& text) {
 
 TEST(ParsedValue, NumberKeepsItsText) {
     Parsed p = parse("R1 a b 1k\nR2 a b r=2.5e-6\n.param w=3u\n");
-    const Value& r1 = p.root().resistors[0].value;
+    const Value& r1 = p.root().resistors[0].word;
     ASSERT_TRUE(r1.is_number());
     EXPECT_EQ(r1.as_number(), 1000.0);
     EXPECT_EQ(p.text(r1.text()), "1k");
     EXPECT_FALSE(r1.quoted());
-    EXPECT_EQ(p.text(p.root().resistors[1].value.text()), "2.5e-6");
+    EXPECT_EQ(p.text(p.root().resistors[1].key.text()), "2.5e-6");
     EXPECT_EQ(p.text(p.root().params[0].value.text()), "3u");
 }
 
@@ -184,7 +184,7 @@ TEST(ValueFault, IsKeptOnTheValueWithoutADiagnostic) {
     EXPECT_EQ(root.params[2].value.fault(), Fault::CommentInParens);
     EXPECT_EQ(root.param_functions[0].body.fault(), Fault::DollarInQuotes);
     EXPECT_EQ(root.voltage_sources[0].func_args.at(1).value.fault(), Fault::DollarInQuotes);
-    EXPECT_EQ(root.resistors[0].value.fault(), Fault::None);
+    EXPECT_EQ(root.resistors[0].key.fault(), Fault::None);
     EXPECT_EQ(root.options[0].value.fault(), Fault::Braces);
     // The parser's diagnostics stay those of the statements: the line inside
     // quotes of the `.param` line.

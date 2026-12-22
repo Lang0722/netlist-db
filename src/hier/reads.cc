@@ -241,24 +241,16 @@ bool ReadFinder::element_reads(const ElementLine& line, NameList& all) {
     auto add_value = [&](const Value& value) {
         if (value.is_set()) known = known && all.add(names(value_ref(*line.file, value)));
     };
-    switch (line.kind()) {
-    case RecordKind::Mosfet: {
+    if (line.kind() == RecordKind::Mosfet) {
         const Mosfet& mosfet = line.mosfet();
         for (Span word : mosfet.extra_nodes) add_word(word);
         add_word(mosfet.model);
-        if (values_) break;
-        for (const TextValue& place : mosfet.positional) add_value(place.value);
-        for (const KeyValue& kv : mosfet.params) {
-            if (size_key(line.text(kv.key)) != SizeKey::Other) add_value(kv.value);
+        if (!values_) {
+            for (const TextValue& place : mosfet.positional) add_value(place.value);
+            for (const KeyValue& kv : mosfet.params) {
+                if (size_key(line.text(kv.key)) != SizeKey::Other) add_value(kv.value);
+            }
         }
-        break;
-    }
-    case RecordKind::Resistor:
-    case RecordKind::Capacitor:
-    case RecordKind::Inductor:
-        if (values_) add_word(line.passive().model);
-        break;
-    default: break;
     }
     if (values_) for_each_value(*line.scope, line.record, add_value);
     return known;

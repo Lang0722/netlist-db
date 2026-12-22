@@ -5,10 +5,10 @@ file "0.sp"
 file "1.sp"
 === 2.sp
 file "2.sp"
-  elem R 2:9:"R1" nodes=(2:12:"in" 2:15:"out") model=- value=#40c3880000000000 pos=<> params=[]
+  elem R 2:9:"R1" nodes=(2:12:"in" 2:15:"out") words=<#40c3880000000000> key=- params=[]
 === 3.sp
 file "3.sp"
-  elem R 3:3:"R2" nodes=(3:6:"a" 3:8:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:3:"R2" nodes=(3:6:"a" 3:8:"b") words=<#3ff0000000000000> key=- params=[]
 === 4.sp
 file "4.sp"
   connect 2:10:"in" 2:13:"IN2"
@@ -50,7 +50,7 @@ file "15.sp"
   cond if 2:6:"{cond}" pos=2:1
 === 16.sp
 file "16.sp"
-  elem R 3:47:"R1" nodes=(3:50:"a" 3:52:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 3:47:"R1" nodes=(3:50:"a" 3:52:"b") words=<#408f400000000000> key=- params=[]
   diag Syntax error pos=2:1 at=2:6+0 "Syntax error"
   diag Syntax error pos=4:64 at=4:64+0 "Syntax error"
   diag Syntax error pos=5:78 at=5:78+0 "Syntax error"
@@ -70,7 +70,7 @@ file "18.sp"
 file "19.sp"
   elem ?n 2:1:"No" nodes=(2:4:"such" 2:9:"file") params=[]
   elem ?s 4:61:"Syntax" nodes=(4:68:"error") params=[]
-  elem C 10:222:"Continuation" nodes=(10:235:"line" 10:240:"without") model=10:248:"a" value='10:250:"statement"' pos=<> params=[]
+  elem C 10:222:"Continuation" nodes=(10:235:"line" 10:240:"without") words=<'10:248:"a"' '10:250:"statement"'> key=- params=[]
   elem ?n 12:297:"not" nodes=(12:301:"yet") params=[]
   elem ?a 14:313:"a" nodes=(14:315:"task" 14:320:"failed") params=[]
   elem ?n 16:364:"not" nodes=(16:368:"UTF-8") params=[]
@@ -119,10 +119,10 @@ file "19.sp"
   diag Syntax error pos=50:3809 at=50:3809+0 "Syntax error"
 === 20.sp
 file "20.sp"
-  elem R 2:1:"R1" nodes=(2:4:"a" 2:6:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 2:1:"R1" nodes=(2:4:"a" 2:6:"b") words=<#408f400000000000> key=- params=[]
 === 21.sp
 file "21.sp"
-  elem R 2:1:"R2" nodes=(2:4:"a" 2:6:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:1:"R2" nodes=(2:4:"a" 2:6:"b") words=<#3ff0000000000000> key=- params=[]
 === 22.sp
 file "22.sp"
   elem V 2:1:"V1" nodes=(2:4:"a" 2:6:"0") dc=- ac=- phase=- func=- params=[]
@@ -130,7 +130,7 @@ file "22.sp"
   elem I 4:15:"I1" nodes=(4:18:"c" 4:20:"d") dc=- ac=- phase=- func=- params=[]
 === 23.sp
 file "23.sp"
-  elem R 2:1:"r1" nodes=(2:4:"a" 2:6:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:1:"r1" nodes=(2:4:"a" 2:6:"b") words=<#3ff0000000000000> key=- params=[]
   diag NonHspice warning pos=3:10 at=- "`simulator lang=spice` is a Spectre directive, not HSPICE; it is ignored"
 === 24.sp
 file "24.sp"
@@ -149,10 +149,10 @@ file "27.sp"
   diag Unknown warning pos=1:9 at=1:3+6 "Unknown command `enddat`, kept as-is"
 === 28.sp
 file "28.sp"
-  elem R 3:9:"R2" nodes=(3:12:"a" 3:14:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:9:"R2" nodes=(3:12:"a" 3:14:"b") words=<#3ff0000000000000> key=- params=[]
 === 29.sp
 file "29.sp"
-  elem R 2:3:"R1" nodes=(2:6:"a" 2:8:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:3:"R1" nodes=(2:6:"a" 2:8:"b") words=<#3ff0000000000000> key=- params=[]
 === 30.sp
 file "30.sp"
   subckt 1:10:"inv" ports=(1:14:"a" 1:16:"b") params=[] text=1:2+15
@@ -161,7 +161,7 @@ file "30.sp"
 === 31.sp
 file "31.sp"
   subckt 1:10:"inv" ports=(1:14:"a" 1:16:"b") params=[] text=1:2+34
-    elem R 2:19:"R1" nodes=(2:22:"a" 2:24:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 2:19:"R1" nodes=(2:22:"a" 2:24:"b") words=<#3ff0000000000000> key=- params=[]
   ends
 === 32.sp
 file "32.sp"
@@ -181,13 +181,13 @@ file "36.sp"
   diag TrailingText error pos=1:2 at=1:20+0 "text after the end of the statement"
 === 37.sp
 file "37.sp"
-  elem R 5:25:"R2" nodes=(5:28:"a" 5:30:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 5:25:"R2" nodes=(5:28:"a" 5:30:"b") words=<#3ff0000000000000> key=- params=[]
 === 38.sp
 file "38.sp"
-  elem R 4:20:"R2" nodes=(4:23:"a" 4:25:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 4:20:"R2" nodes=(4:23:"a" 4:25:"b") words=<#3ff0000000000000> key=- params=[]
 === 39.sp
 file "39.sp"
-  elem R 3:13:"R2" nodes=(3:16:"a" 3:18:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:13:"R2" nodes=(3:16:"a" 3:18:"b") words=<#3ff0000000000000> key=- params=[]
 === 40.sp
 file "40.sp"
   diag TrailingText error pos=1:1 at=1:20+0 "text after the end of the statement"
@@ -196,7 +196,7 @@ file "41.sp"
   diag TrailingText error pos=1:1 at=1:12+0 "text after the end of the statement"
 === 42.sp
 file "42.sp"
-  elem C 1:1:"cannot" nodes=(1:8:"use" 1:12:"quotation") model=- value='1:22:"marks"' pos=<> params=[]
+  elem C 1:1:"cannot" nodes=(1:8:"use" 1:12:"quotation") words=<'1:22:"marks"'> key=- params=[]
 === 43.sp
 file "43.sp"
   elem ?s 1:1:"s" nodes=(1:4:"models" 1:11:"chosen" 1:18:"in") params=[]
@@ -214,7 +214,7 @@ file "45.sp"
   diag Unknown warning pos=3:70 at=3:67+3 "Unknown command `map`, kept as-is"
 === 46.sp
 file "46.sp"
-  elem R 2:14:"R3" nodes=(2:17:"a" 2:19:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 2:14:"R3" nodes=(2:17:"a" 2:19:"b") words=<#408f400000000000> key=- params=[]
 === 47.sp
 file "47.sp"
   param 2:14:"long"=#3ff0000000000000
@@ -248,10 +248,10 @@ file "49.sp"
   subckt 4:49:"inv" ports=(4:53:"a" 4:55:"y" 4:57:"vdd" 4:61:"vss") params=[4:65:"wn"=#3eb0c6f7a0b5ed8d] text=4:41+125
     elem M 5:71:"M1" nodes=(5:74:"y" 5:76:"a" 5:78:"vss" 5:82:"vss") extra=() model=5:86:"nch" pos=<> params=[5:90:"W"='5:92:"wn"' 5:95:"L"=#3e7ad7f29abcaf48]
     elem M 6:102:"M2" nodes=(6:105:"y" 6:107:"a" 6:109:"vdd" 6:113:"vdd") extra=() model=6:117:"pch" pos=<> params=[6:121:"W"='6:124:"2*wn"' 6:130:"L"=#3e7ad7f29abcaf48]
-    elem R 7:137:"R1" nodes=(7:140:"a" 7:142:"y") model=- value=#408f400000000000 pos=<> params=[7:147:"tc1"=#3f50624dd2f1a9fc]
+    elem R 7:137:"R1" nodes=(7:140:"a" 7:142:"y") words=<#408f400000000000> key=- params=[7:147:"tc1"=#3f50624dd2f1a9fc]
   ends
   elem X 9:166:"X1" nodes=(9:169:"in" 9:172:"out" 9:176:"vdd" 9:180:"0") subckt=9:182:"inv" params=[9:186:"wn"=#3ec0c6f7a0b5ed8d]
-  elem C 10:192:"C1" nodes=(10:195:"out" 10:199:"0") model=- value=#3d06849b86a12b9b pos=<> params=[]
+  elem C 10:192:"C1" nodes=(10:195:"out" 10:199:"0") words=<#3d06849b86a12b9b> key=- params=[]
 === 50.sp
 file "50.sp"
   param 2:22:"a"=#3ff0000000000000
@@ -270,12 +270,12 @@ file "50.sp"
   model 12:248:"rm" type=R params=[12:253:"tc1"='12:257:"a>b?1:2"']
   model 13:272:"nch" type=NMOS params=[13:281:"level"=#404b000000000000 13:290:"vth0"='13:295:"a<b?0.3:0.4"']
   subckt 14:315:"sub" ports=(14:319:"p" 14:321:"m") params=[14:323:"k"='14:325:"a>b?7:8"'] text=14:307+41
-    elem R 15:333:"r1" nodes=(15:336:"p" 15:338:"m") model=- value='15:340:"k"' pos=<> params=[]
+    elem R 15:333:"r1" nodes=(15:336:"p" 15:338:"m") words=<'15:340:"k"'> key=- params=[]
   ends
   elem X 17:348:"x1" nodes=(17:351:"1" 17:353:"0") subckt=17:355:"sub" params=[]
   elem X 18:359:"x2" nodes=(18:362:"1" 18:364:"0") subckt=18:366:"sub" params=[18:370:"k"='18:372:"a<b?70:80"']
   elem X 19:382:"x3" nodes=(19:385:"1" 19:387:"0") subckt=19:389:"sub" params=[19:393:"k"='19:397:"a<b?700:800"']
-  elem R 20:413:"r6" nodes=(20:416:"1" 20:418:"0") model=- value='20:423:"a>b?1:2"' pos=<> params=[]
+  elem R 20:413:"r6" nodes=(20:416:"1" 20:418:"0") words=<> key='20:423:"a>b?1:2"' params=[]
   elem M 21:432:"m1" nodes=(21:435:"d" 21:437:"g" 21:439:"s" 21:441:"b") extra=() model=21:443:"nch" pos=<> params=[21:447:"l"='21:450:"a<b?1u:2u"' 21:461:"w"=#3eb0c6f7a0b5ed8d]
 === 51.sp
 file "51.sp"
@@ -292,20 +292,20 @@ file "53.sp"
   elem M 7:110:"M2" nodes=(7:113:"d" 7:115:"g" 7:117:"s" 7:119:"b") extra=() model=7:121:"nio" pos=<> params=[7:125:"l"=#3eb0c6f7a0b5ed8d 7:130:"w"=#3eb0c6f7a0b5ed8d]
 === 54.sp
 file "54.sp"
-  elem R 2:7:"R1" nodes=(2:10:"a" 2:12:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 2:7:"R1" nodes=(2:10:"a" 2:12:"b") words=<#408f400000000000> key=- params=[]
 === 55.sp
 file "55.sp"
   param 2:23:"a"=#3ff0000000000000
   param 2:27:"b"=#4000000000000000
   param 2:31:"k"=#3ec0c6f7a0b5ed8d
   param 2:36:"j"=#3ec92a737110e454
-  elem R 16:337:"r3" nodes=(16:340:"1" 16:342:"0") model=- value=#409f400000000000 pos=<> params=[]
-  elem R 17:358:"r4" nodes=(17:361:"1" 17:363:"0") model=- value=#40b7700000000000 pos=<> params=[]
+  elem R 16:337:"r3" nodes=(16:340:"1" 16:342:"0") words=<> key=#409f400000000000 params=[]
+  elem R 17:358:"r4" nodes=(17:361:"1" 17:363:"0") words=<> key=#40b7700000000000 params=[]
   elem M 18:373:"m4" nodes=(18:376:"d" 18:378:"g" 18:380:"0" 18:382:"0") extra=() model=18:384:"nch" pos=<> params=[18:388:"l"=#3eb0c6f7a0b5ed8d 18:393:"w"=#4000000000000000]
   elem M 19:399:"m5" nodes=(19:402:"d" 19:404:"g" 19:406:"0" 19:408:"0") extra=() model=19:410:"nch" pos=<> params=[19:414:"l"=#3eb0c6f7a0b5ed8d 19:419:"w"=#4000000000000000]
   elem M 20:425:"m6" nodes=(20:428:"d" 20:430:"g" 20:432:"0" 20:434:"0") extra=() model=20:436:"nch" pos=<> params=[20:440:"l"=#3eb0c6f7a0b5ed8d 20:445:"w"=#4000000000000000]
-  elem R 21:453:"r5" nodes=(21:456:"1" 21:458:"0") model=- value='21:463:"a<b?1k:2k"' pos=<> params=[]
-  elem R 22:474:"r6" nodes=(22:477:"1" 22:479:"0") model=- value='22:483:"(a<b?7k:8k)"' pos=<> params=[]
+  elem R 21:453:"r5" nodes=(21:456:"1" 21:458:"0") words=<> key='21:463:"a<b?1k:2k"' params=[]
+  elem R 22:474:"r6" nodes=(22:477:"1" 22:479:"0") words=<> key='22:483:"(a<b?7k:8k)"' params=[]
   diag TrailingText error pos=3:41 at=3:51+8 "text after the end of the statement"
   diag TrailingText error pos=4:60 at=4:70+8 "text after the end of the statement"
   diag TrailingText error pos=5:85 at=5:95+8 "text after the end of the statement"
@@ -337,7 +337,7 @@ file "56.sp"
   diag TrailingText error pos=12:188 at=12:196+0 "text after the end of the statement"
 === 57.sp
 file "57.sp"
-  elem R 2:7:"R0" nodes=(2:10:"a" 2:12:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 2:7:"R0" nodes=(2:10:"a" 2:12:"b") words=<#408f400000000000> key=- params=[]
 === 58.sp
 file "58.sp"
   include pos=2:31 -> failed diag IO error pos=2:31 at=- "the file cannot be read"
@@ -352,10 +352,10 @@ file "61.sp"
   subckt 4:54:"inv" ports=(4:58:"a" 4:60:"y" 6:94:"vdd" 6:98:"vss") params=[7:105:"wn"=#3eb0c6f7a0b5ed8d] text=4:46+208
     elem M 8:112:"M1" nodes=(8:115:"y" 8:117:"a" 8:119:"vss" 8:123:"vss") extra=() model=8:127:"nch" pos=<> params=[10:145:"W"='10:147:"wn"' 12:155:"L"=#3e7ad7f29abcaf48]
     elem M 13:164:"M2" nodes=(13:167:"y" 13:169:"a" 13:171:"vdd" 13:175:"vdd") extra=() model=13:179:"pch" pos=<> params=[13:183:"W"='13:186:"2*wn"' 13:192:"L"=#3e7ad7f29abcaf48]
-    elem R 14:202:"R1" nodes=(14:205:"a" 14:207:"y") model=- value=#408f400000000000 pos=<> params=[16:233:"tc1"=#3f50624dd2f1a9fc]
+    elem R 14:202:"R1" nodes=(14:205:"a" 14:207:"y") words=<#408f400000000000> key=- params=[16:233:"tc1"=#3f50624dd2f1a9fc]
   ends
   elem X 18:254:"X1" nodes=(18:257:"in" 18:260:"out" 18:264:"vdd" 18:268:"0") subckt=18:270:"inv" params=[18:274:"wn"=#3ec0c6f7a0b5ed8d]
-  elem C 19:281:"C1" nodes=(19:284:"out" 19:288:"0") model=- value=#3d06849b86a12b9b pos=<> params=[]
+  elem C 19:281:"C1" nodes=(19:284:"out" 19:288:"0") words=<#3d06849b86a12b9b> key=- params=[]
 === 62.sp
 file "62.sp"
   param 2:26:"a"=#3ff0000000000000
@@ -378,7 +378,7 @@ file "63.sp"
   param 2:28:"d"=#4010000000000000
   param 2:32:"z0"=#0000000000000000
   subckt 21:494:"cell2" ports=(21:500:"n1" 21:503:"n2") params=[21:506:"k"=#408f400000000000] text=21:486+42
-    elem R 22:511:"rc" nodes=(22:514:"n1" 22:517:"n2") model=- value='22:520:"k"' pos=<> params=[]
+    elem R 22:511:"rc" nodes=(22:514:"n1" 22:517:"n2") words=<'22:520:"k"'> key=- params=[]
   ends
   param 25:568:"ne"='25:573:"c"'
   param 25:575:"!"='25:578:"d"'
@@ -402,12 +402,12 @@ file "63.sp"
 === 64.sp
 file "64.sp"
   after-end line=4 start=21 lines=2
-  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=2:4 at=2:11+0 "Syntax error"
 === 65.sp
 file "65.sp"
   after-end line=4 start=19 lines=3
-  elem R 3:10:"R1" nodes=(3:13:"a" 3:15:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:10:"R1" nodes=(3:13:"a" 3:15:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=2:4 at=2:9+0 "Syntax error"
 === 66.sp
 file "66.sp"
@@ -442,7 +442,7 @@ file "72.sp"
   include pos=2:15 -> failed diag IO error pos=2:15 at=- "the file cannot be read"
   include pos=3:27 -> failed diag IO error pos=3:27 at=- "the file cannot be read"
   include pos=4:43 -> failed diag IO error pos=4:43 at=- "the file cannot be read"
-  elem R 5:44:"R1" nodes=(5:47:"a" 5:49:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 5:44:"R1" nodes=(5:47:"a" 5:49:"b") words=<#3ff0000000000000> key=- params=[]
 === 73.sp
 file "73.sp"
   include pos=2:15 -> failed diag IO error pos=2:15 at=- "the file cannot be read"
@@ -450,7 +450,7 @@ file "73.sp"
 === 74.sp
 file "74.sp"
   include pos=2:15 -> failed diag IO error pos=2:15 at=- "the file cannot be read"
-  elem R 3:16:"R1" nodes=(3:19:"a" 3:21:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:16:"R1" nodes=(3:19:"a" 3:21:"b") words=<#3ff0000000000000> key=- params=[]
 === 75.sp
 file "75.sp"
   include pos=2:17 -> failed diag IO error pos=2:17 at=- "the file cannot be read"
@@ -458,20 +458,20 @@ file "75.sp"
 === 76.sp
 file "76.sp"
   include pos=2:17 -> failed diag IO error pos=2:17 at=- "the file cannot be read"
-  elem R 3:18:"R3" nodes=(3:21:"a" 3:23:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 3:18:"R3" nodes=(3:21:"a" 3:23:"b") words=<#4008000000000000> key=- params=[]
 === 77.sp
 file "77.sp"
   after-end line=4 start=27 lines=1
   include pos=2:17 -> failed diag IO error pos=2:17 at=- "the file cannot be read"
-  elem R 3:18:"R3" nodes=(3:21:"a" 3:23:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 3:18:"R3" nodes=(3:21:"a" 3:23:"b") words=<#4008000000000000> key=- params=[]
 === 78.sp
 file "78.sp"
   include pos=2:17 -> failed diag IO error pos=2:17 at=- "the file cannot be read"
-  elem R 3:18:"R4" nodes=(3:21:"a" 3:23:"b") model=- value=#4010000000000000 pos=<> params=[]
+  elem R 3:18:"R4" nodes=(3:21:"a" 3:23:"b") words=<#4010000000000000> key=- params=[]
 === 79.sp
 file "79.sp"
   include pos=2:19 -> failed diag IO error pos=2:19 at=- "the file cannot be read"
-  elem R 3:20:"R1" nodes=(3:23:"a" 3:25:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:20:"R1" nodes=(3:23:"a" 3:25:"b") words=<#3ff0000000000000> key=- params=[]
 === 80.sp
 file "80.sp"
   include pos=2:15 -> failed diag IO error pos=2:15 at=- "the file cannot be read"
@@ -493,17 +493,17 @@ file "84.sp"
   include pos=2:21 -> failed diag IO error pos=2:21 at=- "the file cannot be read"
 === 85.sp
 file "85.sp"
-  elem R 9:58:"R4" nodes=(9:61:"a" 9:63:"b") model=- value=#4010000000000000 pos=<> params=[]
+  elem R 9:58:"R4" nodes=(9:61:"a" 9:63:"b") words=<#4010000000000000> key=- params=[]
   diag Syntax error pos=6:35 at=6:42+0 "Syntax error"
 === 86.sp
 file "86.sp"
   after-end line=4 start=21 lines=4
-  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=2:4 at=5:35+0 "text after the end of the statement"
 === 87.sp
 file "87.sp"
   after-end line=4 start=21 lines=3
-  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=2:4 at=6:44+0 "text after the end of the statement"
 === 88.sp
 file "88.sp"
@@ -586,7 +586,7 @@ file "103.sp"
   diag Syntax error pos=3:31 at=3:31+0 "Syntax error"
 === 104.sp
 file "104.sp"
-  elem R 3:20:"R1" nodes=(3:23:"a" 3:25:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:20:"R1" nodes=(3:23:"a" 3:25:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=2:4 at=2:13+0 "text after the end of the statement"
 === 105.sp
 file "105.sp"
@@ -599,15 +599,15 @@ file "105.sp"
   elem M 8:77:"M1" nodes=(8:80:"d" 8:82:"g" 8:84:"0" 8:86:"0") extra=() model=8:88:"q" pos=<> params=[8:90:"l"='8:92:"lc"' 8:95:"w"=#3eb0c6f7a0b5ed8d]
 === 106.sp
 file "106.sp"
-  elem R 3:24:"R1" nodes=(3:27:"a" 3:29:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:24:"R1" nodes=(3:27:"a" 3:29:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=2:4 at=2:12+0 "text after the end of the statement"
 === 107.sp
 file "107.sp"
-  elem R 3:18:"R1" nodes=(3:21:"a" 3:23:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:18:"R1" nodes=(3:21:"a" 3:23:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=2:4 at=2:13+0 "text after the end of the statement"
 === 108.sp
 file "108.sp"
-  elem R 3:19:"R1" nodes=(3:22:"a" 3:24:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:19:"R1" nodes=(3:22:"a" 3:24:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=2:4 at=2:13+0 "text after the end of the statement"
 === 109.sp
 file "109.sp"
@@ -623,37 +623,37 @@ file "110.sp"
 file "111.sp"
   after-end line=4 start=19 lines=5
   command cmd=2:5:"prot" raw=2:9:"" tokens=<>
-  elem R 3:10:"R1" nodes=(3:13:"a" 3:15:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:10:"R1" nodes=(3:13:"a" 3:15:"b") words=<#3ff0000000000000> key=- params=[]
 === 112.sp
 file "112.sp"
   after-end line=4 start=21 lines=3
-  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=2:4 at=2:11+0 "Syntax error"
 === 113.sp
 file "113.sp"
   after-end line=4 start=21 lines=3
-  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=2:4 at=2:11+0 "Syntax error"
 === 114.sp
 file "114.sp"
   after-end line=6 start=36 lines=1
-  elem R 5:27:"R2" nodes=(5:30:"a" 5:32:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 5:27:"R2" nodes=(5:30:"a" 5:32:"b") words=<#4000000000000000> key=- params=[]
   diag Syntax error pos=2:4 at=2:11+0 "Syntax error"
 === 115.sp
 file "115.sp"
-  elem R 8:47:"R3" nodes=(8:50:"a" 8:52:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 8:47:"R3" nodes=(8:50:"a" 8:52:"b") words=<#4008000000000000> key=- params=[]
   diag Syntax error pos=2:4 at=2:11+0 "Syntax error"
 === 116.sp
 file "116.sp"
   command cmd=6:34:"unprot" raw=6:40:"" tokens=<>
-  elem R 8:47:"R3" nodes=(8:50:"a" 8:52:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 8:47:"R3" nodes=(8:50:"a" 8:52:"b") words=<#4008000000000000> key=- params=[]
   diag Syntax error pos=2:4 at=2:11+0 "Syntax error"
   diag StrayEnds error pos=7:41 at=- "`.ends` without an open `.subckt` or `.macro`"
 === 117.sp
 file "117.sp"
   after-end line=5 start=33 lines=3
   subckt 2:12:"s" ports=(2:14:"a") params=[] text=2:4+29
-    elem R 4:24:"R1" nodes=(4:27:"a" 4:29:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 4:24:"R1" nodes=(4:27:"a" 4:29:"b") words=<#3ff0000000000000> key=- params=[]
     diag Syntax error pos=3:16 at=3:23+0 "Syntax error"
     diag MissingEnds error pos=2:4 at=- "`.subckt s` has no `.ends`"
   ends
@@ -661,19 +661,19 @@ file "117.sp"
 file "118.sp"
   after-end line=4 start=25 lines=1
   subckt 2:12:"s" ports=(2:14:"a") params=[] text=2:4+21
-    elem R 3:16:"R1" nodes=(3:19:"a" 3:21:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 3:16:"R1" nodes=(3:19:"a" 3:21:"b") words=<#3ff0000000000000> key=- params=[]
     diag MissingEnds error pos=2:4 at=- "`.subckt s` has no `.ends`"
   ends
 === 119.sp
 file "119.sp"
   after-end line=4 start=25 lines=2
   subckt 2:12:"s" ports=(2:14:"a") params=[] text=2:4+21
-    elem R 3:16:"R1" nodes=(3:19:"a" 3:21:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 3:16:"R1" nodes=(3:19:"a" 3:21:"b") words=<#3ff0000000000000> key=- params=[]
     diag MissingEnds error pos=2:4 at=- "`.subckt s` has no `.ends`"
   ends
 === 120.sp
 file "120.sp"
-  elem R 4:30:"R1" nodes=(4:33:"a" 4:35:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 4:30:"R1" nodes=(4:33:"a" 4:35:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=2:4 at=2:17+0 "text after the end of the statement"
 === 121.sp
 file "121.sp"
@@ -697,36 +697,36 @@ file "122.sp"
   cond endif pos=7:87
 === 123.sp
 file "123.sp"
-  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") words=<#3ff0000000000000> key=- params=[]
 === 124.sp
 file "124.sp"
   after-end line=3 start=13 lines=0
-  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") words=<#3ff0000000000000> key=- params=[]
 === 125.sp
 file "125.sp"
   after-end line=3 start=13 lines=1
-  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") words=<#3ff0000000000000> key=- params=[]
 === 126.sp
 file "126.sp"
-  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") words=<#3ff0000000000000> key=- params=[]
   include pos=3:27 -> failed diag IO error pos=3:27 at=- "the file cannot be read"
-  elem R 4:28:"R2" nodes=(4:31:"a" 4:33:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 4:28:"R2" nodes=(4:31:"a" 4:33:"b") words=<#4000000000000000> key=- params=[]
 === 127.sp
 file "127.sp"
-  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 3:13:"Ré2" nodes=(3:18:"a" 3:20:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 3:13:"Ré2" nodes=(3:18:"a" 3:20:"b") words=<#4000000000000000> key=- params=[]
   include pos=4:37 -> failed diag IO error pos=4:37 at=- "the file cannot be read"
 === 128.sp
 file "128.sp"
-  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 3:13:"R2" nodes=(3:16:"a" 3:18:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 3:13:"R2" nodes=(3:16:"a" 3:18:"b") words=<#4000000000000000> key=- params=[]
   diag LoneCr warning pos=- at=- "Lone CR line ends were read as line ends (the first one ends line 2). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
 === 129.sp
 file "129.sp"
-  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") words=<#3ff0000000000000> key=- params=[]
 === 130.sp
 file "130.sp"
-  elem R 2:4:"R2" nodes=(2:7:"a" 2:9:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 2:4:"R2" nodes=(2:7:"a" 2:9:"b") words=<#4000000000000000> key=- params=[]
 === 131.sp
 file "131.sp"
   elem X 2:4:"X1" nodes=() subckt=2:7:"a" params=[]
@@ -790,8 +790,8 @@ file "138.sp"
   diag Syntax error pos=2:4 at=2:4+0 "Syntax error"
 === 139.sp
 file "139.sp"
-  elem R 2:5:"R1" nodes=(2:8:"a" 2:10:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 3:15:"R2" nodes=(3:18:"a" 3:20:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 2:5:"R1" nodes=(2:8:"a" 2:10:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 3:15:"R2" nodes=(3:18:"a" 3:20:"b") words=<#4000000000000000> key=- params=[]
 === 140.sp
 file "140.sp"
   after-end line=3 start=25 lines=0
@@ -802,12 +802,12 @@ file "141.sp"
   include pos=3:53 -> failed diag IO error pos=3:53 at=- "the file cannot be read"
 === 142.sp
 file "142.sp"
-  elem R 4:65:"R1" nodes=(4:68:"a" 4:70:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 4:65:"R1" nodes=(4:68:"a" 4:70:"b") words=<#408f400000000000> key=- params=[]
   diag Unsupported error pos=2:8 at=2:17+5 "Controlled source form `DELAY` is not supported yet; the statement is skipped"
   diag Unsupported error pos=3:34 at=3:43+7 "Controlled source form `LAPLACE` is not supported yet; the statement is skipped"
 === 143.sp
 file "143.sp"
-  elem R 3:12:"R2" nodes=(3:15:"a" 3:17:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 3:12:"R2" nodes=(3:15:"a" 3:17:"b") words=<#4000000000000000> key=- params=[]
   diag LoneCr warning pos=- at=- "Lone CR line ends were read as line ends (the first one ends line 1). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
   diag OrphanContinuation error pos=2:8 at=- "Continuation line without a statement"
 === 144.sp
@@ -825,7 +825,7 @@ file "146.sp"
   elem X 7:177:"X2" nodes=(7:180:"a<0>" 7:185:"a<1>" 7:190:"y" 7:192:"VDD!" 7:197:"VSS!") subckt=7:203:"NAND2" params=[]
 === 147.sp
 file "147.sp"
-  elem R 3:10:"R2" nodes=(3:13:"a" 3:15:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:10:"R2" nodes=(3:13:"a" 3:15:"b") words=<#3ff0000000000000> key=- params=[]
   diag OrphanContinuation error pos=1:0 at=- "Continuation line without a statement"
 === 148.sp
 file "148.sp"
@@ -899,19 +899,19 @@ file "168.sp"
 === 169.sp
 file "169.sp"
   subckt 1:7:"m1" ports=(1:10:"a" 1:12:"b") params=[] text=1:0+70
-    elem R 2:14:"R1" nodes=(2:17:"a" 2:19:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 2:14:"R1" nodes=(2:17:"a" 2:19:"b") words=<#3ff0000000000000> key=- params=[]
     subckt 3:31:"inner" ports=(3:37:"a" 3:39:"b") params=[] text=3:23+38
-      elem R 4:41:"R2" nodes=(4:44:"a" 4:46:"b") model=- value=#4000000000000000 pos=<> params=[]
+      elem R 4:41:"R2" nodes=(4:44:"a" 4:46:"b") words=<#4000000000000000> key=- params=[]
     ends
   ends
-  elem R 7:70:"R3" nodes=(7:73:"a" 7:75:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 7:70:"R3" nodes=(7:73:"a" 7:75:"b") words=<#4008000000000000> key=- params=[]
 === 170.sp
 file "170.sp"
   diag Syntax error pos=1:0 at=1:6+0 "Syntax error"
 === 171.sp
 file "171.sp"
   subckt 1:7:"inv" ports=(1:11:"a" 1:13:"b") params=[] text=1:0+24
-    elem R 2:15:"R1" nodes=(2:18:"a" 2:20:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 2:15:"R1" nodes=(2:18:"a" 2:20:"b") words=<#3ff0000000000000> key=- params=[]
     diag MissingEnds error pos=1:0 at=- "`.macro inv` has no `.eom`"
   ends
 === 172.sp
@@ -933,7 +933,7 @@ file "176.sp"
   func 2:39:"one" args=(2:43:"z") body=2:46:"1"
   subckt 3:56:"s" ports=(3:58:"p" 3:60:"q") params=[] text=3:48+56
     func 4:69:"sq" args=(4:72:"v") body=4:76:"v*v"
-    elem R 5:81:"R1" nodes=(5:84:"p" 5:86:"q") model=- value='5:89:"sq(2)"' pos=<> params=[]
+    elem R 5:81:"R1" nodes=(5:84:"p" 5:86:"q") words=<'5:89:"sq(2)"'> key=- params=[]
   ends
 === 177.sp
 file "177.sp"
@@ -949,8 +949,8 @@ file "177.sp"
   param 1:129:"phy_test"=#3ff0000000000000
   elem M 3:141:"M1" nodes=(3:144:"d" 3:146:"g" 3:148:"s" 3:150:"b") extra=() model=3:152:"nch" pos=<> params=[3:156:"W"=#3eb0c6f7a0b5ed8d 3:162:"L"=#3e7ad7f29abcaf48]
   command cmd=5:171:"tran" raw=5:176:"1n  10n" tokens=<val(#3e112e0be826d695) val(#3e45798ee2308c3a)>
-  elem R 9:206:"R1" nodes=(9:209:"a" 9:211:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 10:225:"R2" nodes=(10:228:"a" 10:230:"b") model=- value=#409f400000000000 pos=<> params=[]
+  elem R 9:206:"R1" nodes=(9:209:"a" 9:211:"b") words=<#408f400000000000> key=- params=[]
+  elem R 10:225:"R2" nodes=(10:228:"a" 10:230:"b") words=<#409f400000000000> key=- params=[]
   diag TrailingText error pos=7:185 at=7:198+0 "text after the end of the statement"
 === 178.sp
 file "178.sp"
@@ -961,7 +961,7 @@ file "179.sp"
 === 180.sp
 file "180.sp"
   subckt 1:9:"via" ports=(1:14:"in" 1:17:"out") params=[1:21:"zvia"=#4046800000000000 1:29:"tpropvia"=#3db07e1fe91b0b70] text=1:0+66
-    elem R 2:42:"R1" nodes=(2:45:"in" 2:48:"out") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 2:42:"R1" nodes=(2:45:"in" 2:48:"out") words=<#3ff0000000000000> key=- params=[]
   ends
   elem X 4:66:"Xvn7" nodes=(4:74:"jn13" 4:80:"jn14") subckt=4:87:"via" params=[]
   elem X 5:107:"X_U1" nodes=(5:121:"ESDP" 5:126:"N24207") subckt=5:133:"OPA" params=[5:138:"FLW"=#4024000000000000 5:145:"GLF"=#3faced916872b021 5:157:"RNV"=#40233be76c8b4396]
@@ -994,12 +994,12 @@ file "186.sp"
   connect 3:23:"e" 3:25:"f"
   connect 4:35:"g" 4:37:"h"
   command cmd=5:40:"connects" raw=5:49:"i j" tokens=<val('5:49:"i"') val('5:51:"j"')>
-  elem R 6:53:"R1" nodes=(6:56:"a" 6:58:"0") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 6:53:"R1" nodes=(6:56:"a" 6:58:"0") words=<#3ff0000000000000> key=- params=[]
   diag Unknown warning pos=5:48 at=5:40+8 "Unknown command `connects`, kept as-is"
 === 187.sp
 file "187.sp"
   connect 6:72:"a" 6:74:"b"
-  elem R 7:76:"R1" nodes=(7:79:"a" 7:81:"0") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 7:76:"R1" nodes=(7:79:"a" 7:81:"0") words=<#3ff0000000000000> key=- params=[]
   diag ConnectNodes error pos=1:0 at=- "`.connect` takes two node names (`.connect node1 node2`), but this line has no node name"
   diag ConnectNodes error pos=2:9 at=- "`.connect` takes two node names (`.connect node1 node2`), but this line has one node name"
   diag ConnectNodes error pos=3:20 at=- "`.connect` takes two node names (`.connect node1 node2`), but this line has 3 node names"
@@ -1017,12 +1017,12 @@ file "190.sp"
   connect 2:22:"B" 3:26:"c"
   subckt 4:36:"s" ports=(4:38:"p" 4:40:"q") params=[] text=4:28+44
     connect 5:51:"p" 5:53:"n1"
-    elem R 6:56:"R1" nodes=(6:59:"n1" 6:62:"q") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 6:56:"R1" nodes=(6:59:"n1" 6:62:"q") words=<#3ff0000000000000> key=- params=[]
   ends
   cond if 8:77:"1" pos=8:72
   connect 9:89:"x" 9:91:"y"
   cond endif pos=10:93
-  elem R 11:100:"R1" nodes=(11:103:"a" 11:105:"0") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 11:100:"R1" nodes=(11:103:"a" 11:105:"0") words=<#3ff0000000000000> key=- params=[]
 === 191.sp
 file "191.sp"
   connect 1:9:"g" 1:11:"e"
@@ -1057,14 +1057,14 @@ file "199.sp"
   diag Syntax error pos=4:21 at=4:21+0 "Syntax error"
 === 200.sp
 file "200.sp"
-  elem R 6:39:"R10" nodes=(6:43:"a" 6:45:"b") model=- value=#4024000000000000 pos=<> params=[]
+  elem R 6:39:"R10" nodes=(6:43:"a" 6:45:"b") words=<#4024000000000000> key=- params=[]
   diag TrailingText error pos=1:0 at=3:18+0 "text after the end of the statement"
 === 201.sp
 file "201.sp"
   data 1:6:"vectorload" num params=(2:17:"load") values=<#3c52725dd1d243ac #3c6bab8cbabb6581>
   data 6:51:"truth" num params=(6:57:"bit0" 6:62:"bit1") values=<#0000000000000000 #0000000000000000 #3ff0000000000000 #0000000000000000>
   data 11:116:"open" num params=(11:121:"p") values=<#3ff0000000000000>
-  elem R 13:127:"R1" nodes=(13:130:"a" 13:132:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 13:127:"R1" nodes=(13:130:"a" 13:132:"b") words=<#408f400000000000> key=- params=[]
 === 202.sp
 file "202.sp"
   command cmd=1:1:"datas" raw=1:6:"" tokens=<>
@@ -1201,7 +1201,7 @@ file "240.sp"
 === 241.sp
 file "241.sp"
   command cmd=1:1:"foo" raw=1:5:"1 2" tokens=<val(#3ff0000000000000) val(#4000000000000000)>
-  elem R 2:9:"R1" nodes=(2:12:"a" 2:14:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:9:"R1" nodes=(2:12:"a" 2:14:"b") words=<#3ff0000000000000> key=- params=[]
   diag Unknown warning pos=1:4 at=1:1+3 "Unknown command `foo`, kept as-is"
 === 242.sp
 file "242.sp"
@@ -1209,7 +1209,7 @@ file "242.sp"
   diag Unknown warning pos=1:4 at=1:1+3 "Unknown command `foo`, kept as-is"
 === 243.sp
 file "243.sp"
-  elem R 2:8:"R1" nodes=(2:11:"a" 2:13:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:8:"R1" nodes=(2:11:"a" 2:13:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=1:0 at=1:7+0 "Syntax error"
 === 244.sp
 file "244.sp"
@@ -1224,7 +1224,7 @@ file "245.sp"
   global 1:12:"gnd!"
   global 2:19:"VSS"
   global 3:31:"x1"
-  elem R 4:34:"R1" nodes=(4:37:"vdd" 4:41:"0") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 4:34:"R1" nodes=(4:37:"vdd" 4:41:"0") words=<#3ff0000000000000> key=- params=[]
 === 246.sp
 file "246.sp"
   global 1:8:"vdd"
@@ -1524,21 +1524,21 @@ file "299.sp"
 === 300.sp
 file "300.sp"
   include pos=1:11 -> failed diag IO error pos=1:11 at=- "the file cannot be read"
-  elem R 2:12:"rc" nodes=(2:15:"1" 2:17:"0") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:12:"rc" nodes=(2:15:"1" 2:17:"0") words=<#3ff0000000000000> key=- params=[]
 === 301.sp
 file "301.sp"
   include pos=1:12 -> failed diag IO error pos=1:12 at=- "the file cannot be read"
 === 302.sp
 file "302.sp"
   include pos=1:11 -> failed diag IO error pos=1:11 at=- "the file cannot be read"
-  elem R 2:12:"ra" nodes=(2:15:"1" 2:17:"0") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:12:"ra" nodes=(2:15:"1" 2:17:"0") words=<#3ff0000000000000> key=- params=[]
 === 303.sp
 file "303.sp"
   include pos=1:13 -> failed diag IO error pos=1:13 at=- "the file cannot be read"
 === 304.sp
 file "304.sp"
   include pos=1:11 -> failed diag IO error pos=1:11 at=- "the file cannot be read"
-  elem R 2:12:"rb" nodes=(2:15:"1" 2:17:"0") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:12:"rb" nodes=(2:15:"1" 2:17:"0") words=<#3ff0000000000000> key=- params=[]
 === 305.sp
 file "305.sp"
   include pos=1:11 -> failed diag IO error pos=1:11 at=- "the file cannot be read"
@@ -1609,7 +1609,7 @@ file "323.sp"
   func 3:61:"fs" args=(3:64:"x") body=3:70:"x*2*pi"
   param 3:78:"DelayTime"='3:90:"Opt1 ( 0n, 0n, 5n )"'
   elem V 4:110:"Vsig1" nodes=(4:116:"sig1" 4:121:"0") dc=- ac=- phase=- func=4:123:"PWL"{4:126:""} params=[4:127:"PWLFILE"='4:135:"str(wav_left)"' 4:150:"TD"=#3e112e0be826d695]
-  elem C 5:156:"cload" nodes=(5:162:"out" 5:166:"gnd") model=- value=#3d719799812dea11 pos=<> params=[]
+  elem C 5:156:"cload" nodes=(5:162:"out" 5:166:"gnd") words=<#3d719799812dea11> key=- params=[]
   command cmd=6:193:"Local_Variation" raw=6:208:"" tokens=<>
   command cmd=7:210:"End_Local_Variation" raw=7:229:"" tokens=<>
   command cmd=8:231:"mea" raw=8:235:"tran t1 trig v(a) val=0.5 rise=1 targ v(b) val=0.5 rise=1" tokens=<val('8:235:"tran"') val('8:240:"t1"') val('8:243:"trig"') V(8:250:"a") kv(8:253:"val"=#3fe0000000000000) kv(8:261:"rise"=#3ff0000000000000) val('8:268:"targ"') V(8:275:"b") kv(8:278:"val"=#3fe0000000000000) kv(8:286:"rise"=#3ff0000000000000)>
@@ -2061,7 +2061,7 @@ file "417.sp"
 === 418.sp
 file "418.sp"
   model 1:7:"nch" type=NMOS params=[1:16:"level"=#3ff0000000000000]
-  elem R 2:24:"R1" nodes=(2:27:"a" 2:29:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:24:"R1" nodes=(2:27:"a" 2:29:"b") words=<#3ff0000000000000> key=- params=[]
 === 419.sp
 file "419.sp"
   model 1:7:"nch.1" type=NMOS params=[1:18:"level"=#404b000000000000]
@@ -2236,7 +2236,7 @@ file "441.sp"
 === 442.sp
 file "442.sp"
   command cmd=1:1:"models" raw=1:8:"x" tokens=<val('1:8:"x"')>
-  elem R 2:10:"R1" nodes=(2:13:"a" 2:15:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:10:"R1" nodes=(2:13:"a" 2:15:"b") words=<#3ff0000000000000> key=- params=[]
   diag Unknown warning pos=1:7 at=1:1+6 "Unknown command `models`, kept as-is"
 === 443.sp
 file "443.sp"
@@ -2391,7 +2391,7 @@ file "475.sp"
 === 476.sp
 file "476.sp"
   option 1:8:"parhier"='1:16:"local"'
-  elem R 2:22:"R2" nodes=(2:25:"a" 2:27:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 2:22:"R2" nodes=(2:25:"a" 2:27:"b") words=<#4000000000000000> key=- params=[]
 === 477.sp
 file "477.sp"
   option 1:8:"parhier"='1:16:"local"'
@@ -2413,9 +2413,9 @@ file "479.sp"
   ends
   elem X 9:192:"X1" nodes=(9:195:"in" 9:198:"out" 9:202:"vdd" 9:206:"0") subckt=9:208:"INV" params=[9:212:"w"=#3ec0c6f7a0b5ed8d]
   elem X 10:217:"Xcdl" nodes=(10:222:"a<0>" 10:227:"b" 10:229:"VDD!" 10:234:"0") subckt=10:238:"INV" params=[]
-  elem R 11:242:"R1" nodes=(11:245:"a" 11:247:"b") model=11:249:"rmod" value=#408f400000000000 pos=<> params=[11:257:"m"=#4000000000000000]
-  elem L 12:261:"L1" nodes=(12:264:"a" 12:266:"b") model=12:271:"lmod" value=#3e112e0be826d695 pos=<> params=[]
-  elem C 13:276:"C1" nodes=(13:279:"a" 13:281:"0") model=- value=#3d06849b86a12b9b pos=<> params=[]
+  elem R 11:242:"R1" nodes=(11:245:"a" 11:247:"b") words=<'11:249:"rmod"' #408f400000000000> key=- params=[11:257:"m"=#4000000000000000]
+  elem L 12:261:"L1" nodes=(12:264:"a" 12:266:"b") words=<#3e112e0be826d695 '12:271:"lmod"'> key=- params=[]
+  elem C 13:276:"C1" nodes=(13:279:"a" 13:281:"0") words=<#3d06849b86a12b9b> key=- params=[]
   elem V 14:288:"V1" nodes=(14:291:"vdd" 14:295:"0") dc=14:300:"1.8":#3ffccccccccccccd ac=- phase=- func=- params=[]
   elem V 15:304:"V2" nodes=(15:307:"in" 15:310:"0") dc=15:315:"0":#0000000000000000 ac=15:349:"1":#3ff0000000000000 phase=15:351:"90":#4056800000000000 func=15:317:"PULSE"{15:323:"0 1.8 0 10p 10p 1n 2n"} params=[15:354:"M"=#3ff0000000000000]
   elem V 16:358:"V3" nodes=(16:361:"in" 16:364:"0") dc=- ac=- phase=- func=16:366:"PWL"{16:370:"0 0 1n 1.8 R TD=1n"} params=[]
@@ -2711,7 +2711,7 @@ file "552.sp"
   param 5:35:"c"=#4008000000000000
 === 553.sp
 file "553.sp"
-  elem R 2:10:"r1" nodes=(2:13:"1" 2:15:"0") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 2:10:"r1" nodes=(2:13:"1" 2:15:"0") words=<#408f400000000000> key=- params=[]
   diag ParamNoValue warning pos=1:7 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
 === 554.sp
 file "554.sp"
@@ -2764,7 +2764,7 @@ file "562.sp"
 file "563.sp"
   param 1:7:"a"=#3ff0000000000000
   param 4:26:"b"=#4000000000000000
-  elem R 5:30:"R2" nodes=(5:33:"a" 5:35:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 5:30:"R2" nodes=(5:33:"a" 5:35:"b") words=<#4000000000000000> key=- params=[]
 === 564.sp
 file "564.sp"
   param 1:7:"a"=#3ff0000000000000
@@ -2994,7 +2994,7 @@ file "595.sp"
   elem X 19:341:"X3" nodes=(19:344:"d" 19:346:"g" 19:348:"0") subckt=19:350:"cl" params=[]
 === 596.sp
 file "596.sp"
-  elem R 2:12:"R2" nodes=(2:15:"a" 2:17:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:12:"R2" nodes=(2:15:"a" 2:17:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=1:0 at=1:8+0 "text after the end of the statement"
 === 597.sp
 file "597.sp"
@@ -3248,7 +3248,7 @@ file "641.sp"
 === 642.sp
 file "642.sp"
   param 1:7:"p"=#3ff0000000000000
-  elem R 2:11:"R1" nodes=(2:14:"a" 2:16:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 2:11:"R1" nodes=(2:14:"a" 2:16:"b") words=<#408f400000000000> key=- params=[]
 === 643.sp
 file "643.sp"
   param 1:7:"p"='1:9:"max(1,\n\n+ 3)"'
@@ -3455,7 +3455,7 @@ file "695.sp"
 file "696.sp"
   param 1:7:"vth"=#3fd76401a9f99031
   param 1:26:"short"=#408f400000000000
-  elem R 2:35:"R1" nodes=(2:38:"a" 2:40:"b") model=- value=#40934a4584fcd47c pos=<> params=[]
+  elem R 2:35:"R1" nodes=(2:38:"a" 2:40:"b") words=<#40934a4584fcd47c> key=- params=[]
 === 697.sp
 file "697.sp"
   param 1:7:"w"=#4010000000000000
@@ -3518,7 +3518,7 @@ file "702.sp"
   alter 1 pos=2:11 cmd=2:12:"alter" raw=2:17:"\n.param x=2\n.ALTER second run\nR1 a b 1" tokens=<>
   param 3:25:"x"=#4000000000000000
   alter 2 pos=4:29 cmd=4:30:"ALTER" raw=4:36:"second run\nR1 a b 1" tokens=<>
-  elem R 5:47:"R1" nodes=(5:50:"a" 5:52:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 5:47:"R1" nodes=(5:50:"a" 5:52:"b") words=<#3ff0000000000000> key=- params=[]
 === 703.sp
 file "703.sp"
   diag TrailingText error pos=1:0 at=1:10+0 "text after the end of the statement"
@@ -3578,7 +3578,7 @@ file "717.sp"
 === 718.sp
 file "718.sp"
   after-end line=3 start=17 lines=3
-  elem R 2:8:"R1" nodes=(2:11:"a" 2:13:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:8:"R1" nodes=(2:11:"a" 2:13:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=1:0 at=1:7+0 "Syntax error"
 === 719.sp
 file "719.sp"
@@ -3590,15 +3590,15 @@ file "720.sp"
     elem M 2:16:"M1" nodes=(2:19:"y" 2:21:"a" 2:23:"0" 2:25:"0") extra=() model=2:27:"nch" pos=<> params=[]
   ends
   subckt 4:45:"inv" ports=(4:49:"a" 4:51:"y") params=[] text=4:37+32
-    elem R 5:53:"R1" nodes=(5:56:"a" 5:58:"y") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 5:53:"R1" nodes=(5:56:"a" 5:58:"y") words=<#408f400000000000> key=- params=[]
   ends
 === 721.sp
 file "721.sp"
   after-end line=5 start=63 lines=0
   subckt 1:8:"PM_INV%A" ports=(1:17:"a" 1:19:"y") params=[] text=1:0+53
-    elem R 2:21:"R1" nodes=(2:24:"a" 2:26:"y") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 2:21:"R1" nodes=(2:24:"a" 2:26:"y") words=<#408f400000000000> key=- params=[]
   ends
-  elem R 4:53:"R2" nodes=(4:56:"a" 4:58:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 4:53:"R2" nodes=(4:56:"a" 4:58:"b") words=<#408f400000000000> key=- params=[]
 === 722.sp
 file "722.sp"
   subckt 1:8:"a" ports=(1:10:"d" 1:12:"g") params=[] text=1:0+29
@@ -3667,7 +3667,7 @@ file "729.sp"
 file "730.sp"
   subckt 1:8:"cell" ports=(1:13:"a" 1:15:"y") params=[] text=1:0+53
     connect 2:26:"a" 2:28:"n1"
-    elem R 3:31:"R1" nodes=(3:34:"n1" 3:37:"y") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 3:31:"R1" nodes=(3:34:"n1" 3:37:"y") words=<#408f400000000000> key=- params=[]
   ends
   param 5:60:"p"=#3ff0000000000000
   cond if 6:69:"p>0" pos=6:64
@@ -3683,12 +3683,12 @@ file "731.sp"
 file "732.sp"
   subckt 1:8:"g" ports=(1:10:"a" 1:12:"b") params=[] text=1:0+70
     subckt 2:22:"p" ports=(2:24:"a" 2:26:"b") params=[] text=2:14+39
-      elem R 4:36:"R2" nodes=(4:39:"a" 4:41:"b") model=- value=#4000000000000000 pos=<> params=[]
+      elem R 4:36:"R2" nodes=(4:39:"a" 4:41:"b") words=<#4000000000000000> key=- params=[]
       diag Syntax error pos=3:28 at=3:35+0 "Syntax error"
     ends
-    elem R 6:53:"R5" nodes=(6:56:"a" 6:58:"b") model=- value=#4014000000000000 pos=<> params=[]
+    elem R 6:53:"R5" nodes=(6:56:"a" 6:58:"b") words=<#4014000000000000> key=- params=[]
   ends
-  elem R 8:70:"R3" nodes=(8:73:"a" 8:75:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 8:70:"R3" nodes=(8:73:"a" 8:75:"b") words=<#4008000000000000> key=- params=[]
 === 733.sp
 file "733.sp"
   subckt 1:8:"host" ports=(1:13:"d" 1:15:"g") params=[1:17:"k"=#3ff0000000000000] text=1:0+181
@@ -3757,41 +3757,41 @@ file "737.sp"
 === 738.sp
 file "738.sp"
   subckt 1:8:"inv" ports=(1:12:"a" 1:14:"b" 2:18:"c") params=[] text=1:0+35
-    elem R 3:20:"R1" nodes=(3:23:"a" 3:25:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 3:20:"R1" nodes=(3:23:"a" 3:25:"b") words=<#3ff0000000000000> key=- params=[]
   ends
-  elem R 5:35:"R2" nodes=(5:38:"a" 5:40:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 5:35:"R2" nodes=(5:38:"a" 5:40:"b") words=<#4000000000000000> key=- params=[]
 === 739.sp
 file "739.sp"
   subckt 1:8:"inv" ports=(1:12:"a" 1:14:"b") params=[] text=1:0+47
     diag TrailingText error pos=2:16 at=4:34+0 "text after the end of the statement"
   ends
-  elem R 6:47:"R9" nodes=(6:50:"a" 6:52:"b") model=- value=#4022000000000000 pos=<> params=[]
+  elem R 6:47:"R9" nodes=(6:50:"a" 6:52:"b") words=<#4022000000000000> key=- params=[]
   command cmd=7:57:"enddata" raw=7:64:"" tokens=<>
-  elem R 8:65:"R10" nodes=(8:69:"a" 8:71:"b") model=- value=#4024000000000000 pos=<> params=[]
+  elem R 8:65:"R10" nodes=(8:69:"a" 8:71:"b") words=<#4024000000000000> key=- params=[]
   diag Unknown warning pos=7:64 at=7:57+7 "Unknown command `enddata`, kept as-is"
 === 740.sp
 file "740.sp"
   subckt 1:8:"inv" ports=(1:12:"a" 1:14:"b") params=[] text=1:0+25
-    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") words=<#3ff0000000000000> key=- params=[]
     diag MissingEnds error pos=1:0 at=- "`.subckt inv` has no `.ends`"
   ends
 === 741.sp
 file "741.sp"
   subckt 1:8:"inv" ports=(1:12:"a" 1:14:"b") params=[] text=1:0+35
-    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") words=<#3ff0000000000000> key=- params=[]
   ends
-  elem R 6:49:"R2" nodes=(6:52:"a" 6:54:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 6:49:"R2" nodes=(6:52:"a" 6:54:"b") words=<#4000000000000000> key=- params=[]
   diag StrayEnds error pos=4:35 at=- "`.ends` without an open `.subckt` or `.macro`"
 === 742.sp
 file "742.sp"
   subckt 1:8:"inv" ports=(1:12:"a" 1:14:"b") params=[] text=1:0+35
-    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") words=<#3ff0000000000000> key=- params=[]
   ends
-  elem R 4:35:"R2" nodes=(4:38:"a" 4:40:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 4:35:"R2" nodes=(4:38:"a" 4:40:"b") words=<#4000000000000000> key=- params=[]
 === 743.sp
 file "743.sp"
   subckt 1:8:"inv" ports=(1:12:"a" 1:14:"b") params=[] text=1:0+37
-    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") words=<#3ff0000000000000> key=- params=[]
     diag TrailingText error pos=3:25 at=3:35+0 "text after the end of the statement"
   ends
 === 744.sp
@@ -3869,35 +3869,35 @@ file "750.sp"
 === 751.sp
 file "751.sp"
   subckt 1:8:"outer" ports=(1:14:"a" 1:16:"b") params=[] text=1:0+47
-    elem R 3:26:"R2" nodes=(3:29:"a" 3:31:"b") model=- value=#4000000000000000 pos=<> params=[]
+    elem R 3:26:"R2" nodes=(3:29:"a" 3:31:"b") words=<#4000000000000000> key=- params=[]
     diag Syntax error pos=2:18 at=2:25+0 "Syntax error"
   ends
-  elem R 5:47:"R3" nodes=(5:50:"a" 5:52:"b") model=- value=#4008000000000000 pos=<> params=[]
-  elem R 7:62:"R4" nodes=(7:65:"a" 7:67:"b") model=- value=#4010000000000000 pos=<> params=[]
+  elem R 5:47:"R3" nodes=(5:50:"a" 5:52:"b") words=<#4008000000000000> key=- params=[]
+  elem R 7:62:"R4" nodes=(7:65:"a" 7:67:"b") words=<#4010000000000000> key=- params=[]
   diag StrayEnds error pos=6:56 at=- "`.ends` without an open `.subckt` or `.macro`"
 === 752.sp
 file "752.sp"
   subckt 1:8:"outer" ports=(1:14:"a" 1:16:"b") params=[] text=1:0+75
-    elem R 5:66:"R4" nodes=(5:69:"a" 5:71:"b") model=- value=#4010000000000000 pos=<> params=[]
+    elem R 5:66:"R4" nodes=(5:69:"a" 5:71:"b") words=<#4010000000000000> key=- params=[]
     diag TrailingText error pos=2:18 at=2:40+0 "text after the end of the statement"
     diag MissingEnds error pos=1:0 at=- "`.subckt outer` has no `.ends`"
   ends
 === 753.sp
 file "753.sp"
   subckt 1:8:"outer" ports=(1:14:"a" 1:16:"b") params=[] text=1:0+56
-    elem R 2:18:"R1" nodes=(2:21:"a" 2:23:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-    elem R 4:35:"R2" nodes=(4:38:"a" 4:40:"b") model=- value=#4000000000000000 pos=<> params=[]
+    elem R 2:18:"R1" nodes=(2:21:"a" 2:23:"b") words=<#3ff0000000000000> key=- params=[]
+    elem R 4:35:"R2" nodes=(4:38:"a" 4:40:"b") words=<#4000000000000000> key=- params=[]
     diag Syntax error pos=3:27 at=3:34+0 "Syntax error"
   ends
-  elem R 6:56:"R3" nodes=(6:59:"a" 6:61:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 6:56:"R3" nodes=(6:59:"a" 6:61:"b") words=<#4008000000000000> key=- params=[]
 === 754.sp
 file "754.sp"
   subckt 1:8:"outer" ports=(1:14:"a" 1:16:"b") params=[] text=1:0+96
-    elem R 2:18:"R1" nodes=(2:21:"a" 2:23:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-    elem R 6:75:"R4" nodes=(6:78:"a" 6:80:"b") model=- value=#4010000000000000 pos=<> params=[]
+    elem R 2:18:"R1" nodes=(2:21:"a" 2:23:"b") words=<#3ff0000000000000> key=- params=[]
+    elem R 6:75:"R4" nodes=(6:78:"a" 6:80:"b") words=<#4010000000000000> key=- params=[]
     diag TrailingText error pos=3:27 at=3:49+0 "text after the end of the statement"
   ends
-  elem R 8:96:"R3" nodes=(8:99:"a" 8:101:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 8:96:"R3" nodes=(8:99:"a" 8:101:"b") words=<#4008000000000000> key=- params=[]
 === 755.sp
 file "755.sp"
   subckt 1:8:"outer" ports=(1:14:"a" 1:16:"b") params=[] text=1:0+32
@@ -3918,13 +3918,13 @@ file "757.sp"
 file "758.sp"
   after-end line=3 start=21 lines=2
   subckt 1:8:"s" ports=(1:10:"a") params=[] text=1:0+21
-    elem R 2:12:"R1" nodes=(2:15:"a" 2:17:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 2:12:"R1" nodes=(2:15:"a" 2:17:"b") words=<#3ff0000000000000> key=- params=[]
     diag MissingEnds error pos=1:0 at=- "`.subckt s` has no `.ends`"
   ends
 === 759.sp
 file "759.sp"
   subckt 1:8:"s" ports=(1:10:"a" 1:12:"b") params=[] text=1:0+38
-    elem R 3:21:"R1" nodes=(3:24:"a" 3:26:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+    elem R 3:21:"R1" nodes=(3:24:"a" 3:26:"b") words=<#3ff0000000000000> key=- params=[]
     diag AlterInSubckt error pos=2:14 at=- "`.alter` inside a `.subckt`"
   ends
 === 760.sp
@@ -4130,19 +4130,19 @@ file "790.sp"
 === 791.sp
 file "791.sp"
   subckt 1:8:"sub" ports=(1:12:"a" 1:14:"b") params=[] text=1:0+43
-    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") words=<#408f400000000000> key=- params=[]
     diag TrailingText error pos=3:26 at=3:36+0 "text after the end of the statement"
   ends
-  elem R 5:43:"R2" nodes=(5:46:"a" 5:48:"b") model=- value=#409f400000000000 pos=<> params=[]
+  elem R 5:43:"R2" nodes=(5:46:"a" 5:48:"b") words=<#409f400000000000> key=- params=[]
 === 792.sp
 file "792.sp"
   after-end line=7 start=72 lines=0
   subckt 1:8:"sub" ports=(1:12:"a" 1:14:"b") params=[] text=1:0+62
-    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") model=- value=#408f400000000000 pos=<> params=[]
-    elem R 4:42:"R2" nodes=(4:45:"a" 4:47:"b") model=- value=#409f400000000000 pos=<> params=[]
+    elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") words=<#408f400000000000> key=- params=[]
+    elem R 4:42:"R2" nodes=(4:45:"a" 4:47:"b") words=<#409f400000000000> key=- params=[]
     diag NodeCount error pos=3:26 at=- "a MOSFET needs 3 to 7 nodes before its model name, but this line has 2"
   ends
-  elem R 6:62:"R3" nodes=(6:65:"a" 6:67:"b") model=- value=#40a7700000000000 pos=<> params=[]
+  elem R 6:62:"R3" nodes=(6:65:"a" 6:67:"b") words=<#40a7700000000000> key=- params=[]
 === 793.sp
 file "793.sp"
   diag TrailingText error pos=1:0 at=1:9+0 "text after the end of the statement"
@@ -4196,7 +4196,7 @@ file "806.sp"
   ends
 === 807.sp
 file "807.sp"
-  elem R 4:41:"R2" nodes=(4:44:"a" 4:46:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 4:41:"R2" nodes=(4:44:"a" 4:46:"b") words=<#4000000000000000> key=- params=[]
   diag Syntax error pos=1:0 at=1:8+0 "Syntax error"
 === 808.sp
 file "808.sp"
@@ -4317,9 +4317,9 @@ file "834.sp"
   data 20:364:"d" num params=(21:368:"p") values=<#3ff0000000000000>
   subckt 24:391:"s" ports=(24:393:"a" 24:395:"b") params=[] text=24:383+35
     command cmd=25:398:"OP" raw=25:400:"" tokens=<>
-    elem R 26:401:"R2" nodes=(26:404:"a" 26:406:"b") model=- value=#4000000000000000 pos=<> params=[]
+    elem R 26:401:"R2" nodes=(26:404:"a" 26:406:"b") words=<#4000000000000000> key=- params=[]
   ends
-  elem R 28:418:"R1" nodes=(28:421:"a" 28:423:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 28:418:"R1" nodes=(28:421:"a" 28:423:"b") words=<#3ff0000000000000> key=- params=[]
 === 835.sp
 file "835.sp"
   command cmd=1:1:"tran" raw=1:6:"1p 10n SWEEP data=d1" tokens=<val(#3d719799812dea11) val(#3e45798ee2308c3a) val('1:13:"SWEEP"') kv(1:19:"data"='1:24:"d1"')>
@@ -4353,19 +4353,19 @@ file "843.sp"
   diag Syntax error pos=1:0 at=1:3+0 "Syntax error"
 === 844.sp
 file "844.sp"
-  elem C 1:0:"C1" nodes=(1:3:"1" 1:5:"0") model=- value=#3d819799812dea11 pos=<> params=[]
+  elem C 1:0:"C1" nodes=(1:3:"1" 1:5:"0") words=<> key=#3d819799812dea11 params=[]
 === 845.sp
 file "845.sp"
   diag ValueThenModel error pos=1:0 at=1:10+4 "a capacitor line has a value and then a model name (`cmod`): HSPICE does not read the value in this order and uses a capacitance of 0. Write the model name first"
 === 846.sp
 file "846.sp"
-  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") model=- value=#3da5fd7fe1796495 pos=<> params=[]
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<#3da5fd7fe1796495> key=- params=[]
 === 847.sp
 file "847.sp"
   diag NotModelName error pos=1:0 at=1:7+4 "a capacitor line has `10pF` before its value: R and C take \"model, then value\", so `10pF` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 848.sp
 file "848.sp"
-  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") model=- value=#3d719799812dea11 pos=<1:10:"0.004":#3f70624dd2f1a9fc 1:16:"1e-5":#3ee4f8b588e368f1> params=[]
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<#3d719799812dea11 #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=- params=[]
 === 849.sp
 file "849.sp"
   diag DigitFirstModel error pos=1:0 at=1:10+3 "a capacitor line has `4mx` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
@@ -4383,16 +4383,16 @@ file "853.sp"
   diag BadValue error pos=1:0 at=1:6+0 "a capacitor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 854.sp
 file "854.sp"
-  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") model=- value=#3d719799812dea11 pos=<> params=[]
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<> key=#3d719799812dea11 params=[]
 === 855.sp
 file "855.sp"
-  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") model=1:7:"cmod" value=#3d719799812dea11 pos=<> params=[]
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"cmod"' #3d719799812dea11> key=- params=[]
 === 856.sp
 file "856.sp"
-  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") model=1:7:"cmod" value=#3d719799812dea11 pos=<1:15:"0.004":#3f70624dd2f1a9fc> params=[]
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"cmod"' #3d719799812dea11 #3f70624dd2f1a9fc> key=- params=[]
 === 857.sp
 file "857.sp"
-  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") model=1:7:"cmod" value=#3d719799812dea11 pos=<1:15:"4mx":#3f70624dd2f1a9fc> params=[]
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"cmod"' #3d719799812dea11 #3f70624dd2f1a9fc> key=- params=[]
 === 858.sp
 file "858.sp"
   diag NotModelName error pos=1:0 at=1:7+3 "a capacitor line has `x*2` before its value: R and C take \"model, then value\", so `x*2` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
@@ -4401,7 +4401,7 @@ file "859.sp"
   diag NoValue error pos=1:0 at=- "a capacitor line has no value: write it after the two nodes, or as `c=`"
 === 860.sp
 file "860.sp"
-  elem C 1:0:"C2" nodes=(1:3:"a" 1:5:"b") model=- value=- pos=<> params=[1:7:"m"=#4000000000000000]
+  elem C 1:0:"C2" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[1:7:"m"=#4000000000000000]
 === 861.sp
 file "861.sp"
   diag NoValue error pos=1:0 at=- "a capacitor line has no value: write it after the two nodes, or as `c=`"
@@ -4422,7 +4422,7 @@ file "866.sp"
   diag Syntax error pos=1:0 at=1:19+0 "Syntax error"
 === 867.sp
 file "867.sp"
-  elem C 1:0:"Continuation" nodes=(1:13:"line" 1:18:"without") model=1:26:"a" value='1:28:"statement"' pos=<> params=[]
+  elem C 1:0:"Continuation" nodes=(1:13:"line" 1:18:"without") words=<'1:26:"a"' '1:28:"statement"'> key=- params=[]
 === 868.sp
 file "868.sp"
   diag NoModel error pos=1:0 at=- "a diode line has no model name"
@@ -4459,7 +4459,7 @@ file "878.sp"
 === 879.sp
 file "879.sp"
   elem D 1:0:"DIC" nodes=(1:4:"Lab" 1:8:"7:") model=1:11:"ring" pos=<> params=[]
-  elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 2:16:"R1" nodes=(2:19:"a" 2:21:"b") words=<#408f400000000000> key=- params=[]
   include pos=3:39 -> failed diag IO error pos=3:39 at=- "the file cannot be read"
 === 880.sp
 file "880.sp"
@@ -4545,16 +4545,16 @@ file "903.sp"
   diag Syntax error pos=1:0 at=1:8+0 "Syntax error"
 === 904.sp
 file "904.sp"
-  elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"0") model=- value=#3e29c511dc3a41df pos=<1:7:"1n":#3e112e0be826d695> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"0") words=<#3e112e0be826d695> key=#3e29c511dc3a41df params=[]
 === 905.sp
 file "905.sp"
-  elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"2") model=3:14:"lmod" value=#3e112e0be826d695 pos=<> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"2") words=<#3e112e0be826d695 '3:14:"lmod"'> key=- params=[]
 === 906.sp
 file "906.sp"
-  elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"2") model=1:10:"lmod" value=#3e112e0be826d695 pos=<> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"2") words=<#3e112e0be826d695 '1:10:"lmod"'> key=- params=[]
 === 907.sp
 file "907.sp"
-  elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"2") model=1:7:"lmod" value=#3e112e0be826d695 pos=<> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"2") words=<'1:7:"lmod"' #3e112e0be826d695> key=- params=[]
 === 908.sp
 file "908.sp"
   diag DigitFirstModel error pos=1:0 at=1:10+6 "an inductor line has `33nmos` right after its value, with no model name before it: L takes \"value, then model\" there, and HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
@@ -4563,9 +4563,9 @@ file "909.sp"
   diag DigitFirstModel error pos=1:0 at=1:10+3 "an inductor line has `4mx` right after its value, with no model name before it: L takes \"value, then model\" there, and HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 910.sp
 file "910.sp"
-  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") model=1:10:"lmod" value=#3e112e0be826d695 pos=<> params=[]
-  elem R 3:30:"R2" nodes=(3:33:"a" 3:35:"b") model=- value='3:38:"rmod"' pos=<3:44:"2k":#409f400000000000> params=[]
-  elem R 5:63:"R3" nodes=(5:66:"a" 5:68:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"'> key=- params=[]
+  elem R 3:30:"R2" nodes=(3:33:"a" 3:35:"b") words=<'3:38:"rmod"' #409f400000000000> key=- params=[]
+  elem R 5:63:"R3" nodes=(5:66:"a" 5:68:"b") words=<#3ff0000000000000> key=- params=[]
   diag ValueThenModel error pos=2:15 at=2:25+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
   diag ValueThenModel error pos=4:47 at=4:58+4 "a capacitor line has a value and then a model name (`cmod`): HSPICE does not read the value in this order and uses a capacitance of 0. Write the model name first"
 === 911.sp
@@ -4573,13 +4573,13 @@ file "911.sp"
   diag TrailingText error pos=1:0 at=1:15+0 "text after the end of the statement"
 === 912.sp
 file "912.sp"
-  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") model=1:10:"lmod" value=#3e112e0be826d695 pos=<1:15:"0.004":#3f70624dd2f1a9fc 1:21:"1e-5":#3ee4f8b588e368f1> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"' #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=- params=[]
 === 913.sp
 file "913.sp"
-  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") model=1:10:"lmod" value=#3e112e0be826d695 pos=<1:15:"33nmos":#3e61b77c47680d49> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"' #3e61b77c47680d49> key=- params=[]
 === 914.sp
 file "914.sp"
-  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") model=1:10:"lmod" value=#3e112e0be826d695 pos=<1:15:"4mx":#3f70624dd2f1a9fc> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"' #3f70624dd2f1a9fc> key=- params=[]
 === 915.sp
 file "915.sp"
   diag BadPositional error pos=1:0 at=1:15+1 "an inductor line has `x` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
@@ -4588,19 +4588,19 @@ file "916.sp"
   diag NotModelName error pos=1:0 at=1:7+3 "an inductor line has `1nH` before its value: L takes \"model, then value\" or \"value, then model\", so `1nH` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 917.sp
 file "917.sp"
-  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") model=- value=#3b92e3b40a0e9b4f pos=<> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3b92e3b40a0e9b4f> key=- params=[]
 === 918.sp
 file "918.sp"
-  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") model=- value=#3e112e0be826d695 pos=<> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<> key=#3e112e0be826d695 params=[]
 === 919.sp
 file "919.sp"
-  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") model=1:7:"lmod" value=#3e112e0be826d695 pos=<> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"lmod"' #3e112e0be826d695> key=- params=[]
 === 920.sp
 file "920.sp"
-  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") model=1:7:"lmod" value=#3e112e0be826d695 pos=<1:15:"0.004":#3f70624dd2f1a9fc> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"lmod"' #3e112e0be826d695 #3f70624dd2f1a9fc> key=- params=[]
 === 921.sp
 file "921.sp"
-  elem L 1:0:"L6" nodes=(1:3:"a" 1:5:"b") model=1:7:"lval" value='1:12:"lmod"' pos=<> params=[]
+  elem L 1:0:"L6" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"lval"' '1:12:"lmod"'> key=- params=[]
 === 922.sp
 file "922.sp"
   diag NoValue error pos=1:0 at=- "an inductor line has no value: write it after the two nodes, or as `l=`"
@@ -4857,7 +4857,7 @@ file "998.sp"
 === 999.sp
 file "999.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<1:15:"1":#3ff0000000000000 1:17:"2":#4000000000000000 1:19:"3":#4008000000000000 1:21:"4":#4010000000000000 1:23:"5":#4014000000000000 1:25:"6":#4018000000000000 1:27:"7":#401c000000000000 1:29:"8":#4020000000000000 1:31:"9":#4022000000000000> params=[]
-  elem R 2:33:"R1" nodes=(2:36:"a" 2:38:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:33:"R1" nodes=(2:36:"a" 2:38:"b") words=<#3ff0000000000000> key=- params=[]
 === 1000.sp
 file "1000.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<1:15:"2u":#3ec0c6f7a0b5ed8d 1:18:"1u":#3eb0c6f7a0b5ed8d> params=[]
@@ -4872,23 +4872,23 @@ file "1003.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<1:15:"2umos":#3ec0c6f7a0b5ed8d 1:21:"1u":#3eb0c6f7a0b5ed8d> params=[]
 === 1004.sp
 file "1004.sp"
-  elem R 4:33:"R2" nodes=(4:36:"a" 4:38:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 4:33:"R2" nodes=(4:36:"a" 4:38:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=1:0 at=2:20+0 "text after the end of the statement"
 === 1005.sp
 file "1005.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[1:15:"W"=#3eb0c6f7a0b5ed8d 4:41:"L"=#3ec0c6f7a0b5ed8d]
-  elem R 5:46:"R2" nodes=(5:49:"a" 5:51:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 5:46:"R2" nodes=(5:49:"a" 5:51:"b") words=<#4000000000000000> key=- params=[]
 === 1006.sp
 file "1006.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[1:15:"W"=#3eb0c6f7a0b5ed8d]
-  elem R 4:39:"R2" nodes=(4:42:"a" 4:44:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 4:39:"R2" nodes=(4:42:"a" 4:44:"b") words=<#4000000000000000> key=- params=[]
 === 1007.sp
 file "1007.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[1:15:"W"=#3eb0c6f7a0b5ed8d 2:27:"L"=#3e7ad7f29abcaf48]
 === 1008.sp
 file "1008.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[1:15:"W"=#3eb0c6f7a0b5ed8d]
-  elem R 2:34:"R1" nodes=(2:37:"a" 2:39:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 2:34:"R1" nodes=(2:37:"a" 2:39:"b") words=<#408f400000000000> key=- params=[]
 === 1009.sp
 file "1009.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[1:15:"W"=#3eb0c6f7a0b5ed8d]
@@ -5013,94 +5013,94 @@ file "1045.sp"
   diag NodeCount error pos=1:0 at=- "a BJT needs 3 or 4 nodes before its model name, but this line has 2"
 === 1046.sp
 file "1046.sp"
-  elem R 1:0:"R" nodes=(1:2:"a" 1:4:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R" nodes=(1:2:"a" 1:4:"b") words=<#3ff0000000000000> key=- params=[]
 === 1047.sp
 file "1047.sp"
-  elem R 1:0:"R" nodes=(1:2:"and" 1:6:"C") model=1:8:"take" value='1:14:"model, then value"' pos=<> params=[]
+  elem R 1:0:"R" nodes=(1:2:"and" 1:6:"C") words=<'1:8:"take"' '1:14:"model, then value"'> key=- params=[]
 === 1048.sp
 file "1048.sp"
   diag TrailingText error pos=1:0 at=1:32+0 "text after the end of the statement"
 === 1049.sp
 file "1049.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 5:42:"R3" nodes=(5:45:"a" 5:47:"b") model=- value=#4008000000000000 pos=<> params=[]
-  elem R 6:51:"R9" nodes=(6:54:"a" 6:56:"b") model=- value=#4022000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 5:42:"R3" nodes=(5:45:"a" 5:47:"b") words=<#4008000000000000> key=- params=[]
+  elem R 6:51:"R9" nodes=(6:54:"a" 6:56:"b") words=<#4022000000000000> key=- params=[]
   diag StrayEnds error pos=4:36 at=- "`.ends` without an open `.subckt` or `.macro`"
 === 1050.sp
 file "1050.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   diag StrayEnds error pos=2:9 at=- "`.eom` without an open `.subckt` or `.macro`"
 === 1051.sp
 file "1051.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 6:39:"R9" nodes=(6:42:"a" 6:44:"b") model=- value=#4022000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 6:39:"R9" nodes=(6:42:"a" 6:44:"b") words=<#4022000000000000> key=- params=[]
   diag TrailingText error pos=2:9 at=4:27+0 "text after the end of the statement"
 === 1052.sp
 file "1052.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   diag StrayEnds error pos=2:9 at=- "`.ends` without an open `.subckt` or `.macro`"
 === 1053.sp
 file "1053.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 6:56:"R2" nodes=(6:59:"a" 6:61:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 6:56:"R2" nodes=(6:59:"a" 6:61:"b") words=<#4000000000000000> key=- params=[]
   diag StrayEnds error pos=2:9 at=- "`.eom` without an open `.subckt` or `.macro`"
   diag TrailingText error pos=3:14 at=3:35+0 "text after the end of the statement"
 === 1054.sp
 file "1054.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 3:17:"R1" nodes=(3:20:"a" 3:22:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 3:17:"R1" nodes=(3:20:"a" 3:22:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=2:9 at=2:14+0 "Syntax error"
 === 1055.sp
 file "1055.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 8:104:"R3" nodes=(8:107:"a" 8:109:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 8:104:"R3" nodes=(8:107:"a" 8:109:"b") words=<#4008000000000000> key=- params=[]
 === 1056.sp
 file "1056.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 5:40:"R9" nodes=(5:43:"a" 5:45:"b") model=- value=#4022000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 5:40:"R9" nodes=(5:43:"a" 5:45:"b") words=<#4022000000000000> key=- params=[]
   diag TrailingText error pos=2:9 at=4:35+0 "text after the end of the statement"
 === 1057.sp
 file "1057.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   param 2:16:"b"='2:19:"2\n* c\n+ *3"'
   diag LineInQuotes error pos=2:9 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
 === 1058.sp
 file "1058.sp"
   after-end line=9 start=83 lines=0
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 8:73:"R3" nodes=(8:76:"a" 8:78:"b") model=- value=#40a7700000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 8:73:"R3" nodes=(8:76:"a" 8:78:"b") words=<#40a7700000000000> key=- params=[]
   diag Syntax error pos=2:9 at=2:16+0 "Syntax error"
 === 1059.sp
 file "1059.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 3:17:"R1" nodes=(3:20:"a" 3:22:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 4:26:"R9" nodes=(4:29:"a" 4:31:"b") model=- value=#4022000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 3:17:"R1" nodes=(3:20:"a" 3:22:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 4:26:"R9" nodes=(4:29:"a" 4:31:"b") words=<#4022000000000000> key=- params=[]
   diag Syntax error pos=2:9 at=2:16+0 "Syntax error"
 === 1060.sp
 file "1060.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   subckt 2:17:"inv" ports=(2:21:"a" 2:23:"b") params=[] text=2:9+33
-    elem R 3:25:"R1" nodes=(3:28:"a" 3:30:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-    elem R 4:34:"R9" nodes=(4:37:"a" 4:39:"b") model=- value=#4022000000000000 pos=<> params=[]
+    elem R 3:25:"R1" nodes=(3:28:"a" 3:30:"b") words=<#3ff0000000000000> key=- params=[]
+    elem R 4:34:"R9" nodes=(4:37:"a" 4:39:"b") words=<#4022000000000000> key=- params=[]
     diag MissingEnds error pos=2:9 at=- "`.subckt inv` has no `.ends`"
   ends
 === 1061.sp
 file "1061.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
 === 1062.sp
 file "1062.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 3:24:"R1" nodes=(3:27:"a" 3:29:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 4:34:"R2" nodes=(4:37:"a" 4:39:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 3:24:"R1" nodes=(3:27:"a" 3:29:"b") words=<#408f400000000000> key=- params=[]
+  elem R 4:34:"R2" nodes=(4:37:"a" 4:39:"b") words=<#408f400000000000> key=- params=[]
   param 5:51:"y"='5:54:"3"'
   param 5:57:"z"='5:60:"1+\n+ 2"'
-  elem R 7:68:"R3" nodes=(7:71:"a" 7:73:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 7:68:"R3" nodes=(7:71:"a" 7:73:"b") words=<#408f400000000000> key=- params=[]
   diag TrailingText error pos=2:10 at=2:19+0 "text after the end of the statement"
 === 1063.sp
 file "1063.sp"
-  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
   subckt 2:18:"OPEN" ports=(2:23:"a" 2:25:"b") params=[] text=2:10+27
-    elem R 3:27:"R1" nodes=(3:30:"a" 3:32:"b") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 3:27:"R1" nodes=(3:30:"a" 3:32:"b") words=<#408f400000000000> key=- params=[]
     diag MissingEnds error pos=2:10 at=- "`.subckt OPEN` has no `.ends`"
   ends
 === 1064.sp
@@ -5108,10 +5108,10 @@ file "1064.sp"
   diag BadValue error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1065.sp
 file "1065.sp"
-  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") model=- value=#408f400000000000 pos=<1:10:"'0.004'":'1:11:"0.004"' 2:20:"'1e-5\n+ *2'":'2:21:"1e-5\n+ *2"'> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<#408f400000000000 '1:11:"0.004"' '2:21:"1e-5\n+ *2"'> key=- params=[]
 === 1066.sp
 file "1066.sp"
-  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") model=- value=#408f400000000000 pos=<1:10:"0.004":#3f70624dd2f1a9fc> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<#408f400000000000 #3f70624dd2f1a9fc> key=- params=[]
 === 1067.sp
 file "1067.sp"
   diag BadPositional error pos=1:0 at=1:16+3 "a resistor line has `a*2` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
@@ -5120,15 +5120,15 @@ file "1068.sp"
   diag ValueThenModel error pos=1:0 at=1:10+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
 === 1069.sp
 file "1069.sp"
-  elem L 3:30:"L1" nodes=(3:33:"1" 3:35:"2") model=3:40:"lmod" value=#3e112e0be826d695 pos=<> params=[]
+  elem L 3:30:"L1" nodes=(3:33:"1" 3:35:"2") words=<#3e112e0be826d695 '3:40:"lmod"'> key=- params=[]
   diag ValueThenModel error pos=1:0 at=1:10+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
   diag ValueThenModel error pos=2:15 at=2:25+4 "a capacitor line has a value and then a model name (`cmod`): HSPICE does not read the value in this order and uses a capacitance of 0. Write the model name first"
 === 1070.sp
 file "1070.sp"
-  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") model=- value=#409f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<> key=#409f400000000000 params=[]
 === 1071.sp
 file "1071.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"0") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"0") words=<#408f400000000000> key=- params=[]
 === 1072.sp
 file "1072.sp"
   diag DigitFirstModel error pos=1:0 at=1:10+5 "a resistor line has `2umos` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
@@ -5137,10 +5137,10 @@ file "1073.sp"
   diag NotModelName error pos=1:0 at=1:7+6 "a resistor line has `5vrmod` before its value: R and C take \"model, then value\", so `5vrmod` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 1074.sp
 file "1074.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"0") model=1:7:"rval" value=#3f70624dd2f1a9fc pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"0") words=<'1:7:"rval"' #3f70624dd2f1a9fc> key=- params=[]
 === 1075.sp
 file "1075.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=2:9:"rmod" value=#409f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'2:9:"rmod"' #409f400000000000> key=- params=[]
 === 1076.sp
 file "1076.sp"
   cond if 2:12:"1" pos=2:7
@@ -5151,69 +5151,69 @@ file "1077.sp"
   diag NoValue error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1078.sp
 file "1078.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value='1:8:"2\n  \t\n+ *3"' pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:8:"2\n  \t\n+ *3"'> key=- params=[]
   diag LineInQuotes error pos=1:0 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
 === 1079.sp
 file "1079.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value='1:8:"2*x"' pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:8:"2*x"'> key=- params=[]
 === 1080.sp
 file "1080.sp"
   diag BadValue error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1081.sp
 file "1081.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value='1:8:"x*2"' pos=<1:13:"0.004":#3f70624dd2f1a9fc> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:8:"x*2"' #3f70624dd2f1a9fc> key=- params=[]
 === 1082.sp
 file "1082.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value='1:7:"(3k)"' pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"(3k)"'> key=- params=[]
   elem V 2:12:"V1" nodes=(2:15:"a" 2:17:"0") dc=2:19:"(1)":'2:19:"(1)"' ac=- phase=- func=- params=[]
   include pos=3:36 -> failed diag IO error pos=3:36 at=- "the file cannot be read"
 === 1083.sp
 file "1083.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
 === 1084.sp
 file "1084.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
 === 1085.sp
 file "1085.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[2:11:"m"=#4000000000000000]
-  elem R 3:15:"R2" nodes=(3:18:"a" 3:20:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[2:11:"m"=#4000000000000000]
+  elem R 3:15:"R2" nodes=(3:18:"a" 3:20:"b") words=<#4000000000000000> key=- params=[]
 === 1086.sp
 file "1086.sp"
   after-end line=2 start=9 lines=1
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
 === 1087.sp
 file "1087.sp"
   after-end line=2 start=9 lines=1
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
 === 1088.sp
 file "1088.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   include pos=2:25 -> failed diag IO error pos=2:25 at=- "the file cannot be read"
 === 1089.sp
 file "1089.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   include pos=2:24 -> failed diag IO error pos=2:24 at=- "the file cannot be read"
   include pos=3:39 -> failed diag IO error pos=3:39 at=- "the file cannot be read"
   include pos=4:55 -> failed diag IO error pos=4:55 at=- "the file cannot be read"
 === 1090.sp
 file "1090.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   command cmd=2:10:"prot" raw=2:14:"" tokens=<>
-  elem R 3:15:"R9" nodes=(3:18:"a" 3:20:"b") model=- value=#4022000000000000 pos=<> params=[]
+  elem R 3:15:"R9" nodes=(3:18:"a" 3:20:"b") words=<#4022000000000000> key=- params=[]
 === 1091.sp
 file "1091.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   command cmd=2:10:"prot" raw=2:14:"" tokens=<>
-  elem R 3:15:"R9" nodes=(3:18:"a" 3:20:"b") model=- value=#4022000000000000 pos=<> params=[]
+  elem R 3:15:"R9" nodes=(3:18:"a" 3:20:"b") words=<#4022000000000000> key=- params=[]
   command cmd=7:57:"UNPROT" raw=7:63:"" tokens=<>
-  elem R 8:64:"R2" nodes=(8:67:"a" 8:69:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 8:64:"R2" nodes=(8:67:"a" 8:69:"b") words=<#4000000000000000> key=- params=[]
   subckt 9:81:"s" ports=(9:83:"a" 9:85:"b") params=[] text=9:73+101
-    elem R 10:87:"R3" nodes=(10:90:"a" 10:92:"b") model=- value=#4008000000000000 pos=<> params=[]
+    elem R 10:87:"R3" nodes=(10:90:"a" 10:92:"b") words=<#4008000000000000> key=- params=[]
     command cmd=11:99:"Protect" raw=11:107:"extra text" tokens=<val('11:107:"extra"') val('11:113:"text"')>
     subckt 12:126:"hidden" ports=(12:133:"x" 12:135:"y") params=[] text=12:118+56
-      elem R 13:137:"R8" nodes=(13:140:"x" 13:142:"y") model=- value=#4020000000000000 pos=<> params=[]
+      elem R 13:137:"R8" nodes=(13:140:"x" 13:142:"y") words=<#4020000000000000> key=- params=[]
       command cmd=14:147:"unprotect" raw=14:156:"" tokens=<>
-      elem R 15:157:"R4" nodes=(15:160:"a" 15:162:"b") model=- value=#4010000000000000 pos=<> params=[]
+      elem R 15:157:"R4" nodes=(15:160:"a" 15:162:"b") words=<#4010000000000000> key=- params=[]
     ends
     diag MissingEnds error pos=9:73 at=- "`.subckt s` has no `.ends`"
   ends
@@ -5221,31 +5221,31 @@ file "1091.sp"
   diag StrayEnds error pos=5:43 at=- "`.ends` without an open `.subckt` or `.macro`"
 === 1092.sp
 file "1092.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 2:9:"R2" nodes=(2:12:"a" 2:14:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 2:9:"R2" nodes=(2:12:"a" 2:14:"b") words=<#4000000000000000> key=- params=[]
 === 1093.sp
 file "1093.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 2:9:"R2" nodes=(2:12:"a" 2:14:"b") model=- value=#4000000000000000 pos=<> params=[]
-  elem R 3:18:"R3" nodes=(3:21:"a" 3:23:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 2:9:"R2" nodes=(2:12:"a" 2:14:"b") words=<#4000000000000000> key=- params=[]
+  elem R 3:18:"R3" nodes=(3:21:"a" 3:23:"b") words=<#4008000000000000> key=- params=[]
 === 1094.sp
 file "1094.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 2:9:"R2" nodes=(2:12:"a" 2:14:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 2:9:"R2" nodes=(2:12:"a" 2:14:"b") words=<#4000000000000000> key=- params=[]
   diag LoneCr warning pos=- at=- "Lone CR line ends were read as line ends (the first one ends line 1). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
 === 1095.sp
 file "1095.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3f50624dd2f1a9fc pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3f50624dd2f1a9fc> key=- params=[]
 === 1096.sp
 file "1096.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3f50624dd2f1a9fc pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3f50624dd2f1a9fc> key=- params=[]
 === 1097.sp
 file "1097.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3f50624dd2f1a9fc pos=<1:13:"0.004":#3f70624dd2f1a9fc> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3f50624dd2f1a9fc #3f70624dd2f1a9fc> key=- params=[]
 === 1098.sp
 file "1098.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value='1:7:"1e999"' pos=<> params=[]
-  elem R 2:13:"R2" nodes=(2:16:"a" 2:18:"b") model=- value=#4049000000000000 pos=<> params=[2:23:"TC"='2:26:"0,0"']
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"1e999"'> key=- params=[]
+  elem R 2:13:"R2" nodes=(2:16:"a" 2:18:"b") words=<#4049000000000000> key=- params=[2:23:"TC"='2:26:"0,0"']
   param 3:37:"a"=#3ff0000000000000
   param 3:41:"b"=#4000000000000000
   param 3:45:"c"=#4008000000000000
@@ -5255,33 +5255,33 @@ file "1098.sp"
   data 6:130:"d" mer files=<7:144:"it's.dat"[7:154:"p1"=1]> out=-
 === 1099.sp
 file "1099.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
 === 1100.sp
 file "1100.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
 === 1101.sp
 file "1101.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[3:13:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[3:13:"m"=#4000000000000000]
 === 1102.sp
 file "1102.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[3:14:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[3:14:"m"=#4000000000000000]
 === 1103.sp
 file "1103.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[3:16:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[3:16:"m"=#4000000000000000]
 === 1104.sp
 file "1104.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[3:16:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[3:16:"m"=#4000000000000000]
 === 1105.sp
 file "1105.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 3:14:"R2" nodes=(3:17:"a" 3:19:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 3:14:"R2" nodes=(3:17:"a" 3:19:"b") words=<#4000000000000000> key=- params=[]
 === 1106.sp
 file "1106.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 3:12:"R2" nodes=(3:15:"a" 3:17:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 3:12:"R2" nodes=(3:15:"a" 3:17:"b") words=<#4000000000000000> key=- params=[]
 === 1107.sp
 file "1107.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
 === 1108.sp
 file "1108.sp"
   diag DigitFirstModel error pos=1:0 at=2:12+6 "a resistor line has `2n7002` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
@@ -5290,210 +5290,210 @@ file "1109.sp"
   diag ValueThenModel error pos=1:0 at=2:12+4 "a resistor line has a value and then a model name (`junk`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
 === 1110.sp
 file "1110.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[2:12:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[2:12:"m"=#4000000000000000]
 === 1111.sp
 file "1111.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
   command cmd=5:56:"UNPROT" raw=5:62:"" tokens=<>
   command cmd=6:64:"protect" raw=6:71:"" tokens=<>
-  elem R 7:72:"R2" nodes=(7:75:"b" 7:77:"c") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 7:72:"R2" nodes=(7:75:"b" 7:77:"c") words=<#408f400000000000> key=- params=[]
   command cmd=8:83:"unprotect" raw=8:92:"" tokens=<>
   diag Encrypted warning pos=2:15 at=- "Encrypted block of 2 line(s) skipped"
 === 1112.sp
 file "1112.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
   diag MissingUnprot error pos=2:15 at=- "`.prot` has no `.unprot`"
 === 1113.sp
 file "1113.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
   diag MissingUnprot error pos=2:15 at=- "`.prot` has no `.unprot`"
 === 1114.sp
 file "1114.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 5:59:"R3" nodes=(5:62:"a" 5:64:"b") model=- value=#40a7700000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 5:59:"R3" nodes=(5:62:"a" 5:64:"b") words=<#40a7700000000000> key=- params=[]
   diag TrailingText error pos=2:10 at=2:32+0 "text after the end of the statement"
 === 1115.sp
 file "1115.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 7:77:"R2" nodes=(7:80:"c" 7:82:"d") model=- value=#409f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 7:77:"R2" nodes=(7:80:"c" 7:82:"d") words=<#409f400000000000> key=- params=[]
   diag NodeCount error pos=2:10 at=- "a MOSFET needs 3 to 7 nodes before its model name, but this line has 2"
 === 1116.sp
 file "1116.sp"
   after-end line=4 start=36 lines=0
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 3:26:"R2" nodes=(3:29:"c" 3:31:"d") model=- value=#409f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 3:26:"R2" nodes=(3:29:"c" 3:31:"d") words=<#409f400000000000> key=- params=[]
   diag NodeCount error pos=2:10 at=- "a MOSFET needs 3 to 7 nodes before its model name, but this line has 2"
 === 1117.sp
 file "1117.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 2:10:"R2" nodes=(2:13:"a" 2:15:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 2:10:"R2" nodes=(2:13:"a" 2:15:"b") words=<#4000000000000000> key=- params=[]
 === 1118.sp
 file "1118.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 6:92:"R3" nodes=(6:95:"a" 6:97:"b") model=- value=#40a7700000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 6:92:"R3" nodes=(6:95:"a" 6:97:"b") words=<#40a7700000000000> key=- params=[]
   diag Unsupported error pos=2:10 at=- "`simulator lang=spectre` sections (not HSPICE) are not supported; skipped up to the next `simulator lang=spice`"
   diag NonHspice warning pos=5:71 at=- "`simulator lang=spice` is a Spectre directive, not HSPICE; it is ignored"
   diag Unsupported error pos=7:102 at=- "`simulator lang=spectre` sections (not HSPICE) are not supported; skipped to the end of the file"
 === 1119.sp
 file "1119.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[2:17:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[2:17:"m"=#4000000000000000]
 === 1120.sp
 file "1120.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[2:16:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[2:16:"m"=#4000000000000000]
 === 1121.sp
 file "1121.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 3:18:"R2" nodes=(3:21:"a" 3:23:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 3:18:"R2" nodes=(3:21:"a" 3:23:"b") words=<#408f400000000000> key=- params=[]
 === 1122.sp
 file "1122.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
 === 1123.sp
 file "1123.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 6:40:"R2" nodes=(6:43:"a" 6:45:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 6:40:"R2" nodes=(6:43:"a" 6:45:"b") words=<#4000000000000000> key=- params=[]
 === 1124.sp
 file "1124.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[4:31:"m"=#4000000000000000]
-  elem R 5:35:"R2" nodes=(5:38:"a" 5:40:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[4:31:"m"=#4000000000000000]
+  elem R 5:35:"R2" nodes=(5:38:"a" 5:40:"b") words=<#4000000000000000> key=- params=[]
 === 1125.sp
 file "1125.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 4:29:"R2" nodes=(4:32:"a" 4:34:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 4:29:"R2" nodes=(4:32:"a" 4:34:"b") words=<#4000000000000000> key=- params=[]
 === 1126.sp
 file "1126.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
 === 1127.sp
 file "1127.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[4:24:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[4:24:"m"=#4000000000000000]
 === 1128.sp
 file "1128.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[3:20:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[3:20:"m"=#4000000000000000]
 === 1129.sp
 file "1129.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 3:18:"R2" nodes=(3:21:"a" 3:23:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 3:18:"R2" nodes=(3:21:"a" 3:23:"b") words=<#4000000000000000> key=- params=[]
 === 1130.sp
 file "1130.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
-  elem R 3:21:"R2" nodes=(3:24:"a" 3:26:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
+  elem R 3:21:"R2" nodes=(3:24:"a" 3:26:"b") words=<#4000000000000000> key=- params=[]
 === 1131.sp
 file "1131.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<1:10:"0.004":#3f70624dd2f1a9fc 1:16:"5vnmos":#4014000000000000> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000 #3f70624dd2f1a9fc #4014000000000000> key=- params=[]
 === 1132.sp
 file "1132.sp"
   diag TooManyValues error pos=1:0 at=1:14+1 "a resistor line has 3 numbers after its value, but at most 2 are read (tc1 tc2)"
 === 1133.sp
 file "1133.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[1:10:"m"=#4000000000000000 1:14:"tc1"=#3f50624dd2f1a9fc]
-  elem R 2:23:"R2" nodes=(2:26:"a" 2:28:"b") model=- value=#409f400000000000 pos=<> params=[]
-  elem R 3:35:"R3" nodes=(3:38:"a" 3:40:"b") model=3:42:"rmod" value=#40a7700000000000 pos=<3:42:"rmod":'3:42:"rmod"'> params=[]
-  elem R 4:52:"R4" nodes=(4:55:"a" 4:57:"b") model=4:59:"rmod" value=#40af400000000000 pos=<> params=[4:67:"w"=#3eb0c6f7a0b5ed8d]
-  elem C 5:72:"C1" nodes=(5:75:"a" 5:77:"b") model=5:79:"cmod" value=#3cd203af9ee75616 pos=<> params=[]
-  elem C 6:87:"C2" nodes=(6:90:"a" 6:92:"b") model=- value=#3ce203af9ee75616 pos=<> params=[6:99:"m"=#4010000000000000]
-  elem L 7:103:"L1" nodes=(7:106:"a" 7:108:"b") model=7:113:"lmod" value=#3e112e0be826d695 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[1:10:"m"=#4000000000000000 1:14:"tc1"=#3f50624dd2f1a9fc]
+  elem R 2:23:"R2" nodes=(2:26:"a" 2:28:"b") words=<> key=#409f400000000000 params=[]
+  elem R 3:35:"R3" nodes=(3:38:"a" 3:40:"b") words=<'3:42:"rmod"'> key=#40a7700000000000 params=[]
+  elem R 4:52:"R4" nodes=(4:55:"a" 4:57:"b") words=<'4:59:"rmod"' #40af400000000000> key=- params=[4:67:"w"=#3eb0c6f7a0b5ed8d]
+  elem C 5:72:"C1" nodes=(5:75:"a" 5:77:"b") words=<'5:79:"cmod"' #3cd203af9ee75616> key=- params=[]
+  elem C 6:87:"C2" nodes=(6:90:"a" 6:92:"b") words=<> key=#3ce203af9ee75616 params=[6:99:"m"=#4010000000000000]
+  elem L 7:103:"L1" nodes=(7:106:"a" 7:108:"b") words=<#3e112e0be826d695 '7:113:"lmod"'> key=- params=[]
 === 1134.sp
 file "1134.sp"
   diag NotModelName error pos=1:0 at=1:7+5 "a resistor line has `1kohm` before its value: R and C take \"model, then value\", so `1kohm` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 1135.sp
 file "1135.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3f50624dd2f1a9fc pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3f50624dd2f1a9fc> key=- params=[]
 === 1136.sp
 file "1136.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#412e848000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#412e848000000000> key=- params=[]
 === 1137.sp
 file "1137.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#412e848000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#412e848000000000> key=- params=[]
 === 1138.sp
 file "1138.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#412e848000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#412e848000000000> key=- params=[]
 === 1139.sp
 file "1139.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3efaa242b58735ea pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3efaa242b58735ea> key=- params=[]
 === 1140.sp
 file "1140.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3f50624dd2f1a9fc pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3f50624dd2f1a9fc> key=- params=[]
 === 1141.sp
 file "1141.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#3f50624dd2f1a9fc pos=<> params=[1:13:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3f50624dd2f1a9fc> key=- params=[1:13:"m"=#4000000000000000]
 === 1142.sp
 file "1142.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#40a3880000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#40a3880000000000> key=- params=[]
 === 1143.sp
 file "1143.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#4024000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#4024000000000000> key=- params=[]
 === 1144.sp
 file "1144.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#409f400000000000 pos=<1:10:"0.004":#3f70624dd2f1a9fc 1:16:"4mx":#3f70624dd2f1a9fc> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#409f400000000000 #3f70624dd2f1a9fc #3f70624dd2f1a9fc> key=- params=[]
 === 1145.sp
 file "1145.sp"
   diag DigitFirstModel error pos=1:0 at=1:10+3 "a resistor line has `4mx` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
 === 1146.sp
 file "1146.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value='1:7:"2k*x"' pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"2k*x"'> key=- params=[]
 === 1147.sp
 file "1147.sp"
   diag NotModelName error pos=1:0 at=1:7+6 "a resistor line has `2n7002` before its value: R and C take \"model, then value\", so `2n7002` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 1148.sp
 file "1148.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#4014000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#4014000000000000> key=- params=[]
 === 1149.sp
 file "1149.sp"
   diag NotModelName error pos=1:0 at=1:7+6 "a resistor line has `5vnmos` before its value: R and C take \"model, then value\", so `5vnmos` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 1150.sp
 file "1150.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=1:7:"nch.1" value=#409f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"nch.1"' #409f400000000000> key=- params=[]
 === 1151.sp
 file "1151.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value='1:10:"2*x"' pos=<> params=[1:15:"tc1"=#3f50624dd2f1a9fc 1:24:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<> key='1:10:"2*x"' params=[1:15:"tc1"=#3f50624dd2f1a9fc 1:24:"m"=#4000000000000000]
 === 1152.sp
 file "1152.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value='1:7:"rmod"' pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"'> key=- params=[]
 === 1153.sp
 file "1153.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value='1:13:"w*2"' pos=<> params=[1:18:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' '1:13:"w*2"'> key=- params=[1:18:"m"=#4000000000000000]
 === 1154.sp
 file "1154.sp"
   diag TrailingText error pos=1:0 at=1:12+0 "text after the end of the statement"
 === 1155.sp
 file "1155.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#408f400000000000 pos=<> params=[]
-  elem R 4:34:"R2" nodes=(4:37:"a" 4:39:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #408f400000000000> key=- params=[]
+  elem R 4:34:"R2" nodes=(4:37:"a" 4:39:"b") words=<#4000000000000000> key=- params=[]
 === 1156.sp
 file "1156.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #408f400000000000> key=- params=[]
 === 1157.sp
 file "1157.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#408f400000000000 pos=<1:15:"0.004":#3f70624dd2f1a9fc 1:21:"1e-5":#3ee4f8b588e368f1> params=[1:26:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #408f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=- params=[1:26:"m"=#4000000000000000]
 === 1158.sp
 file "1158.sp"
   diag BadPositional error pos=1:0 at=1:17+1 "a resistor line has `x` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 1159.sp
 file "1159.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#409f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #409f400000000000> key=- params=[]
 === 1160.sp
 file "1160.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#409f400000000000 pos=<1:15:"4mx":#3f70624dd2f1a9fc> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #409f400000000000 #3f70624dd2f1a9fc> key=- params=[]
 === 1161.sp
 file "1161.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#409f400000000000 pos=<> params=[1:15:"m"=#4000000000000000]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #409f400000000000> key=- params=[1:15:"m"=#4000000000000000]
 === 1162.sp
 file "1162.sp"
   diag NotModelName error pos=1:0 at=1:7+6 "a resistor line has `rmod+a` before its value: R and C take \"model, then value\", so `rmod+a` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === 1163.sp
 file "1163.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value='1:7:"rmod-1"' pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod-1"'> key=- params=[]
 === 1164.sp
 file "1164.sp"
   diag NotModelName error pos=1:0 at=1:7+6 "a resistor line has `rmod-1` before its value: R and C take \"model, then value\", so `rmod-1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === 1165.sp
 file "1165.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#409f400000000000 pos=<1:7:"rmod-1":'1:7:"rmod-1"'> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod-1"'> key=#409f400000000000 params=[]
 === 1166.sp
 file "1166.sp"
   diag NotModelName error pos=1:0 at=1:7+6 "a resistor line has `rmod/2` before its value: R and C take \"model, then value\", so `rmod/2` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === 1167.sp
 file "1167.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value='1:7:"rval"' pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rval"'> key=- params=[]
 === 1168.sp
 file "1168.sp"
   diag ValueThenModel error pos=1:0 at=1:11+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
@@ -5502,115 +5502,115 @@ file "1169.sp"
   diag NoValue error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1170.sp
 file "1170.sp"
-  elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") model=- value=#408f400000000000 pos=<1:10:"0.004":#3f70624dd2f1a9fc 1:16:"1e-5":#3ee4f8b588e368f1> params=[]
+  elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") words=<#408f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=- params=[]
 === 1171.sp
 file "1171.sp"
-  elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") model=- value=#40a7700000000000 pos=<1:7:"1k":#408f400000000000> params=[]
+  elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") words=<#408f400000000000> key=#40a7700000000000 params=[]
 === 1172.sp
 file "1172.sp"
-  elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") model=1:7:"rmod" value=#40a7700000000000 pos=<1:7:"rmod":'1:7:"rmod"'> params=[]
+  elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") words=<'1:7:"rmod"'> key=#40a7700000000000 params=[]
 === 1173.sp
 file "1173.sp"
-  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   include pos=2:23 -> failed diag IO error pos=2:23 at=- "the file cannot be read"
 === 1174.sp
 file "1174.sp"
-  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
 === 1175.sp
 file "1175.sp"
-  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") words=<#4000000000000000> key=- params=[]
 === 1176.sp
 file "1176.sp"
-  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") words=<#4000000000000000> key=- params=[]
   include pos=2:26 -> failed diag IO error pos=2:26 at=- "the file cannot be read"
 === 1177.sp
 file "1177.sp"
   diag NotModelName error pos=1:0 at=1:7+5 "a resistor line has `5vmod` before its value: R and C take \"model, then value\", so `5vmod` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 1178.sp
 file "1178.sp"
-  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") model=- value=#409f400000000000 pos=<> params=[1:14:"M"=#4008000000000000]
+  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") words=<> key=#409f400000000000 params=[1:14:"M"=#4008000000000000]
 === 1179.sp
 file "1179.sp"
-  elem R 1:0:"R20" nodes=(1:4:"a" 1:6:"0") model=- value=#409f400000000000 pos=<1:8:"1k":#408f400000000000 1:11:"0.004":#3f70624dd2f1a9fc> params=[]
+  elem R 1:0:"R20" nodes=(1:4:"a" 1:6:"0") words=<#408f400000000000 #3f70624dd2f1a9fc> key=#409f400000000000 params=[]
 === 1180.sp
 file "1180.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<1:7:"'rmod'":'1:8:"rmod"'> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") words=<'1:8:"rmod"'> key=#408f400000000000 params=[]
 === 1181.sp
 file "1181.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
 === 1182.sp
 file "1182.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[1:10:"tc1"=#3f50624dd2f1a9fc 1:19:"tc2"=#0000000000000000]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[1:10:"tc1"=#3f50624dd2f1a9fc 1:19:"tc2"=#0000000000000000]
 === 1183.sp
 file "1183.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<1:7:"2k":#409f400000000000> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") words=<#409f400000000000> key=#408f400000000000 params=[]
 === 1184.sp
 file "1184.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") words=<#4008000000000000> key=- params=[]
 === 1185.sp
 file "1185.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#4008000000000000 pos=<> params=[]
-  elem R 4:17:"R4" nodes=(4:20:"a" 4:22:"b") model=- value=#4010000000000000 pos=<> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") words=<#4008000000000000> key=- params=[]
+  elem R 4:17:"R4" nodes=(4:20:"a" 4:22:"b") words=<#4010000000000000> key=- params=[]
 === 1186.sp
 file "1186.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#40a7700000000000 pos=<1:7:"rmod":'1:7:"rmod"' 1:12:"1k":#408f400000000000> params=[1:15:"tc1"=#3ff0000000000000 1:26:"m"=#4000000000000000]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #408f400000000000> key=#40a7700000000000 params=[1:15:"tc1"=#3ff0000000000000 1:26:"m"=#4000000000000000]
 === 1187.sp
 file "1187.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#409f400000000000 pos=<1:15:"0.004":#3f70624dd2f1a9fc> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #409f400000000000 #3f70624dd2f1a9fc> key=- params=[]
 === 1188.sp
 file "1188.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#409f400000000000 pos=<1:15:"2umos":#3ec0c6f7a0b5ed8d> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #409f400000000000 #3ec0c6f7a0b5ed8d> key=- params=[]
 === 1189.sp
 file "1189.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<1:7:"x*2":'1:7:"x*2"'> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"x*2"'> key=#408f400000000000 params=[]
 === 1190.sp
 file "1190.sp"
-  elem R 1:0:"R4" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R4" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
 === 1191.sp
 file "1191.sp"
-  elem R 1:0:"R4" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<2:12:"0.004":#3f70624dd2f1a9fc 3:24:"1e-5":#3ee4f8b588e368f1> params=[3:29:"m"=#4000000000000000]
+  elem R 1:0:"R4" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=- params=[3:29:"m"=#4000000000000000]
 === 1192.sp
 file "1192.sp"
-  elem R 1:0:"R4" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[1:12:"l"=#3ee4f8b588e368f1 1:18:"w"=#3eb0c6f7a0b5ed8d]
+  elem R 1:0:"R4" nodes=(1:3:"a" 1:5:"b") words=<> key=#408f400000000000 params=[1:12:"l"=#3ee4f8b588e368f1 1:18:"w"=#3eb0c6f7a0b5ed8d]
 === 1193.sp
 file "1193.sp"
-  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") model=- value=#409f400000000000 pos=<1:7:"1k":#408f400000000000 1:10:"0.004":#3f70624dd2f1a9fc> params=[1:21:"m"=#4000000000000000]
+  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000 #3f70624dd2f1a9fc> key=#409f400000000000 params=[1:21:"m"=#4000000000000000]
 === 1194.sp
 file "1194.sp"
-  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") model=- value=#4014000000000000 pos=<> params=[]
+  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") words=<#4014000000000000> key=- params=[]
   diag Syntax error pos=2:9 at=2:13+0 "Syntax error"
 === 1195.sp
 file "1195.sp"
   diag BadPositional error pos=1:0 at=1:13+1 "a resistor line has `d` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 1196.sp
 file "1196.sp"
-  elem R 2:22:"R6" nodes=(2:25:"a" 2:27:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:22:"R6" nodes=(2:25:"a" 2:27:"b") words=<#3ff0000000000000> key=- params=[]
   diag TooManyValues error pos=1:0 at=1:20+1 "a resistor line has 3 numbers after its value, but at most 2 are read (tc1 tc2)"
 === 1197.sp
 file "1197.sp"
-  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#408f400000000000 pos=<1:7:"rmod":'1:7:"rmod"'> params=[]
+  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"'> key=#408f400000000000 params=[]
 === 1198.sp
 file "1198.sp"
   diag BadValue error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1199.sp
 file "1199.sp"
-  elem R 1:0:"R6" nodes=(1:3:"a" 1:5:"b") model=- value='2:12:"w*2"' pos=<> params=[3:19:"m"=#4000000000000000]
+  elem R 1:0:"R6" nodes=(1:3:"a" 1:5:"b") words=<> key='2:12:"w*2"' params=[3:19:"m"=#4000000000000000]
 === 1200.sp
 file "1200.sp"
   diag NoValue error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1201.sp
 file "1201.sp"
-  elem R 2:7:"R8" nodes=(2:10:"a" 2:12:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:7:"R8" nodes=(2:10:"a" 2:12:"b") words=<#3ff0000000000000> key=- params=[]
   diag NoValue error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1202.sp
 file "1202.sp"
   diag NoValue error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1203.sp
 file "1203.sp"
-  elem R 1:0:"R9" nodes=(1:3:"a" 1:5:"0") model=- value=#408f400000000000 pos=<2:12:"4m":#3f70624dd2f1a9fc 3:21:"1e-5":#3ee4f8b588e368f1> params=[]
+  elem R 1:0:"R9" nodes=(1:3:"a" 1:5:"0") words=<#408f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=- params=[]
 === 1204.sp
 file "1204.sp"
-  elem R 1:0:"R_top" nodes=(1:6:"a" 1:8:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"R_top" nodes=(1:6:"a" 1:8:"b") words=<#3ff0000000000000> key=- params=[]
 === 1205.sp
 file "1205.sp"
   diag TrailingText error pos=1:0 at=1:19+0 "text after the end of the statement"
@@ -5721,7 +5721,7 @@ file "1239.sp"
 file "1240.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   elem I 2:7:"I1" nodes=(2:10:"b" 2:12:"0") dc=- ac=- phase=- func=- params=[]
-  elem R 3:18:"R1" nodes=(3:21:"a" 3:23:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:18:"R1" nodes=(3:21:"a" 3:23:"b") words=<#3ff0000000000000> key=- params=[]
 === 1241.sp
 file "1241.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
@@ -5744,7 +5744,7 @@ file "1246.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=1:10:"1":#3ff0000000000000 phase=1:12:"'sin(p)'":'1:13:"sin(p)"' func=- params=[]
 === 1247.sp
 file "1247.sp"
-  elem R 2:18:"R1" nodes=(2:21:"a" 2:23:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:18:"R1" nodes=(2:21:"a" 2:23:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=1:0 at=1:14+0 "text after the end of the statement"
 === 1248.sp
 file "1248.sp"
@@ -5767,7 +5767,7 @@ file "1253.sp"
 === 1254.sp
 file "1254.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:10:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  elem R 4:31:"R2" nodes=(4:34:"a" 4:36:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 4:31:"R2" nodes=(4:34:"a" 4:36:"b") words=<#4000000000000000> key=- params=[]
 === 1255.sp
 file "1255.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:10:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
@@ -5854,7 +5854,7 @@ file "1282.sp"
   diag BadSource error pos=1:0 at=- "a voltage source line: the `(` of its transient function does not close on its logical line"
 === 1283.sp
 file "1283.sp"
-  elem R 2:20:"R1" nodes=(2:23:"a" 2:25:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 2:20:"R1" nodes=(2:23:"a" 2:25:"b") words=<#3ff0000000000000> key=- params=[]
   diag BadSource error pos=1:0 at=- "a voltage source line: the `(` of its transient function does not close on its logical line"
 === 1284.sp
 file "1284.sp"
@@ -5967,7 +5967,7 @@ file "1316.sp"
 === 1317.sp
 file "1317.sp"
   elem X 1:0:"X1" nodes=(1:3:"a" 1:5:"b") subckt=1:7:"inv" params=[]
-  elem R 4:30:"R2" nodes=(4:33:"a" 4:35:"b") model=- value=#4000000000000000 pos=<> params=[]
+  elem R 4:30:"R2" nodes=(4:33:"a" 4:35:"b") words=<#4000000000000000> key=- params=[]
 === 1318.sp
 file "1318.sp"
   elem X 1:0:"X1" nodes=(1:3:"a" 1:5:"b") subckt=1:7:"inv" params=[]
@@ -5977,7 +5977,7 @@ file "1319.sp"
   elem X 2:9:"x2" nodes=(2:12:"1" 2:14:"0") subckt=2:16:"a" params=[]
 === 1320.sp
 file "1320.sp"
-  elem R 4:32:"R2" nodes=(4:35:"a" 4:37:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 4:32:"R2" nodes=(4:35:"a" 4:37:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=1:0 at=2:19+0 "text after the end of the statement"
 === 1321.sp
 file "1321.sp"
@@ -6026,7 +6026,7 @@ file "1334.sp"
   elem X 1:0:"XI24" nodes=(1:5:"temp1" 1:11:"~s0" 1:15:"~s1" 1:19:"net90" 1:25:"vdd" 1:29:"vss") subckt=1:35:"nand3" params=[1:41:"n_width"=#3efedebd6525c993]
   elem V 2:56:"VC" nodes=(2:59:"clk" 2:63:"gnd") dc=- ac=- phase=- func=2:67:"pwl"{2:71:"0n 0.0, 4n 0.0, 4.05n 5.0"} params=[]
   elem V 3:97:"vdd" nodes=(3:102:"vdd" 3:106:"0") dc=3:109:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  elem R 4:111:"R9" nodes=(4:115:"a" 4:117:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 4:111:"R9" nodes=(4:115:"a" 4:117:"b") words=<#408f400000000000> key=- params=[]
   model 5:130:"sample_brd" type=W params=[5:143:"modeltype"='5:153:"RLGC"' 5:158:"N"=#3ff0000000000000 6:164:"Lo"=#3e96b18c341d68bc 8:197:"Co"=#3d719799812dea11]
   model 9:210:"diff_stripline" type=W params=[9:227:"MODELTYPE"='9:237:"FieldSolver"' 9:250:"LAYERSTACK"='9:261:"stack_1"' 9:270:"FSOPTIONS"='9:280:"opt1"']
   model 10:292:"nch" type=NMOS params=[10:302:"level"=#404b000000000000 11:313:"vth0"=#3fd3333333333333]
@@ -6364,13 +6364,13 @@ file "1444.sp"
   diag NoValue error pos=1:0 at=- "a capacitor line has no value: write it after the two nodes, or as `c=`"
 === 1445.sp
 file "1445.sp"
-  elem C 1:0:"cannot" nodes=(1:7:"redefine" 1:16:"parameter") model=1:26:"to" value='1:29:"itself"' pos=<> params=[]
+  elem C 1:0:"cannot" nodes=(1:7:"redefine" 1:16:"parameter") words=<'1:26:"to"' '1:29:"itself"'> key=- params=[]
 === 1446.sp
 file "1446.sp"
-  elem C 1:0:"cannot" nodes=(1:7:"use" 1:11:"quotation") model=- value='1:21:"marks"' pos=<> params=[]
+  elem C 1:0:"cannot" nodes=(1:7:"use" 1:11:"quotation") words=<'1:21:"marks"'> key=- params=[]
 === 1447.sp
 file "1447.sp"
-  elem C 1:0:"clean" nodes=(1:6:"deck" 1:11:"has") model=- value='1:15:"errors"' pos=<> params=[]
+  elem C 1:0:"clean" nodes=(1:6:"deck" 1:11:"has") words=<'1:15:"errors"'> key=- params=[]
 === 1448.sp
 file "1448.sp"
   diag Syntax error pos=1:0 at=1:3+0 "Syntax error"
@@ -6819,7 +6819,7 @@ file "1594.sp"
 === 1595.sp
 file "1595.sp"
   elem M 1:0:"mux" nodes=(1:4:"2" 1:6:"pra" 1:10:"1" 1:12:"com") extra=(1:16:"transmission") model=1:29:"gate" pos=<> params=[]
-  elem R 2:34:"R1" nodes=(2:37:"a" 2:39:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 2:34:"R1" nodes=(2:37:"a" 2:39:"b") words=<#408f400000000000> key=- params=[]
 === 1596.sp
 file "1596.sp"
   diag Syntax error pos=1:0 at=1:2+0 "Syntax error"
@@ -7050,22 +7050,22 @@ file "1669.sp"
 === 1670.sp
 file "1670.sp"
   after-end line=4 start=37 lines=0
-  elem R 1:0:"r0" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 1:0:"r0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   diag TrailingText error pos=2:9 at=3:27+0 "text after the end of the statement"
 === 1671.sp
 file "1671.sp"
-  elem R 1:0:"r1" nodes=(1:3:"1" 1:5:"0") model=- value=#40b3880000000000 pos=<> params=[]
+  elem R 1:0:"r1" nodes=(1:3:"1" 1:5:"0") words=<> key=#40b3880000000000 params=[]
 === 1672.sp
 file "1672.sp"
-  elem R 1:0:"r1" nodes=(1:3:"1" 1:5:"0") model=- value=#40b3880000000000 pos=<> params=[]
+  elem R 1:0:"r1" nodes=(1:3:"1" 1:5:"0") words=<> key=#40b3880000000000 params=[]
 === 1673.sp
 file "1673.sp"
-  elem R 1:0:"r1" nodes=(1:3:"1" 1:5:"0") model=- value=#40b3880000000000 pos=<> params=[]
+  elem R 1:0:"r1" nodes=(1:3:"1" 1:5:"0") words=<> key=#40b3880000000000 params=[]
 === 1674.sp
 file "1674.sp"
-  elem R 1:0:"r1" nodes=(1:3:"6" 1:5:"8") model=- value=#4024b9a6b50b0f28 pos=<> params=[]
-  elem C 3:57:"c1" nodes=(3:60:"1" 3:62:"vss") model=- value=#3c6571c043ead511 pos=<> params=[]
-  elem R 4:92:"rv" nodes=(4:95:"a" 4:97:"b") model=- value='4:99:"rval"' pos=<> params=[5:111:"m"=#4000000000000000]
+  elem R 1:0:"r1" nodes=(1:3:"6" 1:5:"8") words=<#4024b9a6b50b0f28> key=- params=[]
+  elem C 3:57:"c1" nodes=(3:60:"1" 3:62:"vss") words=<#3c6571c043ead511> key=- params=[]
+  elem R 4:92:"rv" nodes=(4:95:"a" 4:97:"b") words=<'4:99:"rval"'> key=- params=[5:111:"m"=#4000000000000000]
 === 1675.sp
 file "1675.sp"
   diag NoValue error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
@@ -7092,23 +7092,23 @@ file "1682.sp"
   diag BadValue error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1683.sp
 file "1683.sp"
-  elem R 1:0:"r2" nodes=(1:3:"1" 1:5:"gnd!") model=- value=#4010000000000000 pos=<> params=[]
+  elem R 1:0:"r2" nodes=(1:3:"1" 1:5:"gnd!") words=<#4010000000000000> key=- params=[]
   elem M 2:12:"M1" nodes=(2:15:"d" 2:17:"g" 2:19:"vss!" 2:24:"vdd!") extra=() model=2:29:"pch" pos=<> params=[]
 === 1684.sp
 file "1684.sp"
-  elem R 1:0:"r3" nodes=(1:3:"1" 1:5:"0") model=- value=#409f400000000000 pos=<> params=[]
+  elem R 1:0:"r3" nodes=(1:3:"1" 1:5:"0") words=<#409f400000000000> key=- params=[]
 === 1685.sp
 file "1685.sp"
-  elem R 1:0:"r4" nodes=(1:3:"1" 1:5:"0") model=- value=#40b7700000000000 pos=<> params=[]
+  elem R 1:0:"r4" nodes=(1:3:"1" 1:5:"0") words=<#40b7700000000000> key=- params=[]
 === 1686.sp
 file "1686.sp"
-  elem R 1:0:"r5" nodes=(1:3:"1" 1:5:"0") model=- value='1:8:"a<b?1k:2k"' pos=<> params=[]
+  elem R 1:0:"r5" nodes=(1:3:"1" 1:5:"0") words=<'1:8:"a<b?1k:2k"'> key=- params=[]
 === 1687.sp
 file "1687.sp"
-  elem R 1:0:"r6" nodes=(1:3:"1" 1:5:"0") model=- value='1:8:"(a<b?7k:8k)"' pos=<> params=[]
+  elem R 1:0:"r6" nodes=(1:3:"1" 1:5:"0") words=<'1:8:"(a<b?7k:8k)"'> key=- params=[]
 === 1688.sp
 file "1688.sp"
-  elem R 1:0:"r6" nodes=(1:3:"1" 1:5:"0") model=- value='1:8:"a>b?1:2"' pos=<> params=[]
+  elem R 1:0:"r6" nodes=(1:3:"1" 1:5:"0") words=<'1:8:"a>b?1:2"'> key=- params=[]
 === 1689.sp
 file "1689.sp"
   diag Syntax error pos=1:0 at=1:12+0 "Syntax error"
@@ -7207,18 +7207,18 @@ file "1719.sp"
 === 1720.sp
 file "1720.sp"
   elem ?t 1:0:"title" nodes=(4:13:"r9" 4:16:"1" 4:18:"0" 4:20:"9" 5:24:"x") params=[]
-  elem R 6:26:"R1" nodes=(6:29:"a" 6:31:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 6:26:"R1" nodes=(6:29:"a" 6:31:"b") words=<#3ff0000000000000> key=- params=[]
 === 1721.sp
 file "1721.sp"
-  elem R 6:32:"R1" nodes=(6:35:"a" 6:37:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 6:32:"R1" nodes=(6:35:"a" 6:37:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=1:0 at=1:5+0 "Syntax error"
 === 1722.sp
 file "1722.sp"
-  elem R 4:18:"R1" nodes=(4:21:"a" 4:23:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 4:18:"R1" nodes=(4:21:"a" 4:23:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=1:0 at=1:5+0 "Syntax error"
 === 1723.sp
 file "1723.sp"
-  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 3:12:"R1" nodes=(3:15:"a" 3:17:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=1:0 at=1:5+0 "Syntax error"
 === 1724.sp
 file "1724.sp"
@@ -7634,7 +7634,7 @@ file "1817.sp"
 === 1818.sp
 file "1818.sp"
   command cmd=3:17:"unprot" raw=3:23:"" tokens=<>
-  elem R 4:24:"R1" nodes=(4:27:"a" 4:29:"b") model=- value=#3ff0000000000000 pos=<> params=[]
+  elem R 4:24:"R1" nodes=(4:27:"a" 4:29:"b") words=<#3ff0000000000000> key=- params=[]
   diag Syntax error pos=1:0 at=1:0+0 "Syntax error"
   diag Syntax error pos=2:8 at=2:15+0 "Syntax error"
 === 1819.sp
@@ -7712,9 +7712,9 @@ file "1827.sp"
   diag Syntax error pos=1:0 at=- "Syntax error"
 === 1828.sp
 file "1828.sp"
-  elem R 2:11:"R1" nodes=(2:14:"a" 2:16:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  elem R 3:25:"R2" nodes=(3:28:"a" 3:31:"b") model=- value=#4000000000000000 pos=<> params=[]
-  elem R 5:36:"Ré3" nodes=(5:41:"a" 5:43:"b") model=- value=#4008000000000000 pos=<> params=[]
+  elem R 2:11:"R1" nodes=(2:14:"a" 2:16:"b") words=<#3ff0000000000000> key=- params=[]
+  elem R 3:25:"R2" nodes=(3:28:"a" 3:31:"b") words=<#4000000000000000> key=- params=[]
+  elem R 5:36:"Ré3" nodes=(5:41:"a" 5:43:"b") words=<#4008000000000000> key=- params=[]
   diag LoneCr warning pos=- at=- "Lone CR line ends were read as line ends (the first one ends line 2). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
   diag Syntax error pos=1:0 at=- "Syntax error"
 === 1829.sp

@@ -6,13 +6,13 @@
 //     R1 a b 1k 0.1 0.2          value, tc1, tc2
 // Rules measured on HSPICE: golden/NOTES.md, "Elements: R, C and L".
 #include <string_view>
-#include <vector>
 
 #include "element/families.h"
 #include "element/shared.h"
 #include "scan/items.h"
 #include "scan/number.h"
 #include "scan/separators.h"
+#include "scan/values.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -56,161 +56,94 @@ bool is_exact_number(string_view text) {
     return scan_number(text, n) && n.exact && n.len == text.size();
 }
 
-Word word_kind(string_view text, const Value& value) {
-    if (value.is_number()) return is_exact_number(text) ? Word::Value : Word::DigitFirst;
-    if (text.empty() || text.front() == '\'') return Word::Value;
+Word word_kind(string_view text, const Value& word) {
+    if (word.is_number()) return is_exact_number(text) ? Word::Value : Word::DigitFirst;
+    if (word.quoted()) return Word::Value;
     if (!has_model_name_chars(text)) return Word::Other;
     return is_ascii_digit(text.front()) ? Word::DigitFirst : Word::Name;
 }
 
-// A word that is not a key (`r` in `r=1k`), with its text
-bool read_bare_word(Cursor& c, TextValue& word) {
+// A word that is not a key (`r` in `r=1k`)
+bool read_bare_word(Cursor& c, Value& word) {
     Cursor at = c;
-    if (!read_text_value(at, word) || eq_follows(at)) return false;
+    if (at.starts_with('*') || !read_value(at, word) || eq_follows(at)) return false;
     c = at;
     return true;
 }
 
-// The items after the nodes of an R, C or L line
-struct RclItems {
-    // The bare words before the first `key=value`
-    std::vector<TextValue> words;
-    // The value of the key of the element's letter (`r=`; the last one wins)
-    Value keyword;
-    std::vector<KeyValue> params; // the other `key=value` parameters
-};
+// Reports a word that fits no place, whatever the model cards are
+bool check_words(const Cursor& line, const RclForm& form, const Passive& e, Failure& failure) {
+    if (e.more_words.empty() && !e.key.is_set()) return true;
+    auto text = [&](const Value& word) { return text_at(line, word.written()); };
+    auto kind = [&](const Value& word) { return word_kind(text_at(line, word.text()), word); };
+    // The word in the place of the model name (before a value or `r=`)
+    auto not_model = [&](bool digit_first) {
+        return failure.at_word(messages::not_model_name(form.element, text(e.word), digit_first),
+                               e.word.written());
+    };
+    const Word first = kind(e.word);
+    if (first == Word::DigitFirst) return not_model(true);
+    if (e.more_words.empty()) return true;
 
-// After the first word, if any: more words, then the `key=value` parameters.
-// One loop, so that each place is tested once for the end of the statement.
-void read_items(const Cursor& line, Cursor& c, const RclForm& form, RclItems& items) {
-    bool words_can_follow = !items.words.empty();
-    while (!nothing_follows(c.rest)) {
-        TextValue word;
-        if (words_can_follow &&
-            read_after_sep(c, [&](Cursor& at) { return read_bare_word(at, word); })) {
-            items.words.push_back(word);
-            continue;
+    const Value& second = e.more_words[0];
+    std::size_t numbers = 1; // the index in `more_words` of the first number after the value
+    if (first != Word::Name) {
+        // The first word is a value
+        const Word after = kind(second);
+        if (after == Word::DigitFirst) {
+            // For R and C the place of `tc1`, for L of the model name
+            return failure.at_word(
+                messages::digit_first_model(form.element, text(second), true, true),
+                second.written());
         }
-        words_can_follow = false;
-        KeyValue kv;
-        if (!read_after_sep(c, [&](Cursor& at) { return read_name_value(at, kv); })) return;
-        if (equals_ignore_case(text_at(line, kv.key), form.key)) {
-            items.keyword = kv.value;
-        } else {
-            items.params.push_back(kv);
+        if (after == Word::Name && form.model_first) {
+            return failure.at_word(
+                messages::value_then_model(form.element, text(second), form.otherwise),
+                second.written());
         }
+        // `rmod-1 2k`: a model name with a character that model names do not
+        // have, or an expression value without quotes
+        if (after != Word::Name && first == Word::Other) return not_model(false);
+        if (after != Word::Name) numbers = 0;
     }
-}
-
-// Each a number or a quoted expression, at most `tc1` and `tc2`
-bool check_numbers(const Cursor& line, const RclForm& form, const std::vector<TextValue>& numbers,
-                   Failure& failure) {
-    for (const TextValue& n : numbers) {
-        if (n.value.is_number() || starts_with(text_at(line, n.text), '\'')) continue;
+    for (std::size_t k = numbers; k < e.more_words.size(); ++k) {
+        const Value& n = e.more_words[k];
+        if (n.is_number() || n.quoted()) continue;
         return failure.at_word(
-            messages::bad_positional(form.element, text_at(line, n.text), messages::kRclNames),
-            n.text);
+            messages::bad_positional(form.element, text(n), messages::kRclNames), n.written());
     }
-    std::size_t most = messages::kRclNames.count;
-    if (numbers.size() > most) {
-        return failure.at_word(messages::too_many_values(form.element, numbers.size(),
-                                                         messages::kRclNames, "its value"),
-                               numbers[most].text);
+    const std::size_t count = e.more_words.size() - numbers;
+    const std::size_t most = messages::kRclNames.count;
+    if (count > most) {
+        return failure.at_word(
+            messages::too_many_values(form.element, count, messages::kRclNames, "its value"),
+            e.more_words[numbers + most].written());
     }
     return true;
-}
-
-// Tells which of the words are the model name, the value and the numbers
-// after the value, and reports a word that fits no place. `has_keyword`: the
-// line has the key of its letter (`r=`), which gives the value.
-bool place_words(const Cursor& line, const RclForm& form, const std::vector<TextValue>& words,
-                 bool has_keyword, Passive& out, Failure& failure) {
-    auto text = [&](const TextValue& word) { return text_at(line, word.text); };
-    auto kind = [&](const TextValue& word) { return word_kind(text(word), word.value); };
-    // The word in the place of the model name (before a value or `r=`) is not
-    // a model name
-    auto not_model = [&](const TextValue& word, bool digit_first) {
-        return failure.at_word(messages::not_model_name(form.element, text(word), digit_first),
-                               word.text);
-    };
-
-    std::size_t numbers = words.size(); // the index of the first number after the value
-    if (words.size() == 1 && !has_keyword) {
-        out.value = words[0].value;
-    } else if (words.size() == 1) {
-        // The one word before `r=`: a name is the model; a number or an
-        // expression is a value that `r=` replaces
-        Word first = kind(words[0]);
-        if (first == Word::DigitFirst) return not_model(words[0], true);
-        if (first == Word::Name) {
-            out.model = words[0].text;
-        } else {
-            out.value = words[0].value;
-        }
-    } else if (words.size() >= 2) {
-        const TextValue& first = words[0];
-        const TextValue& second = words[1];
-        Word first_kind = kind(first);
-        numbers = 2;
-        if (first_kind == Word::DigitFirst) return not_model(first, true);
-        if (first_kind == Word::Name) {
-            out.model = first.text;
-            out.value = second.value;
-        } else {
-            // The first word is a value
-            Word second_kind = kind(second);
-            if (second_kind == Word::DigitFirst) {
-                // For R and C the place of `tc1`, for L of the model name
-                return failure.at_word(
-                    messages::digit_first_model(form.element, text(second), true, true),
-                    second.text);
-            }
-            if (second_kind == Word::Name && form.model_first) {
-                return failure.at_word(
-                    messages::value_then_model(form.element, text(second), form.otherwise),
-                    second.text);
-            }
-            if (second_kind == Word::Name) {
-                out.model = second.text;
-            } else if (first_kind == Word::Other) {
-                // `rmod-1 2k`: a model name with a character that model names
-                // do not have, or an expression value without quotes
-                return not_model(first, false);
-            } else {
-                numbers = 1;
-            }
-            out.value = first.value;
-        }
-    }
-    out.positional.assign(words.begin() + static_cast<std::ptrdiff_t>(numbers), words.end());
-    return check_numbers(line, form, out.positional, failure);
 }
 
 bool read_rcl(const Cursor& line, Cursor& c, const RclForm& form, Passive& out,
               Failure& failure) {
     if (!read_two_nodes(c, out.n1, out.n2, failure)) return false;
-
-    RclItems items;
-    TextValue first;
-    if (read_after_sep(c, [&](Cursor& at) { return read_bare_word(at, first); })) {
-        if (nothing_follows(c.rest)) {
-            // The common `R1 a b 1k`, read without a list
-            out.value = first.value;
-            return true;
+    Value word;
+    auto read_word = [&](Cursor& at) { return read_bare_word(at, word); };
+    if (read_after_sep(c, read_word)) {
+        out.word = word;
+        if (nothing_follows(c.rest)) return true; // the usual `R1 a b 1k`
+        while (read_after_sep(c, read_word)) out.more_words.push_back(word);
+    }
+    KeyValue kv;
+    while (!nothing_follows(c.rest) &&
+           read_after_sep(c, [&](Cursor& at) { return read_name_value(at, kv); })) {
+        if (equals_ignore_case(text_at(line, kv.key), form.key)) {
+            out.key = kv.value;
+        } else {
+            out.params.push_back(kv);
         }
-        items.words.push_back(first);
     }
-    read_items(line, c, form, items);
-
-    if (!place_words(line, form, items.words, items.keyword.is_set(), out, failure)) return false;
-    if (items.keyword.is_set()) out.value = items.keyword;
-    out.word_and_key = items.keyword.is_set() && !items.words.empty();
-    if (out.word_and_key) out.positional = std::move(items.words);
-    if (!out.value.is_set() && items.params.empty()) {
-        return no_value(c, form.element, form.key, failure);
-    }
-    out.params = std::move(items.params);
-    return true;
+    if (out.word.is_set()) return check_words(line, form, out, failure);
+    if (out.key.is_set() || !out.params.empty()) return true;
+    return no_value(c, form.element, form.key, failure);
 }
 
 } // namespace

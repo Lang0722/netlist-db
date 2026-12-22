@@ -163,9 +163,10 @@ class Dump {
     // --------------------------------------------------------- elements
 
     string passive(const char* letter, const Passive& e) const {
+        string words = e.word.is_set() ? value(e.word) : string();
+        for (const Value& word : e.more_words) words += " " + value(word);
         return string("elem ") + letter + " " + span(e.name) + " nodes=" + spans({e.n1, e.n2}) +
-               " model=" + opt_span(e.model) + " value=" + opt_value(e.value) +
-               " pos=" + positional(e.positional) + " params=" + kvs(e.params);
+               " words=<" + words + "> key=" + opt_value(e.key) + " params=" + kvs(e.params);
     }
 
     string source(const char* letter, const Source& e) const {

@@ -186,11 +186,10 @@ string Items::word_reading(Readers& readers) const {
     if (!reading.value.is_set() || reading.model_after_value) return string();
     const Span text = reading.value.text();
     const SourceFile& file = *line_.file;
-    // The key of the letter (`r=5k`): the parser keeps its value when the
-    // line also has words (Passive::word_and_key)
+    // The key of the letter (`r=5k`)
     const Passive& passive = line_.passive();
     const string letter = value_name();
-    const Value* key = passive.word_and_key ? &passive.value : nullptr;
+    const Value* key = passive.key.is_set() ? &passive.key : nullptr;
     if (key != nullptr && key->text().start == text.start) return string();
     const string word = written(file, text);
     const bool quoted = reading.value.quoted();

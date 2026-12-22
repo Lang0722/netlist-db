@@ -141,7 +141,8 @@ bool has_model_name_chars(string_view word) {
 }
 
 bool is_name_word(string_view word) {
-    return !word.empty() && !is_ascii_digit(word.front()) && has_model_name_chars(word);
+    ScannedNumber n;
+    return !word.empty() && !scan_number(word, n) && has_model_name_chars(word);
 }
 
 } // namespace spice
