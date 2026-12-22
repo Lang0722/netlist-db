@@ -29,6 +29,11 @@ class JsonWriter {
     void real(double value);
     void boolean(bool value);
     void null();
+    // A field of the open object
+    void string(std::string_view name, std::string_view text);
+    void number(std::string_view name, std::uint64_t value);
+    void real(std::string_view name, double value);
+    void boolean(std::string_view name, bool value);
 
     std::string take() { return std::move(text_); }
 

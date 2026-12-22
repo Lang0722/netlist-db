@@ -92,237 +92,173 @@ void JsonWriter::null() {
     text_ += "null";
 }
 
+void JsonWriter::string(std::string_view name, std::string_view text) {
+    key(name);
+    string(text);
+}
+
+void JsonWriter::number(std::string_view name, std::uint64_t value) {
+    key(name);
+    number(value);
+}
+
+void JsonWriter::real(std::string_view name, double value) {
+    key(name);
+    real(value);
+}
+
+void JsonWriter::boolean(std::string_view name, bool value) {
+    key(name);
+    boolean(value);
+}
+
 // ----------------------------------------------------------- the answers
 
-namespace {
-
-// Declared before the list writers that call them
-void write(JsonWriter& out, const std::string& text);
-void write(JsonWriter& out, const Loc& loc);
-void write(JsonWriter& out, const NameText& item);
-void write(JsonWriter& out, const SubcktRow& row);
-void write(JsonWriter& out, const InstanceRef& ref);
-void write(JsonWriter& out, const DiagnosticRow& item);
-void write(JsonWriter& out, const ConnectStatement& statement);
-void write(JsonWriter& out, const DeviceGroup& group);
-void write(JsonWriter& out, const ChildCall& call);
-void write(JsonWriter& out, const ElementBrief& element);
-void write(JsonWriter& out, const PinNet& pin);
-void write(JsonWriter& out, const ChainStep& step);
-void write(JsonWriter& out, const Resolved& value);
-void write(JsonWriter& out, const BinRange& range);
-void write(JsonWriter& out, const Conn& conn);
-void write(JsonWriter& out, const DspfFile& file);
-void write(JsonWriter& out, const DefParasitics& parasitics);
-void write(JsonWriter& out, const Parasitics& parasitics);
-void write(JsonWriter& out, const Hop& hop);
+// Each `write` is static, not in an unnamed namespace: the list writers find
+// it by the type of its item, so its place in the file is free.
+static void write(JsonWriter& out, const std::string& text) { out.string(text); }
 
 template <class T>
-void write(JsonWriter& out, const std::vector<T>& items) {
+static void write(JsonWriter& out, const std::vector<T>& items) {
     out.begin_array();
     for (const T& item : items) write(out, item);
     out.end_array();
 }
 
 template <class T>
-void write(JsonWriter& out, const Paged<T>& page) {
-    out.begin_object();
-    out.key("items");
-    write(out, page.items);
-    out.key("total");
-    out.number(page.total);
-    out.key("next_cursor");
-    if (page.has_next) {
-        out.string(page.next_cursor);
-    } else {
-        out.null();
-    }
-    out.end_object();
+static void field(JsonWriter& out, const char* name, const T& value) {
+    out.key(name);
+    write(out, value);
 }
 
-void write(JsonWriter& out, const std::string& text) { out.string(text); }
-
-void write(JsonWriter& out, const Loc& loc) {
-    out.begin_object();
-    out.key("file");
-    out.string(loc.file);
-    out.key("line");
-    out.number(loc.line);
-    out.end_object();
+// These write `null` for a value that is absent, or a text that is empty.
+static void count(JsonWriter& out, const char* name, bool has, std::uint64_t value) {
+    out.key(name);
+    has ? out.number(value) : out.null();
 }
 
-// `null` when absent
-void write_count(JsonWriter& out, bool has_count, std::uint64_t count) {
-    if (has_count) {
-        out.number(count);
+static void real(JsonWriter& out, const char* name, bool has, double value) {
+    out.key(name);
+    has ? out.real(value) : out.null();
+}
+
+static void note(JsonWriter& out, const char* name, const std::string& text) {
+    out.key(name);
+    text.empty() ? out.null() : out.string(text);
+}
+
+template <class T>
+static void field_if(JsonWriter& out, const char* name, bool has, const T& value) {
+    out.key(name);
+    if (has) {
+        write(out, value);
     } else {
         out.null();
     }
 }
 
-// `null` when absent
-void write_value(JsonWriter& out, bool has_value, double value) {
-    if (has_value) {
-        out.real(value);
-    } else {
-        out.null();
-    }
-}
-
-// `null` when empty
-void write_note(JsonWriter& out, const std::string& note) {
-    if (note.empty()) {
-        out.null();
-    } else {
-        out.string(note);
-    }
-}
-
-void write(JsonWriter& out, const NameText& item) {
+template <class T>
+static void write(JsonWriter& out, const Paged<T>& page) {
     out.begin_object();
-    out.key("name");
-    out.string(item.name);
-    out.key("text");
-    out.string(item.text);
+    field(out, "items", page.items);
+    out.number("total", page.total);
+    note(out, "next_cursor", page.next_cursor);
     out.end_object();
 }
 
-void write(JsonWriter& out, const SubcktRow& row) {
+static void write(JsonWriter& out, const Loc& loc) {
     out.begin_object();
-    out.key("name");
-    out.string(row.name);
-    out.key("ports");
-    out.number(row.ports);
-    out.key("devices");
-    out.number(row.devices);
-    out.key("x_lines");
-    write_count(out, row.has_x_lines, row.x_lines);
-    out.key("copies");
-    write_count(out, row.has_copies, row.copies);
-    out.key("copies_note");
-    write_note(out, row.copies_note);
-    out.key("loc");
-    write(out, row.loc);
+    out.string("file", loc.file);
+    out.number("line", loc.line);
     out.end_object();
 }
 
-void write(JsonWriter& out, const InstanceRef& ref) {
+static void write(JsonWriter& out, const NameText& item) {
     out.begin_object();
-    out.key("parent");
-    out.string(ref.parent);
-    out.key("instance");
-    out.string(ref.instance);
-    out.key("loc");
-    write(out, ref.loc);
-    out.key("overrides");
-    write(out, ref.overrides);
-    out.key("m");
-    if (ref.has_m) {
-        out.string(ref.m);
-    } else {
-        out.null();
-    }
-    out.key("copies");
-    write_count(out, ref.has_copies, ref.copies);
-    out.key("caveats");
-    write(out, ref.caveats);
+    out.string("name", item.name);
+    out.string("text", item.text);
     out.end_object();
 }
 
-void write(JsonWriter& out, const DiagnosticRow& item) {
+static void write(JsonWriter& out, const SubcktRow& row) {
     out.begin_object();
-    out.key("level");
-    out.string(item.level);
-    out.key("code");
-    out.string(item.code);
-    out.key("message");
-    out.string(item.message);
-    out.key("loc");
-    if (item.has_loc) {
-        write(out, item.loc);
-    } else {
-        out.null();
-    }
+    out.string("name", row.name);
+    out.number("ports", row.ports);
+    out.number("devices", row.devices);
+    out.number("x_lines", row.x_lines);
+    count(out, "copies", row.has_copies, row.copies);
+    note(out, "copies_note", row.copies_note);
+    field(out, "loc", row.loc);
     out.end_object();
 }
 
-void write(JsonWriter& out, const ConnectStatement& statement) {
+static void write(JsonWriter& out, const InstanceRef& ref) {
     out.begin_object();
-    out.key("node1");
-    out.string(statement.node1);
-    out.key("node2");
-    out.string(statement.node2);
-    out.key("loc");
-    write(out, statement.loc);
-    out.key("alter");
-    write_count(out, statement.alter != 0, statement.alter);
-    out.key("in_if");
-    out.boolean(statement.in_if);
+    out.string("parent", ref.parent);
+    out.string("instance", ref.instance);
+    field(out, "loc", ref.loc);
+    field(out, "overrides", ref.overrides);
+    field_if(out, "m", ref.has_m, ref.m);
+    count(out, "copies", ref.has_copies, ref.copies);
+    field(out, "caveats", ref.caveats);
     out.end_object();
 }
 
-void write(JsonWriter& out, const DeviceGroup& group) {
+static void write(JsonWriter& out, const DiagnosticRow& item) {
     out.begin_object();
-    out.key("type");
-    out.string(group.type);
-    out.key("count");
-    out.number(group.count);
-    out.key("models");
-    write(out, group.models);
+    out.string("level", item.level);
+    out.string("code", item.code);
+    out.string("message", item.message);
+    field_if(out, "loc", item.has_loc, item.loc);
     out.end_object();
 }
 
-void write(JsonWriter& out, const ChildCall& call) {
+static void write(JsonWriter& out, const ConnectStatement& statement) {
     out.begin_object();
-    out.key("subckt");
-    out.string(call.subckt);
-    out.key("x_lines");
-    out.number(call.x_lines);
-    out.key("binds_to");
-    if (call.analysed) {
-        write(out, call.binds_to);
-    } else {
-        out.null();
-    }
-    out.key("unresolved");
-    if (call.analysed) {
-        out.boolean(call.unresolved);
-    } else {
-        out.null();
-    }
+    out.string("node1", statement.node1);
+    out.string("node2", statement.node2);
+    field(out, "loc", statement.loc);
+    count(out, "alter", statement.alter != 0, statement.alter);
+    out.boolean("in_if", statement.in_if);
     out.end_object();
 }
 
-void write(JsonWriter& out, const ElementBrief& element) {
+static void write(JsonWriter& out, const DeviceGroup& group) {
     out.begin_object();
-    out.key("name");
-    out.string(element.name);
-    out.key("kind");
-    out.string(element.kind);
-    out.key("model");
-    write_note(out, element.model);
-    out.key("callee");
-    write_note(out, element.callee);
-    out.key("loc");
-    write(out, element.loc);
+    out.string("type", group.type);
+    out.number("count", group.count);
+    field(out, "models", group.models);
     out.end_object();
 }
 
-void write(JsonWriter& out, const PinNet& pin) {
+static void write(JsonWriter& out, const ChildCall& call) {
     out.begin_object();
-    out.key("role");
-    out.string(pin.role);
-    out.key("net");
-    out.string(pin.net);
-    if (!pin.joined_net.empty()) {
-        out.key("joined_net");
-        out.string(pin.joined_net);
-    }
+    out.string("subckt", call.subckt);
+    out.number("x_lines", call.x_lines);
+    field(out, "binds_to", call.binds_to);
+    out.boolean("unresolved", call.unresolved);
     out.end_object();
 }
 
-// Totals by type, as an object: `{"mosfet": 4, "resistor": 2}`
-const char* kind_name(StepKind kind) {
+static void write(JsonWriter& out, const ElementBrief& element) {
+    out.begin_object();
+    out.string("name", element.name);
+    out.string("kind", element.kind);
+    note(out, "model", element.model);
+    note(out, "callee", element.callee);
+    field(out, "loc", element.loc);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const PinNet& pin) {
+    out.begin_object();
+    out.string("role", pin.role);
+    out.string("net", pin.net);
+    if (!pin.joined_net.empty()) out.string("joined_net", pin.joined_net);
+    out.end_object();
+}
+
+static const char* kind_name(StepKind kind) {
     switch (kind) {
     case StepKind::InstanceOverride: return "InstanceOverride";
     case StepKind::LocalParam: return "LocalParam";
@@ -336,441 +272,252 @@ const char* kind_name(StepKind kind) {
     return "";
 }
 
-void write(JsonWriter& out, const ChainStep& step) {
+static void write(JsonWriter& out, const ChainStep& step) {
     out.begin_object();
-    out.key("kind");
-    out.string(kind_name(step.kind));
-    out.key("scope");
-    out.string(step.scope);
-    out.key("name");
-    out.string(step.name);
-    out.key("text");
-    out.string(step.text);
-    out.key("value");
-    write_value(out, step.has_value, step.value);
-    out.key("loc");
-    if (step.has_loc) {
-        write(out, step.loc);
-    } else {
-        out.null();
-    }
+    out.string("kind", kind_name(step.kind));
+    out.string("scope", step.scope);
+    out.string("name", step.name);
+    out.string("text", step.text);
+    real(out, "value", step.has_value, step.value);
+    field_if(out, "loc", step.has_loc, step.loc);
     out.end_object();
 }
 
-void write(JsonWriter& out, const Resolved& value) {
+static void write(JsonWriter& out, const Resolved& value) {
     out.begin_object();
-    out.key("name");
-    out.string(value.name);
-    out.key("value");
-    write_value(out, value.has_value, value.value);
-    out.key("unresolved");
-    write_note(out, value.unresolved);
-    out.key("chain");
-    write(out, value.chain);
-    out.key("caveats");
-    write(out, value.caveats);
+    out.string("name", value.name);
+    real(out, "value", value.has_value, value.value);
+    note(out, "unresolved", value.unresolved);
+    field(out, "chain", value.chain);
+    field(out, "caveats", value.caveats);
     out.end_object();
 }
 
-void write_totals(JsonWriter& out, const std::vector<TypeTotal>& totals) {
+// Totals by type, as an object: `{"mosfet": 4, "resistor": 2}`
+static void write(JsonWriter& out, const std::vector<TypeTotal>& totals) {
     out.begin_object();
     for (const TypeTotal& total : totals) {
-        out.key(total.type);
-        out.number(total.count);
+        out.number(total.type, total.count);
     }
     out.end_object();
 }
 
 // Opens `{"error": {"kind", "message", "suggestions"`; `end_error` closes it.
-void begin_error(JsonWriter& out, const char* kind, const std::string& message,
-                 const std::vector<std::string>& suggestions) {
+static void begin_error(JsonWriter& out, const char* kind, const std::string& message,
+                        const std::vector<std::string>& suggestions) {
     out.begin_object();
     out.key("error");
     out.begin_object();
-    out.key("kind");
-    out.string(kind);
-    out.key("message");
-    out.string(message);
-    out.key("suggestions");
-    write(out, suggestions);
+    out.string("kind", kind);
+    out.string("message", message);
+    field(out, "suggestions", suggestions);
 }
 
-std::string end_error(JsonWriter& out) {
+static std::string end_error(JsonWriter& out) {
     out.end_object();
     out.end_object();
     return out.take();
 }
 
-template <class T>
-std::string page_json(const Paged<T>& page) {
-    JsonWriter out;
-    write(out, page);
-    return out.take();
-}
-
-// `null` when there is no card
-void write_card(JsonWriter& out, bool has_card, const ModelCard& card) {
-    if (!has_card) {
-        out.null();
-        return;
-    }
+static void write(JsonWriter& out, const ModelCard& card) {
     out.begin_object();
-    out.key("name");
-    out.string(card.name);
-    out.key("type");
-    out.string(card.type);
-    out.key("def");
-    out.string(card.def);
-    out.key("scope");
-    out.string(card.scope);
-    out.key("loc");
-    write(out, card.loc);
-    out.key("params_total");
-    out.number(card.params_total);
+    out.string("name", card.name);
+    out.string("type", card.type);
+    out.string("def", card.def);
+    out.string("scope", card.scope);
+    field(out, "loc", card.loc);
+    out.number("params_total", card.params_total);
     out.end_object();
 }
 
-void write(JsonWriter& out, const BinRange& range) {
+static void write(JsonWriter& out, const BinRange& range) {
     out.begin_object();
-    out.key("name");
-    out.string(range.name);
-    out.key("value");
-    out.real(range.value);
-    out.key("min");
-    out.real(range.min);
-    out.key("max");
-    out.real(range.max);
+    out.string("name", range.name);
+    out.real("value", range.value);
+    out.real("min", range.min);
+    out.real("max", range.max);
     out.end_object();
 }
 
-// `null` for an element that is not a MOSFET
-void write_selection(JsonWriter& out, bool has_selection, const BinChoice& choice) {
-    if (!has_selection) {
-        out.null();
-        return;
-    }
+static void write(JsonWriter& out, const BinChoice& choice) {
     out.begin_object();
-    out.key("by");
-    out.string(choice.by);
-    out.key("l");
-    write_value(out, choice.has_l, choice.l);
-    out.key("w");
-    write_value(out, choice.has_w, choice.w);
-    out.key("nf");
-    write_value(out, choice.has_nf, choice.nf);
-    out.key("ranges");
-    write(out, choice.ranges);
-    out.key("bins_passed");
-    out.number(choice.bins_passed);
+    out.string("by", choice.by);
+    real(out, "l", choice.has_l, choice.l);
+    real(out, "w", choice.has_w, choice.w);
+    real(out, "nf", choice.has_nf, choice.nf);
+    field(out, "ranges", choice.ranges);
+    out.number("bins_passed", choice.bins_passed);
     out.end_object();
 }
 
-void write(JsonWriter& out, const Conn& conn) {
+static void write(JsonWriter& out, const Conn& conn) {
     out.begin_object();
-    out.key("element");
-    out.string(conn.element);
-    out.key("kind");
-    out.string(conn.kind);
-    out.key("pin_role");
-    out.string(conn.pin_role);
-    out.key("callee");
-    write_note(out, conn.callee);
-    out.key("node");
-    write_note(out, conn.node);
+    out.string("element", conn.element);
+    out.string("kind", conn.kind);
+    out.string("pin_role", conn.pin_role);
+    note(out, "callee", conn.callee);
+    note(out, "node", conn.node);
     out.end_object();
 }
 
-void write(JsonWriter& out, const DspfFile& file) {
+static void write(JsonWriter& out, const DspfFile& file) {
     out.begin_object();
-    out.key("file");
-    out.string(file.file);
-    out.key("mode");
-    out.string(file.mode);
-    out.key("scope");
-    write_note(out, file.scope);
-    out.key("subckt");
-    write_note(out, file.subckt);
-    out.key("nets");
-    out.number(file.nets);
-    out.key("resistors");
-    out.number(file.resistors);
-    out.key("capacitors");
-    out.number(file.capacitors);
-    out.key("unmatched_nets");
-    out.number(file.unmatched_nets);
-    if (file.nets_below != 0) {
-        out.key("nets_below");
-        out.number(file.nets_below);
-    }
-    if (file.nets_not_expanded != 0) {
-        out.key("nets_not_expanded");
-        out.number(file.nets_not_expanded);
-    }
+    out.string("file", file.file);
+    out.string("mode", file.mode);
+    note(out, "scope", file.scope);
+    note(out, "subckt", file.subckt);
+    out.number("nets", file.nets);
+    out.number("resistors", file.resistors);
+    out.number("capacitors", file.capacitors);
+    out.number("unmatched_nets", file.unmatched_nets);
+    if (file.nets_below != 0) out.number("nets_below", file.nets_below);
+    if (file.nets_not_expanded != 0) out.number("nets_not_expanded", file.nets_not_expanded);
     if (file.has_instance_pins) {
         out.key("instance_pins");
         out.begin_object();
-        out.key("records");
-        out.number(file.instance_pins.records);
-        out.key("resolved");
-        out.number(file.instance_pins.resolved);
+        out.number("records", file.instance_pins.records);
+        out.number("resolved", file.instance_pins.resolved);
         out.end_object();
     }
     out.end_object();
 }
 
-void write(JsonWriter& out, const DefParasitics& parasitics) {
+static void write(JsonWriter& out, const DefParasitics& parasitics) {
     out.begin_object();
-    out.key("nets");
-    out.number(parasitics.nets);
-    out.key("resistors");
-    out.number(parasitics.resistors);
-    out.key("capacitors");
-    out.number(parasitics.capacitors);
+    out.number("nets", parasitics.nets);
+    out.number("resistors", parasitics.resistors);
+    out.number("capacitors", parasitics.capacitors);
     out.end_object();
 }
 
-void write(JsonWriter& out, const Parasitics& parasitics) {
+static void write(JsonWriter& out, const Parasitics& parasitics) {
     out.begin_object();
-    out.key("file");
-    out.string(parasitics.file);
-    out.key("total_cap");
-    write_value(out, parasitics.has_total_cap, parasitics.total_cap);
-    out.key("r_count");
-    out.number(parasitics.r_count);
-    out.key("r_sum");
-    write_value(out, parasitics.has_r_sum, parasitics.r_sum);
-    out.key("c_count");
-    out.number(parasitics.c_count);
-    out.key("c_sum");
-    write_value(out, parasitics.has_c_sum, parasitics.c_sum);
-    out.key("pins");
-    out.number(parasitics.pins);
-    out.key("caveats");
-    write(out, parasitics.caveats);
+    out.string("file", parasitics.file);
+    real(out, "total_cap", parasitics.has_total_cap, parasitics.total_cap);
+    out.number("r_count", parasitics.r_count);
+    real(out, "r_sum", parasitics.has_r_sum, parasitics.r_sum);
+    out.number("c_count", parasitics.c_count);
+    real(out, "c_sum", parasitics.has_c_sum, parasitics.c_sum);
+    out.number("pins", parasitics.pins);
+    field(out, "caveats", parasitics.caveats);
     if (parasitics.from_other_level) {
-        out.key("dspf_net");
-        out.string(parasitics.dspf_net);
-        out.key("dspf_scope");
-        out.string(parasitics.dspf_scope);
+        out.string("dspf_net", parasitics.dspf_net);
+        out.string("dspf_scope", parasitics.dspf_scope);
     }
     out.end_object();
 }
 
-void write(JsonWriter& out, const Hop& hop) {
+static void write(JsonWriter& out, const Hop& hop) {
     out.begin_object();
-    out.key("from_scope");
-    out.string(hop.from_scope);
-    out.key("from_net");
-    out.string(hop.from_net);
-    out.key("via_instance");
-    out.string(hop.via_instance);
-    out.key("to_scope");
-    out.string(hop.to_scope);
-    out.key("to_net");
-    out.string(hop.to_net);
-    out.key("direction");
-    out.string(hop.up ? "up" : "down");
-    out.key("depth");
-    out.number(hop.depth);
-    out.key("connectivity_incomplete");
-    out.boolean(hop.connectivity_incomplete);
+    out.string("from_scope", hop.from_scope);
+    out.string("from_net", hop.from_net);
+    out.string("via_instance", hop.via_instance);
+    out.string("to_scope", hop.to_scope);
+    out.string("to_net", hop.to_net);
+    out.string("direction", hop.up ? "up" : "down");
+    out.number("depth", hop.depth);
+    out.boolean("connectivity_incomplete", hop.connectivity_incomplete);
     out.end_object();
 }
 
-} // namespace
-
-std::string to_json(const Paged<SubcktRow>& answer) { return page_json(answer); }
-std::string to_json(const Paged<InstanceRef>& answer) { return page_json(answer); }
-std::string to_json(const Paged<DiagnosticRow>& answer) { return page_json(answer); }
-
-std::string to_json(const Summary& answer) {
-    JsonWriter out;
+static void write(JsonWriter& out, const Summary& answer) {
     out.begin_object();
-    out.key("files");
-    out.number(answer.files);
-    out.key("definitions");
-    out.number(answer.definitions);
-    out.key("alter_definitions");
-    out.number(answer.alter_definitions);
-    out.key("root");
-    out.string(answer.root);
-    out.key("top_level_instances");
-    out.number(answer.top_level_instances);
-    out.key("expanded_devices");
-    if (answer.has_expanded) {
-        write_totals(out, answer.expanded_devices);
-    } else {
-        out.null();
-    }
-    out.key("expanded_instances");
-    write_count(out, answer.has_expanded, answer.expanded_instances);
-    out.key("expanded_note");
-    write_note(out, answer.expanded_note);
-    out.key("parhier");
-    out.string(answer.parhier);
-    out.key("diagnostics_count");
-    out.number(answer.diagnostics_count);
-    out.key("errors");
-    out.number(answer.errors);
-    out.key("alter_runs");
-    out.number(answer.alter_runs);
-    out.key("expanded_parasitics");
-    if (answer.has_expanded && !answer.expanded_parasitics.empty()) {
-        write_totals(out, answer.expanded_parasitics);
-    } else {
-        out.null();
-    }
-    out.key("dspf");
-    write(out, answer.dspf);
+    out.number("files", answer.files);
+    out.number("definitions", answer.definitions);
+    out.number("alter_definitions", answer.alter_definitions);
+    out.string("root", answer.root);
+    out.number("top_level_instances", answer.top_level_instances);
+    field_if(out, "expanded_devices", answer.has_expanded, answer.expanded_devices);
+    count(out, "expanded_instances", answer.has_expanded, answer.expanded_instances);
+    note(out, "expanded_note", answer.expanded_note);
+    out.string("parhier", answer.parhier);
+    out.number("diagnostics_count", answer.diagnostics_count);
+    out.number("errors", answer.errors);
+    out.number("alter_runs", answer.alter_runs);
+    field_if(out, "expanded_parasitics",
+             answer.has_expanded && !answer.expanded_parasitics.empty(),
+             answer.expanded_parasitics);
+    field(out, "dspf", answer.dspf);
     if (!answer.top_level_connects.empty()) {
-        out.key("top_level_connects");
-        write(out, answer.top_level_connects);
+        field(out, "top_level_connects", answer.top_level_connects);
     }
     out.end_object();
-    return out.take();
 }
 
-std::string to_json(const SubcktInfo& answer) {
-    JsonWriter out;
+static void write(JsonWriter& out, const SubcktInfo& answer) {
     out.begin_object();
-    out.key("name");
-    out.string(answer.name);
-    out.key("loc");
-    write(out, answer.loc);
-    out.key("ports");
-    write(out, answer.ports);
-    out.key("defaults");
-    write(out, answer.defaults);
-    out.key("params");
-    write(out, answer.params);
-    out.key("funcs");
-    write(out, answer.funcs);
-    out.key("devices_by_type");
-    write(out, answer.devices_by_type);
-    out.key("children");
-    write(out, answer.children);
-    out.key("x_lines");
-    write_count(out, answer.has_x_lines, answer.x_lines);
-    out.key("copies");
-    write_count(out, answer.has_copies, answer.copies);
-    out.key("copies_note");
-    write_note(out, answer.copies_note);
-    out.key("caveats");
-    write(out, answer.caveats);
-    out.key("elements");
-    write(out, answer.elements);
-    out.key("parasitics");
-    if (answer.has_parasitics) {
-        write(out, answer.parasitics);
-    } else {
-        out.null();
-    }
-    if (!answer.connects.empty()) {
-        out.key("connects");
-        write(out, answer.connects);
-    }
+    out.string("name", answer.name);
+    field(out, "loc", answer.loc);
+    field(out, "ports", answer.ports);
+    field(out, "defaults", answer.defaults);
+    field(out, "params", answer.params);
+    field(out, "funcs", answer.funcs);
+    field(out, "devices_by_type", answer.devices_by_type);
+    field(out, "children", answer.children);
+    out.number("x_lines", answer.x_lines);
+    count(out, "copies", answer.has_copies, answer.copies);
+    note(out, "copies_note", answer.copies_note);
+    field(out, "caveats", answer.caveats);
+    field(out, "elements", answer.elements);
+    field_if(out, "parasitics", answer.has_parasitics, answer.parasitics);
+    if (!answer.connects.empty()) field(out, "connects", answer.connects);
     out.end_object();
-    return out.take();
 }
 
-std::string to_json(const SubcktText& answer) {
-    JsonWriter out;
+static void write(JsonWriter& out, const SubcktText& answer) {
     out.begin_object();
-    out.key("name");
-    out.string(answer.name);
-    out.key("loc");
-    write(out, answer.loc);
-    out.key("first_line");
-    out.number(answer.first_line);
-    out.key("lines");
-    write(out, answer.lines);
-    out.key("caveats");
-    write(out, answer.caveats);
+    out.string("name", answer.name);
+    field(out, "loc", answer.loc);
+    out.number("first_line", answer.first_line);
+    field(out, "lines", answer.lines);
+    field(out, "caveats", answer.caveats);
     out.end_object();
-    return out.take();
 }
 
-std::string to_json(const ElementInfo& answer) {
-    JsonWriter out;
+static void write(JsonWriter& out, const ElementInfo& answer) {
     out.begin_object();
-    out.key("path");
-    out.string(answer.path);
-    out.key("kind");
-    out.string(answer.kind);
-    out.key("def");
-    out.string(answer.def);
-    out.key("pins");
-    write(out, answer.pins);
-    out.key("model");
-    write_note(out, answer.model);
-    out.key("callee");
-    write_note(out, answer.callee);
-    out.key("binds_to");
-    write_note(out, answer.binds_to);
-    out.key("params");
-    write(out, answer.params);
-    out.key("loc");
-    write(out, answer.loc);
-    out.key("caveats");
-    write(out, answer.caveats);
+    out.string("path", answer.path);
+    out.string("kind", answer.kind);
+    out.string("def", answer.def);
+    field(out, "pins", answer.pins);
+    note(out, "model", answer.model);
+    note(out, "callee", answer.callee);
+    note(out, "binds_to", answer.binds_to);
+    field(out, "params", answer.params);
+    field(out, "loc", answer.loc);
+    field(out, "caveats", answer.caveats);
     out.end_object();
-    return out.take();
 }
 
-std::string to_json(const Resolved& answer) {
-    JsonWriter out;
-    write(out, answer);
-    return out.take();
-}
-
-std::string to_json(const ElementParams& answer) {
-    JsonWriter out;
+static void write(JsonWriter& out, const ElementParams& answer) {
     out.begin_object();
-    out.key("path");
-    out.string(answer.path);
-    out.key("kind");
-    out.string(answer.kind);
-    out.key("model");
-    write_note(out, answer.model);
-    out.key("params");
-    write(out, answer.params);
-    out.key("caveats");
-    write(out, answer.caveats);
+    out.string("path", answer.path);
+    out.string("kind", answer.kind);
+    note(out, "model", answer.model);
+    field(out, "params", answer.params);
+    field(out, "caveats", answer.caveats);
     out.end_object();
-    return out.take();
 }
 
-std::string to_json(const ModelParams& answer) {
-    JsonWriter out;
+static void write(JsonWriter& out, const ModelParams& answer) {
     out.begin_object();
-    out.key("path");
-    out.string(answer.path);
-    out.key("kind");
-    out.string(answer.kind);
-    out.key("model");
-    out.string(answer.model);
-    out.key("card");
-    write_card(out, answer.has_card, answer.card);
-    out.key("unresolved");
-    write_note(out, answer.unresolved);
-    out.key("selection");
-    write_selection(out, answer.has_selection, answer.selection);
-    out.key("params");
-    write(out, answer.params);
-    out.key("caveats");
-    write(out, answer.caveats);
+    out.string("path", answer.path);
+    out.string("kind", answer.kind);
+    out.string("model", answer.model);
+    field_if(out, "card", answer.has_card, answer.card);
+    note(out, "unresolved", answer.unresolved);
+    field_if(out, "selection", answer.has_selection, answer.selection);
+    field(out, "params", answer.params);
+    field(out, "caveats", answer.caveats);
     out.end_object();
-    return out.take();
 }
 
 std::string to_json(const QueryError& error) {
     JsonWriter out;
     begin_error(out, kind_name(error.kind), error.message, error.suggestions);
     if (error.kind == QueryError::Kind::NotFound) {
-        out.key("what");
-        out.string(error.what);
-        out.key("name");
-        out.string(error.name);
+        out.string("what", error.what);
+        out.string("name", error.name);
     }
     return end_error(out);
 }
@@ -787,60 +534,53 @@ std::string internal_error_json(std::string_view what) {
     return end_error(out);
 }
 
-std::string to_json(const NetInfo& answer) {
-    JsonWriter out;
+static void write(JsonWriter& out, const NetInfo& answer) {
     out.begin_object();
-    out.key("scope");
-    out.string(answer.scope);
-    out.key("def");
-    out.string(answer.def);
-    out.key("net");
-    out.string(answer.net);
-    out.key("is_port");
-    out.boolean(answer.is_port);
-    out.key("is_global");
-    out.boolean(answer.is_global);
-    out.key("is_ground");
-    out.boolean(answer.is_ground);
-    out.key("connectivity_incomplete");
-    out.boolean(answer.connectivity_incomplete);
-    out.key("incomplete_due_to");
-    write(out, answer.incomplete_due_to);
-    out.key("total");
-    out.number(answer.total);
-    out.key("connections");
-    write(out, answer.connections);
-    out.key("parasitics");
-    if (answer.has_parasitics) {
-        write(out, answer.parasitics);
-    } else {
-        out.null();
-    }
-    out.key("caveats");
-    write(out, answer.caveats);
+    out.string("scope", answer.scope);
+    out.string("def", answer.def);
+    out.string("net", answer.net);
+    out.boolean("is_port", answer.is_port);
+    out.boolean("is_global", answer.is_global);
+    out.boolean("is_ground", answer.is_ground);
+    out.boolean("connectivity_incomplete", answer.connectivity_incomplete);
+    field(out, "incomplete_due_to", answer.incomplete_due_to);
+    out.number("total", answer.total);
+    field(out, "connections", answer.connections);
+    field_if(out, "parasitics", answer.has_parasitics, answer.parasitics);
+    field(out, "caveats", answer.caveats);
     out.end_object();
+}
+
+static void write(JsonWriter& out, const NetTrace& answer) {
+    out.begin_object();
+    out.string("scope", answer.scope);
+    out.string("net", answer.net);
+    field(out, "hops", answer.hops);
+    out.boolean("truncated", answer.truncated);
+    out.boolean("connectivity_incomplete", answer.connectivity_incomplete);
+    field(out, "incomplete_due_to", answer.incomplete_due_to);
+    field(out, "caveats", answer.caveats);
+    out.end_object();
+}
+
+template <class T>
+static std::string written(const T& answer) {
+    JsonWriter out;
+    write(out, answer);
     return out.take();
 }
 
-std::string to_json(const NetTrace& answer) {
-    JsonWriter out;
-    out.begin_object();
-    out.key("scope");
-    out.string(answer.scope);
-    out.key("net");
-    out.string(answer.net);
-    out.key("hops");
-    write(out, answer.hops);
-    out.key("truncated");
-    out.boolean(answer.truncated);
-    out.key("connectivity_incomplete");
-    out.boolean(answer.connectivity_incomplete);
-    out.key("incomplete_due_to");
-    write(out, answer.incomplete_due_to);
-    out.key("caveats");
-    write(out, answer.caveats);
-    out.end_object();
-    return out.take();
-}
+std::string to_json(const Paged<SubcktRow>& answer) { return written(answer); }
+std::string to_json(const Paged<InstanceRef>& answer) { return written(answer); }
+std::string to_json(const Paged<DiagnosticRow>& answer) { return written(answer); }
+std::string to_json(const Summary& answer) { return written(answer); }
+std::string to_json(const SubcktInfo& answer) { return written(answer); }
+std::string to_json(const SubcktText& answer) { return written(answer); }
+std::string to_json(const ElementInfo& answer) { return written(answer); }
+std::string to_json(const ElementParams& answer) { return written(answer); }
+std::string to_json(const ModelParams& answer) { return written(answer); }
+std::string to_json(const NetInfo& answer) { return written(answer); }
+std::string to_json(const NetTrace& answer) { return written(answer); }
+std::string to_json(const Resolved& answer) { return written(answer); }
 
 } // namespace spice::query
