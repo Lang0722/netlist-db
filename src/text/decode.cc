@@ -140,13 +140,7 @@ bool names_a_file(string_view line) {
 // becomes `$ `, which keeps the positions.
 void slash_comment_of_line(char* line, std::size_t len) {
     string_view text(line, len);
-    std::size_t first = 0;
-    // ASCII white space without the vertical tab
-    while (first < len && (text[first] == ' ' || text[first] == '\t' || text[first] == '\n' ||
-                           text[first] == '\f' || text[first] == '\r')) {
-        ++first;
-    }
-    string_view body = text.substr(first);
+    string_view body = text.substr(after_spaces(text, 0));
     if (starts_with(body, '*') || names_a_file(body)) return;
 
     char quote = 0; // the quote that is open, or 0
@@ -291,9 +285,7 @@ DecodedText decode_bytes(std::string bytes) {
     // After the lone CRs are LF: `//` comments are found line by line
     slash_comments(text);
     if (lossy) {
-        std::size_t at = find_raw_byte(text);
-        decoded.first_non_utf8 =
-            at == kNotFound ? 1 : 1 + count_lines(string_view(text).substr(0, at));
+        decoded.first_non_utf8 = 1 + count_lines(string_view(text).substr(0, find_raw_byte(text)));
     }
     decoded.text = std::move(text);
     return decoded;

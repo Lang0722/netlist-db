@@ -16,42 +16,8 @@ namespace {
 
 using std::string_view;
 
-// Where the first line of `text` that is `simulator lang=spice` starts, or
-// kNotFound: the words in any letter case, spaces and tabs before them and
-// around `=`, at least one between `simulator` and `lang`, and any text
-// after `spice` once its word ends.
-std::size_t back_to_spice(string_view text) {
-    auto skip_blanks = [](string_view& s) {
-        std::size_t n = s.find_first_not_of(" \t");
-        s.remove_prefix(n == kNotFound ? s.size() : n);
-    };
-    auto eat_word = [](string_view& s, string_view word) {
-        if (!starts_with_ignore_case(s, word)) return false;
-        s.remove_prefix(word.size());
-        return true;
-    };
-    auto is_spice_line = [&](string_view s) {
-        skip_blanks(s);
-        if (!eat_word(s, "simulator") || !starts_with_any(s, " \t")) return false;
-        skip_blanks(s);
-        if (!eat_word(s, "lang")) return false;
-        skip_blanks(s);
-        if (!eat_word(s, "=")) return false;
-        skip_blanks(s);
-        return eat_word(s, "spice") && key_char_len(s) == 0;
-    };
-    std::size_t start = 0;
-    while (start <= text.size()) {
-        std::size_t len = line_len(text.substr(start));
-        if (is_spice_line(text.substr(start, len))) return start;
-        start += len + 1;
-    }
-    return kNotFound;
-}
-
-} // namespace
-
-bool read_simulator_lang(Cursor& c, Diagnostic& report) {
+// `simulator lang=NAME` and the rest of its line
+bool read_lang_line(Cursor& c, string_view& lang) {
     Cursor at = c;
     if (!starts_with_ignore_case(at.rest(), "simulator")) return false;
     at.skip(9);
@@ -60,27 +26,36 @@ bool read_simulator_lang(Cursor& c, Diagnostic& report) {
     skip_spaces(at);
     if (!at.eat('=')) return false;
     skip_spaces(at);
-    Span lang_span;
-    if (!read_key(at, lang_span)) return false;
-    string_view lang = text_at(c, lang_span);
-    at = line_end(at);
+    Span name;
+    if (!read_key(at, name)) return false;
+    lang = text_at(at, name);
+    c = line_end(at);
+    return true;
+}
+
+} // namespace
+
+bool read_simulator_lang(Cursor& c, Diagnostic& report) {
+    Cursor at = c;
+    string_view lang;
+    if (!read_lang_line(at, lang)) return false;
 
     if (equals_ignore_case(lang, "spice")) {
         report = messages::non_hspice(
             "`simulator lang=spice` is a Spectre directive, not HSPICE; it is ignored");
     } else {
-        // `at` is at the line end of this statement: the lines after it
-        // start one byte later
         string_view until = "to the end of the file";
         std::size_t skip = at.rest().size();
-        if (at.starts_with('\n')) {
-            std::size_t spice_line = back_to_spice(at.rest().substr(1));
-            if (spice_line != kNotFound) {
-                // stop at the line end before that line, so that the line
-                // is the next statement
-                skip = spice_line;
-                until = "up to the next `simulator lang=spice`";
-            }
+        std::size_t back = first_later_line(at.rest(), [](string_view text) {
+            Cursor line{text, 0, 1};
+            string_view name;
+            return read_lang_line(line, name) && equals_ignore_case(name, "spice");
+        });
+        if (back != kNotFound) {
+            // up to the line end before that line: the line is the next
+            // statement
+            skip = back - 1;
+            until = "up to the next `simulator lang=spice`";
         }
         at.skip_lines(skip);
         std::string message = "`simulator lang=";

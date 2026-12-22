@@ -195,4 +195,11 @@ bool scan_number(string_view s, ScannedNumber& out) {
     return true;
 }
 
+bool exact_number(string_view text, double& value) {
+    ScannedNumber number;
+    if (!scan_number(text, number) || !number.exact || number.len != text.size()) return false;
+    value = number.value;
+    return true;
+}
+
 } // namespace spice

@@ -8,19 +8,7 @@
 
 namespace spice {
 
-namespace {
-
 using std::string_view;
-
-// One number with at most one scale factor or unit, and nothing else
-bool exact_number(string_view text, double& value) {
-    ScannedNumber number;
-    if (!scan_number(text, number) || !number.exact || number.len != text.size()) return false;
-    value = number.value;
-    return true;
-}
-
-} // namespace
 
 // A `.param` function with no arguments: HSPICE P-2019.06 gives a syntax
 // error at the empty `()` (golden `func_zero_args`).

@@ -26,4 +26,7 @@ struct ScannedNumber {
 // exponent (`1e-3k` is 0.001).
 bool scan_number(std::string_view s, ScannedNumber& out);
 
+// `text` is one exact number and nothing else
+bool exact_number(std::string_view text, double& value);
+
 } // namespace spice

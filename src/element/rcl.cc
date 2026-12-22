@@ -51,13 +51,9 @@ enum class Word {
     Value,
 };
 
-bool is_exact_number(string_view text) {
-    ScannedNumber n;
-    return scan_number(text, n) && n.exact && n.len == text.size();
-}
-
 Word word_kind(string_view text, const Value& word) {
-    if (word.is_number()) return is_exact_number(text) ? Word::Value : Word::DigitFirst;
+    double number = 0;
+    if (word.is_number()) return exact_number(text, number) ? Word::Value : Word::DigitFirst;
     if (word.quoted()) return Word::Value;
     if (!has_model_name_chars(text)) return Word::Other;
     return is_ascii_digit(text.front()) ? Word::DigitFirst : Word::Name;

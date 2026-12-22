@@ -48,7 +48,7 @@ std::size_t paren_group_len(string_view s) {
             if (next == kNotFound) return kNotFound;
             at += next;
             continue;
-        } else if (c == '\f' || is_wide_space_at(s, at)) {
+        } else if (is_wide_space_at(s, at)) {
             // another white space ends the group
             return kNotFound;
         }
