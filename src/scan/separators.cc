@@ -114,8 +114,6 @@ bool read_close_parens(Cursor& c) {
 }
 
 bool read_trailing_delims(Cursor& c) {
-    // A quick test first: most lists end with a line break or a comment
-    if (!starts_with_any(trim_spaces_start(c.rest()), "(),\n+")) return false;
     Cursor at = c;
     if (!read_node_sep(at) || !skipped_any(c, at, "(),")) return false;
     c = at;

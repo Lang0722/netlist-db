@@ -116,6 +116,21 @@ TEST(ParsedValue, NumberOfAWordKeepsTheWord) {
     EXPECT_EQ(p.text(w.text()), "2<3");
 }
 
+// The `)` of a list can stand on a line of its own, after comments
+TEST(ClosingParenthesis, OnItsOwnLine) {
+    for (const std::string before :
+         {"\n", " $ oxide\n", "$ oxide\n", "\n* oxide\n", " $ a\n\n$ b\n"}) {
+        const std::string close = before + "+ )\n";
+        for (const std::string line :
+             {".model nch nmos ( level=54\n+ tox=2n", "X1 a b s ( w=1 l=2",
+              "M1 d g s b n ( w=1u l=2u", "E1 a b PWL(1) c d (0,0 1,1"}) {
+            Parsed p = parse(line + close + "R1 a b 1\n");
+            EXPECT_TRUE(p.root().diagnostics.empty()) << line << close;
+            EXPECT_EQ(p.root().resistors.size(), 1u) << line << close;
+        }
+    }
+}
+
 TEST(SourceFunction, ArgumentsInParentheses) {
     Parsed p = parse("V1 a 0 PULSE(0 1.8, 0 '2*t'\n+ 1n)\n");
     const Source& v = p.root().voltage_sources[0];
