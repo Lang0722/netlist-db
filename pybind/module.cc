@@ -224,70 +224,43 @@ PyObject* netlist_list_subckts(PyObject* self, PyObject* args, PyObject* kwargs)
     });
 }
 
-PyObject* netlist_subckt_info(PyObject* self, PyObject* args, PyObject* kwargs) {
+// The answer of a query about the subckt `name`, in pages of `limit`
+template <class Answer>
+PyObject* reply_by_name(PyObject* self, PyObject* args, PyObject* kwargs, const char* format,
+                        long long limit,
+                        bool (*query)(const Session&, std::string_view, const Page&, Answer&,
+                                      QueryError&)) {
     static const char* keywords[] = {"name", "limit", "cursor", nullptr};
     PyObject* name = nullptr;
-    long long limit = 50;
     PyObject* cursor = Py_None;
     std::string_view name_text;
     Page page;
-    if (!parse(args, kwargs, "U|LO:subckt_info", keywords, &name, &limit, &cursor) ||
+    if (!parse(args, kwargs, format, keywords, &name, &limit, &cursor) ||
         !text_of(name, "name", name_text) || !page_of(cursor, page)) {
         return nullptr;
     }
     return reply([&](QueryError& error, std::string& json) {
-        SubcktInfo info;
+        Answer answer;
         if (!set_limit(limit, page, error) ||
-            !subckt_info(session_of(self), name_text, page, info, error)) {
+            !query(session_of(self), name_text, page, answer, error)) {
             return false;
         }
-        json = to_json(info);
+        json = to_json(answer);
         return true;
     });
+}
+
+PyObject* netlist_subckt_info(PyObject* self, PyObject* args, PyObject* kwargs) {
+    return reply_by_name<SubcktInfo>(self, args, kwargs, "U|LO:subckt_info", 50, subckt_info);
 }
 
 PyObject* netlist_subckt_text(PyObject* self, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"name", "limit", "cursor", nullptr};
-    PyObject* name = nullptr;
-    long long limit = 200;
-    PyObject* cursor = Py_None;
-    std::string_view name_text;
-    Page page;
-    if (!parse(args, kwargs, "U|LO:subckt_text", keywords, &name, &limit, &cursor) ||
-        !text_of(name, "name", name_text) || !page_of(cursor, page)) {
-        return nullptr;
-    }
-    return reply([&](QueryError& error, std::string& json) {
-        SubcktText text;
-        if (!set_limit(limit, page, error) ||
-            !subckt_text(session_of(self), name_text, page, text, error)) {
-            return false;
-        }
-        json = to_json(text);
-        return true;
-    });
+    return reply_by_name<SubcktText>(self, args, kwargs, "U|LO:subckt_text", 200, subckt_text);
 }
 
 PyObject* netlist_instances_of(PyObject* self, PyObject* args, PyObject* kwargs) {
-    static const char* keywords[] = {"name", "limit", "cursor", nullptr};
-    PyObject* name = nullptr;
-    long long limit = 50;
-    PyObject* cursor = Py_None;
-    std::string_view name_text;
-    Page page;
-    if (!parse(args, kwargs, "U|LO:instances_of", keywords, &name, &limit, &cursor) ||
-        !text_of(name, "name", name_text) || !page_of(cursor, page)) {
-        return nullptr;
-    }
-    return reply([&](QueryError& error, std::string& json) {
-        Paged<InstanceRef> lines;
-        if (!set_limit(limit, page, error) ||
-            !instances_of(session_of(self), name_text, page, lines, error)) {
-            return false;
-        }
-        json = to_json(lines);
-        return true;
-    });
+    return reply_by_name<Paged<InstanceRef>>(self, args, kwargs, "U|LO:instances_of", 50,
+                                             instances_of);
 }
 
 PyObject* netlist_element_info(PyObject* self, PyObject* args, PyObject* kwargs) {

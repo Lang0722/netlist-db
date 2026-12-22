@@ -9,6 +9,7 @@
 
 #include "dspf/files.h"
 #include "hier/roots.h"
+#include "netlist/level_walk.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -19,14 +20,6 @@ using std::size_t;
 using std::string_view;
 
 constexpr size_t kNone = ~size_t{0};
-
-constexpr std::uint64_t kHashStart = 0xcbf29ce484222325;
-
-// FNV-1a of `name` in lower case, continued from `hash`
-std::uint64_t name_hash(string_view name, std::uint64_t hash = kHashStart) {
-    for (char c : name) hash = (hash ^ static_cast<unsigned char>(ascii_lower(c))) * 0x100000001b3;
-    return hash;
-}
 
 // An element of an instance whose name starts the rest of the path.
 struct Candidate {
@@ -298,7 +291,7 @@ std::vector<Candidate> PathSearch::candidates(size_t k) {
     std::vector<std::pair<std::uint32_t, size_t>> hits; // (index, length)
     // The names that start `rest` and end at a `.` or at its end, no longer
     // than the longest name of the level; the hash goes on from the last one.
-    std::uint64_t hash = kHashStart;
+    std::uint64_t hash = kNameHashStart;
     size_t hashed = 0;
     for (size_t end = rest.find('.');; end = rest.find('.', end + 1)) {
         string_view name = rest.substr(0, end);
@@ -390,22 +383,15 @@ const SubcktDef* PathSearch::bind(size_t k, string_view name) const {
 }
 
 // As can_follow, with no limit of depth: a written path is followed to its
-// end. A definition open above `k` is one of its cyclic ones.
+// end. A definition open above `k` is one of its cyclic ones, which are kept
+// sorted.
 bool PathSearch::follows(size_t k, const SubcktCall& x, const SubcktDef* def,
                          SelectError& error) const {
-    if (def == nullptr) {
-        error.kind = SelectError::Kind::NoSubckt;
-    } else if (x.nodes.size() != def->def->ports.size()) {
-        error.kind = SelectError::Kind::NodeCount;
-        error.ports = def->def->ports.size();
-        error.count = x.nodes.size();
-    } else if (defs_.cyclic.count(def) != 0 &&
-               std::binary_search(opens_[insts_[k].open].begin(), opens_[insts_[k].open].end(),
-                                  def)) {
-        error.kind = SelectError::Kind::Recursive;
-    } else {
-        return true;
-    }
+    if (!fits_ports(x, def, error)) return false;
+    if (defs_.cyclic.count(def) == 0) return true;
+    const auto& open = opens_[insts_[k].open];
+    if (!std::binary_search(open.begin(), open.end(), def)) return true;
+    error.kind = SelectError::Kind::Recursive;
     return false;
 }
 
@@ -687,14 +673,13 @@ namespace {
 // The names (subckt_key) of the X lines of `level` and of its branches, not
 // of the definitions inside it; and the count of its element lines.
 void add_callees(const Level& level, std::vector<std::string>& callees, size_t& lines) {
-    lines += level.elements.size();
-    for (const ElementLine& line : level.elements) {
-        if (line.kind() != RecordKind::SubcktCall) continue;
-        callees.push_back(subckt_key(line.text(line.subckt_call().subckt)));
-    }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) add_callees(branch.level, callees, lines);
-    }
+    for_each_branch(level, [&](const Level& at) {
+        lines += at.elements.size();
+        for (const ElementLine& line : at.elements) {
+            if (line.kind() != RecordKind::SubcktCall) continue;
+            callees.push_back(subckt_key(line.text(line.subckt_call().subckt)));
+        }
+    });
 }
 
 // The nodes of `next` that are in a cycle (a strongly connected component

@@ -4,6 +4,7 @@
 
 #include <utility>
 
+#include "deck/paths.h"
 #include "language/lookup.h"
 #include "netlist/level_nets.h"
 #include "text/chars.h"
@@ -13,12 +14,6 @@ namespace spice::language {
 namespace {
 
 using std::string_view;
-
-// The file name of `path`
-string_view file_name(string_view path) {
-    std::size_t slash = path.find_last_of("/\\");
-    return slash == string_view::npos ? path : path.substr(slash + 1);
-}
 
 // Whether `name` has the `node_key` `key`
 bool has_key(string_view name, const std::string& key) {
@@ -115,9 +110,8 @@ std::vector<Hop> down(Reader& reader, const Net& net, std::size_t& more) {
             if (reader.cell_of(site.level) != net.cell) continue;
             string_view node = reader.text(file, span_at(site.start, site.len));
             if (!(net_of(reader, site.level, node) == net)) continue;
-            const editor::SiteLine& statement = document.files[file].statements[site.of];
-            const ElementLine* line = reader.element_at(site.level, file, statement.element_start);
-            if (line == nullptr || line->kind() != RecordKind::SubcktCall) continue;
+            const ElementLine* line = x_line_at(reader, file, site);
+            if (line == nullptr) continue;
             std::size_t pin = site.pin();
             for (const SubcktDef* def : callees(reader, site.level, *line)) {
                 const std::vector<Span>& ports = def->def->ports;

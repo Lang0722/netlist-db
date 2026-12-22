@@ -4,6 +4,7 @@
 
 #include "hier/walk.h"
 #include "models/mos_line.h"
+#include "netlist/level_walk.h"
 #include "spice/models.h"
 
 namespace spice {
@@ -71,13 +72,9 @@ bool for_each_mosfet_model(const Netlist& netlist, std::string_view subckt,
 }
 
 bool is_library(const Level& top) {
-    if (!top.elements.empty()) return false;
-    for (const IfBlock& block : top.blocks) {
-        for (const IfBranch& branch : block.branches) {
-            if (!is_library(branch.level)) return false;
-        }
-    }
-    return true;
+    bool library = true;
+    for_each_branch(top, [&](const Level& level) { library = library && level.elements.empty(); });
+    return library;
 }
 
 } // namespace spice

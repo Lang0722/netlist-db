@@ -12,7 +12,6 @@
 #include "language/hints.h"
 #include "language/hover.h"
 #include "language/nets.h"
-#include "language/question.h"
 #include "language/references.h"
 #include "lsp/protocol.h"
 #include "lsp/uri.h"
@@ -54,6 +53,13 @@ std::vector<language::Place> places_of(const std::vector<std::pair<const Deck*, 
 }
 
 } // namespace
+
+Session::Wait Session::wait_for_facts(const std::vector<DocumentIn>& documents,
+                                      const language::Question& question,
+                                      const language::Waits& waits) {
+    const Deck& deck = *documents[question.deck(waits.deck)].first;
+    return Wait{Wait::For::Evaluation, EvalKey{deck.root, waits.top}};
+}
 
 Session::Outcome Session::request(const std::string& method, const Value& params,
                                   Patience patience, JsonWriter& json, Wait& wait) {
@@ -149,8 +155,7 @@ bool Session::definition(const Value& params, Patience patience, JsonWriter& jso
     language::Definition found =
         language::definition(question.places(), patience == Patience::Waits);
     if (found.waits.waits) {
-        const Deck& waits = *cursor->documents[question.deck(found.waits.deck)].first;
-        wait = Wait{Wait::For::Evaluation, EvalKey{waits.root, ""}};
+        wait = wait_for_facts(cursor->documents, question, found.waits);
         return false;
     }
     if (found.found.empty()) {
@@ -180,8 +185,7 @@ bool Session::references(const Value& params, Patience patience, JsonWriter& jso
     language::References found =
         language::references(question.places(), patience == Patience::Waits);
     if (found.waits.waits) {
-        const Deck& waits = *cursor->documents[question.deck(found.waits.deck)].first;
-        wait = Wait{Wait::For::Evaluation, EvalKey{waits.root, ""}};
+        wait = wait_for_facts(cursor->documents, question, found.waits);
         return false;
     }
     std::vector<language::Found> places =
@@ -237,8 +241,7 @@ bool Session::hover(const Value& params, Patience patience, JsonWriter& json, Wa
     language::Hover found =
         language::hover(question.places(), cursor->at, patience == Patience::Waits);
     if (found.waits.waits) {
-        const Deck& waits = *cursor->documents[question.deck(found.waits.deck)].first;
-        wait = Wait{Wait::For::Evaluation, EvalKey{waits.root, found.waits.top}};
+        wait = wait_for_facts(cursor->documents, question, found.waits);
         return false;
     }
     if (found.found) {
@@ -261,8 +264,7 @@ bool Session::call_item(const Value& params, Patience patience, JsonWriter& json
     language::CallItemAnswer found =
         language::call_item(question.places(), patience == Patience::Waits);
     if (found.waits.waits) {
-        const Deck& waits = *cursor->documents[question.deck(found.waits.deck)].first;
-        wait = Wait{Wait::For::Evaluation, EvalKey{waits.root, ""}};
+        wait = wait_for_facts(cursor->documents, question, found.waits);
         return false;
     }
     if (!found.found) {
@@ -444,8 +446,7 @@ bool Session::inlay_hints(const Value& params, Patience patience, JsonWriter& js
                         deck->text_place(path, to), inlay_hints_, pin_names_,
                         patience == Patience::Waits);
     if (found.waits.waits) {
-        const Deck& waits = *holders[question.deck(found.waits.deck)].first;
-        wait = Wait{Wait::For::Evaluation, EvalKey{waits.root, found.waits.top}};
+        wait = wait_for_facts(holders, question, found.waits);
         return false;
     }
     json.begin_array();

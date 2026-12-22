@@ -173,18 +173,6 @@ void Items::rcl(Readers& readers) {
                           Values::failed(value_name(), why, model.empty() ? nullptr : &own));
 }
 
-// A word that can name a model or a parameter: `rval`, `nch.1`
-bool is_name_word(string_view word) {
-    if (word.empty() || is_ascii_digit(word.front())) return false;
-    for (char c : word) {
-        const char lower = ascii_lower(c);
-        const bool name_char = (lower >= 'a' && lower <= 'z') || is_ascii_digit(c) || c == '_' ||
-                               c == '.' || c == ':' || static_cast<unsigned char>(c) >= 0x80;
-        if (!name_char) return false;
-    }
-    return true;
-}
-
 // How the words of an R, C or L line give its value, when a name or a
 // quoted expression is in the place of the value (elab/rcl_line.h)
 string Items::word_reading(Readers& readers) const {

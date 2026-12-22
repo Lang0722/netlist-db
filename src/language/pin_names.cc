@@ -17,9 +17,9 @@ PinNames pin_names(const Place& place, editor::TextPlace from, editor::TextPlace
     Reader& reader = place.deck->reader();
     for (std::uint32_t file : files_of_document(place)) {
         const editor::File& f = reader.document().files[file];
-        if (to.line < f.base_line || from.line >= editor::end_line(f)) continue;
-        std::size_t start = editor::offset_of(f, from).value_or(0);
-        std::size_t stop = std::max(start, editor::offset_of(f, to).value_or(f.text.size()));
+        std::size_t start = 0;
+        std::size_t stop = 0;
+        if (!editor::byte_range(f, from, to, start, stop)) continue;
         auto first = std::lower_bound(
             f.sites.begin(), f.sites.end(), start,
             [](const editor::Site& site, std::size_t at) { return site.start < at; });

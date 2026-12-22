@@ -7,6 +7,7 @@
 #include <system_error>
 
 #include "hier/roots.h"
+#include "netlist/level_walk.h"
 #include "query/diagnostics.h"
 #include "query/show.h"
 #include "query/subckts.h"
@@ -38,11 +39,8 @@ std::size_t distinct_files(const Deck& deck) {
 }
 
 std::size_t definitions_in(const Level& level) {
-    std::size_t count = level.subckts.size();
-    for (const SubcktDef& def : level.subckts) count += definitions_in(def.body);
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) count += definitions_in(branch.level);
-    }
+    std::size_t count = 0;
+    for_each_level(level, [&](const Level& at) { count += at.subckts.size(); });
     return count;
 }
 

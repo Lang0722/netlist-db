@@ -20,15 +20,22 @@ const SubcktDef* find_subckt(const InstancePath& path, std::string_view name) {
     return nullptr;
 }
 
-bool can_follow(const SubcktCall& x, const SubcktDef* def,
-                const std::vector<const SubcktDef*>& expanding, SelectError& error) {
+bool fits_ports(const SubcktCall& x, const SubcktDef* def, SelectError& error) {
     if (def == nullptr) {
         error.kind = SelectError::Kind::NoSubckt;
-    } else if (x.nodes.size() != def->def->ports.size()) {
-        error.kind = SelectError::Kind::NodeCount;
-        error.ports = def->def->ports.size();
-        error.count = x.nodes.size();
-    } else if (std::find(expanding.begin(), expanding.end(), def) != expanding.end()) {
+        return false;
+    }
+    if (x.nodes.size() == def->def->ports.size()) return true;
+    error.kind = SelectError::Kind::NodeCount;
+    error.ports = def->def->ports.size();
+    error.count = x.nodes.size();
+    return false;
+}
+
+bool can_follow(const SubcktCall& x, const SubcktDef* def,
+                const std::vector<const SubcktDef*>& expanding, SelectError& error) {
+    if (!fits_ports(x, def, error)) return false;
+    if (std::find(expanding.begin(), expanding.end(), def) != expanding.end()) {
         error.kind = SelectError::Kind::Recursive;
     } else if (expanding.size() >= kMaxHierarchyDepth) {
         error.kind = SelectError::Kind::TooDeep;

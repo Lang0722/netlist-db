@@ -31,6 +31,11 @@ TextPlace place_of(const File& file, std::size_t offset);
 // the `\` or the `+` of a joined line, the nearest end of its piece.
 std::optional<std::size_t> offset_of(const File& file, TextPlace place);
 
+// The bytes of the text from `from` to `to`, as far as the text covers them.
+// False when it covers none.
+bool byte_range(const File& file, TextPlace from, TextPlace to, std::size_t& start,
+                std::size_t& stop);
+
 // The line after the last line the text covers
 std::uint32_t end_line(const File& file);
 

@@ -72,9 +72,9 @@ Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::Te
     std::size_t count = 0;
     for (std::uint32_t file : files_of_document(places[0])) {
         const editor::File& f = reader.document().files[file];
-        if (to.line < f.base_line || from.line >= editor::end_line(f)) continue;
-        std::size_t start = editor::offset_of(f, from).value_or(0);
-        std::size_t stop = std::max(start, editor::offset_of(f, to).value_or(f.text.size()));
+        std::size_t start = 0;
+        std::size_t stop = 0;
+        if (!editor::byte_range(f, from, to, start, stop)) continue;
         auto site = std::lower_bound(
             f.values.begin(), f.values.end(), start,
             [](const editor::ValueSite& value, std::size_t at) { return value.end < at; });

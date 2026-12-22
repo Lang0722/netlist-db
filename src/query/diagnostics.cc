@@ -13,6 +13,7 @@
 #include "hier/path.h"
 #include "hier/roots.h"
 #include "netlist/level_nets.h"
+#include "netlist/level_walk.h"
 #include "parse/value_faults.h"
 #include "query/doc_order.h"
 #include "query/duplicates.h"
@@ -89,17 +90,6 @@ bool is_built_in_type(string_view type) {
                             "pnp", "r",    "s",    "sp",  "sw",  "u",    "w"});
 }
 
-// Calls `f` with `level`, its `.if` branches and the bodies of its
-// definitions, each before what is inside it
-template <class F>
-void for_each_level(const Level& level, F& f) {
-    f(level);
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) for_each_level(branch.level, f);
-    }
-    for (const SubcktDef& def : level.subckts) for_each_level(def.body, f);
-}
-
 // Calls `f` with each scope of a parsed file: its own, and the bodies of the
 // `.subckt` lines in it
 template <class F>
@@ -162,6 +152,14 @@ class Gather {
     // would name without its first letter (`MXB0/XI0/MN1`), or empty
     string letter_hint(const dspf::BackAnnotated& ba, const dspf::RecordMiss& r) const;
     string cycle_chain(const HierFacts::Problem& p) const;
+    // Whether an instance path reaches `def` (null: the top level)
+    bool is_reached(const SubcktDef* def) const;
+    // Calls `f(def, level)` with the top level (`def` null) and with each definition
+    template <class F>
+    void for_each_cell(F& f) const {
+        f(nullptr, session_.netlist().top);
+        for (const SubcktDef* def : all_definitions(session_.netlist())) f(def, def->body);
+    }
     string first_definition(const NetlistDiagnostic& nd) const;
 
     const Session& session_;
@@ -641,19 +639,19 @@ void Gather::connects() {
             add(level, code, std::move(message), item.file, item->node1.line);
         }
     };
-    check(nullptr, session_.netlist().top);
-    for (const SubcktDef* def : all_definitions(session_.netlist())) check(def, def->body);
+    for_each_cell(check);
+}
+
+bool Gather::is_reached(const SubcktDef* def) const {
+    if (def == nullptr) return session_.root_kind() == RootKind::TopLevel;
+    const HierFacts::Definition* known = session_.facts().definition(def);
+    return known != nullptr && known->reached;
 }
 
 // The element lines whose name an earlier line of their level has
 void Gather::duplicates() {
-    const HierFacts& facts = session_.facts();
     auto check = [&](const SubcktDef* def, const Level& level) {
-        bool reached = session_.root_kind() == RootKind::TopLevel;
-        if (def != nullptr) {
-            const HierFacts::Definition* d = facts.definition(def);
-            reached = d != nullptr && d->reached;
-        }
+        const bool reached = is_reached(def);
         for (const DuplicateName& dup : duplicate_names(level)) {
             const ElementLine& first = *dup.first;
             // shorter than `def_place`: a file included twice gives one for each line
@@ -682,15 +680,14 @@ void Gather::duplicates() {
                 dup.line->name_span().line);
         }
     };
-    check(nullptr, session_.netlist().top);
-    for (const SubcktDef* def : all_definitions(session_.netlist())) check(def, def->body);
+    for_each_cell(check);
 }
 
 // Two `.model` cards with one name at one level: HSPICE rejects the deck
 // (golden `inc_twice_params`, NOTES "duplicated model definition"); the
 // engine takes the later card
 void Gather::duplicate_models() {
-    auto check = [&](const Level& level) {
+    auto check = [&](const SubcktDef*, const Level& level) {
         std::unordered_map<string, const Item<Model>*> first;
         for (const Item<Model>& model : level.models) {
             const auto [it, added] = first.emplace(ascii_lower(model.text(model->name)), &model);
@@ -710,19 +707,13 @@ void Gather::duplicate_models() {
                 model->name.line);
         }
     };
-    check(session_.netlist().top);
-    for (const SubcktDef* def : all_definitions(session_.netlist())) check(def->body);
+    for_each_cell(check);
 }
 
 // The element and `X` lines with `m` <= 0 (query/multiplier.h)
 void Gather::multipliers() {
-    const HierFacts& facts = session_.facts();
     auto check = [&](const SubcktDef* def, const Level& level) {
-        bool reached = session_.root_kind() == RootKind::TopLevel;
-        if (def != nullptr) {
-            const HierFacts::Definition* d = facts.definition(def);
-            reached = d != nullptr && d->reached;
-        }
+        const bool reached = is_reached(def);
         auto each = [&](const ElementLine& line, bool) {
             string m;
             if (!m_not_positive(line, m)) return;
@@ -742,8 +733,7 @@ void Gather::multipliers() {
         };
         for_each_written(level, &Level::elements, &BlockPlace::elements, each);
     };
-    check(nullptr, session_.netlist().top);
-    for (const SubcktDef* def : all_definitions(session_.netlist())) check(def, def->body);
+    for_each_cell(check);
 }
 
 void Gather::unresolved() {

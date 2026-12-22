@@ -13,6 +13,7 @@
 #include "hier/path.h"
 #include "hier/roots.h"
 #include "models/instance_nodes.h"
+#include "netlist/level_walk.h"
 #include "text/chars.h"
 
 namespace spice::dspf {
@@ -22,21 +23,13 @@ namespace {
 using std::string;
 using std::string_view;
 
-void options_of(const Level& level, std::vector<const Item<Option>*>& out) {
-    for (const Item<Option>& option : level.options) out.push_back(&option);
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) options_of(branch.level, out);
-    }
-    for (const SubcktDef& def : level.subckts) options_of(def.body, out);
-}
-
 std::vector<const Item<Option>*> options_named(const Netlist& netlist, string_view name) {
-    std::vector<const Item<Option>*> all;
-    options_of(netlist.top, all);
     std::vector<const Item<Option>*> named;
-    for (const Item<Option>* option : all) {
-        if (equals_ignore_case(option->text((*option)->name), name)) named.push_back(option);
-    }
+    for_each_level(netlist.top, [&](const Level& level) {
+        for (const Item<Option>& option : level.options) {
+            if (equals_ignore_case(option.text(option->name), name)) named.push_back(&option);
+        }
+    });
     return named;
 }
 

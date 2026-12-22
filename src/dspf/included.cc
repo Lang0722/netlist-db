@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "hier/roots.h"
+#include "netlist/level_walk.h"
 #include "text/chars.h"
 
 namespace spice::dspf {
@@ -18,22 +19,17 @@ using std::string_view;
 // Ground is one node, whatever name it has
 string_view node_name(string_view name) { return is_ground_name(name) ? "0" : name; }
 
-void owners(const Level& level, const SubcktDef* def,
-            std::vector<std::pair<const Level*, const SubcktDef*>>& out) {
-    out.emplace_back(&level, def);
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) owners(branch.level, def, out);
-    }
-}
-
 // The definitions (null: the top level) that the blocks of one file go to
 class Holders {
   public:
     Holders(const Netlist& netlist, const IncludedFile& file) {
         std::vector<std::pair<const Level*, const SubcktDef*>> levels;
-        owners(netlist.top, nullptr, levels);
+        auto add = [&](const Level& level, const SubcktDef* def) {
+            for_each_branch(level, [&](const Level& at) { levels.emplace_back(&at, def); });
+        };
+        add(netlist.top, nullptr);
         for (const SubcktDef* def : all_definitions(netlist)) {
-            owners(def->body, def, levels);
+            add(def->body, def);
             if (def->file == file.file) {
                 subckts_[file.file_line(def->def->text.line)].push_back(def);
             }

@@ -472,9 +472,7 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
     answer.copies_note = std::move(row.copies_note);
 
     if (!def.replaced.empty()) answer.caveats.push_back(duplicate_subckt(def));
-    for (string& caveat : subckt_alter_caveats(session, def)) {
-        answer.caveats.push_back(std::move(caveat));
-    }
+    append(answer.caveats, subckt_alter_caveats(session, def));
     std::set<string> names; // in lower case
     const std::vector<DuplicateName>& dups =
         session.with_readers([&](Readers& readers) -> const std::vector<DuplicateName>& {
@@ -583,9 +581,7 @@ bool subckt_text(const Session& session, string_view name, const Page& page, Sub
 
     answer.caveats.clear();
     if (!def.replaced.empty()) answer.caveats.push_back(duplicate_subckt(def));
-    for (string& caveat : subckt_alter_caveats(session, def)) {
-        answer.caveats.push_back(std::move(caveat));
-    }
+    append(answer.caveats, subckt_alter_caveats(session, def));
     bool missing_ends = false;
     for (const NetlistDiagnostic& d : session.netlist().diagnostics) {
         missing_ends =

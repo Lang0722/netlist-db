@@ -228,6 +228,12 @@ std::vector<const SubcktDef*> callees(Reader& reader, std::uint32_t level,
     return found;
 }
 
+const ElementLine* x_line_at(Reader& reader, std::uint32_t file, const editor::Site& site) {
+    const editor::SiteLine& statement = reader.document().files[file].statements[site.of];
+    const ElementLine* line = reader.element_at(site.level, file, statement.element_start);
+    return line != nullptr && line->kind() == RecordKind::SubcktCall ? line : nullptr;
+}
+
 namespace {
 
 // The X lines whose callee sites `keep` keeps
@@ -238,11 +244,8 @@ std::vector<LineAt> x_lines(Reader& reader, Keep keep) {
     for (std::uint32_t file = 0; file < document.files.size(); ++file) {
         for (const editor::Site& site : document.files[file].sites) {
             if (site.kind() != editor::SiteKind::Callee || !keep(file, site)) continue;
-            const editor::SiteLine& statement = document.files[file].statements[site.of];
-            const ElementLine* line = reader.element_at(site.level, file, statement.element_start);
-            if (line != nullptr && line->kind() == RecordKind::SubcktCall) {
-                found.push_back(LineAt{site.level, file, line});
-            }
+            const ElementLine* line = x_line_at(reader, file, site);
+            if (line != nullptr) found.push_back(LineAt{site.level, file, line});
         }
     }
     return found;

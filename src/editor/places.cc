@@ -93,6 +93,14 @@ std::uint32_t end_line(const File& file) {
     return file.base_line + file_line(file, file.line_starts.size() - 1) + 1;
 }
 
+bool byte_range(const File& file, TextPlace from, TextPlace to, std::size_t& start,
+                std::size_t& stop) {
+    if (to.line < file.base_line || from.line >= end_line(file)) return false;
+    start = offset_of(file, from).value_or(0);
+    stop = std::max(start, offset_of(file, to).value_or(file.text.size()));
+    return true;
+}
+
 std::optional<string_view> written_line(const File& file, std::uint32_t line) {
     if (line < file.base_line || line >= end_line(file)) return std::nullopt;
     std::optional<std::size_t> in_text = text_line_of(file, line - file.base_line);

@@ -1,37 +1,19 @@
 // The framing of the messages and the envelopes of JSON-RPC.
 #include "lsp/rpc.h"
 
-#include <cctype>
 #include <charconv>
 #include <cstddef>
 #include <optional>
+
+#include "text/chars.h"
 
 namespace spice::lsp {
 
 namespace {
 
-bool same_name(std::string_view a, std::string_view b) {
-    if (a.size() != b.size()) return false;
-    for (std::size_t k = 0; k < a.size(); ++k) {
-        if (std::tolower(static_cast<unsigned char>(a[k])) !=
-            std::tolower(static_cast<unsigned char>(b[k]))) {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool is_space(char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; }
-
-std::string_view trim_end(std::string_view text) {
-    while (!text.empty() && is_space(text.back())) text.remove_suffix(1);
-    return text;
-}
-
 // The number of the value of a Content-Length header
 std::optional<std::size_t> length_of(std::string_view value) {
-    while (!value.empty() && is_space(value.front())) value.remove_prefix(1);
-    value = trim_end(value);
+    value = trim(value);
     if (!value.empty() && value.front() == '+') value.remove_prefix(1);
     std::size_t length = 0;
     const char* end = value.data() + value.size();
@@ -51,7 +33,7 @@ Read read_message(std::istream& input, Value& message) {
         if (header.empty()) break;
         std::size_t colon = header.find(':');
         if (colon != std::string_view::npos &&
-            same_name(header.substr(0, colon), "content-length")) {
+            equals_ignore_case(header.substr(0, colon), "content-length")) {
             length = length_of(header.substr(colon + 1));
         }
     }

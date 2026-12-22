@@ -18,9 +18,13 @@ namespace spice {
 // one of its level. Null when none is visible.
 const SubcktDef* find_subckt(const InstancePath& path, std::string_view name);
 
-// False with the error of an X line that a walk cannot follow: no
-// definition (`def` null), another node count, a definition open above it
-// (`expanding`, the definitions of the instances on the path), or too deep.
+// False with the error of an X line that makes no instance on any path: no
+// definition (`def` null), or another node count.
+bool fits_ports(const SubcktCall& x, const SubcktDef* def, SelectError& error);
+
+// False with the error of an X line that a walk cannot follow: one that does
+// not fit the ports, a definition open above it (`expanding`, the definitions
+// of the instances on the path), or too deep.
 bool can_follow(const SubcktCall& x, const SubcktDef* def,
                 const std::vector<const SubcktDef*>& expanding, SelectError& error);
 

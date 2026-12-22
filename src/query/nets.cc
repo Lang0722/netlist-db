@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "hier/instance.h"
+#include "netlist/level_walk.h"
 #include "query/element.h"
 #include "query/other_runs.h"
 #include "query/paths.h"
@@ -539,12 +540,11 @@ void skipped_lines(const SourceFile& file, const Scope& scope, std::vector<strin
 }
 
 void files_of(const Level& level, std::vector<const SourceFile*>& files) {
-    for (const SourceFile* file : level.files) {
-        if (std::find(files.begin(), files.end(), file) == files.end()) files.push_back(file);
-    }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) files_of(branch.level, files);
-    }
+    for_each_branch(level, [&](const Level& at) {
+        for (const SourceFile* file : at.files) {
+            if (std::find(files.begin(), files.end(), file) == files.end()) files.push_back(file);
+        }
+    });
 }
 
 } // namespace

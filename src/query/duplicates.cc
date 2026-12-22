@@ -61,16 +61,6 @@ bool exclusive(const std::vector<Branch>& a, const std::vector<Branch>& b) {
     return false;
 }
 
-// FNV-1a of the name in lower case
-std::uint64_t name_hash(std::string_view name) {
-    std::uint64_t h = 14695981039346656037ull;
-    for (char c : name) {
-        h ^= static_cast<unsigned char>(ascii_lower(c));
-        h *= 1099511628211ull;
-    }
-    return h;
-}
-
 } // namespace
 
 std::vector<DuplicateName> duplicate_names(const Level& level) {

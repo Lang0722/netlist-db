@@ -5,8 +5,10 @@
 
 #include "eval/expr.h"
 #include "eval/scope_data.h"
+#include "hier/functions.h"
 #include "models/bin_rules.h"
 #include "models/mos_line.h"
+#include "netlist/level_walk.h"
 #include "parse/value_faults.h"
 #include "spice/levels.h"
 #include "spice/models.h"
@@ -22,25 +24,6 @@ using std::string_view;
 bool defines_function(string_view key, std::string& name) {
     std::vector<std::string> args;
     return function_key(key, name, args);
-}
-
-void add_function_names(const Level& level, std::unordered_set<std::string>& names) {
-    std::string name;
-    for (const Item<KeyValue>& param : level.params) {
-        if (defines_function(param.text(param->key), name)) names.insert(name);
-    }
-    for (const Item<ParamFunction>& function : level.functions) {
-        names.insert(ascii_lower(function.text(function->name)));
-    }
-    for (const SubcktDef& def : level.subckts) {
-        for (const KeyValue& kv : def.def->params) {
-            if (defines_function(text_of(def.file->text, kv.key), name)) names.insert(name);
-        }
-        add_function_names(def.body, names);
-    }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) add_function_names(branch.level, names);
-    }
 }
 
 // Each name once. False on a call of one of `functions`: a function body
@@ -92,26 +75,23 @@ const SubcktDef* nearest_subckt(const std::vector<const Level*>& defs, const std
     return nullptr;
 }
 
-// Adds the subckt names, as keys, that `level` and the levels below it
-// define.
-void add_defined(const Level& level, std::unordered_set<std::string>& keys) {
-    for (const SubcktDef& def : level.subckts) {
-        keys.insert(subckt_key(def.name()));
-        add_defined(def.body, keys);
-    }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) add_defined(branch.level, keys);
-    }
+// Adds the names of the `.param` functions of the netlist.
+void add_all_functions(const Level& top, std::unordered_set<std::string>& names) {
+    add_functions(top, names);
+    for_each_level(top, [&](const Level& level) {
+        for (const SubcktDef& def : level.subckts) add_functions(def, names);
+    });
 }
 
-// Adds the subckt names, as keys, that the definitions of `level`, a level
-// that every instance path sees (the top level or an active branch of it),
-// define inside them.
-void add_scoped(const Level& level, std::unordered_set<std::string>& keys) {
-    for (const SubcktDef& def : level.subckts) add_defined(def.body, keys);
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) add_scoped(branch.level, keys);
-    }
+// Adds the subckt names, as keys, that are defined inside a definition, not
+// at the top level or a branch of it, which every instance path sees.
+void add_scoped(const Level& top, std::unordered_set<std::string>& keys) {
+    auto add = [&](const Level& level) {
+        for (const SubcktDef& def : level.subckts) keys.insert(subckt_key(def.name()));
+    };
+    for_each_branch(top, [&](const Level& level) {
+        for (const SubcktDef& def : level.subckts) for_each_level(def.body, add);
+    });
 }
 
 } // namespace
@@ -125,7 +105,7 @@ void ReadFinder::NameList::add(const Names& names) {
 ReadFinder::ReadFinder(const Level& top, ParHier parhier, Selector& selector, Lists& lists,
                        bool values)
     : parhier_(parhier), selector_(selector), lists_(lists), values_(values) {
-    add_function_names(top, functions_);
+    add_all_functions(top, functions_);
     add_scoped(top, scoped_);
 }
 

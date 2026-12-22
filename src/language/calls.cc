@@ -6,6 +6,7 @@
 #include <string_view>
 #include <utility>
 
+#include "deck/paths.h"
 #include "language/lookup.h"
 #include "text/chars.h"
 
@@ -25,12 +26,6 @@ struct Cell {
         return is_subckt == other.is_subckt && (is_subckt ? def == other.def : file == other.file);
     }
 };
-
-// The file name of `path`
-string_view file_name(string_view path) {
-    std::size_t slash = path.find_last_of("/\\");
-    return slash == string_view::npos ? path : path.substr(slash + 1);
-}
 
 // The cell that holds the lines of `level` written in `file`
 Cell cell_of(Reader& reader, std::uint32_t level, std::uint32_t file) {

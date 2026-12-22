@@ -11,6 +11,9 @@ namespace spice {
 // Where the includes of the file `path` are looked for first
 std::string folder_of(const std::string& path);
 
+// The last part of a path as written: `deck.sp` of `/a/deck.sp`
+std::string_view file_name(std::string_view path);
+
 // The file name in lower case, or "" when the path has none (`..`, `/`)
 std::string file_name_lowercase(const std::string& path);
 

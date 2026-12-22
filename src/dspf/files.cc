@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "netlist/level_nets.h"
+#include "netlist/level_walk.h"
 
 namespace spice::dspf {
 
@@ -12,25 +13,22 @@ namespace {
 // The files included at `level`, its branches and the bodies it holds, in
 // netlist order, each once
 void included_at(const Level& level, std::vector<const SourceFile*>& out) {
-    for (const SourceFile* file : level.files) {
-        if (std::find(out.begin(), out.end(), file) == out.end()) out.push_back(file);
-    }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) included_at(branch.level, out);
-    }
-    for (const SubcktDef& def : level.subckts) included_at(def.body, out);
+    for_each_level(level, [&](const Level& at) {
+        for (const SourceFile* file : at.files) {
+            if (std::find(out.begin(), out.end(), file) == out.end()) out.push_back(file);
+        }
+    });
 }
 
 // The names of the elements, their nodes and the ports of a level, with its
 // branches
 void names_at(const Level& level, std::vector<std::string_view>& out) {
-    for (const ElementLine& line : level.elements) {
-        out.push_back(line.name());
-        line_nodes(line, out);
-    }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) names_at(branch.level, out);
-    }
+    for_each_branch(level, [&](const Level& at) {
+        for (const ElementLine& line : at.elements) {
+            out.push_back(line.name());
+            line_nodes(line, out);
+        }
+    });
 }
 
 } // namespace

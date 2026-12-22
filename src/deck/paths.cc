@@ -15,6 +15,11 @@ namespace fs = std::filesystem;
 
 std::string folder_of(const std::string& path) { return fs::path(path).parent_path().string(); }
 
+std::string_view file_name(std::string_view path) {
+    const std::size_t slash = path.find_last_of("/\\");
+    return slash == std::string_view::npos ? path : path.substr(slash + 1);
+}
+
 std::string file_name_lowercase(const std::string& path) {
     std::string name = fs::path(path).filename().string();
     if (name == "." || name == "..") return "";

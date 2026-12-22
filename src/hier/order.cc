@@ -8,49 +8,23 @@
 #include <set>
 
 #include "eval/math.h"
-#include "eval/scope_data.h"
+#include "hier/functions.h"
 #include "hier/instance.h"
 #include "hier/roots.h"
+#include "netlist/level_walk.h"
 #include "text/chars.h"
 
 namespace spice {
 
 namespace {
 
-// The `.param` functions that `level` defines, its `.if` branches included
-void add_functions(const Level& level, std::unordered_set<std::string>& names) {
-    std::string name;
-    std::vector<std::string> args;
-    for (const Item<KeyValue>& param : level.params) {
-        if (function_key(param.text(param->key), name, args)) names.insert(name);
-    }
-    for (const Item<ParamFunction>& function : level.functions) {
-        names.insert(ascii_lower(function.text(function->name)));
-    }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) add_functions(branch.level, names);
-    }
-}
-
-std::unordered_set<std::string> functions_of(const SubcktDef& def) {
-    std::unordered_set<std::string> names;
-    std::string name;
-    std::vector<std::string> args;
-    for (const KeyValue& kv : def.def->params) {
-        if (function_key(text_of(def.file->text, kv.key), name, args)) names.insert(name);
-    }
-    add_functions(def.body, names);
-    return names;
-}
-
 // The branches of every `.if` block of `level`, in the order of `in_order`
-void add_branches(const Level& level, std::vector<const Level*>& out) {
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) {
-            out.push_back(&branch.level);
-            add_branches(branch.level, out);
-        }
-    }
+std::vector<const Level*> branches_of(const Level& level) {
+    std::vector<const Level*> branches;
+    for_each_branch(level, [&](const Level& at) {
+        if (&at != &level) branches.push_back(&at);
+    });
+    return branches;
 }
 
 bool overrides(const ElementLine& line, std::string_view name) {
@@ -65,7 +39,9 @@ bool overrides(const ElementLine& line, std::string_view name) {
 InstanceOrder::InstanceOrder(const Netlist& netlist, ParHier parhier) : netlist_(netlist) {
     add_functions(netlist.top, at_top_);
     for (const SubcktDef* def : all_definitions(netlist)) {
-        for (const std::string& name : functions_of(*def)) {
+        std::unordered_set<std::string> names;
+        add_functions(*def, names);
+        for (const std::string& name : names) {
             bool top = at_top_.count(name) != 0;
             bool rule = parhier == ParHier::Local ? top || is_builtin(name)
                                                   : !top && is_builtin(name);
@@ -256,11 +232,9 @@ bool InstanceOrder::created_before(const std::vector<const ElementLine*>& a,
 std::uint32_t InstanceOrder::rank(const Level& level, const ElementLine* line) {
     auto& ranks = ranks_[&level];
     if (ranks.empty()) {
-        std::vector<const Level*> branches;
-        add_branches(level, branches);
         std::uint32_t next = 0;
         for (const ElementLine* each :
-             in_order(level, branches, &Level::elements, &BlockPlace::elements)) {
+             in_order(level, branches_of(level), &Level::elements, &BlockPlace::elements)) {
             ranks.emplace(each, next++);
         }
     }

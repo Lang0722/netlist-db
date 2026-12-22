@@ -12,6 +12,7 @@
 
 #include "hier/count.h"
 #include "hier/roots.h"
+#include "netlist/level_walk.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -168,19 +169,6 @@ void FactsReader::problem(const ElementLine* line, string_view name, const Selec
     reading_.back().problems.push_back(known.first->second);
 }
 
-// The subckt names that the X lines of `level` and below call, as keys.
-void add_called(const Level& level, std::unordered_set<std::string>& called) {
-    for (const ElementLine& line : level.elements) {
-        if (line.kind() == RecordKind::SubcktCall) {
-            called.insert(subckt_key(line.text(line.subckt_call().subckt)));
-        }
-    }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) add_called(branch.level, called);
-    }
-    for (const SubcktDef& def : level.subckts) add_called(def.body, called);
-}
-
 // Gathers the counts of each run into the facts.
 class Facts {
   public:
@@ -233,7 +221,13 @@ Facts::Facts(const Netlist& netlist, const SubcktDef* root) : reader_(facts_) {
         add_unreached_run(counts);
     }
     std::unordered_set<std::string> called;
-    add_called(netlist.top, called);
+    for_each_level(netlist.top, [&](const Level& level) {
+        for (const ElementLine& line : level.elements) {
+            if (line.kind() == RecordKind::SubcktCall) {
+                called.insert(subckt_key(line.text(line.subckt_call().subckt)));
+            }
+        }
+    });
     for (bool uncalled : {true, false}) {
         for (size_t k = 0; k < facts_.definitions.size(); ++k) {
             const SubcktDef* def = facts_.definitions[k].def;

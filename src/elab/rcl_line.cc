@@ -13,27 +13,21 @@ namespace {
 
 using std::string_view;
 
-bool starts_with_quote(string_view text) {
-    return !text.empty() && (text.front() == '\'' || text.front() == '"');
-}
-
-// A bare word that can name a model or a parameter: `rmod`, `nch.1`.
-bool is_name(string_view text) {
-    if (text.empty() || is_ascii_digit(text.front()) || starts_with_quote(text)) return false;
-    for (char c : text) {
-        char lower = ascii_lower(c);
-        bool name_char = (lower >= 'a' && lower <= 'z') || is_ascii_digit(c) || c == '_' ||
-                         c == '.' || c == ':' || static_cast<unsigned char>(c) >= 0x80;
-        if (!name_char) return false;
-    }
-    return true;
-}
-
 char letter_of(RecordKind kind) {
     return kind == RecordKind::Resistor ? 'r' : kind == RecordKind::Capacitor ? 'c' : 'l';
 }
 
 } // namespace
+
+bool is_name_word(string_view word) {
+    if (word.empty() || is_ascii_digit(word.front())) return false;
+    for (char c : word) {
+        const bool name_char = is_ascii_letter(c) || is_ascii_digit(c) || c == '_' || c == '.' ||
+                               c == ':' || static_cast<unsigned char>(c) >= 0x80;
+        if (!name_char) return false;
+    }
+    return true;
+}
 
 RclReading read_rcl_line(const ElementLine& line,
                          const std::function<bool(string_view)>& is_card) {
@@ -56,7 +50,7 @@ RclReading read_rcl_line(const ElementLine& line,
         if (!written.positional.empty()) {
             const string_view word = line.text(written.positional[0].text);
             const bool inductor = line.kind() == RecordKind::Inductor;
-            if (is_name(word) && (inductor || is_card(word))) {
+            if (is_name_word(word) && (inductor || is_card(word))) {
                 reading.model = word;
                 reading.model_after_value = !inductor;
                 first = 1;
@@ -83,7 +77,7 @@ RclReading read_rcl_line(const ElementLine& line,
     std::size_t next = 0;
 
     // A model first, when the word names a card.
-    if (next < words.size() && is_name(text(next)) && is_card(text(next))) {
+    if (next < words.size() && is_name_word(text(next)) && is_card(text(next))) {
         reading.model = text(next++);
     }
     // The value: a word, or the parameter of the letter (`r=`). A plain
@@ -97,7 +91,7 @@ RclReading read_rcl_line(const ElementLine& line,
     }
     // A model after the value: an inductor reads it; R and C do not read
     // their value in this order.
-    if (reading.model.empty() && next < words.size() && is_name(text(next))) {
+    if (reading.model.empty() && next < words.size() && is_name_word(text(next))) {
         if (line.kind() == RecordKind::Inductor) {
             reading.model = text(next++);
         } else if (is_card(text(next))) {

@@ -6,6 +6,7 @@
 #include <optional>
 #include <system_error>
 
+#include "deck/paths.h"
 #include "editor/places.h"
 #include "language/definition.h"
 #include "language/values.h"
@@ -44,15 +45,6 @@ std::string_view line_from(std::string_view text, std::size_t start, std::size_t
     return line;
 }
 
-// The last part of `path` (`deck.sp` of `/a/deck.sp`), or `path` when it has
-// none
-std::string file_name(std::string_view path) {
-    while (path.size() > 1 && path.back() == '/') path.remove_suffix(1);
-    std::size_t slash = path.rfind('/');
-    std::string_view name = slash == std::string_view::npos ? path : path.substr(slash + 1);
-    return name.empty() || name == ".." ? std::string(path) : std::string(name);
-}
-
 // `path` with its links followed, as the editor compares files; as it is
 // when it cannot be read
 std::string canonical(const std::string& path) {
@@ -88,7 +80,8 @@ std::string value_line(const query::Resolved& value) {
         if (text.size() < step.text.size()) line += "\u2026";
         line += "`";
         if (step.has_loc) {
-            line += " at " + file_name(step.loc.file) + ":" + std::to_string(step.loc.line);
+            line += " at " + std::string(file_name(step.loc.file)) + ":" +
+                    std::to_string(step.loc.line);
         }
     }
     for (std::size_t k = 0; k < value.caveats.size() && k < kMaxCaveats; ++k) {
@@ -120,7 +113,7 @@ std::string statement_text(const Reader& reader, const Asked& asked, const Targe
         }
     }
     std::uint32_t line = editor::place_of(file, found.name.start).line + 1;
-    return what + " (" + file_name(canonical(file.path)) + ":" + std::to_string(line) +
+    return what + " (" + std::string(file_name(canonical(file.path))) + ":" + std::to_string(line) +
            ")\n\n```spice\n" + statement_at(file.text, found.name.start) + "\n```";
 }
 
@@ -133,7 +126,7 @@ std::string scope_note(const Scoped& scoped, const std::vector<Place>& places) {
     }
     if (scoped.deck == 0) return "";
     const std::string& root = places[scoped.deck].deck->document().files.front().path;
-    return "_Evaluated in the deck `" + file_name(canonical(root)) + "`._\n\n";
+    return "_Evaluated in the deck `" + std::string(file_name(canonical(root))) + "`._\n\n";
 }
 
 // The values of the parameter `name` on the paths of `scoped`

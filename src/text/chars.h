@@ -33,6 +33,14 @@ inline std::size_t after_spaces(std::string_view s, std::size_t at) {
 // ASCII letter case is ignored
 bool equals_ignore_case(std::string_view a, std::string_view b);
 
+// FNV-1a of `name` in lower case, continued from `hash`: that of the text
+// before it
+constexpr std::uint64_t kNameHashStart = 0xcbf29ce484222325;
+inline std::uint64_t name_hash(std::string_view name, std::uint64_t hash = kNameHashStart) {
+    for (char c : name) hash = (hash ^ static_cast<unsigned char>(ascii_lower(c))) * 0x100000001b3;
+    return hash;
+}
+
 // `words` in lower case, `word` in any ASCII letter case
 bool is_one_of(std::string_view word, std::initializer_list<std::string_view> words);
 
