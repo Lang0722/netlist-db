@@ -8,6 +8,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "spice/circuit.h"
@@ -705,6 +706,121 @@ TEST(Elaborate, ConnectMovesALine) {
     EXPECT_EQ(b->r_node("x4.x3.r1", 0), "x4.y");
 }
 
+// A MOSFET has its size also when its model is not in the netlist: a design
+// without its model library.
+TEST(Elaborate, TheSizeOfAMosfetWithoutAModel) {
+    auto b = build(".option scale=1u\nM1 d g s b nocard l=1 w=2 nf=4\nM2 d g s b nocard 3 4\n"
+                   "M3 d g s b nocard l=nowhere w=2\n");
+    ASSERT_EQ(b->root().mosfets.size(), 3u);
+    const MosfetDevice& m1 = b->root().mosfets[0];
+    EXPECT_EQ(m1.model, kNoId);
+    EXPECT_EQ(m1.l, 1e-6);
+    EXPECT_EQ(m1.w, 2e-6);
+    EXPECT_EQ(m1.nf, 4.0);
+    EXPECT_EQ(b->root().mosfets[1].l, 3 * 1e-6);
+    EXPECT_EQ(b->root().mosfets[1].w, 4 * 1e-6);
+    EXPECT_EQ(b->root().mosfets[2].l, 0.0);
+}
+
+// The temperature of the circuit, and the one that the values are given for
+TEST(Elaborate, Temperatures) {
+    auto temperatures = [](const std::string& text) {
+        const auto b = build(text + "R1 a 0 1k tc1=0.01\n");
+        return std::make_pair(b->circuit.temperature, b->circuit.nominal_temperature);
+    };
+    EXPECT_EQ(temperatures(""), std::make_pair(25.0, 25.0));
+    EXPECT_EQ(temperatures(".option tnom=50\n"), std::make_pair(50.0, 50.0));
+    EXPECT_EQ(temperatures(".option tnom=50 tnom=30\n.temp 75 85\n"), std::make_pair(75.0, 30.0));
+}
+
+// A line without a DC value has the value of its function at time 0 (golden
+// `src_fn_nodc`, `pwl_td`), and the arguments are numbers, at the level of the
+// line. Those with a key are parameters; the repeat flag `R` is `R=0`.
+TEST(Elaborate, TheFunctionOfASource) {
+    auto b = build(".param vdd=2\n"
+                   "V1 a 0 pulse(vdd 0 0 1n 1n 5n 'vdd*5n')\n"
+                   "V2 b 0 dc 1 pwl(0 0.5 1n vdd td=0.5n)\n"
+                   "V3 c 0 pwl(0 0 1n vdd R) td=-0.5n\n"
+                   "I1 d 0 sin 0.2 1 1meg 0 0 90\n"
+                   "V4 e 0 3\n"
+                   "V5 f 0 pulse(0 nowhere)\n");
+    const Cell& top = b->root();
+    using Numbers = std::vector<double>;
+    const SourceDevice& v1 = top.voltage_sources.at(0);
+    EXPECT_EQ(v1.function, "pulse");
+    EXPECT_EQ(v1.function_values, (Numbers{2, 0, 0, 1e-9, 1e-9, 5e-9, 1e-8}));
+    EXPECT_FALSE(v1.has_dc);
+    EXPECT_EQ(v1.dc, 2.0);
+    const SourceDevice& v2 = top.voltage_sources.at(1);
+    EXPECT_TRUE(v2.has_dc);
+    EXPECT_EQ(v2.dc, 1.0);
+    EXPECT_EQ(v2.function_values, (Numbers{0, 0.5, 1e-9, 2}));
+    ASSERT_NE(v2.param("td"), nullptr);
+    EXPECT_EQ(v2.param("td")->value, 0.5e-9);
+    const SourceDevice& v3 = top.voltage_sources.at(2);
+    EXPECT_EQ(v3.function_values, (Numbers{0, 0, 1e-9, 2}));
+    ASSERT_NE(v3.param("r"), nullptr);
+    EXPECT_EQ(v3.param("r")->value, 0.0);
+    EXPECT_DOUBLE_EQ(v3.dc, 1.0);
+    EXPECT_DOUBLE_EQ(top.current_sources.at(0).dc, 1.2);
+    EXPECT_TRUE(top.voltage_sources.at(3).has_dc);
+    EXPECT_TRUE(top.voltage_sources.at(3).function.empty());
+    // (a value that cannot be computed is 0, so that the others keep their places)
+    EXPECT_TRUE(b->has_problem("V5", "undefined parameter"));
+    EXPECT_EQ(top.voltage_sources.at(4).function_values.size(), 2u);
+    EXPECT_EQ(b->circuit.errors, 1u);
+}
+
+// A value that reads voltages, currents or the time is an expression with the
+// parameters of its level as numbers (golden `rcl_output_var`: HSPICE runs such
+// R and C values).
+TEST(Elaborate, ValuesThatOnlyASimulationKnows) {
+    auto b = build(".param r0=1k vc=0.5 sq(x)='x*x' lin(x)='1+vc*x'\n"
+                   "R1 a b 'r0*(1+vc*v(a,b))'\n"
+                   "R2 a b r='r0*lin(sq(v(a)))' tc1=0.01\n"
+                   "C1 a 0 '1p*v(a)'\n"
+                   "E1 c 0 vol='v(a)*r0' max='2*vc'\n"
+                   "G1 d 0 cur='vc>1 ? i(V1) : -i(V1)'\n"
+                   "E2 e 0 vol='r0*2'\n"
+                   "R3 a b '1k*nowhere*v(a)'\n"
+                   "V1 a 0 1\n");
+    const Cell& top = b->root();
+    auto of = [](const auto& device) {
+        std::string all;
+        for (const Expression& e : device.expressions) {
+            all += std::string(e.name) + "={" + e.text + "}";
+        }
+        return all;
+    };
+    EXPECT_EQ(of(top.resistors.at(0)), "r={1000*(1+(0.5*v(a,b)))}");
+    EXPECT_FALSE(top.resistors.at(0).has_value);
+    EXPECT_EQ(of(top.resistors.at(1)), "r={1000*(1+(0.5*(v(a)*v(a))))}");
+    EXPECT_NE(top.resistors.at(1).param("tc1"), nullptr);
+    EXPECT_EQ(of(top.capacitors.at(0)), "c={1e-12*v(a)}");
+    const ControlledSourceDevice& e1 = top.controlled_sources.at(0);
+    EXPECT_EQ(of(e1), "vol={v(a)*1000}");
+    ASSERT_NE(e1.param("max"), nullptr);
+    EXPECT_EQ(e1.param("max")->value, 1.0);
+    EXPECT_EQ(of(top.controlled_sources.at(1)), "cur={-i(v1)}");
+    // (a constant is a number)
+    EXPECT_EQ(of(top.controlled_sources.at(2)), "");
+    EXPECT_EQ(top.controlled_sources.at(2).param("vol")->value, 2000.0);
+    EXPECT_TRUE(b->has_problem("R3", "undefined parameter"));
+    EXPECT_EQ(b->circuit.errors, 1u);
+}
+
+// Instances that differ only in what a function of time or an expression reads
+// are different cells.
+TEST(Elaborate, ACellKeepsWhatItsTextsRead) {
+    auto b = build(".option parhier=local\n"
+                   ".subckt drive a hi=1\nV1 a 0 pulse(0 hi)\n.ends\n"
+                   ".subckt amp a b gain=1\nE1 b 0 vol='v(a)*gain'\n.ends\n"
+                   "X1 p drive hi=1\nX2 q drive hi=2\nX3 r drive hi=2\n"
+                   "X4 p u amp gain=3\nX5 q v amp gain=4\nX6 q w amp gain=4\n");
+    EXPECT_EQ(b->circuit.cells.size(), 5u);
+    EXPECT_EQ(b->circuit.errors, 0u);
+}
+
 namespace {
 
 std::vector<Instance> instances(const Circuit& circuit) {
@@ -721,13 +837,22 @@ std::string text(const Device& d) {
     for (const Param& p : d.params) out += " " + std::string(p.name) + "=" + short_text(p.value);
     return out;
 }
+std::string text(const std::vector<Expression>& expressions) {
+    std::string out;
+    for (const Expression& e : expressions) out += " " + std::string(e.name) + "={" + e.text + "}";
+    return out;
+}
 std::string text(const PassiveDevice& d) {
-    return text(static_cast<const Device&>(d)) + (d.has_value ? " " + short_text(d.value) : "");
+    return text(static_cast<const Device&>(d)) + (d.has_value ? " " + short_text(d.value) : "") +
+           text(d.expressions);
 }
 std::string text(const SourceDevice& d) {
-    return text(static_cast<const Device&>(d)) + " " + short_text(d.dc) + " " +
-           (d.has_ac ? short_text(d.ac_mag) + " " + short_text(d.ac_phase) : "") +
-           std::string(d.function) + std::string(d.function_args);
+    std::string out = text(static_cast<const Device&>(d)) + (d.has_dc ? " dc " : " t0 ") +
+                      short_text(d.dc) + " " +
+                      (d.has_ac ? short_text(d.ac_mag) + " " + short_text(d.ac_phase) : "") +
+                      std::string(d.function);
+    for (double value : d.function_values) out += " " + short_text(value);
+    return out;
 }
 std::string text(const MosfetDevice& d) {
     return text(static_cast<const Device&>(d)) + " " + short_text(d.l) + " " + short_text(d.w) +
@@ -738,7 +863,7 @@ std::string text(const ControlledSourceDevice& d) {
                       std::to_string(static_cast<int>(d.form));
     for (std::uint32_t source : d.sources) out += " by " + std::to_string(source);
     for (double value : d.values) out += " " + short_text(value);
-    return out;
+    return out + text(d.expressions);
 }
 std::string text(const MutualInductorDevice& d) {
     return text(static_cast<const Device&>(d)) + " " + std::to_string(d.l1) + " " +

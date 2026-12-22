@@ -2115,9 +2115,7 @@ warnings	0
 === golden/cases/paren_blank_pwl/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	v1	1 0	-	dc=0e0 PWL(0 0.3
-
-+ 1n 1)	m=1e0	
+V	v1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -2132,9 +2130,7 @@ warnings	0
 === golden/cases/paren_cmtline_pwl/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	v1	1 0	-	dc=0e0 PWL(0 0.3
-* a comment line
-+ 1n 1)	m=1e0	
+V	v1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -2148,8 +2144,7 @@ warnings	0
 === golden/cases/paren_plus_pwl/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	v1	1 0	-	dc=0e0 PWL(0 0.3
-+ 1n 1)	m=1e0	
+V	v1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -2246,77 +2241,78 @@ warnings	0
 === golden/cases/pulse_r_noparen/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PULSE(0 1 0 1n R)	m=1e0	
-errors	0
+V	V1	1 0	-	dc(t=0)=0e0 PULSE(0e0 1e0 0e0 1e-9 0e0)	m=1e0	
+error: V1: PULSE: undefined parameter `r`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/pwl_ac_r/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 ac=1e0,0e0 PWL(0 0.3 1n 1)	m=1e0	 R=0e0
+V	V1	1 0	-	dc(t=0)=3e-1 ac=1e0,0e0 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	 R=0e0
 errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_r_param_last/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n)	m=1e0	 r=0e0
+V	V1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9)	m=1e0	 r=0e0
 errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 R=0e0
+V	V1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	 R=0e0
 errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_key_bare/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 R=1e-9 R=0e0
+V	V1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	 R=1e-9 R=0e0
 errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_key_bare_mid/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1 2n 0.5)	m=1e0	 R=1e-9 R=0e0
+V	V1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 R=1e-9 R=0e0
 errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_key_mid/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1 2n 0.5)	m=1e0	 R=1e-9
+V	V1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0 2e-9 5e-1)	m=1e0	 R=1e-9
 errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_key_only/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 R=1e-9
+V	V1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	 R=1e-9
 errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_noparen/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 R=0e0
+V	V1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	 R=0e0
 errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_td/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 R=0e0 TD=1e-9
+V	V1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	 R=0e0 TD=1e-9
 errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_td/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PWL(0 0.3 1n 1)	m=1e0	 TD=1e-9
+V	V1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	 TD=1e-9
 errors	0
 warnings	0
 <exit code 0>
@@ -2412,10 +2408,8 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
 R	r2	2 0	-	1e3	m=1e0	
-V	v1	1 0	-	dc=0e0 PWL(0 '0.3
-+ *1' 1n 1)	m=1e0	
-V	v2	2 0	-	dc=0e0 PWL(0 '0.3
-+ *2' 1n 1)	m=1e0	
+V	v1	1 0	-	dc(t=0)=3e-1 PWL(0e0 3e-1 1e-9 1e0)	m=1e0	
+V	v2	2 0	-	dc(t=0)=6e-1 PWL(0e0 6e-1 1e-9 1e0)	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -2476,16 +2470,13 @@ warnings	0
 <exit code 0>
 === golden/cases/rcl_output_var/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	out 0	-	-	m=1e0	
-R	r2	out 0	-	-	m=1e0	
-C	c1	out 0	-	-	m=1e0	
+R	r1	out 0	-	-	m=1e0	 r={(v(out)*1000)+1000}
+R	r2	out 0	-	-	m=1e0	 r={(i(v1)*1000)+1000}
+C	c1	out 0	-	-	m=1e0	 c={(1e-12*v(out))+1e-12}
 V	v1	out 0	-	dc=1e0	m=1e0	
-error: r1: value: `v(...)` is only known during a simulation
-error: r2: value: `i(...)` is only known during a simulation
-error: c1: value: `v(...)` is only known during a simulation
-errors	3
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === golden/cases/rcl_param_tc/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	2e3	m=1e0	 tc1=4e-3
@@ -2631,8 +2622,8 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
 R	r2	2 0	-	1e3	m=1e0	
-V	v1	1 0	-	dc=0e0 SFFM(0.1 1 1meg 2 1k 90 0)	m=1e0	
-V	v2	2 0	-	dc=0e0 SFFM(0.1 1 1meg 2 1k 0 90)	m=1e0	
+V	v1	1 0	-	dc(t=0)=1e-1 SFFM(1e-1 1e0 1e6 2e0 1e3 9e1 0e0)	m=1e0	
+V	v2	2 0	-	dc(t=0)=1e-1 SFFM(1e-1 1e0 1e6 2e0 1e3 0e0 9e1)	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -2660,11 +2651,11 @@ R	rl3	3 0	-	1e3	m=1e0
 R	rl4	4 0	-	1e3	m=1e0	
 R	rl5	5 0	-	1e3	m=1e0	
 R	r6	6 0	-	1e3	m=1e0	 scale=2e0
-V	v1	1 0	-	dc=0e0 SIN(0.2 1 1meg 1n 0 90)	m=1e0	
-V	v2	2 0	-	dc=0e0 AM(1 0.5 1k 1meg 1n)	m=1e0	
-V	v3	3 0	-	dc=0e0 EXP(0.5 1 2n 1n 5n 5n)	m=1e0	
-V	v4	4 0	-	dc=0e0 PULSE(0.3 1 2n 1n 1n 5n 10n)	m=1e0	
-V	v5	5 0	-	dc=0e0 SIN(0.2 1 1meg 0 1e6 30)	m=1e0	
+V	v1	1 0	-	dc(t=0)=1.2e0 SIN(2e-1 1e0 1e6 1e-9 0e0 9e1)	m=1e0	
+V	v2	2 0	-	dc(t=0)=0e0 AM(1e0 5e-1 1e3 1e6 1e-9)	m=1e0	
+V	v3	3 0	-	dc(t=0)=5e-1 EXP(5e-1 1e0 2e-9 1e-9 5e-9 5e-9)	m=1e0	
+V	v4	4 0	-	dc(t=0)=3e-1 PULSE(3e-1 1e0 2e-9 1e-9 1e-9 5e-9 1e-8)	m=1e0	
+V	v5	5 0	-	dc(t=0)=7e-1 SIN(2e-1 1e0 1e6 0e0 1e6 3e1)	m=1e0	
 V	v6	6 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
@@ -2689,12 +2680,12 @@ R	r3	3 0	-	1e3	m=1e0
 R	r4	4 0	-	1e3	m=1e0	
 R	r5	5 0	-	1e3	m=1e0	
 R	r6	6 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 PWL(0 0.4 1n 1)	m=1e0	
-V	V2	2 0	-	dc=0e0 PWL(1n 0.6 2n 1)	m=1e0	
-V	V3	3 0	-	dc=0e0 SIN(0.2 1 1meg)	m=1e0	
-V	V4	4 0	-	dc=0e0 EXP(0.5 1 0 1n 1n 5n)	m=1e0	
-V	V5	5 0	-	dc=0e0 SFFM(0.1 1 1meg 2 1k)	m=1e0	
-V	V6	6 0	-	dc=0e0 AM(1 0.5 1k 1meg 0)	m=1e0	
+V	V1	1 0	-	dc(t=0)=4e-1 PWL(0e0 4e-1 1e-9 1e0)	m=1e0	
+V	V2	2 0	-	dc(t=0)=6e-1 PWL(1e-9 6e-1 2e-9 1e0)	m=1e0	
+V	V3	3 0	-	dc(t=0)=2e-1 SIN(2e-1 1e0 1e6)	m=1e0	
+V	V4	4 0	-	dc(t=0)=5e-1 EXP(5e-1 1e0 0e0 1e-9 1e-9 5e-9)	m=1e0	
+V	V5	5 0	-	dc(t=0)=1e-1 SFFM(1e-1 1e0 1e6 2e0 1e3)	m=1e0	
+V	V6	6 0	-	dc(t=0)=0e0 AM(1e0 5e-1 1e3 1e6 0e0)	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -2708,11 +2699,11 @@ R	r5	5 0	-	1e3	m=1e0
 R	r6	6 0	-	1e3	m=1e0	
 R	r7	7 0	-	1e3	m=1e0	
 V	V1	1 0	-	dc=1.2e0	m=1e0	
-V	V2	2 0	-	dc=1e0 PULSE(0 1 0 1n 1n 5n 10n)	m=1e0	
+V	V2	2 0	-	dc=1e0 PULSE(0e0 1e0 0e0 1e-9 1e-9 5e-9 1e-8)	m=1e0	
 V	V3	3 0	-	dc=1.2e0 ac=1e0,0e0	m=1e0	
-V	V4	4 0	-	dc=0e0 PULSE(0 1 0 1n 1n 5n 10n)	m=1e0	
+V	V4	4 0	-	dc(t=0)=0e0 PULSE(0e0 1e0 0e0 1e-9 1e-9 5e-9 1e-8)	m=1e0	
 V	V5	5 0	-	dc=2e0	m=1e0	
-V	V7	7 0	-	dc=0e0 PULSE(0.3 1 0 1n 1n 5n 10n)	m=1e0	
+V	V7	7 0	-	dc(t=0)=3e-1 PULSE(3e-1 1e0 0e0 1e-9 1e-9 5e-9 1e-8)	m=1e0	
 I	I1	0 6	-	dc=1e-3	m=1e0	
 errors	0
 warnings	0
@@ -2734,8 +2725,8 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
 R	r2	2 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0 SIN(0.2 1 1meg 0 0 90)	m=1e0	
-V	V2	2 0	-	dc=0e0 SIN(0.2 1 1meg 1n)	m=1e0	
+V	V1	1 0	-	dc(t=0)=1.2e0 SIN(2e-1 1e0 1e6 0e0 0e0 9e1)	m=1e0	
+V	V2	2 0	-	dc(t=0)=2e-1 SIN(2e-1 1e0 1e6 1e-9)	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -4856,22 +4847,22 @@ M	M1	d g s b	nch.2#0	l=1.8e-7 w=1e-6 nf=1e0	m=1e0	 l=1.8e-7 w=1e-6
 M	M2	d g s b	nch.3#1	l=1.8e-7 w=5e-7 nf=1e0	m=1e0	 l=1.8e-7 w=5e-7
 M	M3	d g s b	nch.1#2	l=2e-6 w=1e-5 nf=1e0	m=1e0	 l=2e-6 w=1e-5
 M	M4	d g s b	nch.5#3	l=1e-7 w=1e-6 nf=1e0	m=1e0	 l=1e-7 w=1e-6
-M	M5	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=5e-7
+M	M5	d g s b	-	l=1e-6 w=5e-7 nf=1e0	m=1e0	 l=1e-6 w=5e-7
 M	M6	d g s b	nmod#4	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
-M	M7	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M7	d g s b	-	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 M	M8	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 w=1e-6
 M	M9	d g s b	pch.1#5	l=1.8e-7 w=1e-6 nf=1e0	m=1e0	 l=1.8e-7 w=1e-6
 M	M10	d g s b	pch.2#6	l=3.6e-7 w=1e-6 nf=1e0	m=1e0	 l=3.6e-7 w=1e-6
-M	M11	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=4.5e-8 w=1e-6
-M	M12	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=5e-7 w=1e-6
+M	M11	d g s b	-	l=4.5e-8 w=1e-6 nf=1e0	m=1e0	 l=4.5e-8 w=1e-6
+M	M12	d g s b	-	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6
 M	M13	d g s b	fin.1#7	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=2e0
 M	M14	d g s b	fin.2#8	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=4e0
-M	M15	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=2e-8 nfin=2e2
-M	M16	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=1e-6
-M	M17	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M15	d g s b	-	l=2e-8 w=1e-4 nf=1e0	m=1e0	 l=2e-8 nfin=2e2
+M	M16	d g s b	-	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M17	d g s b	-	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 M	M18	d g s b	nch.1#2	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M19	d g s b	nch.3#1	l=1.8e-7 w=9.9999999e-7 nf=1e0	m=1e0	 l=1.8e-7 w=9.9999999e-7
-M	M20	d g s b	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=2e-6 nf=4e0
+M	M20	d g s b	-	l=1e-6 w=2e-6 nf=4e0	m=1e0	 l=1e-6 w=2e-6 nf=4e0
 model	nch.2#0	nmos	 level=5.4e1 lmin=1.8e-7 lmax=1e-6 wmin=1e-6 wmax=1e-4
 model	nch.3#1	nmos	 level=5.4e1 lmin=1.8e-7 lmax=1e-6 wmin=2.2e-7 wmax=1e-6
 model	nch.1#2	nmos	 level=5.4e1 lmin=1e-6 lmax=1e-5 wmin=1e-6 wmax=1e-4
@@ -5015,7 +5006,7 @@ L	L3	e 0	-	3e-9	m=1e0
 L	L4	f 0	-	4e-9	m=1e0	
 V	V1	a 0	-	dc=1.8e0	m=1e0	
 V	V2	in 0	-	dc=1e0 ac=1e0,9e1	m=1e0	
-V	V3	clk 0	-	dc=0e0 pulse(0 1.8 0 10p 10p 1n 2n)	m=1e0	
+V	V3	clk 0	-	dc(t=0)=0e0 pulse(0e0 1.8e0 0e0 1e-11 1e-11 1e-9 2e-9)	m=1e0	
 V	Vsense	s1 0	-	dc=0e0	m=1e0	
 I	I1	0 b	-	dc=1e-3	m=1e0	
 I	I2	0 c	-	dc=2e-3 ac=1e-1,0e0	m=1e0	
@@ -5033,7 +5024,7 @@ F	F1	f1 0	-	linear by=Vsense 3e0	m=1e0
 H	H1	h1 0	-	linear by=Vsense 1e2	m=1e0	
 E	E2	e2 0 a 0 b 0	-	poly 0e0 1e0 2e0	m=1e0	
 G	G2	g2 0 a 0	-	pwl 0e0 0e0 1e0 1e-3	m=1e0	
-E	E3	e3 0	-	behavioral	m=1e0	
+E	E3	e3 0	-	behavioral	m=1e0	 vol={v(a)*2}
 F	F2	f2 0	-	poly by=Vsense by=V1 0e0 1e0 2e0	m=1e0	
 H	H2	h2 0	-	linear by=- 5e0	m=1e0	
 K	K1		-	L1 L2 k=9e-1	m=1e0	
@@ -5057,15 +5048,15 @@ warnings	1
 kind	path	nodes	model	values	m	parameters
 R	R1	a b	-	-	m=1e0	
 R	R2	a b	-	1e3	m=1e0	
-C	C1	a b	-	-	m=1e0	
+C	C1	a b	-	-	m=1e0	 c={v(a)*1e-12}
 V	V1	a 0	-	dc=0e0	m=1e0	
 M	M1	a b 0 0	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
-M	M2	a b 0 0	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=1e-6
+M	M2	a b 0 0	-	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 M	M3	a b 0 0	-	l=0e0 w=0e0 nf=1e0	m=0e0	 l=1e-6 w=1e-6 m=0e0
 F	F1	a 0	-	linear by=- 2e0	m=1e0	
 E	E1	a 0 b 0	-	linear 0e0	m=1e0	
 K	K1		-	- - k=5e-1	m=1e0	
-t	T1		-		m=1e0	
+t	T1		-		m=1e0	 z0=5e1 td=1e-9
 R	X1.R1	a b	-	1e3	m=1e0	
 R	X2.R1	a b	-	-	m=1e0	
 R	X5.R1	a b	-	1e0	m=1e0	
@@ -5076,7 +5067,6 @@ error: X4: 1 node(s), and subckt `leaf` has 2 port(s): its instance is left out
 error: X7: M: undefined parameter `bad_m`
 error: R1: value: undefined parameter `undefined1`
 error: R2: tc1: undefined parameter `undefined2`
-error: C1: value: `v(...)` is only known during a simulation
 error: V1: DC: undefined parameter `undefined3`
 error: M1: W: undefined parameter `undefined4`
 error: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
@@ -5089,7 +5079,7 @@ error: K1: no inductor `Ly` at its level
 error: X2.R1: value: undefined parameter `unknown_param`
 error: X5.Xagain: inside the definition of subckt `loop`, which it calls: its instance is left out
 error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
-errors	17
+errors	16
 warnings	1
 <exit code 1>
 === tests/decks/elab_nodes.sp
@@ -5220,39 +5210,38 @@ kind	path	nodes	model	values	m	parameters
 C	C0_0	altos_25 0	-	1.5000001e-16	m=1e0	
 V	VVDD	VDD 0	-	dc=8e-1	m=1e0	
 V	VVSS	VSS 0	-	dc=0e0	m=1e0	
-V	VCDN	CDN 0	-	dc=0e0 pwl(CDN_t0 CDN_v0
-+ CDN_t1 CDN_v1)	m=1e0	
-V	VCP	CP 0	-	dc=0e0 pwl(0 0.800)	m=1e0	
-V	VD	D 0	-	dc=0e0 pwl(0 0.800)	m=1e0	
+V	VCDN	CDN 0	-	dc(t=0)=8e-1 pwl(0e0 8e-1 2.875e-12 0e0)	m=1e0	
+V	VCP	CP 0	-	dc(t=0)=8e-1 pwl(0e0 8e-1)	m=1e0	
+V	VD	D 0	-	dc(t=0)=8e-1 pwl(0e0 8e-1)	m=1e0	
 V	VQ	Q altos_25	-	dc=0e0	m=1e0	
-M	MM64_0	ml_ax clkbb net176 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
-M	MM76_0	sl_bx sl_a net208 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
-M	MM77_0	sl_bx sl_a VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
-M	MM65_0	net176 ml_b net184 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
-M	MM53_0	clkb CP VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
-M	MM66_0	net184 CDN VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
-M	MM75_0	net208 CDN VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
-M	MM78_0	sl_bx CDN VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
-M	MM79_0	ml_ax clkb net0138 VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
-M	MM4_0	sl_a clkb net0152 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.65e-7
-M	MM5_0	net0152 sl_bx VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.65e-7
-M	MM2_0	net093 sl_bx VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MM3_0	sl_a clkbb net093 VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MM0_0	ml_b ml_ax VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MSLTp1_0	sl_a clkb ml_b VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MM1_0	ml_b ml_ax VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.6e-7
-M	MSLTn1_0	sl_a clkbb ml_b VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.6e-7
-M	MM60_0	net0138 CDN VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1e-7
-M	MM56_0	clkbb clkb VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.7e-7
-M	MM44_0	net103 D VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MM72_0	Q sl_bx VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
-M	MM45_0	ml_ax clkbb net103 VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
-M	MM61_0	net0138 ml_b VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1e-7
-M	MM54_0	clkb CP VDD VDD	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.7e-7
-M	MM46_0	ml_ax clkb net212 VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
-M	MM71_0	Q sl_bx VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
-M	MM55_0	clkbb clkb VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
-M	MM47_0	net212 D VSS VSS	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
+M	MM64_0	ml_ax clkbb net176 VSS	-	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM76_0	sl_bx sl_a net208 VSS	-	l=3e-8 w=2.8e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
+M	MM77_0	sl_bx sl_a VDD VDD	-	l=3e-8 w=3.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
+M	MM65_0	net176 ml_b net184 VSS	-	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM53_0	clkb CP VSS VSS	-	l=3e-8 w=1.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
+M	MM66_0	net184 CDN VSS VSS	-	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM75_0	net208 CDN VSS VSS	-	l=3e-8 w=2.8e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
+M	MM78_0	sl_bx CDN VDD VDD	-	l=3e-8 w=3.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
+M	MM79_0	ml_ax clkb net0138 VDD	-	l=3e-8 w=1.2e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.2e-7
+M	MM4_0	sl_a clkb net0152 VSS	-	l=3e-8 w=1.65e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.65e-7
+M	MM5_0	net0152 sl_bx VSS VSS	-	l=3e-8 w=1.65e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.65e-7
+M	MM2_0	net093 sl_bx VDD VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM3_0	sl_a clkbb net093 VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM0_0	ml_b ml_ax VDD VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MSLTp1_0	sl_a clkb ml_b VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM1_0	ml_b ml_ax VSS VSS	-	l=3e-8 w=2.6e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.6e-7
+M	MSLTn1_0	sl_a clkbb ml_b VSS	-	l=3e-8 w=2.6e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.6e-7
+M	MM60_0	net0138 CDN VDD VDD	-	l=3e-8 w=1e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1e-7
+M	MM56_0	clkbb clkb VDD VDD	-	l=3e-8 w=1.7e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.7e-7
+M	MM44_0	net103 D VDD VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM72_0	Q sl_bx VDD VDD	-	l=3e-8 w=3.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=3.4e-7
+M	MM45_0	ml_ax clkbb net103 VDD	-	l=3e-8 w=2.95e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.95e-7
+M	MM61_0	net0138 ml_b VDD VDD	-	l=3e-8 w=1e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1e-7
+M	MM54_0	clkb CP VDD VDD	-	l=3e-8 w=1.7e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.7e-7
+M	MM46_0	ml_ax clkb net212 VSS	-	l=3e-8 w=1.85e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
+M	MM71_0	Q sl_bx VSS VSS	-	l=3e-8 w=2.8e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=2.8e-7
+M	MM55_0	clkbb clkb VSS VSS	-	l=3e-8 w=1.4e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.4e-7
+M	MM47_0	net212 D VSS VSS	-	l=3e-8 w=1.85e-7 nf=1e0	m=1e0	 l=3e-8 nf=1e0 w=1.85e-7
 error: MM64_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
 error: MM76_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
 error: MM77_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
@@ -5302,8 +5291,8 @@ M	M8	d g s b	nch#0	l=3e-6 w=4e-6 nf=1e0	m=1e0
 M	M9	d g s	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M10	d g s b e	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M11	d g s b e f g2	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
-M	M12	d g s b e f g h	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=2e-6
-M	M13	d g s b 5	-	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M12	d g s b e f g h	-	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M13	d g s b 5	-	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M15	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 nf=4e0
 M	M16	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=2e0	 l=1e-6 w=8e-6 nf=4e0 m=2e0
 M	M17	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 nf=4e0 ad=1e-12 as=1e-12
@@ -5392,8 +5381,7 @@ warnings	0
 === tests/decks/tran.sp
 kind	path	nodes	model	values	m	parameters
 C	CY_cap_0	Y 0	-	4.608e-11	m=1e0	
-V	VA	A 0	-	dc=0e0 pwl(A_t0 A_v0
-+ A_t1 A_v1)	m=1e0	
+V	VA	A 0	-	dc(t=0)=7e-1 pwl(0e0 7e-1 4e-7 0e0)	m=1e0	
 V	VB	B 0	-	dc=7e-1	m=1e0	
 V	VC	C 0	-	dc=7e-1	m=1e0	
 V	VGND	0 0	-	dc=0e0	m=1e0	

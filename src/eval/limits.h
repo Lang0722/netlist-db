@@ -21,6 +21,9 @@ constexpr std::size_t kMaxCallNesting = 400;
 // values take exponential time.
 constexpr std::size_t kMaxCalls = std::size_t{1} << 22;
 
+// How many calls the expression for a simulator writes out.
+constexpr std::size_t kMaxWrittenCalls = std::size_t{1} << 16;
+
 // How many calls of functions defined with `.param f(x)` can be inside each
 // other.
 constexpr std::size_t kMaxCallDepth = 64;

@@ -66,7 +66,7 @@ without the parse):
 | Deck | Flat lists | Cells |
 | --- | --- | --- |
 | one flat subckt of 1,000,000 MOSFET lines, each with ten values of its own | 1.04 s, 1.89 GB | 1.11 s, 1.58 GB |
-| 1,000,000 instances of a subckt with one MOSFET, each with other values | 2.3 s, 1.11 GB | 3.1 s, 1.68 GB |
+| 1,000,000 instances of a subckt with one MOSFET, each with other values | 2.3 s, 1.11 GB | 2.7 s, 1.72 GB |
 
 The second one is the worst case: each instance is a cell of its own.
 

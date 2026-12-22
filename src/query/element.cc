@@ -18,8 +18,7 @@ bool is_tc(string_view name) { return name == "tc1" || name == "tc2"; }
 
 // Names that several values of one line have by design
 bool is_repeated(const ElementValue& value) {
-    return value.form == ElementValue::Form::Argument || value.name == "point" ||
-           value.name == "coefficient";
+    return value.in_function() || value.name == "point" || value.name == "coefficient";
 }
 
 // The value of an R, C or L line is its place `r`, `c` or `l`: the reader

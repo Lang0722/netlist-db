@@ -26,6 +26,9 @@ std::string exp_text(double x, int digits);
 // `1`, `2.5`, `0.000001`.
 std::string plain_text(double x);
 
+// The shorter of the two: `1000`, `0.5`, `1e-12`
+std::string exact_text(double x);
+
 // `x` for a listing: `1.2e-4`, not `1.1999999999999999e-4`. The shortest
 // exact form when it is short, else the fewest digits that give `x` back
 // within a relative 1e-12.

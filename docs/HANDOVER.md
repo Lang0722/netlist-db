@@ -131,8 +131,8 @@ goes wrong without an error:
 ## Open: the circuit (what ERC needs)
 
 Each deck below was run with `build/spice_elab --list deck.sp`. Line 1 of a
-deck is its title. Items 1, 2, 6, 8 and 10 give no message; 3 and 4 give
-an error, and 5 a warning.
+deck is its title. Items 1, 6, 8 and 10 give no message; 4 gives an error,
+and 5 a warning.
 
 1. **A source cannot drive a net inside an instance.** HSPICE joins the
    nodes that have one full name, so `V1` below drives the net `vreg` of
@@ -152,37 +152,16 @@ an error, and 5 a warning.
    resistors are on the other. The queries keep them apart too, with a
    caveat (README, "Limits").
 
-2. **A source with only a function of time has `dc=0`.** A supply written
-   as PWL or PULSE propagates 0 V. `src/elab/devices.cc` (`source`) never
-   calls `source_value_at_t0` (`src/elab/source_t0.h`), which the query
-   layer uses: `resolve_element V5` answers 0.4.
+2. Done: a source with only a function of time has the value of the function
+   at time 0 as its `dc` (golden `src_fn_nodc`), and `SourceDevice::has_dc`
+   tells the two apart. The arguments are numbers (`function_values`), so a
+   check can take the lowest and the highest value of a clock. The value at
+   time 0 of a `pat` and an `lfsr` is not known, and the file of a `PWLFILE=`
+   is not read: both give a warning.
 
-   ```
-   * t
-   V5 n5 0 pwl(0 0.4 1n 1)
-   V6 n6 0 pulse(0.3 1 1n 1n 1n 5n 10n)
-   R1 n5 n6 1
-   ```
-
-   Both sources print `dc=0e0`; 0.4 and 0.3 are expected (golden
-   `src_fn_nodc`, `src_forms`). For a rule check the value at t=0 is not
-   enough: a clock `pulse(0 0.9 ...)` is at 0 V there. The check needs the
-   lowest and the highest value, and the circuit keeps the arguments as
-   text only.
-
-3. **A MOSFET with no model card has L=0, W=0 and no type.** `Elaborator::mosfet`
-   sets `MosfetDevice::l`, `w` and `nf` only when a model is chosen. A size
-   written as `l=` or `w=` is still among the `params` of the device, before
-   `.option scale`; a size given by place is nowhere. Every transistor of a
-   netlist that is loaded without its PDK models is like this.
-
-   ```
-   * t
-   M1 d g s b undef l=1u w=2u nf=4
-   M2 d g s b undef 1u 2u
-   ```
-
-   Both print `l=0e0 w=0e0 nf=1e0`; `M2` has no parameter at all.
+3. Done: a MOSFET with no model card has its size (L, W, NF after
+   `.option scale`), so a netlist that is loaded without its PDK models can
+   be checked. It has no type.
 
 4. **An X line with no definition of its subckt is left out**, with an
    error, and so are its connections: a node that only that line names does
@@ -231,8 +210,9 @@ an error, and 5 a warning.
 
 10. **The `scale=` of an R, C or L line is not applied to its value**:
     `R1 a 0 1k scale=2` has the value 1e3 with `scale` as a parameter beside
-    it, and `resolve_element` answers 2e3 (golden `src_delay_scale` for R,
-    `elem_scale_cl` for C and L).
+    it, as a simulator takes it, and `resolve_element` answers 2e3 (golden
+    `src_delay_scale` for R, `elem_scale_cl` for C and L). A checker has to
+    multiply.
 
 11. Done: the limit (`ElabOptions::max_lines`) counts the lines that the
     elaboration reads, and equal instances are read once. A deck of 1.3 kB

@@ -93,6 +93,14 @@ std::string plain_text(double x) {
     return out;
 }
 
+std::string exact_text(double x) {
+    std::string special = not_finite_text(x);
+    if (!special.empty()) return special;
+    char buffer[40];
+    auto end = std::to_chars(buffer, buffer + sizeof buffer, x);
+    return with_short_exponent(std::string(buffer, end.ptr));
+}
+
 std::string short_text(double x) {
     std::string exact = exp_text(x);
     if (exact.size() <= 12) return exact;

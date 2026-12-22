@@ -78,7 +78,8 @@ std::string in_calls(int n, const std::string& inner) {
 // The parameter `p0` at the bottom of as many levels as a walk goes down:
 // names that read names, then `calls` calls inside each other, then the parse
 // of an expression with as many parentheses as it can have, each the last
-// operand of all the operators.
+// operand of all the operators. The calls come once more in a value that only a
+// simulation knows.
 std::string worst_deck(int calls) {
     std::string text = "* t\n.option parhier=local\n.model n nmos level=54\n";
     const int depth = static_cast<int>(kMaxHierarchyDepth) - 1;
@@ -99,7 +100,8 @@ std::string worst_deck(int calls) {
     }
     text += ".param f" + std::to_string(calls) + "(x)='" + times(48, "(0||1&&1==1<1+1*") + "x" +
             times(48, ")") + "'\n";
-    return text + "R1 a 0 p0\nM1 a a 0 0 n l=p0 w=1u\n.ends\nX0 1 s0\nV1 1 0 1\n.end\n";
+    text += "R1 a 0 p0\nR2 a 0 'f0(v(a))'\nM1 a a 0 0 n l=p0 w=1u\n";
+    return text + ".ends\nX0 1 s0\nV1 1 0 1\n.end\n";
 }
 
 TEST(Stack, TheWorstDeckNeedsAPartOfASmallStack) {

@@ -117,6 +117,11 @@ EvalResult ParamScope::eval_text(std::string_view expr, Origin::Kind text, Trace
     return Evaluation::value_of_text(*data_, expr, text, trace);
 }
 
+EvalResult ParamScope::eval_for_simulator(ValueRef value, std::string& expression) const {
+    if (value.is_number || value.fault != Value::Fault::None) return eval(value);
+    return Evaluation(Mode::Value, nullptr).for_simulator(*data_, value.expr, expression);
+}
+
 bool ParamScope::binding(std::string_view name, bool in_condition, EvalResult& value) const {
     const Binding used = find_param(*data_, ascii_lower(name));
     if (used.level == nullptr) return false;

@@ -53,6 +53,9 @@ class Evaluation {
     EvalResult get(const ScopeData& level, std::string_view name);
     // A finite number. `kind`: what the text is (Origin::Kind::Element, ...).
     EvalResult text(const ScopeData& level, std::string_view expr, Origin::Kind kind);
+    // ParamScope::eval_for_simulator of a text (reduce.cc)
+    EvalResult for_simulator(const ScopeData& level, std::string_view expr,
+                             std::string& expression);
     // Any number, also not finite.
     EvalResult raw_text(const ScopeData& level, std::string_view expr);
 
@@ -115,9 +118,22 @@ class Evaluation {
     bool call_user(const std::string& name, const Function& function, const ScopeData& holder,
                    const std::vector<double>& args, const Frame& frame, double& out);
 
+    // The expression for a simulator (reduce.cc). `args`: those of the function
+    // whose body is read.
+    bool reduce(const ScopeData& level, const Expr& expr, const Frame& frame,
+                const std::vector<Expr>& args, Expr& out);
+    bool reduce_name(const ScopeData& level, const Expr& expr, const Frame& frame,
+                     const std::vector<Expr>& args, Expr& out);
+    bool reduce_parts(const ScopeData& level, const Expr& expr, const Frame& frame,
+                      const std::vector<Expr>& args, Expr& out);
+    bool reduce_call(const ScopeData& level, const Expr& call, const Frame& frame,
+                     const std::vector<Expr>& args, Expr& out);
+    bool to_number(const ScopeData& level, const Frame& frame, Expr& expr);
+
     // These set `error_` and return false.
     bool fail(EvalError error);
     bool fail(EvalError::Kind kind, std::string_view name);
+    bool fail_too_many_calls(std::string_view name, std::size_t limit);
     bool fail_not_finite(const Parsed& parsed);
     bool fail_in_loop(std::size_t first);
     // The value that was kept, or its error.
@@ -151,6 +167,9 @@ class Evaluation {
     // set, else `error_`.
     Binding far_;
     EvalError error_;
+    // Whether the text, not a parameter that it reads, reads what only a
+    // simulation knows
+    bool simulated_ = false;
     // The names whose texts are being evaluated, innermost last. A text reads
     // names of its level or above, so those of its level are the last ones.
     std::vector<Binding> open_;
@@ -165,6 +184,7 @@ class Evaluation {
     };
     Overflow overflow_;
     std::unordered_map<Call, EvalResult, CallHash> calls_;
+    std::size_t reduced_calls_ = 0;
     std::unique_ptr<Traced> traced_; // null without a trace
 };
 

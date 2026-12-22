@@ -57,6 +57,15 @@ struct Param {
     double value = 0;
 };
 
+// A value of a device that only a simulation can compute: it reads `v(...)`,
+// `i(...)`, `time` or `hertz`. In `text` every parameter is a number, and the
+// `.param` functions are written out: `1000*(1+(0.5*v(a,b)))`. The names in
+// `v(...)` and `i(...)` are those of nodes and devices of its cell.
+struct Expression {
+    std::string_view name; // of the parameter, as in Param
+    std::string text;
+};
+
 // A model card that a device uses, with its parameters computed at the level
 // that defines the card. Each different set of values of a card in a subckt is
 // a ModelCard of its own.
@@ -89,6 +98,9 @@ struct Device {
     // given by place under the name of the place (`tc1`, `ad`, `area`);
     // without those that cannot be computed.
     std::vector<Param> params;
+    // Those that are no number, of an R, C, L, E, F, G or H line or of a line
+    // of another letter; `r`, `c` or `l` for the value of an R, C or L line
+    std::vector<Expression> expressions;
 
     std::string_view name() const { return line->name(); }
     // The node at `place`; kNoId when the line has none there
@@ -105,27 +117,33 @@ constexpr std::size_t kCollector = 0, kBase = 1, kEmitter = 2, kSubstrate = 3;
 
 // An R, C or L line
 struct PassiveDevice : Device {
-    // The resistance, capacitance or inductance of the line. False: the
-    // model gives it from the parameters.
+    // The resistance, capacitance or inductance of the line. False: it is one
+    // of the `expressions`, or the model gives it from the parameters. (`scale`
+    // and `tc1` are in `params`: the value is the one before them.)
     bool has_value = false;
     double value = 0;
 };
 
 // A V or I line
 struct SourceDevice : Device {
+    // The DC value of the line; without one, that of its function at time 0,
+    // which an operating point uses
+    bool has_dc = false;
     double dc = 0;
     bool has_ac = false;
     double ac_mag = 0;
     double ac_phase = 0;
-    // The function of time as written, not computed: its name (`pulse`,
-    // `pwl`, `sin`; empty without one) and the text of its arguments
+    // The function of time: its name (`pulse`, `pwl`, `sin`; empty without
+    // one) and its arguments in order, for a `pwl` time and value by turns.
+    // Those with a key (`td=1n`) and the repeat flag of a `pwl` (`r=0` for a
+    // bare `R`) are in `params`.
     std::string_view function;
-    std::string_view function_args;
+    std::vector<double> function_values;
 };
 
 struct MosfetDevice : Device {
-    // The length and width the model was chosen for, in meters (after
-    // `.option scale`), and the number of fingers
+    // The length and width that choose the model, in meters (after
+    // `.option scale`; 0 when they cannot be computed), and the number of fingers
     double l = 0;
     double w = 0;
     double nf = 1;
@@ -137,7 +155,7 @@ struct ControlledSourceDevice : Device {
         Linear,     // one input and its gain
         Poly,       // `poly(n)`: n inputs and the coefficients
         Pwl,        // `pwl(n)`: n inputs and the points of a table
-        Behavioral, // an expression (`vol='v(a)*2'`): kept as written in `line`
+        Behavioral, // `vol='v(a)*2'`: in `expressions`, a constant in `params`
     };
     char kind = 'E'; // 'E' and 'G': controlled by voltages. 'F' and 'H': by currents
     Form form = Form::Linear;
@@ -191,8 +209,9 @@ struct Cell {
     std::vector<Device> diodes;
     std::vector<ControlledSourceDevice> controlled_sources;
     std::vector<MutualInductorDevice> mutual_inductors;
-    // Lines of another letter (J, T, W, ...): kept as written, with no node
-    // (which words are nodes is not known); each is a problem of the circuit.
+    // Lines of another letter (J, T, W, ...): no node, since it is not known
+    // which words are nodes; of their keys those with a value, not a word. Each
+    // is a problem of the circuit.
     std::vector<Device> other_devices;
 
     Count copies = 0;       // its instances in the flat circuit
@@ -242,8 +261,11 @@ struct Circuit {
     std::vector<ModelCard> models;
     // The names of the ground (kGround) and of the `.global` nets
     std::vector<std::string_view> shared_nodes;
-    // The temperature of the circuit, in degrees Celsius (`temper`)
+    // The temperature of the circuit, in degrees Celsius (`temper`), and the one
+    // that the values are given for (`.option tnom`): `tc1` changes a value by
+    // their difference
     double temperature = 25;
+    double nominal_temperature = 25;
 
     // The first problems (at most kMaxProblems). First those of the model cards
     // and of the whole circuit, then those of the lines, a level before the

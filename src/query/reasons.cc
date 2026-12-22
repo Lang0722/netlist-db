@@ -116,7 +116,7 @@ string why_no_value(const EvalError& error, bool protected_regions) {
         return "the value of " + ticked(cut(error.name)) +
                " is out of the range of a 64-bit float (an overflow): not resolved";
     case Kind::TooManyCalls:
-        return "the value needs more than " + std::to_string(kMaxCalls) +
+        return "the value needs more than " + std::to_string(error.found) +
                " different calls of functions (functions called with very many different "
                "arguments): not resolved";
     case Kind::TooDeep:

@@ -140,9 +140,96 @@ TEST(Eval, Errors) {
     EXPECT_TRUE(fails(s.eval_text("max(1,2,3)"), Kind::Arguments, "max"));
     s.define_function("area", {"w", "l"}, ValueRef::of_expr("w*l"), {});
     EXPECT_TRUE(fails(s.eval_text("area(1)"), Kind::Arguments, "area", "2"));
-    EXPECT_TRUE(fails(s.eval_text("v(out)"), Kind::NotStatic));
+    EXPECT_TRUE(fails(s.eval_text("2*v(Out+, 0)"), Kind::NotStatic, "v(out+,0)"));
     EXPECT_EQ(s.get("a").error.message(), "undefined parameter `q`");
     EXPECT_EQ(s.get("x").error.message(), "parameter `x` depends on itself");
+}
+
+// A value that reads what only a simulation knows is the text of its
+// expression, with the parameters as numbers and the functions written out.
+TEST(Eval, ExpressionsOfASimulation) {
+    ParamScope top(ParHier::Global);
+    top.define("r0", ValueRef::of_expr("1k"), {});
+    top.define("low", ValueRef::of_number(-2), {});
+    top.define("late", ValueRef::of_expr("time+1"), {});
+    top.define("out", ValueRef::of_expr("v(a)"), {});
+    top.define("huge", ValueRef::of_number(1e300), {});
+    top.define_function("sq", {"x"}, ValueRef::of_expr("x*x"), {});
+    top.define_function("ramp", {"k"}, ValueRef::of_expr("k*time/r0"), {});
+    top.define_function("bias", {"x"}, ValueRef::of_expr("x*v(a)"), {});
+    top.define_function("again", {"x"}, ValueRef::of_expr("again(x)"), {});
+    top.define_function("two0", {"x"}, ValueRef::of_expr("x+x"), {});
+    for (int k = 1; k < 40; ++k) {
+        const std::string below = "two" + std::to_string(k - 1) + "(x)";
+        top.define_function("two" + std::to_string(k), {"x"},
+                            ValueRef::of_expr(below + "+" + below), {});
+    }
+    // `=` and the number, `!` and the message, or the expression
+    auto text = [&](const std::string& value) {
+        std::string expression;
+        const EvalResult result = top.eval_for_simulator(ValueRef::of_expr(value), expression);
+        if (!result.ok) return "!" + result.error.message();
+        return expression.empty() ? "=" + short_number(result.value) : expression;
+    };
+    EXPECT_EQ(text("r0*2"), "=2000");
+    EXPECT_EQ(text("r0*(1 + v(a, B))"), "1000*(1+v(a,b))");
+    EXPECT_EQ(text("V(In+, n[3]) / r0"), "v(in+,n[3])/1000");
+    EXPECT_EQ(text("-i(X1.V1) + low*time"), "(-i(x1.v1))+((-2)*time)");
+    EXPECT_EQ(text("sq(v(1)) - sq(3)"), "(v(1)*v(1))-9");
+    EXPECT_EQ(text("max(ramp(2), 0.1)"), "max(2*time/1000,0.1)");
+    // (only what the value chosen reads is read)
+    EXPECT_EQ(text("low>0 ? nowhere : v(a)"), "v(a)");
+    EXPECT_EQ(text("v(a)>low ? r0 : 1"), "(v(a)>(-2))?1000:1");
+    EXPECT_EQ(text("0 && v(a)"), "=0");
+    EXPECT_EQ(text("v(a) && 0"), "v(a)&&0");
+    // The `time` of a `.param` is 0 (kit deck `p_time_in_expr`)
+    EXPECT_EQ(text("late"), "=1");
+    EXPECT_EQ(text("late*hertz"), "1*hertz");
+    // Errors: the nodes of another text are not those of the line
+    EXPECT_EQ(text("out*2"), "!`v(a)` is only known during a simulation");
+    EXPECT_EQ(text("bias(2)"), "!`v(a)` is only known during a simulation");
+    EXPECT_EQ(text("nowhere*v(a)"), "!undefined parameter `nowhere`");
+    EXPECT_EQ(text("nof(v(a))"), "!unknown function `nof`");
+    EXPECT_EQ(text("max(v(a))"), "!`max` takes 2 argument(s), but 1 were given");
+    EXPECT_EQ(text("v(a)*(huge*huge)"), "!`1e300*1e300` is not a finite number");
+    EXPECT_EQ(text("again(v(a))").substr(0, 11), "!calls of t");
+    EXPECT_EQ(text("two39(v(a))").substr(0, 11), "!too many c");
+    EXPECT_EQ(text("v(a"), "!`(` without `)` at offset 3 in `v(a`");
+}
+
+// The expression has the value of the text that it stands for at any time.
+TEST(Eval, AnExpressionHasTheValueOfItsText) {
+    auto define = [](ParamScope& top) {
+        top.define("p", ValueRef::of_expr("0.1+0.2"), {});
+        top.define("q", ValueRef::of_expr("-p/3"), {});
+        top.define_function("f", {"x", "y"}, ValueRef::of_expr("x > y ? x-y*time : -y**2"), {});
+        top.define_function("g", {"x"}, ValueRef::of_expr("f(x, q) + f(time, x) / p"), {});
+    };
+    ParamScope top(ParHier::Global);
+    define(top);
+    for (const char* text :
+         {"time", "-time", "p-time-q", "p-(time-q)", "2**time**p", "-time**2", "(-time)**2",
+          "time*-q", "q**time", "(p+q)*time/p*2", "!time", "!(time>p)", "time>q && p", "q || time",
+          "time && q || p<time", "time==p ? q : g(p)", "(time>p ? 1 : 2) * q", "g(time)*g(q)",
+          "min(time, p) + max(q, 2*time)", "pow(time, 3) - sin(q*time)", "f(p, q)", "f(q, p)",
+          "p*(q ? time : 1)", "-(-(q*time))", "1e-15*time*1e15", "f(time, f(q, time))"}) {
+        SCOPED_TRACE(text);
+        std::string expression;
+        const EvalResult result = top.eval_for_simulator(ValueRef::of_expr(text), expression);
+        ASSERT_TRUE(result.ok) << result.error.message();
+        for (double time : {0.0, 0.3, -1.5, 7e9}) {
+            ParamScope now(ParHier::Global);
+            define(now);
+            now.define("time", ValueRef::of_number(time), {});
+            ParamScope alone(ParHier::Global);
+            alone.define("time", ValueRef::of_number(time), {});
+            const EvalResult written = now.eval_text(text);
+            const EvalResult reduced =
+                expression.empty() ? result : alone.eval_text(expression);
+            EXPECT_EQ(written.ok, reduced.ok) << expression << " at " << time;
+            EXPECT_EQ(written.value, reduced.value) << expression << " at " << time;
+        }
+    }
 }
 
 TEST(Eval, NamesIgnoreCaseAndUserFunctionsHideBuiltIns) {

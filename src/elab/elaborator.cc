@@ -19,8 +19,7 @@ std::string quoted(string_view text) {
 }
 
 // ---- the contents of a cell: all that the circuit keeps of its lines, but
-// for what follows from them (the text of a source function, the devices that
-// an F, H or K line names)
+// for what follows from them (the devices that an F, H or K line names)
 
 void add(Digest& digest, const std::vector<NodeId>& nodes) {
     digest.add(nodes.size());
@@ -38,6 +37,16 @@ void add(Digest& digest, const Device& device) {
         digest.add_pointer(param.name.data());
         digest.add(bits_of(param.value));
     }
+    digest.add(device.expressions.size());
+    for (const Expression& expression : device.expressions) {
+        digest.add_pointer(expression.name.data());
+        digest.add(expression.text);
+    }
+}
+
+void add(Digest& digest, const std::vector<double>& values) {
+    digest.add(values.size());
+    for (double value : values) digest.add(bits_of(value));
 }
 
 const Device& base(const Device& device) { return device; }
@@ -50,10 +59,12 @@ void add(Digest& digest, const PassiveDevice& device) {
 
 void add(Digest& digest, const SourceDevice& device) {
     add(digest, base(device));
+    digest.add(device.has_dc ? 1 : 0);
     digest.add(bits_of(device.dc));
     digest.add(device.has_ac ? 1 : 0);
     digest.add(bits_of(device.ac_mag));
     digest.add(bits_of(device.ac_phase));
+    add(digest, device.function_values);
 }
 
 void add(Digest& digest, const MosfetDevice& device) {
@@ -65,8 +76,7 @@ void add(Digest& digest, const MosfetDevice& device) {
 
 void add(Digest& digest, const ControlledSourceDevice& device) {
     add(digest, base(device));
-    digest.add(device.values.size());
-    for (double value : device.values) digest.add(bits_of(value));
+    add(digest, device.values);
 }
 
 void add(Digest& digest, const MutualInductorDevice& device) {
@@ -94,6 +104,19 @@ Digest contents(const Cell& cell, const std::vector<ElabProblem>& problems) {
     return digest;
 }
 
+// Whether HSPICE reads voltages and currents in the value (golden
+// `rcl_output_var`)
+bool takes_expression(RecordKind kind, const ElementValue& value) {
+    switch (kind) {
+    case RecordKind::Resistor:
+    case RecordKind::Capacitor:
+    case RecordKind::Inductor:
+    case RecordKind::OtherElement: return true;
+    case RecordKind::ControlledSource: return value.form == ElementValue::Form::Key;
+    default: return false;
+    }
+}
+
 // The place of each device of `list` by its name in lower case; of a name
 // given twice, the last one
 template <class T>
@@ -114,6 +137,7 @@ Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circu
     for_each_level(netlist.top, [&](const Level& level) { max_lines_ += level.elements.size(); });
     EvalResult temper = top().scope.get("temper");
     if (temper.ok) circuit_.temperature = temper.value;
+    circuit_.nominal_temperature = top().tnom;
 }
 
 // ------------------------------------------------------------------- cells
@@ -377,12 +401,20 @@ void Elaborator::problem(const ElementLine* line, SelectError error) {
 
 // ------------------------------------------------- values and parameters
 
-// False, with an error of `line` that names `what`, when the value cannot
-// be computed.
-bool Elaborator::compute(const ElementLine& line, ValueRef value, string_view what, double& out) {
-    EvalResult result = scope().eval(value, Origin::Kind::Element);
+// False when the value is no number: it is then one of the expressions of
+// `device`, or an error that names `what`.
+bool Elaborator::compute(Device& device, const ElementValue& value, string_view what,
+                         double& out) {
+    std::string expression;
+    const EvalResult result = takes_expression(device.line->kind(), value)
+                                  ? scope().eval_for_simulator(value.value, expression)
+                                  : scope().eval(value.value, Origin::Kind::Element);
     if (!result.ok) {
-        error(line, std::string(what) + ": " + result.error.message());
+        error(*device.line, std::string(what) + ": " + result.error.message());
+        return false;
+    }
+    if (!expression.empty()) {
+        device.expressions.push_back(Expression{value.name, std::move(expression)});
         return false;
     }
     out = result.value;
@@ -392,7 +424,7 @@ bool Elaborator::compute(const ElementLine& line, ValueRef value, string_view wh
 // A parameter of `device`, unless it cannot be computed. The last `m` counts.
 void Elaborator::add_param(Device& device, const ElementValue& value) {
     double number = 0;
-    if (!compute(*device.line, value.value, value.name, number)) return;
+    if (!compute(device, value, value.name, number)) return;
     device.params.push_back(Param{value.name, number});
     if (is_multiplier(value.name)) device.m = number;
 }

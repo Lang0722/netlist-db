@@ -1,8 +1,10 @@
 // The device that each kind of element line makes: its nodes, its values
 // computed at the level being read, and its model.
+#include <limits>
 #include <string>
 
 #include "elab/elaborator.h"
+#include "elab/source_t0.h"
 #include "models/mos_line.h"
 #include "text/chars.h"
 
@@ -48,7 +50,7 @@ void Elaborator::passive(const ElementLine& line, std::vector<PassiveDevice>& li
         const bool is_value = value.form == ElementValue::Form::Place &&
                               (value.name == "r" || value.name == "c" || value.name == "l");
         if (is_value) {
-            device.has_value = compute(line, value.value, "value", device.value);
+            device.has_value = compute(device, value, "value", device.value);
         } else {
             add_param(device, value);
         }
@@ -71,20 +73,47 @@ void Elaborator::passive(const ElementLine& line, std::vector<PassiveDevice>& li
 void Elaborator::source(const ElementLine& line, std::vector<SourceDevice>& list) {
     SourceDevice& device = list.emplace_back();
     start(device, line);
+    if (values_.function.is_set()) device.function = line.text(values_.function);
+    // The pattern `b1011` of a `pat` is a word, the feedback `[5,2]` of an `lfsr` too.
+    const bool has_words =
+        equals_ignore_case(device.function, "pat") || equals_ignore_case(device.function, "lfsr");
     for (const ElementValue& value : values_.values) {
-        if (value.form == ElementValue::Form::Key) {
+        if (value.form == ElementValue::Form::Argument) {
+            // One that cannot be computed is 0, with an error, so that the
+            // others keep their places.
+            double number = 0;
+            if (has_words && !scope().eval(value.value).ok) {
+                number = std::numeric_limits<double>::quiet_NaN();
+            } else {
+                (void)compute(device, value, value.name, number);
+            }
+            device.function_values.push_back(number);
+        } else if (equals_ignore_case(value.name, "pwlfile")) {
+            warning(line, "the points of its `pwl` are in the file `" +
+                              std::string(line.text(value.text)) + "`, which is not read");
+        } else if (value.form != ElementValue::Form::Place) {
             add_param(device, value);
         } else if (value.name == "dc") {
-            (void)compute(line, value.value, "DC", device.dc);
+            device.has_dc = true;
+            (void)compute(device, value, "DC", device.dc);
         } else if (value.name == "ac") {
-            device.has_ac = compute(line, value.value, "AC", device.ac_mag);
+            device.has_ac = compute(device, value, "AC", device.ac_mag);
         } else if (value.name == "acphase") {
-            (void)compute(line, value.value, "AC phase", device.ac_phase);
+            (void)compute(device, value, "AC phase", device.ac_phase);
         }
     }
-    if (values_.function.is_set()) {
-        device.function = line.text(values_.function);
-        device.function_args = line.text(values_.function_text);
+    if (!device.has_dc && !device.function.empty()) dc_at_t0(device);
+}
+
+// (an argument that cannot be computed has its error already)
+void Elaborator::dc_at_t0(SourceDevice& device) {
+    const SourceT0 at_t0 = source_value_at_t0(*device.line, [&](ValueRef value) {
+        return scope().eval(value, Origin::Kind::Element);
+    });
+    device.dc = at_t0.value;
+    if (at_t0.status == SourceT0::Status::Unknown) {
+        warning(*device.line, "the value of `" + std::string(device.function) +
+                                  "` at time 0 is not known, so its DC value is 0 here");
     }
 }
 
@@ -99,10 +128,11 @@ void Elaborator::mosfet(const ElementLine& line) {
     Selection selection;
     SelectError why;
     const bool selected = selector().select(mos, path(), selection, why);
+    // (the size, when it is known, also without a model)
+    device.l = selection.l;
+    device.w = selection.w;
+    device.nf = selection.nf;
     if (selected) {
-        device.l = selection.l;
-        device.w = selection.w;
-        device.nf = selection.nf;
         device.model = card_id(line, *selection.model, selection.level);
     } else {
         error(line, why.message());
@@ -136,17 +166,16 @@ void Elaborator::controlled_source(const ElementLine& line) {
     device.kind = line.controlled_source().kind;
     device.form = values_.form;
     // A number that cannot be computed is 0, with an error, so that the
-    // others keep their places. The parameters of an expression read
-    // voltages: they are not numbers.
+    // others keep their places.
     const char* what = device.form == Form::Pwl    ? "a point"
                        : device.form == Form::Poly ? "a coefficient"
                                                    : "the gain";
     for (const ElementValue& value : values_.values) {
         if (value.form != ElementValue::Form::Key) {
             double number = 0;
-            (void)compute(line, value.value, what, number);
+            (void)compute(device, value, what, number);
             device.values.push_back(number);
-        } else if (device.form != Form::Behavioral) {
+        } else {
             add_param(device, value);
         }
     }
@@ -160,13 +189,20 @@ void Elaborator::mutual_inductor(const ElementLine& line) {
         if (value.form == ElementValue::Form::Key) {
             add_param(device, value);
         } else {
-            (void)compute(line, value.value, "K", device.coupling);
+            (void)compute(device, value, "K", device.coupling);
         }
     }
 }
 
 void Elaborator::other(const ElementLine& line) {
-    frames_.back().cell.other_devices.emplace_back().line = &line;
+    Device& device = frames_.back().cell.other_devices.emplace_back();
+    device.line = &line;
+    element_values(line, path(), finder_, selector(), values_);
+    for (const ElementValue& value : values_.values) {
+        // (no error: it can be a word, `rlgcmodel=w1`)
+        std::string expression;
+        if (scope().eval_for_simulator(value.value, expression).ok) add_param(device, value);
+    }
     warning(line, "an element of this letter is kept as written: it joins no node");
 }
 

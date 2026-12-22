@@ -22,11 +22,14 @@ struct ElementValue {
         Place,    // by its place, or after its word (`DC 1`): named by its place
         Key,      // `key=value`: named by its key as written
         Argument, // an argument of the function of a V or I line, named by the function
+        ArgumentKey, // `key=value` among them; a bare `R` is `R=0`
     };
     std::string_view name;
     ValueRef value;
     Span text; // where the value is written (an expression without its quotes)
     Form form = Form::Place;
+
+    bool in_function() const { return form == Form::Argument || form == Form::ArgumentKey; }
 };
 
 // Of two values with one name, the later one counts (golden `elem_dup_kw`,
@@ -34,8 +37,8 @@ struct ElementValue {
 struct ElementValues {
     // By the kind of the line, in this order:
     //   R, C, L     `r`, `c` or `l`; `tc1`, `tc2`; the keys, each once (its last)
-    //   V, I        `dc`, `ac`, `acphase`; the arguments of the function that
-    //               are values; the keys
+    //   V, I        `dc`, `ac`, `acphase`; the arguments of the function; the
+    //               keys among them; the keys
     //   M           by place `l`, `w` (`w`, `l` with `.option wl`), `ad`, `as`,
     //               `pd`, `ps`, `nrd`, `nrs`; the keys
     //   D           `area`, `pj`; the keys

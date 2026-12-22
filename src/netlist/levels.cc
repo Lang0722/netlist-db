@@ -97,9 +97,19 @@ ParHier parhier_of(const std::vector<const Item<Option>*>& options) {
     return parhier;
 }
 
-// `temper`: the first value of the first `.temp` line, else the last
-// numeric `.option tnom`. Else, or when the `.temp` value fails, unchanged.
-void set_temper(ParamScope& scope, const std::vector<const Item<Option>*>& options,
+// The last `.option tnom` that is a number; null without one
+const Item<Option>* tnom_of(const std::vector<const Item<Option>*>& options) {
+    const Item<Option>* tnom = nullptr;
+    for (const Item<Option>* option : options) {
+        const bool is_tnom = equals_ignore_case(option->text((*option)->name), "tnom");
+        if (is_tnom && (*option)->value.is_number()) tnom = option;
+    }
+    return tnom;
+}
+
+// `temper`: the first value of the first `.temp` line, else `tnom`. Else, or
+// when the `.temp` value fails, unchanged.
+void set_temper(ParamScope& scope, const Item<Option>* tnom,
                 const std::vector<const Item<Command>*>& commands) {
     for (const Item<Command>* command : commands) {
         if (command_of(command->text((*command)->name)) != "temp") continue;
@@ -110,21 +120,17 @@ void set_temper(ParamScope& scope, const std::vector<const Item<Option>*>& optio
         if (value.ok) scope.define("temper", ValueRef::of_number(value.value), origin);
         return;
     }
-    for (auto option = options.rbegin(); option != options.rend(); ++option) {
-        const Option& tnom = ***option;
-        if (equals_ignore_case((*option)->text(tnom.name), "tnom") && tnom.value.is_number()) {
-            Origin origin{Origin::Kind::Tnom, (*option)->file, tnom.name, tnom.value.text()};
-            scope.define("temper", ValueRef::of_number(tnom.value.as_number()), origin);
-            return;
-        }
-    }
+    if (tnom == nullptr) return;
+    const Value& value = (*tnom)->value;
+    const Origin origin{Origin::Kind::Tnom, tnom->file, (*tnom)->name, value.text()};
+    scope.define("temper", ValueRef::of_number(value.as_number()), origin);
 }
 
 } // namespace
 
 TopLevel top_level(const Netlist& netlist) {
     const Level& level = netlist.top;
-    TopLevel top{ParamScope(ParHier::Global), {}};
+    TopLevel top{ParamScope(ParHier::Global), {}, kDefaultTemper};
     ParamScope& scope = top.scope;
     scope.define("temper", ValueRef::of_number(kDefaultTemper), Origin{Origin::Kind::Engine});
     define_statements(scope, level);
@@ -135,7 +141,9 @@ TopLevel top_level(const Netlist& netlist) {
     auto options = in_order(level, active, &Level::options, &BlockPlace::options);
     auto commands = in_order(level, active, &Level::commands, &BlockPlace::commands);
     scope.set_parhier(parhier_of(options));
-    set_temper(scope, options, commands);
+    const Item<Option>* tnom = tnom_of(options);
+    if (tnom != nullptr) top.tnom = (*tnom)->value.as_number();
+    set_temper(scope, tnom, commands);
     return top;
 }
 

@@ -315,6 +315,13 @@ class CellDeck:
     def value(self):
         return self.atom() if self.rng.random() < 0.5 else f"'{self.expr()}'"
 
+    def simulated(self, node):
+        """A value that only a simulation knows."""
+        rng = self.rng
+        variable = rng.choice([f"v({node})", f"v({node},a)", "time", f"f(v({node}))"])
+        return rng.choice([f"'({self.expr()})*{variable}'", f"'{self.atom()}>1?{variable}:q'",
+                           f"'{variable}>{self.atom()}?{self.expr()}:1'"])
+
     def keys(self, names):
         rng = self.rng
         return "".join(f" {rng.choice(names)}={self.value()}" for _ in range(rng.randint(0, 2)))
@@ -328,15 +335,19 @@ class CellDeck:
         return rng.choice([
             f"R{k} {n1} {n2} {self.value()}{self.keys(['tc1', 'm'])}",
             f"R{k} {n1} {n2} {rng.choice(['card', 'p'])} {self.value()}",
+            f"R{k} {n1} {n2} {self.simulated(n3)}{self.keys(['tc1', 'm'])}",
             f"C{k} {n1} {n2} {self.value()}",
             f"L{near} {n1} {n2} {self.value()}",
             f"V{near} {n1} {n2} {self.value()} ac {self.value()} {self.value()}",
+            f"V{near} {n1} {n2} pwl(0 {self.value()} 1 {self.value()}) td={self.value()}",
             f"I{k} {n1} {n2} pulse(0 {self.value()} 1n)",
             f"M{k} {n1} {n2} {n3} {n4} mos l={self.value()} w={self.value()}{self.keys(['ad'])}",
             f"M{k} {n1} {n2} {n3} mos {self.value()} 1",
             f"D{k} {n1} {n2} dio {self.value()}",
             f"Q{k} {n1} {n2} {n3} bip",
             f"E{k} {n1} {n2} {n3} {n4} {self.value()}",
+            f"E{k} {n1} {n2} vol={self.simulated(n3)}{self.keys(['max'])}",
+            f"J{k} {n1} {n2} {n3} jmod area={rng.choice([self.value(), self.simulated(n3)])}",
             f"F{k} {n1} {n2} V{near} {self.value()}",
             f"G{k} {n1} {n2} poly(1) {n3} {n4} {self.value()} {self.value()}",
             f"K{k} L1 L2 {self.value()}",

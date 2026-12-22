@@ -44,7 +44,7 @@ std::vector<NameText> written_params(const PathElement& element) {
     }
     for (const ElementValue& value : values.values) {
         const bool dc = value.form == ElementValue::Form::Place && value.name == "dc";
-        if (!dc && value.form != ElementValue::Form::Argument) add_value(value);
+        if (!dc && !value.in_function()) add_value(value);
     }
     return params;
 }

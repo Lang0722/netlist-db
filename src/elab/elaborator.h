@@ -61,7 +61,7 @@ class Elaborator : public CellWalk {
 
     // Values, parameters and models
     void start(Device& device, const ElementLine& line);
-    bool compute(const ElementLine& line, ValueRef value, std::string_view what, double& out);
+    bool compute(Device& device, const ElementValue& value, std::string_view what, double& out);
     void add_param(Device& device, const ElementValue& value);
     double multiplier(const ElementLine& line);
     ModelId model(const ElementLine& line, std::string_view name);
@@ -70,6 +70,7 @@ class Elaborator : public CellWalk {
     // One function for each kind of line (devices.cc)
     void passive(const ElementLine& line, std::vector<PassiveDevice>& list);
     void source(const ElementLine& line, std::vector<SourceDevice>& list);
+    void dc_at_t0(SourceDevice& device);
     void mosfet(const ElementLine& line);
     void bjt_or_diode(const ElementLine& line, std::vector<Device>& list);
     void controlled_source(const ElementLine& line);

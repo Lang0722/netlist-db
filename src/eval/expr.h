@@ -25,10 +25,12 @@ struct Expr {
         Chain,  // operators of one precedence, from left to right: `a + b - c`
         Choice, // `c ? a : b`
         Call,   // `f(a, b)`
+        Output, // a result of the simulation: `v(a,b)`, `i(v1)`
     };
     Kind kind = Kind::Number;
     double number = 0; // Number
-    std::string name;  // Name, Call: in lower case
+    // In lower case. Output: all of it, its nodes as written but for white space
+    std::string name;
     // Negate, Not: the operand. Chain: the operands. Choice: the condition,
     // then the two values. Call: the arguments.
     std::vector<Expr> parts;
@@ -46,5 +48,10 @@ struct Expr {
 // an error. Quotes and the `+` of a continuation line are white space
 // (`'1+2'*'3'` is 7). A name is letters, digits and `_.$`.
 bool parse_expr(std::string_view text, Expr& out, EvalError& error);
+
+// A text that `parse_expr` reads as `expr`, with every digit of its numbers
+std::string expr_text(const Expr& expr);
+// `*`
+std::string_view op_text(Op op);
 
 } // namespace spice

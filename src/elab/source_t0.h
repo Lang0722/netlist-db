@@ -11,6 +11,7 @@
 //   AM                 0 (`sa*(oc + sin(...))*sin(...)` at t=0, or before a delay)
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <string_view>
 
@@ -31,6 +32,9 @@ struct SourceT0 {
     double value = 0;
     EvalError error;
 };
+
+// The argument `k` of the function of `line`, a V or I line
+ValueRef source_argument(const ElementLine& line, std::size_t k);
 
 // For `line`, a V or I line with a transient function; `eval` computes a
 // value of the line at its level.

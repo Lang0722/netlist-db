@@ -15,6 +15,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -35,6 +36,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -55,6 +57,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -75,6 +78,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -95,6 +99,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -115,6 +120,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -135,6 +141,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -155,6 +162,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -175,6 +183,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -195,6 +204,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -215,6 +225,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -235,6 +246,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -255,6 +267,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: R1: value: undefined parameter `p`
 errors	1
 warnings	0
@@ -276,6 +289,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -296,6 +310,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -316,6 +331,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -336,6 +352,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -356,6 +373,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -376,6 +394,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -396,6 +415,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 warning: c1: `cval` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
 errors	0
 warnings	1
@@ -417,6 +437,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -437,6 +458,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -457,6 +479,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	1.25e2
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -477,6 +500,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -497,6 +521,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
@@ -518,6 +543,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
@@ -539,6 +565,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1.rc: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
@@ -560,6 +587,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -580,6 +608,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -600,6 +629,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -620,6 +650,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -640,6 +671,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -660,6 +692,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -680,6 +713,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -700,6 +734,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -720,6 +755,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -740,6 +776,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -760,6 +797,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -780,6 +818,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -800,6 +839,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -820,6 +860,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -840,6 +881,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -860,6 +902,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -880,6 +923,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -900,6 +944,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -920,6 +965,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -940,6 +986,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -960,6 +1007,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -980,6 +1028,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1000,6 +1049,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1020,6 +1070,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1040,6 +1091,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1.r1: value: unknown function `hq`
 errors	1
 warnings	0
@@ -1061,6 +1113,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1081,6 +1134,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1101,6 +1155,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1121,6 +1176,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1141,6 +1197,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1161,6 +1218,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1181,6 +1239,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1.r1: value: unknown function `h`
 errors	1
 warnings	0
@@ -1202,6 +1261,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1222,6 +1282,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1242,6 +1303,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1262,6 +1324,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1282,6 +1345,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x8.xk.rk2: value: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
 errors	1
 warnings	0
@@ -1303,6 +1367,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x8.xk.rk2: value: the instances that evaluate this text, in the order HSPICE creates them, find a `.param` function `sgn` and then none: HSPICE rejects the deck
 errors	1
 warnings	0
@@ -1324,6 +1389,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1344,6 +1410,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1364,6 +1431,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1384,6 +1452,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1404,6 +1473,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1424,6 +1494,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1444,6 +1515,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1464,6 +1536,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1484,6 +1557,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -1504,6 +1578,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1524,6 +1599,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1544,6 +1620,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1564,6 +1641,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1584,6 +1662,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1604,6 +1683,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1624,6 +1704,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1644,6 +1725,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1664,6 +1746,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1684,6 +1767,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1704,6 +1788,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1724,6 +1809,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1744,6 +1830,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1764,6 +1851,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1784,6 +1872,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1804,6 +1893,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1824,6 +1914,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1844,6 +1935,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1864,6 +1956,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1884,6 +1977,7 @@ mutual inductors	2
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1904,6 +1998,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1924,6 +2019,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -1944,6 +2040,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1: no definition of subckt `rmod`: its instance is left out
 errors	1
 warnings	0
@@ -1965,6 +2062,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x2.xt.xn: 2 node(s), and subckt `only` has 3 port(s): its instance is left out
 errors	1
 warnings	0
@@ -1986,6 +2084,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1.xc: 2 node(s), and subckt `cell` has 3 port(s): its instance is left out
 errors	1
 warnings	0
@@ -2007,6 +2106,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2027,6 +2127,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1: 3 node(s), and subckt `cell` has 2 port(s): its instance is left out
 errors	1
 warnings	0
@@ -2048,6 +2149,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1: 2 node(s), and subckt `cell` has 3 port(s): its instance is left out
 errors	1
 warnings	0
@@ -2069,6 +2171,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2089,6 +2192,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1.xb.xa: inside the definition of subckt `aa`, which it calls: its instance is left out
 errors	1
 warnings	0
@@ -2110,6 +2214,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1.xs.xa: inside the definition of subckt `a`, which it calls: its instance is left out
 errors	1
 warnings	0
@@ -2131,6 +2236,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2151,6 +2257,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2171,6 +2278,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x2: no definition of subckt `only`: its instance is left out
 errors	1
 warnings	0
@@ -2192,6 +2300,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x2.xn: no definition of subckt `only`: its instance is left out
 errors	1
 warnings	0
@@ -2213,6 +2322,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2233,6 +2343,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2253,6 +2364,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2273,6 +2385,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2293,6 +2406,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2313,6 +2427,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2333,6 +2448,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2353,6 +2469,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2373,6 +2490,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2393,6 +2511,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2413,6 +2532,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2433,6 +2553,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2453,6 +2574,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2473,6 +2595,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rj: value: undefined parameter `pv`
 errors	1
 warnings	0
@@ -2494,6 +2617,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2514,6 +2638,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2534,6 +2659,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2554,6 +2680,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	1.25e2
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2574,6 +2701,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2594,6 +2722,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2614,6 +2743,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2634,6 +2764,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2654,6 +2785,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2674,6 +2806,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2694,6 +2827,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2714,6 +2848,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2734,6 +2869,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2754,6 +2890,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2774,6 +2911,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2794,6 +2932,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2814,6 +2953,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2834,6 +2974,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2854,6 +2995,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2874,6 +3016,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2894,6 +3037,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2914,6 +3058,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -2934,6 +3079,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -2954,6 +3100,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -2974,6 +3121,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -2994,6 +3142,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3014,6 +3163,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3034,6 +3184,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3054,6 +3205,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3074,6 +3226,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3094,6 +3247,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3114,6 +3268,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3134,6 +3289,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3154,6 +3310,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3174,6 +3331,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3194,6 +3352,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3214,6 +3373,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3234,6 +3394,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3254,6 +3415,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3274,6 +3436,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3294,6 +3457,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3314,6 +3478,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3334,6 +3499,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3354,6 +3520,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3374,6 +3541,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3394,6 +3562,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3414,6 +3583,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3434,6 +3604,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3454,6 +3625,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3474,6 +3646,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1.r1: value: the `X`-line value of `w` reads `w`, which no level above the new instance defines
 errors	1
 warnings	0
@@ -3495,6 +3668,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3515,6 +3689,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3535,6 +3710,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -3555,6 +3731,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: R1: value: undefined parameter `c`
 errors	1
 warnings	0
@@ -3576,6 +3753,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3596,6 +3774,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3616,6 +3795,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3636,6 +3816,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3656,6 +3837,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3676,6 +3858,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3696,6 +3879,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3716,6 +3900,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rp: value: the value has a `*` comment line inside parentheses, which HSPICE rejects
 errors	1
 warnings	0
@@ -3737,6 +3922,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3757,6 +3943,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3777,6 +3964,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3797,6 +3985,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3817,6 +4006,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3837,6 +4027,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3857,6 +4048,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3877,6 +4069,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1.r1: value: undefined parameter `b`
 error: x2.xl.r3: value: undefined parameter `c`
 errors	2
@@ -3899,6 +4092,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3919,6 +4113,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3939,6 +4134,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3959,6 +4155,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3979,6 +4176,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -3999,9 +4197,11 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-errors	0
+nominal temperature	2.5e1
+error: V1: PULSE: undefined parameter `r`
+errors	1
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/pwl_ac_r/deck.sp
 cells	1
 instances	1
@@ -4019,6 +4219,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4039,6 +4240,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4059,6 +4261,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4079,6 +4282,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4099,6 +4303,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4119,6 +4324,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4139,6 +4345,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4159,6 +4366,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4179,6 +4387,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4199,6 +4408,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4219,6 +4429,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4239,6 +4450,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4259,6 +4471,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r7: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
@@ -4280,6 +4493,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
@@ -4301,6 +4515,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r7: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
@@ -4322,6 +4537,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
@@ -4343,6 +4559,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
@@ -4364,6 +4581,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4384,6 +4602,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4404,6 +4623,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4424,6 +4644,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4444,6 +4665,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4464,6 +4686,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
@@ -4485,6 +4708,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r1: value: the value has a line inside quotes that is not a `+` line, which HSPICE rejects
 errors	1
 warnings	0
@@ -4506,6 +4730,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	1.25e2
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4526,6 +4751,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	1.25e2
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4546,12 +4772,10 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: r1: value: `v(...)` is only known during a simulation
-error: r2: value: `i(...)` is only known during a simulation
-error: c1: value: `v(...)` is only known during a simulation
-errors	3
+nominal temperature	2.5e1
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === golden/cases/rcl_param_tc/deck.sp
 cells	1
 instances	1
@@ -4569,6 +4793,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	1.25e2
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4589,6 +4814,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	1
 warnings	0
@@ -4610,6 +4836,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r1: value: the value has a `$` inside quotes, which HSPICE rejects
 error: r2: value: the value has a `$` inside quotes, which HSPICE rejects
 errors	2
@@ -4632,6 +4859,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4652,6 +4880,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4672,6 +4901,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4692,6 +4922,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	1.25e2
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4712,6 +4943,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4732,6 +4964,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 error: r1: `rval` is followed by the model name `rmod`: HSPICE reads it as a third node and rejects the deck
 errors	1
 warnings	0
@@ -4753,6 +4986,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	1.25e2
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4773,6 +5007,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -4793,6 +5028,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4813,6 +5049,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4833,6 +5070,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4853,6 +5091,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4873,6 +5112,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -4893,6 +5133,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -4913,6 +5154,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4933,6 +5175,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4953,6 +5196,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -4973,6 +5217,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -4993,6 +5238,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5013,6 +5259,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rd: value: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
 errors	1
 warnings	0
@@ -5034,6 +5281,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: m1: W: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
 errors	1
 warnings	0
@@ -5055,6 +5303,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5075,6 +5324,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5095,6 +5345,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5115,6 +5366,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5135,6 +5387,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5155,6 +5408,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5175,6 +5429,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5195,6 +5450,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	1.25e2
+nominal temperature	5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5215,6 +5471,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5235,6 +5492,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5255,6 +5513,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5275,6 +5534,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5295,6 +5555,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5315,6 +5576,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -5335,6 +5597,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5355,6 +5618,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5375,6 +5639,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5395,6 +5660,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5415,6 +5681,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5435,6 +5702,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rc2: value: undefined parameter `c2`
 errors	1
 warnings	0
@@ -5456,6 +5724,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5476,6 +5745,7 @@ mutual inductors	0
 other devices	0
 model cards	4
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5496,6 +5766,7 @@ mutual inductors	0
 other devices	0
 model cards	3
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5516,6 +5787,7 @@ mutual inductors	0
 other devices	0
 model cards	3
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5536,6 +5808,7 @@ mutual inductors	0
 other devices	0
 model cards	3
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5556,6 +5829,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5576,6 +5850,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5596,6 +5871,7 @@ mutual inductors	0
 other devices	0
 model cards	3
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5616,6 +5892,7 @@ mutual inductors	0
 other devices	0
 model cards	3
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5636,6 +5913,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5656,6 +5934,7 @@ mutual inductors	0
 other devices	0
 model cards	3
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5676,6 +5955,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5696,6 +5976,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5716,6 +5997,7 @@ mutual inductors	0
 other devices	0
 model cards	3
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5736,6 +6018,7 @@ mutual inductors	0
 other devices	0
 model cards	3
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5756,6 +6039,7 @@ mutual inductors	0
 other devices	0
 model cards	4
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5776,6 +6060,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 error: M1: the parameter `vth0` of model `ms`: `agauss` cannot be called directly in an element value or a model card: it belongs in a `.param`
 errors	1
 warnings	0
@@ -5797,6 +6082,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5817,6 +6103,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5837,6 +6124,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5857,6 +6145,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 error: X1.M1: the parameter `vth0` of model `mt`: undefined parameter `dv`
 errors	1
 warnings	0
@@ -5878,6 +6167,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5898,6 +6188,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5918,6 +6209,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5938,6 +6230,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5958,6 +6251,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5978,6 +6272,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -5998,6 +6293,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6018,6 +6314,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6038,6 +6335,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6058,6 +6356,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 warning: connect: `.connect zz a`: no line of this level uses the node `zz`, so HSPICE ignores the statement
 errors	0
 warnings	1
@@ -6079,6 +6378,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6099,6 +6399,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6119,6 +6420,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6139,6 +6441,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6159,6 +6462,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6179,6 +6483,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: connect: `.connect 0 a` joins the ground to the net `a`, which keeps that name: HSPICE rejects the deck; the net is read as the ground
 errors	1
 warnings	0
@@ -6200,6 +6505,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 warning: connect: `.connect a zz`: no line of this level uses the node `zz`, so HSPICE ignores the statement
 warning: connect: `.connect zz b`: no line of this level uses the node `zz`, so HSPICE ignores the statement
 errors	0
@@ -6222,6 +6528,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6242,6 +6549,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6262,6 +6570,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6282,6 +6591,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 warning: connect: `.connect Nb nb` names one node twice: it joins nothing
 errors	0
 warnings	1
@@ -6303,6 +6613,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6323,6 +6634,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6343,6 +6655,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6363,6 +6676,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6383,6 +6697,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 warning: x1.connect: `.connect n vdd`: no line of this level uses the node `vdd`, so HSPICE ignores the statement
 errors	0
 warnings	1
@@ -6404,6 +6719,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6424,6 +6740,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: connect: `.connect n 0` joins the ground to the net `n`, which keeps that name: HSPICE rejects the deck; the net is read as the ground
 errors	1
 warnings	0
@@ -6445,6 +6762,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 warning: connect: `.connect m x1.n`: `x1.n` names a node of another level, which HSPICE does not allow; it is read as a node of this level
 errors	0
 warnings	1
@@ -6466,6 +6784,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6486,6 +6805,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6506,6 +6826,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -6526,6 +6847,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -6546,6 +6868,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6566,6 +6889,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6586,6 +6910,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 warning: connect: `.connect a a` names one node twice: it joins nothing
 errors	0
 warnings	1
@@ -6607,6 +6932,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6627,6 +6953,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6647,6 +6974,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6667,6 +6995,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -6687,6 +7016,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 warning: x1.connect: `.connect vdd vss`: no line of this level uses the node `vdd`, so HSPICE ignores the statement
 errors	0
 warnings	1
@@ -6708,6 +7038,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1.connect: `.connect p q` joins two ports of subckt `s`: HSPICE rejects the definition
 errors	1
 warnings	0
@@ -6729,6 +7060,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 warning: connect: `.connect a zz`: no line of this level uses the node `zz`, so HSPICE ignores the statement
 errors	0
 warnings	1
@@ -6750,6 +7082,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6770,6 +7103,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6790,6 +7124,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6810,6 +7145,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6830,6 +7166,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6850,6 +7187,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6870,6 +7208,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6890,6 +7229,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6910,6 +7250,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6930,6 +7271,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6950,6 +7292,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6970,6 +7313,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -6990,6 +7334,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7010,6 +7355,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7030,6 +7376,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7050,6 +7397,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7070,6 +7418,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7090,6 +7439,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7110,6 +7460,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7130,6 +7481,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7150,6 +7502,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7170,6 +7523,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7190,6 +7544,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7210,6 +7565,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7230,6 +7586,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7250,6 +7607,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7270,6 +7628,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7290,6 +7649,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: v0: DC: `max` takes 2 argument(s), but 1 were given
 errors	1
 warnings	0
@@ -7311,6 +7671,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: v0: DC: `max` takes 2 argument(s), but 3 were given
 error: v1: DC: `min` takes 2 argument(s), but 3 were given
 errors	2
@@ -7333,6 +7694,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7353,6 +7715,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7373,6 +7736,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7393,6 +7757,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7413,6 +7778,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7433,6 +7799,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7453,6 +7820,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7473,6 +7841,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7493,6 +7862,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7513,6 +7883,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7533,6 +7904,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7553,6 +7925,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7573,6 +7946,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7593,6 +7967,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7613,6 +7988,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7633,6 +8009,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7653,6 +8030,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7673,6 +8051,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7693,6 +8072,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7713,6 +8093,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7733,6 +8114,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -7753,6 +8135,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7773,6 +8156,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1: no definition of subckt `0`: its instance is left out
 errors	1
 warnings	0
@@ -7794,6 +8178,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7814,6 +8199,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -7834,6 +8220,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -7854,6 +8241,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7874,6 +8262,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x1: no definition of subckt `0`: its instance is left out
 errors	1
 warnings	0
@@ -7895,6 +8284,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7915,6 +8305,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7935,6 +8326,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7955,6 +8347,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7975,6 +8368,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -7995,6 +8389,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rx: value: undefined parameter `x`
 errors	1
 warnings	0
@@ -8016,6 +8411,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: ra: value: undefined parameter `a`
 errors	1
 warnings	0
@@ -8037,6 +8433,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -8057,6 +8454,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8077,6 +8475,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8097,6 +8496,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8117,6 +8517,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8137,6 +8538,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -8157,6 +8559,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -8177,6 +8580,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -8197,6 +8601,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -8217,6 +8622,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8237,6 +8643,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8257,6 +8664,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8277,6 +8685,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -8297,6 +8706,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8317,6 +8727,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
 errors	1
 warnings	0
@@ -8338,6 +8749,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8358,6 +8770,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -8378,6 +8791,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8398,6 +8812,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: ry: value: undefined parameter `y`
 errors	1
 warnings	0
@@ -8419,6 +8834,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8439,6 +8855,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8459,6 +8876,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -8479,6 +8897,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8499,6 +8918,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8519,6 +8939,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8539,6 +8960,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
 errors	1
 warnings	0
@@ -8560,6 +8982,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
 errors	1
 warnings	0
@@ -8581,6 +9004,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
 errors	1
 warnings	0
@@ -8602,6 +9026,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8622,6 +9047,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
 errors	1
 warnings	0
@@ -8643,6 +9069,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
 errors	1
 warnings	0
@@ -8664,6 +9091,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8684,6 +9112,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: ry: value: undefined parameter `y`
 errors	1
 warnings	0
@@ -8705,6 +9134,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8725,6 +9155,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -8745,6 +9176,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rx: value: undefined parameter `x`
 error: ry: value: undefined parameter `y`
 error: rz: value: undefined parameter `z`
@@ -8768,6 +9200,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8788,6 +9221,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: ry: value: undefined parameter `y`
 error: rz: value: undefined parameter `z`
 errors	2
@@ -8810,6 +9244,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rns: value: undefined parameter `ns`
 errors	1
 warnings	0
@@ -8831,6 +9266,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: ry: value: undefined parameter `y`
 error: rz: value: undefined parameter `z`
 errors	2
@@ -8853,6 +9289,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -8873,6 +9310,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: ry: value: undefined parameter `y`
 errors	1
 warnings	0
@@ -8894,6 +9332,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rx: value: undefined parameter `x`
 error: ry: value: undefined parameter `y`
 errors	2
@@ -8916,6 +9355,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rx: value: undefined parameter `x`
 error: ry: value: undefined parameter `y`
 error: rz: value: undefined parameter `z`
@@ -8939,6 +9379,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rx: value: undefined parameter `x`
 error: ry: value: undefined parameter `y`
 error: rz: value: undefined parameter `z`
@@ -8962,6 +9403,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: x4: no definition of subckt `cell2`: its instance is left out
 errors	1
 warnings	0
@@ -8983,6 +9425,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: rz: value: undefined parameter `z`
 error: rw: value: undefined parameter `w`
 errors	2
@@ -9005,6 +9448,7 @@ mutual inductors	0
 other devices	0
 model cards	5
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9025,6 +9469,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9045,6 +9490,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9065,6 +9511,7 @@ mutual inductors	0
 other devices	0
 model cards	9
 temperature	2.5e1
+nominal temperature	2.5e1
 error: M5: none of the 5 bins `NCH.N` holds L=1e-6, W=5e-7
 error: M7: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
 error: M8: L: undefined parameter `lx`
@@ -9094,6 +9541,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -9114,6 +9562,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -9134,6 +9583,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9154,6 +9604,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9174,6 +9625,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9194,6 +9646,7 @@ mutual inductors	0
 other devices	0
 model cards	9
 temperature	2.5e1
+nominal temperature	2.5e1
 error: D5: the parameter `is` of model `broken`: undefined parameter `nowhere`
 error: D3: no model `nomodel`
 error: D4: the model `pch` is of the type `pmos`, which this line cannot use
@@ -9219,6 +9672,7 @@ mutual inductors	3
 other devices	1
 model cards	7
 temperature	2.5e1
+nominal temperature	2.5e1
 warning: J1: an element of this letter is kept as written: it joins no node
 error: H2: no voltage source `Vnone` at its level
 error: K3: no inductor `Lnone` at its level
@@ -9242,12 +9696,12 @@ mutual inductors	1
 other devices	1
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: X3: no definition of subckt `nosuch`: its instance is left out
 error: X4: 1 node(s), and subckt `leaf` has 2 port(s): its instance is left out
 error: X7: M: undefined parameter `bad_m`
 error: R1: value: undefined parameter `undefined1`
 error: R2: tc1: undefined parameter `undefined2`
-error: C1: value: `v(...)` is only known during a simulation
 error: V1: DC: undefined parameter `undefined3`
 error: M1: W: undefined parameter `undefined4`
 error: M2: no NMOS or PMOS card `nomodel`, nor bins `nomodel.N`, on the instance path of the MOSFET
@@ -9260,7 +9714,7 @@ error: K1: no inductor `Ly` at its level
 error: X2.R1: value: undefined parameter `unknown_param`
 error: X5.Xagain: inside the definition of subckt `loop`, which it calls: its instance is left out
 error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
-errors	17
+errors	16
 warnings	1
 <exit code 1>
 === tests/decks/elab_nodes.sp
@@ -9280,6 +9734,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9300,6 +9755,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 error: X2: 1 node(s), and subckt `cell` has 2 port(s): its instance is left out
 error: X3: 3 node(s), and subckt `cell` has 2 port(s): its instance is left out
 error: X4: no definition of subckt `nowhere`: its instance is left out
@@ -9325,6 +9781,7 @@ mutual inductors	0
 other devices	0
 model cards	6
 temperature	2.5e1
+nominal temperature	2.5e1
 error: X8: no definition of subckt `inner`: its instance is left out
 errors	1
 warnings	0
@@ -9346,6 +9803,7 @@ mutual inductors	0
 other devices	0
 model cards	3
 temperature	2.5e1
+nominal temperature	2.5e1
 error: if: the `.if` condition `nowhere > 1` cannot be computed (undefined parameter `nowhere`): the lines of its block are left out
 errors	1
 warnings	0
@@ -9367,6 +9825,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9387,6 +9846,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
@@ -9407,6 +9867,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9427,6 +9888,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: MM64_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
 error: MM76_0: no NMOS or PMOS card `nch_mac`, nor bins `nch_mac.N`, on the instance path of the MOSFET
 error: MM77_0: no NMOS or PMOS card `pch_mac`, nor bins `pch_mac.N`, on the instance path of the MOSFET
@@ -9475,6 +9937,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9495,6 +9958,7 @@ mutual inductors	0
 other devices	0
 model cards	1
 temperature	2.5e1
+nominal temperature	2.5e1
 error: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
 error: M13: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
 error: M23: L=0: HSPICE stops at this size
@@ -9523,6 +9987,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9543,6 +10008,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9563,6 +10029,7 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9583,6 +10050,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 error: X0.BBB: no definition of subckt `NHVT11LL_CKT`: its instance is left out
 error: X0.AAA: no definition of subckt `NHVT11LL_CKT`: its instance is left out
 errors	2
@@ -9605,6 +10073,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9625,6 +10094,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
+nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
@@ -9645,6 +10115,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	8.5e1
+nominal temperature	2.7e1
 errors	0
 warnings	0
 <exit code 0>

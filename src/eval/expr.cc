@@ -5,6 +5,7 @@
 
 #include "scan/number.h"
 #include "text/chars.h"
+#include "text/number_text.h"
 
 namespace spice {
 
@@ -232,6 +233,7 @@ class ExprParser {
             out.kind = Expr::Kind::Name;
             return true;
         }
+        if (is_simulation_function(out.name)) return output(out);
         out.kind = Expr::Kind::Call;
         if (eat(")")) return true;
         for (;;) {
@@ -239,6 +241,27 @@ class ExprParser {
             if (eat(")")) return true;
             if (!eat(",")) return fail("bad arguments of", out.name);
         }
+    }
+
+    // The rest of `v(a,b)` after its `(`. The names of nodes are no
+    // expressions: `v(in+,n[3])`.
+    bool output(Expr& out) {
+        out.kind = Expr::Kind::Output;
+        out.name.push_back('(');
+        for (std::size_t open = 1; open > 0; ++pos_) {
+            const std::size_t end_of_word = pos_;
+            skip_space();
+            if (pos_ == text_.size()) return fail("`(` without `)`");
+            const char c = text_[pos_];
+            const char last = out.name.back();
+            if (pos_ != end_of_word && last != '(' && last != ',' && c != ',' && c != ')') {
+                out.name.push_back(' ');
+            }
+            if (c == '(') ++open;
+            if (c == ')') --open;
+            out.name.push_back(ascii_lower(c));
+        }
+        return true;
     }
 
     string_view text_;
@@ -251,6 +274,67 @@ class ExprParser {
 
 bool parse_expr(std::string_view text, Expr& out, EvalError& error) {
     return ExprParser(text).parse(out, error);
+}
+
+string_view op_text(Op op) {
+    for (const BinaryOp& known : kBinaryOps) {
+        if (known.op == op) return known.text;
+    }
+    return "**";
+}
+
+namespace {
+
+// An operand is in parentheses unless it is one word.
+void write(const Expr& expr, bool is_operand, std::string& out) {
+    using Kind = Expr::Kind;
+    const bool is_word = expr.kind == Kind::Number ? !std::signbit(expr.number)
+                                                   : expr.kind == Kind::Name ||
+                                                         expr.kind == Kind::Output ||
+                                                         expr.kind == Kind::Call;
+    const bool parentheses = is_operand && !is_word;
+    if (parentheses) out.push_back('(');
+    switch (expr.kind) {
+    case Kind::Number: out += exact_text(expr.number); break;
+    case Kind::Name:
+    case Kind::Output: out += expr.name; break;
+    case Kind::Negate:
+    case Kind::Not:
+        out.push_back(expr.kind == Kind::Negate ? '-' : '!');
+        write(expr.parts[0], true, out);
+        break;
+    case Kind::Chain:
+        write(expr.parts[0], true, out);
+        for (std::size_t k = 0; k < expr.ops.size(); ++k) {
+            out += op_text(expr.ops[k]);
+            write(expr.parts[k + 1], true, out);
+        }
+        break;
+    case Kind::Choice:
+        write(expr.parts[0], true, out);
+        out.push_back('?');
+        write(expr.parts[1], true, out);
+        out.push_back(':');
+        write(expr.parts[2], true, out);
+        break;
+    case Kind::Call:
+        out += expr.name;
+        for (std::size_t k = 0; k < expr.parts.size(); ++k) {
+            out.push_back(k == 0 ? '(' : ',');
+            write(expr.parts[k], false, out);
+        }
+        out += expr.parts.empty() ? "()" : ")";
+        break;
+    }
+    if (parentheses) out.push_back(')');
+}
+
+} // namespace
+
+std::string expr_text(const Expr& expr) {
+    std::string out;
+    write(expr, false, out);
+    return out;
 }
 
 } // namespace spice

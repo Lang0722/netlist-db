@@ -14,18 +14,6 @@ namespace spice {
 
 namespace {
 
-// An arithmetic operator as written: `*`
-const char* op_text(Op op) {
-    switch (op) {
-    case Op::Add: return "+";
-    case Op::Sub: return "-";
-    case Op::Mul: return "*";
-    case Op::Div: return "/";
-    case Op::Pow: return "**";
-    default: return "?";
-    }
-}
-
 constexpr double kPi = 3.14159265358979323846;
 
 // The first call of a statistical function in `expr` that no `.param`
@@ -111,11 +99,18 @@ bool Evaluation::fail(EvalError::Kind kind, std::string_view name) {
     return fail(std::move(error));
 }
 
+bool Evaluation::fail_too_many_calls(std::string_view name, std::size_t limit) {
+    fail(EvalError::Kind::TooManyCalls, name);
+    error_.found = limit;
+    return false;
+}
+
 bool Evaluation::fail_not_finite(const Parsed& parsed) {
     fail(EvalError::Kind::NotFinite, parsed.text);
     if (overflow_.seen) {
-        error_.detail = short_text(overflow_.x) + " " + op_text(overflow_.op) + " " +
-                        short_text(overflow_.y);
+        error_.detail = short_text(overflow_.x);
+        error_.detail.append(" ").append(op_text(overflow_.op)).append(" ");
+        error_.detail += short_text(overflow_.y);
     }
     return false;
 }
@@ -172,6 +167,27 @@ EvalResult Evaluation::text(const ScopeData& level, std::string_view expr, Origi
     }
     TextUnit body;
     return outermost([&](double& out) { return eval_parsed(level, *parsed, &body, out); });
+}
+
+EvalResult Evaluation::for_simulator(const ScopeData& level, std::string_view expr,
+                                     std::string& expression) {
+    EvalResult value = text(level, expr, Origin::Kind::Element);
+    if (!simulated_) return value;
+    EvalError error;
+    const Parsed* parsed = level.session->parse(expr, error);
+    TextUnit body;
+    Frame frame;
+    frame.text = &body;
+    Expr reduced;
+    value = outermost([&](double& number) {
+        reduced = Expr();
+        reduced_calls_ = 0;
+        const bool ok = reduce(level, parsed->tree, frame, {}, reduced);
+        number = reduced.number;
+        return ok;
+    });
+    if (value.ok && reduced.kind != Expr::Kind::Number) expression = expr_text(reduced);
+    return value;
 }
 
 EvalResult Evaluation::raw_text(const ScopeData& level, std::string_view expr) {
@@ -234,6 +250,7 @@ bool Evaluation::read(const ScopeData& level, const std::string& key, std::strin
         // Variables of a simulation: 0 in a value, an error in a condition.
         if (key == "time" || key == "hertz") {
             if (mode_ == Mode::Condition) return fail(EvalError::Kind::NotStatic, key);
+            simulated_ = simulated_ || open_.empty();
             if (traced_ != nullptr) note(TraceStep::Kind::Zero, key);
             out = 0;
             return true;
@@ -377,6 +394,10 @@ bool Evaluation::eval_tree(const ScopeData& level, const Expr& expr, const Frame
         return true;
     }
     if (expr.kind == Expr::Kind::Name) return eval_name(level, expr.name, frame, out);
+    if (expr.kind == Expr::Kind::Output) {
+        simulated_ = simulated_ || open_.empty();
+        return fail(EvalError::Kind::NotStatic, expr.name);
+    }
     ++depth_;
     bool ok = false;
     switch (expr.kind) {
@@ -401,6 +422,7 @@ bool Evaluation::eval_tree(const ScopeData& level, const Expr& expr, const Frame
         break;
     case Expr::Kind::Number:
     case Expr::Kind::Name:
+    case Expr::Kind::Output:
         break; // above
     }
     --depth_;
@@ -469,7 +491,6 @@ bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& fra
 bool Evaluation::find_callee(const ScopeData& level, const Expr& call, const Frame& frame,
                              const Function*& function, const ScopeData*& holder) {
     const std::string& name = call.name;
-    if (is_simulation_function(name)) return fail(EvalError::Kind::NotStatic, name + "(...)");
     function = find_function(level, name, holder);
     if (frame.text != nullptr && level.session->order != nullptr &&
         !by_creation_order(level, name, *frame.text, function, holder)) {
@@ -506,7 +527,7 @@ bool Evaluation::call_user(const std::string& name, const Function& function,
     for (double value : args) key.args.push_back(bits_of(value));
     auto known = calls_.find(key);
     if (known != calls_.end()) return take(known->second, out);
-    if (calls_.size() >= kMaxCalls) return fail(EvalError::Kind::TooManyCalls, name);
+    if (calls_.size() >= kMaxCalls) return fail_too_many_calls(name, kMaxCalls);
 
     std::size_t step = 0;
     if (traced_ != nullptr) {

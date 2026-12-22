@@ -59,6 +59,7 @@ struct Read {
             case ElementValue::Form::Place: value += " " + text; break;
             case ElementValue::Form::Key: value += "=" + text; break;
             case ElementValue::Form::Argument: value += "(" + text + ")"; break;
+            case ElementValue::Form::ArgumentKey: value += "(=" + text + ")"; break;
             }
             out.push_back(value);
         }

@@ -30,7 +30,7 @@ struct EvalError {
         Recursive,       // a parameter whose value depends on itself
         NotStatic,       // a value only known during a simulation: `v(node)`, `time`
         NotFinite,       // a result that is not a finite number
-        TooManyCalls,    // an evaluation with too many different calls of functions
+        TooManyCalls,    // an evaluation with too many calls of functions
         // Calls of a `.param` function nested more than kMaxCallDepth deep
         // (src/eval/limits.h): a function that calls itself
         TooDeep,
@@ -61,7 +61,8 @@ struct EvalError {
     // first operation of finite numbers whose result is not, `1e308 * 1e308`
     // (empty when none).
     std::string detail;
-    std::size_t found = 0; // Arguments: how many were given
+    // Arguments: how many were given. TooManyCalls: the most that there can be
+    std::size_t found = 0;
 
     // "undefined parameter `w`"
     std::string message() const;
@@ -286,6 +287,13 @@ class ParamScope {
                     Trace* trace = nullptr) const;
     EvalResult eval_text(std::string_view expr, Origin::Kind text = Origin::Kind::Param,
                          Trace* trace = nullptr) const;
+
+    // A value of an element line as a simulator takes it: a number, or, where
+    // its text reads what only a simulation knows (`v(a,b)`, `i(v1)`, `time`,
+    // `hertz`), `expression`: that text with every parameter as a number and
+    // the `.param` functions written out, `1000*(1+(0.5*v(a,b)))`. The result
+    // is then ok with no number of its own; else `expression` stays as it is.
+    EvalResult eval_for_simulator(ValueRef value, std::string& expression) const;
 
     // The value (or error) of `name` at the level whose definition this level
     // reads; `in_condition`: as an `.if` condition reads it. False when no

@@ -948,7 +948,7 @@ temper = 2.5e1
 errors = false
 parhier = global
 temper = 2.5e1
-p = error: `v(...)` is only known during a simulation
+p = error: `v(out)` is only known during a simulation
 <exit code 0>
 === golden/cases/param_redefined_text/deck.sp
 errors = false

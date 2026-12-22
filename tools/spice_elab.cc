@@ -5,7 +5,8 @@
 // cells, instances, nodes and devices, then its problems.
 //
 //   --list         every device instead, instance by instance: kind, path,
-//                  nodes, model, values, parameters
+//                  nodes, model, values, parameters (`name=number`, or
+//                  `name={expression}` for one that only a simulation knows)
 //   --nodes        every node instead: its number and full name
 //   --mosfets      every MOSFET instead: path, L, W, NF, model card
 //   --subckt NAME  one instance of NAME with its defaults
@@ -95,7 +96,11 @@ class Lister {
         }
         line.append("\t").append(model_name(circuit_, d.model)).append("\t").append(values);
         line.append("\tm=").append(number(instance_.m * d.m));
-        line.append("\t").append(params_text(d.params)).append("\n");
+        line.append("\t").append(params_text(d.params));
+        for (const spice::Expression& e : d.expressions) {
+            line.append(" ").append(e.name).append("={").append(e.text).append("}");
+        }
+        line.append("\n");
         print(line);
     }
 
@@ -104,10 +109,15 @@ class Lister {
     }
 
     void source(string_view kind, const spice::SourceDevice& d) const {
-        std::string values = "dc=" + number(d.dc);
+        const bool at_t0 = !d.has_dc && !d.function.empty();
+        std::string values = (at_t0 ? "dc(t=0)=" : "dc=") + number(d.dc);
         if (d.has_ac) values += " ac=" + number(d.ac_mag) + "," + number(d.ac_phase);
         if (!d.function.empty()) {
-            values.append(" ").append(d.function).append("(").append(d.function_args).append(")");
+            values.append(" ").append(d.function).append("(");
+            for (std::size_t k = 0; k < d.function_values.size(); ++k) {
+                values += (k == 0 ? "" : " ") + number(d.function_values[k]);
+            }
+            values += ")";
         }
         row(kind, d, values);
     }
@@ -182,6 +192,7 @@ void summary(const Circuit& circuit) {
     count("other devices", circuit.count(&Cell::other_devices));
     count("model cards", circuit.models.size());
     print("temperature\t" + number(circuit.temperature) + "\n");
+    print("nominal temperature\t" + number(circuit.nominal_temperature) + "\n");
 }
 
 void problems(const Circuit& circuit) {

@@ -56,6 +56,9 @@ struct TopLevel {
     // the first `.temp` value, else the last `.option tnom` number, else 25.
     ParamScope scope;
     ActiveBranches active;
+    // The last number of `.option tnom`, else 25: the temperature that the
+    // values of the lines are given for
+    double tnom = 25;
 };
 TopLevel top_level(const Netlist& netlist);
 

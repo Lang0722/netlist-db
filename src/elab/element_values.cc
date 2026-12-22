@@ -5,6 +5,7 @@
 #include <functional>
 
 #include "elab/rcl_line.h"
+#include "elab/source_t0.h"
 #include "spice/levels.h"
 #include "text/chars.h"
 
@@ -71,10 +72,18 @@ void source_values(const ElementLine& line, ElementValues& out) {
     place("acphase", written.ac_phase);
     out.function = written.func_name;
     out.function_text = written.func_text;
-    for (const TextValue& arg : written.func_args) {
-        if (arg.value.is_set()) {
-            add(out, line.text(written.func_name), *line.file, arg.value, Form::Argument);
+    for (std::size_t k = 0; k < written.func_args.size(); ++k) {
+        const Span text = written.func_args[k].text;
+        if (k < written.func_values) {
+            out.values.push_back(ElementValue{line.text(written.func_name),
+                                              source_argument(line, k), text, Form::Argument});
+        } else if (equals_ignore_case(line.text(text), "r")) {
+            out.values.push_back(ElementValue{line.text(text), ValueRef::of_number(0), text,
+                                              Form::ArgumentKey});
         }
+    }
+    for (const KeyValue& kv : written.func_params) {
+        add(out, line.text(kv.key), *line.file, kv.value, Form::ArgumentKey);
     }
     add_keys(line, written.params, out);
 }

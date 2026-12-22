@@ -20,9 +20,6 @@ class Arguments {
         : line_(line), args_(line.source().func_args), eval_(eval) {}
 
     std::size_t size() const { return args_.size(); }
-    string_view text(std::size_t k) const {
-        return trim_end(trim_start(line_.text(args_[k].text)));
-    }
 
     // False with `out` set to why when the argument `k` has no value
     bool value(std::size_t k, double& number, SourceT0& out) const {
@@ -30,10 +27,7 @@ class Arguments {
             out.status = SourceT0::Status::TooFewArguments;
             return false;
         }
-        const TextValue& arg = args_[k];
-        ValueRef value = arg.value.is_set() ? value_ref(*line_.file, arg.value)
-                                            : ValueRef::of_expr(text(k));
-        return of(value, number, out);
+        return of(source_argument(line_, k), number, out);
     }
     bool of(ValueRef value, double& number, SourceT0& out) const {
         EvalResult result = eval_(value);
@@ -121,6 +115,12 @@ SourceT0 pwl_t0(const ElementLine& line, const Arguments& args) {
 }
 
 } // namespace
+
+ValueRef source_argument(const ElementLine& line, std::size_t k) {
+    const TextValue& arg = line.source().func_args[k];
+    if (arg.value.is_set()) return value_ref(*line.file, arg.value);
+    return ValueRef::of_expr(trim_end(trim_start(line.text(arg.text))));
+}
 
 SourceT0 source_value_at_t0(const ElementLine& line,
                             const std::function<EvalResult(ValueRef)>& eval) {

@@ -44,7 +44,7 @@ std::string EvalError::message() const {
     case Kind::NotFinite:
         return "`" + name + "` is not a finite number";
     case Kind::TooManyCalls:
-        return "too many different calls of functions (more than " + std::to_string(kMaxCalls) +
+        return "too many calls of functions (more than " + std::to_string(found) +
                "), the last one of `" + name + "`";
     case Kind::TooDeep:
         return "calls of the function `" + name + "` nest more than " +

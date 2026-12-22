@@ -162,7 +162,7 @@ table.
 | `src/element/` | One file for each family of element lines (R/C/L, V/I, M, Q/D, X, E/F/G/H, K) |
 | `src/parse/` | The parse of one file: its statements (`file_parser`), `.subckt` and `.data` blocks, the title line, `.prot`, the blocks it keeps as text (`unread_block`: `.variation`), the forms it keeps that HSPICE rejects or warns about (`kept_forms`) |
 | `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the final order |
-| `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) |
+| `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`), and the expression that a simulator takes for a value that reads voltages (`reduce`) |
 | `src/netlist/` | From the parse to one netlist (`build`), its parameters level by level (`levels`), the nodes that the `.connect` statements of a level join (`connect`), and the nodes of an element line with the one rule for what net a name is (`level_nets`), and the walk over the `.if` branches and the definition bodies of a level as written (`level_walk`) |
 | `src/models/` | Model selection: the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), the list of MOSFETs with their models (`rows`), the lines of an instance with their nodes and their `.connect` joins (`instance_nodes`), and the count of the MOSFETs of each model (`usage`, a reader of the cell walk of `src/hier/`) |
 | `src/hier/` | The hierarchy: the walk down it (`walk`): one instance after the other, for a reader that derives from it; how an X line makes an instance (`instance`); the definitions by name, where a walk or a path can start (`roots`); instance and element paths with the names that hold a `.` (`path`: the instances that agree on their place in the path, definition, lookup context, open cyclic definitions and lookup scope are kept once, so a path is read in time polynomial in its readings and linear in its depth); the order in which HSPICE creates the instances, for the creation-order rule of `.param` functions (`order`); the walk that reads each different instance once (`cells`), with what the contents of a subckt read (`reads`), the subckts that a path can re-enter (`reentrant`) and the numbers of the lists of definitions that a level sees (`lists`); and its reader of the copies, bindings, devices and problems of the hierarchy (`facts`) |
@@ -366,7 +366,14 @@ hundred cells, so the circuit keeps each different cell once:
 - a `Device` has what a simulator takes for it: its line, its model, its
   nodes by number, its `m`, and its parameters as name and number. The
   devices of a type add their values (`l`, `w` and `nf` of a MOSFET, the
-  resistance, the DC and AC values of a source);
+  resistance, the DC and AC values of a source, the numbers of its function
+  of time);
+- a value that only a simulation knows is an `Expression` of its device: a
+  resistance `'r0*(1+vc*v(a,b))'`, as the resistors of a PDK have it, a
+  controlled source `vol='v(a)*gain'`, anything that reads `time`. Its text
+  has each parameter as a number and the `.param` functions written out,
+  `1000*(1+(0.5*v(a,b)))`, so a simulator needs no scope to read it
+  (`ParamScope::eval_for_simulator`, `src/eval/reduce.cc`);
 - the nodes of a cell have the numbers of the ground (`0`, `gnd`, `gnd!`,
   `ground`), of the `.global` nets, then of its ports, then of its own
   nodes;
@@ -406,10 +413,9 @@ What is **not** there, by decision: nothing computes a current, a charge
 or a derivative, and nothing knows a matrix. The device structs are plain
 data, ready for that code. Also not done yet:
 
-- the function of time of a source (`pulse(...)`, `pwl(...)`) is kept as
-  its name and the text of its arguments, not as numbers;
-- a controlled source given by an expression (`vol='v(a)*2'`) is kept as
-  written (`Form::Behavioral`);
+- the nodes in a `v(...)` of an expression are names, not numbers;
+- the points of a `PWLFILE=` are not read, and the pattern of a `pat` source
+  is only in its line;
 - `.ic`, `.nodeset` and the analysis lines are not read, and a node
   cannot be found by its full name yet;
 - an element of another letter (J, T, W, ...) is kept in `other_devices`
@@ -511,7 +517,7 @@ suite.
 | `walk_test.cc`, `cells_test.cc`, `facts_test.cc` | definitions by name, the walks and the instance paths; the walk that reads each different cell once; the facts of the hierarchy | — |
 | `stack_test.cc` | the stack that the worst deck needs, measured on a thread (optimized builds) | — |
 | `order_test.cc` | the creation order of the instances, and the creation-order rule of `.param` functions on small forms of the golden cases | — |
-| `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, problems, the device limit, a subckt of 20,000 ports, the nodes that `.connect` joins | — |
+| `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, the function of time of a source, the values that only a simulation knows, problems, the device limit, a subckt of 20,000 ports, the nodes that `.connect` joins | — |
 | `net_rules_test.cc` | what net a name is: the elaborator, the queries and the language server against HSPICE on the decks of `scripts/hspice_kit/net_rules` | — |
 | `element_values_test.cc` | the values of each kind of element line, the card of a line that is not a MOSFET, the bins passed and the ranges compared by the choice of a model | — |
 | `text_test.cc` | the table of names, the hash of a name, the closest names | — |

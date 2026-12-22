@@ -300,7 +300,7 @@ void Items::source() {
     }
     for (const ElementValue& v : written.values) {
         const bool place = v.form == ElementValue::Form::Place;
-        if ((place && v.name == "dc") || v.form == ElementValue::Form::Argument) continue;
+        if ((place && v.name == "dc") || v.in_function()) continue;
         answer_.params.push_back(value(v, level_));
         if (place && v.name == "ac" && !has_phase) {
             // golden `src_ac_default_phase`
@@ -437,21 +437,6 @@ std::optional<double> coefficient(const Resolved* written) {
     return written->value;
 }
 
-// `.option tnom` of the first run: the last plain number, else 25
-double tnom_of(const Session& session) {
-    double tnom = 25.0;
-    const TopLevel& top = session.top();
-    for (const Item<Option>* option :
-         in_order(session.netlist().top, top.active.branches, &Level::options,
-                  &BlockPlace::options)) {
-        const Value& value = (*option)->value;
-        if (equals_ignore_case(option->text((*option)->name), "tnom") && value.is_number()) {
-            tnom = value.as_number();
-        }
-    }
-    return tnom;
-}
-
 // TC1 or TC2 at a temperature other than TNOM: the value `.op` uses there,
 // and the runs and sweeps that change the temperature
 void Items::tc_caveats() {
@@ -468,7 +453,7 @@ void Items::tc_caveats() {
     if (!is_set(tc1) && !is_set(tc2)) return;
     std::vector<string> caveats;
     const EvalResult temperature = session.top().scope.get("temper");
-    const double tnom = tnom_of(session);
+    const double tnom = session.top().tnom;
     const std::optional<double> warmer = coefficient(dtemp);
     const bool at_tnom = warmer && temperature.ok && temperature.value + *warmer == tnom;
     if (temperature.ok && !at_tnom) {
