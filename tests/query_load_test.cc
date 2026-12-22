@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <functional>
 #include <string>
+#include <thread>
 #include <tuple>
 #include <vector>
 
@@ -50,6 +51,23 @@ std::vector<std::tuple<string, string, std::uint32_t>> code_file_line(
                          d.has_loc ? d.loc.line : 0);
     }
     return out;
+}
+
+// The JSON of the answers of each query that reads the instances of `net`
+std::vector<string> instance_answers(const Net& net) {
+    return {
+        to_json(net.trace_net("", "vdd", TraceDir::Down, 3).get()),
+        to_json(net.net_info("x7", "a", NetView::Logical).get()),
+        to_json(net.element_info("x8.r1").get()),
+        to_json(net.resolve_param("x9", "q").get()),
+        to_json(net.resolve_element("x10.r1").get()),
+        to_json(net.resolve_model("x11.d1", {}).get()),
+        to_json(net.subckt_info("c12").get()),
+        to_json(net.instances_of("c13", all_page()).get()),
+        to_json(net.list_subckts("", SubcktSort::Copies, all_page()).get()),
+        to_json(net.diagnostics(std::nullopt, all_page()).get()),
+        to_json(net.summary()),
+    };
 }
 
 } // namespace
@@ -548,4 +566,27 @@ TEST(QueryLoad, SuppliedTextsStandForTheFiles) {
     });
     EXPECT_EQ(param_value(net, "p"), 112.0);
     EXPECT_EQ(param_value(net, "b"), 10.0);
+}
+
+TEST(QueryLoad, ThreadsShareASession) {
+    // Each instance has values to evaluate: `.if` conditions, and a parameter
+    // that reads one of the X line
+    string deck = "* threads\n.param g=1\n.model dd d is=1f\n";
+    for (int k = 0; k < 500; ++k) {
+        const string n = std::to_string(k);
+        deck += ".subckt c" + n + " vdd a w=1 l='w*" + n + "+g'\n.param q='l*2+w'\n.if (q > " + n +
+                ")\nr1 vdd a 'q'\n.else\nr1 vdd a 1\n.endif\nd1 a 0 dd area='q'\n.ends\n";
+        deck += "x" + n + " vdd n" + n + " c" + n + " w='g+" + n + "'\n";
+    }
+    TempFolder folder;
+    const string path = write_deck(folder, "threads", {{"main.sp", deck}});
+    const std::vector<string> alone = instance_answers(load(path));
+    const Net shared = load(path);
+    std::vector<std::vector<string>> answers(4);
+    std::vector<std::thread> threads;
+    for (std::vector<string>& each : answers) {
+        threads.emplace_back([&shared, &each] { each = instance_answers(shared); });
+    }
+    for (std::thread& thread : threads) thread.join();
+    for (const std::vector<string>& each : answers) EXPECT_EQ(each, alone);
 }

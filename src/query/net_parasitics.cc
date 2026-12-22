@@ -102,7 +102,7 @@ bool targets(const dspf::BackAnnotated& file, const NetInstance& at) {
 // `key`, and that block; null when none
 const dspf::BackAnnotated* scope_file(NetQuestion& question, const NetInstance& at,
                                       const string& key, std::uint32_t& block) {
-    for (const dspf::BackAnnotated& file : question.back_annotated()) {
+    for (const dspf::BackAnnotated& file : question.dspf().back_annotated()) {
         if (targets(file, at) && file.block_of("", key, block)) return &file;
     }
     return nullptr;
@@ -153,7 +153,7 @@ bool block_below_scopes(NetQuestion& question, const NetChain& chain, std::size_
         const NetInstance& at = chain.levels[owner];
         if (!at.name.empty() && here.size() <= at.name.size()) return false;
         const string below = at.name.empty() ? here : here.substr(at.name.size() + 1);
-        for (const dspf::BackAnnotated& file : question.back_annotated()) {
+        for (const dspf::BackAnnotated& file : question.dspf().back_annotated()) {
             std::uint32_t block = 0;
             if (!targets(file, at) || !file.block_of(below, key, block)) continue;
             hit.parasitics = back_annotated_parasitics(file, block);
@@ -238,7 +238,8 @@ bool parasitics_above(NetQuestion& question, const NetChain& chain, const string
 
 bool net_parasitics(NetQuestion& question, const NetChain& chain, const InstanceView& view,
                     const FoundNet& found, Parasitics& parasitics) {
-    if (!question.any_dspf()) return false;
+    dspf::DspfFiles& files = question.dspf();
+    if (files.included().empty() && files.back_annotated().empty()) return false;
     for (const dspf::IncludedDspf* dspf : view.all_dspf()) {
         std::uint32_t block = 0;
         if (!dspf->block_named(found.net.name, block)) continue;

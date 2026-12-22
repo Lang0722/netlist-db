@@ -277,7 +277,7 @@ bool may_name(NetQuestion& question, const NetInstance& at, string_view name) {
     const PathLevel& level = at.path.back();
     if (!question.session().dotted_nodes(*level.level).has(name) &&
         connects_of(level).empty() &&
-        question.included(at.def).empty()) {
+        question.dspf().included_in(at.def).empty()) {
         if (at.def == nullptr) return false;
         for (string_view port : port_names(at.def)) {
             if (equals_ignore_case(port, name)) return true;
@@ -381,9 +381,11 @@ bool find_asked_net(NetQuestion& question, string_view scope_path, string_view n
     return true;
 }
 
-bool net_info(const Session& session, string_view scope_path, string_view net, NetView view,
+namespace {
+
+bool net_info(NetQuestion& question, string_view scope_path, string_view net, NetView view,
               const Page& page, NetInfo& info, QueryError& error) {
-    NetQuestion question(session);
+    const Session& session = question.session();
     AskedNet asked;
     if (!find_asked_net(question, scope_path, net, view, asked, error)) return false;
     const FoundNet& found = asked.found;
@@ -411,6 +413,16 @@ bool net_info(const Session& session, string_view scope_path, string_view net, N
     notes.unbound.add_to(info.caveats);
     notes.mismatch.add_to(info.caveats);
     return true;
+}
+
+} // namespace
+
+bool net_info(const Session& session, string_view scope_path, string_view net, NetView view,
+              const Page& page, NetInfo& info, QueryError& error) {
+    return session.with_readers([&](Readers& readers) {
+        NetQuestion question(session, readers);
+        return net_info(question, scope_path, net, view, page, info, error);
+    });
 }
 
 } // namespace spice::query

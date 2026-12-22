@@ -33,37 +33,31 @@ struct NetInstance {
     std::unique_ptr<LevelScope> scope;
 };
 
-// One question about nets: the session and what its lookups share
+// One question about nets, inside `Session::with_readers`
 class NetQuestion {
   public:
-    explicit NetQuestion(const Session& session);
+    NetQuestion(const Session& session, Readers& readers);
 
     const Session& session() const { return session_; }
     const GlobalNets& globals() const { return globals_; }
-    Selector& selector() { return selector_; }
+    Readers& readers() { return readers_; }
+    dspf::DspfFiles& dspf() { return readers_.dspf; }
 
     // `path` from the root of the session
     bool find_path(std::string_view path, FoundPath& found, PathError& error);
-    // The included DSPFs of `def` (null: the top level), in load order
-    const std::vector<const dspf::IncludedDspf*>& included(const SubcktDef* def);
     // The parasitic lines of the file of `dspf`, read on first use; null
     // with `error` when the file is not the one that the load read, or cannot
     // be read. The file is checked once a question.
     const dspf::ParasiticLines* parasitic_lines(const dspf::IncludedDspf& dspf, QueryError& error);
-    const std::vector<dspf::BackAnnotated>& back_annotated();
-    bool any_dspf();
 
     // The instance that `line` (an X line of `above`) makes, bound to `def`
     NetInstance child(const NetInstance& above, const ElementLine& line, const SubcktDef& def);
 
   private:
     const Session& session_;
-    Selector selector_;
+    Readers& readers_;
     GlobalNets globals_;
-    std::vector<std::pair<const SubcktDef*, std::vector<const dspf::IncludedDspf*>>> included_;
     std::vector<std::pair<const dspf::IncludedFile*, const dspf::ParasiticLines*>> lines_;
-    bool has_any_ = false;
-    bool any_known_ = false;
 };
 
 // The instances from the root to the scope asked

@@ -336,12 +336,9 @@ bool Trace::finish(const Page& page, NetTrace& answer, QueryError& error) {
     return true;
 }
 
-} // namespace
-
-bool trace_net(const Session& session, string_view scope_path, string_view net,
+bool trace_net(NetQuestion& question, string_view scope_path, string_view net,
                TraceDir direction, std::uint32_t depth, const Page& page, NetTrace& answer,
                QueryError& error) {
-    NetQuestion question(session);
     AskedNet start; // it can be a full node name
     if (!find_asked_net(question, scope_path, net, NetView::Logical, start, error)) return false;
     answer = NetTrace{};
@@ -358,6 +355,17 @@ bool trace_net(const Session& session, string_view scope_path, string_view net,
     Trace trace(question, start.chain, start.found.key, answer.net, direction, depth);
     trace.run();
     return trace.finish(page, answer, error);
+}
+
+} // namespace
+
+bool trace_net(const Session& session, string_view scope_path, string_view net,
+               TraceDir direction, std::uint32_t depth, const Page& page, NetTrace& answer,
+               QueryError& error) {
+    return session.with_readers([&](Readers& readers) {
+        NetQuestion question(session, readers);
+        return trace_net(question, scope_path, net, direction, depth, page, answer, error);
+    });
 }
 
 } // namespace spice::query

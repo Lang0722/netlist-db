@@ -578,8 +578,9 @@ SPICE_DUMP=build-asan/spice_dump SPICE_EVAL=build-asan/spice_eval \
   python3 tests/expected.py
 ```
 
-(`-fsanitize=thread` for the thread sanitizer. Only the parse and the
-language server use threads.)
+(`-fsanitize=thread` for the thread sanitizer. The parse and the language
+server use threads, and a caller can ask one session from several threads:
+the test `QueryLoad.ThreadsShareASession`.)
 
 The Python code:
 

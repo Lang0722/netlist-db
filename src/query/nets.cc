@@ -45,31 +45,17 @@ string not_followed(const string& path, const ElementLine& line, const SelectErr
 
 // ------------------------------------------------------------- question
 
-NetQuestion::NetQuestion(const Session& session)
-    : session_(session),
-      selector_(session.netlist().top, session.top().active.branches) {
+NetQuestion::NetQuestion(const Session& session, Readers& readers)
+    : session_(session), readers_(readers) {
     PathLevel top{&session.top().scope, &session.netlist().top, &session.top().active.branches};
-    selector_.enter(top);
-    globals_ = global_nets(top, selector_);
+    readers.models.enter(top);
+    globals_ = global_nets(top, readers.models);
 }
 
 bool NetQuestion::find_path(string_view path, FoundPath& found, PathError& error) {
-    const bool ok = session_.with_readers([&](Readers& readers) {
-        return readers.paths.find(session_.root(), path, PathWant::Instance, found, error);
-    });
-    if (ok) {
-        for (PathLevel& level : found.levels) selector_.enter(level);
-    }
-    return ok;
-}
-
-const std::vector<const dspf::IncludedDspf*>& NetQuestion::included(const SubcktDef* def) {
-    for (const auto& known : included_) {
-        if (known.first == def) return known.second;
-    }
-    included_.emplace_back(
-        def, session_.with_dspf([&](dspf::DspfFiles& files) { return files.included_in(def); }));
-    return included_.back().second;
+    if (!readers_.paths.find(session_.root(), path, PathWant::Instance, found, error)) return false;
+    for (PathLevel& level : found.levels) readers_.models.enter(level);
+    return true;
 }
 
 const dspf::ParasiticLines* NetQuestion::parasitic_lines(const dspf::IncludedDspf& dspf,
@@ -79,28 +65,13 @@ const dspf::ParasiticLines* NetQuestion::parasitic_lines(const dspf::IncludedDsp
         if (known.first == file) return known.second;
     }
     dspf::ReadError why;
-    const dspf::ParasiticLines* lines = session_.with_dspf(
-        [&](dspf::DspfFiles& files) { return files.parasitics(*file, why); });
+    const dspf::ParasiticLines* lines = readers_.dspf.parasitics(*file, why);
     if (lines == nullptr) {
         dspf_unread(error, dspf.file().file->path, why);
         return nullptr;
     }
     lines_.emplace_back(file, lines);
     return lines;
-}
-
-const std::vector<dspf::BackAnnotated>& NetQuestion::back_annotated() {
-    return *session_.with_dspf([&](dspf::DspfFiles& files) { return &files.back_annotated(); });
-}
-
-bool NetQuestion::any_dspf() {
-    if (!any_known_) {
-        any_known_ = true;
-        has_any_ = session_.with_dspf([&](dspf::DspfFiles& files) {
-            return !files.included().empty() || !files.back_annotated().empty();
-        });
-    }
-    return has_any_;
 }
 
 NetInstance NetQuestion::child(const NetInstance& above, const ElementLine& line,
@@ -114,7 +85,7 @@ NetInstance NetQuestion::child(const NetInstance& above, const ElementLine& line
         instance_scope(*above.path.back().scope, def, &line));
     made.path = above.path;
     made.path.push_back(level_of(*made.scope, def));
-    selector_.enter(made.path.back());
+    readers_.models.enter(made.path.back());
     return made;
 }
 
@@ -133,8 +104,7 @@ bool find_scope(NetQuestion& question, string_view scope_path, FoundPath& found,
                                                     *failed.line, failed.error, nullptr,
                                                     "the path cannot go on below it"));
         }
-        return session.with_dspf(
-            [&](dspf::DspfFiles& files) { return path_error(files, failed, asked, error); });
+        return path_error(question.dspf(), failed, asked, error);
     }
     const bool flat = found.flat.kind == FlatReading::Kind::Names;
     if (found.element != nullptr && !flat) {
@@ -193,8 +163,7 @@ bool net_chain(NetQuestion& question, string_view scope_path, NetChain& chain, Q
     } else {
         chain.caveats = reading_caveats(found, asked);
     }
-    question.session().with_readers(
-        [&](Readers& readers) { append(chain.caveats, line_caveats(found, readers)); });
+    append(chain.caveats, line_caveats(found, question.readers()));
     return true;
 }
 
@@ -223,8 +192,9 @@ std::vector<string_view> dspf_nodes(const PathLevel& level,
 } // namespace
 
 InstanceView::InstanceView(NetQuestion& question, const NetInstance& instance)
-    : instance_(instance), dspf_(question.included(instance.def)),
-      nets_(instance.path, instance.def, instance.start, question.selector(), question.globals(),
+    : instance_(instance), dspf_(question.dspf().included_in(instance.def)),
+      nets_(instance.path, instance.def, instance.start, question.readers().models,
+            question.globals(),
             dspf_nodes(instance.path.back(), dspf_)) {}
 
 dspf::LogicalNet InstanceView::logical_net(string_view node) const {
