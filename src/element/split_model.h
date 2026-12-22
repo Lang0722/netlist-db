@@ -15,7 +15,7 @@ namespace spice {
 struct ModelSplit {
     std::vector<Span> nodes;
     Span model;
-    std::vector<TextValue> positional; // the numbers after the model name
+    std::vector<Value> positional; // the numbers after the model name
 };
 
 // Splits `words`, the words before the parameters of an M, Q or D line.

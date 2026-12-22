@@ -55,8 +55,8 @@ bool check_values(const Cursor& c, Passive& e, Failure& failure) {
            check_value(c, e.word, failure);
 }
 bool check_values(const Cursor& c, Source& e, Failure& failure) {
-    return check_params(c, e.params, failure) && check_value(c, e.dc.value, failure) &&
-           check_value(c, e.ac_mag.value, failure) && check_value(c, e.ac_phase.value, failure);
+    return check_params(c, e.params, failure) && check_value(c, e.dc, failure) &&
+           check_value(c, e.ac_mag, failure) && check_value(c, e.ac_phase, failure);
 }
 bool check_values(const Cursor& c, MutualInductor& e, Failure& failure) {
     return check_params(c, e.params, failure) && check_value(c, e.coupling, failure);

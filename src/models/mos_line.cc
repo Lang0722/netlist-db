@@ -130,7 +130,7 @@ bool MosLine::value_at(std::size_t position, ValueRef& out) const {
         double number = 0;
         out = plain_word(text, number) ? ValueRef::of_number(number) : ValueRef::of_expr(text);
     } else if (position - after < m_.positional.size()) {
-        out = value_ref(*line_.file, m_.positional[position - after].value);
+        out = value_ref(*line_.file, m_.positional[position - after]);
     } else {
         return false;
     }
@@ -140,7 +140,7 @@ bool MosLine::value_at(std::size_t position, ValueRef& out) const {
 Span MosLine::place_text(std::size_t position) const {
     std::size_t after = words_after();
     if (position < after) return words_[model_ + 1 + position];
-    return m_.positional[position - after].value.text();
+    return m_.positional[position - after].text();
 }
 
 std::size_t MosLine::keys_before(std::size_t position) const {
@@ -148,7 +148,7 @@ std::size_t MosLine::keys_before(std::size_t position) const {
     std::size_t places = std::min(position - words_after(), m_.positional.size());
     std::size_t keys = 0;
     for (std::size_t k = 0; k < places; ++k) {
-        if (is_key_place(m_.positional[k].value)) ++keys;
+        if (is_key_place(m_.positional[k])) ++keys;
     }
     return std::min(keys, m_.params.size());
 }

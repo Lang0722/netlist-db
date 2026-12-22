@@ -12,6 +12,7 @@
 #include "scan/items.h"
 #include "scan/lines.h"
 #include "scan/separators.h"
+#include "scan/values.h"
 #include "scan/words.h"
 #include "text/chars.h"
 
@@ -33,11 +34,11 @@ bool is_keyword(string_view word) {
 
 // A value that is not a keyword. `SIN(0,1,1meg)` reads as one word, so the
 // name before the `(` is tested too.
-bool read_source_value(Cursor& c, TextValue& out) {
+bool read_source_value(Cursor& c, Value& out) {
     Cursor at = c;
-    if (!read_text_value(at, out)) return false;
-    if (out.value.is_expr()) {
-        string_view text = text_at(c, out.text);
+    if (!read_value(at, out)) return false;
+    if (out.is_expr()) {
+        string_view text = text_at(c, out.written());
         if (is_keyword(text.substr(0, text.find('(')))) return false;
     }
     c = at;
@@ -45,7 +46,7 @@ bool read_source_value(Cursor& c, TextValue& out) {
 }
 
 // A value after its separator that is not a key
-bool read_operand(Cursor& c, TextValue& out) {
+bool read_operand(Cursor& c, Value& out) {
     Cursor at = c;
     if (!read_after_sep(at, [&](Cursor& value) { return read_source_value(value, out); })) {
         return false;
@@ -64,7 +65,7 @@ bool read_comma(Cursor& c) {
 }
 
 // Commas are delimiters too: `AC=1,90`, `PWL 0n 0, 4n 0, 4.05n 5`
-bool read_operand_after_comma(Cursor& c, TextValue& out) {
+bool read_operand_after_comma(Cursor& c, Value& out) {
     if (read_operand(c, out)) return true;
     Cursor at = c;
     skip_spaces(at);
@@ -124,28 +125,27 @@ inline bool read_keyword(Cursor& c, bool after_pwl, Span& word) {
     return true;
 }
 
-// `key=value`, with the text of the value
-inline bool read_key_item(Cursor& c, KeyValue& kv, TextValue& value) {
+// `key=value`, where a comma ends the value (`AC=1,90`)
+inline bool read_key_item(Cursor& c, KeyValue& kv) {
     Cursor at = c;
     if (!read_name(at, kv.key)) return false;
-    if (!read_equal(at, [&](Cursor& v) { return read_text_group_value(v, value); })) return false;
-    kv.value = value.value;
+    if (!read_equal(at, [&](Cursor& v) { return read_group_value(v, kv.value); })) return false;
     c = at;
     return true;
 }
 
 // The phase after the AC magnitude, if any: `AC 1 90`, `AC=1,90`. False when
 // a `,` has no phase after it.
-bool read_ac_phase(Cursor& c, bool after_pwl, TextValue& phase) {
-    phase = TextValue();
+bool read_ac_phase(Cursor& c, bool after_pwl, Value& phase) {
+    phase = Value();
     Cursor at = c;
-    TextValue read;
+    Value read;
     if (read_comma(at)) {
         if (!read_operand_after_comma(at, read)) return false;
-        if (is_repeat_flag(after_pwl, text_at(c, read.text))) return false;
+        if (is_repeat_flag(after_pwl, text_at(c, read.written()))) return false;
     } else {
         if (!read_operand(at, read)) return true;
-        if (is_repeat_flag(after_pwl, text_at(c, read.text))) return true;
+        if (is_repeat_flag(after_pwl, text_at(c, read.written()))) return true;
     }
     phase = read;
     c = at;
@@ -191,21 +191,19 @@ void read_args_inside(Cursor inside, bool pwl, Source& source) {
         read_list_sep(inside); // optional
         if (inside.at_end()) return;
         const Cursor start = inside;
-        TextValue arg;
+        Value arg;
         KeyValue kv;
-        TextValue value;
         Cursor at = start;
-        if (read_text_value(at, arg) && ends_argument(at) &&
-            (arg.value.is_number() || !eq_follows(at))) {
+        if (read_value(at, arg) && ends_argument(at) && (arg.is_number() || !eq_follows(at))) {
             inside = at;
-            in_values = in_values && !is_repeat_flag(pwl, text_at(start, arg.text));
-        } else if (at = start; read_key_item(at, kv, value) && ends_argument(at)) {
-            arg = TextValue{span_between(start, at), Value()};
+            in_values = in_values && !is_repeat_flag(pwl, text_at(start, arg.written()));
+        } else if (at = start; read_key_item(at, kv) && ends_argument(at)) {
+            arg = Value::word(span_between(start, at));
             source.func_params.push_back(kv);
             inside = at;
             in_values = false;
         } else {
-            arg = TextValue{skip_word(inside), Value()};
+            arg = Value::word(skip_word(inside));
         }
         source.func_args.push_back(arg);
         if (in_values) source.func_values = source.func_args.size();
@@ -244,15 +242,15 @@ bool read_args_in_parens(Cursor& c, bool pwl, string_view element, Source& sourc
 // `PWLFILE=`.
 bool read_args_without_parens(Cursor& c, bool pwl, string_view element,
                               Source& source, Failure& failure) {
-    auto read_argument = [&](Cursor& at, TextValue& out) {
+    auto read_argument = [&](Cursor& at, Value& out) {
         Cursor next = at;
         bool found =
             read_comma(next) ? read_operand_after_comma(next, out) : read_operand(next, out);
-        if (!found || is_repeat_flag(pwl, text_at(c, out.text))) return false;
+        if (!found || is_repeat_flag(pwl, text_at(c, out.written()))) return false;
         at = next;
         return true;
     };
-    TextValue arg;
+    Value arg;
     if (!read_argument(c, arg)) {
         Cursor at = c;
         Span word;
@@ -264,12 +262,12 @@ bool read_args_without_parens(Cursor& c, bool pwl, string_view element,
         return failure.set(
             messages::bad_source(element, "its transient function has no arguments"));
     }
-    Span first = arg.text;
+    Span first = arg.written();
     do {
         source.func_args.push_back(arg);
     } while (read_argument(c, arg));
     source.func_values = source.func_args.size();
-    source.func_text = Span(first.start, source.func_args.back().text.end(), first.line);
+    source.func_text = Span(first.start, source.func_args.back().written().end(), first.line);
     return true;
 }
 
@@ -301,15 +299,15 @@ bool read_source(Cursor& c, string_view element, Source& source, Failure& failur
     std::size_t items = 0;
     for (;; ++items) {
         KeyValue kv;
-        TextValue value;
+        Value value;
         Span word;
-        if (read_after_sep(c, [&](Cursor& at) { return read_key_item(at, kv, value); })) {
+        if (read_after_sep(c, [&](Cursor& at) { return read_key_item(at, kv); })) {
             string_view key = text_at(c, kv.key);
             if (equals_ignore_case(key, "dc")) {
                 if (source.func_name.is_set()) return bad(kFunctionBeforeDc);
-                source.dc = value;
+                source.dc = kv.value;
             } else if (equals_ignore_case(key, "ac")) {
-                source.ac_mag = value;
+                source.ac_mag = kv.value;
                 if (!read_ac_phase(c, after_pwl, source.ac_phase)) return bad(kNoPhase);
             } else {
                 source.params.push_back(kv);
@@ -338,7 +336,7 @@ bool read_source(Cursor& c, string_view element, Source& source, Failure& failur
                 // value (`V1 a 0 exp`)
                 Cursor next;
                 if (items > 0 || !statement_ends(c, next)) return false;
-                source.dc = TextValue{word, Value::expr(word)};
+                source.dc = Value::expr(word);
             }
         } else if (items == 0 && read_operand(c, value)) {
             source.dc = value; // a value with no keyword, as the first item

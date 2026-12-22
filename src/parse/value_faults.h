@@ -20,8 +20,8 @@ void for_each_value(S& scope, Record record, F f) {
     auto key_values = [&](auto& list) {
         for (auto& kv : list) f(kv.value);
     };
-    auto text_values = [&](auto& list) {
-        for (auto& v : list) f(v.value);
+    auto values = [&](auto& list) {
+        for (auto& value : list) f(value);
     };
     std::uint32_t i = record.index;
     switch (record.kind) {
@@ -32,7 +32,7 @@ void for_each_value(S& scope, Record record, F f) {
                   : record.kind == RecordKind::Capacitor ? scope.capacitors[i]
                                                          : scope.inductors[i];
         f(e.word);
-        for (auto& word : e.more_words) f(word);
+        values(e.more_words);
         f(e.key);
         key_values(e.params);
         return;
@@ -41,24 +41,24 @@ void for_each_value(S& scope, Record record, F f) {
     case RecordKind::CurrentSource: {
         auto& e = record.kind == RecordKind::VoltageSource ? scope.voltage_sources[i]
                                                            : scope.current_sources[i];
-        f(e.dc.value);
-        f(e.ac_mag.value);
-        f(e.ac_phase.value);
-        text_values(e.func_args);
+        f(e.dc);
+        f(e.ac_mag);
+        f(e.ac_phase);
+        values(e.func_args);
         key_values(e.func_params);
         key_values(e.params);
         return;
     }
     case RecordKind::Mosfet:
-        text_values(scope.mosfets[i].positional);
+        values(scope.mosfets[i].positional);
         key_values(scope.mosfets[i].params);
         return;
     case RecordKind::Bjt:
-        text_values(scope.bjts[i].positional);
+        values(scope.bjts[i].positional);
         key_values(scope.bjts[i].params);
         return;
     case RecordKind::Diode:
-        text_values(scope.diodes[i].positional);
+        values(scope.diodes[i].positional);
         key_values(scope.diodes[i].params);
         return;
     case RecordKind::SubcktCall: key_values(scope.subckt_calls[i].params); return;

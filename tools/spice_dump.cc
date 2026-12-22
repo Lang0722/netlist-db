@@ -154,10 +154,10 @@ class Dump {
         return "[" + join(params, [&](const KeyValue& item) { return kv(item); }) + "]";
     }
 
-    string text_value(const TextValue& v) const { return span(v.text) + ":" + value(v.value); }
-    string opt_text_value(const TextValue& v) const { return v.is_set() ? text_value(v) : "-"; }
-    string positional(const std::vector<TextValue>& values) const {
-        return "<" + join(values, [&](const TextValue& v) { return text_value(v); }) + ">";
+    string text_value(const Value& v) const { return span(v.written()) + ":" + value(v); }
+    string opt_text_value(const Value& v) const { return v.is_set() ? text_value(v) : "-"; }
+    string positional(const std::vector<Value>& values) const {
+        return "<" + join(values, [&](const Value& v) { return text_value(v); }) + ">";
     }
 
     // --------------------------------------------------------- elements

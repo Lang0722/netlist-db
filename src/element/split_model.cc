@@ -44,18 +44,18 @@ bool split_model(const Cursor& c, const std::vector<Span>& words, string_view el
     for (std::size_t k = model + 1; k < count; ++k) {
         if (!is_number(k)) {
             // `OFF`, a lone `+` or `2u*1`: a place of a MOSFET, nothing on the other lines
-            if (is_mosfet) out.positional.push_back(TextValue{words[k], Value::expr(words[k])});
+            if (is_mosfet) out.positional.push_back(Value::expr(words[k]));
             continue;
         }
         // `2n7002` here is a model name that starts with a digit
         const bool letters_ignored = model >= full_nodes && (is_mosfet || n.len == text(k).size());
         if (!is_exact(k) && !letters_ignored) return digit_first(k);
-        out.positional.push_back(TextValue{words[k], Value::number(n.value, words[k])});
+        out.positional.push_back(Value::number(n.value, words[k]));
     }
     if (!is_mosfet && out.positional.size() > names.count) {
         return failure.at_word(messages::too_many_values(element, out.positional.size(), names,
                                                          "its model name"),
-                               out.positional[names.count].text);
+                               out.positional[names.count].text());
     }
     out.nodes.assign(words.begin(), words.begin() + static_cast<std::ptrdiff_t>(model));
     out.model = words[model];

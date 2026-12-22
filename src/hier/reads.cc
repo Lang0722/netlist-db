@@ -246,7 +246,7 @@ bool ReadFinder::element_reads(const ElementLine& line, NameList& all) {
         for (Span word : mosfet.extra_nodes) add_word(word);
         add_word(mosfet.model);
         if (!values_) {
-            for (const TextValue& place : mosfet.positional) add_value(place.value);
+            for (const Value& place : mosfet.positional) add_value(place);
             for (const KeyValue& kv : mosfet.params) {
                 if (size_key(line.text(kv.key)) != SizeKey::Other) add_value(kv.value);
             }

@@ -100,12 +100,12 @@ TEST(SourceFunction, ArgumentsInParentheses) {
     EXPECT_EQ(p.text(v.func_name), "PULSE");
     EXPECT_EQ(p.text(v.func_text), "0 1.8, 0 '2*t'\n+ 1n");
     ASSERT_EQ(v.func_args.size(), 5u);
-    EXPECT_EQ(p.text(v.func_args[1].text), "1.8");
-    EXPECT_EQ(v.func_args[1].value.as_number(), 1.8);
-    EXPECT_EQ(p.text(v.func_args[3].text), "'2*t'");
-    EXPECT_TRUE(v.func_args[3].value.quoted());
-    EXPECT_EQ(p.text(v.func_args[3].value.text()), "2*t");
-    EXPECT_EQ(v.func_args[4].value.as_number(), 1e-9);
+    EXPECT_EQ(p.text(v.func_args[1].written()), "1.8");
+    EXPECT_EQ(v.func_args[1].as_number(), 1.8);
+    EXPECT_EQ(p.text(v.func_args[3].written()), "'2*t'");
+    EXPECT_TRUE(v.func_args[3].quoted());
+    EXPECT_EQ(p.text(v.func_args[3].text()), "2*t");
+    EXPECT_EQ(v.func_args[4].as_number(), 1e-9);
 }
 
 TEST(SourceFunction, ArgumentsWithoutParentheses) {
@@ -113,18 +113,18 @@ TEST(SourceFunction, ArgumentsWithoutParentheses) {
     const Source& i = p.root().current_sources[0];
     EXPECT_EQ(p.text(i.func_text), "0 1 1meg");
     ASSERT_EQ(i.func_args.size(), 3u);
-    EXPECT_EQ(i.func_args[2].value.as_number(), 1e6);
-    EXPECT_EQ(p.text(i.ac_mag.text), "1");
+    EXPECT_EQ(i.func_args[2].as_number(), 1e6);
+    EXPECT_EQ(p.text(i.ac_mag.text()), "1");
 }
 
 TEST(SourceFunction, WordThatIsNoValueHasItsText) {
     Parsed p = parse("V1 a 0 PWL(0 0 1n 1 R td=1n)\n");
     const Source& v = p.root().voltage_sources[0];
     ASSERT_EQ(v.func_args.size(), 6u);
-    EXPECT_EQ(p.text(v.func_args[4].text), "R");
-    EXPECT_TRUE(v.func_args[4].value.is_expr());
-    EXPECT_EQ(p.text(v.func_args[5].text), "td=1n");
-    EXPECT_FALSE(v.func_args[5].value.is_set());
+    EXPECT_EQ(p.text(v.func_args[4].written()), "R");
+    EXPECT_TRUE(v.func_args[4].is_expr());
+    EXPECT_EQ(p.text(v.func_args[5].written()), "td=1n");
+    EXPECT_FALSE(v.func_args[5].is_set());
 }
 
 TEST(SourceFunction, PwlFileHasNoArguments) {
@@ -199,7 +199,7 @@ TEST(ValueFault, IsKeptOnTheValueWithoutADiagnostic) {
     EXPECT_EQ(root.params[1].value.fault(), Fault::LineInQuotes);
     EXPECT_EQ(root.params[2].value.fault(), Fault::CommentInParens);
     EXPECT_EQ(root.param_functions[0].body.fault(), Fault::DollarInQuotes);
-    EXPECT_EQ(root.voltage_sources[0].func_args.at(1).value.fault(), Fault::DollarInQuotes);
+    EXPECT_EQ(root.voltage_sources[0].func_args.at(1).fault(), Fault::DollarInQuotes);
     EXPECT_EQ(root.resistors[0].key.fault(), Fault::None);
     EXPECT_EQ(root.options[0].value.fault(), Fault::Braces);
     // The parser's diagnostics stay those of the statements: the line inside

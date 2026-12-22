@@ -57,8 +57,8 @@ void rcl_values(const ElementLine& line, CardFinder& cards, const InstancePath& 
 
 void source_values(const ElementLine& line, ElementValues& out) {
     const Source& written = line.source();
-    auto place = [&](string_view name, const TextValue& text) {
-        if (text.is_set()) add(out, name, *line.file, text.value);
+    auto place = [&](string_view name, const Value& value) {
+        if (value.is_set()) add(out, name, *line.file, value);
     };
     place("dc", written.dc);
     place("ac", written.ac_mag);
@@ -66,7 +66,7 @@ void source_values(const ElementLine& line, ElementValues& out) {
     out.function = written.func_name;
     out.function_text = written.func_text;
     for (std::size_t k = 0; k < written.func_args.size(); ++k) {
-        const Span text = written.func_args[k].text;
+        const Span text = written.func_args[k].written();
         if (k < written.func_values) {
             out.values.push_back(ElementValue{line.text(written.func_name),
                                               source_argument(line, k), text, Form::Argument});
@@ -82,12 +82,12 @@ void source_values(const ElementLine& line, ElementValues& out) {
 }
 
 // The places after the model name of a Q line, then of a D line.
-void bjt_diode_values(const ElementLine& line, const std::vector<TextValue>& positional,
+void bjt_diode_values(const ElementLine& line, const std::vector<Value>& positional,
                       std::size_t places, const std::vector<KeyValue>& params,
                       ElementValues& out) {
     static constexpr string_view kPlaces[] = {"area", "pj"};
     for (std::size_t k = 0; k < std::min(places, positional.size()); ++k) {
-        add(out, kPlaces[k], *line.file, positional[k].value);
+        add(out, kPlaces[k], *line.file, positional[k]);
     }
     add_keys(line, params, out);
 }

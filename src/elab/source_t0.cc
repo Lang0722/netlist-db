@@ -42,7 +42,7 @@ class Arguments {
 
   private:
     const ElementLine& line_;
-    const std::vector<TextValue>& args_;
+    const std::vector<Value>& args_;
     const std::function<EvalResult(ValueRef)>& eval_;
 };
 
@@ -117,9 +117,9 @@ SourceT0 pwl_t0(const ElementLine& line, const Arguments& args) {
 } // namespace
 
 ValueRef source_argument(const ElementLine& line, std::size_t k) {
-    const TextValue& arg = line.source().func_args[k];
-    if (arg.value.is_set()) return value_ref(*line.file, arg.value);
-    return ValueRef::of_expr(trim_end(trim_start(line.text(arg.text))));
+    const Value& arg = line.source().func_args[k];
+    if (arg.is_set()) return value_ref(*line.file, arg);
+    return ValueRef::of_expr(trim_end(trim_start(line.text(arg.text()))));
 }
 
 SourceT0 source_value_at_t0(const ElementLine& line,

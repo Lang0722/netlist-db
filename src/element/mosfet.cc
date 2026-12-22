@@ -59,16 +59,11 @@ bool read_mos_key_value(Cursor& c, KeyValue& kv) {
 }
 
 // A value, or a word that gives none (`OFF`, a lone `+`)
-bool read_mos_word(Cursor& c, TextValue& word) {
-    if (c.starts_with('+')) {
-        word.text = span_at(c, 1);
-        c.skip(1);
-    } else if (read_text_value(c, word)) {
-        return true;
-    } else if (!read_name(c, word.text)) {
-        return false;
-    }
-    word.value = Value::expr(word.text);
+bool read_mos_word(Cursor& c, Value& word) {
+    if (!c.starts_with('+') && read_value(c, word)) return true;
+    Span text = span_at(c, 1);
+    if (!c.eat('+') && !read_name(c, text)) return false;
+    word = Value::expr(text);
     return true;
 }
 
@@ -80,7 +75,7 @@ void read_as_plain_word(const Cursor& c, Value& value) {
 }
 
 // The values and parameters after the first parameter, each at its place
-void read_mixed_args(Cursor& c, std::vector<TextValue>& positional, std::vector<KeyValue>& params) {
+void read_mixed_args(Cursor& c, std::vector<Value>& positional, std::vector<KeyValue>& params) {
     std::size_t place = positional.size();
     bool after_ic = false; // the values after `ic=` belong to it
     Cursor end = c;
@@ -89,7 +84,7 @@ void read_mixed_args(Cursor& c, std::vector<TextValue>& positional, std::vector<
     for (;;) {
         const Cursor item_start = at;
         KeyValue param;
-        TextValue word;
+        Value word;
         // (a lone `+` is a word that takes a place: `l=1u (2u + 3u)`)
         if (!at.starts_with('+') && read_mos_key_value(at, param)) {
             after_ic = is_ic(c, param.key);
@@ -100,9 +95,8 @@ void read_mixed_args(Cursor& c, std::vector<TextValue>& positional, std::vector<
             break;
         } else if (!after_ic) {
             // The places parameters took hold an empty value
-            Span hole = span_at(item_start, 0);
-            positional.resize(place, TextValue{hole, Value::expr(hole)});
-            read_as_plain_word(c, word.value);
+            positional.resize(place, Value::expr(span_at(item_start, 0)));
+            read_as_plain_word(c, word);
             positional.push_back(word);
             ++place;
         }

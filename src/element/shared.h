@@ -21,20 +21,12 @@ bool read_two_nodes(Cursor& c, Span& n1, Span& n2, Failure& failure);
 bool read_nodes_params(Cursor& c, std::vector<Span>& nodes, std::vector<KeyValue>& params,
                        Failure& failure);
 
-// A value with its text as written (a quoted expression with its quotes). A
-// word that starts with `*` is not one: ` *` starts a comment.
-bool read_text_value(Cursor& c, TextValue& out);
-
-// After the `=` of `key=value` on a V or I line, where a comma ends the value
-// (`AC=1,90`)
-bool read_text_group_value(Cursor& c, TextValue& out);
-
 // A `=` comes next, after spaces or on a `+` line: the word before it is a key
 bool eq_follows(const Cursor& c);
 
 // Positional values and `key=value` parameters in any order, each after a
 // separator. Never fails: the lists can be empty.
-void read_args(Cursor& c, std::vector<TextValue>& positional, std::vector<KeyValue>& params);
+void read_args(Cursor& c, std::vector<Value>& positional, std::vector<KeyValue>& params);
 
 // Sets the error of an R, C, L, V or I line with no value and no parameters
 // after its nodes: `R1 a b` (NoValue), or `R1 a b {x}` (BadValue, about the

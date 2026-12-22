@@ -89,8 +89,7 @@ class Names {
     void controlled(const ControlledSource& element, std::uint32_t file, std::uint32_t level);
     void other(const OtherElement& element, std::uint32_t file, std::uint32_t level);
     void node(std::uint32_t file, Span node, std::uint32_t level);
-    void positional(std::uint32_t file, const std::vector<TextValue>& values,
-                    std::uint32_t level);
+    void positional(std::uint32_t file, const std::vector<Value>& values, std::uint32_t level);
     void keys(std::uint32_t file, const Line& line, const std::vector<KeyValue>& params,
               std::uint32_t level);
 
@@ -404,9 +403,8 @@ void Names::node(std::uint32_t file, Span node, std::uint32_t level) {
     if (node.is_set()) site(file, node, SiteKind::Node, level);
 }
 
-void Names::positional(std::uint32_t file, const std::vector<TextValue>& values,
-                       std::uint32_t level) {
-    for (const TextValue& value : values) expr(file, value.value, level);
+void Names::positional(std::uint32_t file, const std::vector<Value>& values, std::uint32_t level) {
+    for (const Value& value : values) expr(file, value, level);
 }
 
 // On an `X` line a key names a parameter of the subckt.
@@ -441,9 +439,9 @@ void Names::source(const Source& element, std::uint32_t file, std::uint32_t leve
     site(file, element.name, SiteKind::Element, level);
     node(file, element.n1, level);
     node(file, element.n2, level);
-    expr(file, element.dc.value, level);
-    expr(file, element.ac_mag.value, level);
-    expr(file, element.ac_phase.value, level);
+    expr(file, element.dc, level);
+    expr(file, element.ac_mag, level);
+    expr(file, element.ac_phase, level);
     // The arguments of a transient function: `PWL(0 0 1n vdd)`.
     if (element.func_text.is_set() && element.func_text.len > 0) {
         site(file, element.func_text, SiteKind::Expr, level);

@@ -10,21 +10,7 @@
 
 namespace spice {
 
-namespace {
-
 using std::string_view;
-
-// What `read` reads, with its text.
-template <class Reader>
-bool read_with_text(Cursor& c, TextValue& out, Reader read) {
-    if (c.starts_with('*')) return false;
-    const Cursor start = c;
-    if (!read(c, out.value)) return false;
-    out.text = span_between(start, c);
-    return true;
-}
-
-} // namespace
 
 bool read_node(Cursor& c, Span& node, Failure& failure) {
     Cursor at = c;
@@ -49,29 +35,21 @@ bool read_nodes_params(Cursor& c, std::vector<Span>& nodes, std::vector<KeyValue
     return failure.syntax(at);
 }
 
-bool read_text_value(Cursor& c, TextValue& out) {
-    return read_with_text(c, out, read_value);
-}
-
-bool read_text_group_value(Cursor& c, TextValue& out) {
-    return read_with_text(c, out, read_group_value);
-}
-
 bool eq_follows(const Cursor& c) {
     Cursor at = c;
     skip_optional_sep(at);
     return at.starts_with('=');
 }
 
-void read_args(Cursor& c, std::vector<TextValue>& positional, std::vector<KeyValue>& params) {
+void read_args(Cursor& c, std::vector<Value>& positional, std::vector<KeyValue>& params) {
     for (;;) {
         KeyValue kv;
         if (read_after_sep(c, [&](Cursor& at) { return read_key_value(at, kv); })) {
             params.push_back(kv);
             continue;
         }
-        TextValue value;
-        if (read_after_sep(c, [&](Cursor& at) { return read_text_value(at, value); })) {
+        Value value;
+        if (read_after_sep(c, [&](Cursor& at) { return read_value(at, value); })) {
             positional.push_back(value);
             continue;
         }

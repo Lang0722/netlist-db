@@ -16,7 +16,7 @@ bool read_mutual_inductor(Cursor& c, MutualInductor& k, Failure& failure) {
     };
     if (!inductor(k.l1) || !inductor(k.l2)) return failure.syntax(c);
 
-    std::vector<TextValue> positional;
+    std::vector<Value> positional;
     read_args(c, positional, k.params);
 
     // The first `K=` is the coupling, not a parameter
@@ -30,7 +30,7 @@ bool read_mutual_inductor(Cursor& c, MutualInductor& k, Failure& failure) {
     }
     // The coupling is given once: as `K=` or as one value
     if (keyed ? !positional.empty() : positional.size() != 1) return failure.syntax(after_name);
-    if (!keyed) k.coupling = positional[0].value;
+    if (!keyed) k.coupling = positional[0];
     return true;
 }
 

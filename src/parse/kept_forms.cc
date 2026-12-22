@@ -43,7 +43,7 @@ void pwl_checks(string_view text, const Source& source, Pos pos, std::vector<Dia
     }
     // The values end at a repeat flag `R` (golden `pwl_repeat`,
     // `pwl_r_param_last`) or a key (`td=1n`): Source::func_values
-    auto word = [&](std::size_t k) { return text_of(text, source.func_args[k].text); };
+    auto word = [&](std::size_t k) { return text_of(text, source.func_args[k].written()); };
     const std::size_t count = source.func_values;
     const bool odd = count % 2 == 1;
     if (odd) {

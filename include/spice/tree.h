@@ -50,6 +50,12 @@ class Value {
         value.number_ = v;
         return value;
     }
+    // A word that is no value: only its text
+    static Value word(Span text) {
+        Value value;
+        value.set_text(text);
+        return value;
+    }
     // `quoted`: written in `'...'` or `"..."`
     static Value expr(Span text, bool quoted = false) {
         Value value;
@@ -64,7 +70,7 @@ class Value {
     bool is_number() const { return kind() == Kind::Number; }
     bool is_expr() const { return kind() == Kind::Expr; }
     double as_number() const { return number_; } // when is_number()
-    Span text() const {                           // not set when !is_set()
+    Span text() const {
         Span span;
         span.start = start_;
         span.len = len_;
@@ -111,15 +117,6 @@ struct KeyValue {
     Value value;
 };
 
-// A value with its text as written (an expression with its quotes): the
-// numbers after a model name, `DC` and `AC` values
-struct TextValue {
-    Span text = Span::none();
-    Value value;
-
-    bool is_set() const { return text.is_set(); }
-};
-
 // -------------------------------------------------------------- elements
 
 // An R, C or L line: `Rxxx n1 n2 [words] [key=value...]`. Which of the words
@@ -138,14 +135,14 @@ struct Passive {
 struct Source {
     Span name;
     Span n1, n2;
-    TextValue dc;
-    TextValue ac_mag;
-    TextValue ac_phase;
+    Value dc;
+    Value ac_mag;
+    Value ac_phase;
     Span func_name = Span::none(); // `pulse`, `pwl`, `sin`, ...
     Span func_text = Span::none(); // the text of its arguments
-    // Its arguments. In parentheses a word that is no value (`td=1n` of
-    // `PWL(0 0 1n 1 td=1n)`) has its text and no value.
-    std::vector<TextValue> func_args;
+    // Its arguments, in parentheses also the words that are no value (`td=1n`
+    // of `PWL(0 0 1n 1 td=1n)`): Value::word
+    std::vector<Value> func_args;
     // How many of them come before the first `key=value` and the repeat flag
     // `R` of a PWL: the times and values of a PWL
     std::size_t func_values = 0;
@@ -160,7 +157,7 @@ struct Mosfet {
     Span nb = Span::none();
     std::vector<Span> extra_nodes; // the nodes after the 4th (BSIM-SOI)
     Span model;
-    std::vector<TextValue> positional; // l w ad as pd ps nrd nrs
+    std::vector<Value> positional; // l w ad as pd ps nrd nrs
     std::vector<KeyValue> params;
 };
 
@@ -170,7 +167,7 @@ struct Bjt {
     Span nc, nb, ne;
     Span ns = Span::none();
     Span model;
-    std::vector<TextValue> positional; // area
+    std::vector<Value> positional; // area
     std::vector<KeyValue> params;
 };
 
@@ -179,7 +176,7 @@ struct Diode {
     Span name;
     Span nplus, nminus;
     Span model;
-    std::vector<TextValue> positional; // area, pj
+    std::vector<Value> positional; // area, pj
     std::vector<KeyValue> params;
 };
 
