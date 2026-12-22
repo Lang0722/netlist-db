@@ -23,7 +23,7 @@ struct LibLine {
 bool ends_section(std::string_view text);
 
 // After the keyword and its spaces. For a definition, `c` moves to the end of
-// its `.endl` line.
+// its `.endl` line. False for a line with no words.
 bool read_lib_line(Cursor& c, LibLine& line);
 
 } // namespace spice

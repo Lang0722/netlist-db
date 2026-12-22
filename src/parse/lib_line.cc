@@ -44,6 +44,10 @@ bool read_lib_line(Cursor& c, LibLine& line) {
             return true;
         }
     }
+    // No words: HSPICE rejects the line, and it starts no section
+    // (`scripts/hspice_kit/odd_lines`: `ol_lib_bare`, `ol_lib_bare_endl`)
+    Cursor next;
+    if (statement_ends(c, next)) return false;
     // A definition: skipped to its `.endl` and the name after it
     at = c;
     if (!skip_to_endl(at)) return false;

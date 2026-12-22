@@ -5981,10 +5981,14 @@ file "scripts/hspice_kit/odd_lines/ol_lib_bare/deck.sp"
 file "scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp"
   after-end line=10 start=139 lines=0
   param 2:80:"b"=#409f400000000000
+  param 4:97:"c"=#40a7700000000000
+  command cmd=5:103:"endl" raw=5:107:"" tokens=<>
   elem V 6:108:"v1" nodes=(6:111:"1" 6:113:"0") dc=6:115:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 7:117:"rb" nodes=(7:120:"1" 7:122:"0") model=- value='7:124:"b"' pos=<> params=[]
   elem R 8:126:"rc" nodes=(8:129:"1" 8:131:"0") model=- value='8:133:"c"' pos=<> params=[]
   command cmd=9:136:"op" raw=9:138:"" tokens=<>
+  diag Syntax error pos=3:85 at=3:89+0 "Syntax error"
+  diag Unknown warning pos=5:107 at=5:103+4 "Unknown command `endl`, kept as-is"
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
 file "scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp"
   after-end line=8 start=117 lines=0

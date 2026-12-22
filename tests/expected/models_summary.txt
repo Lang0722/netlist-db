@@ -1562,7 +1562,7 @@ total	0
 === scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
 model	MOSFETs	share
 total	0

@@ -7141,8 +7141,7 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-error: rc: value: undefined parameter `c`
-errors	1
+errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
