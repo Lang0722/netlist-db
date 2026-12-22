@@ -7080,8 +7080,8 @@ file "tests/decks/cycle_ref0.sp"
   include pos=2:33 -> file "tests/decks/cycle_ref1.sp"
 === tests/decks/data.sp
 file "tests/decks/data.sp"
-  data 1:6:"inputdata1" mer files=<2:29:"file1"[2:36:"p1"=1 2:41:"p2"=3 2:46:"p3"=4] 3:59:"file2"[3:66:"p1"=1] 4:79:"file3"[4:86:"p1"=1]> out=-
-  data 7:107:"inputdata2" lam files=<8:130:"file1"[8:137:"p1"=1 8:142:"p2"=3 8:147:"p3"=4] 9:160:"file2"[9:167:"p1"=1] 10:180:"file3"[10:187:"p1"=1]> out=11:199:"file4"
+  data 2:32:"inputdata1" mer files=<3:55:"file1"[3:62:"p1"=1 3:67:"p2"=3 3:72:"p3"=4] 4:85:"file2"[4:92:"p1"=1] 5:105:"file3"[5:112:"p1"=1]> out=-
+  data 8:133:"inputdata2" lam files=<9:156:"file1"[9:163:"p1"=1 9:168:"p2"=3 9:173:"p3"=4] 10:186:"file2"[10:193:"p1"=1] 11:206:"file3"[11:213:"p1"=1]> out=12:225:"file4"
 === tests/decks/dspf_hier/post.sp
 file "tests/decks/dspf_hier/post.sp"
   after-end line=10 start=180 lines=0
@@ -7768,68 +7768,68 @@ file "tests/decks/inc/../cycle_ref0.sp"
 file "tests/decks/inc/../cycle_ref1.sp"
   include pos=2:33 -> file "tests/decks/inc/../cycle_ref0.sp"
 file "tests/decks/units.sp"
-  param 2:9:"tera"=#426d1a94a2000000
-  param 3:19:"giga"=#41cdcd6500000000
-  param 4:29:"mega"=#412e848000000000
-  param 5:41:"kilo"=#408f400000000000
-  param 6:51:"mil"=#3efaa242b58735ea
-  param 7:62:"micro"=#3eb0c6f7a0b5ed8d
-  param 8:73:"nano"=#3e112e0be826d695
-  param 9:83:"pico"=#3d719799812dea11
-  param 10:93:"femto"=#3cd203af9ee75616
-  param 11:104:"atto"=#3c32725dd1d243ac
-  param 12:114:"db0"=#3ff0000000000000
-  param 13:124:"db20"=#4024000000000000
-  param 14:136:"db40"=#4059000000000000
-  param 15:148:"min"=#404e000000000000
-  param 16:159:"hr"=#40ac200000000000
-  param 17:168:"day"=#40f5180000000000
-  param 18:179:"yr"=#417e133800000000
+  param 3:39:"tera"=#426d1a94a2000000
+  param 4:49:"giga"=#41cdcd6500000000
+  param 5:59:"mega"=#412e848000000000
+  param 6:71:"kilo"=#408f400000000000
+  param 7:81:"mil"=#3efaa242b58735ea
+  param 8:92:"micro"=#3eb0c6f7a0b5ed8d
+  param 9:103:"nano"=#3e112e0be826d695
+  param 10:113:"pico"=#3d719799812dea11
+  param 11:123:"femto"=#3cd203af9ee75616
+  param 12:134:"atto"=#3c32725dd1d243ac
+  param 13:144:"db0"=#3ff0000000000000
+  param 14:154:"db20"=#4024000000000000
+  param 15:166:"db40"=#4059000000000000
+  param 16:178:"min"=#404e000000000000
+  param 17:189:"hr"=#40ac200000000000
+  param 18:198:"day"=#40f5180000000000
+  param 19:209:"yr"=#417e133800000000
 === tests/decks/tran.sp
 file "tests/decks/tran.sp"
-  ic 1:6:"net61" #3efa7ec5fe8878e3 subckt=-
-  ic 2:36:"Y" #3fe6666666666666 subckt=-
-  param 5:86:"A_t0"='5:91:"A_t_settle+t_settle_shift"'
-  param 6:124:"A_t1"='6:129:"A_t0+A_t_slew"'
-  param 7:150:"A_t_settle"=#0000000000000000
-  param 8:183:"A_t_slew"=#3e9ad7f29abcaf48
-  param 9:214:"A_v0"=#3fe6666666666666
-  param 10:241:"A_v1"=#0000000000000000
-  param 11:268:"B_v"=#3fe6666666666666
-  param 12:294:"C_v"=#3fe6666666666666
-  param 13:320:"Y_cap"=#3dc9552ef775510e
-  param 14:348:"t_settle_shift"=#0000000000000000
-  param 15:385:"time_duration"=#3e7ad7f29abcaf48
-  param 16:421:"tran_step"=#3d719799812dea11
-  param 17:453:"tran_time_end"='17:467:"time_duration+t_settle_shift"'
-  elem V 23:559:"VA" nodes=(23:562:"A" 23:564:"0") dc=- ac=- phase=- func=23:566:"pwl"{24:573:"A_t0 A_v0\n+ A_t1 A_v1"} params=[]
-  elem V 26:596:"VB" nodes=(26:599:"B" 26:601:"0") dc=26:603:"B_v":'26:603:"B_v"' ac=- phase=- func=- params=[]
-  elem V 27:607:"VC" nodes=(27:610:"C" 27:612:"0") dc=27:614:"C_v":'27:614:"C_v"' ac=- phase=- func=- params=[]
-  elem V 28:618:"VGND" nodes=(28:623:"GND" 28:627:"0") dc=28:629:"0.00000000e+00":#0000000000000000 ac=- phase=- func=- params=[]
-  elem V 29:644:"VVDD" nodes=(29:649:"VDD" 29:653:"0") dc=29:655:"7.00000000e-01":#3fe6666666666666 ac=- phase=- func=- params=[]
-  elem V 30:670:"VVSS" nodes=(30:675:"VSS" 30:679:"0") dc=30:681:"0.00000000e+00":#0000000000000000 ac=- phase=- func=- params=[]
-  elem C 33:713:"CY_cap_0" nodes=(33:722:"Y" 33:724:"0") model=- value='33:726:"Y_cap"' pos=<> params=[]
-  command cmd=38:769:"meas" raw=38:774:"tran BTDCell_TransitionBgn_Y TRIG at=0.00000000e+00 TARG v(Y) val=4.90000000e-01 fall=last" tokens=<val('38:774:"tran"') val('38:779:"BTDCell_TransitionBgn_Y"') val('38:803:"TRIG"') kv(38:808:"at"=#0000000000000000) val('38:826:"TARG"') V(38:833:"Y") kv(38:836:"val"=#3fdf5c28f5c28f5c) kv(38:855:"fall"='38:860:"last"')>
-  command cmd=39:866:"meas" raw=39:871:"tran BTDCell_TransitionEnd_Y TRIG at=0.00000000e+00 TARG v(Y) val=2.10000000e-01 fall=last" tokens=<val('39:871:"tran"') val('39:876:"BTDCell_TransitionEnd_Y"') val('39:900:"TRIG"') kv(39:905:"at"=#0000000000000000) val('39:923:"TARG"') V(39:930:"Y") kv(39:933:"val"=#3fcae147ae147ae1) kv(39:952:"fall"='39:957:"last"')>
+  ic 2:31:"net61" #3efa7ec5fe8878e3 subckt=-
+  ic 3:61:"Y" #3fe6666666666666 subckt=-
+  param 6:111:"A_t0"='6:116:"A_t_settle+t_settle_shift"'
+  param 7:149:"A_t1"='7:154:"A_t0+A_t_slew"'
+  param 8:175:"A_t_settle"=#0000000000000000
+  param 9:208:"A_t_slew"=#3e9ad7f29abcaf48
+  param 10:239:"A_v0"=#3fe6666666666666
+  param 11:266:"A_v1"=#0000000000000000
+  param 12:293:"B_v"=#3fe6666666666666
+  param 13:319:"C_v"=#3fe6666666666666
+  param 14:345:"Y_cap"=#3dc9552ef775510e
+  param 15:373:"t_settle_shift"=#0000000000000000
+  param 16:410:"time_duration"=#3e7ad7f29abcaf48
+  param 17:446:"tran_step"=#3d719799812dea11
+  param 18:478:"tran_time_end"='18:492:"time_duration+t_settle_shift"'
+  elem V 24:584:"VA" nodes=(24:587:"A" 24:589:"0") dc=- ac=- phase=- func=24:591:"pwl"{25:598:"A_t0 A_v0\n+ A_t1 A_v1"} params=[]
+  elem V 27:621:"VB" nodes=(27:624:"B" 27:626:"0") dc=27:628:"B_v":'27:628:"B_v"' ac=- phase=- func=- params=[]
+  elem V 28:632:"VC" nodes=(28:635:"C" 28:637:"0") dc=28:639:"C_v":'28:639:"C_v"' ac=- phase=- func=- params=[]
+  elem V 29:643:"VGND" nodes=(29:648:"GND" 29:652:"0") dc=29:654:"0.00000000e+00":#0000000000000000 ac=- phase=- func=- params=[]
+  elem V 30:669:"VVDD" nodes=(30:674:"VDD" 30:678:"0") dc=30:680:"7.00000000e-01":#3fe6666666666666 ac=- phase=- func=- params=[]
+  elem V 31:695:"VVSS" nodes=(31:700:"VSS" 31:704:"0") dc=31:706:"0.00000000e+00":#0000000000000000 ac=- phase=- func=- params=[]
+  elem C 34:738:"CY_cap_0" nodes=(34:747:"Y" 34:749:"0") model=- value='34:751:"Y_cap"' pos=<> params=[]
+  command cmd=39:794:"meas" raw=39:799:"tran BTDCell_TransitionBgn_Y TRIG at=0.00000000e+00 TARG v(Y) val=4.90000000e-01 fall=last" tokens=<val('39:799:"tran"') val('39:804:"BTDCell_TransitionBgn_Y"') val('39:828:"TRIG"') kv(39:833:"at"=#0000000000000000) val('39:851:"TARG"') V(39:858:"Y") kv(39:861:"val"=#3fdf5c28f5c28f5c) kv(39:880:"fall"='39:885:"last"')>
+  command cmd=40:891:"meas" raw=40:896:"tran BTDCell_TransitionEnd_Y TRIG at=0.00000000e+00 TARG v(Y) val=2.10000000e-01 fall=last" tokens=<val('40:896:"tran"') val('40:901:"BTDCell_TransitionEnd_Y"') val('40:925:"TRIG"') kv(40:930:"at"=#0000000000000000) val('40:948:"TARG"') V(40:955:"Y") kv(40:958:"val"=#3fcae147ae147ae1) kv(40:977:"fall"='40:982:"last"')>
 === tests/decks/units.sp
 file "tests/decks/units.sp"
-  param 2:9:"tera"=#426d1a94a2000000
-  param 3:19:"giga"=#41cdcd6500000000
-  param 4:29:"mega"=#412e848000000000
-  param 5:41:"kilo"=#408f400000000000
-  param 6:51:"mil"=#3efaa242b58735ea
-  param 7:62:"micro"=#3eb0c6f7a0b5ed8d
-  param 8:73:"nano"=#3e112e0be826d695
-  param 9:83:"pico"=#3d719799812dea11
-  param 10:93:"femto"=#3cd203af9ee75616
-  param 11:104:"atto"=#3c32725dd1d243ac
-  param 12:114:"db0"=#3ff0000000000000
-  param 13:124:"db20"=#4024000000000000
-  param 14:136:"db40"=#4059000000000000
-  param 15:148:"min"=#404e000000000000
-  param 16:159:"hr"=#40ac200000000000
-  param 17:168:"day"=#40f5180000000000
-  param 18:179:"yr"=#417e133800000000
+  param 3:39:"tera"=#426d1a94a2000000
+  param 4:49:"giga"=#41cdcd6500000000
+  param 5:59:"mega"=#412e848000000000
+  param 6:71:"kilo"=#408f400000000000
+  param 7:81:"mil"=#3efaa242b58735ea
+  param 8:92:"micro"=#3eb0c6f7a0b5ed8d
+  param 9:103:"nano"=#3e112e0be826d695
+  param 10:113:"pico"=#3d719799812dea11
+  param 11:123:"femto"=#3cd203af9ee75616
+  param 12:134:"atto"=#3c32725dd1d243ac
+  param 13:144:"db0"=#3ff0000000000000
+  param 14:154:"db20"=#4024000000000000
+  param 15:166:"db40"=#4059000000000000
+  param 16:178:"min"=#404e000000000000
+  param 17:189:"hr"=#40ac200000000000
+  param 18:198:"day"=#40f5180000000000
+  param 19:209:"yr"=#417e133800000000
 === tests/decks/values.sp
 file "tests/decks/values.sp"
   after-end line=36 start=1429 lines=0

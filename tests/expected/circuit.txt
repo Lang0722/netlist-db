@@ -5558,7 +5558,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_comment/deck.sp
 cells	1
 instances	1
@@ -5600,7 +5600,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_words/deck.sp
 cells	1
 instances	1
@@ -5621,7 +5621,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/units/deck.sp
 cells	1
 instances	1

@@ -2859,7 +2859,7 @@ warnings	0
 === golden/cases/title_dot/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
-R	x1.r1	1 0	-	3e0	m=1e0	
+R	x1.r1	1 0	-	4e0	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -2876,7 +2876,7 @@ R	r2	1 0	-	2e0	m=1e0
 V	v1	1 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_comment/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r2	1 0	-	2e0	m=1e0	
@@ -2890,14 +2890,14 @@ R	r2	1 0	-	2e0	m=1e0
 V	v1	1 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_words/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r2	1 0	-	2e0	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === golden/cases/units/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r_m	1 0	-	1e-3	m=1e0	

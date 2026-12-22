@@ -91,8 +91,9 @@ goes wrong without an error:
   line belong to that run, also those of the next top file (`Builder::run`,
   `src/netlist/build.cc`, as for `.if` in `docs/KNOWN_ISSUES.md`, 2). After a
   design with an `.alter` block, every supply is lost, with no message.
-- **Line 1 is the title.** A V line on line 1 is not read; the only sign is
-  the warning "The title line is also an element".
+- **Line 1 is the title.** A V line on line 1 is not read, as in HSPICE. The
+  only sign is `SourceFile::title_info`, which holds the line (the query
+  tools show it as `title_line`).
 - **A design of definitions only** (a CDL or LVS netlist) needs an X line of
   its top cell in the supplies. Without it the circuit has no device, with
   no message.

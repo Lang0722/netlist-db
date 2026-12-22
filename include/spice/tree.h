@@ -416,7 +416,7 @@ struct Subckt {
 
 // ------------------------------------------------------------------ deck
 
-// What the parser did with line 1 of a top file (TitleLine::Auto, Yes)
+// What the parser did with line 1 of a top file
 struct TitleLineInfo {
     Span line;            // line 1, without its line end
     bool skipped = false; // true: line 1 is the title line and was not parsed
@@ -446,8 +446,6 @@ struct SourceFile {
 
     bool has_title_info = false;
     TitleLineInfo title_info;
-    // TitleLine::NotDot: the title (line 1 with its `+` lines)
-    Span title = Span::none();
     bool has_after_end = false;
     AfterEnd after_end;
     // The first line with bytes that are not UTF-8, or 0

@@ -47,7 +47,6 @@ const char* code_of(DiagnosticKind kind) {
     case DiagnosticKind::UnreadBlock: return "unread_block";
     case DiagnosticKind::Encoding: return "non_utf8";
     case DiagnosticKind::LoneCr: return "lone_cr";
-    case DiagnosticKind::TitleIsElement: return "title_is_element";
     case DiagnosticKind::StrayEnds: return "stray_ends";
     case DiagnosticKind::MissingEnds: return "missing_ends";
     case DiagnosticKind::TrailingText: return "trailing_text";
@@ -202,9 +201,8 @@ void Gather::add_statement(DiagLevel level, const char* code, string message,
 void Gather::title_line() {
     const Deck& deck = session_.deck();
     const SourceFile& top = *deck.files[deck.top_files[0]];
-    if (!top.has_title_info || top.title_info.line.len == 0) return;
+    if (!top.has_title_info) return;
     const string_view line = text_of(top.text, top.title_info.line);
-    if (trim_start(line).empty()) return;
     add(DiagLevel::Info, "title_line",
         top.title_info.message + ". Line: `" + line_at(line, 0) + "`", &top, 1);
 }

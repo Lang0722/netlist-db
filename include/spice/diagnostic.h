@@ -20,7 +20,6 @@ enum class DiagnosticKind {
     UnreadBlock,        // a `.variation` or `.design_exploration` block, kept as text
     Encoding,           // the file is not valid UTF-8; it was read anyway
     LoneCr,             // lone CR line ends, read as line ends
-    TitleIsElement,     // the title line is also a well-formed element
     StrayEnds,          // `.ends` with no open `.subckt`
     MissingEnds,        // a `.subckt` body with no `.ends`
     TrailingText,       // text after a complete statement

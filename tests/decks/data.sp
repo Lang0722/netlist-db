@@ -1,3 +1,4 @@
+* .data tables with files
 .DATA inputdata1 MER
 + FILE='file1' p1=1 p2=3 p3=4
 + FILE='file2' p1=1

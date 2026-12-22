@@ -540,6 +540,23 @@ TEST(SuppliedText, IsJoinedOnce) {
     EXPECT_EQ(file_named(deck, "a.sp").text, "R5 a b \\\nR6 c d 6\n");
 }
 
+// HSPICE reads line 1 of the top file as the title in all cases (golden
+// `title_line`, `title_dot`). A library that is loaded directly has no title.
+TEST(TitleLine, IsNotParsedUnlessItStartsALibrary) {
+    TempFolder folder;
+    auto statements = [&](const std::string& line_1) {
+        Deck deck = parse_deck({folder.write("top.sp", line_1 + "\n.end\n").string()});
+        const Scope& root = deck.files[0]->root;
+        return root.options.size() + root.params.size() + root.resistors.size() +
+               root.subckts.size() + root.models.size();
+    };
+    EXPECT_EQ(statements("R1 1 0 1"), 0u);
+    EXPECT_EQ(statements(".option parhier=local"), 0u);
+    EXPECT_EQ(statements(".param a=1"), 0u);
+    EXPECT_EQ(statements(".subckt s a\n.ends"), 1u);
+    EXPECT_EQ(statements(".model m nmos"), 1u);
+}
+
 // Also for a run of whole lines of the file.
 TEST(DecodeText, ReadsAsTheParser) {
     const std::string bytes =

@@ -17,13 +17,9 @@ namespace spice {
 // (the title line), also when it is a dot command. Included files have no
 // title line.
 enum class TitleLine {
-    // Line 1 (with its `+` lines) is the title, going to SourceFile::title,
-    // unless it is blank, a comment, a `+` line or a dot command. A title
-    // that is also a well-formed element gives a TitleIsElement warning.
-    NotDot,
-    // Line 1 is the title, unless it starts with `.subckt`, `.macro`, `.lib`,
-    // `.inc`, `.include`, `.model`, `.prot` or `.protect` (a library loaded
-    // directly): then it is parsed.
+    // As HSPICE, but for a file that starts with `.subckt`, `.macro`, `.lib`,
+    // `.inc`, `.include`, `.model`, `.prot` or `.protect`: it is a library
+    // loaded directly, and line 1 is parsed.
     Auto,
     Yes, // line 1 is the title and is not parsed
     No,  // line 1 is parsed like the other lines
@@ -54,7 +50,7 @@ struct SuppliedText {
 using SupplyText = std::function<bool(const std::string& path, SuppliedText& supplied)>;
 
 struct ParseOptions {
-    TitleLine title_line = TitleLine::NotDot;
+    TitleLine title_line = TitleLine::Auto;
     // The first that matches a call is used; Deck::lib_override_matched
     // tells which matched
     std::vector<LibOverride> lib_overrides;

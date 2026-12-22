@@ -77,7 +77,6 @@ LoadOptions load_options(const spice_load_options& from) {
                                          std::string(view_of(lib.to))});
     }
     switch (from.title_line) {
-    case SPICE_TITLE_NOT_DOT: options.title_line = spice::TitleLine::NotDot; break;
     case SPICE_TITLE_AUTO: options.title_line = spice::TitleLine::Auto; break;
     case SPICE_TITLE_YES: options.title_line = spice::TitleLine::Yes; break;
     case SPICE_TITLE_NO: options.title_line = spice::TitleLine::No; break;

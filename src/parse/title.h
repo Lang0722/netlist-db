@@ -1,4 +1,4 @@
-// The title line: how line 1 of a top file is read, in each TitleLine mode.
+// The title line: how line 1 of a top file is read
 #pragma once
 
 #include <string_view>
@@ -10,9 +10,8 @@
 namespace spice {
 
 // Reads line 1 at `c` as `mode` says and moves `c` after the title line, if
-// any. Fills `file.title` (NotDot) or `file.title_info` (Auto, Yes), and may
-// add TitleIsElement (NotDot) or PlusAfterTitle (Auto, Yes: a `+` line right
-// after the title, which is skipped) to `file.root`.
+// any. Fills `file.title_info`, and adds PlusAfterTitle to `file.root` for a
+// `+` line right after the title, which is skipped.
 void read_title(Cursor& c, TitleLine mode, SourceFile& file);
 
 // Whether line 1 of a top file starts a library loaded directly (`.subckt`,

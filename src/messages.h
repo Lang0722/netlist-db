@@ -35,7 +35,6 @@ Diagnostic non_hspice(std::string message);
 Diagnostic encrypted(std::size_t lines);
 Diagnostic encoding(std::uint32_t first_line);
 Diagnostic lone_cr(std::uint32_t line);
-Diagnostic title_is_element();
 // `keyword`: `ends` or `eom`
 Diagnostic stray_ends(std::string_view keyword);
 // `keyword`: `subckt` or `macro`

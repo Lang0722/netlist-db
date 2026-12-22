@@ -1,3 +1,4 @@
+* .ic and analysis lines
 .ic v(net61) = 2.52678000e-05
 .ic v(Y) = 7.00000000e-01
 

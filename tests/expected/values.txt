@@ -1432,7 +1432,7 @@ pt = 1.25e2
 <exit code 0>
 === golden/cases/title_dot/deck.sp
 errors = false
-parhier = local
+parhier = global
 temper = 2.5e1
 whowins = 4e0
 <exit code 0>
@@ -1442,7 +1442,7 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === golden/cases/title_plus/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 <exit code 0>
@@ -1452,12 +1452,12 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === golden/cases/title_plus_gap/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 <exit code 0>
 === golden/cases/title_plus_words/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 <exit code 0>
@@ -2230,7 +2230,6 @@ b = 2e3
 errors = false
 parhier = global
 temper = 2.5e1
-b = 2e3
 <exit code 0>
 === scripts/hspice_kit/path_forms/pf_dollar_dir/deck.sp
 errors = false

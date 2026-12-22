@@ -1060,7 +1060,7 @@ total	0
 === golden/cases/title_plus/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_comment/deck.sp
 model	MOSFETs	share
 total	0
@@ -1068,11 +1068,11 @@ total	0
 === golden/cases/title_plus_gap/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_words/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/units/deck.sp
 model	MOSFETs	share
 total	0

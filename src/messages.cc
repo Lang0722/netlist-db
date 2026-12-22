@@ -20,7 +20,6 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::UnreadBlock:
     case DiagnosticKind::Encoding:
     case DiagnosticKind::LoneCr:
-    case DiagnosticKind::TitleIsElement:
     case DiagnosticKind::ParamNoValue:
     case DiagnosticKind::PwlOddValues:
     case DiagnosticKind::PwlRepeatDropped:
@@ -43,7 +42,6 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::UnreadBlock: return "UnreadBlock";
     case DiagnosticKind::Encoding: return "Encoding";
     case DiagnosticKind::LoneCr: return "LoneCr";
-    case DiagnosticKind::TitleIsElement: return "TitleIsElement";
     case DiagnosticKind::StrayEnds: return "StrayEnds";
     case DiagnosticKind::MissingEnds: return "MissingEnds";
     case DiagnosticKind::TrailingText: return "TrailingText";
@@ -160,10 +158,6 @@ Diagnostic lone_cr(std::uint32_t line) {
                       std::to_string(line),
                       "). HSPICE on Windows reads a lone CR as a space: to it these lines are "
                       "one line, and a file with only CR line ends is one title line"}));
-}
-
-Diagnostic title_is_element() {
-    return make(DiagnosticKind::TitleIsElement, "The title line is also an element");
 }
 
 Diagnostic stray_ends(string_view keyword) {

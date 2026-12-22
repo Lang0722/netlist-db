@@ -40,8 +40,6 @@ KNOWN = {
                        "capacitor, with a capacitance of 0",
     "prot_subckt": "the subckt is defined in a `.prot` region, which the parser reads by "
                    "default; the listing of HSPICE does not count what is in it",
-    "title_dot": "the first line is a dot command: the parser reads it by default (`auto`), "
-                 "and HSPICE takes it as the title",
 }
 
 

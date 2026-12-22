@@ -39,10 +39,9 @@ typedef struct spice_lib_override {
 
 /* How line 1 of the top file is read (`TitleLine` in spice/parser.h) */
 typedef enum spice_title_line {
-    SPICE_TITLE_NOT_DOT, /* the title, unless it is a dot command */
-    SPICE_TITLE_AUTO,    /* the title, unless it starts a library file */
-    SPICE_TITLE_YES,     /* the title: it is not parsed */
-    SPICE_TITLE_NO       /* parsed like the other lines */
+    SPICE_TITLE_AUTO, /* the title, unless it starts a library file */
+    SPICE_TITLE_YES,  /* the title: it is not parsed */
+    SPICE_TITLE_NO    /* parsed like the other lines */
 } spice_title_line;
 
 /* Where a `spice_supply` function puts the text of a file */

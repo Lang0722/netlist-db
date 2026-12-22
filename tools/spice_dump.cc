@@ -4,7 +4,7 @@
 // each level: the output that `tests/expected.py` compares. Also the shortest
 // example of a walk of a Deck.
 //
-//   --title notdot|auto|yes|no   how line 1 of a top file is read (default notdot)
+//   --title auto|yes|no          how line 1 of a top file is read (default auto)
 //   --skip-prot                  do not read the text of `.prot` regions
 //   --lib-override FILE:FROM:TO  load section TO where `.lib FILE FROM` is called
 //   --threads N                  the number of threads (default: one a processor)
@@ -122,7 +122,6 @@ class Dump {
         if (file_.non_utf8_line != 0) {
             line(1, "non-utf8 line=" + std::to_string(file_.non_utf8_line));
         }
-        if (file_.title.is_set()) line(1, "title " + span(file_.title));
         level(1, file_.root);
     }
 
@@ -400,15 +399,14 @@ class Dump {
 };
 
 [[noreturn]] void exit_with_usage() {
-    std::fputs("usage: spice_dump [--title notdot|auto|yes|no] [--skip-prot] "
+    std::fputs("usage: spice_dump [--title auto|yes|no] [--skip-prot] "
                "[--lib-override FILE:FROM:TO] [--threads N] deck.sp [more files...]\n",
                stderr);
     std::exit(2);
 }
 
 bool read_title_mode(string_view word, TitleLine& mode) {
-    if (word == "notdot") mode = TitleLine::NotDot;
-    else if (word == "auto") mode = TitleLine::Auto;
+    if (word == "auto") mode = TitleLine::Auto;
     else if (word == "yes") mode = TitleLine::Yes;
     else if (word == "no") mode = TitleLine::No;
     else return false;

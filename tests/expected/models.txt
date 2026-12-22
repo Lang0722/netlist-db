@@ -828,16 +828,16 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/title_plus/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_comment/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
 === golden/cases/title_plus_gap/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/title_plus_words/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/units/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
