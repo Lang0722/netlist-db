@@ -161,9 +161,29 @@ TEST(QueryLoad, DuplicateSubcktDiagnosed) {
     const DiagnosticRow& d = dups[0];
     EXPECT_EQ(d.level, "error");
     EXPECT_TRUE(contains(d.message, "HSPICE rejects this deck")) << d.message;
-    EXPECT_TRUE(contains(d.message, "first")) << d.message;
+    EXPECT_TRUE(contains(d.message, "the first is at line 2.")) << d.message;
     EXPECT_TRUE(d.has_loc);
     EXPECT_EQ(d.loc.line, 5u);
+}
+
+TEST(QueryLoad, DuplicateSubcktSaysWhereTheFirstIs) {
+    // of three definitions in three files, for the second and the third one
+    TempFolder folder;
+    const string def = "* c\n.subckt s a b\nr1 a b 1\n.ends\n";
+    Net net = load(write_deck(folder, "dup_files",
+                              {{"main.sp", "* t\n.include 'a.inc'\n.include 'b.inc'\n"
+                                           ".include 'c.inc'\nx1 1 0 s\n"},
+                               {"a.inc", def},
+                               {"b.inc", "\n" + def},
+                               {"c.inc", def}}));
+    const std::vector<DiagnosticRow> dups = of_code(all_diags(net), "duplicate_subckt");
+    ASSERT_EQ(dups.size(), 2u) << shown(dups);
+    EXPECT_EQ(dups[0].loc.line, 3u);
+    EXPECT_EQ(dups[1].loc.line, 2u);
+    for (const DiagnosticRow& d : dups) {
+        EXPECT_TRUE(contains(d.message, "the first is at line 2 of ")) << d.message;
+        EXPECT_TRUE(contains(d.message, "a.inc. ")) << d.message;
+    }
 }
 
 TEST(QueryLoad, GoldenDupSubcktDiagnosed) {

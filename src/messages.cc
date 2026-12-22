@@ -369,9 +369,10 @@ Diagnostic after_else(string_view keyword) {
 
 Diagnostic missing_endif() { return make(DiagnosticKind::MissingEndif, "`.endif` is missing"); }
 
-Diagnostic duplicate_subckt(string_view name) {
+Diagnostic duplicate_subckt(string_view name, std::uint32_t line, string_view file) {
     return make(DiagnosticKind::DuplicateSubckt,
-                join({"Duplicate definition of subckt `", name, "`"}));
+                join({"Duplicate definition of subckt `", name, "`: the first is at line ",
+                      std::to_string(line), file.empty() ? "" : " of ", file}));
 }
 
 Diagnostic include_chain_too_long(std::size_t limit) {

@@ -98,7 +98,9 @@ Diagnostic stray_cond(std::string_view keyword);
 // `keyword`: `elseif` or `else`
 Diagnostic after_else(std::string_view keyword);
 Diagnostic missing_endif();
-Diagnostic duplicate_subckt(std::string_view name);
+// `line` of `file` has the first definition of `name`; `file` is empty for the
+// file of this one
+Diagnostic duplicate_subckt(std::string_view name, std::uint32_t line, std::string_view file);
 Diagnostic include_chain_too_long(std::size_t limit);
 Diagnostic includes_too_big();
 // `chain`: the files of the cycle, from the file that is included again

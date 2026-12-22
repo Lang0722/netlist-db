@@ -149,7 +149,6 @@ class Gather {
         f(nullptr, session_.netlist().top);
         for (const SubcktDef* def : all_definitions(session_.netlist())) f(def, def->body);
     }
-    string first_definition(const NetlistDiagnostic& nd) const;
 
     const Session& session_;
     const DocOrder order_;
@@ -220,25 +219,6 @@ const char* skipped_text(const NetlistDiagnostic& nd) {
     return d.severity() == Severity::SyntaxError ? "The statement was skipped" : nullptr;
 }
 
-// "The first is at line N[ of FILE]. " for the duplicate_subckt diagnostic
-// `nd`, or empty
-string Gather::first_definition(const NetlistDiagnostic& nd) const {
-    for (const SubcktDef* def : all_definitions(session_.netlist())) {
-        if (def->file != nd.file || def->replaced.empty()) continue;
-        for (std::size_t k = 0; k < def->replaced.size(); ++k) {
-            // The diagnostic is at the line of each later definition
-            const std::uint32_t at =
-                k + 1 < def->replaced.size() ? def->replaced[k + 1].pos.line : def->def->name.line;
-            if (at != nd.diagnostic.pos.line) continue;
-            const WrittenAt& first = def->replaced.front();
-            string text = "The first is at line " + to_string(first.pos.line);
-            if (first.file != nd.file) text += " of " + first.file->path;
-            return text + ". ";
-        }
-    }
-    return "";
-}
-
 void Gather::netlist() {
     for (const NetlistDiagnostic& nd : session_.netlist().diagnostics) {
         const Diagnostic& d = nd.diagnostic;
@@ -260,8 +240,8 @@ void Gather::netlist() {
         const char* then = skipped_text(nd);
         if (then != nullptr) message += string(". ") + then;
         if (d.kind == DiagnosticKind::DuplicateSubckt) {
-            message += ": HSPICE rejects this deck (golden `dup_subckt`, `hier_dup_nested`). " +
-                       first_definition(nd) + "Queries use the last definition";
+            message += ". HSPICE rejects this deck (golden `dup_subckt`, `hier_dup_nested`). "
+                       "Queries use the last definition";
         }
         if (d.kind == DiagnosticKind::ParamNoValue) message += ". Only this item was skipped";
         if (d.kind == DiagnosticKind::Unknown) {

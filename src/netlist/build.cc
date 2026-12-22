@@ -201,13 +201,16 @@ class Builder {
             level.subckt_index.emplace(std::move(key), static_cast<std::uint32_t>(place));
             level.subckts.emplace_back();
         } else {
-            report(file, messages::duplicate_subckt(name), name_pos);
             place = known->second;
         }
         SubcktDef& subckt = level.subckts[place];
         if (subckt.def != nullptr) {
             Pos written{subckt.def->text.start, subckt.def->text.line};
             subckt.replaced.push_back(WrittenAt{subckt.file, written});
+            const WrittenAt& first = subckt.replaced.front();
+            string_view other_file;
+            if (first.file != &file) other_file = first.file->path;
+            report(file, messages::duplicate_subckt(name, first.pos.line, other_file), name_pos);
         }
         subckt.file = &file;
         subckt.def = &def;
