@@ -139,7 +139,6 @@ struct Source {
     Value ac_mag;
     Value ac_phase;
     Span func_name = Span::none(); // `pulse`, `pwl`, `sin`, ...
-    Span func_text = Span::none(); // the text of its arguments
     // Its arguments, in parentheses also the words that are no value (`td=1n`
     // of `PWL(0 0 1n 1 td=1n)`): Value::word
     std::vector<Value> func_args;
@@ -148,6 +147,14 @@ struct Source {
     std::size_t func_values = 0;
     std::vector<KeyValue> func_params; // the `key=value` among them
     std::vector<KeyValue> params;
+
+    // From the first argument to the last one; empty, after the name of the
+    // function, when there is none
+    Span func_text() const {
+        if (func_args.empty()) return Span(func_name.end(), func_name.end(), func_name.line);
+        const Span first = func_args.front().written();
+        return Span(first.start, func_args.back().written().end(), first.line);
+    }
 };
 
 // An M line: `Mxxx nd ng ns [nb ...] model [l w ...] [key=value...]`

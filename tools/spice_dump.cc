@@ -171,7 +171,7 @@ class Dump {
 
     string source(const char* letter, const Source& e) const {
         string func = "-";
-        if (e.func_name.is_set()) func = span(e.func_name) + "{" + span(e.func_text) + "}";
+        if (e.func_name.is_set()) func = span(e.func_name) + "{" + span(e.func_text()) + "}";
         return string("elem ") + letter + " " + span(e.name) + " nodes=" + spans({e.n1, e.n2}) +
                " dc=" + opt_text_value(e.dc) + " ac=" + opt_text_value(e.ac_mag) +
                " phase=" + opt_text_value(e.ac_phase) + " func=" + func +

@@ -443,9 +443,7 @@ void Names::source(const Source& element, std::uint32_t file, std::uint32_t leve
     expr(file, element.ac_mag, level);
     expr(file, element.ac_phase, level);
     // The arguments of a transient function: `PWL(0 0 1n vdd)`.
-    if (element.func_text.is_set() && element.func_text.len > 0) {
-        site(file, element.func_text, SiteKind::Expr, level);
-    }
+    if (!element.func_args.empty()) site(file, element.func_text(), SiteKind::Expr, level);
     keys(file, {element.name}, element.params, level);
 }
 

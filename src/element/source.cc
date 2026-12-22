@@ -75,8 +75,9 @@ bool read_operand_after_comma(Cursor& c, Value& out) {
 }
 
 // The length after the `(` of a function up to its closing `)`, with nested
-// parentheses, skipping `'...'` (which can go on on a `+` line) and comments.
-// kNotFound when it does not close in its statement.
+// parentheses, skipping `'...'` (which can go on on a `+` line) and comments,
+// also from a `*` between the arguments. kNotFound when it does not close in
+// its statement.
 std::size_t arguments_len(string_view s) {
     std::size_t depth = 1;
     bool in_quotes = false;
@@ -96,6 +97,9 @@ std::size_t arguments_len(string_view s) {
                 continue;
             }
             named = k + 1;
+        } else if (ch == '*' && !in_quotes && depth == 1 && k > 0 && is_space(s[k - 1])) {
+            k += line_len(s.substr(k));
+            continue;
         } else if (ch == '\n') {
             // The next line that is not blank or a comment must be a `+`
             // line, inside quotes too
@@ -189,7 +193,8 @@ void read_args_inside(Cursor inside, bool pwl, Source& source) {
     bool in_values = true;
     for (;;) {
         read_list_sep(inside); // optional
-        if (inside.at_end()) return;
+        Cursor rest;
+        if (statement_ends(inside, rest)) return;
         const Cursor start = inside;
         Value arg;
         KeyValue kv;
@@ -210,8 +215,7 @@ void read_args_inside(Cursor inside, bool pwl, Source& source) {
     }
 }
 
-// The text between the parentheses, from after the `(` to after the `)`,
-// without the spaces and `+` markers around it, and its arguments
+// From after the `(` to after the `)`
 bool read_args_in_parens(Cursor& c, bool pwl, string_view element, Source& source,
                          Failure& failure) {
     std::size_t len = arguments_len(c.rest());
@@ -221,17 +225,12 @@ bool read_args_in_parens(Cursor& c, bool pwl, string_view element, Source& sourc
     }
     Cursor inside = c;
     inside.text = c.text.substr(0, c.offset + len);
-    skip_optional_sep(inside);
-    string_view text = inside.rest();
-    while (!text.empty() && is_space(text.back())) text.remove_suffix(1);
-    if (has_braces(text)) {
+    if (has_braces(inside.rest())) {
         return failure.set(messages::bad_source(
             element, "`{...}` in the arguments of its transient function: HSPICE rejects `{` "
                      "and `}`, also inside quotes. Write the expression in quotes without "
                      "braces, `'...'`"));
     }
-    source.func_text = span_at(inside, text.size());
-    inside.text = c.text.substr(0, inside.offset + text.size());
     read_args_inside(inside, pwl, source);
     c.skip_lines(len + 1);
     return true;
@@ -255,19 +254,14 @@ bool read_args_without_parens(Cursor& c, bool pwl, string_view element,
         Cursor at = c;
         Span word;
         bool has_word = read_after_sep(at, [&](Cursor& w) { return read_name(w, word); });
-        if (pwl && has_word && equals_ignore_case(text_at(c, word), "pwlfile")) {
-            source.func_text = span_at(c, 0);
-            return true;
-        }
+        if (pwl && has_word && equals_ignore_case(text_at(c, word), "pwlfile")) return true;
         return failure.set(
             messages::bad_source(element, "its transient function has no arguments"));
     }
-    Span first = arg.written();
     do {
         source.func_args.push_back(arg);
     } while (read_argument(c, arg));
     source.func_values = source.func_args.size();
-    source.func_text = Span(first.start, source.func_args.back().written().end(), first.line);
     return true;
 }
 

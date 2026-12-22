@@ -135,7 +135,7 @@ TEST(SourceFunction, ArgumentsInParentheses) {
     Parsed p = parse("V1 a 0 PULSE(0 1.8, 0 '2*t'\n+ 1n)\n");
     const Source& v = p.root().voltage_sources[0];
     EXPECT_EQ(p.text(v.func_name), "PULSE");
-    EXPECT_EQ(p.text(v.func_text), "0 1.8, 0 '2*t'\n+ 1n");
+    EXPECT_EQ(p.text(v.func_text()), "0 1.8, 0 '2*t'\n+ 1n");
     ASSERT_EQ(v.func_args.size(), 5u);
     EXPECT_EQ(p.text(v.func_args[1].written()), "1.8");
     EXPECT_EQ(v.func_args[1].as_number(), 1.8);
@@ -145,10 +145,37 @@ TEST(SourceFunction, ArgumentsInParentheses) {
     EXPECT_EQ(v.func_args[4].as_number(), 1e-9);
 }
 
+// The `)` can stand on a line of its own, after comments and empty lines
+TEST(SourceFunction, LinesWithNoArgument) {
+    for (const std::string end : {")", " )", "\n+ )", "\n+)", " $ last\n+ )", "\n* c\n+ )",
+                                  "\n+\n\n+ )", " ,\n+ )", " * c )\n+ )"}) {
+        Parsed p = parse("V1 a 0 PWL(\n+ 0 0.5 $ first\n+ 1n 1" + end + " ac=1\n");
+        // (an odd number of PWL values gives a warning)
+        EXPECT_TRUE(p.root().diagnostics.empty()) << end;
+        ASSERT_EQ(p.root().voltage_sources.size(), 1u) << end;
+        const Source& v = p.root().voltage_sources[0];
+        EXPECT_EQ(v.func_args.size(), 4u) << end;
+        EXPECT_EQ(v.func_values, 4u) << end;
+        EXPECT_EQ(p.text(v.func_text()), "0 0.5 $ first\n+ 1n 1") << end;
+        EXPECT_EQ(p.text(v.ac_mag.text()), "1") << end;
+    }
+    for (const std::string none : {"()", "( )", "(\n+ )", "( $ c\n+\n+ )"}) {
+        Parsed p = parse("V1 a 0 PWL" + none + "\n");
+        ASSERT_EQ(p.root().voltage_sources.size(), 1u) << none;
+        const Source& v = p.root().voltage_sources[0];
+        EXPECT_TRUE(v.func_args.empty()) << none;
+        EXPECT_EQ(p.text(v.func_text()), "") << none;
+        EXPECT_EQ(v.func_text().line, v.func_name.line) << none;
+    }
+    // A `*` after a space starts a comment (golden `unquoted_space`), which
+    // hides the `)`
+    EXPECT_TRUE(parse("V1 a 0 SIN(0 1 *2)\n").root().voltage_sources.empty());
+}
+
 TEST(SourceFunction, ArgumentsWithoutParentheses) {
     Parsed p = parse("I1 a 0 SIN 0 1 1meg ac=1\n");
     const Source& i = p.root().current_sources[0];
-    EXPECT_EQ(p.text(i.func_text), "0 1 1meg");
+    EXPECT_EQ(p.text(i.func_text()), "0 1 1meg");
     ASSERT_EQ(i.func_args.size(), 3u);
     EXPECT_EQ(i.func_args[2].as_number(), 1e6);
     EXPECT_EQ(p.text(i.ac_mag.text()), "1");
@@ -168,7 +195,7 @@ TEST(SourceFunction, PwlFileHasNoArguments) {
     Parsed p = parse("V1 a 0 PWL pwlfile='w.txt'\n");
     const Source& v = p.root().voltage_sources[0];
     EXPECT_TRUE(v.func_args.empty());
-    EXPECT_EQ(v.func_text.len, 0u);
+    EXPECT_EQ(p.text(v.func_text()), "");
 }
 
 // golden/NOTES.md: `.temp 50,75`, `.temp 50$room`, ... (decks `t_*`)

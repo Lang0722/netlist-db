@@ -64,7 +64,7 @@ void source_values(const ElementLine& line, ElementValues& out) {
     place("ac", written.ac_mag);
     place("acphase", written.ac_phase);
     out.function = written.func_name;
-    out.function_text = written.func_text;
+    out.function_text = written.func_text();
     for (std::size_t k = 0; k < written.func_args.size(); ++k) {
         const Span text = written.func_args[k].written();
         if (k < written.func_values) {
