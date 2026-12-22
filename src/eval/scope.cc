@@ -41,16 +41,7 @@ CreationOrder::~CreationOrder() = default;
 // ------------------------------------------------------------ definitions
 
 void ParamScope::define(std::string_view key, ValueRef value, const Origin& origin) {
-    std::string name;
-    std::vector<std::string> args;
-    if (function_key(key, name, args)) {
-        Origin of_function = origin;
-        of_function.kind = Origin::Kind::Function;
-        own(data_->statements.functions)[name] =
-            Function{std::move(args), Def::of(value, of_function)};
-    } else {
-        own(data_->statements.params)[ascii_lower(key)] = Def::of(value, origin);
-    }
+    own(data_->statements.params)[ascii_lower(key)] = Def::of(value, origin);
     data_->forget_values();
 }
 

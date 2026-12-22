@@ -5,7 +5,6 @@
 
 #include "eval/expr.h"
 #include "eval/scope_data.h"
-#include "hier/functions.h"
 #include "models/bin_rules.h"
 #include "models/mos_line.h"
 #include "netlist/level_walk.h"
@@ -19,12 +18,6 @@ namespace spice {
 namespace {
 
 using std::string_view;
-
-// A `.param` key `f(a, b)`; `name` is then `f`.
-bool defines_function(string_view key, std::string& name) {
-    std::vector<std::string> args;
-    return function_key(key, name, args);
-}
 
 // Each name once. False on a call of one of `functions`: a function body
 // reads the parameters of the level that holds it, which depends on the
@@ -51,12 +44,10 @@ struct Definition {
     ValueRef value;
 };
 
-// Without the functions that `def` defines.
 std::vector<Definition> definitions_of(const SubcktDef& def) {
     std::vector<Definition> definitions;
-    std::string function;
     auto add = [&](string_view key, ValueRef value) {
-        if (!defines_function(key, function)) definitions.push_back({ascii_lower(key), value});
+        definitions.push_back({ascii_lower(key), value});
     };
     for (const KeyValue& kv : def.def->params) {
         add(text_of(def.file->text, kv.key), value_ref(*def.file, kv.value));
@@ -76,10 +67,11 @@ const SubcktDef* nearest_subckt(const std::vector<const Level*>& defs, const std
 }
 
 // Adds the names of the `.param` functions of the netlist.
-void add_all_functions(const Level& top, std::unordered_set<std::string>& names) {
-    add_functions(top, names);
+void add_functions(const Level& top, std::unordered_set<std::string>& names) {
     for_each_level(top, [&](const Level& level) {
-        for (const SubcktDef& def : level.subckts) add_functions(def, names);
+        for (const Item<ParamFunction>& function : level.functions) {
+            names.insert(ascii_lower(function.text(function->name)));
+        }
     });
 }
 
@@ -105,7 +97,7 @@ void ReadFinder::NameList::add(const Names& names) {
 ReadFinder::ReadFinder(const Level& top, ParHier parhier, Selector& selector, Lists& lists,
                        bool values)
     : parhier_(parhier), selector_(selector), lists_(lists), values_(values) {
-    add_all_functions(top, functions_);
+    add_functions(top, functions_);
     add_scoped(top, scoped_);
 }
 
@@ -237,7 +229,6 @@ bool ReadFinder::lines_read(const Level& level, const Definitions& inner, ListNu
         if (line.kind() == RecordKind::Mosfet && !mosfet_reads(line, inner, all)) return false;
         if (values_ && !add_values(line)) return false;
     }
-    std::string function;
     for (const IfBlock& block : level.blocks) {
         for (const IfBranch& branch : block.branches) {
             const Level& inside = branch.level;
@@ -247,7 +238,6 @@ bool ReadFinder::lines_read(const Level& level, const Definitions& inner, ListNu
                 all.in_conditions = true;
             }
             for (const Item<KeyValue>& param : inside.params) {
-                if (defines_function(param.text(param->key), function)) continue;
                 if (!add(names(value_ref(*param.file, param->value)))) return false;
             }
             if (!lines_read(inside, inner, inner_list, all, lookups)) return false;

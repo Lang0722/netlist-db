@@ -17,26 +17,14 @@ bool starts_comparison(const Cursor& c) { return c.starts_with('<') || c.starts_
 
 struct ParamKey {
     Span text;
-    // It starts with a letter or `_` and has no group in parentheses right
-    // after it: not `5` (a key only before a `=`), `f(x)` or `v(a)`
+    // It starts with a letter or `_`: not `5`, a key only before a `=`
     bool is_name = false;
 };
 
-// The name at `c`, with the group in parentheses right after it when the
-// group closes on its line
 bool read_param_key(Cursor& c, ParamKey& key) {
     if (starts_comparison(c)) return false;
     const Cursor start = c;
     if (!read_name(c, key.text)) return false;
-    if (c.starts_with('(')) {
-        std::size_t group = balanced_group_len(c.rest);
-        if (group != kNotFound) {
-            c.skip(group);
-            key.text = span_between(start, c);
-            key.is_name = false;
-            return true;
-        }
-    }
     key.is_name = starts_with_letter_or_underscore(text_at(start, key.text));
     return true;
 }
@@ -83,7 +71,7 @@ bool read_param_value(Cursor& c, Value& value) {
 }
 
 // `name=value`, or a name with no value (ParamItem::Kind::NoValue). Only a
-// key that is a name can have no value: `.param 5` and `.param f(x)=` fail.
+// key that is a name can have no value: `.param 5` fails.
 bool read_param_assignment(Cursor& c, ParamItem& item) {
     Cursor at = c;
     ParamKey key;
@@ -122,28 +110,49 @@ bool read_function_body(Cursor& c, Span& body) {
     return read_assigned_formula(c, body);
 }
 
+// The arguments after the `(` of a function, and its `)`: the text between
+// the commas, which can go on on a `+` line; none for `()`
+bool read_function_args(Cursor& c, std::vector<Span>& args) {
+    for (;;) {
+        skip_optional_sep(c);
+        const Cursor start = c;
+        Cursor end = c; // after the last character that is no space
+        std::size_t depth = 0;
+        while (depth > 0 || !starts_with_any(c.rest, ",)")) {
+            const char ch = c.peek();
+            if (c.at_end() || ch == '\'' || ch == '"') return false;
+            if (is_space(ch) || ch == '\n') {
+                const std::size_t before = c.offset;
+                skip_optional_sep(c);
+                if (c.offset == before) return false; // the statement ends
+                continue;
+            }
+            if (ch == '(') ++depth;
+            if (ch == ')') --depth;
+            c.skip(1);
+            end = c;
+        }
+        if (end.offset > start.offset) args.push_back(span_between(start, end));
+        if (c.eat(')')) return true;
+        c.skip(1);
+    }
+}
+
 // `f(a,b)='a*b'`
 bool read_param_function(Cursor& c, ParamFunction& function) {
     Cursor at = c;
     ParamFunction f;
-    if (!read_name(at, f.name) || !at.eat('(')) return false;
-    // Keys with `,` between them; can be empty
-    for (;;) {
-        Cursor arg = at;
-        if (!f.args.empty() && !arg.eat(',')) break;
-        skip_optional_sep(arg);
-        Span name;
-        if (!read_key(arg, name)) break;
-        skip_optional_sep(arg);
-        f.args.push_back(name);
-        at = arg;
-    }
-    if (!at.eat(')')) return false;
+    if (!read_name(at, f.name) || !at.eat('(') || !read_function_args(at, f.args)) return false;
     Span body;
     bool quoted = false;
     bool has_body = read_equal(at, [&](Cursor& text) {
         quoted = read_quoted_expr(text, body);
-        return quoted || read_function_body(text, body);
+        if (quoted || read_function_body(text, body)) return true;
+        Value value; // in `"..."`
+        if (!read_assigned_value(text, value)) return false;
+        body = value.text();
+        quoted = value.quoted();
+        return true;
     });
     if (!has_body) return false;
     f.body = Value::expr(body, quoted);

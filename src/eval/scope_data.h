@@ -144,7 +144,4 @@ Binding find_param(const ScopeData& reader, const std::string& key);
 const Function* find_function(const ScopeData& reader, const std::string& name,
                               const ScopeData*& holder, std::size_t& levels_above);
 
-// Splits a key `name(a, b)` in lower case; false for any other key.
-bool function_key(std::string_view key, std::string& name, std::vector<std::string>& args);
-
 } // namespace spice

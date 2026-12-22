@@ -150,11 +150,8 @@ std::vector<UndefinedTopParam> undefined_top_params(const Netlist& netlist,
     const std::vector<const Item<KeyValue>*> params =
         in_order(netlist.top, top.active.branches, &Level::params, &BlockPlace::params);
     std::unordered_map<string, const Item<KeyValue>*> last;
-    string function;
-    std::vector<string> args;
     for (const Item<KeyValue>* param : params) {
-        string_view key = param->text((*param)->key);
-        if (!function_key(key, function, args)) last[ascii_lower(key)] = param;
+        last[ascii_lower(param->text((*param)->key))] = param;
     }
     std::vector<UndefinedTopParam> out;
     for (const Item<KeyValue>* param : params) {

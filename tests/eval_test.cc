@@ -136,7 +136,7 @@ TEST(Eval, Errors) {
     EXPECT_TRUE(fails(s.eval_text("1 2"), Kind::Syntax));
     EXPECT_TRUE(fails(s.eval_text("f(1)"), Kind::UnknownFunction, "f"));
     EXPECT_TRUE(fails(s.eval_text("max(1,2,3)"), Kind::Arguments, "max"));
-    s.define("area(w, l)", ValueRef::of_expr("w*l"), {});
+    s.define_function("area", {"w", "l"}, ValueRef::of_expr("w*l"), {});
     EXPECT_TRUE(fails(s.eval_text("area(1)"), Kind::Arguments, "area", "2"));
     EXPECT_TRUE(fails(s.eval_text("v(out)"), Kind::NotStatic));
     EXPECT_EQ(s.get("a").error.message(), "undefined parameter `q`");
@@ -146,7 +146,7 @@ TEST(Eval, Errors) {
 TEST(Eval, NamesIgnoreCaseAndUserFunctionsHideBuiltIns) {
     ParamScope s(ParHier::Global);
     s.define("Wn", ValueRef::of_number(2), {});
-    s.define("area(w, l)", ValueRef::of_expr("w*l"), {});
+    s.define_function("area", {"w", "l"}, ValueRef::of_expr("w*l"), {});
     s.define_function("max", {"a", "b"}, ValueRef::of_expr("a+b"), {});
     EXPECT_TRUE(s.defines("WN"));
     EXPECT_FALSE(s.defines("area"));
@@ -192,7 +192,7 @@ TEST(Eval, Parhier) {
 TEST(Eval, LoopsOfAValuePassed) {
     ParamScope top(ParHier::Local);
     top.set("v", EvalResult::of(7), {});
-    top.define("w(x)", ValueRef::of_expr("x"), {});
+    top.define_function("w", {"x"}, ValueRef::of_expr("x"), {});
     ParamScope child = top.child();
     child.pass("a", ValueRef::of_expr("c*2"), {});
     child.define("c", ValueRef::of_expr("a*3"), {});
@@ -206,7 +206,7 @@ TEST(Eval, LoopsOfAValuePassed) {
     EXPECT_TRUE(gives(child.get("b"), 7));
     EXPECT_TRUE(fails(child.get("v"), Kind::Recursive, "b"));
     child.pass("w", ValueRef::of_expr("w(1)"), {});
-    child.define("w(x)", ValueRef::of_expr("w(x)"), {});
+    child.define_function("w", {"x"}, ValueRef::of_expr("w(x)"), {});
     EXPECT_TRUE(gives(child.get("w"), 1));
     EXPECT_TRUE(fails(child.eval_text("w(2)"), Kind::TooDeep, "w"));
     child.pass("v", ValueRef::of_expr("v+1"), {});
@@ -327,7 +327,7 @@ TEST(Eval, CyclesNameTheirNames) {
     child.define("q", ValueRef::of_expr("p*3"), {});
     EXPECT_TRUE(fails(child.get("p"), Kind::Recursive, "p", "p -> q -> p"));
     // (a function that calls itself)
-    top.define("f(n)", ValueRef::of_expr("f(n+1)"), {});
+    top.define_function("f", {"n"}, ValueRef::of_expr("f(n+1)"), {});
     EvalResult deep = top.eval_text("f(1)");
     EXPECT_TRUE(fails(deep, Kind::TooDeep, "f"));
     EXPECT_EQ(deep.error.message(), "calls of the function `f` nest more than 64 deep");
@@ -438,7 +438,8 @@ TEST(Trace, StepsDepthFirst) {
     ParamScope top(ParHier::Global);
     top.set("temper", EvalResult::of(25), Origin{Origin::Kind::Engine});
     top.define("k", ValueRef::of_number(2), {});
-    top.define("g(x)", ValueRef::of_expr("x*k"), {});
+    top.define_function("g", {"x"}, ValueRef::of_expr("x*k"),
+                        Origin{Origin::Kind::Function});
     top.define("s", ValueRef::of_expr("agauss(k, 1, 3) + time + asin(k)"), {});
     ParamScope child = top.child();
     child.define("w", ValueRef::of_number(5), Origin{Origin::Kind::Default});

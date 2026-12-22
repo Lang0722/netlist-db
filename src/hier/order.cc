@@ -8,7 +8,6 @@
 #include <set>
 
 #include "eval/math.h"
-#include "hier/functions.h"
 #include "hier/instance.h"
 #include "hier/roots.h"
 #include "models/instance_nodes.h"
@@ -18,6 +17,17 @@
 namespace spice {
 
 namespace {
+
+// The names of the `.param` functions of `level` and its `.if` branches
+std::unordered_set<std::string> functions_of(const Level& level) {
+    std::unordered_set<std::string> names;
+    for_each_branch(level, [&](const Level& at) {
+        for (const Item<ParamFunction>& function : at.functions) {
+            names.insert(ascii_lower(function.text(function->name)));
+        }
+    });
+    return names;
+}
 
 // The branches of every `.if` block of `level`, in the order of `in_order`
 std::vector<const Level*> branches_of(const Level& level) {
@@ -38,11 +48,9 @@ bool overrides(const ElementLine& line, std::string_view name) {
 } // namespace
 
 InstanceOrder::InstanceOrder(const Netlist& netlist, ParHier parhier) : netlist_(netlist) {
-    add_functions(netlist.top, at_top_);
+    at_top_ = functions_of(netlist.top);
     for (const SubcktDef* def : all_definitions(netlist)) {
-        std::unordered_set<std::string> names;
-        add_functions(*def, names);
-        for (const std::string& name : names) {
+        for (const std::string& name : functions_of(def->body)) {
             bool top = at_top_.count(name) != 0;
             bool rule = parhier == ParHier::Local ? top || is_builtin(name)
                                                   : !top && is_builtin(name);

@@ -600,7 +600,7 @@ file "105.sp"
 === 106.sp
 file "106.sp"
   elem R 3:24:"R1" nodes=(3:27:"a" 3:29:"b") model=- value=#3ff0000000000000 pos=<> params=[]
-  diag TrailingText error pos=2:4 at=2:11+0 "text after the end of the statement"
+  diag TrailingText error pos=2:4 at=2:12+0 "text after the end of the statement"
 === 107.sp
 file "107.sp"
   elem R 3:18:"R1" nodes=(3:21:"a" 3:23:"b") model=- value=#3ff0000000000000 pos=<> params=[]
@@ -3001,10 +3001,10 @@ file "597.sp"
   func 1:7:"f1" args=(1:10:"x") body=1:14:"x*2"
 === 598.sp
 file "598.sp"
-  diag TrailingText error pos=1:0 at=1:7+0 "text after the end of the statement"
+  diag TrailingText error pos=1:0 at=1:9+0 "text after the end of the statement"
 === 599.sp
 file "599.sp"
-  diag TrailingText error pos=1:0 at=1:7+0 "text after the end of the statement"
+  diag TrailingText error pos=1:0 at=1:9+0 "text after the end of the statement"
 === 600.sp
 file "600.sp"
   diag TrailingText error pos=1:0 at=1:9+0 "text after the end of the statement"

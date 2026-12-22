@@ -251,8 +251,7 @@ class ParamScope {
 
     // --- what the level defines
 
-    // A `name=value` of a `.param` or `.subckt` line; a key `f(a, b)`
-    // defines a function (of the origin kind Function). A later definition
+    // A `name=value` of a `.param` or `.subckt` line. A later definition
     // replaces an earlier one.
     void define(std::string_view key, ValueRef value, const Origin& origin);
     // `.param name(args)='body'`
