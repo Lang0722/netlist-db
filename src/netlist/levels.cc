@@ -3,30 +3,54 @@
 #include "spice/levels.h"
 
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 #include "command_names.h"
 #include "text/chars.h"
 
 namespace spice {
 
-void define_statements(ParamScope& scope, const Level& level, std::size_t first_param,
-                       std::size_t first_function) {
-    for (std::size_t k = first_param; k < level.params.size(); ++k) {
-        const Item<KeyValue>& param = level.params[k];
-        Origin origin{Origin::Kind::Param, param.file, param->key, param->value.text()};
-        scope.define(param.text(param->key), value_ref(*param.file, param->value), origin);
-    }
+namespace {
+
+std::string_view name_of(const Item<KeyValue>& param) { return param.text(param->key); }
+std::string_view name_of(const Item<ParamFunction>& function) {
+    return function.text(function->name);
+}
+
+void define(ParamScope& scope, const Item<KeyValue>& param) {
+    Origin origin{Origin::Kind::Param, param.file, param->key, param->value.text()};
+    scope.define(name_of(param), value_ref(*param.file, param->value), origin);
+}
+
+void define(ParamScope& scope, const Item<ParamFunction>& function) {
     std::vector<std::string_view> args;
-    for (std::size_t k = first_function; k < level.functions.size(); ++k) {
-        const Item<ParamFunction>& function = level.functions[k];
-        args.clear();
-        for (Span arg : function->args) args.push_back(function.text(arg));
-        const Value& body = function->body;
-        Origin origin{Origin::Kind::Function, function.file, function->name, body.text()};
-        scope.define_function(function.text(function->name), args,
-                              value_ref(*function.file, body), origin);
+    for (Span arg : function->args) args.push_back(function.text(arg));
+    const Value& body = function->body;
+    Origin origin{Origin::Kind::Function, function.file, function->name, body.text()};
+    scope.define_function(name_of(function), args, value_ref(*function.file, body), origin);
+}
+
+// Of each name that the branch `set` of a block defines, the last of the
+// statements `plain` after the block, from `after` on, wins.
+template <class T>
+void define_later(ParamScope& scope, const std::vector<T>& plain, std::size_t after,
+                  const std::vector<T>& set) {
+    for (const T& item : set) {
+        for (std::size_t k = plain.size(); k-- > after;) {
+            if (!equals_ignore_case(name_of(plain[k]), name_of(item))) continue;
+            define(scope, plain[k]);
+            break;
+        }
     }
+}
+
+} // namespace
+
+void define_statements(ParamScope& scope, const Level& level) {
+    for (const Item<KeyValue>& param : level.params) define(scope, param);
+    for (const Item<ParamFunction>& function : level.functions) define(scope, function);
 }
 
 void activate(ParamScope& scope, const Level& level, ActiveBranches& active) {
@@ -39,14 +63,15 @@ void activate(ParamScope& scope, const Level& level, ActiveBranches& active) {
                 break;
             }
             if (!holds) continue;
-            const Level& inner = branch.level;
-            active.branches.push_back(&inner);
-            define_statements(scope, inner);
-            activate(scope, inner, active);
-            bool sets = !inner.params.empty() || !inner.functions.empty() || !inner.blocks.empty();
-            if (sets) {
-                // The plain statements after the block win.
-                define_statements(scope, level, block.at.params, block.at.functions);
+            const std::size_t first = active.branches.size();
+            active.branches.push_back(&branch.level);
+            define_statements(scope, branch.level);
+            activate(scope, branch.level, active);
+            // (the branch, and those of the blocks in it)
+            for (std::size_t k = first; k < active.branches.size(); ++k) {
+                const Level& set = *active.branches[k];
+                define_later(scope, level.params, block.at.params, set.params);
+                define_later(scope, level.functions, block.at.functions, set.functions);
             }
             break;
         }

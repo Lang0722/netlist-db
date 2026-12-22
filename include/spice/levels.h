@@ -19,9 +19,8 @@ inline ValueRef value_ref(const SourceFile& file, const Value& value) {
 }
 
 // Defines at `scope` the `.param` statements and functions of `level`, not
-// those of its `.if` blocks, from `first_param` and `first_function` on.
-void define_statements(ParamScope& scope, const Level& level, std::size_t first_param = 0,
-                       std::size_t first_function = 0);
+// those of its `.if` blocks.
+void define_statements(ParamScope& scope, const Level& level);
 
 // A condition of an `.if` or `.elseif` line that could not be computed
 struct ConditionError {

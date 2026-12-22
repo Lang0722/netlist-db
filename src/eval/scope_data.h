@@ -49,32 +49,16 @@ using Params = std::unordered_map<std::string, Def>;
 using Functions = std::unordered_map<std::string, Function>;
 
 // The `.param` statements, `.subckt` defaults and functions of a level.
-// The instances of a subckt share one copy (ParamScope::use_shared); a
-// definition added at one level copies it first (`own`). Null is empty.
 struct Statements {
-    std::shared_ptr<Params> params;
-    std::shared_ptr<Functions> functions;
+    Params params;
+    Functions functions;
 };
-
-// The map behind `shared`, to change: copied first when others share it.
-template <class Map>
-Map& own(std::shared_ptr<Map>& shared) {
-    if (!shared) {
-        shared = std::make_shared<Map>();
-    } else if (shared.use_count() > 1) {
-        shared = std::make_shared<Map>(*shared);
-    }
-    return *shared;
-}
 
 template <class Map>
 const typename Map::value_type* find_in(const Map& map, const std::string& key) {
+    if (map.empty()) return nullptr; // (most often: no hash of the key)
     auto it = map.find(key);
     return it == map.end() ? nullptr : &*it;
-}
-template <class Map>
-const typename Map::value_type* find_in(const std::shared_ptr<Map>& map, const std::string& key) {
-    return map ? find_in(*map, key) : nullptr;
 }
 
 // A text parsed once.
@@ -87,7 +71,7 @@ struct Parsed {
 // What all the levels of one hierarchy share.
 class Session {
   public:
-    // What ParamScope::keep_shared keeps for each subckt.
+    // The statements of each subckt (ParamScope::keep_shared).
     std::unordered_map<const void*, Statements> shared;
     // Null: each call takes the nearest definition.
     CreationOrder* order = nullptr;
@@ -116,17 +100,29 @@ struct ScopeData {
     const ElementLine* line = nullptr;
     const SubcktDef* def = nullptr;
     ParHier parhier = ParHier::Global;
-    Statements statements;
-    Params passed; // the values of the instance line: they hide `statements`
-    std::shared_ptr<Session> session;
+    // The statements of the subckt, which all its instances share (null: none),
+    // and those of this level alone, which hide them.
+    const Statements* shared = nullptr;
+    Statements own;
+    Params passed; // the values of the instance line: they hide the statements
+    Session* session = nullptr;
+    std::unique_ptr<Session> top_session; // of the top level: `session`
 
     // The values computed at this level, for each Mode.
     mutable std::unordered_map<std::string, Kept> caches[2];
 
-    // The definition of `key` at this level, not one above; null: none.
+    // The definitions of this level, not one above. Null: none.
     const Params::value_type* param(const std::string& key) const {
         const Params::value_type* found = find_in(passed, key);
-        return found != nullptr ? found : find_in(statements.params, key);
+        return found != nullptr ? found : declared(key);
+    }
+    const Params::value_type* declared(const std::string& key) const {
+        const Params::value_type* found = find_in(own.params, key);
+        return found == nullptr && shared != nullptr ? find_in(shared->params, key) : found;
+    }
+    const Functions::value_type* function(const std::string& key) const {
+        const Functions::value_type* found = find_in(own.functions, key);
+        return found == nullptr && shared != nullptr ? find_in(shared->functions, key) : found;
     }
     // For a change of the definitions of the level.
     void forget_values() {

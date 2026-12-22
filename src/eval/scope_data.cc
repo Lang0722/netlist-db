@@ -75,7 +75,7 @@ const Function* find_function(const ScopeData& reader, const std::string& name,
                               const ScopeData*& holder) {
     const Function* found = nullptr;
     for (const ScopeData* level = &reader; level != nullptr; level = level->parent) {
-        const auto* entry = find_in(level->statements.functions, name);
+        const auto* entry = level->function(name);
         if (entry == nullptr) continue;
         found = &entry->second;
         holder = level;

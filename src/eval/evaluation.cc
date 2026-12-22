@@ -59,7 +59,7 @@ bool by_creation_order(const ScopeData& level, const std::string& name, const Te
     const ScopeData* top = &level;
     while (top->parent != nullptr) top = top->parent;
     CreationOrder& order = *level.session->order;
-    const Functions::value_type* at_top = find_in(top->statements.functions, name);
+    const Functions::value_type* at_top = top->function(name);
     if (at_top != nullptr) {
         if (level.parhier == ParHier::Global || holder == top || holder == &level) return true;
     } else if (!is_builtin(name)) {

@@ -142,6 +142,24 @@ TEST(Netlist, ConnectStatementsInOrderWithTheirBranches) {
     EXPECT_EQ(firsts, (Names{"a", "c", "g"}));
 }
 
+// The last line that defines a name wins (golden `dup_param`, `func_redef`),
+// also when the lines before it are in an `.if` block, or in a block of that.
+TEST(Netlist, TheLastLineOfANameWinsAroundABlock) {
+    auto b = build(".param before=1 after=1 nested=1\n.param f(x)='x*1' g(x)='x*1'\n"
+                   ".if (1)\n"
+                   ".param before=2 after=2\n.param f(x)='x*2' g(x)='x*2'\n"
+                   ".if (1)\n.param nested=2 inner=2\n.param inner=3\n.endif\n"
+                   ".endif\n"
+                   ".param after=3 after=4\n.param nested=5\n.param g(x)='x*3'\n");
+    TopLevel top = top_level(b->netlist);
+    EXPECT_EQ(top.scope.get("before").value, 2.0);
+    EXPECT_EQ(top.scope.get("after").value, 4.0);
+    EXPECT_EQ(top.scope.get("nested").value, 5.0);
+    EXPECT_EQ(top.scope.get("inner").value, 3.0);
+    EXPECT_EQ(top.scope.eval_text("f(1)").value, 2.0);
+    EXPECT_EQ(top.scope.eval_text("g(1)").value, 3.0);
+}
+
 namespace {
 
 // The joins of the `.connect` lines `lines` at a level with `ports` whose

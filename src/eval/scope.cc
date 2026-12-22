@@ -13,7 +13,8 @@ namespace spice {
 
 ParamScope::ParamScope(ParHier parhier) : data_(std::make_unique<ScopeData>()) {
     data_->parhier = parhier;
-    data_->session = std::make_shared<Session>();
+    data_->top_session = std::make_unique<Session>();
+    data_->session = data_->top_session.get();
 }
 
 ParamScope::ParamScope(std::unique_ptr<ScopeData> data) : data_(std::move(data)) {}
@@ -41,7 +42,7 @@ CreationOrder::~CreationOrder() = default;
 // ------------------------------------------------------------ definitions
 
 void ParamScope::define(std::string_view key, ValueRef value, const Origin& origin) {
-    own(data_->statements.params)[ascii_lower(key)] = Def::of(value, origin);
+    data_->own.params[ascii_lower(key)] = Def::of(value, origin);
     data_->forget_values();
 }
 
@@ -50,7 +51,7 @@ void ParamScope::define_function(std::string_view name, const std::vector<std::s
     Function function;
     for (std::string_view arg : args) function.args.push_back(ascii_lower(arg));
     function.body = Def::of(body, origin);
-    own(data_->statements.functions)[ascii_lower(name)] = std::move(function);
+    data_->own.functions[ascii_lower(name)] = std::move(function);
     data_->forget_values();
 }
 
@@ -67,12 +68,14 @@ bool ParamScope::use_shared(const void* id) {
     auto& shared = data_->session->shared;
     auto known = shared.find(id);
     if (known == shared.end()) return false;
-    data_->statements = known->second;
-    data_->forget_values();
+    data_->shared = &known->second;
     return true;
 }
 
-void ParamScope::keep_shared(const void* id) { data_->session->shared[id] = data_->statements; }
+void ParamScope::keep_shared(const void* id) {
+    data_->shared = &(data_->session->shared[id] = std::move(data_->own));
+    data_->own = Statements();
+}
 
 bool ParamScope::defines(std::string_view name) const {
     return data_->param(ascii_lower(name)) != nullptr;
@@ -89,7 +92,7 @@ bool ParamScope::origin_of(std::string_view name, bool function, Origin& origin)
     }
     const Binding used = find_param(*data_, key);
     if (used.level == nullptr) return false;
-    const auto* declared = find_in(used.level->statements.params, key);
+    const auto* declared = used.level->declared(key);
     origin = (declared != nullptr ? declared : used.def)->second.origin;
     return true;
 }

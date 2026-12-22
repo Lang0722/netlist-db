@@ -263,8 +263,8 @@ class ParamScope {
 
     // The definitions of a subckt, shared by all its instances; `id` is the
     // address of its definition. False on the first call for an `id`: the
-    // caller then defines the subckt's statements and calls
-    // `keep_shared(id)`. True later, with the definitions shared, not copied.
+    // caller then defines the subckt's statements and calls `keep_shared(id)`.
+    // True later. A definition of this level alone hides a shared one.
     bool use_shared(const void* id);
     void keep_shared(const void* id);
 
