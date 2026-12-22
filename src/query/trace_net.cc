@@ -342,25 +342,20 @@ bool trace_net(const Session& session, string_view scope_path, string_view net,
                TraceDir direction, std::uint32_t depth, const Page& page, NetTrace& answer,
                QueryError& error) {
     NetQuestion question(session);
-    // the start net can be a full node name
-    NetAnswer start;
-    Page no_pins;
-    no_pins.limit = 0;
-    if (!net_by_full_name(question, scope_path, net, NetView::Logical, no_pins, start, error)) {
-        return false;
-    }
+    AskedNet start; // it can be a full node name
+    if (!find_asked_net(question, scope_path, net, NetView::Logical, start, error)) return false;
     answer = NetTrace{};
-    answer.scope = start.info.scope;
-    answer.net = start.info.net;
+    answer.scope = start.chain.end().name;
+    answer.net = start.shown;
     answer.caveats = std::move(start.notes);
-    for (const string& caveat : start.chain.caveats) answer.caveats.push_back(caveat);
-    if (start.info.is_ground || start.info.is_global) {
+    append(answer.caveats, start.chain.caveats);
+    if (start.found.is_ground || start.found.is_global) {
         answer.caveats.push_back(ticked(answer.net) + " is " +
-                                 (start.info.is_ground ? "ground" : "a `.global` net") +
+                                 (start.found.is_ground ? "ground" : "a `.global` net") +
                                  ": it is one net at every level by its name, so the trace does "
                                  "not follow it through ports");
     }
-    Trace trace(question, start.chain, start.key, answer.net, direction, depth);
+    Trace trace(question, start.chain, start.found.key, answer.net, direction, depth);
     trace.run();
     return trace.finish(page, answer, error);
 }

@@ -271,82 +271,6 @@ void set_incomplete(const Session& session, const InstanceView& view, const Foun
     for (const string& name : skipped) info.incomplete_due_to.push_back(name);
 }
 
-enum class NetLookup : std::uint8_t {
-    Found,
-    NoSuchNet, // the scope has no net of that name: the error gives the close names
-    Failed,    // any other error: the scope path, the net name, the page
-};
-
-NetLookup net_at(NetQuestion& question, string_view scope_path, string_view asked, NetView view,
-                 const Page& page, NetAnswer& answer, QueryError& error) {
-    if (asked.empty()) {
-        bad_argument(error, "the net name is empty");
-        return NetLookup::Failed;
-    }
-    answer = NetAnswer{};
-    NetChain& chain = answer.chain;
-    if (!net_chain(question, scope_path, chain, error)) return NetLookup::Failed;
-    const Session& session = question.session();
-    const string local = chain.flat_prefix + string(asked);
-    const NetInstance& here = chain.end();
-    const InstanceView in_scope(question, here);
-    FoundNet found;
-    // (a DSPF read error is "no such net" too: the name is then tried as a
-    // full node name)
-    if (!find_net(question, in_scope, local, view, true, found, error)) return NetLookup::NoSuchNet;
-
-    NetInfo& info = answer.info;
-    answer.key = found.key;
-    info.scope = here.name;
-    info.def = def_name(here.def);
-    info.net = shown_name(in_scope, found, local);
-    info.is_port = !found.ports.empty();
-    info.is_global = found.is_global;
-    info.is_ground = found.is_ground;
-    info.total = found.pins.size() + found.parasitic.size();
-    info.has_parasitics = net_parasitics(question, chain, in_scope, found, info.parasitics);
-    info.caveats = chain.caveats;
-    append(info.caveats, net_caveats(in_scope, found, local, info.net, view));
-    append(info.caveats,
-        connect_caveats(session, in_scope, found, local, info.net, info.has_parasitics));
-    set_incomplete(session, in_scope, found, info);
-
-    PinNotes notes;
-    if (!connections(session, in_scope, found, view, page, notes, info.connections, error)) {
-        return NetLookup::Failed;
-    }
-    notes.unbound.add_to(info.caveats);
-    notes.mismatch.add_to(info.caveats);
-    return NetLookup::Found;
-}
-
-// Reads `asked` as `instance.net` below the scope, at each `.` from the
-// last. `local`: the net as its instance names it. With no net found,
-// `error` is that of the first reading, the useful one for a dotted name.
-bool below_scope(NetQuestion& question, string_view scope_path, string_view asked, NetView view,
-                 const Page& page, NetAnswer& answer, string& local, QueryError& error) {
-    const string_view scope = trim(scope_path);
-    const string above = scope.empty() || scope == "." ? string() : string(scope) + ".";
-    bool has_first = false;
-    QueryError first;
-    for (std::size_t dot = asked.rfind('.'); dot != string_view::npos;
-         dot = dot == 0 ? string_view::npos : asked.rfind('.', dot - 1)) {
-        const string_view instance = trim(asked.substr(0, dot));
-        const string_view net = trim(asked.substr(dot + 1));
-        if (instance.empty() || net.empty()) continue;
-        QueryError reading;
-        const string path = above + string(instance);
-        if (net_at(question, path, net, view, page, answer, reading) == NetLookup::Found) {
-            local = answer.chain.flat_prefix + string(net);
-            return true;
-        }
-        if (!has_first) first = std::move(reading);
-        has_first = true;
-    }
-    if (has_first) error = std::move(first);
-    return false;
-}
-
 // Whether a name with a `.` can be a net of `at`: a port, a node of a line,
 // or a node that `.connect` or a DSPF names
 bool may_name(NetQuestion& question, const NetInstance& at, string_view name) {
@@ -365,30 +289,30 @@ bool may_name(NetQuestion& question, const NetInstance& at, string_view name) {
 
 // In the logical view, as written
 bool has_net(NetQuestion& question, string_view scope_path, string_view net) {
-    NetChain chain;
+    FoundPath scope;
     FoundNet found;
     QueryError error;
     const string_view asked = trim(net);
-    if (asked.empty() || !net_chain(question, scope_path, chain, error)) return false;
-    if (asked.find('.') != string_view::npos && chain.flat_prefix.empty() &&
-        !may_name(question, chain.end(), asked)) {
+    if (asked.empty() || !find_scope(question, scope_path, scope, error)) return false;
+    const NetInstance at = instance_of(scope, scope.levels.size() - 1);
+    const string& prefix = scope.flat.prefix;
+    if (asked.find('.') != string_view::npos && prefix.empty() && !may_name(question, at, asked)) {
         return false;
     }
-    const InstanceView view(question, chain.end());
-    return find_net(question, view, chain.flat_prefix + string(asked), NetView::Logical, false,
-                    found, error);
+    const InstanceView view(question, at);
+    return find_net(question, view, prefix + string(asked), NetView::Logical, false, found, error);
 }
 
 // A caveat for each other net with the same full name (`x1.n`: the net `n`
 // of `x1`, and a top-level net written `x1.n`), which HSPICE joins
-std::vector<string> full_name_collisions(NetQuestion& question, const NetInfo& info,
-                                         string_view local_as_asked) {
+std::vector<string> full_name_collisions(NetQuestion& question, const AskedNet& net_asked) {
     std::vector<string> caveats;
-    if (info.is_ground || info.is_global) return caveats;
-    const string local = ascii_lower(local_as_asked);
-    const string full = info.scope.empty() ? local : info.scope + "." + local;
+    if (net_asked.found.is_ground || net_asked.found.is_global) return caveats;
+    const string& scope = net_asked.chain.end().name;
+    const string local = ascii_lower(net_asked.local);
+    const string full = scope.empty() ? local : scope + "." + local;
     auto read_as = [&](string_view instance, string_view net) {
-        if (net.empty() || (instance == info.scope && net == local)) return;
+        if (net.empty() || (instance == scope && net == local)) return;
         if (!has_net(question, instance, net)) return;
         const string at = instance.empty() ? "at the top level" : "of instance " + ticked(instance);
         caveats.push_back(ticked(full) + " is also the full name of net " + ticked(net) + " " +
@@ -407,37 +331,85 @@ std::vector<string> full_name_collisions(NetQuestion& question, const NetInfo& i
     return caveats;
 }
 
+// The net `asked` of the instance `scope_path`
+bool net_at(NetQuestion& question, string_view scope_path, string_view asked, NetView view,
+            AskedNet& at, QueryError& error) {
+    at = AskedNet{};
+    if (!net_chain(question, scope_path, at.chain, error)) return false;
+    at.local = at.chain.flat_prefix + string(asked);
+    const InstanceView here(question, at.chain.end());
+    if (!find_net(question, here, at.local, view, true, at.found, error)) return false;
+    at.shown = shown_name(here, at.found, at.local);
+    return true;
+}
+
+// Reads `asked` as `instance.net` below the scope, at each `.` from the
+// last. With no net found, `error` is that of the first reading, the useful
+// one for a dotted name.
+bool net_below(NetQuestion& question, string_view scope_path, string_view asked, NetView view,
+               AskedNet& at, QueryError& error) {
+    const string_view scope = trim(scope_path);
+    const string above = scope.empty() || scope == "." ? string() : string(scope) + ".";
+    bool is_first = true;
+    for (std::size_t dot = asked.rfind('.'); dot != string_view::npos;
+         dot = dot == 0 ? string_view::npos : asked.rfind('.', dot - 1)) {
+        const string_view instance = trim(asked.substr(0, dot));
+        const string_view net = trim(asked.substr(dot + 1));
+        if (instance.empty() || net.empty()) continue;
+        QueryError reading;
+        if (net_at(question, above + string(instance), net, view, at, reading)) return true;
+        if (is_first) error = std::move(reading);
+        is_first = false;
+    }
+    return false;
+}
+
 } // namespace
 
-bool net_by_full_name(NetQuestion& question, string_view scope_path, string_view net,
-                      NetView view, const Page& page, NetAnswer& answer, QueryError& error) {
+bool find_asked_net(NetQuestion& question, string_view scope_path, string_view net, NetView view,
+                    AskedNet& at, QueryError& error) {
     const string_view asked = trim(net);
-    string local;
-    switch (net_at(question, scope_path, asked, view, page, answer, error)) {
-    case NetLookup::Found: local = answer.chain.flat_prefix + string(asked); break;
-    case NetLookup::Failed: return false;
-    case NetLookup::NoSuchNet:
-        if (!below_scope(question, scope_path, asked, view, page, answer, local, error)) {
-            return false;
-        }
-        answer.notes.push_back(ticked(asked) + " is read as an HSPICE full node name: net " +
-                               ticked(local) + " of instance " + ticked(answer.info.scope));
-        break;
+    if (asked.empty()) return bad_argument(error, "the net name is empty");
+    if (!net_at(question, scope_path, asked, view, at, error)) {
+        // (a DSPF read error is "no such net" too)
+        const bool has_scope = !at.chain.levels.empty();
+        if (!has_scope || !net_below(question, scope_path, asked, view, at, error)) return false;
+        at.notes.push_back(ticked(asked) + " is read as an HSPICE full node name: net " +
+                           ticked(at.local) + " of instance " + ticked(at.chain.end().name));
     }
-    for (string& caveat : full_name_collisions(question, answer.info, local)) {
-        answer.notes.push_back(std::move(caveat));
-    }
-    std::vector<string>& caveats = answer.info.caveats;
-    caveats.insert(caveats.begin(), answer.notes.begin(), answer.notes.end());
+    append(at.notes, full_name_collisions(question, at));
     return true;
 }
 
 bool net_info(const Session& session, string_view scope_path, string_view net, NetView view,
-              const Page& page, NetInfo& answer, QueryError& error) {
+              const Page& page, NetInfo& info, QueryError& error) {
     NetQuestion question(session);
-    NetAnswer found;
-    if (!net_by_full_name(question, scope_path, net, view, page, found, error)) return false;
-    answer = std::move(found.info);
+    AskedNet asked;
+    if (!find_asked_net(question, scope_path, net, view, asked, error)) return false;
+    const FoundNet& found = asked.found;
+    const NetInstance& at = asked.chain.end();
+    const InstanceView here(question, at);
+    info = NetInfo{};
+    info.scope = at.name;
+    info.def = def_name(at.def);
+    info.net = asked.shown;
+    info.is_port = !found.ports.empty();
+    info.is_global = found.is_global;
+    info.is_ground = found.is_ground;
+    info.total = found.pins.size() + found.parasitic.size();
+    info.has_parasitics = net_parasitics(question, asked.chain, here, found, info.parasitics);
+    info.caveats = std::move(asked.notes);
+    append(info.caveats, asked.chain.caveats);
+    append(info.caveats, net_caveats(here, found, asked.local, info.net, view));
+    append(info.caveats, connect_caveats(session, here, found, asked.local, info.net,
+                                         info.has_parasitics));
+    set_incomplete(session, here, found, info);
+    PinNotes notes;
+    if (!connections(session, here, found, view, page, notes, info.connections, error)) {
+        return false;
+    }
+    notes.unbound.add_to(info.caveats);
+    notes.mismatch.add_to(info.caveats);
     return true;
 }
 

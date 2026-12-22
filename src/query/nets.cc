@@ -120,12 +120,11 @@ NetInstance NetQuestion::child(const NetInstance& above, const ElementLine& line
 
 // ---------------------------------------------------------------- chain
 
-bool net_chain(NetQuestion& question, string_view scope_path, NetChain& chain, QueryError& error) {
-    chain = NetChain{};
+bool find_scope(NetQuestion& question, string_view scope_path, FoundPath& found,
+                QueryError& error) {
     const string_view asked = trim(scope_path);
     const Session& session = question.session();
     if (!has_root(session, asked, PathWant::Instance, error)) return false;
-    FoundPath& found = chain.found;
     PathError failed;
     const string path = ascii_lower(asked);
     if (!question.find_path(asked, found, failed)) {
@@ -158,22 +157,34 @@ bool net_chain(NetQuestion& question, string_view scope_path, NetChain& chain, Q
                                        ", not a subckt instance: give the path of the instance "
                                        "that holds it (or use element_info for its nets)");
     }
+    return true;
+}
+
+NetInstance instance_of(const FoundPath& found, std::size_t k) {
     const std::size_t root = found.root_levels - 1;
-    for (std::size_t k = root; k < found.levels.size(); ++k) {
-        NetInstance level;
-        const auto end = found.levels.begin() + static_cast<std::ptrdiff_t>(k + 1);
-        level.path.assign(found.levels.begin(), end);
-        level.def = found.steps[k].def;
-        level.line = k == root ? nullptr : found.steps[k].line;
-        level.name = found.path.substr(0, found.steps[k].name_length);
-        level.start = k == root;
-        chain.levels.push_back(std::move(level));
+    NetInstance level;
+    const auto end = found.levels.begin() + static_cast<std::ptrdiff_t>(k + 1);
+    level.path.assign(found.levels.begin(), end);
+    level.def = found.steps[k].def;
+    level.line = k == root ? nullptr : found.steps[k].line;
+    level.name = found.path.substr(0, found.steps[k].name_length);
+    level.start = k == root;
+    return level;
+}
+
+bool net_chain(NetQuestion& question, string_view scope_path, NetChain& chain, QueryError& error) {
+    chain = NetChain{};
+    FoundPath& found = chain.found;
+    if (!find_scope(question, scope_path, found, error)) return false;
+    const string_view asked = trim(scope_path);
+    for (std::size_t k = found.root_levels - 1; k < found.levels.size(); ++k) {
+        chain.levels.push_back(instance_of(found, k));
     }
-    if (flat) {
+    if (found.flat.kind == FlatReading::Kind::Names) {
         const dspf::IncludedDspf& dspf = *found.flat.dspf;
         const string at = instance_at(chain.end().name);
         chain.flat_prefix = found.flat.prefix;
-        chain.caveats.push_back(ticked(path) + " is no instance: the DSPF " +
+        chain.caveats.push_back(ticked(ascii_lower(asked)) + " is no instance: the DSPF " +
                                 ticked(dspf.file().file->path) + ", included as the netlist of " +
                                 ticked(def_name(dspf.def())) + ", flattens the levels below " +
                                 at + ", so the answer is in " + at +
@@ -182,7 +193,7 @@ bool net_chain(NetQuestion& question, string_view scope_path, NetChain& chain, Q
     } else {
         chain.caveats = reading_caveats(found, asked);
     }
-    session.with_readers(
+    question.session().with_readers(
         [&](Readers& readers) { append(chain.caveats, line_caveats(found, readers)); });
     return true;
 }

@@ -83,6 +83,12 @@ struct NetChain {
 bool net_chain(NetQuestion& question, std::string_view scope_path, NetChain& chain,
                QueryError& error);
 
+// The scope alone: `found`, and the instance at its end
+bool find_scope(NetQuestion& question, std::string_view scope_path, FoundPath& found,
+                QueryError& error);
+// Level `k` of `found`
+NetInstance instance_of(const FoundPath& found, std::size_t k);
+
 // A pin of a parasitic R or C of an included DSPF, on its line as the
 // session holds it (dspf/files.h)
 struct ParasiticPin {
