@@ -98,17 +98,6 @@ void for_each_scope(const Scope& scope, F& f) {
     for (const Subckt& def : scope.subckts) for_each_scope(def.body, f);
 }
 
-// The `.if` block of `level`, or of a branch in it, with the condition `condition`
-const IfBlock* block_of(const Level& level, string_view condition) {
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) {
-            if (branch.has_condition && branch.condition == condition) return &block;
-            if (const IfBlock* inner = block_of(branch.level, condition)) return inner;
-        }
-    }
-    return nullptr;
-}
-
 class Gather {
   public:
     explicit Gather(const Session& session) : session_(session), order_(session.deck()) {}
@@ -337,24 +326,6 @@ void Gather::lib_overrides() {
     }
 }
 
-// The type of the `.model` card `name` that the lines of `owner` see, in
-// lower case, or empty
-string visible_model_type(const Netlist& netlist, const SubcktDef* owner, string_view name) {
-    auto in_level = [&](const Level& level) -> string {
-        for (const Item<Model>& model : level.models) {
-            if (equals_ignore_case(model.text(model->name), name)) {
-                return ascii_lower(model.text(model->type_text));
-            }
-        }
-        return "";
-    };
-    for (const SubcktDef* def = owner; def != nullptr; def = def->parent) {
-        string type = in_level(def->body);
-        if (!type.empty()) return type;
-    }
-    return in_level(netlist.top);
-}
-
 } // namespace
 
 UnresolvedEscape::UnresolvedEscape(const Session& session) : session_(session) {
@@ -364,20 +335,20 @@ UnresolvedEscape::UnresolvedEscape(const Session& session) : session_(session) {
         }
     };
     for_each_level(session.netlist().top, find_hdl);
-    auto find_prot = [&](const Scope& scope) {
-        protected_ = protected_ || !scope.protected_regions.empty();
-    };
-    for (const auto& file : session.deck().files) for_each_scope(file->root, find_prot);
 }
 
-UnresolvedEscape::Kind UnresolvedEscape::of(const HierFacts::XLine& x, string& type) const {
+UnresolvedEscape::Kind UnresolvedEscape::of(const HierFacts::XLine& x, string& type) {
     const string_view callee = x.line->text(x.line->subckt_call().subckt);
-    type = visible_model_type(session_.netlist(), x.owner, callee);
+    const WrittenPath path(session_.netlist().top, session_.top().active.branches, x.owner);
+    std::size_t level = 0;
     // A visible model card decides: a type that HSPICE builds in is never a
     // Verilog-A module, also with a `.hdl` line (golden `hier_model_callee`)
-    if (!type.empty()) return is_built_in_type(type) ? Kind::None : Kind::ModelType;
+    if (const Item<Model>* card = cards_.find(path.levels(), callee, level)) {
+        type = ascii_lower(card->text((*card)->type_text));
+        return is_built_in_type(type) ? Kind::None : Kind::ModelType;
+    }
     if (hdl_) return Kind::Hdl;
-    if (protected_) return Kind::Protected;
+    if (session_.has_protected()) return Kind::Protected;
     return Kind::None;
 }
 
@@ -746,7 +717,7 @@ void Gather::multipliers() {
 
 void Gather::unresolved() {
     const HierFacts& facts = session_.facts();
-    const UnresolvedEscape escapes(session_);
+    UnresolvedEscape escapes(session_);
     for (const HierFacts::XLine& x : facts.x_lines) {
         for (const HierFacts::Binding& binding : x.bindings) {
             if (binding.def != nullptr) continue;
@@ -805,10 +776,7 @@ bool names_may_be_missing(const Session& session) {
         // A `.param` function with no arguments is kept
         if (!nd.diagnostic.is_warning() && kind != DiagnosticKind::FuncNoArgs) return true;
     }
-    bool regions = false;
-    auto find = [&](const Scope& scope) { regions = regions || !scope.protected_regions.empty(); };
-    for (const auto& file : session.deck().files) for_each_scope(file->root, find);
-    return regions;
+    return session.has_protected();
 }
 
 // HSPICE stops at the line (golden/NOTES.md, "The words before the model
@@ -976,10 +944,7 @@ void Gather::problems(bool refused) {
             } else if (!reached) {
                 message += ". No instance path from the root reaches it, so HSPICE runs the deck";
             }
-            const IfBlock* block =
-                block_of(p.owner == nullptr ? session_.netlist().top : p.owner->body, e.name);
-            if (block == nullptr) return add(level, code, std::move(message));
-            return add(level, code, std::move(message), block->file, block->pos.line);
+            return add(level, code, std::move(message), e.block->file, e.block->pos.line);
         }
         message += reached ? " (first at `" + p.path + "`)"
                            : ". No instance path from the root reaches it, so HSPICE runs the "

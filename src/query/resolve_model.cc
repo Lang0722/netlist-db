@@ -249,19 +249,11 @@ Choice choose_bin(Readers& readers, const Values& values, const PathElement& ele
     return choice;
 }
 
-// The card `name` that the definition of `holder` sees as written: in it,
-// in the definitions it is written in, then at the top level
-const Item<Model>* written_card(Readers& readers, const Session& session,
-                                const SubcktDef* holder, string_view name) {
-    const std::vector<const Level*> no_branches;
-    InstancePath levels;
-    for (const SubcktDef* def = holder; def != nullptr; def = def->parent) {
-        levels.insert(levels.begin(), PathLevel{nullptr, &def->body, &no_branches, def});
-    }
-    levels.insert(levels.begin(), PathLevel{nullptr, &session.netlist().top,
-                                            &session.top().active.branches});
-    std::size_t level = 0;
-    return readers.cards.find(levels, name, level);
+// Whether the lines of `holder` see the level of `def` as written (null: the
+// top level)
+bool is_written_in(const SubcktDef* holder, const SubcktDef* def) {
+    while (holder != nullptr && holder != def) holder = holder->parent;
+    return holder == def;
 }
 
 Choice choose_card(Readers& readers, const Session& session, const PathElement& element) {
@@ -288,8 +280,15 @@ Choice choose_card(Readers& readers, const Session& session, const PathElement& 
     choice.level = found.level;
     // For an R line HSPICE takes the card on the instance path (card kit
     // deck `c_r_dynamic`); for other kinds this was not probed.
-    const Item<Model>* seen = written_card(readers, session, element.holder, model);
-    if (line.kind() != RecordKind::Resistor && seen != nullptr && seen != &card) {
+    if (line.kind() == RecordKind::Resistor ||
+        is_written_in(element.holder, element.path[found.level].def)) {
+        return choice;
+    }
+    // The card of a caller
+    const WrittenPath written(session.netlist().top, session.top().active.branches,
+                              element.holder);
+    std::size_t level = 0;
+    if (const Item<Model>* seen = readers.cards.find(written.levels(), model, level)) {
         choice.caveats.push_back(
             "the card is looked up along the instance path, as HSPICE looks up the card of a "
             "MOSFET (deck `q_model_dynamic` of `scripts/hspice_kit`); for a " + kind +

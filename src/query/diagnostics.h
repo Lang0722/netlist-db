@@ -16,6 +16,7 @@
 #include <string_view>
 #include <vector>
 
+#include "elab/card_finder.h"
 #include "query/answers.h"
 #include "query/session.h"
 
@@ -31,12 +32,12 @@ class UnresolvedEscape {
 
     explicit UnresolvedEscape(const Session& session);
     // ModelType: `type` is the type of the `.model` card
-    Kind of(const HierFacts::XLine& x, std::string& type) const;
+    Kind of(const HierFacts::XLine& x, std::string& type);
 
   private:
     const Session& session_;
     bool hdl_ = false;
-    bool protected_ = false;
+    CardFinder cards_;
 };
 
 // Every diagnostic of the load (Session::diagnostics keeps them)

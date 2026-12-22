@@ -57,8 +57,8 @@ class FactsWalk : public CellWalk {
     HierFacts& facts_;
     std::vector<CellFacts> reading_; // of the levels being read
     std::unordered_map<std::uint32_t, size_t> device_kinds_; // by kind and letter
-    using ProblemKey =
-        std::tuple<const ElementLine*, const SubcktDef*, const SubcktDef*, std::string>;
+    using ProblemKey = std::tuple<const ElementLine*, const IfBlock*, const SubcktDef*,
+                                  const SubcktDef*, std::string>;
     std::map<ProblemKey, size_t> problem_index_;
     ValueChecks checks_;
     std::vector<RejectedValue> found_; // at the line being read
@@ -142,7 +142,7 @@ void FactsWalk::problem(const ElementLine* line, SelectError error) {
     const SubcktDef* owner = path().back().def;
     // An X line was the last one bound (`subckt_line`).
     const SubcktDef* binds_to = line != nullptr ? reading_.back().bindings.back().second : nullptr;
-    ProblemKey key{line, owner, binds_to, error.message()};
+    ProblemKey key{line, error.block, owner, binds_to, error.message()};
     auto known = problem_index_.emplace(std::move(key), problems.size());
     if (known.second) {
         HierFacts::Problem problem;

@@ -7,6 +7,7 @@
 
 #include "dspf/format/lines.h"
 #include "elab/rcl_line.h"
+#include "hier/instance.h"
 #include "hier/roots.h"
 #include "query/duplicates.h"
 #include "query/other_runs.h"
@@ -26,31 +27,19 @@ Loc def_loc(const Session& session, const SubcktDef& def) {
     return session.loc(def.file, def.def->name.line);
 }
 
-// The model cards a line of `def` sees: those of its level, of the levels it
-// is written inside, and of the top level
-bool is_visible_card(const Netlist& netlist, const SubcktDef* def, string_view name) {
-    auto in_level = [&](const Level& level) {
-        for (const Item<Model>& model : level.models) {
-            if (equals_ignore_case(model.text(model->name), name)) return true;
-        }
-        return false;
-    };
-    for (const SubcktDef* at = def; at != nullptr; at = at->parent) {
-        if (in_level(at->body)) return true;
-    }
-    return in_level(netlist.top);
-}
-
-// The model of an element as HSPICE reads the line: an R, C or L word is a
-// model only when a card of that name is visible (golden `res_model`).
-string_view model_of(const Netlist& netlist, const SubcktDef* def, const ElementLine& line) {
+// The model of a line of the definition at the end of `path` (WrittenPath),
+// as HSPICE reads the line: a word of an R, C or L line is a model only when
+// a card of its type has the name (golden `res_model`).
+string_view model_of(CardFinder& cards, const InstancePath& path, const ElementLine& line) {
     switch (line.kind()) {
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
-    case RecordKind::Inductor:
-        return read_rcl_line(line,
-                             [&](string_view name) { return is_visible_card(netlist, def, name); })
-            .model;
+    case RecordKind::Inductor: {
+        auto is_card = [&](string_view name) {
+            return cards.line_card(path, line.kind(), name).status == LineCard::Status::Found;
+        };
+        return read_rcl_line(line, is_card).model;
+    }
     case RecordKind::Mosfet: return line.text(line.mosfet().model);
     case RecordKind::Bjt: return line.text(line.bjt().model);
     case RecordKind::Diode: return line.text(line.diode().model);
@@ -161,9 +150,11 @@ std::vector<ChildCall> children(const Session& session, const SubcktDef& def) {
     return calls;
 }
 
-std::vector<DeviceGroup> devices_by_type(const Session& session, const SubcktDef& def) {
+// Of the lines `lines` of the definition at the end of `path` (WrittenPath)
+std::vector<DeviceGroup> devices_by_type(CardFinder& cards, const InstancePath& path,
+                                         const std::vector<const ElementLine*>& lines) {
     std::vector<DeviceGroup> groups;
-    for (const ElementLine* line : written_elements(def.body)) {
+    for (const ElementLine* line : lines) {
         if (line->kind() == RecordKind::SubcktCall) continue;
         const string type = kind_name(line->kind(), line->name());
         std::size_t g = 0;
@@ -173,7 +164,7 @@ std::vector<DeviceGroup> devices_by_type(const Session& session, const SubcktDef
             groups[g].type = type;
         }
         ++groups[g].count;
-        const string_view model = model_of(session.netlist(), &def, *line);
+        const string_view model = model_of(cards, path, *line);
         std::vector<string>& models = groups[g].models;
         const bool is_new =
             !model.empty() && std::none_of(models.begin(), models.end(), [&](const string& m) {
@@ -414,7 +405,6 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
     const SubcktDef* found = nullptr;
     if (!find_subckt(session, name, found, error)) return false;
     const SubcktDef& def = *found;
-    const Netlist& netlist = session.netlist();
 
     const std::vector<const ElementLine*> lines = written_elements(def.body);
     PageRange range;
@@ -425,7 +415,6 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
         ElementBrief brief;
         brief.name = string(line.name());
         brief.kind = kind_name(line.kind(), line.name());
-        brief.model = string(model_of(netlist, &def, line));
         if (line.kind() == RecordKind::SubcktCall) {
             brief.callee = string(line.text(line.subckt_call().subckt));
         }
@@ -451,7 +440,14 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
         answer.funcs.push_back({shown + ")", one_line(f.text(f->body.text()), f->body.quoted())});
     };
     for_each_written(def.body, &Level::functions, &BlockPlace::functions, add_function);
-    answer.devices_by_type = devices_by_type(session, def);
+    const WrittenPath path(session.netlist().top, session.top().active.branches, &def);
+    session.with_readers([&](Readers& readers) {
+        for (std::size_t at = range.first; at < range.last; ++at) {
+            answer.elements.items[at - range.first].model =
+                string(model_of(readers.cards, path.levels(), *lines[at]));
+        }
+        answer.devices_by_type = devices_by_type(readers.cards, path.levels(), lines);
+    });
     answer.children = children(session, def);
     answer.x_lines = row.x_lines;
     answer.has_copies = row.has_copies;

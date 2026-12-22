@@ -200,3 +200,18 @@ TEST(Conditionals, NoComparisonInAQuestionPart) {
     EXPECT_EQ(param(net, "", "y3").first, 4e3);
     EXPECT_EQ(param(net, "", "y4").first, 5e3);
 }
+
+// The diagnostic of a condition is at its own `.if` line: line 5 has the
+// same text, in a branch that is not active
+TEST(Conditionals, TheIfThatCannotBeComputed) {
+    TempFolder folder;
+    const Net net = load_text(folder, "same_condition",
+                              "* t\n.subckt s a\n.param k=2\n.if (k == 1)\n.if (nodef > 1)\n"
+                              "r1 a 0 1\n.endif\n.endif\n.if (nodef > 1)\nr2 a 0 1\n.endif\n"
+                              ".if (nodef > 1)\nr3 a 0 1\n.endif\n.ends\nx1 a s\n.end\n");
+    std::vector<std::uint32_t> lines;
+    for (const DiagnosticRow& row : all_diags(net)) {
+        if (row.code == "if_condition") lines.push_back(row.loc.line);
+    }
+    EXPECT_EQ(lines, (std::vector<std::uint32_t>{9, 12}));
+}

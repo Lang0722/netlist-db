@@ -3,6 +3,7 @@
 // instance. The walk (walk.h) and the paths (path.h) share these rules.
 #pragma once
 
+#include <deque>
 #include <string_view>
 #include <vector>
 
@@ -51,5 +52,20 @@ inline PathLevel level_of(const LevelScope& made, const SubcktDef& def) {
 
 // The definitions that `def` is written inside, the outermost first.
 std::vector<const SubcktDef*> text_parents(const SubcktDef& def);
+
+// What the lines of a definition see as written, as a path: the top level
+// `top` with its active branches, the definitions that `def` is written
+// inside, then `def` (null: the top level alone). A definition has all its
+// `.if` branches here: which are active depends on the instance. The levels
+// have no parameters.
+class WrittenPath {
+  public:
+    WrittenPath(const Level& top, const std::vector<const Level*>& active, const SubcktDef* def);
+    const InstancePath& levels() const { return levels_; }
+
+  private:
+    InstancePath levels_;
+    std::deque<std::vector<const Level*>> branches_; // of the definitions
+};
 
 } // namespace spice

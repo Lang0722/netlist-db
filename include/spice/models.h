@@ -49,6 +49,7 @@ struct SelectError {
     std::size_t count = 0; // NoBin: the bins. TooManyNodes, NodeCount: the nodes
     std::size_t ports = 0; // NodeCount: the ports of the subckt
     EvalError error;       // Eval, Condition
+    const IfBlock* block = nullptr; // Condition
 
     // Whether this error stands for one MOSFET
     bool is_mosfet() const;

@@ -74,7 +74,7 @@ string caveats(const Session& session, const HierFacts& facts) {
     std::size_t unresolved = 0;
     std::size_t unresolved_protected = 0;
     std::size_t unresolved_verilog_a = 0;
-    const UnresolvedEscape escapes(session);
+    UnresolvedEscape escapes(session);
     for (const HierFacts::XLine& x : facts.x_lines) {
         for (const HierFacts::Binding& binding : x.bindings) {
             if (binding.def != nullptr || binding.count == 0) continue;

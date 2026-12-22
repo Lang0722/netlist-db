@@ -110,6 +110,7 @@ void HierarchyWalk::condition_problem(const ConditionError& failed) {
     error.kind = SelectError::Kind::Condition;
     error.name.assign(failed.condition);
     error.error = failed.error;
+    error.block = failed.block;
     problem(nullptr, std::move(error));
 }
 

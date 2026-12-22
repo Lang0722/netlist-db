@@ -260,6 +260,24 @@ TEST(Cards, CardAlongTheInstancePath) {
     EXPECT_FALSE(any_holds(at_top.caveats, "looked up along the instance path"));
 }
 
+// The caveat is for a card of a caller. A card in a branch of the
+// definition of the line is not one.
+TEST(Cards, CardOfACallerAndOfABranch) {
+    TempFolder folder;
+    Net net = load_text(folder, "branch_card",
+                        "* t\n.model dm d is=1\n"
+                        ".subckt leaf a b\nD1 a b dm\n.ends\n"
+                        ".subckt mid a b\n.model dm d is=2\nX1 a b leaf\n.ends\n"
+                        ".subckt own a b\n.if (1)\n.model dm d is=3\n.endif\nD1 a b dm\n.ends\n"
+                        "X1 a 0 mid\nX2 a 0 own\nV1 a 0 1\n.end\n");
+    const ModelParams caller = all(net, "x1.x1.d1");
+    EXPECT_TRUE(close(value(caller, "is"), 2.0));
+    EXPECT_TRUE(any_holds(caller.caveats, "looked up along the instance path"));
+    const ModelParams branch = all(net, "x2.d1");
+    EXPECT_TRUE(close(value(branch, "is"), 3.0));
+    EXPECT_FALSE(any_holds(branch.caveats, "looked up along the instance path"));
+}
+
 TEST(Cards, NoCard) {
     TempFolder folder;
     Net net = load_text(folder, "no_card",

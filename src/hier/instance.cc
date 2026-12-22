@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <string>
 
+#include "netlist/level_walk.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -89,6 +90,21 @@ std::vector<const SubcktDef*> text_parents(const SubcktDef& def) {
     for (const SubcktDef* p = def.parent; p != nullptr; p = p->parent) parents.push_back(p);
     std::reverse(parents.begin(), parents.end());
     return parents;
+}
+
+WrittenPath::WrittenPath(const Level& top, const std::vector<const Level*>& active,
+                         const SubcktDef* def)
+    : levels_{PathLevel{nullptr, &top, &active}} {
+    if (def == nullptr) return;
+    std::vector<const SubcktDef*> defs = text_parents(*def);
+    defs.push_back(def);
+    for (const SubcktDef* at : defs) {
+        std::vector<const Level*>& branches = branches_.emplace_back();
+        for_each_branch(at->body, [&](const Level& level) {
+            if (&level != &at->body) branches.push_back(&level);
+        });
+        levels_.push_back(PathLevel{nullptr, &at->body, &branches, at});
+    }
 }
 
 } // namespace spice

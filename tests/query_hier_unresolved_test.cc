@@ -130,6 +130,8 @@ TEST(HierUnresolved, VerilogACalleeIsAWarning) {
              {"va_model", "* t\n.model vres myres\nv1 1 0 1\nx2 1 0 vres\n"},
              {"va_model_outer",
               "* t\n.model vres myres\n.subckt w a\nx3 a 0 vres\n.ends\nv1 1 0 1\nxw 1 w\n"},
+             {"va_model_branch",
+              "* t\n.if (1)\n.model vres myres\n.endif\nv1 1 0 1\nx4 1 0 vres\n"},
          }) {
         Net net = load_text(folder, name, text);
         const std::vector<DiagnosticRow> u = with_code(net, "unresolved_subckt");

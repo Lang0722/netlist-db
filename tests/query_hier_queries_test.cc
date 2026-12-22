@@ -427,3 +427,24 @@ TEST(HierQueries, RclLinesReadAsHspiceReadsThem) {
     EXPECT_EQ(param_texts(net, "x1.r2"), (Pairs{{"r", "rval"}}));
     EXPECT_EQ(net.element_info("x1.r3").get().model, "rmod");
 }
+
+// The models that `subckt_info` gives are those that `element_info` gives:
+// also of a card in a branch, and none for a card of another type
+TEST(HierQueries, ModelsOfADefinitionAsWritten) {
+    TempFolder folder;
+    Net net = load_text(folder, "written_models",
+                        "* t\n.param rval=2k corner=1\n.model rval nmos level=54\n"
+                        ".subckt cell a b\n.if (corner==1)\n.model rif r rsh=1\n"
+                        "r4 a b rif w=1u l=10u\n.endif\n"
+                        "r1 a b rif 1k\nr2 a b rif\nr3 a b rval 0.004\n.ends\nx1 1 0 cell\n.end\n");
+    const SubcktInfo cell = net.subckt_info("cell", all_page()).get();
+    std::map<string, string> models;
+    for (const ElementBrief& e : cell.elements.items) models[e.name] = e.model;
+    const std::map<string, string> right = {{"r1", "rif"}, {"r2", "rif"}, {"r3", ""}, {"r4", "rif"}};
+    EXPECT_EQ(models, right);
+    ASSERT_EQ(cell.devices_by_type.size(), 1u);
+    EXPECT_EQ(cell.devices_by_type[0].models, Names{"rif"});
+    for (const auto& [name, model] : right) {
+        EXPECT_EQ(net.element_info("x1." + name).get().model, model) << name;
+    }
+}
