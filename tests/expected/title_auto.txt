@@ -6294,6 +6294,245 @@ file "scripts/hspice_kit/engines/eng_zero_div_zero/deck.sp"
   elem V 4:93:"v0" nodes=(4:96:"n0" 4:99:"0") dc=4:101:"'p0'":'4:102:"p0"' ac=- phase=- func=- params=[]
   elem R 5:106:"r0" nodes=(5:109:"n0" 5:112:"0") model=- value=#408f400000000000 pos=<> params=[]
   command cmd=6:118:"op" raw=6:120:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_port_0/deck.sp
+file "scripts/hspice_kit/net_rules/nr_port_0/deck.sp"
+  title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=10 start=145 lines=0
+  subckt 2:80:"s" ports=(2:82:"a" 2:84:"0") params=[] text=2:72+42
+    elem R 3:86:"r1" nodes=(3:89:"a" 3:91:"0") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 4:96:"r2" nodes=(4:99:"a" 4:101:"gnd") model=- value=#409f400000000000 pos=<> params=[]
+  ends
+  elem V 6:114:"v1" nodes=(6:117:"p" 6:119:"0") dc=6:121:"3":#4008000000000000 ac=- phase=- func=- params=[]
+  elem V 7:123:"v2" nodes=(7:126:"q" 7:128:"0") dc=7:130:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 8:132:"x1" nodes=(8:135:"p" 8:137:"q") subckt=8:139:"s" params=[]
+  command cmd=9:142:"op" raw=9:144:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_port_gnd/deck.sp
+file "scripts/hspice_kit/net_rules/nr_port_gnd/deck.sp"
+  title-line skipped=true line=1:0+75 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=11 start=166 lines=0
+  subckt 2:84:"s" ports=(2:86:"a" 2:88:"gnd") params=[] text=2:76+59
+    elem R 3:92:"r1" nodes=(3:95:"a" 3:97:"gnd") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 4:104:"r2" nodes=(4:107:"gnd" 4:111:"0") model=- value=#409f400000000000 pos=<> params=[]
+    elem R 5:116:"r3" nodes=(5:119:"a" 5:121:"gnd!") model=- value=#40af400000000000 pos=<> params=[]
+  ends
+  elem V 7:135:"v1" nodes=(7:138:"p" 7:140:"0") dc=7:142:"3":#4008000000000000 ac=- phase=- func=- params=[]
+  elem V 8:144:"v2" nodes=(8:147:"q" 8:149:"0") dc=8:151:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 9:153:"x1" nodes=(9:156:"p" 9:158:"q") subckt=9:160:"s" params=[]
+  command cmd=10:163:"op" raw=10:165:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_nested/deck.sp
+file "scripts/hspice_kit/net_rules/nr_port_gnd_nested/deck.sp"
+  title-line skipped=true line=1:0+76 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=15 start=198 lines=0
+  subckt 2:85:"t" ports=(2:87:"b") params=[] text=2:77+40
+    elem R 3:89:"r3" nodes=(3:92:"b" 3:94:"0") model=- value=#40af400000000000 pos=<> params=[]
+    elem R 4:99:"r4" nodes=(4:102:"b" 4:104:"gnd") model=- value=#40bf400000000000 pos=<> params=[]
+  ends
+  subckt 6:125:"s" ports=(6:127:"a" 6:129:"gnd") params=[] text=6:117+50
+    elem R 7:133:"r1" nodes=(7:136:"a" 7:138:"gnd") model=- value=#408f400000000000 pos=<> params=[]
+    elem X 8:145:"x2" nodes=(8:148:"a") subckt=8:150:"t" params=[]
+    elem X 9:152:"x3" nodes=(9:155:"gnd") subckt=9:159:"t" params=[]
+  ends
+  elem V 11:167:"v1" nodes=(11:170:"p" 11:172:"0") dc=11:174:"3":#4008000000000000 ac=- phase=- func=- params=[]
+  elem V 12:176:"v2" nodes=(12:179:"q" 12:181:"0") dc=12:183:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 13:185:"x1" nodes=(13:188:"p" 13:190:"q") subckt=13:192:"s" params=[]
+  command cmd=14:195:"op" raw=14:197:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_nested_leaf/deck.sp
+file "scripts/hspice_kit/net_rules/nr_port_gnd_nested_leaf/deck.sp"
+  title-line skipped=true line=1:0+78 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=14 start=205 lines=0
+  subckt 2:87:"leaf" ports=(2:92:"b") params=[] text=2:79+43
+    elem R 3:94:"r3" nodes=(3:97:"b" 3:99:"0") model=- value=#40af400000000000 pos=<> params=[]
+    elem R 4:104:"r4" nodes=(4:107:"b" 4:109:"gnd") model=- value=#40bf400000000000 pos=<> params=[]
+  ends
+  subckt 6:130:"outer" ports=(6:136:"a" 6:138:"gnd") params=[] text=6:122+48
+    elem R 7:142:"r1" nodes=(7:145:"a" 7:147:"gnd") model=- value=#408f400000000000 pos=<> params=[]
+    elem X 8:154:"x2" nodes=(8:157:"a") subckt=8:159:"leaf" params=[]
+  ends
+  elem V 10:170:"v1" nodes=(10:173:"p" 10:175:"0") dc=10:177:"3":#4008000000000000 ac=- phase=- func=- params=[]
+  elem V 11:179:"v2" nodes=(11:182:"q" 11:184:"0") dc=11:186:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 12:188:"x1" nodes=(12:191:"p" 12:193:"q") subckt=12:195:"outer" params=[]
+  command cmd=13:202:"op" raw=13:204:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_nested_pass/deck.sp
+file "scripts/hspice_kit/net_rules/nr_port_gnd_nested_pass/deck.sp"
+  title-line skipped=true line=1:0+91 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=15 start=234 lines=0
+  subckt 2:100:"leaf" ports=(2:105:"b" 2:107:"c") params=[] text=2:92+43
+    elem R 3:109:"r3" nodes=(3:112:"b" 3:114:"c") model=- value=#40af400000000000 pos=<> params=[]
+    elem R 4:119:"r4" nodes=(4:122:"c" 4:124:"0") model=- value=#40bf400000000000 pos=<> params=[]
+  ends
+  subckt 6:143:"outer" ports=(6:149:"a" 6:151:"gnd") params=[] text=6:135+64
+    elem R 7:155:"r1" nodes=(7:158:"a" 7:160:"gnd") model=- value=#408f400000000000 pos=<> params=[]
+    elem X 8:167:"x2" nodes=(8:170:"a" 8:172:"gnd") subckt=8:176:"leaf" params=[]
+    elem X 9:181:"x3" nodes=(9:184:"a" 9:186:"0") subckt=9:188:"leaf" params=[]
+  ends
+  elem V 11:199:"v1" nodes=(11:202:"p" 11:204:"0") dc=11:206:"3":#4008000000000000 ac=- phase=- func=- params=[]
+  elem V 12:208:"v2" nodes=(12:211:"q" 12:213:"0") dc=12:215:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 13:217:"x1" nodes=(13:220:"p" 13:222:"q") subckt=13:224:"outer" params=[]
+  command cmd=14:231:"op" raw=14:233:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_tied/deck.sp
+file "scripts/hspice_kit/net_rules/nr_port_gnd_tied/deck.sp"
+  title-line skipped=true line=1:0+67 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=192 lines=0
+  global 2:76:"vdd"
+  subckt 3:88:"cell" ports=(3:93:"a" 3:95:"vdd" 3:99:"gnd") params=[] text=3:80+53
+    elem R 4:103:"r1" nodes=(4:106:"a" 4:108:"gnd") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 5:115:"r2" nodes=(5:118:"vdd" 5:122:"0") model=- value=#409f400000000000 pos=<> params=[]
+  ends
+  elem V 7:133:"v1" nodes=(7:136:"p" 7:138:"0") dc=7:140:"3":#4008000000000000 ac=- phase=- func=- params=[]
+  elem V 8:142:"v2" nodes=(8:145:"q" 8:147:"0") dc=8:149:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 9:151:"v3" nodes=(9:154:"vdd" 9:158:"0") dc=9:160:"5":#4014000000000000 ac=- phase=- func=- params=[]
+  elem R 10:162:"rl" nodes=(10:165:"vdd" 10:169:"0") model=- value=#408f400000000000 pos=<> params=[]
+  elem X 11:174:"x1" nodes=(11:177:"p" 11:179:"q" 11:181:"0") subckt=11:183:"cell" params=[]
+  command cmd=12:189:"op" raw=12:191:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_port_twice/deck.sp
+file "scripts/hspice_kit/net_rules/nr_port_twice/deck.sp"
+  title-line skipped=true line=1:0+58 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=10 start=138 lines=0
+  subckt 2:67:"dup" ports=(2:71:"p" 2:73:"p" 2:75:"q") params=[] text=2:59+34
+    elem R 3:77:"r1" nodes=(3:80:"p" 3:82:"q") model=- value=#408f400000000000 pos=<> params=[]
+  ends
+  elem V 5:93:"v1" nodes=(5:96:"a" 5:98:"0") dc=5:100:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 6:102:"v2" nodes=(6:105:"b" 6:107:"0") dc=6:109:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem R 7:111:"rc" nodes=(7:114:"c" 7:116:"0") model=- value=#408f400000000000 pos=<> params=[]
+  elem X 8:121:"xd" nodes=(8:124:"a" 8:126:"b" 8:128:"c") subckt=8:130:"dup" params=[]
+  command cmd=9:135:"op" raw=9:137:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp
+file "scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp"
+  title-line skipped=true line=1:0+77 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=176 lines=0
+  global 2:86:"vdd"
+  subckt 3:98:"s" ports=(3:100:"p") params=[] text=3:90+55
+    connect 4:111:"vdd" 4:115:"p"
+    elem R 5:117:"r1" nodes=(5:120:"p" 5:122:"0") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 6:127:"r2" nodes=(6:130:"vdd" 6:134:"0") model=- value=#409f400000000000 pos=<> params=[]
+  ends
+  elem V 8:145:"v1" nodes=(8:148:"vdd" 8:152:"0") dc=8:154:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 9:156:"v2" nodes=(9:159:"a" 9:161:"0") dc=9:163:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 10:165:"x1" nodes=(10:168:"a") subckt=10:170:"s" params=[]
+  command cmd=11:173:"op" raw=11:175:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_sub_ground_port/deck.sp
+file "scripts/hspice_kit/net_rules/nr_sub_ground_port/deck.sp"
+  title-line skipped=true line=1:0+65 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=10 start=137 lines=0
+  subckt 2:74:"s" ports=(2:76:"p") params=[] text=2:66+51
+    connect 3:87:"0" 3:89:"p"
+    elem R 4:91:"r1" nodes=(4:94:"p" 4:96:"x") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 5:101:"r2" nodes=(5:104:"x" 5:106:"0") model=- value=#409f400000000000 pos=<> params=[]
+  ends
+  elem V 7:117:"v1" nodes=(7:120:"a" 7:122:"0") dc=7:124:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 8:126:"x1" nodes=(8:129:"a") subckt=8:131:"s" params=[]
+  command cmd=9:134:"op" raw=9:136:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_sub_ground_port_float/deck.sp
+file "scripts/hspice_kit/net_rules/nr_sub_ground_port_float/deck.sp"
+  title-line skipped=true line=1:0+91 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=182 lines=0
+  subckt 2:100:"s" ports=(2:102:"p") params=[] text=2:92+60
+    connect 3:113:"0" 3:115:"p"
+    elem R 4:117:"r1" nodes=(4:120:"p" 4:122:"x") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 5:127:"r2" nodes=(5:130:"x" 5:132:"0") model=- value=#409f400000000000 pos=<> params=[]
+    elem V 6:137:"v3" nodes=(6:140:"x" 6:142:"0") dc=6:144:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  ends
+  elem V 8:152:"v1" nodes=(8:155:"b" 8:157:"0") dc=8:159:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem R 9:161:"ra" nodes=(9:164:"b" 9:166:"a") model=- value=#408f400000000000 pos=<> params=[]
+  elem X 10:171:"x1" nodes=(10:174:"a") subckt=10:176:"s" params=[]
+  command cmd=11:179:"op" raw=11:181:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_sub_ground_port_nested/deck.sp
+file "scripts/hspice_kit/net_rules/nr_sub_ground_port_nested/deck.sp"
+  title-line skipped=true line=1:0+82 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=14 start=189 lines=0
+  subckt 2:91:"t" ports=(2:93:"b") params=[] text=2:83+28
+    elem R 3:95:"r3" nodes=(3:98:"b" 3:100:"0") model=- value=#40af400000000000 pos=<> params=[]
+  ends
+  subckt 5:119:"s" ports=(5:121:"p") params=[] text=5:111+58
+    connect 6:132:"0" 6:134:"p"
+    elem R 7:136:"r1" nodes=(7:139:"p" 7:141:"x") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 8:146:"r2" nodes=(8:149:"x" 8:151:"0") model=- value=#409f400000000000 pos=<> params=[]
+    elem X 9:156:"x2" nodes=(9:159:"x") subckt=9:161:"t" params=[]
+  ends
+  elem V 11:169:"v1" nodes=(11:172:"a" 11:174:"0") dc=11:176:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 12:178:"x1" nodes=(12:181:"a") subckt=12:183:"s" params=[]
+  command cmd=13:186:"op" raw=13:188:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_sub_port_global/deck.sp
+file "scripts/hspice_kit/net_rules/nr_sub_port_global/deck.sp"
+  title-line skipped=true line=1:0+75 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=12 start=174 lines=0
+  global 2:84:"vdd"
+  subckt 3:96:"s" ports=(3:98:"p") params=[] text=3:88+55
+    connect 4:109:"p" 4:111:"vdd"
+    elem R 5:115:"r1" nodes=(5:118:"p" 5:120:"0") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 6:125:"r2" nodes=(6:128:"vdd" 6:132:"0") model=- value=#409f400000000000 pos=<> params=[]
+  ends
+  elem V 8:143:"v1" nodes=(8:146:"vdd" 8:150:"0") dc=8:152:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 9:154:"v2" nodes=(9:157:"a" 9:159:"0") dc=9:161:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  elem X 10:163:"x1" nodes=(10:166:"a") subckt=10:168:"s" params=[]
+  command cmd=11:171:"op" raw=11:173:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_top_chain_globals/deck.sp
+file "scripts/hspice_kit/net_rules/nr_top_chain_globals/deck.sp"
+  title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=19 start=252 lines=0
+  global 2:80:"g1"
+  global 2:83:"g2"
+  subckt 3:94:"s" ports=(3:96:"a") params=[] text=3:86+62
+    elem R 4:98:"ra" nodes=(4:101:"a" 4:103:"0") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 5:108:"r1" nodes=(5:111:"g1" 5:114:"0") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 6:119:"r2" nodes=(6:122:"g2" 6:125:"0") model=- value=#409f400000000000 pos=<> params=[]
+    elem R 7:130:"r3" nodes=(7:133:"g1" 7:136:"g2") model=- value=#40af400000000000 pos=<> params=[]
+  ends
+  elem V 9:148:"v1" nodes=(9:151:"n" 9:153:"0") dc=9:155:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 10:157:"rt" nodes=(10:160:"g1" 10:163:"0") model=- value=#40af400000000000 pos=<> params=[]
+  elem R 11:168:"ru" nodes=(11:171:"g2" 11:174:"0") model=- value=#40bf400000000000 pos=<> params=[]
+  elem R 12:179:"rb" nodes=(12:182:"b" 12:184:"0") model=- value=#408f400000000000 pos=<> params=[]
+  elem X 13:189:"x1" nodes=(13:192:"b") subckt=13:194:"s" params=[]
+  elem V 14:196:"v2" nodes=(14:199:"b" 14:201:"g1x") dc=14:205:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 15:207:"rx" nodes=(15:210:"g1x" 15:214:"0") model=- value=#408f400000000000 pos=<> params=[]
+  connect 16:228:"n" 16:230:"g1"
+  connect 17:242:"g1" 17:245:"g2"
+  command cmd=18:249:"op" raw=18:251:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_top_ground_global/deck.sp
+file "scripts/hspice_kit/net_rules/nr_top_ground_global/deck.sp"
+  title-line skipped=true line=1:0+73 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=11 start=159 lines=0
+  global 2:82:"g1"
+  subckt 3:93:"s" ports=(3:95:"a") params=[] text=3:85+29
+    elem R 4:97:"r1" nodes=(4:100:"a" 4:102:"g1") model=- value=#408f400000000000 pos=<> params=[]
+  ends
+  elem V 6:114:"v1" nodes=(6:117:"b" 6:119:"0") dc=6:121:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:123:"rt" nodes=(7:126:"g1" 7:129:"b") model=- value=#40af400000000000 pos=<> params=[]
+  elem X 8:134:"x1" nodes=(8:137:"b") subckt=8:139:"s" params=[]
+  connect 9:150:"0" 9:152:"g1"
+  command cmd=10:156:"op" raw=10:158:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_top_local_global/deck.sp
+file "scripts/hspice_kit/net_rules/nr_top_local_global/deck.sp"
+  title-line skipped=true line=1:0+78 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=13 start=184 lines=0
+  global 2:87:"g1"
+  subckt 3:98:"s" ports=(3:100:"a") params=[] text=3:90+39
+    elem R 4:102:"ra" nodes=(4:105:"a" 4:107:"0") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 5:112:"r1" nodes=(5:115:"g1" 5:118:"0") model=- value=#408f400000000000 pos=<> params=[]
+  ends
+  elem V 7:129:"v1" nodes=(7:132:"n" 7:134:"0") dc=7:136:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 8:138:"rt" nodes=(8:141:"g1" 8:144:"0") model=- value=#40af400000000000 pos=<> params=[]
+  elem R 9:149:"rb" nodes=(9:152:"b" 9:154:"0") model=- value=#408f400000000000 pos=<> params=[]
+  elem X 10:159:"x1" nodes=(10:162:"b") subckt=10:164:"s" params=[]
+  connect 11:175:"n" 11:177:"g1"
+  command cmd=12:181:"op" raw=12:183:"" tokens=<>
+=== scripts/hspice_kit/net_rules/nr_top_two_globals/deck.sp
+file "scripts/hspice_kit/net_rules/nr_top_two_globals/deck.sp"
+  title-line skipped=true line=1:0+81 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=14 start=203 lines=0
+  global 2:90:"g1"
+  global 2:93:"g2"
+  subckt 3:104:"s" ports=(3:106:"a") params=[] text=3:96+50
+    elem R 4:108:"ra" nodes=(4:111:"a" 4:113:"0") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 5:118:"r1" nodes=(5:121:"g1" 5:124:"0") model=- value=#408f400000000000 pos=<> params=[]
+    elem R 6:129:"r2" nodes=(6:132:"g2" 6:135:"0") model=- value=#409f400000000000 pos=<> params=[]
+  ends
+  elem V 8:146:"v1" nodes=(8:149:"g1" 8:152:"0") dc=8:154:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 9:156:"rt" nodes=(9:159:"g2" 9:162:"0") model=- value=#40af400000000000 pos=<> params=[]
+  elem R 10:167:"rb" nodes=(10:170:"b" 10:172:"0") model=- value=#408f400000000000 pos=<> params=[]
+  elem X 11:177:"x1" nodes=(11:180:"b") subckt=11:182:"s" params=[]
+  connect 12:193:"g1" 12:196:"g2"
+  command cmd=13:200:"op" raw=13:202:"" tokens=<>
 === scripts/hspice_kit/odd_lines/ol2_lib_comment_endl/deck.sp
 file "scripts/hspice_kit/odd_lines/ol2_lib_comment_endl/deck.sp"
   title-line skipped=true line=1:0+82 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"

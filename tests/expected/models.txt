@@ -1297,6 +1297,54 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/engines/eng_zero_div_zero/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_0/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_gnd/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_nested/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_nested_leaf/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_nested_pass/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_tied/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_twice/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_sub_ground_port/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_sub_ground_port_float/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_sub_ground_port_nested/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_sub_port_global/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_top_chain_globals/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_top_ground_global/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_top_local_global/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_top_two_globals/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/odd_lines/ol2_lib_comment_endl/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>

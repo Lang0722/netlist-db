@@ -7029,6 +7029,315 @@ temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_0/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+warning: x1: the port `0` of subckt `s` is the ground: the node `q` of the line is not joined to it
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_gnd/deck.sp
+instances	2
+nodes	3
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+warning: x1: the port `gnd` of subckt `s` is the ground: the node `q` of the line is not joined to it
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_nested/deck.sp
+instances	4
+nodes	3
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+warning: x1: the port `gnd` of subckt `s` is the ground: the node `q` of the line is not joined to it
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_nested_leaf/deck.sp
+instances	3
+nodes	3
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+warning: x1: the port `gnd` of subckt `outer` is the ground: the node `q` of the line is not joined to it
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_nested_pass/deck.sp
+instances	4
+nodes	3
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+warning: x1: the port `gnd` of subckt `outer` is the ground: the node `q` of the line is not joined to it
+errors	0
+warnings	1
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_gnd_tied/deck.sp
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	3
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_port_twice/deck.sp
+instances	2
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_sub_ground_port/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_sub_ground_port_float/deck.sp
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_sub_ground_port_nested/deck.sp
+instances	3
+nodes	3
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_sub_port_global/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_top_chain_globals/deck.sp
+instances	2
+nodes	5
+resistors	8
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_top_ground_global/deck.sp
+instances	2
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_top_local_global/deck.sp
+instances	2
+nodes	3
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/net_rules/nr_top_two_globals/deck.sp
+instances	2
+nodes	4
+resistors	5
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+model cards	0
+temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/odd_lines/ol2_lib_comment_endl/deck.sp
 instances	1
 nodes	2
