@@ -7,7 +7,6 @@
 #include <optional>
 
 #include "dspf/files.h"
-#include "elab/rcl_line.h"
 #include "element/shared.h"
 #include "hier/instance.h"
 #include "query/element.h"
@@ -50,7 +49,7 @@ class Items {
     ChainStep step(string_view name, Span text) const;
     Resolved value(const ElementValue& value, std::size_t level) const;
     void rcl(Readers& readers);
-    std::string word_reading(Readers& readers) const;
+    std::string word_reading() const;
     void source();
     void x_line();
     Resolved* named(string_view name);
@@ -152,15 +151,15 @@ void Items::rcl(Readers& readers) {
             item.caveats.insert(item.caveats.begin(), std::move(caveat));
         }
         if (is_value) {
-            string reading = word_reading(readers);
+            string reading = word_reading();
             if (!reading.empty()) item.caveats.insert(item.caveats.begin(), std::move(reading));
         }
         has_value = has_value || is_value;
         answer_.params.push_back(std::move(item));
     }
     if (has_value) return;
-    if (element_.values.unread_value.is_set()) {
-        const ChainStep own = step(value_name(), element_.values.unread_value);
+    if (element_.values.rcl.model_after_value) {
+        const ChainStep own = step(value_name(), element_.values.rcl.value.text());
         answer_.params.insert(answer_.params.begin(),
                               Values::failed(value_name(), unread_value(element_), &own));
         return;
@@ -177,13 +176,8 @@ void Items::rcl(Readers& readers) {
 
 // How the words of an R, C or L line give its value, when a name or a
 // quoted expression is in the place of the value (elab/rcl_line.h)
-string Items::word_reading(Readers& readers) const {
-    auto is_card = [&](string_view name) {
-        return readers.cards.line_card(element_.path, line_.kind(), name).status ==
-               LineCard::Status::Found;
-    };
-    const RclReading reading = read_rcl_line(line_, is_card);
-    if (!reading.value.is_set() || reading.model_after_value) return string();
+string Items::word_reading() const {
+    const RclReading& reading = element_.values.rcl;
     const Span text = reading.value.text();
     const SourceFile& file = *line_.file;
     // The key of the letter (`r=5k`)
@@ -195,6 +189,11 @@ string Items::word_reading(Readers& readers) const {
     const bool quoted = reading.value.quoted();
     const string keyed =
         key == nullptr ? string() : "`" + letter + "=" + written(file, key->text()) + "`";
+    string unplaced;
+    if (reading.unplaced.is_set()) {
+        unplaced = ". The third number after the value (" +
+                   ticked(written(file, reading.unplaced)) + ") has no place and is not used";
+    }
     // After the value and the key: the TCs by place, a word with no place,
     // and the letters probed
     string after;
@@ -204,10 +203,7 @@ string Items::word_reading(Readers& readers) const {
                         : ". The numbers after the name are TC1 and TC2 (golden "
                           "`rcl_tc_kw_after`)";
     }
-    if (reading.unplaced.is_set()) {
-        after += ". The third number after the value (" +
-                 ticked(written(file, reading.unplaced)) + ") has no place and is not used";
-    }
+    after += unplaced;
     if (line_.kind() != RecordKind::Resistor && !quoted) {
         after += ". A name before the `" + letter + "=` was probed for R only";
     }
@@ -246,11 +242,6 @@ string Items::word_reading(Readers& readers) const {
                "parameter name as the value, golden `ind_name_model`)";
     }
     if (reading.tcs == 0) return string();
-    string unplaced;
-    if (reading.unplaced.is_set()) {
-        unplaced = ". The third number after the value (" +
-                   ticked(written(file, reading.unplaced)) + ") has no place and is not used";
-    }
     return first + " and " + ticked(written(file, reading.tc[0].text())) +
            " as TC1, as in `R1 1 0 1k 0.004` (golden `res_tc_positional`, `cl_tc_positional`; "
            "with a parameter name as the value, golden `rcl_param_tc`, `rcl_name_first_cl`)" +

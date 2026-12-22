@@ -141,16 +141,17 @@ void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
 
 string unread_value(const PathElement& element) {
     const ElementValues& values = element.values;
-    if (!values.unread_value.is_set()) return string();
+    if (!values.rcl.model_after_value) return string();
     const ElementLine& line = *element.line;
-    const string first = ticked(line.text(values.unread_value)) +
-                         " is followed by the model name " + ticked(values.model) + ": HSPICE ";
+    const string word = ticked(line.text(values.rcl.value.text()));
+    const string first =
+        word + " is followed by the model name " + ticked(values.model) + ": HSPICE ";
     if (line.kind() == RecordKind::Resistor) {
-        return first + "reads " + ticked(line.text(values.unread_value)) +
+        return first + "reads " + word +
                " as a third node and rejects the deck (golden `res_value_model`, "
                "`res_name_model`)";
     }
-    return first + "does not read " + ticked(line.text(values.unread_value)) +
+    return first + "does not read " + word +
            " as the value; it uses a capacitance of 0 and warns (golden `cap_value_model`, "
            "`cap_name_model`)";
 }
@@ -161,7 +162,7 @@ string value_of_card(Readers& readers, const Session& session, const PathElement
     const RecordKind kind = line.kind();
     const bool rcl = kind == RecordKind::Resistor || kind == RecordKind::Capacitor ||
                      kind == RecordKind::Inductor;
-    if (!rcl || values.model.empty() || values.unread_value.is_set()) return string();
+    if (!rcl || values.model.empty() || values.rcl.model_after_value) return string();
     for (const ElementValue& value : values.values) {
         if (value.form == ElementValue::Form::Place && !is_tc(value.name)) return string();
     }

@@ -280,6 +280,11 @@ LineCard Reader::line_card(const InstancePath& path, RecordKind kind, std::strin
         [&](query::Readers& readers) { return readers.cards.line_card(path, kind, name); });
 }
 
+RclReading Reader::rcl_line(const InstancePath& path, const ElementLine& line) {
+    return session().with_readers(
+        [&](query::Readers& readers) { return read_rcl_line(line, path, readers.cards); });
+}
+
 const Item<Model>* Reader::find_card(const InstancePath& path, std::string_view name,
                                      std::size_t& level) {
     return session().with_readers(

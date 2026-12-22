@@ -18,10 +18,9 @@
 #pragma once
 
 #include <cstddef>
-#include <functional>
 #include <string_view>
 
-#include "spice/eval.h"
+#include "elab/card_finder.h"
 #include "spice/netlist.h"
 
 namespace spice {
@@ -39,8 +38,7 @@ struct RclReading {
     Span unplaced = Span::none();
 };
 
-// `is_card`: whether a name is a model card that the line can use.
-RclReading read_rcl_line(const ElementLine& line,
-                         const std::function<bool(std::string_view)>& is_card);
+// Of `line` at the end of `path`, whose cards `cards` finds.
+RclReading read_rcl_line(const ElementLine& line, const InstancePath& path, CardFinder& cards);
 
 } // namespace spice

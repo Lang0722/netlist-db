@@ -31,9 +31,9 @@ std::vector<NameText> written_params(const PathElement& element) {
     auto add_value = [&](const ElementValue& value) {
         params.push_back({string(value.name), written(*line.file, value.text)});
     };
-    if (values.unread_value.is_set()) {
+    if (values.rcl.model_after_value) {
         const char* name = line.kind() == RecordKind::Resistor ? "r" : "c";
-        params.push_back({name, written(*line.file, values.unread_value)});
+        params.push_back({name, written(*line.file, values.rcl.value.text())});
     }
     for (const ElementValue& value : values.values) {
         if (value.form == ElementValue::Form::Place && value.name == "dc") add_value(value);

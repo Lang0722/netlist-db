@@ -104,10 +104,10 @@ void ValueChecks::element(const ElementLine& line, const InstancePath& path,
         out.push_back(std::move(problem));
     }
 
-    if (values_.unread_value.is_set() && line.kind() == RecordKind::Resistor) {
+    if (values_.rcl.model_after_value && line.kind() == RecordKind::Resistor) {
         RejectedValue problem;
         problem.kind = Kind::NameThenModel;
-        problem.value.assign(line.text(values_.unread_value));
+        problem.value.assign(line.text(values_.rcl.value.text()));
         problem.name.assign(values_.model);
         out.push_back(std::move(problem));
     }

@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "elab/card_finder.h"
+#include "elab/rcl_line.h"
 #include "language/contexts.h"
 #include "language/deck.h"
 #include "models/selector.h"
@@ -98,6 +99,8 @@ class Reader {
     // The card of a line of `kind` named `name` on `path`, and the card named
     // `name` (`level`: where), with the card finder of the session
     LineCard line_card(const InstancePath& path, RecordKind kind, std::string_view name);
+    // The words of the R, C or L line `line` at the end of `path`
+    RclReading rcl_line(const InstancePath& path, const ElementLine& line);
     const Item<Model>* find_card(const InstancePath& path, std::string_view name,
                                  std::size_t& level);
     // The parasitic line of an included DSPF on line `line` (from 0) of

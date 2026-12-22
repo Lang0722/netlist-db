@@ -6,8 +6,7 @@ namespace spice {
 
 using std::string_view;
 
-RclReading read_rcl_line(const ElementLine& line,
-                         const std::function<bool(string_view)>& is_card) {
+RclReading read_rcl_line(const ElementLine& line, const InstancePath& path, CardFinder& cards) {
     const Passive& written = line.passive();
     const std::size_t count = written.word.is_set() ? 1 + written.more_words.size() : 0;
     auto word = [&](std::size_t k) -> const Value& {
@@ -17,11 +16,14 @@ RclReading read_rcl_line(const ElementLine& line,
     auto is_name = [&](std::size_t k) {
         return k < count && !word(k).quoted() && is_name_word(text(k));
     };
+    auto is_card = [&](std::size_t k) {
+        return cards.line_card(path, line.kind(), text(k)).status == LineCard::Status::Found;
+    };
 
     RclReading reading;
     std::size_t next = 0;
     // A model first, when the word names a card.
-    if (is_name(next) && is_card(text(next))) reading.model = text(next++);
+    if (is_name(next) && is_card(next)) reading.model = text(next++);
     // The value: a word, or the parameter of the letter (`r=`). A number
     // gives way to the parameter; a name or an expression does not.
     if (next < count) {
@@ -33,7 +35,7 @@ RclReading read_rcl_line(const ElementLine& line,
     // A model after the value: an inductor reads it; R and C do not read
     // their value in this order.
     const bool inductor = line.kind() == RecordKind::Inductor;
-    if (reading.model.empty() && is_name(next) && (inductor || is_card(text(next)))) {
+    if (reading.model.empty() && is_name(next) && (inductor || is_card(next))) {
         reading.model = text(next++);
         reading.model_after_value = !inductor;
     }

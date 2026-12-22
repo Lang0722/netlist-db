@@ -132,16 +132,16 @@ TEST(ElementValues, ValueBeforeTheModel) {
                   "R3 a b rval nocard\n");
     const ElementValues r1 = r->values("R1");
     EXPECT_EQ(r1.model, "rmod");
-    EXPECT_EQ(r->line("R1").text(r1.unread_value), "rval");
+    EXPECT_EQ(r->line("R1").text(r1.rcl.value.text()), "rval");
     EXPECT_TRUE(r->shown("R1").empty());
     EXPECT_EQ(r->values("C1").model, "cmod");
     EXPECT_TRUE(r->shown("C1").empty());
     const ElementValues l1 = r->values("L1");
     EXPECT_EQ(l1.model, "lmod");
-    EXPECT_FALSE(l1.unread_value.is_set());
+    EXPECT_FALSE(l1.rcl.model_after_value);
     EXPECT_EQ(r->shown("L1"), (Shown{"l lval"}));
     // no card: a value, then TC1 (golden `rcl_param_tc`)
-    EXPECT_FALSE(r->values("R3").unread_value.is_set());
+    EXPECT_FALSE(r->values("R3").rcl.model_after_value);
     EXPECT_EQ(r->shown("R3"), (Shown{"r rval", "tc1 nocard"}));
 }
 

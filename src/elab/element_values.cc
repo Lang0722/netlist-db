@@ -2,9 +2,7 @@
 #include "elab/element_values.h"
 
 #include <algorithm>
-#include <functional>
 
-#include "elab/rcl_line.h"
 #include "elab/source_t0.h"
 #include "spice/levels.h"
 #include "text/chars.h"
@@ -40,20 +38,15 @@ void add_last_keys(const ElementLine& line, const std::vector<KeyValue>& params,
 
 void rcl_values(const ElementLine& line, CardFinder& cards, const InstancePath& path,
                 ElementValues& out) {
-    auto is_card = [&](string_view name) {
-        return cards.line_card(path, line.kind(), name).status == LineCard::Status::Found;
-    };
-    // By reference: a std::function would keep a copy of the lambda on the heap.
-    RclReading reading = read_rcl_line(line, std::ref(is_card));
+    out.rcl = read_rcl_line(line, path, cards);
+    const RclReading& reading = out.rcl;
     static constexpr string_view kValueNames[] = {"r", "c", "l"};
     static constexpr string_view kTcNames[] = {"tc1", "tc2"};
     std::size_t letter = line.kind() == RecordKind::Resistor   ? 0
                          : line.kind() == RecordKind::Capacitor ? 1
                                                                 : 2;
     out.model = reading.model;
-    if (reading.model_after_value) {
-        out.unread_value = reading.value.text();
-    } else if (reading.value.is_set()) {
+    if (reading.value.is_set() && !reading.model_after_value) {
         add(out, kValueNames[letter], *line.file, reading.value);
     }
     for (std::size_t k = 0; k < reading.tcs; ++k) {
@@ -141,7 +134,7 @@ void clear(ElementValues& out) {
     out.values.clear();
     out.model = string_view();
     out.function = Span::none();
-    out.unread_value = Span::none();
+    out.rcl = RclReading{};
     out.function_text = Span::none();
     out.form = ControlledSourceDevice::Form::Linear;
     out.controls.clear();

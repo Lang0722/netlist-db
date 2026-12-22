@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "elab/card_finder.h"
+#include "elab/rcl_line.h"
 #include "models/mos_line.h"
 #include "models/selector.h"
 #include "spice/circuit.h"
@@ -51,9 +52,9 @@ struct ElementValues {
     std::vector<ElementValue> values;
     // R, C, L, M, D, Q: the model name; empty when the line has none
     std::string_view model;
-    // R, C: the value written before the model, which HSPICE does not read:
-    // no `r` (`c`) then (elab/rcl_line.h)
-    Span unread_value = Span::none();
+    // R, C, L: its words as HSPICE reads them. No `r` (`c`) in `values` with
+    // `rcl.model_after_value`.
+    RclReading rcl;
     // V, I: the transient function (`pulse`) and the text of its arguments
     Span function = Span::none();
     Span function_text = Span::none();

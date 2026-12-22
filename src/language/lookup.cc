@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <string_view>
 
-#include "elab/rcl_line.h"
 #include "hier/instance.h"
 #include "text/chars.h"
 
@@ -162,11 +161,7 @@ std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked
     case Asked::Kind::ModelOrValue: {
         const ElementLine* line = element();
         if (line == nullptr) break;
-        auto is_card = [&](string_view card) {
-            return reader.line_card(context.path, line->kind(), card).status ==
-                   LineCard::Status::Found;
-        };
-        RclReading reading = read_rcl_line(*line, is_card);
+        const RclReading reading = reader.rcl_line(context.path, *line);
         if (!reading.model.empty() && equals_ignore_case(reading.model, name)) {
             if (line_card(reader, context, *line, name, one)) found.push_back(one);
         } else if (value_target(reader, context.scope(), name, one)) {

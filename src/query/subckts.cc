@@ -34,12 +34,7 @@ string_view model_of(CardFinder& cards, const InstancePath& path, const ElementL
     switch (line.kind()) {
     case RecordKind::Resistor:
     case RecordKind::Capacitor:
-    case RecordKind::Inductor: {
-        auto is_card = [&](string_view name) {
-            return cards.line_card(path, line.kind(), name).status == LineCard::Status::Found;
-        };
-        return read_rcl_line(line, is_card).model;
-    }
+    case RecordKind::Inductor: return read_rcl_line(line, path, cards).model;
     case RecordKind::Mosfet: return line.text(line.mosfet().model);
     case RecordKind::Bjt: return line.text(line.bjt().model);
     case RecordKind::Diode: return line.text(line.diode().model);
