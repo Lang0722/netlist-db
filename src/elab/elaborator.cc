@@ -1,7 +1,5 @@
 #include "elab/elaborator.h"
 
-#include <initializer_list>
-
 #include "text/chars.h"
 #include "text/number_text.h"
 
@@ -10,16 +8,6 @@ namespace spice {
 namespace {
 
 using std::string_view;
-
-// `name` in lower case.
-bool is_ground(const std::string& name) {
-    return name == "0" || name == "gnd" || name == "gnd!" || name == "ground";
-}
-
-void lower_into(std::string& out, string_view name) {
-    out.assign(name);
-    for (char& c : out) c = ascii_lower(c);
-}
 
 // `m`, in any letter case.
 bool is_multiplier(string_view name) { return name.size() == 1 && ascii_lower(name[0]) == 'm'; }
@@ -52,10 +40,8 @@ void Elaborator::enter(const ElementLine* line, const SubcktDef* def) {
         circuit_.instances.push_back(instance);
         frames_.push_back(std::move(frame));
         add_global_nodes();
-        connect(frames_.back(), def);
-        if (def != nullptr) {
-            for (Span port : def->def->ports) (void)node(text_of(def->file->text, port));
-        }
+        connect(def);
+        for (string_view port : port_names(def)) (void)node(port);
     } else {
         const SubcktCall& x = line->subckt_call();
         const ParamScope& scope_of_line = *path()[path().size() - 2].scope;
@@ -64,13 +50,16 @@ void Elaborator::enter(const ElementLine* line, const SubcktDef* def) {
         instance.name = line->text(x.name);
         instance.m = circuit_.instances[parent].m * multiplier(*line, scope_of_line);
         circuit_.instances.push_back(instance);
-        for (std::size_t k = 0; k < x.nodes.size(); ++k) {
-            NodeId outer = node(line->text(x.nodes[k]));
-            join_port(frame, *def, text_of(def->file->text, def->def->ports[k]), outer,
-                      instance.name);
-        }
+        outer_.clear();
+        for (Span name : x.nodes) outer_.push_back(node(line->text(name)));
         frames_.push_back(std::move(frame));
-        connect(frames_.back(), def);
+        connect(def);
+        Frame& inside = frames_.back();
+        for (std::size_t k = 0; k < outer_.size(); ++k) {
+            node_key(inside.joins.node_of(text_of(def->file->text, def->def->ports[k])), key_);
+            inside.nodes.emplace(key_, outer_[k]);
+            if (key_ == "0") inside.has_ground_port = true;
+        }
     }
     cards_.resize(path().size());
 }
@@ -85,119 +74,46 @@ void Elaborator::leave(const ElementLine*) {
 
 // ------------------------------------------------------------------- nodes
 
-// From the `.global` lines of the top level.
 void Elaborator::add_global_nodes() {
-    auto add = [&](const Level& level) {
-        for (const Item<Span>& name : level.globals) {
-            lower_into(key_, name.text(*name));
-            if (is_ground(key_) || globals_.count(key_) != 0) continue;
-            globals_.emplace(key_, static_cast<NodeId>(circuit_.nodes.size()));
-            circuit_.nodes.push_back(Node{kTopInstance, name.text(*name)});
-        }
-    };
-    add(*path().front().level);
-    for (const Level* branch : top().active.branches) add(*branch);
+    globals_ = global_nets(path().front(), selector());
+    for (string_view name : globals_.names) {
+        global_nodes_.emplace(node_key(name), static_cast<NodeId>(circuit_.nodes.size()));
+        circuit_.nodes.push_back(Node{kTopInstance, name});
+    }
+    // The names that the top level joins to another one of them
+    for (const auto& [key, net] : globals_.net_of) {
+        if (net != "0") global_nodes_.emplace(key, global_nodes_.at(net));
+    }
 }
 
-NodeId Elaborator::node(string_view name) { return node_of(frames_.back(), name); }
-
-// The ground, a port or known node of the level, a global node, or else a
-// new node inside; for a node that `.connect` joins, those of the name that
-// its net keeps.
-NodeId Elaborator::node_of(Frame& frame, string_view name) {
-    lower_into(key_, name);
-    if (is_ground(key_)) return kGround;
-    if (!frame.joins.joined.empty()) {
-        auto joined = frame.joins.joined.find(key_);
-        if (joined != frame.joins.joined.end()) {
-            name = joined->second;
-            lower_into(key_, name);
-            if (is_ground(key_)) return kGround;
-        }
-    }
+// By the rule of netlist/level_nets.h: the names of the level read before,
+// with the ports, are in `Frame::nodes`.
+NodeId Elaborator::node(string_view name) {
+    Frame& frame = frames_.back();
+    name = frame.joins.node_of(name);
+    node_key(name, key_);
+    if (key_ == "0" && !frame.has_ground_port) return kGround;
     auto [own, is_new] = frame.nodes.try_emplace(key_, kGround);
     if (!is_new) return own->second;
-    // A name new at this level: the global node, or a new node.
-    auto global = globals_.find(key_);
-    if (global != globals_.end()) {
-        own->second = global->second;
-    } else {
+    switch (net_kind(key_, false, globals_)) {
+    case NetKind::Port:
+    case NetKind::Ground: break;
+    case NetKind::Global: own->second = global_nodes_.at(key_); break;
+    case NetKind::Local:
         own->second = static_cast<NodeId>(circuit_.nodes.size());
         circuit_.nodes.push_back(Node{frame.instance, name});
+        break;
     }
     return own->second;
 }
 
-// Joins the port `port` of the new instance (level `frame`) to `outer`.
-void Elaborator::join_port(Frame& frame, const SubcktDef& def, string_view port, NodeId outer,
-                           string_view line_name) {
-    lower_into(key_, port);
-    if (!is_ground(key_)) {
-        frame.nodes[key_] = outer;
-    } else if (outer != kGround) {
-        // Inside the subckt the name is the ground, whatever the line gives.
-        add_problem(false, line_name,
-                    "the port " + quoted(port) + " of subckt " + quoted(def.name()) +
-                        " is the ground: the node " + quoted(circuit_.node_name(outer)) +
-                        " of the line is not joined to it");
-    }
-}
-
 // The joins of the `.connect` statements of the level just entered (`def`
 // null: the top level), with their problems.
-void Elaborator::connect(Frame& frame, const SubcktDef* def) {
-    const PathLevel& level = path().back();
-    if (level.level->connects.empty() && level.branches->empty()) return;
-    std::vector<const Item<Connect>*> statements =
-        in_order(*level.level, *level.branches, &Level::connects, &BlockPlace::connects);
+void Elaborator::connect(const SubcktDef* def) {
+    const std::vector<const Item<Connect>*> statements = connects_of(path().back());
     if (statements.empty()) return;
-
-    std::vector<string_view> ports;
-    if (def != nullptr) {
-        for (Span port : def->def->ports) ports.push_back(text_of(def->file->text, port));
-    }
-    std::vector<string_view> used;
-    for (const ElementLine* line :
-         in_order(*level.level, *level.branches, &Level::elements, &BlockPlace::elements)) {
-        used_nodes(*line, used);
-    }
-    frame.joins = join_nodes(statements, ports, used);
-
-    // A net that holds a port is the node of the port (deck
-    // `connect_port_internal`).
-    for (string_view port : ports) {
-        lower_into(key_, port);
-        auto outer = frame.nodes.find(key_);
-        auto joined = frame.joins.joined.find(key_);
-        if (outer == frame.nodes.end() || joined == frame.joins.joined.end()) continue;
-        lower_into(key_, joined->second);
-        if (!is_ground(key_)) frame.nodes.emplace(key_, outer->second);
-    }
-    // At the top level, a net that holds a `.global` name is that node, also
-    // for the lines inside subckts (not probed).
-    if (frames_.size() == 1) {
-        for (const Item<Connect>* statement : statements) {
-            for (Span name : {(*statement)->node1, (*statement)->node2}) {
-                lower_into(key_, statement->text(name));
-                auto global = globals_.find(key_);
-                auto joined = frame.joins.joined.find(key_);
-                if (global == globals_.end() || joined == frame.joins.joined.end()) continue;
-                lower_into(key_, joined->second);
-                auto own = frame.nodes.find(key_);
-                auto kept_global = globals_.find(key_);
-                if (is_ground(key_)) {
-                    global->second = kGround;
-                } else if (own != frame.nodes.end()) {
-                    global->second = own->second;
-                } else if (kept_global != globals_.end()) {
-                    global->second = kept_global->second;
-                } else {
-                    frame.nodes.emplace(key_, global->second);
-                }
-            }
-        }
-    }
-
+    Frame& frame = frames_.back();
+    frame.joins = instance_joins(statements, path(), def, selector());
     for (const ConnectProblem& problem : frame.joins.problems) {
         connect_problem(problem, *statements[problem.statement], def);
     }
@@ -232,57 +148,6 @@ void Elaborator::connect_problem(const ConnectProblem& problem, const Item<Conne
                     text + " joins the ground to the net " + quoted(problem.node) +
                         ", which keeps that name: HSPICE rejects the deck; the net is read as "
                         "the ground");
-        break;
-    }
-}
-
-// Appends the nodes that `line` names to `out`.
-void Elaborator::used_nodes(const ElementLine& line, std::vector<string_view>& out) {
-    auto add = [&](Span name) {
-        if (name.is_set()) out.push_back(line.text(name));
-    };
-    switch (line.kind()) {
-    case RecordKind::Resistor:
-    case RecordKind::Capacitor:
-    case RecordKind::Inductor:
-        add(line.passive().n1);
-        add(line.passive().n2);
-        break;
-    case RecordKind::VoltageSource:
-    case RecordKind::CurrentSource:
-        add(line.source().n1);
-        add(line.source().n2);
-        break;
-    case RecordKind::Mosfet: {
-        MosLine mos = selector().read(line, path());
-        for (std::size_t k = 0; k < mos.nodes(); ++k) out.push_back(mos.node(k));
-        break;
-    }
-    case RecordKind::Bjt:
-        add(line.bjt().nc);
-        add(line.bjt().nb);
-        add(line.bjt().ne);
-        add(line.bjt().ns);
-        break;
-    case RecordKind::Diode:
-        add(line.diode().nplus);
-        add(line.diode().nminus);
-        break;
-    case RecordKind::SubcktCall:
-        for (Span node : line.subckt_call().nodes) add(node);
-        break;
-    case RecordKind::ControlledSource:
-        add(line.controlled_source().n1);
-        add(line.controlled_source().n2);
-        for (const auto& pair : line.controlled_source().ctrl_nodes) {
-            add(pair.first);
-            add(pair.second);
-        }
-        break;
-    case RecordKind::OtherElement:
-        for (Span node : line.other_element().nodes) add(node);
-        break;
-    default:
         break;
     }
 }

@@ -175,7 +175,7 @@ std::vector<string> ports_above(NetQuestion& question, const NetChain& chain, st
     const NetInstance& at = chain.levels[level];
     if (at.line == nullptr) return keys;
     const InstanceView view(question, at);
-    if (key == "0" || view.nets().is_global(key)) return keys;
+    if (is_shared(view.nets().kind(key))) return keys;
     const InstanceView above(question, chain.levels[level - 1]);
     const std::vector<Span>& nodes = at.line->subckt_call().nodes;
     for (const std::size_t port : view.nets().ports_on(key)) {

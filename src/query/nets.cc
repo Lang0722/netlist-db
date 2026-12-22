@@ -46,8 +46,11 @@ string not_followed(const string& path, const ElementLine& line, const SelectErr
 
 NetQuestion::NetQuestion(const Session& session)
     : session_(session),
-      globals_(global_keys(session.netlist().top, session.top().active)),
-      selector_(session.netlist().top, session.top().active.branches) {}
+      selector_(session.netlist().top, session.top().active.branches) {
+    PathLevel top{&session.top().scope, &session.netlist().top, &session.top().active.branches};
+    selector_.enter(top);
+    globals_ = global_nets(top, selector_);
+}
 
 bool NetQuestion::find_path(string_view path, FoundPath& found, PathError& error) {
     const bool ok = session_.with_readers([&](Readers& readers) {
@@ -198,7 +201,7 @@ std::vector<string_view> dspf_nodes(const PathLevel& level,
                                     const std::vector<const dspf::IncludedDspf*>& files) {
     std::vector<string_view> nodes;
     if (files.empty() ||
-        in_order(*level.level, *level.branches, &Level::connects, &BlockPlace::connects).empty()) {
+        connects_of(level).empty()) {
         return nodes;
     }
     for (const dspf::IncludedDspf* file : files) {
@@ -221,12 +224,16 @@ dspf::LogicalNet InstanceView::logical_net(string_view node) const {
     return dspf::logical_net(dspf(), nets_.joins(), node);
 }
 
+string InstanceView::key_of(const dspf::LogicalNet& net) const {
+    return nets_.shared_net(node_key(net.name));
+}
+
 std::vector<std::size_t> InstanceView::ports_on(const dspf::LogicalNet& net) const {
-    const string key = net_key(net);
+    const string key = key_of(net);
     if (dspf() == nullptr) return nets_.ports_on(key);
     std::vector<std::size_t> on;
     for (std::size_t p = 0; p < nets_.ports().size(); ++p) {
-        if (net_key(logical_net(nets_.ports()[p])) == key) on.push_back(p);
+        if (key_of(logical_net(nets_.ports()[p])) == key) on.push_back(p);
     }
     return on;
 }
@@ -242,7 +249,7 @@ std::vector<LinePin> InstanceView::pins_on(const dspf::LogicalNet& net) const {
 
 string InstanceView::spelling(const dspf::LogicalNet& net, string_view node) const {
     const string key = node_key(node);
-    if (net_key(net) == "0") return key == "0" ? string(node) : "0";
+    if (key_of(net) == "0") return key == "0" ? string(node) : "0";
     if (net.dspf != nullptr || node_key(net.name) != key) return net.name;
     for (string_view port : nets_.ports()) {
         if (node_key(port) == key) return string(port);
@@ -263,8 +270,6 @@ std::vector<string_view> InstanceView::nodes(std::size_t k) const {
     nets_.nodes(*nets_.elements()[k], written);
     return written;
 }
-
-string net_key(const dspf::LogicalNet& net) { return node_key(net.name); }
 
 // ------------------------------------------------------------ find_net
 
@@ -482,9 +487,10 @@ bool find_net(NetQuestion& question, const InstanceView& view, string_view asked
         }
     }
     found.spelled = facts.spelled;
-    found.key = net_key(found.net);
-    found.is_ground = found.key == "0";
-    found.is_global = view.nets().is_global(found.key);
+    found.key = view.key_of(found.net);
+    const NetKind kind = view.nets().kind(found.key);
+    found.is_ground = kind == NetKind::Ground;
+    found.is_global = kind == NetKind::Global;
     found.ports = physical ? view.nets().ports_on(found.key) : view.ports_on(found.net);
     found.only_parasitic = found.pins.empty() && found.parasitic.empty() && facts.touched;
     if (found.is_a_net()) return true;
@@ -494,6 +500,8 @@ bool find_net(NetQuestion& question, const InstanceView& view, string_view asked
 string shown_name(const InstanceView& view, const FoundNet& found, string_view asked) {
     if (found.net.dspf != nullptr) return found.net.name;
     if (found.is_ground && found.asked_key == "0") return string(asked);
+    // a `.connect` of the top level joins its `.global` name to another one
+    if (found.net.connected.empty() && node_key(found.net.name) != found.key) return found.key;
     if (found.key != found.asked_key) return found.net.name;
     string written = view.spelling(found.net, asked);
     if (!written.empty()) return written;
@@ -563,7 +571,7 @@ bool connected_net(const InstanceView& view, const string& net, ConnectedNet& jo
     const NetInstance& at = view.instance();
     const PathLevel& level = at.path.back();
     const std::vector<const Item<Connect>*> statements =
-        in_order(*level.level, *level.branches, &Level::connects, &BlockPlace::connects);
+        connects_of(level);
     const ConnectJoins& joins = view.nets().joins();
     std::vector<bool> ignored(statements.size(), false);
     for (const ConnectProblem& problem : joins.problems) {

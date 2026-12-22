@@ -3,16 +3,16 @@
 #include "dspf/back_annotated.h"
 
 #include <cstdio>
-#include <memory>
+#include <unordered_set>
 #include <utility>
 
 #include "deck/paths.h"
 #include "dspf/format/scanner.h"
-#include "dspf/level_nets.h"
 #include "dspf/terminal.h"
 #include "hier/instance.h"
 #include "hier/path.h"
 #include "hier/roots.h"
+#include "models/instance_nodes.h"
 #include "text/chars.h"
 
 namespace spice::dspf {
@@ -78,7 +78,8 @@ class NamesBelow {
   public:
     NamesBelow(const Netlist& netlist, const TopLevel& top, const SubcktDef* root,
                const Target& target, string divider)
-        : finder_(netlist, top), divider_(std::move(divider)) {
+        : finder_(netlist, top), selector_(netlist.top, top.active.branches),
+          divider_(std::move(divider)) {
         if (target.kind == Target::Kind::Def) {
             root_ = target.def;
         } else {
@@ -131,13 +132,12 @@ class NamesBelow {
         return false;
     }
 
-    const LevelNets& nets(std::uint32_t id) {
+    // Whether `node` is a port of the instance `id` or a node of one of its
+    // element lines, also through `.connect`
+    bool has_net(std::uint32_t id, string_view node) {
         Instance& it = levels_[id];
-        if (!it.nets) {
-            const PathLevel& level = it.found.levels.back();
-            it.nets.reset(new LevelNets(it.below.def, *level.level, *level.branches));
-        }
-        return *it.nets;
+        if (!it.has_nets) read_nets(it);
+        return it.nets.count(it.joins.net_of(node)) != 0;
     }
 
     const InstancePath& path_of(std::uint32_t id) const { return levels_[id].found.levels; }
@@ -146,7 +146,9 @@ class NamesBelow {
     struct Instance {
         InstanceBelow below;
         FoundPath found;
-        std::unique_ptr<LevelNets> nets;
+        bool has_nets = false;
+        ConnectJoins joins;
+        std::unordered_set<string> nets; // the net of each node and port
         bool indexed = false;
         std::unordered_map<string, const ElementLine*> elements; // by name in lower case
     };
@@ -159,14 +161,24 @@ class NamesBelow {
     const std::unordered_map<string, const ElementLine*>& elements(std::uint32_t id) {
         Instance& it = levels_[id];
         if (!it.indexed) {
-            const PathLevel& level = it.found.levels.back();
-            for (const ElementLine* line :
-                 in_order(*level.level, *level.branches, &Level::elements, &BlockPlace::elements)) {
+            for (const ElementLine* line : elements_of(it.found.levels.back())) {
                 it.elements.emplace(ascii_lower(line->name()), line);
             }
             it.indexed = true;
         }
         return it.elements;
+    }
+
+    void read_nets(Instance& it) {
+        InstancePath& path = it.found.levels;
+        for (PathLevel& level : path) selector_.enter(level);
+        it.joins = instance_joins(connects_of(path.back()), path, it.below.def, selector_);
+        std::vector<string_view> nodes = port_names(it.below.def);
+        for (const ElementLine* line : elements_of(path.back())) {
+            instance_nodes(*line, path, selector_, nodes);
+        }
+        for (string_view node : nodes) it.nets.insert(it.joins.net_of(node));
+        it.has_nets = true;
     }
 
     bool find(string_view path, std::uint32_t& id, NameMiss& miss) {
@@ -224,6 +236,7 @@ class NamesBelow {
     }
 
     PathFinder finder_;
+    Selector selector_;
     string divider_;
     const SubcktDef* root_ = nullptr;
     string base_;                             // the instance path of the scope
@@ -266,7 +279,7 @@ bool pin_fits(const ElementLine& line, const InstancePath& path, string_view pin
               const SubcktDef*& binds_to) {
     if (line.kind() != RecordKind::SubcktCall) {
         std::vector<string_view> nodes;
-        element_nodes(line, nodes);
+        line_nodes(line, nodes);
         std::size_t terminal = 0;
         return terminal_of(line.kind(), ascii_lower(line.name().front()), nodes.size(), pin,
                            terminal);
@@ -331,7 +344,7 @@ class BackAnnotSink : public Sink {
 // How a block name fits the scope
 BlockFit fit_block(BackAnnotated& out, NamesBelow& names, string_view name) {
     BlockFit fit;
-    if (names.nets(0).has(name)) return fit;
+    if (names.has_net(0, name)) return fit;
     const string& divider = out.source.facts.chars.divider;
     const std::size_t cut = name.rfind(divider);
     if (cut == string_view::npos || cut == 0 || cut + divider.size() == name.size()) {
@@ -347,7 +360,7 @@ BlockFit fit_block(BackAnnotated& out, NamesBelow& names, string_view name) {
         return fit;
     }
     fit.net_at = static_cast<std::uint32_t>(cut + divider.size());
-    const bool has = names.nets(fit.instance).has(name.substr(fit.net_at));
+    const bool has = names.has_net(fit.instance, name.substr(fit.net_at));
     fit.kind = has ? BlockFit::Kind::Below : BlockFit::Kind::NetMissing;
     return fit;
 }

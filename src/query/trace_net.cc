@@ -139,7 +139,7 @@ Trace::Trace(NetQuestion& question, NetChain& chain, const string& key, const st
     const dspf::LogicalNet logical = view.logical_net(key);
     start.key = key;
     start.name = name;
-    start.every_level = key == "0" || view.nets().is_global(key);
+    start.every_level = is_shared(view.nets().kind(key));
     note(start, view, logical);
     seen_.emplace(start.instance, start.key);
     reached_.push_back(std::move(start));
@@ -201,7 +201,7 @@ void Trace::run() {
 bool Trace::add(const Next& next, std::uint32_t from) {
     const InstanceView view(question_, instances_[next.instance].at);
     const dspf::LogicalNet logical = view.logical_net(next.node);
-    string key = net_key(logical);
+    string key = view.key_of(logical);
     if (!seen_.emplace(next.instance, key).second) return true;
     if (reached_.size() > kMaxHops) return false; // the list holds the start net too
     Reached net;
@@ -211,7 +211,7 @@ bool Trace::add(const Next& next, std::uint32_t from) {
     net.from = from;
     net.up = next.up;
     net.name = view.spelling(logical, next.node);
-    net.every_level = net.key == "0" || view.nets().is_global(net.key);
+    net.every_level = is_shared(view.nets().kind(net.key));
     note(net, view, logical);
     if (net.every_level) {
         stopped_.add(ticked(net.name) + " in " + ticked(instances_[net.instance].at.name) +

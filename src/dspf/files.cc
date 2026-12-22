@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-#include "dspf/level_nets.h"
+#include "netlist/level_nets.h"
 
 namespace spice::dspf {
 
@@ -26,7 +26,7 @@ void included_at(const Level& level, std::vector<const SourceFile*>& out) {
 void names_at(const Level& level, std::vector<std::string_view>& out) {
     for (const ElementLine& line : level.elements) {
         out.push_back(line.name());
-        element_nodes(line, out);
+        line_nodes(line, out);
     }
     for (const IfBlock& block : level.blocks) {
         for (const IfBranch& branch : block.branches) names_at(branch.level, out);

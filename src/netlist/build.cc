@@ -361,6 +361,8 @@ std::string subckt_key(std::string_view name) {
 }
 
 bool is_ground_name(std::string_view node) {
+    // most names are none: their first character says so
+    if (node.empty() || (node[0] != '0' && ascii_lower(node[0]) != 'g')) return false;
     for (std::string_view ground : kGroundNames) {
         if (equals_ignore_case(node, ground)) return true;
     }

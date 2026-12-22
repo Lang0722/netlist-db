@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-#include "dspf/level_nets.h"
+#include "models/instance_nodes.h"
 #include "query/show.h"
 #include "text/chars.h"
 
@@ -126,12 +126,7 @@ void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
     element_values(line, out.path, readers.cards, readers.models, out.values);
     keep_last(line, out.values.values);
     out.nodes.clear();
-    if (line.kind() == RecordKind::Mosfet) {
-        const MosLine mos = readers.models.read(line, out.path);
-        for (std::size_t k = 0; k < mos.nodes(); ++k) out.nodes.push_back(mos.node(k));
-    } else {
-        dspf::element_nodes(line, out.nodes);
-    }
+    instance_nodes(line, out.path, readers.models, out.nodes);
     out.roles.clear();
     for (std::size_t k = 0; k < out.nodes.size(); ++k) {
         out.roles.push_back(pin_role(line, k, out.nodes.size(), found.binds_to));

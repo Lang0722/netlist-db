@@ -17,7 +17,7 @@
 #include "language/contexts.h"
 #include "language/deck.h"
 #include "models/selector.h"
-#include "netlist/connect.h"
+#include "netlist/level_nets.h"
 
 namespace spice::language {
 
@@ -107,8 +107,8 @@ class Reader {
                       std::size_t& column) const;
     // The `.connect` joins of the cell `cell`
     const ConnectJoins& joins(std::uint32_t cell);
-    // The names of the `.global` lines of the netlist of `level`, in lower case
-    bool is_global(std::uint32_t level, std::string_view key) const;
+    // The `.global` nets of the netlist of `level`
+    const GlobalNets& globals(std::uint32_t level);
 
     // The X lines with a binding to `def` on some path from the root, by the
     // definition that holds them (the top level first)
@@ -130,7 +130,7 @@ class Reader {
     std::unordered_map<const SourceFile*, std::uint32_t> files_;
     std::unordered_map<const Level*, std::uint32_t> levels_;
     std::unordered_map<const SubcktDef*, std::uint32_t> defs_;
-    std::vector<std::unordered_map<std::string, bool>> globals_; // by netlist
+    std::unordered_map<std::size_t, GlobalNets> globals_; // by netlist
     std::unordered_map<std::uint32_t, Contexts> contexts_;
     // By file: the definitions in the order of their names
     std::vector<std::vector<std::uint32_t>> defs_by_file_;

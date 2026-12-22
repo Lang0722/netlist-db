@@ -7045,9 +7045,8 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-warning: x1: the port `0` of subckt `s` is the ground: the node `q` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd/deck.sp
 instances	2
@@ -7065,9 +7064,8 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-warning: x1: the port `gnd` of subckt `s` is the ground: the node `q` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_nested/deck.sp
 instances	4
@@ -7085,9 +7083,8 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-warning: x1: the port `gnd` of subckt `s` is the ground: the node `q` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_nested_leaf/deck.sp
 instances	3
@@ -7105,9 +7102,8 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-warning: x1: the port `gnd` of subckt `outer` is the ground: the node `q` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_nested_pass/deck.sp
 instances	4
@@ -7125,9 +7121,8 @@ mutual inductors	0
 other devices	0
 model cards	0
 temperature	2.5e1
-warning: x1: the port `gnd` of subckt `outer` is the ground: the node `q` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_tied/deck.sp
 instances	2
@@ -7264,7 +7259,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_top_chain_globals/deck.sp
 instances	2
-nodes	5
+nodes	6
 resistors	8
 capacitors	0
 inductors	0
@@ -7283,7 +7278,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_top_ground_global/deck.sp
 instances	2
-nodes	3
+nodes	2
 resistors	2
 capacitors	0
 inductors	0
@@ -7302,7 +7297,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_top_local_global/deck.sp
 instances	2
-nodes	3
+nodes	4
 resistors	4
 capacitors	0
 inductors	0
@@ -7321,7 +7316,7 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_top_two_globals/deck.sp
 instances	2
-nodes	4
+nodes	3
 resistors	5
 capacitors	0
 inductors	0
@@ -8827,9 +8822,8 @@ mutual inductors	0
 other devices	0
 model cards	2
 temperature	2.5e1
-warning: Xg2: the port `gnd` of subckt `bad_gnd` is the ground: the node `vss` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === tests/decks/errors.sp
 instances	6

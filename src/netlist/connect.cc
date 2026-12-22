@@ -110,11 +110,23 @@ bool form_problem(const std::string (&keys)[2], const string_view (&names)[2],
 
 } // namespace
 
+void node_key(string_view node, std::string& key) {
+    if (is_ground_name(node)) {
+        key = "0";
+        return;
+    }
+    key.assign(node);
+    for (char& c : key) c = ascii_lower(c);
+}
+
 std::string node_key(string_view node) {
-    return is_ground_name(node) ? std::string("0") : ascii_lower(node);
+    std::string key;
+    node_key(node, key);
+    return key;
 }
 
 string_view ConnectJoins::node_of(string_view node) const {
+    if (joined.empty()) return node;
     auto found = joined.find(node_key(node));
     return found == joined.end() ? node : found->second;
 }

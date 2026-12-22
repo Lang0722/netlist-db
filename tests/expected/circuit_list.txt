@@ -4122,61 +4122,56 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_0/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	x1.r1	p 0	-	1e3	m=1e0	
-R	x1.r2	p 0	-	2e3	m=1e0	
+R	x1.r1	p q	-	1e3	m=1e0	
+R	x1.r2	p q	-	2e3	m=1e0	
 V	v1	p 0	-	dc=3e0	m=1e0	
 V	v2	q 0	-	dc=1e0	m=1e0	
-warning: x1: the port `0` of subckt `s` is the ground: the node `q` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	x1.r1	p 0	-	1e3	m=1e0	
-R	x1.r2	0 0	-	2e3	m=1e0	
-R	x1.r3	p 0	-	4e3	m=1e0	
+R	x1.r1	p q	-	1e3	m=1e0	
+R	x1.r2	q q	-	2e3	m=1e0	
+R	x1.r3	p q	-	4e3	m=1e0	
 V	v1	p 0	-	dc=3e0	m=1e0	
 V	v2	q 0	-	dc=1e0	m=1e0	
-warning: x1: the port `gnd` of subckt `s` is the ground: the node `q` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_nested/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	x1.r1	p 0	-	1e3	m=1e0	
+R	x1.r1	p q	-	1e3	m=1e0	
 R	x1.x2.r3	p 0	-	4e3	m=1e0	
 R	x1.x2.r4	p 0	-	8e3	m=1e0	
-R	x1.x3.r3	0 0	-	4e3	m=1e0	
-R	x1.x3.r4	0 0	-	8e3	m=1e0	
+R	x1.x3.r3	q 0	-	4e3	m=1e0	
+R	x1.x3.r4	q 0	-	8e3	m=1e0	
 V	v1	p 0	-	dc=3e0	m=1e0	
 V	v2	q 0	-	dc=1e0	m=1e0	
-warning: x1: the port `gnd` of subckt `s` is the ground: the node `q` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_nested_leaf/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	x1.r1	p 0	-	1e3	m=1e0	
+R	x1.r1	p q	-	1e3	m=1e0	
 R	x1.x2.r3	p 0	-	4e3	m=1e0	
 R	x1.x2.r4	p 0	-	8e3	m=1e0	
 V	v1	p 0	-	dc=3e0	m=1e0	
 V	v2	q 0	-	dc=1e0	m=1e0	
-warning: x1: the port `gnd` of subckt `outer` is the ground: the node `q` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_nested_pass/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	x1.r1	p 0	-	1e3	m=1e0	
-R	x1.x2.r3	p 0	-	4e3	m=1e0	
-R	x1.x2.r4	0 0	-	8e3	m=1e0	
-R	x1.x3.r3	p 0	-	4e3	m=1e0	
-R	x1.x3.r4	0 0	-	8e3	m=1e0	
+R	x1.r1	p q	-	1e3	m=1e0	
+R	x1.x2.r3	p q	-	4e3	m=1e0	
+R	x1.x2.r4	q 0	-	8e3	m=1e0	
+R	x1.x3.r3	p q	-	4e3	m=1e0	
+R	x1.x3.r4	q 0	-	8e3	m=1e0	
 V	v1	p 0	-	dc=3e0	m=1e0	
 V	v2	q 0	-	dc=1e0	m=1e0	
-warning: x1: the port `gnd` of subckt `outer` is the ground: the node `q` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_tied/deck.sp
 kind	path	nodes	model	values	m	parameters
@@ -4192,7 +4187,7 @@ warnings	0
 === scripts/hspice_kit/net_rules/nr_port_twice/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rc	c 0	-	1e3	m=1e0	
-R	xd.r1	b c	-	1e3	m=1e0	
+R	xd.r1	a c	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 V	v2	b 0	-	dc=2e0	m=1e0	
 errors	0
@@ -4209,8 +4204,8 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_sub_ground_port/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	x1.r1	0 x1.x	-	1e3	m=1e0	
-R	x1.r2	x1.x 0	-	2e3	m=1e0	
+R	x1.r1	a x1.x	-	1e3	m=1e0	
+R	x1.r2	x1.x a	-	2e3	m=1e0	
 V	v1	a 0	-	dc=2e0	m=1e0	
 errors	0
 warnings	0
@@ -4218,17 +4213,17 @@ warnings	0
 === scripts/hspice_kit/net_rules/nr_sub_ground_port_float/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	ra	b a	-	1e3	m=1e0	
-R	x1.r1	0 x1.x	-	1e3	m=1e0	
-R	x1.r2	x1.x 0	-	2e3	m=1e0	
+R	x1.r1	a x1.x	-	1e3	m=1e0	
+R	x1.r2	x1.x a	-	2e3	m=1e0	
 V	v1	b 0	-	dc=2e0	m=1e0	
-V	x1.v3	x1.x 0	-	dc=1e0	m=1e0	
+V	x1.v3	x1.x a	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_sub_ground_port_nested/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	x1.r1	0 x1.x	-	1e3	m=1e0	
-R	x1.r2	x1.x 0	-	2e3	m=1e0	
+R	x1.r1	a x1.x	-	1e3	m=1e0	
+R	x1.r2	x1.x a	-	2e3	m=1e0	
 R	x1.x2.r3	x1.x 0	-	4e3	m=1e0	
 V	v1	a 0	-	dc=2e0	m=1e0	
 errors	0
@@ -4245,15 +4240,15 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_top_chain_globals/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	rt	g1 0	-	4e3	m=1e0	
-R	ru	g1 0	-	8e3	m=1e0	
+R	rt	n 0	-	4e3	m=1e0	
+R	ru	n 0	-	8e3	m=1e0	
 R	rb	b 0	-	1e3	m=1e0	
 R	x1.ra	b 0	-	1e3	m=1e0	
 R	x1.r1	g1 0	-	1e3	m=1e0	
-R	x1.r2	g1 0	-	2e3	m=1e0	
-R	x1.r3	g1 g1	-	4e3	m=1e0	
+R	x1.r2	g2 0	-	2e3	m=1e0	
+R	x1.r3	g1 g2	-	4e3	m=1e0	
 R	rx	g1x 0	-	1e3	m=1e0	
-V	v1	g1 0	-	dc=1e0	m=1e0	
+V	v1	n 0	-	dc=1e0	m=1e0	
 V	v2	b g1x	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
@@ -4268,11 +4263,11 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_top_local_global/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	rt	g1 0	-	4e3	m=1e0	
+R	rt	n 0	-	4e3	m=1e0	
 R	rb	b 0	-	1e3	m=1e0	
 R	x1.ra	b 0	-	1e3	m=1e0	
 R	x1.r1	g1 0	-	1e3	m=1e0	
-V	v1	g1 0	-	dc=1e0	m=1e0	
+V	v1	n 0	-	dc=1e0	m=1e0	
 errors	0
 warnings	0
 <exit code 0>
@@ -5105,7 +5100,7 @@ R	Xb2.X1.Rx	Xb2.n1 Xb2.X1.MID	-	1e3	m=1e0
 R	Xb2.X2.Rx	out2 Xb2.X2.MID	-	1e3	m=1e0	
 R	Xl.Rb	out3 VBB	-	1e3	m=1e0	
 R	Xg1.R1	out3 0	-	1e0	m=1e0	
-R	Xg2.R1	out3 0	-	1e0	m=1e0	
+R	Xg2.R1	out3 vss	-	1e0	m=1e0	
 R	Xr.Xc.R1	out3 0	-	1e3	m=3e1	 m=2e0
 R	Rg1	out3 0	-	1e3	m=1e0	
 R	Rg2	out3 0	-	1e3	m=1e0	
@@ -5127,9 +5122,8 @@ M	Xb2.X2.Mp	out2 Xb2.n1 vdd vdd	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 l=1e-7 w=2e-6
 M	Xl.Mp	out3 out2 vreg vreg	pch#1	l=1e-7 w=2e-6 nf=1e0	m=1e0	 l=1e-7 w=2e-6
 model	nch#0	nmos	 level=5.4e1
 model	pch#1	pmos	 level=5.4e1
-warning: Xg2: the port `gnd` of subckt `bad_gnd` is the ground: the node `vss` of the line is not joined to it
 errors	0
-warnings	1
+warnings	0
 <exit code 0>
 === tests/decks/errors.sp
 kind	path	nodes	model	values	m	parameters

@@ -4,114 +4,43 @@
 
 #include <algorithm>
 
-#include "models/mos_line.h"
 #include "text/chars.h"
 
 namespace spice {
 
-std::unordered_set<std::string> global_keys(const Level& top, const ActiveBranches& active) {
-    std::unordered_set<std::string> keys;
-    auto add = [&](const Level& level) {
-        for (const Item<Span>& name : level.globals) {
-            std::string key = node_key(name.text(*name));
-            if (key != "0") keys.insert(std::move(key));
-        }
-    };
-    add(top);
-    for (const Level* branch : active.branches) add(*branch);
-    return keys;
-}
-
 InstanceNets::InstanceNets(const InstancePath& path, const SubcktDef* def, bool start,
-                           const Selector& selector,
-                           const std::unordered_set<std::string>& globals,
+                           const Selector& selector, const GlobalNets& globals,
                            const std::vector<std::string_view>& more_used)
-    : path_(path), def_(def), start_(start), selector_(selector), globals_(globals) {
-    const PathLevel& here = path.back();
-    elements_ = in_order(*here.level, *here.branches, &Level::elements, &BlockPlace::elements);
-    if (def != nullptr) {
-        for (Span port : def->def->ports) ports_.push_back(text_of(def->file->text, port));
-    }
-    const std::vector<const Item<Connect>*> statements =
-        in_order(*here.level, *here.branches, &Level::connects, &BlockPlace::connects);
-    if (statements.empty()) return;
-    std::vector<std::string_view> used = more_used;
-    for (const ElementLine* line : elements_) nodes(*line, used);
-    joins_ = join_nodes(statements, ports_, used);
-}
-
-void written_nodes(const ElementLine& line, std::vector<std::string_view>& out) {
-    auto add = [&](Span node) {
-        if (node.is_set()) out.push_back(line.text(node));
-    };
-    switch (line.kind()) {
-    case RecordKind::Resistor:
-    case RecordKind::Capacitor:
-    case RecordKind::Inductor:
-        add(line.passive().n1);
-        add(line.passive().n2);
-        break;
-    case RecordKind::VoltageSource:
-    case RecordKind::CurrentSource:
-        add(line.source().n1);
-        add(line.source().n2);
-        break;
-    case RecordKind::Mosfet: {
-        const Mosfet& m = line.mosfet();
-        for (Span node : {m.nd, m.ng, m.ns, m.nb}) add(node);
-        for (Span node : m.extra_nodes) add(node);
-        add(m.model);
-        break;
-    }
-    case RecordKind::Bjt:
-        add(line.bjt().nc);
-        add(line.bjt().nb);
-        add(line.bjt().ne);
-        add(line.bjt().ns);
-        break;
-    case RecordKind::Diode:
-        add(line.diode().nplus);
-        add(line.diode().nminus);
-        break;
-    case RecordKind::SubcktCall:
-        for (Span node : line.subckt_call().nodes) add(node);
-        break;
-    case RecordKind::ControlledSource:
-        add(line.controlled_source().n1);
-        add(line.controlled_source().n2);
-        for (const auto& pair : line.controlled_source().ctrl_nodes) {
-            add(pair.first);
-            add(pair.second);
-        }
-        break;
-    case RecordKind::OtherElement:
-        for (Span node : line.other_element().nodes) add(node);
-        break;
-    default: break;
-    }
-}
+    : path_(path), def_(def), start_(start), selector_(selector), globals_(globals),
+      elements_(elements_of(path.back())),
+      ports_(port_names(def)),
+      joins_(instance_joins(connects_of(path.back()), path, def, selector, more_used)) {}
 
 void InstanceNets::nodes(const ElementLine& line, std::vector<std::string_view>& out) const {
-    if (line.kind() != RecordKind::Mosfet) {
-        written_nodes(line, out);
-        return;
-    }
-    const MosLine mos = selector_.read(line, path_);
-    for (std::size_t k = 0; k < mos.nodes(); ++k) out.push_back(mos.node(k));
+    instance_nodes(line, path_, selector_, out);
+}
+
+const std::string& InstanceNets::shared_net(const std::string& key) const {
+    if (globals_.net_of.empty() || has_port(key)) return key;
+    auto global = globals_.net_of.find(key);
+    if (global == globals_.net_of.end() || has_port(global->second)) return key;
+    return global->second;
 }
 
 std::string InstanceNets::net_of(std::string_view node) const {
-    return node_key(joins_.node_of(node));
+    return shared_net(joins_.net_of(node));
 }
 
-bool InstanceNets::is_global(const std::string& net) const {
-    if (net == "0") return false;
-    if (!start_) return globals_.count(net) != 0 && ports_on(net).empty();
-    if (globals_.count(net) != 0) return true;
-    for (const auto& joined : joins_.joined) {
-        if (globals_.count(joined.first) != 0 && node_key(joined.second) == net) return true;
+bool InstanceNets::has_port(const std::string& net) const {
+    if (start_) return false;
+    for (std::string_view port : ports_) {
+        if (joins_.net_of(port) == net) return true;
     }
     return false;
+}
+
+NetKind InstanceNets::kind(const std::string& net) const {
+    return net_kind(net, has_port(net), globals_);
 }
 
 std::vector<std::size_t> InstanceNets::ports_on(const std::string& net) const {
@@ -137,11 +66,14 @@ std::vector<LinePin> InstanceNets::pins_on(const std::vector<std::string>& nets)
             add(net);
         }
     }
-    for (const auto& joined : joins_.joined) {
-        const std::string kept = node_key(joined.second);
-        for (const std::string& net : nets) {
-            if (kept == net) add(joined.first);
-        }
+    // The names that `.connect`, here or at the top level, puts on them
+    auto add_joined = [&](const std::string& key) {
+        const std::string net = net_of(key);
+        if (net != key && std::find(nets.begin(), nets.end(), net) != nets.end()) add(key);
+    };
+    for (const auto& joined : joins_.joined) add_joined(joined.first);
+    for (const auto& global : globals_.net_of) {
+        if (global.first != global.second) add_joined(global.first);
     }
     auto has_key = [&](std::string_view node) {
         for (const std::string& key : keys) {

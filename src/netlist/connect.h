@@ -29,6 +29,11 @@
 
 namespace spice {
 
+// The key of a node name: `0` for a name of the ground, else the name in
+// lower case (HSPICE reads node names in any letter case)
+std::string node_key(std::string_view node);
+void node_key(std::string_view node, std::string& key); // into a buffer
+
 struct ConnectProblem {
     enum class Kind : std::uint8_t {
         SameNode,       // the two names are one node: nothing is joined
@@ -56,11 +61,9 @@ struct ConnectJoins {
 
     // The node that `node` is joined to, or `node`
     std::string_view node_of(std::string_view node) const;
+    // The key of the net of `node` at the level: that of the node it is joined to
+    std::string net_of(std::string_view node) const { return node_key(node_of(node)); }
 };
-
-// The key of a node name: `0` for a name of the ground, else the name in
-// lower case (HSPICE reads node names in any letter case)
-std::string node_key(std::string_view node);
 
 // The joins of `statements` (those of a level and of its active branches,
 // in netlist order), at a level with the ports `ports` whose element lines

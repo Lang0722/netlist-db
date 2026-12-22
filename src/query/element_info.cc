@@ -2,11 +2,10 @@
 #include "query/element_info.h"
 
 #include <algorithm>
-#include <memory>
 
 #include "dspf/files.h"
 #include "dspf/format/syntax.h"
-#include "dspf/level_nets.h"
+#include "models/instance_nodes.h"
 #include "query/element.h"
 #include "query/nets.h"
 #include "query/other_runs.h"
@@ -52,17 +51,10 @@ std::vector<NameText> written_params(const PathElement& element) {
 
 // The pins, with the nodes that the `.connect` statements of the level join
 // them to, and the caveats of these joins
-void pins_and_joins(const Session& session, const FoundPath& found, const PathElement& element,
+void pins_and_joins(const Session& session, const Selector& models, const PathElement& element,
                     ElementInfo& answer) {
-    const PathLevel& level = found.levels[element.level];
-    // The nets of the level only when it has `.connect` statements: they
-    // read every line of the level
-    const bool connects =
-        !in_order(*level.level, *level.branches, &Level::connects, &BlockPlace::connects).empty();
-    std::unique_ptr<dspf::LevelNets> nets;
-    if (connects) nets.reset(new dspf::LevelNets(element.holder, *level.level, *level.branches));
-    const ConnectJoins no_joins;
-    const ConnectJoins& joins = nets != nullptr ? nets->joins() : no_joins;
+    const ConnectJoins joins =
+        instance_joins(connects_of(element.path.back()), element.path, element.holder, models);
     std::vector<string> moved;
     std::vector<string> keys; // of the nets of the pins
     for (std::size_t k = 0; k < element.nodes.size(); ++k) {
@@ -187,7 +179,7 @@ bool element_info(const Session& session, string_view path, ElementInfo& answer,
         append(answer.caveats, element_problems(found, true));
         append(answer.caveats, line_caveats(found, readers));
         append(answer.caveats, path_alter_caveats(session, found));
-        pins_and_joins(session, found, element, answer);
+        pins_and_joins(session, readers.models, element, answer);
         return true;
     });
 }

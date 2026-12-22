@@ -133,12 +133,25 @@ std::vector<string> net_caveats(const InstanceView& view, const FoundNet& found,
         caveats.push_back("only parasitic R and C of a DSPF touch " + ticked(shown) +
                           ": the logical view lists no pin; the physical view lists them");
     }
-    if (!found.ports.empty() && (found.is_global || found.is_ground)) {
+    const bool is_port = !found.ports.empty();
+    if (is_port && (found.is_global || found.is_ground)) {
         caveats.push_back(ticked(shown) + " is a port of " +
                           ticked(def_name(view.instance().def)) +
-                          " and a name that is one net at every level: the answer reads it as "
-                          "that net, not as the net that each `X` line connects to the port "
-                          "(this conflict was not probed in HSPICE)");
+                          ", which is the root here: no `X` line connects the port, so the answer "
+                          "reads its name as the net of every level. In an instance the name is "
+                          "the net that the `X` line connects to the port");
+    } else if (is_port && found.key == "0") {
+        caveats.push_back("a name of ground is on a port of " +
+                          ticked(def_name(view.instance().def)) +
+                          ": in this instance `0`, `gnd`, `gnd!` and `ground` are the net that "
+                          "the `X` line connects to the port, not ground (decks `nr_port_gnd`, "
+                          "`nr_sub_ground_port` of `scripts/hspice_kit/net_rules`)");
+    }
+    if (found.net.dspf == nullptr && node_key(found.net.name) != found.key) {
+        caveats.push_back("a `.connect` of the top level joins the `.global` name " +
+                          ticked(found.net.name) + " to " + ticked(shown) +
+                          ", at every level (decks `nr_top_two_globals`, `nr_top_ground_global` "
+                          "of `scripts/hspice_kit/net_rules`)");
     }
     const dspf::LogicalNet& net = found.net;
     if (net.dspf != nullptr && in_view == NetView::Logical && found.key != found.asked_key) {
@@ -161,7 +174,7 @@ string joined_net_caveat(const InstanceView& view, const FoundNet& found, const 
                   " nodes by `.connect` (" + places + "): " + capped_list(nodes, kMaxListed) +
                   ". HSPICE evaluates them as one node (" + kConnectRule +
                   "), so the pins of all of them are listed";
-    if (found.key == "0") {
+    if (found.is_ground) {
         text += ". A name of ground makes the joined net ground (deck `connect_ground_first`)";
         if (joined.ground_replaced) {
             text += ", but ground is not the first node of the first statement of this net, so "
@@ -172,19 +185,24 @@ string joined_net_caveat(const InstanceView& view, const FoundNet& found, const 
                 " is a `.global` name, so the joined net is that `.global` net (deck "
                 "`connect3_global_first`)";
     }
-    // At the top level the `.global` net is the top net, so nothing is replaced.
+    // The `.global` names that are another net at the other levels. A top-level
+    // join of a `.global` name to another one, or to ground, is for every level.
+    const bool every_level = def == nullptr && (found.is_global || found.is_ground);
     std::vector<string> replaced;
     for (string_view node : joined.nodes) {
         const string key = node_key(node);
-        if (def != nullptr && key != found.key && view.nets().is_global(key)) {
+        const bool same = key == found.key && found.is_global;
+        if (!every_level && !same && view.nets().globals().net_of.count(key) != 0) {
             replaced.push_back(ticked(node));
         }
     }
-    if (!replaced.empty() && found.key != "0") {
-        text += ". The `.global` name " + capped_list(replaced, kMaxListed) + " is this net in " +
-                ticked(def_name(def)) +
-                " only: the `.global` net of the other levels does not change (decks "
-                "`connect2_global_used`, `connect2_two_globals_used`)";
+    if (!replaced.empty() && !found.is_ground) {
+        text += ". The `.global` name " + capped_list(replaced, kMaxListed) + " is this net " +
+                (def == nullptr ? string("at the top level") : "in " + ticked(def_name(def))) +
+                " only: the `.global` net of the other levels does not change (decks " +
+                (def == nullptr ? "`nr_top_local_global`, `nr_top_chain_globals`"
+                                : "`connect2_global_used`, `connect2_two_globals_used`") +
+                ")";
     }
     std::size_t ports = 0;
     for (string_view port : view.nets().ports()) {
@@ -201,7 +219,7 @@ string joined_net_caveat(const InstanceView& view, const FoundNet& found, const 
 
 bool has_connects(const Session& session, const NetInstance& at) {
     const PathLevel& level = at.path.back();
-    if (!in_order(*level.level, *level.branches, &Level::connects, &BlockPlace::connects).empty()) {
+    if (!connects_of(level).empty()) {
         return true;
     }
     if (at.def != nullptr) return false;
@@ -223,7 +241,7 @@ std::vector<string> connect_caveats(const Session& session, const InstanceView& 
         if (!connected_net(view, net, joined)) continue;
         const string places = statement_places(session, joined.statements);
         if (!in_block && found.asked_key != found.key) {
-            const string kept = found.key == "0" ? "ground" : ticked(shown);
+            const string kept = found.is_ground ? "ground" : ticked(shown);
             caveats.push_back(ticked(asked) + " is joined to " + kept + " by `.connect` (" +
                               places + "): HSPICE evaluates the joined nodes as one node, " +
                               kept + " (" + kConnectRule + "). This answer is for that net");
@@ -334,11 +352,11 @@ bool below_scope(NetQuestion& question, string_view scope_path, string_view aske
 bool may_name(NetQuestion& question, const NetInstance& at, string_view name) {
     const PathLevel& level = at.path.back();
     if (!question.session().dotted_nodes(*level.level).has(name) &&
-        in_order(*level.level, *level.branches, &Level::connects, &BlockPlace::connects).empty() &&
+        connects_of(level).empty() &&
         question.included(at.def).empty()) {
         if (at.def == nullptr) return false;
-        for (Span port : at.def->def->ports) {
-            if (equals_ignore_case(text_of(at.def->file->text, port), name)) return true;
+        for (string_view port : port_names(at.def)) {
+            if (equals_ignore_case(port, name)) return true;
         }
         return false;
     }

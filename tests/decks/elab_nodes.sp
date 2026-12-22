@@ -23,7 +23,7 @@ Mp out in vdd vdd pch l=0.1u w=2u
 Rb out vbb 1k
 .ends
 
-* a port named as the ground stays the ground
+* a port named as the ground is the port
 .subckt bad_gnd in gnd
 R1 in gnd 1
 .ends

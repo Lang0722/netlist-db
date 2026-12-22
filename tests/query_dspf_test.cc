@@ -523,10 +523,12 @@ TEST(QueryDspf, GroundBlock) {
     Pairs hops;
     for (const Hop& h : up.hops.items)
         hops.emplace_back(h.to_scope, h.to_net);
-    EXPECT_EQ(hops, (Pairs{{"x0", "0"}}));
+    // (the port `gnd` of `top` is the net of the X line: `nr_port_gnd`)
+    EXPECT_EQ(hops, (Pairs{{"x0", "0"}, {"", "0"}}));
     const NetInfo a = logical(net, "x0", "gnd");
     const NetInfo b = logical(net, "x0", "X1:VSS");
-    EXPECT_TRUE(a.is_ground && b.is_ground);
+    EXPECT_TRUE(a.is_port && b.is_port);
+    EXPECT_FALSE(a.is_ground || b.is_ground);
     EXPECT_EQ(pins(a), pins(b));
     EXPECT_EQ(pins(a), (Pairs{{"x1", "vss"}}));
     // a flat DSPF as the deck: the block and its sub-node are one net

@@ -130,7 +130,7 @@ goes wrong without an error:
 ## Open: the flat circuit (what ERC needs)
 
 Each deck below was run with `build/spice_elab --list deck.sp`. Line 1 of a
-deck is its title. Items 1, 2, 6, 7, 8 and 10 give no message; 3 and 4 give
+deck is its title. Items 1, 2, 6, 8 and 10 give no message; 3 and 4 give
 an error, and 5 a warning.
 
 1. **A source cannot drive a net inside an instance.** HSPICE joins the
@@ -198,41 +198,13 @@ an error, and 5 a warning.
    (`OtherElement::nodes`).
 
 6. **A port written twice drops a connection, with no diagnostic.** The
-   last one wins (`join_port`, `src/elab/elaborator.cc`).
+   first node of the X line is the port, and the others have no pin. HSPICE
+   rejects the definition: `subcircuit definition has duplicate node p`
+   (deck `nr_port_twice` of `scripts/hspice_kit/net_rules`).
 
-   ```
-   * t
-   .subckt dup p p q
-   R1 p q 1
-   .ends
-   Xd a b c dup
-   ```
-
-   `Xd.R1` is on `b` and `c`; `a` has no pin. HSPICE rejects a definition
-   with a duplicate node (deck `connect_two_ports` of
-   `scripts/hspice_kit/connect`, for two ports that a `.connect` joins);
-   this form was not run.
-
-7. **`.connect 0 p`, with `p` a port, takes the node of the X line off the
-   instance, with no diagnostic.**
-
-   ```
-   * t
-   .subckt tie p
-   .connect 0 p
-   R1 p x 1
-   .ends
-   X1 a tie
-   V1 a 0 2
-   ```
-
-   `X1.R1` is on `0` and `X1.x`: the short of `a` to the ground cannot be
-   seen. A port that is named `gnd` gets a warning for the same thing.
-
-   `.connect vdd p`, with `vdd` a `.global` net, is like it: the lines of the
-   instance on `vdd` go to the node of the X line, off the supply. The
-   queries say the same, but `golden/NOTES.md` ("Choices not probed") says
-   that the net is the `.global` one. HSPICE not asked for either form.
+7. Done: a `.connect` of a port and ground, or of a port and a `.global`
+   name, is the node of the X line, as HSPICE reads it (decks `nr_sub_*`
+   of `scripts/hspice_kit/net_rules`).
 
 8. **The elaboration takes decks that the query layer rejects**: `m=0`, a
    negative `m`, two lines of one name at a level. No error is given, and
@@ -250,11 +222,11 @@ an error, and 5 a warning.
    R2 a 0 2
    ```
 
-9. **The rules of nets are written twice**: `Elaborator::node_of`
-   (`src/elab/elaborator.cc`) for the flat circuit, and `InstanceNets`
-   (`src/elab/instance_nets.cc`) for the queries. They give different pins
-   for a net in three cases: a port written twice, two `.global` names that
-   a top-level `.connect` joins, and a line of another letter.
+9. Done: the rules of nets have one implementation,
+   `src/netlist/level_nets.h`, which the circuit, the queries, the DSPF
+   files and the language server call. One difference is left, and it is no
+   rule of nets: the circuit does not connect a line of another letter
+   (item 5), and the queries list its pins.
 
 10. **The `scale=` of an R, C or L line is not applied to its value**:
     `R1 a 0 1k scale=2` has the value 1e3 with `scale` as a parameter beside
@@ -349,14 +321,13 @@ What it showed:
    and an error or a warning when an `.alter` line of one top file takes in
    the next one ("Setting the voltages today").
 2. Stop the connections and values that are lost with no message: items 6,
-   7, 8 and 10. Items 6 and 7 need an HSPICE run first.
+   8 and 10.
 3. Give a rule the devices that it cannot read yet: items 3, 4 and 5.
 4. Add a small public layer for connectivity: a table from a node to its
    pins, one way to visit every device and its terminals, lookup of a node
    and a device by name, and one object that owns the deck, the netlist and
    the circuit (item 12). The propagation and the rules go on top of it.
-5. Make the elaboration and the queries share one implementation of the
-   rules of nets (item 9).
+5. Done: one implementation of the rules of nets (item 9).
 6. Add `.clang-format` and a sanitizer job to CI; split the library into a
    core, the query layer and the language server, so that the layers are
    checked by the build.

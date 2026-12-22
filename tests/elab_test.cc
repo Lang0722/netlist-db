@@ -181,11 +181,10 @@ TEST(Elaborate, GlobalNodes) {
     EXPECT_NE(b->node("X1.inside"), kNoId);
     // a port of the name of a global node is the port
     EXPECT_EQ(in_own->n2, b->node("other"));
-    // a port of a name of the ground is the ground, with a warning
-    EXPECT_EQ(in_gnd->n2, kGround);
-    EXPECT_EQ(c.warnings, 1u);
+    // a port of a name of the ground is the port too (`nr_port_gnd`)
+    EXPECT_EQ(in_gnd->n2, b->node("n2"));
+    EXPECT_EQ(c.warnings, 0u);
     EXPECT_EQ(c.errors, 0u);
-    EXPECT_TRUE(b->has_problem("X3", "is the ground"));
 }
 
 TEST(Elaborate, MosfetsAndCards) {
@@ -473,12 +472,13 @@ TEST(Elaborate, ConnectWithGroundPortsAndGlobals) {
               ".ends\nv1 vdd 0 2\nx1 o s\n");
     EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, b->node("vdd"));
     EXPECT_EQ(b->node("x1.n"), kNoId);
-    // at the top level, the net of a `.global` name is that node in the
-    // subckts too (not probed)
+    // `nr_top_local_global`: a top-level net with a local name is not the
+    // `.global` net of the subckts
     const std::string cell = ".global vdd\n.subckt s\nr1 vdd 0 1k\n.ends\nx1 s\nr2 vdd 0 1k\n";
     b = build(cell + "v1 a 0 2\n.connect a vdd\n");
-    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, b->circuit.voltage_sources[0].n1);
     EXPECT_EQ(b->device(b->circuit.resistors, "r2")->n1, b->circuit.voltage_sources[0].n1);
+    EXPECT_NE(b->device(b->circuit.resistors, "x1.r1")->n1, b->circuit.voltage_sources[0].n1);
+    // `nr_top_ground_global`
     b = build(cell + ".connect 0 vdd\n");
     EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, kGround);
 }

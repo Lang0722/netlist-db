@@ -9,7 +9,6 @@
 #include <memory>
 #include <string>
 #include <string_view>
-#include <unordered_set>
 #include <vector>
 
 #include "dspf/files.h"
@@ -40,7 +39,7 @@ class NetQuestion {
     explicit NetQuestion(const Session& session);
 
     const Session& session() const { return session_; }
-    const std::unordered_set<std::string>& globals() const { return globals_; }
+    const GlobalNets& globals() const { return globals_; }
     Selector& selector() { return selector_; }
 
     // `path` from the root of the session
@@ -59,8 +58,8 @@ class NetQuestion {
 
   private:
     const Session& session_;
-    std::unordered_set<std::string> globals_;
     Selector selector_;
+    GlobalNets globals_;
     std::vector<std::pair<const SubcktDef*, std::vector<const dspf::IncludedDspf*>>> included_;
     std::vector<std::pair<const dspf::IncludedFile*, const dspf::ParasiticLines*>> lines_;
     bool has_any_ = false;
@@ -104,8 +103,10 @@ class InstanceView {
     const dspf::IncludedDspf* dspf() const { return dspf_.empty() ? nullptr : dspf_.front(); }
     const std::vector<const dspf::IncludedDspf*>& all_dspf() const { return dspf_; }
 
-    // The logical net of `node`, and the ports on it
+    // The logical net of `node`, its key as InstanceNets names it, and the
+    // ports on it
     dspf::LogicalNet logical_net(std::string_view node) const;
+    std::string key_of(const dspf::LogicalNet& net) const;
     std::vector<std::size_t> ports_on(const dspf::LogicalNet& net) const;
     // The pins of the nodes of `net`, each through its `.connect` net
     std::vector<LinePin> pins_on(const dspf::LogicalNet& net) const;
@@ -122,9 +123,6 @@ class InstanceView {
     std::vector<const dspf::IncludedDspf*> dspf_;
     InstanceNets nets_;
 };
-
-// The key of a net (elab/instance_nets.h) of a logical net
-std::string net_key(const dspf::LogicalNet& net);
 
 // A net found by its name in an instance
 struct FoundNet {

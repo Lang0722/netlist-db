@@ -5,7 +5,7 @@
 #include <utility>
 
 #include "language/lookup.h"
-#include "netlist/connect.h"
+#include "netlist/level_nets.h"
 #include "text/chars.h"
 
 namespace spice::language {
@@ -20,20 +20,33 @@ string_view file_name(string_view path) {
     return slash == string_view::npos ? path : path.substr(slash + 1);
 }
 
-// Whether `name` can be a name of `net` without a `.connect` join
-bool may_name(const Net& net, string_view name) {
-    return net.key == "0" ? is_ground_name(name) : equals_ignore_case(name, net.key);
+// Whether `name` has the `node_key` `key`
+bool has_key(string_view name, const std::string& key) {
+    return key == "0" ? is_ground_name(name) : equals_ignore_case(name, key);
+}
+
+// The ports of `cell` on the net `key`, by its `.connect` joins
+std::vector<std::size_t> ports_on(Reader& reader, std::uint32_t cell, const std::string& key) {
+    const ConnectJoins& joins = reader.joins(cell);
+    const std::vector<string_view> ports = port_names(reader.document().sources[cell].subckt);
+    std::vector<std::size_t> on;
+    for (std::size_t k = 0; k < ports.size(); ++k) {
+        if (joins.net_of(ports[k]) == key) on.push_back(k);
+    }
+    return on;
 }
 
 } // namespace
 
 Net net_of(Reader& reader, std::uint32_t level, string_view name) {
     std::uint32_t cell = reader.cell_of(level);
-    std::string key = node_key(reader.joins(cell).node_of(name));
-    Target port;
-    if (key == "0") return Net{true, editor::kNone, key};
-    if (reader.is_global(level, key) && !port_named(reader, level, name, port)) {
-        return Net{true, editor::kNone, key};
+    std::string key = reader.joins(cell).net_of(name);
+    const GlobalNets& globals = reader.globals(level);
+    switch (net_kind(key, !ports_on(reader, cell, key).empty(), globals)) {
+    case NetKind::Ground: return Net{true, editor::kNone, "0"};
+    case NetKind::Global: return Net{true, editor::kNone, globals.net_of.at(key)};
+    case NetKind::Port:
+    case NetKind::Local: break;
     }
     return Net{false, cell, key};
 }
@@ -61,6 +74,16 @@ std::vector<FilePlace> net_places(Reader& reader, const Net& net,
                                   const std::vector<std::uint32_t>* files) {
     std::vector<FilePlace> found;
     const editor::Document& document = reader.document();
+    // Whether `name` can be on `net` with no `.connect` at its own level: by
+    // its key, or by a join of the top level
+    auto may_name = [&](std::uint32_t level, string_view name) {
+        if (has_key(name, net.key)) return true;
+        if (!net.global) return false;
+        for (const auto& [key, kept] : reader.globals(level).net_of) {
+            if (kept == net.key && has_key(name, key)) return true;
+        }
+        return false;
+    };
     auto read = [&](std::uint32_t file) {
         for (const editor::Site& site : document.files[file].sites) {
             auto kind = site.kind();
@@ -69,7 +92,7 @@ std::vector<FilePlace> net_places(Reader& reader, const Net& net,
             if (!net.global && cell != net.cell) continue;
             Span span = span_at(site.start, site.len);
             string_view name = reader.text(file, span);
-            if (!may_name(net, name) && reader.joins(cell).joined.empty()) continue;
+            if (!may_name(site.level, name) && reader.joins(cell).joined.empty()) continue;
             if (net_of(reader, site.level, name) == net) found.push_back(FilePlace{file, span});
         }
     };
@@ -125,12 +148,9 @@ std::vector<Hop> up(Reader& reader, const Net& net, std::size_t& more) {
     const SubcktDef* def = reader.document().sources[net.cell].subckt;
     if (def == nullptr) return hops;
     const std::vector<Span>& ports = def->def->ports;
-    std::size_t pin = 0;
-    auto is_net = [&](Span port) {
-        return equals_ignore_case(text_of(def->file->text, port), net.key);
-    };
-    while (pin < ports.size() && !is_net(ports[pin])) ++pin;
-    if (pin == ports.size()) return hops;
+    const std::vector<std::size_t> on = ports_on(reader, net.cell, net.key);
+    if (on.empty()) return hops;
+    const std::size_t pin = on.front();
     for (const LineAt& at : lines_calling(reader, *def)) {
         const std::vector<Span>& nodes = at.line->subckt_call().nodes;
         if (nodes.size() != ports.size()) continue;

@@ -7,8 +7,8 @@
 #include <utility>
 
 #include "dspf/read.h"
-#include "elab/instance_nets.h"
 #include "hier/roots.h"
+#include "netlist/level_nets.h"
 #include "query/diagnostics.h"
 #include "query/written.h"
 #include "spice/models.h"
@@ -157,7 +157,13 @@ const NameSet& Session::dotted_nodes(const Level& level) const {
     std::vector<std::string_view> nodes;
     auto read = [&](const ElementLine& line, bool) {
         nodes.clear();
-        written_nodes(line, nodes);
+        line_nodes(line, nodes);
+        if (line.kind() == RecordKind::Mosfet) {
+            // which of its other words are nodes depends on the instance
+            const Mosfet& mos = line.mosfet();
+            for (Span node : mos.extra_nodes) nodes.push_back(line.text(node));
+            if (mos.model.is_set()) nodes.push_back(line.text(mos.model));
+        }
         for (std::string_view node : nodes) {
             if (node.find('.') != std::string_view::npos) names.add(node);
         }

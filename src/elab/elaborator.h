@@ -12,7 +12,7 @@
 #include "elab/card_finder.h"
 #include "elab/element_values.h"
 #include "hier/walk.h"
-#include "netlist/connect.h"
+#include "models/instance_nodes.h"
 #include "spice/circuit.h"
 
 namespace spice {
@@ -31,8 +31,10 @@ class Elaborator : public HierarchyWalk {
     // What is kept for a level while its lines are read.
     struct Frame {
         InstanceId instance = kTopInstance;
-        // Its ports and inner nodes, by name in lower case.
+        // Its ports and the nodes that its lines name, by `node_key`.
         std::unordered_map<std::string, NodeId> nodes;
+        // One of its ports is on `0`: the names of ground are in `nodes` too.
+        bool has_ground_port = false;
         // What its `.connect` statements join.
         ConnectJoins joins;
         // Indexes in their lists, by name in lower case, for F, H and K lines.
@@ -47,13 +49,9 @@ class Elaborator : public HierarchyWalk {
     // Levels and nodes.
     void add_global_nodes();
     NodeId node(std::string_view name);
-    NodeId node_of(Frame& frame, std::string_view name);
-    void join_port(Frame& frame, const SubcktDef& def, std::string_view port, NodeId outer,
-                   std::string_view line_name);
-    void connect(Frame& frame, const SubcktDef* def);
+    void connect(const SubcktDef* def);
     void connect_problem(const ConnectProblem& problem, const Item<Connect>& statement,
                          const SubcktDef* def);
-    void used_nodes(const ElementLine& line, std::vector<std::string_view>& out);
     void bind_sources(const Frame& frame, ControlledSourceDevice& device);
     void bind_inductors(const Frame& frame, MutualInductorDevice& device);
 
@@ -88,8 +86,11 @@ class Elaborator : public HierarchyWalk {
     Circuit& circuit_;
     std::vector<Frame> frames_; // of the levels being read, the top one first
     std::uint64_t devices_ = 0; // made so far: Circuit::device_count()
-    std::unordered_map<std::string, NodeId> globals_; // by name in lower case
-    std::string key_; // a name in lower case, for a lookup
+    GlobalNets globals_;
+    std::unordered_map<std::string, NodeId> global_nodes_; // of each name of `globals_`, by key
+    // Kept to reuse their memory
+    std::string key_;           // of the name looked up
+    std::vector<NodeId> outer_; // the nodes of the X line entered
     ElementValues values_; // of the line being read
 
     CardFinder finder_;

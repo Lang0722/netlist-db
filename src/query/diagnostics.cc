@@ -8,12 +8,11 @@
 
 #include "command_names.h"
 #include "dspf/format/scanner.h"
-#include "dspf/level_nets.h"
 #include "dspf/terminal.h"
 #include "elab/value_checks.h"
 #include "hier/path.h"
 #include "hier/roots.h"
-#include "netlist/connect.h"
+#include "netlist/level_nets.h"
 #include "parse/value_faults.h"
 #include "query/doc_order.h"
 #include "query/duplicates.h"
@@ -578,13 +577,9 @@ void Gather::connects() {
         auto add_statement = [&](const Item<Connect>& item, bool) { statements.push_back(&item); };
         for_each_written(level, &Level::connects, &BlockPlace::connects, add_statement);
         if (statements.empty()) return;
-        std::vector<string_view> ports;
-        if (def != nullptr) {
-            for (Span port : def->def->ports) ports.push_back(text_of(def->file->text, port));
-        }
         std::vector<string_view> used;
-        for (const ElementLine* line : written_elements(level)) dspf::element_nodes(*line, used);
-        const ConnectJoins joins = join_nodes(statements, ports, used);
+        for (const ElementLine* line : written_elements(level)) line_nodes(*line, used);
+        const ConnectJoins joins = join_nodes(statements, port_names(def), used);
         const string place = def_place(def);
         for (const ConnectProblem& p : joins.problems) {
             const Item<Connect>& item = *statements[p.statement];
@@ -1084,7 +1079,7 @@ string pin_text(const dspf::RecordMiss& r) {
     const ElementLine& line = *r.line;
     if (line.kind() != RecordKind::SubcktCall) {
         std::vector<string_view> nodes;
-        dspf::element_nodes(line, nodes);
+        line_nodes(line, nodes);
         const char letter = ascii_lower(line.name().front());
         return "a " + kind_name(line.kind(), line.name()) + " with " + to_string(nodes.size()) +
                " pins; default terminal names " + dspf::terminal_names(line.kind(), letter);

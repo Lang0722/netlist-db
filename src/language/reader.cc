@@ -32,10 +32,6 @@ Reader::Reader(const LanguageDeck& deck) : deck_(deck) {
     for (std::size_t k = 0; k < document.sources.size(); ++k) {
         const editor::LevelSource& source = document.sources[k];
         levels_.emplace(source.level, static_cast<std::uint32_t>(k));
-        if (globals_.size() <= source.netlist) globals_.resize(source.netlist + 1);
-        for (const Item<Span>& global : source.level->globals) {
-            globals_[source.netlist].emplace(node_key(global.text(*global)), true);
-        }
     }
     for (std::size_t k = 0; k < document.subckts.size(); ++k) {
         if (document.subckts[k] != nullptr) {
@@ -319,24 +315,30 @@ const ConnectJoins& Reader::joins(std::uint32_t cell) {
     std::vector<const Item<Connect>*> statements;
     auto add = [&](const Item<Connect>& item, bool) { statements.push_back(&item); };
     query::for_each_written(*source.level, &Level::connects, &BlockPlace::connects, add);
-    std::vector<std::string_view> ports;
     std::vector<std::string_view> used;
-    if (source.subckt != nullptr) {
-        for (Span port : source.subckt->def->ports) {
-            ports.push_back(text_of(source.subckt->file->text, port));
-        }
-    }
     // A node that no line uses has no place to answer for: every name is used.
     for (const Item<Connect>* statement : statements) {
         used.push_back(statement->text((*statement)->node1));
         used.push_back(statement->text((*statement)->node2));
     }
-    return joins_.emplace(cell, join_nodes(statements, ports, used)).first->second;
+    ConnectJoins joins = join_nodes(statements, port_names(source.subckt), used);
+    return joins_.emplace(cell, std::move(joins)).first->second;
 }
 
-bool Reader::is_global(std::uint32_t level, std::string_view key) const {
-    std::size_t netlist = document().sources[level].netlist;
-    return netlist < globals_.size() && globals_[netlist].count(std::string(key)) != 0;
+const GlobalNets& Reader::globals(std::uint32_t level) {
+    const std::vector<editor::LevelSource>& sources = document().sources;
+    const std::size_t netlist = sources[level].netlist;
+    auto known = globals_.find(netlist);
+    if (known != globals_.end()) return known->second;
+    // The top level, its branches and its later runs, as written
+    std::vector<const Level*> levels;
+    ConnectJoins first_run;
+    for (std::uint32_t k = 0; k < sources.size(); ++k) {
+        if (sources[k].netlist != netlist || sources[cell_of(k)].subckt != nullptr) continue;
+        levels.push_back(sources[k].level);
+        if (cell_of(k) == k && sources[k].alter == 0) first_run = joins(k);
+    }
+    return globals_.emplace(netlist, global_nets(levels, first_run)).first->second;
 }
 
 } // namespace spice::language
