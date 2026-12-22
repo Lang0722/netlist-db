@@ -267,3 +267,58 @@ TEST(ControlledSource, AFormThatIsNotRead) {
         EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::Unsupported) << line;
     }
 }
+
+namespace {
+
+// The names of the R lines of the top level, then the number of diagnostics
+std::string resistors_and_faults(const std::string& text) {
+    Parsed p = parse(text);
+    std::string out;
+    for (const Passive& r : p.root().resistors) out.append(p.text(r.name)).append(" ");
+    return out + std::to_string(p.root().diagnostics.size());
+}
+
+} // namespace
+
+// A block whose first line fails (here: no name) is skipped whole, so its
+// lines do not join the level around it
+TEST(FailedBlock, IsSkippedWhole) {
+    for (const std::string first : {".subckt", ".sub", ".SU", ".macro", ".mac"}) {
+        for (const std::string last : {".ends", ".EOM"}) {
+            EXPECT_EQ(resistors_and_faults(first + "\nR1 a b 1\n" + last + "\nR2 a b 2\n"), "R2 1")
+                << first << " " << last;
+        }
+    }
+    for (const std::string first : {".data", ".da"}) {
+        for (const std::string last : {".enddata", ".endd"}) {
+            EXPECT_EQ(resistors_and_faults(first + "\nR1 a b 1\n" + last + "\nR2 a b 2\n"), "R2 1")
+                << first << " " << last;
+        }
+    }
+}
+
+// The `.enddata` of a `.data` block comes before any other block, and before
+// the end of the block around it
+TEST(FailedBlock, OfDataEndsInItsLevel) {
+    EXPECT_EQ(resistors_and_faults(".subckt s a\n.data\n.ends\nR1 a b 1\n.enddata\nR2 a b 2\n"),
+              "R1 R2 1");
+    Parsed p = parse(".data d a\n.subckt s a\n.ends\n.enddata\n");
+    EXPECT_EQ(p.root().subckts.size(), 1u);
+}
+
+// Text after an `.endl` is an error, but the section is closed: its lines
+// are read neither by the parser nor by the skip of a later block
+TEST(FailedBlock, SectionWithTextAfterItsEndl) {
+    const std::string section = ".lib tt\nR9 a b 9\n.end\n.endl tt x\n";
+    EXPECT_EQ(resistors_and_faults(section + "R1 a b 1\n"), "R1 1");
+    EXPECT_EQ(resistors_and_faults(section + ".subckt\nR1 a b 1\n.ends\nR2 a b 2\n"), "R2 2");
+}
+
+// Only `.data` and its short forms start a block: `.daa` is another word
+TEST(DataBlock, AnUnknownCommandInIt) {
+    for (const std::string line : {".daa foo", ".dab foo"}) {
+        Parsed p = parse(".data d a\n1\n" + line + "\n.enddata\n");
+        ASSERT_EQ(p.root().data.size(), 1u) << line;
+        EXPECT_EQ(p.root().data[0].numbers.size(), 1u) << line;
+    }
+}

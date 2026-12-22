@@ -4,7 +4,6 @@
 #include <limits>
 #include <string>
 
-#include "command_names.h"
 #include "parse/lib_line.h"
 #include "parse/prot.h"
 #include "scan/lines.h"
@@ -18,45 +17,13 @@ namespace {
 
 using std::string_view;
 
-// `.SUBCKT x` gives `SUBCKT`, and `after` is after it. False when `c` is not
-// at a dot command.
-bool read_dot_keyword(const Cursor& c, string_view& keyword, Cursor& after) {
-    after = c;
-    Span word;
-    if (!after.eat('.') || !read_key(after, word)) return false;
-    keyword = text_at(c, word);
-    return true;
-}
-
-// `.lib <section>`, not a `.lib <file> <section>` call: the parser's rule
-bool is_lib_definition(const Cursor& c) {
-    string_view keyword;
-    Cursor at;
-    return read_dot_keyword(c, keyword, at) && is_section_definition(at);
-}
-
-bool closes(BlockKind kind, string_view keyword) {
-    switch (kind) {
-    case BlockKind::Subckt:
-        return equals_ignore_case(keyword, "ends") || equals_ignore_case(keyword, "eom");
-    case BlockKind::Data:
-        return command_of(keyword) == "enddata";
-    case BlockKind::Lib:
-        return equals_ignore_case(keyword, "endl");
-    }
-    return false;
-}
-
 // Text the parse does not read, so `Blocks::scan` must not take its `.end`,
 // `.subckt` or `.ends` lines as statements: a `.prot` region when
 // `skip_prot` (to `.unprot` or the end of the text), else a `.prot freelib`
-// block, or a `.lib <section>` definition (to `.endl`). `next` is after it.
-bool unparsed_text(const Cursor& c, string_view keyword, bool skip_prot, EndlSearch& search,
+// block, or a `.lib <section>` definition (to `.endl`). `after` is after the
+// keyword of `command`, and `next` after the text.
+bool unparsed_text(const Cursor& after, string_view command, bool skip_prot, EndlSearch& search,
                    Cursor& next) {
-    std::string command = command_of(keyword);
-    string_view ignored;
-    Cursor after;
-    read_dot_keyword(c, ignored, after);
     if (command == "protect") {
         if (!skip_prot) {
             Diagnostic report;
@@ -65,8 +32,8 @@ bool unparsed_text(const Cursor& c, string_view keyword, bool skip_prot, EndlSea
         }
         std::uint32_t last_line = 0;
         if (!find_unprot(after, next, last_line)) {
-            next = c;
-            next.skip_lines(c.rest.size());
+            next = after;
+            next.skip_lines(after.rest.size());
         }
         return true;
     }
@@ -74,155 +41,114 @@ bool unparsed_text(const Cursor& c, string_view keyword, bool skip_prot, EndlSea
         LibLine line;
         Cursor at = after;
         skip_optional_sep(at);
-        if (read_lib_line(at, line, search) && !line.is_call) {
-            return statement_ends(at, next);
-        }
+        if (!read_lib_line(at, line, search) || line.is_call) return false;
+        skip_statement(at);
+        next = at;
+        return true;
     }
     return false;
 }
 
 } // namespace
 
-bool block_at(const Cursor& c, BlockKind& kind) {
-    string_view keyword;
-    Cursor after;
-    if (!read_dot_keyword(c, keyword, after)) return false;
-    std::string command = command_of(keyword);
-    if (command == "subckt" || command == "macro") {
-        kind = BlockKind::Subckt;
-    } else if (command == "data") {
-        kind = BlockKind::Data;
-    } else if (command == "lib" && is_lib_definition(c)) {
-        kind = BlockKind::Lib;
-    } else {
-        return false;
-    }
-    return true;
-}
-
-void Blocks::scan(BlockKind kind, Lines& out) const {
+void Blocks::scan() {
+    scanned_ = true;
     std::vector<std::size_t> open; // the opening lines not closed yet
     long level = 0;
     EndlSearch endl_search;
     Cursor at = file_;
     skip_blank(at);
     while (!at.at_end()) {
-        string_view keyword;
-        Cursor after_keyword;
-        bool is_command = read_dot_keyword(at, keyword, after_keyword);
-        Cursor next;
-        if (is_command && unparsed_text(at, keyword, skip_prot_, endl_search, next)) {
-            at = next;
+        const Cursor start = at;
+        Cursor after = at; // after the keyword
+        std::string command;
+        read_command(after, command);
+        if (unparsed_text(after, command, skip_prot_, endl_search, at)) {
             skip_blank(at);
             continue;
         }
         // Every `.end` line ends a top file, as in the parse
-        if (top_ && is_command && equals_ignore_case(keyword, "end")) {
-            out.has_end = true;
-            out.end = at;
+        if (top_ && command == "end") {
+            has_end_ = true;
+            end_ = start;
             break;
         }
-        BlockKind kind_here{};
-        bool opens = block_at(at, kind_here) && kind_here == kind;
-        bool is_close = !opens && is_command && closes(kind, keyword);
-        const Cursor start = at;
+        at = start;
         skip_statement(at);
-        if (opens || is_close) {
-            Line line;
+        const bool opens = command == "subckt" || command == "macro";
+        if (opens || command == "ends" || command == "eom") {
             if (opens) {
                 ++level;
-                open.push_back(out.lines.size());
+                open.push_back(lines_.size());
             } else {
                 --level;
                 if (!open.empty()) {
-                    out.lines[open.back()].close = out.lines.size();
+                    lines_[open.back()].close = lines_.size();
                     open.pop_back();
                 }
             }
-            Cursor name_at = after_keyword;
+            Line line;
             Span name;
-            if (kind == BlockKind::Subckt && read_spaces(name_at) && read_name(name_at, name)) {
-                line.name = text_at(start, name);
-            }
+            if (read_spaces(after) && read_name(after, name)) line.name = text_at(start, name);
             line.start = start.offset;
             line.after = at;
             line.level = level;
-            out.lines.push_back(line);
+            lines_.push_back(line);
         }
         skip_blank(at);
     }
-    out.min_level.resize(out.lines.size());
+    min_level_.resize(lines_.size());
     long low = std::numeric_limits<long>::max();
-    for (std::size_t k = out.lines.size(); k-- > 0;) {
-        low = std::min(low, out.lines[k].level);
-        out.min_level[k] = low;
+    for (std::size_t k = lines_.size(); k-- > 0;) {
+        low = std::min(low, lines_[k].level);
+        min_level_[k] = low;
     }
-    out.scanned = true;
 }
 
-const Blocks::Lines& Blocks::lines(BlockKind kind) {
-    Lines& lines = lines_[static_cast<int>(kind)];
-    if (!lines.scanned) scan(kind, lines);
-    return lines;
-}
-
-std::size_t Blocks::line_at(const Lines& lines, const Cursor& c) {
+std::size_t Blocks::line_at(const Cursor& c) const {
     auto it = std::lower_bound(
-        lines.lines.begin(), lines.lines.end(), c.offset,
+        lines_.begin(), lines_.end(), c.offset,
         [](const Line& line, std::size_t offset) { return line.start < offset; });
-    if (it == lines.lines.end() || it->start != c.offset) return kNoLine;
-    return static_cast<std::size_t>(it - lines.lines.begin());
+    if (it == lines_.end() || it->start != c.offset) return kNoLine;
+    return static_cast<std::size_t>(it - lines_.begin());
 }
 
-bool Blocks::ends_own_subckt(const Lines& subckts, std::size_t opening, std::size_t closing,
-                             const OpenBody& body) {
-    const Line& close = subckts.lines[closing];
+bool Blocks::ends_own_subckt(std::size_t opening, std::size_t closing,
+                             const OpenBody& body) const {
+    const Line& close = lines_[closing];
     if (!close.name.empty()) {
-        if (equals_ignore_case(close.name, subckts.lines[opening].name)) return true;
+        if (equals_ignore_case(close.name, lines_[opening].name)) return true;
         if (equals_ignore_case(close.name, body.name)) return false;
     }
     // The level after `close` is the level before the failed line; the open
     // bodies close when the level goes `depth` lower
     long target = close.level - static_cast<long>(body.depth);
-    return closing + 1 < subckts.min_level.size() && subckts.min_level[closing + 1] <= target;
+    return closing + 1 < min_level_.size() && min_level_[closing + 1] <= target;
 }
 
-bool Blocks::subckt_line_between(std::size_t from, std::size_t to) {
-    const std::vector<Line>& subckt_lines = lines(BlockKind::Subckt).lines;
-    auto next = std::upper_bound(
-        subckt_lines.begin(), subckt_lines.end(), from,
-        [](std::size_t offset, const Line& line) { return offset < line.start; });
-    return next != subckt_lines.end() && next->start < to;
-}
-
-Cursor Blocks::skip(const Cursor& c, BlockKind kind, const OpenBody* body) {
-    const Lines& found = lines(kind);
-    std::size_t opening = line_at(found, c);
-    std::size_t closing = opening == kNoLine ? kNoLine : found.lines[opening].close;
-    if (closing != kNoLine && body != nullptr) {
-        bool own = kind == BlockKind::Subckt
-                       ? ends_own_subckt(found, opening, closing, *body)
-                       : !subckt_line_between(c.offset, found.lines[closing].start);
-        if (!own) closing = kNoLine;
+Cursor Blocks::skip(const Cursor& c, const OpenBody* body) {
+    if (!scanned_) scan();
+    std::size_t opening = line_at(c);
+    std::size_t closing = opening == kNoLine ? kNoLine : lines_[opening].close;
+    if (closing != kNoLine && (body == nullptr || ends_own_subckt(opening, closing, *body))) {
+        return lines_[closing].after;
     }
-    if (closing != kNoLine) return found.lines[closing].after;
     Cursor next = c;
     skip_statement(next);
     return next;
 }
 
 Cursor Blocks::skip_nested(const Cursor& c) {
-    const Lines& subckt_lines = lines(BlockKind::Subckt);
+    if (!scanned_) scan();
     Cursor end_of_text = c;
     end_of_text.skip_lines(c.rest.size());
 
-    std::size_t opening = line_at(subckt_lines, c);
-    bool has_close = opening != kNoLine && subckt_lines.lines[opening].close != kNoLine;
+    std::size_t opening = line_at(c);
     Cursor next = end_of_text;
-    if (has_close) {
-        next = subckt_lines.lines[subckt_lines.lines[opening].close].after;
-    } else if (subckt_lines.has_end) {
-        next = subckt_lines.end;
+    if (opening != kNoLine && lines_[opening].close != kNoLine) {
+        next = lines_[lines_[opening].close].after;
+    } else if (has_end_) {
+        next = end_;
     }
     // Never a jump back: it would read the same lines again and again
     return next.offset > c.offset ? next : end_of_text;

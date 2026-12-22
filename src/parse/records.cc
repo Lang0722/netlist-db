@@ -83,10 +83,10 @@ std::size_t enddata_line(string_view text) {
         start += line.size() + 1;
         std::size_t at = line.find_first_not_of(" \t+");
         if (at == kNotFound || line[at] != '.') continue;
-        string_view word = line.substr(at + 1);
-        word = word.substr(0, key_run_len(word));
-        if (is_one_of(word, {"endd", "endda", "enddat", "enddata"})) return line_start;
-        if (is_one_of(word, {"da", "dat", "daa", "data"})) return kNotFound;
+        const string_view word = line.substr(at + 1);
+        const std::string command = command_of(word.substr(0, key_run_len(word)));
+        if (command == "enddata") return line_start;
+        if (is_one_of(command, {"data", "subckt", "macro", "ends", "eom", "end"})) return kNotFound;
     }
     return kNotFound;
 }
@@ -96,9 +96,8 @@ namespace {
 // `.enddata`, or one of its short forms
 bool read_enddata(Cursor& c) {
     Cursor at = c;
-    Span word;
-    if (!at.eat('.') || !read_key(at, word)) return false;
-    if (command_of(text_at(c, word)) != "enddata") return false;
+    std::string command;
+    if (!read_command(at, command) || command != "enddata") return false;
     c = at;
     return true;
 }

@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstddef>
+#include <string>
 
 #include "scan/cursor.h"
 
@@ -10,6 +11,10 @@ namespace spice {
 
 // Letters, digits and `_`
 bool read_key(Cursor& c, Span& key);
+
+// `.` and the name of a dot command: `command` is its full name in lower case
+// (`.SUB` gives `subckt`: command_names.h)
+bool read_command(Cursor& c, std::string& command);
 
 // Letters, digits and `/_.+-*^:@%#[]<>!|~`, not starting with `*` (a comment:
 // `cload out gnd 1000f *output loading`). A `$` is in a name (`M$1`, `q$a`)

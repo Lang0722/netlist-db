@@ -24,12 +24,10 @@ bool read_model(Cursor& c, Model& model, Failure& failure);
 // name, the first parameter name or the files lack.
 bool read_data(Cursor& c, Data& data, Failure& failure);
 
-// Where the line that closes a `.data` block with `.enddata` starts in `text`,
-// the rest of the `.data` line and the lines after it: the first line that
-// is a `.data` or an `.enddata` (after spaces, tabs and `+`), when it is the
-// `.enddata`; else kNotFound. `.daa` counts as a `.data` here
-// (docs/KNOWN_ISSUES.md, item 4), though it is no short form of it (see
-// `canonical_command`).
+// Where the `.enddata` line of a `.data` block starts in `text`, the rest of
+// the `.data` line and the lines after it. kNotFound when a line that starts
+// a block (`.data`, `.subckt`) or ends the level (`.ends`, `.end`) comes
+// first. Spaces, tabs and `+` can be before the `.`.
 std::size_t enddata_line(std::string_view text);
 
 // Appends the `V(node)=value`, `node=value` or `node value` of an `.ic` or

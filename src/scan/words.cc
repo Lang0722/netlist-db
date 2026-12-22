@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include "command_names.h"
 #include "scan/lines.h"
 #include "scan/number.h"
 #include "text/chars.h"
@@ -16,6 +17,15 @@ bool read_key(Cursor& c, Span& key) {
     if (len == 0) return false;
     key = span_at(c, len);
     c.skip(len);
+    return true;
+}
+
+bool read_command(Cursor& c, std::string& command) {
+    Cursor at = c;
+    Span word;
+    if (!at.eat('.') || !read_key(at, word)) return false;
+    command = command_of(text_at(c, word));
+    c = at;
     return true;
 }
 

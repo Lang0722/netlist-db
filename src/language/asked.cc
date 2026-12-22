@@ -8,7 +8,6 @@
 #include <string>
 #include <string_view>
 
-#include "command_names.h"
 #include "editor/places.h"
 #include "scan/cursor.h"
 #include "scan/lines.h"
@@ -103,11 +102,10 @@ std::string command_of_line(string_view text, std::size_t line_start, std::size_
     const std::size_t start = statement_start(text, line_start);
     Cursor c{text.substr(start), start, 1};
     skip_spaces(c);
-    Span word;
+    std::string command;
     word_end = 0;
-    if (!c.eat('.') || !read_key(c, word)) return {};
-    if (start == line_start) word_end = word.end();
-    return command_of(text_of(text, word));
+    if (read_command(c, command) && start == line_start) word_end = c.offset;
+    return command;
 }
 
 // What the words of a statement are, when the parser keeps no site for them

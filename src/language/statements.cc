@@ -8,9 +8,7 @@
 #include <string_view>
 #include <utility>
 
-#include "command_names.h"
 #include "editor/places.h"
-#include "parse/blocks.h"
 #include "parse/lib_line.h"
 #include "parse/prot.h"
 #include "parse/records.h"
@@ -77,18 +75,16 @@ void Reader::statement(Cursor& c) {
     lead_.reset();
     skip_spaces(c);
     Cursor after = c;
-    Span key;
-    if (after.eat('.') && read_key(after, key)) s.command = command_of(text_at(c, key));
+    read_command(after, s.command);
     const std::string& command = s.command;
 
-    BlockKind kind{};
     std::size_t rows = kNotFound;     // a `.data` block: where its `.enddata` line starts
     bool encrypted = false;           // `.prot freelib`: `after` is before its `.unprot` line
     if (command == "subckt" || command == "macro") {
         s.opens = Block::Subckt;
     } else if (command == "ends" || command == "eom") {
         s.closes = Block::Subckt;
-    } else if (!in_section_ && block_at(c, kind) && kind == BlockKind::Lib) {
+    } else if (!in_section_ && command == "lib" && is_section_definition(after)) {
         // (inside a section, a `.lib <section>` line is blanked: section.cc)
         s.opens = Block::Lib;
         in_section_ = true;

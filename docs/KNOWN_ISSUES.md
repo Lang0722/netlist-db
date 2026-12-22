@@ -44,11 +44,7 @@ by the review of 2026-12-21, are in `docs/HANDOVER.md`.
    folders `a`, `b`, `a`. Read in the code only. The effect is that a
    folder is tried twice (`src/deck/paths.cc`); the first hit wins either
    way.
-4. **`.daa` counts as `.data` when looking for `.enddata`.**
-   `has_enddata` in `src/parse/records.cc` takes `da`, `dat`, `daa` and
-   `data`, though `.daa` is no short form of `.data`. A `.daa foo` line
-   inside a `.data` block ends the values there (the block has none, and
-   the line is a syntax error); `.dab foo` does not.
+4. **(Fixed.)** `.daa` counted as `.data` in the search for `.enddata`.
 5. **`K1 L1 L2 k=0.5 k=0.9`**: the second `k=` stays as an ordinary
    parameter with no error (`src/element/mutual.cc`: only the first `K=`
    is the coupling). HSPICE not asked.

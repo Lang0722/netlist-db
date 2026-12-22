@@ -2,8 +2,6 @@
 
 #include <utility>
 
-#include "command_names.h"
-#include "parse/blocks.h"
 #include "parse/lib_line.h"
 #include "scan/separators.h"
 #include "scan/words.h"
@@ -64,16 +62,10 @@ Cursor cursor_at(string_view text, std::size_t start) {
 // `.lib`, or a short form of it
 bool read_lib_keyword(Cursor& c) {
     Cursor at = c;
-    Span word;
-    if (!at.eat('.') || !read_key(at, word) || command_of(text_at(c, word)) != "lib") return false;
+    std::string command;
+    if (!read_command(at, command) || command != "lib") return false;
     c = at;
     return true;
-}
-
-// `.lib <section>`, by the rule of the parser
-bool is_definition(const Cursor& c) {
-    BlockKind kind{};
-    return block_at(c, kind) && kind == BlockKind::Lib;
 }
 
 } // namespace
@@ -85,12 +77,12 @@ LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
         found.start = start;
         found.end = start + line.size();
         found.number = number++;
-        Cursor at = cursor_at(text_.text, start);
-        if (ends_section(at.rest)) {
+        Cursor name = cursor_at(text_.text, start);
+        if (ends_section(name.rest)) {
             found.opens = false;
-        } else if (Cursor name = at; read_lib_keyword(name) && read_spaces(name)) {
+        } else if (read_lib_keyword(name) && read_spaces(name)) {
             found.opens = true;
-            found.defines = is_definition(at);
+            found.defines = is_section_definition(name);
             found.name = name.offset;
             found.name_len = section_name(line.substr(name.offset - start)).size();
         } else {
@@ -168,7 +160,8 @@ void blank_section_lines(std::string& body) {
     // The lines are found first: `body` would change under a string_view
     std::vector<std::pair<std::size_t, std::size_t>> blanks; // start, length
     for_each_line(body, [&](std::size_t start, string_view line) {
-        if (!is_definition(cursor_at(body, start))) return;
+        Cursor c = cursor_at(body, start);
+        if (!read_lib_keyword(c) || !is_section_definition(c)) return;
         blanks.emplace_back(start, trim_end(line).size());
     });
     for (const auto& blank : blanks) body.replace(blank.first, blank.second, blank.second, ' ');

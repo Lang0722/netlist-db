@@ -123,7 +123,7 @@ class FileParser {
 
     // `start` is the `.` of the statement, `c` is after its keyword, and
     // `cmd` is the keyword as written
-    bool dot_lib(Cursor& c);
+    bool dot_lib(const Cursor& start, Cursor& c);
     bool dot_include(Cursor& c);
     bool dot_model(const Cursor& start, Cursor& c);
     bool dot_subckt(const Cursor& start, Cursor& c, string_view keyword);
@@ -146,6 +146,9 @@ class FileParser {
 
     // Moves `c` to the next statement, or fails with TrailingText
     bool end_statement(Cursor& c);
+    // The same for a line that closes a block (`start`: the statement): the
+    // block is closed also with an error in the rest of the line
+    void end_block(const Cursor& start, Cursor& c);
 
     // Where to go on after the statement at `start` failed: after its lines,
     // or after its whole block when it opens one
@@ -220,14 +223,17 @@ void FileParser::read_statements(Cursor c) {
 }
 
 Cursor FileParser::recover(const Cursor& start, bool nested_too_deep) {
-    BlockKind kind{};
-    if (!block_at(start, kind)) {
-        Cursor next = start;
-        skip_statement(next);
-        return next;
+    if (nested_too_deep) return blocks_->skip_nested(start);
+    Cursor next = start;
+    std::string command;
+    read_command(next, command);
+    if (command == "subckt" || command == "macro") return blocks_->skip(start, body());
+    if (command == "data") {
+        std::size_t enddata = enddata_line(next.rest);
+        if (enddata != kNotFound) next.skip_lines(enddata);
     }
-    if (kind == BlockKind::Subckt && nested_too_deep) return blocks_->skip_nested(start);
-    return blocks_->skip(start, kind, body());
+    skip_statement(next);
+    return next;
 }
 
 void FileParser::add_diagnostic(Scope& scope, Diagnostic d, Pos pos) {
@@ -257,6 +263,12 @@ bool FileParser::end_statement(Cursor& c) {
     return true;
 }
 
+void FileParser::end_block(const Cursor& start, Cursor& c) {
+    if (end_statement(c)) return;
+    add_diagnostic(*scope_, std::move(failure_.diagnostic), start.pos());
+    skip_statement(c);
+}
+
 // ------------------------------------------------------------ statements
 
 bool FileParser::read_statement(Cursor& c) {
@@ -281,7 +293,7 @@ bool FileParser::read_dot_command(Cursor& c) {
     if (!read_key(c, cmd)) return failure_.syntax(c);
     std::string command = command_of(text_at(start, cmd));
 
-    if (command == "lib") return dot_lib(c);
+    if (command == "lib") return dot_lib(start, c);
     if (command == "include") return dot_include(c);
     if (command == "model") return dot_model(start, c);
     // `.macro` and `.eom` are `.subckt` and `.ends`
@@ -323,19 +335,19 @@ bool FileParser::read_dot_command(Cursor& c) {
 
 // `.lib 'file' section` includes a section; `.lib section` defines one,
 // which is skipped to its `.endl`.
-bool FileParser::dot_lib(Cursor& c) {
+bool FileParser::dot_lib(const Cursor& start, Cursor& c) {
     skip_optional_sep(c);
     const Cursor name_start = c;
     LibLine line;
     if (!read_lib_line(c, line, endl_search_)) return failure_.syntax(name_start);
+    if (!line.is_call) {
+        end_block(start, c);
+        return true;
+    }
     Cursor next = c;
     if (!end_statement(next)) return false;
-    if (line.is_call) {
-        // `c` stays at the end of the line: the place of the include
-        add_include(line.file, true, std::move(line.section), c.pos());
-    } else {
-        c = next;
-    }
+    // `c` stays at the end of the line: the place of the include
+    add_include(line.file, true, std::move(line.section), c.pos());
     return true;
 }
 
@@ -405,17 +417,7 @@ bool FileParser::dot_ends(const Cursor& start, Cursor& c, string_view keyword) {
 
     Cursor end = c;
     skip_statement(end);
-    Cursor next;
-    if (statement_ends(c, next)) {
-        c = next;
-    } else {
-        // The `.ends` stays, with the error: if it failed, the body would
-        // take the rest of its parent
-        Diagnostic error = messages::trailing_text();
-        error.at = span_at(next, 0);
-        add_diagnostic(*scope_, std::move(error), start.pos());
-        c = end;
-    }
+    end_block(start, c);
     close_body(end.offset);
     return true;
 }
