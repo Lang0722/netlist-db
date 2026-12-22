@@ -369,7 +369,7 @@ def usage_differs(path):
     counted = models_run(["--summary"], path)
     if listed is None or counted is None:
         return "a crash, or a timeout"
-    if any(":" in fields[0] for fields in listed[0] + counted[0]):
+    if any(fields[0].endswith(":total") for fields in counted[0]):
         return None  # a library: `spice_models` lists each subckt
     if any("depends on itself" in fields[-1] for fields in listed[0]):
         # A parameter on a loop of names: what it reads as depends on what

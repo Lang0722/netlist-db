@@ -37,24 +37,25 @@ bool add_names_read(const Expr& expr, const std::unordered_set<std::string>& fun
     return true;
 }
 
-// A default of a `.subckt` line or a `.param` of its body (not of its `.if`
-// blocks).
+// A default of a `.subckt` line, or a `.param` of its body
 struct Definition {
     std::string key; // in lower case
     ValueRef value;
+    bool in_branch = false; // of an `.if` block: it can be inactive
 };
 
 std::vector<Definition> definitions_of(const SubcktDef& def) {
     std::vector<Definition> definitions;
-    auto add = [&](string_view key, ValueRef value) {
-        definitions.push_back({ascii_lower(key), value});
-    };
     for (const KeyValue& kv : def.def->params) {
-        add(text_of(def.file->text, kv.key), value_ref(*def.file, kv.value));
+        definitions.push_back({ascii_lower(text_of(def.file->text, kv.key)),
+                               value_ref(*def.file, kv.value), false});
     }
-    for (const Item<KeyValue>& param : def.body.params) {
-        add(param.text(param->key), value_ref(*param.file, param->value));
-    }
+    for_each_branch(def.body, [&](const Level& level) {
+        for (const Item<KeyValue>& param : level.params) {
+            definitions.push_back({ascii_lower(param.text(param->key)),
+                                   value_ref(*param.file, param->value), &level != &def.body});
+        }
+    });
     return definitions;
 }
 
@@ -161,11 +162,13 @@ std::unique_ptr<Reads> ReadFinder::find_reads(const SubcktDef& def, const Defini
     reads->in_conditions = all.in_conditions;
     reads->outside = all.order;
     if (parhier_ == ParHier::Local) {
-        // A definition of this level hides those above, except for a text
-        // that reads its own name, which reads it above. A name defined twice
-        // here stays outside when one of its texts reads it.
+        // A definition of this level hides those above, but not one of a
+        // branch, which can be inactive, and not from a text that reads its
+        // own name, which reads it above.
         std::unordered_set<std::string> here;
-        for (const Definition& definition : definitions) here.insert(definition.key);
+        for (const Definition& definition : definitions) {
+            if (!definition.in_branch) here.insert(definition.key);
+        }
         for (const Definition& definition : definitions) {
             const Names& read = *names(definition.value);
             if (std::find(read.begin(), read.end(), definition.key) != read.end()) {
@@ -180,8 +183,8 @@ std::unique_ptr<Reads> ReadFinder::find_reads(const SubcktDef& def, const Defini
     return reads;
 }
 
-// What the lines of `level` read, with all the branches of its `.if` blocks:
-// any can be active. False when not known, also for a branch with subckts:
+// What the lines and the conditions of `level` read, with all the branches of
+// its `.if` blocks: any can be active. False when not known, also for a branch with subckts:
 // what the lines find then depends on the branch. `inner`: the definitions the
 // lines see, the body of the subckt being read last. `lookups` gets the
 // subckts that the X lines find above that body.
@@ -200,9 +203,6 @@ bool ReadFinder::lines_read(const Level& level, const Definitions& inner, NameLi
             if (branch.has_condition) {
                 if (!all.add(text_names(branch.condition))) return false;
                 all.in_conditions = true;
-            }
-            for (const Item<KeyValue>& param : inside.params) {
-                if (!all.add(names(value_ref(*param.file, param->value)))) return false;
             }
             if (!lines_read(inside, inner, all, lookups)) return false;
         }

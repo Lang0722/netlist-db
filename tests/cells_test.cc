@@ -138,6 +138,19 @@ TEST(Cells, ACardOfABranch) {
     EXPECT_EQ(reader.of("cell"), (Cells{{"M1=0.250000 ", 2}, {"M1=0.500000 ", 2}}));
 }
 
+// A text that reads its own name reads it above the instance: the default of
+// `leaf` does not hide the `k` of `mid`, also when the text is in a branch.
+TEST(Cells, AParameterOfABranchThatReadsItsOwnName) {
+    auto built = build(".option parhier=local\n.param double=1\n"
+                       ".subckt leaf a k=1\n"
+                       ".if (double==1)\n.param k='k*2'\n.endif\n"
+                       "R1 a 0 k\n.ends\n"
+                       ".subckt mid a k=1\nX1 a leaf\n.ends\n"
+                       "X1 1 mid k=3\nX2 1 mid k=4\nX3 1 mid k=3\n");
+    TextReader reader(built->netlist);
+    EXPECT_EQ(reader.of("leaf"), (Cells{{"R1=6.000000 ", 2}, {"R1=8.000000 ", 1}}));
+}
+
 // Two lines in each of 40 levels: 2^40 instances of the last one, each found
 // from a few read. A function of the top level reads the top level, so a
 // call of it does not hide what an instance depends on.
