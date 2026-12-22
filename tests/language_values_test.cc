@@ -211,3 +211,30 @@ TEST(LanguageHints, AreTheValuesAndThePortNames) {
     EXPECT_EQ(d.hints(true, false), (vector<string>{"1:14 = 2", "3:15 = 4"}));
     EXPECT_EQ(d.hints(false, true), (vector<string>{"8:3 in:", "9:3 in:", "10:3 in:"}));
 }
+
+// A name can be written in more than one place, and one value counts: the last
+// one, of the branch that is taken, in the first run. The other texts show
+// nothing.
+TEST(LanguageHints, AValueIsThatOfItsOwnText) {
+    Opened twice(".param v='1+1' v='1+2'\n"
+                 ".param v='1+3'\n"
+                 "r1 1 0 r='v*2' r='v*3' tc1='v/8'\n");
+    EXPECT_EQ(twice.hints(true, false), (vector<string>{"2:14 = 4", "3:22 = 12", "3:32 = 500m"}));
+
+    Opened branch(".param sel=0 a='1+1'\n"
+                  ".if (sel==1)\n"
+                  ".param a='2+3'\n"
+                  "r1 1 0 'a*7'\n"
+                  ".else\n"
+                  "r1 1 0 'a*2'\n"
+                  ".endif\n");
+    EXPECT_EQ(branch.hints(true, false), (vector<string>{"1:20 = 2", "6:12 = 4"}));
+
+    Opened runs(".param a='1+1'\n"
+                "r1 1 0 'a*2'\n"
+                ".alter\n"
+                ".param a='2+3' b='a+1'\n"
+                "r1 1 0 'a*7'\n"
+                "r2 1 0 'a*3'\n");
+    EXPECT_EQ(runs.hints(true, false), (vector<string>{"1:14 = 2", "2:12 = 4"}));
+}

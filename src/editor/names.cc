@@ -65,8 +65,8 @@ class Names {
     void line_site(std::uint32_t file, Span span, SiteKind kind, std::uint32_t level,
                    const Line& line, std::size_t pin = 0);
     void expr(std::uint32_t file, const Value& value, std::uint32_t level);
-    void value(std::uint32_t file, const Value& value, ValueOwner kind, Span owner,
-               Span key = Span::none());
+    void value(std::uint32_t file, const Value& value, std::uint32_t level, bool param,
+               Span owner);
 
     void level(const Level& level, std::uint32_t at);
     void subckt(const SubcktDef& subckt, std::uint32_t level);
@@ -171,7 +171,7 @@ void Names::finish_files() {
             return a.start < b.start;
         });
         sort_runs(file.values, [](const ValueSite& a, const ValueSite& b) {
-            return a.end < b.end;
+            return a.end() < b.end();
         });
         sort_runs(file.elements, [](const ElementAt& a, const ElementAt& b) {
             return a.start < b.start;
@@ -246,20 +246,9 @@ void Names::expr(std::uint32_t file, const Value& value, std::uint32_t level) {
 }
 
 // An expression, where an editor shows what it evaluates to.
-void Names::value(std::uint32_t file, const Value& value, ValueOwner kind, Span owner,
-                  Span key) {
-    if (!value.is_expr()) return;
-    // The span of a quoted text is the text in the quotes.
-    std::size_t end = value.text().end() + (value.quoted() ? 1 : 0);
-    if (!fits(end) || !fits(owner.start) || !fits(key.start)) return;
-    ValueSite site = {};
-    site.end = static_cast<std::uint32_t>(end);
-    site.owner_kind = kind;
-    site.owner_start = static_cast<std::uint32_t>(owner.start);
-    site.owner_len = owner.len;
-    site.key_start = static_cast<std::uint32_t>(key.start);
-    site.key_len = key.len;
-    document_.files[file].values.push_back(site);
+void Names::value(std::uint32_t file, const Value& value, std::uint32_t level, bool param,
+                  Span owner) {
+    if (value.is_expr()) document_.files[file].values.push_back({&value, level, param, owner});
 }
 
 // ------------------------------------------------------------ statements
@@ -323,7 +312,7 @@ void Names::model(const Model& model, std::uint32_t file, std::uint32_t level) {
 void Names::param(const KeyValue& param, std::uint32_t file, std::uint32_t level) {
     define(DefKind::Param, file, param.key, level);
     expr(file, param.value, level);
-    value(file, param.value, ValueOwner::Param, param.key);
+    value(file, param.value, level, true, param.key);
 }
 
 void Names::function(const ParamFunction& function, std::uint32_t file, std::uint32_t level) {
@@ -413,7 +402,7 @@ void Names::keys(std::uint32_t file, const Line& line, const std::vector<KeyValu
     for (const KeyValue& param : params) {
         line_site(file, param.key, SiteKind::Key, level, line);
         expr(file, param.value, level);
-        value(file, param.value, ValueOwner::ElementKey, line.element, param.key);
+        value(file, param.value, level, false, line.element);
     }
 }
 
@@ -430,8 +419,7 @@ void Names::passive(const Passive& element, std::uint32_t file, std::uint32_t le
     word(element.word);
     for (const Value& more : element.more_words) word(more);
     expr(file, element.key, level);
-    value(file, element.word.is_set() ? element.word : element.key, ValueOwner::Element,
-          element.name);
+    value(file, element.word.is_set() ? element.word : element.key, level, false, element.name);
     keys(file, {element.name}, element.params, level);
 }
 

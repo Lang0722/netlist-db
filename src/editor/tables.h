@@ -8,6 +8,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "spice/tree.h"
+
 namespace spice::editor {
 
 // No level, file or definition
@@ -105,20 +107,15 @@ struct IncludeLine {
     std::uint32_t target = kNone; // kNone: the file could not be read
 };
 
-enum class ValueOwner : std::uint32_t {
-    Param,      // `owner` is the name of the `.param`
-    Element,    // the value of the R, C or L line named `owner`
-    ElementKey, // the parameter `key` of the element `owner`
-};
-
 // A value written as an expression, whose result an editor can show
 struct ValueSite {
-    std::uint32_t end = 0; // the byte after the value (after its closing quote)
-    ValueOwner owner_kind = ValueOwner::Param;
-    std::uint32_t owner_start = 0;
-    std::uint32_t owner_len = 0;
-    std::uint32_t key_start = 0;
-    std::uint32_t key_len = 0;
+    const Value* value = nullptr;
+    std::uint32_t level = 0; // the level that holds the line
+    bool param = false;      // of the `.param` named `owner`; else of that element
+    Span owner;
+
+    // The byte after the value (after its closing quote)
+    std::size_t end() const { return value->text().end() + (value->quoted() ? 1 : 0); }
 };
 
 // ------------------------------------------------------------ the outline

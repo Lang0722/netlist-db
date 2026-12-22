@@ -42,6 +42,20 @@ bool evaluated(const Place& place, bool wait, std::string& failed, bool& waits) 
     return false;
 }
 
+// The `m` of the X line `instance` as the query session gives it; false when
+// it has none
+bool multiplier_of(const query::Session& session, const std::string& instance, double& m) {
+    query::ElementParams line;
+    query::QueryError error;
+    if (!query::resolve_element(session, instance, line, error)) return false;
+    for (const query::Resolved& param : line.params) {
+        if (!equals_ignore_case(param.name, "m")) continue;
+        m = param.value;
+        return param.has_value && std::isfinite(m);
+    }
+    return false;
+}
+
 } // namespace
 
 std::string engineering(double value) {
@@ -147,16 +161,6 @@ std::string element_path(std::string_view path, std::string_view element) {
     return path.empty() ? name : std::string(path) + "." + name;
 }
 
-bool param_value(const query::ElementParams& element, std::string_view name, double& value) {
-    for (const query::Resolved& param : element.params) {
-        if (!equals_ignore_case(param.name, name)) continue;
-        if (!param.has_value || !std::isfinite(param.value)) return false;
-        value = param.value;
-        return true;
-    }
-    return false;
-}
-
 bool path_multiplier(const query::Session& session, std::string_view path, Multiplier& found) {
     found = Multiplier();
     FoundPath read;
@@ -167,10 +171,8 @@ bool path_multiplier(const query::Session& session, std::string_view path, Multi
     });
     for (std::size_t k = read.root_levels; k < read.steps.size(); ++k) {
         const std::string instance = read.path.substr(0, read.steps[k].name_length);
-        query::ElementParams line;
         double m = 0;
-        if (!query::resolve_element(session, instance, line, error)) continue;
-        if (!param_value(line, "m", m)) continue;
+        if (!multiplier_of(session, instance, m)) continue;
         found.product *= m;
         found.from.push_back(instance + " m=" + engineering(m));
     }

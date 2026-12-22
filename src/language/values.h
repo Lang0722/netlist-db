@@ -61,10 +61,6 @@ ScopeAnswer scope_at(const std::vector<Place>& places, bool as_top_cell, bool wa
 // The instance path of the element `element` of the instance `path`
 std::string element_path(std::string_view path, std::string_view element);
 
-// The value of the parameter `name` (`m`, ...) of an element as the query
-// session gives it; false when it has none
-bool param_value(const query::ElementParams& element, std::string_view name, double& value);
-
 // The `m` of the X lines of the instance path `path` when their product is
 // not 1: HSPICE uses that many of each element of the instance in parallel,
 // and the values of an element are those of one, as written.

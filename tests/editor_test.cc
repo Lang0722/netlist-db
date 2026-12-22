@@ -251,14 +251,12 @@ TEST(EditorDocument, WordsOfAFile) {
     // the values that an editor can evaluate, in the order of their ends
     ASSERT_EQ(file.values.size(), 4u);
     const std::vector<ValueSite>& values = file.values;
-    EXPECT_EQ(values[0].owner_kind, ValueOwner::Param);
-    EXPECT_EQ(loaded.text(0, values[0].owner_start, values[0].owner_len), "half");
-    EXPECT_EQ(values[1].owner_kind, ValueOwner::ElementKey);
-    EXPECT_EQ(loaded.text(0, values[1].owner_start, values[1].owner_len), "mn");
-    EXPECT_EQ(loaded.text(0, values[1].key_start, values[1].key_len), "w");
-    EXPECT_EQ(values[2].owner_kind, ValueOwner::Element);
-    EXPECT_EQ(loaded.text(0, values[2].owner_start, values[2].owner_len), "r1");
-    EXPECT_EQ(loaded.text(0, values[3].end - 8, 8), "'2*half'");
+    EXPECT_TRUE(values[0].param);
+    EXPECT_EQ(loaded.text(0, values[0].owner.start, values[0].owner.len), "half");
+    EXPECT_FALSE(values[1].param);
+    EXPECT_EQ(loaded.text(0, values[1].owner.start, values[1].owner.len), "mn");
+    EXPECT_EQ(loaded.text(0, values[2].owner.start, values[2].owner.len), "r1");
+    EXPECT_EQ(loaded.text(0, values[3].end() - 8, 8), "'2*half'");
 }
 
 TEST(EditorDocument, WordsAroundSubcktsAreInTextOrder) {
@@ -277,7 +275,7 @@ TEST(EditorDocument, WordsAroundSubcktsAreInTextOrder) {
     }
     ASSERT_GE(file.values.size(), 4u);
     for (std::size_t v = 1; v < file.values.size(); ++v) {
-        EXPECT_LE(file.values[v - 1].end, file.values[v].end);
+        EXPECT_LE(file.values[v - 1].end(), file.values[v].end());
     }
     EXPECT_EQ(loaded.site(0, "r5", SiteKind::Element)->level, file.level);
 }

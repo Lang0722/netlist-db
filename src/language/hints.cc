@@ -10,42 +10,47 @@
 #include "language/values.h"
 #include "query/resolve_element.h"
 #include "query/resolve_param.h"
+#include "query/values.h"
 
 namespace spice::language {
 
 namespace {
 
-// The values of the last element asked for, by its path
+// The parameters of the last element asked for, by its path
 struct LastElement {
     std::string path;
-    bool found = false;
-    query::ElementParams params;
+    std::vector<query::Resolved> params;
 };
 
-// The value of `site` of `file` on the one path of `scoped`
+// The value of the text `site` of `file` on the one path of `scoped`. False
+// when another text gives the value of its name: that of a later statement, of
+// the branch that is taken, of the first run.
 bool value_of(const Reader& reader, std::uint32_t file, const editor::ValueSite& site,
               const Scoped& scoped, LastElement& last, double& value) {
     const std::string& path = scoped.paths.front();
-    std::string_view name = reader.text(file, span_at(site.owner_start, site.owner_len));
+    const std::string name(reader.text(file, site.owner));
     query::QueryError error;
-    if (site.owner_kind == editor::ValueOwner::Param) {
-        query::Resolved resolved;
-        if (!query::resolve_param(*scoped.session, path, name, resolved, error)) return false;
-        value = resolved.value;
-        return resolved.has_value && std::isfinite(value);
+    std::vector<query::Resolved> param;
+    if (site.param) {
+        param.emplace_back();
+        if (!query::resolve_param(*scoped.session, path, name, param[0], error)) return false;
+    } else if (std::string element = element_path(path, name); last.path != element) {
+        query::ElementParams found;
+        query::resolve_element(*scoped.session, element, found, error);
+        last = LastElement{std::move(element), std::move(found.params)};
     }
-    std::string element = element_path(path, name);
-    if (last.path != element) {
-        last.path = element;
-        last.params = query::ElementParams();
-        last.found = query::resolve_element(*scoped.session, element, last.params, error);
+    const SourceFile& source = *reader.deck().deck()->files[file];
+    const Span written = site.value->text();
+    const std::string text = query::written(source, written);
+    const std::uint32_t line = reader.deck().session()->session->loc(&source, written.line).line;
+    for (const query::Resolved& each : site.param ? param : last.params) {
+        if (each.chain.empty()) continue;
+        const query::ChainStep& from = each.chain.front();
+        if (from.loc.line != line || from.text != text) continue;
+        value = each.value;
+        return each.has_value && std::isfinite(value);
     }
-    if (!last.found) return false;
-    // (the answers name the value of an R, C or L line by its letter)
-    std::string_view key = site.owner_kind == editor::ValueOwner::Element
-                               ? name.substr(0, 1)
-                               : reader.text(file, span_at(site.key_start, site.key_len));
-    return param_value(last.params, key, value);
+    return false;
 }
 
 } // namespace
@@ -77,15 +82,13 @@ Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::Te
         if (!editor::byte_range(f, from, to, start, stop)) continue;
         auto site = std::lower_bound(
             f.values.begin(), f.values.end(), start,
-            [](const editor::ValueSite& value, std::size_t at) { return value.end < at; });
-        for (; site != f.values.end() && site->end < stop; ++site) {
+            [](const editor::ValueSite& value, std::size_t at) { return value.end() < at; });
+        for (; site != f.values.end() && site->end() < stop; ++site) {
             if (count >= kMaxHints) return answer;
-            std::uint32_t level = reader.level_at(file, site->owner_start);
-            if (level == editor::kNone) continue;
-            auto known = scopes.find(level);
+            auto known = scopes.find(site->level);
             if (known == scopes.end()) {
                 // the place in each deck that holds it
-                editor::TextPlace at = editor::place_of(f, site->owner_start);
+                editor::TextPlace at = editor::place_of(f, site->owner.start);
                 std::vector<Place> located(places.size());
                 for (std::size_t k = 0; k < places.size(); ++k) {
                     if (!locate(places[k], at, located[k])) located[k] = Place();
@@ -99,13 +102,14 @@ Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::Te
                 if (scope.result == ScopeAnswer::Result::Found && scope.scoped.paths.size() == 1) {
                     one = std::move(scope.scoped);
                 }
-                known = scopes.emplace(level, std::move(one)).first;
+                known = scopes.emplace(site->level, std::move(one)).first;
             }
             double value = 0;
             if (!known->second || !value_of(reader, file, *site, *known->second, last, value)) {
                 continue;
             }
-            answer.hints.push_back(Hint{Hint::Kind::Value, file, site->end, "= " + engineering(value)});
+            answer.hints.push_back(
+                Hint{Hint::Kind::Value, file, site->end(), "= " + engineering(value)});
             ++count;
         }
     }
