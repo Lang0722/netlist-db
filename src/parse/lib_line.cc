@@ -15,7 +15,7 @@ using std::string_view;
 // section
 bool skip_to_endl(Cursor& c, EndlSearch& search) {
     if (c.offset >= search.none_after) return false;
-    std::size_t line = first_later_line(c.rest, ends_section);
+    std::size_t line = first_later_line(c.rest(), ends_section);
     if (line == kNotFound) {
         search.none_after = c.offset;
         return false;

@@ -58,7 +58,7 @@ inline std::size_t line_len(std::string_view s) {
 
 // Before the line break
 inline Cursor line_end(Cursor c) {
-    c.skip(line_len(c.rest));
+    c.skip(line_len(c.rest()));
     return c;
 }
 

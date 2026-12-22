@@ -64,13 +64,13 @@ std::size_t statement_start(string_view text, std::size_t at) {
 }
 
 std::size_t statement_end(string_view text, std::size_t start) {
-    Cursor c{text.substr(start), start, 1};
+    Cursor c{text, start, 1};
     skip_statement(c);
     const bool after_break = c.offset > start && text[c.offset - 1] == '\n';
     return after_break ? c.offset - 1 : c.offset;
 }
 
-void skip_blank(Cursor& c) { c.skip_lines(blank_len(c.rest)); }
+void skip_blank(Cursor& c) { c.skip_lines(blank_len(c.rest())); }
 
 bool statement_ends(const Cursor& c, Cursor& next) {
     next = c;
@@ -81,7 +81,7 @@ bool statement_ends(const Cursor& c, Cursor& next) {
 }
 
 void skip_statement(Cursor& c) {
-    const string_view s = c.rest;
+    const string_view s = c.rest();
     auto line_after = [&](std::size_t at) {
         at = s.find('\n', at);
         return at == kNotFound ? s.size() : at + 1;
@@ -97,7 +97,7 @@ void skip_statement(Cursor& c) {
 }
 
 void skip_comment_lines(Cursor& c) {
-    string_view s = c.rest;
+    string_view s = c.rest();
     std::size_t at = 0;
     for (;;) {
         at = after_spaces(s, at);

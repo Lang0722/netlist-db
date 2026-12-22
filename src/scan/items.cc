@@ -22,10 +22,8 @@ struct ParamKey {
 };
 
 bool read_param_key(Cursor& c, ParamKey& key) {
-    if (starts_comparison(c)) return false;
-    const Cursor start = c;
-    if (!read_name(c, key.text)) return false;
-    key.is_name = starts_with_letter_or_underscore(text_at(start, key.text));
+    if (starts_comparison(c) || !read_name(c, key.text)) return false;
+    key.is_name = starts_with_letter_or_underscore(text_at(c, key.text));
     return true;
 }
 
@@ -46,13 +44,13 @@ bool starts_next_item(const Cursor& start, const Cursor& end) {
 // A word with a group in parentheses after spaces is one call
 // (`OPTxxx (init, min, max)`): `v`, read from `start` to `c`, takes the group.
 void take_call_after_space(const Cursor& start, Cursor& c, Value& v) {
-    if (!v.is_expr() || starts_with_any(start.rest, "'\"")) return;
+    if (!v.is_expr() || starts_with_any(start.rest(), "'\"")) return;
     string_view word = text_at(start, v.text());
     if (word.empty() || !is_ascii_letter(word.front()) || key_run_len(word) != word.size()) return;
     Cursor group = c;
     skip_spaces(group);
     if (!group.starts_with('(')) return;
-    std::size_t len = balanced_group_len(group.rest);
+    std::size_t len = balanced_group_len(group.rest());
     if (len == kNotFound) return;
     group.skip(len);
     v = Value::expr(Span(v.text().start, group.offset, v.text().line));
@@ -107,7 +105,7 @@ bool read_function_args(Cursor& c, std::vector<Span>& args) {
         const Cursor start = c;
         Cursor end = c; // after the last character that is no space
         std::size_t depth = 0;
-        while (depth > 0 || !starts_with_any(c.rest, ",)")) {
+        while (depth > 0 || !starts_with_any(c.rest(), ",)")) {
             const char ch = c.peek();
             if (c.at_end() || ch == '\'' || ch == '"') return false;
             if (is_space(ch) || ch == '\n') {
@@ -170,7 +168,7 @@ bool read_param_item(Cursor& c, ParamItem& item) {
 
 bool read_option(Cursor& c, Option& option) {
     // `.option x = a > b` fails on `> b`, as a `.param` line does
-    if (starts_with_any(c.rest, "<>!|:")) return false;
+    if (starts_with_any(c.rest(), "<>!|:")) return false;
 
     KeyValue kv;
     if (!read_key_value(c, kv) && !read_name(c, kv.key)) return false;

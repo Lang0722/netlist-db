@@ -41,14 +41,14 @@ bool read_mos_value(Cursor& c, Value& value) {
     return true;
 }
 
-bool is_ic(const Cursor& line, Span key) { return equals_ignore_case(text_at(line, key), "ic"); }
+bool is_ic(const Cursor& c, Span key) { return equals_ignore_case(text_at(c, key), "ic"); }
 
 // The value of `ic=` can be a list: `ic=1,2,3`
-bool read_mos_key_value(const Cursor& line, Cursor& c, KeyValue& kv) {
+bool read_mos_key_value(Cursor& c, KeyValue& kv) {
     Cursor at = c;
     KeyValue item;
     if (!read_name(at, item.key)) return false;
-    bool ic = is_ic(line, item.key);
+    bool ic = is_ic(c, item.key);
     bool has_value = read_equal(at, [&](Cursor& value) {
         return ic ? read_assigned_value(value, item.value) : read_mos_value(value, item.value);
     });
@@ -72,16 +72,15 @@ bool read_mos_word(Cursor& c, TextValue& word) {
     return true;
 }
 
-void read_as_plain_word(const Cursor& line, Value& value) {
+void read_as_plain_word(const Cursor& c, Value& value) {
     if (!value.is_expr() || value.quoted()) return;
     double number = 0;
     Span text = value.text();
-    if (plain_word(text_at(line, text), number)) value = Value::number(number, text);
+    if (plain_word(text_at(c, text), number)) value = Value::number(number, text);
 }
 
 // The values and parameters after the first parameter, each at its place
-void read_mixed_args(const Cursor& line, Cursor& c, std::vector<TextValue>& positional,
-                     std::vector<KeyValue>& params) {
+void read_mixed_args(Cursor& c, std::vector<TextValue>& positional, std::vector<KeyValue>& params) {
     std::size_t place = positional.size();
     bool after_ic = false; // the values after `ic=` belong to it
     Cursor end = c;
@@ -92,9 +91,9 @@ void read_mixed_args(const Cursor& line, Cursor& c, std::vector<TextValue>& posi
         KeyValue param;
         TextValue word;
         // (a lone `+` is a word that takes a place: `l=1u (2u + 3u)`)
-        if (!at.starts_with('+') && read_mos_key_value(line, at, param)) {
-            after_ic = is_ic(line, param.key);
-            read_as_plain_word(line, param.value);
+        if (!at.starts_with('+') && read_mos_key_value(at, param)) {
+            after_ic = is_ic(c, param.key);
+            read_as_plain_word(c, param.value);
             params.push_back(param);
             ++place;
         } else if (!read_mos_word(at, word)) {
@@ -103,7 +102,7 @@ void read_mixed_args(const Cursor& line, Cursor& c, std::vector<TextValue>& posi
             // The places parameters took hold an empty value
             Span hole = span_at(item_start, 0);
             positional.resize(place, TextValue{hole, Value::expr(hole)});
-            read_as_plain_word(line, word.value);
+            read_as_plain_word(c, word.value);
             positional.push_back(word);
             ++place;
         }
@@ -116,7 +115,7 @@ void read_mixed_args(const Cursor& line, Cursor& c, std::vector<TextValue>& posi
 
 } // namespace
 
-bool read_mosfet(const Cursor& line, Cursor& c, Mosfet& m, Failure& failure) {
+bool read_mosfet(Cursor& c, Mosfet& m, Failure& failure) {
     // The nodes, the model name and the values up to the first `key=`
     std::vector<Span> words;
     Cursor last_word_start = c;
@@ -143,9 +142,9 @@ bool read_mosfet(const Cursor& line, Cursor& c, Mosfet& m, Failure& failure) {
     }
 
     ModelSplit split;
-    if (!split_model(line, words, kElement, messages::kNoNames, 4, split, failure)) return false;
+    if (!split_model(c, words, kElement, messages::kNoNames, 4, split, failure)) return false;
     m.positional = std::move(split.positional);
-    read_mixed_args(line, c, m.positional, m.params);
+    read_mixed_args(c, m.positional, m.params);
 
     std::vector<Span>& nodes = split.nodes;
     if (nodes.size() < 3) {

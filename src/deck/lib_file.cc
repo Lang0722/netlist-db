@@ -54,7 +54,7 @@ std::size_t blank_lines_before(string_view text, std::size_t at, std::size_t flo
 
 // The text of the line that starts at `start`, after its spaces
 Cursor cursor_at(string_view text, std::size_t start) {
-    Cursor c{text.substr(start), start, 1};
+    Cursor c{text, start, 1};
     skip_spaces(c);
     return c;
 }
@@ -78,7 +78,7 @@ LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
         found.end = start + line.size();
         found.number = number++;
         Cursor name = cursor_at(text_.text, start);
-        if (ends_section(name.rest)) {
+        if (ends_section(name.rest())) {
             found.opens = false;
         } else if (read_lib_keyword(name) && read_spaces(name)) {
             found.opens = true;

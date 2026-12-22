@@ -40,7 +40,7 @@ using std::string_view;
 string_view statement_text(const Cursor& c) {
     Cursor end = c;
     skip_statement(end);
-    return c.rest.substr(0, end.offset - c.offset);
+    return c.rest().substr(0, end.offset - c.offset);
 }
 
 // A line inside quotes that is not a `+` line. Outside quotes, comment and
@@ -178,7 +178,7 @@ class FileParser {
 
 void FileParser::run() {
     Cursor c;
-    c.rest = file_.text;
+    c.text = file_.text;
     c.line = options_.first_line;
     read_title(c, options_.title_line, file_);
     Blocks blocks(c, options_.top, options_.skip_prot);
@@ -225,7 +225,7 @@ Cursor FileParser::recover(const Cursor& start) {
     read_command(next, command);
     if (command == "subckt" || command == "macro") return blocks_->skip(start, bodies_);
     if (command == "data") {
-        std::size_t enddata = enddata_line(next.rest);
+        std::size_t enddata = enddata_line(next.rest());
         if (enddata != kNotFound) next.skip_lines(enddata);
     }
     skip_statement(next);
@@ -349,12 +349,11 @@ bool FileParser::dot_lib(const Cursor& start, Cursor& c) {
 // `.include 'file'`
 bool FileParser::dot_include(Cursor& c) {
     skip_optional_sep(c);
-    const Cursor name_start = c;
     Span path;
     if (!read_path(c, path)) return failure_.syntax(c);
     Cursor next = c;
     if (!end_statement(next)) return false;
-    add_include(text_at(name_start, path), "", c.pos());
+    add_include(text_at(c, path), "", c.pos());
     return true;
 }
 
@@ -380,7 +379,8 @@ bool FileParser::dot_subckt(const Cursor& start, Cursor& c, string_view keyword)
     if (!end_statement(c)) return false;
     string_view name = text_at(start, subckt.name);
     if (bodies_.size() == kMaxNesting) {
-        add_diagnostic(*scope_, messages::nesting_too_deep(keyword, name, kMaxNesting), start.pos());
+        add_diagnostic(*scope_, messages::nesting_too_deep(keyword, name, kMaxNesting),
+                       start.pos());
         c = blocks_->skip_nested(start);
         return true;
     }
@@ -454,7 +454,7 @@ bool FileParser::dot_param(Cursor& c) {
         // No name with no value right after a `+` in the middle of a line:
         // `.param x = a + b` is arithmetic with spaces, which is not read,
         // so the statement fails on the text left
-        string_view separator = c.rest.substr(0, at_item.offset - c.offset);
+        string_view separator = c.rest().substr(0, at_item.offset - c.offset);
         std::size_t first = separator.find_first_not_of(" \t");
         bool plus_on_the_line = first != kNotFound && separator[first] == '+';
         if (item.kind == ParamItem::Kind::NoValue && plus_on_the_line) break;
@@ -527,8 +527,8 @@ bool FileParser::dot_protect_skipped(const Cursor& start, Cursor& c) {
         c = next;
     } else {
         // The region takes the rest of the text
-        bool ends_with_line_break = !c.rest.empty() && c.rest.back() == '\n';
-        c.skip_lines(c.rest.size());
+        bool ends_with_line_break = !c.rest().empty() && c.rest().back() == '\n';
+        c.skip_lines(c.rest().size());
         region.last_line = c.line;
         if (ends_with_line_break && region.last_line > region.first_line) --region.last_line;
         add_diagnostic(*scope_, messages::missing_unprot(), start.pos());
@@ -545,7 +545,7 @@ bool FileParser::dot_alter(const Cursor& start, Cursor& c, Span cmd) {
     alter.pos = start.pos();
     alter.name = cmd;
     Cursor end_of_text = c;
-    end_of_text.skip(c.rest.size());
+    end_of_text.skip(c.rest().size());
     alter.raw = trimmed_span_between(c, end_of_text);
     // The rest of the line is the title of the run
     skip_statement(c);
@@ -568,7 +568,7 @@ bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view co
     kept.raw = trimmed_span_between(c, end);
     scope_->add(RecordKind::Command, scope_->commands, std::move(kept));
     std::size_t lines = 1;
-    for (char ch : trim_end(start.rest.substr(0, end.offset - start.offset))) lines += ch == '\n';
+    for (char ch : trim_end(start.rest().substr(0, end.offset - start.offset))) lines += ch == '\n';
     add_diagnostic(*scope_,
                    closed ? messages::unread_block(command, lines)
                           : messages::unread_block_no_end(command),
@@ -621,7 +621,7 @@ Command& FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
 // HSPICE reads nothing else: no braces, no group after it, no `+` line.
 bool FileParser::dot_if(const Cursor& start, Cursor& c, CondLine::Kind kind) {
     skip_spaces(c);
-    string_view line = c.rest.substr(0, line_len(c.rest));
+    string_view line = c.rest().substr(0, line_len(c.rest()));
     if (!starts_with(line, '(')) return failure_.syntax(c);
     std::size_t close = closing_paren(line);
     if (close == kNotFound) return failure_.set(messages::syntax());
@@ -669,7 +669,7 @@ bool FileParser::dot_end(const Cursor& start, Cursor& c) {
     file_.has_after_end = true;
     file_.after_end.line = start.line;
     file_.after_end.start = start.offset;
-    file_.after_end.lines = count_statement_lines(c.rest);
+    file_.after_end.lines = count_statement_lines(c.rest());
     ended_ = true;
     end_offset_ = start.offset;
     return true;

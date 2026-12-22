@@ -28,7 +28,7 @@ std::size_t unprot_line(string_view s) {
 } // namespace
 
 bool find_unprot(const Cursor& c, Cursor& next, std::uint32_t& last_line) {
-    std::size_t line = unprot_line(c.rest);
+    std::size_t line = unprot_line(c.rest());
     if (line == kNotFound) return false;
     Cursor at = c;
     at.skip_lines(line);
@@ -46,15 +46,15 @@ bool skip_encrypted_block(Cursor& c, Diagnostic& report) {
     if (!read_spaces(at) || !read_key(at, word)) return false;
     if (!equals_ignore_case(text_at(c, word), "freelib")) return false;
     at = line_end(at);
-    std::size_t line = unprot_line(at.rest);
+    std::size_t line = unprot_line(at.rest());
     if (line == kNotFound) {
         report = messages::missing_unprot();
-        at.skip_lines(at.rest.size());
+        at.skip_lines(at.rest().size());
     } else {
         // Stop at the line break before `.unprot`, which is parsed as usual
         std::size_t end = line - 1;
         std::size_t lines = 0;
-        for (char ch : at.rest.substr(0, end)) {
+        for (char ch : at.rest().substr(0, end)) {
             if (ch == '\n') ++lines;
         }
         report = messages::encrypted(lines);

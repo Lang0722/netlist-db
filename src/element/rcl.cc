@@ -72,10 +72,10 @@ bool read_bare_word(Cursor& c, Value& word) {
 }
 
 // Reports a word that fits no place, whatever the model cards are
-bool check_words(const Cursor& line, const RclForm& form, const Passive& e, Failure& failure) {
+bool check_words(const Cursor& c, const RclForm& form, const Passive& e, Failure& failure) {
     if (e.more_words.empty() && !e.key.is_set()) return true;
-    auto text = [&](const Value& word) { return text_at(line, word.written()); };
-    auto kind = [&](const Value& word) { return word_kind(text_at(line, word.text()), word); };
+    auto text = [&](const Value& word) { return text_at(c, word.written()); };
+    auto kind = [&](const Value& word) { return word_kind(text_at(c, word.text()), word); };
     // The word in the place of the model name (before a value or `r=`)
     auto not_model = [&](bool digit_first) {
         return failure.at_word(
@@ -123,8 +123,7 @@ bool check_words(const Cursor& line, const RclForm& form, const Passive& e, Fail
     return true;
 }
 
-bool read_rcl(const Cursor& line, Cursor& c, const RclForm& form, Passive& out,
-              Failure& failure) {
+bool read_rcl(Cursor& c, const RclForm& form, Passive& out, Failure& failure) {
     if (!read_two_nodes(c, out.n1, out.n2, failure)) return false;
     Value word;
     auto read_word = [&](Cursor& at) { return read_bare_word(at, word); };
@@ -134,29 +133,29 @@ bool read_rcl(const Cursor& line, Cursor& c, const RclForm& form, Passive& out,
     }
     KeyValue kv;
     while (read_after_sep(c, [&](Cursor& at) { return read_name_value(at, kv); })) {
-        if (equals_ignore_case(text_at(line, kv.key), form.key)) {
+        if (equals_ignore_case(text_at(c, kv.key), form.key)) {
             out.key = kv.value;
         } else {
             out.params.push_back(kv);
         }
     }
-    if (out.word.is_set()) return check_words(line, form, out, failure);
+    if (out.word.is_set()) return check_words(c, form, out, failure);
     if (out.key.is_set() || !out.params.empty()) return true;
     return no_value(c, form.element, form.key, failure);
 }
 
 } // namespace
 
-bool read_resistor(const Cursor& line, Cursor& c, Passive& r, Failure& failure) {
-    return read_rcl(line, c, kResistor, r, failure);
+bool read_resistor(Cursor& c, Passive& r, Failure& failure) {
+    return read_rcl(c, kResistor, r, failure);
 }
 
-bool read_capacitor(const Cursor& line, Cursor& c, Passive& cap, Failure& failure) {
-    return read_rcl(line, c, kCapacitor, cap, failure);
+bool read_capacitor(Cursor& c, Passive& cap, Failure& failure) {
+    return read_rcl(c, kCapacitor, cap, failure);
 }
 
-bool read_inductor(const Cursor& line, Cursor& c, Passive& l, Failure& failure) {
-    return read_rcl(line, c, kInductor, l, failure);
+bool read_inductor(Cursor& c, Passive& l, Failure& failure) {
+    return read_rcl(c, kInductor, l, failure);
 }
 
 } // namespace spice

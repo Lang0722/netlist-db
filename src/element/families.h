@@ -11,29 +11,27 @@
 namespace spice {
 
 // rcl.cc
-bool read_resistor(const Cursor& line, Cursor& c, Passive& r, Failure& failure);
-bool read_capacitor(const Cursor& line, Cursor& c, Passive& cap, Failure& failure);
-bool read_inductor(const Cursor& line, Cursor& c, Passive& l, Failure& failure);
+bool read_resistor(Cursor& c, Passive& r, Failure& failure);
+bool read_capacitor(Cursor& c, Passive& cap, Failure& failure);
+bool read_inductor(Cursor& c, Passive& l, Failure& failure);
 
 // source.cc: `element` is `a voltage source` or `a current source`
-bool read_source(const Cursor& line, Cursor& c, std::string_view element, Source& source,
-                 Failure& failure);
+bool read_source(Cursor& c, std::string_view element, Source& source, Failure& failure);
 
 // mosfet.cc
-bool read_mosfet(const Cursor& line, Cursor& c, Mosfet& m, Failure& failure);
+bool read_mosfet(Cursor& c, Mosfet& m, Failure& failure);
 
 // bjt_diode.cc
-bool read_bjt(const Cursor& line, Cursor& c, Bjt& q, Failure& failure);
-bool read_diode(const Cursor& line, Cursor& c, Diode& d, Failure& failure);
+bool read_bjt(Cursor& c, Bjt& q, Failure& failure);
+bool read_diode(Cursor& c, Diode& d, Failure& failure);
 
 // subckt_call.cc
-bool read_subckt_call(const Cursor& line, Cursor& c, SubcktCall& x, Failure& failure);
+bool read_subckt_call(Cursor& c, SubcktCall& x, Failure& failure);
 
 // controlled.cc: `source.kind` is set ('E', 'F', 'G' or 'H')
-bool read_controlled_source(const Cursor& line, Cursor& c, ControlledSource& source,
-                            Failure& failure);
+bool read_controlled_source(Cursor& c, ControlledSource& source, Failure& failure);
 
 // mutual.cc
-bool read_mutual_inductor(const Cursor& line, Cursor& c, MutualInductor& k, Failure& failure);
+bool read_mutual_inductor(Cursor& c, MutualInductor& k, Failure& failure);
 
 } // namespace spice

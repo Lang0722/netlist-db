@@ -276,7 +276,8 @@ TEST(ControlledSource, ItsNodesCanStandInParentheses) {
 // A form that is not read is an error, and its keyword is no node
 TEST(ControlledSource, AFormThatIsNotRead) {
     for (const std::string line :
-         {"E1 o 0 DELAY in 0 td=1n", "E1 (o 0) DELAY in 0 td=1n", "G1 o 0 VCCS LAPLACE in 0 1 / 1"}) {
+         {"E1 o 0 DELAY in 0 td=1n", "E1 (o 0) DELAY in 0 td=1n",
+          "G1 o 0 VCCS LAPLACE in 0 1 / 1"}) {
         Parsed p = parse(line + "\n");
         EXPECT_TRUE(p.root().controlled_sources.empty()) << line;
         ASSERT_EQ(p.root().diagnostics.size(), 1u) << line;

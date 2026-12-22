@@ -52,7 +52,7 @@ class Reader {
 TextStatements Reader::read() {
     Cursor c{file_.text, 0, 1};
     while (!c.at_end()) {
-        const LineKind kind = line_kind(c.rest);
+        const LineKind kind = line_kind(c.rest());
         if (kind != LineKind::Blank && kind != LineKind::Comment) {
             statement(c);
             continue;
@@ -88,7 +88,7 @@ void Reader::statement(Cursor& c) {
         // (inside a section, a `.lib <section>` line is blanked: section.cc)
         s.opens = Block::Lib;
         in_section_ = true;
-    } else if (in_section_ && ends_section(c.rest)) {
+    } else if (in_section_ && ends_section(c.rest())) {
         s.closes = Block::Lib;
         in_section_ = false;
     } else if (command == "if") {
@@ -96,7 +96,7 @@ void Reader::statement(Cursor& c) {
     } else if (command == "endif") {
         s.closes = Block::If;
     } else if (command == "data") {
-        rows = enddata_line(after.rest);
+        rows = enddata_line(after.rest());
         if (rows != kNotFound) s.opens = Block::Data;
     } else if (command == "protect") {
         s.opens = Block::Prot;
@@ -154,12 +154,12 @@ std::uint32_t Reader::line_before(std::size_t end) const {
 Cursor Reader::at_line(std::uint32_t line) const {
     string_view text = file_.text;
     std::size_t start = line < file_.line_starts.size() ? file_.line_starts[line] : text.size();
-    return Cursor{text.substr(start), start, line + 1};
+    return Cursor{text, start, line + 1};
 }
 
 void Reader::add_comments(std::uint32_t first, std::uint32_t last) {
     for (std::uint32_t line = first; line <= last && line < file_.line_starts.size(); ++line) {
-        if (line_kind(at_line(line).rest) == LineKind::Comment) out_.comments.push_back(line);
+        if (line_kind(at_line(line).rest()) == LineKind::Comment) out_.comments.push_back(line);
     }
 }
 

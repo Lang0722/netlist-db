@@ -12,25 +12,24 @@
 namespace spice {
 
 struct Cursor {
-    std::string_view rest;  // the text from here to the end of the file
-    std::size_t offset = 0; // of `rest` in the text of the file
+    std::string_view text;  // of the whole file
+    std::size_t offset = 0; // of this place in `text`
     std::uint32_t line = 1; // the line of `offset`
 
-    bool at_end() const { return rest.empty(); }
+    std::string_view rest() const { return {text.data() + offset, text.size() - offset}; }
+    bool at_end() const { return offset == text.size(); }
     // 0 after the end of the text
-    char peek(std::size_t k = 0) const { return k < rest.size() ? rest[k] : '\0'; }
-    bool starts_with(char c) const { return !rest.empty() && rest.front() == c; }
-    // `rest` is a part of the file's text, so the byte before it can be read
-    bool at_line_start() const { return offset == 0 || rest.data()[-1] == '\n'; }
+    char peek(std::size_t k = 0) const {
+        return offset + k < text.size() ? text[offset + k] : '\0';
+    }
+    bool starts_with(char c) const { return !at_end() && text[offset] == c; }
+    bool at_line_start() const { return offset == 0 || text[offset - 1] == '\n'; }
 
     // `n` bytes with no line break
-    void skip(std::size_t n) {
-        rest.remove_prefix(n);
-        offset += n;
-    }
+    void skip(std::size_t n) { offset += n; }
 
     void skip_lines(std::size_t n) {
-        for (char c : rest.substr(0, n)) {
+        for (char c : rest().substr(0, n)) {
             if (c == '\n') ++line;
         }
         skip(n);
@@ -54,9 +53,9 @@ inline Span span_at(const Cursor& from, std::size_t len) {
     return Span(from.offset, from.offset + len, from.line);
 }
 
-// `span` was read at or after `base`
-inline std::string_view text_at(const Cursor& base, Span span) {
-    return base.rest.substr(span.start - base.offset, span.len);
+// The text of `span`, a part of the file `c` is in
+inline std::string_view text_at(const Cursor& c, Span span) {
+    return c.text.substr(span.start, span.len);
 }
 
 } // namespace spice

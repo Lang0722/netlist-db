@@ -33,7 +33,7 @@ bool unparsed_text(const Cursor& after, string_view command, bool skip_prot, End
         std::uint32_t last_line = 0;
         if (!find_unprot(after, next, last_line)) {
             next = after;
-            next.skip_lines(after.rest.size());
+            next.skip_lines(after.rest().size());
         }
         return true;
     }
@@ -142,7 +142,7 @@ Cursor Blocks::skip(const Cursor& c, const std::vector<OpenBody>& bodies) {
 Cursor Blocks::skip_nested(const Cursor& c) {
     if (!scanned_) scan();
     Cursor end_of_text = c;
-    end_of_text.skip_lines(c.rest.size());
+    end_of_text.skip_lines(c.rest().size());
 
     std::size_t opening = line_at(c);
     Cursor next = end_of_text;

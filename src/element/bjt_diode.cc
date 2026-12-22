@@ -7,11 +7,11 @@
 
 namespace spice {
 
-bool read_bjt(const Cursor& line, Cursor& c, Bjt& q, Failure& failure) {
+bool read_bjt(Cursor& c, Bjt& q, Failure& failure) {
     std::vector<Span> words;
     if (!read_nodes_params(c, words, q.params, failure)) return false;
     ModelSplit split;
-    if (!split_model(line, words, "a BJT", messages::kBjtNames, 4, split, failure)) return false;
+    if (!split_model(c, words, "a BJT", messages::kBjtNames, 4, split, failure)) return false;
     std::size_t nodes = split.nodes.size();
     if (nodes < 3 || nodes > 4) {
         return failure.set(messages::node_count("a BJT", "3 or 4", nodes));
@@ -25,11 +25,11 @@ bool read_bjt(const Cursor& line, Cursor& c, Bjt& q, Failure& failure) {
     return true;
 }
 
-bool read_diode(const Cursor& line, Cursor& c, Diode& d, Failure& failure) {
+bool read_diode(Cursor& c, Diode& d, Failure& failure) {
     std::vector<Span> words;
     if (!read_nodes_params(c, words, d.params, failure)) return false;
     ModelSplit split;
-    if (!split_model(line, words, "a diode", messages::kDiodeNames, 2, split, failure)) {
+    if (!split_model(c, words, "a diode", messages::kDiodeNames, 2, split, failure)) {
         return false;
     }
     if (split.nodes.size() != 2) {

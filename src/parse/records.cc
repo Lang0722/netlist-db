@@ -48,7 +48,7 @@ using DataSep = bool (*)(Cursor&);
 // space, comments and line breaks. Its rows do not need a `+` at their
 // start (HSPICE reads them up to `.enddata`).
 bool read_enddata_sep(Cursor& c) {
-    string_view s = c.rest;
+    string_view s = c.rest();
     std::size_t at = 0;
     bool line_start = false;
     while (at < s.size()) {
@@ -261,7 +261,7 @@ bool read_model(Cursor& c, Model& model, Failure& failure) {
 }
 
 bool read_data(Cursor& c, Data& data, Failure& failure) {
-    DataSep sep = enddata_line(c.rest) != kNotFound ? read_enddata_sep : read_item_sep;
+    DataSep sep = enddata_line(c.rest()) != kNotFound ? read_enddata_sep : read_item_sep;
     Cursor at = c;
     Data d;
     // (the name is on the `.data` line)
@@ -338,8 +338,8 @@ bool read_temp_value(Cursor& c, Value& value) {
     }
     bool number_like = is_ascii_digit(first) || first == '.' || first == '+' || first == '-';
     std::size_t len = 0;
-    while (len < c.rest.size()) {
-        Char ch = first_char(c.rest.substr(len));
+    while (len < c.rest().size()) {
+        Char ch = first_char(c.rest().substr(len));
         if (is_whitespace(ch.code) || ch.code == ',' || (number_like && ch.code == '$')) break;
         len += ch.len;
     }

@@ -53,9 +53,9 @@ std::size_t back_to_spice(string_view text) {
 
 bool read_simulator_lang(Cursor& c, Diagnostic& report) {
     Cursor at = c;
-    if (!starts_with_ignore_case(at.rest, "simulator")) return false;
+    if (!starts_with_ignore_case(at.rest(), "simulator")) return false;
     at.skip(9);
-    if (!read_spaces(at) || !starts_with_ignore_case(at.rest, "lang")) return false;
+    if (!read_spaces(at) || !starts_with_ignore_case(at.rest(), "lang")) return false;
     at.skip(4);
     skip_spaces(at);
     if (!at.eat('=')) return false;
@@ -72,9 +72,9 @@ bool read_simulator_lang(Cursor& c, Diagnostic& report) {
         // `at` is at the line end of this statement: the lines after it
         // start one byte later
         string_view until = "to the end of the file";
-        std::size_t skip = at.rest.size();
+        std::size_t skip = at.rest().size();
         if (at.starts_with('\n')) {
-            std::size_t spice_line = back_to_spice(at.rest.substr(1));
+            std::size_t spice_line = back_to_spice(at.rest().substr(1));
             if (spice_line != kNotFound) {
                 // stop at the line end before that line, so that the line
                 // is the next statement

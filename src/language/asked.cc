@@ -100,7 +100,7 @@ void line_around(string_view text, std::size_t offset, std::size_t& start, std::
 // ends when it is on that line (else 0)
 std::string command_of_line(string_view text, std::size_t line_start, std::size_t& word_end) {
     const std::size_t start = statement_start(text, line_start);
-    Cursor c{text.substr(start), start, 1};
+    Cursor c{text, start, 1};
     skip_spaces(c);
     std::string command;
     word_end = 0;

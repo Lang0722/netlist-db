@@ -31,13 +31,13 @@ bool read_separator(Cursor& c, SeparatorRules rules) {
         char first = at.peek();
         if (at.at_end()) break;
         if (is_space(first)) {
-            at.skip(spaces_len(at.rest));
+            at.skip(spaces_len(at.rest()));
         } else if (first == ',' || (rules.parens && (first == '(' || first == ')'))) {
             at.skip(1);
         } else if (first == '\n' || first == '$' || first == '*' || first == '+') {
             if (first == '+' && rules.lone_plus) {
                 char after = at.peek(1);
-                bool lone = at.rest.size() == 1 || is_space(after) || after == '\n' ||
+                bool lone = at.rest().size() == 1 || is_space(after) || after == '\n' ||
                             after == '(' || after == ')' || after == ',';
                 if (lone) break;
             }
@@ -53,22 +53,22 @@ bool read_separator(Cursor& c, SeparatorRules rules) {
 }
 
 bool skipped_any(const Cursor& from, const Cursor& to, string_view set) {
-    string_view skipped = from.rest.substr(0, to.offset - from.offset);
+    string_view skipped = from.rest().substr(0, to.offset - from.offset);
     return skipped.find_first_of(set) != kNotFound;
 }
 
 } // namespace
 
-void skip_spaces(Cursor& c) { c.skip(spaces_len(c.rest)); }
+void skip_spaces(Cursor& c) { c.skip(spaces_len(c.rest())); }
 
 bool read_spaces(Cursor& c) {
-    std::size_t n = spaces_len(c.rest);
+    std::size_t n = spaces_len(c.rest());
     c.skip(n);
     return n > 0;
 }
 
 bool read_continuation(Cursor& c) {
-    if (!may_continue(c.rest)) return false;
+    if (!may_continue(c.rest())) return false;
     Cursor at = c;
     skip_blank(at);
     if (!at.eat('+')) return false;
@@ -83,7 +83,7 @@ void skip_optional_sep(Cursor& c) {
     Cursor at = c;
     skip_spaces(at);
     // (a `+` line can only start with one of these, after the spaces)
-    if (starts_with_any(at.rest, "\n$*+") && read_continuation(c)) return;
+    if (starts_with_any(at.rest(), "\n$*+") && read_continuation(c)) return;
     c = at;
 }
 
@@ -115,7 +115,7 @@ bool read_close_parens(Cursor& c) {
 
 bool read_trailing_delims(Cursor& c) {
     // A quick test first: most lists end with a line break or a comment
-    if (!starts_with_any(trim_spaces_start(c.rest), "(),\n+")) return false;
+    if (!starts_with_any(trim_spaces_start(c.rest()), "(),\n+")) return false;
     Cursor at = c;
     if (!read_node_sep(at) || !skipped_any(c, at, "(),")) return false;
     c = at;
@@ -123,7 +123,7 @@ bool read_trailing_delims(Cursor& c) {
 }
 
 Span trimmed_span_between(const Cursor& from, const Cursor& to) {
-    string_view text = from.rest.substr(0, to.offset - from.offset);
+    string_view text = from.rest().substr(0, to.offset - from.offset);
     std::size_t lead = 0;
     while (lead < text.size() && (text[lead] == ' ' || text[lead] == '\t')) ++lead;
     std::size_t len = trim_end(text.substr(lead)).size();

@@ -38,7 +38,7 @@ std::string library_command(string_view line) {
 bool is_library_line(string_view line) { return !library_command(line).empty(); }
 
 void read_title(Cursor& c, TitleLine mode, SourceFile& file) {
-    const string_view first = first_line(c.rest);
+    const string_view first = first_line(c.rest());
     if (mode == TitleLine::No || trim_start(first).empty()) return;
     file.has_title_info = true;
     TitleLineInfo& info = file.title_info;
@@ -56,8 +56,8 @@ void read_title(Cursor& c, TitleLine mode, SourceFile& file) {
     info.skipped = true;
 
     // Start at line 2
-    std::size_t line = line_len(c.rest);
-    c.skip_lines(line < c.rest.size() ? line + 1 : line);
+    std::size_t line = line_len(c.rest());
+    c.skip_lines(line < c.rest().size() ? line + 1 : line);
     // HSPICE rejects a `+` line right after the title line, also after `*`
     // comment lines: one error, and its lines are skipped
     Cursor next = c;

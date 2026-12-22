@@ -7,12 +7,12 @@ namespace spice {
 
 using std::string_view;
 
-bool split_model(const Cursor& line, const std::vector<Span>& words, string_view element,
+bool split_model(const Cursor& c, const std::vector<Span>& words, string_view element,
                  messages::Names names, std::size_t full_nodes, ModelSplit& out,
                  Failure& failure) {
     const bool is_mosfet = names.count == 0;
     const std::size_t count = words.size();
-    auto text = [&](std::size_t k) { return text_at(line, words[k]); };
+    auto text = [&](std::size_t k) { return text_at(c, words[k]); };
     auto digit_first = [&](std::size_t k) {
         return failure.at_word(messages::digit_first_model(element, text(k), true),
                                words[k]);

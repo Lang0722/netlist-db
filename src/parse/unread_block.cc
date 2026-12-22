@@ -13,14 +13,14 @@ bool opens_unread_block(std::string_view command) {
 
 bool find_block_end(const Cursor& c, std::string_view command, Cursor& next) {
     std::string close = "end_" + std::string(command);
-    std::size_t line = first_later_line(c.rest, [&](std::string_view text) {
+    std::size_t line = first_later_line(c.rest(), [&](std::string_view text) {
         if (!starts_with(text, '.')) return false;
         std::string_view word = text.substr(1);
         return equals_ignore_case(word.substr(0, key_run_len(word)), close);
     });
     next = c;
     if (line == kNotFound) {
-        next.skip_lines(c.rest.size());
+        next.skip_lines(c.rest().size());
     } else {
         next.skip_lines(line);
         skip_statement(next);

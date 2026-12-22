@@ -242,7 +242,7 @@ bool read_plain_group_value(Cursor& c, Value& value) {
     }
     // A word and a group right after it: a call, `max(1k, 3k)`.
     // (HSPICE stops on `'max'(1u,2u)`.)
-    bool quoted = starts_with_any(start.rest, "'\"");
+    bool quoted = starts_with_any(start.rest(), "'\"");
     if (v.is_expr() && at.starts_with('(') && !quoted) {
         Cursor call = start;
         Span text;
@@ -250,12 +250,12 @@ bool read_plain_group_value(Cursor& c, Value& value) {
             at = call;
             v = Value::expr(text);
         }
-        string_view word = start.rest.substr(0, at.offset - start.offset);
+        string_view word = start.rest().substr(0, at.offset - start.offset);
         if (at.starts_with('(') && is_quoted_arg_function(word)) {
-            std::size_t group = group_with_quotes_len(at.rest);
+            std::size_t group = group_with_quotes_len(at.rest());
             bool goes_on = group != kNotFound &&
-                           (formula_char_len(at.rest.substr(group)) > 0 ||
-                            starts_with(at.rest.substr(group), '('));
+                           (formula_char_len(at.rest().substr(group)) > 0 ||
+                            starts_with(at.rest().substr(group), '('));
             if (group != kNotFound && !goes_on) {
                 at.skip_lines(group);
                 v = Value::expr(trimmed_span_between(start, at));
@@ -281,7 +281,7 @@ std::size_t balanced_group_len(string_view s) {
 }
 
 bool read_formula(Cursor& c, Span& text) {
-    string_view s = c.rest;
+    string_view s = c.rest();
     // a `*` starts a comment
     if (starts_with(s, '*')) return false;
     std::size_t end = 0;
@@ -306,7 +306,7 @@ bool read_formula(Cursor& c, Span& text) {
 bool read_assigned_formula(Cursor& c, Span& text) {
     // a `*` starts a comment
     if (c.starts_with('*')) return false;
-    std::size_t end = unquoted_len(c.rest, Colon::InValue);
+    std::size_t end = unquoted_len(c.rest(), Colon::InValue);
     if (end == 0) return false;
     text = span_at(c, end);
     c.skip(end);
@@ -361,7 +361,7 @@ bool read_value(Cursor& c, Value& value) {
 }
 
 bool read_conditional_value(Cursor& c, Value& value) {
-    std::size_t end = conditional_end(c.rest, kNotFound);
+    std::size_t end = conditional_end(c.rest(), kNotFound);
     if (end == kNotFound) return false;
     take_expr(c, end, value);
     return true;
@@ -376,8 +376,8 @@ bool read_group_value(Cursor& c, Value& value) {
     }
     // The one test that a value with no operator pays
     std::size_t op_len = 0;
-    if (cond_operator(at.rest, false, op_len) != CondOp::None) {
-        std::size_t end = conditional_end(start.rest, at.offset - start.offset);
+    if (cond_operator(at.rest(), false, op_len) != CondOp::None) {
+        std::size_t end = conditional_end(start.rest(), at.offset - start.offset);
         if (end != kNotFound) {
             take_expr(c, end, value);
             return true;

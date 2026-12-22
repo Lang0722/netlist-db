@@ -9,7 +9,7 @@
 
 namespace spice {
 
-bool read_mutual_inductor(const Cursor& line, Cursor& c, MutualInductor& k, Failure& failure) {
+bool read_mutual_inductor(Cursor& c, MutualInductor& k, Failure& failure) {
     const Cursor after_name = c;
     auto inductor = [&](Span& name) {
         return read_after_sep(c, [&](Cursor& at) { return read_name(at, name); });
@@ -22,7 +22,7 @@ bool read_mutual_inductor(const Cursor& line, Cursor& c, MutualInductor& k, Fail
     // The first `K=` is the coupling, not a parameter
     bool keyed = false;
     for (std::size_t at = 0; at < k.params.size(); ++at) {
-        if (!equals_ignore_case(text_at(line, k.params[at].key), "k")) continue;
+        if (!equals_ignore_case(text_at(c, k.params[at].key), "k")) continue;
         k.coupling = k.params[at].value;
         k.params.erase(k.params.begin() + static_cast<std::ptrdiff_t>(at));
         keyed = true;

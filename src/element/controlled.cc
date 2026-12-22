@@ -40,10 +40,8 @@ bool is_pwl_function(string_view word) {
 // The next word, when `accept` takes it
 bool read_keyword(Cursor& c, bool (*accept)(string_view), Span& keyword) {
     Span word;
-    bool found = read_after_sep(c, [&](Cursor& at) {
-        const Cursor start = at;
-        return read_key(at, word) && accept(text_at(start, word));
-    });
+    bool found = read_after_sep(
+        c, [&](Cursor& at) { return read_key(at, word) && accept(text_at(at, word)); });
     if (found) keyword = word;
     return found;
 }
@@ -167,14 +165,13 @@ bool read_control(Cursor& c, ControlledSource& source, Failure& failure) {
 
 } // namespace
 
-bool read_controlled_source(const Cursor& line, Cursor& c, ControlledSource& source,
-                            Failure& failure) {
+bool read_controlled_source(Cursor& c, ControlledSource& source, Failure& failure) {
     if (!read_two_nodes(c, source.n1, source.n2, failure)) return false;
     read_keyword(c, is_controlled_keyword, source.keyword); // optional
 
     Span form;
     if (read_keyword(c, is_unsupported_form, form)) {
-        return failure.at_word(messages::unsupported_source(text_at(line, form)), form);
+        return failure.at_word(messages::unsupported_source(text_at(c, form)), form);
     }
 
     if (!read_control(c, source, failure)) return false;
