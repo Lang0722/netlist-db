@@ -58,31 +58,17 @@ bool read_mos_key_value(const Cursor& line, Cursor& c, KeyValue& kv) {
     return true;
 }
 
-struct MosItem {
-    bool is_param = false;
-    KeyValue param;
-    TextValue value;
-};
-
-bool read_mos_item(const Cursor& line, Cursor& c, MosItem& item) {
-    // `read_mos_sep` stops at a `+` only when it is a word: it takes a place
-    // and gives no value, as in `l=1u (2u + 3u)`
+// A value, or a word that gives none (`OFF`, a lone `+`)
+bool read_mos_word(Cursor& c, TextValue& word) {
     if (c.starts_with('+')) {
-        Span word = span_at(c, 1);
-        item.is_param = false;
-        item.value = TextValue{word, Value::expr(word)};
+        word.text = span_at(c, 1);
         c.skip(1);
+    } else if (read_text_value(c, word)) {
         return true;
+    } else if (!read_name(c, word.text)) {
+        return false;
     }
-    if (read_mos_key_value(line, c, item.param)) {
-        item.is_param = true;
-        return true;
-    }
-    item.is_param = false;
-    if (read_text_value(c, item.value)) return true;
-    Span word;
-    if (!read_name(c, word)) return false;
-    item.value = TextValue{word, Value::expr(word)};
+    word.value = Value::expr(word.text);
     return true;
 }
 
@@ -103,19 +89,22 @@ void read_mixed_args(const Cursor& line, Cursor& c, std::vector<TextValue>& posi
     read_mos_sep(at); // optional before the first item
     for (;;) {
         const Cursor item_start = at;
-        MosItem item;
-        if (!read_mos_item(line, at, item)) break;
-        if (item.is_param) {
-            after_ic = is_ic(line, item.param.key);
-            read_as_plain_word(line, item.param.value);
-            params.push_back(item.param);
+        KeyValue param;
+        TextValue word;
+        // (a lone `+` is a word that takes a place: `l=1u (2u + 3u)`)
+        if (!at.starts_with('+') && read_mos_key_value(line, at, param)) {
+            after_ic = is_ic(line, param.key);
+            read_as_plain_word(line, param.value);
+            params.push_back(param);
             ++place;
+        } else if (!read_mos_word(at, word)) {
+            break;
         } else if (!after_ic) {
             // The places parameters took hold an empty value
             Span hole = span_at(item_start, 0);
             positional.resize(place, TextValue{hole, Value::expr(hole)});
-            read_as_plain_word(line, item.value.value);
-            positional.push_back(item.value);
+            read_as_plain_word(line, word.value);
+            positional.push_back(word);
             ++place;
         }
         end = at;
