@@ -226,3 +226,14 @@ TEST(HierWalkCost, WalkIsPolynomial) {
     EXPECT_LT(ms, 5000) << ms << " ms";
     EXPECT_EQ(info(net, "xa.r1").def, "s");
 }
+
+TEST(HierWalkCost, ANameThatALargeLevelDoesNotHave) {
+    string text = "* t\n";
+    for (std::size_t k = 0; k < 40000; ++k) text += "r" + to_string(k) + " a 0 1\n";
+    TempFolder folder;
+    const Net net = load_text(folder, "large", text);
+    const Clock::time_point start = Clock::now();
+    const QueryError error = net.element_info("r40000").err();
+    EXPECT_LT(millis_since(start), 500);
+    EXPECT_FALSE(error.suggestions.empty());
+}

@@ -51,20 +51,6 @@ bool can_open(const string& path) {
     return true;
 }
 
-// The names of a path joined by `divider`, with where each starts
-std::vector<std::pair<std::size_t, string_view>> split_names(string_view path,
-                                                             string_view divider) {
-    std::vector<std::pair<std::size_t, string_view>> names;
-    std::size_t start = 0;
-    for (std::size_t cut = path.find(divider); cut != string_view::npos;
-         cut = path.find(divider, start)) {
-        names.emplace_back(start, path.substr(start, cut - start));
-        start = cut + divider.size();
-    }
-    names.emplace_back(start, path.substr(start));
-    return names;
-}
-
 // The instances below a scope that the names of a file reach, each found
 // once (a file has millions of names that share their instances)
 class NamesBelow {
@@ -89,23 +75,15 @@ class NamesBelow {
     const InstanceBelow& level(std::uint32_t id) const { return levels_[id].below; }
     std::size_t size() const { return levels_.size(); }
 
-    // `path`: names joined by the divider, any letter case; empty: the scope
+    // `path`: names joined by the divider, any letter case; empty: the scope.
+    // False with the first of the names that is no instance.
     bool instance(string_view path, std::uint32_t& id, NameMiss& miss) {
-        id = 0;
-        if (path.empty()) return true;
         const string key = ascii_lower(path);
-        const auto known = known_.find(key);
-        if (known != known_.end()) {
-            id = known->second.id;
-            miss = known->second.miss;
-            return known->second.found;
-        }
-        Known made;
-        made.found = find(path, made.id, made.miss);
-        known_.emplace(key, made);
-        id = made.id;
-        miss = made.miss;
-        return made.found;
+        auto known = known_.find(key);
+        if (known == known_.end()) known = known_.emplace(key, read(path)).first;
+        id = known->second.id;
+        miss = known->second.miss;
+        return known->second.found;
     }
 
     // The element `path` names: its last name in the instance the others name
@@ -114,12 +92,7 @@ class NamesBelow {
         const string_view above = cut == string_view::npos ? string_view() : path.substr(0, cut);
         const std::size_t start = cut == string_view::npos ? 0 : cut + divider_.size();
         if (!instance(above, id, miss)) return false;
-        const auto& names = elements(id);
-        const auto found = names.find(ascii_lower(path.substr(start)));
-        if (found != names.end()) {
-            line = found->second;
-            return true;
-        }
+        if (element_of(id, path.substr(start), line)) return true;
         miss = NameMiss{NameMiss::Why::NoElement, start,  path.size(), levels_[id].below.path,
                         levels_[id].below.def,    nullptr};
         return false;
@@ -151,15 +124,19 @@ class NamesBelow {
         NameMiss miss;
     };
 
-    const std::unordered_map<string, const ElementLine*>& elements(std::uint32_t id) {
+    // The first element of the instance `id` with the name `name`
+    bool element_of(std::uint32_t id, string_view name, const ElementLine*& line) {
         Instance& it = levels_[id];
         if (!it.indexed) {
-            for (const ElementLine* line : elements_of(it.found.levels.back())) {
-                it.elements.emplace(ascii_lower(line->name()), line);
+            for (const ElementLine* each : elements_of(it.found.levels.back())) {
+                it.elements.emplace(ascii_lower(each->name()), each);
             }
             it.indexed = true;
         }
-        return it.elements;
+        const auto found = it.elements.find(ascii_lower(name));
+        if (found == it.elements.end()) return false;
+        line = found->second;
+        return true;
     }
 
     void read_nets(Instance& it) {
@@ -174,58 +151,70 @@ class NamesBelow {
         it.has_nets = true;
     }
 
-    bool find(string_view path, std::uint32_t& id, NameMiss& miss) {
-        const auto names = split_names(path, divider_);
-        string below;
-        for (const auto& name : names) {
+    // The instance `path` names, else the miss of the name after the longest
+    // start of `path` that is an instance
+    Known read(string_view path) {
+        Known made;
+        string_view names = path;
+        while (!names.empty()) {
+            const auto known = known_.find(ascii_lower(names));
+            if (known != known_.end() && known->second.found) {
+                made.id = known->second.id;
+                break;
+            }
+            std::size_t end = 0;
+            if (search(names, made.id, end)) break;
+            names = names.substr(0, end);
+        }
+        made.found = names.size() == path.size();
+        if (made.found) return made;
+        std::size_t start = names.size();
+        while (path.compare(start, divider_.size(), divider_) == 0) start += divider_.size();
+        const std::size_t end = std::min(path.find(divider_, start), path.size());
+        const InstanceBelow& above = levels_[made.id].below;
+        made.miss =
+            NameMiss{NameMiss::Why::NoElement, start, end, above.path, above.def, nullptr};
+        if (element_of(made.id, path.substr(start, end - start), made.miss.line)) {
+            made.miss.why = made.miss.line->kind() == RecordKind::SubcktCall
+                                ? NameMiss::Why::Unbound
+                                : NameMiss::Why::NotInstance;
+        }
+        return made;
+    }
+
+    // One search of the instance `path`. False with the end in `path` of the
+    // names before the one that stops the search: no longer start of `path`
+    // is an instance.
+    bool search(string_view path, std::uint32_t& id, std::size_t& end) {
+        string below;                                          // the names joined by `.`
+        std::vector<std::pair<std::size_t, std::size_t>> ends; // of each, in `path` and `below`
+        for (std::size_t from = 0;;) {
+            const std::size_t cut = std::min(path.find(divider_, from), path.size());
             if (!below.empty()) below += '.';
-            below += ascii_lower(name.second);
+            below += ascii_lower(path.substr(from, cut - from));
+            ends.emplace_back(cut, below.size());
+            if (cut == path.size()) break;
+            from = cut + divider_.size();
         }
         const string full = base_.empty() ? below : base_ + "." + below;
-        const std::size_t offset = full.size() - below.size();
-        FoundPath found;
-        PathError error;
-        // The name at `at` in `full`, and the instance before it
-        auto missed = [&](std::size_t at, NameMiss::Why why, const SubcktDef* def,
-                          const ElementLine* line) {
-            std::size_t k = 0;
-            for (std::size_t dot = below.find('.'); dot != string::npos && dot + offset < at;
-                 dot = below.find('.', dot + 1)) {
-                ++k;
-            }
-            miss.why = why;
-            miss.start = names[k].first;
-            miss.end = names[k].first + names[k].second.size();
-            miss.at = k == 0 ? string() : below.substr(0, at - offset - 1);
-            miss.def = def;
-            miss.line = line;
-            return false;
-        };
-        if (!finder_.find(root_, full, PathWant::Instance, found, error)) {
-            switch (error.kind) {
-            case PathError::Kind::NotAnInstance:
-                return missed(error.at, NameMiss::Why::NotInstance, error.def, error.line);
-            case PathError::Kind::NotFollowed:
-                return missed(error.at, NameMiss::Why::Unbound, error.def, error.line);
-            default:
-                return missed(std::max(error.at, offset), NameMiss::Why::NoElement, error.def,
-                              nullptr);
-            }
-        }
-        const std::size_t last = full.size() - names.back().second.size();
-        const SubcktDef* holder = found.steps[found.element_level()].def;
-        if (!found.makes_instance) {
-            const bool is_x = found.element->kind() == RecordKind::SubcktCall;
-            return missed(last, is_x ? NameMiss::Why::Unbound : NameMiss::Why::NotInstance, holder,
-                          found.element);
-        }
         Instance made;
-        made.below.path = below;
-        made.below.def = found.binds_to;
-        made.found = std::move(found);
-        levels_.push_back(std::move(made));
-        id = static_cast<std::uint32_t>(levels_.size() - 1);
-        return true;
+        PathError error;
+        std::size_t stop = below.size();
+        if (!finder_.find(root_, full, PathWant::Instance, made.found, error)) {
+            const std::size_t scope = full.size() - below.size();
+            stop = std::max(error.at, scope) - scope;
+        } else if (made.found.makes_instance) {
+            made.below = InstanceBelow{below, made.found.binds_to};
+            id = static_cast<std::uint32_t>(levels_.size());
+            levels_.push_back(std::move(made));
+            known_.emplace(ascii_lower(path), Known{true, id, NameMiss()});
+            return true;
+        }
+        end = 0;
+        for (const auto& [in_path, in_below] : ends) {
+            if (in_below < stop) end = in_path;
+        }
+        return false;
     }
 
     PathFinder finder_;

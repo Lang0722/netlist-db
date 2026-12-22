@@ -837,6 +837,40 @@ TEST(QueryDspf, HierNamesThatDoNotFit) {
     EXPECT_EQ(f.nets_not_expanded, 1u);
 }
 
+// A name of the file can hold a `.`, the divider of an instance path: it is
+// one name, also where its first part names an instance.
+TEST(QueryDspf, HierNameWithADotThatDoesNotFit) {
+    TempFolder folder;
+    Net net = hier_pre(folder, "hier_dotted_miss", same, [](string t) {
+        return replaced(t, "*|NET OUT 8e-16\n",
+                        "*|NET XB0.XI9/z 1e-15\nR20 XB0.XI9/z XB0.XI9/z:1 1\n"
+                        "*|NET XB0.XI0/nosuch 1e-15\nR21 XB0.XI0/nosuch XB0.XI0/nosuch:1 1\n"
+                        "*|NET OUT 8e-16\n"
+                        "*|I (XB0/XI0.XQ/MN1:G XB0/XI0.XQ/MN1 G I 0 0 0)\n");
+    });
+    const string missing = diag_text(net, "dspf_path_instance_missing");
+    EXPECT_TRUE(contains(missing, "`XB0.XI9/z` (no `XB0.XI9` in `top`), `XB0/XI0.XQ/MN1` of "
+                                  "`*|NET OUT` (no `XI0.XQ` in `buf` at `xb0`)"))
+        << missing;
+    // the names joined by `.` are an instance path
+    EXPECT_TRUE(contains(diag_text(net, "dspf_path_net_missing"),
+                         "`XB0.XI0/nosuch` (no net `nosuch` in `inv` at `xb0.xi0`)"));
+}
+
+// A path through an `X` line that makes no instance, here for its node count
+TEST(QueryDspf, HierLineThatMakesNoInstance) {
+    TempFolder folder;
+    Net net = load(write_deck(folder, "node_count",
+                              {{"main.sp", "* t\n.option sim_dspf='t.spf'\n.subckt leaf a b\n"
+                                           "r1 a b 1\n.ends\n.subckt top p\nx1 p leaf\n.ends\n"
+                                           "xt n top\n.end\n"},
+                               {"t.spf", "*|DSPF 1.5\n*|NET xt/x1/z 1p\n"
+                                         "R1 xt/x1/z xt/x1/z:1 1\n"}}));
+    EXPECT_TRUE(contains(diag_text(net, "dspf_path_instance_missing"),
+                         "(`x1` in `top` at `xt` calls subckt `leaf` and makes no instance)"))
+        << diag_text(net, "dspf_path_instance_missing");
+}
+
 // A `*|I` record whose path names an element that is not there stops the
 // expansion of its whole block. HSPICE lists the net under "were not
 // expanded" (`netlist missing instance "TOP/XB0/XI9/MN1"`), counts `error

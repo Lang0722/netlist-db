@@ -623,13 +623,9 @@ bool PathSearch::no_element(PathError& error) {
         return false;
     }
     error.kind = PathError::Kind::NoSuchName;
-    for (const ElementLine* line : lines_of(k)) {
-        string_view name = line->name();
-        auto same = [&](string_view other) { return equals_ignore_case(other, name); };
-        if (std::none_of(error.names.begin(), error.names.end(), same)) {
-            error.names.push_back(name);
-        }
-    }
+    const PathLevel level = level_at(k);
+    error.level = level.level;
+    error.branches = *level.branches;
     return false;
 }
 

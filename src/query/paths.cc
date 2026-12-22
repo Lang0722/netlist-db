@@ -6,6 +6,7 @@
 
 #include "dspf/files.h"
 #include "dspf/included.h"
+#include "models/instance_nodes.h"
 #include "query/duplicates.h"
 #include "query/element.h"
 #include "query/multiplier.h"
@@ -51,7 +52,9 @@ bool path_error(dspf::DspfFiles& files, const PathError& e, string_view asked,
     case Kind::NoSuchName: {
         const string prefix = ascii_lower(full.substr(0, e.at));
         std::vector<NameChoice> names;
-        for (string_view name : e.names) names.push_back({name, prefix + ascii_lower(name)});
+        for (const ElementLine* line : elements_of(PathLevel{nullptr, e.level, &e.branches})) {
+            names.push_back({line->name(), prefix + ascii_lower(line->name())});
+        }
         // the parasitic lines of an included DSPF are elements too
         dspf::ReadError unread;
         const dspf::ParasiticLines* lines =

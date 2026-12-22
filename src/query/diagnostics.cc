@@ -1067,8 +1067,7 @@ string miss_text(string_view name, const dspf::NameMiss& miss) {
                kind_name(miss.line->kind(), miss.line->name()) + ", not an instance";
     case dspf::NameMiss::Why::Unbound:
         return part + " in " + miss_place(miss) + " calls subckt " +
-               ticked(miss.line->text(miss.line->subckt_call().subckt)) +
-               ", which has no visible definition";
+               ticked(miss.line->text(miss.line->subckt_call().subckt)) + " and makes no instance";
     }
     return "no " + part + " in " + miss_place(miss);
 }
@@ -1172,11 +1171,14 @@ void Gather::sim_dspf() {
                 switch (r.kind) {
                 case dspf::RecordMiss::Kind::InstanceMissing:
                 case dspf::RecordMiss::Kind::DeviceMissing: {
-                    const string text = ticked(r.instance) + " of `*|NET " +
-                                        ba.blocks[r.block].name + "` (" +
-                                        miss_text(r.instance, r.miss) + letter_hint(ba, r) + ")";
-                    const bool device = r.kind == dspf::RecordMiss::Kind::DeviceMissing;
-                    (device ? devices_missing : records_missing).push_back(text);
+                    std::vector<string>& names = r.kind == dspf::RecordMiss::Kind::DeviceMissing
+                                                     ? devices_missing
+                                                     : records_missing;
+                    names.emplace_back(); // all are counted, the first are shown
+                    if (names.size() > kShown) break;
+                    names.back() = ticked(r.instance) + " of `*|NET " + ba.blocks[r.block].name +
+                                   "` (" + miss_text(r.instance, r.miss) + letter_hint(ba, r) +
+                                   ")";
                     break;
                 }
                 case dspf::RecordMiss::Kind::PinUnknown:

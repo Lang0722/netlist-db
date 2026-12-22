@@ -160,7 +160,9 @@ struct PathError {
     const ElementLine* line = nullptr;
     SelectError error;                   // NotFollowed
     const SubcktDef* owner = nullptr;    // Hidden
-    std::vector<std::string_view> names; // NoSuchName: the names of the elements there
+    // NoSuchName: the level there, with its active branches
+    const Level* level = nullptr;
+    std::vector<const Level*> branches;
     // NoSuchName at a level whose netlist is an included DSPF: its parasitic
     // lines have more names. ParasiticNotInstance, DspfUnreadable: the DSPF.
     const dspf::IncludedDspf* dspf = nullptr;

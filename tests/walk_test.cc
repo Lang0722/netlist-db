@@ -9,6 +9,7 @@
 #include "hier/path.h"
 #include "hier/roots.h"
 #include "hier/walk.h"
+#include "models/instance_nodes.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
@@ -100,6 +101,15 @@ const char* kNested = ".subckt cell a b\n"
                       ".subckt bus<1> a b\n"
                       ".ends\n"
                       "x1 1 0 outer\n";
+
+// The names of the elements where a path stopped (NoSuchName)
+std::vector<std::string_view> names_there(const PathError& error) {
+    std::vector<std::string_view> names;
+    for (const ElementLine* line : elements_of(PathLevel{nullptr, error.level, &error.branches})) {
+        names.push_back(line->name());
+    }
+    return names;
+}
 
 } // namespace
 
@@ -194,7 +204,7 @@ TEST(Paths, AnInstanceHasItsParameters) {
     EXPECT_FALSE(finder.find(nullptr, "x2.rwide", PathWant::Element, found, error));
     EXPECT_EQ(error.kind, PathError::Kind::NoSuchName);
     EXPECT_EQ(error.at, 3u);
-    EXPECT_EQ(error.names, (std::vector<std::string_view>{"rnarrow"}));
+    EXPECT_EQ(names_there(error), (std::vector<std::string_view>{"rnarrow"}));
 }
 
 TEST(Paths, Errors) {
@@ -218,7 +228,7 @@ TEST(Paths, Errors) {
     EXPECT_EQ(error.kind, PathError::Kind::NoSuchName);
     EXPECT_EQ(error.at, 3u);
     EXPECT_EQ(qualified(error.def), "cell");
-    EXPECT_EQ(error.names, (std::vector<std::string_view>{"r1", "xloop"}));
+    EXPECT_EQ(names_there(error), (std::vector<std::string_view>{"r1", "xloop"}));
 
     EXPECT_FALSE(finder.find(nullptr, "r9.r1", PathWant::Element, found, error));
     EXPECT_EQ(error.kind, PathError::Kind::NotAnInstance);
