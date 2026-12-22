@@ -107,4 +107,18 @@ std::size_t formula_run_len(std::string_view s);
 // `with_dollar`
 std::size_t name_run_len(std::string_view s, bool with_dollar);
 
+// -------------------------------------------------------------- comments
+
+// Whether a `$` at `end` of `s`, outside quotes, is in a name: the word before
+// it starts with a letter. After a number, a `$` starts a comment (`l=1u$
+// w=9u`). `named` is 0, or the offset after an earlier `$` that is in a name:
+// the search for the start of the word stops there, so that many `$` in a
+// word take linear time.
+bool dollar_in_name(std::string_view s, std::size_t named, std::size_t end);
+
+// Where the `$` comment of `line` starts, outside quotes and not in a name;
+// kNotFound when it has none. `in_quote` goes in as the quote state at the
+// start and comes out as the state at the comment or at the end of the line.
+std::size_t dollar_comment(std::string_view line, bool& in_quote);
+
 } // namespace spice

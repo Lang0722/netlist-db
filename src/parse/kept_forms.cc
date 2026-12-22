@@ -42,14 +42,9 @@ void pwl_checks(string_view text, const Source& source, Pos pos, std::vector<Dia
         return;
     }
     // The values end at a repeat flag `R` (golden `pwl_repeat`,
-    // `pwl_r_param_last`) or a key (`td=1n`)
+    // `pwl_r_param_last`) or a key (`td=1n`): Source::func_values
     auto word = [&](std::size_t k) { return text_of(text, source.func_args[k].text); };
-    auto ends_values = [](string_view w) {
-        return equals_ignore_case(w, "r") ||
-               (!w.empty() && w.front() != '\'' && w.find('=') != string_view::npos);
-    };
-    std::size_t count = 0;
-    while (count < source.func_args.size() && !ends_values(word(count))) ++count;
+    const std::size_t count = source.func_values;
     const bool odd = count % 2 == 1;
     if (odd) {
         Diagnostic d = messages::pwl_odd_values(count, word(count - 1));

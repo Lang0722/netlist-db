@@ -170,4 +170,30 @@ std::size_t name_run_len(std::string_view s, bool with_dollar) {
     return class_run_len(s, with_dollar ? kNameDollarSet : kNameSet, true);
 }
 
+bool dollar_in_name(std::string_view s, std::size_t named, std::size_t end) {
+    const std::string_view text = s.substr(named, end - named);
+    // The word: the letters, digits, `_`, `.` and `$` at the end of `text`
+    std::size_t word_start = text.size();
+    while (word_start > 0) {
+        Char c = last_char(text.substr(0, word_start));
+        if (word_char_len(text.substr(word_start - c.len)) == 0) break;
+        word_start -= c.len;
+    }
+    const std::string_view word = text.substr(word_start);
+    return (named > 0 && word.size() == text.size()) || starts_with_letter_or_underscore(word);
+}
+
+std::size_t dollar_comment(std::string_view line, bool& in_quote) {
+    std::size_t named = 0;
+    for (std::size_t at = 0; at < line.size(); ++at) {
+        if (line[at] == '\'') {
+            in_quote = !in_quote;
+        } else if (line[at] == '$' && !in_quote) {
+            if (!dollar_in_name(line, named, at)) return at;
+            named = at + 1;
+        }
+    }
+    return kNotFound;
+}
+
 } // namespace spice

@@ -181,32 +181,6 @@ void slash_comments(std::string& text) {
 
 // ------------------------------------------------------- `\` line joins
 
-// Whether `body` has a `$` comment: outside quotes and not in a name.
-// `in_quote` goes in as the quote state at its start and comes out as the
-// state at the comment or at the end of the line.
-bool has_dollar_comment(string_view body, bool& in_quote) {
-    // A `$` in a word that starts with a letter or `_` is in a name
-    bool in_word = false;
-    bool word_is_name = false;
-    while (!body.empty()) {
-        Char c = first_char(body);
-        if (c.code == '\'') {
-            in_quote = !in_quote;
-        } else if (c.code == '$' && !in_quote && !(in_word && word_is_name)) {
-            return true;
-        }
-        bool word_char = is_alphanumeric(c.code) || c.code == '_' || c.code == '.' || c.code == '$';
-        if (!word_char) {
-            in_word = false;
-        } else if (!in_word) {
-            in_word = true;
-            word_is_name = is_alphabetic(c.code) || c.code == '_';
-        }
-        body.remove_prefix(c.len);
-    }
-    return false;
-}
-
 // A line that a `\` (`squeeze`: a `\\`) continues, without a leading `+`
 // outside quotes, and after `\\` without its leading spaces
 string_view continued_body(string_view body, bool squeeze, bool in_quote) {
@@ -253,10 +227,10 @@ std::string join_continued_lines(std::string text, TextJoins& joins) {
         } else {
             in_quote = false;
         }
-        bool dollar_comment = has_dollar_comment(body, in_quote);
+        const bool has_comment = dollar_comment(body, in_quote) != kNotFound;
         string_view trimmed = trim_end(body);
         std::size_t backslashes = 0;
-        if (!comment_line && !dollar_comment) {
+        if (!comment_line && !has_comment) {
             if (trimmed.size() >= 2 && trimmed.substr(trimmed.size() - 2) == "\\\\") {
                 backslashes = 2;
             } else if (!trimmed.empty() && trimmed.back() == '\\') {

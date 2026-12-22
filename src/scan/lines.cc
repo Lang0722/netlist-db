@@ -1,5 +1,7 @@
 #include "scan/lines.h"
 
+#include <algorithm>
+
 #include "text/chars.h"
 
 namespace spice {
@@ -43,6 +45,30 @@ std::size_t blank_len(string_view s) {
 }
 
 } // namespace
+
+LineKind line_kind(string_view line) {
+    const std::size_t at = after_spaces(line, 0);
+    if (at == line.size() || line[at] == '\n') return LineKind::Blank;
+    if (is_comment_start(line, at)) return LineKind::Comment;
+    return line[at] == '+' ? LineKind::Plus : LineKind::Statement;
+}
+
+std::size_t statement_start(string_view text, std::size_t at) {
+    std::size_t end = std::min(at, text.size());
+    for (;;) {
+        const std::size_t newline = text.substr(0, end).rfind('\n');
+        const std::size_t start = newline == kNotFound ? 0 : newline + 1;
+        if (start == 0 || line_kind(text.substr(start)) == LineKind::Statement) return start;
+        end = newline;
+    }
+}
+
+std::size_t statement_end(string_view text, std::size_t start) {
+    Cursor c{text.substr(start), start, 1};
+    skip_statement(c);
+    const bool after_break = c.offset > start && text[c.offset - 1] == '\n';
+    return after_break ? c.offset - 1 : c.offset;
+}
 
 void skip_blank(Cursor& c) { c.skip_lines(blank_len(c.rest)); }
 
@@ -125,12 +151,14 @@ std::size_t plus_line_after(string_view s) {
 
 bool has_braces(string_view text) {
     bool first_line = true;
+    bool in_quote = false;
     while (!text.empty()) {
         string_view line = take_line(text);
         bool comment_line = !first_line && starts_with(trim_start(line), '*');
         first_line = false;
         if (comment_line) continue;
-        if (line.substr(0, line.find('$')).find_first_of("{}") != kNotFound) return true;
+        line = line.substr(0, dollar_comment(line, in_quote));
+        if (line.find_first_of("{}") != kNotFound) return true;
     }
     return false;
 }

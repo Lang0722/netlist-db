@@ -18,11 +18,12 @@ namespace spice::language {
 
 namespace {
 
-// Whether `text` has `.lib` in any letter case, which a `.lib` line needs
+// Whether `text` can have a `.lib` line: `.li`, its shortest form, is in it.
+// A quick test before the lines are read (LibFile)
 bool mentions_lib(std::string_view text) {
     for (std::size_t at = text.find('.'); at != std::string_view::npos;
          at = text.find('.', at + 1)) {
-        if (starts_with_ignore_case(text.substr(at), ".lib")) return true;
+        if (starts_with_ignore_case(text.substr(at), ".li")) return true;
     }
     return false;
 }

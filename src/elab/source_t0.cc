@@ -81,17 +81,11 @@ SourceT0 sin_t0(const Arguments& args) {
 
 // `TD=` among the arguments, else on the line, else 0
 bool pwl_delay(const ElementLine& line, const Arguments& args, double& delay, SourceT0& out) {
-    for (std::size_t k = 0; k < args.size(); ++k) {
-        const string_view word = args.text(k);
-        const std::size_t eq = word.find('=');
-        if (eq == string_view::npos || !equals_ignore_case(trim_end(word.substr(0, eq)), "td")) {
-            continue;
-        }
-        return args.of(ValueRef::of_expr(trim_start(word.substr(eq + 1))), delay, out);
-    }
-    for (const KeyValue& kv : line.source().params) {
-        if (equals_ignore_case(line.text(kv.key), "td")) {
-            return args.of(value_ref(*line.file, kv.value), delay, out);
+    for (const auto* params : {&line.source().func_params, &line.source().params}) {
+        for (const KeyValue& kv : *params) {
+            if (equals_ignore_case(line.text(kv.key), "td")) {
+                return args.of(value_ref(*line.file, kv.value), delay, out);
+            }
         }
     }
     delay = 0;
@@ -103,13 +97,7 @@ SourceT0 pwl_t0(const ElementLine& line, const Arguments& args) {
     double delay = 0;
     if (!pwl_delay(line, args, delay, out)) return out;
     const double t = -delay;
-    // The time and value words come before the repeat flag `R` and the keys.
-    std::size_t words = 0;
-    while (words < args.size() && args.text(words).find('=') == string_view::npos &&
-           !equals_ignore_case(args.text(words), "r")) {
-        ++words;
-    }
-    const std::size_t points = words / 2;
+    const std::size_t points = line.source().func_values / 2;
     if (points == 0) {
         out.status = SourceT0::Status::NoPoint;
         return out;

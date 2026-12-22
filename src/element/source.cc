@@ -79,6 +79,7 @@ bool read_operand_after_comma(Cursor& c, TextValue& out) {
 std::size_t arguments_len(string_view s) {
     std::size_t depth = 1;
     bool in_quotes = false;
+    std::size_t named = 0; // after a `$` of a name
     std::size_t k = 0;
     while (k < s.size()) {
         char ch = s[k];
@@ -89,8 +90,11 @@ std::size_t arguments_len(string_view s) {
         } else if (ch == ')' && !in_quotes) {
             if (--depth == 0) return k;
         } else if (ch == '$' && !in_quotes) {
-            k += line_len(s.substr(k)); // a comment
-            continue;
+            if (!dollar_in_name(s, named, k)) {
+                k += line_len(s.substr(k)); // a comment
+                continue;
+            }
+            named = k + 1;
         } else if (ch == '\n') {
             // The next line that is not blank or a comment must be a `+`
             // line, inside quotes too
@@ -180,25 +184,38 @@ Span skip_word(Cursor& c) {
 }
 
 // The arguments in the parentheses (`inside` ends before the `)`): values
-// between spaces, commas and `+` lines
-void read_args_inside(Cursor inside, std::vector<TextValue>& args) {
+// and `key=value` between spaces, commas and `+` lines
+void read_args_inside(Cursor inside, bool pwl, Source& source) {
+    bool in_values = true;
     for (;;) {
         read_list_sep(inside); // optional
         if (inside.at_end()) return;
+        const Cursor start = inside;
         TextValue arg;
-        Cursor at = inside;
-        if (read_text_value(at, arg) && ends_argument(at)) {
+        KeyValue kv;
+        TextValue value;
+        Cursor at = start;
+        if (read_text_value(at, arg) && ends_argument(at) &&
+            (arg.value.is_number() || !eq_follows(at))) {
             inside = at;
+            in_values = in_values && !is_repeat_flag(pwl, text_at(start, arg.text));
+        } else if (at = start; read_key_item(at, kv, value) && ends_argument(at)) {
+            arg = TextValue{span_between(start, at), Value()};
+            source.func_params.push_back(kv);
+            inside = at;
+            in_values = false;
         } else {
             arg = TextValue{skip_word(inside), Value()};
         }
-        args.push_back(arg);
+        source.func_args.push_back(arg);
+        if (in_values) source.func_values = source.func_args.size();
     }
 }
 
 // The text between the parentheses, from after the `(` to after the `)`,
 // without the spaces and `+` markers around it, and its arguments
-bool read_args_in_parens(Cursor& c, string_view element, Source& source, Failure& failure) {
+bool read_args_in_parens(Cursor& c, bool pwl, string_view element, Source& source,
+                         Failure& failure) {
     std::size_t len = arguments_len(c.rest);
     if (len == kNotFound) {
         return failure.set(messages::bad_source(
@@ -217,7 +234,7 @@ bool read_args_in_parens(Cursor& c, string_view element, Source& source, Failure
     }
     source.func_text = span_at(inside, text.size());
     inside.rest = text;
-    read_args_inside(inside, source.func_args);
+    read_args_inside(inside, pwl, source);
     c.skip_lines(len + 1);
     return true;
 }
@@ -251,6 +268,7 @@ bool read_args_without_parens(const Cursor& line, Cursor& c, bool pwl, string_vi
     do {
         source.func_args.push_back(arg);
     } while (read_argument(c, arg));
+    source.func_values = source.func_args.size();
     source.func_text = Span(first.start, source.func_args.back().text.end(), first.line);
     return true;
 }
@@ -262,7 +280,7 @@ bool read_function_args(const Cursor& line, Cursor& c, bool pwl, string_view ele
     Cursor at = c;
     skip_optional_sep(at);
     if (!at.eat('(')) return read_args_without_parens(line, c, pwl, element, source, failure);
-    if (!read_args_in_parens(at, element, source, failure)) return false;
+    if (!read_args_in_parens(at, pwl, element, source, failure)) return false;
     c = at;
     return true;
 }

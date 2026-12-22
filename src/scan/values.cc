@@ -13,24 +13,6 @@ using std::string_view;
 
 // --------------------------------------------- expressions without quotes
 
-// Whether a `$` at `end` of `s`, an expression without quotes, is in a
-// name: the word before it starts with a letter. After a number, a `$`
-// starts a comment (`l=1u$ w=9u`). `named` is 0, or the offset after an
-// earlier `$` that is in a name: the search for the start of the word
-// stops there, so that many `$` in a word take linear time.
-bool dollar_in_name(string_view s, std::size_t named, std::size_t end) {
-    string_view text = s.substr(named, end - named);
-    // The word: the letters, digits, `_`, `.` and `$` at the end of `text`
-    std::size_t word_start = text.size();
-    while (word_start > 0) {
-        Char c = last_char(text.substr(0, word_start));
-        if (word_char_len(text.substr(word_start - c.len)) == 0) break;
-        word_start -= c.len;
-    }
-    string_view word = text.substr(word_start);
-    return (named > 0 && word.size() == text.size()) || starts_with_letter_or_underscore(word);
-}
-
 // Whether a white space character from U+0080 (a no-break space, ...)
 // starts at byte `at` of `s`.
 bool is_wide_space_at(string_view s, std::size_t at) {

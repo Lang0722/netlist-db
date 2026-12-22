@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "scan/lines.h"
 #include "text/chars.h"
 
 namespace spice::editor {
@@ -20,25 +21,6 @@ ByteSpan line_at(string_view text, std::size_t offset) {
     std::size_t start = before == string_view::npos ? 0 : before + 1;
     std::size_t end = std::min(text.find('\n', offset), text.size());
     return {start, end - start};
-}
-
-// The end of the last `+` line of the statement whose first line ends at
-// `line_end`, passing over blank and comment lines.
-std::size_t statement_end(string_view text, std::size_t line_end) {
-    std::size_t end = line_end;
-    std::size_t at = line_end; // the line break before the next line
-    while (at < text.size()) {
-        std::size_t start = at + 1;
-        std::size_t stop = std::min(text.find('\n', start), text.size());
-        string_view line = trim_start(text.substr(start, stop - start));
-        if (!line.empty() && line.front() == '+') {
-            end = stop;
-        } else if (!line.empty() && line.front() != '*' && line.front() != '$') {
-            break;
-        }
-        at = stop;
-    }
-    return end;
 }
 
 // A statement that has an entry.
@@ -194,7 +176,7 @@ OutlineEntry Outline::entry(const Named& named, std::uint32_t parent) const {
     ByteSpan line = line_at(file_text, named.name.start);
     std::size_t end = line.start + line.len;
     bool one_of_several = named.kind == SymbolKind::Param || named.kind == SymbolKind::Func;
-    if (!one_of_several) end = statement_end(file_text, end);
+    if (!one_of_several) end = statement_end(file_text, line.start);
     std::size_t start = std::min(line.start, named.name.start);
     end = std::max(end, named.name.end());
 

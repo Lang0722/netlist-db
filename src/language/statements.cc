@@ -51,21 +51,15 @@ class Reader {
     bool in_section_ = false;           // a `.lib <section>` is open
 };
 
-bool is_comment_or_blank(string_view line, bool& comment) {
-    std::size_t at = after_spaces(line, 0);
-    comment = at < line.size() && (line[at] == '*' || line[at] == '$');
-    return at == line.size() || comment;
-}
-
 TextStatements Reader::read() {
     Cursor c{file_.text, 0, 1};
     while (!c.at_end()) {
-        bool comment = false;
-        if (!is_comment_or_blank(c.rest.substr(0, line_len(c.rest)), comment)) {
+        const LineKind kind = line_kind(c.rest);
+        if (kind != LineKind::Blank && kind != LineKind::Comment) {
             statement(c);
             continue;
         }
-        if (comment) out_.comments.push_back(c.line - 1);
+        if (kind == LineKind::Comment) out_.comments.push_back(c.line - 1);
         if (!lead_) lead_ = c.line - 1;
         c = at_line(c.line);
     }
@@ -169,11 +163,7 @@ Cursor Reader::at_line(std::uint32_t line) const {
 
 void Reader::add_comments(std::uint32_t first, std::uint32_t last) {
     for (std::uint32_t line = first; line <= last && line < file_.line_starts.size(); ++line) {
-        Cursor c = at_line(line);
-        bool comment = false;
-        if (is_comment_or_blank(c.rest.substr(0, line_len(c.rest)), comment) && comment) {
-            out_.comments.push_back(line);
-        }
+        if (line_kind(at_line(line).rest) == LineKind::Comment) out_.comments.push_back(line);
     }
 }
 

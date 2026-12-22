@@ -139,6 +139,10 @@ struct Source {
     // Its arguments. In parentheses a word that is no value (`td=1n` of
     // `PWL(0 0 1n 1 td=1n)`) has its text and no value.
     std::vector<TextValue> func_args;
+    // How many of them come before the first `key=value` and the repeat flag
+    // `R` of a PWL: the times and values of a PWL
+    std::size_t func_values = 0;
+    std::vector<KeyValue> func_params; // the `key=value` among them
     std::vector<KeyValue> params;
 };
 

@@ -10,6 +10,10 @@
 
 #include "command_names.h"
 #include "editor/places.h"
+#include "scan/cursor.h"
+#include "scan/lines.h"
+#include "scan/separators.h"
+#include "scan/words.h"
 #include "text/chars.h"
 
 namespace spice::language {
@@ -82,27 +86,6 @@ bool in_output_variable(string_view line, std::size_t at) {
     return false;
 }
 
-// Where the `$` comment of `line` starts; its length when it has none. A `$`
-// in quotes, and in a word that starts with a letter, is no comment (the rule
-// of the parser: `has_dollar_comment`).
-std::size_t comment_start(string_view line) {
-    bool in_quote = false;
-    bool in_word = false;
-    bool word_is_name = false;
-    for (std::size_t at = 0; at < line.size(); ++at) {
-        char c = line[at];
-        if (c == '\'') in_quote = !in_quote;
-        if (c == '$' && !in_quote && !(in_word && word_is_name)) return at;
-        bool part = in_plain_name(c) || c == '.' || c == '$';
-        if (part && !in_word) {
-            auto byte = static_cast<unsigned char>(c);
-            word_is_name = std::isalpha(byte) != 0 || c == '_' || byte >= 0x80;
-        }
-        in_word = part;
-    }
-    return line.size();
-}
-
 // The line of `text` that holds byte `offset`: its start and its end, before
 // its line break
 void line_around(string_view text, std::size_t offset, std::size_t& start, std::size_t& end) {
@@ -115,35 +98,16 @@ void line_around(string_view text, std::size_t offset, std::size_t& start, std::
 
 // The dot command of the statement of the line at `line_start` (in lower
 // case, by its full name; empty for an element line), and where its word
-// ends when it is on that line (else 0). A `+` line is of the statement of
-// the line it continues; the blank and comment lines between are passed over.
+// ends when it is on that line (else 0)
 std::string command_of_line(string_view text, std::size_t line_start, std::size_t& word_end) {
-    auto line_at = [&](std::size_t start) {
-        std::size_t end = text.find('\n', start);
-        return text.substr(start, (end == string_view::npos ? text.size() : end) - start);
-    };
-    auto continues = [](string_view line) {
-        line = trim_start(line);
-        return line.empty() || line.front() == '+' || line.front() == '*' || line.front() == '$';
-    };
-    std::size_t start = line_start;
-    while (start > 0 && continues(line_at(start))) {
-        // (the line break at `start - 1` ends the line before)
-        std::size_t before = start >= 2 ? text.rfind('\n', start - 2) : string_view::npos;
-        start = before == string_view::npos ? 0 : before + 1;
-    }
-    string_view line = line_at(start);
-    std::size_t lead = line.size() - trim_start(line).size();
+    const std::size_t start = statement_start(text, line_start);
+    Cursor c{text.substr(start), start, 1};
+    skip_spaces(c);
+    Span word;
     word_end = 0;
-    if (lead >= line.size() || line[lead] != '.') return {};
-    string_view word = line.substr(lead + 1);
-    std::size_t length = 0;
-    while (length < word.size() && std::isalnum(static_cast<unsigned char>(word[length])) != 0) {
-        ++length;
-    }
-    if (start == line_start) word_end = start + lead + 1 + length;
-    std::string lower = ascii_lower(word.substr(0, length));
-    return std::string(canonical_command(lower));
+    if (!c.eat('.') || !read_key(c, word)) return {};
+    if (start == line_start) word_end = word.end();
+    return command_of(text_of(text, word));
 }
 
 // What the words of a statement are, when the parser keeps no site for them
@@ -290,8 +254,9 @@ bool asked_at(Reader& reader, std::uint32_t file, std::size_t offset, Asked& ask
     string_view line = text.substr(line_start, line_end - line_start);
     bool in_title = f.has_title && offset >= f.title.start && offset <= f.title.start + f.title.len;
     string_view words = trim_start(line);
-    if ((!words.empty() && words.front() == '*') || offset - line_start >= comment_start(line) ||
-        in_title) {
+    bool in_quote = false;
+    const std::size_t comment = dollar_comment(line, in_quote);
+    if (starts_with(words, '*') || offset - line_start >= comment || in_title) {
         return false;
     }
     asked.level = reader.level_at(file, offset);

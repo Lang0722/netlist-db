@@ -107,6 +107,15 @@ TEST(LanguageSections, AreTheLibLinesOutsideASection) {
     EXPECT_EQ(file.defined_sections(), (vector<string>{"tt", "ss"}));
 }
 
+// A section is read with the document, for each spelling of `.lib` that the
+// parser reads.
+TEST(LanguageSections, AShortFormOfLibDefinesASection) {
+    for (const char* command : {".lib", ".li"}) {
+        Opened d(string(command) + " tt\n.param a=1\n.endl\n");
+        EXPECT_EQ(d.deck->document().files.size(), 2u) << command;
+    }
+}
+
 // A subckt is read in the instance paths that reach it: a name in its body
 // is defined where each path finds it (parhier=local: the nearest scope).
 TEST(LanguageContexts, ANameIsDefinedInEachInstancePath) {

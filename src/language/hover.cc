@@ -12,6 +12,7 @@
 #include "language/values.h"
 #include "query/resolve_element.h"
 #include "query/resolve_param.h"
+#include "scan/lines.h"
 #include "text/chars.h"
 
 namespace spice::language {
@@ -19,20 +20,6 @@ namespace spice::language {
 namespace {
 
 constexpr std::string_view kLeftOut = "+ \u2026";
-
-std::string_view trimmed_start(std::string_view line) {
-    std::size_t at = line.find_first_not_of(" \t\r\n\v\f");
-    return at == std::string_view::npos ? std::string_view() : line.substr(at);
-}
-
-// A `+` line: it goes on with the statement before it
-bool continues(std::string_view line) { return starts_with(trimmed_start(line), '+'); }
-
-// A line that does not end a statement and is not of it
-bool passed_over(std::string_view line) {
-    std::string_view text = trimmed_start(line);
-    return text.empty() || text.front() == '*' || text.front() == '$';
-}
 
 // The line of `text` from byte `start` up to its line break (and the `\r`
 // before it)
@@ -250,46 +237,28 @@ Hover parasitic_hover(const Place& document, editor::TextPlace at, bool wait) {
 } // namespace
 
 std::string statement_at(std::string_view text, std::size_t offset) {
-    std::size_t start = text.substr(0, offset).rfind('\n');
-    start = start == std::string_view::npos ? 0 : start + 1;
-    std::vector<std::string_view> shown;
-    std::size_t next = start;
-    if (start < text.size()) shown.push_back(line_from(text, start, next));
-    while (next < text.size()) {
-        std::string_view line = line_from(text, next, next);
-        if (passed_over(line)) continue;
-        if (!continues(line)) break;
-        if (shown.size() == kMaxStatementLines) {
-            shown.push_back(kLeftOut);
+    // its lines without the comments between them, up to `kMaxStatementLines`
+    // after `asked`, the line of `offset`
+    std::vector<std::string_view> lines;
+    std::size_t asked = 0;
+    for (std::size_t at = statement_start(text, offset); at < text.size();) {
+        const std::size_t start = at;
+        const std::string_view line = line_from(text, start, at);
+        const LineKind kind = line_kind(line);
+        if (!lines.empty() && kind == LineKind::Statement) break;
+        if (kind == LineKind::Blank || kind == LineKind::Comment) continue;
+        if (start <= offset) asked = lines.size();
+        if (lines.size() == asked + kMaxStatementLines) {
+            lines.push_back(kLeftOut);
             break;
         }
-        shown.push_back(line);
-    }
-    if (!shown.empty() && continues(shown.front())) {
-        // the lines before, the last first: each ends at the line break
-        // before `end`
-        std::size_t left_out = 0;
-        for (std::size_t end = start; end > 0;) {
-            std::size_t stop = end - 1; // a line break
-            std::size_t begin = stop == 0 ? 0 : text.rfind('\n', stop - 1);
-            begin = begin == std::string_view::npos || stop == 0 ? 0 : begin + 1;
-            std::string_view line = text.substr(begin, stop - begin);
-            if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
-            end = begin;
-            if (continues(line)) {
-                ++left_out;
-                continue;
-            }
-            if (passed_over(line)) continue;
-            if (left_out > 0) shown.insert(shown.begin(), kLeftOut);
-            shown.insert(shown.begin(), line);
-            break;
-        }
+        lines.push_back(line);
     }
     std::string joined;
-    for (std::size_t k = 0; k < shown.size(); ++k) {
+    for (std::size_t k = 0; k < lines.size(); ++k) {
+        if (k > 1 && k < asked) continue;
         if (k > 0) joined += "\n";
-        joined += shown[k];
+        joined += k > 0 && k < asked ? kLeftOut : lines[k];
     }
     return joined;
 }

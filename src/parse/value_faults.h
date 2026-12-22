@@ -44,6 +44,7 @@ void for_each_value(S& scope, Record record, F f) {
         f(e.ac_mag.value);
         f(e.ac_phase.value);
         text_values(e.func_args);
+        key_values(e.func_params);
         key_values(e.params);
         return;
     }

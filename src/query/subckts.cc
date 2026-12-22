@@ -250,9 +250,11 @@ bool find_subckt(const Session& session, string_view name, const SubcktDef*& def
     return true;
 }
 
-bool is_include_line(string_view line) {
-    line = trim_start(line);
-    return starts_with_ignore_case(line, ".inc") || starts_with_ignore_case(line, ".lib");
+// The `.include` lines and `.lib` calls written in the text of a definition
+std::size_t includes_in(const Scope& scope) {
+    std::size_t count = scope.includes.size();
+    for (const Subckt& inner : scope.subckts) count += includes_in(inner.body);
+    return count;
 }
 
 // Without its line end; `at` moves to the next line. False at the end.
@@ -323,15 +325,7 @@ string one_line(string_view text, bool quoted) {
             if (starts_with(line, '*')) continue;
             if (starts_with(line, '+')) line = trim_start(line.substr(1));
         }
-        std::size_t cut = line.size();
-        for (std::size_t k = 0; k < line.size(); ++k) {
-            if (line[k] == '\'') inside = !inside;
-            if (line[k] == '$' && !inside) {
-                cut = k;
-                break;
-            }
-        }
-        line = trim_end(line.substr(0, cut));
+        line = trim_end(line.substr(0, dollar_comment(line, inside)));
         if (line.empty()) continue;
         if (!out.empty()) out += ' ';
         out += line;
@@ -566,12 +560,7 @@ bool subckt_text(const Session& session, string_view name, const Page& page, Sub
             return false;
         }
     }
-    std::size_t includes = 0;
-    std::size_t at = 0;
-    string_view line;
-    while (next_line(text, at, line)) {
-        if (is_include_line(line)) ++includes;
-    }
+    const std::size_t includes = includes_in(def.def->body);
 
     answer.name = qualified_name(def);
     answer.loc = session.loc(def.file, written.line);

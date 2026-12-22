@@ -2,6 +2,11 @@
 
 #include <utility>
 
+#include "command_names.h"
+#include "parse/blocks.h"
+#include "parse/lib_line.h"
+#include "scan/separators.h"
+#include "scan/words.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -21,8 +26,6 @@ void for_each_line(string_view text, Visit visit) {
         start = end;
     }
 }
-
-bool starts_with_key_char(string_view s) { return key_char_len(s) != 0; }
 
 // The name of a section on its `.lib` line, from `rest` (after the spaces
 // that follow `.lib`): the whole first word, up to a space, a comma or a `$`
@@ -51,17 +54,26 @@ std::size_t blank_lines_before(string_view text, std::size_t at, std::size_t flo
     return at;
 }
 
-std::size_t count_words(string_view s) {
-    std::size_t words = 0;
-    bool in_word = false;
-    while (!s.empty()) {
-        Char ch = first_char(s);
-        bool space = is_whitespace(ch.code);
-        if (!space && !in_word) ++words;
-        in_word = !space;
-        s.remove_prefix(ch.len);
-    }
-    return words;
+// The text of the line that starts at `start`, after its spaces
+Cursor cursor_at(string_view text, std::size_t start) {
+    Cursor c{text.substr(start), start, 1};
+    skip_spaces(c);
+    return c;
+}
+
+// `.lib`, or a short form of it
+bool read_lib_keyword(Cursor& c) {
+    Cursor at = c;
+    Span word;
+    if (!at.eat('.') || !read_key(at, word) || command_of(text_at(c, word)) != "lib") return false;
+    c = at;
+    return true;
+}
+
+// `.lib <section>`, by the rule of the parser
+bool is_definition(const Cursor& c) {
+    BlockKind kind{};
+    return block_at(c, kind) && kind == BlockKind::Lib;
 }
 
 } // namespace
@@ -73,17 +85,14 @@ LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
         found.start = start;
         found.end = start + line.size();
         found.number = number++;
-        string_view words = trim_start(line);
-        // A word ends where the key characters end: `.endlx` closes nothing
-        if (starts_with_ignore_case(words, ".endl") && !starts_with_key_char(words.substr(5))) {
+        Cursor at = cursor_at(text_.text, start);
+        if (ends_section(at.rest)) {
             found.opens = false;
-        } else if (starts_with_ignore_case(words, ".lib") && words.size() > 4 &&
-                   is_whitespace(first_char(words.substr(4)).code)) {
-            // `.lib`, at least one space, then maybe the name of a section
-            string_view after_space = words.substr(4 + first_char(words.substr(4)).len);
+        } else if (Cursor name = at; read_lib_keyword(name) && read_spaces(name)) {
             found.opens = true;
-            found.name = found.end - trim_start(after_space).size();
-            found.name_len = section_name(trim_start(after_space)).size();
+            found.defines = is_definition(at);
+            found.name = name.offset;
+            found.name_len = section_name(line.substr(name.offset - start)).size();
         } else {
             return;
         }
@@ -145,11 +154,9 @@ std::vector<std::string> LibFile::defined_sections() const {
             continue;
         }
         if (in_section) continue; // a part of the section
-        string_view rest = text.substr(line.name, line.end - line.name);
-        // One word before any `$` comment, as `blank_section_lines` reads it
-        if (line.name_len == 0 || count_words(rest.substr(0, rest.find('$'))) != 1) continue;
+        if (!line.defines) continue;
         in_section = true;
-        string_view name = rest.substr(0, line.name_len);
+        string_view name = text.substr(line.name, line.name_len);
         bool known = false;
         for (const std::string& seen : names) known = known || equals_ignore_case(seen, name);
         if (!known) names.emplace_back(name);
@@ -161,12 +168,7 @@ void blank_section_lines(std::string& body) {
     // The lines are found first: `body` would change under a string_view
     std::vector<std::pair<std::size_t, std::size_t>> blanks; // start, length
     for_each_line(body, [&](std::size_t start, string_view line) {
-        string_view words = trim_start(line);
-        if (!starts_with_ignore_case(words, ".lib")) return;
-        string_view rest = words.substr(4);
-        if (!starts_with_any(rest, " \t")) return;
-        // One word before any `$` comment: the name of a section
-        if (count_words(rest.substr(0, rest.find('$'))) != 1) return;
+        if (!is_definition(cursor_at(body, start))) return;
         blanks.emplace_back(start, trim_end(line).size());
     });
     for (const auto& blank : blanks) body.replace(blank.first, blank.second, blank.second, ' ');

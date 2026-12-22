@@ -10,6 +10,23 @@
 
 namespace spice {
 
+// What a line is, by its first character after the spaces
+enum class LineKind {
+    Blank,
+    Comment,   // `*` or `$`
+    Plus,      // goes on with the statement before it
+    Statement, // starts one
+};
+LineKind line_kind(std::string_view line);
+
+// The start of the line where the statement that holds byte `at` of `text`
+// starts: the lines before a `+` line up to it, past blank and comment lines
+std::size_t statement_start(std::string_view text, std::size_t at);
+
+// The end of the last line of the statement that starts at `start`, a line
+// start of `text`, without the line break
+std::size_t statement_end(std::string_view text, std::size_t start);
+
 // Moves over spaces, comments (`*` or `$` to the end of the line) and line
 // ends. `+` lines with only spaces and a comment (`+ $Y=0.2`, as extraction
 // tools write) are passed over too.
