@@ -21,42 +21,6 @@ bool is_wide_space_at(string_view s, std::size_t at) {
     return starts_wide_char && is_whitespace(first_char(s.substr(at)).code);
 }
 
-// The length of the group in parentheses at the start of `s`, with its
-// nested groups, or kNotFound when `s` does not start with a group that
-// closes before a space, a quote, a `$` or the end of its statement. At
-// the end of a line (after spaces and a `$` comment), the group goes on on
-// the next `+` line: HSPICE reads `.param p=max(1k,` / `+ 3k)` as 3k.
-std::size_t paren_group_len(string_view s) {
-    if (!starts_with(s, '(')) return kNotFound;
-    std::size_t depth = 0;
-    std::size_t at = 0;
-    while (at < s.size()) {
-        char c = s[at];
-        if (c == '(') {
-            ++depth;
-        } else if (c == ')') {
-            --depth;
-            if (depth == 0) return at + 1;
-        } else if (c == '\'' || c == '"') {
-            return kNotFound;
-        } else if (is_space(c) || c == '\n' || c == '$') {
-            // only spaces and a `$` comment up to the end of the line
-            while (at < s.size() && is_space(s[at])) ++at;
-            if (at < s.size() && s[at] == '$') at = s.find('\n', at);
-            if (at >= s.size() || s[at] != '\n') return kNotFound;
-            std::size_t next = plus_line_after(s.substr(at));
-            if (next == kNotFound) return kNotFound;
-            at += next;
-            continue;
-        } else if (is_wide_space_at(s, at)) {
-            // another white space ends the group
-            return kNotFound;
-        }
-        ++at;
-    }
-    return kNotFound;
-}
-
 // What a `:` is to `unquoted_len`
 enum class Colon {
     InValue, // a character of the value (`a:b`)
@@ -64,28 +28,22 @@ enum class Colon {
 };
 
 // The length of the expression without quotes at the start of `s`: formula
-// characters, a `$` in a name, and `( ... )` groups that close on the line.
-std::size_t unquoted_len(string_view s, Colon colon) {
+// characters, a `$` in a name, and groups in parentheses
+std::size_t unquoted_len(string_view s, Colon colon, Group holds) {
     std::size_t end = 0;
     std::size_t named = 0;
-    while (end < s.size()) {
-        char c = s[end];
-        if (c == '$' && dollar_in_name(s, named, end)) {
-            ++end;
-            named = end;
-        } else if (c == ':' && colon == Colon::Ends) {
-            break;
-        } else if (std::size_t len = formula_char_len(s.substr(end)); len > 0) {
-            end += len;
-        } else if (c == '(') {
-            std::size_t group = balanced_group_len(s.substr(end));
-            if (group == kNotFound) break;
-            end += group;
-        } else {
-            break;
+    for (;;) {
+        string_view run = s.substr(end, formula_run_len(s.substr(end)));
+        if (colon == Colon::Ends) run = run.substr(0, run.find(':'));
+        end += run.size();
+        if (end < s.size() && s[end] == '$' && dollar_in_name(s, named, end)) {
+            named = ++end;
+            continue;
         }
+        const std::size_t group = group_len(s.substr(end), holds);
+        if (group == kNotFound) return end;
+        end += group;
     }
-    return end;
 }
 
 // ------------------------------------------------------ conditional values
@@ -135,7 +93,7 @@ std::size_t cond_part_len(string_view s, bool& negated) {
         ++bangs;
     }
     string_view body = s.substr(bangs);
-    std::size_t end = unquoted_len(body, Colon::Ends);
+    std::size_t end = unquoted_len(body, Colon::Ends, Group::Spaces);
     bool has_operand = body.substr(0, end).find_first_not_of("+-*/^") != kNotFound;
     if (!has_operand || starts_with(body, '*')) return kNotFound;
     negated = bangs > 0;
@@ -189,7 +147,7 @@ std::size_t conditional_end(string_view s, std::size_t first_part_end) {
 // moves over them.
 void take_expr(Cursor& c, std::size_t len, Value& value) {
     value = Value::expr(span_at(c, len));
-    c.skip(len);
+    c.skip_lines(len);
 }
 
 // ------------------------------------------------------- values after `=`
@@ -201,129 +159,18 @@ bool is_quoted_arg_function(string_view word) {
     return is_one_of(word, {"agauss", "gauss", "aunif", "unif", "limit", "str"});
 }
 
-// The length of the group in parentheses at the start of `s`, with its
-// spaces, its `+` lines and the quotes of its arguments (none in a nested
-// group), or kNotFound.
-std::size_t group_with_quotes_len(string_view s) {
-    std::size_t depth = 0;
-    std::size_t at = 0;
-    while (at < s.size()) {
-        char c = s[at];
-        if (c == '(') {
-            ++depth;
-        } else if (c == ')') {
-            --depth;
-            if (depth == 0) return at + 1;
-        } else if (c == '\'' || c == '"') {
-            const char stops[] = {c, '\n', '\0'};
-            std::size_t close = s.find_first_of(stops, at + 1);
-            if (close == kNotFound || depth > 1 || s[close] == '\n') return kNotFound;
-            at = close;
-        } else if (c == '\n') {
-            std::size_t next = plus_line_after(s.substr(at));
-            if (next == kNotFound) return kNotFound;
-            at += next;
-            continue;
-        }
-        ++at;
-    }
-    return kNotFound;
-}
-
-// `read_group_value` without the conditional values
-bool read_plain_group_value(Cursor& c, Value& value) {
-    const Cursor start = c;
-    Cursor at = start;
-    Value v;
-    if (!read_value(at, v)) {
-        Span text;
-        if (!start.starts_with('(') || !read_assigned_formula(at, text)) return false;
-        v = Value::expr(text);
-    }
-    // A word and a group right after it: a call, `max(1k, 3k)`.
-    // (HSPICE stops on `'max'(1u,2u)`.)
-    bool quoted = starts_with_any(start.rest(), "'\"");
-    if (v.is_expr() && at.starts_with('(') && !quoted) {
-        Cursor call = start;
-        Span text;
-        if (read_assigned_formula(call, text)) {
-            at = call;
-            v = Value::expr(text);
-        }
-        string_view word = start.rest().substr(0, at.offset - start.offset);
-        if (at.starts_with('(') && is_quoted_arg_function(word)) {
-            std::size_t group = group_with_quotes_len(at.rest());
-            bool goes_on = group != kNotFound &&
-                           (formula_char_len(at.rest().substr(group)) > 0 ||
-                            starts_with(at.rest().substr(group), '('));
-            if (group != kNotFound && !goes_on) {
-                at.skip_lines(group);
-                v = Value::expr(trimmed_span_between(start, at));
-            }
-        }
-    }
-    c = at;
-    value = v;
-    return true;
-}
-
-} // namespace
-
-std::size_t balanced_group_len(string_view s) {
-    std::size_t depth = 0;
-    for (std::size_t at = 0; at < s.size(); ++at) {
-        char c = s[at];
-        if (c == '\n' || c == '\'' || c == '"') return kNotFound;
-        if (c == '(') ++depth;
-        if (c == ')' && --depth == 0) return at + 1;
-    }
-    return kNotFound;
-}
-
-bool read_formula(Cursor& c, Span& text) {
-    string_view s = c.rest();
+// Formula characters, a `$` in a name, and groups: `2*(a+b)`
+bool read_formula(Cursor& c, Span& text, Group holds) {
     // a `*` starts a comment
-    if (starts_with(s, '*')) return false;
-    std::size_t end = 0;
-    std::size_t named = 0;
-    for (;;) {
-        end += formula_run_len(s.substr(end));
-        if (end < s.size() && s[end] == '$' && dollar_in_name(s, named, end)) {
-            ++end;
-            named = end;
-            continue;
-        }
-        std::size_t group = paren_group_len(s.substr(end));
-        if (group == kNotFound) break;
-        end += group;
-    }
+    if (c.starts_with('*')) return false;
+    const std::size_t end = unquoted_len(c.rest(), Colon::InValue, holds);
     if (end == 0) return false;
     text = span_at(c, end);
     c.skip_lines(end);
     return true;
 }
 
-bool read_assigned_formula(Cursor& c, Span& text) {
-    // a `*` starts a comment
-    if (c.starts_with('*')) return false;
-    std::size_t end = unquoted_len(c.rest(), Colon::InValue);
-    if (end == 0) return false;
-    text = span_at(c, end);
-    c.skip(end);
-    return true;
-}
-
-bool read_quoted_expr(Cursor& c, Span& text) {
-    Cursor at = c;
-    Span inside;
-    if (!read_quoted(at, '\'', inside)) return false;
-    if (text_at(c, inside).find_first_of("{}") != kNotFound) return false;
-    text = inside;
-    c = at;
-    return true;
-}
-
-bool read_value(Cursor& c, Value& value) {
+bool read_value(Cursor& c, Value& value, Group holds) {
     Span text;
     if (c.starts_with('\'') && read_quoted_expr(c, text)) {
         value = Value::expr(text, true);
@@ -346,7 +193,7 @@ bool read_value(Cursor& c, Value& value) {
         return true;
     }
     Cursor after_formula = c;
-    bool is_formula = read_formula(after_formula, text);
+    bool is_formula = read_formula(after_formula, text, holds);
     if (!is_number && !is_formula) return false;
     // A formula that reads more than the number is an expression without
     // quotes, like `2+2`.
@@ -359,6 +206,74 @@ bool read_value(Cursor& c, Value& value) {
     }
     return true;
 }
+
+// `read_group_value` without the conditional values
+bool read_plain_group_value(Cursor& c, Value& value) {
+    const Cursor start = c;
+    if (!read_value(c, value, Group::Spaces)) return false;
+    // (HSPICE stops on `'max'(1u,2u)`)
+    if (value.is_expr() && !value.quoted() && c.starts_with('(') &&
+        is_quoted_arg_function(text_at(c, value.text()))) {
+        const std::size_t group = group_len(c.rest(), Group::Quotes);
+        const bool goes_on = group != kNotFound &&
+                             (formula_char_len(c.rest().substr(group)) > 0 ||
+                              starts_with(c.rest().substr(group), '('));
+        if (group != kNotFound && !goes_on) {
+            c.skip_lines(group);
+            value = Value::expr(span_between(start, c));
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+std::size_t group_len(string_view s, Group holds) {
+    if (!starts_with(s, '(')) return kNotFound;
+    std::size_t depth = 0;
+    std::size_t at = 0;
+    while (at < s.size()) {
+        const char c = s[at];
+        if (c == '\'' || c == '"') {
+            const char stops[] = {c, '\n', '\0'};
+            const std::size_t close = s.find_first_of(stops, at + 1);
+            const bool argument = holds == Group::Quotes && depth == 1;
+            if (!argument || close == kNotFound || s[close] == '\n') return kNotFound;
+            at = close;
+        } else if (is_space(c) || c == '\n' || (c == '$' && !dollar_in_name(s, 0, at))) {
+            // spaces, or the end of the line after a `$` comment
+            at = after_spaces(s, at);
+            if (at < s.size() && s[at] == '$') at = s.find('\n', at);
+            if (at >= s.size()) return kNotFound;
+            if (s[at] == '\n') {
+                const std::size_t next = plus_line_after(s.substr(at));
+                if (next == kNotFound) return kNotFound;
+                at += next;
+            } else if (holds == Group::NoSpaces) {
+                return kNotFound;
+            }
+            continue;
+        } else if (holds == Group::NoSpaces && is_wide_space_at(s, at)) {
+            return kNotFound;
+        }
+        if (c == '(') ++depth;
+        if (c == ')' && --depth == 0) return at + 1;
+        ++at;
+    }
+    return kNotFound;
+}
+
+bool read_quoted_expr(Cursor& c, Span& text) {
+    Cursor at = c;
+    Span inside;
+    if (!read_quoted(at, '\'', inside)) return false;
+    if (text_at(c, inside).find_first_of("{}") != kNotFound) return false;
+    text = inside;
+    c = at;
+    return true;
+}
+
+bool read_value(Cursor& c, Value& value) { return read_value(c, value, Group::NoSpaces); }
 
 bool read_conditional_value(Cursor& c, Value& value) {
     std::size_t end = conditional_end(c.rest(), kNotFound);

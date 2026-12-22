@@ -50,9 +50,9 @@ void take_call_after_space(const Cursor& start, Cursor& c, Value& v) {
     Cursor group = c;
     skip_spaces(group);
     if (!group.starts_with('(')) return;
-    std::size_t len = balanced_group_len(group.rest());
+    std::size_t len = group_len(group.rest(), Group::Spaces);
     if (len == kNotFound) return;
-    group.skip(len);
+    group.skip_lines(len);
     v = Value::expr(Span(v.text().start, group.offset, v.text().line));
     c = group;
 }

@@ -85,6 +85,28 @@ TEST(ParsedValue, FunctionBodyWithoutQuotes) {
     }
 }
 
+// After the `=`, a group in parentheses holds spaces and goes on on `+` lines,
+// also both (golden `paren_plus_call`; golden/NOTES.md, "Values in
+// parentheses")
+TEST(ParsedValue, GroupWithSpacesAndLines) {
+    for (const std::string value :
+         {"max(1k, 3k)", "max(1k,\n+ 3k)", "max(1k, 2k,\n+ 3k)", "max( 1k, $ c\n+ 3k )*2",
+          "agauss(1k, 0,\n+ '3')", "(1k + 2k\n\n+ + 3k)"}) {
+        for (const std::string line :
+             {".param w=", ".param f(x)=", ".option w=", ".model m nmos w=", ".subckt s a b w=",
+              "X1 a b s w=", "M1 d g s b n w=", "R1 a b r=", "V1 a b dc="}) {
+            Parsed p = parse(line + value + "\nR9 a b 1\n");
+            EXPECT_TRUE(p.root().diagnostics.empty()) << line << value;
+        }
+        Parsed p = parse("X1 a b s w=" + value + " m=2\n");
+        ASSERT_EQ(p.root().subckt_calls.size(), 1u) << value;
+        ASSERT_EQ(p.root().subckt_calls[0].params.size(), 2u) << value;
+        EXPECT_EQ(p.text(p.root().subckt_calls[0].params[0].value.text()), value);
+    }
+    // a space ends the word of a value line, also in a group
+    EXPECT_EQ(parse("R1 a b max(1k, 3k)\n").root().diagnostics.size(), 1u);
+}
+
 TEST(ParsedValue, NumberOfAWordKeepsTheWord) {
     // HSPICE reads `2<3` on an element line as 2 (`ut3_r_number`)
     Parsed p = parse("M1 d g 0 0 nch w=2<3\n");

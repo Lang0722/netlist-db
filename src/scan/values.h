@@ -12,15 +12,6 @@
 
 namespace spice {
 
-// Formula characters, a `$` in a name, and groups in parentheses
-// (`agauss(1k,0.1k,3)`, `2*(a+b)`). A group has no spaces, quotes or `$`,
-// except at the end of a line, where it goes on on the next `+` line.
-bool read_formula(Cursor& c, Span& text);
-
-// `read_formula` after the `=` of `key=value`: a group can hold spaces, and
-// closes on its line
-bool read_assigned_formula(Cursor& c, Span& text);
-
 // The text between `'...'`. Fails on a `{` or `}`, as HSPICE rejects them.
 bool read_quoted_expr(Cursor& c, Span& text);
 
@@ -47,8 +38,16 @@ bool read_conditional_value(Cursor& c, Value& value);
 // In `text`, a value without quotes; or kNotFound
 std::size_t conditional_operator_at(std::string_view text);
 
-// `s` starts with `(`. kNotFound when the group holds a quote or does not
-// close on its line.
-std::size_t balanced_group_len(std::string_view s);
+// What a group in parentheses can hold
+enum class Group {
+    NoSpaces, // in a value that a space ends: `R1 a b 2*(a+b)`
+    Spaces,   // after the `=` of `key=value`: `max(1k, 3k)`
+    Quotes,   // spaces, and an argument in quotes: `agauss(0,0,'2*p')`
+};
+
+// The length of the group in parentheses at the start of `s`, or kNotFound.
+// Every group can go on on a `+` line: HSPICE reads `.param p=max(1k,` /
+// `+ 3k)` as 3k.
+std::size_t group_len(std::string_view s, Group holds);
 
 } // namespace spice
