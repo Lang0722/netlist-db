@@ -264,21 +264,11 @@ bool FileParser::read_statement(Cursor& c) {
     return c.starts_with('.') ? read_dot_command(c) : read_element(c);
 }
 
-// An element, or a form that is reported and skipped
+// An element, or a `simulator lang=` line
 bool FileParser::read_element(Cursor& c) {
     Diagnostic report;
     if (read_simulator_lang(c, report)) {
         scope_->diagnostics.push_back(std::move(report));
-        return true;
-    }
-    string_view keyword;
-    Pos pos;
-    if (is_unsupported_controlled_form(c, keyword, pos)) {
-        std::string message = "Controlled source form `";
-        message.append(keyword);
-        message.append("` is not supported yet; the statement is skipped");
-        add_diagnostic(*scope_, messages::unsupported(std::move(message)), pos);
-        skip_statement(c);
         return true;
     }
     return read_element_line(c, *scope_, failure_);

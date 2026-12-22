@@ -225,3 +225,45 @@ TEST(KeptForms, PwlValues) {
     EXPECT_EQ(diagnostics[1].pos.line, 5u);
     EXPECT_TRUE(diagnostics[1].is_warning());
 }
+
+// `(o 0)` and `o 0` are the same two nodes, before each form of the line
+TEST(ControlledSource, ItsNodesCanStandInParentheses) {
+    auto shape = [](const std::string& line) {
+        Parsed p = parse(line + "\n");
+        if (p.root().controlled_sources.size() != 1) return std::string("not read");
+        const ControlledSource& e = p.root().controlled_sources[0];
+        std::string out(p.text(e.n1));
+        out.append(" ").append(p.text(e.n2)).append(" ").append(p.text(e.keyword));
+        out += " poly=" + std::to_string(e.has_poly ? e.poly : 0);
+        for (const auto& pair : e.ctrl_nodes) {
+            out.append(" ").append(p.text(pair.first)).append("-").append(p.text(pair.second));
+        }
+        for (Span source : e.ctrl_sources) out.append(" ").append(p.text(source));
+        return out + " coeffs=" + std::to_string(e.coeffs.size()) +
+               " points=" + std::to_string(e.pwl ? e.pwl->points.size() : 0) +
+               " params=" + std::to_string(e.params.size());
+    };
+    EXPECT_EQ(shape("E1 o 0 VCVS in 0 2"), "o 0 VCVS poly=0 in-0 coeffs=1 points=0 params=0");
+    for (const std::string form :
+         {"in 0 2", "VCVS in 0 2", "VCVS (in 0) 2", "POLY(1) in 0 0 1", "VOL='v(in)*2'",
+          "VCVS VOL='v(in)*2' max=5", "PWL(1) in 0 0,0 1,1"}) {
+        EXPECT_NE(shape("E1 o 0 " + form), "not read") << form;
+        EXPECT_EQ(shape("E1 (o 0) " + form), shape("E1 o 0 " + form)) << form;
+        EXPECT_EQ(shape("E1 (o,0) " + form), shape("E1 o 0 " + form)) << form;
+    }
+    for (const std::string form : {"vs 2", "CCCS vs 2", "POLY(1) vs 0 1"}) {
+        EXPECT_NE(shape("F1 o 0 " + form), "not read") << form;
+        EXPECT_EQ(shape("F1 (o 0) " + form), shape("F1 o 0 " + form)) << form;
+    }
+}
+
+// A form that is not read is an error, and its keyword is no node
+TEST(ControlledSource, AFormThatIsNotRead) {
+    for (const std::string line :
+         {"E1 o 0 DELAY in 0 td=1n", "E1 (o 0) DELAY in 0 td=1n", "G1 o 0 VCCS LAPLACE in 0 1 / 1"}) {
+        Parsed p = parse(line + "\n");
+        EXPECT_TRUE(p.root().controlled_sources.empty()) << line;
+        ASSERT_EQ(p.root().diagnostics.size(), 1u) << line;
+        EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::Unsupported) << line;
+    }
+}

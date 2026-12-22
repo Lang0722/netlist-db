@@ -37,12 +37,12 @@ bool is_pwl_function(string_view word) {
     return is_one_of(word, {"pwl", "npwl", "ppwl", "and", "nand", "or", "nor"});
 }
 
-// The optional `VCVS`, `VCCS`, ... keyword after the two nodes
-bool read_controlled_keyword(Cursor& c, Span& keyword) {
+// The next word, when `accept` takes it
+bool read_keyword(Cursor& c, bool (*accept)(string_view), Span& keyword) {
     Span word;
     bool found = read_after_sep(c, [&](Cursor& at) {
         const Cursor start = at;
-        return read_key(at, word) && is_controlled_keyword(text_at(start, word));
+        return read_key(at, word) && accept(text_at(start, word));
     });
     if (found) keyword = word;
     return found;
@@ -65,24 +65,12 @@ bool read_counted_function(Cursor& c, bool (*accept)(string_view), Span& name,
 
 bool is_poly(string_view word) { return equals_ignore_case(word, "poly"); }
 
-// The word after a separator at `c` is the keyword of a form that is not read
-bool unsupported_form_at(const Cursor& c, string_view& keyword, Pos& pos) {
-    Cursor at = c;
-    if (!read_item_sep(at)) return false;
-    const Cursor word_start = at;
-    Span word;
-    if (!read_key(at, word) || !is_unsupported_form(text_at(word_start, word))) return false;
-    keyword = text_at(word_start, word);
-    pos = word_start.pos();
-    return true;
-}
-
-// A value that does not start a `key=value`
+// A value that is not the key of a `key=value`
 bool read_coeff(Cursor& c, Value& value) {
     Cursor at = c;
-    KeyValue kv;
-    if (read_key_value(at, kv)) return false;
-    return read_value(c, value);
+    if (!read_value(at, value) || eq_follows(at)) return false;
+    c = at;
+    return true;
 }
 
 // `n` voltage sources when `by_current` (F, H), else `n` node pairs
@@ -167,37 +155,27 @@ bool read_control(Cursor& c, ControlledSource& source, Failure& failure) {
         return read_pwl_points(c, *source.pwl, source.params, failure);
     }
 
-    // Behavioral (`VOL='...'`, `CUR='...'`): the caller reads the parameters
-    Cursor at = c;
+    // Behavioral (`VOL='...'`, `CUR='...'`): only parameters
     KeyValue kv;
-    if (read_after_sep(at, [&](Cursor& item) { return read_key_value(item, kv); })) return true;
+    if (read_after_sep(c, [&](Cursor& at) { return read_key_value(at, kv); })) {
+        source.params.push_back(kv);
+        return true;
+    }
 
     return read_linear(c, by_current, source, failure);
 }
 
 } // namespace
 
-bool is_unsupported_controlled_form(const Cursor& c, string_view& keyword, Pos& pos) {
-    char letter = ascii_lower(c.peek());
-    if (letter != 'e' && letter != 'f' && letter != 'g' && letter != 'h') return false;
-    Cursor at = c;
-    Span word;
-    if (!read_name(at, word)) return false;
-    for (int node = 0; node < 2; ++node) {
-        if (!read_after_sep(at, [&](Cursor& n) { return read_name(n, word); })) return false;
-    }
-    read_controlled_keyword(at, word); // optional
-    return unsupported_form_at(at, keyword, pos);
-}
-
-bool read_controlled_source(const Cursor&, Cursor& c, ControlledSource& source,
+bool read_controlled_source(const Cursor& line, Cursor& c, ControlledSource& source,
                             Failure& failure) {
-    if (!read_node(c, source.n1, failure) || !read_node(c, source.n2, failure)) return false;
-    read_controlled_keyword(c, source.keyword); // optional
+    if (!read_two_nodes(c, source.n1, source.n2, failure)) return false;
+    read_keyword(c, is_controlled_keyword, source.keyword); // optional
 
-    string_view unsupported;
-    Pos pos;
-    if (unsupported_form_at(c, unsupported, pos)) return failure.syntax(c);
+    Span form;
+    if (read_keyword(c, is_unsupported_form, form)) {
+        return failure.at_word(messages::unsupported_source(text_at(line, form)), form);
+    }
 
     if (!read_control(c, source, failure)) return false;
     KeyValue kv;

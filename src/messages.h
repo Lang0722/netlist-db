@@ -31,6 +31,8 @@ Diagnostic syntax();
 Diagnostic unknown_command(std::string_view command);
 Diagnostic orphan_continuation();
 Diagnostic unsupported(std::string message);
+// `form`: the keyword of an E, F, G or H line that is not read (`LAPLACE`)
+Diagnostic unsupported_source(std::string_view form);
 Diagnostic non_hspice(std::string message);
 Diagnostic encrypted(std::size_t lines);
 Diagnostic encoding(std::uint32_t first_line);

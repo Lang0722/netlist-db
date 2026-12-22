@@ -136,6 +136,11 @@ Diagnostic unsupported(string message) {
     return make(DiagnosticKind::Unsupported, std::move(message));
 }
 
+Diagnostic unsupported_source(string_view form) {
+    return unsupported(join({"Controlled source form `", form,
+                             "` is not supported yet; the statement is skipped"}));
+}
+
 Diagnostic non_hspice(string message) {
     return make(DiagnosticKind::NonHspice, std::move(message));
 }
