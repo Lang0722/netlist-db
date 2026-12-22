@@ -309,8 +309,7 @@ bool Evaluation::follow(const Binding& at, double& out) {
         ok = value_of(level, def, &text, out);
         depth_ -= kNameNesting;
         open_.pop_back();
-        // (a call too deep of a function of its name counts as a loop)
-        above = !ok && passed && failed_here() && far_.level == nullptr && error_.name == name;
+        above = !ok && passed && in_loop() && error_.name == name;
     }
     if (above) ok = value_above(at, out);
     if (traced_ != nullptr) close_step(step, ok, out);
@@ -359,6 +358,7 @@ const Parsed* Evaluation::parse(const ScopeData& level, const Def& def) {
 bool Evaluation::eval_parsed(const ScopeData& level, const Parsed& parsed, const TextUnit* text,
                              double& out) {
     Frame frame;
+    frame.start = depth_;
     frame.text = text;
     const Overflow outer = overflow_;
     overflow_ = Overflow();
@@ -378,7 +378,31 @@ bool Evaluation::eval_tree(const ScopeData& level, const Expr& expr, const Frame
     }
     if (expr.kind == Expr::Kind::Name) return eval_name(level, expr.name, frame, out);
     ++depth_;
-    bool ok = eval_compound(level, expr, frame, out);
+    bool ok = false;
+    switch (expr.kind) {
+    case Expr::Kind::Negate:
+        ok = eval_tree(level, expr.parts[0], frame, out);
+        out = -out;
+        break;
+    case Expr::Kind::Not:
+        ok = eval_tree(level, expr.parts[0], frame, out);
+        // `!` is exact, also in a value: only 0 is false.
+        out = (out == 0.0) ? 1.0 : 0.0;
+        break;
+    case Expr::Kind::Choice:
+        ok = eval_tree(level, expr.parts[0], frame, out) &&
+             eval_tree(level, expr.parts[truth(out, mode_) ? 1 : 2], frame, out);
+        break;
+    case Expr::Kind::Chain:
+        ok = eval_chain(level, expr, frame, out);
+        break;
+    case Expr::Kind::Call:
+        ok = call(level, expr, frame, out);
+        break;
+    case Expr::Kind::Number:
+    case Expr::Kind::Name:
+        break; // above
+    }
     --depth_;
     return ok;
 }
@@ -396,34 +420,6 @@ bool Evaluation::eval_name(const ScopeData& level, const std::string& name, cons
         }
     }
     return read(level, name, name, out);
-}
-
-bool Evaluation::eval_compound(const ScopeData& level, const Expr& expr, const Frame& frame,
-                               double& out) {
-    switch (expr.kind) {
-    case Expr::Kind::Negate:
-        if (!eval_tree(level, expr.parts[0], frame, out)) return false;
-        out = -out;
-        return true;
-    case Expr::Kind::Not:
-        if (!eval_tree(level, expr.parts[0], frame, out)) return false;
-        // `!` is exact, also in a value: only 0 is false.
-        out = (out == 0.0) ? 1.0 : 0.0;
-        return true;
-    case Expr::Kind::Choice: {
-        double condition = 0;
-        if (!eval_tree(level, expr.parts[0], frame, condition)) return false;
-        return eval_tree(level, expr.parts[truth(condition, mode_) ? 1 : 2], frame, out);
-    }
-    case Expr::Kind::Chain:
-        return eval_chain(level, expr, frame, out);
-    case Expr::Kind::Call:
-        return call(level, expr, frame, out);
-    case Expr::Kind::Number:
-    case Expr::Kind::Name:
-        break; // handled by `eval_tree`
-    }
-    return false;
 }
 
 // From left to right. `&&` and `||` read their right side only when it decides.
@@ -452,76 +448,82 @@ bool Evaluation::eval_chain(const ScopeData& level, const Expr& chain, const Fra
     return true;
 }
 
-bool Evaluation::eval_args(const ScopeData& level, const Expr& call, const Frame& frame,
-                           std::vector<double>& values) {
-    values.resize(call.parts.size());
-    for (std::size_t k = 0; k < call.parts.size(); ++k) {
-        if (!eval_tree(level, call.parts[k], frame, values[k])) return false;
-    }
-    return true;
-}
-
-// A `.param` function hides a built-in one of its name, also a statistical
-// one (golden `stat_user_func`). All the arguments of a statistical
-// function are evaluated.
+// (the errors and the built-in functions are in functions of their own: this
+// one is on the stack once for each call inside the arguments of another)
 bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& frame,
                       double& out) {
+    const Function* function = nullptr;
+    const ScopeData* holder = nullptr;
+    if (!find_callee(level, call, frame, function, holder)) return false;
+    std::vector<double> args(call.parts.size());
+    for (std::size_t k = 0; k < args.size(); ++k) {
+        if (!eval_tree(level, call.parts[k], frame, args[k])) return false;
+    }
+    if (function == nullptr) return call_builtin(call.name, args, out);
+    return call_user(call.name, *function, *holder, args, frame, out);
+}
+
+// The `.param` function of `holder` that `call` calls; null: a built-in one,
+// which a `.param` function of its name hides, also a statistical one (golden
+// `stat_user_func`).
+bool Evaluation::find_callee(const ScopeData& level, const Expr& call, const Frame& frame,
+                             const Function*& function, const ScopeData*& holder) {
     const std::string& name = call.name;
     if (is_simulation_function(name)) return fail(EvalError::Kind::NotStatic, name + "(...)");
-    const ScopeData* holder = nullptr;
-    const Function* function = find_function(level, name, holder);
+    function = find_function(level, name, holder);
     if (frame.text != nullptr && level.session->order != nullptr &&
         !by_creation_order(level, name, *frame.text, function, holder)) {
         return fail(EvalError::Kind::FunctionOrder, name);
     }
-    if (function != nullptr) {
-        note_read(level, *holder, name);
-        return call_user(level, call, *holder, *function, frame, out);
+    if (function == nullptr) return true;
+    note_read(level, *holder, name);
+    if (function->args.size() != call.parts.size()) {
+        return fail(
+            wrong_count(name, std::to_string(function->args.size()), call.parts.size()));
     }
-    std::vector<double> values;
-    if (!eval_args(level, call, frame, values)) return false;
+    if (frame.call_depth > kMaxCallDepth || depth_ - frame.start > kMaxCallNesting) {
+        return fail(EvalError::Kind::TooDeep, name);
+    }
+    return true;
+}
+
+bool Evaluation::call_builtin(const std::string& name, const std::vector<double>& args,
+                              double& out) {
     EvalResult result;
-    if (!builtin(name, values, result)) return fail(EvalError::Kind::UnknownFunction, name);
+    if (!builtin(name, args, result)) return fail(EvalError::Kind::UnknownFunction, name);
     if (!result.ok) return fail(std::move(result.error));
-    if (traced_ != nullptr) note_builtin(name, values);
+    if (traced_ != nullptr) note_builtin(name, args);
     out = result.value;
     return true;
 }
 
-// A `.param` function of `holder`: its body reads names and calls at
-// `holder`. The result is kept for this evaluation (see Call).
-bool Evaluation::call_user(const ScopeData& level, const Expr& call, const ScopeData& holder,
-                           const Function& function, const Frame& frame, double& out) {
-    if (function.args.size() != call.parts.size()) {
-        return fail(wrong_count(call.name, std::to_string(function.args.size()),
-                                call.parts.size()));
-    }
-    if (frame.call_depth > kMaxCallDepth || depth_ > kMaxCallNesting) {
-        return fail(EvalError::Kind::TooDeep, call.name);
-    }
-    std::vector<double> values;
-    if (!eval_args(level, call, frame, values)) return false;
+// The body reads names and calls at `holder`. The result is kept for this
+// evaluation (see Call).
+bool Evaluation::call_user(const std::string& name, const Function& function,
+                           const ScopeData& holder, const std::vector<double>& args,
+                           const Frame& frame, double& out) {
     Call key{&function, {}};
-    for (double value : values) key.args.push_back(bits_of(value));
+    for (double value : args) key.args.push_back(bits_of(value));
     auto known = calls_.find(key);
     if (known != calls_.end()) return take(known->second, out);
-    if (calls_.size() >= kMaxCalls) return fail(EvalError::Kind::TooManyCalls, call.name);
+    if (calls_.size() >= kMaxCalls) return fail(EvalError::Kind::TooManyCalls, name);
 
     std::size_t step = 0;
     if (traced_ != nullptr) {
-        step = open_step(TraceStep::Kind::Call, call.name, function.body, holder.height);
-        traced_->trace->steps[step].args = values;
+        step = open_step(TraceStep::Kind::Call, name, function.body, holder.height);
+        traced_->trace->steps[step].args = args;
     }
-    Frame inner{&function, values.data(), frame.call_depth + 1};
     bool ok = true;
     if (function.body.is_number) {
         out = function.body.number;
     } else {
         const Parsed* body = parse(holder, function.body);
+        const Frame inner{&function, args.data(), frame.call_depth + 1, frame.start};
         ok = body != nullptr && eval_tree(holder, body->tree, inner, out);
     }
     if (traced_ != nullptr) close_step(step, ok, out);
-    if (ok || !failed_here()) {
+    // (a call too deep here can have a value nearer to the start of the text)
+    if (ok || !(failed_here() || error_.kind == EvalError::Kind::TooDeep)) {
         calls_.emplace(std::move(key), ok ? EvalResult::of(out) : EvalResult::failed(error_));
     }
     return ok;

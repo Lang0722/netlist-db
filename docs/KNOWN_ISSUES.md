@@ -66,13 +66,10 @@ by the review of 2026-12-21, are in `docs/HANDOVER.md`.
 7. **`'1 - - - 2'` parses** (it is -1, as is `'1 -- - 2'`; `'1---2'` is
    an error): the three-sign rule of `src/eval/expr.cc` stops contiguous
    characters only. HSPICE not asked.
-8. **A call too deep of a function named like a passed value is read as a
-   loop of that value** (`Evaluation::follow`,
-   `src/eval/evaluation.cc`), so its text is evaluated one level up.
-   Example: `parhier=local`, `.param w(x)='w(x)'` in the child,
-   `.param w(x)='x'` above, an X line passing `w='w(1)'`: a MOSFET with
-   `w='w'` in the child gets W=1 instead of an error. `tests/eval_test.cc`
-   pins the present result. HSPICE not asked.
+8. **(Fixed.)** Calls that nest too deeply, of a function named like a
+   passed value, were read as a loop of that value, which was then
+   computed one level up. Now they are an error, and it does not depend on
+   the names that led to the calls. HSPICE not asked.
 9. **(Fixed.)** "depends on itself" was also the message when the call
    depth (`kMaxCallDepth`, 64) stopped the evaluation. The message now
    says that the calls nest too deeply.

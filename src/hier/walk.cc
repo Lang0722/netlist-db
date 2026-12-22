@@ -4,6 +4,8 @@
 #include <deque>
 #include <utility>
 
+#include "models/instance_nodes.h"
+
 namespace spice {
 
 using std::string_view;
@@ -74,46 +76,41 @@ void HierarchyWalk::read(const ElementLine* line, const SubcktDef& def, const Le
     prefix_.resize(above);
 }
 
+// The frames of `level`, `read_line`, `follow` and `read` are on the stack once
+// for each level of the hierarchy, so what is seldom needed is in functions of
+// its own (tests/stack_test.cc).
 void HierarchyWalk::level(const ActiveBranches& active) {
-    const Level& level = *path_.back().level;
-    for (const ConditionError& e : active.errors) {
-        SelectError error;
-        error.kind = SelectError::Kind::Condition;
-        error.name.assign(e.condition);
-        error.error = e.error;
-        problem(nullptr, std::move(error));
-    }
-    auto read = [&](const ElementLine& line) {
-        if (line.kind() == RecordKind::SubcktCall) {
-            subckt_call(line);
-        } else {
-            element(line);
-        }
-    };
-    if (level.blocks.empty()) {
-        for (const ElementLine& line : level.elements) {
-            if (stopped_) return;
-            read(line);
-        }
-    } else {
-        for (const ElementLine* line :
-             in_order(level, active.branches, &Level::elements, &BlockPlace::elements)) {
-            if (stopped_) return;
-            read(*line);
-        }
+    for (const ConditionError& error : active.errors) condition_problem(error);
+    for (const ElementLine* line : elements_of(path_.back())) read_line(*line);
+}
+
+void HierarchyWalk::read_line(const ElementLine& line) {
+    if (stopped_) return;
+    if (line.kind() != RecordKind::SubcktCall) {
+        element(line);
+    } else if (const SubcktDef* def = followed(line)) {
+        follow(&line, *def);
     }
 }
 
-void HierarchyWalk::subckt_call(const ElementLine& line) {
+// The definition that the walk follows the X line `line` into. Null when it
+// cannot, which `problem` is told, or when the walk stopped.
+const SubcktDef* HierarchyWalk::followed(const ElementLine& line) {
     const SubcktDef* def = find_subckt(path_, line.text(line.subckt_call().subckt));
     subckt_line(line, def);
-    if (stopped_) return;
+    if (stopped_) return nullptr;
     SelectError error;
-    if (can_follow(line, def, path_, error)) {
-        follow(&line, *def);
-    } else {
-        problem(&line, std::move(error));
-    }
+    if (can_follow(line, def, path_, error)) return def;
+    problem(&line, std::move(error));
+    return nullptr;
+}
+
+void HierarchyWalk::condition_problem(const ConditionError& failed) {
+    SelectError error;
+    error.kind = SelectError::Kind::Condition;
+    error.name.assign(failed.condition);
+    error.error = failed.error;
+    problem(nullptr, std::move(error));
 }
 
 } // namespace spice

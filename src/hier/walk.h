@@ -75,7 +75,9 @@ class HierarchyWalk {
   private:
     void push(const LevelScope& made, const SubcktDef& def);
     void level(const ActiveBranches& active);
-    void subckt_call(const ElementLine& line);
+    void read_line(const ElementLine& line);
+    const SubcktDef* followed(const ElementLine& line);
+    void condition_problem(const ConditionError& failed);
 
     const Netlist& netlist_;
     TopLevel top_;

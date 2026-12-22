@@ -202,9 +202,10 @@ TEST(Eval, LoopsOfAValuePassed) {
     child.define("c", ValueRef::of_expr("a*3"), {});
     // (`a='c*2'` above: `c` is not defined there)
     EXPECT_TRUE(fails(child.get("a"), Kind::Recursive, "a"));
+    // (a function of its name that never ends is no loop of the value)
     child.pass("w", ValueRef::of_expr("w(1)"), {});
     child.define_function("w", {"x"}, ValueRef::of_expr("w(x)"), {});
-    EXPECT_TRUE(gives(child.get("w"), 1));
+    EXPECT_TRUE(fails(child.get("w"), Kind::TooDeep, "w"));
     EXPECT_TRUE(fails(child.eval_text("w(2)"), Kind::TooDeep, "w"));
     child.pass("v", ValueRef::of_expr("v+1"), {});
     EXPECT_TRUE(gives(child.get("v"), 8));
@@ -358,6 +359,30 @@ TEST(Eval, CyclesNameTheirNames) {
     EvalResult deep = top.eval_text("f(1)");
     EXPECT_TRUE(fails(deep, Kind::TooDeep, "f"));
     EXPECT_EQ(deep.error.message(), "calls of the function `f` nest more than 64 deep");
+}
+
+// Whether calls nest too deeply does not depend on the names that led to them.
+TEST(Eval, CallsNestAsDeeplyFromEachName) {
+    for (int signs : {4, 9, 14}) {
+        std::string outcomes;
+        for (int names = 0; names <= 120; names += 10) {
+            ParamScope top(ParHier::Local);
+            const int calls = 50;
+            for (int k = 0; k < calls; ++k) {
+                const std::string next = "f" + std::to_string(k + 1);
+                top.define_function("f" + std::to_string(k), {"x"},
+                                    ValueRef::of_expr(std::string(signs, '-') + next + "(x)"), {});
+            }
+            top.define_function("f" + std::to_string(calls), {"x"}, ValueRef::of_expr("x"), {});
+            top.define("p0", ValueRef::of_expr("f0(7)"), {});
+            for (int k = 1; k <= names; ++k) {
+                top.define("p" + std::to_string(k), ValueRef::of_expr("p" + std::to_string(k - 1)),
+                           {});
+            }
+            outcomes += top.get("p" + std::to_string(names)).ok ? 'v' : 'e';
+        }
+        EXPECT_EQ(outcomes, std::string(outcomes.size(), outcomes[0])) << signs;
+    }
 }
 
 // An `X`-line value that reads its own name reads it above the new

@@ -91,6 +91,7 @@ class CellWalk : public HierarchyWalk {
     };
 
     void follow(const ElementLine* line, const SubcktDef& def) override;
+    void open_level(const ElementLine* line, const SubcktDef& def, const ActiveBranches& active);
     void add_child(const ElementLine* line, CellId cell);
     Digest::Value key_of(const ElementLine& line, const SubcktDef& def, const ParamScope& child);
 

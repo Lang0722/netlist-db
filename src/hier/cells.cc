@@ -100,6 +100,21 @@ void CellWalk::follow(const ElementLine* line, const SubcktDef& def) {
         ++repeats.missed;
     }
 
+    open_level(line, def, made.active);
+    read(line, def, made);
+    const CellId cell = open_.back().cell;
+    open_.pop_back();
+    add_child(line, cell);
+
+    // A value computed with the creation order depends on where the instance is
+    if (!by_key || order().asked() != asked) return;
+    if (by_key_.size() >= kMaxKeys) by_key_.clear();
+    by_key_.emplace(key, cell);
+}
+
+// Adds the instance of `def` that `line` makes to `open_`.
+void CellWalk::open_level(const ElementLine* line, const SubcktDef& def,
+                          const ActiveBranches& active) {
     const Open& here = open_.back();
     Open below;
     below.context = here.context;
@@ -116,17 +131,8 @@ void CellWalk::follow(const ElementLine* line, const SubcktDef& def) {
             add_level(*path()[k].level, *path()[k].branches);
         }
     }
-    add_level(def.body, made.active.branches);
+    add_level(def.body, active.branches);
     open_.push_back(std::move(below));
-    read(line, def, made);
-    const CellId cell = open_.back().cell;
-    open_.pop_back();
-    add_child(line, cell);
-
-    // A value computed with the creation order depends on where the instance is
-    if (!by_key || order().asked() != asked) return;
-    if (by_key_.size() >= kMaxKeys) by_key_.clear();
-    by_key_.emplace(key, cell);
 }
 
 void CellWalk::add_child(const ElementLine* line, CellId cell) {

@@ -257,6 +257,12 @@ comment next to its code. Three files are worth knowing:
   reads and finds loops. A chain of names too long for the stack of the
   program is computed in parts, from its far end (`limits.h`).
 
+No deck may use up a small stack: a thread of the language server has 512 KB
+on macOS. So the limits count what takes the stack (levels of the hierarchy,
+names, nested expressions, calls), and what a recursion seldom needs is in
+functions of its own. `tests/stack_test.cc` measures the worst deck that the
+limits allow: 305 KB.
+
 Each definition keeps its `Origin`: what wrote it (a `.param`, a `.subckt`
 default, an `X`-line value, a function, `.temp`, `.option tnom` or the
 engine) and the file and spans of its name and value. An evaluation given a
@@ -499,7 +505,11 @@ suite.
 | Test | What it checks | Needs |
 | --- | --- | --- |
 | `unit_test.cc` | numbers, text decoding, `.lib` sections, the pool, the loader | — |
+| `parse_test.cc`, `one_parse_test.cc` | what the parse tree keeps of a value (its text, its quotes, its faults), and that the loader, the queries and the editor read what it holds | — |
+| `netlist_test.cc` | the netlist of small decks: the parents of definitions, definitions that a later one replaces, the last line of a name, the `.alter` runs, the joins of `.connect` | — |
 | `eval_test.cc` | the evaluator on its own: long and deep expressions, levels, `parhier`, loops, conditions, numbers as text, the arithmetic that HSPICE was measured on | — |
+| `walk_test.cc`, `cells_test.cc`, `facts_test.cc` | definitions by name, the walks and the instance paths; the walk that reads each different cell once; the facts of the hierarchy | — |
+| `stack_test.cc` | the stack that the worst deck needs, measured on a thread (optimized builds) | — |
 | `order_test.cc` | the creation order of the instances, and the creation-order rule of `.param` functions on small forms of the golden cases | — |
 | `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, problems, the device limit, a subckt of 20,000 ports, the nodes that `.connect` joins | — |
 | `net_rules_test.cc` | what net a name is: the elaborator, the queries and the language server against HSPICE on the decks of `scripts/hspice_kit/net_rules` | — |
@@ -516,6 +526,7 @@ suite.
 | `language_test.cc` | the places of a file as written (the `\` joins, wide characters, a `.lib` section), the statements of a text, the folds and the limit of an editor, the split of a long file (the copy is the original, what stays whole, the title, the names) | — |
 | `language_names_test.cc` | the answers about names on the deck of a document: the `.lib` sections, the contexts of a level, the definition, references, highlights, calls and nets | — |
 | `language_values_test.cc` | the hover and the hints: the number format, the statement shown, the values of each instance, the multiplier of a path, a subckt read as the top cell, a parasitic line of a DSPF, the value and port hints | — |
+| `lsp_*_test.cc` | sessions of the language server: the wire, the documents, the names, the values, the call trees, and the copy of a file in parts | — |
 | `query_*_test.cc` | the queries on decks, with the helpers of `query_kit.h`: the rules of the query layer (`query_layer`), the load and its options (`query_load`), `.if` blocks, rejected decks, model cards and the card kit, `.connect`, nets, DSPF files and streams; the hierarchy (`query_hier_*`: counts, cycles, the checks of lines, nested definitions, instance paths, the subckt queries and texts, names with no definition, the cost of the path walk); the golden cases (`query_golden_*`, by topic), against what HSPICE printed | — |
 | `usage_test.cc` | the count of MOSFETs by model against the tally of the list: values passed and read, 2^40 MOSFETs under 40 levels, a parameter that reads differently in an `.if` condition, a read from far above | — |
 | `tests/expected.py` | the output of `spice_dump` (3 modes), `spice_eval`, `spice_models` (list and `--summary`) and `spice_elab` (counts and `--list`) on every deck of the repository (474 decks), and the parse of each text of `tests/snippets.json`, against `tests/expected/` | Python |

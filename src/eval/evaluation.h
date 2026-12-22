@@ -8,8 +8,8 @@
 // evaluated, as a whole, at the level above. So a value does not depend on
 // where the evaluation started.
 //
-// A level keeps the values and errors that it computes, but no loop and no
-// call too deep: those depend on where the evaluation started.
+// A level keeps the values and errors that it computes, but no loop: its error
+// names the loop from where the evaluation met it.
 //
 // Chains of any length: past kMaxEvalNesting, the evaluation stops at the next
 // name (`far_`). `outermost` computes that name first, with an empty stack, and
@@ -61,7 +61,8 @@ class Evaluation {
     struct Frame {
         const Function* function = nullptr;
         const double* values = nullptr;
-        std::size_t call_depth = 0; // how many calls are under way
+        std::size_t call_depth = 0; // how many calls of the text are under way
+        std::size_t start = 0;      // `depth_` where the text begins
         // Outside a function body: which instances evaluate the text, for the
         // creation-order rule; null: the rule does not apply.
         const TextUnit* text = nullptr;
@@ -106,13 +107,13 @@ class Evaluation {
     bool eval_tree(const ScopeData& level, const Expr& expr, const Frame& frame, double& out);
     bool eval_name(const ScopeData& level, const std::string& name, const Frame& frame,
                    double& out);
-    bool eval_compound(const ScopeData& level, const Expr& expr, const Frame& frame, double& out);
     bool eval_chain(const ScopeData& level, const Expr& chain, const Frame& frame, double& out);
     bool call(const ScopeData& level, const Expr& call, const Frame& frame, double& out);
-    bool call_user(const ScopeData& level, const Expr& call, const ScopeData& holder,
-                   const Function& function, const Frame& frame, double& out);
-    bool eval_args(const ScopeData& level, const Expr& call, const Frame& frame,
-                   std::vector<double>& values);
+    bool find_callee(const ScopeData& level, const Expr& call, const Frame& frame,
+                     const Function*& function, const ScopeData*& holder);
+    bool call_builtin(const std::string& name, const std::vector<double>& args, double& out);
+    bool call_user(const std::string& name, const Function& function, const ScopeData& holder,
+                   const std::vector<double>& args, const Frame& frame, double& out);
 
     // These set `error_` and return false.
     bool fail(EvalError error);
@@ -123,9 +124,9 @@ class Evaluation {
     bool take(const EvalResult& kept, double& out);
     // Whether the failure depends on where the evaluation started: no level
     // keeps it.
-    bool failed_here() const {
-        return far_.level != nullptr || error_.kind == EvalError::Kind::Recursive ||
-               error_.kind == EvalError::Kind::TooDeep;
+    bool failed_here() const { return far_.level != nullptr || in_loop(); }
+    bool in_loop() const {
+        return far_.level == nullptr && error_.kind == EvalError::Kind::Recursive;
     }
 
     // Keeps a read at `holder` past kHspiceReadReach levels above its reader
