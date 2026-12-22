@@ -1085,6 +1085,12 @@ TEST(QueryDspf, FlatKeptCellAndLiteralFirst) {
     EXPECT_EQ(e.def, "inv");
     ASSERT_FALSE(e.caveats.empty());
     EXPECT_TRUE(contains(e.caveats[0], "read as `xtop.xb0/xi1.mn1`")) << joined(e.caveats);
+    // the cell itself is a scope for nets with either name
+    const NetInfo y = logical(net, "xtop.xb0.xi1", "Y");
+    EXPECT_EQ(y.scope, "xtop.xb0/xi1");
+    EXPECT_EQ(pins(y), pins(logical(net, "xtop.xb0/xi1", "Y")));
+    ASSERT_FALSE(y.caveats.empty());
+    EXPECT_TRUE(contains(y.caveats[0], "read as `xtop.xb0/xi1`")) << joined(y.caveats);
     // the literal reading first: `XB1` of `top`, then its `MN1`
     e = net.element_info("xtop.xb1.mn1").get();
     EXPECT_EQ(e.path, "xtop.xb1.mn1");

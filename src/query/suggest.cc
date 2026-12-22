@@ -15,14 +15,14 @@ bool glob_matches(std::string_view pattern, std::string_view text) {
     std::size_t star = 0;
     std::size_t star_text = 0;
     while (t < text.size()) {
-        if (p < pattern.size() && (pattern[p] == '?' || same_letter(pattern[p], text[t]))) {
-            ++p;
-            ++t;
-        } else if (p < pattern.size() && pattern[p] == '*') {
+        if (p < pattern.size() && pattern[p] == '*') {
             has_star = true;
             star = p;
             star_text = t;
             ++p;
+        } else if (p < pattern.size() && (pattern[p] == '?' || same_letter(pattern[p], text[t]))) {
+            ++p;
+            ++t;
         } else if (has_star) {
             p = star + 1;
             t = ++star_text;

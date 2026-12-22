@@ -91,6 +91,15 @@ struct ParasiticPin {
     std::uint32_t pin = 0; // from 0
 };
 
+// The nodes that the blocks of `files`, the included DSPFs of a level, name:
+// the `.connect` statements of the level can join them too
+std::vector<std::string_view> dspf_nodes(const std::vector<const dspf::IncludedDspf*>& files);
+
+// The joins of the `.connect` statements of the instance at the end of `path`
+// (its models entered), whose definition has the included DSPFs `files`
+ConnectJoins joins_at(const InstancePath& path, const Selector& models,
+                      const std::vector<const dspf::IncludedDspf*>& files);
+
 // The nets of one instance, with the included DSPFs of its definition
 class InstanceView {
   public:

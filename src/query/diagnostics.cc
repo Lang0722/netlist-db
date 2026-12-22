@@ -18,6 +18,7 @@
 #include "query/doc_order.h"
 #include "query/duplicates.h"
 #include "query/multiplier.h"
+#include "query/nets.h"
 #include "query/show.h"
 #include "query/written.h"
 #include "text/chars.h"
@@ -577,9 +578,18 @@ void Gather::connects() {
         if (statements.empty()) return;
         std::vector<string_view> used;
         for (const ElementLine* line : written_elements(level)) line_nodes(*line, used);
+        const std::vector<string_view> in_dspf = session_.with_dspf(
+            [&](dspf::DspfFiles& files) { return dspf_nodes(files.included_in(def)); });
+        used.insert(used.end(), in_dspf.begin(), in_dspf.end());
         const ConnectJoins joins = join_nodes(statements, port_names(def), used);
         const string place = def_place(def);
+        const bool reached = is_reached(def);
         for (const ConnectProblem& p : joins.problems) {
+            // HSPICE rejects a deck only for a definition that an instance
+            // path reaches (golden/NOTES.md)
+            const bool rejected = p.kind == ConnectProblem::Kind::TwoPorts ||
+                                  p.kind == ConnectProblem::Kind::GroundReplaced;
+            if (rejected && !reached) continue;
             const Item<Connect>& item = *statements[p.statement];
             const string written =
                 ".connect " + string(item.text(item->node1)) + " " + string(item.text(item->node2));

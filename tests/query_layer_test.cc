@@ -134,6 +134,8 @@ TEST(Suggest, Glob) {
     EXPECT_FALSE(glob_matches("n*", "inv"));
     EXPECT_FALSE(glob_matches("inv?", "inv"));
     EXPECT_TRUE(glob_matches("IN*X", "inv_x"));
+    // a `*` of the text is a character like the others
+    EXPECT_TRUE(glob_matches("a*c", "a*bc"));
 }
 
 // A chain of includes past the limit of the parser is one diagnostic

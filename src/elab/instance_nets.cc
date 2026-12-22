@@ -3,6 +3,7 @@
 #include "elab/instance_nets.h"
 
 #include <algorithm>
+#include <utility>
 
 #include "text/chars.h"
 
@@ -10,11 +11,10 @@ namespace spice {
 
 InstanceNets::InstanceNets(const InstancePath& path, const SubcktDef* def, bool start,
                            const Selector& selector, const GlobalNets& globals,
-                           const std::vector<std::string_view>& more_used)
+                           ConnectJoins joins)
     : path_(path), def_(def), start_(start), selector_(selector), globals_(globals),
       elements_(elements_of(path.back())),
-      ports_(port_names(def)),
-      joins_(instance_joins(connects_of(path.back()), path, selector, more_used)) {}
+      ports_(port_names(def)), joins_(std::move(joins)) {}
 
 void InstanceNets::nodes(const ElementLine& line, std::vector<std::string_view>& out) const {
     instance_nodes(line, path_, selector_, out);

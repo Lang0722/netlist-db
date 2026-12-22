@@ -109,7 +109,7 @@ bool find_scope(NetQuestion& question, string_view scope_path, FoundPath& found,
     const bool flat = found.flat.kind == FlatReading::Kind::Names;
     if (found.element != nullptr && !flat) {
         const ElementLine& end = *found.element;
-        if (end.kind() != RecordKind::SubcktCall || found.flat.kind != FlatReading::Kind::None) {
+        if (end.kind() != RecordKind::SubcktCall) {
             return bad_argument(error, ticked(found.path) + " is a " +
                                            kind_name(end.kind(), end.name()) +
                                            ", not a subckt instance: give the path of the "
@@ -169,17 +169,8 @@ bool net_chain(NetQuestion& question, string_view scope_path, NetChain& chain, Q
 
 // ----------------------------------------------------------------- view
 
-namespace {
-
-// The nodes of the DSPF files of a level that has `.connect` statements: the
-// statements can join them
-std::vector<string_view> dspf_nodes(const PathLevel& level,
-                                    const std::vector<const dspf::IncludedDspf*>& files) {
+std::vector<string_view> dspf_nodes(const std::vector<const dspf::IncludedDspf*>& files) {
     std::vector<string_view> nodes;
-    if (files.empty() ||
-        connects_of(level).empty()) {
-        return nodes;
-    }
     for (const dspf::IncludedDspf* file : files) {
         for (std::size_t k = 0; k < file->blocks(); ++k) {
             nodes.emplace_back(file->block(k).net.name);
@@ -189,13 +180,17 @@ std::vector<string_view> dspf_nodes(const PathLevel& level,
     return nodes;
 }
 
-} // namespace
+ConnectJoins joins_at(const InstancePath& path, const Selector& models,
+                      const std::vector<const dspf::IncludedDspf*>& files) {
+    const std::vector<const Item<Connect>*> statements = connects_of(path.back());
+    if (statements.empty()) return ConnectJoins();
+    return instance_joins(statements, path, models, dspf_nodes(files));
+}
 
 InstanceView::InstanceView(NetQuestion& question, const NetInstance& instance)
     : instance_(instance), dspf_(question.dspf().included_in(instance.def)),
       nets_(instance.path, instance.def, instance.start, question.readers().models,
-            question.globals(),
-            dspf_nodes(instance.path.back(), dspf_)) {}
+            question.globals(), joins_at(instance.path, question.readers().models, dspf_)) {}
 
 dspf::LogicalNet InstanceView::logical_net(string_view node) const {
     return dspf::logical_net(dspf(), nets_.joins(), node);

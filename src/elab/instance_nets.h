@@ -26,11 +26,10 @@ class InstanceNets {
     // `path`: the levels from the top level to the instance, their models
     // entered (Selector::enter); `def`: its definition (null: the top level);
     // `start`: the walk starts at the instance, so its ports are nodes of its
-    // own; `more_used`: as for `instance_joins`. `path`, `selector` and
+    // own; `joins`: of its `.connect` statements. `path`, `selector` and
     // `globals` must outlive this.
     InstanceNets(const InstancePath& path, const SubcktDef* def, bool start,
-                 const Selector& selector, const GlobalNets& globals,
-                 const std::vector<std::string_view>& more_used = {});
+                 const Selector& selector, const GlobalNets& globals, ConnectJoins joins);
 
     const SubcktDef* def() const { return def_; }
     // Its element lines and those of its active branches, in netlist order

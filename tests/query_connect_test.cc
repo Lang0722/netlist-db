@@ -368,6 +368,18 @@ TEST(Connect, TwoPortsJoined) {
     EXPECT_EQ(hops(up), (std::vector<HopRow>{{"p", "", "a", "up"}, {"p", "", "b", "up"}}));
 }
 
+TEST(Connect, HspiceReadsNoErrorWhereNoInstanceGoes) {
+    // two ports joined, and ground replaced, in definitions that nothing calls
+    TempFolder folder;
+    Net net = load_text(folder, "spare",
+                        "* t\n.subckt used a\nr1 a 0 1\n.ends\n"
+                        ".subckt spare p q\n.connect p q\nr1 p q 1\n.ends\n"
+                        ".subckt spare2 p\n.connect p 0\nr1 p 0 1\n.ends\n"
+                        "x1 n1 used\n.end\n");
+    EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty()) << shown(all_diags(net));
+    EXPECT_EQ(net.summary().expanded_note, "");
+}
+
 TEST(Connect, NamesThatNothingUses) {
     // a statement that names a node that no element line and no port of its
     // level uses joins nothing, with a Warning that names the first such
@@ -570,6 +582,25 @@ TEST(Connect, SharedConnectNodeJoinsBothBlocks) {
     for (const Answer& a : answers)
         EXPECT_EQ(a, answers[0]);
     EXPECT_EQ(std::get<0>(answers[0]), "P");
+}
+
+// A node that only the lines of an included DSPF name is a node of the level:
+// `.connect` joins it in every answer.
+TEST(Connect, JoinsNodesThatOnlyTheDspfNames) {
+    const string dspf = "*|DSPF 1.3\n*|DELIMITER :\n.subckt cell a z\n*|NET n1 1p\n"
+                        "*|I (R1:2 R1 2 X 0 0 0)\n*|S (n1:1 0 0)\nR91 R1:2 n1:1 1\n"
+                        "*|NET n2 1p\n*|I (R2:1 R2 1 X 0 0 0)\n*|S (n2:1 0 0)\n"
+                        "R92 R2:1 n2:1 1\n* Instance Section\nR1 a R1:2 1k\nR2 R2:1 z 1k\n"
+                        ".connect n2:1 R1:2\n.ends\n";
+    const string main = "* t\n.include 'cell.dspf'\nx1 in out cell\nv1 in 0 1\n.end\n";
+    TempFolder folder;
+    Net net = load(write_deck(folder, "dspf_only", {{"main.sp", main}, {"cell.dspf", dspf}}));
+    EXPECT_TRUE(with_code(net, "connect_unused").empty()) << shown(all_diags(net));
+    const ElementInfo r1 = net.element_info("x1.r1").get();
+    ASSERT_EQ(r1.pins.size(), 2u);
+    EXPECT_EQ(r1.pins[1].net, "R1:2");
+    EXPECT_EQ(r1.pins[1].joined_net, "n2:1");
+    EXPECT_EQ(pins(info(net, "x1", "R1:2")), pins(info(net, "x1", "n2:1")));
 }
 
 // In a definition with an included DSPF, `joined_net` is the node that

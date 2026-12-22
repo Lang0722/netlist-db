@@ -51,10 +51,10 @@ std::vector<NameText> written_params(const PathElement& element) {
 
 // The pins, with the nodes that the `.connect` statements of the level join
 // them to, and the caveats of these joins
-void pins_and_joins(const Session& session, const Selector& models, const PathElement& element,
+void pins_and_joins(const Session& session, Readers& readers, const PathElement& element,
                     ElementInfo& answer) {
     const ConnectJoins joins =
-        instance_joins(connects_of(element.path.back()), element.path, models);
+        joins_at(element.path, readers.models, readers.dspf.included_in(element.holder));
     std::vector<string> moved;
     std::vector<string> keys; // of the nets of the pins
     for (std::size_t k = 0; k < element.nodes.size(); ++k) {
@@ -160,7 +160,7 @@ bool element_info(const Session& session, string_view path, ElementInfo& answer,
         append(answer.caveats, element_problems(found, true));
         append(answer.caveats, line_caveats(found, readers));
         append(answer.caveats, path_alter_caveats(session, found));
-        pins_and_joins(session, readers.models, element, answer);
+        pins_and_joins(session, readers, element, answer);
         return true;
     });
 }
