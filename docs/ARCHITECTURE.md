@@ -254,8 +254,8 @@ comment next to its code. Three files are worth knowing:
   `a+b+c+...` is one node with a list, so its length is no depth.
 - `math.cc` is the arithmetic and the built-in functions.
 - `evaluation.cc` computes one value: it follows the names an expression
-  reads, finds loops, and stops before the stack of the program runs out
-  (`limits.h`).
+  reads and finds loops. A chain of names too long for the stack of the
+  program is computed in parts, from its far end (`limits.h`).
 
 Each definition keeps its `Origin`: what wrote it (a `.param`, a `.subckt`
 default, an `X`-line value, a function, `.temp`, `.option tnom` or the
@@ -263,7 +263,8 @@ engine) and the file and spans of its name and value. An evaluation given a
 `Trace` records, depth first, each definition it reads with its level and
 value, each call of a `.param` function, and its notes (a statistical
 function at its nominal value, `time` read as 0, `asin` out of range, a far
-read); a traced evaluation does not use the values the levels keep. An
+read). A trace never computes a value of its own: the value comes first, from
+the evaluation that every reader uses, and a second pass gives its steps. An
 evaluation is told what its text is: an element value or a card item cannot
 call a statistical function directly (golden `stat_direct`). The errors stay
 structured (`EvalError`): a loop names its cycle, and a value with a fault of

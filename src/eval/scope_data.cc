@@ -7,39 +7,22 @@
 
 namespace spice {
 
-EvalResult fault_failure(ValueRef value) {
+Def Def::of(ValueRef value, const Origin& origin) {
+    Def def;
+    def.is_number = value.is_number;
+    def.fault = value.fault;
+    def.number = value.number;
+    def.expr.assign(value.expr);
+    def.origin = origin;
+    return def;
+}
+
+EvalError fault_error(std::string_view expr, Value::Fault fault) {
     EvalError error;
     error.kind = EvalError::Kind::Fault;
-    error.name.assign(value.expr);
-    error.fault = value.fault;
-    return EvalResult::failed(std::move(error));
-}
-
-Def Def::of(ValueRef value, const Origin& origin) {
-    if (!value.is_number && value.fault != Value::Fault::None) {
-        return Def::of(fault_failure(value), origin);
-    }
-    Def def;
-    def.origin = origin;
-    if (value.is_number) {
-        def.number = value.number;
-    } else {
-        def.kind = Kind::Expr;
-        def.expr.assign(value.expr);
-    }
-    return def;
-}
-
-Def Def::of(const EvalResult& value, const Origin& origin) {
-    Def def;
-    def.origin = origin;
-    if (value.ok) {
-        def.number = value.value;
-    } else {
-        def.kind = Kind::Error;
-        def.error = std::make_shared<const EvalError>(value.error);
-    }
-    return def;
+    error.name.assign(expr);
+    error.fault = fault;
+    return error;
 }
 
 namespace {
@@ -79,25 +62,23 @@ void Session::note_read(const std::string& name, std::size_t levels) {
 
 Binding find_param(const ScopeData& reader, const std::string& key) {
     Binding found;
-    std::size_t above = 0;
-    for (const ScopeData* level = &reader; level != nullptr; level = level->parent, ++above) {
-        if (!level->binds(key)) continue;
-        found = Binding{level, above};
+    for (const ScopeData* level = &reader; level != nullptr; level = level->parent) {
+        const Params::value_type* def = level->param(key);
+        if (def == nullptr) continue;
+        found = Binding{level, def};
         if (reader.parhier == ParHier::Local) break; // closest to the reader
     }
     return found; // global: closest to the top
 }
 
 const Function* find_function(const ScopeData& reader, const std::string& name,
-                              const ScopeData*& holder, std::size_t& levels_above) {
+                              const ScopeData*& holder) {
     const Function* found = nullptr;
-    std::size_t above = 0;
-    for (const ScopeData* level = &reader; level != nullptr; level = level->parent, ++above) {
+    for (const ScopeData* level = &reader; level != nullptr; level = level->parent) {
         const auto* entry = find_in(level->statements.functions, name);
         if (entry == nullptr) continue;
         found = &entry->second;
         holder = level;
-        levels_above = above;
         if (reader.parhier == ParHier::Local) break;
     }
     return found;

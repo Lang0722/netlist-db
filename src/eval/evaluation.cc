@@ -1,5 +1,5 @@
 // One evaluation: the names and calls of a text followed level by level,
-// loops, restarts, and the steps of a trace.
+// loops, names out of reach, and the steps of a trace.
 #include "eval/evaluation.h"
 
 #include <algorithm>
@@ -34,8 +34,7 @@ constexpr double kPi = 3.14159265358979323846;
 const Expr* direct_statistical(const ScopeData& level, const Expr& expr) {
     if (expr.kind == Expr::Kind::Call && is_statistical(expr.name)) {
         const ScopeData* holder = nullptr;
-        std::size_t above = 0;
-        if (find_function(level, expr.name, holder, above) == nullptr) return &expr;
+        if (find_function(level, expr.name, holder) == nullptr) return &expr;
     }
     for (const Expr& part : expr.parts) {
         if (const Expr* call = direct_statistical(level, part)) return call;
@@ -93,14 +92,15 @@ bool by_creation_order(const ScopeData& level, const std::string& name, const Te
 
 EvalResult Evaluation::value_of_text(const ScopeData& level, std::string_view expr,
                                      Origin::Kind kind, Trace* trace) {
-    return Evaluation(Mode::Value, trace).text(level, expr, kind);
+    EvalResult value = Evaluation(Mode::Value, nullptr).text(level, expr, kind);
+    if (trace != nullptr) Evaluation(Mode::Value, trace).text(level, expr, kind);
+    return value;
 }
 
-// ------------------------------------------------------------ the stops
+// ----------------------------------------------------------- the failures
 
 bool Evaluation::fail(EvalError error) {
-    stop_.kind = Stop::Kind::Fail;
-    stop_.error = std::move(error);
+    error_ = std::move(error);
     return false;
 }
 
@@ -111,27 +111,35 @@ bool Evaluation::fail(EvalError::Kind kind, std::string_view name) {
     return fail(std::move(error));
 }
 
-bool Evaluation::stop(Stop::Kind kind, const std::string& name, std::size_t height) {
-    stop_.kind = kind;
-    stop_.name = name;
-    stop_.height = height;
-    stop_.cycle.clear();
-    if (kind == Stop::Kind::Loop) stop_.cycle.push_back(name);
-    stop_.closed = false;
+bool Evaluation::fail_not_finite(const Parsed& parsed) {
+    fail(EvalError::Kind::NotFinite, parsed.text);
+    if (overflow_.seen) {
+        error_.detail = short_text(overflow_.x) + " " + op_text(overflow_.op) + " " +
+                        short_text(overflow_.y);
+    }
     return false;
 }
 
-// An error that a definition holds. A Recursive error (set with
-// ParamScope::set) reads as the loop that it names.
-bool Evaluation::stop_on(const EvalError& error) {
-    if (error.kind == EvalError::Kind::Recursive) return stop(Stop::Kind::Loop, error.name);
-    return fail(error);
+// The names from `open_[first]` on lead back to it. Of the values passed among
+// them, the error names the first on the X line: `follow` evaluates it above.
+bool Evaluation::fail_in_loop(std::size_t first) {
+    auto place = [&](std::size_t k) { return open_[k].def->second.place; };
+    auto name = [&](std::size_t k) { return open_[k].def->first; };
+    std::size_t named = first;
+    for (std::size_t k = first; k < open_.size(); ++k) {
+        if (place(k) != 0 && (place(named) == 0 || place(k) < place(named))) named = k;
+    }
+    fail(EvalError::Kind::Recursive, name(named));
+    for (std::size_t k = named; k < open_.size(); ++k) error_.detail += name(k) + " -> ";
+    for (std::size_t k = first; k < named; ++k) error_.detail += name(k) + " -> ";
+    error_.detail += name(named);
+    return false;
 }
 
-// A call too deep of a function named `key` counts as a loop of `key`.
-bool Evaluation::stopped_in_loop_of(const std::string& key) const {
-    return (stop_.kind == Stop::Kind::Loop || stop_.kind == Stop::Kind::CallTooDeep) &&
-           stop_.name == key;
+bool Evaluation::take(const EvalResult& kept, double& out) {
+    if (!kept.ok) return fail(kept.error);
+    out = kept.value;
+    return true;
 }
 
 std::size_t Evaluation::CallHash::operator()(const Call& call) const {
@@ -142,28 +150,11 @@ std::size_t Evaluation::CallHash::operator()(const Call& call) const {
     return hash;
 }
 
-// The error of the stop: a loop names its names once it is closed. (A
-// Restart is only seen in the steps of an attempt that is dropped.)
-EvalError Evaluation::error_of_stop() const {
-    if (stop_.kind == Stop::Kind::Fail) return stop_.error;
-    EvalError error;
-    error.kind = stop_.kind == Stop::Kind::CallTooDeep ? EvalError::Kind::TooDeep
-                                                       : EvalError::Kind::Recursive;
-    error.name = stop_.name;
-    if (stop_.kind == Stop::Kind::Loop && stop_.closed) {
-        for (auto name = stop_.cycle.rbegin(); name != stop_.cycle.rend(); ++name) {
-            if (!error.detail.empty()) error.detail += " -> ";
-            error.detail += *name;
-        }
-    }
-    return error;
-}
-
 // ------------------------------------------------- the outermost evaluation
 
 EvalResult Evaluation::get(const ScopeData& level, std::string_view name) {
     std::string key = ascii_lower(name);
-    return outermost(level, [&](double& out) { return read(level, key, name, out); });
+    return outermost([&](double& out) { return read(level, key, name, out); });
 }
 
 // An element value or a card item cannot call a statistical function itself.
@@ -180,8 +171,7 @@ EvalResult Evaluation::text(const ScopeData& level, std::string_view expr, Origi
         }
     }
     TextUnit body;
-    return outermost(level,
-                     [&](double& out) { return eval_parsed(level, *parsed, &body, out); });
+    return outermost([&](double& out) { return eval_parsed(level, *parsed, &body, out); });
 }
 
 EvalResult Evaluation::raw_text(const ScopeData& level, std::string_view expr) {
@@ -191,70 +181,52 @@ EvalResult Evaluation::raw_text(const ScopeData& level, std::string_view expr) {
     TextUnit body;
     Frame frame;
     frame.text = &body;
-    return outermost(level,
-                     [&](double& out) { return eval_tree(level, parsed->tree, frame, out); });
+    return outermost([&](double& out) { return eval_tree(level, parsed->tree, frame, out); });
 }
 
-// Runs `compute` again after each `settle` of a restart.
+// Runs `compute` to its end. A name out of reach is computed first, with an
+// empty stack; its level keeps it, and what needed it runs again.
 template <class Compute>
-EvalResult Evaluation::outermost(const ScopeData& level, Compute compute) {
+EvalResult Evaluation::outermost(Compute compute) {
+    std::vector<Binding> pending; // each one is needed by the one before it
+    double value = 0;
+    bool ok = false;
     for (;;) {
-        Mark before = traced_ != nullptr ? mark() : Mark{};
-        double value = 0;
-        if (compute(value)) return EvalResult::of(value);
-        if (stop_.kind != Stop::Kind::Restart) return EvalResult::failed(error_of_stop());
-        if (traced_ != nullptr) roll_back(before);
-        EvalError error;
-        if (!settle(level, stop_.name, stop_.height, error)) {
-            return EvalResult::failed(std::move(error));
-        }
-    }
-}
-
-// Computes `far` at the level of height `height` (`level` or above), and
-// the names it leads to, each with an empty stack. False with `error` on a
-// loop.
-bool Evaluation::settle(const ScopeData& level, std::string far, std::size_t height,
-                        EvalError& error) {
-    struct Pending {
-        std::string name;
-        std::size_t height;
-    };
-    std::vector<Pending> pending;
-    pending.push_back(Pending{std::move(far), height});
-    while (!pending.empty()) {
-        const ScopeData* holder = &level;
-        while (holder->height > pending.back().height) holder = holder->parent;
-        Mark before = traced_ != nullptr ? mark() : Mark{};
-        double value = 0;
-        if (follow(*holder, pending.back().name, value) || stop_.kind == Stop::Kind::Fail) {
-            pending.pop_back(); // its level keeps the value or the error
-            continue;
-        }
-        error = error_of_stop();
-        // A level does not keep a loop, so this name would come again.
-        if (stop_.kind != Stop::Kind::Restart) return false;
-        if (traced_ != nullptr) roll_back(before);
-        for (std::size_t k = 0; k < pending.size(); ++k) {
+        far_ = Binding();
+        ok = pending.empty() ? compute(value) : follow(pending.back(), value);
+        if (far_.level != nullptr) {
             // A name comes again only in a loop.
-            if (pending[k].name != stop_.name || pending[k].height != stop_.height) continue;
-            error.detail.clear();
-            for (; k < pending.size(); ++k) error.detail += pending[k].name + " -> ";
-            error.detail += stop_.name;
-            return false;
+            for (std::size_t k = 0; k < pending.size(); ++k) {
+                if (!(pending[k] == far_)) continue;
+                fail(EvalError::Kind::Recursive, far_.def->first);
+                for (; k < pending.size(); ++k) error_.detail += pending[k].def->first + " -> ";
+                error_.detail += far_.def->first;
+                return EvalResult::failed(std::move(error_));
+            }
+            pending.push_back(far_);
+        } else if (!pending.empty() && (ok || !failed_here())) {
+            pending.pop_back(); // its level keeps the value or the error
+        } else {
+            break;
         }
-        pending.push_back(Pending{stop_.name, stop_.height});
     }
-    return true;
+    EvalResult result = ok ? EvalResult::of(value) : EvalResult::failed(std::move(error_));
+    if (traced_ != nullptr) {
+        for (std::size_t k = 0; k < traced_->later.size(); ++k) {
+            const Binding at = traced_->later[k];
+            follow(at, value);
+        }
+    }
+    return result;
 }
 
-// ------------------------------------------------------------ parameters
+// ------------------------------------------------------------- parameters
 
 // `written` is the name as its reader wrote it, for the message.
 bool Evaluation::read(const ScopeData& level, const std::string& key, std::string_view written,
                       double& out) {
-    Binding found = find_param(level, key);
-    if (found.level == nullptr) {
+    Binding used = find_param(level, key);
+    if (used.level == nullptr) {
         if (key == "pi") {
             out = kPi;
             return true;
@@ -268,112 +240,120 @@ bool Evaluation::read(const ScopeData& level, const std::string& key, std::strin
         }
         return fail(EvalError::Kind::Undefined, written);
     }
-    note_read(level, key, found.levels_above);
-    if (!level.active.empty() && *level.active.back() == key) {
+    if (!open_.empty() && open_.back().level == &level && open_.back().def->first == key) {
         // A text that reads its own name takes the name at the level above.
-        Binding above;
-        if (level.parent != nullptr) above = find_param(*level.parent, key);
-        if (above.level == nullptr) {
+        used = level.parent != nullptr ? find_param(*level.parent, key) : Binding();
+        if (used.level == nullptr) {
             // An `X`-line value: HSPICE rejects it (golden `ovr_self_global`).
-            if (find_in(level.passed, key) != nullptr) {
+            if (open_.back().def->second.place != 0) {
                 return fail(EvalError::Kind::OverrideSelf, key);
             }
-            return stop(Stop::Kind::Loop, key);
+            return fail_in_loop(open_.size() - 1);
         }
-        note_read(level, key, above.levels_above + 1);
-        return follow(*above.level, key, out);
     }
-    return follow(*found.level, key, out);
+    const bool ok = follow(used, out);
+    note_read(level, *used.level, key); // after the step of the name
+    return ok;
 }
 
-// The value of `key`, which `level` defines. A passed value beats the `.param`.
-bool Evaluation::follow(const ScopeData& level, const std::string& key, double& out) {
-    if (key == "temper" && mode_ == Mode::Condition) {
+// The value of a parameter.
+bool Evaluation::follow(const Binding& at, double& out) {
+    const ScopeData& level = *at.level;
+    const std::string& name = at.def->first;
+    const Def& def = at.def->second;
+    if (name == "temper" && mode_ == Mode::Condition) {
         return fail(EvalError::Kind::NotStatic, "temper");
     }
-    auto& cache = traced_ == nullptr ? level.caches[mode_ == Mode::Value ? 0 : 1]
-                                     : traced_->values[&level];
-    auto known = cache.find(key);
-    if (known != cache.end()) {
-        if (!known->second.ok) return fail(known->second.error);
-        out = known->second.value;
+    const bool passed = def.place != 0;
+    std::size_t step = 0;
+    if (def.is_number) {
+        out = def.number;
+        if (traced_ != nullptr && traced_->seen.emplace(at.level, at.def).second) {
+            step = open_step(TraceStep::Kind::Read, name, def, level.height);
+            close_step(step, true, out);
+        }
         return true;
     }
-    for (const std::string* name : level.active) {
-        if (*name == key) return stop(Stop::Kind::Loop, key);
+    auto& cache = level.caches[mode_ == Mode::Value ? 0 : 1];
+    const auto known = cache.find(name);
+    const Kept* kept = known != cache.end() ? &known->second : nullptr;
+    if (kept != nullptr &&
+        (traced_ == nullptr || traced_->seen.count({at.level, at.def}) != 0)) {
+        return take(kept->value, out);
     }
-    if (level.active.size() >= kMaxChain || depth_ > kMaxEvalDepth) {
-        return stop(Stop::Kind::Restart, key, level.height);
+    if (kept == nullptr) {
+        // A passed value is computed before the body of its instance: the names
+        // of the body that lead to it are not on its way.
+        bool in_passed = false;
+        for (std::size_t k = open_.size(); k-- > 0 && open_[k].level == &level;) {
+            const bool is_passed = open_[k].def->second.place != 0;
+            if (in_passed && !is_passed) continue;
+            if (open_[k].def == at.def) return fail_in_loop(k);
+            in_passed = in_passed || is_passed;
+        }
     }
-    const Params::value_type* passed = find_in(level.passed, key);
-    const Params::value_type* def = passed;
-    if (def == nullptr) def = find_in(level.statements.params, key);
+    if (depth_ > kMaxEvalNesting) return out_of_reach(at, kept, out);
 
-    std::size_t step = 0;
-    if (traced_ != nullptr) step = open_step(TraceStep::Kind::Read, key, def->second, level.height);
-    // A passed value is computed when the instance is made, before its body:
-    // the body names that this evaluation is in are not on its way, so that
-    // its value does not depend on where the evaluation started.
-    std::vector<const std::string*> outer;
-    if (passed != nullptr) {
-        outer = level.active;
-        auto is_body = [&](const std::string* name) {
-            return find_in(level.passed, *name) == nullptr;
-        };
-        level.active.erase(std::remove_if(level.active.begin(), level.active.end(), is_body),
-                           level.active.end());
+    if (traced_ != nullptr) {
+        step = open_step(TraceStep::Kind::Read, name, def, level.height);
+        traced_->seen.emplace(at.level, at.def);
     }
-    level.active.push_back(&def->first);
-    ++depth_;
-    TextUnit text;
-    if (passed != nullptr) {
-        text.kind = TextUnit::Kind::Override;
-    } else {
-        text.kind = TextUnit::Kind::Named;
-        text.name = key;
+    bool above = kept != nullptr && kept->above;
+    bool ok = false;
+    if (!above) {
+        TextUnit text;
+        text.kind = passed ? TextUnit::Kind::Override : TextUnit::Kind::Named;
+        if (!passed) text.name = name;
+        open_.push_back(at);
+        depth_ += kNameNesting;
+        ok = value_of(level, def, &text, out);
+        depth_ -= kNameNesting;
+        open_.pop_back();
+        // (a call too deep of a function of its name counts as a loop)
+        above = !ok && passed && failed_here() && far_.level == nullptr && error_.name == name;
     }
-    bool ok = value_of(level, def->second, &text, out);
-    --depth_;
-    level.active.pop_back();
-    if (passed != nullptr) level.active.swap(outer);
-    // A passed value whose text leads back to it is evaluated above, as a whole.
-    if (!ok && passed != nullptr && level.parent != nullptr && stopped_in_loop_of(key)) {
-        Stop loop = stop_;
-        ok = value_of(*level.parent, passed->second, nullptr, out);
-        if (!ok && stop_.kind != Stop::Kind::Restart) stop_ = std::move(loop);
-    }
-    if (!ok && stop_.kind == Stop::Kind::Loop && !stop_.closed) {
-        stop_.cycle.push_back(key);
-        stop_.closed = key == stop_.name;
-    }
+    if (above) ok = value_above(at, out);
     if (traced_ != nullptr) close_step(step, ok, out);
-    if (ok || stop_.kind == Stop::Kind::Fail) {
-        cache.emplace(key, ok ? EvalResult::of(out) : EvalResult::failed(stop_.error));
-        if (traced_ != nullptr) traced_->values_added.emplace_back(&level, key);
+    if (kept == nullptr && (ok || !failed_here())) {
+        cache.emplace(name, Kept{ok ? EvalResult::of(out) : EvalResult::failed(error_), above});
     }
     return ok;
 }
 
-bool Evaluation::value_of(const ScopeData& level, const Def& def, const TextUnit* text,
-                          double& out) {
-    switch (def.kind) {
-    case Def::Kind::Number:
-        out = def.number;
-        return true;
-    case Def::Kind::Expr:
-        return eval_text(level, def.expr, text, out);
-    case Def::Kind::Error:
-        return stop_on(*def.error);
+// A name past kMaxEvalNesting: `outermost` computes it. A trace takes the value
+// that its level keeps, and `outermost` gives the steps.
+bool Evaluation::out_of_reach(const Binding& at, const Kept* kept, double& out) {
+    if (traced_ == nullptr) {
+        far_ = at;
+        return false;
     }
-    return false;
+    // (no level keeps a loop)
+    if (kept == nullptr) return fail(EvalError::Kind::Recursive, at.def->first);
+    traced_->later.push_back(at);
+    return take(kept->value, out);
 }
 
-bool Evaluation::eval_text(const ScopeData& level, std::string_view expr, const TextUnit* text,
-                           double& out) {
-    EvalError error;
-    const Parsed* parsed = level.session->parse(expr, error);
-    if (parsed == nullptr) return fail(std::move(error));
-    return eval_parsed(level, *parsed, text, out);
+// A passed value whose text leads back to it: the text, as a whole, at the
+// level above. Without a value there, the loop stays the error.
+bool Evaluation::value_above(const Binding& passed, double& out) {
+    EvalError loop = std::move(error_);
+    const ScopeData* above = passed.level->parent;
+    if (above != nullptr && value_of(*above, passed.def->second, nullptr, out)) return true;
+    return fail(std::move(loop));
+}
+
+// Of the text of `def`, read at `level`.
+bool Evaluation::value_of(const ScopeData& level, const Def& def, const TextUnit* text,
+                          double& out) {
+    const Parsed* parsed = parse(level, def);
+    return parsed != nullptr && eval_parsed(level, *parsed, text, out);
+}
+
+// Null when the expression of `def` is not valid.
+const Parsed* Evaluation::parse(const ScopeData& level, const Def& def) {
+    if (def.fault == Value::Fault::None) return level.session->parse(def.expr, error_);
+    fail(fault_error(def.expr, def.fault));
+    return nullptr;
 }
 
 bool Evaluation::eval_parsed(const ScopeData& level, const Parsed& parsed, const TextUnit* text,
@@ -382,21 +362,10 @@ bool Evaluation::eval_parsed(const ScopeData& level, const Parsed& parsed, const
     frame.text = text;
     const Overflow outer = overflow_;
     overflow_ = Overflow();
-    const bool ok = eval_tree(level, parsed.tree, frame, out);
-    const Overflow overflow = overflow_;
+    bool ok = eval_tree(level, parsed.tree, frame, out);
+    if (ok && !std::isfinite(out)) ok = fail_not_finite(parsed);
     overflow_ = outer;
-    if (!ok) return false;
-    if (!std::isfinite(out)) {
-        EvalError error;
-        error.kind = EvalError::Kind::NotFinite;
-        error.name = parsed.text;
-        if (overflow.seen) {
-            error.detail = short_text(overflow.x) + " " + op_text(overflow.op) + " " +
-                           short_text(overflow.y);
-        }
-        return fail(std::move(error));
-    }
-    return true;
+    return ok;
 }
 
 // ------------------------------------------------------------ expressions
@@ -500,15 +469,13 @@ bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& fra
     const std::string& name = call.name;
     if (is_simulation_function(name)) return fail(EvalError::Kind::NotStatic, name + "(...)");
     const ScopeData* holder = nullptr;
-    std::size_t above = 0;
-    const Function* function = find_function(level, name, holder, above);
+    const Function* function = find_function(level, name, holder);
     if (frame.text != nullptr && level.session->order != nullptr &&
         !by_creation_order(level, name, *frame.text, function, holder)) {
         return fail(EvalError::Kind::FunctionOrder, name);
     }
     if (function != nullptr) {
-        above = level.height - holder->height;
-        note_read(level, name, above);
+        note_read(level, *holder, name);
         return call_user(level, call, *holder, *function, frame, out);
     }
     std::vector<double> values;
@@ -529,21 +496,15 @@ bool Evaluation::call_user(const ScopeData& level, const Expr& call, const Scope
         return fail(wrong_count(call.name, std::to_string(function.args.size()),
                                 call.parts.size()));
     }
-    // Twice the depth, so that a chain of parameters stops first, at a name
-    // that `settle` can compute.
-    if (frame.call_depth > kMaxCallDepth || depth_ > 2 * kMaxEvalDepth) {
-        return stop(Stop::Kind::CallTooDeep, call.name);
+    if (frame.call_depth > kMaxCallDepth || depth_ > kMaxCallNesting) {
+        return fail(EvalError::Kind::TooDeep, call.name);
     }
     std::vector<double> values;
     if (!eval_args(level, call, frame, values)) return false;
     Call key{&function, {}};
     for (double value : values) key.args.push_back(bits_of(value));
     auto known = calls_.find(key);
-    if (known != calls_.end()) {
-        if (!known->second.ok) return fail(known->second.error);
-        out = known->second.value;
-        return true;
-    }
+    if (known != calls_.end()) return take(known->second, out);
     if (calls_.size() >= kMaxCalls) return fail(EvalError::Kind::TooManyCalls, call.name);
 
     std::size_t step = 0;
@@ -552,33 +513,18 @@ bool Evaluation::call_user(const ScopeData& level, const Expr& call, const Scope
         traced_->trace->steps[step].args = values;
     }
     Frame inner{&function, values.data(), frame.call_depth + 1};
-    bool ok = call_body(holder, function.body, inner, out);
+    bool ok = true;
+    if (function.body.is_number) {
+        out = function.body.number;
+    } else {
+        const Parsed* body = parse(holder, function.body);
+        ok = body != nullptr && eval_tree(holder, body->tree, inner, out);
+    }
     if (traced_ != nullptr) close_step(step, ok, out);
-    // A loop or a call too deep depends on the calls above: not kept.
-    if (ok || stop_.kind == Stop::Kind::Fail) {
-        if (traced_ != nullptr) traced_->calls_added.push_back(key);
-        calls_.emplace(std::move(key), ok ? EvalResult::of(out) : EvalResult::failed(stop_.error));
+    if (ok || !failed_here()) {
+        calls_.emplace(std::move(key), ok ? EvalResult::of(out) : EvalResult::failed(error_));
     }
     return ok;
-}
-
-// The body of the function of `frame`, at `holder`, which defines it.
-bool Evaluation::call_body(const ScopeData& holder, const Def& body, const Frame& frame,
-                           double& out) {
-    switch (body.kind) {
-    case Def::Kind::Number:
-        out = body.number;
-        return true;
-    case Def::Kind::Expr: {
-        EvalError error;
-        const Parsed* parsed = holder.session->parse(body.expr, error);
-        if (parsed == nullptr) return fail(std::move(error));
-        return eval_tree(holder, parsed->tree, frame, out);
-    }
-    case Def::Kind::Error:
-        return stop_on(*body.error);
-    }
-    return false;
 }
 
 // ------------------------------------------------------------ the trace
@@ -619,25 +565,7 @@ std::size_t Evaluation::open_step(TraceStep::Kind kind, const std::string& name,
 
 void Evaluation::close_step(std::size_t at, bool ok, double value) {
     --traced_->depth;
-    traced_->trace->steps[at].value =
-        ok ? EvalResult::of(value) : EvalResult::failed(error_of_stop());
-}
-
-Evaluation::Mark Evaluation::mark() const {
-    return Mark{traced_->trace->steps.size(), traced_->values_added.size(),
-                traced_->calls_added.size()};
-}
-
-// Drops the steps and the values of an attempt that stopped for a restart.
-void Evaluation::roll_back(const Mark& mark) {
-    std::vector<TraceStep>& steps = traced_->trace->steps;
-    steps.erase(steps.begin() + static_cast<std::ptrdiff_t>(mark.steps), steps.end());
-    auto& values = traced_->values_added;
-    for (; values.size() > mark.values; values.pop_back()) {
-        traced_->values[values.back().first].erase(values.back().second);
-    }
-    auto& calls = traced_->calls_added;
-    for (; calls.size() > mark.calls; calls.pop_back()) calls_.erase(calls.back());
+    traced_->trace->steps[at].value = ok ? EvalResult::of(value) : EvalResult::failed(error_);
 }
 
 } // namespace spice

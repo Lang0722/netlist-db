@@ -76,12 +76,14 @@ int holds(const ParamScope& scope, const std::string& text) {
 // The value of `text` with the parameter `z` = 0; not a number on an error
 double val(const std::string& text) {
     ParamScope s(ParHier::Global);
-    s.set("z", EvalResult::of(0), {});
+    s.define("z", ValueRef::of_number(0), {});
     const EvalResult result = s.eval_text(text);
     return result.ok ? result.value : std::numeric_limits<double>::quiet_NaN();
 }
 
-EvalResult result_of(const std::string& text) { return ParamScope(ParHier::Global).eval_text(text); }
+EvalResult result_of(const std::string& text) {
+    return ParamScope(ParHier::Global).eval_text(text);
+}
 
 // For values that pass through a decimal scale
 bool close(double a, double b) {
@@ -118,7 +120,7 @@ TEST(Eval, DepthLimits) {
         std::string value = "p" + std::to_string(k + 1) + "+1";
         s.define("p" + std::to_string(k), ValueRef::of_expr(value), {});
     }
-    s.set("p10000", EvalResult::of(0), {});
+    s.define("p10000", ValueRef::of_number(0), {});
     EXPECT_TRUE(gives(s.get("p0"), 10000));
     EXPECT_TRUE(gives(s.get("p9950"), 50));
 }
@@ -152,8 +154,10 @@ TEST(Eval, NamesIgnoreCaseAndUserFunctionsHideBuiltIns) {
     EXPECT_FALSE(s.defines("area"));
     EXPECT_TRUE(gives(s.get("wN"), 2));
     EXPECT_TRUE(gives(s.eval_text("AREA(wn, 3)"), 6));
+    s.define_function("five", {"x"}, ValueRef::of_number(5), {});
     EXPECT_TRUE(gives(s.eval_text("max(1, 2)"), 3));
     EXPECT_TRUE(gives(s.eval_text("min(1, 2)"), 1));
+    EXPECT_TRUE(gives(s.eval_text("five(1)"), 5));
     EXPECT_TRUE(gives(s.eval(ValueRef::of_number(7)), 7));
     EXPECT_TRUE(gives(s.eval(ValueRef::of_expr("wn+1")), 3));
 }
@@ -191,20 +195,13 @@ TEST(Eval, Parhier) {
 // level above, and a text that reads its own name reads it above.
 TEST(Eval, LoopsOfAValuePassed) {
     ParamScope top(ParHier::Local);
-    top.set("v", EvalResult::of(7), {});
+    top.define("v", ValueRef::of_number(7), {});
     top.define_function("w", {"x"}, ValueRef::of_expr("x"), {});
     ParamScope child = top.child();
     child.pass("a", ValueRef::of_expr("c*2"), {});
     child.define("c", ValueRef::of_expr("a*3"), {});
     // (`a='c*2'` above: `c` is not defined there)
     EXPECT_TRUE(fails(child.get("a"), Kind::Recursive, "a"));
-    child.pass("b", ValueRef::of_expr("v"), {});
-    EvalError loop;
-    loop.kind = Kind::Recursive;
-    loop.name = "b";
-    child.set("v", EvalResult::failed(loop), {});
-    EXPECT_TRUE(gives(child.get("b"), 7));
-    EXPECT_TRUE(fails(child.get("v"), Kind::Recursive, "b"));
     child.pass("w", ValueRef::of_expr("w(1)"), {});
     child.define_function("w", {"x"}, ValueRef::of_expr("w(x)"), {});
     EXPECT_TRUE(gives(child.get("w"), 1));
@@ -246,6 +243,36 @@ TEST(Eval, ValuePassedReadFromTheBody) {
         // above (2), and `c` is 6
         EXPECT_TRUE(gives(child.get("c", traced ? &trace : nullptr), 6));
         EXPECT_TRUE(gives(child.get("a", traced ? &trace : nullptr), 2));
+    }
+}
+
+// Values passed that read each other: HSPICE computes the values of an X line
+// in the order of the line (kit decks `q_cycle_swap*`, `q_cycle_chain_passed*`),
+// so the first one on the loop is read above, wherever the evaluation starts.
+TEST(Eval, ValuesPassedThatReadEachOther) {
+    for (const std::string start : {"a", "b", "c", "body"}) {
+        for (bool in_condition : {false, true}) {
+            SCOPED_TRACE(start + (in_condition ? ", in a condition" : ""));
+            ParamScope top(ParHier::Local);
+            top.define("a", ValueRef::of_number(1), {});
+            top.define("b", ValueRef::of_number(2), {});
+            top.define("c", ValueRef::of_number(3), {});
+            ParamScope child = top.child();
+            child.pass("b", ValueRef::of_expr("c*10"), {});
+            child.pass("c", ValueRef::of_expr("body"), {});
+            child.pass("a", ValueRef::of_expr("b+1"), {});
+            child.define("body", ValueRef::of_expr("a*2"), {});
+            auto value = [&](const std::string& name) {
+                EvalResult result;
+                EXPECT_TRUE(child.binding(name, in_condition, result));
+                return result;
+            };
+            value(start);
+            EXPECT_TRUE(gives(value("b"), 30)); // `c*10` above
+            EXPECT_TRUE(gives(value("a"), 31));
+            EXPECT_TRUE(gives(value("body"), 62));
+            EXPECT_TRUE(gives(value("c"), 62));
+        }
     }
 }
 
@@ -436,7 +463,7 @@ TEST(Eval, ValuesWithAFault) {
 // before what its text reads; a call with its arguments; and the notes.
 TEST(Trace, StepsDepthFirst) {
     ParamScope top(ParHier::Global);
-    top.set("temper", EvalResult::of(25), Origin{Origin::Kind::Engine});
+    top.define("temper", ValueRef::of_number(25), Origin{Origin::Kind::Engine});
     top.define("k", ValueRef::of_number(2), {});
     top.define_function("g", {"x"}, ValueRef::of_expr("x*k"),
                         Origin{Origin::Kind::Function});
@@ -480,7 +507,25 @@ TEST(Trace, StepsDepthFirst) {
     EXPECT_TRUE(fails(failed.steps[0].value, Kind::Undefined, "nope"));
 }
 
-// A read more than kHspiceReadReach levels above is a step of the trace.
+// The trace of a value passed that is read above, because its text leads back
+// to it, has the steps of that text above.
+TEST(Trace, ValuePassedReadAbove) {
+    ParamScope top(ParHier::Local);
+    top.define("c", ValueRef::of_number(1), {});
+    top.define("k", ValueRef::of_number(2), {});
+    ParamScope child = top.child();
+    child.pass("a", ValueRef::of_expr("c*k"), {});
+    child.define("c", ValueRef::of_expr("a*3"), {});
+    Trace of_a;
+    EXPECT_TRUE(gives(child.get("a", &of_a), 2));
+    EXPECT_EQ(outline(of_a), (Lines{"a@1=2e0", " c@0=1e0", " k@0=2e0"}));
+    Trace of_c;
+    EXPECT_TRUE(gives(child.get("c", &of_c), 6));
+    EXPECT_EQ(outline(of_c), (Lines{"c@1=6e0", " a@1=2e0", "  c@0=1e0", "  k@0=2e0"}));
+}
+
+// A read more than kHspiceReadReach levels above is a step of the trace, after
+// the step of the name.
 TEST(Trace, FarReads) {
     ParamScope top(ParHier::Global);
     top.define("far", ValueRef::of_number(1), {});
@@ -490,12 +535,12 @@ TEST(Trace, FarReads) {
     for (int k = 1; k < 40; ++k) levels.push_back(levels.back().child());
     Trace trace;
     EXPECT_TRUE(gives(levels[39].eval_text("far", Origin::Kind::Param, &trace), 1));
-    EXPECT_EQ(outline(trace), (Lines{"far:far", "far@0=1e0"}));
-    EXPECT_EQ(trace.steps[0].levels, 40u);
+    EXPECT_EQ(outline(trace), (Lines{"far@0=1e0", "far:far"}));
+    EXPECT_EQ(trace.steps[1].levels, 40u);
 }
 
-// A chain too long for one pass gives its steps once, the names computed
-// first first.
+// A chain too long for one pass gives its steps once, those of the name asked
+// for first.
 TEST(Trace, LongChain) {
     ParamScope s(ParHier::Global);
     const int n = 1000;
@@ -513,10 +558,10 @@ TEST(Trace, LongChain) {
         EXPECT_FALSE(seen[k]);
         seen[k] = true;
         EXPECT_TRUE(gives(step.value, n - static_cast<int>(k)));
-        if (k == 0) {
-            EXPECT_EQ(step.depth, 0u);
-        }
     }
+    EXPECT_EQ(trace.steps[0].name, "p0");
+    EXPECT_EQ(trace.steps[1].name, "p1");
+    EXPECT_EQ(trace.steps[1].depth, 1u);
 }
 
 namespace {

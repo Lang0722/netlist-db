@@ -67,16 +67,15 @@ by the review of 2026-12-21, are in `docs/HANDOVER.md`.
    an error): the three-sign rule of `src/eval/expr.cc` stops contiguous
    characters only. HSPICE not asked.
 8. **A call too deep of a function named like a passed value is read as a
-   loop of that value** (`Evaluation::stopped_in_loop_of`,
+   loop of that value** (`Evaluation::follow`,
    `src/eval/evaluation.cc`), so its text is evaluated one level up.
    Example: `parhier=local`, `.param w(x)='w(x)'` in the child,
    `.param w(x)='x'` above, an X line passing `w='w(1)'`: a MOSFET with
    `w='w'` in the child gets W=1 instead of an error. `tests/eval_test.cc`
    pins the present result. HSPICE not asked.
-9. **"depends on itself" is also the message when the call depth stopped
-   the evaluation.** `kMaxCallDepth` is 64 (`src/eval/limits.h`). With 80
-   functions `f{i}(x)='f{i-1}(x)+1'` and no recursion, `'f60(0)'` is 61
-   and `'f70(0)'` gives "parameter `f5` depends on itself".
+9. **(Fixed.)** "depends on itself" was also the message when the call
+   depth (`kMaxCallDepth`, 64) stopped the evaluation. The message now
+   says that the calls nest too deeply.
 10. **The call memo is keyed by the address of a function definition**
     (`Evaluation::Call`, `src/eval/evaluation.h`), and all the instances
     of a subckt share one definition (`src/eval/scope_data.h`). This is
@@ -84,42 +83,13 @@ by the review of 2026-12-21, are in `docs/HANDOVER.md`.
     every public call of `ParamScope` starts a new memo. No fault was
     seen: two instances with `p=3` and `p=5` of a subckt with
     `.param f(x)='x*p'` give 6 and 10.
-11. **A value passed and a parameter that read each other: the result
-    depends on which is read first.** `Evaluation::follow`
-    (`src/eval/evaluation.cc`) computes a value passed whose text leads
-    back to it "as a whole, above", but only when the evaluation started
-    at the value passed. Values start there: the walk computes each value
-    passed when it makes an instance (`src/hier/walk.cc`). The condition
-    of an `.if` line has its own cache and can start at the other name;
-    it then gives "depends on itself". In the deck below, `w` of `rep1`
-    is 1e-6 for a MOSFET with `W=w`, and the condition cannot be
-    computed:
-
-    ```
-    * a value passed and a parameter that read each other
-    .option parhier=local
-    .param w=5e-7 l=1u
-    .model pch pmos
-    .subckt inv a b
-    .if (w>1e-9)
-    M20 a b a a pch W=0.25u L=2u
-    .endif
-    .ends
-    .subckt rep1 a b
-    .param w='l*2'
-    X1 a b inv
-    .ends
-    X1 a b rep1 l='w'
-    ```
-
-    `spice_models` gives the error "the `.if` condition `w>1e-9` cannot
-    be computed (parameter `w` depends on itself)" for `X1.X1`.
-    `spice_models --summary` counts the MOSFET: the keys of the cell walk
-    read the value passed first, also as a condition reads it
-    (`src/hier/cells.cc`). The facts of the hierarchy
-    (`src/hier/facts.h`) come from the same walk and count that block
-    too. `tests/fuzz.py usage` skips the decks with this error for that
-    reason. HSPICE not asked.
+11. **(Fixed.)** The result of values passed on one X line that read each
+    other (`X1 a b s w=l l=w`) depended on which one was read first, so an
+    `.if` condition and a MOSFET could read two values of one parameter.
+    Now the first of them on the line is computed at the level above
+    (`Evaluation::fail_in_loop`, `src/eval/evaluation.cc`), as HSPICE does
+    for two and three values (kit decks `q_cycle_swap*`,
+    `q_cycle_chain_passed*`).
 12. **`spice_models --summary` can name one more read from far above
     than the list does**, and can give a smaller number of levels for a
     read that both name (`src/hier/cells.cc`). The keys of the cell walk

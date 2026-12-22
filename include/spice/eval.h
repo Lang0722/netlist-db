@@ -161,10 +161,10 @@ struct TraceStep {
 };
 
 // What an evaluation reads, depth first: each Read or Call step is followed
-// by the steps of its text, one deeper. A name is read once per level and a
-// function once per arguments: a later read adds no step. After a chain too
-// long for one pass (src/eval/limits.h), the names computed first come
-// first, at depth 0.
+// by the steps of its text, one deeper. The first step is the name asked for. A
+// name is read once per level and a function once per arguments: a later read
+// adds no step. In a chain too long for one pass (src/eval/limits.h), the names
+// past its end come after the others, at depth 0.
 struct Trace {
     std::vector<TraceStep> steps;
 };
@@ -257,9 +257,8 @@ class ParamScope {
     // `.param name(args)='body'`
     void define_function(std::string_view name, const std::vector<std::string_view>& args,
                          ValueRef body, const Origin& origin);
-    // A computed value (or its error), as a `.param` of this level
-    void set(std::string_view name, const EvalResult& value, const Origin& origin);
-    // A value passed by an instance line (`X1 a b inv w='2*p'`)
+    // A value passed by an instance line (`X1 a b inv w='2*p'`), in the order
+    // of the line
     void pass(std::string_view key, ValueRef value, const Origin& origin);
 
     // The definitions of a subckt, shared by all its instances; `id` is the
@@ -279,9 +278,9 @@ class ParamScope {
 
     // --- values
 
-    // With a `trace`, it gets the steps of the evaluation, and the values
-    // that the levels keep are not used. `text`: what the text is; an
-    // Element or Card text cannot call a statistical function directly.
+    // A `trace` gets the steps of the evaluation, also of the values that the
+    // levels keep. `text`: what the text is; an Element or Card text cannot call
+    // a statistical function directly.
     EvalResult get(std::string_view name, Trace* trace = nullptr) const;
     EvalResult eval(ValueRef value, Origin::Kind text = Origin::Kind::Param,
                     Trace* trace = nullptr) const;

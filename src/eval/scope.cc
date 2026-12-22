@@ -54,13 +54,12 @@ void ParamScope::define_function(std::string_view name, const std::vector<std::s
     data_->forget_values();
 }
 
-void ParamScope::set(std::string_view name, const EvalResult& value, const Origin& origin) {
-    own(data_->statements.params)[ascii_lower(name)] = Def::of(value, origin);
-    data_->forget_values();
-}
-
 void ParamScope::pass(std::string_view key, ValueRef value, const Origin& origin) {
-    data_->passed[ascii_lower(key)] = Def::of(value, origin);
+    Def& def = data_->passed[ascii_lower(key)];
+    // (a later value of a key takes the place of the first)
+    const std::size_t place = def.place != 0 ? def.place : data_->passed.size();
+    def = Def::of(value, origin);
+    def.place = place;
     data_->forget_values();
 }
 
@@ -75,35 +74,39 @@ bool ParamScope::use_shared(const void* id) {
 
 void ParamScope::keep_shared(const void* id) { data_->session->shared[id] = data_->statements; }
 
-bool ParamScope::defines(std::string_view name) const { return data_->binds(ascii_lower(name)); }
+bool ParamScope::defines(std::string_view name) const {
+    return data_->param(ascii_lower(name)) != nullptr;
+}
 
 bool ParamScope::origin_of(std::string_view name, bool function, Origin& origin) const {
     std::string key = ascii_lower(name);
     if (function) {
         const ScopeData* holder = nullptr;
-        std::size_t above = 0;
-        const Function* found = find_function(*data_, key, holder, above);
+        const Function* found = find_function(*data_, key, holder);
         if (found == nullptr) return false;
         origin = found->body.origin;
         return true;
     }
-    const ScopeData* level = find_param(*data_, key).level;
-    if (level == nullptr) return false;
-    const auto* found = find_in(level->statements.params, key);
-    if (found == nullptr) found = find_in(level->passed, key);
-    origin = found->second.origin;
+    const Binding used = find_param(*data_, key);
+    if (used.level == nullptr) return false;
+    const auto* declared = find_in(used.level->statements.params, key);
+    origin = (declared != nullptr ? declared : used.def)->second.origin;
     return true;
 }
 
 // ----------------------------------------------------------------- values
 
 EvalResult ParamScope::get(std::string_view name, Trace* trace) const {
-    return Evaluation(Mode::Value, trace).get(*data_, name);
+    EvalResult value = Evaluation(Mode::Value, nullptr).get(*data_, name);
+    if (trace != nullptr) Evaluation(Mode::Value, trace).get(*data_, name);
+    return value;
 }
 
 EvalResult ParamScope::eval(ValueRef value, Origin::Kind text, Trace* trace) const {
     if (value.is_number) return EvalResult::of(value.number);
-    if (value.fault != Value::Fault::None) return fault_failure(value);
+    if (value.fault != Value::Fault::None) {
+        return EvalResult::failed(fault_error(value.expr, value.fault));
+    }
     return eval_text(value.expr, text, trace);
 }
 
@@ -112,10 +115,10 @@ EvalResult ParamScope::eval_text(std::string_view expr, Origin::Kind text, Trace
 }
 
 bool ParamScope::binding(std::string_view name, bool in_condition, EvalResult& value) const {
-    Binding found = find_param(*data_, ascii_lower(name));
-    if (found.level == nullptr) return false;
+    const Binding used = find_param(*data_, ascii_lower(name));
+    if (used.level == nullptr) return false;
     Mode mode = in_condition ? Mode::Condition : Mode::Value;
-    value = Evaluation(mode, nullptr).get(*found.level, name);
+    value = Evaluation(mode, nullptr).get(*used.level, name);
     return true;
 }
 

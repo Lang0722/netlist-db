@@ -5,15 +5,14 @@
 
 namespace spice {
 
-// How many parameters one level follows in a chain (`a='b'`, `b='c'`, ...)
-// before the evaluation starts again from the far name.
-constexpr std::size_t kMaxChain = 100;
-
-// How deeply one evaluation nests, also across levels and calls, before it
-// starts again from the far name. A parameter that is followed counts for
-// one, and so does an expression inside another one. This keeps the stack
-// of the program small.
-constexpr std::size_t kMaxEvalDepth = 500;
+// How deeply one evaluation nests, also across levels and calls: an expression
+// inside another one counts for one, and a parameter that is followed for
+// kNameNesting, since it takes that many times the stack. Past kMaxEvalNesting
+// the evaluation stops at the next name (evaluation.h), and past
+// kMaxCallNesting a call is an error.
+constexpr std::size_t kNameNesting = 4;
+constexpr std::size_t kMaxEvalNesting = 400;
+constexpr std::size_t kMaxCallNesting = 800;
 
 // How many different calls of functions defined with `.param f(x)` one
 // evaluation can compute. Calls that each call the next ones with new

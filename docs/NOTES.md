@@ -144,7 +144,7 @@ status. The differences:
 
 1. **How deep an evaluation goes before it starts again from the far
    name.** Rust measured the stack it had used; C++ counts steps
-   (`kMaxEvalDepth`, `src/eval/limits.h`), so that the same deck gives
+   (`kMaxEvalNesting`, `src/eval/limits.h`), so that the same deck gives
    the same result on every machine. The values were the same; only a
    deck with a loop through hundreds of parameters took a different
    time.

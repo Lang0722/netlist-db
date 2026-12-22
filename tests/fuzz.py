@@ -496,11 +496,6 @@ def usage_differs(path):
         return "a crash, or a timeout"
     if any(fields[0].endswith(":total") for fields in counted[0]):
         return None  # a library: `spice_models` lists each subckt
-    if any("depends on itself" in fields[-1] for fields in listed[0]):
-        # A parameter on a loop of names: what it reads as depends on what
-        # was read before it, and the count reads in another order
-        # (docs/KNOWN_ISSUES.md).
-        return None
     # A read from far above: the count names each parameter that the list
     # names. It can name one more (the keys of its memo evaluate what an
     # instance could read), and give a smaller number of levels.
@@ -546,8 +541,6 @@ def cells_differ(path):
         rows.append([line for line in lines
                      if not line.startswith(("error: ", "warning: ")) and "not shown" not in line])
         problems.append(tally)
-    if any("depends on itself" in text for tally in problems for text in tally):
-        return None  # (as in `usage_differs`)
     if rows[0] != rows[1]:
         return "other rows"
     if sum(problems[1].values()) < 1000 and problems[0] != problems[1]:

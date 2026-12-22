@@ -491,6 +491,10 @@ TEST(Elaborate, ASizeThatFailsIsOneProblem) {
     EXPECT_TRUE(b->has_problem("M1", "W: undefined parameter"));
     EXPECT_TRUE(b->has_problem("M1", "ad: undefined parameter"));
     EXPECT_EQ(b->circuit.errors, 2u);
+    // two values of a line that fail with the same words
+    b = build("G1 a 0 poly(2) b 0 c 0 nowhere nowhere\n");
+    EXPECT_TRUE(b->has_problem("G1", "a coefficient: undefined parameter"));
+    EXPECT_EQ(b->circuit.errors, 1u);
 }
 
 // A value before the model name: HSPICE rejects an R line (it reads the value

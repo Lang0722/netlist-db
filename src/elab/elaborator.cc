@@ -322,8 +322,12 @@ void Elaborator::bind_names(Cell& cell) {
 
 // Of the line `name` of the level being read; `leave` adds the path.
 void Elaborator::add_problem(bool is_error, string_view name, std::string message) {
-    frames_.back().problems.push_back(
-        ElabProblem{is_error, std::string(name), std::move(message), 1});
+    std::vector<ElabProblem>& problems = frames_.back().problems;
+    // (two values of a line can fail with the same words)
+    if (!problems.empty() && problems.back().path == name && problems.back().message == message) {
+        return;
+    }
+    problems.push_back(ElabProblem{is_error, std::string(name), std::move(message), 1});
 }
 
 void Elaborator::error(const ElementLine& line, std::string message) {

@@ -248,9 +248,44 @@ TEST(GoldenScopes, LocalSelfReadIsNoCycle) {
                         head + ".param k=2 c=1u\n.subckt s d g a=1u\n.param c='a*3'\nM1 d g 0 0 "
                                "n l=c w=a\n.ends\nX1 d g s a='c*k'\nV1 d 0 1\n.end\n");
     approx(value(net, "x1.m1", "l"), 6e-6);
+    // values passed that read each other: the first on the line is computed
+    // above, and the others from it
+    net = load_text(folder, "passed_ring",
+                    head + ".param d=1 e=2 f=3\n.subckt s a b d=0 e=0 f=0\nR1 a b 'd'\nR2 a b "
+                           "'e'\nR3 a b 'f'\n.ends\nX1 1 0 s d='e' e='f' f='d'\n.end\n");
+    for (const char* name : {"x1.r2", "x1.r3", "x1.r1"}) approx(value(net, name, "r"), 2);
     // a true loop at the top level keeps its error
     net = load_text(folder, "top_loop", head + ".param a=b b=a\nR1 1 0 'a'\n.end\n");
     EXPECT_TRUE(starts_with(unresolved(param_of(net, "r1", "r")), "cycle:"));
+}
+
+// The answer names the parameter asked for, and its chain starts there, also
+// for a chain too long for one pass of the evaluation, and for a definition
+// from far above, which has a caveat.
+TEST(GoldenScopes, TheChainStartsAtTheNameAskedFor) {
+    TempFolder folder;
+    string body = "* t\n.param P0='p1+1'\n";
+    for (int k = 1; k < 300; ++k) {
+        body += ".param p" + std::to_string(k) + "='p" + std::to_string(k + 1) + "+1'\n";
+    }
+    body += ".param p300=0\n";
+    string path;
+    for (int k = 0; k < 40; ++k) {
+        body += ".subckt s" + std::to_string(k) + " a\nX1 a s" + std::to_string(k + 1) +
+                "\n.ends\n";
+        path += k == 0 ? "x1" : ".x1";
+    }
+    body += ".subckt s40 a\nR1 a 0 1\n.ends\nX1 n s0\n.end\n";
+    Net net = load_text(folder, "long_chain", body);
+    for (const string& scope : {string(), path}) {
+        const Resolved p = net.resolve_param(scope, "p0").get();
+        EXPECT_EQ(value_of(p), 300.0);
+        EXPECT_EQ(p.name, "P0");
+        ASSERT_EQ(p.chain.size(), 301u);
+        EXPECT_EQ(p.chain[0].name, "P0");
+        EXPECT_EQ(p.chain[1].name, "p1");
+        EXPECT_EQ(p.caveats.size(), scope.empty() ? 0u : 1u);
+    }
 }
 
 // Only a top-level `.option parhier` sets the mode, and a bare `.option

@@ -82,14 +82,14 @@ void set_temper(ParamScope& scope, const std::vector<const Item<Option>*>& optio
         if (values.empty()) return;
         EvalResult value = scope.eval(value_ref(*command->file, values.front()));
         Origin origin{Origin::Kind::Temp, command->file, (*command)->name, values.front().text()};
-        if (value.ok) scope.set("temper", value, origin);
+        if (value.ok) scope.define("temper", ValueRef::of_number(value.value), origin);
         return;
     }
     for (auto option = options.rbegin(); option != options.rend(); ++option) {
         const Option& tnom = ***option;
         if (equals_ignore_case((*option)->text(tnom.name), "tnom") && tnom.value.is_number()) {
             Origin origin{Origin::Kind::Tnom, (*option)->file, tnom.name, tnom.value.text()};
-            scope.set("temper", EvalResult::of(tnom.value.as_number()), origin);
+            scope.define("temper", ValueRef::of_number(tnom.value.as_number()), origin);
             return;
         }
     }
@@ -101,7 +101,7 @@ TopLevel top_level(const Netlist& netlist) {
     const Level& level = netlist.top;
     TopLevel top{ParamScope(ParHier::Global), {}};
     ParamScope& scope = top.scope;
-    scope.set("temper", EvalResult::of(kDefaultTemper), Origin{Origin::Kind::Engine});
+    scope.define("temper", ValueRef::of_number(kDefaultTemper), Origin{Origin::Kind::Engine});
     define_statements(scope, level);
     // Nothing is above the top level, so `parhier` does not matter yet.
     activate(scope, level, top.active);

@@ -14,22 +14,28 @@
 
 namespace spice {
 
-// What defines a parameter, or the body of a function.
+// What defines a parameter, or the body of a function: a ValueRef with its
+// own text.
 struct Def {
-    enum class Kind : std::uint8_t { Number, Expr, Error };
-    Kind kind = Kind::Number;
+    bool is_number = true;
+    Value::Fault fault = Value::Fault::None;
     double number = 0;
     std::string expr;
-    std::shared_ptr<const EvalError> error;
     Origin origin;
+    std::size_t place = 0; // of a value passed: its place on the X line, from 1
 
-    // An expression with a fault is its error.
     static Def of(ValueRef value, const Origin& origin);
-    static Def of(const EvalResult& value, const Origin& origin);
 };
 
-// The result of an expression with a fault: its error.
-EvalResult fault_failure(ValueRef value);
+// Why an expression with a fault has no value.
+EvalError fault_error(std::string_view expr, Value::Fault fault);
+
+// The value of a parameter at the level that defines it, or its error.
+struct Kept {
+    EvalResult value;
+    // Of a value passed: its text leads back to it, so it was evaluated above.
+    bool above = false;
+};
 
 // A function defined with `.param f(a, b) = 'expr'`
 struct Function {
@@ -114,15 +120,13 @@ struct ScopeData {
     Params passed; // the values of the instance line: they hide `statements`
     std::shared_ptr<Session> session;
 
-    // The values (or errors) computed at this level, for each Mode.
-    mutable std::unordered_map<std::string, EvalResult> caches[2];
-    // The parameters whose text this level is evaluating, innermost last:
-    // a loop, a text that reads its own name, and a chain too long.
-    mutable std::vector<const std::string*> active;
+    // The values computed at this level, for each Mode.
+    mutable std::unordered_map<std::string, Kept> caches[2];
 
-    // This level, not one above.
-    bool binds(const std::string& key) const {
-        return find_in(passed, key) != nullptr || find_in(statements.params, key) != nullptr;
+    // The definition of `key` at this level, not one above; null: none.
+    const Params::value_type* param(const std::string& key) const {
+        const Params::value_type* found = find_in(passed, key);
+        return found != nullptr ? found : find_in(statements.params, key);
     }
     // For a change of the definitions of the level.
     void forget_values() {
@@ -131,17 +135,21 @@ struct ScopeData {
     }
 };
 
+// The definition of a parameter, at the level that has it.
 struct Binding {
     const ScopeData* level = nullptr; // null: no level defines the name
-    std::size_t levels_above = 0;     // how many levels above the reader
+    const Params::value_type* def = nullptr;
+
+    bool operator==(const Binding& other) const {
+        return level == other.level && def == other.def;
+    }
 };
 
-// The level whose definition of `key` is used at `reader`: the `parhier` rule.
+// The definition of `key` that `reader` uses: the `parhier` rule.
 Binding find_param(const ScopeData& reader, const std::string& key);
 
-// The function `name` used at `reader`, the level that holds it, and how
-// many levels above the reader that is.
+// The function `name` used at `reader`, and the level that holds it.
 const Function* find_function(const ScopeData& reader, const std::string& name,
-                              const ScopeData*& holder, std::size_t& levels_above);
+                              const ScopeData*& holder);
 
 } // namespace spice

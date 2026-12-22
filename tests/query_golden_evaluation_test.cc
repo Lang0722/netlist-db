@@ -30,8 +30,8 @@ TEST(GoldenEvaluation, CycleUnresolved) {
 }
 
 // A reference chain of 5000 names resolves, with no stack overflow: the
-// engine settles a long chain from its far end (src/eval/evaluation.cc
-// `settle`).
+// engine computes a long chain from its far end (src/eval/evaluation.cc
+// `outermost`).
 TEST(GoldenEvaluation, DeepChainNoOverflow) {
     string text = "* t\n.param p0=1\n";
     for (int k = 1; k < 5000; ++k) {
