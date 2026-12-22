@@ -3,6 +3,7 @@
 
 #include <vector>
 
+#include "hier/instance.h"
 #include "scan/number.h"
 #include "text/chars.h"
 
@@ -25,6 +26,15 @@ const std::vector<KeyValue>* params_of(const ElementLine& line) {
     }
 }
 
+// The `m=` that counts: the last one of the line; null when it has none
+const KeyValue* last_m(const ElementLine& line, const std::vector<KeyValue>& params) {
+    const KeyValue* last = nullptr;
+    for (const KeyValue& kv : params) {
+        if (is_multiplier(line.text(kv.key))) last = &kv;
+    }
+    return last;
+}
+
 // A sign, then one number and its scale
 bool signed_number(std::string_view text, double& value) {
     text = trim(text);
@@ -44,31 +54,24 @@ bool signed_number(std::string_view text, double& value) {
 bool m_not_positive(const ElementLine& line, std::string& written) {
     const std::vector<KeyValue>* params = params_of(line);
     if (params == nullptr) return false;
-    for (const KeyValue& kv : *params) {
-        if (!equals_ignore_case(line.text(kv.key), "m")) continue;
-        if (!kv.value.is_set()) return false;
-        const std::string_view text = line.text(kv.value.text());
-        double value = kv.value.is_number() ? kv.value.as_number() : 0;
-        if (!kv.value.is_number() && !signed_number(text, value)) return false;
-        if (!(value <= 0)) return false;
-        written = std::string(text);
-        return true;
-    }
-    return false;
+    const KeyValue* m = last_m(line, *params);
+    if (m == nullptr || !m->value.is_set()) return false;
+    const std::string_view text = line.text(m->value.text());
+    double value = m->value.is_number() ? m->value.as_number() : 0;
+    if (!m->value.is_number() && !signed_number(text, value)) return false;
+    if (!(value <= 0)) return false;
+    written = std::string(text);
+    return true;
 }
 
 const KeyValue* m_expression(const ElementLine& line) {
     if (line.kind() != RecordKind::SubcktCall) return nullptr;
-    const KeyValue* last = nullptr;
-    for (const KeyValue& kv : line.subckt_call().params) {
-        if (equals_ignore_case(line.text(kv.key), "m")) last = &kv;
-    }
+    const KeyValue* m = last_m(line, line.subckt_call().params);
     double value = 0;
-    if (last == nullptr || !last->value.is_expr() ||
-        signed_number(line.text(last->value.text()), value)) {
+    if (m == nullptr || !m->value.is_expr() || signed_number(line.text(m->value.text()), value)) {
         return nullptr;
     }
-    return last;
+    return m;
 }
 
 } // namespace spice::query

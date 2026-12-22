@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "hier/instance.h"
 #include "query/element.h"
 #include "query/other_runs.h"
 #include "query/paths.h"
@@ -71,7 +72,7 @@ std::vector<string> close_params(const FoundPath& found, string_view wanted) {
         if (step.line != nullptr) {
             for (const KeyValue& kv : step.line->subckt_call().params) {
                 const string_view key = step.line->text(kv.key);
-                if (!equals_ignore_case(key, "m")) add_name(key);
+                if (!is_multiplier(key)) add_name(key);
             }
         }
         const PathLevel& level = found.levels[k];

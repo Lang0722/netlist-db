@@ -63,11 +63,8 @@ ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const E
         return child;
     }
     const std::vector<KeyValue>& passed = line->subckt_call().params;
-    auto is_multiplier = [&](const KeyValue& kv) {
-        return equals_ignore_case(line->text(kv.key), "m");
-    };
     for (const KeyValue& kv : passed) {
-        if (is_multiplier(kv)) continue;
+        if (is_multiplier(line->text(kv.key))) continue;
         Origin origin{Origin::Kind::Override, line->file, kv.key, kv.value.text()};
         child.pass(line->text(kv.key), value_ref(*line->file, kv.value), origin);
     }
@@ -75,7 +72,8 @@ ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const E
     // Computed now, so that a value passed down a deep hierarchy is not a
     // deep recursion later.
     for (const KeyValue& kv : passed) {
-        if (!is_multiplier(kv)) (void)child.get(line->text(kv.key));
+        const std::string_view key = line->text(kv.key);
+        if (!is_multiplier(key)) (void)child.get(key);
     }
     return child;
 }

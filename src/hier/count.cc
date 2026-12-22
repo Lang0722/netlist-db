@@ -51,6 +51,7 @@
 #include <utility>
 
 #include "hier/count/reentrant.h"
+#include "hier/instance.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -83,7 +84,7 @@ void CountReader::instance(const ElementLine&, const SubcktDef&, const ParamScop
 void CountReader::problem(const ElementLine*, string_view, const SelectError&, CountWalk&) {}
 
 CountWalk::CountWalk(const Netlist& netlist, CountReader& reader)
-    : HierarchyWalk(netlist), reader_(reader), memo_(reentrant_subckts(netlist.top)),
+    : HierarchyWalk(netlist), reader_(reader), memo_(reentrant_subckts(netlist)),
       lists_(false),
       reads_(netlist.top, top().scope.parhier(), selector(), lists_, reader.reads_values()) {}
 
@@ -144,10 +145,8 @@ MemoKey CountWalk::key_of(const ElementLine& line, const ParamScope* child, cons
         }
     };
     for (const KeyValue& kv : line.subckt_call().params) {
-        // The `m` of the line multiplies the instance: the subckt does not
-        // see it.
         std::string name = ascii_lower(line.text(kv.key));
-        if (name == "m" || (reads != nullptr && reads->all.count(name) == 0)) continue;
+        if (is_multiplier(name) || (reads != nullptr && reads->all.count(name) == 0)) continue;
         key.add(name);
         key.add(child->get(name));
         if (in_conditions) add_binding(*child, name, true);

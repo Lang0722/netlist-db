@@ -10,6 +10,7 @@
 #include "spice/levels.h"
 #include "spice/models.h"
 #include "spice/netlist.h"
+#include "text/chars.h"
 
 namespace spice {
 
@@ -27,6 +28,12 @@ bool fits_ports(const SubcktCall& x, const SubcktDef* def, SelectError& error);
 // of the instances on the path), or too deep.
 bool can_follow(const SubcktCall& x, const SubcktDef* def,
                 const std::vector<const SubcktDef*>& expanding, SelectError& error);
+
+// Whether the key of a value on an element or X line is its multiplier, `m`.
+// That of an X line multiplies the instance: the subckt does not see it.
+inline bool is_multiplier(std::string_view key) {
+    return key.size() == 1 && ascii_lower(key[0]) == 'm';
+}
 
 // The parameters of the instance of `def` that `line` makes below the level
 // `above` (null `line`: an instance with its defaults), and its active

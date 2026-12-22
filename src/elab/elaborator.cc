@@ -1,5 +1,6 @@
 #include "elab/elaborator.h"
 
+#include "hier/instance.h"
 #include "text/chars.h"
 #include "text/number_text.h"
 
@@ -8,9 +9,6 @@ namespace spice {
 namespace {
 
 using std::string_view;
-
-// `m`, in any letter case.
-bool is_multiplier(string_view name) { return name.size() == 1 && ascii_lower(name[0]) == 'm'; }
 
 std::string quoted(string_view text) {
     std::string out = "`";

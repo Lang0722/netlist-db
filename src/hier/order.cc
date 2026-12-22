@@ -11,6 +11,7 @@
 #include "hier/functions.h"
 #include "hier/instance.h"
 #include "hier/roots.h"
+#include "models/instance_nodes.h"
 #include "netlist/level_walk.h"
 #include "text/chars.h"
 
@@ -149,8 +150,7 @@ void InstanceOrder::run(Search& search) {
             const std::uint32_t parent = at == kTop ? kNone : entered[at].instance;
             const ListNumber list = at == kTop ? kTopList : entered[at].list;
 
-            for (const ElementLine* line : in_order(*path.back().level, *path.back().branches,
-                                                    &Level::elements, &BlockPlace::elements)) {
+            for (const ElementLine* line : elements_of(path.back())) {
                 if (line->kind() != RecordKind::SubcktCall) continue;
                 if (++lines > kMaxOrderLines) {
                     search.over = true;

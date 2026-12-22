@@ -5,6 +5,9 @@
 #include <unordered_map>
 #include <vector>
 
+#include "hier/roots.h"
+#include "netlist/level_walk.h"
+
 namespace spice {
 
 namespace {
@@ -13,26 +16,18 @@ namespace {
 using Callees = std::unordered_set<std::string>;
 using Calls = std::unordered_map<std::string, Callees>;
 
-// `owner`: the subckt that `level` is in; null at the top level.
-void collect_calls(const Level& level, const std::string* owner,
-                   std::vector<const SubcktDef*>& defs, Calls& calls) {
-    if (owner != nullptr && !level.elements.empty()) {
-        Callees& called = calls[*owner];
-        for (const ElementLine& line : level.elements) {
-            if (line.kind() != RecordKind::SubcktCall) continue;
-            called.insert(subckt_key(line.text(line.subckt_call().subckt)));
-        }
+Calls calls_of(const std::vector<const SubcktDef*>& defs) {
+    Calls calls;
+    for (const SubcktDef* def : defs) {
+        Callees& called = calls[subckt_key(def->name())];
+        for_each_branch(def->body, [&](const Level& level) {
+            for (const ElementLine& line : level.elements) {
+                if (line.kind() != RecordKind::SubcktCall) continue;
+                called.insert(subckt_key(line.text(line.subckt_call().subckt)));
+            }
+        });
     }
-    for (const IfBlock& block : level.blocks) {
-        for (const IfBranch& branch : block.branches) {
-            collect_calls(branch.level, owner, defs, calls);
-        }
-    }
-    for (const SubcktDef& def : level.subckts) {
-        defs.push_back(&def);
-        std::string name = subckt_key(def.name());
-        collect_calls(def.body, &name, defs, calls);
-    }
+    return calls;
 }
 
 // The names on a cycle or leading to one. The search keeps its own stack,
@@ -74,11 +69,9 @@ std::unordered_set<std::string> names_that_reach_a_cycle(const Calls& calls) {
 
 } // namespace
 
-std::unordered_set<const SubcktDef*> reentrant_subckts(const Level& top) {
-    std::vector<const SubcktDef*> defs;
-    Calls calls;
-    collect_calls(top, nullptr, defs, calls);
-    std::unordered_set<std::string> reaching = names_that_reach_a_cycle(calls);
+std::unordered_set<const SubcktDef*> reentrant_subckts(const Netlist& netlist) {
+    const std::vector<const SubcktDef*> defs = all_definitions(netlist);
+    std::unordered_set<std::string> reaching = names_that_reach_a_cycle(calls_of(defs));
     std::unordered_set<const SubcktDef*> reentrant;
     for (const SubcktDef* def : defs) {
         if (reaching.count(subckt_key(def->name())) != 0) reentrant.insert(def);

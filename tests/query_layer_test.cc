@@ -98,6 +98,18 @@ TEST(Multiplier, NumberOfZeroOrLess) {
     EXPECT_EQ(written, (std::vector<std::string>{"x1=0", "x2=-1", "r2=+0"}));
 }
 
+// Of an `m=` written twice the last counts, as in the flat circuit and as
+// for `r=` in HSPICE (golden `elem_dup_kw`; not probed for `m=`)
+TEST(Multiplier, LastOneOfTheLine) {
+    auto b = build("r1 1 0 1 m=0 m=2\nr2 1 0 1 m=2 m=0\nr3 1 0 1 m=0 M='1-1'\n");
+    std::vector<std::string> written;
+    for (const ElementLine& line : b->netlist.top.elements) {
+        std::string m;
+        if (m_not_positive(line, m)) written.push_back(std::string(line.name()) + "=" + m);
+    }
+    EXPECT_EQ(written, (std::vector<std::string>{"r2=0"}));
+}
+
 // An included file is read in place, at its include line
 TEST(DocOrder, IncludedFileInPlace) {
     auto b = build("r1 a b 1\n.inc 'inc.sp'\nr2 a b 2\n", {{"inc.sp", "r3 a b 3\nr4 a b 4\n"}});

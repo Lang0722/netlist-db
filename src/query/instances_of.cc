@@ -3,6 +3,7 @@
 
 #include <set>
 
+#include "hier/instance.h"
 #include "hier/roots.h"
 #include "query/duplicates.h"
 #include "query/multiplier.h"
@@ -29,7 +30,7 @@ InstanceRef instance_ref(const Session& session, const SubcktDef* parent, const 
         const string_view key = line.text(item.key);
         const string text =
             item.value.is_set() ? one_line(line.text(item.value.text()), item.value.quoted()) : "";
-        if (equals_ignore_case(key, "m")) {
+        if (is_multiplier(key)) {
             ref.has_m = true;
             ref.m = text;
         } else {

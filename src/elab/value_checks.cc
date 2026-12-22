@@ -8,6 +8,7 @@
 
 #include "eval/expr.h"
 #include "eval/scope_data.h"
+#include "hier/instance.h"
 #include "models/mos_line.h"
 #include "text/chars.h"
 
@@ -126,7 +127,7 @@ void ValueChecks::passed(const ElementLine& line, const ParamScope& child,
     out.clear();
     for (const KeyValue& kv : line.subckt_call().params) {
         string_view key = line.text(kv.key);
-        if (equals_ignore_case(key, "m")) continue;
+        if (is_multiplier(key)) continue;
         EvalResult result = child.get(key);
         if (result.ok || result.error.kind != EvalError::Kind::OverrideSelf) continue;
         RejectedValue problem;

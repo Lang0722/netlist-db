@@ -9,6 +9,7 @@
 
 #include "dspf/files.h"
 #include "hier/roots.h"
+#include "models/instance_nodes.h"
 #include "netlist/level_walk.h"
 #include "text/chars.h"
 
@@ -262,8 +263,7 @@ std::vector<size_t> PathSearch::chain(size_t k) const {
 
 // The lines of the instance `k`: those of its level and its active branches.
 std::vector<const ElementLine*> PathSearch::lines_of(size_t k) const {
-    PathLevel level = level_of(k);
-    return in_order(*level.level, *level.branches, &Level::elements, &BlockPlace::elements);
+    return elements_of(level_of(k));
 }
 
 // In line order; of a name written twice, the first line.

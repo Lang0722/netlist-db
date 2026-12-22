@@ -8,6 +8,7 @@
 
 #include "dspf/files.h"
 #include "elab/rcl_line.h"
+#include "hier/instance.h"
 #include "query/element.h"
 #include "query/other_runs.h"
 #include "query/paths.h"
@@ -346,7 +347,7 @@ string shadowed(const Resolved& used, string_view name, const string& instance) 
 void Items::x_line() {
     const FoundPath& found = values_.found();
     for (const ElementValue& v : element_.values.values) {
-        const bool m = equals_ignore_case(v.name, "m");
+        const bool m = is_multiplier(v.name);
         const ChainStep own = step(v.name, v.text);
         if (!found.makes_instance && !m && !v.value.is_number) {
             answer_.params.push_back(Values::failed(
