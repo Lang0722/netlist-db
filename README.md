@@ -538,7 +538,6 @@ its one job; this table says where to start looking.
 | HSPICE findings and the golden cases | `golden/NOTES.md`, `golden/cases/` |
 | HSPICE kits, comparison rounds, generators | `scripts/` (`scripts/README.md`) |
 | How to run a deck in HSPICE | `golden/NOTES.md`, "The golden cases and how to regenerate them" |
-| The HSPICE runs that are owed | `scripts/hspice_kit/HANDOVER.md` |
 | Defects that were seen and left alone | `docs/KNOWN_ISSUES.md` |
 | How the Rust engine was replaced, step by step | `docs/history/RETIRING_THE_RUST_ENGINE.md` |
 
