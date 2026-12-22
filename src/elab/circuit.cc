@@ -1,56 +1,138 @@
-// The names of the things of a Circuit.
+// The flat circuit that the cells of a Circuit stand for.
 #include "spice/circuit.h"
 
+#include <algorithm>
+#include <iterator>
+
+#include "models/bin_rules.h"
 #include "text/chars.h"
 
 namespace spice {
 
-std::uint64_t Circuit::device_count() const {
-    return resistors.size() + capacitors.size() + inductors.size() + voltage_sources.size() +
-           current_sources.size() + mosfets.size() + bjts.size() + diodes.size() +
-           controlled_sources.size() + mutual_inductors.size() + other_devices.size();
-}
-
-const Param* Circuit::find_param(Slice slice, std::string_view name, bool first) const {
+const Param* ModelCard::param(std::string_view name) const {
     const Param* found = nullptr;
-    for (const Param* p = begin(slice); p != end(slice); ++p) {
-        if (!equals_ignore_case(p->name, name)) continue;
-        if (first) return p;
-        found = p;
+    for (const Param& p : params) {
+        if (!equals_ignore_case(p.name, name)) continue;
+        if (is_limit(name)) return &p;
+        found = &p;
     }
     return found;
 }
 
-std::string Circuit::instance_path(InstanceId instance) const {
-    // Collected upwards, written downwards.
-    std::vector<std::string_view> names;
-    for (InstanceId at = instance; at != kTopInstance; at = instances[at].parent) {
-        names.push_back(instances[at].name);
+const Param* Device::param(std::string_view name) const {
+    for (std::size_t k = params.size(); k-- > 0;) {
+        if (equals_ignore_case(params[k].name, name)) return &params[k];
     }
-    std::string path;
-    for (std::size_t k = names.size(); k-- > 0;) {
-        path.append(names[k]);
-        if (k > 0) path.push_back('.');
+    return nullptr;
+}
+
+std::string Instance::full_name(std::string_view name) const {
+    std::string full = path;
+    if (!full.empty()) full.push_back('.');
+    return full.append(name);
+}
+
+Count Circuit::instance_count() const {
+    Count n = 0;
+    for (const Cell& cell : cells) n = add_counts(n, cell.copies);
+    return n;
+}
+
+FlatNode Circuit::node_count() const {
+    return add_counts(shared_nodes.size(), cells.back().all_nodes);
+}
+
+Count Circuit::device_count() const {
+    Count n = 0;
+    for (const Cell& cell : cells) {
+        std::size_t devices = 0;
+        cell.for_each_list([&](const auto& list) { devices += list.size(); });
+        n = add_counts(n, multiply_counts(cell.copies, devices));
     }
-    return path;
+    return n;
+}
+
+Instance Circuit::root() const {
+    Instance root;
+    root.cell = &cells.back();
+    root.first_node = shared_nodes.size();
+    return root;
+}
+
+Instance Circuit::child(const Instance& above, const Call& call) const {
+    Instance child;
+    child.cell = &cells[call.cell];
+    child.path = above.full_name(call.name());
+    child.m = above.m * call.m;
+    child.first_node = above.first_node + call.first_node;
+    child.ports.reserve(call.nodes.size());
+    for (NodeId at_port : call.nodes) child.ports.push_back(node(above, at_port));
+    return child;
 }
 
 namespace {
 
-std::string under(std::string path, std::string_view name) {
-    if (!path.empty()) path.push_back('.');
-    path.append(name);
-    return path;
+void visit(const Circuit& circuit, const Instance& at,
+           const std::function<void(const Instance&)>& f) {
+    f(at);
+    for (const Call& call : at.cell->calls) visit(circuit, circuit.child(at, call), f);
+}
+
+// A name can hold a `.`, so a path can have more than one reading: the first
+// that is an instance counts.
+bool find(const Circuit& circuit, const Instance& at, std::string_view path, Instance& found) {
+    for (const Call& call : at.cell->calls) {
+        const std::size_t size = call.name().size();
+        if (!equals_ignore_case(path.substr(0, size), call.name())) continue;
+        if (path.size() == size) {
+            found = circuit.child(at, call);
+            return true;
+        }
+        if (path[size] != '.') continue;
+        if (find(circuit, circuit.child(at, call), path.substr(size + 1), found)) return true;
+    }
+    return false;
 }
 
 } // namespace
 
-std::string Circuit::node_name(NodeId node) const {
-    return under(instance_path(nodes[node].instance), nodes[node].name);
+void Circuit::for_each_instance(const std::function<void(const Instance&)>& f) const {
+    visit(*this, root(), f);
 }
 
-std::string Circuit::device_path(const Device& device) const {
-    return under(instance_path(device.instance), device.name());
+bool Circuit::find_instance(std::string_view path, Instance& found) const {
+    if (path.empty()) {
+        found = root();
+        return true;
+    }
+    return find(*this, root(), path, found);
+}
+
+FlatNode Circuit::node(const Instance& instance, NodeId node) const {
+    std::size_t place = node;
+    if (place < shared_nodes.size()) return place;
+    place -= shared_nodes.size();
+    if (place < instance.ports.size()) return instance.ports[place];
+    return instance.first_node + (place - instance.ports.size());
+}
+
+std::string Circuit::node_name(FlatNode node) const {
+    if (node < shared_nodes.size()) return std::string(shared_nodes[node]);
+    node -= shared_nodes.size();
+    std::string name;
+    const Cell* cell = &cells.back();
+    while (node >= cell->nodes.size()) {
+        // The instance that holds it: the last one whose nodes start at `node`
+        // or before
+        const auto after = std::upper_bound(
+            cell->calls.begin(), cell->calls.end(), node,
+            [](FlatNode wanted, const Call& call) { return wanted < call.first_node; });
+        const Call& call = *std::prev(after);
+        name.append(call.name()).push_back('.');
+        node -= call.first_node;
+        cell = &cells[call.cell];
+    }
+    return name.append(cell->nodes[node]);
 }
 
 } // namespace spice

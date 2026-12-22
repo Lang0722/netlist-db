@@ -1,44 +1,55 @@
-// The circuit: a netlist with its hierarchy expanded into flat lists of
-// instances, nodes, devices (values computed) and model cards. Names and lines
-// are views of the deck: the Deck and the Netlist must outlive the Circuit.
-// Rules measured on HSPICE: golden/NOTES.md, "Nodes and nets".
+// The circuit: a netlist with the values of its devices computed, kept as its
+// different cells.
+//
+// A cell is a subckt with one set of contents. A chip has millions of
+// instances of some hundred cells, so each cell is stored once: its devices by
+// type, and the calls of the cells in it. The flat circuit is not stored, but
+// it can be read: `for_each_instance` goes through the instances, and `node`
+// gives the number of a node in the flat circuit.
+//
+//     .subckt inv a y w=1u          cells[0]  inv with w=1u: 2 copies
+//     M1 y a 0 0 nch w=w l=30n      cells[1]  inv with w=2u: 1 copy
+//     .ends                         cells[2]  the top level: it calls cells[0]
+//     X1 a b inv                              as X1 and X2, cells[1] as X3
+//     X2 b c inv
+//     X3 c d inv w=2u
+//
+// A device is what a simulator takes for it (`CKTparam` of ngspice, the
+// `InstanceBlock` of Xyce, the `setParameter` of VACASK): its type, its model,
+// its nodes by number and its parameters by name.
+//
+// Names and lines are views of the deck: the Deck and the Netlist must outlive
+// the Circuit. Rules measured on HSPICE: golden/NOTES.md, "Nodes and nets".
 #pragma once
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "spice/count.h"
 #include "spice/eval.h"
 #include "spice/netlist.h"
 
 namespace spice {
 
-// Indexes into the lists of a Circuit
-using NodeId = std::uint32_t;     // in Circuit::nodes
-using InstanceId = std::uint32_t; // in Circuit::instances
-using ModelId = std::uint32_t;    // in Circuit::models
+using CellId = std::uint32_t;  // in Circuit::cells
+using ModelId = std::uint32_t; // in Circuit::models
 
+// A node of a cell. First come the nodes of the whole circuit, the same in
+// every cell (Circuit::shared_nodes), then the ports of the cell in the order
+// of its `.subckt` line, then its own nodes (Cell::nodes).
+using NodeId = std::uint32_t;
 constexpr NodeId kGround = 0;
-constexpr InstanceId kTopInstance = 0;
-// No model, or a node that the line does not give
+
+// A node of the flat circuit: the shared nodes, then the own nodes of each
+// instance, in the order of `for_each_instance`
+using FlatNode = std::uint64_t;
+
+// No model, or a device that was not found
 constexpr std::uint32_t kNoId = 0xFFFFFFFFu;
-
-// The top level, or one instance of a subckt
-struct Instance {
-    InstanceId parent = kTopInstance; // the top level is its own parent
-    std::string_view name;            // of its X line (`X1`); empty for the top level
-    const SubcktDef* def = nullptr;   // null for the top level of the netlist
-    // The `m` of its X line times the `m` of every instance above
-    double m = 1;
-};
-
-struct Node {
-    InstanceId instance = kTopInstance;
-    std::string_view name; // in that instance, as first written
-};
 
 // A parameter of a device or of a model card, as a number
 struct Param {
@@ -46,106 +57,81 @@ struct Param {
     double value = 0;
 };
 
-// A run of items in Circuit::params, values, control_nodes or control_sources
-struct Slice {
-    std::uint64_t first = 0;
-    std::uint32_t count = 0;
-};
-
 // A model card that a device uses, with its parameters computed at the level
-// that defines the card. Each distinct set of values of a card in a subckt is
-// a ModelCard of its own, shared by the instances that have it.
+// that defines the card. Each different set of values of a card in a subckt is
+// a ModelCard of its own.
 struct ModelCard {
     const Item<Model>* card = nullptr;
-    // In the order of the card, without those that cannot be computed. Of a
-    // parameter given twice, HSPICE uses the first.
-    Slice params;
+    // In the order of the card, without those that cannot be computed
+    std::vector<Param> params;
 
     std::string_view name() const { return card->text((*card)->name); }
     ModelType type() const { return (*card)->type; }
+    // The parameter `name` (any letter case), or null. Of one given twice
+    // HSPICE uses the last (deck `c_dup_key`), but the first of a limit of a
+    // bin (deck `mdl_dup_keys`).
+    const Param* param(std::string_view name) const;
 };
 
 // ---------------------------------------------------------------- devices
 //
-// The plain names (`Mosfet`, `Diode`) are the lines of the parse tree (tree.h).
+// The plain names (`Mosfet`, `Passive`) are the lines of the parse tree (tree.h).
 
 struct Device {
     const ElementLine* line = nullptr;
-    InstanceId instance = kTopInstance; // the instance that holds its line
-    // Its `m` times the `m` of its instance
+    // kNoId: the line names no model, or none that it can use (a problem)
+    ModelId model = kNoId;
+    // In the order of the line (kDrain, ... below)
+    std::vector<NodeId> nodes;
+    // The `m` of its line. The `m` of its instance multiplies it (Instance::m).
     double m = 1;
     // The `key=value` parameters of its line in line order, and the values
     // given by place under the name of the place (`tc1`, `ad`, `area`);
     // without those that cannot be computed.
-    Slice params;
+    std::vector<Param> params;
 
     std::string_view name() const { return line->name(); }
+    // The node at `place`; kNoId when the line has none there
+    NodeId node(std::size_t place) const { return place < nodes.size() ? nodes[place] : kNoId; }
+    // The parameter `name` (any letter case), or null; the last one of a name
+    // given twice
+    const Param* param(std::string_view name) const;
 };
 
-// R, C and L lines
-struct TwoTerminalDevice : Device {
-    NodeId n1 = kGround;
-    NodeId n2 = kGround;
-    ModelId model = kNoId;
+// The places of the nodes of a MOSFET and of a BJT. The nodes of the other
+// devices are `n+ n-`, for E and G lines then those that control it, by pairs.
+constexpr std::size_t kDrain = 0, kGate = 1, kSource = 2, kBulk = 3;
+constexpr std::size_t kCollector = 0, kBase = 1, kEmitter = 2, kSubstrate = 3;
+
+// An R, C or L line
+struct PassiveDevice : Device {
     // The resistance, capacitance or inductance of the line. False: the
     // model gives it from the parameters.
     bool has_value = false;
     double value = 0;
 };
-struct ResistorDevice : TwoTerminalDevice {};
-struct CapacitorDevice : TwoTerminalDevice {};
-struct InductorDevice : TwoTerminalDevice {};
 
-// V and I lines
+// A V or I line
 struct SourceDevice : Device {
-    NodeId n1 = kGround; // `n+`
-    NodeId n2 = kGround; // `n-`
     double dc = 0;
     bool has_ac = false;
     double ac_mag = 0;
     double ac_phase = 0;
     // The function of time as written, not computed: its name (`pulse`,
-    // `pwl`, `sin`; empty without one) and the text of its arguments.
+    // `pwl`, `sin`; empty without one) and the text of its arguments
     std::string_view function;
     std::string_view function_args;
 };
-struct VoltageSourceDevice : SourceDevice {};
-struct CurrentSourceDevice : SourceDevice {};
 
 struct MosfetDevice : Device {
-    // Drain, gate, source, bulk, then the other nodes of the line. The
-    // first `node_count` (3 to 7) are given; the others are kNoId.
-    std::array<NodeId, 7> nodes{kNoId, kNoId, kNoId, kNoId, kNoId, kNoId, kNoId};
-    std::uint8_t node_count = 0;
-    // kNoId when no model could be chosen (see Circuit::problems)
-    ModelId model = kNoId;
     // The length and width the model was chosen for, in meters (after
     // `.option scale`), and the number of fingers
     double l = 0;
     double w = 0;
     double nf = 1;
-
-    NodeId drain() const { return nodes[0]; }
-    NodeId gate() const { return nodes[1]; }
-    NodeId source() const { return nodes[2]; }
-    NodeId bulk() const { return nodes[3]; }
 };
 
-struct BjtDevice : Device {
-    NodeId collector = kGround;
-    NodeId base = kGround;
-    NodeId emitter = kGround;
-    NodeId substrate = kNoId; // when the line gives it
-    ModelId model = kNoId;
-};
-
-struct DiodeDevice : Device {
-    NodeId anode = kGround;   // `n+`
-    NodeId cathode = kGround; // `n-`
-    ModelId model = kNoId;
-};
-
-// E, F, G and H lines
+// An E, F, G or H line
 struct ControlledSourceDevice : Device {
     enum class Form : std::uint8_t {
         Linear,     // one input and its gain
@@ -155,92 +141,146 @@ struct ControlledSourceDevice : Device {
     };
     char kind = 'E'; // 'E' and 'G': controlled by voltages. 'F' and 'H': by currents
     Form form = Form::Linear;
-    NodeId n1 = kGround;
-    NodeId n2 = kGround;
-    // What controls it. E, G: pairs of nodes, in Circuit::control_nodes
-    // (two for each input). F, H: voltage sources, as places of
-    // Circuit::voltage_sources, in Circuit::control_sources (kNoId for a
-    // source that was not found).
-    Slice inputs;
-    // In Circuit::values. Linear: the gain. Poly: the coefficients. Pwl:
-    // the points, `x` then `y` for each one.
-    Slice values;
+    // F, H: the voltage sources that control it, as places in
+    // Cell::voltage_sources (kNoId for one that was not found)
+    std::vector<std::uint32_t> sources;
+    // Linear: the gain. Poly: the coefficients. Pwl: the points, `x` then `y`
+    // for each one.
+    std::vector<double> values;
 };
 
 // A K line
 struct MutualInductorDevice : Device {
-    // The two inductors, as places of Circuit::inductors (kNoId for one
-    // that was not found)
+    // The two inductors, as places in Cell::inductors (kNoId for one that was
+    // not found)
     std::uint32_t l1 = kNoId;
     std::uint32_t l2 = kNoId;
     double coupling = 0;
 };
 
-// A line of another letter (J, T, W, ...): kept as written in `line`, joins no
-// node (its nodes are not known), and is a problem of the circuit.
-struct OtherDevice : Device {
-    char letter = '?'; // in lower case
+// ------------------------------------------------------------------ cells
+
+// An X line: an instance of another cell in a cell
+struct Call {
+    const ElementLine* line = nullptr;
+    CellId cell = 0;
+    double m = 1;              // of its line
+    std::vector<NodeId> nodes; // of the cell that holds the line, one for each port
+    // Where the nodes of the instance start, counted from those of the
+    // instance that holds the line
+    FlatNode first_node = 0;
+
+    std::string_view name() const { return line->name(); }
+};
+
+struct Cell {
+    const SubcktDef* def = nullptr; // null: the top level of the netlist
+    // None where the elaboration starts: the ports of a subckt are own nodes there
+    std::uint32_t ports = 0;
+    std::vector<std::string_view> nodes; // the names of its own nodes, as first written
+    std::vector<Call> calls;             // in line order
+
+    // Its devices by type, each list in line order
+    std::vector<PassiveDevice> resistors;
+    std::vector<PassiveDevice> capacitors;
+    std::vector<PassiveDevice> inductors;
+    std::vector<SourceDevice> voltage_sources;
+    std::vector<SourceDevice> current_sources;
+    std::vector<MosfetDevice> mosfets;
+    std::vector<Device> bjts;
+    std::vector<Device> diodes;
+    std::vector<ControlledSourceDevice> controlled_sources;
+    std::vector<MutualInductorDevice> mutual_inductors;
+    // Lines of another letter (J, T, W, ...): kept as written, with no node
+    // (which words are nodes is not known); each is a problem of the circuit.
+    std::vector<Device> other_devices;
+
+    Count copies = 0;       // its instances in the flat circuit
+    FlatNode all_nodes = 0; // its own nodes and those of all the instances in it
+    std::uint32_t errors = 0; // the problems of its lines
+    std::uint32_t warnings = 0;
+
+    // Calls `f` with each list of devices.
+    template <class F>
+    void for_each_list(F f) const {
+        f(resistors), f(capacitors), f(inductors), f(voltage_sources), f(current_sources);
+        f(mosfets), f(bjts), f(diodes), f(controlled_sources), f(mutual_inductors);
+        f(other_devices);
+    }
+};
+
+// An instance of a cell in the flat circuit
+struct Instance {
+    const Cell* cell = nullptr;
+    std::string path; // `X1.X2`; empty where the elaboration starts
+    // The `m` of its X line times the `m` of every instance above
+    double m = 1;
+    FlatNode first_node = 0;     // the first of its own nodes
+    std::vector<FlatNode> ports; // the node at each port
+
+    // Of a device or a node in it: `X1.X2.M1`
+    std::string full_name(std::string_view name) const;
 };
 
 // ---------------------------------------------------------------- circuit
 
+// What is wrong with a line of a cell, or with a model card or the whole circuit
 struct ElabProblem {
     bool is_error = true; // false: a warning
-    // The line it is about, with the path of its instance (`Xa.Xb.M1`);
-    // `if` for an `.if` block, `connect` for a `.connect` statement; empty
-    // when it is about the whole circuit
+    // The line, with the path of the first instance that has the problem
+    // (`Xa.Xb.M1`); `if` for an `.if` block, `connect` for a `.connect`
+    // statement; empty when it is about the whole circuit
     std::string path;
     std::string message;
+    Count count = 1; // the instances that have it
 };
 
 struct Circuit {
-    std::vector<Instance> instances; // [kTopInstance] is the top level
-    std::vector<Node> nodes;         // [kGround] is the ground
-
-    std::vector<ResistorDevice> resistors;
-    std::vector<CapacitorDevice> capacitors;
-    std::vector<InductorDevice> inductors;
-    std::vector<VoltageSourceDevice> voltage_sources;
-    std::vector<CurrentSourceDevice> current_sources;
-    std::vector<MosfetDevice> mosfets;
-    std::vector<BjtDevice> bjts;
-    std::vector<DiodeDevice> diodes;
-    std::vector<ControlledSourceDevice> controlled_sources;
-    std::vector<MutualInductorDevice> mutual_inductors;
-    std::vector<OtherDevice> other_devices;
-
+    // A cell comes after the cells that it calls, so the last one is the
+    // root: the top level of the netlist, or the subckt asked for.
+    std::vector<Cell> cells;
     std::vector<ModelCard> models;
-
-    // What the Slices point into
-    std::vector<Param> params;
-    std::vector<double> values;
-    std::vector<NodeId> control_nodes;
-    std::vector<std::uint32_t> control_sources;
-
+    // The names of the ground (kGround) and of the `.global` nets
+    std::vector<std::string_view> shared_nodes;
     // The temperature of the circuit, in degrees Celsius (`temper`)
     double temperature = 25;
 
-    // The first problems (at most kMaxProblems), in the order of the walk
+    // The first problems (at most kMaxProblems). First those of the model cards
+    // and of the whole circuit, then those of the lines, a level before the
+    // instances in it.
     std::vector<ElabProblem> problems;
-    std::uint64_t errors = 0; // all of them, also those not kept
-    std::uint64_t warnings = 0;
+    Count errors = 0; // in the flat circuit, with those not kept
+    Count warnings = 0;
     // The reads where HSPICE can use another value (see FarRead)
     std::vector<FarRead> far_reads;
 
-    std::uint64_t device_count() const;
+    // ---- the flat circuit
 
-    const Param* begin(Slice slice) const { return params.data() + slice.first; }
-    const Param* end(Slice slice) const { return begin(slice) + slice.count; }
-    // The parameter `name` (any letter case) of `slice`, or null. Of a name
-    // given twice: the first one when `first`, else the last one.
-    const Param* find_param(Slice slice, std::string_view name, bool first = false) const;
+    Count instance_count() const; // with the root
+    FlatNode node_count() const;
+    Count device_count() const;
+    // The devices of one list: `count(&Cell::mosfets)`
+    template <class T>
+    Count count(std::vector<T> Cell::*list) const {
+        Count n = 0;
+        for (const Cell& cell : cells) {
+            n = add_counts(n, multiply_counts(cell.copies, (cell.*list).size()));
+        }
+        return n;
+    }
 
-    // The path of an instance: `X1.X2`; empty for the top level
-    std::string instance_path(InstanceId instance) const;
-    // The full name of a node: `X1.X2.n`; `0` for the ground
-    std::string node_name(NodeId node) const;
-    // The full name of a device: `X1.X2.M1`
-    std::string device_path(const Device& device) const;
+    // Calls `f` with the root and with each instance below it: an instance
+    // before those in it, in line order.
+    void for_each_instance(const std::function<void(const Instance&)>& f) const;
+    Instance root() const;
+    // The instance that `call` makes in `above`, an instance of its cell
+    Instance child(const Instance& above, const Call& call) const;
+    // The instance of the path `X1.X2` (any letter case); false when none
+    bool find_instance(std::string_view path, Instance& found) const;
+
+    FlatNode node(const Instance& instance, NodeId node) const;
+    // `X1.X2.n`; `0` for the ground
+    std::string node_name(FlatNode node) const;
 };
 
 // How many problems a Circuit keeps
@@ -248,15 +288,19 @@ constexpr std::size_t kMaxProblems = 1000;
 
 struct ElabOptions {
     // Not empty: elaborate one instance of this top-level subckt, with its
-    // default parameters; its ports are nodes under their own names.
+    // default parameters.
     std::string_view subckt;
-    // The walk stops with an error at this many devices: a few megabytes of
-    // netlist can expand past memory (about 400 bytes per MOSFET, so 8 GB).
-    std::uint64_t max_devices = 20'000'000;
+    // False: each instance is a cell of its own, to check the cells against.
+    bool share_cells = true;
+    // The elaboration stops with an error after reading this many element and X
+    // lines more than the netlist has: where no two instances are alike, a few
+    // kilobytes of netlist can expand past memory (some 700 bytes for each
+    // instance with one MOSFET).
+    std::uint64_t max_lines = 20'000'000;
 };
 
-// Expands `netlist` into `circuit`. False when `options.subckt` names no
-// top-level subckt; any other trouble goes to `circuit.problems` and the rest
+// Elaborates `netlist` into `circuit`. False when `options.subckt` names no
+// top-level subckt; any other trouble goes to `circuit.problems`, and the rest
 // of the circuit is still built.
 bool elaborate(const Netlist& netlist, const ElabOptions& options, Circuit& circuit);
 

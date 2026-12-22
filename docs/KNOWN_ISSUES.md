@@ -17,7 +17,7 @@ The choices that were made without an HSPICE run are not here: they are in
 same file says how to run a deck ("The golden cases and how to regenerate
 them").
 
-The gaps of the flat circuit for rule checks, and the parser items left open
+The gaps of the circuit for rule checks, and the parser items left open
 by the review of 2026-12-21, are in `docs/HANDOVER.md`.
 
 ## Parser and netlist build

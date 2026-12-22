@@ -104,14 +104,15 @@ TEST(NetRules, EveryReaderGivesTheNetOfHspice) {
         const spice::Netlist netlist = spice::build_netlist(deck);
         spice::Circuit circuit;
         ASSERT_TRUE(spice::elaborate(netlist, spice::ElabOptions(), circuit));
-        const spice::ResistorDevice* found = nullptr;
-        for (const spice::ResistorDevice& r : circuit.resistors) {
-            const string above = circuit.instance_path(r.instance);
-            const string path = (above.empty() ? above : above + ".") + string(r.name());
-            if (path == c.resistor) found = &r;
+        spice::Instance at;
+        ASSERT_TRUE(circuit.find_instance(c.scope, at));
+        const spice::PassiveDevice* found = nullptr;
+        for (const spice::PassiveDevice& r : at.cell->resistors) {
+            if (at.full_name(r.name()) == c.resistor) found = &r;
         }
         ASSERT_NE(found, nullptr);
-        EXPECT_EQ(circuit.node_name(c.pin == 1 ? found->n1 : found->n2), c.net) << "elaborator";
+        const spice::NodeId pin = found->nodes[static_cast<std::size_t>(c.pin - 1)];
+        EXPECT_EQ(circuit.node_name(circuit.node(at, pin)), c.net) << "elaborator";
 
         const spice::Passive& line = found->line->passive();
         const string node(found->line->text(c.pin == 1 ? line.n1 : line.n2));
@@ -123,7 +124,7 @@ TEST(NetRules, EveryReaderGivesTheNetOfHspice) {
         opened->evaluate();
         spice::language::Reader& reader = opened->reader();
         reader.begin_answer();
-        const spice::SubcktDef* def = circuit.instances[found->instance].def;
+        const spice::SubcktDef* def = at.cell->def;
         std::uint32_t level = 0;
         const auto& sources = opened->document().sources;
         while (def != nullptr && (sources[level].subckt == nullptr ||

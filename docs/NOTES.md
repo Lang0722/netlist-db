@@ -41,21 +41,34 @@ The stages after the parse, one run each:
 | The same for one block of it, 429,000 MOSFETs (`--subckt CORE_LIT`) | 0.23 s | 0.23 s |
 | 300,000 parameters, each an expression of the ones before (`dump_eval`, `spice_eval`) | 6.6 s | 3.7 s |
 
-The elaboration (`spice_elab --subckt NAME` on the same deck; the Rust
-engine had no elaboration):
-
-| Block | Devices | Nodes | Instances | Time | Peak memory |
-| --- | --- | --- | --- | --- | --- |
-| `CORE_LIT` | 429,174 | 184,829 | 68,655 | 0.43 s | 213 MB |
-| `CORE_BIG` | 2,206,418 | 991,563 | 328,589 | 2.6 s | 1.1 GB |
-| `CLUSTER`, stopped at the limit | 20,000,000 | 8,960,295 | 2,995,603 | 22 s | 8.2 GB |
-
-That is about 1 microsecond and 400 bytes for each device, twice the time
-of the model selection alone. The memory is the first thing to improve
-when a simulator needs more: the lists double as they grow, and a
-parameter keeps its name as a view of the text (24 bytes).
-
 The rows and the values were the same on both sides.
+
+The elaboration (`spice_elab --subckt NAME` on the same deck, on another
+machine; the Rust engine had no elaboration). The circuit keeps each
+different cell once, so the time and the memory follow the cells, not the
+devices. Most of the peak is the parse (30 MB of text):
+
+| Block | Devices | Nodes | Instances | Cells | Time | Peak memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| `CORE_LIT` | 429,174 | 184,829 | 68,655 | 391 | 0.03 s | 104 MB |
+| `CORE_BIG` | 2,206,418 | 991,563 | 328,589 | 502 | 0.08 s | 113 MB |
+| `CLUSTER` | 27,657,278 | 11,659,428 | 4,529,085 | 583 | 0.12 s | 120 MB |
+| the chip | 300,000,216 | 121,709,351 | 52,659,951 | 674 | 0.16 s | 125 MB |
+
+To go through the 300 million MOSFETs with the numbers of their nodes
+(`Circuit::for_each_instance`) takes 8.7 s and no memory. Until 2026-12-23
+the circuit was a list of the flat devices: `CLUSTER` stopped at the limit
+of 20 million devices after 22 s, with 8.2 GB.
+
+The two forms on decks where little repeats (one million MOSFETs, times
+without the parse):
+
+| Deck | Flat lists | Cells |
+| --- | --- | --- |
+| one flat subckt of 1,000,000 MOSFET lines, each with ten values of its own | 1.04 s, 1.89 GB | 1.11 s, 1.58 GB |
+| 1,000,000 instances of a subckt with one MOSFET, each with other values | 2.3 s, 1.11 GB | 3.1 s, 1.68 GB |
+
+The second one is the worst case: each instance is a cell of its own.
 
 `spice_models --summary` does not walk every MOSFET: it counts a subckt
 once for each set of values that its count can depend on
@@ -152,7 +165,7 @@ result of that comparison.
 
 ### The elaboration
 
-The Rust engine had no flat circuit, so there is nothing to compare
+The Rust engine made no circuit, so there is nothing to compare
 with on that side. The query engine (`src/query/`) answers questions
 about one element at a time, with rules measured on HSPICE, and
 `golden/cases` holds what HSPICE printed for 260 small decks.

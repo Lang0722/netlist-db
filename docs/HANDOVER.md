@@ -7,8 +7,8 @@ base for this flow: parse a large netlist, set a few voltage sources,
 propagate the voltages through the topology, and run electrical rule checks
 (ERC).
 
-The short answer: the parser and the code quality are good. The flat circuit
-holds the data that the flow needs, also for 14 million transistors, but it
+The short answer: the parser and the code quality are good. The circuit
+holds the data that the flow needs, also for 300 million transistors, but it
 has gaps that make a rule checker wrong, most of them with no message. They
 are listed below, each with a deck that shows it. Nothing in the repository
 propagates a voltage or checks a rule yet.
@@ -19,10 +19,11 @@ The second check corrected the first version of this note:
   an `.alter` block that loses every supply, with no message. They go
   **first** ("Setting the voltages today").
 - It missed the gap that matters most for this flow: a source cannot drive a
-  net inside an instance (item 1 of "the flat circuit").
+  net inside an instance (item 1 of "the circuit").
 - It called the prototype working. On the large deck, nearly all the reports
   of its rule are false ("The prototype").
-- About 30 million transistors fit in 16 GB, not 70 million (item 13).
+- About 30 million transistors fitted in 16 GB, not 70 million. Since
+  2026-12-23 the circuit keeps each different cell once (item 13).
 
 ## What was checked, and how
 
@@ -125,9 +126,9 @@ goes wrong without an error:
    the model name is `Passive::value`, not `Passive::model` (the reading is
    decided later, in `src/elab/rcl_line.cc`), and in `J1 d g s jmod` the
    model name is among the nodes of the `OtherElement`. A rule checker
-   should read the flat circuit, not the tree.
+   should read the circuit, not the tree.
 
-## Open: the flat circuit (what ERC needs)
+## Open: the circuit (what ERC needs)
 
 Each deck below was run with `build/spice_elab --list deck.sp`. Line 1 of a
 deck is its title. Items 1, 2, 6, 8 and 10 give no message; 3 and 4 give
@@ -147,7 +148,7 @@ an error, and 5 a warning.
    V1 Xb.vreg 0 1.2
    ```
 
-   The flat circuit has two nodes named `Xb.vreg`: `V1` is on one, and the
+   The circuit has two nodes named `Xb.vreg`: `V1` is on one, and the
    resistors are on the other. The queries keep them apart too, with a
    caveat (README, "Limits").
 
@@ -233,22 +234,24 @@ an error, and 5 a warning.
     it, and `resolve_element` answers 2e3 (golden `src_delay_scale` for R,
     `elem_scale_cl` for C and L).
 
-11. **Only devices are counted against `ElabOptions::max_devices`.** A
-    deck of 1.3 kB, with 2^35 instances and no device, ends with
-    `std::bad_alloc`.
+11. Done: the limit (`ElabOptions::max_lines`) counts the lines that the
+    elaboration reads, and equal instances are read once. A deck of 1.3 kB
+    with 2^35 instances and no device is some 36 cells.
 
-12. **No index and no lookup.** `Circuit` has the nodes and eleven lists of
-    devices. A checker has to make its own table from a node to its pins,
-    and its own maps from names to nodes and devices. A full name is not a
-    key: a top-level node written `X1.n` and the node `n` of `X1` have the
-    same `node_name`.
+12. **No table of pins, and no look-up of a node.** `Circuit` has
+    `for_each_instance`, which visits every device, and `find_instance`,
+    which finds an instance by its path. A checker has to make its own table
+    from a node to its pins, and its own map from a name to a node. A full
+    name is not a key: a top-level node written `X1.n` and the node `n` of
+    `X1` have the same `node_name`.
 
-13. **The circuit is flat only**, so its memory follows the devices. For a
-    MOSFET line with 2 parameters it peaks at 170 bytes a device, and with 9
-    to 15 parameters, as extracted netlists have them, at 480 to 510 bytes. So 16 GB hold
-    about 30 million transistors. The default limit is 20 million.
+13. Done: the circuit keeps each different cell once, and the flat circuit
+    is an answer. The generated chip with 300 million transistors is 674
+    cells: 0.2 s and 125 MB (`docs/NOTES.md`). A rule that depends only on
+    the contents of a cell can run once for each cell; the voltages of a
+    net need the instances.
 
-14. **Python has no flat circuit**: the module gives the JSON queries only.
+14. **Python has no circuit**: the module gives the JSON queries only.
 
 ## Open: structure and tooling
 
@@ -291,8 +294,9 @@ About 100 lines on `spice/parser.h`, `spice/netlist.h` and
 
 It ran on a generated chip of 14.4 million transistors
 (`scripts/gen_big_netlist.py bigs --small --mos 0`), with a supplies deck
-that ties `VSS` to 0. The parse and the elaboration took 11 to 14 s, the
-graph and the propagation 0.8 s. The rule gave 72 reports, checked by hand:
+that ties `VSS` to 0. The parse and the elaboration took 11 to 14 s (the
+circuit was a list of flat devices then), the graph and the propagation
+0.8 s. The rule gave 72 reports, checked by hand:
 64 are real (each `IO_PAD` puts the 1.8 V nets `d18` and `oe18` on the gates
 of a core NAND and a core NOR cell), and 8 are the `nch_na` transistors of
 the ESD clamps, whose rating the deck does not say.
@@ -317,16 +321,16 @@ What it showed:
 ## Recommended order
 
 1. Make the voltages safe to set: a net inside an instance (item 1 of "the
-   flat circuit"), the lowest and the highest value of a source (item 2),
+   circuit"), the lowest and the highest value of a source (item 2),
    and an error or a warning when an `.alter` line of one top file takes in
    the next one ("Setting the voltages today").
 2. Stop the connections and values that are lost with no message: items 6,
    8 and 10.
 3. Give a rule the devices that it cannot read yet: items 3, 4 and 5.
 4. Add a small public layer for connectivity: a table from a node to its
-   pins, one way to visit every device and its terminals, lookup of a node
-   and a device by name, and one object that owns the deck, the netlist and
-   the circuit (item 12). The propagation and the rules go on top of it.
+   pins, lookup of a node and a device by name, and one object that owns the
+   deck, the netlist and the circuit (item 12). The propagation and the
+   rules go on top of it.
 5. Done: one implementation of the rules of nets (item 9).
 6. Add `.clang-format` and a sanitizer job to CI; split the library into a
    core, the query layer and the language server, so that the layers are

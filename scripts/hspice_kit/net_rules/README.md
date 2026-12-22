@@ -36,4 +36,4 @@ language server each give the net of the listing.
 
 netlist-db gives the net of HSPICE for all the decks that HSPICE ran. It
 gives no diagnostic for `nr_port_twice` yet: the first of the two nodes is
-the port (`docs/HANDOVER.md`, "Open: the flat circuit").
+the port (`docs/HANDOVER.md`, "Open: the circuit").

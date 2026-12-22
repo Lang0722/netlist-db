@@ -5,7 +5,7 @@
 [![codecov](https://codecov.io/github/zao111222333/netlist-db/graph/badge.svg)](https://codecov.io/github/zao111222333/netlist-db)
 
 A SPICE (HSPICE) front end: a parallel parser, HSPICE's rules for
-parameters and model selection, the flat circuit of a netlist, and a query
+parameters and model selection, the circuit of a netlist, and a query
 engine for decks too large to read. The engine is C++17 and uses no
 third-party library (its tests use GoogleTest, vendored). A Python module, an MCP server and a
 language server are built on it.
@@ -28,7 +28,7 @@ language server are built on it.
 + HSPICE expressions and parameters, evaluated through the subckt hierarchy
 + Conditional values without quotes after `key=`: `.param x=a>b?1:2`, `.param y = a>b?10:20` (as HSPICE, no space inside the value: `.param y = a > b ? 10 : 20` is an error)
 + HSPICE's model selector: the model bin (`nch.1`, `nch.2`, ...) that each MOSFET uses
-+ The flat circuit of a netlist (nodes, devices, model cards), as the input of a simulator
++ The circuit of a netlist as the input of a simulator: devices with their nodes, values and model cards. Each different cell is stored once: a chip of 300 million MOSFETs takes a quarter of a second and 125 MB
 + Small questions about a large deck, answered in JSON (`spice_query`, the Python module, the MCP server)
 
 ## Build
@@ -86,7 +86,7 @@ g++ -std=c++17 -O2 -Iinclude example.cc build/libspice.a -lpthread -o example
 
 The public headers are in `include/spice/`: `parser.h` (a deck),
 `netlist.h` (one netlist of it), `eval.h` (parameters), `models.h` (model
-selection), `circuit.h` (the flat circuit), and `query.h`, the C header of
+selection), `circuit.h` (the circuit), and `query.h`, the C header of
 the query engine.
 
 ## The tools
@@ -96,7 +96,7 @@ the query engine.
 | `spice_dump deck.sp` | what the parser read, statement by statement |
 | `spice_eval deck.sp` | the value of every parameter, level by level |
 | `spice_models deck.sp` | each MOSFET with its L, W and the model chosen; `--summary` for the counts by model, `--subckt NAME` for one subckt |
-| `spice_elab deck.sp` | the size of the flat circuit; `--list`, `--nodes` or `--mosfets` for its contents |
+| `spice_elab deck.sp` | the size of the circuit: its cells, and its instances, nodes and devices when flat; `--list`, `--nodes` or `--mosfets` for the flat contents |
 | `spice_query deck.sp` | the answers to the questions it reads on standard input, in JSON (the queries of the query engine; `--explore` lists questions that cover a deck) |
 | `spice_bench deck.sp` | the time of the parse |
 
@@ -526,7 +526,7 @@ its one job; this table says where to start looking.
 | Parameters and expressions: the rules as measured, scopes, the evaluation | `src/eval/` |
 | The walk of the instance hierarchy, which the selector and the elaboration share | `src/hier/` |
 | The model selector: one MOSFET, bins, options, the list, the counts (`--summary`) | `src/models/`, `src/models/usage.cc` |
-| The flat circuit | `src/elab/` |
+| The circuit | `src/elab/` |
 | What the language server reads: outline, folding, names, diagnostics | `src/editor/` |
 | The query engine: the load, the model, instance paths, parameters, nets, DSPF files, each query | `src/query/` |
 | The text of every message | `src/messages.cc` |
@@ -539,7 +539,7 @@ its one job; this table says where to start looking.
 | HSPICE kits, comparison rounds, generators | `scripts/` (`scripts/README.md`) |
 | How to run a deck in HSPICE | `golden/NOTES.md`, "The golden cases and how to regenerate them" |
 | Defects that were seen and left alone | `docs/KNOWN_ISSUES.md` |
-| Voltage propagation and rule checks on the flat circuit: what works, what is missing | `docs/HANDOVER.md` |
+| Voltage propagation and rule checks on the circuit: what works, what is missing | `docs/HANDOVER.md` |
 | How the Rust engine was replaced, step by step | `docs/history/RETIRING_THE_RUST_ENGINE.md` |
 
 Tests: `tests/*_test.cc` are the unit tests of the engine (GoogleTest,

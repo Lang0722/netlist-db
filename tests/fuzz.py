@@ -7,18 +7,22 @@
              `spice_dump` must end, with no crash and in time
   circuit    netlists of MOSFETs with binned models, subckts with
              parameters and `.if` blocks: the MOSFETs of the circuit that
-             `spice_elab` makes are the rows of `spice_models` (the two
-             walk the hierarchy with the same code and read each MOSFET
-             apart), and neither crashes
+             `spice_elab` makes are the rows of `spice_models` (which reads
+             every instance), and neither crashes
   usage      the same netlists under a hierarchy where the same instances
              come many times, some of it deeper than HSPICE reads and some
              of it calling itself: the counts of `spice_models --summary`,
-             which reads an instance once and keeps its counts, are the
-             tally of the rows of `spice_models`, with its messages
+             which reads each different instance once, are the tally of the
+             rows of `spice_models`, with its messages
+  cells      small subckts under each other with lines of every kind, whose
+             instances differ in little: the circuit of `spice_elab`, which
+             keeps each different cell once, is the one that it makes with
+             a cell for each instance (`--no-share`)
 
     python3 tests/fuzz.py mutations --count 20000 --seed 1
     python3 tests/fuzz.py circuit --count 5000 --seed 1
     python3 tests/fuzz.py usage --count 5000 --seed 1
+    python3 tests/fuzz.py cells --count 5000 --seed 1
 
 A deck that fails is kept in the folder given by --keep (default
 `fuzz_failures`).
@@ -290,9 +294,130 @@ class ModelDeck:
         return "\n".join(lines) + "\n"
 
 
-def models_deck(rng):
-    return ModelDeck(rng).text()
+class CellDeck:
+    """A random deck of small subckts under each other, whose instances differ
+    in little: few names and few values, and definitions of one name at many
+    levels and in `.if` branches."""
 
+    def __init__(self, rng):
+        self.rng = rng
+        self.lines = 0  # (each line has its own name)
+
+    def atom(self):
+        # (the two numbers near 1 are equal in a value, not in a condition)
+        return self.rng.choice(["p", "p", "q", "q", "s", "s", "1", "2", "1.000000000000001"])
+
+    def expr(self):
+        a, b, c = self.atom(), self.atom(), self.atom()
+        return self.rng.choice([a, a, f"{a}*2", f"{a}+{b}", f"f({a})", f"{a}>{b}", f"{a}=={b}",
+                                f"{a}>{b}?{c}:2"])
+
+    def value(self):
+        return self.atom() if self.rng.random() < 0.5 else f"'{self.expr()}'"
+
+    def keys(self, names):
+        rng = self.rng
+        return "".join(f" {rng.choice(names)}={self.value()}" for _ in range(rng.randint(0, 2)))
+
+    def element(self):
+        rng = self.rng
+        self.lines += 1
+        k = self.lines
+        n1, n2, n3, n4 = (rng.choice(["a", "b", "c", "n", "0", "vdd"]) for _ in range(4))
+        near = rng.randint(1, 2)  # (an L or V line of this level, or none)
+        return rng.choice([
+            f"R{k} {n1} {n2} {self.value()}{self.keys(['tc1', 'm'])}",
+            f"R{k} {n1} {n2} {rng.choice(['card', 'p'])} {self.value()}",
+            f"C{k} {n1} {n2} {self.value()}",
+            f"L{near} {n1} {n2} {self.value()}",
+            f"V{near} {n1} {n2} {self.value()} ac {self.value()} {self.value()}",
+            f"I{k} {n1} {n2} pulse(0 {self.value()} 1n)",
+            f"M{k} {n1} {n2} {n3} {n4} mos l={self.value()} w={self.value()}{self.keys(['ad'])}",
+            f"M{k} {n1} {n2} {n3} mos {self.value()} 1",
+            f"D{k} {n1} {n2} dio {self.value()}",
+            f"Q{k} {n1} {n2} {n3} bip",
+            f"E{k} {n1} {n2} {n3} {n4} {self.value()}",
+            f"F{k} {n1} {n2} V{near} {self.value()}",
+            f"G{k} {n1} {n2} poly(1) {n3} {n4} {self.value()} {self.value()}",
+            f"K{k} L1 L2 {self.value()}",
+        ])
+
+    def card(self):
+        """The cards of one name, whose values read parameters."""
+        rng = self.rng
+        limit = rng.choice(["1.5", "'p+0.5'"])
+        return rng.choice([
+            [f".model card r rsh={self.value()}"], [f".model p r rsh={self.value()}"],
+            [f".model dio d is={self.value()}"],
+            [f".model bip {rng.choice(['npn', 'pnp'])} bf={self.value()}"],
+            [f".model mos {rng.choice(['nmos', 'pmos'])} vth0={self.value()}"],
+            [f".model mos.1 nmos lmin=0 lmax={limit} wmin=0 wmax=9",
+             f".model mos.2 nmos lmin={limit} lmax=9 wmin=0 wmax=9"],
+        ])
+
+    def call(self, below):
+        rng = self.rng
+        self.lines += 1
+        passed = self.keys(["p", "q", "s"])
+        if rng.random() < 0.15:
+            passed += f" m={self.value()}"
+        nodes = " ".join(rng.choice(["a", "b", "c", "n", "0", "vdd"]) for _ in range(2))
+        return f"X{self.lines} {nodes} {rng.choice(below)}{passed}"
+
+    def subckt(self, name, below, depth):
+        rng = self.rng
+        lines = [f".subckt {name} a b{self.keys(['p', 'q', 's'])}", *self.level(below, depth)]
+        if below:
+            lines += [self.call(below) for _ in range(rng.randint(1, 2))]
+        return [*lines, ".ends"]
+
+    def level(self, below, depth):
+        """The lines of a level that can call the subckts `below`."""
+        rng = self.rng
+        lines = []
+        for _ in range(rng.randint(1, 4)):
+            kind = rng.choice(["element"] * 6 + ["param", "param", "card", "function", "connect"] +
+                              ["call"] * bool(below) + ["if", "if", "subckt"] * (depth < 3))
+            if kind == "element":
+                lines.append(self.element())
+            elif kind == "call":
+                lines.append(self.call(below))
+            elif kind == "param":
+                lines.append(f".param {rng.choice(['p', 'q', 's'])}={self.value()}")
+            elif kind == "function":
+                lines.append(f".param f(x)='x*{rng.choice(['p', 'q', '2', '3'])}'")
+            elif kind == "card":
+                lines += self.card()
+            elif kind == "connect":
+                lines.append(f".connect {rng.choice('ncb')} {rng.choice('nc')}")
+            elif kind == "if":
+                lines += [f".if ({self.expr()})", *self.level(below, depth + 1)]
+                if rng.random() < 0.5:
+                    lines += [".else", *self.level(below, depth + 1)]
+                lines.append(".endif")
+            else:
+                lines += self.subckt("in", [name for name in below if name != "in"], depth + 1)
+        return lines
+
+    def text(self):
+        rng = self.rng
+        lines = ["* fuzz"]
+        if rng.random() < 0.7:
+            lines.append(".option parhier=local")
+        if rng.random() < 0.3:
+            lines.append(".global vdd")
+        lines += [".param p=1 q=2 s=1", ".param f(x)='x*2'", ".model card r rsh=1",
+                  ".model dio d is=1", ".model bip npn bf=1", ".model mos nmos vth0=1"]
+        names = ["in"]
+        lines += self.subckt("in", [], 1)
+        for k in range(rng.randint(2, 6)):
+            # (rarely a loop of calls)
+            below = names[-3:] + ["in"] + (["s0"] if rng.random() < 0.05 else [])
+            lines += self.subckt(f"s{k}", below, 1)
+            names.append(f"s{k}")
+        lines += [self.call(names[-2:]) for _ in range(rng.randint(1, 4))]
+        lines += self.level(names, 0)
+        return "\n".join(lines) + "\n"
 
 
 def circuit_differs(path):
@@ -308,13 +433,13 @@ def circuit_differs(path):
     circuit = run_stage("spice_elab", ["--mosfets"], path)
     if circuit[-1] not in ("<exit code 0>", "<exit code 1>"):
         return circuit[-1]  # a crash, or a timeout
-    return None if chosen == circuit[1:-1] else "other MOSFETs"
+    # (`spice_elab` lists the devices of an instance, then the instances in it)
+    return None if sorted(chosen) == sorted(circuit[1:-1]) else "other MOSFETs"
 
 
-def usage_deck(rng):
-    """A deck of `models_deck` under more levels of subckts, in which the
-    same instance comes many times."""
-    deck = ModelDeck(rng)
+def repeated(rng, deck):
+    """The text of `deck` under more levels of subckts, in which the same
+    instance comes many times."""
     lines = deck.text().splitlines()
     # (few sets of values, so that instances repeat)
     passed = [" ".join(f"{rng.choice(PARAMS)}={deck.size()}" for _ in range(rng.randint(0, 2)))
@@ -404,6 +529,32 @@ def usage_differs(path):
     return None
 
 
+def cells_differ(path):
+    """Whether the circuit of `path` is another one with a cell for each instance."""
+    rows, problems = [], []
+    for options in (["--list"], ["--list", "--no-share"]):
+        lines = run_stage("spice_elab", options, path)
+        if lines[-1] not in ("<exit code 0>", "<exit code 1>"):
+            return lines[-1]  # a crash, or a timeout
+        tally = {}
+        for line in lines:
+            problem = re.match(
+                r"(?:error|warning): (?:\S+: )?(.*?)(?: \(in (\d+) instances\))?$", line)
+            if problem:
+                text, count = problem.groups()
+                tally[text] = tally.get(text, 0) + int(count or 1)
+        rows.append([line for line in lines
+                     if not line.startswith(("error: ", "warning: ")) and "not shown" not in line])
+        problems.append(tally)
+    if any("depends on itself" in text for tally in problems for text in tally):
+        return None  # (as in `usage_differs`)
+    if rows[0] != rows[1]:
+        return "other rows"
+    if sum(problems[1].values()) < 1000 and problems[0] != problems[1]:
+        return "other problems"
+    return None
+
+
 def _check(job):
     fails, path = job
     return path, fails(path)
@@ -437,7 +588,7 @@ def run_decks(decks, fails, keep, label):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("kind", choices=["mutations", "circuit", "usage"])
+    parser.add_argument("kind", choices=["mutations", "circuit", "usage", "cells"])
     parser.add_argument("--count", type=int, default=5000)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--keep", default="fuzz_failures")
@@ -449,11 +600,14 @@ def main():
         decks = [mutate(rng, lines) for _ in range(args.count)]
         fails = parse_breaks
     elif args.kind == "circuit":
-        decks = [models_deck(rng) for _ in range(args.count)]
+        decks = [ModelDeck(rng).text() for _ in range(args.count)]
         fails = circuit_differs
-    else:
-        decks = [usage_deck(rng) for _ in range(args.count)]
+    elif args.kind == "usage":
+        decks = [repeated(rng, ModelDeck(rng)) for _ in range(args.count)]
         fails = usage_differs
+    else:
+        decks = [CellDeck(rng).text() for _ in range(args.count)]
+        fails = cells_differ
     failures = run_decks(decks, fails, args.keep, f"{args.kind}_{args.seed}")
     print(f"{args.count - failures} of {args.count} decks pass")
     return 1 if failures else 0

@@ -11,6 +11,9 @@
 //     X1 a b inv w=1u             three cells for four instances
 //     X2 b c inv
 //     X3 c d inv w=2u
+//
+// The cells are numbered from 0 as the walk leaves them (CellId): a cell comes
+// after the cells of its instances.
 #pragma once
 
 #include <cstddef>
@@ -22,14 +25,11 @@
 #include "hier/lists.h"
 #include "hier/reads.h"
 #include "hier/walk.h"
+#include "spice/circuit.h"
 #include "spice/count.h"
 #include "text/digest.h"
 
 namespace spice {
-
-// The cells are numbered from 0 as the walk leaves them: a cell comes after
-// the cells of its instances.
-using CellId = std::uint32_t;
 
 // A reader derives from this walk and calls `new_cell` at the end of each
 // level. The walk does not enter an instance whose cell it knows (cells.cc
@@ -56,23 +56,23 @@ class CellWalk : public HierarchyWalk {
     std::vector<Count> copies(const std::vector<CellId>& roots) const;
 
   protected:
+    // The cell of the level that ends (call it in `leave`). `content`: all
+    // that the reader keeps for the level; the walk adds its definition and
+    // its children. True when the cell is new: the last one.
+    bool new_cell(Digest content);
+    // The parameters (`child`) of the instance that `line` makes, before the
+    // walk enters it or finds its cell
+    virtual void passed(const ElementLine& line, const ParamScope& child);
+    // The cell of the instance that `line` makes, which the walk read or knew
+    virtual void called(const ElementLine& line, CellId cell);
+
+  private:
     // An instance that an X line makes
     struct Child {
         const ElementLine* line = nullptr;
         CellId cell = 0;
     };
 
-    // The cell of the level that ends (call it in `leave`). `content`: all
-    // that the reader keeps for the level; the walk adds its definition and
-    // its children. True when the cell is new: the last one.
-    bool new_cell(Digest content);
-    // The instances that the X lines of the level made so far, in line order
-    const std::vector<Child>& children() const { return open_.back().children; }
-    // The parameters (`child`) of the instance that `line` makes, before the
-    // walk enters it or finds its cell
-    virtual void passed(const ElementLine& line, const ParamScope& child);
-
-  private:
     // A level that the walk is reading
     struct Open {
         std::vector<Child> children;
@@ -91,6 +91,7 @@ class CellWalk : public HierarchyWalk {
     };
 
     void follow(const ElementLine* line, const SubcktDef& def) override;
+    void add_child(const ElementLine* line, CellId cell);
     Digest::Value key_of(const ElementLine& line, const SubcktDef& def, const ParamScope& child);
 
     const bool share_;

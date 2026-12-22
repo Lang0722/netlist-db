@@ -1,15 +1,16 @@
-// spice_elab [--list | --nodes | --mosfets] [--subckt NAME] [--max-devices N]
-//            deck.sp [more files...]
+// spice_elab [--list | --nodes | --mosfets] [--subckt NAME] [--no-share] deck.sp
+//            [more files...]
 //
 // Expands the hierarchy of a netlist and prints the circuit: its counts of
-// instances, nodes and devices, then its problems.
+// cells, instances, nodes and devices, then its problems.
 //
-//   --list           every device instead: kind, path, nodes, model, values,
-//                    parameters
-//   --nodes          every node instead: its number and full name
-//   --mosfets        every MOSFET instead: path, L, W, NF, model card
-//   --subckt NAME    one instance of NAME with its defaults
-//   --max-devices N  stop past N devices
+//   --list         every device instead, instance by instance: kind, path,
+//                  nodes, model, values, parameters
+//   --nodes        every node instead: its number and full name
+//   --mosfets      every MOSFET instead: path, L, W, NF, model card
+//   --subckt NAME  one instance of NAME with its defaults
+//   --no-share     a cell for each instance: the same circuit, to check the
+//                  cells against (tests/fuzz.py cells)
 //
 // The circuit goes to stdout, diagnostics and times to stderr. Exit status:
 // 1 when the netlist or the circuit has an error; 2 for a wrong command line.
@@ -30,11 +31,12 @@
 namespace {
 
 using spice::Circuit;
+using spice::Instance;
 using std::string_view;
 
 [[noreturn]] void exit_with_usage() {
     std::fprintf(stderr, "usage: spice_elab [--list | --nodes | --mosfets] [--subckt NAME] "
-                         "[--max-devices N] deck.sp [more files...]\n");
+                         "[--no-share] deck.sp [more files...]\n");
     std::exit(2);
 }
 
@@ -45,176 +47,155 @@ std::string model_name(const Circuit& circuit, spice::ModelId model) {
     return std::string(circuit.models[model].name()) + "#" + std::to_string(model);
 }
 
-std::string node_name(const Circuit& circuit, spice::NodeId node) {
-    return node == spice::kNoId ? "-" : circuit.node_name(node);
-}
-
 // ` key=value` for each parameter.
-std::string params_text(const Circuit& circuit, spice::Slice params) {
+std::string params_text(const std::vector<spice::Param>& params) {
     std::string text;
-    for (const spice::Param* p = circuit.begin(params); p != circuit.end(params); ++p) {
-        text.append(" ").append(p->name).append("=").append(number(p->value));
+    for (const spice::Param& p : params) {
+        text.append(" ").append(p.name).append("=").append(number(p.value));
     }
     return text;
 }
 
-void row(const Circuit& circuit, const spice::Device& device, string_view kind,
-         const std::vector<spice::NodeId>& nodes, const std::string& model,
-         const std::string& values) {
-    std::string line(kind);
-    line.append("\t").append(circuit.device_path(device)).append("\t");
-    for (std::size_t k = 0; k < nodes.size(); ++k) {
-        if (k > 0) line.append(" ");
-        line.append(node_name(circuit, nodes[k]));
-    }
-    line.append("\t").append(model).append("\t").append(values);
-    line.append("\tm=").append(number(device.m));
-    line.append("\t").append(params_text(circuit, device.params)).append("\n");
-    print(line);
-}
+// The rows of the devices of one instance
+class Lister {
+  public:
+    Lister(const Circuit& circuit, const Instance& instance)
+        : circuit_(circuit), instance_(instance) {}
 
-template <class T>
-void two_terminals(const Circuit& circuit, const std::vector<T>& list, string_view kind) {
-    for (const T& d : list) {
-        row(circuit, d, kind, {d.n1, d.n2}, model_name(circuit, d.model),
-            d.has_value ? number(d.value) : "-");
+    void print_all() const {
+        const spice::Cell& cell = *instance_.cell;
+        for (const spice::PassiveDevice& d : cell.resistors) passive("R", d);
+        for (const spice::PassiveDevice& d : cell.capacitors) passive("C", d);
+        for (const spice::PassiveDevice& d : cell.inductors) passive("L", d);
+        for (const spice::SourceDevice& d : cell.voltage_sources) source("V", d);
+        for (const spice::SourceDevice& d : cell.current_sources) source("I", d);
+        for (const spice::MosfetDevice& d : cell.mosfets) {
+            row("M", d, "l=" + number(d.l) + " w=" + number(d.w) + " nf=" + number(d.nf));
+        }
+        for (const spice::Device& d : cell.bjts) row("Q", d, "");
+        for (const spice::Device& d : cell.diodes) row("D", d, "");
+        for (const spice::ControlledSourceDevice& d : cell.controlled_sources) controlled(d);
+        for (const spice::MutualInductorDevice& d : cell.mutual_inductors) {
+            row("K", d,
+                name_in(cell.inductors, d.l1) + " " + name_in(cell.inductors, d.l2) +
+                    " k=" + number(d.coupling));
+        }
+        for (const spice::Device& d : cell.other_devices) {
+            row(string_view(&d.line->other_element().letter, 1), d, "");
+        }
     }
-}
 
-template <class T>
-void sources(const Circuit& circuit, const std::vector<T>& list, string_view kind) {
-    for (const T& d : list) {
+  private:
+    void row(string_view kind, const spice::Device& d, const std::string& values) const {
+        std::string line(kind);
+        line.append("\t").append(instance_.full_name(d.name())).append("\t");
+        for (std::size_t k = 0; k < d.nodes.size(); ++k) {
+            if (k > 0) line.append(" ");
+            line.append(circuit_.node_name(circuit_.node(instance_, d.nodes[k])));
+        }
+        line.append("\t").append(model_name(circuit_, d.model)).append("\t").append(values);
+        line.append("\tm=").append(number(instance_.m * d.m));
+        line.append("\t").append(params_text(d.params)).append("\n");
+        print(line);
+    }
+
+    void passive(string_view kind, const spice::PassiveDevice& d) const {
+        row(kind, d, d.has_value ? number(d.value) : "-");
+    }
+
+    void source(string_view kind, const spice::SourceDevice& d) const {
         std::string values = "dc=" + number(d.dc);
         if (d.has_ac) values += " ac=" + number(d.ac_mag) + "," + number(d.ac_phase);
         if (!d.function.empty()) {
             values.append(" ").append(d.function).append("(").append(d.function_args).append(")");
         }
-        row(circuit, d, kind, {d.n1, d.n2}, "-", values);
+        row(kind, d, values);
     }
-}
 
-const char* form_name(spice::ControlledSourceDevice::Form form) {
-    switch (form) {
-    case spice::ControlledSourceDevice::Form::Linear: return "linear";
-    case spice::ControlledSourceDevice::Form::Poly: return "poly";
-    case spice::ControlledSourceDevice::Form::Pwl: return "pwl";
-    case spice::ControlledSourceDevice::Form::Behavioral: return "behavioral";
+    void controlled(const spice::ControlledSourceDevice& d) const {
+        static constexpr const char* kForms[] = {"linear", "poly", "pwl", "behavioral"};
+        std::string values = kForms[static_cast<std::size_t>(d.form)];
+        for (std::uint32_t source : d.sources) {
+            values += " by=" + name_in(instance_.cell->voltage_sources, source);
+        }
+        for (double value : d.values) values += " " + number(value);
+        row(string_view(&d.kind, 1), d, values);
     }
-    return "?";
-}
 
-void controlled_sources(const Circuit& circuit) {
-    for (const spice::ControlledSourceDevice& d : circuit.controlled_sources) {
-        std::string values = form_name(d.form);
-        bool by_current = d.kind == 'F' || d.kind == 'H';
-        std::vector<spice::NodeId> nodes{d.n1, d.n2};
-        for (std::uint32_t k = 0; k < d.inputs.count; ++k) {
-            if (by_current) {
-                std::uint32_t source = circuit.control_sources[d.inputs.first + k];
-                values += " by=";
-                values += source == spice::kNoId
-                              ? "-"
-                              : circuit.device_path(circuit.voltage_sources[source]);
-            } else {
-                std::size_t pair = d.inputs.first + 2 * std::size_t{k};
-                nodes.push_back(circuit.control_nodes[pair]);
-                nodes.push_back(circuit.control_nodes[pair + 1]);
-            }
-        }
-        for (std::uint32_t k = 0; k < d.values.count; ++k) {
-            values += " " + number(circuit.values[d.values.first + k]);
-        }
-        row(circuit, d, std::string(1, d.kind), nodes, "-", values);
+    template <class T>
+    std::string name_in(const std::vector<T>& list, std::uint32_t place) const {
+        return place == spice::kNoId ? "-" : instance_.full_name(list[place].name());
     }
-}
+
+    const Circuit& circuit_;
+    const Instance& instance_;
+};
 
 void list_devices(const Circuit& circuit) {
     print("kind\tpath\tnodes\tmodel\tvalues\tm\tparameters\n");
-    two_terminals(circuit, circuit.resistors, "R");
-    two_terminals(circuit, circuit.capacitors, "C");
-    two_terminals(circuit, circuit.inductors, "L");
-    sources(circuit, circuit.voltage_sources, "V");
-    sources(circuit, circuit.current_sources, "I");
-    for (const spice::MosfetDevice& d : circuit.mosfets) {
-        std::vector<spice::NodeId> nodes(d.nodes.begin(), d.nodes.begin() + d.node_count);
-        row(circuit, d, "M", nodes, model_name(circuit, d.model),
-            "l=" + number(d.l) + " w=" + number(d.w) + " nf=" + number(d.nf));
-    }
-    for (const spice::BjtDevice& d : circuit.bjts) {
-        std::vector<spice::NodeId> nodes{d.collector, d.base, d.emitter};
-        if (d.substrate != spice::kNoId) nodes.push_back(d.substrate);
-        row(circuit, d, "Q", nodes, model_name(circuit, d.model), "");
-    }
-    for (const spice::DiodeDevice& d : circuit.diodes) {
-        row(circuit, d, "D", {d.anode, d.cathode}, model_name(circuit, d.model), "");
-    }
-    controlled_sources(circuit);
-    for (const spice::MutualInductorDevice& d : circuit.mutual_inductors) {
-        auto inductor = [&](std::uint32_t at) {
-            return at == spice::kNoId ? std::string("-")
-                                      : circuit.device_path(circuit.inductors[at]);
-        };
-        row(circuit, d, "K", {}, "-",
-            inductor(d.l1) + " " + inductor(d.l2) + " k=" + number(d.coupling));
-    }
-    for (const spice::OtherDevice& d : circuit.other_devices) {
-        row(circuit, d, std::string(1, d.letter), {}, "-", "");
-    }
+    circuit.for_each_instance([&](const Instance& x) { Lister(circuit, x).print_all(); });
     // The model cards in use, with their values.
     for (std::size_t k = 0; k < circuit.models.size(); ++k) {
         const spice::ModelCard& card = circuit.models[k];
         print("model\t" + std::string(card.name()) + "#" + std::to_string(k) + "\t" +
               std::string(card.card->text((*card.card)->type_text)) + "\t" +
-              params_text(circuit, card.params) + "\n");
+              params_text(card.params) + "\n");
     }
 }
 
 void list_nodes(const Circuit& circuit) {
-    for (std::size_t k = 0; k < circuit.nodes.size(); ++k) {
-        print(std::to_string(k) + "\t" + circuit.node_name(static_cast<spice::NodeId>(k)) + "\n");
+    for (spice::FlatNode k = 0; k < circuit.node_count(); ++k) {
+        print(std::to_string(k) + "\t" + circuit.node_name(k) + "\n");
     }
 }
 
 void list_mosfets(const Circuit& circuit) {
     print("path\tL\tW\tNF\tmodel\n");
-    for (const spice::MosfetDevice& d : circuit.mosfets) {
-        if (d.model == spice::kNoId) continue;
-        print(circuit.device_path(d) + "\t" + number(d.l) + "\t" + number(d.w) + "\t" +
-              spice::plain_text(d.nf) + "\t" + std::string(circuit.models[d.model].name()) + "\n");
-    }
+    circuit.for_each_instance([&](const Instance& x) {
+        for (const spice::MosfetDevice& d : x.cell->mosfets) {
+            if (d.model == spice::kNoId) continue;
+            print(x.full_name(d.name()) + "\t" + number(d.l) + "\t" + number(d.w) + "\t" +
+                  spice::plain_text(d.nf) + "\t" + std::string(circuit.models[d.model].name()) +
+                  "\n");
+        }
+    });
 }
 
 void summary(const Circuit& circuit) {
-    auto count = [](const char* what, std::size_t n) {
+    using spice::Cell;
+    auto count = [](const char* what, spice::Count n) {
         print(std::string(what) + "\t" + std::to_string(n) + "\n");
     };
-    count("instances", circuit.instances.size());
-    count("nodes", circuit.nodes.size());
-    count("resistors", circuit.resistors.size());
-    count("capacitors", circuit.capacitors.size());
-    count("inductors", circuit.inductors.size());
-    count("voltage sources", circuit.voltage_sources.size());
-    count("current sources", circuit.current_sources.size());
-    count("mosfets", circuit.mosfets.size());
-    count("bjts", circuit.bjts.size());
-    count("diodes", circuit.diodes.size());
-    count("controlled sources", circuit.controlled_sources.size());
-    count("mutual inductors", circuit.mutual_inductors.size());
-    count("other devices", circuit.other_devices.size());
+    count("cells", circuit.cells.size());
+    count("instances", circuit.instance_count());
+    count("nodes", circuit.node_count());
+    count("resistors", circuit.count(&Cell::resistors));
+    count("capacitors", circuit.count(&Cell::capacitors));
+    count("inductors", circuit.count(&Cell::inductors));
+    count("voltage sources", circuit.count(&Cell::voltage_sources));
+    count("current sources", circuit.count(&Cell::current_sources));
+    count("mosfets", circuit.count(&Cell::mosfets));
+    count("bjts", circuit.count(&Cell::bjts));
+    count("diodes", circuit.count(&Cell::diodes));
+    count("controlled sources", circuit.count(&Cell::controlled_sources));
+    count("mutual inductors", circuit.count(&Cell::mutual_inductors));
+    count("other devices", circuit.count(&Cell::other_devices));
     count("model cards", circuit.models.size());
     print("temperature\t" + number(circuit.temperature) + "\n");
 }
 
 void problems(const Circuit& circuit) {
+    spice::Count shown = 0;
     for (const spice::ElabProblem& p : circuit.problems) {
         std::string line = p.is_error ? "error: " : "warning: ";
         if (!p.path.empty()) line.append(p.path).append(": ");
-        print(line + p.message + "\n");
+        line.append(p.message);
+        if (p.count > 1) line.append(" (in ").append(std::to_string(p.count)).append(" instances)");
+        print(line + "\n");
+        shown = spice::add_counts(shown, p.count);
     }
-    std::uint64_t all = circuit.errors + circuit.warnings;
-    if (all > circuit.problems.size()) {
-        print(std::to_string(all - circuit.problems.size()) + " more problem(s) not shown\n");
-    }
+    const spice::Count all = spice::add_counts(circuit.errors, circuit.warnings);
+    if (all > shown) print(std::to_string(all - shown) + " more problem(s) not shown\n");
     print("errors\t" + std::to_string(circuit.errors) + "\n");
     print("warnings\t" + std::to_string(circuit.warnings) + "\n");
 }
@@ -235,12 +216,11 @@ int main(int argc, char** argv) {
             show = Show::Nodes;
         } else if (arg == "--mosfets") {
             show = Show::Mosfets;
+        } else if (arg == "--no-share") {
+            options.share_cells = false;
         } else if (arg == "--subckt") {
             if (++k >= argc) exit_with_usage();
             subckt = argv[k];
-        } else if (arg == "--max-devices") {
-            if (++k >= argc) exit_with_usage();
-            options.max_devices = std::strtoull(argv[k], nullptr, 10);
         } else {
             files.push_back(arg);
         }
@@ -273,9 +253,11 @@ int main(int argc, char** argv) {
     for (const spice::FarRead& far : circuit.far_reads) {
         std::fprintf(stderr, "warning: %s\n", far.message().c_str());
     }
-    std::fprintf(stderr, "%llu device(s), %zu node(s), %zu instance(s); parsed in %.2f s, "
-                         "elaborated in %.2f s\n",
-                 static_cast<unsigned long long>(circuit.device_count()), circuit.nodes.size(),
-                 circuit.instances.size(), parsed_in, elaborated_in);
+    std::fprintf(stderr, "%s device(s), %s node(s), %s instance(s) of %zu cell(s); "
+                         "parsed in %.2f s, elaborated in %.2f s\n",
+                 std::to_string(circuit.device_count()).c_str(),
+                 std::to_string(circuit.node_count()).c_str(),
+                 std::to_string(circuit.instance_count()).c_str(), circuit.cells.size(),
+                 parsed_in, elaborated_in);
     return netlist.has_errors || circuit.errors > 0 ? 1 : 0;
 }

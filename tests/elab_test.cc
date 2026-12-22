@@ -4,7 +4,9 @@
 
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -12,10 +14,18 @@
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "temp_folder.h"
+#include "text/number_text.h"
 
 using namespace spice;
 
 namespace {
+
+// A device of the flat circuit; `device` is null when there is none
+template <class T>
+struct Placed {
+    Instance instance;
+    const T* device = nullptr;
+};
 
 // A netlist with its circuit. (The circuit points into the netlist, and
 // the netlist into the deck.)
@@ -25,25 +35,36 @@ struct Built {
     Circuit circuit;
     bool found = false; // what `elaborate` returned
 
-    // The node of the full name `name`, or kNoId
-    NodeId node(const std::string& name) const {
-        for (NodeId k = 0; k < circuit.nodes.size(); ++k) {
-            if (circuit.node_name(k) == name) return k;
-        }
-        return kNoId;
-    }
-    // The device of the path `path` in `list`, or null
+    // The device of the path `path` in the lists `list`
     template <class T>
-    const T* device(const std::vector<T>& list, const std::string& path) const {
-        for (const T& d : list) {
-            if (circuit.device_path(d) == path) return &d;
-        }
-        return nullptr;
+    Placed<T> device(std::vector<T> Cell::*list, const std::string& path) const {
+        Placed<T> found;
+        circuit.for_each_instance([&](const Instance& x) {
+            for (const T& d : x.cell->*list) {
+                if (x.full_name(d.name()) == path) found = Placed<T>{x, &d};
+            }
+        });
+        EXPECT_NE(found.device, nullptr) << path;
+        return found;
     }
-    double param(const Device& device, const char* name) const {
-        const Param* p = circuit.find_param(device.params, name);
-        return p == nullptr ? NAN : p->value;
+    // The full name of the node at `place` of the device `path`
+    template <class T>
+    std::string node(std::vector<T> Cell::*list, const std::string& path, std::size_t place) const {
+        const Placed<T> at = device(list, path);
+        if (at.device == nullptr) return "no device";
+        return circuit.node_name(circuit.node(at.instance, at.device->node(place)));
     }
+    std::string r_node(const std::string& path, std::size_t place) const {
+        return node(&Cell::resistors, path, place);
+    }
+    // The full names of all the nodes
+    std::set<std::string> nodes() const {
+        std::set<std::string> names;
+        for (FlatNode k = 0; k < circuit.node_count(); ++k) names.insert(circuit.node_name(k));
+        EXPECT_EQ(names.size(), circuit.node_count());
+        return names;
+    }
+    const Cell& root() const { return circuit.cells.back(); }
     bool has_problem(const std::string& path, const std::string& part) const {
         for (const ElabProblem& p : circuit.problems) {
             if (p.path == path && p.message.find(part) != std::string::npos) return true;
@@ -52,21 +73,29 @@ struct Built {
     }
 };
 
-// The circuit of the netlist `text` (a title line is added)
-std::unique_ptr<Built> build(const std::string& text, ElabOptions options = ElabOptions()) {
-    TempFolder folder;
+std::unique_ptr<Built> build_file(const std::string& path, ElabOptions options = ElabOptions()) {
     auto built = std::make_unique<Built>();
-    built->deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
+    built->deck = parse_deck({path});
     built->netlist = build_netlist(built->deck);
     built->found = elaborate(built->netlist, options, built->circuit);
     return built;
 }
 
+// The circuit of the netlist `text` (a title line is added)
+std::unique_ptr<Built> build(const std::string& text, ElabOptions options = ElabOptions()) {
+    TempFolder folder;
+    return build_file(folder.write("deck.sp", "* test\n" + text).string(), options);
+}
+
+double value(const Param* param) { return param == nullptr ? NAN : param->value; }
+
 bool close_to(double a, double b) { return std::fabs(a - b) <= 1e-12 * std::fabs(b); }
+
+using Names = std::set<std::string>;
 
 } // namespace
 
-TEST(Elaborate, FlatCircuit) {
+TEST(Elaborate, OneLevel) {
     auto b = build("R1 a b 1k\n"
                    "R2 B gnd 2k\n"
                    "C1 A 0 1p\n"
@@ -75,26 +104,60 @@ TEST(Elaborate, FlatCircuit) {
     EXPECT_TRUE(b->found);
     EXPECT_EQ(c.errors, 0u);
     EXPECT_EQ(c.warnings, 0u);
-    EXPECT_EQ(c.instances.size(), 1u);
-    // the ground, `a` and `b`: a name in any letter case is one node
-    EXPECT_EQ(c.nodes.size(), 3u);
-    EXPECT_EQ(c.node_name(kGround), "0");
-    ASSERT_EQ(c.resistors.size(), 2u);
-    ASSERT_EQ(c.capacitors.size(), 1u);
-    ASSERT_EQ(c.voltage_sources.size(), 1u);
+    EXPECT_EQ(c.instance_count(), 1u);
     EXPECT_EQ(c.device_count(), 4u);
-    EXPECT_EQ(c.resistors[0].n1, b->node("a"));
-    EXPECT_EQ(c.resistors[0].n2, b->node("b"));
-    EXPECT_EQ(c.resistors[1].n1, b->node("b"));
-    EXPECT_EQ(c.resistors[1].n2, kGround);
-    EXPECT_EQ(c.capacitors[0].n1, b->node("a"));
-    EXPECT_EQ(c.capacitors[0].n2, kGround);
-    EXPECT_EQ(c.voltage_sources[0].n2, kGround);
-    EXPECT_TRUE(c.resistors[0].has_value);
-    EXPECT_EQ(c.resistors[0].value, 1000.0);
-    EXPECT_EQ(c.voltage_sources[0].dc, 1.8);
-    EXPECT_EQ(c.resistors[0].name(), "R1");
+    // a name in any letter case is one node
+    EXPECT_EQ(b->nodes(), (Names{"0", "a", "b"}));
+    EXPECT_EQ(c.node_name(kGround), "0");
+    ASSERT_EQ(c.cells.size(), 1u);
+    const Cell& top = b->root();
+    EXPECT_EQ(top.def, nullptr);
+    ASSERT_EQ(top.resistors.size(), 2u);
+    ASSERT_EQ(top.capacitors.size(), 1u);
+    ASSERT_EQ(top.voltage_sources.size(), 1u);
+    const PassiveDevice& r1 = top.resistors[0];
+    const PassiveDevice& r2 = top.resistors[1];
+    EXPECT_EQ(r1.nodes, (std::vector<NodeId>{1, 2}));
+    EXPECT_EQ(r2.nodes, (std::vector<NodeId>{2, kGround}));
+    EXPECT_EQ(top.capacitors[0].nodes, (std::vector<NodeId>{1, kGround}));
+    EXPECT_EQ(top.voltage_sources[0].node(1), kGround);
+    EXPECT_EQ(r1.name(), "R1");
+    EXPECT_TRUE(r1.has_value);
+    EXPECT_EQ(r1.value, 1000.0);
+    EXPECT_EQ(top.voltage_sources[0].dc, 1.8);
     EXPECT_EQ(c.temperature, 25.0);
+}
+
+// The example at the top of spice/circuit.h
+TEST(Elaborate, EqualInstancesAreOneCell) {
+    auto b = build(".model nch nmos level=54\n"
+                   ".subckt inv a y w=1u\n"
+                   "M1 y a 0 0 nch w=w l=30n\n"
+                   ".ends\n"
+                   "X1 a b inv\n"
+                   "X2 b c inv\n"
+                   "X3 c d inv w=2u\n"
+                   "X4 c d inv w='1u' m=2\n");
+    const Circuit& c = b->circuit;
+    ASSERT_EQ(c.cells.size(), 3u);
+    EXPECT_EQ(c.cells[0].def->name(), "inv");
+    EXPECT_EQ(c.cells[0].copies, 3u);
+    EXPECT_EQ(c.cells[1].copies, 1u);
+    ASSERT_EQ(c.cells[0].mosfets.size(), 1u);
+    EXPECT_EQ(c.cells[0].mosfets[0].w, 1e-6);
+    EXPECT_EQ(c.cells[1].mosfets[0].w, 2e-6);
+    const Cell& top = b->root();
+    ASSERT_EQ(top.calls.size(), 4u);
+    EXPECT_EQ(top.calls[0].cell, 0u);
+    EXPECT_EQ(top.calls[1].cell, 0u);
+    EXPECT_EQ(top.calls[2].cell, 1u);
+    // `m` belongs to the call: the contents are the same
+    EXPECT_EQ(top.calls[3].cell, 0u);
+    EXPECT_EQ(top.calls[3].m, 2.0);
+    EXPECT_EQ(c.instance_count(), 5u);
+    EXPECT_EQ(c.count(&Cell::mosfets), 4u);
+    EXPECT_EQ(b->node(&Cell::mosfets, "X2.M1", kDrain), "c");
+    EXPECT_EQ(b->node(&Cell::mosfets, "X2.M1", kGate), "b");
 }
 
 TEST(Elaborate, Hierarchy) {
@@ -111,44 +174,81 @@ TEST(Elaborate, Hierarchy) {
                    "Xp2 out out2 pair m=2\n");
     const Circuit& c = b->circuit;
     EXPECT_EQ(c.errors, 0u);
-    // the top level, two `pair` and four `rc`
-    ASSERT_EQ(c.instances.size(), 7u);
-    EXPECT_TRUE(c.instance_path(kTopInstance).empty());
-    EXPECT_EQ(c.instance_path(1), "Xp1");
-    EXPECT_EQ(c.instance_path(2), "Xp1.X1");
-    EXPECT_EQ(c.instances[2].parent, 1u);
-    EXPECT_EQ(c.instances[1].parent, kTopInstance);
-    ASSERT_NE(c.instances[2].def, nullptr);
-    EXPECT_EQ(c.instances[2].def->name(), "rc");
-    EXPECT_EQ(c.instances[kTopInstance].def, nullptr);
+    // the top level, two `pair` and four `rc`; two of `rc` are different
+    EXPECT_EQ(c.instance_count(), 7u);
+    EXPECT_EQ(c.cells.size(), 4u);
+    std::vector<std::string> paths;
+    c.for_each_instance([&](const Instance& x) { paths.push_back(x.path); });
+    EXPECT_EQ(paths, (std::vector<std::string>{"", "Xp1", "Xp1.X1", "Xp1.X2", "Xp2", "Xp2.X1",
+                                               "Xp2.X2"}));
 
-    // A port is the node of the line; a node inside is one for each instance
-    const ResistorDevice* r1 = b->device(c.resistors, "Xp1.X1.R1");
-    const ResistorDevice* r2 = b->device(c.resistors, "Xp1.X2.R1");
-    const CapacitorDevice* c2 = b->device(c.capacitors, "Xp1.X2.C1");
-    ASSERT_NE(r1, nullptr);
-    ASSERT_NE(r2, nullptr);
-    ASSERT_NE(c2, nullptr);
-    EXPECT_EQ(r1->n1, b->node("in"));
-    EXPECT_EQ(r1->n2, b->node("Xp1.X1.mid"));
-    EXPECT_EQ(r2->n1, b->node("Xp1.n"));
-    EXPECT_EQ(r2->n2, b->node("Xp1.X2.mid"));
-    EXPECT_EQ(c2->n2, b->node("out"));
-    EXPECT_NE(b->node("Xp1.X1.mid"), b->node("Xp1.X2.mid"));
-    EXPECT_NE(b->node("Xp2.n"), kNoId);
-    EXPECT_NE(b->node("Xp2.n"), b->node("Xp1.n"));
-    // ground, in, out, out2; n of each pair; mid of each rc
-    EXPECT_EQ(c.nodes.size(), 10u);
+    // A port is the node of the X line; a node inside is one for each instance
+    EXPECT_EQ(b->r_node("Xp1.X1.R1", 0), "in");
+    EXPECT_EQ(b->r_node("Xp1.X1.R1", 1), "Xp1.X1.mid");
+    EXPECT_EQ(b->r_node("Xp1.X2.R1", 0), "Xp1.n");
+    EXPECT_EQ(b->r_node("Xp1.X2.R1", 1), "Xp1.X2.mid");
+    EXPECT_EQ(b->node(&Cell::capacitors, "Xp1.X2.C1", 1), "out");
+    EXPECT_EQ(b->nodes(), (Names{"0", "in", "out", "out2", "Xp1.n", "Xp1.X1.mid", "Xp1.X2.mid",
+                                 "Xp2.n", "Xp2.X1.mid", "Xp2.X2.mid"}));
 
     // The values use the parameters of the instance; `m` multiplies down
-    EXPECT_EQ(r1->value, 1000.0);
-    EXPECT_EQ(r2->value, 10000.0);
-    EXPECT_EQ(r1->m, 1.0);
-    EXPECT_EQ(r2->m, 3.0);
-    const ResistorDevice* deep = b->device(c.resistors, "Xp2.X2.R1");
-    ASSERT_NE(deep, nullptr);
-    EXPECT_EQ(deep->m, 6.0);
-    EXPECT_EQ(c.instances[deep->instance].m, 6.0);
+    const Placed<PassiveDevice> r1 = b->device(&Cell::resistors, "Xp1.X1.R1");
+    const Placed<PassiveDevice> r2 = b->device(&Cell::resistors, "Xp1.X2.R1");
+    const Placed<PassiveDevice> deep = b->device(&Cell::resistors, "Xp2.X2.R1");
+    EXPECT_EQ(r1.device->value, 1000.0);
+    EXPECT_EQ(r2.device->value, 10000.0);
+    EXPECT_EQ(r1.instance.m, 1.0);
+    EXPECT_EQ(r2.instance.m, 3.0);
+    EXPECT_EQ(deep.instance.m, 6.0);
+    EXPECT_EQ(deep.device->m, 1.0);
+}
+
+// The number of a node in the flat circuit, and back
+TEST(Elaborate, FlatNodes) {
+    auto b = build(".global vdd\n"
+                   ".subckt leaf a\n"
+                   "R1 a n1 1\nR2 n1 n2 1\nR3 n2 vdd 1\n"
+                   ".ends\n"
+                   ".subckt none a\n"
+                   "R1 a 0 1\n"
+                   ".ends\n"
+                   ".subckt mid a\n"
+                   "X0 a none\nX1 a leaf\nX2 b none\nX3 b leaf\nX4 a none\n"
+                   ".ends\n"
+                   "X1 p none\nX2 p mid\nX3 q mid\n");
+    const Circuit& c = b->circuit;
+    EXPECT_EQ(b->nodes(), (Names{"0", "vdd", "p", "q", "X2.b", "X2.X1.n1", "X2.X1.n2", "X2.X3.n1",
+                                 "X2.X3.n2", "X3.b", "X3.X1.n1", "X3.X1.n2", "X3.X3.n1",
+                                 "X3.X3.n2"}));
+    // the own nodes of an instance have numbers one after the other
+    FlatNode next = c.shared_nodes.size();
+    c.for_each_instance([&](const Instance& x) {
+        EXPECT_EQ(x.first_node, next) << x.path;
+        next += x.cell->nodes.size();
+    });
+    EXPECT_EQ(next, c.node_count());
+    EXPECT_EQ(b->r_node("X3.X3.R1", 0), "X3.b");
+    EXPECT_EQ(b->r_node("X3.X3.R3", 1), "vdd");
+}
+
+TEST(Elaborate, FindInstance) {
+    // (HSPICE reads a `.` in the name of an X line)
+    auto b = build(".subckt leaf a\nR1 a 0 1\n.ends\n"
+                   ".subckt mid a\nXa a leaf\nXa.b a leaf\n.ends\n"
+                   "X1 n mid\nX1.Xa m mid\n");
+    const Circuit& c = b->circuit;
+    Instance x;
+    ASSERT_TRUE(c.find_instance("x1.XA.b", x));
+    EXPECT_EQ(x.path, "X1.Xa.b");
+    EXPECT_EQ(x.cell->def->name(), "leaf");
+    EXPECT_EQ(c.node_name(x.ports[0]), "n");
+    ASSERT_TRUE(c.find_instance("x1.xa.xa", x));
+    EXPECT_EQ(c.node_name(x.ports[0]), "m");
+    ASSERT_TRUE(c.find_instance("", x));
+    EXPECT_EQ(x.cell, &c.cells.back());
+    EXPECT_FALSE(c.find_instance("x1.", x));
+    EXPECT_FALSE(c.find_instance("x1.xb", x));
+    EXPECT_FALSE(c.find_instance("x", x));
 }
 
 TEST(Elaborate, GlobalNodes) {
@@ -167,24 +267,25 @@ TEST(Elaborate, GlobalNodes) {
                    "X2 n1 other own_vdd\n"
                    "X3 n1 n2 gnd_port\n"
                    "V1 VDD 0 1\n");
-    const Circuit& c = b->circuit;
-    const ResistorDevice* in_cell = b->device(c.resistors, "X1.R1");
-    const ResistorDevice* in_own = b->device(c.resistors, "X2.R1");
-    const ResistorDevice* in_gnd = b->device(c.resistors, "X3.R1");
-    ASSERT_NE(in_cell, nullptr);
-    ASSERT_NE(in_own, nullptr);
-    ASSERT_NE(in_gnd, nullptr);
-    ASSERT_EQ(c.voltage_sources.size(), 1u);
     // a global node is the same node inside a subckt
-    EXPECT_EQ(in_cell->n2, b->node("vdd"));
-    EXPECT_EQ(c.voltage_sources[0].n1, b->node("vdd"));
-    EXPECT_NE(b->node("X1.inside"), kNoId);
+    EXPECT_EQ(b->r_node("X1.R1", 1), "vdd");
+    EXPECT_EQ(b->node(&Cell::voltage_sources, "V1", 0), "vdd");
+    EXPECT_EQ(b->r_node("X1.R2", 1), "X1.inside");
     // a port of the name of a global node is the port
-    EXPECT_EQ(in_own->n2, b->node("other"));
+    EXPECT_EQ(b->r_node("X2.R1", 1), "other");
     // a port of a name of the ground is the port too (`nr_port_gnd`)
-    EXPECT_EQ(in_gnd->n2, b->node("n2"));
-    EXPECT_EQ(c.warnings, 0u);
-    EXPECT_EQ(c.errors, 0u);
+    EXPECT_EQ(b->r_node("X3.R1", 1), "n2");
+    EXPECT_EQ(b->circuit.warnings, 0u);
+    EXPECT_EQ(b->circuit.errors, 0u);
+}
+
+// Of a key that a card sets twice HSPICE uses the last (deck `c_dup_key`), but
+// the first of a limit of a bin (deck `mdl_dup_keys`).
+TEST(Elaborate, AKeyThatACardSetsTwice) {
+    auto b = build(".model n nmos vth0=0.24 lmin=1u vth0=0.32 lmin=2u\nM1 a b 0 0 n l=1u w=1u\n");
+    ASSERT_EQ(b->circuit.models.size(), 1u);
+    EXPECT_EQ(value(b->circuit.models[0].param("VTH0")), 0.32);
+    EXPECT_EQ(value(b->circuit.models[0].param("lmin")), 1e-6);
 }
 
 TEST(Elaborate, MosfetsAndCards) {
@@ -202,13 +303,13 @@ TEST(Elaborate, MosfetsAndCards) {
                    "Xc d g 0 0 mac dvt=0.1\n");
     const Circuit& c = b->circuit;
     EXPECT_EQ(c.errors, 0u);
-    ASSERT_EQ(c.mosfets.size(), 6u);
-    const MosfetDevice& m1 = c.mosfets[0];
-    EXPECT_EQ(m1.node_count, 4u);
-    EXPECT_EQ(m1.drain(), b->node("d"));
-    EXPECT_EQ(m1.gate(), b->node("g"));
-    EXPECT_EQ(m1.source(), kGround);
-    EXPECT_EQ(m1.bulk(), kGround);
+    ASSERT_EQ(b->root().mosfets.size(), 3u);
+    const MosfetDevice& m1 = b->root().mosfets[0];
+    ASSERT_EQ(m1.nodes.size(), 4u);
+    EXPECT_EQ(b->node(&Cell::mosfets, "M1", kDrain), "d");
+    EXPECT_EQ(b->node(&Cell::mosfets, "M1", kGate), "g");
+    EXPECT_EQ(m1.nodes[kSource], kGround);
+    EXPECT_EQ(m1.nodes[kBulk], kGround);
     EXPECT_TRUE(close_to(m1.l, 0.5e-6));
     EXPECT_TRUE(close_to(m1.w, 1e-6));
     EXPECT_EQ(m1.nf, 2.0);
@@ -216,40 +317,57 @@ TEST(Elaborate, MosfetsAndCards) {
     ASSERT_NE(m1.model, kNoId);
     EXPECT_EQ(c.models[m1.model].name(), "nch.1");
     EXPECT_EQ(c.models[m1.model].type(), ModelType::Nmos);
-    EXPECT_TRUE(close_to(b->param(m1, "NF"), 2.0));
-    const Param* vth0 = c.find_param(c.models[m1.model].params, "vth0");
-    ASSERT_NE(vth0, nullptr);
-    EXPECT_EQ(vth0->value, 0.4);
+    EXPECT_TRUE(close_to(value(m1.param("NF")), 2.0));
+    EXPECT_EQ(value(c.models[m1.model].param("VTH0")), 0.4);
 
     // the values by place: L and W, then AD and AS
-    const MosfetDevice& m2 = c.mosfets[1];
+    const MosfetDevice& m2 = b->root().mosfets[1];
     EXPECT_TRUE(close_to(m2.l, 2e-6));
     EXPECT_EQ(c.models[m2.model].name(), "nch.2");
-    EXPECT_TRUE(close_to(b->param(m2, "ad"), 3e-12));
-    EXPECT_TRUE(close_to(b->param(m2, "as"), 4e-12));
+    EXPECT_TRUE(close_to(value(m2.param("ad")), 3e-12));
+    EXPECT_TRUE(close_to(value(m2.param("as")), 4e-12));
+    EXPECT_EQ(m2.param("w"), nullptr);
     // three nodes: no bulk
-    const MosfetDevice& m3 = c.mosfets[2];
-    EXPECT_EQ(m3.node_count, 3u);
-    EXPECT_EQ(m3.bulk(), kNoId);
+    const MosfetDevice& m3 = b->root().mosfets[2];
+    EXPECT_EQ(m3.nodes.size(), 3u);
+    EXPECT_EQ(m3.node(kBulk), kNoId);
     EXPECT_EQ(m3.model, m1.model);
 
     // The card of a subckt: Xa and Xb have the same values (the card does
     // not read `w`), Xc has others
-    ModelId a = c.mosfets[3].model, b_card = c.mosfets[4].model, c_card = c.mosfets[5].model;
+    const ModelId a = b->device(&Cell::mosfets, "Xa.M1").device->model;
+    const ModelId b_card = b->device(&Cell::mosfets, "Xb.M1").device->model;
+    const ModelId c_card = b->device(&Cell::mosfets, "Xc.M1").device->model;
     ASSERT_NE(a, kNoId);
     EXPECT_EQ(a, b_card);
     ASSERT_NE(a, c_card);
     EXPECT_EQ(c.models[a].card, c.models[c_card].card);
-    const Param* card_vth0 = c.find_param(c.models[c_card].params, "vth0");
-    ASSERT_NE(card_vth0, nullptr);
-    EXPECT_EQ(card_vth0->value, 0.5);
+    EXPECT_EQ(value(c.models[c_card].param("vth0")), 0.5);
     // nch.1, nch.2, and two of `loc`
     EXPECT_EQ(c.models.size(), 4u);
+}
+
+// A card of a level above reads the parameters of its own instance: the
+// instances of `leaf` differ though nothing is passed to them.
+TEST(Elaborate, ACardOfTheLevelAbove) {
+    auto b = build(".subckt leaf d g\nM1 d g 0 0 loc l=1u w=1u\n.ends\n"
+                   ".subckt mid d g dvt=0\n.model loc nmos vth0='0.4+dvt'\nX1 d g leaf\n.ends\n"
+                   "X1 a b mid\nX2 a b mid dvt=0.1\nX3 a b mid dvt='0.05*2'\n");
+    const Circuit& c = b->circuit;
+    EXPECT_EQ(c.cells.size(), 5u);
+    auto vth0 = [&](const std::string& path) {
+        return value(c.models[b->device(&Cell::mosfets, path).device->model].param("vth0"));
+    };
+    EXPECT_EQ(vth0("X1.X1.M1"), 0.4);
+    EXPECT_EQ(vth0("X2.X1.M1"), 0.5);
+    EXPECT_EQ(vth0("X3.X1.M1"), 0.5);
+    EXPECT_EQ(c.models.size(), 2u);
 }
 
 TEST(Elaborate, SourcesBoundByName) {
     auto b = build(".subckt sense a b\n"
                    "F1 a 0 Vs 2\n"
+                   "V0 a 0 0\n"
                    "Vs b 0 0\n"
                    "L1 a 0 1n\n"
                    "K1 L1 l2 0.5\n"
@@ -260,30 +378,27 @@ TEST(Elaborate, SourcesBoundByName) {
                    "E1 out 0 p q 10\n"
                    "H1 out2 0 nosuch 1\n");
     const Circuit& c = b->circuit;
-    ASSERT_EQ(c.controlled_sources.size(), 3u);
-    ASSERT_EQ(c.mutual_inductors.size(), 1u);
+    ASSERT_EQ(c.cells.size(), 2u);
+    const Cell& sense = c.cells[0];
+    ASSERT_EQ(sense.controlled_sources.size(), 1u);
+    ASSERT_EQ(sense.mutual_inductors.size(), 1u);
     // The F line names the `Vs` of its own level, which comes after it
-    const ControlledSourceDevice& f = c.controlled_sources[0];
+    const ControlledSourceDevice& f = sense.controlled_sources[0];
     EXPECT_EQ(f.kind, 'F');
     EXPECT_EQ(f.form, ControlledSourceDevice::Form::Linear);
-    EXPECT_EQ(f.inputs.count, 1u);
-    ASSERT_EQ(f.values.count, 1u);
-    EXPECT_EQ(c.values[f.values.first], 2.0);
-    std::uint32_t by = c.control_sources[f.inputs.first];
-    ASSERT_NE(by, kNoId);
-    EXPECT_EQ(c.device_path(c.voltage_sources[by]), "X1.Vs");
-    const MutualInductorDevice& k = c.mutual_inductors[0];
-    EXPECT_NE(k.l1, kNoId);
-    ASSERT_NE(k.l2, kNoId);
-    EXPECT_EQ(k.coupling, 0.5);
-    EXPECT_EQ(c.device_path(c.inductors[k.l2]), "X1.L2");
+    EXPECT_EQ(f.sources, (std::vector<std::uint32_t>{1}));
+    EXPECT_EQ(sense.voltage_sources[1].name(), "Vs");
+    EXPECT_EQ(f.values, (std::vector<double>{2.0}));
+    EXPECT_EQ(sense.mutual_inductors[0].l1, 0u);
+    EXPECT_EQ(sense.mutual_inductors[0].l2, 1u);
+    EXPECT_EQ(sense.mutual_inductors[0].coupling, 0.5);
     // E: the two nodes that control it
-    const ControlledSourceDevice& e = c.controlled_sources[1];
-    ASSERT_EQ(e.inputs.count, 1u);
-    EXPECT_EQ(c.control_nodes[e.inputs.first], b->node("p"));
-    EXPECT_EQ(c.control_nodes[e.inputs.first + 1], b->node("q"));
+    ASSERT_EQ(b->root().controlled_sources.size(), 2u);
+    EXPECT_EQ(b->node(&Cell::controlled_sources, "E1", 0), "out");
+    EXPECT_EQ(b->node(&Cell::controlled_sources, "E1", 2), "p");
+    EXPECT_EQ(b->node(&Cell::controlled_sources, "E1", 3), "q");
     // a source that is not there
-    EXPECT_EQ(c.control_sources[c.controlled_sources[2].inputs.first], kNoId);
+    EXPECT_EQ(b->root().controlled_sources[1].sources, (std::vector<std::uint32_t>{kNoId}));
     EXPECT_EQ(c.errors, 1u);
     EXPECT_TRUE(b->has_problem("H1", "no voltage source"));
 }
@@ -304,14 +419,11 @@ TEST(Elaborate, StartAtASubckt) {
     EXPECT_EQ(c.errors, 0u);
     // only the lines of the subckt, with its default parameters; its
     // ports are nodes
-    ASSERT_EQ(c.resistors.size(), 2u);
-    ASSERT_EQ(c.instances.size(), 1u);
-    EXPECT_NE(c.instances[0].def, nullptr);
-    EXPECT_EQ(c.nodes.size(), 4u);
-    EXPECT_NE(b->node("top"), kNoId);
-    EXPECT_NE(b->node("bot"), kNoId);
-    EXPECT_EQ(c.resistors.size(), 2u);
-    EXPECT_EQ(c.resistors[0].value, 2000.0);
+    ASSERT_EQ(c.cells.size(), 1u);
+    EXPECT_EQ(b->root().def->name(), "div");
+    EXPECT_EQ(b->nodes(), (Names{"0", "top", "bot", "mid"}));
+    ASSERT_EQ(b->root().resistors.size(), 2u);
+    EXPECT_EQ(b->root().resistors[0].value, 2000.0);
 
     options.subckt = "nosuch";
     EXPECT_FALSE(build(text, options)->found);
@@ -333,14 +445,52 @@ TEST(Elaborate, ProblemsLeaveTheRest) {
     EXPECT_TRUE(b->has_problem("R1", "undefined parameter"));
     EXPECT_TRUE(b->has_problem("D1", "no model"));
     // the instance that can be followed, and the devices with a problem
-    EXPECT_EQ(c.instances.size(), 2u);
-    EXPECT_EQ(c.resistors.size(), 2u);
-    EXPECT_EQ(c.diodes.size(), 1u);
-    const ResistorDevice* r1 = b->device(c.resistors, "R1");
-    ASSERT_NE(r1, nullptr);
-    EXPECT_FALSE(r1->has_value);
-    ASSERT_EQ(c.diodes.size(), 1u);
-    EXPECT_EQ(c.diodes[0].model, kNoId);
+    EXPECT_EQ(c.instance_count(), 2u);
+    EXPECT_EQ(c.count(&Cell::resistors), 2u);
+    EXPECT_FALSE(b->device(&Cell::resistors, "R1").device->has_value);
+    ASSERT_EQ(b->root().diodes.size(), 1u);
+    EXPECT_EQ(b->root().diodes[0].model, kNoId);
+}
+
+// A problem is there once for a cell, with the first instance that has it, and
+// counts for each instance. The problems of a level come before those of the
+// instances in it.
+TEST(Elaborate, AProblemOfManyInstances) {
+    std::string text = ".subckt bad a r=nowhere\nR1 a 0 r\n.ends\n";
+    for (int k = 0; k < 1500; ++k) text += "X" + std::to_string(k) + " n bad\n";
+    auto b = build(text + "Xx n bad r=elsewhere\nR9 n 0 undefined_name\n");
+    const Circuit& c = b->circuit;
+    EXPECT_EQ(c.errors, 1502u);
+    ASSERT_EQ(c.problems.size(), 3u);
+    EXPECT_EQ(c.problems[0].path, "R9");
+    EXPECT_EQ(c.problems[1].path, "X0.R1");
+    EXPECT_EQ(c.problems[1].count, 1500u);
+    EXPECT_EQ(c.problems[2].count, 1u);
+    EXPECT_EQ(c.count(&Cell::resistors), 1502u);
+}
+
+// A parameter of a model card that cannot be computed is one problem, however
+// many devices use the card.
+TEST(Elaborate, AProblemOfACard) {
+    auto b = build(".model nch nmos vth0=nowhere tox=2n\n"
+                   ".subckt s a w=1u\nM1 a a 0 0 nch l=1u w=w\n.ends\n"
+                   "X1 a s\nX2 a s w=2u\nX3 a s\nM1 a a 0 0 nch l=1u w=1u\n");
+    const Circuit& c = b->circuit;
+    EXPECT_EQ(c.cells.size(), 3u);
+    EXPECT_EQ(c.errors, 1u);
+    EXPECT_TRUE(b->has_problem("X1.M1", "the parameter `vth0` of model `nch`"));
+    ASSERT_EQ(c.models.size(), 1u);
+    EXPECT_EQ(c.models[0].params.size(), 1u);
+}
+
+// A size that cannot be computed leaves the MOSFET without a model: one
+// problem, not another one for its parameter.
+TEST(Elaborate, ASizeThatFailsIsOneProblem) {
+    auto b = build(".model nch nmos level=54\n"
+                   "M1 a b 0 0 nch l=1u w=nowhere ad=nowhere\n");
+    EXPECT_TRUE(b->has_problem("M1", "W: undefined parameter"));
+    EXPECT_TRUE(b->has_problem("M1", "ad: undefined parameter"));
+    EXPECT_EQ(b->circuit.errors, 2u);
 }
 
 // A value before the model name: HSPICE rejects an R line (it reads the value
@@ -350,38 +500,38 @@ TEST(Elaborate, ValueBeforeTheModel) {
     auto b = build(".model rmod r\n.model cmod c\n.param rval=1k cval=1p\n"
                    "R1 a b rval rmod\n"
                    "C1 a b cval cmod\n");
-    const Circuit& c = b->circuit;
-    EXPECT_EQ(c.errors, 1u);
-    EXPECT_EQ(c.warnings, 1u);
+    EXPECT_EQ(b->circuit.errors, 1u);
+    EXPECT_EQ(b->circuit.warnings, 1u);
     EXPECT_TRUE(b->has_problem("R1", "reads it as a third node"));
     EXPECT_TRUE(b->has_problem("C1", "uses a capacitance of 0"));
-    const CapacitorDevice* c1 = b->device(c.capacitors, "C1");
-    ASSERT_NE(c1, nullptr);
-    EXPECT_TRUE(c1->has_value);
-    EXPECT_EQ(c1->value, 0.0);
+    const PassiveDevice& c1 = b->root().capacitors.at(0);
+    EXPECT_TRUE(c1.has_value);
+    EXPECT_EQ(c1.value, 0.0);
 }
 
-TEST(Elaborate, DeviceLimit) {
+// The limit is on the lines read, so it is the same for equal instances.
+// (the netlist of the first deck has eight lines)
+TEST(Elaborate, LineLimit) {
     ElabOptions options;
-    options.max_devices = 10;
-    auto b = build(".subckt four a\n"
-                   "R1 a 0 1\nR2 a 0 1\nR3 a 0 1\nR4 a 0 1\n"
-                   ".ends\n"
-                   "X1 a four\nX2 a four\nX3 a four\nX4 a four\n",
-                   options);
-    const Circuit& c = b->circuit;
-    EXPECT_EQ(c.device_count(), 10u);
-    EXPECT_EQ(c.errors, 1u);
-    EXPECT_TRUE(b->has_problem("", "more than 10 devices"));
-}
+    options.max_lines = 2;
+    const std::string four = ".subckt four a r=1\n"
+                             "R1 a 0 r\nR2 a 0 1\nR3 a 0 1\nR4 a 0 1\n"
+                             ".ends\n";
+    auto b = build(four + "X1 a four\nX2 a four\nX3 a four\nX4 a four\n", options);
+    EXPECT_EQ(b->circuit.device_count(), 16u);
+    EXPECT_EQ(b->circuit.errors, 0u);
+    b = build(four + "X1 a four r=1\nX2 a four r=2\nX3 a four r=3\nX4 a four r=4\n", options);
+    EXPECT_EQ(b->circuit.errors, 1u);
+    EXPECT_TRUE(b->has_problem("", "stops after 10 lines"));
+    // two instances with their X lines
+    EXPECT_EQ(b->circuit.device_count(), 8u);
+    EXPECT_EQ(b->root().calls.size(), 2u);
 
-TEST(Elaborate, ManyProblemsAreCounted) {
-    std::string text = ".subckt bad a\nR1 a 0 nowhere\n.ends\n";
-    for (int k = 0; k < 1500; ++k) text += "X" + std::to_string(k) + " n bad\n";
-    auto b = build(text);
-    EXPECT_EQ(b->circuit.errors, 1500u);
-    EXPECT_EQ(b->circuit.problems.size(), kMaxProblems);
-    EXPECT_EQ(b->circuit.resistors.size(), 1500u);
+    // A long netlist is not an expansion: each of its lines can be read.
+    options.max_lines = 0;
+    b = build("R1 a 0 1\nR2 a 0 1\nR3 a 0 1\n", options);
+    EXPECT_EQ(b->circuit.errors, 0u);
+    EXPECT_EQ(b->circuit.device_count(), 3u);
 }
 
 // The top cell of a chip can have thousands of ports: no list of ports or
@@ -403,50 +553,68 @@ TEST(Elaborate, ManyPorts) {
     const Circuit& c = b->circuit;
     EXPECT_EQ(c.errors, 0u);
     EXPECT_EQ(c.warnings, 0u);
-    ASSERT_EQ(b->netlist.top.subckts.size(), 1u);
-    EXPECT_EQ(b->netlist.top.subckts[0].def->ports.size(), static_cast<std::size_t>(ports));
+    ASSERT_EQ(c.cells.size(), 2u);
+    EXPECT_EQ(c.cells[0].ports, static_cast<std::uint32_t>(ports));
     // the ground and one node for each port: a port is the node of the X line
-    EXPECT_EQ(c.instances.size(), 2u);
-    EXPECT_EQ(c.nodes.size(), static_cast<std::size_t>(ports) + 1);
-    const ResistorDevice* r1 = b->device(c.resistors, "X1.R1");
-    ASSERT_NE(r1, nullptr);
-    EXPECT_EQ(c.node_name(r1->n1), "n0");
-    EXPECT_EQ(c.node_name(r1->n2), "n19999");
+    EXPECT_EQ(c.node_count(), static_cast<FlatNode>(ports) + 1);
+    EXPECT_EQ(b->r_node("X1.R1", 0), "n0");
+    EXPECT_EQ(b->r_node("X1.R1", 1), "n19999");
+}
+
+// 2^40 instances of the lowest level: what is asked of the flat circuit costs
+// no more than the cells.
+TEST(Elaborate, AHugeHierarchy) {
+    std::string text = ".subckt s0 a\nR1 a in 1\nR2 in 0 1\n.ends\n";
+    for (int k = 1; k <= 40; ++k) {
+        const std::string below = " s" + std::to_string(k - 1) + "\n";
+        text += ".subckt s" + std::to_string(k) + " a\nXa a" + below + "Xb a" + below + ".ends\n";
+    }
+    auto b = build(text + "X1 top s40\n");
+    const Circuit& c = b->circuit;
+    const Count leaves = Count{1} << 40;
+    EXPECT_EQ(c.cells.size(), 42u);
+    EXPECT_EQ(c.count(&Cell::resistors), 2 * leaves);
+    EXPECT_EQ(c.instance_count(), 2 * leaves);
+    EXPECT_EQ(c.node_count(), leaves + 2);
+    std::string last = "X1";
+    for (int k = 0; k < 40; ++k) last += ".Xb";
+    EXPECT_EQ(c.node_name(c.node_count() - 1), last + ".in");
+    Instance x;
+    ASSERT_TRUE(c.find_instance(last, x));
+    EXPECT_EQ(x.first_node, leaves + 1);
+    EXPECT_EQ(c.node_name(x.ports[0]), "top");
 }
 
 // `.connect`: the decks of scripts/hspice_kit/connect.
 TEST(Elaborate, ConnectJoinsNodesUnderTheNameKept) {
     // `connect_basic`: one node `a`
     auto b = build("v1 a 0 2\nr1 a 0 1k\nr2 b c 1k\nr3 c 0 1k\n.connect a b\n");
-    const Circuit& c = b->circuit;
-    EXPECT_EQ(c.warnings + c.errors, 0u);
-    EXPECT_EQ(c.nodes.size(), 3u);
-    EXPECT_EQ(b->node("b"), kNoId);
-    ASSERT_NE(b->device(c.resistors, "r2"), nullptr);
-    EXPECT_EQ(b->device(c.resistors, "r2")->n1, b->node("a"));
+    EXPECT_EQ(b->circuit.warnings + b->circuit.errors, 0u);
+    EXPECT_EQ(b->nodes(), (Names{"0", "a", "c"}));
+    EXPECT_EQ(b->r_node("r2", 0), "a");
 
     // `connect_chain_rev`: `.connect b c`, then `.connect a b`: one node `b`,
     // also for a line before the statements
     b = build("v1 a 0 2\nr1 b x 1k\nr2 c x 1k\nr3 x 0 1k\n.connect b c\n.connect a b\n");
-    EXPECT_EQ(b->node("a"), kNoId);
-    EXPECT_EQ(b->circuit.voltage_sources[0].n1, b->node("b"));
-    EXPECT_EQ(b->device(b->circuit.resistors, "r2")->n1, b->node("b"));
+    EXPECT_EQ(b->nodes(), (Names{"0", "b", "x"}));
+    EXPECT_EQ(b->node(&Cell::voltage_sources, "v1", 0), "b");
+    EXPECT_EQ(b->r_node("r2", 0), "b");
 
     // `connect2_two_groups`: two nets keep the name of the older one
     b = build("v1 a 0 2\nr1 b x 1k\nr2 c x 1k\nr3 d x 1k\nr4 x 0 1k\n"
               ".connect a b\n.connect c d\n.connect b d\n");
-    EXPECT_EQ(b->circuit.nodes.size(), 3u);
-    EXPECT_EQ(b->device(b->circuit.resistors, "r3")->n1, b->node("a"));
+    EXPECT_EQ(b->nodes(), (Names{"0", "a", "x"}));
+    EXPECT_EQ(b->r_node("r3", 0), "a");
 }
 
 TEST(Elaborate, ConnectWithGroundPortsAndGlobals) {
     // `connect_ground_first`: `n` is the ground
     auto b = build("v1 a 0 2\nr1 a n 1k\nr2 n 0 1k\n.connect 0 n\n");
-    EXPECT_EQ(b->device(b->circuit.resistors, "r1")->n2, kGround);
+    EXPECT_EQ(b->r_node("r1", 1), "0");
     EXPECT_EQ(b->circuit.errors, 0u);
     // `connect_ground_second`: HSPICE rejects it; the net is read as ground
     b = build("v1 a 0 2\nr1 a n 1k\nr2 n 0 1k\n.connect n 0\n");
-    EXPECT_EQ(b->device(b->circuit.resistors, "r1")->n2, kGround);
+    EXPECT_EQ(b->r_node("r1", 1), "0");
     EXPECT_EQ(b->circuit.errors, 1u);
     EXPECT_TRUE(b->has_problem("connect", "joins the ground to the net `n`"));
 
@@ -454,9 +622,9 @@ TEST(Elaborate, ConnectWithGroundPortsAndGlobals) {
     // port is the node of the X line, in each instance
     b = build(".subckt s p q\n.connect n p\nr1 n q 1k\n.ends\n"
               "v1 a 0 2\nx1 a b s\nx2 a c s\n");
-    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, b->node("a"));
-    EXPECT_EQ(b->device(b->circuit.resistors, "x2.r1")->n1, b->node("a"));
-    EXPECT_EQ(b->node("x1.n"), kNoId);
+    EXPECT_EQ(b->r_node("x1.r1", 0), "a");
+    EXPECT_EQ(b->r_node("x2.r1", 0), "a");
+    EXPECT_EQ(b->nodes(), (Names{"0", "a", "b", "c"}));
 
     // `connect_two_ports`: joined, and an error
     b = build(".subckt s p q\n.connect p q\nr1 p 0 1k\n.ends\nx1 a b s\nr2 b 0 1k\n");
@@ -466,21 +634,22 @@ TEST(Elaborate, ConnectWithGroundPortsAndGlobals) {
     // `connect2_global_used`: the `.global` name is the local net
     b = build(".global vdd\n.subckt s out\n.connect n vdd\nr8 n out 1k\nr9 vdd 0 1meg\n"
               ".ends\nv1 vdd 0 2\nx1 o s\n");
-    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r9")->n1, b->node("x1.n"));
+    EXPECT_EQ(b->r_node("x1.r9", 0), "x1.n");
     // `connect3_global_first`: the local name is the `.global` net
     b = build(".global vdd\n.subckt s out\n.connect vdd n\nr1 n out 1k\nr9 vdd 0 1meg\n"
               ".ends\nv1 vdd 0 2\nx1 o s\n");
-    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, b->node("vdd"));
-    EXPECT_EQ(b->node("x1.n"), kNoId);
+    EXPECT_EQ(b->r_node("x1.r1", 0), "vdd");
+    EXPECT_EQ(b->nodes(), (Names{"0", "vdd", "o"}));
     // `nr_top_local_global`: a top-level net with a local name is not the
     // `.global` net of the subckts
     const std::string cell = ".global vdd\n.subckt s\nr1 vdd 0 1k\n.ends\nx1 s\nr2 vdd 0 1k\n";
     b = build(cell + "v1 a 0 2\n.connect a vdd\n");
-    EXPECT_EQ(b->device(b->circuit.resistors, "r2")->n1, b->circuit.voltage_sources[0].n1);
-    EXPECT_NE(b->device(b->circuit.resistors, "x1.r1")->n1, b->circuit.voltage_sources[0].n1);
+    EXPECT_EQ(b->r_node("r2", 0), "a");
+    EXPECT_EQ(b->node(&Cell::voltage_sources, "v1", 0), "a");
+    EXPECT_EQ(b->r_node("x1.r1", 0), "vdd");
     // `nr_top_ground_global`
     b = build(cell + ".connect 0 vdd\n");
-    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, kGround);
+    EXPECT_EQ(b->r_node("x1.r1", 0), "0");
 }
 
 TEST(Elaborate, ConnectStatementsThatJoinNothing) {
@@ -488,23 +657,141 @@ TEST(Elaborate, ConnectStatementsThatJoinNothing) {
     auto b = build("v1 a 0 2\nr1 a 0 1k\nr2 b 0 1k\nx1 a s\n"
                    ".subckt s n\nr1 n 0 1\n.ends\n"
                    ".connect a zz\n.connect a a\n.connect b x1.n\n");
-    const Circuit& c = b->circuit;
-    EXPECT_EQ(c.errors, 0u);
-    EXPECT_EQ(c.warnings, 3u);
+    EXPECT_EQ(b->circuit.errors, 0u);
+    EXPECT_EQ(b->circuit.warnings, 3u);
     EXPECT_TRUE(b->has_problem("connect", "uses the node `zz`"));
     EXPECT_TRUE(b->has_problem("connect", "names one node twice"));
     EXPECT_TRUE(b->has_problem("connect", "`x1.n` names a node of another level"));
-    EXPECT_NE(b->node("b"), b->node("a"));
+    EXPECT_EQ(b->nodes(), (Names{"0", "a", "b"}));
 
     // `connect_if_false`, `connect2_if_false_used`: the statements of the
     // branches taken
     b = build(".param p=0\nv1 a 0 2\nr1 a 0 1k\nr2 b c 1k\nr3 c 0 1k\n"
               ".if (p>0)\n.connect a c\n.else\n.connect a b\n.endif\n");
-    EXPECT_EQ(b->device(b->circuit.resistors, "r2")->n1, b->node("a"));
-    EXPECT_NE(b->node("c"), kNoId);
+    EXPECT_EQ(b->r_node("r2", 0), "a");
+    EXPECT_EQ(b->nodes(), (Names{"0", "a", "c"}));
 
     // `connect3_used_by_x`: a node on an X line only is used
     b = build(".subckt s p\nr1 p 0 1k\n.ends\nv1 a 0 2\nx1 b s\n.connect a b\n");
-    EXPECT_EQ(b->device(b->circuit.resistors, "x1.r1")->n1, b->node("a"));
+    EXPECT_EQ(b->r_node("x1.r1", 0), "a");
     EXPECT_EQ(b->circuit.warnings, 0u);
+}
+
+// Two instances with other joins have other nodes, so they are two cells.
+TEST(Elaborate, ConnectInABranch) {
+    auto b = build(".subckt s p k=0\nr1 p x 1\nr2 y 0 1\n"
+                   ".if (k==1)\n.connect x y\n.elseif (k==2)\n.connect y x\n.endif\n.ends\n"
+                   "x1 a s\nx2 a s k=1\nx3 a s k=2\nx4 a s k=3\n");
+    EXPECT_EQ(b->circuit.cells.size(), 4u);
+    EXPECT_EQ(b->nodes(), (Names{"0", "a", "x1.x", "x1.y", "x2.x", "x3.y", "x4.x", "x4.y"}));
+}
+
+// The same names in both instances, but a line on another one of them
+TEST(Elaborate, ConnectMovesALine) {
+    auto subckt = [](const std::string& name, const std::string& line) {
+        return ".subckt " + name + " p k=1\nr1 x 0 1\nr2 y 0 1\n" + line +
+               ".if (k==1)\n.connect x n\n.else\n.connect y n\n.endif\n.ends\n";
+    };
+    auto b = build(".subckt leaf p\nr1 p 0 1\n.ends\n" + subckt("device", "r3 n 0 1\n") +
+                   subckt("call", "x3 n leaf\n") +
+                   "x1 a device\nx2 a device k=2\nx3 a call\nx4 a call k=2\n");
+    EXPECT_EQ(b->r_node("x1.r3", 0), "x1.x");
+    EXPECT_EQ(b->r_node("x2.r3", 0), "x2.y");
+    EXPECT_EQ(b->r_node("x3.x3.r1", 0), "x3.x");
+    EXPECT_EQ(b->r_node("x4.x3.r1", 0), "x4.y");
+}
+
+namespace {
+
+std::vector<Instance> instances(const Circuit& circuit) {
+    std::vector<Instance> all;
+    circuit.for_each_instance([&](const Instance& x) { all.push_back(x); });
+    return all;
+}
+
+// The text of a device with all that the circuit keeps of it
+std::string text(const Device& d) {
+    std::string out(d.name());
+    out += " model " + std::to_string(d.model) + " m " + short_text(d.m) + " nodes";
+    for (NodeId node : d.nodes) out += " " + std::to_string(node);
+    for (const Param& p : d.params) out += " " + std::string(p.name) + "=" + short_text(p.value);
+    return out;
+}
+std::string text(const PassiveDevice& d) {
+    return text(static_cast<const Device&>(d)) + (d.has_value ? " " + short_text(d.value) : "");
+}
+std::string text(const SourceDevice& d) {
+    return text(static_cast<const Device&>(d)) + " " + short_text(d.dc) + " " +
+           (d.has_ac ? short_text(d.ac_mag) + " " + short_text(d.ac_phase) : "") +
+           std::string(d.function) + std::string(d.function_args);
+}
+std::string text(const MosfetDevice& d) {
+    return text(static_cast<const Device&>(d)) + " " + short_text(d.l) + " " + short_text(d.w) +
+           " " + short_text(d.nf);
+}
+std::string text(const ControlledSourceDevice& d) {
+    std::string out = text(static_cast<const Device&>(d)) + " " + d.kind +
+                      std::to_string(static_cast<int>(d.form));
+    for (std::uint32_t source : d.sources) out += " by " + std::to_string(source);
+    for (double value : d.values) out += " " + short_text(value);
+    return out;
+}
+std::string text(const MutualInductorDevice& d) {
+    return text(static_cast<const Device&>(d)) + " " + std::to_string(d.l1) + " " +
+           std::to_string(d.l2) + " " + short_text(d.coupling);
+}
+
+// The devices of a cell, all that an instance has but its place
+std::vector<std::string> devices(const Cell& cell) {
+    std::vector<std::string> all;
+    cell.for_each_list([&](const auto& list) {
+        for (const auto& device : list) all.push_back(text(device));
+        all.push_back("");
+    });
+    return all;
+}
+
+} // namespace
+
+// The cells stand for the flat circuit: an elaboration that makes a cell for
+// each instance gives the same instances, nodes, devices and model cards.
+TEST(Elaborate, TheCellsAreTheFlatCircuit) {
+    const std::filesystem::path repo = SPICE_REPO_DIR;
+    std::size_t decks = 0, cells = 0, all = 0;
+    for (const char* folder : {"golden/cases", "tests/decks", "scripts/hspice_kit"}) {
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(repo / folder)) {
+            if (entry.path().extension() != ".sp") continue;
+            SCOPED_TRACE(entry.path().string());
+            const auto shared = build_file(entry.path().string());
+            ElabOptions options;
+            options.share_cells = false;
+            const auto each = build_file(entry.path().string(), options);
+            const Circuit& a = shared->circuit;
+            const Circuit& b = each->circuit;
+            EXPECT_EQ(b.cells.size(), b.instance_count());
+            EXPECT_EQ(a.instance_count(), b.instance_count());
+            EXPECT_EQ(a.node_count(), b.node_count());
+            EXPECT_EQ(a.device_count(), b.device_count());
+            EXPECT_EQ(a.models.size(), b.models.size());
+            EXPECT_EQ(a.errors, b.errors);
+            EXPECT_EQ(a.warnings, b.warnings);
+
+            const std::vector<Instance> xs = instances(a);
+            const std::vector<Instance> ys = instances(b);
+            ASSERT_EQ(xs.size(), ys.size());
+            for (std::size_t k = 0; k < xs.size(); ++k) {
+                EXPECT_EQ(xs[k].path, ys[k].path);
+                EXPECT_EQ(xs[k].m, ys[k].m);
+                EXPECT_EQ(xs[k].first_node, ys[k].first_node);
+                EXPECT_EQ(xs[k].ports, ys[k].ports);
+                EXPECT_EQ(xs[k].cell->nodes, ys[k].cell->nodes);
+                EXPECT_EQ(devices(*xs[k].cell), devices(*ys[k].cell));
+            }
+            decks += 1;
+            cells += a.cells.size();
+            all += b.cells.size();
+        }
+    }
+    EXPECT_GT(decks, 400u);
+    EXPECT_LT(cells, all);
 }

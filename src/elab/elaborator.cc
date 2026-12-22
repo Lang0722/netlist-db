@@ -1,7 +1,9 @@
 #include "elab/elaborator.h"
 
 #include "hier/instance.h"
+#include "netlist/level_walk.h"
 #include "text/chars.h"
+#include "text/digest.h"
 #include "text/number_text.h"
 
 namespace spice {
@@ -16,71 +18,207 @@ std::string quoted(string_view text) {
     return out;
 }
 
+// ---- the contents of a cell: all that the circuit keeps of its lines, but
+// for what follows from them (the text of a source function, the devices that
+// an F, H or K line names)
+
+void add(Digest& digest, const std::vector<NodeId>& nodes) {
+    digest.add(nodes.size());
+    for (NodeId node : nodes) digest.add(node);
+}
+
+void add(Digest& digest, const Device& device) {
+    digest.add_pointer(device.line);
+    digest.add(device.model);
+    digest.add(bits_of(device.m));
+    add(digest, device.nodes);
+    digest.add(device.params.size());
+    for (const Param& param : device.params) {
+        // (the same text of the line, or the same name of a place)
+        digest.add_pointer(param.name.data());
+        digest.add(bits_of(param.value));
+    }
+}
+
+const Device& base(const Device& device) { return device; }
+
+void add(Digest& digest, const PassiveDevice& device) {
+    add(digest, base(device));
+    digest.add(device.has_value ? 1 : 0);
+    digest.add(bits_of(device.value));
+}
+
+void add(Digest& digest, const SourceDevice& device) {
+    add(digest, base(device));
+    digest.add(bits_of(device.dc));
+    digest.add(device.has_ac ? 1 : 0);
+    digest.add(bits_of(device.ac_mag));
+    digest.add(bits_of(device.ac_phase));
+}
+
+void add(Digest& digest, const MosfetDevice& device) {
+    add(digest, base(device));
+    digest.add(bits_of(device.l));
+    digest.add(bits_of(device.w));
+    digest.add(bits_of(device.nf));
+}
+
+void add(Digest& digest, const ControlledSourceDevice& device) {
+    add(digest, base(device));
+    digest.add(device.values.size());
+    for (double value : device.values) digest.add(bits_of(value));
+}
+
+void add(Digest& digest, const MutualInductorDevice& device) {
+    add(digest, base(device));
+    digest.add(bits_of(device.coupling));
+}
+
+Digest contents(const Cell& cell, const std::vector<ElabProblem>& problems) {
+    Digest digest;
+    digest.add(cell.nodes.size());
+    for (string_view name : cell.nodes) digest.add(name);
+    for (const Call& call : cell.calls) {
+        // (the walk adds the line and the cell)
+        digest.add(bits_of(call.m));
+        add(digest, call.nodes);
+    }
+    cell.for_each_list([&](const auto& list) {
+        digest.add(list.size());
+        for (const auto& device : list) add(digest, device);
+    });
+    for (const ElabProblem& problem : problems) {
+        digest.add(problem.path);
+        digest.add(problem.message);
+    }
+    return digest;
+}
+
+// The place of each device of `list` by its name in lower case; of a name
+// given twice, the last one
+template <class T>
+std::unordered_map<std::string, std::uint32_t> places(const std::vector<T>& list) {
+    std::unordered_map<std::string, std::uint32_t> places;
+    for (std::size_t k = 0; k < list.size(); ++k) {
+        places[ascii_lower(list[k].name())] = static_cast<std::uint32_t>(k);
+    }
+    return places;
+}
+
 } // namespace
 
 Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit)
-    : HierarchyWalk(netlist), options_(options), circuit_(circuit) {
+    : CellWalk(netlist, /*values=*/true, options.share_cells), circuit_(circuit),
+      max_lines_(options.max_lines) {
     circuit_ = Circuit();
-    circuit_.nodes.push_back(Node{kTopInstance, "0"});
+    for_each_level(netlist.top, [&](const Level& level) { max_lines_ += level.elements.size(); });
     EvalResult temper = top().scope.get("temper");
     if (temper.ok) circuit_.temperature = temper.value;
 }
 
-// ------------------------------------------------------------------ levels
-
-void Elaborator::subckt_line(const ElementLine& line, const SubcktDef*) { subckt_line_ = &line; }
+// ------------------------------------------------------------------- cells
 
 void Elaborator::enter() {
-    const ElementLine* line = frames_.empty() ? nullptr : subckt_line_;
-    const SubcktDef* def = path().back().def;
-    Instance instance;
-    instance.def = def;
-    Frame frame;
-    frame.instance = static_cast<InstanceId>(circuit_.instances.size());
-    if (line == nullptr) {
-        // Where the walk starts: the ports of a subckt there are plain nodes.
-        circuit_.instances.push_back(instance);
-        frames_.push_back(std::move(frame));
-        add_global_nodes();
-        connect(def);
-        for (string_view port : port_names(def)) (void)node(port);
-    } else {
-        const SubcktCall& x = line->subckt_call();
-        const ParamScope& scope_of_line = *path()[path().size() - 2].scope;
-        InstanceId parent = frames_.back().instance;
-        instance.parent = parent;
-        instance.name = line->text(x.name);
-        instance.m = circuit_.instances[parent].m * multiplier(*line, scope_of_line);
-        circuit_.instances.push_back(instance);
-        outer_.clear();
-        for (Span name : x.nodes) outer_.push_back(node(line->text(name)));
-        frames_.push_back(std::move(frame));
-        connect(def);
-        Frame& inside = frames_.back();
-        for (std::size_t k = 0; k < outer_.size(); ++k) {
-            node_key(inside.joins.node_of(text_of(def->file->text, def->def->ports[k])), key_);
-            inside.nodes.emplace(key_, outer_[k]);
-            if (key_ == "0") inside.has_ground_port = true;
-        }
-    }
+    const bool is_root = frames_.empty();
+    frames_.emplace_back();
+    Frame& frame = frames_.back();
+    frame.number = levels_++;
+    frame.cell.def = path().back().def;
     cards_.resize(path().size());
+    if (is_root) add_shared_nodes();
+    connect();
+    if (is_root) {
+        for (string_view port : port_names(frame.cell.def)) (void)node(port);
+        return;
+    }
+    const std::vector<Span>& ports = frame.cell.def->def->ports;
+    frame.cell.ports = static_cast<std::uint32_t>(ports.size());
+    frame.nodes.reserve(2 * ports.size());
+    for (std::size_t k = 0; k < ports.size(); ++k) {
+        // Of two ports on one net, the first is its node.
+        node_key(frame.joins.node_of(text_of(frame.cell.def->file->text, ports[k])), key_);
+        frame.nodes.emplace(key_, static_cast<NodeId>(circuit_.shared_nodes.size() + k));
+    }
+}
+
+void Elaborator::subckt_line(const ElementLine&, const SubcktDef*) { (void)one_more_line(); }
+
+void Elaborator::called(const ElementLine& line, CellId id) {
+    Call call;
+    call.line = &line;
+    call.cell = id;
+    call.m = multiplier(line);
+    const std::vector<Span>& nodes = line.subckt_call().nodes;
+    call.nodes.reserve(nodes.size());
+    for (Span name : nodes) call.nodes.push_back(node(line.text(name)));
+    frames_.back().cell.calls.push_back(std::move(call));
 }
 
 void Elaborator::leave() {
-    const Frame& frame = frames_.back();
-    for (std::uint32_t at : frame.by_current) bind_sources(frame, circuit_.controlled_sources[at]);
-    for (std::uint32_t at : frame.mutual) bind_inductors(frame, circuit_.mutual_inductors[at]);
+    Frame& frame = frames_.back();
+    Cell& cell = frame.cell;
+    bind_names(cell);
+    if (new_cell(contents(cell, frame.problems))) {
+        cell.all_nodes = cell.nodes.size();
+        for (Call& call : cell.calls) {
+            call.first_node = cell.all_nodes;
+            cell.all_nodes = add_counts(cell.all_nodes, circuit_.cells[call.cell].all_nodes);
+        }
+        for (ElabProblem& problem : frame.problems) {
+            (problem.is_error ? cell.errors : cell.warnings) += 1;
+            problem.path.insert(0, prefix());
+        }
+        if (!frame.problems.empty() && kept_problems_ < kMaxProblems) {
+            kept_problems_ += frame.problems.size();
+            const auto id = static_cast<CellId>(circuit_.cells.size());
+            problems_.emplace(frame.number, std::make_pair(id, std::move(frame.problems)));
+        }
+        circuit_.cells.push_back(std::move(cell));
+    }
     frames_.pop_back();
     cards_.pop_back();
 }
 
+void Elaborator::finish() {
+    const std::vector<Count> copies = this->copies({root()});
+    for (std::size_t id = 0; id < copies.size(); ++id) {
+        Cell& cell = circuit_.cells[id];
+        cell.copies = copies[id];
+        circuit_.errors =
+            add_counts(circuit_.errors, multiply_counts(cell.errors, cell.copies));
+        circuit_.warnings =
+            add_counts(circuit_.warnings, multiply_counts(cell.warnings, cell.copies));
+    }
+    for (auto& [number, of_cell] : problems_) {
+        for (ElabProblem& problem : of_cell.second) {
+            if (circuit_.problems.size() >= kMaxProblems) break;
+            problem.count = copies[of_cell.first];
+            circuit_.problems.push_back(std::move(problem));
+        }
+    }
+    circuit_.far_reads = far_reads();
+}
+
+// Counts a line to read. At the limit it stops the walk, with an error.
+bool Elaborator::one_more_line() {
+    if (lines_ < max_lines_) {
+        ++lines_;
+        return true;
+    }
+    circuit_error("", "the elaboration stops after " + std::to_string(max_lines_) +
+                          " lines read: the circuit is not complete");
+    stop();
+    return false;
+}
+
 // ------------------------------------------------------------------- nodes
 
-void Elaborator::add_global_nodes() {
+void Elaborator::add_shared_nodes() {
+    circuit_.shared_nodes.push_back("0");
     globals_ = global_nets(path().front(), selector());
     for (string_view name : globals_.names) {
-        global_nodes_.emplace(node_key(name), static_cast<NodeId>(circuit_.nodes.size()));
-        circuit_.nodes.push_back(Node{kTopInstance, name});
+        global_nodes_.emplace(node_key(name), static_cast<NodeId>(circuit_.shared_nodes.size()));
+        circuit_.shared_nodes.push_back(name);
     }
     // The names that the top level joins to another one of them
     for (const auto& [key, net] : globals_.net_of) {
@@ -88,41 +226,40 @@ void Elaborator::add_global_nodes() {
     }
 }
 
-// By the rule of netlist/level_nets.h: the names of the level read before,
-// with the ports, are in `Frame::nodes`.
+// The number of the node `name` of the level being read, by the rule of
+// netlist/level_nets.h: its ports are in `Frame::nodes` from the start.
 NodeId Elaborator::node(string_view name) {
     Frame& frame = frames_.back();
     name = frame.joins.node_of(name);
     node_key(name, key_);
-    if (key_ == "0" && !frame.has_ground_port) return kGround;
-    auto [own, is_new] = frame.nodes.try_emplace(key_, kGround);
-    if (!is_new) return own->second;
+    auto [known, is_new] = frame.nodes.try_emplace(key_, kGround);
+    if (!is_new) return known->second;
     switch (net_kind(key_, false, globals_)) {
     case NetKind::Port:
     case NetKind::Ground: break;
-    case NetKind::Global: own->second = global_nodes_.at(key_); break;
+    case NetKind::Global: known->second = global_nodes_.at(key_); break;
     case NetKind::Local:
-        own->second = static_cast<NodeId>(circuit_.nodes.size());
-        circuit_.nodes.push_back(Node{frame.instance, name});
+        known->second = static_cast<NodeId>(circuit_.shared_nodes.size() + frame.cell.ports +
+                                            frame.cell.nodes.size());
+        frame.cell.nodes.push_back(name);
         break;
     }
-    return own->second;
+    return known->second;
 }
 
-// The joins of the `.connect` statements of the level just entered (`def`
-// null: the top level), with their problems.
-void Elaborator::connect(const SubcktDef* def) {
+// The joins of the `.connect` statements of the level just entered, with their
+// problems.
+void Elaborator::connect() {
     const std::vector<const Item<Connect>*> statements = connects_of(path().back());
     if (statements.empty()) return;
-    Frame& frame = frames_.back();
-    frame.joins = instance_joins(statements, path(), selector());
-    for (const ConnectProblem& problem : frame.joins.problems) {
-        connect_problem(problem, *statements[problem.statement], def);
+    ConnectJoins joins = instance_joins(statements, path(), selector());
+    for (const ConnectProblem& problem : joins.problems) {
+        connect_problem(problem, *statements[problem.statement]);
     }
+    frames_.back().joins = std::move(joins);
 }
 
-void Elaborator::connect_problem(const ConnectProblem& problem, const Item<Connect>& statement,
-                                 const SubcktDef* def) {
+void Elaborator::connect_problem(const ConnectProblem& problem, const Item<Connect>& statement) {
     std::string text = "`.connect " + std::string(statement.text(statement->node1)) + " " +
                        std::string(statement.text(statement->node2)) + "`";
     switch (problem.kind) {
@@ -131,7 +268,7 @@ void Elaborator::connect_problem(const ConnectProblem& problem, const Item<Conne
         break;
     case ConnectProblem::Kind::TwoPorts:
         add_problem(true, "connect",
-                    text + " joins two ports of subckt " + quoted(def->name()) +
+                    text + " joins two ports of subckt " + quoted(path().back().def->name()) +
                         ": HSPICE rejects the definition");
         break;
     case ConnectProblem::Kind::Hierarchical:
@@ -154,57 +291,39 @@ void Elaborator::connect_problem(const ConnectProblem& problem, const Item<Conne
     }
 }
 
-// The voltage sources that control an F or H line.
-void Elaborator::bind_sources(const Frame& frame, ControlledSourceDevice& device) {
-    const ElementLine& line = *device.line;
-    const ControlledSource& written = line.controlled_source();
-    for (std::size_t k = 0; k < written.ctrl_sources.size(); ++k) {
-        string_view name = line.text(written.ctrl_sources[k]);
-        auto found = frame.voltage_sources.find(ascii_lower(name));
-        if (found == frame.voltage_sources.end()) {
-            error(line, "no voltage source " + quoted(name) + " at its level");
-        } else {
-            circuit_.control_sources[device.inputs.first + k] = found->second;
+void Elaborator::bind_names(Cell& cell) {
+    // The place of the device that `line` names; kNoId, with an error, for none
+    auto place = [&](const std::unordered_map<std::string, std::uint32_t>& places,
+                     const ElementLine& line, Span name, const char* what) {
+        const auto found = places.find(ascii_lower(line.text(name)));
+        if (found != places.end()) return found->second;
+        error(line, "no " + std::string(what) + " " + quoted(line.text(name)) + " at its level");
+        return kNoId;
+    };
+    if (!cell.controlled_sources.empty()) {
+        const auto sources = places(cell.voltage_sources);
+        for (ControlledSourceDevice& device : cell.controlled_sources) {
+            for (Span name : device.line->controlled_source().ctrl_sources) {
+                device.sources.push_back(place(sources, *device.line, name, "voltage source"));
+            }
         }
     }
-}
-
-// The two inductors of a K line.
-void Elaborator::bind_inductors(const Frame& frame, MutualInductorDevice& device) {
-    const ElementLine& line = *device.line;
-    auto find = [&](Span name_span, std::uint32_t& out) {
-        string_view name = line.text(name_span);
-        auto found = frame.inductors.find(ascii_lower(name));
-        if (found == frame.inductors.end()) {
-            error(line, "no inductor " + quoted(name) + " at its level");
-        } else {
-            out = found->second;
+    if (!cell.mutual_inductors.empty()) {
+        const auto inductors = places(cell.inductors);
+        for (MutualInductorDevice& device : cell.mutual_inductors) {
+            const MutualInductor& written = device.line->mutual_inductor();
+            device.l1 = place(inductors, *device.line, written.l1, "inductor");
+            device.l2 = place(inductors, *device.line, written.l2, "inductor");
         }
-    };
-    find(line.mutual_inductor().l1, device.l1);
-    find(line.mutual_inductor().l2, device.l2);
+    }
 }
 
 // ---------------------------------------------------------------- problems
 
-// `name` empty: a problem of the whole circuit.
+// Of the line `name` of the level being read; `leave` adds the path.
 void Elaborator::add_problem(bool is_error, string_view name, std::string message) {
-    ElabProblem problem;
-    problem.is_error = is_error;
-    if (!name.empty()) {
-        problem.path = circuit_.instance_path(frames_.back().instance);
-        if (!problem.path.empty()) problem.path.push_back('.');
-        problem.path.append(name);
-    }
-    problem.message = std::move(message);
-    // A MOSFET computes its size for its model, and again as parameters:
-    // a value that fails says so twice (`W: ...`, then `w: ...`).
-    if (!circuit_.problems.empty()) {
-        const ElabProblem& last = circuit_.problems.back();
-        if (last.path == problem.path && equals_ignore_case(last.message, problem.message)) return;
-    }
-    (is_error ? circuit_.errors : circuit_.warnings) += 1;
-    if (circuit_.problems.size() < kMaxProblems) circuit_.problems.push_back(std::move(problem));
+    frames_.back().problems.push_back(
+        ElabProblem{is_error, std::string(name), std::move(message), 1});
 }
 
 void Elaborator::error(const ElementLine& line, std::string message) {
@@ -213,6 +332,13 @@ void Elaborator::error(const ElementLine& line, std::string message) {
 
 void Elaborator::warning(const ElementLine& line, std::string message) {
     add_problem(false, line.name(), std::move(message));
+}
+
+// Not of a line of a cell: it counts once.
+void Elaborator::circuit_error(std::string path, std::string message) {
+    circuit_.errors = add_counts(circuit_.errors, 1);
+    if (circuit_.problems.size() >= kMaxProblems) return;
+    circuit_.problems.push_back(ElabProblem{true, std::move(path), std::move(message), 1});
 }
 
 void Elaborator::problem(const ElementLine* line, SelectError error) {
@@ -247,10 +373,6 @@ void Elaborator::problem(const ElementLine* line, SelectError error) {
 
 // ------------------------------------------------- values and parameters
 
-void Elaborator::read_values(const ElementLine& line) {
-    element_values(line, path(), finder_, selector(), values_);
-}
-
 // False, with an error of `line` that names `what`, when the value cannot
 // be computed.
 bool Elaborator::compute(const ElementLine& line, ValueRef value, string_view what, double& out) {
@@ -263,21 +385,20 @@ bool Elaborator::compute(const ElementLine& line, ValueRef value, string_view wh
     return true;
 }
 
-// A parameter of the device of `line`, unless it cannot be computed.
-void Elaborator::add_param(const ElementLine& line, const ElementValue& value) {
+// A parameter of `device`, unless it cannot be computed. The last `m` counts.
+void Elaborator::add_param(Device& device, const ElementValue& value) {
     double number = 0;
-    if (compute(line, value.value, value.name, number)) {
-        circuit_.params.push_back(Param{value.name, number});
-    }
+    if (!compute(*device.line, value.value, value.name, number)) return;
+    device.params.push_back(Param{value.name, number});
+    if (is_multiplier(value.name)) device.m = number;
 }
 
 // The last `m` of an X line; 1 without one.
-double Elaborator::multiplier(const ElementLine& line, const ParamScope& scope) {
-    read_values(line);
+double Elaborator::multiplier(const ElementLine& line) {
     double m = 1;
-    for (const ElementValue& value : values_.values) {
-        if (!is_multiplier(value.name)) continue;
-        EvalResult result = scope.eval(value.value);
+    for (const KeyValue& kv : line.subckt_call().params) {
+        if (!is_multiplier(line.text(kv.key))) continue;
+        EvalResult result = scope().eval(value_ref(*line.file, kv.value));
         if (result.ok) {
             m = result.value;
         } else {
@@ -285,20 +406,6 @@ double Elaborator::multiplier(const ElementLine& line, const ParamScope& scope) 
         }
     }
     return m;
-}
-
-// Fills what every device has: its line, instance, multiplier and
-// parameters (those added from `first_param` on).
-void Elaborator::finish(Device& device, const ElementLine& line, std::uint64_t first_param) {
-    device.line = &line;
-    device.instance = frames_.back().instance;
-    device.params.first = first_param;
-    device.params.count = static_cast<std::uint32_t>(circuit_.params.size() - first_param);
-    double m = 1;
-    for (const Param* p = circuit_.begin(device.params); p != circuit_.end(device.params); ++p) {
-        if (is_multiplier(p->name)) m = p->value;
-    }
-    device.m = circuit_.instances[device.instance].m * m;
 }
 
 // ------------------------------------------------------------- model cards
@@ -321,69 +428,40 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
     return kNoId;
 }
 
+// The ModelCard of `card`, a card of the level `level` of `path()`, that `line`
+// uses: computed once for each instance of that level.
 ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, std::size_t level) {
-    auto known = cards_[level].find(&card);
+    const auto known = cards_[level].find(&card);
     if (known != cards_[level].end()) return known->second;
 
-    const ParamScope& scope_of_card = *path()[level].scope;
-    Slice params;
-    params.first = circuit_.params.size();
+    ModelCard made;
+    made.card = &card;
+    std::vector<std::string> problems;
+    Digest contents;
+    contents.add_pointer(&card);
     for (const KeyValue& kv : card->params) {
-        string_view key = card.text(kv.key);
-        EvalResult result = scope_of_card.eval(value_ref(*card.file, kv.value), Origin::Kind::Card);
+        const string_view key = card.text(kv.key);
+        const EvalResult result =
+            path()[level].scope->eval(value_ref(*card.file, kv.value), Origin::Kind::Card);
+        contents.add_pointer(key.data());
         if (result.ok) {
-            circuit_.params.push_back(Param{key, result.value});
+            made.params.push_back(Param{key, result.value});
+            contents.add(bits_of(result.value));
         } else {
-            error(line, "the parameter " + quoted(key) + " of model " +
-                            quoted(card.text(card->name)) + ": " + result.error.message());
+            problems.push_back("the parameter " + quoted(key) + " of model " +
+                               quoted(made.name()) + ": " + result.error.message());
+            contents.add(problems.back());
         }
     }
-    params.count = static_cast<std::uint32_t>(circuit_.params.size() - params.first);
-
-    ModelId id = kNoId;
-    if (level == 0) {
-        // A card of the top level has one set of values.
-        id = static_cast<ModelId>(circuit_.models.size());
-        circuit_.models.push_back(ModelCard{&card, params});
-    } else {
-        id = shared_card(card, params);
+    const auto next = static_cast<ModelId>(circuit_.models.size());
+    const ModelId id = shared_cards_.emplace(contents.value(), next).first->second;
+    if (id == next) {
+        circuit_.models.push_back(std::move(made));
+        for (std::string& message : problems) {
+            circuit_error(prefix() + std::string(line.name()), std::move(message));
+        }
     }
     cards_[level].emplace(&card, id);
-    return id;
-}
-
-// `params` are the last ones of Circuit::params. A card with the same values
-// is reused (and `params` are taken away); else a new one is made.
-ModelId Elaborator::shared_card(const Item<Model>& card, Slice params) {
-    // FNV-1a of the card and its values, one number at a time.
-    std::uint64_t hash = 14695981039346656037ull;
-    auto mix = [&](std::uint64_t bits) { hash = (hash ^ bits) * 1099511628211ull; };
-    mix(reinterpret_cast<std::uintptr_t>(&card));
-    for (const Param* p = circuit_.begin(params); p != circuit_.end(params); ++p) {
-        mix(bits_of(p->value));
-    }
-
-    auto same_values = [&](const ModelCard& other) {
-        if (other.card != &card || other.params.count != params.count) return false;
-        const Param* a = circuit_.begin(params);
-        const Param* b = circuit_.begin(other.params);
-        for (std::uint32_t k = 0; k < params.count; ++k) {
-            // The same name: a parameter that failed is in neither list.
-            if (a[k].name.data() != b[k].name.data()) return false;
-            if (bits_of(a[k].value) != bits_of(b[k].value)) return false;
-        }
-        return true;
-    };
-    auto candidates = shared_.equal_range(hash);
-    for (auto it = candidates.first; it != candidates.second; ++it) {
-        if (same_values(circuit_.models[it->second])) {
-            circuit_.params.resize(params.first);
-            return it->second;
-        }
-    }
-    ModelId id = static_cast<ModelId>(circuit_.models.size());
-    circuit_.models.push_back(ModelCard{&card, params});
-    shared_.emplace(hash, id);
     return id;
 }
 
@@ -392,7 +470,7 @@ ModelId Elaborator::shared_card(const Item<Model>& card, Slice params) {
 bool elaborate(const Netlist& netlist, const ElabOptions& options, Circuit& circuit) {
     Elaborator elaborator(netlist, options, circuit);
     if (!elaborator.run(options.subckt)) return false;
-    circuit.far_reads = elaborator.far_reads();
+    elaborator.finish();
     return true;
 }
 

@@ -107,6 +107,7 @@ void HierarchyWalk::level(const ActiveBranches& active) {
 void HierarchyWalk::subckt_call(const ElementLine& line) {
     const SubcktDef* def = find_subckt(path_, line.text(line.subckt_call().subckt));
     subckt_line(line, def);
+    if (stopped_) return;
     SelectError error;
     if (can_follow(line, def, path_, error)) {
         follow(&line, *def);

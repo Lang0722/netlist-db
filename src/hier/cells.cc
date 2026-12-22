@@ -73,6 +73,7 @@ CellWalk::CellWalk(const Netlist& netlist, bool values, bool share)
 CellWalk::~CellWalk() = default;
 
 void CellWalk::passed(const ElementLine&, const ParamScope&) {}
+void CellWalk::called(const ElementLine&, CellId) {}
 
 void CellWalk::run(const SubcktDef* root) {
     open_.assign(1, Open{});
@@ -93,7 +94,7 @@ void CellWalk::follow(const ElementLine* line, const SubcktDef& def) {
         const auto known = by_key_.find(key);
         if (known != by_key_.end()) {
             ++repeats.found;
-            open_.back().children.push_back(Child{line, known->second});
+            add_child(line, known->second);
             return;
         }
         ++repeats.missed;
@@ -120,12 +121,17 @@ void CellWalk::follow(const ElementLine* line, const SubcktDef& def) {
     read(line, def, made);
     const CellId cell = open_.back().cell;
     open_.pop_back();
-    open_.back().children.push_back(Child{line, cell});
+    add_child(line, cell);
 
     // A value computed with the creation order depends on where the instance is
     if (!by_key || order().asked() != asked) return;
     if (by_key_.size() >= kMaxKeys) by_key_.clear();
     by_key_.emplace(key, cell);
+}
+
+void CellWalk::add_child(const ElementLine* line, CellId cell) {
+    open_.back().children.push_back(Child{line, cell});
+    if (line != nullptr) called(*line, cell);
 }
 
 // Of the instance of `def` that `line` makes, with the parameters `child`

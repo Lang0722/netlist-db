@@ -8,6 +8,7 @@
 
 #include "elab/card_finder.h"
 #include "hier/cells.h"
+#include "spice/models.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "temp_folder.h"
@@ -149,6 +150,20 @@ TEST(Cells, AParameterOfABranchThatReadsItsOwnName) {
                        "X1 1 mid k=3\nX2 1 mid k=4\nX3 1 mid k=3\n");
     TextReader reader(built->netlist);
     EXPECT_EQ(reader.of("leaf"), (Cells{{"R1=6.000000 ", 2}, {"R1=8.000000 ", 1}}));
+}
+
+// The walk stops below kMaxHierarchyDepth levels, so an instance far down is
+// not the same as an equal one near the top.
+TEST(Cells, AnInstanceTooDeepIsAnother) {
+    std::string text = ".subckt leaf a\nR1 a 0 5\n.ends\n";
+    const std::size_t levels = kMaxHierarchyDepth + 5;
+    for (std::size_t k = 0; k < levels; ++k) {
+        const std::string below = k + 1 == levels ? "leaf" : "s" + std::to_string(k + 1);
+        text += ".subckt s" + std::to_string(k) + " a\nX1 a " + below + "\n.ends\n";
+    }
+    auto built = build(text + "X1 1 s0\nX2 1 s20\n");
+    TextReader reader(built->netlist);
+    EXPECT_EQ(reader.of("leaf"), (Cells{{"R1=5.000000 ", 1}}));
 }
 
 // Two lines in each of 40 levels: 2^40 instances of the last one, each found

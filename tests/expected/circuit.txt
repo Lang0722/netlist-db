@@ -1,4 +1,5 @@
 === golden/cases/after_end/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -18,6 +19,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/after_end_second_deck/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -37,6 +39,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/alter/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -56,6 +59,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/bjt_area/deck.sp
+cells	1
 instances	1
 nodes	6
 resistors	0
@@ -75,6 +79,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/body_self_ref_global/deck.sp
+cells	2
 instances	3
 nodes	2
 resistors	2
@@ -94,6 +99,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/brace_fn_unquoted/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -113,6 +119,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/brace_meas/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -132,6 +139,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/brace_print/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -151,6 +159,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/brace_probe/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -170,6 +179,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/brace_probe_quoted/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -189,6 +199,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/brace_quoted_elem/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	0
@@ -208,6 +219,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_fn/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -227,6 +239,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_param/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -247,6 +260,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_temp/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -266,6 +280,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/brace_temp/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -285,6 +300,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/builtin_body_global/deck.sp
+cells	8
 instances	8
 nodes	8
 resistors	7
@@ -304,6 +320,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/builtin_body_global_rev/deck.sp
+cells	5
 instances	5
 nodes	3
 resistors	2
@@ -323,6 +340,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/builtin_local/deck.sp
+cells	14
 instances	16
 nodes	9
 resistors	8
@@ -342,6 +360,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/cap_model_value/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	1
@@ -361,6 +380,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/cap_name_model/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -381,6 +401,7 @@ errors	0
 warnings	1
 <exit code 0>
 === golden/cases/cap_value_model/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	1
@@ -400,6 +421,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/case_mix/deck.sp
+cells	4
 instances	4
 nodes	2
 resistors	3
@@ -419,6 +441,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/cl_tc_positional/deck.sp
+cells	1
 instances	1
 nodes	9
 resistors	7
@@ -438,6 +461,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/diode_area/deck.sp
+cells	1
 instances	1
 nodes	6
 resistors	0
@@ -457,6 +481,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/dollar_elem_line/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -477,6 +502,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/dollar_func_body/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -497,6 +523,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/dollar_override/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	2
@@ -517,6 +544,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/dollar_quote_comment/deck.sp
+cells	4
 instances	4
 nodes	2
 resistors	14
@@ -536,6 +564,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/dspf_backannot/deck.sp
+cells	2
 instances	2
 nodes	5
 resistors	2
@@ -555,6 +584,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/dspf_included/deck.sp
+cells	2
 instances	2
 nodes	9
 resistors	6
@@ -574,6 +604,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/dup_param/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	4
@@ -593,6 +624,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/dup_subckt/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -612,6 +644,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_dotted_name_collision/deck.sp
+cells	3
 instances	3
 nodes	4
 resistors	4
@@ -631,6 +664,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_dotted_name_collision_rev/deck.sp
+cells	3
 instances	3
 nodes	4
 resistors	4
@@ -650,6 +684,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_dup_kw/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -669,6 +704,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_dup_kw_order/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	0
@@ -688,6 +724,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/elem_dup_name/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -707,6 +744,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_dup_name_sub/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	2
@@ -726,6 +764,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_dup_name_unused/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -745,6 +784,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_m_negative/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	4
@@ -764,6 +804,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_m_zero/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	4
@@ -783,6 +824,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_m_zero_unused/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -802,6 +844,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_scale_cl/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	1
@@ -821,6 +864,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_unquoted/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -840,6 +884,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/elem_unquoted_cmtline/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -859,6 +904,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/end_in_include/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -878,6 +924,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/end_in_include/inc.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -897,6 +944,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/end_kv_arg/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -916,6 +964,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/end_quoted_arg/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -935,6 +984,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_args_cmtline/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -954,6 +1004,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_args_plus/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -973,6 +1024,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_body_undef_global/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -993,6 +1045,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/func_body_unused/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -1012,6 +1065,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_first_inst_global/deck.sp
+cells	9
 instances	9
 nodes	5
 resistors	4
@@ -1031,6 +1085,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_first_inst_local/deck.sp
+cells	11
 instances	11
 nodes	6
 resistors	5
@@ -1050,6 +1105,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_free_local/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -1069,6 +1125,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_global_more/deck.sp
+cells	11
 instances	11
 nodes	7
 resistors	6
@@ -1088,6 +1145,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_levels_local/deck.sp
+cells	11
 instances	11
 nodes	4
 resistors	3
@@ -1107,6 +1165,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_nested_global/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -1127,6 +1186,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/func_nested_local/deck.sp
+cells	7
 instances	7
 nodes	5
 resistors	4
@@ -1146,6 +1206,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_redef/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -1165,6 +1226,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_scope/deck.sp
+cells	5
 instances	6
 nodes	5
 resistors	6
@@ -1184,6 +1246,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_scope_local/deck.sp
+cells	5
 instances	6
 nodes	5
 resistors	6
@@ -1203,6 +1266,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_shadow_more/deck.sp
+cells	9
 instances	10
 nodes	9
 resistors	9
@@ -1223,6 +1287,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/func_shadow_more_local/deck.sp
+cells	9
 instances	10
 nodes	9
 resistors	9
@@ -1243,6 +1308,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/func_shadow_scope/deck.sp
+cells	5
 instances	6
 nodes	7
 resistors	7
@@ -1262,6 +1328,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_shadow_sub/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -1281,6 +1348,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_shadow_top/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -1300,6 +1368,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_sticky_local/deck.sp
+cells	8
 instances	9
 nodes	5
 resistors	4
@@ -1319,6 +1388,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_sticky_more_local/deck.sp
+cells	16
 instances	16
 nodes	7
 resistors	10
@@ -1338,6 +1408,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_sticky_ovr_local/deck.sp
+cells	14
 instances	17
 nodes	8
 resistors	7
@@ -1357,6 +1428,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_three_local/deck.sp
+cells	9
 instances	9
 nodes	4
 resistors	4
@@ -1376,6 +1448,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_two_levels_global/deck.sp
+cells	5
 instances	5
 nodes	4
 resistors	4
@@ -1395,6 +1468,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/func_zero_args/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -1414,6 +1488,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/funcs/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	19
@@ -1433,6 +1508,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/funcs_extra/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	13
@@ -1452,6 +1528,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/funcs_neg/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -1471,6 +1548,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/global_net/deck.sp
+cells	2
 instances	2
 nodes	5
 resistors	4
@@ -1490,6 +1568,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ground_alias/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	6
@@ -1509,6 +1588,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_counts/deck.sp
+cells	4
 instances	25
 nodes	26
 resistors	48
@@ -1528,6 +1608,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dotted_collision/deck.sp
+cells	4
 instances	4
 nodes	5
 resistors	6
@@ -1547,6 +1628,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dotted_collision_below/deck.sp
+cells	6
 instances	6
 nodes	4
 resistors	5
@@ -1566,6 +1648,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dotted_collision_deep/deck.sp
+cells	6
 instances	6
 nodes	4
 resistors	4
@@ -1585,6 +1668,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dotted_collision_hidden/deck.sp
+cells	5
 instances	5
 nodes	4
 resistors	5
@@ -1604,6 +1688,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dotted_collision_order/deck.sp
+cells	5
 instances	5
 nodes	4
 resistors	4
@@ -1623,6 +1708,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dotted_collision_order_rev/deck.sp
+cells	5
 instances	5
 nodes	4
 resistors	4
@@ -1642,6 +1728,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dotted_collision_shift/deck.sp
+cells	8
 instances	8
 nodes	5
 resistors	8
@@ -1661,6 +1748,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dotted_collision_xline_order/deck.sp
+cells	6
 instances	6
 nodes	4
 resistors	5
@@ -1680,6 +1768,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dotted_names/deck.sp
+cells	4
 instances	6
 nodes	7
 resistors	10
@@ -1699,6 +1788,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dup_instance/deck.sp
+cells	4
 instances	5
 nodes	6
 resistors	7
@@ -1718,6 +1808,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dup_instance_sub/deck.sp
+cells	4
 instances	4
 nodes	5
 resistors	5
@@ -1737,6 +1828,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dup_instance_unused/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -1756,6 +1848,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_dup_nested/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	1
@@ -1775,6 +1868,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_empty_kinds/deck.sp
+cells	5
 instances	7
 nodes	25
 resistors	25
@@ -1794,6 +1888,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_m_negative/deck.sp
+cells	2
 instances	3
 nodes	3
 resistors	2
@@ -1813,6 +1908,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_m_zero/deck.sp
+cells	2
 instances	3
 nodes	3
 resistors	4
@@ -1832,6 +1928,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_model_callee/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -1852,6 +1949,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/hier_port_dynamic/deck.sp
+cells	6
 instances	6
 nodes	4
 resistors	3
@@ -1872,6 +1970,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/hier_port_fewer/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	1
@@ -1892,6 +1991,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/hier_port_forms/deck.sp
+cells	6
 instances	6
 nodes	7
 resistors	11
@@ -1911,6 +2011,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_port_more/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	2
@@ -1931,6 +2032,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/hier_port_params_colon/deck.sp
+cells	5
 instances	5
 nodes	7
 resistors	10
@@ -1951,6 +2053,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/hier_port_unused/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -1970,6 +2073,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_reentry/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	2
@@ -1990,6 +2094,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/hier_reentry_unscoped/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	2
@@ -2010,6 +2115,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/hier_same_name_nested/deck.sp
+cells	6
 instances	6
 nodes	3
 resistors	4
@@ -2029,6 +2135,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_shadow_own/deck.sp
+cells	9
 instances	11
 nodes	4
 resistors	4
@@ -2048,6 +2155,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_top_nested_only/deck.sp
+cells	3
 instances	3
 nodes	3
 resistors	1
@@ -2068,6 +2176,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/hier_unres_in_subckt/deck.sp
+cells	5
 instances	5
 nodes	3
 resistors	3
@@ -2088,6 +2197,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/hier_unused_caller_reach/deck.sp
+cells	4
 instances	4
 nodes	2
 resistors	1
@@ -2107,6 +2217,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_unused_cycle_unres/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -2126,6 +2237,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_unused_nested_cycle/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -2145,6 +2257,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/hier_unused_nested_unres/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -2164,6 +2277,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/inc_once_param_only/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -2183,6 +2297,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/inc_once_param_only/params.inc
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -2202,6 +2317,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/inc_twice/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -2221,6 +2337,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/inc_twice/sub.inc
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -2240,6 +2357,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/inc_twice_param_only/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -2259,6 +2377,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/inc_twice_param_only/params.inc
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -2278,6 +2397,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/inc_twice_params/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -2297,6 +2417,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/inc_twice_params/params.inc
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -2316,6 +2437,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/include_in_subckt/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	6
@@ -2335,6 +2457,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/include_in_subckt/inc.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -2355,6 +2478,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/ind_level_twice/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	1
@@ -2374,6 +2498,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ind_model_nolevel/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	1
@@ -2393,6 +2518,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ind_model_value/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	1
@@ -2412,6 +2538,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ind_name_model/deck.sp
+cells	1
 instances	1
 nodes	5
 resistors	3
@@ -2431,6 +2558,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ind_value_model/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	1
@@ -2450,6 +2578,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/inherit/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	3
@@ -2469,6 +2598,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/inherit_local/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	3
@@ -2488,6 +2618,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/kw_value_next_line/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -2507,6 +2638,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/lib_corner/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -2526,6 +2658,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/lib_corner/models.lib
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -2545,6 +2678,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/lib_corner_ff/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -2564,6 +2698,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/lib_corner_ff/models.lib
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -2583,6 +2718,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/lib_once_param_only/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -2602,6 +2738,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/lib_once_param_only/m.lib
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -2621,6 +2758,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/lib_twice/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	3
@@ -2640,6 +2778,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/lib_twice/m.lib
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -2659,6 +2798,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/lib_twice_param_only/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -2678,6 +2818,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/lib_twice_param_only/m.lib
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -2697,6 +2838,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/long_defs_mult/deck.sp
+cells	3
 instances	108
 nodes	108
 resistors	114
@@ -2716,6 +2858,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/long_names/deck.sp
+cells	4
 instances	13
 nodes	12
 resistors	13
@@ -2735,6 +2878,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/m_expr_zero/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	1
@@ -2754,6 +2898,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/macro_eom/deck.sp
+cells	3
 instances	3
 nodes	3
 resistors	2
@@ -2773,6 +2918,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/mos_digit_model/deck.sp
+cells	1
 instances	1
 nodes	5
 resistors	0
@@ -2792,6 +2938,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/mos_digit_model_33/deck.sp
+cells	1
 instances	1
 nodes	5
 resistors	0
@@ -2811,6 +2958,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/mos_digit_model_ref/deck.sp
+cells	1
 instances	1
 nodes	5
 resistors	0
@@ -2830,6 +2978,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/mos_kw_and_positional/deck.sp
+cells	1
 instances	1
 nodes	7
 resistors	0
@@ -2849,6 +2998,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/mos_positional/deck.sp
+cells	1
 instances	1
 nodes	6
 resistors	0
@@ -2868,6 +3018,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/mos_positional_all/deck.sp
+cells	1
 instances	1
 nodes	5
 resistors	0
@@ -2887,6 +3038,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/mos_suffix_letters/deck.sp
+cells	1
 instances	1
 nodes	6
 resistors	0
@@ -2906,6 +3058,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/nested_def/deck.sp
+cells	5
 instances	6
 nodes	2
 resistors	3
@@ -2925,6 +3078,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/nested_def_dynamic/deck.sp
+cells	7
 instances	9
 nodes	4
 resistors	3
@@ -2944,6 +3098,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/nested_def_reach/deck.sp
+cells	7
 instances	7
 nodes	3
 resistors	2
@@ -2963,6 +3118,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/nested_global/deck.sp
+cells	12
 instances	12
 nodes	2
 resistors	5
@@ -2982,6 +3138,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/nested_local/deck.sp
+cells	12
 instances	12
 nodes	2
 resistors	5
@@ -3001,6 +3158,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/node_angle_names/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	5
@@ -3020,6 +3178,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/node_dotted_collision/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	3
@@ -3039,6 +3198,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/node_dotted_in_subckt/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -3058,6 +3218,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/node_dotted_two_splits_a/deck.sp
+cells	3
 instances	3
 nodes	4
 resistors	4
@@ -3077,6 +3238,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/node_dotted_two_splits_b/deck.sp
+cells	3
 instances	3
 nodes	4
 resistors	4
@@ -3096,6 +3258,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/nonutf8_comment/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3115,6 +3278,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ops/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	23
@@ -3134,6 +3298,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ops2/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	6
@@ -3153,6 +3318,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ops_caret/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	4
@@ -3172,6 +3338,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ops_not/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -3191,6 +3358,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ovr_body_global/deck.sp
+cells	10
 instances	10
 nodes	7
 resistors	7
@@ -3210,6 +3378,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ovr_scope_child_global/deck.sp
+cells	3
 instances	3
 nodes	3
 resistors	2
@@ -3229,6 +3398,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ovr_scope_local/deck.sp
+cells	6
 instances	6
 nodes	7
 resistors	6
@@ -3248,6 +3418,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ovr_scope_more_local/deck.sp
+cells	3
 instances	3
 nodes	3
 resistors	2
@@ -3267,6 +3438,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ovr_self_combo/deck.sp
+cells	9
 instances	9
 nodes	6
 resistors	8
@@ -3286,6 +3458,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ovr_self_global/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -3306,6 +3479,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/ovr_self_local/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -3325,6 +3499,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/ovr_undeclared/deck.sp
+cells	3
 instances	3
 nodes	3
 resistors	2
@@ -3344,6 +3519,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/param_braces/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	0
@@ -3363,6 +3539,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/param_braces_param/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3383,6 +3560,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/param_output_var/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3402,6 +3580,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/param_redefined_text/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3421,6 +3600,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/param_sticky_local/deck.sp
+cells	13
 instances	13
 nodes	7
 resistors	6
@@ -3440,6 +3620,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/param_undef_unused/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3459,6 +3640,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/paren_blank_args/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3478,6 +3660,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/paren_blank_call/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3497,6 +3680,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/paren_blank_pwl/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3516,6 +3700,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/paren_cmtline_call/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3536,6 +3721,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/paren_cmtline_pwl/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3555,6 +3741,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/paren_plus_call/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3574,6 +3761,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/paren_plus_pwl/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3593,6 +3781,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/parhier_default/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -3612,6 +3801,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/parhier_dup/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -3631,6 +3821,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/parhier_global/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -3650,6 +3841,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/parhier_local/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -3669,6 +3861,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pe_scope_global/deck.sp
+cells	4
 instances	4
 nodes	3
 resistors	2
@@ -3690,6 +3883,7 @@ errors	2
 warnings	0
 <exit code 1>
 === golden/cases/pe_scope_local/deck.sp
+cells	8
 instances	8
 nodes	5
 resistors	5
@@ -3709,6 +3903,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/plus_after_blank/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	4
@@ -3728,6 +3923,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/plus_after_cmtline/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	3
@@ -3747,6 +3943,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/prot_param/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -3766,6 +3963,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/prot_subckt/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	2
@@ -3785,6 +3983,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pulse_r_noparen/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3804,6 +4003,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_ac_r/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3823,6 +4023,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_r_param_last/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3842,6 +4043,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3861,6 +4063,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_key_bare/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3880,6 +4083,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_key_bare_mid/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3899,6 +4103,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_key_mid/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3918,6 +4123,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_key_only/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3937,6 +4143,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_noparen/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3956,6 +4163,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_repeat_td/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3975,6 +4183,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/pwl_td/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -3994,6 +4203,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/quote_tail_elem/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4013,6 +4223,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/quote_tail_param/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -4032,6 +4243,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/quoted_blank_line/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4052,6 +4264,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_blank_param/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4072,6 +4285,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_cmtline/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4092,6 +4306,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_dollarline_elem/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4112,6 +4327,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_dollarline_param/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4132,6 +4348,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_plus_empty_elem/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4151,6 +4368,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/quoted_plus_empty_param/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4170,6 +4388,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/quoted_plus_more/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	6
@@ -4189,6 +4408,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/quoted_plus_pwl/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -4208,6 +4428,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/quoted_plus_tc/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4227,6 +4448,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/quoted_spaces_elem/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4247,6 +4469,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/quoted_spaces_param/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4267,6 +4490,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/rcl_kw_after_more/deck.sp
+cells	1
 instances	1
 nodes	5
 resistors	4
@@ -4286,6 +4510,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/rcl_name_first_cl/deck.sp
+cells	1
 instances	1
 nodes	6
 resistors	4
@@ -4305,6 +4530,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/rcl_output_var/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4327,6 +4553,7 @@ errors	3
 warnings	0
 <exit code 1>
 === golden/cases/rcl_param_tc/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -4346,6 +4573,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/rcl_quoted_dollar/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4366,6 +4594,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/rcl_quoted_dollar_line/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -4387,6 +4616,7 @@ errors	2
 warnings	0
 <exit code 1>
 === golden/cases/rcl_quoted_more/deck.sp
+cells	1
 instances	1
 nodes	9
 resistors	4
@@ -4406,6 +4636,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/rcl_quoted_plus/deck.sp
+cells	1
 instances	1
 nodes	5
 resistors	7
@@ -4425,6 +4656,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/rcl_quoted_sticky_local/deck.sp
+cells	11
 instances	13
 nodes	11
 resistors	10
@@ -4444,6 +4676,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/rcl_tc_kw_after/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -4463,6 +4696,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/res_model/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -4482,6 +4716,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/res_name_model/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -4502,6 +4737,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/res_tc_positional/deck.sp
+cells	1
 instances	1
 nodes	6
 resistors	5
@@ -4521,6 +4757,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/res_value_model/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	0
@@ -4540,6 +4777,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/sffm_phase/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -4559,6 +4797,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/src_ac_default_phase/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -4578,6 +4817,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/src_ac_phase/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -4597,6 +4837,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/src_delay_scale/deck.sp
+cells	1
 instances	1
 nodes	7
 resistors	6
@@ -4616,6 +4857,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/src_fn_dc_more/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -4635,6 +4877,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/src_fn_dc_more_noparen/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -4654,6 +4897,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/src_fn_nodc/deck.sp
+cells	1
 instances	1
 nodes	7
 resistors	6
@@ -4673,6 +4917,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/src_forms/deck.sp
+cells	1
 instances	1
 nodes	8
 resistors	7
@@ -4692,6 +4937,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/src_order_ac_first/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -4711,6 +4957,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/src_order_fn_first/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -4730,6 +4977,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/src_sin_t0/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -4749,6 +4997,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/stat_direct/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -4769,6 +5018,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/stat_in_mos/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	0
@@ -4789,6 +5039,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/stat_nominal/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	4
@@ -4808,6 +5059,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/stat_user_func/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -4827,6 +5079,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/step_lin/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4846,6 +5099,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/step_param/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4865,6 +5119,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/step_plain/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4884,6 +5139,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/sticky_lazy_local/deck.sp
+cells	23
 instances	23
 nodes	14
 resistors	13
@@ -4903,6 +5159,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/sweep_op/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -4922,6 +5179,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/tc_tnom_dtemp/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	7
@@ -4941,6 +5199,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/temper/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4960,6 +5219,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/temper_default/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -4979,6 +5239,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/title_dot/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	1
@@ -4998,6 +5259,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/title_line/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -5017,6 +5279,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/title_plus/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -5036,6 +5299,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/title_plus_comment/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -5055,6 +5319,7 @@ errors	0
 warnings	0
 <exit code 1>
 === golden/cases/title_plus_gap/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -5074,6 +5339,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/title_plus_words/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -5093,6 +5359,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/units/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	20
@@ -5112,6 +5379,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/units2/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	11
@@ -5131,6 +5399,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/unquoted_expr/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	10
@@ -5150,6 +5419,7 @@ errors	0
 warnings	0
 <exit code 0>
 === golden/cases/unquoted_space/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	4
@@ -5170,6 +5440,7 @@ errors	1
 warnings	0
 <exit code 1>
 === golden/cases/unquoted_space_val/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -5189,6 +5460,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_body_param.sp
+cells	4
 instances	4
 nodes	3
 resistors	0
@@ -5208,6 +5480,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_corner_ff.sp
+cells	3
 instances	3
 nodes	3
 resistors	0
@@ -5227,6 +5500,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_corner_tt.sp
+cells	3
 instances	3
 nodes	3
 resistors	0
@@ -5246,6 +5520,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_diode.sp
+cells	3
 instances	3
 nodes	2
 resistors	0
@@ -5265,6 +5540,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_dup_key.sp
+cells	1
 instances	1
 nodes	3
 resistors	0
@@ -5284,6 +5560,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_dynamic_local.sp
+cells	3
 instances	3
 nodes	3
 resistors	0
@@ -5303,6 +5580,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_func_global.sp
+cells	3
 instances	3
 nodes	3
 resistors	0
@@ -5322,6 +5600,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_mac_global.sp
+cells	3
 instances	3
 nodes	3
 resistors	0
@@ -5341,6 +5620,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_mac_global_top.sp
+cells	2
 instances	3
 nodes	3
 resistors	0
@@ -5360,6 +5640,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_mac_local.sp
+cells	3
 instances	3
 nodes	3
 resistors	0
@@ -5379,6 +5660,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_nested_global.sp
+cells	3
 instances	3
 nodes	3
 resistors	0
@@ -5398,6 +5680,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_nested_local.sp
+cells	3
 instances	3
 nodes	3
 resistors	0
@@ -5417,6 +5700,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_r_dynamic.sp
+cells	4
 instances	4
 nodes	2
 resistors	3
@@ -5436,6 +5720,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_r_global.sp
+cells	2
 instances	3
 nodes	2
 resistors	4
@@ -5455,6 +5740,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_r_local.sp
+cells	3
 instances	3
 nodes	2
 resistors	4
@@ -5474,6 +5760,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_stat_direct.sp
+cells	1
 instances	1
 nodes	3
 resistors	0
@@ -5494,6 +5781,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/cards/kit/decks/c_stat_param.sp
+cells	1
 instances	1
 nodes	3
 resistors	0
@@ -5513,6 +5801,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_temper.sp
+cells	1
 instances	1
 nodes	3
 resistors	0
@@ -5532,6 +5821,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_top_card_local.sp
+cells	3
 instances	3
 nodes	3
 resistors	0
@@ -5551,6 +5841,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/cards/kit/decks/c_top_card_notop.sp
+cells	3
 instances	3
 nodes	3
 resistors	0
@@ -5571,6 +5862,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/cards/kit/decks/cards_pdk.lib
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -5590,6 +5882,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_con/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -5609,6 +5902,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_connec/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -5628,6 +5922,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_global_used/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	3
@@ -5647,6 +5942,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_group_sizes/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	5
@@ -5666,6 +5962,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_groups_rev/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	4
@@ -5685,6 +5982,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_if_false_used/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -5704,6 +6002,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_two_globals_used/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	4
@@ -5723,6 +6022,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_two_groups/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	4
@@ -5742,6 +6042,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect2_unused_first/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -5762,6 +6063,7 @@ errors	0
 warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_co/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -5781,6 +6083,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_connects/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -5800,6 +6103,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_global_first/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	3
@@ -5819,6 +6123,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_global_joins_group/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	4
@@ -5838,6 +6143,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_ground_group_second/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -5857,6 +6163,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_ground_joins_group/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -5877,6 +6184,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/connect/connect3_through_unused/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -5898,6 +6206,7 @@ errors	0
 warnings	2
 <exit code 0>
 === scripts/hspice_kit/connect/connect3_used_by_x/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	2
@@ -5917,6 +6226,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_alter/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -5936,6 +6246,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_basic/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -5955,6 +6266,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_case/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -5975,6 +6287,7 @@ errors	0
 warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect_chain/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -5994,6 +6307,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_chain_rev/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -6013,6 +6327,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_dspf/deck.sp
+cells	2
 instances	2
 nodes	9
 resistors	7
@@ -6032,6 +6347,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_first_replaced/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -6051,6 +6367,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_global/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	2
@@ -6071,6 +6388,7 @@ errors	0
 warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect_ground_first/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -6090,6 +6408,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_ground_second/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -6110,6 +6429,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/connect/connect_hier_name/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	3
@@ -6130,6 +6450,7 @@ errors	0
 warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect_if_false/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -6149,6 +6470,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_if_true/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -6168,6 +6490,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_key_value/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -6187,6 +6510,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/connect/connect_one_name/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -6206,6 +6530,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/connect/connect_port_internal/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -6225,6 +6550,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_repeated/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -6244,6 +6570,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_same_node/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -6264,6 +6591,7 @@ errors	0
 warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect_second_kept/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -6283,6 +6611,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_short_form/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	3
@@ -6302,6 +6631,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_subckt_twice/deck.sp
+cells	2
 instances	3
 nodes	4
 resistors	4
@@ -6321,6 +6651,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/connect/connect_three_names/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -6340,6 +6671,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/connect/connect_two_globals/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	3
@@ -6360,6 +6692,7 @@ errors	0
 warnings	1
 <exit code 0>
 === scripts/hspice_kit/connect/connect_two_ports/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -6380,6 +6713,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/connect/connect_unused_node/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -6400,6 +6734,7 @@ errors	0
 warnings	1
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/flat_missing_device/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6419,6 +6754,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/flat_scope_def/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6438,6 +6774,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_case/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6457,6 +6794,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_device_letter/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6476,6 +6814,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_divider/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6495,6 +6834,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_lumpcap_ac/deck.sp
+cells	3
 instances	3
 nodes	4
 resistors	3
@@ -6514,6 +6854,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_lumpcap_ac_off/deck.sp
+cells	3
 instances	3
 nodes	4
 resistors	3
@@ -6533,6 +6874,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_missing_device/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6552,6 +6894,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_missing_instance/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6571,6 +6914,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_net_from_above/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6590,6 +6934,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_one_level/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6609,6 +6954,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_pin_unknown/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6628,6 +6974,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_scope_instance/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6647,6 +6994,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_scope_twice/deck.sp
+cells	4
 instances	15
 nodes	19
 resistors	10
@@ -6666,6 +7014,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_scope_twice_ac/deck.sp
+cells	3
 instances	5
 nodes	6
 resistors	6
@@ -6685,6 +7034,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_scope_twice_ac_rev/deck.sp
+cells	3
 instances	5
 nodes	6
 resistors	6
@@ -6704,6 +7054,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_scope_twice_names/deck.sp
+cells	3
 instances	5
 nodes	6
 resistors	6
@@ -6723,6 +7074,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_scope_x_dropped/deck.sp
+cells	3
 instances	5
 nodes	6
 resistors	6
@@ -6742,6 +7094,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/dspf_hier/hier_two_levels/deck.sp
+cells	4
 instances	8
 nodes	11
 resistors	5
@@ -6761,6 +7114,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_acos_range/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -6780,6 +7134,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_asin_range/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -6799,6 +7154,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_db_zero/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -6818,6 +7174,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_div_zero/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -6837,6 +7194,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_exp_huge/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -6856,6 +7214,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_exp_large/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -6875,6 +7234,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_log_zero/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -6894,6 +7254,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_lt_tol/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -6913,6 +7274,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_max_one/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -6933,6 +7295,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/engines/eng_max_three/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	2
@@ -6954,6 +7317,7 @@ errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/engines/eng_pow_zero/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -6973,6 +7337,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_pow_zero_neg/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -6992,6 +7357,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_tiny_true/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	3
@@ -7011,6 +7377,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/engines/eng_zero_div_zero/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7030,6 +7397,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_0/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -7049,6 +7417,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	3
@@ -7068,6 +7437,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_nested/deck.sp
+cells	3
 instances	4
 nodes	3
 resistors	5
@@ -7087,6 +7457,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_nested_leaf/deck.sp
+cells	3
 instances	3
 nodes	3
 resistors	3
@@ -7106,6 +7477,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_nested_pass/deck.sp
+cells	3
 instances	4
 nodes	3
 resistors	5
@@ -7125,6 +7497,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_gnd_tied/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	3
@@ -7144,6 +7517,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_twice/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	2
@@ -7163,6 +7537,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -7182,6 +7557,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_sub_ground_port/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -7201,6 +7577,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_sub_ground_port_float/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	3
@@ -7220,6 +7597,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_sub_ground_port_nested/deck.sp
+cells	3
 instances	3
 nodes	3
 resistors	3
@@ -7239,6 +7617,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_sub_port_global/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	2
@@ -7258,6 +7637,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_top_chain_globals/deck.sp
+cells	2
 instances	2
 nodes	6
 resistors	8
@@ -7277,6 +7657,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_top_ground_global/deck.sp
+cells	2
 instances	2
 nodes	2
 resistors	2
@@ -7296,6 +7677,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_top_local_global/deck.sp
+cells	2
 instances	2
 nodes	4
 resistors	4
@@ -7315,6 +7697,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_top_two_globals/deck.sp
+cells	2
 instances	2
 nodes	3
 resistors	5
@@ -7334,6 +7717,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/odd_lines/ol2_lib_comment_endl/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7353,6 +7737,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/odd_lines/ol2_r_eq/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7372,6 +7757,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/odd_lines/ol2_x_eq/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7392,6 +7778,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7411,6 +7798,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/odd_lines/ol_lib_bare/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7430,6 +7818,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7449,6 +7838,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7468,6 +7858,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7488,6 +7879,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/param_no_value/pn_alone/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7507,6 +7899,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/param_no_value/pn_between/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7526,6 +7919,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/param_no_value/pn_eq_end/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7545,6 +7939,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/param_no_value/pn_eq_next/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7564,6 +7959,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/param_no_value/pn_plus_line/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7583,6 +7979,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/param_no_value/pn_plus_mid/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -7603,6 +8000,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/param_no_value/pn_used/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7623,6 +8021,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7642,6 +8041,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -7661,6 +8061,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/path_forms/pf_dollar_dir/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7680,6 +8081,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/path_forms/pf_dollar_lib/$pf_dir/pf.lib
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -7699,6 +8101,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/path_forms/pf_dollar_lib/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7718,6 +8121,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/path_forms/pf_env_unset/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7737,6 +8141,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_installdir/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7756,6 +8161,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_semicolon/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7775,6 +8181,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7794,6 +8201,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	0
@@ -7813,6 +8221,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_54/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	0
@@ -7832,6 +8241,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_59/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	0
@@ -7851,6 +8261,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp
+cells	1
 instances	1
 nodes	4
 resistors	0
@@ -7870,6 +8281,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7889,6 +8301,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_ge_space/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7909,6 +8322,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_logic_nospace/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -7928,6 +8342,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp
+cells	1
 instances	1
 nodes	3
 resistors	0
@@ -7947,6 +8362,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -7966,6 +8382,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_nospace/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -7986,6 +8403,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_then_paren/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -8005,6 +8423,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_paren_nospace/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -8024,6 +8443,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_r_key/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	0
@@ -8043,6 +8463,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -8062,6 +8483,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_subckt_nospace/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	2
@@ -8081,6 +8503,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_then_key_nospace/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -8100,6 +8523,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut3_and_space/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -8120,6 +8544,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -8140,6 +8565,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -8160,6 +8586,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_ne_space/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -8179,6 +8606,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut3_not_space/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -8199,6 +8627,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -8219,6 +8648,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_r_number/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -8238,6 +8668,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut3_then_compare/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -8258,6 +8689,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut3_then_nested_q/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	1
@@ -8277,6 +8709,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut3_x_space/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	0
@@ -8296,6 +8729,7 @@ errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -8318,6 +8752,7 @@ errors	3
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_compare_ops/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	6
@@ -8337,6 +8772,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -8358,6 +8794,7 @@ errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	4
@@ -8378,6 +8815,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -8399,6 +8837,7 @@ errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_nospace/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -8418,6 +8857,7 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut_paren_cond/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -8438,6 +8878,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	2
@@ -8459,6 +8900,7 @@ errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -8481,6 +8923,7 @@ errors	3
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	3
@@ -8503,6 +8946,7 @@ errors	3
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp
+cells	3
 instances	3
 nodes	2
 resistors	2
@@ -8523,6 +8967,7 @@ errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp
+cells	1
 instances	1
 nodes	2
 resistors	4
@@ -8544,6 +8989,7 @@ errors	2
 warnings	0
 <exit code 1>
 === scripts/parhier_probe.sp
+cells	13
 instances	16
 nodes	14
 resistors	6
@@ -8563,6 +9009,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/asap7_extracted.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -8582,6 +9029,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/async_sync_dff.cdl
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -8601,6 +9049,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/bins.sp
+cells	1
 instances	1
 nodes	5
 resistors	0
@@ -8629,6 +9078,7 @@ errors	9
 warnings	0
 <exit code 1>
 === tests/decks/cycle_ref0.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -8648,6 +9098,7 @@ errors	0
 warnings	0
 <exit code 1>
 === tests/decks/cycle_ref1.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -8667,6 +9118,7 @@ errors	0
 warnings	0
 <exit code 1>
 === tests/decks/data.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -8686,6 +9138,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/dspf_hier/post.sp
+cells	2
 instances	2
 nodes	20
 resistors	13
@@ -8705,6 +9158,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/dspf_hier/pre.sp
+cells	4
 instances	8
 nodes	7
 resistors	1
@@ -8724,6 +9178,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/elab_cards.sp
+cells	6
 instances	10
 nodes	6
 resistors	1
@@ -8739,15 +9194,16 @@ mutual inductors	0
 other devices	0
 model cards	9
 temperature	2.5e1
+error: D5: the parameter `is` of model `broken`: undefined parameter `nowhere`
 error: D3: no model `nomodel`
 error: D4: the model `pch` is of the type `pmos`, which this line cannot use
-error: D5: the parameter `is` of model `broken`: undefined parameter `nowhere`
 error: Q1: the model `res` is of the type `r`, which this line cannot use
 error: C1: value: undefined parameter `res`
 errors	5
 warnings	0
 <exit code 1>
 === tests/decks/elab_devices.sp
+cells	1
 instances	1
 nodes	21
 resistors	5
@@ -8770,6 +9226,7 @@ errors	2
 warnings	1
 <exit code 1>
 === tests/decks/elab_errors.sp
+cells	5
 instances	6
 nodes	3
 resistors	7
@@ -8785,11 +9242,8 @@ mutual inductors	1
 other devices	1
 model cards	0
 temperature	2.5e1
-error: X2.R1: value: undefined parameter `unknown_param`
 error: X3: no definition of subckt `nosuch`: its instance is left out
 error: X4: 1 node(s), and subckt `leaf` has 2 port(s): its instance is left out
-error: X5.Xagain: inside the definition of subckt `loop`, which it calls: its instance is left out
-error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
 error: X7: M: undefined parameter `bad_m`
 error: R1: value: undefined parameter `undefined1`
 error: R2: tc1: undefined parameter `undefined2`
@@ -8803,10 +9257,14 @@ warning: T1: an element of this letter is kept as written: it joins no node
 error: F1: no voltage source `Vmissing` at its level
 error: K1: no inductor `Lx` at its level
 error: K1: no inductor `Ly` at its level
+error: X2.R1: value: undefined parameter `unknown_param`
+error: X5.Xagain: inside the definition of subckt `loop`, which it calls: its instance is left out
+error: X6.if: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
 errors	17
 warnings	1
 <exit code 1>
 === tests/decks/elab_nodes.sp
+cells	7
 instances	12
 nodes	15
 resistors	11
@@ -8826,6 +9284,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/errors.sp
+cells	6
 instances	6
 nodes	6
 resistors	0
@@ -8850,6 +9309,7 @@ errors	5
 warnings	0
 <exit code 1>
 === tests/decks/hierarchy.sp
+cells	22
 instances	31
 nodes	7
 resistors	0
@@ -8870,6 +9330,7 @@ errors	1
 warnings	0
 <exit code 1>
 === tests/decks/if_blocks.sp
+cells	4
 instances	5
 nodes	6
 resistors	0
@@ -8890,6 +9351,7 @@ errors	1
 warnings	0
 <exit code 1>
 === tests/decks/inc/inc1.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -8909,6 +9371,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/inc/inc2.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -8928,6 +9391,7 @@ errors	0
 warnings	0
 <exit code 1>
 === tests/decks/lib.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -8947,6 +9411,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/liberate.sp
+cells	1
 instances	1
 nodes	22
 resistors	0
@@ -8994,6 +9459,7 @@ errors	28
 warnings	0
 <exit code 1>
 === tests/decks/library.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -9013,8 +9479,9 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/mos_lines.sp
+cells	1
 instances	1
-nodes	9
+nodes	10
 resistors	0
 capacitors	0
 inductors	0
@@ -9040,6 +9507,7 @@ errors	8
 warnings	0
 <exit code 1>
 === tests/decks/options.sp
+cells	2
 instances	2
 nodes	6
 resistors	0
@@ -9059,6 +9527,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/parhier_global.sp
+cells	5
 instances	14
 nodes	3
 resistors	0
@@ -9078,6 +9547,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/parhier_local.sp
+cells	12
 instances	14
 nodes	3
 resistors	0
@@ -9097,6 +9567,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/top.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -9118,6 +9589,7 @@ errors	2
 warnings	0
 <exit code 1>
 === tests/decks/tran.sp
+cells	1
 instances	1
 nodes	7
 resistors	0
@@ -9137,6 +9609,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/units.sp
+cells	1
 instances	1
 nodes	1
 resistors	0
@@ -9156,6 +9629,7 @@ errors	0
 warnings	0
 <exit code 0>
 === tests/decks/values.sp
+cells	1
 instances	1
 nodes	1
 resistors	0

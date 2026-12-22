@@ -69,7 +69,7 @@ class HierarchyWalk {
     const TopLevel& top() const { return top_; }
     // The creation order that the levels of the walk follow
     const InstanceOrder& order() const { return order_; }
-    // No other line is read.
+    // No other line is read, and an X line just met is not followed.
     void stop() { stopped_ = true; }
 
   private:

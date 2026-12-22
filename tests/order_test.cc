@@ -29,10 +29,13 @@ struct Built {
 
     // The value of the resistor at `path`; NAN without one
     double r(const std::string& path) const {
-        for (const ResistorDevice& d : circuit.resistors) {
-            if (circuit.device_path(d) == path) return d.has_value ? d.value : NAN;
-        }
-        return NAN;
+        double value = NAN;
+        circuit.for_each_instance([&](const Instance& x) {
+            for (const PassiveDevice& d : x.cell->resistors) {
+                if (x.full_name(d.name()) == path && d.has_value) value = d.value;
+            }
+        });
+        return value;
     }
     bool has_problem(const std::string& path, const std::string& part) const {
         for (const ElabProblem& p : circuit.problems) {
