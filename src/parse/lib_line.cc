@@ -49,6 +49,7 @@ bool read_lib_line(Cursor& c, LibLine& line, EndlSearch& search) {
     // A call: a file and a section (`.lib "file"tt` needs no space after
     // the quote)
     Cursor at = c;
+    skip_optional_sep(at);
     Span file;
     Span section;
     if (read_path(at, file)) {

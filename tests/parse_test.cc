@@ -339,3 +339,20 @@ TEST(DataBlock, AnUnknownCommandInIt) {
         EXPECT_EQ(p.root().data[0].numbers.size(), 1u) << line;
     }
 }
+
+// The lines after the `.end` of a top file that hold more than a comment.
+// Those of a section do not count: a `.lib` call can read them.
+TEST(AfterEnd, LinesThatAreNotRead) {
+    auto lines = [](const std::string& text) {
+        return parse("R1 a 0 1\n.end\n" + text).file().after_end.lines;
+    };
+    EXPECT_EQ(lines(""), 0u);
+    EXPECT_EQ(lines("\n* c\n  $ c\n"), 0u);
+    EXPECT_EQ(lines("R2 a 0 1\n+ m=2\n\nR3 a 0 1"), 3u);
+    for (const std::string lib : {".lib", ".LIB", ".li"}) {
+        EXPECT_EQ(lines(lib + " tt\nR2 a 0 1\n.endl tt\nR3 a 0 1\n"), 1u) << lib;
+        // a call, and a section with no `.endl`
+        EXPECT_EQ(lines(lib + " 'm.lib' tt\nR3 a 0 1\n"), 2u) << lib;
+        EXPECT_EQ(lines(lib + " tt\nR3 a 0 1\n"), 2u) << lib;
+    }
+}

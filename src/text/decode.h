@@ -25,8 +25,4 @@ std::size_t find_raw_byte(std::string_view text);
 // The number of line breaks
 std::uint32_t count_lines(std::string_view text);
 
-// Lines that are not empty, not comments and not in a `.lib <section>` ...
-// `.endl` block
-std::uint32_t count_statement_lines(std::string_view text);
-
 } // namespace spice

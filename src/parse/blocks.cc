@@ -40,7 +40,6 @@ bool unparsed_text(const Cursor& after, string_view command, bool skip_prot, End
     if (command == "lib") {
         LibLine line;
         Cursor at = after;
-        skip_optional_sep(at);
         if (!read_lib_line(at, line, search) || line.is_call) return false;
         skip_statement(at);
         next = at;

@@ -143,6 +143,9 @@ class FileParser {
     bool dot_node_voltages(Cursor& c, RecordKind kind, std::vector<NodeVoltage>& into);
     bool dot_end(const Cursor& start, Cursor& c);
     Command& keep_as_written(Cursor& c, Span cmd, bool all_or_none);
+    // The lines from `c` on that hold more than a comment, without those of a
+    // `.lib <section>` definition, which a call can read
+    std::uint32_t unread_lines(Cursor c);
 
     // Moves `c` to the next statement, or fails with TrailingText
     bool end_statement(Cursor& c);
@@ -331,10 +334,11 @@ bool FileParser::read_dot_command(Cursor& c) {
 // `.lib 'file' section` includes a section; `.lib section` defines one,
 // which is skipped to its `.endl`.
 bool FileParser::dot_lib(const Cursor& start, Cursor& c) {
-    skip_optional_sep(c);
-    const Cursor name_start = c;
     LibLine line;
-    if (!read_lib_line(c, line, endl_search_)) return failure_.syntax(name_start);
+    if (!read_lib_line(c, line, endl_search_)) {
+        skip_optional_sep(c);
+        return failure_.syntax(c);
+    }
     if (!line.is_call) {
         end_block(start, c);
         return true;
@@ -656,6 +660,24 @@ bool FileParser::dot_node_voltages(Cursor& c, RecordKind kind, std::vector<NodeV
     return true;
 }
 
+std::uint32_t FileParser::unread_lines(Cursor c) {
+    std::uint32_t lines = 0;
+    for (skip_blank(c); !c.at_end(); skip_blank(c)) {
+        Cursor at = c;
+        std::string command;
+        LibLine line;
+        if (read_command(at, command) && command == "lib" &&
+            read_lib_line(at, line, endl_search_) && !line.is_call) {
+            skip_statement(at);
+            c = at;
+        } else {
+            c = line_end(c);
+            ++lines;
+        }
+    }
+    return lines;
+}
+
 // HSPICE ends the deck at an `.end` line also with text after the keyword,
 // and reads none of it. In a file that is not a top file, it ignores `.end`
 // with a warning.
@@ -665,11 +687,10 @@ bool FileParser::dot_end(const Cursor& start, Cursor& c) {
         scope_->add(RecordKind::IgnoredEnd, scope_->ignored_ends, start.line);
         return true;
     }
-    skip_blank(c);
     file_.has_after_end = true;
     file_.after_end.line = start.line;
     file_.after_end.start = start.offset;
-    file_.after_end.lines = count_statement_lines(c.rest());
+    file_.after_end.lines = unread_lines(c);
     ended_ = true;
     end_offset_ = start.offset;
     return true;

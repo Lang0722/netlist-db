@@ -305,37 +305,4 @@ DecodedText decode_text(std::string bytes) {
     return decoded;
 }
 
-std::uint32_t count_statement_lines(string_view text) {
-    std::uint32_t count = 0;
-    bool in_section = false;
-    while (!text.empty()) {
-        std::size_t newline = text.find('\n');
-        string_view line = trim_spaces_start(text.substr(0, newline));
-        text.remove_prefix(newline == kNotFound ? text.size() : newline + 1);
-        if (line.empty() || line.front() == '*' || line.front() == '$') continue;
-
-        // The first three words of the line, before a `$` comment
-        line = line.substr(0, line.find('$'));
-        string_view words[3];
-        for (string_view& word : words) {
-            line = trim_start(line);
-            std::size_t len = 0;
-            while (len < line.size() && !is_whitespace(first_char(line.substr(len)).code)) {
-                len += first_char(line.substr(len)).len;
-            }
-            word = line.substr(0, len);
-            line.remove_prefix(len);
-        }
-        if (in_section) {
-            in_section = !equals_ignore_case(words[0], ".endl");
-        } else if (equals_ignore_case(words[0], ".lib") && !words[1].empty() && words[2].empty()) {
-            // `.lib <section>`, not a `.lib <file> <section>` call
-            in_section = true;
-        } else {
-            ++count;
-        }
-    }
-    return count;
-}
-
 } // namespace spice
