@@ -99,10 +99,8 @@ string join(std::initializer_list<string_view> parts) {
     return out;
 }
 
-// Whether the R, C or L line of `element` reads its value before its model
-// name: L reads "model, then value" and "value, then model", R and C only
-// "model, then value".
-bool reads_value_first(string_view element) { return element == kAnInductor; }
+constexpr string_view kNumberNote =
+    " (a number in this place has no letters after its scale: `2u`, not `2umos`)";
 
 // `no node name`, `one node name`, `3 node names`
 string node_names(std::size_t n) {
@@ -259,36 +257,36 @@ Diagnostic bad_positional(string_view element, string_view token, Names names) {
                       names.text, ") and `key=value` parameters may follow"}));
 }
 
-Diagnostic digit_first_model(string_view element, string_view name, bool or_number,
-                             bool after_value) {
-    string_view place;
-    if (!after_value) {
-        place = "in the place of its model name: HSPICE rejects a model name that starts with a "
-                "digit";
-    } else if (reads_value_first(element)) {
-        place = "right after its value, with no model name before it: L takes \"value, then "
-                "model\" there, and HSPICE rejects a model name that starts with a digit";
-    } else {
-        place = "right after its value, with no model name before it: R and C take \"model, then "
-                "value\", so it is not a model name. Right after a value with no model name "
-                "before it, the place of `tc1`, a number has no letters after its scale (`2u`, "
-                "not `2umos`). After a model name and a value, the letters after a number are "
-                "ignored";
-    }
-    bool number_note = or_number && (!after_value || reads_value_first(element));
+Diagnostic digit_first_model(string_view element, string_view name, bool or_number) {
     return make(DiagnosticKind::DigitFirstModel,
-                join({element, " line has `", name, "` ", place,
-                      number_note ? " (a number in this place has no letters after its scale: "
-                                    "`2u`, not `2umos`)"
-                                  : ""}));
+                join({element, " line has `", name,
+                      "` in the place of its model name: HSPICE rejects a model name that starts "
+                      "with a digit",
+                      or_number ? kNumberNote : ""}));
 }
 
-Diagnostic not_model_name(string_view element, string_view token, bool digit_first) {
+Diagnostic digit_after_value(string_view element, string_view name, bool model_first) {
+    string_view why =
+        model_first
+            ? "R and C take \"model, then value\", so it is not a model name. Right after a value "
+              "with no model name before it, the place of `tc1`, a number has no letters after "
+              "its scale (`2u`, not `2umos`). After a model name and a value, the letters after "
+              "a number are ignored"
+            : "L takes \"value, then model\" there, and HSPICE rejects a model name that starts "
+              "with a digit";
+    return make(DiagnosticKind::DigitFirstModel,
+                join({element, " line has `", name,
+                      "` right after its value, with no model name before it: ", why,
+                      model_first ? "" : kNumberNote}));
+}
+
+Diagnostic not_model_name(string_view element, string_view token, bool model_first,
+                          bool digit_first) {
     return make(
         digit_first ? DiagnosticKind::NotModelNameDigit : DiagnosticKind::NotModelName,
         join({element, " line has `", token, "` before its value: ",
-              reads_value_first(element) ? "L takes \"model, then value\" or \"value, then model\""
-                                         : "R and C take \"model, then value\"",
+              model_first ? "R and C take \"model, then value\""
+                          : "L takes \"model, then value\" or \"value, then model\"",
               ", so `", token, "` is in the place of a model name, ",
               digit_first
                   ? "and HSPICE rejects a model name that starts with a digit. If it is the "

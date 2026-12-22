@@ -51,7 +51,7 @@ bool parse(const LoadOptions& options, const std::vector<string>& sections,
     };
     std::vector<TopFile> tops = {{options.path, ""}};
     for (const string& section : sections) tops.push_back({options.path, section});
-    deck = parse_deck(tops, parse);
+    deck = parse_top_files(tops, parse);
     if (const Diagnostic* failed = top_io_error(deck)) {
         return io_error(error, "cannot read " + shown + ": " + failed->message);
     }

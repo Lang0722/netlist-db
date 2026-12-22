@@ -16,11 +16,11 @@ class IncludeSink {
   public:
     virtual ~IncludeSink() = default;
 
-    // `.include 'file_name'`, or with `has_section` `.lib 'file_name'
+    // `.include 'file_name'` (`section` is empty) or `.lib 'file_name'
     // section`, ending at `pos`. Returns the index of its result in
     // Deck::includes.
-    virtual std::uint32_t request_include(std::string_view file_name, bool has_section,
-                                          std::string section, Pos pos) = 0;
+    virtual std::uint32_t request_include(std::string_view file_name, std::string section,
+                                          Pos pos) = 0;
 };
 
 struct FileParseOptions {

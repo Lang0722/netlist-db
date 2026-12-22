@@ -4,7 +4,6 @@
 #pragma once
 
 #include <functional>
-#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -27,7 +26,8 @@ enum class TitleLine {
 
 // A `.lib '<path>' <section>` call whose file name (the last part of
 // `<path>`) is that of `file` and whose section is `from` loads the section
-// `to` instead. Names compare in any letter case.
+// `to` instead. Names compare in any letter case. An empty `to` names no
+// section and changes nothing.
 struct LibOverride {
     std::string file;
     std::string from;
@@ -73,14 +73,6 @@ struct TopFile {
 // Parses the top files `paths` and the files that they include
 Deck parse_deck(const std::vector<std::string>& paths, const ParseOptions& options = {});
 // The same, for top files that can be `.lib` sections
-Deck parse_deck(const std::vector<TopFile>& tops, const ParseOptions& options = {});
-
-// The same for a list in braces. `parse_deck({"a.sp", "b.sp"})` matches both
-// vectors above (two `const char*` are also the iterators of a range), and a
-// list parameter wins over both. The list of `TopFile` keeps
-// `parse_deck({{"a.sp", "tt"}})` ambiguous, as it was: else it would read
-// the two texts as the iterators of one path.
-Deck parse_deck(std::initializer_list<std::string> paths, const ParseOptions& options = {});
-Deck parse_deck(std::initializer_list<TopFile> tops, const ParseOptions& options = {});
+Deck parse_top_files(const std::vector<TopFile>& tops, const ParseOptions& options = {});
 
 } // namespace spice

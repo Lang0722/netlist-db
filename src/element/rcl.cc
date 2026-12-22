@@ -35,7 +35,7 @@ constexpr RclForm kResistor = {"r", "a resistor", true,
                                "reads the value as a third node and rejects the line"};
 constexpr RclForm kCapacitor = {
     "c", "a capacitor", true, "does not read the value in this order and uses a capacitance of 0"};
-constexpr RclForm kInductor = {"l", messages::kAnInductor, false, ""};
+constexpr RclForm kInductor = {"l", "an inductor", false, ""};
 
 // What a word after the nodes of an R, C or L line can be
 enum class Word {
@@ -78,8 +78,9 @@ bool check_words(const Cursor& line, const RclForm& form, const Passive& e, Fail
     auto kind = [&](const Value& word) { return word_kind(text_at(line, word.text()), word); };
     // The word in the place of the model name (before a value or `r=`)
     auto not_model = [&](bool digit_first) {
-        return failure.at_word(messages::not_model_name(form.element, text(e.word), digit_first),
-                               e.word.written());
+        return failure.at_word(
+            messages::not_model_name(form.element, text(e.word), form.model_first, digit_first),
+            e.word.written());
     };
     const Word first = kind(e.word);
     if (first == Word::DigitFirst) return not_model(true);
@@ -93,7 +94,7 @@ bool check_words(const Cursor& line, const RclForm& form, const Passive& e, Fail
         if (after == Word::DigitFirst) {
             // For R and C the place of `tc1`, for L of the model name
             return failure.at_word(
-                messages::digit_first_model(form.element, text(second), true, true),
+                messages::digit_after_value(form.element, text(second), form.model_first),
                 second.written());
         }
         if (after == Word::Name && form.model_first) {

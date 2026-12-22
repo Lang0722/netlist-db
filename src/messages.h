@@ -56,7 +56,6 @@ Diagnostic line_in_quotes();
 
 // The `element` of the functions below is the article and the noun that
 // the message prints: `a MOSFET`, `a resistor`, `an inductor`.
-constexpr std::string_view kAnInductor = "an inductor";
 
 // `want`: `3 to 7`
 Diagnostic node_count(std::string_view element, std::string_view want, std::size_t found);
@@ -69,11 +68,13 @@ Diagnostic too_many_values(std::string_view element, std::size_t found, Names na
 Diagnostic value_then_model(std::string_view element, std::string_view model,
                             std::string_view what);
 Diagnostic bad_positional(std::string_view element, std::string_view token, Names names);
-// `or_number`: the place can also hold a number. `after_value`: the place
-// is right after the value of an R, C or L line, with no model name before.
-Diagnostic digit_first_model(std::string_view element, std::string_view name, bool or_number,
-                             bool after_value);
-Diagnostic not_model_name(std::string_view element, std::string_view token, bool digit_first);
+// `or_number`: the place can also hold a number
+Diagnostic digit_first_model(std::string_view element, std::string_view name, bool or_number);
+// Right after the value of an R, C or L line, with no model name before.
+// `model_first`: the line is "model, then value" only (R and C)
+Diagnostic digit_after_value(std::string_view element, std::string_view name, bool model_first);
+Diagnostic not_model_name(std::string_view element, std::string_view token, bool model_first,
+                          bool digit_first);
 Diagnostic bad_source(std::string_view element, std::string_view what);
 // `key`: `r`, `c` or `l`
 Diagnostic no_value(std::string_view element, std::string_view key);

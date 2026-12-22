@@ -433,8 +433,7 @@ TEST(Loader, UnreadableTopFileHasTheError) {
     EXPECT_EQ(none.files[0]->root.diagnostics[0].kind, DiagnosticKind::Io);
 }
 
-// A list of path literals in braces is a list of top files (two literals
-// also match the iterator-pair constructor of a vector of `TopFile`)
+// A list of path literals in braces is a list of top files
 TEST(Loader, TakesTheTopFilesAsALiteralList) {
     using Names = std::vector<std::string>;
     EXPECT_EQ(files_of(parse_deck({"no_a.sp"})), (Names{"no_a.sp"}));
@@ -444,7 +443,7 @@ TEST(Loader, TakesTheTopFilesAsALiteralList) {
     Deck three = parse_deck({"no_a.sp", "no_b.sp", "no_c.sp"}, options);
     EXPECT_EQ(files_of(three), (Names{"no_a.sp", "no_b.sp", "no_c.sp"}));
     EXPECT_EQ(three.top_files.size(), 3u);
-    EXPECT_EQ(files_of(parse_deck({TopFile{"no_l.lib", "tt"}})), (Names{"no_l.lib:tt"}));
+    EXPECT_EQ(files_of(parse_top_files({{"no_l.lib", "tt"}})), (Names{"no_l.lib:tt"}));
 }
 
 TEST(Loader, LooksInSearchFolders) {

@@ -38,10 +38,9 @@ constexpr std::uint32_t kNoFile = IncludeResult::kNoFile;
 
 // One include line whose file is to be read
 struct IncludeRequest {
-    std::string file_name;    // the name on the line
-    IncludePath where;        // where the file is
-    bool has_section = false; // a `.lib 'file' section` line
-    std::string section;
+    std::string file_name;  // the name on the line
+    IncludePath where;      // where the file is
+    std::string section;    // of a `.lib 'file' section` line, else empty
     std::uint32_t line = 0; // the index of the line in Loader::includes_
 };
 
@@ -63,8 +62,8 @@ struct Library {
 };
 
 // A file is known by its path and its section
-std::string identity(const std::string& path, bool has_section, const std::string& section) {
-    if (!has_section) return path;
+std::string identity(const std::string& path, const std::string& section) {
+    if (section.empty()) return path;
     return path + '\0' + section; // no path holds a NUL
 }
 
@@ -82,7 +81,7 @@ class Loader {
 
     // IncludeSink for a file in `folder`, called on any thread
     std::uint32_t request_include(const std::string& folder, string_view file_name,
-                                  bool has_section, std::string section, Pos pos);
+                                  std::string section, Pos pos);
 
   private:
     // --- tasks
@@ -93,8 +92,7 @@ class Loader {
     // --- one file
     // The index in `files_`; `is_new` when this call claimed it, and the
     // caller then reads it
-    std::uint32_t claim(const std::string& path, bool has_section, const std::string& section,
-                        bool& is_new);
+    std::uint32_t claim(const std::string& path, const std::string& section, bool& is_new);
     // A file that cannot be read goes to `failed_` with the reason
     void read_and_parse(std::uint32_t index, bool top);
     bool read_text(const SourceFile& file, bool top, SourceText& source, ReadFailure& failure);
@@ -140,9 +138,8 @@ class FileIncludes : public IncludeSink {
     FileIncludes(Loader& loader, std::string folder)
         : loader_(loader), folder_(std::move(folder)) {}
 
-    std::uint32_t request_include(string_view file_name, bool has_section, std::string section,
-                                  Pos pos) override {
-        return loader_.request_include(folder_, file_name, has_section, std::move(section), pos);
+    std::uint32_t request_include(string_view file_name, std::string section, Pos pos) override {
+        return loader_.request_include(folder_, file_name, std::move(section), pos);
     }
 
   private:
@@ -180,8 +177,7 @@ void Loader::start_top_files() {
     std::vector<std::uint32_t> to_read;
     for (std::size_t top = 0; top < tops_.size(); ++top) {
         bool is_new = false;
-        const std::string& section = tops_[top].section;
-        top_files_[top] = claim(tops_[top].path, !section.empty(), section, is_new);
+        top_files_[top] = claim(tops_[top].path, tops_[top].section, is_new);
         if (is_new) to_read.push_back(top_files_[top]); // not new: given twice
     }
     for (std::uint32_t index : to_read) {
@@ -191,8 +187,7 @@ void Loader::start_top_files() {
 
 void Loader::load_include(const IncludeRequest& request) {
     bool is_new = false;
-    std::uint32_t index =
-        claim(request.where.path, request.has_section, request.section, is_new);
+    std::uint32_t index = claim(request.where.path, request.section, is_new);
     {
         std::lock_guard<std::mutex> lock(mutex_);
         includes_[request.line].file = index;
@@ -206,12 +201,13 @@ void Loader::start_include(IncludeRequest request) {
 }
 
 std::uint32_t Loader::request_include(const std::string& folder, string_view file_name,
-                                      bool has_section, std::string section, Pos pos) {
+                                      std::string section, Pos pos) {
     IncludeRequest request;
     request.file_name = std::string(file_name);
-    request.has_section = has_section;
     // An override can choose another section
-    if (has_section) request.section = overridden_section(request.file_name, std::move(section));
+    if (!section.empty()) {
+        request.section = overridden_section(request.file_name, std::move(section));
+    }
     request.where = include_path(roots_, folder, request.file_name);
     bool found = file_exists(request.where.path);
     {
@@ -231,13 +227,12 @@ std::uint32_t Loader::request_include(const std::string& folder, string_view fil
 
 // --------------------------------------------------------------- one file
 
-std::uint32_t Loader::claim(const std::string& path, bool has_section,
-                            const std::string& section, bool& is_new) {
+std::uint32_t Loader::claim(const std::string& path, const std::string& section, bool& is_new) {
     // Paths spelled in other ways (`sub/../main.sp`, a link to its folder)
     // reach one file with one parse
-    std::string name = identity(path, has_section, section);
+    std::string name = identity(path, section);
     std::string canonical = canonical_path(path);
-    std::string canonical_name = canonical.empty() ? "" : identity(canonical, has_section, section);
+    std::string canonical_name = canonical.empty() ? "" : identity(canonical, section);
 
     std::lock_guard<std::mutex> lock(mutex_);
     auto known = file_by_identity_.find(name);
@@ -391,7 +386,7 @@ std::string Loader::overridden_section(const std::string& file_name, std::string
     for (std::size_t k = 0; k < options_.lib_overrides.size(); ++k) {
         const LibOverride& override = options_.lib_overrides[k];
         if (file_name_lowercase(override.file) != name) continue;
-        if (!equals_ignore_case(override.from, section)) continue;
+        if (!equals_ignore_case(override.from, section) || override.to.empty()) continue;
         std::lock_guard<std::mutex> lock(mutex_);
         override_matched_[k] = true;
         return ascii_lower(override.to);
@@ -516,7 +511,7 @@ Deck Loader::finish() {
 
 } // namespace
 
-Deck parse_deck(const std::vector<TopFile>& tops, const ParseOptions& options) {
+Deck parse_top_files(const std::vector<TopFile>& tops, const ParseOptions& options) {
     Loader loader(tops, options);
     return loader.load();
 }
@@ -524,15 +519,7 @@ Deck parse_deck(const std::vector<TopFile>& tops, const ParseOptions& options) {
 Deck parse_deck(const std::vector<std::string>& paths, const ParseOptions& options) {
     std::vector<TopFile> tops;
     for (const std::string& path : paths) tops.push_back({path, ""});
-    return parse_deck(tops, options);
-}
-
-Deck parse_deck(std::initializer_list<std::string> paths, const ParseOptions& options) {
-    return parse_deck(std::vector<std::string>(paths), options);
-}
-
-Deck parse_deck(std::initializer_list<TopFile> tops, const ParseOptions& options) {
-    return parse_deck(std::vector<TopFile>(tops), options);
+    return parse_top_files(tops, options);
 }
 
 } // namespace spice

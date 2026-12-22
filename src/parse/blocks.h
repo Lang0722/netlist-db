@@ -24,12 +24,12 @@ class Blocks {
     // closing line. Without a closing line, only the first line (with its `+`
     // lines) is skipped.
     //
-    // `body` is the body `c` is in, or null at file level. For ill-formed
+    // `bodies`: the open bodies `c` is in, innermost last. For ill-formed
     // decks only (a correct `.ends` ends its body by position):
     // - the closing `.ends` must leave one `.ends` for each open body;
     // - a named `.ends` is the block's when it names the failed `.subckt`,
     //   and the parent's when it names the parent.
-    Cursor skip(const Cursor& c, const OpenBody* body);
+    Cursor skip(const Cursor& c, const std::vector<OpenBody>& bodies);
 
     // The place after a `.subckt` at `c` nested too deep, with its `.ends`
     // matched by nesting; without one, the `.end` of a top file or the end of
@@ -54,9 +54,10 @@ class Blocks {
     void scan();
     // The line that starts at `c`, or kNoLine
     std::size_t line_at(const Cursor& c) const;
-    // For a `.subckt` that failed in `body`: whether the `.ends` matched by
+    // For a `.subckt` that failed in `bodies`: whether the `.ends` matched by
     // nesting is its own
-    bool ends_own_subckt(std::size_t opening, std::size_t closing, const OpenBody& body) const;
+    bool ends_own_subckt(std::size_t opening, std::size_t closing,
+                         const std::vector<OpenBody>& bodies) const;
 
     Cursor file_;
     bool top_;

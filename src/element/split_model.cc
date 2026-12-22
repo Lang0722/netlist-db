@@ -14,7 +14,7 @@ bool split_model(const Cursor& line, const std::vector<Span>& words, string_view
     const std::size_t count = words.size();
     auto text = [&](std::size_t k) { return text_at(line, words[k]); };
     auto digit_first = [&](std::size_t k) {
-        return failure.at_word(messages::digit_first_model(element, text(k), true, false),
+        return failure.at_word(messages::digit_first_model(element, text(k), true),
                                words[k]);
     };
 

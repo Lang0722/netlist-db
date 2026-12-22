@@ -265,9 +265,9 @@ TEST(QueryLoad, ProtectedRegionWarned) {
 }
 
 TEST(QueryLoad, LibOverrideUnusedWarned) {
-    auto with_override = [](const string& from) {
+    auto with_override = [](const string& from, const string& to = "ff") {
         return load_with(repo("golden/cases/lib_corner/deck.sp"), [&](LoadOptions& options) {
-            options.lib_overrides.push_back({"models.lib", from, "ff"});
+            options.lib_overrides.push_back({"models.lib", from, to});
         });
     };
     Net net = with_override("tt");
@@ -278,6 +278,10 @@ TEST(QueryLoad, LibOverrideUnusedWarned) {
     const std::vector<DiagnosticRow> unused = of_code(diags, "lib_override_unused");
     ASSERT_EQ(unused.size(), 1u) << shown(diags);
     EXPECT_TRUE(contains(unused[0].message, "ss")) << unused[0].message;
+    // no section to load: the call keeps its own
+    net = with_override("tt", "");
+    EXPECT_EQ(with_code(net, "lib_override_unused").size(), 1u) << shown(all_diags(net));
+    EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty()) << shown(all_diags(net));
 }
 
 TEST(QueryLoad, TitleLineInfo) {

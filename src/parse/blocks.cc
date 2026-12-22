@@ -114,23 +114,24 @@ std::size_t Blocks::line_at(const Cursor& c) const {
 }
 
 bool Blocks::ends_own_subckt(std::size_t opening, std::size_t closing,
-                             const OpenBody& body) const {
+                             const std::vector<OpenBody>& bodies) const {
+    if (bodies.empty()) return true;
     const Line& close = lines_[closing];
     if (!close.name.empty()) {
         if (equals_ignore_case(close.name, lines_[opening].name)) return true;
-        if (equals_ignore_case(close.name, body.name)) return false;
+        if (equals_ignore_case(close.name, bodies.back().name)) return false;
     }
     // The level after `close` is the level before the failed line; the open
-    // bodies close when the level goes `depth` lower
-    long target = close.level - static_cast<long>(body.depth);
+    // bodies close when the level goes one lower for each
+    long target = close.level - static_cast<long>(bodies.size());
     return closing + 1 < min_level_.size() && min_level_[closing + 1] <= target;
 }
 
-Cursor Blocks::skip(const Cursor& c, const OpenBody* body) {
+Cursor Blocks::skip(const Cursor& c, const std::vector<OpenBody>& bodies) {
     if (!scanned_) scan();
     std::size_t opening = line_at(c);
     std::size_t closing = opening == kNoLine ? kNoLine : lines_[opening].close;
-    if (closing != kNoLine && (body == nullptr || ends_own_subckt(opening, closing, *body))) {
+    if (closing != kNoLine && ends_own_subckt(opening, closing, bodies)) {
         return lines_[closing].after;
     }
     Cursor next = c;

@@ -152,11 +152,10 @@ class FileParser {
 
     // Where to go on after the statement at `start` failed: after its lines,
     // or after its whole block when it opens one
-    Cursor recover(const Cursor& start, bool nested_too_deep);
+    Cursor recover(const Cursor& start);
 
     void add_diagnostic(Scope& scope, Diagnostic d, Pos pos);
-    void add_include(string_view file_name, bool has_section, std::string section, Pos pos);
-    const OpenBody* body() const { return bodies_.empty() ? nullptr : &bodies_.back(); }
+    void add_include(string_view file_name, std::string section, Pos pos);
     // Ends the innermost open body, whose definition ends at byte `end`
     void close_body(std::size_t end);
 
@@ -170,7 +169,6 @@ class FileParser {
     std::vector<OpenBody> bodies_;
     // The body of the innermost open `.subckt`, or the root of the file
     Scope* scope_;
-    std::size_t alters_ = 0; // `.alter` lines so far
     EndlSearch endl_search_; // for the `.lib <section>` lines
     // The parse of a top file stopped at its `.end`, at this byte
     bool ended_ = false;
@@ -213,21 +211,19 @@ void FileParser::read_statements(Cursor c) {
                 add_diagnostic(scope, messages::line_in_quotes(), start.pos());
             }
         } else {
-            bool too_deep = failure_.diagnostic.kind == DiagnosticKind::NestingTooDeep;
             add_diagnostic(scope, std::move(failure_.diagnostic), start.pos());
-            c = recover(start, too_deep);
+            c = recover(start);
         }
         skip_blank(c);
     }
     if (!ended_) end_offset_ = c.offset;
 }
 
-Cursor FileParser::recover(const Cursor& start, bool nested_too_deep) {
-    if (nested_too_deep) return blocks_->skip_nested(start);
+Cursor FileParser::recover(const Cursor& start) {
     Cursor next = start;
     std::string command;
     read_command(next, command);
-    if (command == "subckt" || command == "macro") return blocks_->skip(start, body());
+    if (command == "subckt" || command == "macro") return blocks_->skip(start, bodies_);
     if (command == "data") {
         std::size_t enddata = enddata_line(next.rest);
         if (enddata != kNotFound) next.skip_lines(enddata);
@@ -241,11 +237,10 @@ void FileParser::add_diagnostic(Scope& scope, Diagnostic d, Pos pos) {
     scope.diagnostics.push_back(std::move(d));
 }
 
-void FileParser::add_include(string_view file_name, bool has_section, std::string section,
-                             Pos pos) {
+void FileParser::add_include(string_view file_name, std::string section, Pos pos) {
     Include include;
     include.pos = pos;
-    include.request = includes_.request_include(file_name, has_section, std::move(section), pos);
+    include.request = includes_.request_include(file_name, std::move(section), pos);
     scope_->add(RecordKind::Include, scope_->includes, include);
 }
 
@@ -347,7 +342,7 @@ bool FileParser::dot_lib(const Cursor& start, Cursor& c) {
     Cursor next = c;
     if (!end_statement(next)) return false;
     // `c` stays at the end of the line: the place of the include
-    add_include(line.file, true, std::move(line.section), c.pos());
+    add_include(line.file, std::move(line.section), c.pos());
     return true;
 }
 
@@ -359,7 +354,7 @@ bool FileParser::dot_include(Cursor& c) {
     if (!read_path(c, path)) return failure_.syntax(c);
     Cursor next = c;
     if (!end_statement(next)) return false;
-    add_include(text_at(name_start, path), false, "", c.pos());
+    add_include(text_at(name_start, path), "", c.pos());
     return true;
 }
 
@@ -369,7 +364,7 @@ bool FileParser::dot_model(const Cursor& start, Cursor& c) {
     if (!end_statement(c)) return false;
     string_view name = text_at(start, model.name);
     if (is_ascii_digit(name.front())) {
-        return failure_.at_word(messages::digit_first_model("a `.model`", name, false, false),
+        return failure_.at_word(messages::digit_first_model("a `.model`", name, false),
                                 model.name);
     }
     scope_->add(RecordKind::Model, scope_->models, std::move(model));
@@ -384,9 +379,10 @@ bool FileParser::dot_subckt(const Cursor& start, Cursor& c, string_view keyword)
     // Text left over would change the ports or become a part of the body
     if (!end_statement(c)) return false;
     string_view name = text_at(start, subckt.name);
-    std::size_t depth = bodies_.size() + 1;
-    if (depth > kMaxNesting) {
-        return failure_.set(messages::nesting_too_deep(keyword, name, kMaxNesting));
+    if (bodies_.size() == kMaxNesting) {
+        add_diagnostic(*scope_, messages::nesting_too_deep(keyword, name, kMaxNesting), start.pos());
+        c = blocks_->skip_nested(start);
+        return true;
     }
 
     scope_->add(RecordKind::Subckt, scope_->subckts, std::move(subckt));
@@ -395,7 +391,6 @@ bool FileParser::dot_subckt(const Cursor& start, Cursor& c, string_view keyword)
     open.name = name;
     // A literal: `keyword` does not live as long as the body
     open.keyword = keyword == "macro" ? "macro" : "subckt";
-    open.depth = depth;
     // Stays good: this level gets no other `.subckt` while the body is open
     open.subckt = &scope_->subckts.back();
     bodies_.push_back(open);
@@ -546,7 +541,7 @@ bool FileParser::dot_protect_skipped(const Cursor& start, Cursor& c) {
 bool FileParser::dot_alter(const Cursor& start, Cursor& c, Span cmd) {
     if (!bodies_.empty()) return failure_.set(messages::alter_in_subckt());
     Alter alter;
-    alter.index = ++alters_;
+    alter.index = scope_->alters.size() + 1;
     alter.pos = start.pos();
     alter.name = cmd;
     Cursor end_of_text = c;

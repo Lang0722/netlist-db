@@ -17,8 +17,6 @@ struct OpenBody {
     Cursor header;            // the start of the `.subckt` statement (its `.`)
     std::string_view name;    // as written
     std::string_view keyword; // `subckt` or `macro`
-    // The open bodies, this one included (1 at file level)
-    std::size_t depth = 0;
     Subckt* subckt = nullptr; // the definition being read
 };
 
