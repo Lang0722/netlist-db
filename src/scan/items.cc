@@ -99,17 +99,6 @@ bool read_param_assignment(Cursor& c, ParamItem& item) {
     return true;
 }
 
-// A formula (a group can go on on a `+` line), or else an assigned formula
-// (a group can hold spaces)
-bool read_function_body(Cursor& c, Span& body) {
-    Cursor at = c;
-    if (read_formula(at, body) && !at.starts_with('(')) {
-        c = at;
-        return true;
-    }
-    return read_assigned_formula(c, body);
-}
-
 // The arguments after the `(` of a function, and its `)`: the text between
 // the commas, which can go on on a `+` line; none for `()`
 bool read_function_args(Cursor& c, std::vector<Span>& args) {
@@ -142,20 +131,12 @@ bool read_function_args(Cursor& c, std::vector<Span>& args) {
 bool read_param_function(Cursor& c, ParamFunction& function) {
     Cursor at = c;
     ParamFunction f;
-    if (!read_name(at, f.name) || !at.eat('(') || !read_function_args(at, f.args)) return false;
-    Span body;
-    bool quoted = false;
-    bool has_body = read_equal(at, [&](Cursor& text) {
-        quoted = read_quoted_expr(text, body);
-        if (quoted || read_function_body(text, body)) return true;
-        Value value; // in `"..."`
-        if (!read_assigned_value(text, value)) return false;
-        body = value.text();
-        quoted = value.quoted();
-        return true;
-    });
-    if (!has_body) return false;
-    f.body = Value::expr(body, quoted);
+    Value body;
+    if (!read_name(at, f.name) || !at.eat('(') || !read_function_args(at, f.args) ||
+        !read_equal(at, [&](Cursor& text) { return read_group_value(text, body); })) {
+        return false;
+    }
+    f.body = Value::expr(body.text(), body.quoted());
     function = std::move(f);
     c = at;
     return true;

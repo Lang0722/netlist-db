@@ -69,6 +69,22 @@ TEST(ParsedValue, FunctionBodyIsAValue) {
     EXPECT_FALSE(functions[1].body.quoted());
 }
 
+// The body of a function is read as the value of a parameter is
+TEST(ParsedValue, FunctionBodyWithoutQuotes) {
+    for (const std::string body :
+         {"2k", "a", "(a + 1k)*2", "max(a, 3k)", "max(a,\n+ 3k)", "a>1?2:3", "(a>1)?2:3", "!a",
+          "agauss(a,0,'2*1')", "\"a*2\"", "'a*2'"}) {
+        Parsed p = parse(".param x=" + body + " y=1\n.param f(a)=" + body + " z=1\n");
+        EXPECT_TRUE(p.root().diagnostics.empty()) << body;
+        ASSERT_EQ(p.root().params.size(), 3u) << body;
+        ASSERT_EQ(p.root().param_functions.size(), 1u) << body;
+        const Value& value = p.root().params[0].value;
+        const Value& same = p.root().param_functions[0].body;
+        EXPECT_EQ(p.text(same.text()), p.text(value.text()));
+        EXPECT_EQ(same.quoted(), value.quoted()) << body;
+    }
+}
+
 TEST(ParsedValue, NumberOfAWordKeepsTheWord) {
     // HSPICE reads `2<3` on an element line as 2 (`ut3_r_number`)
     Parsed p = parse("M1 d g 0 0 nch w=2<3\n");
