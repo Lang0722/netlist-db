@@ -25,14 +25,14 @@ void for_each_line(string_view text, Visit visit) {
 bool starts_with_key_char(string_view s) { return key_char_len(s) != 0; }
 
 // The name of a section on its `.lib` line, from `rest` (after the spaces
-// that follow `.lib`): the whole first word, up to a space or a `$` comment.
-// So `.lib tt` does not define `tt-lv`, nor `.lib tt-lv` define `tt`. Not
-// probed (golden/NOTES.md, "Choices not probed").
+// that follow `.lib`): the whole first word, up to a space, a comma or a `$`
+// comment. So `.lib tt` does not define `tt-lv`, nor `.lib tt-lv` define
+// `tt`. Not probed (golden/NOTES.md, "Choices not probed").
 string_view section_name(string_view rest) {
     std::size_t len = 0;
     while (len < rest.size()) {
         Char ch = first_char(rest.substr(len));
-        if (is_whitespace(ch.code) || ch.code == '$') break;
+        if (is_whitespace(ch.code) || ch.code == ',' || ch.code == '$') break;
         len += ch.len;
     }
     return rest.substr(0, len);

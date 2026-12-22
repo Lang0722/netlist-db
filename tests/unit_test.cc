@@ -158,6 +158,20 @@ TEST(LibFile, SectionIsFoundByItsWholeName) {
     EXPECT_EQ(lib.defined_sections(), (std::vector<std::string>{"TT", "tt-lv", "tt.hv"}));
 }
 
+// A comma is a delimiter of HSPICE (golden/NOTES.md, "Other forms"), so it is
+// no part of the name; it stays in the text of the section
+TEST(LibFile, ACommaEndsTheNameOfASection) {
+    LibFile lib(decode_bytes(".lib tt,\n"
+                             ".param a=1\n"
+                             ".endl\n"));
+    std::string body;
+    std::uint32_t lines_before = 0;
+    EXPECT_TRUE(lib.section("tt", body, lines_before));
+    EXPECT_EQ(body, ",\n.param a=1\n");
+    EXPECT_FALSE(lib.section("tt,", body, lines_before));
+    EXPECT_EQ(lib.defined_sections(), (std::vector<std::string>{"tt"}));
+}
+
 // The index of the sections keeps the rules of a walk over the lines for
 // each name: a `.lib` line inside a section is a part of it, the first
 // `.endl` closes it, a section of one name can start inside one of another,
