@@ -82,13 +82,6 @@ std::optional<Counts> listing_counts(const string& name) {
     return counts;
 }
 
-std::map<string, std::uint64_t> totals_map(const std::vector<TypeTotal>& totals) {
-    std::map<string, std::uint64_t> map;
-    for (const TypeTotal& t : totals)
-        map[t.type] += t.count;
-    return map;
-}
-
 std::uint64_t count_of(const std::map<string, std::uint64_t>& map, const string& kind) {
     const auto it = map.find(kind);
     return it == map.end() ? 0 : it->second;
@@ -104,11 +97,11 @@ TEST(HierCounts, GoldenHierCounts) {
         EXPECT_EQ(copies(net, def), n.u64()) << "copies of " << def;
     }
     EXPECT_EQ(copies(net, "unused"), 0u);
-    EXPECT_EQ(x_lines(row(net, "unused")), 0u);
+    EXPECT_EQ(row(net, "unused").x_lines, 0u);
     // `leaf` is called by xl1, xl2, xl3 in `mid` and xl0 in `blk`
-    EXPECT_EQ(x_lines(row(net, "leaf")), 4u);
-    EXPECT_EQ(x_lines(row(net, "mid")), 3u);
-    EXPECT_EQ(x_lines(row(net, "blk")), 2u);
+    EXPECT_EQ(row(net, "leaf").x_lines, 4u);
+    EXPECT_EQ(row(net, "mid").x_lines, 3u);
+    EXPECT_EQ(row(net, "blk").x_lines, 2u);
     const Json& totals = want["totals"];
     EXPECT_EQ(expanded(net, "resistor"), totals["resistors"].u64());
     EXPECT_EQ(expanded(net, "capacitor"), totals["capacitors"].u64());
@@ -155,7 +148,7 @@ TEST(HierCounts, GoldenTotalsAllCases) {
             continue;
         }
         EXPECT_TRUE(s.has_expanded) << name << ": no totals: " << s.expanded_note;
-        std::map<string, std::uint64_t> got = totals_map(s.expanded_devices);
+        std::map<string, std::uint64_t> got = s.expanded_devices;
         if (holds(protected_lower_bound, name)) {
             EXPECT_TRUE(contains(s.expanded_note, "lower bound") &&
                         contains(s.expanded_note, ".prot"))
@@ -169,8 +162,7 @@ TEST(HierCounts, GoldenTotalsAllCases) {
         }
         // HSPICE counts the parasitic R and C of an included DSPF
         // (`dspf_included`); the summary gives them apart
-        for (const TypeTotal& t : s.expanded_parasitics)
-            got[t.type] += t.count;
+        for (const auto& [type, n] : s.expanded_parasitics) got[type] += n;
         const Json& totals = want["totals"];
         for (const auto& [key, kind] : std::vector<std::pair<string, string>>{
                  {"resistors", "resistor"}, {"capacitors", "capacitor"}, {"mosfets", "mosfet"}}) {
@@ -220,8 +212,8 @@ TEST(HierCounts, BareNetlistNoRoot) {
         EXPECT_EQ(r.copies_note, "no top-level instances");
     }
     // x_lines work without a root
-    EXPECT_EQ(x_lines(row(net, "PM_INVx1_ASAP7_75t_R%A")), 1u);
-    EXPECT_EQ(x_lines(row(net, "PM_INVx1_ASAP7_75t_R%Y")), 1u);
+    EXPECT_EQ(row(net, "PM_INVx1_ASAP7_75t_R%A").x_lines, 1u);
+    EXPECT_EQ(row(net, "PM_INVx1_ASAP7_75t_R%Y").x_lines, 1u);
     const Summary s = net.summary();
     EXPECT_FALSE(s.has_expanded);
     EXPECT_EQ(s.expanded_note, "no top-level instances");

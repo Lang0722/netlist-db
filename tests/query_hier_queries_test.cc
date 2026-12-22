@@ -112,7 +112,7 @@ TEST(HierQueries, InstancesOfListsOverrides) {
     const Paged<InstanceRef> first = net.instances_of("INV", page_of(2)).get();
     EXPECT_EQ(first.items.size(), 2u);
     EXPECT_EQ(opt(first.has_next, first.next_cursor), "2");
-    EXPECT_EQ(x_lines(row(net, "INV")), 3u);
+    EXPECT_EQ(row(net, "INV").x_lines, 3u);
     EXPECT_EQ(copies(net, "INV"), 3u);
 }
 
@@ -171,14 +171,13 @@ TEST(HierQueries, SubcktInfoContents) {
                         {"mosfet", 3, {"nch", "pch"}}, {"resistor", 1, {}}}));
     std::vector<std::tuple<string, std::size_t, Names>> kids;
     for (const ChildCall& c : s.children)
-        kids.emplace_back(c.subckt, c.x_lines, binds(c));
+        kids.emplace_back(c.subckt, c.x_lines, c.binds_to);
     EXPECT_EQ(kids, (std::vector<std::tuple<string, std::size_t, Names>>{{"leaf", 2, {"leaf"}},
                                                                          {"nosuch", 1, {}}}));
     ASSERT_EQ(s.children.size(), 2u);
-    EXPECT_TRUE(s.children[1].analysed);
     EXPECT_TRUE(s.children[1].unresolved);
     EXPECT_EQ(opt(s.has_copies, s.copies), 1u);
-    EXPECT_EQ(opt(s.has_x_lines, s.x_lines), 1u);
+    EXPECT_EQ(s.x_lines, 1u);
     EXPECT_EQ(s.loc.line, 7u);
     // the elements are paged
     EXPECT_EQ(s.elements.total, 7u);

@@ -49,8 +49,8 @@ TEST(HierNested, GoldenNestedDefDynamic) {
     EXPECT_EQ(info(net, "x1.xd.xc").binds_to, "outer>cell");
     EXPECT_EQ(info(net, "x2.xc").binds_to, "cell");
     // `xc` in `deep2` calls both definitions, one X line each
-    EXPECT_EQ(x_lines(row(net, "cell")), 1u);
-    EXPECT_EQ(x_lines(row(net, "outer>cell")), 1u);
+    EXPECT_EQ(row(net, "cell").x_lines, 1u);
+    EXPECT_EQ(row(net, "outer>cell").x_lines, 1u);
     const Paged<InstanceRef> top = net.instances_of("cell", all_page()).get();
     EXPECT_EQ(top.total, 1u);
     ASSERT_FALSE(top.items.empty());
@@ -75,7 +75,7 @@ TEST(HierNested, GoldenNestedDefDynamic) {
     ASSERT_EQ(deep2.children.size(), 1u);
     EXPECT_EQ(deep2.children[0].subckt, "cell");
     EXPECT_EQ(deep2.children[0].x_lines, 1u);
-    EXPECT_EQ(binds(deep2.children[0]), (Names{"cell", "outer>cell"}));
+    EXPECT_EQ(deep2.children[0].binds_to, (Names{"cell", "outer>cell"}));
     EXPECT_TRUE(with_code(net, "unresolved_subckt").empty());
 }
 
@@ -160,12 +160,12 @@ TEST(HierNested, GoldenHierUnusedCallerReach) {
     EXPECT_EQ(info(net, "x1.xt.xn").binds_to, "outer>only");
     const SubcktInfo t = net.subckt_info("t", all_page()).get();
     ASSERT_FALSE(t.children.empty());
-    EXPECT_EQ(binds(t.children[0]), (Names{"outer>only"}));
+    EXPECT_EQ(t.children[0].binds_to, (Names{"outer>only"}));
     EXPECT_FALSE(t.children[0].unresolved);
     EXPECT_EQ(copies(net, "t"), 1u);
     // `xt` in `outer`, and `xs` in `spare` (as if at the top level)
-    EXPECT_EQ(x_lines(row(net, "t")), 2u);
-    EXPECT_EQ(x_lines(row(net, "outer>only")), 1u);
+    EXPECT_EQ(row(net, "t").x_lines, 2u);
+    EXPECT_EQ(row(net, "outer>only").x_lines, 1u);
     // three `outer` instances: still no diagnostic
     const string text = replaced(read_file(deck_of("hier_unused_caller_reach")), "x1 1 0 outer\n",
                                  "x1 1 0 outer\nx2 1 0 outer\nx3 1 0 outer\n");
@@ -188,12 +188,12 @@ TEST(HierNested, BindingsOfUnusedCallersStayOutOfReachedDefinitions) {
                         ".subckt spare a\nxs a t\n.ends\n"
                         "x1 1 outer\n");
     EXPECT_TRUE(problems(net).empty()) << shown(problems(net));
-    EXPECT_EQ(x_lines(row(net, "cell")), 0u);
+    EXPECT_EQ(row(net, "cell").x_lines, 0u);
     EXPECT_EQ(copies(net, "cell"), 0u);
-    EXPECT_EQ(x_lines(row(net, "outer>cell")), 1u);
+    EXPECT_EQ(row(net, "outer>cell").x_lines, 1u);
     const SubcktInfo t = net.subckt_info("t", all_page()).get();
     ASSERT_FALSE(t.children.empty());
-    EXPECT_EQ(binds(t.children[0]), (Names{"outer>cell"}));
+    EXPECT_EQ(t.children[0].binds_to, (Names{"outer>cell"}));
     EXPECT_EQ(net.instances_of("cell", all_page()).get().total, 0u);
     const Paged<InstanceRef> nested = net.instances_of("outer>cell", all_page()).get();
     EXPECT_EQ(nested.total, 1u);
@@ -205,7 +205,7 @@ TEST(HierNested, BindingsOfUnusedCallersStayOutOfReachedDefinitions) {
         callers.emplace_back(r.parent, opt(r.has_copies, r.copies));
     EXPECT_EQ(callers, (std::vector<std::pair<string, std::optional<std::uint64_t>>>{
                            {"outer", 1}, {"spare", 0}}));
-    EXPECT_EQ(x_lines(row(net, "t")), 2u);
+    EXPECT_EQ(row(net, "t").x_lines, 2u);
 }
 
 TEST(HierNested, UncalledNestedDefinitionsAddNoContexts) {

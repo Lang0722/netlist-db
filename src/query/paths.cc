@@ -251,14 +251,12 @@ std::vector<string> line_caveats(const FoundPath& found, Readers& readers) {
 std::vector<string> path_alter_caveats(const Session& session, const FoundPath& found) {
     std::vector<string> caveats;
     if (session.netlist().alters.empty()) return caveats;
-    auto add = [&](std::vector<string> more) {
-        for (string& caveat : more) caveats.push_back(std::move(caveat));
-    };
     for (std::size_t k = 1; k < found.steps.size(); ++k) {
-        if (found.steps[k].def != nullptr) add(subckt_alter_caveats(session, *found.steps[k].def));
+        const SubcktDef* def = found.steps[k].def;
+        if (def != nullptr) append(caveats, subckt_alter_caveats(session, *def));
     }
     for (const PathLine& at : lines_of(found)) {
-        if (at.holder == nullptr) add(line_alter_caveats(session, at.line->name()));
+        if (at.holder == nullptr) append(caveats, line_alter_caveats(session, at.line->name()));
     }
     return caveats;
 }

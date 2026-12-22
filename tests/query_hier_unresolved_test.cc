@@ -63,9 +63,8 @@ TEST(HierUnresolved, GoldenHierUnresInSubckt) {
     EXPECT_FALSE(net.element_info("x2.xn.ro").ok);
     const SubcktInfo t = net.subckt_info("t", all_page()).get();
     ASSERT_FALSE(t.children.empty());
-    EXPECT_TRUE(t.children[0].analysed);
     EXPECT_TRUE(t.children[0].unresolved);
-    EXPECT_EQ(binds(t.children[0]), std::vector<string>{"outer>only"});
+    EXPECT_EQ(t.children[0].binds_to, std::vector<string>{"outer>only"});
 }
 
 TEST(HierUnresolved, UnresolvedCalleeOneDiagnosticPerXLine) {

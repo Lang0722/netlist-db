@@ -27,14 +27,6 @@ using std::string_view;
 
 constexpr std::size_t kMaxHops = 100000;
 
-// An instance that the trace reads
-struct TraceInstance {
-    NetInstance at;
-    std::size_t parent = 0; // in the list; the root is its own parent
-    bool on_chain = false;  // on the path asked: a trace goes up only from such an instance
-    std::size_t level = 0;  // on the path asked; 0 for the root
-};
-
 // A net that the trace reached. The list of them, in the order found, is
 // also the queue of the breadth-first search.
 struct Reached {
@@ -94,11 +86,16 @@ class Trace {
     void down_hops(const Reached& step, std::vector<Next>& next);
     void up_hops(const Reached& step, std::vector<Next>& next);
     std::size_t child(std::size_t above, const ElementLine& line, const SubcktDef& def);
-    bool same_instance(const TraceInstance& made);
+    bool same_instance(const NetInstance& made);
+    // A trace goes up only from an instance on the path asked, below the root
+    bool goes_up(std::size_t instance) const { return instance > 0 && instance <= scope_; }
     Hop hop(const Reached& end) const;
 
     NetQuestion& question_;
-    std::deque<TraceInstance> instances_; // a deque: growing moves nothing
+    // The instances that the trace reads, first those of the path asked, the
+    // root to the scope. A deque: growing moves nothing.
+    std::deque<NetInstance> instances_;
+    std::size_t scope_ = 0; // the last one of the path asked
     std::map<std::pair<std::size_t, const ElementLine*>, std::size_t> children_;
     bool down_;
     bool up_;
@@ -106,6 +103,7 @@ class Trace {
     bool dotted_;
     std::deque<Reached> reached_;
     std::set<std::pair<std::size_t, string>> seen_; // (instance, key)
+    std::map<const SubcktDef*, std::vector<string>> skipped_; // `skipped_in`, of each reached
     // Full names of elements with no reader and of lines a load error skipped
     std::vector<string> incomplete_;
     bool full_ = false; // it stopped at `kMaxHops` steps
@@ -124,18 +122,14 @@ Trace::Trace(NetQuestion& question, NetChain& chain, const string& key, const st
     : question_(question), down_(direction != TraceDir::Up), up_(direction != TraceDir::Down),
       depth_(depth), dotted_(down_ && has_dotted_instances(question.session().netlist())) {
     for (std::size_t k = 0; k < chain.levels.size(); ++k) {
-        TraceInstance level;
-        level.at = std::move(chain.levels[k]);
-        level.parent = k == 0 ? 0 : k - 1;
-        level.on_chain = true;
-        level.level = k;
-        if (k > 0) children_.emplace(std::make_pair(k - 1, level.at.line), k);
-        instances_.push_back(std::move(level));
+        if (k > 0) children_.emplace(std::make_pair(k - 1, chain.levels[k].line), k);
+        instances_.push_back(std::move(chain.levels[k]));
     }
     chain.levels.clear();
+    scope_ = instances_.size() - 1;
     Reached start;
-    start.instance = instances_.size() - 1;
-    const InstanceView view(question_, instances_.back().at);
+    start.instance = scope_;
+    const InstanceView view(question_, instances_.back());
     const dspf::LogicalNet logical = view.logical_net(key);
     start.key = key;
     start.name = name;
@@ -148,23 +142,23 @@ Trace::Trace(NetQuestion& question, NetChain& chain, const string& key, const st
 // Records the elements that can touch `net` beyond those listed (`net.incomplete`),
 // the notes of its `.connect` statements, and where it goes on
 void Trace::note(Reached& net, const InstanceView& view, const dspf::LogicalNet& logical) {
-    const TraceInstance& at = instances_[net.instance];
-    const string& path = at.at.name;
+    const NetInstance& at = instances_[net.instance];
+    const string& path = at.name;
     auto full = [&](const string& name) { return path.empty() ? name : path + "." + name; };
     const std::size_t before = incomplete_.size();
     const std::vector<LinePin> pins = view.pins_on(logical);
     for (const string& element : unread_on(view, pins)) {
         incomplete_.push_back(full(ascii_lower(element)));
     }
-    for (const string& line : skipped_in(question_.session(), at.at.def)) {
-        incomplete_.push_back(full(line));
-    }
+    const auto known = skipped_.try_emplace(at.def);
+    if (known.second) known.first->second = skipped_in(question_.session(), at.def);
+    for (const string& line : known.first->second) incomplete_.push_back(full(line));
     net.incomplete = incomplete_.size() > before;
     for (const LinePin& pin : pins) {
         const ElementLine* line = view.nets().elements()[pin.element];
         if (line->kind() == RecordKind::SubcktCall) net.x_pins.emplace_back(line, pin.pin);
     }
-    if (at.on_chain && at.level > 0) net.ports = view.ports_on(logical);
+    if (goes_up(net.instance)) net.ports = view.ports_on(logical);
     for (const string& joined : logical.connected) {
         ConnectedNet connected;
         if (!connected_net(view, joined, connected)) continue;
@@ -199,7 +193,7 @@ void Trace::run() {
 
 // Unless the net was reached before. False when the trace is full.
 bool Trace::add(const Next& next, std::uint32_t from) {
-    const InstanceView view(question_, instances_[next.instance].at);
+    const InstanceView view(question_, instances_[next.instance]);
     const dspf::LogicalNet logical = view.logical_net(next.node);
     string key = view.key_of(logical);
     if (!seen_.emplace(next.instance, key).second) return true;
@@ -214,7 +208,7 @@ bool Trace::add(const Next& next, std::uint32_t from) {
     net.every_level = is_shared(view.nets().kind(net.key));
     note(net, view, logical);
     if (net.every_level) {
-        stopped_.add(ticked(net.name) + " in " + ticked(instances_[net.instance].at.name) +
+        stopped_.add(ticked(net.name) + " in " + ticked(instances_[net.instance].name) +
                      " is " + (net.key == "0" ? "ground" : "a `.global` net") +
                      ": one net at every level by its name, so the trace does not follow it "
                      "further");
@@ -226,21 +220,18 @@ bool Trace::add(const Next& next, std::uint32_t from) {
 std::size_t Trace::child(std::size_t above, const ElementLine& line, const SubcktDef& def) {
     const auto known = children_.find({above, &line});
     if (known != children_.end()) return known->second;
-    TraceInstance made;
-    made.at = question_.child(instances_[above].at, line, def);
-    made.parent = above;
-    instances_.push_back(std::move(made));
+    instances_.push_back(question_.child(instances_[above], line, def));
     children_.emplace(std::make_pair(above, &line), instances_.size() - 1);
     return instances_.size() - 1;
 }
 
 // Whether the path of `made` names it: with `.` in instance names, it can
 // name another instance, which HSPICE creates first
-bool Trace::same_instance(const TraceInstance& made) {
+bool Trace::same_instance(const NetInstance& made) {
     FoundPath found;
     PathError error;
-    return question_.find_path(made.at.name, found, error) && found.element == made.at.line &&
-           found.makes_instance && found.binds_to == made.at.def;
+    return question_.find_path(made.name, found, error) && found.element == made.line &&
+           found.makes_instance && found.binds_to == made.def;
 }
 
 // Into the instance of each X line with a pin on the net, to that port
@@ -248,16 +239,13 @@ void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
     const std::size_t from = step.instance;
     for (const auto& pin : step.x_pins) {
         const ElementLine& x = *pin.first;
-        const NetInstance& above = instances_[from].at;
+        const NetInstance& above = instances_[from];
         const string name = ascii_lower(x.name());
         const string path = above.name.empty() ? name : above.name + "." + name;
         const SubcktDef* def = binding(above.path, x);
         SelectError why;
         if (!can_follow(x, def, above.path, why)) {
-            const string subckt =
-                def != nullptr ? def_name(def) : string(x.text(x.subckt_call().subckt));
-            const string note =
-                no_instance(ticked(path), subckt, why) + ": the trace stops there";
+            const string note = no_instance(ticked(path), x, def, why) + ": the trace stops there";
             switch (why.kind) {
             case SelectError::Kind::NodeCount: mismatch_.add(note); break;
             case SelectError::Kind::Recursive:
@@ -285,12 +273,11 @@ void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
 // Only from an instance on the path asked: from each port on the net to the
 // parent's net on that pin
 void Trace::up_hops(const Reached& step, std::vector<Next>& next) {
-    const TraceInstance& from = instances_[step.instance];
-    if (!from.on_chain || from.level == 0) return;
-    const ElementLine& x = *from.at.line;
+    if (!goes_up(step.instance)) return;
+    const ElementLine& x = *instances_[step.instance].line;
     for (const std::size_t port : step.ports) {
         Next found;
-        found.instance = from.parent;
+        found.instance = step.instance - 1;
         found.node = x.text(x.subckt_call().nodes[port]);
         found.up = true;
         next.push_back(found);
@@ -300,10 +287,10 @@ void Trace::up_hops(const Reached& step, std::vector<Next>& next) {
 Hop Trace::hop(const Reached& end) const {
     const Reached& start = reached_[end.from];
     Hop hop;
-    hop.from_scope = instances_[start.instance].at.name;
+    hop.from_scope = instances_[start.instance].name;
     hop.from_net = start.name;
-    hop.via_instance = end.up ? hop.from_scope : instances_[end.instance].at.name;
-    hop.to_scope = instances_[end.instance].at.name;
+    hop.via_instance = end.up ? hop.from_scope : instances_[end.instance].name;
+    hop.to_scope = instances_[end.instance].name;
     hop.to_net = end.name;
     hop.up = end.up;
     hop.depth = end.depth;

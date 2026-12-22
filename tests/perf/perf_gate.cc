@@ -239,8 +239,7 @@ TEST(PerfGate, Answers) {
     const Summary s = net.summary();
     EXPECT_EQ(opt(s.has_expanded, s.expanded_instances), 10000u);
     std::uint64_t devices = 0;
-    for (const TypeTotal& t : s.expanded_devices)
-        devices += t.count;
+    for (const auto& [type, count] : s.expanded_devices) devices += count;
     EXPECT_EQ(devices, 1020000u);
     // each answer twice: the first question of the load (cold), then again
     struct Timed {

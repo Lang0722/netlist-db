@@ -22,19 +22,11 @@
 
 namespace spice::dspf {
 
-// A DSPF file that the deck includes, as read
+// A DSPF file that the deck includes, which the parser read without its
+// parasitic lines (IncludedReads)
 struct IncludedFile {
     const SourceFile* file = nullptr; // of the deck
-    // The parser read the file without its parasitic lines (IncludedReads):
-    // `read.lines` gives the file line of each line it read.
-    bool supplied = false;
-    IncludedRead read;
-    std::string error; // not empty: the file could not be read, and `read` is empty
-
-    // The line of the file of a line of the parse
-    std::uint32_t file_line(std::uint32_t line) const {
-        return supplied ? read.lines.file_line(line) : line;
-    }
+    const IncludedRead* read = nullptr;
 };
 
 // The blocks of one included file that belong to one definition
@@ -44,13 +36,13 @@ class IncludedDspf {
 
     const SubcktDef* def() const { return def_; } // null: the top level
     const IncludedFile& file() const { return *file_; }
-    const std::string& path() const { return file_->read.source.path; }
+    const std::string& path() const { return file_->read->source.path; }
     // `*|DIVIDER` and `*|DELIMITER`
-    const Chars& chars() const { return file_->read.source.facts.chars; }
+    const Chars& chars() const { return file_->read->source.facts.chars; }
 
     // In file order
     std::size_t blocks() const { return blocks_.size(); }
-    const IncludedBlock& block(std::size_t k) const { return file_->read.blocks[blocks_[k]]; }
+    const IncludedBlock& block(std::size_t k) const { return file_->read->blocks[blocks_[k]]; }
     // The index of block `k` in the file
     std::uint32_t file_block(std::size_t k) const { return blocks_[k]; }
     // Whether the block `index` of the file is one of these

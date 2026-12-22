@@ -177,22 +177,22 @@ const HierFacts& Session::facts() const {
     return facts_;
 }
 
-const std::vector<BoundLine>& Session::bound_lines(const SubcktDef& def) const {
+const std::vector<const HierFacts::XLine*>& Session::bound_lines(const SubcktDef& def) const {
     std::call_once(bound_once_, [&] {
         const HierFacts& hier = facts();
-        auto add = [&](const SubcktDef* parent, const Level& level) {
+        auto add = [&](const Level& level) {
             for (const ElementLine* line : written_elements(level)) {
                 const HierFacts::XLine* x = hier.x_line(line);
                 if (x == nullptr) continue;
                 for (const HierFacts::Binding& binding : x->bindings) {
-                    if (binding.def != nullptr) bound_[binding.def].emplace_back(parent, line);
+                    if (binding.def != nullptr) bound_[binding.def].push_back(x);
                 }
             }
         };
-        add(nullptr, netlist().top);
-        for (const SubcktDef* parent : all_definitions(netlist())) add(parent, parent->body);
+        add(netlist().top);
+        for (const SubcktDef* parent : all_definitions(netlist())) add(parent->body);
     });
-    static const std::vector<BoundLine> none;
+    static const std::vector<const HierFacts::XLine*> none;
     auto found = bound_.find(&def);
     return found == bound_.end() ? none : found->second;
 }

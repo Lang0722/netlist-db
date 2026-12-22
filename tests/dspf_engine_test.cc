@@ -32,23 +32,22 @@ struct Built {
     Deck deck;
     Netlist netlist;
     std::unique_ptr<TopLevel> top;
+    std::vector<std::pair<std::string, IncludedRead>> reads;
     std::unique_ptr<DspfFiles> dspf;
 };
 
-// `supply`: the parser reads the DSPF files without their parasitic lines
-std::unique_ptr<Built> build(const std::string& path, bool supply = false) {
+std::unique_ptr<Built> build(const std::string& path) {
     auto built = std::make_unique<Built>();
     IncludedReads reads;
     ParseOptions options;
-    if (supply) {
-        options.supply = [&](const std::string& file, SuppliedText& text) {
-            return reads.supply(file, text);
-        };
-    }
+    options.supply = [&](const std::string& file, SuppliedText& text) {
+        return reads.supply(file, text);
+    };
     built->deck = parse_deck({path}, options);
     built->netlist = build_netlist(built->deck);
     built->top = std::make_unique<TopLevel>(top_level(built->netlist));
-    built->dspf = std::make_unique<DspfFiles>(built->netlist, *built->top, nullptr, reads.take());
+    built->reads = reads.take();
+    built->dspf = std::make_unique<DspfFiles>(built->netlist, *built->top, nullptr, built->reads);
     return built;
 }
 
@@ -81,38 +80,34 @@ std::string flattened_deck(const TempFolder& folder) {
 } // namespace
 
 TEST(DspfEngine, IncludedBlocksGoToTheirDefinition) {
-    for (bool supply : {false, true}) {
-        auto built = build(kRepo + "/golden/cases/dspf_included/deck.sp", supply);
-        const SubcktDef* inv = def_named(built->netlist, "inv");
-        ASSERT_EQ(built->dspf->included_files().size(), 1u);
-        EXPECT_EQ(built->dspf->included_files()[0].supplied, supply);
-        std::vector<const IncludedDspf*> of_inv = built->dspf->included_in(inv);
-        ASSERT_EQ(of_inv.size(), 1u);
-        EXPECT_TRUE(built->dspf->included_in(nullptr).empty());
-        const IncludedDspf& dspf = *of_inv[0];
-        ASSERT_EQ(dspf.blocks(), 2u);
-        EXPECT_EQ(dspf.block(0).net.name, "A");
-        EXPECT_EQ(dspf.block(1).net.name, "Y");
-        EXPECT_EQ(dspf.resistors(), 5u);
-        EXPECT_EQ(dspf.capacitors(), 3u);
-        EXPECT_EQ(dspf.chars().divider, "/");
-        EXPECT_EQ(names(dspf.nodes_of(0)), "A MN1:G MP1:G");
-        std::uint32_t block = 9;
-        EXPECT_TRUE(dspf.block_named("y", block));
-        EXPECT_EQ(block, 1u);
-        EXPECT_TRUE(dspf.first_block_of("mn1:d", block));
-        EXPECT_EQ(block, 1u);
-        // a capacitor's nodes are not nodes of its block; `A:1` only parasitic
-        // lines name
-        EXPECT_FALSE(dspf.first_block_of("VSS", block));
-        EXPECT_FALSE(dspf.first_block_of("A:1", block));
-        // the parser reads the parasitic lines only without the supply
-        EXPECT_EQ(inv->body.elements.size(), supply ? 2u : 10u);
-    }
+    auto built = build(kRepo + "/golden/cases/dspf_included/deck.sp");
+    const SubcktDef* inv = def_named(built->netlist, "inv");
+    ASSERT_EQ(built->dspf->included_files().size(), 1u);
+    std::vector<const IncludedDspf*> of_inv = built->dspf->included_in(inv);
+    ASSERT_EQ(of_inv.size(), 1u);
+    EXPECT_TRUE(built->dspf->included_in(nullptr).empty());
+    const IncludedDspf& dspf = *of_inv[0];
+    ASSERT_EQ(dspf.blocks(), 2u);
+    EXPECT_EQ(dspf.block(0).net.name, "A");
+    EXPECT_EQ(dspf.block(1).net.name, "Y");
+    EXPECT_EQ(dspf.resistors(), 5u);
+    EXPECT_EQ(dspf.capacitors(), 3u);
+    EXPECT_EQ(dspf.chars().divider, "/");
+    EXPECT_EQ(names(dspf.nodes_of(0)), "A MN1:G MP1:G");
+    std::uint32_t block = 9;
+    EXPECT_TRUE(dspf.block_named("y", block));
+    EXPECT_EQ(block, 1u);
+    EXPECT_TRUE(dspf.first_block_of("mn1:d", block));
+    EXPECT_EQ(block, 1u);
+    // a capacitor's nodes are not nodes of its block; `A:1` only parasitic
+    // lines name
+    EXPECT_FALSE(dspf.first_block_of("VSS", block));
+    EXPECT_FALSE(dspf.first_block_of("A:1", block));
+    EXPECT_EQ(inv->body.elements.size(), 2u);
 }
 
 TEST(DspfEngine, ParasiticLinesAreReadOnce) {
-    auto built = build(kRepo + "/golden/cases/dspf_included/deck.sp", true);
+    auto built = build(kRepo + "/golden/cases/dspf_included/deck.sp");
     const SubcktDef* inv = def_named(built->netlist, "inv");
     const IncludedDspf& dspf = *built->dspf->included_in(inv)[0];
     ReadError error;
@@ -149,7 +144,7 @@ TEST(DspfEngine, ParasiticWordsAreThoseOfTheFirstLine) {
                              " \tR1  A\tA:1 $ x\n+ 10\nC1 A:1 0 1f\n.ENDS\n");
     const std::string deck =
         folder.write("deck.sp", "* words\n.include 'inv.dspf'\nxi in out inv\n.end\n").string();
-    auto built = build(deck, true);
+    auto built = build(deck);
     const SubcktDef* inv = def_named(built->netlist, "inv");
     const IncludedDspf* dspf = nullptr;
     const ParasiticLine* r1 = nullptr;
@@ -170,7 +165,7 @@ TEST(DspfEngine, ParasiticWordsAreThoseOfTheFirstLine) {
 }
 
 TEST(DspfEngine, LogicalNetsJoinBlocksThroughConnect) {
-    auto built = build(kRepo + "/scripts/hspice_kit/connect/connect_dspf/deck.sp", true);
+    auto built = build(kRepo + "/scripts/hspice_kit/connect/connect_dspf/deck.sp");
     const SubcktDef* inv = def_named(built->netlist, "inv");
     const IncludedDspf* dspf = built->dspf->included_in(inv)[0];
     const ConnectJoins none;
@@ -199,7 +194,7 @@ TEST(DspfEngine, ConnectJoinsTwoBlocksIntoOneNet) {
     std::ifstream golden(kRepo + "/golden/cases/dspf_included/deck.sp");
     std::string text((std::istreambuf_iterator<char>(golden)), std::istreambuf_iterator<char>());
     text.insert(text.find(".ENDS"), ".connect MN1:D MN1:G\n");
-    auto built = build(folder.write("deck.sp", text).string(), true);
+    auto built = build(folder.write("deck.sp", text).string());
     const SubcktDef* inv = def_named(built->netlist, "inv");
     const IncludedDspf* dspf = built->dspf->included_in(inv)[0];
     std::vector<const Item<Connect>*> connects = {&inv->body.connects.at(0)};
@@ -218,7 +213,7 @@ TEST(DspfEngine, ConnectJoinsTwoBlocksIntoOneNet) {
 
 TEST(DspfEngine, PathsReadThroughTheFlattenedLevels) {
     TempFolder folder;
-    auto built = build(flattened_deck(folder), true);
+    auto built = build(flattened_deck(folder));
     const SubcktDef* top = def_named(built->netlist, "top");
     const IncludedDspf* dspf = built->dspf->included_in(top)[0];
     EXPECT_TRUE(dspf->flattens("xb0/"));
@@ -261,7 +256,7 @@ TEST(DspfEngine, PathsReadThroughTheFlattenedLevels) {
 
 TEST(DspfEngine, ParasiticLinesOfAChangedFileAreAnError) {
     TempFolder folder;
-    auto built = build(flattened_deck(folder), true);
+    auto built = build(flattened_deck(folder));
     folder.write("top.dspf", "*|DSPF 1.0\n");
     PathFinder finder(built->netlist, *built->top, built->dspf.get());
     FoundPath found;

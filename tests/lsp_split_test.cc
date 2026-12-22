@@ -50,7 +50,7 @@ std::string read(const fs::path& path) {
         << error.message;
     for (const spice::query::SubcktRow& row : subckts.items) {
         out << row.name << " (" << row.ports << ", " << row.devices << ", ";
-        out << (row.has_x_lines ? std::to_string(row.x_lines) : "none") << ", ";
+        out << std::to_string(row.x_lines) << ", ";
         out << (row.has_copies ? std::to_string(row.copies) : "none") << ")\n";
     }
     spice::query::Paged<spice::query::DiagnosticRow> found;

@@ -197,7 +197,7 @@ Facts::Facts(const Netlist& netlist, const SubcktDef* root) : walk_(netlist, fac
     facts_.root = root;
     for (const SubcktDef* def : all_definitions(netlist)) {
         facts_.definition_index.emplace(def, facts_.definitions.size());
-        facts_.definitions.push_back(HierFacts::Definition{def, 0, true, 0});
+        facts_.definitions.push_back(HierFacts::Definition{def, 0, true});
     }
     walk_.run(root);
     add_root_run(walk_.root());
@@ -225,14 +225,7 @@ Facts::Facts(const Netlist& netlist, const SubcktDef* root) : walk_(netlist, fac
         }
     }
     add_unreached_runs(roots);
-
     mark_unknown_copies();
-    for (const HierFacts::XLine& x : facts_.x_lines) {
-        for (const HierFacts::Binding& binding : x.bindings) {
-            if (binding.def == nullptr) continue;
-            ++facts_.definitions[facts_.definition_index.at(binding.def)].x_lines;
-        }
-    }
 }
 
 bool Facts::is_reached(const SubcktDef* owner) const {

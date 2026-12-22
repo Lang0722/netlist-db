@@ -294,11 +294,9 @@ static void write(JsonWriter& out, const Resolved& value) {
 }
 
 // Totals by type, as an object: `{"mosfet": 4, "resistor": 2}`
-static void write(JsonWriter& out, const std::vector<TypeTotal>& totals) {
+static void write(JsonWriter& out, const std::map<std::string, std::uint64_t>& totals) {
     out.begin_object();
-    for (const TypeTotal& total : totals) {
-        out.number(total.type, total.count);
-    }
+    for (const auto& [type, count] : totals) out.number(type, count);
     out.end_object();
 }
 

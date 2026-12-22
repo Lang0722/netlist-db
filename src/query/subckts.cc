@@ -74,9 +74,7 @@ SubcktRow subckt_row(const Session& session, const SubcktDef& def) {
     row.name = qualified_name(def);
     row.ports = def.def->ports.size();
     row.devices = device_count(def);
-    row.has_x_lines = true;
-    const HierFacts::Definition* facts = session.facts().definition(&def);
-    row.x_lines = facts == nullptr ? 0 : facts->x_lines;
+    row.x_lines = session.bound_lines(def).size();
     CopiesShown copies = copies_of(session, def);
     row.has_copies = copies.has_count;
     row.copies = copies.count;
@@ -142,7 +140,6 @@ std::vector<ChildCall> children(const Session& session, const SubcktDef& def) {
             bound.emplace_back();
             calls.emplace_back();
             calls[c].subckt = string(callee);
-            calls[c].analysed = true;
         }
         ++calls[c].x_lines;
         const HierFacts::XLine* x = facts.x_line(line);
@@ -237,7 +234,6 @@ std::vector<string> below_scope_caveats(const Session& session, const SubcktDef&
                 " elsewhere has none (not probed in HSPICE); `parasitics` counts the included "
                 "DSPF files only");
         }
-        return 0;
     });
     return caveats;
 }
@@ -289,7 +285,7 @@ bool dspf_lines(const Session& session, const SourceFile& file, std::uint32_t fi
         for (const dspf::IncludedFile& included : files.included_files()) {
             if (included.file != &file) continue;
             dspf::LineStart start;
-            for (const dspf::IncludedBlock& block : included.read.blocks) {
+            for (const dspf::IncludedBlock& block : included.read->blocks) {
                 if (block.net.at.line <= first && block.net.at.line >= start.line) {
                     start = block.net.at;
                 }
@@ -297,7 +293,7 @@ bool dspf_lines(const Session& session, const SourceFile& file, std::uint32_t fi
             dspf::Lines read;
             dspf::ReadError why;
             dspf::Line line;
-            if (included.read.source.lines_at(start, dspf::Ahead::No, read, why)) {
+            if (included.read->source.lines_at(start, dspf::Ahead::No, read, why)) {
                 while (read.next(line) && line.number <= last) {
                     if (line.number >= first) lines.emplace_back(line.body);
                 }
@@ -340,7 +336,6 @@ CopiesShown copies_of(const Session& session, const SubcktDef& def) {
         return shown;
     }
     const HierFacts::Definition* facts = session.facts().definition(&def);
-    if (facts == nullptr) return shown;
     if (!facts->copies_known) {
         bool cycle = false;
         bool deep = false;
@@ -459,7 +454,6 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
     for_each_written(def.body, &Level::functions, &BlockPlace::functions, add_function);
     answer.devices_by_type = devices_by_type(session, def);
     answer.children = children(session, def);
-    answer.has_x_lines = row.has_x_lines;
     answer.x_lines = row.x_lines;
     answer.has_copies = row.has_copies;
     answer.copies = row.copies;
@@ -482,18 +476,14 @@ bool subckt_info(const Session& session, string_view name, const Page& page, Sub
                                  "rejects the deck when an instance path reaches it. Queries use "
                                  "the first line");
     }
-    for (string& caveat : below_scope_caveats(session, def)) {
-        answer.caveats.push_back(std::move(caveat));
-    }
+    append(answer.caveats, below_scope_caveats(session, def));
     session.with_dspf([&](dspf::DspfFiles& files) {
-        std::vector<const dspf::IncludedDspf*> included = files.included_in(&def);
-        answer.has_parasitics = !included.empty();
-        if (answer.has_parasitics) {
-            answer.parasitics.nets = included.front()->blocks();
-            answer.parasitics.resistors = included.front()->resistors();
-            answer.parasitics.capacitors = included.front()->capacitors();
+        for (const dspf::IncludedDspf* file : files.included_in(&def)) {
+            answer.has_parasitics = true;
+            answer.parasitics.nets += file->blocks();
+            answer.parasitics.resistors += file->resistors();
+            answer.parasitics.capacitors += file->capacitors();
         }
-        return 0;
     });
     answer.connects = connect_statements(session, &def);
     return true;

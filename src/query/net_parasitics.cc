@@ -108,46 +108,36 @@ const dspf::BackAnnotated* scope_file(NetQuestion& question, const NetInstance& 
     return nullptr;
 }
 
-// How the net asked reaches a block found at another level
-enum class Via : std::uint8_t {
-    PathBelow, // the block names it by its path below a scope above it
-    Ports,     // ports join it to the net of the block, at a level above
-};
-
 struct Hit {
     Parasitics parasitics;
-    string name;    // of the block
-    string divider; // of its file
+    string name;           // of the block
+    string divider;        // of its file
     std::size_t owner = 0; // the level whose scope owns the block
-    Via via = Via::Ports;
 };
 
-// The block of the net `key` of level `level` itself: of its logical net in
-// an included DSPF, else of a `.option sim_dspf` file of its scope
-bool own_block(NetQuestion& question, const NetChain& chain, std::size_t level,
+// The block of the net `key` of the level of `view` itself, `name` as its
+// logical net: of an included DSPF, else of a `.option sim_dspf` file of its
+// scope
+bool own_block(NetQuestion& question, const InstanceView& view, const string& name,
                const string& key, Hit& hit) {
-    const NetInstance& at = chain.levels[level];
-    const InstanceView view(question, at);
-    const dspf::LogicalNet net = view.logical_net(key);
     std::uint32_t block = 0;
-    if (net.dspf != nullptr) {
-        hit.parasitics = included_parasitics(*net.dspf, net.block);
-        hit.name = net.dspf->block(net.block).net.name;
-    } else if (const dspf::BackAnnotated* file = scope_file(question, at, key, block)) {
-        hit.parasitics = back_annotated_parasitics(*file, block);
-        hit.name = file->blocks[block].name;
-    } else {
-        return false;
+    for (const dspf::IncludedDspf* dspf : view.all_dspf()) {
+        if (!dspf->block_named(name, block)) continue;
+        hit.parasitics = included_parasitics(*dspf, block);
+        hit.name = dspf->block(block).net.name;
+        return true;
     }
-    hit.owner = level;
-    hit.via = Via::Ports;
+    const dspf::BackAnnotated* file = scope_file(question, view.instance(), key, block);
+    if (file == nullptr) return false;
+    hit.parasitics = back_annotated_parasitics(*file, block);
+    hit.name = file->blocks[block].name;
     return true;
 }
 
 // A block that a `.option sim_dspf` file names by its path below a scope
 // above `level`, the nearest scope first
 bool block_below_scopes(NetQuestion& question, const NetChain& chain, std::size_t level,
-                        const string& key, Via via, Hit& hit) {
+                        const string& key, Hit& hit) {
     const string& here = chain.levels[level].name;
     for (std::size_t owner = level; owner-- > 0;) {
         const NetInstance& at = chain.levels[owner];
@@ -160,7 +150,6 @@ bool block_below_scopes(NetQuestion& question, const NetChain& chain, std::size_
             hit.name = file.blocks[block].name;
             hit.divider = file.source.facts.chars.divider;
             hit.owner = owner;
-            hit.via = via;
             return true;
         }
     }
@@ -184,12 +173,14 @@ std::vector<string> ports_above(NetQuestion& question, const NetChain& chain, st
     return keys;
 }
 
-Parasitics hit_parasitics(const NetChain& chain, Hit& hit) {
+// `by_ports`: ports join the net asked to the net of the block; else the block
+// names the net asked by its path
+Parasitics hit_parasitics(const NetChain& chain, bool by_ports, Hit& hit) {
     const string& scope = chain.levels[hit.owner].name;
     const string at = scope.empty() ? "the top level" : ticked(scope);
     Parasitics p = std::move(hit.parasitics);
     string note;
-    if (hit.via == Via::Ports) {
+    if (by_ports) {
         note = ticked(p.file) + " has this net as its `*|NET " + hit.name + "` block at " + at +
                ": the ports of the instances on the path join this net to that one, and a net "
                "that crosses levels has one block, under its top-most name";
@@ -212,11 +203,15 @@ bool parasitics_above(NetQuestion& question, const NetChain& chain, const string
     for (std::size_t level = asked;; --level) {
         for (const string& k : keys) {
             Hit hit;
-            // the own block of the level asked is the net's own parasitics
-            const Via via = level == asked ? Via::PathBelow : Via::Ports;
-            if ((level != asked && own_block(question, chain, level, k, hit)) ||
-                block_below_scopes(question, chain, level, k, via, hit)) {
-                parasitics = hit_parasitics(chain, hit);
+            const bool above = level != asked; // the own block of the level asked is no hit here
+            bool found = false;
+            if (above) {
+                const InstanceView view(question, chain.levels[level]);
+                hit.owner = level;
+                found = own_block(question, view, view.logical_net(k).name, k, hit);
+            }
+            if (found || block_below_scopes(question, chain, level, k, hit)) {
+                parasitics = hit_parasitics(chain, above, hit);
                 return true;
             }
         }
@@ -240,15 +235,9 @@ bool net_parasitics(NetQuestion& question, const NetChain& chain, const Instance
                     const FoundNet& found, Parasitics& parasitics) {
     dspf::DspfFiles& files = question.dspf();
     if (files.included().empty() && files.back_annotated().empty()) return false;
-    for (const dspf::IncludedDspf* dspf : view.all_dspf()) {
-        std::uint32_t block = 0;
-        if (!dspf->block_named(found.net.name, block)) continue;
-        parasitics = included_parasitics(*dspf, block);
-        return true;
-    }
-    std::uint32_t block = 0;
-    if (const dspf::BackAnnotated* file = scope_file(question, view.instance(), found.key, block)) {
-        parasitics = back_annotated_parasitics(*file, block);
+    Hit own;
+    if (own_block(question, view, found.net.name, found.key, own)) {
+        parasitics = std::move(own.parasitics);
         return true;
     }
     return parasitics_above(question, chain, found.key, parasitics);

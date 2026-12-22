@@ -34,39 +34,21 @@ void names_at(const Level& level, std::vector<std::string_view>& out) {
 } // namespace
 
 DspfFiles::DspfFiles(const Netlist& netlist, const TopLevel& top, const SubcktDef* root,
-                     std::vector<std::pair<std::string, IncludedRead>> supplied)
-    : netlist_(netlist), top_(top), root_(root), supplied_(std::move(supplied)) {}
-
-const std::vector<IncludedFile>& DspfFiles::included_files() {
-    if (files_read_) return files_;
-    files_read_ = true;
+                     const std::vector<std::pair<std::string, IncludedRead>>& reads)
+    : netlist_(netlist), top_(top), root_(root) {
     std::vector<const SourceFile*> files;
     included_at(netlist_.top, files);
     for (const SourceFile* file : files) {
-        if (!file->section.empty()) continue;
-        IncludedFile read;
-        read.file = file;
-        const auto given = std::find_if(supplied_.begin(), supplied_.end(),
-                                        [&](const auto& s) { return s.first == file->path; });
-        if (given != supplied_.end()) {
-            read.supplied = true;
-            read.read = std::move(given->second);
-            supplied_.erase(given);
-        } else if (is_dspf_file(file->path)) {
-            DecodedText text;
-            read_included(file->path, text, read.read, read.error);
-        } else {
-            continue;
-        }
-        files_.push_back(std::move(read));
+        const auto read = std::find_if(reads.begin(), reads.end(),
+                                       [&](const auto& r) { return r.first == file->path; });
+        if (file->section.empty() && read != reads.end()) files_.push_back({file, &read->second});
     }
-    return files_;
 }
 
 const std::vector<IncludedDspf>& DspfFiles::included() {
     if (!attached_) {
         attached_ = true;
-        included_ = attach_included(netlist_, included_files());
+        included_ = attach_included(netlist_, files_);
     }
     return included_;
 }
@@ -108,7 +90,7 @@ const ParasiticLines* DspfFiles::parasitics(const IncludedFile& file, ReadError&
         if (!read_parasitics(file, lines.lines, lines.error)) lines.lines = ParasiticLines{};
     } else if (!lines.failed()) {
         error = ReadError{};
-        const Source& source = file.read.source;
+        const Source& source = file.read->source;
         return source.stamp.check(source.path, error) ? &lines.lines : nullptr;
     }
     error = lines.error;

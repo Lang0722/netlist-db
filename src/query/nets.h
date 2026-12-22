@@ -28,7 +28,6 @@ struct NetInstance {
     const SubcktDef* def = nullptr;    // null: the top level
     const ElementLine* line = nullptr; // the X line that makes it; null for the root
     std::string name;                  // its path, in lower case; empty: the root
-    bool start = false;                // the root, where the walk starts
     // Of an instance below the path asked: its parameters and active branches
     std::unique_ptr<LevelScope> scope;
 };

@@ -1135,6 +1135,33 @@ TEST(QueryDspf, IncludedIntoTwoDefinitions) {
     }
 }
 
+// A definition with two DSPF files has the blocks of both.
+TEST(QueryDspf, TwoFilesInOneDefinition) {
+    auto dspf = [](const string& net, const string& pin) {
+        return "*|DSPF 1.3\n*|DELIMITER :\n*|NET " + net + " 1p\n*|I (xc:" + pin + " xc " + pin +
+               " X 0 0 0)\n*|S (" + net + ":1 0 0)\nR9" + net + " xc:" + pin + " " + net +
+               ":1 1\nC9" + net + " " + net + ":1 0 1p\n";
+    };
+    const string main = "* t\n.subckt cell a b\nr1 a b 1k\n.ends\n.subckt top p q\nxc n1 n2 cell\n"
+                        "rp p n1:1 1\nrq q n2:1 1\n.include 'a.dspf'\n.include 'b.dspf'\n.ends\n"
+                        "x1 in out top\n.end\n";
+    TempFolder folder;
+    Net net = load(write_deck(
+        folder, "two_files",
+        {{"main.sp", main}, {"a.dspf", dspf("n1", "a")}, {"b.dspf", dspf("n2", "b")}}));
+    const SubcktInfo top = net.subckt_info("top").get();
+    EXPECT_EQ(top.parasitics.nets, 2u);
+    EXPECT_EQ(top.parasitics.resistors, 2u);
+    EXPECT_EQ(top.parasitics.capacitors, 2u);
+    // the net of a pin of `cell` below: the block of its net above, in either file
+    for (const auto& [port, file] : std::vector<std::pair<string, string>>{
+             {"a", "a.dspf"}, {"b", "b.dspf"}}) {
+        const NetInfo below = logical(net, "x1.xc", port);
+        ASSERT_TRUE(below.has_parasitics) << port;
+        EXPECT_TRUE(ends_with(below.parasitics.file, file)) << below.parasitics.file;
+    }
+}
+
 // A port that is a node of a DSPF net of another name: `net_info` and
 // `trace_net` agree that the net is on the port (the trace goes up through
 // it, and `is_port` says so).

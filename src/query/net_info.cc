@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "hier/instance.h"
 #include "query/element.h"
 #include "query/net_parasitics.h"
 #include "query/show.h"
@@ -33,16 +34,11 @@ Conn device_conn(const InstanceView& view, LinePin pin, NetView in_view, PinNote
     if (line.kind() == RecordKind::SubcktCall) {
         conn.callee = string(line.text(line.subckt_call().subckt));
         bound = binding(view.instance().path, line);
-        const string listed = "; its pins are listed as n1, n2, …";
         SelectError why;
-        if (bound == nullptr) {
-            why.kind = SelectError::Kind::NoSubckt;
-            notes.unbound.add(no_instance(ticked(line.name()), conn.callee, why) + listed);
-        } else if (bound->def->ports.size() != nodes.size()) {
-            why.kind = SelectError::Kind::NodeCount;
-            why.count = nodes.size();
-            why.ports = bound->def->ports.size();
-            notes.mismatch.add(no_instance(ticked(line.name()), def_name(bound), why) + listed);
+        if (!fits_ports(line, bound, why)) {
+            (bound == nullptr ? notes.unbound : notes.mismatch)
+                .add(no_instance(ticked(line.name()), line, bound, why) +
+                     "; its pins are listed as n1, n2, …");
         }
     }
     conn.pin_role = pin_role(line, pin.pin, nodes.size(), bound);

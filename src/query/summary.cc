@@ -3,7 +3,8 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <iterator>
+#include <initializer_list>
+#include <map>
 #include <system_error>
 
 #include "hier/roots.h"
@@ -129,21 +130,30 @@ string caveats(const Session& session, const HierFacts& facts) {
                         " on instance paths cannot be computed (diagnostic `if_condition`); " +
                         plural(n, "its block gives", "their blocks give") + " no statements");
     }
-    const std::vector<Diag>& diags = session.diagnostics();
-    // The errors of the diagnostic `code`
-    auto errors_of = [&](const char* code) {
-        return static_cast<std::size_t>(
-            std::count_if(diags.begin(), diags.end(), [&](const Diag& d) {
-                return d.level == DiagLevel::Error && d.code == code;
-            }));
+    std::map<string, std::size_t> errors; // by code, those that no note has yet
+    std::size_t regions = 0;
+    for (const Diag& d : session.diagnostics()) {
+        if (d.level == DiagLevel::Error) ++errors[d.code];
+        if (d.code == "protected_region") ++regions;
+    }
+    auto take = [&](std::initializer_list<const char*> codes) {
+        std::size_t n = 0;
+        for (const char* code : codes) {
+            n += errors[code];
+            errors.erase(code);
+        }
+        return n;
     };
-    if (std::size_t n = errors_of("m_not_positive")) {
+    // The notes above, and those of `no_totals`, count these in the facts
+    take({"subckt_cycle", "hierarchy_too_deep", "port_count_mismatch", "if_condition",
+          "unresolved_subckt", "hierarchy_problem"});
+    if (std::size_t n = take({"m_not_positive"})) {
         notes.push_back("caveat: " + counted(n, "element or `X` line", "element or `X` lines") +
                         " on instance paths " + plural(n, "has", "have") +
                         " `m` <= 0, and HSPICE rejects the deck (diagnostic `m_not_positive`); "
                         "they are counted");
     }
-    if (std::size_t n = errors_of("duplicate_element")) {
+    if (std::size_t n = take({"duplicate_element"})) {
         notes.push_back("caveat: " + counted(n, "element or `X` line", "element or `X` lines") +
                         " on instance paths " + plural(n, "has", "have") +
                         " the name of an earlier line of " + plural(n, "its", "their") +
@@ -151,49 +161,33 @@ string caveats(const Session& session, const HierFacts& facts) {
                         "`duplicate_element`); " +
                         plural(n, "it is", "they are") + " counted");
     }
-    if (std::size_t n = errors_of("connect_ports")) {
+    if (std::size_t n = take({"connect_ports"})) {
         notes.push_back("caveat: " + counted(n, "`.connect` statement", "`.connect` statements") +
                         " on instance paths " + plural(n, "joins", "join") + " two ports of " +
                         plural(n, "its", "their") +
                         " subckt, and HSPICE rejects the deck (diagnostic `connect_ports`); the "
                         "counts do not change");
     }
-    if (std::size_t n = errors_of("connect_ground")) {
+    if (std::size_t n = take({"connect_ground"})) {
         notes.push_back("caveat: " + counted(n, "`.connect` statement", "`.connect` statements") +
                         " on instance paths " + plural(n, "replaces", "replace") +
                         " ground by another node, and HSPICE rejects the deck (diagnostic "
                         "`connect_ground`); the counts do not change");
     }
-    constexpr const char* kRejectedForms[] = {"undefined_param", "override_self",
-                                              "statistical_in_element", "name_then_model",
-                                              "inductor_model_level"};
-    std::size_t forms = 0;
-    for (const char* code : kRejectedForms) forms += errors_of(code);
-    if (std::size_t n = forms) {
+    if (std::size_t n = take({"undefined_param", "override_self", "statistical_in_element",
+                              "name_then_model", "inductor_model_level"})) {
         notes.push_back("caveat: " + counted(n, "line", "lines") + " " + plural(n, "has", "have") +
                         " a form that HSPICE rejects (diagnostics `undefined_param`, "
                         "`override_self`, `statistical_in_element`, `name_then_model`, "
                         "`inductor_model_level`); the counts do not change");
     }
-    // The errors of the load: those of no note above
-    constexpr const char* kNoted[] = {"m_not_positive",     "duplicate_element",   "subckt_cycle",
-                                      "hierarchy_too_deep", "port_count_mismatch", "if_condition",
-                                      "unresolved_subckt",  "hierarchy_problem",   "connect_ports",
-                                      "connect_ground"};
-    const auto errors =
-        static_cast<std::size_t>(std::count_if(diags.begin(), diags.end(), [&](const Diag& d) {
-            auto is = [&](const char* code) { return d.code == code; };
-            return d.level == DiagLevel::Error &&
-                   std::none_of(std::begin(kNoted), std::end(kNoted), is) &&
-                   std::none_of(std::begin(kRejectedForms), std::end(kRejectedForms), is);
-        }));
-    if (std::size_t n = errors) {
+    std::size_t others = 0; // the errors of the load
+    for (const auto& [code, count] : errors) others += count;
+    if (std::size_t n = others) {
         notes.push_back("caveat: the load gave " +
                         counted(n, "error diagnostic", "error diagnostics") +
                         "; a statement that an error skipped is not counted");
     }
-    const auto regions = static_cast<std::size_t>(std::count_if(
-        diags.begin(), diags.end(), [](const Diag& d) { return d.code == "protected_region"; }));
     if (std::size_t n = regions) {
         notes.push_back("caveat: " + counted(n, "protected region", "protected regions") +
                         " (`.prot`, diagnostic `protected_region`) not parsed; the elements and "
@@ -202,22 +196,6 @@ string caveats(const Session& session, const HierFacts& facts) {
     string joined;
     for (const string& note : notes) joined += (joined.empty() ? "" : "; ") + note;
     return joined;
-}
-
-void add_total(std::vector<TypeTotal>& totals, const string& type, std::uint64_t count) {
-    if (count == 0) return;
-    for (TypeTotal& total : totals) {
-        if (total.type == type) {
-            total.count = add_counts(total.count, count);
-            return;
-        }
-    }
-    totals.push_back({type, count});
-}
-
-void sort_totals(std::vector<TypeTotal>& totals) {
-    std::sort(totals.begin(), totals.end(),
-              [](const TypeTotal& a, const TypeTotal& b) { return a.type < b.type; });
 }
 
 } // namespace
@@ -242,10 +220,10 @@ Summary summary(const Session& session) {
     answer.has_expanded = answer.expanded_note.empty();
     if (answer.has_expanded) {
         for (const HierFacts::Devices& devices : facts.devices) {
-            add_total(answer.expanded_devices, kind_name(devices.kind, devices.letter),
-                      devices.count);
+            if (devices.count == 0) continue;
+            std::uint64_t& total = answer.expanded_devices[kind_name(devices.kind, devices.letter)];
+            total = add_counts(total, devices.count);
         }
-        sort_totals(answer.expanded_devices);
         answer.expanded_instances = facts.instances - (session.root() != nullptr ? 1 : 0);
         answer.expanded_note = caveats(session, facts);
     }
@@ -257,6 +235,11 @@ Summary summary(const Session& session) {
         diags.begin(), diags.end(), [](const Diag& d) { return d.level == DiagLevel::Error; }));
     answer.alter_runs = netlist.alters.size();
 
+    auto add = [&](const char* type, std::uint64_t count) {
+        if (count == 0) return;
+        std::uint64_t& total = answer.expanded_parasitics[type];
+        total = add_counts(total, count);
+    };
     session.with_dspf([&](dspf::DspfFiles& files) {
         for (const dspf::IncludedDspf& dspf : files.included()) {
             DspfFile row;
@@ -274,10 +257,8 @@ Summary summary(const Session& session) {
             } else if (const HierFacts::Definition* def = facts.definition(dspf.def())) {
                 copies = def->copies;
             }
-            add_total(answer.expanded_parasitics, "capacitor",
-                      multiply_counts(copies, dspf.capacitors()));
-            add_total(answer.expanded_parasitics, "resistor",
-                      multiply_counts(copies, dspf.resistors()));
+            add("capacitor", multiply_counts(copies, dspf.capacitors()));
+            add("resistor", multiply_counts(copies, dspf.resistors()));
         }
         for (const dspf::BackAnnotated& ba : files.back_annotated()) {
             if (ba.status != dspf::BackAnnotated::Status::Read) continue;
@@ -306,9 +287,7 @@ Summary summary(const Session& session) {
             row.has_instance_pins = ba.hierarchical || ba.resolved < ba.records;
             answer.dspf.push_back(std::move(row));
         }
-        return 0;
     });
-    sort_totals(answer.expanded_parasitics);
     answer.top_level_connects = connect_statements(session, nullptr);
     return answer;
 }

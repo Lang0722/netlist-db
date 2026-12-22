@@ -1014,7 +1014,7 @@ string first_names(const std::vector<string>& names) {
 void Gather::included_dspf() {
     session_.with_dspf([&](dspf::DspfFiles& files) {
         for (const dspf::IncludedFile& file : files.included_files()) {
-            const dspf::IncludedRead& read = file.read;
+            const dspf::IncludedRead& read = *file.read;
             const string& path = file.file->path;
             if (read.stray.count > 0) {
                 const std::size_t n = read.stray.count;
@@ -1048,7 +1048,6 @@ void Gather::included_dspf() {
                        Loc{path, first_line});
             }
         }
-        return 0;
     });
 }
 
@@ -1262,7 +1261,6 @@ void Gather::sim_dspf() {
                     in, line);
             }
         }
-        return 0;
     });
 }
 

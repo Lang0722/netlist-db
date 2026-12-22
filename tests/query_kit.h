@@ -453,12 +453,11 @@ std::vector<std::string> names_of(const std::vector<T>& items) {
 }
 
 // The total of `type` in `totals`, if it is there
-inline std::optional<std::uint64_t> total_of(const std::vector<TypeTotal>& totals,
+inline std::optional<std::uint64_t> total_of(const std::map<std::string, std::uint64_t>& totals,
                                              std::string_view type) {
-    for (const TypeTotal& total : totals) {
-        if (total.type == type) return total.count;
-    }
-    return std::nullopt;
+    const auto found = totals.find(std::string(type));
+    if (found == totals.end()) return std::nullopt;
+    return found->second;
 }
 
 // (element in lower case, pin role) of each connection

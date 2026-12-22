@@ -31,7 +31,7 @@ class Holders {
         for (const SubcktDef* def : all_definitions(netlist)) {
             add(def->body, def);
             if (def->file == file.file) {
-                subckts_[file.file_line(def->def->text.line)].push_back(def);
+                subckts_[file.read->lines.file_line(def->def->text.line)].push_back(def);
             }
         }
         for (const auto& level : levels) {
@@ -120,7 +120,7 @@ IncludedDspf::IncludedDspf(const SubcktDef* def, const IncludedFile& file)
 
 void IncludedDspf::add_block(std::uint32_t index) {
     const auto k = static_cast<std::uint32_t>(blocks_.size());
-    const IncludedBlock& block = file_->read.blocks[index];
+    const IncludedBlock& block = file_->read->blocks[index];
     blocks_.push_back(index);
     resistors_ += block.net.r.count;
     capacitors_ += block.net.c.count;
@@ -174,9 +174,8 @@ std::vector<IncludedDspf> attach_included(const Netlist& netlist,
                                           const std::vector<IncludedFile>& files) {
     std::vector<IncludedDspf> out;
     for (const IncludedFile& file : files) {
-        if (!file.error.empty()) continue;
         const Holders holders(netlist, file);
-        const IncludedRead& read = file.read;
+        const IncludedRead& read = *file.read;
         const std::size_t first = out.size();
         std::map<const SubcktDef*, std::size_t> by_def;
         std::vector<std::vector<DefLine>> def_lines; // of the parasitic lines, by group
@@ -231,11 +230,11 @@ const ParasiticLine* ParasiticLines::named(string_view name, const IncludedDspf&
 }
 
 bool read_parasitics(const IncludedFile& file, ParasiticLines& lines, ReadError& error) {
-    const Source& source = file.read.source;
+    const Source& source = file.read->source;
     lines = ParasiticLines{};
     // the lines that the load counted; their words are at most the file
     std::uint64_t count = 0;
-    for (const IncludedBlock& block : file.read.blocks) {
+    for (const IncludedBlock& block : file.read->blocks) {
         if (!block.net.unchecked) count += block.net.r.count + block.net.c.count;
     }
     lines.lines.reserve(static_cast<std::size_t>(count));
@@ -252,10 +251,10 @@ bool read_parasitics(const IncludedFile& file, ParasiticLines& lines, ReadError&
 
 bool read_statement(const IncludedFile& file, const ParasiticLine& line, std::string& text,
                     ReadError& error) {
-    const Source& source = file.read.source;
+    const Source& source = file.read->source;
     text.clear();
     Lines read;
-    const LineStart start = file.read.blocks[line.block].net.at;
+    const LineStart start = file.read->blocks[line.block].net.at;
     if (!source.lines_at(start, Ahead::No, read, error)) return false;
     StatementSink sink(line.line, text);
     if (!Scanner(source.facts, sink).run(read, line.block, line.block)) {

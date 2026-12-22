@@ -22,14 +22,13 @@ namespace spice::dspf {
 class DspfFiles {
   public:
     // `netlist` and `top` must outlive this. `root`: where instance paths
-    // start (null: the top level). `supplied`: the files that the parser read
-    // without their parasitic lines (IncludedReads::take); an included DSPF
-    // that is not there is read here, on first use.
+    // start (null: the top level). `reads` (IncludedReads::take) must outlive
+    // this too.
     DspfFiles(const Netlist& netlist, const TopLevel& top, const SubcktDef* root,
-              std::vector<std::pair<std::string, IncludedRead>> supplied);
+              const std::vector<std::pair<std::string, IncludedRead>>& reads);
 
     // The DSPF files that the first run includes, each once, in netlist order
-    const std::vector<IncludedFile>& included_files();
+    const std::vector<IncludedFile>& included_files() const { return files_; }
     // Their blocks by definition (attach_included)
     const std::vector<IncludedDspf>& included();
     // Of `def` (null: the top level), in load order. The first gives the nets
@@ -67,8 +66,6 @@ class DspfFiles {
     const Netlist& netlist_;
     const TopLevel& top_;
     const SubcktDef* root_;
-    std::vector<std::pair<std::string, IncludedRead>> supplied_;
-    bool files_read_ = false;
     std::vector<IncludedFile> files_;
     bool attached_ = false;
     std::vector<IncludedDspf> included_;

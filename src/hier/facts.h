@@ -28,8 +28,6 @@ struct HierFacts {
         // False below an X line that the walk refuses (Recursive, TooDeep)
         // on a path from the root: it and the definitions it leads to.
         bool copies_known = true;
-        // The X lines with a binding to it (in `x_lines`)
-        std::size_t x_lines = 0;
     };
     struct Binding {
         const SubcktDef* def = nullptr; // null: no definition is visible

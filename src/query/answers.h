@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -63,12 +64,6 @@ void suggest_instead(QueryError& error, std::vector<std::string> suggestions);
 
 // --------------------------------------------------------------- answers
 
-// The devices of one type, in `Summary`
-struct TypeTotal {
-    std::string type; // `resistor`, `mosfet`, ...
-    std::uint64_t count = 0;
-};
-
 // The order of `list_subckts`
 enum class SubcktSort {
     Name,    // by qualified name, in any letter case
@@ -86,9 +81,7 @@ struct SubcktRow {
     // Element lines of the definition itself that are not X lines
     std::size_t devices = 0;
     // X lines that bind to it on some path from the root, or where an
-    // unreached definition was checked. None when the hierarchy was not
-    // analysed (diagnostic `hierarchy_too_large`).
-    bool has_x_lines = false;
+    // unreached definition was checked
     std::size_t x_lines = 0;
     // Instances in the expanded hierarchy (0: not used), `m` not multiplied in
     bool has_copies = false;
@@ -135,8 +128,6 @@ struct DeviceGroup {
 struct ChildCall {
     std::string subckt; // as the X lines write it
     std::size_t x_lines = 0;
-    // False on `hierarchy_too_large`: the two fields below have no values.
-    bool analysed = false;
     // Qualified names of the definitions these lines bind to on the paths
     // from the root (one line can bind differently on different paths), or
     // where an unreached definition was checked
@@ -173,7 +164,6 @@ struct SubcktInfo {
     std::vector<DeviceGroup> devices_by_type; // not the X lines; most first
     std::vector<ChildCall> children;          // in order of their first line
     // As in `SubcktRow`
-    bool has_x_lines = false;
     std::size_t x_lines = 0;
     bool has_copies = false;
     std::uint64_t copies = 0;
@@ -286,12 +276,12 @@ struct Summary {
     std::size_t top_level_instances = 0; // X lines of the top level (first run)
     // Of the first run, `m` not multiplied in
     bool has_expanded = false;
-    std::vector<TypeTotal> expanded_devices;
+    std::map<std::string, std::uint64_t> expanded_devices; // by type: `resistor`, `mosfet`, ...
     std::uint64_t expanded_instances = 0;
     // Why there are no totals, or their caveats, joined by `; `
     std::string expanded_note;
     // Of included DSPF files, by type (not in `expanded_devices`)
-    std::vector<TypeTotal> expanded_parasitics;
+    std::map<std::string, std::uint64_t> expanded_parasitics;
     std::string parhier;               // `.option parhier` of the first run: `global` or `local`
     std::size_t diagnostics_count = 0; // of all levels
     std::size_t errors = 0;

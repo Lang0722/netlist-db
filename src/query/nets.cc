@@ -23,24 +23,6 @@ using std::string_view;
 
 string instance_at(string_view path) { return path.empty() ? "the top level" : ticked(path); }
 
-// ------------------------------------------------------------ the scope
-
-// The path asked up to the end of the name of `line`, which starts at `at`
-string line_path(string_view path, std::size_t at, const ElementLine& line) {
-    return string(path.substr(0, at)) + ascii_lower(line.name());
-}
-
-string callee(const ElementLine& line) {
-    return string(line.text(line.subckt_call().subckt));
-}
-
-// Why the X line at `path` makes no instance; `then` ends the sentence
-string not_followed(const string& path, const ElementLine& line, const SelectError& why,
-                    const SubcktDef* bound, const char* then) {
-    const string subckt = bound != nullptr ? def_name(bound) : callee(line);
-    return no_instance(ticked(path), subckt, why) + ": " + then;
-}
-
 } // namespace
 
 // ------------------------------------------------------------- question
@@ -97,13 +79,7 @@ bool find_scope(NetQuestion& question, string_view scope_path, FoundPath& found,
     const Session& session = question.session();
     if (!has_root(session, asked, PathWant::Instance, error)) return false;
     PathError failed;
-    const string path = ascii_lower(asked);
     if (!question.find_path(asked, found, failed)) {
-        if (failed.kind == PathError::Kind::NotFollowed) {
-            return bad_argument(error, not_followed(line_path(path, failed.at, *failed.line),
-                                                    *failed.line, failed.error, nullptr,
-                                                    "the path cannot go on below it"));
-        }
         return path_error(question.dspf(), failed, asked, error);
     }
     const bool flat = found.flat.kind == FlatReading::Kind::Names;
@@ -117,8 +93,9 @@ bool find_scope(NetQuestion& question, string_view scope_path, FoundPath& found,
                                            "nets)");
         }
         if (!found.makes_instance) {
-            return bad_argument(error, not_followed(found.path, end, found.not_followed,
-                                                    found.binds_to, "it has no nets"));
+            return bad_argument(error, no_instance(ticked(found.path), end, found.binds_to,
+                                                   found.not_followed) +
+                                           ": it has no nets");
         }
     }
     if (found.parasitic != nullptr) {
@@ -138,7 +115,6 @@ NetInstance instance_of(const FoundPath& found, std::size_t k) {
     level.def = found.steps[k].def;
     level.line = k == root ? nullptr : found.steps[k].line;
     level.name = found.path.substr(0, found.steps[k].name_length);
-    level.start = k == root;
     return level;
 }
 
@@ -189,7 +165,7 @@ ConnectJoins joins_at(const InstancePath& path, const Selector& models,
 
 InstanceView::InstanceView(NetQuestion& question, const NetInstance& instance)
     : instance_(instance), dspf_(question.dspf().included_in(instance.def)),
-      nets_(instance.path, instance.def, instance.start, question.readers().models,
+      nets_(instance.path, instance.def, instance.line == nullptr, question.readers().models,
             question.globals(), joins_at(instance.path, question.readers().models, dspf_)) {}
 
 dspf::LogicalNet InstanceView::logical_net(string_view node) const {
@@ -497,16 +473,14 @@ namespace {
 
 // The non-warning diagnostics of `scope` before its first `.alter`, on lines
 // that start with a letter: element lines that a load error skipped
-void skipped_lines(const SourceFile& file, const Scope& scope, std::vector<string>& names) {
+void skipped_lines(const SourceFile& file, const Scope& scope, NameSet& names) {
     const std::uint32_t alter =
         scope.alters.empty() ? UINT32_MAX : scope.alters.front().pos.line;
     for (const Diagnostic& d : scope.diagnostics) {
         if (!d.pos.is_set() || d.is_warning() || d.pos.line > alter) continue;
         const string line = line_at(file.text, d.pos.start);
         const string_view first = string_view(line).substr(0, line.find_first_of(" \t"));
-        if (first.empty() || !is_ascii_letter(first.front())) continue;
-        string name = ascii_lower(first);
-        if (std::find(names.begin(), names.end(), name) == names.end()) names.push_back(name);
+        if (!first.empty() && is_ascii_letter(first.front())) names.add(first);
     }
 }
 
@@ -521,12 +495,14 @@ void files_of(const Level& level, std::vector<const SourceFile*>& files) {
 } // namespace
 
 std::vector<string> skipped_in(const Session& session, const SubcktDef* def) {
-    std::vector<string> names;
+    NameSet names;
     if (def != nullptr) skipped_lines(*def->file, def->def->body, names);
     std::vector<const SourceFile*> files;
     files_of(def == nullptr ? session.netlist().top : def->body, files);
     for (const SourceFile* file : files) skipped_lines(*file, file->root, names);
-    return names;
+    std::vector<string> skipped;
+    for (std::size_t k = 0; k < names.size(); ++k) skipped.push_back(ascii_lower(names.name(k)));
+    return skipped;
 }
 
 string skipped_caveat(std::size_t n) {

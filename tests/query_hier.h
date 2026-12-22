@@ -44,20 +44,10 @@ inline std::optional<std::uint64_t> copies(const Net& net, const std::string& na
     return opt(r.has_copies, r.copies);
 }
 
-inline std::optional<std::size_t> x_lines(const SubcktRow& r) {
-    return opt(r.has_x_lines, r.x_lines);
-}
-
 inline ElementInfo info(const Net& net, const std::string& path) {
     const Reply<ElementInfo> reply = net.element_info(path);
     EXPECT_TRUE(reply.ok) << "element_info(" << path << "): " << reply.error.message;
     return reply.answer;
-}
-
-// The `binds_to` of `c` (the hierarchy was analysed)
-inline std::vector<std::string> binds(const ChildCall& c) {
-    EXPECT_TRUE(c.analysed) << c.subckt;
-    return c.binds_to;
 }
 
 // The expanded total of `kind` (0 when there is none); a test failure when

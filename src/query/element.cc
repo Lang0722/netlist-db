@@ -114,6 +114,13 @@ string no_instance(const string& shown, string_view subckt, const SelectError& w
            none;
 }
 
+string no_instance(const string& shown, const ElementLine& line, const SubcktDef* bound,
+                   const SelectError& why) {
+    return no_instance(
+        shown, bound != nullptr ? def_name(bound) : string(line.text(line.subckt_call().subckt)),
+        why);
+}
+
 void read_element(Readers& readers, const FoundPath& found, PathElement& out) {
     const ElementLine& line = *found.element;
     out.line = &line;
@@ -177,10 +184,7 @@ std::vector<string> element_problems(const FoundPath& found, bool pins) {
         return caveats;
     }
     if (line.kind() != RecordKind::SubcktCall || found.makes_instance) return caveats;
-    const SubcktDef* bound = found.binds_to;
-    const string subckt =
-        bound != nullptr ? def_name(bound) : string(line.text(line.subckt_call().subckt));
-    caveats.push_back(no_instance(ticked(line.name()), subckt, found.not_followed) +
+    caveats.push_back(no_instance(ticked(line.name()), line, found.binds_to, found.not_followed) +
                       (pins ? "; its pins are listed as n1, n2, …" : ""));
     return caveats;
 }

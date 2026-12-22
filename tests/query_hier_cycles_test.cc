@@ -174,11 +174,11 @@ TEST(HierCycles, ImaginedCycleThroughAReachedDefinitionIsAWarning) {
         << cycles[0].message;
     const SubcktInfo a = net.subckt_info("a", all_page()).get();
     ASSERT_FALSE(a.children.empty());
-    EXPECT_EQ(binds(a.children[0]), std::vector<string>{"b"});
+    EXPECT_EQ(a.children[0].binds_to, std::vector<string>{"b"});
     EXPECT_EQ(copies(net, "a"), 1u);
     EXPECT_EQ(copies(net, "b"), 1u);
     // `x1`, and `xs` in `spare` and `xa` in `spare>b` (no instances)
-    EXPECT_EQ(x_lines(row(net, "a")), 3u);
+    EXPECT_EQ(row(net, "a").x_lines, 3u);
     EXPECT_EQ(expanded(net, "resistor"), 1u);
 }
 
