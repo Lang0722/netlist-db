@@ -7,6 +7,7 @@
 #include <cstdio>
 
 #include "language/scopes.h"
+#include "query/paths.h"
 #include "query/resolve_element.h"
 #include "text/chars.h"
 #include "text/number_text.h"
@@ -158,17 +159,20 @@ bool param_value(const query::ElementParams& element, std::string_view name, dou
 
 bool path_multiplier(const query::Session& session, std::string_view path, Multiplier& found) {
     found = Multiplier();
-    for (std::size_t end = 0; end < path.size();) {
-        std::size_t dot = path.find('.', end + 1);
-        end = dot == std::string_view::npos ? path.size() : dot;
-        std::string_view instance = path.substr(0, end);
+    FoundPath read;
+    query::QueryError error;
+    // (the name of an instance can hold a `.`: golden `hier_dotted_names`)
+    session.with_readers([&](query::Readers& readers) {
+        return query::find_path(session, readers, path, PathWant::Instance, read, error);
+    });
+    for (std::size_t k = read.root_levels; k < read.steps.size(); ++k) {
+        const std::string instance = read.path.substr(0, read.steps[k].name_length);
         query::ElementParams line;
-        query::QueryError error;
         double m = 0;
         if (!query::resolve_element(session, instance, line, error)) continue;
         if (!param_value(line, "m", m)) continue;
         found.product *= m;
-        found.from.push_back(std::string(instance) + " m=" + engineering(m));
+        found.from.push_back(instance + " m=" + engineering(m));
     }
     return found.product != 1;
 }

@@ -135,6 +135,17 @@ TEST(LanguageHover, AnElementGivesTheMultiplierOfItsPath) {
         << text;
 }
 
+// The name of an instance can hold a `.` (golden `hier_dotted_names`): `x` is
+// not on the path `x.5.x1`.
+TEST(LanguageValues, TheMultiplierOfAPathWithADottedName) {
+    Opened deck(".subckt leaf a b\nr1 a b 1k\n.ends\n"
+                ".subckt mid a b\nx1 a b leaf m=3\n.ends\n"
+                "x.5 1 0 mid m=5\nx 1 0 leaf m=7\n");
+    const string text = deck.hover(2, "r1");
+    EXPECT_TRUE(contains(text, "`m` = 15 (x.5 m=5, x.5.x1 m=3)")) << text;
+    EXPECT_TRUE(contains(text, "`m` = 7 (x m=7)")) << text;
+}
+
 // A subckt that no deck instantiates is evaluated as the top cell, with its
 // defaults, once that session is computed.
 TEST(LanguageHover, ASubcktWithNoInstanceIsTheTopCell) {
