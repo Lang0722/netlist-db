@@ -28,7 +28,11 @@ Elaborator::Elaborator(const Netlist& netlist, const ElabOptions& options, Circu
 
 // ------------------------------------------------------------------ levels
 
-void Elaborator::enter(const ElementLine* line, const SubcktDef* def) {
+void Elaborator::subckt_line(const ElementLine& line, const SubcktDef*) { subckt_line_ = &line; }
+
+void Elaborator::enter() {
+    const ElementLine* line = frames_.empty() ? nullptr : subckt_line_;
+    const SubcktDef* def = path().back().def;
     Instance instance;
     instance.def = def;
     Frame frame;
@@ -62,7 +66,7 @@ void Elaborator::enter(const ElementLine* line, const SubcktDef* def) {
     cards_.resize(path().size());
 }
 
-void Elaborator::leave(const ElementLine*) {
+void Elaborator::leave() {
     const Frame& frame = frames_.back();
     for (std::uint32_t at : frame.by_current) bind_sources(frame, circuit_.controlled_sources[at]);
     for (std::uint32_t at : frame.mutual) bind_inductors(frame, circuit_.mutual_inductors[at]);
@@ -111,7 +115,7 @@ void Elaborator::connect(const SubcktDef* def) {
     const std::vector<const Item<Connect>*> statements = connects_of(path().back());
     if (statements.empty()) return;
     Frame& frame = frames_.back();
-    frame.joins = instance_joins(statements, path(), def, selector());
+    frame.joins = instance_joins(statements, path(), selector());
     for (const ConnectProblem& problem : frame.joins.problems) {
         connect_problem(problem, *statements[problem.statement], def);
     }
@@ -211,7 +215,7 @@ void Elaborator::warning(const ElementLine& line, std::string message) {
     add_problem(false, line.name(), std::move(message));
 }
 
-void Elaborator::problem(string_view name, string_view, SelectError error) {
+void Elaborator::problem(const ElementLine* line, SelectError error) {
     const char* left_out = ": its instance is left out";
     std::string message;
     switch (error.kind) {
@@ -238,7 +242,7 @@ void Elaborator::problem(string_view name, string_view, SelectError error) {
         message = error.message();
         break;
     }
-    add_problem(true, name, std::move(message));
+    add_problem(true, line != nullptr ? line->name() : "if", std::move(message));
 }
 
 // ------------------------------------------------- values and parameters

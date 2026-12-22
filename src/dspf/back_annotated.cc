@@ -165,7 +165,7 @@ class NamesBelow {
     void read_nets(Instance& it) {
         InstancePath& path = it.found.levels;
         for (PathLevel& level : path) selector_.enter(level);
-        it.joins = instance_joins(connects_of(path.back()), path, it.below.def, selector_);
+        it.joins = instance_joins(connects_of(path.back()), path, selector_);
         std::vector<string_view> nodes = port_names(it.below.def);
         for (const ElementLine* line : elements_of(path.back())) {
             instance_nodes(*line, path, selector_, nodes);

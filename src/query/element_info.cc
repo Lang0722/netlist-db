@@ -54,7 +54,7 @@ std::vector<NameText> written_params(const PathElement& element) {
 void pins_and_joins(const Session& session, const Selector& models, const PathElement& element,
                     ElementInfo& answer) {
     const ConnectJoins joins =
-        instance_joins(connects_of(element.path.back()), element.path, element.holder, models);
+        instance_joins(connects_of(element.path.back()), element.path, models);
     std::vector<string> moved;
     std::vector<string> keys; // of the nets of the pins
     for (std::size_t k = 0; k < element.nodes.size(); ++k) {

@@ -86,12 +86,6 @@ struct FlatReading {
     std::string prefix; // Names: in lower case, ending with the divider
 };
 
-// The parameters and active branches of a level that a FoundPath owns.
-struct LevelScope {
-    ParamScope scope;
-    ActiveBranches active;
-};
-
 // One level of a found path.
 struct PathStep {
     // The X line that makes it; null for the top level and the levels of the root.

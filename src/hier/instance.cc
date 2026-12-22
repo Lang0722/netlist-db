@@ -20,35 +20,41 @@ const SubcktDef* find_subckt(const InstancePath& path, std::string_view name) {
     return nullptr;
 }
 
-bool fits_ports(const SubcktCall& x, const SubcktDef* def, SelectError& error) {
+bool fits_ports(const ElementLine& line, const SubcktDef* def, SelectError& error) {
+    const SubcktCall& x = line.subckt_call();
     if (def == nullptr) {
         error.kind = SelectError::Kind::NoSubckt;
+        error.name.assign(line.text(x.subckt));
         return false;
     }
     if (x.nodes.size() == def->def->ports.size()) return true;
     error.kind = SelectError::Kind::NodeCount;
+    error.name.assign(def->name());
     error.ports = def->def->ports.size();
     error.count = x.nodes.size();
     return false;
 }
 
-bool can_follow(const SubcktCall& x, const SubcktDef* def,
-                const std::vector<const SubcktDef*>& expanding, SelectError& error) {
-    if (!fits_ports(x, def, error)) return false;
-    if (std::find(expanding.begin(), expanding.end(), def) != expanding.end()) {
-        error.kind = SelectError::Kind::Recursive;
-    } else if (expanding.size() >= kMaxHierarchyDepth) {
-        error.kind = SelectError::Kind::TooDeep;
-    } else {
-        return true;
+bool can_follow(const ElementLine& line, const SubcktDef* def, const InstancePath& path,
+                SelectError& error) {
+    if (!fits_ports(line, def, error)) return false;
+    auto fail = [&](SelectError::Kind kind) {
+        error.kind = kind;
+        error.name.assign(def->name());
+        return false;
+    };
+    std::size_t instances = 0;
+    for (const PathLevel& level : path) {
+        if (level.def == def) return fail(SelectError::Kind::Recursive);
+        if (level.def != nullptr) ++instances;
     }
-    return false;
+    return instances < kMaxHierarchyDepth || fail(SelectError::Kind::TooDeep);
 }
 
 // The `m` of the line multiplies the instance: the subckt does not see it.
-ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const ElementLine* line,
-                          ActiveBranches& active) {
-    ParamScope child = above.child(line, &def);
+LevelScope instance_scope(const ParamScope& above, const SubcktDef& def, const ElementLine* line) {
+    LevelScope made{above.child(line, &def), {}};
+    ParamScope& child = made.scope;
     // All the instances of `def` share its definitions.
     if (!child.use_shared(&def)) {
         for (const KeyValue& kv : def.def->params) {
@@ -59,8 +65,8 @@ ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const E
         child.keep_shared(&def);
     }
     if (line == nullptr) {
-        activate(child, def.body, active);
-        return child;
+        activate(child, def.body, made.active);
+        return made;
     }
     const std::vector<KeyValue>& passed = line->subckt_call().params;
     for (const KeyValue& kv : passed) {
@@ -68,14 +74,14 @@ ParamScope instance_scope(const ParamScope& above, const SubcktDef& def, const E
         Origin origin{Origin::Kind::Override, line->file, kv.key, kv.value.text()};
         child.pass(line->text(kv.key), value_ref(*line->file, kv.value), origin);
     }
-    activate(child, def.body, active);
+    activate(child, def.body, made.active);
     // Computed now, so that a value passed down a deep hierarchy is not a
     // deep recursion later.
     for (const KeyValue& kv : passed) {
         const std::string_view key = line->text(kv.key);
         if (!is_multiplier(key)) (void)child.get(key);
     }
-    return child;
+    return made;
 }
 
 std::vector<const SubcktDef*> text_parents(const SubcktDef& def) {

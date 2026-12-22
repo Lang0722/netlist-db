@@ -27,22 +27,6 @@ bool is_empty_place(const ValueRef& value) {
 
 constexpr std::size_t kNoPlace = static_cast<std::size_t>(-1);
 
-SizeKey size_key(string_view key) {
-    auto is = [key](string_view name) { return equals_ignore_case(key, name); };
-    switch (key.size()) {
-    case 1:
-        return is("l") ? SizeKey::L : is("w") ? SizeKey::W : is("m") ? SizeKey::M : SizeKey::Other;
-    case 2:
-        return is("nf") ? SizeKey::Nf : SizeKey::Other;
-    case 4:
-        return is("nfin") ? SizeKey::Nfin : SizeKey::Other;
-    case 6:
-        return is("wnflag") ? SizeKey::Wnflag : is("wsheet") ? SizeKey::Wsheet : SizeKey::Other;
-    default:
-        return SizeKey::Other;
-    }
-}
-
 std::uint32_t key_bit(SizeKey key) { return 1u << static_cast<unsigned>(key); }
 
 const char* size_name(SizeKey key) {
@@ -67,6 +51,22 @@ SelectError bad_size(const BadSize& bad) {
 }
 
 } // namespace
+
+SizeKey size_key(string_view key) {
+    auto is = [key](string_view name) { return equals_ignore_case(key, name); };
+    switch (key.size()) {
+    case 1:
+        return is("l") ? SizeKey::L : is("w") ? SizeKey::W : is("m") ? SizeKey::M : SizeKey::Other;
+    case 2:
+        return is("nf") ? SizeKey::Nf : SizeKey::Other;
+    case 4:
+        return is("nfin") ? SizeKey::Nfin : SizeKey::Other;
+    case 6:
+        return is("wnflag") ? SizeKey::Wnflag : is("wsheet") ? SizeKey::Wsheet : SizeKey::Other;
+    default:
+        return SizeKey::Other;
+    }
+}
 
 MosLine::MosLine(const ElementLine& line,
                  const std::function<bool(const std::string&)>& names_model)
@@ -141,19 +141,6 @@ Span MosLine::place_text(std::size_t position) const {
     std::size_t after = words_after();
     if (position < after) return words_[model_ + 1 + position];
     return m_.positional[position - after].value.text();
-}
-
-std::vector<ValueRef> MosLine::size_values() const {
-    std::vector<ValueRef> values;
-    for (std::size_t k = 0; k < m_.params.size(); ++k) {
-        if (keys_[k] == SizeKey::Other) continue;
-        values.push_back(value_ref(*line_.file, m_.params[k].value));
-    }
-    ValueRef placed;
-    for (std::size_t position = 0; position < places(); ++position) {
-        if (value_at(position, placed)) values.push_back(placed);
-    }
-    return values;
 }
 
 std::size_t MosLine::keys_before(std::size_t position) const {

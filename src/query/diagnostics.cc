@@ -645,7 +645,7 @@ void Gather::connects() {
 bool Gather::is_reached(const SubcktDef* def) const {
     if (def == nullptr) return session_.root_kind() == RootKind::TopLevel;
     const HierFacts::Definition* known = session_.facts().definition(def);
-    return known != nullptr && known->reached;
+    return known != nullptr && known->copies != 0;
 }
 
 // The element lines whose name an earlier line of their level has

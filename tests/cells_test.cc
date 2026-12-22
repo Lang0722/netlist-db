@@ -1,0 +1,164 @@
+// The walk that reads each different cell once (hier/cells.h).
+#include <gtest/gtest.h>
+
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "elab/card_finder.h"
+#include "hier/cells.h"
+#include "spice/netlist.h"
+#include "spice/parser.h"
+#include "temp_folder.h"
+
+using namespace spice;
+
+namespace {
+
+struct Built {
+    Deck deck;
+    Netlist netlist;
+};
+
+// The netlist `text` (a title line is added)
+std::unique_ptr<Built> build(const std::string& text) {
+    TempFolder folder;
+    auto built = std::make_unique<Built>();
+    built->deck = parse_deck({folder.write("deck.sp", "* test\n" + text).string()});
+    built->netlist = build_netlist(built->deck);
+    return built;
+}
+
+// Keeps each cell as text: the values of its R lines, and the `vth0` of the
+// card of its M lines, each computed where HSPICE computes it.
+class TextReader : public CellWalk {
+  public:
+    explicit TextReader(const Netlist& netlist, bool share = true)
+        : CellWalk(netlist, true, share) {
+        run(nullptr);
+    }
+
+    // `text:instances` of each cell with the definition `def`
+    std::map<std::string, Count> of(const std::string& def) const {
+        const std::vector<Count> counts = copies({root()});
+        std::map<std::string, Count> found;
+        for (std::size_t k = 0; k < cells_.size(); ++k) {
+            if (cells_[k].def == def) found[cells_[k].text] += counts[k];
+        }
+        return found;
+    }
+    std::size_t cells() const { return cells_.size(); }
+    std::size_t levels_read = 0;
+
+  protected:
+    void enter() override {
+        ++levels_read;
+        const SubcktDef* def = path().back().def;
+        reading_.push_back(Text{def == nullptr ? "" : std::string(def->name()), ""});
+    }
+    void element(const ElementLine& line) override {
+        double value = 0;
+        if (line.kind() == RecordKind::Resistor) {
+            value = scope().eval(value_ref(*line.file, line.passive().value)).value;
+        } else if (line.kind() == RecordKind::Mosfet) {
+            std::size_t level = 0;
+            const Item<Model>* card = cards_.find(path(), line.text(line.mosfet().model), level);
+            ASSERT_NE(card, nullptr);
+            const KeyValue& vth0 = (*card)->params[0];
+            value = path()[level].scope->eval(value_ref(*card->file, vth0.value)).value;
+        }
+        reading_.back().text += std::string(line.name()) + "=" + std::to_string(value) + " ";
+    }
+    void problem(const ElementLine*, SelectError error) override {
+        reading_.back().text += error.message() + " ";
+    }
+    void leave() override {
+        Digest content;
+        content.add(reading_.back().text);
+        if (new_cell(content)) cells_.push_back(reading_.back());
+        reading_.pop_back();
+    }
+
+  private:
+    struct Text {
+        std::string def;
+        std::string text;
+    };
+    std::vector<Text> reading_;
+    std::vector<Text> cells_; // by CellId
+    CardFinder cards_;
+};
+
+using Cells = std::map<std::string, Count>;
+
+} // namespace
+
+TEST(Cells, EqualInstancesAreOneCell) {
+    auto built = build(".subckt r1k a b r=1k\nR1 a b r\n.ends\n"
+                       "X1 1 0 r1k\nX2 1 2 r1k r=1000\nX3 2 0 r1k r=2k\nX4 2 0 r1k r='2*1k'\n");
+    TextReader reader(built->netlist);
+    EXPECT_EQ(reader.of("r1k"), (Cells{{"R1=1000.000000 ", 2}, {"R1=2000.000000 ", 2}}));
+}
+
+// The instances of `leaf` have equal contents, and so have those of `mid`:
+// what a value passed is called, or whether a line reads it, does not matter.
+TEST(Cells, TheContentsDecide) {
+    auto built = build(".subckt leaf a k=0 id=0\nR1 a 0 'k*0+5'\n.ends\n"
+                       ".subckt mid a k=0\nX1 a leaf k=k id=k\n.ends\n"
+                       "X1 1 mid k=1\nX2 1 mid k=2\nX3 1 mid k=3\n");
+    TextReader reader(built->netlist);
+    EXPECT_EQ(reader.of("leaf"), (Cells{{"R1=5.000000 ", 3}}));
+    EXPECT_EQ(reader.cells(), 3u); // `leaf`, `mid` and the top level
+}
+
+// A card inside a subckt reads the parameters of the instance that holds it,
+// also for a line in an instance below.
+TEST(Cells, ACardAboveReadsItsInstance) {
+    auto built = build(".subckt outer a k=1\n"
+                       ".model nloc nmos vth0='0.25*k'\n"
+                       ".subckt inner d\nM1 d d 0 0 nloc l=30n w=100n\n.ends\n"
+                       "X1 a inner\n"
+                       ".ends\n"
+                       "Xa 1 outer k=1\nXb 2 outer k=2\nXc 3 outer k=1\n");
+    TextReader reader(built->netlist);
+    EXPECT_EQ(reader.of("inner"), (Cells{{"M1=0.250000 ", 2}, {"M1=0.500000 ", 1}}));
+    EXPECT_EQ(reader.of("outer"), (Cells{{"", 3}}));
+}
+
+// A card in an `.if` branch of a subckt
+TEST(Cells, ACardOfABranch) {
+    auto built = build(".subckt cell d k=1 fast=0\n"
+                       ".if (fast==1)\n.model n nmos vth0='0.5*k'\n"
+                       ".else\n.model n nmos vth0='0.25*k'\n.endif\n"
+                       "M1 d d 0 0 n l=30n w=100n\n"
+                       ".ends\n"
+                       "X1 1 cell\nX2 1 cell fast=1\nX3 1 cell k=2\nX4 1 cell\n");
+    TextReader reader(built->netlist);
+    EXPECT_EQ(reader.of("cell"), (Cells{{"M1=0.250000 ", 2}, {"M1=0.500000 ", 2}}));
+}
+
+// Two lines in each of 40 levels: 2^40 instances of the last one, each found
+// from a few read. A function of the top level reads the top level, so a
+// call of it does not hide what an instance depends on.
+TEST(Cells, AFunctionOfTheTopLevelIsShared) {
+    std::string text = ".param half(x)='x/two' two=2\n";
+    for (int k = 0; k < 40; ++k) {
+        const std::string below = k == 39 ? "leaf" : "s" + std::to_string(k + 1);
+        text += ".subckt s" + std::to_string(k) + " a w=8\nX1 a " + below +
+                " w='half(w)*2'\nX2 a " + below + " w=w\n.ends\n";
+    }
+    text += ".subckt leaf a w=1\nR1 a 0 'half(w)'\n.ends\nX1 1 s0\n";
+    auto built = build(text);
+    TextReader reader(built->netlist);
+    EXPECT_EQ(reader.of("leaf"), (Cells{{"R1=4.000000 ", Count{1} << 40}}));
+    EXPECT_LT(reader.levels_read, 200u);
+}
+
+// Without sharing, each instance is a cell of its own.
+TEST(Cells, EachInstanceACell) {
+    auto built = build(".subckt r1k a b r=1k\nR1 a b r\n.ends\nX1 1 0 r1k\nX2 1 0 r1k\n");
+    TextReader reader(built->netlist, false);
+    EXPECT_EQ(reader.cells(), 3u);
+    EXPECT_EQ(reader.of("r1k"), (Cells{{"R1=1000.000000 ", 2}}));
+}

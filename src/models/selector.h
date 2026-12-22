@@ -68,8 +68,9 @@ struct ModelIndex {
 // The top level, or an instance of a subckt.
 struct PathLevel {
     const ParamScope* scope = nullptr;
-    const Level* level = nullptr;                        // its definition
+    const Level* level = nullptr;                        // its lines and definitions
     const std::vector<const Level*>* branches = nullptr; // its active `.if` branches
+    const SubcktDef* def = nullptr; // null: a top level
     // With those of the branches; set by Selector::enter.
     ModelIndex* models = nullptr;
 };

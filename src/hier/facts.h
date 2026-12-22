@@ -1,5 +1,5 @@
-// The facts of the hierarchy of a netlist, from the counting walk (count.h):
-// the copies of each definition, the definitions that each X line binds to,
+// The facts of the hierarchy of a netlist, from the cell walk (cells.h): the
+// copies of each definition, the definitions that each X line binds to,
 // the devices, the problems of the walk and the values that HSPICE rejects.
 // Definitions that no instance path from the root reaches are walked too,
 // each from where it is written (HierarchyWalk::run), so that their X lines
@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "elab/value_checks.h"
-#include "hier/count/memo.h"
+#include "spice/count.h"
 #include "spice/models.h"
 #include "spice/netlist.h"
 
@@ -22,10 +22,9 @@ struct HierFacts {
     struct Definition {
         const SubcktDef* def = nullptr;
         // Its instances in the hierarchy expanded from the root (the `m` of an
-        // X line is not multiplied in); kCountOverflow: 2^64 - 1 or more.
+        // X line is not multiplied in); 0 when no instance path from the root
+        // reaches it.
         Count copies = 0;
-        // An instance path from the root reaches it (copies > 0).
-        bool reached = false;
         // False below an X line that the walk refuses (Recursive, TooDeep)
         // on a path from the root: it and the definitions it leads to.
         bool copies_known = true;

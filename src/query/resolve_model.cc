@@ -256,10 +256,10 @@ const Item<Model>* written_card(Readers& readers, const Session& session,
     const std::vector<const Level*> no_branches;
     InstancePath levels;
     for (const SubcktDef* def = holder; def != nullptr; def = def->parent) {
-        levels.insert(levels.begin(), PathLevel{nullptr, &def->body, &no_branches, nullptr});
+        levels.insert(levels.begin(), PathLevel{nullptr, &def->body, &no_branches, def});
     }
     levels.insert(levels.begin(), PathLevel{nullptr, &session.netlist().top,
-                                            &session.top().active.branches, nullptr});
+                                            &session.top().active.branches});
     std::size_t level = 0;
     return readers.cards.find(levels, name, level);
 }

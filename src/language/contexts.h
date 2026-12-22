@@ -65,8 +65,6 @@ struct Context {
 
     // The parameters of the level that is read
     const ParamScope& scope() const { return *path.back().scope; }
-    // The definitions of the instances on the path
-    std::vector<const SubcktDef*> defs() const;
 };
 
 // How the contexts of a level were found

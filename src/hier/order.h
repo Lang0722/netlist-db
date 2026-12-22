@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-#include "hier/count/memo.h"
+#include "hier/lists.h"
 #include "spice/eval.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
@@ -35,7 +35,7 @@ class InstanceOrder final : public CreationOrder {
 
     // Whether the rule can concern a call in this netlist: else a walk does
     // not give the order to its levels.
-    bool any() const { return !concerned_.empty(); }
+    bool any() const { return !definers_.empty(); }
     bool concerns(std::string_view name) const override;
     EarlierCalls earlier(const std::vector<InstanceStep>& path, const TextUnit& unit,
                          std::string_view name) override;
@@ -93,12 +93,11 @@ class InstanceOrder final : public CreationOrder {
     std::uint32_t rank(const Level& level, const ElementLine* line);
 
     const Netlist& netlist_;
-    // Defined below the top level, and a built-in or (under LOCAL) defined at
-    // the top level too, in lower case
-    std::unordered_set<std::string> concerned_;
     // The functions that the top level defines, in lower case
     std::unordered_set<std::string> at_top_;
-    // The definitions of each of these that define it
+    // The functions the rule can concern (defined below the top level, and a
+    // built-in or, under LOCAL, defined at the top level too), in lower case,
+    // and the definitions that define each
     std::unordered_map<std::string, std::unordered_set<const SubcktDef*>> definers_;
     // By function name; "" for no hidden definition
     std::unordered_map<std::string, std::unique_ptr<Search>> searches_;

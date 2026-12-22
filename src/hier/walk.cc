@@ -1,6 +1,7 @@
 // The walk down the hierarchy: the levels it makes and the lines it reads.
 #include "hier/walk.h"
 
+#include <deque>
 #include <utility>
 
 namespace spice {
@@ -15,25 +16,18 @@ HierarchyWalk::HierarchyWalk(const Netlist& netlist)
 
 HierarchyWalk::~HierarchyWalk() = default;
 
-bool HierarchyWalk::follows(const ElementLine&, const SubcktDef&, const ParamScope*) {
-    return true;
-}
-
+void HierarchyWalk::enter() {}
+void HierarchyWalk::leave() {}
 void HierarchyWalk::subckt_line(const ElementLine&, const SubcktDef*) {}
 
 const SubcktDef* HierarchyWalk::top_subckt(string_view name) const {
-    InstancePath top{PathLevel{&top_.scope, &netlist_.top, &top_.active.branches}};
-    return find_subckt(top, name);
+    return find_subckt({PathLevel{&top_.scope, &netlist_.top, &top_.active.branches}}, name);
 }
 
 bool HierarchyWalk::run(string_view subckt) {
-    if (subckt.empty()) {
-        run(nullptr);
-        return true;
-    }
-    const SubcktDef* def = top_subckt(subckt);
-    if (def == nullptr) return false;
-    run(def);
+    const SubcktDef* root = subckt.empty() ? nullptr : top_subckt(subckt);
+    if (root == nullptr && !subckt.empty()) return false;
+    run(root);
     return true;
 }
 
@@ -41,49 +35,43 @@ void HierarchyWalk::run(const SubcktDef* root) {
     PathLevel top{&top_.scope, &netlist_.top, &top_.active.branches};
     selector_.enter(top);
     path_.assign(1, top);
-    expanding_.clear();
+    prefix_.clear();
     stopped_ = false;
     if (root == nullptr) {
-        enter(nullptr, nullptr);
+        enter();
         level(top_.active);
-        leave(nullptr);
+        leave();
         return;
     }
-    start(*root, text_parents(*root), 0);
-}
-
-// The text parents of `root` from `parents[k]` on, each an instance with its
-// defaults, so that the lines of `root` see their definitions and
-// parameters; then `root`.
-void HierarchyWalk::start(const SubcktDef& root, const std::vector<const SubcktDef*>& parents,
-                          std::size_t k) {
-    ActiveBranches active;
-    if (k == parents.size()) {
-        ParamScope child = instance_scope(scope(), root, nullptr, active);
-        instance(nullptr, root, child, active);
-        return;
+    // Its text parents, each an instance with its defaults, so that the lines
+    // of `root` see their definitions and parameters
+    std::deque<LevelScope> parents;
+    for (const SubcktDef* parent : text_parents(*root)) {
+        parents.push_back(instance_scope(scope(), *parent, nullptr));
+        push(parents.back(), *parent);
     }
-    ParamScope parent = instance_scope(scope(), *parents[k], nullptr, active);
-    PathLevel level{&parent, &parents[k]->body, &active.branches};
-    selector_.enter(level);
-    path_.push_back(level);
-    expanding_.push_back(parents[k]);
-    start(root, parents, k + 1);
-    expanding_.pop_back();
-    path_.pop_back();
+    follow(nullptr, *root);
+    path_.resize(1);
 }
 
-void HierarchyWalk::instance(const ElementLine* line, const SubcktDef& def, ParamScope& scope,
-                             ActiveBranches& active) {
-    PathLevel new_level{&scope, &def.body, &active.branches};
-    selector_.enter(new_level);
-    path_.push_back(new_level);
-    expanding_.push_back(&def);
-    enter(line, &def);
-    level(active);
-    leave(line);
-    expanding_.pop_back();
+void HierarchyWalk::push(const LevelScope& made, const SubcktDef& def) {
+    path_.push_back(level_of(made, def));
+    selector_.enter(path_.back());
+}
+
+void HierarchyWalk::follow(const ElementLine* line, const SubcktDef& def) {
+    read(line, def, instance_scope(scope(), def, line));
+}
+
+void HierarchyWalk::read(const ElementLine* line, const SubcktDef& def, const LevelScope& made) {
+    const std::size_t above = prefix_.size();
+    if (line != nullptr) prefix_.append(line->name()).push_back('.');
+    push(made, def);
+    enter();
+    level(made.active);
+    leave();
     path_.pop_back();
+    prefix_.resize(above);
 }
 
 void HierarchyWalk::level(const ActiveBranches& active) {
@@ -93,7 +81,7 @@ void HierarchyWalk::level(const ActiveBranches& active) {
         error.kind = SelectError::Kind::Condition;
         error.name.assign(e.condition);
         error.error = e.error;
-        problem("if", "", std::move(error));
+        problem(nullptr, std::move(error));
     }
     auto read = [&](const ElementLine& line) {
         if (line.kind() == RecordKind::SubcktCall) {
@@ -117,28 +105,13 @@ void HierarchyWalk::level(const ActiveBranches& active) {
 }
 
 void HierarchyWalk::subckt_call(const ElementLine& line) {
-    const SubcktCall& x = line.subckt_call();
-    string_view subckt = line.text(x.subckt);
-    const SubcktDef* def = find_subckt(path_, subckt);
+    const SubcktDef* def = find_subckt(path_, line.text(line.subckt_call().subckt));
     subckt_line(line, def);
     SelectError error;
-    if (!can_follow(x, def, expanding_, error)) {
-        error.name.assign(def != nullptr ? def->name() : subckt);
-        problem(line.text(x.name), subckt, std::move(error));
-        return;
-    }
-    // Making the scope evaluates the values passed and the `.if` conditions,
-    // for every instance, entered or not, so that `far_reads` is complete. A
-    // scope that evaluates nothing is made only to be entered.
-    if (x.params.empty() && def->body.blocks.empty()) {
-        if (!follows(line, *def, nullptr)) return;
-        ActiveBranches active;
-        ParamScope child = instance_scope(scope(), *def, &line, active);
-        instance(&line, *def, child, active);
+    if (can_follow(line, def, path_, error)) {
+        follow(&line, *def);
     } else {
-        ActiveBranches active;
-        ParamScope child = instance_scope(scope(), *def, &line, active);
-        if (follows(line, *def, &child)) instance(&line, *def, child, active);
+        problem(&line, std::move(error));
     }
 }
 

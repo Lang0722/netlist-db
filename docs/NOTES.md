@@ -60,7 +60,7 @@ The rows and the values were the same on both sides.
 `spice_models --summary` does not walk every MOSFET: it counts a subckt
 once for each set of values that its count can depend on
 (`model_usage`, `src/models/usage.cc`; the argument that this gives the
-tally of the list is at the top of `src/hier/count.cc`). On the same deck, 300
+tally of the list is at the top of `src/hier/cells.cc`). On the same deck, 300
 million MOSFETs, on one machine:
 
 | Work | Rust | C++ |

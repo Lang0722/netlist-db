@@ -184,12 +184,8 @@ const std::vector<BoundLine>& Session::bound_lines(const SubcktDef& def) const {
             for (const ElementLine* line : written_elements(level)) {
                 const HierFacts::XLine* x = hier.x_line(line);
                 if (x == nullptr) continue;
-                for (std::size_t k = 0; k < x->bindings.size(); ++k) {
-                    const SubcktDef* to = x->bindings[k].def;
-                    if (to == nullptr) continue;
-                    bool again = false;
-                    for (std::size_t j = 0; j < k; ++j) again = again || x->bindings[j].def == to;
-                    if (!again) bound_[to].emplace_back(parent, line);
+                for (const HierFacts::Binding& binding : x->bindings) {
+                    if (binding.def != nullptr) bound_[binding.def].emplace_back(parent, line);
                 }
             }
         };

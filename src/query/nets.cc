@@ -110,16 +110,11 @@ NetInstance NetQuestion::child(const NetInstance& above, const ElementLine& line
     made.line = &line;
     const string name = ascii_lower(line.name());
     made.name = above.name.empty() ? name : above.name + "." + name;
-    ActiveBranches active;
-    ParamScope scope = instance_scope(*above.path.back().scope, def, &line, active);
-    made.scope.reset(new LevelScope{std::move(scope), std::move(active)});
+    made.scope = std::make_unique<LevelScope>(
+        instance_scope(*above.path.back().scope, def, &line));
     made.path = above.path;
-    PathLevel level;
-    level.scope = &made.scope->scope;
-    level.level = &def.body;
-    level.branches = &made.scope->active.branches;
-    selector_.enter(level);
-    made.path.push_back(level);
+    made.path.push_back(level_of(*made.scope, def));
+    selector_.enter(made.path.back());
     return made;
 }
 

@@ -114,17 +114,17 @@ by the review of 2026-12-21, are in `docs/HANDOVER.md`.
 
     `spice_models` gives the error "the `.if` condition `w>1e-9` cannot
     be computed (parameter `w` depends on itself)" for `X1.X1`.
-    `spice_models --summary` counts the MOSFET: the keys of its memo read
-    the value passed first, also as a condition reads it
-    (`src/hier/count.cc`). The facts of the hierarchy
+    `spice_models --summary` counts the MOSFET: the keys of the cell walk
+    read the value passed first, also as a condition reads it
+    (`src/hier/cells.cc`). The facts of the hierarchy
     (`src/hier/facts.h`) come from the same walk and count that block
     too. `tests/fuzz.py usage` skips the decks with this error for that
     reason. HSPICE not asked.
 12. **`spice_models --summary` can name one more read from far above
     than the list does**, and can give a smaller number of levels for a
-    read that both name (`src/hier/count.cc`). The keys of its memo
+    read that both name (`src/hier/cells.cc`). The keys of the cell walk
     evaluate the bindings of what an instance could read, and an
-    instance whose counts come from the memo is not read again. The
+    instance whose key is known is not read again. The
     names that the list gives are always among those that the count
     gives (`tests/fuzz.py usage` checks this). The Rust count did the
     same.

@@ -71,10 +71,8 @@ class BindingWalk : public HierarchyWalk {
     void subckt_line(const ElementLine& line, const SubcktDef* def) override {
         seen.push_back(std::string(line.name()) + ">" + qualified(def));
     }
-    void enter(const ElementLine*, const SubcktDef*) override {}
     void element(const ElementLine&) override {}
-    void leave(const ElementLine*) override {}
-    void problem(std::string_view, std::string_view, SelectError) override {}
+    void problem(const ElementLine*, SelectError) override {}
 };
 
 const char* kNested = ".subckt cell a b\n"

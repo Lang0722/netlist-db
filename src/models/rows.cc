@@ -21,43 +21,31 @@ class RowWalk : public HierarchyWalk {
         : HierarchyWalk(netlist), row_(row) {}
 
   protected:
-    void enter(const ElementLine* line, const SubcktDef*) override {
-        if (line != nullptr) prefix_.append(line->text(line->subckt_call().name)).push_back('.');
-    }
-
-    void leave(const ElementLine* line) override {
-        if (line == nullptr) return;
-        string_view name = line->text(line->subckt_call().name);
-        prefix_.resize(prefix_.size() - name.size() - 1);
-    }
-
     void element(const ElementLine& line) override {
         if (line.kind() != RecordKind::Mosfet) return;
-        string_view name = line.text(line.mosfet().name);
         MosLine mos = selector().read(line, path());
         SelectError error;
-        if (selector().select(mos, path(), row_buffer_.selection, error)) {
-            row_buffer_.path.assign(prefix_).append(name);
-            row_buffer_.model_name = mos.model_name();
-            row_buffer_.ok = true;
-            row_(row_buffer_);
-        } else {
-            problem(name, mos.model_name(), std::move(error));
-        }
+        const bool ok = selector().select(mos, path(), row_buffer_.selection, error);
+        add(line.name(), mos.model_name(), ok, std::move(error));
     }
 
-    void problem(string_view name, string_view word, SelectError error) override {
-        row_buffer_.path.assign(prefix_).append(name);
-        row_buffer_.model_name = word;
-        row_buffer_.ok = false;
-        row_buffer_.error = std::move(error);
-        row_(row_buffer_);
+    void problem(const ElementLine* line, SelectError error) override {
+        const bool condition = line == nullptr;
+        add(condition ? "if" : line->name(),
+            condition ? "" : line->text(line->subckt_call().subckt), false, std::move(error));
     }
 
   private:
+    void add(string_view name, string_view model_name, bool ok, SelectError error) {
+        row_buffer_.path.assign(prefix()).append(name);
+        row_buffer_.model_name = model_name;
+        row_buffer_.ok = ok;
+        if (!ok) row_buffer_.error = std::move(error);
+        row_(row_buffer_);
+    }
+
     const std::function<void(const MosfetRow&)>& row_;
-    std::string prefix_; // the instances above a line: `Xa.Xb.`
-    MosfetRow row_buffer_;
+    MosfetRow row_buffer_; // kept to reuse its memory
 };
 
 } // namespace

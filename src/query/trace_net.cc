@@ -252,14 +252,8 @@ void Trace::down_hops(const Reached& step, std::vector<Next>& next) {
         const string name = ascii_lower(x.name());
         const string path = above.name.empty() ? name : above.name + "." + name;
         const SubcktDef* def = binding(above.path, x);
-        std::vector<const SubcktDef*> expanding;
-        for (std::size_t k = from;; k = instances_[k].parent) {
-            const SubcktDef* in = instances_[k].at.def;
-            if (in != nullptr) expanding.insert(expanding.begin(), in);
-            if (instances_[k].parent == k) break;
-        }
         SelectError why;
-        if (!can_follow(x.subckt_call(), def, expanding, why)) {
+        if (!can_follow(x, def, above.path, why)) {
             const string subckt =
                 def != nullptr ? def_name(def) : string(x.text(x.subckt_call().subckt));
             const string note =

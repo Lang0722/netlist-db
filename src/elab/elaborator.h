@@ -22,10 +22,11 @@ class Elaborator : public HierarchyWalk {
     Elaborator(const Netlist& netlist, const ElabOptions& options, Circuit& circuit);
 
   protected:
-    void enter(const ElementLine* line, const SubcktDef* def) override;
+    void subckt_line(const ElementLine& line, const SubcktDef* def) override;
+    void enter() override;
     void element(const ElementLine& line) override;
-    void leave(const ElementLine* line) override;
-    void problem(std::string_view name, std::string_view word, SelectError error) override;
+    void leave() override;
+    void problem(const ElementLine* line, SelectError error) override;
 
   private:
     // What is kept for a level while its lines are read.
@@ -84,6 +85,7 @@ class Elaborator : public HierarchyWalk {
 
     const ElabOptions& options_;
     Circuit& circuit_;
+    const ElementLine* subckt_line_ = nullptr; // the X line read last
     std::vector<Frame> frames_; // of the levels being read, the top one first
     std::uint64_t devices_ = 0; // made so far: Circuit::device_count()
     GlobalNets globals_;

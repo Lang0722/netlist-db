@@ -123,10 +123,9 @@ bool port_named(Reader& reader, std::uint32_t level, string_view name, Target& p
 }
 
 const SubcktDef* callee_in(Context& context, const ElementLine& line) {
-    const SubcktCall& call = line.subckt_call();
-    const SubcktDef* def = find_subckt(context.path, line.text(call.subckt));
+    const SubcktDef* def = find_subckt(context.path, line.text(line.subckt_call().subckt));
     SelectError error;
-    return def != nullptr && can_follow(call, def, context.defs(), error) ? def : nullptr;
+    return can_follow(line, def, context.path, error) ? def : nullptr;
 }
 
 std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked) {

@@ -14,7 +14,7 @@ InstanceNets::InstanceNets(const InstancePath& path, const SubcktDef* def, bool 
     : path_(path), def_(def), start_(start), selector_(selector), globals_(globals),
       elements_(elements_of(path.back())),
       ports_(port_names(def)),
-      joins_(instance_joins(connects_of(path.back()), path, def, selector, more_used)) {}
+      joins_(instance_joins(connects_of(path.back()), path, selector, more_used)) {}
 
 void InstanceNets::nodes(const ElementLine& line, std::vector<std::string_view>& out) const {
     instance_nodes(line, path_, selector_, out);

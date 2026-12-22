@@ -93,24 +93,20 @@ class Tally : public HierarchyWalk {
     std::map<std::string, Count> counts;
 
   protected:
-    void enter(const ElementLine*, const SubcktDef* def) override {
+    void enter() override {
+        const SubcktDef* def = path().back().def;
         if (def != nullptr) counts["copy " + qualified(def)] += 1;
-        owners_.push_back(def);
     }
-    void leave(const ElementLine*) override { owners_.pop_back(); }
     void element(const ElementLine& line) override {
         counts["device " + std::string(1, static_cast<char>(std::tolower(line.name()[0])))] += 1;
     }
     void subckt_line(const ElementLine& line, const SubcktDef* def) override {
-        counts["bind " + qualified(owners_.back()) + "." + std::string(line.name()) + ">" +
+        counts["bind " + qualified(path().back().def) + "." + std::string(line.name()) + ">" +
                qualified(def)] += 1;
     }
-    void problem(std::string_view, std::string_view, SelectError error) override {
+    void problem(const ElementLine*, SelectError error) override {
         if (error.kind != SelectError::Kind::NoSubckt) counts["problem " + error.message()] += 1;
     }
-
-  private:
-    std::vector<const SubcktDef*> owners_;
 };
 
 std::map<std::string, Count> tally_of(const HierFacts& facts) {
@@ -155,7 +151,7 @@ std::vector<std::string> rejected(const HierFacts& facts) {
 
 } // namespace
 
-// The counting walk gives what a walk of every instance counts.
+// The facts are what a walk of every instance counts.
 TEST(HierFacts, FactsAreTheTallyOfTheWalk) {
     std::filesystem::path cases = std::filesystem::path(SPICE_REPO_DIR) / "golden" / "cases";
     std::size_t decks = 0;
@@ -178,8 +174,8 @@ TEST(HierFacts, Copies) {
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
     EXPECT_EQ(copies(facts),
               (std::map<std::string, Count>{{"blk", 2}, {"mid", 5}, {"leaf", 17}, {"unused", 0}}));
-    EXPECT_FALSE(facts.definition(def_named(built->netlist, "unused"))->reached);
-    EXPECT_TRUE(facts.definition(def_named(built->netlist, "leaf"))->reached);
+    EXPECT_EQ(facts.definition(def_named(built->netlist, "unused"))->copies, 0u);
+    EXPECT_NE(facts.definition(def_named(built->netlist, "leaf"))->copies, 0u);
     EXPECT_EQ(facts.instances, 24u);
     EXPECT_EQ(devices(facts, 'r'), 48u);
     EXPECT_EQ(devices(facts, 'm'), 17u);
@@ -222,7 +218,7 @@ TEST(HierFacts, UnreachedDefinitions) {
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
     EXPECT_EQ(bindings(facts, "t", "xn"), (std::set<std::string>{"outer>only:1"}));
     EXPECT_EQ(bindings(facts, "spare", "xs"), (std::set<std::string>{"t:0"}));
-    EXPECT_FALSE(facts.definition(def_named(built->netlist, "spare"))->reached);
+    EXPECT_EQ(facts.definition(def_named(built->netlist, "spare"))->copies, 0u);
     EXPECT_EQ(copies(facts)["t"], 1u);
 
     // A definition that only unused ones call is walked as called from them,
@@ -350,7 +346,7 @@ TEST(HierFacts, FromANestedRoot) {
     EXPECT_EQ(devices(facts, 'r'), 2u);
     EXPECT_EQ(bindings(facts, "outer>deep", "xc"), (std::set<std::string>{"outer>cell:1"}));
     EXPECT_EQ(bindings(facts, "", "x1"), (std::set<std::string>{"outer:0"}));
-    EXPECT_FALSE(facts.definition(def_named(built->netlist, "outer"))->reached);
+    EXPECT_EQ(facts.definition(def_named(built->netlist, "outer"))->copies, 0u);
 }
 
 // The values of the lines on instance paths, each line once with the
@@ -419,8 +415,8 @@ TEST(HierFacts, UndefinedTopParams) {
     EXPECT_EQ(found[0].problem.text, "b+1");
 }
 
-// A name is undefined on the instance paths that lack it only: the counts
-// kept for a definition hold what its values read.
+// A name is undefined on the instance paths that lack it only: the key of an
+// instance holds what its values read.
 TEST(HierFacts, AnUndefinedNameOnSomePaths) {
     auto built = build(".subckt s a b\nr1 a b k\n.ends\n"
                        ".subckt with a b k=1\nxs a b s\n.ends\n"
@@ -431,11 +427,20 @@ TEST(HierFacts, AnUndefinedNameOnSomePaths) {
 }
 
 // The words before the `r=` of an R line are read too (elab/rcl_line.h): a name
-// or an expression there is the value, so the counts kept hold what it reads.
+// or an expression there is the value, so the key of an instance holds what it
+// reads.
 TEST(HierFacts, AnUndefinedWordBeforeTheKeyOnSomePaths) {
     auto built = build(".subckt s a b\nr1 a b rv r=5k\nr2 a b 'rv*2' r=5k\n.ends\n"
                        "x1 1 0 s rv=1k\nx2 1 0 s\nx3 1 0 s rv=2k\n");
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
     EXPECT_EQ(rejected(facts),
               (std::vector<std::string>{"r1 undefined rv:1", "r2 undefined rv:1"}));
+}
+
+// `R1 a b rv 2m`: without a card `rv` the word is the value, not the model.
+TEST(HierFacts, AnUndefinedWordInTheModelPlaceOnSomePaths) {
+    auto built = build(".subckt s a b\nr1 a b rv 2m\n.ends\n"
+                       "x1 1 0 s rv=1k\nx2 1 0 s\nx3 1 0 s rv=2k\n");
+    HierFacts facts = hierarchy_facts(built->netlist, nullptr);
+    EXPECT_EQ(rejected(facts), (std::vector<std::string>{"r1 undefined rv:1"}));
 }

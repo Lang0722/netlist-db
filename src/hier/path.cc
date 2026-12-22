@@ -148,7 +148,7 @@ class PathSearch {
         const PathInstance& it = insts_[k];
         return it.scope != nullptr ? it.scope->scope : finder_.top_.scope;
     }
-    PathLevel level_of(size_t k) const;
+    PathLevel level_at(size_t k) const;
     std::vector<size_t> chain(size_t k) const;
     std::vector<Candidate> candidates(size_t k);
     std::vector<const ElementLine*> lines_of(size_t k) const;
@@ -156,7 +156,7 @@ class PathSearch {
     std::uint32_t context_id(const std::vector<std::uint32_t>& units);
     std::uint32_t context_below(size_t k);
     const SubcktDef* bind(size_t k, string_view name) const;
-    bool follows(size_t k, const SubcktCall& x, const SubcktDef* def, SelectError& error) const;
+    bool follows(size_t k, const ElementLine& line, const SubcktDef* def, SelectError& error) const;
     bool make(size_t k, const ElementLine& line, size_t pos, const SubcktDef* def,
               std::uint32_t context, PathError& error);
     void count();
@@ -208,10 +208,8 @@ PathSearch::PathSearch(PathFinder& finder, const SubcktDef* root, string_view fu
     }
     const ParamScope* above = &top.scope;
     for (const SubcktDef* def : root_defs_) {
-        ActiveBranches active;
-        ParamScope scope = instance_scope(*above, *def, nullptr, active);
         root_scopes_.push_back(
-            std::unique_ptr<LevelScope>(new LevelScope{std::move(scope), std::move(active)}));
+            std::make_unique<LevelScope>(instance_scope(*above, *def, nullptr)));
         above = &root_scopes_.back()->scope;
     }
     PathInstance start;
@@ -245,12 +243,12 @@ PathSearch::PathSearch(PathFinder& finder, const SubcktDef* root, string_view fu
     first_[0] = 0;
 }
 
-PathLevel PathSearch::level_of(size_t k) const {
+PathLevel PathSearch::level_at(size_t k) const {
     const PathInstance& it = insts_[k];
     if (it.scope == nullptr) {
         return PathLevel{&finder_.top_.scope, &finder_.netlist_.top, &finder_.top_.active.branches};
     }
-    return PathLevel{&it.scope->scope, &it.def->body, &it.scope->active.branches};
+    return level_of(*it.scope, *it.def);
 }
 
 // The instances from the root to `k`.
@@ -263,14 +261,14 @@ std::vector<size_t> PathSearch::chain(size_t k) const {
 
 // The lines of the instance `k`: those of its level and its active branches.
 std::vector<const ElementLine*> PathSearch::lines_of(size_t k) const {
-    return elements_of(level_of(k));
+    return elements_of(level_at(k));
 }
 
 // In line order; of a name written twice, the first line.
 std::vector<Candidate> PathSearch::candidates(size_t k) {
     string_view rest = full_.substr(insts_[k].pos);
     std::vector<Candidate> found;
-    const Level& level = *level_of(k).level;
+    const Level& level = *level_at(k).level;
     if (!level.blocks.empty()) {
         for (const ElementLine* line : lines_of(k)) {
             string_view name = line->name();
@@ -385,13 +383,14 @@ const SubcktDef* PathSearch::bind(size_t k, string_view name) const {
 // As can_follow, with no limit of depth: a written path is followed to its
 // end. A definition open above `k` is one of its cyclic ones, which are kept
 // sorted.
-bool PathSearch::follows(size_t k, const SubcktCall& x, const SubcktDef* def,
+bool PathSearch::follows(size_t k, const ElementLine& line, const SubcktDef* def,
                          SelectError& error) const {
-    if (!fits_ports(x, def, error)) return false;
+    if (!fits_ports(line, def, error)) return false;
     if (defs_.cyclic.count(def) == 0) return true;
     const auto& open = opens_[insts_[k].open];
     if (!std::binary_search(open.begin(), open.end(), def)) return true;
     error.kind = SelectError::Kind::Recursive;
+    error.name.assign(def->name());
     return false;
 }
 
@@ -409,10 +408,9 @@ bool PathSearch::expand(PathError& error) {
                 continue;
             }
             if (!is_x) continue;
-            const SubcktCall& x = c.line->subckt_call();
-            const SubcktDef* def = bind(k, c.line->text(x.subckt));
+            const SubcktDef* def = bind(k, c.line->text(c.line->subckt_call().subckt));
             SelectError not_followed;
-            if (!follows(k, x, def, not_followed)) continue;
+            if (!follows(k, *c.line, def, not_followed)) continue;
             std::uint32_t context = 0;
             if (defs_.hot.count(def) != 0) {
                 if (!has_below) {
@@ -434,9 +432,7 @@ bool PathSearch::make(size_t k, const ElementLine& line, size_t pos, const Subck
                       std::uint32_t context, PathError& error) {
     std::unique_ptr<LevelScope> scope;
     auto make_scope = [&] {
-        ActiveBranches active;
-        ParamScope made = instance_scope(scope_of(k), *def, &line, active);
-        scope.reset(new LevelScope{std::move(made), std::move(active)});
+        scope = std::make_unique<LevelScope>(instance_scope(scope_of(k), *def, &line));
     };
     // The active branches of the body depend on the instance's parameters
     const bool branched = !def->body.blocks.empty();
@@ -546,9 +542,7 @@ void PathSearch::levels_to(size_t k, FoundPath& found) {
     found.levels.push_back(PathLevel{&top.scope, &finder_.netlist_.top, &top.active.branches});
     found.steps.emplace_back();
     for (size_t p = 0; p < root_scopes_.size(); ++p) {
-        const LevelScope& level = *root_scopes_[p];
-        found.levels.push_back(
-            PathLevel{&level.scope, &root_defs_[p]->body, &level.active.branches});
+        found.levels.push_back(level_of(*root_scopes_[p], *root_defs_[p]));
         found.steps.push_back(PathStep{nullptr, root_defs_[p], 0, 1});
     }
     for (std::unique_ptr<LevelScope>& scope : root_scopes_)
@@ -556,7 +550,7 @@ void PathSearch::levels_to(size_t k, FoundPath& found) {
     for (size_t at : chain(k)) {
         PathInstance& it = insts_[at];
         if (it.scope == nullptr) continue; // the top level
-        found.levels.push_back(level_of(at));
+        found.levels.push_back(level_at(at));
         size_t name_length = at == 0 ? 0 : it.pos - 1;
         size_t sharing = at == 0 ? 1 : static_cast<size_t>(sharing_[it.pos]);
         found.steps.push_back(PathStep{it.line, it.def, name_length, sharing});
@@ -572,24 +566,15 @@ void PathSearch::found_path(Found end, PathPick pick, FoundPath& found) {
     found.pick = pick;
     found.named = found_x_.size() + found_dev_.size();
     if (end.line->kind() != RecordKind::SubcktCall) return;
-    const SubcktCall& x = end.line->subckt_call();
-    found.binds_to = find_subckt(found.levels, end.line->text(x.subckt));
-    std::vector<const SubcktDef*> expanding;
-    for (size_t p = 1; p < found.steps.size(); ++p) expanding.push_back(found.steps[p].def);
+    found.binds_to = find_subckt(found.levels, end.line->text(end.line->subckt_call().subckt));
     // (a written path is followed to its end: no limit of depth)
-    if (!can_follow(x, found.binds_to, expanding, found.not_followed) &&
+    if (!can_follow(*end.line, found.binds_to, found.levels, found.not_followed) &&
         found.not_followed.kind != SelectError::Kind::TooDeep) {
-        found.not_followed.name.assign(found.binds_to != nullptr ? found.binds_to->name()
-                                                                 : end.line->text(x.subckt));
         return;
     }
-    ActiveBranches active;
-    ParamScope scope =
-        instance_scope(*found.levels.back().scope, *found.binds_to, end.line, active);
-    found.scopes.push_back(
-        std::unique_ptr<LevelScope>(new LevelScope{std::move(scope), std::move(active)}));
-    const LevelScope& made = *found.scopes.back();
-    found.levels.push_back(PathLevel{&made.scope, &found.binds_to->body, &made.active.branches});
+    found.scopes.push_back(std::make_unique<LevelScope>(
+        instance_scope(*found.levels.back().scope, *found.binds_to, end.line)));
+    found.levels.push_back(level_of(*found.scopes.back(), *found.binds_to));
     std::uint64_t named = 0; // the instances that the X lines at the end make
     for (const Found& f : found_x_) named += stands_for_[f.inst];
     found.not_followed = SelectError{};
@@ -625,12 +610,9 @@ bool PathSearch::no_element(PathError& error) {
             if (device == nullptr) device = c.line;
             continue;
         }
-        const SubcktCall& x = c.line->subckt_call();
-        string_view subckt = c.line->text(x.subckt);
-        const SubcktDef* def = bind(k, subckt);
-        if (!follows(k, x, def, error.error)) {
+        const SubcktDef* def = bind(k, c.line->text(c.line->subckt_call().subckt));
+        if (!follows(k, *c.line, def, error.error)) {
             error.kind = PathError::Kind::NotFollowed;
-            error.error.name.assign(def != nullptr ? def->name() : subckt);
             error.line = c.line;
             return false;
         }

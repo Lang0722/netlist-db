@@ -17,7 +17,7 @@ void set_run_path(Context& context, const Run& run) {
     for (std::size_t k = 0; k < run.levels.size(); ++k) {
         const std::vector<const Level*>* branches =
             k == 0 ? &run.top.active.branches : &run.active[k - 1].branches;
-        context.path.push_back(PathLevel{&run.top.scope, run.levels[k], branches, nullptr});
+        context.path.push_back(PathLevel{&run.top.scope, run.levels[k], branches});
     }
 }
 
@@ -34,12 +34,6 @@ std::unique_ptr<Run> make_run(const Netlist& netlist, std::size_t alter) {
     return run;
 }
 
-std::vector<const SubcktDef*> Context::defs() const {
-    std::vector<const SubcktDef*> found;
-    for (const Step& step : steps) found.push_back(step.def);
-    return found;
-}
-
 std::unique_ptr<Context> run_context(const Run& run) {
     auto context = std::make_unique<Context>();
     set_run_path(*context, run);
@@ -48,9 +42,10 @@ std::unique_ptr<Context> run_context(const Run& run) {
 
 void enter(Context& context, const SubcktDef& def, const ElementLine* line) {
     const ParamScope& above = *context.path.back().scope;
-    ActiveBranches& active = context.active.emplace_back();
-    ParamScope& scope = context.scopes.emplace_back(instance_scope(above, def, line, active));
-    context.path.push_back(PathLevel{&scope, &def.body, &active.branches, nullptr});
+    LevelScope made = instance_scope(above, def, line);
+    ActiveBranches& active = context.active.emplace_back(std::move(made.active));
+    ParamScope& scope = context.scopes.emplace_back(std::move(made.scope));
+    context.path.push_back(PathLevel{&scope, &def.body, &active.branches, &def});
     context.steps.push_back(Step{line, &def});
     if (line != nullptr) {
         if (!context.instance.empty()) context.instance += '.';

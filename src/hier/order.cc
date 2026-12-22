@@ -55,7 +55,6 @@ InstanceOrder::InstanceOrder(const Netlist& netlist, ParHier parhier) : netlist_
             bool rule = parhier == ParHier::Local ? top || is_builtin(name)
                                                   : !top && is_builtin(name);
             if (!rule) continue;
-            concerned_.insert(name);
             definers_[name].insert(def);
         }
     }
@@ -64,7 +63,7 @@ InstanceOrder::InstanceOrder(const Netlist& netlist, ParHier parhier) : netlist_
 InstanceOrder::~InstanceOrder() = default;
 
 bool InstanceOrder::concerns(std::string_view name) const {
-    return concerned_.count(std::string(name)) != 0;
+    return definers_.count(std::string(name)) != 0;
 }
 
 EarlierCalls InstanceOrder::earlier(const std::vector<InstanceStep>& path, const TextUnit& unit,
@@ -128,62 +127,42 @@ InstanceOrder::Search& InstanceOrder::search(std::string_view name) {
 // follows it (can_follow).
 void InstanceOrder::run(Search& search) {
     if (top_ == nullptr) top_ = std::make_unique<TopLevel>(top_level(netlist_));
-    constexpr std::size_t kTop = SIZE_MAX;
-    // An instance that the search goes into
+    // An instance that the search goes into; the top level first
     struct Entered {
-        std::size_t parent = kTop; // in `entered`
         std::uint32_t instance = kNone;
-        const SubcktDef* def = nullptr;
-        ParamScope scope;
-        ActiveBranches active;
+        InstancePath path;
         ListNumber list = kTopList;
     };
     std::deque<Entered> entered;
+    entered.push_back(
+        {kNone, {PathLevel{&top_->scope, &netlist_.top, &top_->active.branches}}, kTopList});
+    std::deque<LevelScope> scopes; // of the paths
     std::set<std::pair<const SubcktDef*, ListNumber>> seen;
     std::size_t lines = 0;
-    std::vector<std::size_t> depth{kTop}; // the instances entered at one depth
-    while (!depth.empty()) {
-        std::vector<std::size_t> next;
-        for (std::size_t at : depth) {
-            InstancePath path;
-            std::vector<const SubcktDef*> expanding;
-            for (std::size_t k = at; k != kTop; k = entered[k].parent) {
-                const Entered& e = entered[k];
-                path.push_back(PathLevel{&e.scope, &e.def->body, &e.active.branches});
-                expanding.push_back(e.def);
+    for (std::size_t at = 0; at < entered.size(); ++at) {
+        const Entered& here = entered[at];
+        for (const ElementLine* line : elements_of(here.path.back())) {
+            if (line->kind() != RecordKind::SubcktCall) continue;
+            if (++lines > kMaxOrderLines) {
+                search.over = true;
+                return;
             }
-            path.push_back(PathLevel{&top_->scope, &netlist_.top, &top_->active.branches});
-            std::reverse(path.begin(), path.end());
-            std::reverse(expanding.begin(), expanding.end());
-            const std::uint32_t parent = at == kTop ? kNone : entered[at].instance;
-            const ListNumber list = at == kTop ? kTopList : entered[at].list;
-
-            for (const ElementLine* line : elements_of(path.back())) {
-                if (line->kind() != RecordKind::SubcktCall) continue;
-                if (++lines > kMaxOrderLines) {
-                    search.over = true;
-                    return;
-                }
-                const SubcktCall& x = line->subckt_call();
-                const SubcktDef* def = find_subckt(path, line->text(x.subckt));
-                SelectError error;
-                if (!can_follow(x, def, expanding, error) || search.hidden.count(def) != 0) {
-                    continue;
-                }
-                const auto instance = static_cast<std::uint32_t>(search.instances.size());
-                search.instances.push_back(Instance{parent, line, def});
-                search.of_def[def].push_back(instance);
-                search.of_line.emplace(line, instance);
-                if (!seen.emplace(def, lists_.below(list, def->body)).second) continue;
-                ActiveBranches active;
-                ParamScope scope = instance_scope(*path.back().scope, *def, line, active);
-                ListNumber below = lists_.with_branches(list, def->body, active.branches);
-                next.push_back(entered.size());
-                entered.push_back(
-                    Entered{at, instance, def, std::move(scope), std::move(active), below});
+            const SubcktDef* def = find_subckt(here.path, line->text(line->subckt_call().subckt));
+            SelectError error;
+            if (!can_follow(*line, def, here.path, error) || search.hidden.count(def) != 0) {
+                continue;
             }
+            const auto instance = static_cast<std::uint32_t>(search.instances.size());
+            search.instances.push_back(Instance{here.instance, line, def});
+            search.of_def[def].push_back(instance);
+            search.of_line.emplace(line, instance);
+            if (!seen.emplace(def, lists_.below(here.list, def->body)).second) continue;
+            scopes.push_back(instance_scope(*here.path.back().scope, *def, line));
+            Entered below{instance, here.path, kTopList};
+            below.path.push_back(level_of(scopes.back(), *def));
+            below.list = lists_.with_branches(here.list, def->body, scopes.back().active.branches);
+            entered.push_back(std::move(below));
         }
-        depth = std::move(next);
     }
 }
 

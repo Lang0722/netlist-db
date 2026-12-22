@@ -17,6 +17,8 @@
 namespace spice {
 
 enum class SizeKey : std::uint8_t { L, W, Nf, Wnflag, Nfin, Wsheet, M, Other };
+// What the parameter `key` (any letter case) of an M line is for its size
+SizeKey size_key(std::string_view key);
 
 // The parser takes the last word that is not a number as the model name;
 // HSPICE reads `M1 d g s b nch pl pw` with the model `nch` and L=pl, W=pw.
@@ -47,10 +49,6 @@ class MosLine {
     // stops at the size.
     bool size(const ParamScope& scope, const ModelOptions& options, Size& out,
               SelectError& error) const;
-
-    // Every value that `size` can read: the size parameters (`l=`, `w=`,
-    // ...), then the places after the model name.
-    std::vector<ValueRef> size_values() const;
 
     // After the model name.
     std::size_t places() const { return words_after() + m_.positional.size(); }

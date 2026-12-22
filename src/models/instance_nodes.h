@@ -22,12 +22,11 @@ std::vector<const Item<Connect>*> connects_of(const PathLevel& level);
 void instance_nodes(const ElementLine& line, const InstancePath& path, const Selector& selector,
                     std::vector<std::string_view>& out);
 
-// The joins of `statements`, the `connects_of` the instance of `def` (null:
-// the top level) at the end of `path`. `more_used`: nodes that lines other
-// than its element lines name (the records of a DSPF).
+// The joins of `statements`, the `connects_of` the instance at the end of
+// `path`. `more_used`: nodes that lines other than its element lines name
+// (the records of a DSPF).
 ConnectJoins instance_joins(const std::vector<const Item<Connect>*>& statements,
-                            const InstancePath& path, const SubcktDef* def,
-                            const Selector& selector,
+                            const InstancePath& path, const Selector& selector,
                             const std::vector<std::string_view>& more_used = {});
 
 // The `.global` nets of the netlist whose top level is `top`, its models
