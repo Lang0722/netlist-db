@@ -36,39 +36,37 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EXPECTED = os.path.join(HERE, "expected")
 SNIPPETS = os.path.join(HERE, "snippets.json")
 
-# The title modes of the parse
-MODES = [["--title", "notdot"], ["--title", "auto"], ["--title", "no", "--skip-prot"]]
-
-# The stages after the parse: (name, tool, options of each run).
-STAGES = [
-    ("values", "spice_eval", [[]]),
-    ("models", "spice_models", [[], ["--summary"]]),
-    ("circuit", "spice_elab", [[], ["--list"]]),
+# (kept file, tool, options)
+RUNS = [
+    ("title_notdot", "spice_dump", ["--title", "notdot"]),
+    ("title_auto", "spice_dump", ["--title", "auto"]),
+    ("title_no_skip_prot", "spice_dump", ["--title", "no", "--skip-prot"]),
+    ("values", "spice_eval", []),
+    ("models", "spice_models", []),
+    ("models_summary", "spice_models", ["--summary"]),
+    ("circuit", "spice_elab", []),
+    ("circuit_list", "spice_elab", ["--list"]),
 ]
 
 
-def file_name(stage, options):
-    """`parse`, `--title no --skip-prot` -> `title_no_skip_prot`; `models`, `--summary` -> `models_summary`"""
-    words = [] if stage == "parse" else [stage]
-    words += [option.lstrip("-").replace("-", "_") for option in options]
-    return "_".join(words)
+def output(tool, options, deck):
+    """What `tool` prints for `deck`, as lines."""
+    if tool == "spice_dump":
+        return run_dump(options, deck)
+    return run_stage(tool, options, deck)
 
 
 def deck_outputs(decks):
     """The outputs of every run on `decks`: (name of the kept file, lines).
     The output of a deck comes after a line with its name."""
-    runs = [("parse", options, lambda deck, options=options: run_dump(options, deck))
-            for options in MODES]
-    for stage, name, option_sets in STAGES:
-        for options in option_sets:
-            runs.append((stage, options, lambda deck, name=name, options=options: run_stage(
-                name, options, deck)))
-    for stage, options, run in runs:
-        lines = []
-        for deck in decks:
-            lines.append(f"=== {deck}")
-            lines.extend(run(deck))
-        yield file_name(stage, options), lines
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        for name, tool, options in RUNS:
+            texts = pool.map(lambda deck: output(tool, options, deck), decks)
+            lines = []
+            for deck, text in zip(decks, texts):
+                lines.append(f"=== {deck}")
+                lines.extend(text)
+            yield name, lines
 
 
 def snippet_outputs():
