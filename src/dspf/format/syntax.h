@@ -97,8 +97,10 @@ struct RcWords {
 // False when the line has no name and two nodes
 bool read_rc_words(std::string_view line, RcWords& words);
 
-// The word after `r=` (`c=`), else the first that is no `name=value`
-// (`R1 a b 10`, `C1 a b '1f'`). False when it is not one number.
+// The value as written: the word after `r=` (`c=`), else the first that is
+// no `name=value` (`R1 a b 10`, `C1 a b '1f'`); empty when there is none
+std::string_view rc_value_word(const RcWords& words, RcLetter letter);
+// False when it is not one number
 bool rc_value(const RcWords& words, RcLetter letter, double& value);
 
 // Quotes removed, as an element parameter reads it

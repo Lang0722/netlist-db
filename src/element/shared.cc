@@ -129,4 +129,19 @@ bool plain_word(string_view word, double& number) {
     return true;
 }
 
+bool has_model_name_chars(string_view word) {
+    while (!word.empty()) {
+        Char ch = first_char(word);
+        if (!is_alphanumeric(ch.code) && ch.code != '_' && ch.code != '.' && ch.code != ':') {
+            return false;
+        }
+        word.remove_prefix(ch.len);
+    }
+    return true;
+}
+
+bool is_name_word(string_view word) {
+    return !word.empty() && !is_ascii_digit(word.front()) && has_model_name_chars(word);
+}
+
 } // namespace spice

@@ -47,6 +47,12 @@ bool no_value(const Cursor& c, std::string_view element, std::string_view key, F
 // with `+`, `*`, `$` or a line break. False when it cannot tell.
 bool nothing_follows(std::string_view rest);
 
+// Only letters, digits, `_`, `.` and `:`, the characters of a model name
+bool has_model_name_chars(std::string_view word);
+// A bare word that can name a model or a parameter: such a word that does not
+// start with a digit (`rmod`, `nch.1`)
+bool is_name_word(std::string_view word);
+
 // A word of a MOSFET line that takes a place and gives no value: `OFF`, or a
 // lone `+` (`1u + 2u` has no W)
 bool gives_no_value(std::string_view word);

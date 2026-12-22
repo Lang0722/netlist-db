@@ -26,9 +26,6 @@
 
 namespace spice {
 
-// A bare word that can name a model or a parameter: `rmod`, `nch.1`
-bool is_name_word(std::string_view word);
-
 // The values as the parser keeps them (Value::text tells where each is written).
 struct RclReading {
     std::string_view model; // empty: no model

@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "element/families.h"
+#include "element/shared.h"
 #include "parse/value_faults.h"
 #include "spice/levels.h"
 #include "text/chars.h"
@@ -18,16 +19,6 @@ char letter_of(RecordKind kind) {
 }
 
 } // namespace
-
-bool is_name_word(string_view word) {
-    if (word.empty() || is_ascii_digit(word.front())) return false;
-    for (char c : word) {
-        const bool name_char = is_ascii_letter(c) || is_ascii_digit(c) || c == '_' || c == '.' ||
-                               c == ':' || static_cast<unsigned char>(c) >= 0x80;
-        if (!name_char) return false;
-    }
-    return true;
-}
 
 RclReading read_rcl_line(const ElementLine& line,
                          const std::function<bool(string_view)>& is_card) {

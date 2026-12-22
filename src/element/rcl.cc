@@ -51,10 +51,6 @@ enum class Word {
     Value,
 };
 
-bool is_model_name_char(char32_t c) {
-    return is_alphanumeric(c) || c == '_' || c == '.' || c == ':';
-}
-
 bool is_exact_number(string_view text) {
     ScannedNumber n;
     return scan_number(text, n) && n.exact && n.len == text.size();
@@ -63,11 +59,7 @@ bool is_exact_number(string_view text) {
 Word word_kind(string_view text, const Value& value) {
     if (value.is_number()) return is_exact_number(text) ? Word::Value : Word::DigitFirst;
     if (text.empty() || text.front() == '\'') return Word::Value;
-    for (std::size_t k = 0; k < text.size();) {
-        Char ch = first_char(text.substr(k));
-        if (!is_model_name_char(ch.code)) return Word::Other;
-        k += ch.len;
-    }
+    if (!has_model_name_chars(text)) return Word::Other;
     return is_ascii_digit(text.front()) ? Word::DigitFirst : Word::Name;
 }
 

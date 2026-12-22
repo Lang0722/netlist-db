@@ -87,26 +87,6 @@ void pins_and_joins(const Session& session, const Selector& models, const PathEl
            }));
 }
 
-// The value of a parasitic line as written: the word after `r=` (`c=`),
-// else the first that is no `name=value`
-string parasitic_value(const dspf::RcWords& words, char letter) {
-    string_view rest = words.rest;
-    string_view first;
-    while (!rest.empty()) {
-        rest = trim_start(rest);
-        const std::size_t end = std::min(rest.find_first_of(" \t\r\n"), rest.size());
-        const string_view word = rest.substr(0, end);
-        rest = rest.substr(end);
-        const std::size_t eq = word.find('=');
-        if (eq == string_view::npos) {
-            if (first.empty()) first = word;
-        } else if (eq == 1 && ascii_lower(word[0]) == letter) {
-            return string(word.substr(2));
-        }
-    }
-    return string(first);
-}
-
 bool parasitic_info(Readers& readers, const Session& session, const FoundPath& found,
                     string_view asked, ElementInfo& answer, QueryError& error) {
     const dspf::IncludedDspf& dspf = *found.flat.dspf;
@@ -128,7 +108,8 @@ bool parasitic_info(Readers& readers, const Session& session, const FoundPath& f
     for (std::size_t k = 0; k < 2; ++k) {
         answer.pins.push_back({k == 0 ? "1" : "2", string(words.nodes[k]), string()});
     }
-    answer.params.push_back({resistor ? "r" : "c", parasitic_value(words, resistor ? 'r' : 'c')});
+    answer.params.push_back(
+        {resistor ? "r" : "c", string(dspf::rc_value_word(words, line.letter))});
     answer.loc = Loc{dspf.path(), line.line};
     answer.caveats = line_caveats(found, readers);
     append(answer.caveats, path_alter_caveats(session, found));

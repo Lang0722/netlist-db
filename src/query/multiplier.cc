@@ -35,17 +35,12 @@ const KeyValue* last_m(const ElementLine& line, const std::vector<KeyValue>& par
     return last;
 }
 
-// A sign, then one number and its scale
-bool signed_number(std::string_view text, double& value) {
+// One number and its scale, with an optional sign
+bool one_number(std::string_view text, double& value) {
     text = trim(text);
-    double sign = 1;
-    if (!text.empty() && (text[0] == '-' || text[0] == '+')) {
-        if (text[0] == '-') sign = -1;
-        text.remove_prefix(1);
-    }
     ScannedNumber number;
     if (!scan_number(text, number) || number.len != text.size()) return false;
-    value = sign * number.value;
+    value = number.value;
     return true;
 }
 
@@ -58,7 +53,7 @@ bool m_not_positive(const ElementLine& line, std::string& written) {
     if (m == nullptr || !m->value.is_set()) return false;
     const std::string_view text = line.text(m->value.text());
     double value = m->value.is_number() ? m->value.as_number() : 0;
-    if (!m->value.is_number() && !signed_number(text, value)) return false;
+    if (!m->value.is_number() && !one_number(text, value)) return false;
     if (!(value <= 0)) return false;
     written = std::string(text);
     return true;
@@ -68,7 +63,7 @@ const KeyValue* m_expression(const ElementLine& line) {
     if (line.kind() != RecordKind::SubcktCall) return nullptr;
     const KeyValue* m = last_m(line, line.subckt_call().params);
     double value = 0;
-    if (m == nullptr || !m->value.is_expr() || signed_number(line.text(m->value.text()), value)) {
+    if (m == nullptr || !m->value.is_expr() || one_number(line.text(m->value.text()), value)) {
         return nullptr;
     }
     return m;

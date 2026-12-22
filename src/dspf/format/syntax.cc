@@ -209,7 +209,7 @@ bool read_rc_words(string_view line, RcWords& words) {
            next_word(words.rest, words.nodes[1]);
 }
 
-bool rc_value(const RcWords& words, RcLetter letter, double& value) {
+string_view rc_value_word(const RcWords& words, RcLetter letter) {
     const char key = letter == RcLetter::R ? 'r' : 'c';
     string_view rest = words.rest;
     string_view word;
@@ -219,10 +219,14 @@ bool rc_value(const RcWords& words, RcLetter letter, double& value) {
         if (eq == string_view::npos) {
             if (bare.empty()) bare = word;
         } else if (eq == 1 && ascii_lower(word[0]) == key) {
-            return plain_number(word.substr(2), value);
+            return word.substr(2);
         }
     }
-    return !bare.empty() && plain_number(bare, value);
+    return bare;
+}
+
+bool rc_value(const RcWords& words, RcLetter letter, double& value) {
+    return plain_number(rc_value_word(words, letter), value);
 }
 
 bool plain_number(string_view word, double& value) {

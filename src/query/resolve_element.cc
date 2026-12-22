@@ -8,6 +8,7 @@
 
 #include "dspf/files.h"
 #include "elab/rcl_line.h"
+#include "element/shared.h"
 #include "hier/instance.h"
 #include "query/element.h"
 #include "query/other_runs.h"
@@ -192,8 +193,7 @@ string Items::word_reading(Readers& readers) const {
     const Value* key = passive.word_and_key ? &passive.value : nullptr;
     if (key != nullptr && key->text().start == text.start) return string();
     const string word = written(file, text);
-    const bool quoted =
-        text.start > 0 && (file.text[text.start - 1] == '\'' || file.text[text.start - 1] == '"');
+    const bool quoted = reading.value.quoted();
     const string keyed =
         key == nullptr ? string() : "`" + letter + "=" + written(file, key->text()) + "`";
     // After the value and the key: the TCs by place, a word with no place,
