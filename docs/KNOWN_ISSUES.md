@@ -17,6 +17,9 @@ The choices that were made without an HSPICE run are not here: they are in
 same file says how to run a deck ("The golden cases and how to regenerate
 them").
 
+The gaps of the flat circuit for rule checks, and the parser items left open
+by the review of 2026-12-21, are in `docs/HANDOVER.md`.
+
 ## Parser and netlist build
 
 1. **Errors past the nesting limit are dropped.** `src/netlist/build.cc`
@@ -33,6 +36,9 @@ them").
    `.param a=1` / `.if (a==2)` / `.param x=10` and `t2.sp` = `.param y=20`
    / `.endif` leave `x` and `y` undefined. Alone, each file gets its error
    (`.endif is missing`, `.endif with no open .if`). Possibly intended.
+   The same holds for `.alter`, with no message: after an `.alter` line in
+   top file 1, the statements of top file 2 belong to that run, so the
+   first run does not have them.
 3. **Only an adjacent duplicate of a search folder is dropped.**
    `src/deck/loader.cc`: top files in the folders `a`, `b`, `a` give the
    folders `a`, `b`, `a`. Read in the code only. The effect is that a

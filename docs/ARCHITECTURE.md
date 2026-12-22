@@ -154,7 +154,7 @@ table.
 | `src/scan/` | The small readers: numbers, names, values, separators, lines. `cursor.h` is the place to start |
 | `src/*.h` | What all folders share: every error message (`messages`), the names of dot commands (`command_names`), why a statement failed (`failure.h`), the texts that cross a C header (`c_text.h`) |
 | `src/element/` | One file for each family of element lines (R/C/L, V/I, M, Q/D, X, E/F/G/H, K) |
-| `src/parse/` | The parse of one file: its statements (`file_parser`), `.subckt` and `.data` blocks, the title line, `.prot`, the forms it keeps that HSPICE rejects or warns about (`kept_forms`) |
+| `src/parse/` | The parse of one file: its statements (`file_parser`), `.subckt` and `.data` blocks, the title line, `.prot`, the blocks it keeps as text (`unread_block`: `.variation`), the forms it keeps that HSPICE rejects or warns about (`kept_forms`) |
 | `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the final order |
 | `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) |
 | `src/netlist/` | From the parse to one netlist (`build`), its parameters level by level (`levels`), and the nodes that the `.connect` statements of a level join (`connect`) |
