@@ -120,10 +120,11 @@ struct Passive {
     Span model = Span::none();
     Value value; // not set when the line gives none
     // Words after the nodes and also the key of its letter (`R1 a b rval
-    // 0.004 r=5k`): `value` is the key's, but HSPICE can use a word instead,
-    // so a reader of the value reads the words again (src/elab/rcl_line.h).
+    // 0.004 r=5k`): `value` is the key's, and `positional` holds all the
+    // words, because HSPICE can use one of them as the value
+    // (src/elab/rcl_line.h).
     bool word_and_key = false;
-    std::vector<TextValue> positional; // tc1, tc2
+    std::vector<TextValue> positional; // tc1, tc2: the words after the value
     std::vector<KeyValue> params;
 };
 

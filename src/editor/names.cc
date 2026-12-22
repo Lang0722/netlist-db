@@ -434,7 +434,10 @@ void Names::passive(const Passive& element, std::uint32_t file, std::uint32_t le
         expr(file, main, level);
     }
     value(file, main, ValueOwner::Element, element.name);
-    positional(file, element.positional, level);
+    // (with `word_and_key`, the model name is one of the words)
+    for (const TextValue& word : element.positional) {
+        if (word.text.start != element.model.start) expr(file, word.value, level);
+    }
     keys(file, {element.name}, element.params, level);
 }
 

@@ -2,28 +2,15 @@
 
 #include <vector>
 
-#include "element/families.h"
 #include "element/shared.h"
-#include "parse/value_faults.h"
-#include "spice/levels.h"
-#include "text/chars.h"
 
 namespace spice {
 
-namespace {
-
 using std::string_view;
-
-char letter_of(RecordKind kind) {
-    return kind == RecordKind::Resistor ? 'r' : kind == RecordKind::Capacitor ? 'c' : 'l';
-}
-
-} // namespace
 
 RclReading read_rcl_line(const ElementLine& line,
                          const std::function<bool(string_view)>& is_card) {
     const Passive& written = line.passive();
-    const SourceFile& file = *line.file;
     RclReading reading;
 
     // The usual line: a value alone (`R1 a b 1k`, `R1 a b r=1k`) and numbers
@@ -54,21 +41,25 @@ RclReading read_rcl_line(const ElementLine& line,
     }
 
     // Any other line: the words after the nodes, one by one.
-    std::vector<TextValue> words;
+    std::vector<TextValue> words = written.positional;
     Value keyword;
-    read_rcl_words(file.text, written, letter_of(line.kind()), words, keyword);
-    // The words read again keep the faults of their text, as the parser's
-    // values do (a blank line inside a quoted TC1: golden `quoted_blank_line`)
-    for (TextValue& word : words) {
-        if (word.value.is_expr()) {
-            word.value.set_fault(value_fault(line.text(word.value.text()), word.value.quoted()));
-        }
+    if (written.word_and_key) {
+        keyword = written.value;
+    } else {
+        // The model and the value come first, in either order.
+        TextValue model{written.model, Value::expr(written.model)};
+        TextValue value{written.value.text(), written.value};
+        bool model_first = model.text.start < value.text.start;
+        words.insert(words.begin(), {model_first ? model : value, model_first ? value : model});
     }
+    auto is_name = [&](std::size_t k) {
+        return !words[k].value.quoted() && is_name_word(line.text(words[k].text));
+    };
     auto text = [&](std::size_t k) { return line.text(words[k].text); };
     std::size_t next = 0;
 
     // A model first, when the word names a card.
-    if (next < words.size() && is_name_word(text(next)) && is_card(text(next))) {
+    if (next < words.size() && is_name(next) && is_card(text(next))) {
         reading.model = text(next++);
     }
     // The value: a word, or the parameter of the letter (`r=`). A plain
@@ -82,7 +73,7 @@ RclReading read_rcl_line(const ElementLine& line,
     }
     // A model after the value: an inductor reads it; R and C do not read
     // their value in this order.
-    if (reading.model.empty() && next < words.size() && is_name_word(text(next))) {
+    if (reading.model.empty() && next < words.size() && is_name(next)) {
         if (line.kind() == RecordKind::Inductor) {
             reading.model = text(next++);
         } else if (is_card(text(next))) {

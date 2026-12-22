@@ -4545,7 +4545,7 @@ file "903.sp"
   diag Syntax error pos=1:0 at=1:8+0 "Syntax error"
 === 904.sp
 file "904.sp"
-  elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"0") model=- value=#3e29c511dc3a41df pos=<> params=[]
+  elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"0") model=- value=#3e29c511dc3a41df pos=<1:7:"1n":#3e112e0be826d695> params=[]
 === 905.sp
 file "905.sp"
   elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"2") model=3:14:"lmod" value=#3e112e0be826d695 pos=<> params=[]
@@ -5386,7 +5386,7 @@ file "1132.sp"
 file "1133.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[1:10:"m"=#4000000000000000 1:14:"tc1"=#3f50624dd2f1a9fc]
   elem R 2:23:"R2" nodes=(2:26:"a" 2:28:"b") model=- value=#409f400000000000 pos=<> params=[]
-  elem R 3:35:"R3" nodes=(3:38:"a" 3:40:"b") model=3:42:"rmod" value=#40a7700000000000 pos=<> params=[]
+  elem R 3:35:"R3" nodes=(3:38:"a" 3:40:"b") model=3:42:"rmod" value=#40a7700000000000 pos=<3:42:"rmod":'3:42:"rmod"'> params=[]
   elem R 4:52:"R4" nodes=(4:55:"a" 4:57:"b") model=4:59:"rmod" value=#40af400000000000 pos=<> params=[4:67:"w"=#3eb0c6f7a0b5ed8d]
   elem C 5:72:"C1" nodes=(5:75:"a" 5:77:"b") model=5:79:"cmod" value=#3cd203af9ee75616 pos=<> params=[]
   elem C 6:87:"C2" nodes=(6:90:"a" 6:92:"b") model=- value=#3ce203af9ee75616 pos=<> params=[6:99:"m"=#4010000000000000]
@@ -5487,7 +5487,7 @@ file "1164.sp"
   diag NotModelName error pos=1:0 at=1:7+6 "a resistor line has `rmod-1` before its value: R and C take \"model, then value\", so `rmod-1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === 1165.sp
 file "1165.sp"
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#409f400000000000 pos=<> params=[]
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") model=- value=#409f400000000000 pos=<1:7:"rmod-1":'1:7:"rmod-1"'> params=[]
 === 1166.sp
 file "1166.sp"
   diag NotModelName error pos=1:0 at=1:7+6 "a resistor line has `rmod/2` before its value: R and C take \"model, then value\", so `rmod/2` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
@@ -5505,10 +5505,10 @@ file "1170.sp"
   elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") model=- value=#408f400000000000 pos=<1:10:"0.004":#3f70624dd2f1a9fc 1:16:"1e-5":#3ee4f8b588e368f1> params=[]
 === 1171.sp
 file "1171.sp"
-  elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") model=- value=#40a7700000000000 pos=<> params=[]
+  elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") model=- value=#40a7700000000000 pos=<1:7:"1k":#408f400000000000> params=[]
 === 1172.sp
 file "1172.sp"
-  elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") model=1:7:"rmod" value=#40a7700000000000 pos=<> params=[]
+  elem R 1:0:"R2" nodes=(1:3:"2" 1:5:"0") model=1:7:"rmod" value=#40a7700000000000 pos=<1:7:"rmod":'1:7:"rmod"'> params=[]
 === 1173.sp
 file "1173.sp"
   elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
@@ -5531,10 +5531,10 @@ file "1178.sp"
   elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") model=- value=#409f400000000000 pos=<> params=[1:14:"M"=#4008000000000000]
 === 1179.sp
 file "1179.sp"
-  elem R 1:0:"R20" nodes=(1:4:"a" 1:6:"0") model=- value=#409f400000000000 pos=<1:11:"0.004":#3f70624dd2f1a9fc> params=[]
+  elem R 1:0:"R20" nodes=(1:4:"a" 1:6:"0") model=- value=#409f400000000000 pos=<1:8:"1k":#408f400000000000 1:11:"0.004":#3f70624dd2f1a9fc> params=[]
 === 1180.sp
 file "1180.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<1:7:"'rmod'":'1:8:"rmod"'> params=[]
 === 1181.sp
 file "1181.sp"
   elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
@@ -5543,7 +5543,7 @@ file "1182.sp"
   elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[1:10:"tc1"=#3f50624dd2f1a9fc 1:19:"tc2"=#0000000000000000]
 === 1183.sp
 file "1183.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<1:7:"2k":#409f400000000000> params=[]
 === 1184.sp
 file "1184.sp"
   elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#4008000000000000 pos=<> params=[]
@@ -5553,7 +5553,7 @@ file "1185.sp"
   elem R 4:17:"R4" nodes=(4:20:"a" 4:22:"b") model=- value=#4010000000000000 pos=<> params=[]
 === 1186.sp
 file "1186.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#40a7700000000000 pos=<> params=[1:15:"tc1"=#3ff0000000000000 1:26:"m"=#4000000000000000]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#40a7700000000000 pos=<1:7:"rmod":'1:7:"rmod"' 1:12:"1k":#408f400000000000> params=[1:15:"tc1"=#3ff0000000000000 1:26:"m"=#4000000000000000]
 === 1187.sp
 file "1187.sp"
   elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#409f400000000000 pos=<1:15:"0.004":#3f70624dd2f1a9fc> params=[]
@@ -5562,7 +5562,7 @@ file "1188.sp"
   elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#409f400000000000 pos=<1:15:"2umos":#3ec0c6f7a0b5ed8d> params=[]
 === 1189.sp
 file "1189.sp"
-  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R3" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<1:7:"x*2":'1:7:"x*2"'> params=[]
 === 1190.sp
 file "1190.sp"
   elem R 1:0:"R4" nodes=(1:3:"a" 1:5:"b") model=- value=#3ff0000000000000 pos=<> params=[]
@@ -5574,7 +5574,7 @@ file "1192.sp"
   elem R 1:0:"R4" nodes=(1:3:"a" 1:5:"b") model=- value=#408f400000000000 pos=<> params=[1:12:"l"=#3ee4f8b588e368f1 1:18:"w"=#3eb0c6f7a0b5ed8d]
 === 1193.sp
 file "1193.sp"
-  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") model=- value=#409f400000000000 pos=<1:10:"0.004":#3f70624dd2f1a9fc> params=[1:21:"m"=#4000000000000000]
+  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") model=- value=#409f400000000000 pos=<1:7:"1k":#408f400000000000 1:10:"0.004":#3f70624dd2f1a9fc> params=[1:21:"m"=#4000000000000000]
 === 1194.sp
 file "1194.sp"
   elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") model=- value=#4014000000000000 pos=<> params=[]
@@ -5588,7 +5588,7 @@ file "1196.sp"
   diag TooManyValues error pos=1:0 at=1:20+1 "a resistor line has 3 numbers after its value, but at most 2 are read (tc1 tc2)"
 === 1197.sp
 file "1197.sp"
-  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#408f400000000000 pos=<> params=[]
+  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") model=1:7:"rmod" value=#408f400000000000 pos=<1:7:"rmod":'1:7:"rmod"'> params=[]
 === 1198.sp
 file "1198.sp"
   diag BadValue error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"

@@ -205,6 +205,7 @@ bool read_rcl(const Cursor& line, Cursor& c, const RclForm& form, Passive& out,
     if (!place_words(line, form, items.words, items.keyword.is_set(), out, failure)) return false;
     if (items.keyword.is_set()) out.value = items.keyword;
     out.word_and_key = items.keyword.is_set() && !items.words.empty();
+    if (out.word_and_key) out.positional = std::move(items.words);
     if (!out.value.is_set() && items.params.empty()) {
         return no_value(c, form.element, form.key, failure);
     }
@@ -213,22 +214,6 @@ bool read_rcl(const Cursor& line, Cursor& c, const RclForm& form, Passive& out,
 }
 
 } // namespace
-
-void read_rcl_words(std::string_view text, const Passive& line, char letter,
-                    std::vector<TextValue>& words, Value& keyword) {
-    const RclForm& form = letter == 'r' ? kResistor : letter == 'c' ? kCapacitor : kInductor;
-    std::size_t start = line.n2.end();
-    Cursor c{text.substr(start), start, line.n2.line};
-    const Cursor base = c;
-    RclItems items;
-    TextValue first;
-    if (read_after_sep(c, [&](Cursor& at) { return read_bare_word(at, first); })) {
-        items.words.push_back(first);
-    }
-    read_items(base, c, form, items);
-    words = std::move(items.words);
-    keyword = items.keyword;
-}
 
 bool read_resistor(const Cursor& line, Cursor& c, Passive& r, Failure& failure) {
     return read_rcl(line, c, kResistor, r, failure);

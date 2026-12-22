@@ -429,3 +429,13 @@ TEST(HierFacts, AnUndefinedNameOnSomePaths) {
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
     EXPECT_EQ(rejected(facts), (std::vector<std::string>{"r1 undefined k:2"}));
 }
+
+// The words before the `r=` of an R line are read too (elab/rcl_line.h): a name
+// or an expression there is the value, so the counts kept hold what it reads.
+TEST(HierFacts, AnUndefinedWordBeforeTheKeyOnSomePaths) {
+    auto built = build(".subckt s a b\nr1 a b rv r=5k\nr2 a b 'rv*2' r=5k\n.ends\n"
+                       "x1 1 0 s rv=1k\nx2 1 0 s\nx3 1 0 s rv=2k\n");
+    HierFacts facts = hierarchy_facts(built->netlist, nullptr);
+    EXPECT_EQ(rejected(facts),
+              (std::vector<std::string>{"r1 undefined rv:1", "r2 undefined rv:1"}));
+}
