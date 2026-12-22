@@ -168,14 +168,27 @@ class Session {
     void folding(const Value& params, JsonWriter& json) const;
     bool document_symbols(const Value& params, Patience patience, JsonWriter& json,
                           Wait& wait) const;
-    bool definition(const Value& params, Patience patience, JsonWriter& json, Wait& wait) const;
-    bool references(const Value& params, Patience patience, JsonWriter& json, Wait& wait) const;
-    bool highlights(const Value& params, Patience patience, JsonWriter& json, Wait& wait) const;
-    bool hover(const Value& params, Patience patience, JsonWriter& json, Wait& wait) const;
-    bool call_item(const Value& params, Patience patience, JsonWriter& json, Wait& wait) const;
+    // An answer about a place of a document
+    using CursorAnswer = bool (Session::*)(const Value& params, const Cursor& cursor,
+                                           Patience patience, JsonWriter& json,
+                                           Wait& wait) const;
+    // `answer` for the place of `params`; null when it has none (see `cursor_of`)
+    bool at_cursor(CursorAnswer answer, const Value& params, Patience patience, JsonWriter& json,
+                   Wait& wait) const;
+    bool definition(const Value& params, const Cursor& cursor, Patience patience,
+                    JsonWriter& json, Wait& wait) const;
+    bool references(const Value& params, const Cursor& cursor, Patience patience,
+                    JsonWriter& json, Wait& wait) const;
+    bool highlights(const Value& params, const Cursor& cursor, Patience patience,
+                    JsonWriter& json, Wait& wait) const;
+    bool hover(const Value& params, const Cursor& cursor, Patience patience,
+               JsonWriter& json, Wait& wait) const;
+    bool call_item(const Value& params, const Cursor& cursor, Patience patience,
+                   JsonWriter& json, Wait& wait) const;
+    bool net_item(const Value& params, const Cursor& cursor, Patience patience,
+                  JsonWriter& json, Wait& wait) const;
     bool calls(const Value& params, bool outgoing, Patience patience, JsonWriter& json,
                Wait& wait) const;
-    bool net_item(const Value& params, Patience patience, JsonWriter& json, Wait& wait) const;
     bool net_steps(const Value& params, bool up, Patience patience, JsonWriter& json,
                    Wait& wait) const;
     bool inlay_hints(const Value& params, Patience patience, JsonWriter& json, Wait& wait) const;
@@ -195,11 +208,11 @@ class Session {
     // not open
     bool cursor_of(const Value& params, Patience patience, std::optional<Cursor>& cursor,
                    Wait& wait) const;
-    // The place of an entry of a tree that an answer gave: the position
-    // `position` of the file `file` in the deck of the open document `root`.
-    // None when the deck is closed or does not hold the file.
-    bool entry_place(const std::string& root, const std::string& file, Position position,
-                     Patience patience, std::optional<EntryPlace>& place, Wait& wait) const;
+    // The place of `entry`, an entry of a tree that an answer gave: a position
+    // of a file in the deck of an open document. None when the entry cannot be
+    // read, the deck is closed, or it does not hold the file.
+    bool entry_place(const Value& entry, Patience patience, std::optional<EntryPlace>& place,
+                     Wait& wait) const;
     // The document `path` in each deck that holds it (its first file), the
     // deck `deck` first; none when that deck does not hold it.
     std::vector<DocumentIn> documents(const Deck& deck, const std::string& path) const;
