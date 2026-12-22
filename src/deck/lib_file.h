@@ -7,8 +7,8 @@
 
 #include <cstdint>
 #include <string>
-#include <unordered_map>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #include "text/decode.h"
@@ -22,9 +22,9 @@ class LibFile {
 
     // `section` in lower case. The section whose name, the first word after
     // `.lib`, is `section` in any letter case. From the end of its name on
-    // the `.lib` line up
-    // to the next line that starts with `.endl`, without the blank lines
-    // right before it; of several sections of that name, the last.
+    // the `.lib` line up to the next line that starts with `.endl`, without
+    // the blank lines right before it; of several sections of that name, the
+    // last.
     // `lines_before`: the file's lines before the `.lib` line. False when
     // there is no such section.
     bool section(std::string_view section, std::string& body, std::uint32_t& lines_before) const;

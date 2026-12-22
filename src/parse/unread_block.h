@@ -13,10 +13,10 @@ namespace spice {
 bool opens_unread_block(std::string_view command);
 
 // From after the keyword of `command`: `next` is after the closing line
-// (`.end_<command>`, any letter case) and its `+` lines. False when no later line closes it: `next` is then the
-// end of the text. The lines between are not read, so their text can be
-// anything, the lines of the inner blocks (`.global_variation` ...
-// `.end_global_variation`) included.
+// (`.end_<command>`, any letter case) and its `+` lines. False when no later
+// line closes it: `next` is then the end of the text. The lines between are
+// not read, so their text can be anything, the lines of the inner blocks
+// (`.global_variation` ... `.end_global_variation`) included.
 bool find_block_end(const Cursor& c, std::string_view command, Cursor& next);
 
 } // namespace spice
