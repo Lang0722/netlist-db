@@ -130,12 +130,10 @@ bool read_rcl(const Cursor& line, Cursor& c, const RclForm& form, Passive& out,
     auto read_word = [&](Cursor& at) { return read_bare_word(at, word); };
     if (read_after_sep(c, read_word)) {
         out.word = word;
-        if (nothing_follows(c.rest)) return true; // the usual `R1 a b 1k`
         while (read_after_sep(c, read_word)) out.more_words.push_back(word);
     }
     KeyValue kv;
-    while (!nothing_follows(c.rest) &&
-           read_after_sep(c, [&](Cursor& at) { return read_name_value(at, kv); })) {
+    while (read_after_sep(c, [&](Cursor& at) { return read_name_value(at, kv); })) {
         if (equals_ignore_case(text_at(line, kv.key), form.key)) {
             out.key = kv.value;
         } else {

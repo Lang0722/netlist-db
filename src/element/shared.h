@@ -41,12 +41,6 @@ void read_args(Cursor& c, std::vector<TextValue>& positional, std::vector<KeyVal
 // word). Returns false.
 bool no_value(const Cursor& c, std::string_view element, std::string_view key, Failure& failure);
 
-// A quick test with the result of reading the rest of the statement, so the
-// common `R1 a b 1k` reads nothing more: only spaces and a `$` comment follow
-// on this line (and on `+ $Y=0.2` lines), and the next line does not start
-// with `+`, `*`, `$` or a line break. False when it cannot tell.
-bool nothing_follows(std::string_view rest);
-
 // Only letters, digits, `_`, `.` and `:`, the characters of a model name
 bool has_model_name_chars(std::string_view word);
 // A bare word that can name a model or a parameter: such a word that does not

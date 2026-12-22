@@ -85,27 +85,6 @@ bool no_value(const Cursor& c, string_view element, string_view key, Failure& fa
     return failure.at_place(messages::bad_value(element), c);
 }
 
-bool nothing_follows(string_view s) {
-    // this line: spaces and a `$` comment
-    std::size_t at = after_spaces(s, 0);
-    if (at < s.size() && s[at] == '$') at += line_len(s.substr(at));
-    if (at == s.size()) return true;
-    if (s[at] != '\n') return false;
-
-    // `+` lines with only spaces and a comment
-    at = after_spaces(s, at + 1);
-    while (at < s.size() && s[at] == '+') {
-        at = after_spaces(s, at + 1);
-        if (at < s.size() && (s[at] == '$' || s[at] == '*')) at += line_len(s.substr(at));
-        if (at == s.size()) return true;
-        if (s[at] != '\n') return false;
-        at = after_spaces(s, at + 1);
-    }
-    // the next line: a line that a `+` line cannot follow
-    bool can_go_on = at < s.size() && (s[at] == '*' || s[at] == '$' || s[at] == '\n');
-    return !can_go_on;
-}
-
 bool gives_no_value(string_view word) {
     return equals_ignore_case(word, "off") || word == "+";
 }

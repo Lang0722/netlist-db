@@ -145,7 +145,7 @@ bool read_mosfet(const Cursor& line, Cursor& c, Mosfet& m, Failure& failure) {
     ModelSplit split;
     if (!split_model(line, words, kElement, messages::kNoNames, 4, split, failure)) return false;
     m.positional = std::move(split.positional);
-    if (!nothing_follows(c.rest)) read_mixed_args(line, c, m.positional, m.params);
+    read_mixed_args(line, c, m.positional, m.params);
 
     std::vector<Span>& nodes = split.nodes;
     if (nodes.size() < 3) {
