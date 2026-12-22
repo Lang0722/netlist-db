@@ -6294,6 +6294,42 @@ file "scripts/hspice_kit/engines/eng_zero_div_zero/deck.sp"
   elem V 4:93:"v0" nodes=(4:96:"n0" 4:99:"0") dc=4:101:"'p0'":'4:102:"p0"' ac=- phase=- func=- params=[]
   elem R 5:106:"r0" nodes=(5:109:"n0" 5:112:"0") model=- value=#408f400000000000 pos=<> params=[]
   command cmd=6:118:"op" raw=6:120:"" tokens=<>
+=== scripts/hspice_kit/odd_lines/ol2_lib_comment_endl/deck.sp
+file "scripts/hspice_kit/odd_lines/ol2_lib_comment_endl/deck.sp"
+  title-line skipped=true line=1:0+82 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=10 start=161 lines=0
+  param 2:90:"b"=#409f400000000000
+  param 4:119:"c"=#40a7700000000000
+  command cmd=5:125:"endl" raw=5:129:"" tokens=<>
+  elem V 6:130:"v1" nodes=(6:133:"1" 6:135:"0") dc=6:137:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:139:"rb" nodes=(7:142:"1" 7:144:"0") model=- value='7:146:"b"' pos=<> params=[]
+  elem R 8:148:"rc" nodes=(8:151:"1" 8:153:"0") model=- value='8:155:"c"' pos=<> params=[]
+  command cmd=9:158:"op" raw=9:160:"" tokens=<>
+  diag TrailingText error pos=3:95 at=3:104+0 "text after the end of the statement"
+  diag Unknown warning pos=5:129 at=5:125+4 "Unknown command `endl`, kept as-is"
+=== scripts/hspice_kit/odd_lines/ol2_r_eq/deck.sp
+file "scripts/hspice_kit/odd_lines/ol2_r_eq/deck.sp"
+  title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=98 lines=0
+  param 2:54:"b"=#409f400000000000
+  param 2:59:"c"=#40a7700000000000
+  elem V 3:64:"v1" nodes=(3:67:"1" 3:69:"0") dc=3:71:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:73:"rb" nodes=(4:76:"1" 4:78:"0") model=- value=- pos=<> params=[4:80:"b"=#4014000000000000]
+  elem R 5:85:"rc" nodes=(5:88:"1" 5:90:"0") model=- value='5:92:"c"' pos=<> params=[]
+  command cmd=6:95:"op" raw=6:97:"" tokens=<>
+=== scripts/hspice_kit/odd_lines/ol2_x_eq/deck.sp
+file "scripts/hspice_kit/odd_lines/ol2_x_eq/deck.sp"
+  title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=10 start=134 lines=0
+  param 2:56:"b"=#409f400000000000
+  param 2:61:"c"=#40a7700000000000
+  subckt 3:74:"s" ports=(3:76:"p" 3:78:"q") params=[3:80:"r"=#408f400000000000] text=3:66+34
+    elem R 4:85:"r1" nodes=(4:88:"p" 4:90:"q") model=- value='4:92:"r"' pos=<> params=[]
+  ends
+  elem V 6:100:"v1" nodes=(6:103:"1" 6:105:"0") dc=6:107:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 7:109:"x1" nodes=(7:112:"1") subckt=7:114:"0" params=[7:116:"s"=#4014000000000000]
+  elem R 8:121:"rc" nodes=(8:124:"1" 8:126:"0") model=- value='8:128:"c"' pos=<> params=[]
+  command cmd=9:131:"op" raw=9:133:"" tokens=<>
 === scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp
 file "scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp"
   title-line skipped=true line=1:0+56 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"

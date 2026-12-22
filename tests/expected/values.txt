@@ -2036,6 +2036,27 @@ temper = 2.5e1
 z = 0e0
 p0 = 0e0
 <exit code 0>
+=== scripts/hspice_kit/odd_lines/ol2_lib_comment_endl/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+b = 2e3
+c = 3e3
+<exit code 0>
+=== scripts/hspice_kit/odd_lines/ol2_r_eq/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+b = 2e3
+c = 3e3
+<exit code 0>
+=== scripts/hspice_kit/odd_lines/ol2_x_eq/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+b = 2e3
+c = 3e3
+<exit code 0>
 === scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp
 errors = false
 parhier = global
