@@ -358,13 +358,18 @@ TEST(Loader, ALibLineThatIsNotACallOrADefinitionFailsAlone) {
     const SourceFile& file = *deck.files[0];
     std::vector<std::string> names;
     for (const auto& r : file.root.resistors) names.emplace_back(text_of(file.text, r.name));
-    // r3 is in the section `ff`, and r5 in the section of the bare `.lib`
-    EXPECT_EQ(names, (std::vector<std::string>{"r1", "r2", "r4"}));
-    ASSERT_EQ(file.root.diagnostics.size(), 2u);
+    // r3 is in the section `ff`. The bare `.lib` starts none (HSPICE rejects
+    // it: `ol_lib_bare_endl`), so r5 is read and the last `.endl` is alone.
+    EXPECT_EQ(names, (std::vector<std::string>{"r1", "r2", "r4", "r5"}));
+    ASSERT_EQ(file.root.diagnostics.size(), 4u);
     EXPECT_EQ(file.root.diagnostics[0].kind, DiagnosticKind::Syntax);
     EXPECT_EQ(file.root.diagnostics[0].pos.line, 2u);
     EXPECT_EQ(file.root.diagnostics[1].kind, DiagnosticKind::Syntax);
     EXPECT_EQ(file.root.diagnostics[1].pos.line, 4u);
+    EXPECT_EQ(file.root.diagnostics[2].kind, DiagnosticKind::Syntax);
+    EXPECT_EQ(file.root.diagnostics[2].pos.line, 10u);
+    EXPECT_EQ(file.root.diagnostics[3].kind, DiagnosticKind::Unknown);
+    EXPECT_EQ(file.root.diagnostics[3].pos.line, 12u);
     EXPECT_TRUE(deck.includes.empty());
 }
 

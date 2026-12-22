@@ -272,8 +272,9 @@ TEST(Statements, ALibLineOpensASectionAsTheParserReadsIt) {
     EXPECT_EQ(read.statements[1].opens, Block::None);
     EXPECT_EQ(read.statements[2].opens, Block::Lib);
     EXPECT_EQ(read.statements[3].closes, Block::Lib);
-    EXPECT_EQ(read.statements[4].opens, Block::Lib);
-    EXPECT_EQ(read.statements[5].closes, Block::Lib);
+    // A bare `.lib` opens none (HSPICE rejects it: `ol_lib_bare_endl`)
+    EXPECT_EQ(read.statements[4].opens, Block::None);
+    EXPECT_EQ(read.statements[5].closes, Block::None);
 }
 
 // The parser reads a `.variation` block as one statement, so its lines are one

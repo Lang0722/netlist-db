@@ -23,9 +23,9 @@ struct LibLine {
 bool ends_section(std::string_view text);
 
 // After the `.lib` keyword: whether the line has the form of the definition
-// of a section, `.lib <section>`. That is one word not in quotes, or no word
-// (golden/NOTES.md, "Choices not probed": a bare `.lib`), and then the end of
-// the statement. The parser, the skip of a failed block and the statements of
+// of a section, `.lib <section>`. That is one word not in quotes, and then the
+// end of the statement. A line with no word is none: HSPICE rejects it
+// (golden/NOTES.md, "Includes and libraries": `ol_lib_bare`). The parser, the skip of a failed block and the statements of
 // an editor all read a definition by this rule.
 bool is_section_definition(const Cursor& c);
 

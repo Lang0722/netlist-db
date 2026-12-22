@@ -35,11 +35,14 @@ bool ends_section(string_view text) {
 bool is_section_definition(const Cursor& c) {
     Cursor at = c;
     skip_optional_sep(at);
-    Span name;
-    // A quoted word is a file: the call is missing its section
-    if (!at.starts_with('\'') && !at.starts_with('"')) read_path(at, name);
     Cursor next;
-    return statement_ends(at, next);
+    // No words: HSPICE rejects the line (`scripts/hspice_kit/odd_lines`:
+    // `ol_lib_bare`, `ol_lib_bare_endl`)
+    if (statement_ends(at, next)) return false;
+    // A quoted word is a file: the call is missing its section
+    if (at.starts_with('\'') || at.starts_with('"')) return false;
+    Span name;
+    return read_path(at, name) && statement_ends(at, next);
 }
 
 bool read_lib_line(Cursor& c, LibLine& line, EndlSearch& search) {

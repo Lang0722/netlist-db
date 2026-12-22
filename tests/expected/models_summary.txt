@@ -1538,6 +1538,19 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/odd_lines/ol2_lib_comment_endl/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/odd_lines/ol2_r_eq/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/odd_lines/ol2_x_eq/deck.sp
+model	MOSFETs	share
+error: X line with no definition of subckt `0`: the MOSFETs below it are not counted	1	-	e.g. x1
+total	0
+<exit code 1>
 === scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp
 model	MOSFETs	share
 total	0
@@ -1549,11 +1562,11 @@ total	0
 === scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp
 model	MOSFETs	share
 error: X line with no definition of subckt `0`: the MOSFETs below it are not counted	1	-	e.g. x1
