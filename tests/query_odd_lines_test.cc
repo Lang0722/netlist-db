@@ -25,3 +25,17 @@ TEST(OddLines, BareLibIsAnErrorAndSkipsNoLine) {
         EXPECT_EQ(value(net, "rc", "r"), 3e3) << deck;
     }
 }
+
+// HSPICE reads on after an `.endl` line with no section open, and gives no
+// warning (`ol_endl_alone`). The Warning here must not say that it gives one.
+TEST(OddLines, LoneEndlIsAWarningThatHspiceDoesNotGive) {
+    Net net = odd_line("ol_endl_alone");
+    EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty());
+    const std::vector<DiagnosticRow> found = of_code(all_diags(net), "unknown_command");
+    ASSERT_EQ(found.size(), 1u);
+    EXPECT_EQ(found[0].level, "warning");
+    EXPECT_TRUE(contains(found[0].message, "ol_endl_alone")) << found[0].message;
+    EXPECT_FALSE(contains(found[0].message, "with a warning")) << found[0].message;
+    EXPECT_EQ(value(net, "rb", "r"), 2e3);
+    EXPECT_EQ(value(net, "rc", "r"), 3e3);
+}

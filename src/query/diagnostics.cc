@@ -281,10 +281,15 @@ void Gather::netlist() {
         if (d.kind == DiagnosticKind::Unknown) {
             // HSPICE P-2019.06: `unknown command ".step" is ignored` (golden `step_param`)
             const string_view name = text_of(nd.file->text, d.at);
-            message = "unknown command `." + string(name) +
-                      "`: HSPICE P-2019.06 ignores it with a warning (golden `step_param`)" +
-                      (equals_ignore_case(name, "step") ? " and sweeps nothing" : "") +
-                      ". It was ignored";
+            if (equals_ignore_case(name, "endl")) {
+                message = "`.endl` with no `.lib` section open: HSPICE P-2019.06 ignores it "
+                          "and says nothing (probe `ol_endl_alone`). It was ignored";
+            } else {
+                message = "unknown command `." + string(name) +
+                          "`: HSPICE P-2019.06 ignores it with a warning (golden `step_param`)" +
+                          (equals_ignore_case(name, "step") ? " and sweeps nothing" : "") +
+                          ". It was ignored";
+            }
         }
         add_statement(level, code_of(d.kind), std::move(message), nd.file, d.pos);
     }
