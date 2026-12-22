@@ -7,10 +7,9 @@
 
 namespace spice::lsp {
 
-void Evaluations::start(const EvalKey& key, std::uint64_t revision,
-                        std::shared_ptr<const language::LanguageDeck> deck,
+void Evaluations::start(const EvalKey& key, std::shared_ptr<const language::LanguageDeck> deck,
                         std::function<void()> done) {
-    if (!started_.emplace(key.root, key.top, revision).second) return;
+    if (!started_.emplace(key.root, key.top).second) return;
     std::thread([deck = std::move(deck), top = key.top, done = std::move(done)] {
         // (one that fails leaves the deck without it: a request then answers
         // without it when its time is over)
@@ -20,10 +19,10 @@ void Evaluations::start(const EvalKey& key, std::uint64_t revision,
             } else {
                 deck->evaluate_as_top(top);
             }
+            done();
         } catch (const std::exception& error) {
             report_failure(top.empty() ? "an evaluation" : "the evaluation of " + top, error);
         }
-        done();
     }).detach();
 }
 
@@ -37,7 +36,7 @@ void report_failure(const std::string& what, const std::exception& error) {
 
 void Evaluations::forget(const std::string& root) {
     for (auto started = started_.begin(); started != started_.end();) {
-        started = std::get<0>(*started) == root ? started_.erase(started) : std::next(started);
+        started = started->first == root ? started_.erase(started) : std::next(started);
     }
 }
 

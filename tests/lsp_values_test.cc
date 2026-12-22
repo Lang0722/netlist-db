@@ -191,6 +191,28 @@ TEST(LspValues, AFileIsEvaluatedInTheDeckThatReadsIt) {
 
 // The editor can ask for no values in the text, and a request that waits can
 // be cancelled.
+// A deck keeps the values of a few subckts that nothing instantiates. Those
+// that it dropped are computed again.
+TEST(LspValues, ASubcktWhoseValuesWereDropped) {
+    std::string text = "* cells\n";
+    const std::size_t cells = spice::language::kMaxTopCells + 1;
+    for (std::size_t k = 0; k < cells; ++k) {
+        text += ".subckt c" + std::to_string(k) + " a b\nr1 a b 1k\n.ends\n";
+    }
+    Folder folder;
+    folder.write("cells.sp", text);
+    const std::string uri = folder.uri("cells.sp");
+    // (an answer without the values comes after this time)
+    Live s(std::chrono::seconds(10));
+    s.notify("textDocument/didOpen", open_params(uri, text));
+    for (std::size_t k = 0; k <= cells; ++k) {
+        const std::uint32_t line = static_cast<std::uint32_t>(2 + 3 * (k % cells));
+        const std::string shown =
+            text_of(s.ask("textDocument/hover", position_params(uri, line, 0)));
+        EXPECT_NE(shown.find("= 1k"), std::string::npos) << k << ": " << shown;
+    }
+}
+
 TEST(LspValues, HintsCanBeOffAndARequestCanBeCancelled) {
     Folder folder;
     Batch s;

@@ -305,11 +305,12 @@ class Pipe : public std::streambuf {
 // test has read what the ones before it gave.
 class Live {
   public:
-    Live() : to_server_(&input_), from_server_(&output_) {
-        server_ = std::thread([this] {
+    explicit Live(std::chrono::milliseconds patience = kPatience)
+        : to_server_(&input_), from_server_(&output_) {
+        server_ = std::thread([this, patience] {
             std::istream input(&input_);
             std::ostream output(&output_);
-            spice::lsp::Session(kPatience).run(input, output);
+            spice::lsp::Session(patience).run(input, output);
             output_.close();
         });
     }
@@ -322,23 +323,26 @@ class Live {
         spice::lsp::write_message(to_server_, notification(method, params));
     }
 
+    // The result of the request `method`, once it is answered
+    Value ask(const std::string& method, const std::string& params) {
+        ++next_id_;
+        spice::lsp::write_message(to_server_, R"({"jsonrpc":"2.0","id":)" +
+                                                  std::to_string(next_id_) + R"(,"method":)" +
+                                                  json_string(method) + R"(,"params":)" + params +
+                                                  "}");
+        Value message;
+        while (spice::lsp::read_message(from_server_, message) == spice::lsp::Read::Message) {
+            read_.push_back(text_of(message));
+            if (message["id"].natural() == next_id_) return message["result"];
+        }
+        ADD_FAILURE() << "no answer to " << method << " before the server ends";
+        return Value();
+    }
+
     // Waits until the deck of the document `uri` is parsed, of the texts as
     // they are now: its diagnostics are published by then. (The outline is
     // asked for, and it waits for the deck.)
-    void parsed(const std::string& uri) {
-        ++next_id_;
-        spice::lsp::write_message(
-            to_server_, R"({"jsonrpc":"2.0","id":)" + std::to_string(next_id_) +
-                            R"(,"method":"textDocument/documentSymbol","params":)" +
-                            document(uri) + "}");
-        Value message;
-        for (;;) {
-            ASSERT_EQ(spice::lsp::read_message(from_server_, message), spice::lsp::Read::Message)
-                << "the answer, before the server ends";
-            read_.push_back(text_of(message));
-            if (message["id"].natural() == next_id_) return;
-        }
-    }
+    void parsed(const std::string& uri) { ask("textDocument/documentSymbol", document(uri)); }
 
     // Ends the input; gives all the messages of the server.
     Answers end() {

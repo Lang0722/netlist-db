@@ -75,6 +75,7 @@ void Session::run(std::istream& input, std::ostream& output) {
             switch (event.kind) {
             case Event::Kind::Message: exit = handle(event.message, out); break;
             case Event::Kind::Loaded:
+                evaluations_.ended(event.loaded);
                 answers = Wait{Wait::For::Evaluation, event.loaded};
                 break;
             case Event::Kind::Parsed:
@@ -196,7 +197,7 @@ void Session::start_evaluation(const EvalKey& key) {
     auto deck = decks_.find(key.root);
     if (deck == decks_.end()) return;
     std::shared_ptr<Events> events = events_;
-    evaluations_.start(key, deck->second.revision, deck->second.language, [events, key] {
+    evaluations_.start(key, deck->second.language, [events, key] {
         Event loaded;
         loaded.kind = Event::Kind::Loaded;
         loaded.loaded = key;
