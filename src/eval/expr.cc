@@ -12,21 +12,21 @@ namespace {
 
 using std::string_view;
 
-// An operator: its text, and a longer text that is not this operator (`*`
-// is not the start of `**`).
-struct OpToken {
+// An operator between two operands: its text, and a longer text that is not
+// this operator (`*` is not the start of `**`).
+struct BinaryOp {
     string_view text;
     string_view longer;
     Op op;
+    int precedence;
 };
 
-constexpr OpToken kOr[] = {{"||", "|||", Op::Or}};
-constexpr OpToken kAnd[] = {{"&&", "&&&", Op::And}};
-constexpr OpToken kEquality[] = {{"==", "===", Op::Eq}, {"!=", "!==", Op::Ne}};
-constexpr OpToken kRelational[] = {
-    {"<=", "<==", Op::Le}, {">=", ">==", Op::Ge}, {"<", "<=", Op::Lt}, {">", ">=", Op::Gt}};
-constexpr OpToken kAdditive[] = {{"+", "+++", Op::Add}, {"-", "---", Op::Sub}};
-constexpr OpToken kMultiplicative[] = {{"*", "**", Op::Mul}, {"/", "//", Op::Div}};
+constexpr BinaryOp kBinaryOps[] = {
+    {"||", "|||", Op::Or, 1},  {"&&", "&&&", Op::And, 2}, {"==", "===", Op::Eq, 3},
+    {"!=", "!==", Op::Ne, 3},  {"<=", "<==", Op::Le, 4},  {">=", ">==", Op::Ge, 4},
+    {"<", "<=", Op::Lt, 4},    {">", ">=", Op::Gt, 4},    {"+", "+++", Op::Add, 5},
+    {"-", "---", Op::Sub, 5},  {"*", "**", Op::Mul, 6},   {"/", "//", Op::Div, 6},
+};
 
 // `text` on one line: the text of a value can hold `+` lines.
 std::string on_one_line(string_view text) {
@@ -43,16 +43,17 @@ bool continues_name(char32_t c) {
     return is_alphanumeric(c) || c == '_' || c == '.' || c == '$' || is_raw_byte(c);
 }
 
-Expr chain_of(Expr first) {
-    Expr all;
-    all.kind = Expr::Kind::Chain;
-    all.parts.reserve(2);
-    all.parts.push_back(std::move(first));
-    return all;
+// Makes `operand` the first operand of a chain.
+void start_chain(Expr& operand) {
+    Expr first = std::move(operand);
+    operand = Expr();
+    operand.kind = Expr::Kind::Chain;
+    operand.parts.reserve(2);
+    operand.parts.push_back(std::move(first));
 }
 
-// Recursive descent, one function per level of precedence. Each fills an
-// empty `out`, or returns false with `error_`.
+// Recursive descent. Each function fills an empty `out`, or returns false with
+// `error_`.
 class ExprParser {
   public:
     explicit ExprParser(string_view text) : text_(text) {}
@@ -61,21 +62,22 @@ class ExprParser {
         if (ternary(out)) {
             skip_space();
             if (pos_ == text_.size()) return true;
-            fail("unexpected `" + std::string(rest()) + "`");
+            fail("unexpected", rest());
         }
         error = std::move(error_);
         return false;
     }
 
   private:
-    using Level = bool (ExprParser::*)(Expr&);
-
     string_view rest() const { return text_.substr(pos_); }
 
-    bool fail(const std::string& message) {
+    // `shown`, when given, comes after the message in backquotes.
+    bool fail(string_view message, string_view shown = {}) {
         error_.kind = EvalError::Kind::Syntax;
         error_.name = on_one_line(trim_end(trim_start(text_)));
-        error_.detail = on_one_line(message) + " at offset " + std::to_string(pos_);
+        error_.detail = message;
+        if (!shown.empty()) error_.detail += " `" + on_one_line(shown) + "`";
+        error_.detail += " at offset " + std::to_string(pos_);
         return false;
     }
 
@@ -122,103 +124,76 @@ class ExprParser {
     // `c ? a : b`
     bool ternary(Expr& out) {
         if (!nest()) return false;
-        if (!logical_or(out)) return false;
+        if (!binary(1, out)) return false;
         if (eat("?")) {
-            Expr yes, no;
-            if (!ternary(yes)) return false;
-            if (!eat(":")) return fail("`?` without `:`");
-            if (!ternary(no)) return false;
             Expr choice;
             choice.kind = Expr::Kind::Choice;
-            choice.parts.push_back(std::move(out)); // the condition
-            choice.parts.push_back(std::move(yes));
-            choice.parts.push_back(std::move(no));
+            choice.parts.resize(3);
+            choice.parts[0] = std::move(out); // the condition
+            if (!ternary(choice.parts[1])) return false;
+            if (!eat(":")) return fail("`?` without `:`");
+            if (!ternary(choice.parts[2])) return false;
             out = std::move(choice);
         }
         --depth_;
         return true;
     }
 
-    template <std::size_t N>
-    const OpToken* next_op(const OpToken (&ops)[N]) {
+    const BinaryOp* next_op() {
         skip_space();
-        string_view text = rest();
-        for (const OpToken& token : ops) {
-            if (starts_with(text, token.text) && !starts_with(text, token.longer)) return &token;
+        for (const BinaryOp& op : kBinaryOps) {
+            if (starts_with(rest(), op.text) && !starts_with(rest(), op.longer)) return &op;
         }
         return nullptr;
     }
 
-    // Operands read by `next`, with the operators `ops` between them. One
-    // operand alone stays as it is: most levels of most expressions.
-    template <std::size_t N>
-    bool chain(const OpToken (&ops)[N], Level next, Expr& out) {
-        if (!(this->*next)(out)) return false;
-        bool is_chain = false;
-        while (const OpToken* found = next_op(ops)) {
+    // Operands, with operators of the precedence `lowest` or more between them.
+    // One operand alone stays as it is.
+    bool binary(int lowest, Expr& out) {
+        if (!unary(false, out)) return false;
+        int chained = 0; // the precedence of the chain `out`
+        for (;;) {
+            const BinaryOp* found = next_op();
+            if (found == nullptr || found->precedence < lowest) return true;
             pos_ += found->text.size();
-            Expr operand;
-            if (!(this->*next)(operand)) return false;
-            if (!is_chain) out = chain_of(std::move(out));
-            is_chain = true;
+            if (chained != found->precedence) start_chain(out);
+            chained = found->precedence;
             out.ops.push_back(found->op);
-            out.parts.push_back(std::move(operand));
+            if (!binary(found->precedence + 1, out.parts.emplace_back())) return false;
         }
-        return true;
     }
 
-    bool logical_or(Expr& out) { return chain(kOr, &ExprParser::logical_and, out); }
-    bool logical_and(Expr& out) { return chain(kAnd, &ExprParser::equality, out); }
-    bool equality(Expr& out) { return chain(kEquality, &ExprParser::relational, out); }
-    bool relational(Expr& out) { return chain(kRelational, &ExprParser::additive, out); }
-    bool additive(Expr& out) { return chain(kAdditive, &ExprParser::multiplicative, out); }
-    bool multiplicative(Expr& out) { return chain(kMultiplicative, &ExprParser::unary, out); }
-
-    // The signs `-`, `+` and `!`, then what `operand` reads.
-    bool signed_operand(Level operand, Level self, Expr& out) {
+    // The signs `-`, `+` and `!`, then a power. After `**` (`in_power`) the
+    // signs take the next operand only.
+    bool unary(bool in_power, Expr& out) {
         if (!nest()) return false;
         if (eat("-")) {
-            if (!one_part(Expr::Kind::Negate, self, out)) return false;
+            out.kind = Expr::Kind::Negate;
+            if (!unary(in_power, out.parts.emplace_back())) return false;
         } else if (eat("+")) {
-            if (!(this->*self)(out)) return false;
+            if (!unary(in_power, out)) return false;
         } else if (next_is("!", "!=")) {
             ++pos_;
-            if (!one_part(Expr::Kind::Not, self, out)) return false;
-        } else if (!(this->*operand)(out)) {
+            out.kind = Expr::Kind::Not;
+            if (!unary(in_power, out.parts.emplace_back())) return false;
+        } else if (!(in_power ? primary(out) : power(out))) {
             return false;
         }
         --depth_;
         return true;
     }
 
-    bool one_part(Expr::Kind kind, Level part, Expr& out) {
-        Expr inner;
-        if (!(this->*part)(inner)) return false;
-        out.kind = kind;
-        out.parts.push_back(std::move(inner));
-        return true;
-    }
-
-    bool unary(Expr& out) { return signed_operand(&ExprParser::power, &ExprParser::unary, out); }
-
     // `a ** b ** c`, from left to right.
     bool power(Expr& out) {
         if (!primary(out)) return false;
         bool is_chain = false;
         while (eat("**") || eat("^")) {
-            Expr exponent_value;
-            if (!exponent(exponent_value)) return false;
-            if (!is_chain) out = chain_of(std::move(out));
+            if (!is_chain) start_chain(out);
             is_chain = true;
             out.ops.push_back(Op::Pow);
-            out.parts.push_back(std::move(exponent_value));
+            if (!unary(true, out.parts.emplace_back())) return false;
         }
         return true;
-    }
-
-    // The operand after `**`: its signs take that operand only.
-    bool exponent(Expr& out) {
-        return signed_operand(&ExprParser::primary, &ExprParser::exponent, out);
     }
 
     bool primary(Expr& out) {
@@ -235,7 +210,7 @@ class ExprParser {
         if (is_ascii_digit(text.front()) || text.front() == '.') {
             ScannedNumber number;
             if (!scan_number(text, number) || !std::isfinite(number.value)) {
-                return fail("bad number `" + std::string(text) + "`");
+                return fail("bad number", text);
             }
             pos_ += number.len;
             out.kind = Expr::Kind::Number;
@@ -243,7 +218,7 @@ class ExprParser {
             return true;
         }
         if (!starts_name(first.code)) {
-            return fail("unexpected `" + std::string(text.substr(0, first.len)) + "`");
+            return fail("unexpected", text.substr(0, first.len));
         }
         std::size_t len = 0;
         while (len < text.size()) {
@@ -260,11 +235,9 @@ class ExprParser {
         out.kind = Expr::Kind::Call;
         if (eat(")")) return true;
         for (;;) {
-            Expr argument;
-            if (!ternary(argument)) return false;
-            out.parts.push_back(std::move(argument));
+            if (!ternary(out.parts.emplace_back())) return false;
             if (eat(")")) return true;
-            if (!eat(",")) return fail("bad arguments of `" + out.name + "`");
+            if (!eat(",")) return fail("bad arguments of", out.name);
         }
     }
 
