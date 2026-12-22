@@ -81,39 +81,19 @@ bool statement_ends(const Cursor& c, Cursor& next) {
 }
 
 void skip_statement(Cursor& c) {
-    string_view s = c.rest;
-    // The start of the line after `from`, or kNotFound on the last line
-    auto next_line = [&](std::size_t from) {
-        std::size_t newline = s.find('\n', from);
-        return newline == kNotFound ? kNotFound : newline + 1;
+    const string_view s = c.rest;
+    auto line_after = [&](std::size_t at) {
+        at = s.find('\n', at);
+        return at == kNotFound ? s.size() : at + 1;
     };
-    // The start of the line after the statement so far
-    std::size_t line_start = next_line(0);
-    while (line_start != kNotFound) {
-        std::size_t at = line_start;
-        bool continued = false;
-        for (;;) {
-            at = after_spaces(s, at);
-            if (at < s.size() && s[at] == '+') {
-                line_start = next_line(at);
-                continued = true;
-                break;
-            }
-            // An empty or comment line: look further
-            if (at < s.size() && s[at] == '\n') {
-                ++at;
-            } else if (is_comment_start(s, at) && next_line(at) != kNotFound) {
-                at = next_line(at);
-            } else {
-                break;
-            }
-        }
-        if (!continued) {
-            c.skip_lines(line_start);
-            return;
-        }
+    std::size_t end = line_after(0);
+    for (std::size_t at = end; at < s.size();) {
+        const LineKind kind = line_kind(s.substr(at));
+        if (kind == LineKind::Statement) break;
+        at = line_after(at);
+        if (kind == LineKind::Plus) end = at;
     }
-    c.skip_lines(s.size());
+    c.skip_lines(end);
 }
 
 void skip_comment_lines(Cursor& c) {

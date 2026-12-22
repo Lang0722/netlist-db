@@ -11,7 +11,6 @@ namespace spice {
 
 namespace {
 
-constexpr std::size_t kMaxBuiltins = 64;
 constexpr std::size_t kFirstSlots = 16;
 
 // At most 7/8 of the slots are used.
@@ -68,14 +67,6 @@ std::uint64_t hash_ignore_case(std::string_view name) {
     return hash;
 }
 
-Interner::Interner(std::initializer_list<std::string_view> names) {
-    for (std::string_view name : names) {
-        Sym sym = add(name);
-        assert(sym.index < kMaxBuiltins);
-        unspelled_ |= std::uint64_t{1} << sym.index;
-    }
-}
-
 void Interner::reserve(std::size_t names) {
     ends_.reserve(names);
     while (!has_room(slots_.size(), names)) grow();
@@ -86,30 +77,11 @@ void Interner::clear() {
     constexpr std::size_t kKeptSlots = 64;
     text_.clear();
     ends_.clear();
-    unspelled_ = 0;
     if (slots_.size() > kKeptSlots) {
         slots_ = {};
     } else {
         std::fill(slots_.begin(), slots_.end(), 0);
     }
-}
-
-Sym Interner::intern(std::string_view name) {
-    Sym sym = add(name);
-    if (unspelled_ != 0 && sym.index < kMaxBuiltins &&
-        (unspelled_ & (std::uint64_t{1} << sym.index)) != 0) {
-        unspelled_ &= ~(std::uint64_t{1} << sym.index);
-        // The two spellings have the same length.
-        std::size_t start = sym.index == 0 ? 0 : ends_[sym.index - 1];
-        text_.replace(start, name.size(), name);
-    }
-    return sym;
-}
-
-Sym Interner::builtin(std::string_view name) {
-    Sym sym = add(name);
-    assert(sym.index < kMaxBuiltins);
-    return sym;
 }
 
 bool Interner::find(std::string_view name, Sym& sym) const {
@@ -125,7 +97,7 @@ std::string_view Interner::name(Sym sym) const {
     return std::string_view(text_).substr(start, ends_[sym.index] - start);
 }
 
-Sym Interner::add(std::string_view name) {
+Sym Interner::intern(std::string_view name) {
     if (!has_room(slots_.size(), ends_.size() + 1)) grow();
     std::uint64_t hash = hash_ignore_case(name);
     std::size_t slot = slot_of(name, hash);

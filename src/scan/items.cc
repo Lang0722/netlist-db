@@ -191,26 +191,10 @@ bool read_option(Cursor& c, Option& option) {
     // `.option x = a > b` fails on `> b`, as a `.param` line does
     if (starts_with_any(c.rest, "<>!|:")) return false;
 
-    // `name="string"`
-    Cursor at = c;
-    Span name;
-    Span text;
-    if (read_name(at, name) &&
-        read_equal(at, [&](Cursor& value) { return read_quoted(value, '"', text); })) {
-        option = Option{name, Value::expr(text, true)};
-        c = at;
-        return true;
-    }
     KeyValue kv;
-    if (read_key_value(c, kv)) {
-        option = Option{kv.key, kv.value};
-        return true;
-    }
-    if (read_name(c, name)) {
-        option = Option{name, Value()};
-        return true;
-    }
-    return false;
+    if (!read_key_value(c, kv) && !read_name(c, kv.key)) return false;
+    option = Option{kv.key, kv.value};
+    return true;
 }
 
 bool read_probe(Cursor& c, char letter, Span& name) {

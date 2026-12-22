@@ -70,38 +70,6 @@ TEST(Interner, NameIsKeptOnceInItsFirstSpelling) {
     }
 }
 
-TEST(Interner, DeckSpellsABuiltinName) {
-    Interner names({"r", "w", "nmos", "W"});
-    EXPECT_EQ(names.size(), 3u);
-    Sym w = names.builtin("w");
-    EXPECT_EQ(names.name(w), "w");
-    EXPECT_EQ(names.builtin("W"), w);
-    EXPECT_EQ(names.name(w), "w");
-    // `.param W=1` in the deck
-    EXPECT_EQ(names.intern("W"), w);
-    EXPECT_EQ(names.name(w), "W");
-    // the first spelling of the deck stays
-    EXPECT_EQ(names.intern("w"), w);
-    EXPECT_EQ(names.builtin("w"), w);
-    EXPECT_EQ(names.name(w), "W");
-    // a model type, and a net of that name
-    Sym nmos = names.builtin("nmos");
-    Sym x1 = names.intern("X1");
-    EXPECT_EQ(names.intern("NMOS"), nmos);
-    EXPECT_EQ(names.name(nmos), "NMOS");
-    EXPECT_EQ(names.name(x1), "X1");
-    // a built-in name that the deck never spells keeps its spelling
-    Sym r = names.builtin("r");
-    EXPECT_EQ(names.name(r), "r");
-    Sym found;
-    EXPECT_TRUE(names.find("R", found));
-    EXPECT_EQ(found, r);
-    // a name that is not built-in is added as usual
-    Sym net = names.intern("Net1");
-    EXPECT_EQ(names.intern("NET1"), net);
-    EXPECT_EQ(names.name(net), "Net1");
-}
-
 // Names that differ only at bytes 7, 15 and 23, the top byte of each
 // 8-byte word: 62^3 = 238,328 names. A hash that kept these bytes in its
 // top bits would put them in a few slots, and each new name would be
