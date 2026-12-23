@@ -86,7 +86,8 @@ g++ -std=c++17 -O2 -Iinclude example.cc build/libspice.a -lpthread -o example
 
 The public headers are in `include/spice/`: `parser.h` (a deck),
 `netlist.h` (one netlist of it), `eval.h` (parameters), `models.h` (model
-selection), `circuit.h` (the circuit), and `query.h`, the C header of
+selection), `circuit.h` (the circuit), `circuit_index.h` (a node or a
+device by its name, and what is on a node), and `query.h`, the C header of
 the query engine.
 
 ## The tools
@@ -96,7 +97,7 @@ the query engine.
 | `spice_dump deck.sp` | what the parser read, statement by statement |
 | `spice_eval deck.sp` | the value of each top-level parameter |
 | `spice_models deck.sp` | each MOSFET with its L, W and the model chosen; `--summary` for the counts by model, `--subckt NAME` for one subckt |
-| `spice_elab deck.sp` | the size of the circuit: its cells, and its instances, nodes and devices when flat; `--list`, `--nodes` or `--mosfets` for the flat contents, `--at 0:2` for the circuit at a point of a sweep |
+| `spice_elab deck.sp` | the size of the circuit: its cells, and its instances, nodes and devices when flat; `--list`, `--nodes` or `--mosfets` for the flat contents, `--node x1.n` for the pins on a node, `--at 0:2` for the circuit at a point of a sweep |
 | `spice_query deck.sp` | the answers to the questions it reads on standard input, in JSON (the queries of the query engine; `--explore` lists questions that cover a deck) |
 | `spice_bench deck.sp` | the time and the memory of the parse |
 

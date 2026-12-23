@@ -256,6 +256,10 @@ struct Cell {
     FlatInductor all_inductors = 0;
     std::uint32_t errors = 0; // the problems of its lines
     std::uint32_t warnings = 0;
+
+    // The call whose instance has the node or the inductor `place`, one that is not its own.
+    // Counted as `first`, which is &Call::first_node or &Call::first_inductor.
+    const Call& call_with(std::uint64_t place, std::uint64_t Call::*first) const;
 };
 
 // Calls `f` with each list of devices of `cell`, a `Cell` or a `const Cell`.
@@ -272,6 +276,7 @@ void for_each_list(C& cell, F f) {
 struct Instance {
     const Cell* cell = nullptr;
     std::string path; // `X1.X2`; empty where the elaboration starts
+    std::size_t depth = 0; // the number of the instances above it
     // The `m` of its X line times the `m` of every instance above
     double m = 1;
     FlatNode first_node = 0;     // the first of its own nodes
@@ -341,14 +346,17 @@ struct Circuit {
     // Calls `f` with the root and with each instance below it: an instance
     // before those in it, in line order.
     void for_each_instance(const std::function<void(const Instance&)>& f) const;
+    // The same with the instances of some cells only: `wanted` has a value for
+    // each cell. The rest of the circuit is not visited.
+    void for_each_instance(const std::vector<bool>& wanted,
+                           const std::function<void(const Instance&)>& f) const;
     Instance root() const;
     // The instance that `call` makes in `above`, an instance of its cell
     Instance child(const Instance& above, const Call& call) const;
-    // The instance of the path `X1.X2` (any letter case); false when none
-    bool find_instance(std::string_view path, Instance& found) const;
 
     FlatNode node(const Instance& instance, NodeId node) const;
-    // `X1.X2.n`; `0` for the ground
+    // `X1.X2.n`; `0` for the ground. (The node, the instance or the device of a
+    // name, and what is on a node: circuit_index.h.)
     std::string node_name(FlatNode node) const;
     // `X1.X2.L1`: MutualInductorDevice::l1 is counted from Instance::first_inductor
     std::string inductor_name(FlatInductor inductor) const;

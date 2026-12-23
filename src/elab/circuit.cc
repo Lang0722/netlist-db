@@ -5,6 +5,7 @@
 #include <iterator>
 #include <tuple>
 
+#include "elab/circuit_names.h"
 #include "models/bin_rules.h"
 #include "text/chars.h"
 
@@ -33,6 +34,14 @@ std::string Instance::full_name(std::string_view name) const {
     return full.append(name);
 }
 
+const Call& Cell::call_with(std::uint64_t place, std::uint64_t Call::*first) const {
+    // The last one that starts at `place` or before
+    const auto starts_after = [&](std::uint64_t wanted, const Call& call) {
+        return wanted < call.*first;
+    };
+    return *std::prev(std::upper_bound(calls.begin(), calls.end(), place, starts_after));
+}
+
 Count Circuit::instance_count() const {
     Count n = 0;
     for (const Cell& cell : cells) n = add_counts(n, cell.copies);
@@ -46,9 +55,7 @@ FlatNode Circuit::node_count() const {
 Count Circuit::device_count() const {
     Count n = 0;
     for (const Cell& cell : cells) {
-        std::size_t devices = 0;
-        for_each_list(cell, [&](const auto& list) { devices += list.size(); });
-        n = add_counts(n, multiply_counts(cell.copies, devices));
+        n = add_counts(n, multiply_counts(cell.copies, spice::device_count(cell)));
     }
     return n;
 }
@@ -64,6 +71,7 @@ Instance Circuit::child(const Instance& above, const Call& call) const {
     Instance child;
     child.cell = &cells[call.cell];
     child.path = above.full_name(call.name());
+    child.depth = above.depth + 1;
     child.m = above.m * call.m;
     child.first_node = above.first_node + call.first_node;
     child.first_inductor = above.first_inductor + call.first_inductor;
@@ -74,28 +82,13 @@ Instance Circuit::child(const Instance& above, const Call& call) const {
 
 namespace {
 
-void visit(const Circuit& circuit, const Instance& at,
-           const std::function<void(const Instance&)>& f) {
-    f(at);
-    for (const Call& call : at.cell->calls) visit(circuit, circuit.child(at, call), f);
-}
-
-// A name can hold a `.`, so a path can have more than one reading: the first
-// that is an instance counts. `path` is a `name_key`.
-bool find(const Circuit& circuit, const Instance& at, std::string_view path, Instance& found) {
-    std::string name;
+// Those of the cells `wanted`; `has_one` tells the cells with such an instance in them.
+void visit(const Circuit& circuit, const Instance& at, const std::vector<bool>& wanted,
+           const std::vector<bool>& has_one, const std::function<void(const Instance&)>& f) {
+    if (wanted[static_cast<std::size_t>(at.cell - circuit.cells.data())]) f(at);
     for (const Call& call : at.cell->calls) {
-        name_key(call.name(), name);
-        const std::size_t size = name.size();
-        if (path.substr(0, size) != name) continue;
-        if (path.size() == size) {
-            found = circuit.child(at, call);
-            return true;
-        }
-        if (path[size] != '.') continue;
-        if (find(circuit, circuit.child(at, call), path.substr(size + 1), found)) return true;
+        if (has_one[call.cell]) visit(circuit, circuit.child(at, call), wanted, has_one, f);
     }
-    return false;
 }
 
 // The cell of the instance that has the node or the inductor `place` of the circuit, `path` with
@@ -106,11 +99,7 @@ const Cell& holder(const Circuit& circuit, std::vector<T> Cell::*list,
                    std::uint64_t Call::*first, std::uint64_t& place, std::string& path) {
     const Cell* cell = &circuit.cells.back();
     while (place >= (cell->*list).size()) {
-        // The last call whose first one is at `place` or before
-        const auto after = std::upper_bound(
-            cell->calls.begin(), cell->calls.end(), place,
-            [&](std::uint64_t wanted, const Call& call) { return wanted < call.*first; });
-        const Call& call = *std::prev(after);
+        const Call& call = cell->call_with(place, first);
         path.append(call.name()).push_back('.');
         place -= call.*first;
         cell = &circuit.cells[call.cell];
@@ -121,15 +110,18 @@ const Cell& holder(const Circuit& circuit, std::vector<T> Cell::*list,
 } // namespace
 
 void Circuit::for_each_instance(const std::function<void(const Instance&)>& f) const {
-    visit(*this, root(), f);
+    for_each_instance(std::vector<bool>(cells.size(), true), f);
 }
 
-bool Circuit::find_instance(std::string_view path, Instance& found) const {
-    if (path.empty()) {
-        found = root();
-        return true;
+void Circuit::for_each_instance(const std::vector<bool>& wanted,
+                                const std::function<void(const Instance&)>& f) const {
+    std::vector<bool> has_one = wanted;
+    for (std::size_t id = 0; id < cells.size(); ++id) {
+        for (const Call& call : cells[id].calls) {
+            if (has_one[call.cell]) has_one[id] = true;
+        }
     }
-    return find(*this, root(), name_key(path), found);
+    if (has_one.back()) visit(*this, root(), wanted, has_one, f);
 }
 
 FlatNode Circuit::node(const Instance& instance, NodeId node) const {
@@ -157,30 +149,19 @@ std::string Circuit::inductor_name(FlatInductor inductor) const {
 }
 
 std::vector<std::pair<FlatNode, const StartVoltage*>> Circuit::start_voltages() const {
-    // The cells that have one, or an instance with one: most circuits have few
-    std::vector<bool> has_one(cells.size());
-    for (std::size_t id = 0; id < cells.size(); ++id) {
-        const std::vector<Call>& calls = cells[id].calls;
-        has_one[id] = !cells[id].start_voltages.empty() ||
-                      std::any_of(calls.begin(), calls.end(),
-                                  [&](const Call& call) { return has_one[call.cell]; });
-    }
+    std::vector<bool> has_one; // most circuits have few
+    for (const Cell& cell : cells) has_one.push_back(!cell.start_voltages.empty());
     struct Given {
         FlatNode node;
         std::size_t depth; // of the instance
         const StartVoltage* voltage;
     };
     std::vector<Given> all;
-    const std::function<void(const Instance&, std::size_t)> visit = [&](const Instance& at,
-                                                                        std::size_t depth) {
+    for_each_instance(has_one, [&](const Instance& at) {
         for (const StartVoltage& given : at.cell->start_voltages) {
-            all.push_back(Given{node(at, given.node), depth, &given});
+            all.push_back(Given{node(at, given.node), at.depth, &given});
         }
-        for (const Call& call : at.cell->calls) {
-            if (has_one[call.cell]) visit(child(at, call), depth + 1);
-        }
-    };
-    visit(root(), 0);
+    });
 
     const auto key = [](const Given& given) {
         return std::make_tuple(given.node, given.voltage->is_held, given.depth);

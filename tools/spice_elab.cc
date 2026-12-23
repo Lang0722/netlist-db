@@ -1,5 +1,5 @@
-// spice_elab [--list | --nodes | --mosfets] [--subckt NAME] [--temp T]
-//            [--at K:P[,P]] [--no-share] deck.sp [more files...]
+// spice_elab [--list | --nodes | --node NAME | --mosfets] [--subckt NAME]
+//            [--temp T] [--at K:P[,P]] [--no-share] deck.sp [more files...]
 //
 // Expands the hierarchy of a netlist and prints the circuit: its counts of
 // cells, instances, nodes and devices, then its problems.
@@ -10,6 +10,8 @@
 //                  then the models, the voltages of `.ic` and `.nodeset`, the
 //                  temperatures, and the analyses with the points of their loops
 //   --nodes        every node instead: its number and full name
+//   --node NAME    the node with this full name instead, then each pin on it: the
+//                  path of the device and the number of the pin, from 1
 //   --mosfets      every MOSFET instead: path, L, W, NF, model card
 //   --subckt NAME  one instance of NAME with its defaults
 //   --temp T       at the temperature T, in degrees Celsius
@@ -20,7 +22,8 @@
 //                  cells against (tests/fuzz.py cells)
 //
 // The circuit goes to stdout, diagnostics and times to stderr. Exit status:
-// 1 when the netlist or the circuit has an error; 2 for a wrong command line.
+// 1 when the netlist or the circuit has an error, or no node the name asked for;
+// 2 for a wrong command line.
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -30,6 +33,7 @@
 #include <vector>
 
 #include "spice/circuit.h"
+#include "spice/circuit_index.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
 #include "text/number_text.h"
@@ -42,8 +46,9 @@ using spice::Instance;
 using std::string_view;
 
 [[noreturn]] void exit_with_usage() {
-    std::fprintf(stderr, "usage: spice_elab [--list | --nodes | --mosfets] [--subckt NAME] "
-                         "[--temp T] [--at K:P[,P]] [--no-share] deck.sp [more files...]\n");
+    std::fprintf(stderr, "usage: spice_elab [--list | --nodes | --node NAME | --mosfets] "
+                         "[--subckt NAME] [--temp T] [--at K:P[,P]] [--no-share] deck.sp "
+                         "[more files...]\n");
     std::exit(2);
 }
 
@@ -227,6 +232,18 @@ void list_nodes(const Circuit& circuit) {
     }
 }
 
+// False when no node has the name
+bool list_pins(const Circuit& circuit, const std::string& name) {
+    const spice::CircuitIndex index(circuit);
+    spice::FlatNode node = 0;
+    if (!index.find_node(name, node)) return false;
+    print(std::to_string(node) + "\t" + circuit.node_name(node) + "\n");
+    index.for_each_pin(node, [](const Instance& x, const spice::Device& d, std::size_t pin) {
+        print(x.full_name(d.name()) + "\t" + std::to_string(pin + 1) + "\n");
+    });
+    return true;
+}
+
 void list_mosfets(const Circuit& circuit) {
     print("path\tL\tW\tNF\tmodel\n");
     circuit.for_each_instance([&](const Instance& x) {
@@ -327,8 +344,9 @@ bool go_to(const At& at, const spice::Netlist& netlist, spice::ElabOptions& opti
 } // namespace
 
 int main(int argc, char** argv) {
-    enum class Show { Summary, List, Nodes, Mosfets };
+    enum class Show { Summary, List, Nodes, Node, Mosfets };
     Show show = Show::Summary;
+    std::string node;
     std::string subckt;
     spice::ElabOptions options;
     At at;
@@ -339,6 +357,10 @@ int main(int argc, char** argv) {
             show = Show::List;
         } else if (arg == "--nodes") {
             show = Show::Nodes;
+        } else if (arg == "--node") {
+            if (++k >= argc) exit_with_usage();
+            show = Show::Node;
+            node = argv[k];
         } else if (arg == "--mosfets") {
             show = Show::Mosfets;
         } else if (arg == "--no-share") {
@@ -380,10 +402,12 @@ int main(int argc, char** argv) {
     }
     double elaborated_in = seconds_since(start);
 
+    bool found = true;
     switch (show) {
     case Show::Summary: summary(circuit); break;
     case Show::List: list_devices(circuit); break;
     case Show::Nodes: list_nodes(circuit); break;
+    case Show::Node: found = list_pins(circuit, node); break;
     case Show::Mosfets: list_mosfets(circuit); break;
     }
     if (show == Show::Summary || show == Show::List) problems(circuit);
@@ -397,5 +421,6 @@ int main(int argc, char** argv) {
                  std::to_string(circuit.node_count()).c_str(),
                  std::to_string(circuit.instance_count()).c_str(), circuit.cells.size(),
                  parsed_in, elaborated_in);
-    return netlist.has_errors || circuit.errors > 0 ? 1 : 0;
+    if (!found) std::fprintf(stderr, "no node `%s`\n", node.c_str());
+    return netlist.has_errors || circuit.errors > 0 || !found ? 1 : 0;
 }

@@ -87,15 +87,13 @@ What a rule checker or a simulator needs and does not have yet
   `R1 a 0 1k scale=2` has the value 1e3 with `scale` as a parameter beside it,
   as a simulator takes it. `resolve_element` answers the effective value, 2e3
   (golden `src_delay_scale`, `elem_scale_cl`).
-- **No table from a node to its pins, and no look-up of a node by its name.**
-  `Circuit` has `for_each_instance`, which visits every device, and
-  `find_instance`, which finds an instance by its path. A caller has to make its
-  own table and its own map.
 - **Two nodes of two different instances can have one full name**, and stay
   apart: the node `n` of `xb` in `xa`, and the node `n` of a top-level instance
   that is named `xa.xb`. HSPICE makes them one node (golden
   `node_dotted_two_splits_a`). It needs a `.` in an instance name. A node that a
-  line names from outside its instance (`Xb.vreg`) is joined.
+  line names from outside its instance (`Xb.vreg`) is joined. A look-up by the
+  name (`CircuitIndex::find_node`) gives the node of the instance that HSPICE
+  makes first.
 - **The queries keep a top-level net `x1.n` apart from the net `n` of `x1`**,
   with a caveat (README, "Limits"). The circuit joins them.
 - **`Circuit` holds views of the `Deck` and the `Netlist`**, which must outlive

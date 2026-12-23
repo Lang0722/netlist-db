@@ -10,7 +10,7 @@
 #include "language/nets.h"
 #include "language/reader.h"
 #include "query_kit.h"
-#include "spice/circuit.h"
+#include "spice/circuit_index.h"
 #include "text/chars.h"
 
 using namespace query_kit;
@@ -105,12 +105,9 @@ TEST(NetRules, EveryReaderGivesTheNetOfHspice) {
         spice::Circuit circuit;
         ASSERT_TRUE(spice::elaborate(netlist, spice::ElabOptions(), circuit));
         spice::Instance at;
-        ASSERT_TRUE(circuit.find_instance(c.scope, at));
-        const spice::PassiveDevice* found = nullptr;
-        for (const spice::PassiveDevice& r : at.cell->resistors) {
-            if (at.full_name(r.name()) == c.resistor) found = &r;
-        }
+        const spice::Device* found = spice::CircuitIndex(circuit).find_device(c.resistor, at);
         ASSERT_NE(found, nullptr);
+        EXPECT_EQ(at.path, c.scope);
         const spice::NodeId pin = found->nodes[static_cast<std::size_t>(c.pin - 1)];
         EXPECT_EQ(circuit.node_name(circuit.node(at, pin)), c.net) << "elaborator";
 

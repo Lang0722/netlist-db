@@ -97,11 +97,11 @@ What it showed:
 
 ## Recommended order
 
-1. A small public layer for connectivity: a table from a node to its pins, the
-   look-up of a node by its name, and one object that owns the deck, the netlist
-   and the circuit. The propagation and the rules go on top of it. A rule that
-   depends only on the contents of a cell runs once for each cell, and the
-   voltages of a net need the instances.
+1. One object that owns the deck, the netlist and the circuit. With the pins on
+   a node and the look-up of a node by its name (`circuit_index.h`), it is the
+   layer that the propagation and the rules go on top of. A rule that depends
+   only on the contents of a cell runs once for each cell, and the voltages of a
+   net need the instances.
 2. The devices that a rule cannot read yet: an X line with no definition, and
    the nodes of a line of another letter (`docs/KNOWN_ISSUES.md`, "The
    circuit").

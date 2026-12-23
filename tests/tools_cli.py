@@ -177,6 +177,20 @@ def errors_of_eval():
               and b"\na = 1e0\n" in result.stdout, stderr)
 
 
+def pins_of_a_node():
+    path = os.path.join(FOLDER.name, "tools_cli_node.sp")
+    with open(path, "w", encoding="utf-8") as out:
+        out.write("* t\n.subckt s p\nR1 p n 1\nR2 n 0 1\n.ends\nV1 a 0 1\nX1 a s\n.end\n")
+    for name, status, rows, error in [("x1.N", 0, "2\tX1.n\nX1.R1\t2\nX1.R2\t1\n", ""),
+                                      ("x1.p", 0, "1\ta\nV1\t1\nX1.R1\t1\n", ""),
+                                      ("x1.q", 1, "", "no node `x1.q`\n")]:
+        result = subprocess.run([tool("spice_elab"), "--node", name, path], capture_output=True,
+                                timeout=120)
+        check(f"the pins of {name}", result.returncode == status
+              and result.stdout.decode() == rows and error in result.stderr.decode(),
+              result.stdout.decode() + result.stderr.decode())
+
+
 def one_question():
     """A program that waits for an answer of `spice_query` before it asks on."""
     path = os.path.join(FOLDER.name, "tools_cli_question.sp")
@@ -253,8 +267,8 @@ def connect_changes_no_choice():
 def main():
     cases = [clean_deck, text_error, x_line_with_no_definition, mosfet_with_no_model, warning,
              param_without_value, far_read, hidden_mosfets, missing_endif, bad_arguments,
-             unknown_option, errors_of_eval, one_question, closed_stdout, parhier_note,
-             connect_changes_no_choice]
+             unknown_option, errors_of_eval, pins_of_a_node, one_question, closed_stdout,
+             parhier_note, connect_changes_no_choice]
     for case in cases:
         case()
     for failure in FAILED:

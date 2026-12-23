@@ -87,6 +87,7 @@ One parser reads a deck, and every stage below it uses the tree:
 
 ```cpp
 #include "spice/circuit.h"
+#include "spice/circuit_index.h"
 #include "spice/levels.h"
 #include "spice/models.h"
 #include "spice/parser.h"
@@ -106,6 +107,13 @@ circuit.for_each_instance([&](const spice::Instance& x) {   // 6. its devices, o
         circuit.node(x, m.nodes[spice::kGate]);             //    the number of its gate node
     }
 });
+spice::CircuitIndex index(circuit);                         // 7. names, and what is on a node
+spice::FlatNode out = 0;
+if (index.find_node("x1.x2.out", out)) {
+    index.for_each_pin(out, [&](const spice::Instance& x, const spice::Device& d, std::size_t pin) {
+        ...                                                 //    the node is d.nodes[pin] in `x`
+    });
+}
 ```
 
 Nothing fails as a whole. A statement that does not read, or a file that
@@ -129,7 +137,7 @@ it in this table (`tests/layers.py` checks this).
 
 | Folder | What it holds |
 | --- | --- |
-| `include/spice/` | The public API, one header for each stage: `parser.h` and `tree.h` (the parse), `text.h` (the text of a file as the parser reads it, for a caller that gives a text in place of a file), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `models.h` (MOSFET models), `circuit.h` (the circuit), `analysis_plan.h` (what an analysis line runs); `diagnostic.h`, `span.h`. `query.h` is the query engine for other languages: a C header with a loaded deck as a handle and each query as one function that answers JSON text. |
+| `include/spice/` | The public API, one header for each stage: `parser.h` and `tree.h` (the parse), `text.h` (the text of a file as the parser reads it, for a caller that gives a text in place of a file), `netlist.h` (the netlist), `eval.h` (parameters), `levels.h` (the parameters of a netlist level), `models.h` (MOSFET models), `circuit.h` (the circuit), `circuit_index.h` (what has a full name in it, and what is on a node), `analysis_plan.h` (what an analysis line runs); `diagnostic.h`, `span.h`. `query.h` is the query engine for other languages: a C header with a loaded deck as a handle and each query as one function that answers JSON text. |
 | `src/text/` | Bytes to text (`decode`: UTF-8, line ends, `\` lines), classes of characters and the one key of a name with a `\` in it (`chars`), numbers to text (`number_text`), names in any letter case (`interner`, `name_set`), the names close to a wrong one (`close_names`), the names of dot commands with their short forms (`command_names`), a digest of a list (`digest`), a table from the names of a list to their places (`name_table`), a table from a number to a number (`flat_map`), the file line of each line of a text that left lines out (`line_map`) |
 | `src/scan/` | The small readers: numbers, names, values, separators, lines. `cursor.h` is the place to start |
 | `src/*.h` | What the folders below share: every error message (`messages`), why a statement failed (`failure.h`), the texts that cross a C header (`c_text.h`) |
@@ -140,7 +148,7 @@ it in this table (`tests/layers.py` checks this).
 | `src/netlist/` | From the parse to one netlist (`build`), its parameters level by level (`levels`), the nodes that the `.connect` statements of a level join (`connect`), the nodes of an element line with the one rule for what net a name is (`level_nets`), and the walk over the `.if` branches and the definition bodies of a level as written (`level_walk`) |
 | `src/models/` | Model selection: the MOSFET line (`mos_line`), the `.option` values that choose models (`options`), the models of a level and the choice of a bin (`selector`, `bin_rules`), and the lines of an instance with their nodes and their `.connect` joins (`instance_nodes`) |
 | `src/hier/` | The hierarchy: the walk down it, one instance after the other (`walk`); how an X line makes an instance (`instance`); the definitions by name, where a walk or a path can start (`roots`); instance and element paths, with the names that hold a `.` (`path`); the order in which HSPICE creates the instances, for the creation-order rule of `.param` functions (`order`); and the walk that reads each different instance once (`cells`), with what the contents of a subckt read (`reads`), the subckts that a path can re-enter (`reentrant`) and the numbers of the lists of definitions that a level sees (`lists`) |
-| `src/elab/` | The readers of the walks. The circuit: its cells, nodes, model cards and problems (`elaborator`), one function for each kind of device (`devices`), the flat circuit that the cells stand for (`circuit`), and the one reader of a path in the instances of a cell (`circuit_names`). What the analysis lines run: their loops, points and times (`analysis_plans`). The list of the MOSFETs with their models (`rows`) and their count (`usage`). The copies, bindings, devices and problems of the hierarchy (`facts`). What the lines of an instance say, once for every reader: the values of each kind of line (`element_values`), how HSPICE reads an R, C or L line (`rcl_line`), the model card of a line that is not a MOSFET (`card_finder`), the value of a source function at t=0 (`source_t0`), the values that HSPICE rejects (`value_checks`), the nets of an instance by name (`instance_nets`) |
+| `src/elab/` | The readers of the walks. The circuit: its cells, nodes, model cards and problems (`elaborator`), one function for each kind of device (`devices`), the flat circuit that the cells stand for (`circuit`), the one reader of a path in the instances of a cell (`circuit_names`), and the look-ups by a full name and by a node (`circuit_index`). What the analysis lines run: their loops, points and times (`analysis_plans`). The list of the MOSFETs with their models (`rows`) and their count (`usage`). The copies, bindings, devices and problems of the hierarchy (`facts`). What the lines of an instance say, once for every reader: the values of each kind of line (`element_values`), how HSPICE reads an R, C or L line (`rcl_line`), the model card of a line that is not a MOSFET (`card_finder`), the value of a source function at t=0 (`source_t0`), the values that HSPICE rejects (`value_checks`), the nets of an instance by name (`instance_nets`) |
 | `src/dspf/format/` | The DSPF format and its reader: a file read as a stream, a `*\|NET` block at a time, so memory follows one block and not the file. `lines` (the lines of a file in chunks of whole lines, decoded as the parser decodes a file, the next chunk read on a thread), `syntax` (the kind of a line, the `*\|` records, the words and the value of an R or C line), `edges` (where a block starts and ends: the one rule of both passes), `facts` (the first pass: the block names, the ports of the first `.SUBCKT`, the header characters; and the detection of a DSPF), `block` (a block while it is read: its node names are interned in the block), `classify` (which R and C lines of a block are parasitics: a union-find over the nodes of its resistors), `scanner` (the second pass: each block held until it ends, classified, given to the caller and dropped; a block over 256 MiB is counted, not held), `source` (what the load holds of a block and of a file to read it again) |
 | `src/dspf/` | The DSPF files of a netlist (`files`), each read once, on first use: the read of an included DSPF that gives the parser the file without its parasitic lines (`read`), its blocks given to the definitions whose netlist it is (`included`), how blocks and `.connect` make the net of a node (`logical`), the files of `.option sim_dspf` with their scope and names (`back_annotated`), the default terminal names of a pin (`terminal`), a path through the levels that an included DSPF flattens (`flat_path`) |
 | `src/query/` | The answers about a deck. `session` is the load: the deck with the texts an editor supplies, the `Netlist`, the DSPF files, the root, and the facts of the hierarchy and what the analysis lines run on first use. One file for each answer (`summary`, `diagnostics`, `analyses`, `subckts` for `list_subckts`, `subckt_info` and `subckt_text`, `instances_of`, `element_info`, `resolve_param`, `resolve_element`, `resolve_model`, `net_info`, `trace_net`). What they share: the instance paths in words, with their caveats (`paths`), the element line of a path (`element`), the values with their chains (`values`), why a value has none (`reasons`), the nets of an instance path and their parasitics (`nets`, `net_parasitics`), what the `.alter` blocks and the sweeps change (`other_runs`), names given twice (`duplicates`), `m` <= 0 (`multiplier`), the reading order of the lines (`doc_order`), the statements of a level as written (`written`), pages (`page`), the closest names (`suggest`), places and names (`show`). `answers` and `json` are the answers and their JSON, and `c_api` is the C header |
@@ -403,15 +411,27 @@ hundred cells, so the circuit keeps each different cell once:
 The flat circuit is not stored, but every question about it has an answer:
 `for_each_instance` goes through the instances, each with its cell, its
 path, the `m` of all the X lines above and the numbers of its nodes, and
-`node` and `node_name` give the number and the full name of a node.
-`find_instance` finds an instance by its path. The counts need no walk:
-each cell knows its copies.
+`node` and `node_name` give the number and the full name of a node. The
+counts need no walk: each cell knows its copies.
 
 This is the shape of the simulators: ngspice, Xyce and VACASK all keep the
 devices by type, each with its model and its nodes by number, and take a
 parameter by its name (`CKTparam`, `InstanceBlock::params`,
 `setParameter`). What they need from a front end is therefore one pass over
 the instances.
+
+A `CircuitIndex` (`circuit_index.h`) answers the other way round: the node,
+the instance or the device that has a full name, and each pin on a node. It
+takes memory, about a quarter of that of the circuit, so it is an object of
+its own: a simulator that reads the devices in their order does not need it.
+It has a table of the names of each cell, and the pins of each node of a
+cell, so its size follows the cells and not the instances. To give the pins
+on a node of the flat circuit, it goes down from the top level to the
+instance that owns the node, as a line above can name it (`V1 Xb.vreg 0 1`),
+and from there into each instance that has it at a port. A path
+(`x1.x2.n`) has one reader, `CircuitNames` (`src/elab/circuit_names.h`): the
+elaborator finds with it what such a line names, and the index what has a
+full name.
 
 While it reads a level, the elaborator keeps a `Frame`: the cell being
 made, the numbers of the names of its nodes, the nodes that its `.connect`
@@ -436,8 +456,7 @@ data, ready for that code. Also not done yet:
 - the nodes in a `v(...)` of an expression are names, not numbers;
 - the points of a `PWLFILE=` are not read, and the pattern of a `pat` source
   is only in its line;
-- the outputs (`.print`, `.probe`, `.meas`) are text in the netlist, and a node
-  cannot be found by its full name yet;
+- the outputs (`.print`, `.probe`, `.meas`) are text in the netlist;
 - an element of another letter (J, T, W, ...) is kept in `other_devices`
   with a warning: the parser does not know which of its words are nodes;
 - where no two instances are alike, nothing is shared: some 700 bytes for
@@ -543,6 +562,7 @@ scripts need Python 3.
 | `analysis_plan_test.cc` | the plan of an analysis: the points of each kind of loop, the times of a `.tran`, the temperatures, and the numbers that HSPICE rejects |
 | `elab_analysis_test.cc` | the analyses and the voltages of `.ic` and `.nodeset` in the circuit |
 | `sweep_point_test.cc` | the values that a sweep gives: to a parameter that no `.param` line defines, and to the circuit at one point |
+| `circuit_index_test.cc` | the look-ups of the circuit: the node, the instance and the device of a full name, with the names that hold a `.` or a `\`, and the pins on a node; on every deck of the repository against a walk over all the instances |
 | `net_rules_test.cc` | what net a name is: the elaborator, the queries and the language server against HSPICE on the decks of `scripts/hspice_kit/net_rules` |
 | `element_values_test.cc` | the values of each kind of element line, the card of a line that is not a MOSFET, the bins passed and the ranges compared by the choice of a model |
 | `text_test.cc` | the table of names, the hash of a name, the closest names |

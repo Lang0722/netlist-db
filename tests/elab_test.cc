@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "spice/circuit.h"
+#include "spice/circuit_index.h"
 #include "test_kit.h"
 #include "text/number_text.h"
 
@@ -321,26 +322,6 @@ TEST(Elaborate, APortByItsPath) {
     EXPECT_EQ(b->r_node("R1", 0) + b->r_node("R1", 1), "X2.pX2.p");
 }
 
-TEST(Elaborate, FindInstance) {
-    // (HSPICE reads a `.` in the name of an X line)
-    auto b = build(".subckt leaf a\nR1 a 0 1\n.ends\n"
-                   ".subckt mid a\nXa a leaf\nXa.b a leaf\n.ends\n"
-                   "X1 n mid\nX1.Xa m mid\n");
-    const Circuit& c = b->circuit;
-    Instance x;
-    ASSERT_TRUE(c.find_instance("x1.XA.b", x));
-    EXPECT_EQ(x.path, "X1.Xa.b");
-    EXPECT_EQ(x.cell->def->name(), "leaf");
-    EXPECT_EQ(c.node_name(x.ports[0]), "n");
-    ASSERT_TRUE(c.find_instance("x1.xa.xa", x));
-    EXPECT_EQ(c.node_name(x.ports[0]), "m");
-    ASSERT_TRUE(c.find_instance("", x));
-    EXPECT_EQ(x.cell, &c.cells.back());
-    EXPECT_FALSE(c.find_instance("x1.", x));
-    EXPECT_FALSE(c.find_instance("x1.xb", x));
-    EXPECT_FALSE(c.find_instance("x", x));
-}
-
 TEST(Elaborate, GlobalNodes) {
     auto b = build(".global vdd\n"
                    ".subckt cell a\n"
@@ -505,9 +486,6 @@ TEST(Elaborate, ABackslashInAName) {
     EXPECT_EQ(b->r_node("R1", 1), "X\\[1\\].n\\[1\\]");
     EXPECT_EQ(b->circuit.errors + b->circuit.warnings, 0u);
     EXPECT_EQ(b->circuit.start_voltages().size(), 1u);
-    Instance found;
-    EXPECT_TRUE(b->circuit.find_instance("x[1]", found));
-    EXPECT_TRUE(b->circuit.find_instance("x\\[1\\]", found));
 
     // Two lines with one name; and a subckt, whose name keeps the `\`
     b = build("R\\[2\\] a 0 1\nR[2] a 0 2\n");
@@ -946,8 +924,9 @@ TEST(Elaborate, AHugeHierarchy) {
     for (int k = 0; k < 40; ++k) last += ".Xb";
     EXPECT_EQ(c.node_name(c.node_count() - 1), last + ".in");
     Instance x;
-    ASSERT_TRUE(c.find_instance(last, x));
+    ASSERT_TRUE(CircuitIndex(c).find_instance(last, x));
     EXPECT_EQ(x.first_node, leaves + 1);
+    EXPECT_EQ(x.depth, 41u);
     EXPECT_EQ(c.node_name(x.ports[0]), "top");
 }
 
