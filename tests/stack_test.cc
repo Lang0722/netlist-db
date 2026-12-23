@@ -20,9 +20,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <memory>
 #include <string>
 
 #include "language/deck.h"
+#include "query/session.h"
 #include "spice/circuit.h"
 #include "spice/models.h"
 #include "spice/netlist.h"
@@ -125,6 +127,34 @@ TEST(Stack, TheWorstDeckNeedsAPartOfASmallStack) {
     // (the calls reach the limit)
     EXPECT_GT(values, 0);
     EXPECT_LT(values, 35);
+}
+
+// The longest chain of includes that is followed, the first ones each in a
+// `.subckt` body of the one before. One file is not found, so the loader looks
+// for `.option search` lines along the chain.
+TEST(Stack, TheLongestChainOfIncludesNeedsAPartOfASmallStack) {
+    constexpr std::size_t kBodies = 200;
+    TempFolder folder;
+    for (std::size_t k = 0; k <= kMaxIncludeDepth; ++k) {
+        const std::string n = std::to_string(k);
+        std::string text = "r" + n + " a 0 1\n.include 'f" + std::to_string(k + 1) + ".inc'\n";
+        if (k < kBodies) text = ".subckt s" + n + " a\n" + text + ".ends\n";
+        folder.write("f" + n + ".inc", text);
+    }
+    query::LoadOptions options;
+    options.path = folder.write("deck.sp", "* t\n.include 'f0.inc'\n").string();
+    query::LoadError error;
+    std::unique_ptr<query::Session> session;
+    EXPECT_LT(stack_used([&] { session = query::Session::load(options, error); }), kLimit);
+    ASSERT_NE(session, nullptr) << error.message;
+    const Level* level = &session->netlist().top;
+    for (std::size_t k = 0; k < kBodies; ++k) {
+        ASSERT_EQ(level->subckts.size(), 1u);
+        level = &level->subckts[0].body;
+    }
+    // the last body has the lines of the other files, up to the limit (the top
+    // file is the first of the chain)
+    EXPECT_EQ(level->elements.size(), kMaxIncludeDepth - kBodies);
 }
 
 } // namespace

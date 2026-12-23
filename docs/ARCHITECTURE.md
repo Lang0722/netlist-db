@@ -234,8 +234,9 @@ comment next to its code. Three files are worth knowing:
 No deck may use up a small stack: a thread of the language server has 512 KB
 on macOS. So the limits count what takes the stack (levels of the hierarchy,
 names, nested expressions, calls), and what a recursion seldom needs is in
-functions of its own. `tests/stack_test.cc` measures the worst deck that the
-limits allow: 305 KB.
+functions of its own. A chain of includes can be 1100 files long, so the walk
+that builds the netlist keeps the open files in a list. `tests/stack_test.cc`
+measures the worst decks that the limits allow: 300 KB.
 
 Each definition keeps its `Origin`: what wrote it (a `.param`, a `.subckt`
 default, an `X`-line value, a function, `.temp`, `.option tnom` or the
@@ -492,7 +493,7 @@ scripts need Python 3.
 | `netlist_test.cc` | the netlist of small decks: the parents of definitions, definitions that a later one replaces, the last line of a name, the `.alter` runs, the joins of `.connect` |
 | `eval_test.cc` | the evaluator on its own: long and deep expressions, levels, `parhier`, loops, conditions, numbers as text, the arithmetic that HSPICE was measured on |
 | `walk_test.cc`, `cells_test.cc`, `facts_test.cc` | definitions by name, the walks and the instance paths; the walk that reads each different cell once; the facts of the hierarchy |
-| `stack_test.cc` | the stack that the worst deck needs, measured on a thread (optimized builds) |
+| `stack_test.cc` | the stack that the worst decks need, measured on a thread (optimized builds): the deepest hierarchy with the longest names and calls, the longest chain of includes |
 | `order_test.cc` | the creation order of the instances, and the creation-order rule of `.param` functions on small forms of the golden cases |
 | `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, the function of time of a source, the values that only a simulation knows, problems, the device limit, a subckt of 20,000 ports, the nodes that `.connect` joins, a node named from outside its instance, the lines that HSPICE rejects |
 | `net_rules_test.cc` | what net a name is: the elaborator, the queries and the language server against HSPICE on the decks of `scripts/hspice_kit/net_rules` |

@@ -32,6 +32,24 @@ struct Target {
     Level& current() { return open.empty() ? *level : open.back()->branches.back().level; }
 };
 
+// A file or a `.subckt` body while it is read
+struct Reading {
+    Reading(const SourceFile& file, const Scope& scope) : file(&file), scope(&scope) {
+        diagnostics.reserve(scope.diagnostics.size());
+        for (const Diagnostic& d : scope.diagnostics) diagnostics.push_back(&d);
+        std::stable_sort(diagnostics.begin(), diagnostics.end(),
+                         [](const Diagnostic* a, const Diagnostic* b) {
+                             return a->pos.start < b->pos.start;
+                         });
+    }
+
+    const SourceFile* file;
+    const Scope* scope;
+    std::size_t next = 0;                       // in `scope->order`
+    std::vector<const Diagnostic*> diagnostics; // by place
+    std::size_t reported = 0;                   // how many of them
+};
+
 std::size_t total_text(const Deck& deck) {
     std::size_t total = 0;
     for (const auto& file : deck.files) total += file->text.size();
@@ -74,42 +92,58 @@ class Builder {
         netlist_.diagnostics.push_back(NetlistDiagnostic{&file, diagnostic});
     }
 
-    // Adds the statements of `scope` (a file or a `.subckt` body) to `to`.
-    // `depth`: the `.subckt` bodies around it, across includes.
+    // Adds the statements of `scope` (a file or a `.subckt` body) to `to`, with
+    // those of the files that it includes. `depth`: the `.subckt` bodies around
+    // it, across includes. A chain of includes can be long, so the open files
+    // are in a list, and only a `.subckt` body takes stack.
     void scope(const SourceFile& file, const Scope& scope, Target& to, std::size_t depth) {
-        std::vector<const Diagnostic*> diagnostics; // by place
-        diagnostics.reserve(scope.diagnostics.size());
-        for (const Diagnostic& d : scope.diagnostics) diagnostics.push_back(&d);
-        std::stable_sort(diagnostics.begin(), diagnostics.end(),
-                         [](const Diagnostic* a, const Diagnostic* b) {
-                             return a->pos.start < b->pos.start;
-                         });
-        auto next = diagnostics.begin();
-        // The diagnostics before the line at `line_start`, which can bring
-        // others in or change whether the statements are kept
-        auto report_before = [&](std::size_t line_start) {
-            for (; next != diagnostics.end() && (*next)->pos.start < line_start; ++next) {
-                if (to.deep == 0) report(file, **next);
+        std::vector<Reading> open;
+        open.emplace_back(file, scope);
+        for (;;) {
+            const SourceFile* included = read_on(open.back(), to, depth);
+            if (included != nullptr) {
+                open.emplace_back(*included, included->root);
+                continue;
             }
-        };
+            open.pop_back();
+            if (open.empty()) return;
+            reading_.pop_back();
+        }
+    }
 
-        for (const Record record : scope.order) {
+    // Reports the diagnostics before the line at `line_start`, which can bring
+    // others in or change whether the statements are kept
+    void report_before(Reading& at, const Target& to, std::size_t line_start) {
+        for (; at.reported < at.diagnostics.size(); ++at.reported) {
+            const Diagnostic& diagnostic = *at.diagnostics[at.reported];
+            if (diagnostic.pos.start >= line_start) return;
+            if (to.deep == 0) report(*at.file, diagnostic);
+        }
+    }
+
+    // Reads on in `at`, up to an include line whose file is to be read next:
+    // that file, or null at the end of `at`
+    const SourceFile* read_on(Reading& at, Target& to, std::size_t depth) {
+        const SourceFile& file = *at.file;
+        const Scope& scope = *at.scope;
+        while (at.next < scope.order.size()) {
+            const Record record = scope.order[at.next++];
             const std::uint32_t i = record.index;
             if (record.kind == RecordKind::CondLine) {
-                report_before(scope.cond_lines[i].pos.start);
+                report_before(at, to, scope.cond_lines[i].pos.start);
                 cond_line(file, scope.cond_lines[i], to, depth);
                 continue;
             }
             if (record.kind == RecordKind::Alter) {
                 const Pos pos = scope.alters[i].pos;
-                report_before(pos.start);
+                report_before(at, to, pos.start);
                 // HSPICE stops at an `.alter` line in an `.if` block.
                 close_all(to, pos, file);
                 if (depth > 0) {
                     // An include brings it into a `.subckt` body: the rest of
                     // the file is not read.
                     report(file, messages::alter_in_included_subckt(), pos);
-                    return;
+                    return nullptr;
                 }
                 // The statements after it, up to the next one, are its run.
                 netlist_.alters.emplace_back();
@@ -138,8 +172,10 @@ class Builder {
                 subckt(file, scope.subckts[i], level, depth + to.open.size());
                 break;
             case RecordKind::Include:
-                report_before(scope.includes[i].pos.start);
-                include(file, scope.includes[i], to, depth);
+                report_before(at, to, scope.includes[i].pos.start);
+                if (const SourceFile* included = include(file, scope.includes[i], to)) {
+                    return included;
+                }
                 break;
             case RecordKind::ProtectedRegion:
             case RecordKind::IgnoredEnd:
@@ -151,7 +187,8 @@ class Builder {
                 break;
             }
         }
-        report_before(kEndOfText);
+        report_before(at, to, kEndOfText);
+        return nullptr;
     }
 
     // A later definition of a name replaces the earlier one, in its place,
@@ -272,22 +309,24 @@ class Builder {
         to.open.clear();
     }
 
-    void include(const SourceFile& file, const Include& line, Target& to, std::size_t depth) {
+    // The file that an include line brings in, now the last of `reading_`; null
+    // when it is not read, with the error
+    const SourceFile* include(const SourceFile& file, const Include& line, Target& to) {
         const IncludeResult& result = deck_.includes[line.request];
         if (!result.ok()) {
             report(file, result.error);
-            return;
+            return nullptr;
         }
         const SourceFile& included = *deck_.files[result.file];
-        if (past_room_) return; // (an earlier error said so)
+        if (past_room_) return nullptr; // (an earlier error said so)
         if (reading_.size() >= kMaxIncludeDepth) {
             report(file, messages::include_chain_too_long(kMaxIncludeDepth), line.pos);
-            return;
+            return nullptr;
         }
         if (included.text.size() > room_) {
             past_room_ = true;
             report(file, messages::includes_too_big(), line.pos);
-            return;
+            return nullptr;
         }
         room_ -= included.text.size();
         // The parser reads a file once, so only this walk sees a cycle.
@@ -299,12 +338,11 @@ class Builder {
             }
             chain += included.path;
             report(file, messages::circular_include(chain), line.pos);
-            return;
+            return nullptr;
         }
         to.current().files.push_back(&included);
         reading_.push_back(result.file);
-        scope(included, included.root, to, depth);
-        reading_.pop_back();
+        return &included;
     }
 
     const Deck& deck_;
