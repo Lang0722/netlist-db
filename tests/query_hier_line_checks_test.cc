@@ -49,9 +49,8 @@ TEST(HierLineChecks, GoldenMNotPositive) {
     for (const auto& [name, lines] : std::vector<std::pair<string, Lines>>{
              {"hier_m_zero", {6, 9}},
              {"hier_m_negative", {6}},
-             // the top level first, as HSPICE lists them
-             {"elem_m_zero", {8, 3}},
-             {"elem_m_negative", {8, 3}},
+             {"elem_m_zero", {3, 8}},
+             {"elem_m_negative", {3, 8}},
          }) {
         const string rejected = rejected_of(name);
         EXPECT_TRUE(contains(rejected, "Multiplication factor(M)")) << name << ": " << rejected;
@@ -79,8 +78,8 @@ TEST(HierLineChecks, GoldenMNotPositive) {
     net = load(deck_of("elem_m_negative"));
     const std::vector<DiagnosticRow> ms = with_code(net, "m_not_positive");
     ASSERT_GE(ms.size(), 2u);
-    EXPECT_TRUE(contains(ms[0].message, "`m=-1`")) << ms[0].message;
-    EXPECT_TRUE(contains(ms[1].message, "`m=-0.5`")) << ms[1].message;
+    EXPECT_TRUE(contains(ms[0].message, "`m=-0.5`")) << ms[0].message;
+    EXPECT_TRUE(contains(ms[1].message, "`m=-1`")) << ms[1].message;
 }
 
 TEST(HierLineChecks, GoldenElemMZeroUnused) {
@@ -93,15 +92,15 @@ TEST(HierLineChecks, GoldenElemMZeroUnused) {
     const std::vector<DiagnosticRow> ms = with_code(net, "m_not_positive");
     EXPECT_EQ(levels_and_lines(ms), (LevelLines{{"warning", 6}, {"warning", 7}}));
     ASSERT_FALSE(ms.empty());
-    EXPECT_TRUE(contains(ms[0].message, "elem_m_zero_unused")) << ms[0].message;
+    EXPECT_TRUE(contains(ms[0].message, "HSPICE does not check it")) << ms[0].message;
     EXPECT_EQ(expanded(net, "resistor"),
               expected("elem_m_zero_unused")["totals"]["resistors"].natural());
     EXPECT_EQ(s.expanded_note, "");
-    // a positive `m`, and an `m` expression (not evaluated here), give none
-    net = load_text(folder, "m_fine",
+    // the value of an expression counts (golden `m_expr_zero`)
+    net = load_text(folder, "m_values",
                     "* t\n.param mz=0\n.subckt c a\nr1 a 0 1 m=2\n.ends\nx1 1 c m=mz\n"
-                    "x2 1 c m=0.5\nr2 1 0 1 m='1-1'\n");
-    EXPECT_TRUE(with_code(net, "m_not_positive").empty());
+                    "x2 1 c m=0.5\nr2 1 0 1 m='1-1'\nr3 1 0 1 m='1+mz'\n");
+    EXPECT_EQ(lines_of(with_code(net, "m_not_positive")), (Lines{6, 8}));
     // a number in quotes, with a sign, is checked
     net = load_text(folder, "m_quoted",
                     "* t\n.subckt c a\nr1 a 0 1\n.ends\nx1 1 c m='0'\nc1 1 0 1p m=+0\n");
@@ -111,8 +110,8 @@ TEST(HierLineChecks, GoldenElemMZeroUnused) {
 // One name in two branches of one `.if` block is no duplicate: an instance
 // reads one branch. HSPICE runs such a macro (golden/NOTES.md, the `.if`
 // macro that has `M0` in each branch). A name in a branch and outside the
-// block is a Warning: an instance that reads the branch reads both lines.
-TEST(HierLineChecks, DuplicateInIfBranchesIsAWarning) {
+// block is one in the instances that read the branch.
+TEST(HierLineChecks, DuplicateInIfBranches) {
     TempFolder folder;
     Net net = load_text(folder, "dup_if",
                         "* t\n.model n nmos level=54\n.subckt mac d g s b ll=1u\n.if (ll<4u)\n"
@@ -122,22 +121,26 @@ TEST(HierLineChecks, DuplicateInIfBranchesIsAWarning) {
     EXPECT_TRUE(with_code(net, "duplicate_element").empty());
     const std::vector<string> m0 = info(net, "x0.m0").caveats;
     EXPECT_FALSE(any_holds(m0, "HSPICE rejects")) << joined(m0);
-    net = load_text(folder, "dup_if_outside",
-                    "* t\n.model n nmos level=54\n.subckt mac d g s b ll=1u\n"
-                    "M0 d g s b n l=ll w=1u\n.if (ll<4u)\nM0 d g s b n l=ll w=1u\n.endif\n"
-                    ".ends\nX0 d g s 0 mac ll=5u\n");
-    EXPECT_EQ(net.summary().errors, 0u) << shown(all_diags(net));
-    const std::vector<DiagnosticRow> ds = with_code(net, "duplicate_element");
+    const string outside = "* t\n.model n nmos level=54\n.subckt mac d g s b ll=1u\n"
+                           "M0 d g s b n l=ll w=1u\n.if (ll<4u)\nM0 d g s b n l=ll w=1u\n"
+                           ".endif\n.ends\nX0 d g s 0 mac ll=5u\n";
+    net = load_text(folder, "dup_if_outside", outside);
+    EXPECT_TRUE(problems(net).empty()) << shown(problems(net));
+    net = load_text(folder, "dup_if_outside_read", outside + "X1 d g s 0 mac\n");
+    const std::vector<DiagnosticRow> ds = problems(net);
     ASSERT_EQ(ds.size(), 1u) << shown(ds);
-    EXPECT_EQ(ds[0].level, "warning");
-    EXPECT_TRUE(contains(ds[0].message, "in an `.if` branch")) << ds[0].message;
+    EXPECT_EQ(ds[0].level, "error");
+    EXPECT_EQ(ds[0].code, "duplicate_element");
+    EXPECT_EQ(ds[0].message, "`M0` in subckt `mac`: line 4 has this name already, which HSPICE "
+                             "rejects (in 1 of the 2 instances of `mac`, first at `X1.M0`). "
+                             "Line: `M0 d g s b n l=ll w=1u`");
 }
 
 TEST(HierLineChecks, GoldenDuplicateElement) {
     // two element or `X` lines with one name in one definition on an
     // instance path: HSPICE rejects the deck ("attempts to redefine")
     for (const auto& [name, lines] : std::vector<std::pair<string, Lines>>{
-             {"hier_dup_instance", {17, 11}},
+             {"hier_dup_instance", {11, 17}},
              {"hier_dup_instance_sub", {11}},
              {"elem_dup_name", {4}},
              {"elem_dup_name_sub", {4}},
@@ -170,12 +173,9 @@ TEST(HierLineChecks, GoldenDuplicateElement) {
     ASSERT_EQ(dup_caveats.size(), 1u) << joined(rc.caveats);
     EXPECT_TRUE(contains(dup_caveats[0], "1 more name")) << dup_caveats[0];
     EXPECT_TRUE(info(net, "rt1").caveats.empty());
-    // short messages (one per line of a file included twice)
     const std::vector<DiagnosticRow> ds = with_code(net, "duplicate_element");
-    ASSERT_FALSE(ds.empty());
-    EXPECT_TRUE(contains(ds[0].message, "line 15")) << ds[0].message;
-    for (const DiagnosticRow& d : ds)
-        EXPECT_LE(d.message.size(), 100u) << d.message;
+    ASSERT_EQ(ds.size(), 2u);
+    EXPECT_TRUE(contains(ds[1].message, "line 15 has this name")) << ds[1].message;
     // `instances_of` and `subckt_info` say so too: `wrap` has two `xq` (the
     // second calls `cell3`), and the top level two `x1`
     const std::vector<InstanceRef> refs = net.instances_of("cell3", all_page()).get().items;
@@ -202,9 +202,9 @@ TEST(HierLineChecks, GoldenDuplicateElementUnused) {
         const std::vector<DiagnosticRow> ds = with_code(net, "duplicate_element");
         EXPECT_EQ(levels_and_lines(ds), (LevelLines{{"warning", 7}})) << name;
         ASSERT_FALSE(ds.empty()) << name;
-        EXPECT_TRUE(contains(ds[0].message, "no instance path reaches it, so HSPICE runs the deck"))
+        EXPECT_TRUE(contains(ds[0].message, "no instance path reaches it, so HSPICE does not "
+                                            "check it"))
             << ds[0].message;
-        EXPECT_LE(ds[0].message.size(), 100u) << ds[0].message;
         EXPECT_EQ(s.expanded_note, "") << name;
         EXPECT_EQ(expanded(net, "resistor"), expected(name)["totals"]["resistors"].natural());
     }

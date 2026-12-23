@@ -386,10 +386,11 @@ list of an answer; its tool `more` then gives the rest, to the last item
   is in the answers with its nodes. HSPICE rejects the deck, and each answer
   about the line says so. A value after the error can be missing.
 - Verilog-A modules (`.hdl`) and encrypted blocks (`.prot freelib`) are not
-  read. In a deck with such a block, the load checks of undefined names are
-  off, and an `X` line that calls a subckt with no visible definition gets a
-  Warning, not an Error, because the block can define it. What is in a plain
-  `.prot` region is read: HSPICE only leaves it out of its listing.
+  read. In a deck with one of them, an `X` line that calls a name with no
+  visible subckt gets a Warning, not an Error, since the module or the block
+  can define it. An encrypted block can also define a parameter, a function or
+  a model: with one, a missing name of these is a Warning too. What is in a
+  plain `.prot` region is read: HSPICE only leaves it out of its listing.
 - HSPICE joins the nets that have one full name into one node: a
   top-level net written `x1.n` is the net `n` of instance `x1` (golden
   `node_dotted_collision`, `node_dotted_two_splits_a`). The circuit joins
@@ -462,9 +463,10 @@ list of an answer; its tool `more` then gives the rest, to the last item
   and netlist-db reads a value", records it, and
   `scripts/hspice_kit/param_no_value/` holds the decks and HSPICE's
   listings.
-- Some decks that HSPICE rejects load with no Error. `golden/NOTES.md`,
-  "Known differences", lists them with the reason for each. A query that
-  reaches such a line usually gives the reason.
+- The queries and the circuit have one set of checks: `diagnostics` shows
+  what the elaborator found in the hierarchy. Each deck of `golden/cases` that
+  HSPICE rejects has an Error. HSPICE does not check a definition that no
+  instance path reaches, so what is wrong there is a Warning.
 
 ### Speed and memory
 

@@ -462,8 +462,9 @@ TEST(QueryLoad, IncludeCycleGuard) {
                                        "/b.sp -> /c.sp -> /a.sp"))
         << cycles[1];
     // so the lines of each file are read twice
-    const auto twice = std::count_if(diags.begin(), diags.end(),
-                                     [](const string& d) { return contains(d, "is read twice"); });
+    const auto twice =
+        std::count_if(diags.begin(), diags.end(),
+                      [](const string& d) { return contains(d, "is included twice"); });
     EXPECT_EQ(twice, 3) << joined(diags, "\n");
     for (const string& d : diags)
         EXPECT_FALSE(contains(d, "circular_include")) << d;
@@ -486,13 +487,13 @@ TEST(QueryLoad, DiagnosticsDocumentOrder) {
                                            ".temp 25 75\n"
                                            ".op\n"
                                            ".op\n"},
-                               {"twice.sp", ".option parhier=bad3\nR5 a b\n"}}));
+                               {"twice.sp", ".option parhier=bad3\nR5 a b\nR6 a b 1\n"}}));
     const std::vector<std::tuple<string, string, std::uint32_t>> want = {
         {"title_line", "main.sp", 1},        {"bad_option_value", "main.sp", 2},
         {"no_value", "main.sp", 4},          {"analysis_commands", "main.sp", 6},
         {"bad_option_value", "main.sp", 7},  {"no_value", "main.sp", 8},
         {"bad_option_value", "twice.sp", 1}, {"no_value", "twice.sp", 2},
-        {"analysis_values", "main.sp", 14},  {"duplicate_element", "twice.sp", 2},
+        {"file_included_twice", "twice.sp", 3}, {"analysis_values", "main.sp", 14},
     };
     EXPECT_EQ(code_file_line(all_diags(net)), want);
     const std::vector<DiagnosticRow> print =

@@ -22,6 +22,10 @@ struct CopiesShown {
 };
 CopiesShown copies_of(const Session& session, const SubcktDef& def);
 
+// Why the circuit does not have all the instances of the deck; empty when it
+// has them
+std::string open_end(const Session& session);
+
 // The definitions of the first run (nested ones too). `filter` keeps the
 // qualified names that hold it (any case), or that match it as a glob when it
 // has a `*` or `?`; empty keeps all.

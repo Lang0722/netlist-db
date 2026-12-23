@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "dspf/read.h"
+#include "elab/elaborator.h"
 #include "hier/roots.h"
 #include "netlist/level_nets.h"
 #include "query/diagnostics.h"
@@ -159,8 +160,17 @@ const NameSet& Session::dotted_nodes(const Level& level) const {
     return names;
 }
 
+const Circuit& Session::circuit() const {
+    std::call_once(circuit_once_, [&] {
+        ElabOptions options;
+        options.unreached = true;
+        elaborate_from(netlist(), root_, options, circuit_);
+    });
+    return circuit_;
+}
+
 const HierFacts& Session::facts() const {
-    std::call_once(facts_once_, [&] { facts_ = hierarchy_facts(netlist(), root_); });
+    std::call_once(facts_once_, [&] { facts_ = hierarchy_facts(netlist(), circuit()); });
     return facts_;
 }
 

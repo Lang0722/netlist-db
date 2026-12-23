@@ -5,6 +5,7 @@
 
 #include "elab/elaborator.h"
 #include "elab/source_t0.h"
+#include "hier/roots.h"
 #include "models/mos_line.h"
 #include "text/chars.h"
 
@@ -148,6 +149,13 @@ void Elaborator::mosfet(const ElementLine& line) {
     } else {
         device.model = no_card(line, mos.model_name());
         selection_error(line, why);
+        // A size that fails comes before the choice of the model, which can have no card
+        if (why.kind != SelectError::Kind::NoModel &&
+            !Selector::names_model(path(), ascii_lower(mos.model_name()))) {
+            SelectError none;
+            none.name = mos.model_name();
+            selection_error(line, none);
+        }
     }
     mosfet_values(mos, selector().options().wl, values_);
     device.params.reserve(values_.values.size());
@@ -238,18 +246,19 @@ void Elaborator::black_box(const ElementLine& line, const SelectError& why) {
     }
     device.def = find_subckt(path(), line.text(line.subckt_call().subckt));
     device.model = no_card(line, line.text(line.subckt_call().subckt));
-    const std::string subckt = "subckt `" + why.name + "`";
-    const char* is_kept = ": HSPICE rejects the deck, and the line is a black box";
+    const std::string subckt = "subckt `" + qualified_name(*device.def) + "`";
+    const char* no_instance = ", which HSPICE rejects: the line makes no instance";
     if (why.kind == SelectError::Kind::NodeCount) {
         error(Kind::PortCount, line,
               "it has " + counted(why.count, "node") + ", but " + subckt + " has " +
-                  counted(why.ports, "port") + is_kept);
+                  counted(why.ports, "port") + no_instance);
     } else if (why.kind == SelectError::Kind::Recursive) {
-        error(Kind::Cycle, line, "it calls " + subckt + ", inside an instance of it" + is_kept);
+        error(Kind::Cycle, line,
+              "it calls " + subckt + ", inside an instance of it" + no_instance);
     } else {
         error(Kind::TooDeep, line,
               "it calls " + subckt + " below " + std::to_string(kMaxHierarchyDepth) +
-                  " levels of instances: the line is a black box");
+                  " levels of instances: the line makes no instance");
     }
 }
 
@@ -258,18 +267,18 @@ void Elaborator::black_box(const ElementLine& line, const SelectError& why) {
 ModelId Elaborator::undefined_callee(const ElementLine& line) {
     const string_view name = line.text(line.subckt_call().subckt);
     const Callee callee = finder_.callee(netlist_, path(), line);
-    const std::string missing = "no definition of subckt `" + std::string(name) + "`";
-    const char* is_kept = ": the lines that call it are black boxes";
+    const std::string missing = "no visible definition of subckt `" + std::string(name) + "`";
+    const char* no_instance = ": the lines that call it make no instance";
     if (callee.kind == Callee::Kind::ModelType) {
         warning(Kind::MissingSubckt, line,
-                "the model `" + std::string(name) + "` can be a Verilog-A module" + is_kept);
+                "the model `" + std::string(name) + "` can be a Verilog-A module" + no_instance);
         return card_id(line, *callee.card, callee.level);
     }
     if (callee.kind == Callee::Kind::Hdl) {
         warning(Kind::MissingSubckt, line,
-                missing + ", which can be a Verilog-A module (`.hdl` line)" + is_kept);
+                missing + ", which can be a Verilog-A module (`.hdl` line)" + no_instance);
     } else {
-        error(Kind::MissingSubckt, line, missing + is_kept);
+        error(Kind::MissingSubckt, line, missing + no_instance);
     }
     return no_card(line, name);
 }

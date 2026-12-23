@@ -860,7 +860,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/elem_dup_name/deck.sp:4: r1: line 3 has this name already: HSPICE rejects the deck
+error: golden/cases/elem_dup_name/deck.sp:4: r1: line 3 has this name already, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -884,7 +884,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/elem_dup_name_sub/deck.sp:4: x1.rc: line 3 has this name already: HSPICE rejects the deck
+error: golden/cases/elem_dup_name_sub/deck.sp:4: x1.rc: line 3 has this name already, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2090,8 +2090,8 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_dup_instance/deck.sp:11: x1.xq: line 9 has this name already: HSPICE rejects the deck
-error: golden/cases/hier_dup_instance/deck.sp:17: x1: line 15 has this name already: HSPICE rejects the deck
+error: golden/cases/hier_dup_instance/deck.sp:11: x1.xq: line 9 has this name already, which HSPICE rejects
+error: golden/cases/hier_dup_instance/deck.sp:17: x1: line 15 has this name already, which HSPICE rejects
 errors	2
 warnings	0
 <exit code 1>
@@ -2115,7 +2115,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_dup_instance_sub/deck.sp:11: x1.xq: line 9 has this name already: HSPICE rejects the deck
+error: golden/cases/hier_dup_instance_sub/deck.sp:11: x1.xq: line 9 has this name already, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2257,7 +2257,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_model_callee/deck.sp:4: x1: no definition of subckt `rmod`: the lines that call it are black boxes
+error: golden/cases/hier_model_callee/deck.sp:4: x1: no visible definition of subckt `rmod`: the lines that call it make no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -2281,7 +2281,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_port_dynamic/deck.sp:3: x2.xt.xn: it has 2 nodes, but subckt `only` has 3 ports: HSPICE rejects the deck, and the line is a black box
+error: golden/cases/hier_port_dynamic/deck.sp:3: x2.xt.xn: it has 2 nodes, but subckt `outer2>only` has 3 ports, which HSPICE rejects: the line makes no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -2305,7 +2305,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_port_fewer/deck.sp:7: x1.xc: it has 2 nodes, but subckt `cell` has 3 ports: HSPICE rejects the deck, and the line is a black box
+error: golden/cases/hier_port_fewer/deck.sp:7: x1.xc: it has 2 nodes, but subckt `cell` has 3 ports, which HSPICE rejects: the line makes no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -2352,7 +2352,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_port_more/deck.sp:6: x1: it has 3 nodes, but subckt `cell` has 2 ports: HSPICE rejects the deck, and the line is a black box
+error: golden/cases/hier_port_more/deck.sp:6: x1: it has 3 nodes, but subckt `cell` has 2 ports, which HSPICE rejects: the line makes no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -2376,7 +2376,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_port_params_colon/deck.sp:17: x1: it has 2 nodes, but subckt `cell` has 3 ports: HSPICE rejects the deck, and the line is a black box
+error: golden/cases/hier_port_params_colon/deck.sp:17: x1: it has 2 nodes, but subckt `cell` has 3 ports, which HSPICE rejects: the line makes no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -2423,7 +2423,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_reentry/deck.sp:14: x1.xb.xa: it calls subckt `aa`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
+error: golden/cases/hier_reentry/deck.sp:14: x1.xb.xa: it calls subckt `aa`, inside an instance of it, which HSPICE rejects: the line makes no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -2447,7 +2447,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_reentry_unscoped/deck.sp:11: x1.xs.xa: it calls subckt `a`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
+error: golden/cases/hier_reentry_unscoped/deck.sp:11: x1.xs.xa: it calls subckt `a`, inside an instance of it, which HSPICE rejects: the line makes no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -2517,7 +2517,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_top_nested_only/deck.sp:11: x2: no definition of subckt `only`: the lines that call it are black boxes
+error: golden/cases/hier_top_nested_only/deck.sp:11: x2: no visible definition of subckt `only`: the lines that call it make no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -2541,7 +2541,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: golden/cases/hier_unres_in_subckt/deck.sp:4: x2.xn: no definition of subckt `only`: the lines that call it are black boxes
+error: golden/cases/hier_unres_in_subckt/deck.sp:4: x2.xn: no visible definition of subckt `only`: the lines that call it make no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -20267,7 +20267,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/dup_c/deck.sp:5: c1: line 4 has this name already: HSPICE rejects the deck
+error: scripts/hspice_kit/choices/dup_c/deck.sp:5: c1: line 4 has this name already, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -20291,7 +20291,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/dup_m/deck.sp:5: m1: line 4 has this name already: HSPICE rejects the deck
+error: scripts/hspice_kit/choices/dup_m/deck.sp:5: m1: line 4 has this name already, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -20315,7 +20315,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/dup_v/deck.sp:5: v2: line 4 has this name already: HSPICE rejects the deck
+error: scripts/hspice_kit/choices/dup_v/deck.sp:5: v2: line 4 has this name already, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -20950,6 +20950,54 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/elem_param_elsewhere/deck.sp
+cells	3
+instances	3
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/elem_param_elsewhere/deck.sp:6: xc.r1: r: undefined parameter `wx`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/elem_param_xline/deck.sp
+cells	3
+instances	3
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/elem_param_xline/deck.sp:6: xp.r1: r: undefined parameter `wz`
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 cells	1
 instances	1
@@ -22836,7 +22884,7 @@ models	0
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/name_backslash_element/deck.sp:4: r[2]: line 3 has this name already: HSPICE rejects the deck
+error: scripts/hspice_kit/choices/name_backslash_element/deck.sp:4: r[2]: line 3 has this name already, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -22929,7 +22977,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/name_backslash_subckt/deck.sp:6: x1: no definition of subckt `s[1]`: the lines that call it are black boxes
+error: scripts/hspice_kit/choices/name_backslash_subckt/deck.sp:6: x1: no visible definition of subckt `s[1]`: the lines that call it make no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -23022,7 +23070,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/choices/name_escape_call_back/deck.sp:6: x1: no definition of subckt `s\[1\]`: the lines that call it are black boxes
+error: scripts/hspice_kit/choices/name_escape_call_back/deck.sp:6: x1: no visible definition of subckt `s\[1\]`: the lines that call it make no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -23961,6 +24009,53 @@ error: scripts/hspice_kit/choices/override_stat/deck.sp:6: the parameter `w` = `
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/own_name_global/deck.sp
+cells	3
+instances	3
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: scripts/hspice_kit/choices/own_name_global/deck.sp:6: xo.x1: w: the `X`-line value of `w` reads `w`, which no level above the new instance defines (2 lines)
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/own_name_known/deck.sp
+cells	3
+instances	3
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/param_after_if/deck.sp
 cells	1
 instances	1
@@ -33007,7 +33102,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/odd_lines/ol2_x_eq/deck.sp:7: x1: no definition of subckt `0`: the lines that call it are black boxes
+error: scripts/hspice_kit/odd_lines/ol2_x_eq/deck.sp:7: x1: no visible definition of subckt `0`: the lines that call it make no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -33123,7 +33218,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp:7: x1: no definition of subckt `0`: the lines that call it are black boxes
+error: scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp:7: x1: no visible definition of subckt `0`: the lines that call it make no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -33680,7 +33775,7 @@ models	1
 analyses	1
 temperature	2.5e1
 nominal temperature	2.5e1
-error: scripts/hspice_kit/real_decks/rn_header_left/deck.sp:6: x1: no definition of subckt `s`: the lines that call it are black boxes; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/real_decks/rn_header_left/deck.sp:6: x1: no visible definition of subckt `s`: the lines that call it make no instance; a file or a statement that could not be read can define it
 errors	1
 warnings	0
 <exit code 1>
@@ -34869,7 +34964,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:12: x3: the parser found an error in the line: its nodes are read, and a value can be missing
 error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:4: x3.rc: r: the value has text after it that does not read, which HSPICE rejects
-error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:13: x4: no definition of subckt `cell2`: the lines that call it are black boxes; a file or a statement that could not be read can define it
+error: scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp:13: x4: no visible definition of subckt `cell2`: the lines that call it make no instance; a file or a statement that could not be read can define it
 errors	3
 warnings	0
 <exit code 1>
@@ -35019,8 +35114,8 @@ models	5
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: tests/decks/cells.sp:118: Xring1.X1.X1: it calls subckt `ring1`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
-error: tests/decks/cells.sp:114: Xring2.X1.X1.X1: it calls subckt `ring2`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
+error: tests/decks/cells.sp:118: Xring1.X1.X1: it calls subckt `ring1`, inside an instance of it, which HSPICE rejects: the line makes no instance
+error: tests/decks/cells.sp:114: Xring2.X1.X1.X1: it calls subckt `ring2`, inside an instance of it, which HSPICE rejects: the line makes no instance
 errors	2
 warnings	0
 <exit code 1>
@@ -35214,9 +35309,9 @@ analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
 error: tests/decks/elab_errors.sp:21: X2: r: undefined parameter `unknown_param` (2 lines)
-error: tests/decks/elab_errors.sp:22: X3: no definition of subckt `nosuch`: the lines that call it are black boxes
-error: tests/decks/elab_errors.sp:23: X4: it has 1 node, but subckt `leaf` has 2 ports: HSPICE rejects the deck, and the line is a black box
-error: tests/decks/elab_errors.sp:8: X5.Xagain: it calls subckt `loop`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
+error: tests/decks/elab_errors.sp:22: X3: no visible definition of subckt `nosuch`: the lines that call it make no instance
+error: tests/decks/elab_errors.sp:23: X4: it has 1 node, but subckt `leaf` has 2 ports, which HSPICE rejects: the line makes no instance
+error: tests/decks/elab_errors.sp:8: X5.Xagain: it calls subckt `loop`, inside an instance of it, which HSPICE rejects: the line makes no instance
 error: tests/decks/elab_errors.sp:12: X6: the `.if` condition `sel > nothere` cannot be computed (undefined parameter `nothere`): the lines of its block are left out
 error: tests/decks/elab_errors.sp:26: X7: m: undefined parameter `bad_m`
 error: tests/decks/elab_errors.sp:27: R1: r: undefined parameter `undefined1`
@@ -35276,11 +35371,11 @@ models	5
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: tests/decks/errors.sp:28: X2: it has 1 node, but subckt `cell` has 2 ports: HSPICE rejects the deck, and the line is a black box
-error: tests/decks/errors.sp:29: X3: it has 3 nodes, but subckt `cell` has 2 ports: HSPICE rejects the deck, and the line is a black box
-error: tests/decks/errors.sp:30: X4: no definition of subckt `nowhere`: the lines that call it are black boxes; a file or a statement that could not be read can define it
-error: tests/decks/errors.sp:17: X6.X1: it calls subckt `loop`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
-error: tests/decks/errors.sp:24: X7.X1.X1: it calls subckt `ping`, inside an instance of it: HSPICE rejects the deck, and the line is a black box
+error: tests/decks/errors.sp:28: X2: it has 1 node, but subckt `cell` has 2 ports, which HSPICE rejects: the line makes no instance
+error: tests/decks/errors.sp:29: X3: it has 3 nodes, but subckt `cell` has 2 ports, which HSPICE rejects: the line makes no instance
+error: tests/decks/errors.sp:30: X4: no visible definition of subckt `nowhere`: the lines that call it make no instance; a file or a statement that could not be read can define it
+error: tests/decks/errors.sp:17: X6.X1: it calls subckt `loop`, inside an instance of it, which HSPICE rejects: the line makes no instance
+error: tests/decks/errors.sp:24: X7.X1.X1: it calls subckt `ping`, inside an instance of it, which HSPICE rejects: the line makes no instance
 error: tests/decks/errors.sp:34: X8: the parser found an error in the line: its nodes are read, and a value can be missing
 errors	6
 warnings	0
@@ -35305,7 +35400,7 @@ models	7
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: tests/decks/hierarchy.sp:44: X8: no definition of subckt `inner`: the lines that call it are black boxes
+error: tests/decks/hierarchy.sp:44: X8: no visible definition of subckt `inner`: the lines that call it make no instance
 errors	1
 warnings	0
 <exit code 1>
@@ -35571,7 +35666,7 @@ models	1
 analyses	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: tests/decks/inc/inc1.sp:1: X0.BBB: no definition of subckt `NHVT11LL_CKT`: the lines that call it are black boxes; a file or a statement that could not be read can define it (2 lines)
+error: tests/decks/inc/inc1.sp:1: X0.BBB: no visible definition of subckt `NHVT11LL_CKT`: the lines that call it make no instance; a file or a statement that could not be read can define it (2 lines)
 errors	1
 warnings	0
 <exit code 1>

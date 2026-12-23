@@ -1,7 +1,7 @@
 // A loaded deck for the queries: the parse, the Netlist, its top level, the
 // root of the instance paths, the DSPF files, and what the answers compute
-// on first use (the hierarchy facts, the diagnostics). Queries never change
-// what a load holds, so threads can share a session.
+// on first use (the circuit, the facts and the diagnostics read from it).
+// Queries never change what a load holds, so threads can share a session.
 #pragma once
 
 #include <memory>
@@ -20,6 +20,7 @@
 #include "models/selector.h"
 #include "query/answers.h"
 #include "query/duplicates.h"
+#include "spice/circuit.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
@@ -126,7 +127,10 @@ class Session {
     // The order HSPICE creates the instances in, for `.param` functions
     const InstanceOrder& order() const { return *order_; }
 
-    // The facts of the hierarchy from the root
+    // The circuit from the root, with the cells of the subckts that the root
+    // does not reach (ElabOptions::unreached)
+    const Circuit& circuit() const;
+    // The facts of the hierarchy, read from it
     const HierFacts& facts() const;
     // What the analysis lines of the first run do
     const AnalysisPlans& analyses() const;
@@ -187,6 +191,8 @@ class Session {
     // The files the parser read without their parasitic lines
     std::unordered_map<const SourceFile*, LineMap> dspf_lines_;
 
+    mutable std::once_flag circuit_once_;
+    mutable Circuit circuit_;
     mutable std::once_flag facts_once_;
     mutable HierFacts facts_;
     mutable std::once_flag analyses_once_;

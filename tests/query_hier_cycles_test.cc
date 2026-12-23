@@ -76,7 +76,7 @@ TEST(HierCycles, GoldenHierUnusedCycleUnres) {
     const std::vector<DiagnosticRow> cycles = with_code(net, "subckt_cycle");
     ASSERT_EQ(cycles.size(), 1u);
     EXPECT_EQ(cycles[0].level, "warning");
-    EXPECT_TRUE(contains(cycles[0].message, "HSPICE runs the deck")) << cycles[0].message;
+    EXPECT_TRUE(contains(cycles[0].message, "HSPICE does not check it")) << cycles[0].message;
     const std::vector<DiagnosticRow> unres = with_code(net, "unresolved_subckt");
     ASSERT_EQ(unres.size(), 1u);
     EXPECT_EQ(unres[0].level, "warning");
@@ -116,8 +116,9 @@ TEST(HierCycles, GoldenHierReentry) {
     Net net = load(repo("golden/cases/hier_reentry/deck.sp"));
     const std::vector<DiagnosticRow> cycles = with_code(net, "subckt_cycle");
     ASSERT_FALSE(cycles.empty());
-    EXPECT_TRUE(contains(cycles[0].message, "`aa` (`xb`) -> `bb` (`xa`) -> `aa`"))
+    EXPECT_TRUE(starts_with(cycles[0].message, "`xa` in subckt `bb`: it calls subckt `aa`"))
         << cycles[0].message;
+    EXPECT_TRUE(contains(cycles[0].message, "first at `x1.xb.xa`")) << cycles[0].message;
     EXPECT_TRUE(cycles[0].has_loc);
     EXPECT_EQ(cycles[0].loc.line, 14u);
     // the definitions in and below the cycle have no number; the walk does
@@ -170,7 +171,8 @@ TEST(HierCycles, ImaginedCycleThroughAReachedDefinitionIsAWarning) {
     ASSERT_EQ(cycles.size(), 1u) << shown(cycles);
     EXPECT_EQ(cycles[0].level, "warning");
     EXPECT_TRUE(starts_with(cycles[0].message,
-                            "`xa` in subckt `spare>b` calls subckt `a`, inside an instance of it"))
+                            "`xa` in subckt `spare>b`: it calls subckt `a`, inside an instance "
+                            "of it"))
         << cycles[0].message;
     const SubcktInfo a = net.subckt_info("a", all_page()).get();
     ASSERT_FALSE(a.children.empty());
@@ -194,7 +196,7 @@ TEST(HierCycles, GoldenHierUnusedNested) {
     EXPECT_EQ(unres[0].level, "warning");
     const string& m = unres[0].message;
     EXPECT_TRUE(contains(m, "`xq` in subckt `outer>helper`") && contains(m, "`nosuch`")) << m;
-    EXPECT_TRUE(contains(m, "no visible definition where it is written")) << m;
+    EXPECT_TRUE(contains(m, "no visible definition of subckt `nosuch`")) << m;
     EXPECT_FALSE(contains(m, "at the top level")) << m;
     EXPECT_TRUE(unres[0].has_loc);
     EXPECT_EQ(unres[0].loc.line, 4u);
@@ -209,7 +211,7 @@ TEST(HierCycles, GoldenHierUnusedNested) {
     ASSERT_EQ(cycles.size(), 1u) << shown(cycles);
     EXPECT_EQ(cycles[0].level, "warning");
     EXPECT_TRUE(
-        contains(cycles[0].message, "`xl` in subckt `outer>loop` calls subckt `outer>loop`"))
+        contains(cycles[0].message, "`xl` in subckt `outer>loop`: it calls subckt `outer>loop`"))
         << cycles[0].message;
     EXPECT_EQ(copies(net, "outer>loop"), 0u);
     want = expected("hier_unused_nested_cycle");

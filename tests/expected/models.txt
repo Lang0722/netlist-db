@@ -2792,6 +2792,12 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/eff_top_twice_first_bad/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/elem_param_elsewhere/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/elem_param_xline/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3186,6 +3192,12 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/override_stat/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/own_name_global/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/own_name_known/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/param_after_if/deck.sp

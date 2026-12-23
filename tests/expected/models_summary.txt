@@ -3648,6 +3648,14 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/elem_param_elsewhere/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/elem_param_xline/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 model	MOSFETs	share
 total	0
@@ -4155,6 +4163,14 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/choices/override_stat/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/own_name_global/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/own_name_known/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>

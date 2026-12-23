@@ -325,6 +325,7 @@ void Elaborator::finish(const SubcktDef* root, const ElabOptions& options) {
 void Elaborator::read_unreached(const SubcktDef* root) {
     is_reached_ = false;
     lines_ = 0;
+    for (const Cell& cell : circuit_.cells) reached_.insert(cell.def);
     if (root != nullptr) run(nullptr);
     std::unordered_set<std::string> called;
     for_each_level(netlist_.top, [&](const Level& level) {
@@ -668,14 +669,13 @@ void Elaborator::check_names(const std::vector<const ElementLine*>& lines) {
         if (first.file == line.file && at.start == line.name_span().start) {
             error(Kind::FileTwice, line,
                   "the file " + quoted(line.file->path) +
-                      " is included twice in this level, so each of its lines is there twice: "
-                      "HSPICE rejects the deck");
+                      " is included twice in this level, so each of its lines is there twice, "
+                      "which HSPICE rejects");
             continue;
         }
         std::string which = "line " + std::to_string(at.line);
         if (first.file != line.file) which += " of " + quoted(first.file->path);
-        error(Kind::DuplicateName, line,
-              which + " has this name already: HSPICE rejects the deck");
+        error(Kind::DuplicateName, line, which + " has this name already, which HSPICE rejects");
     }
 }
 
@@ -689,7 +689,7 @@ void Elaborator::add_problem(Kind kind, bool is_error, const ElementLine& line,
     problem.line = &line;
     problem.def = path().back().def;
     problem.path = prefix() + std::string(line.name());
-    problems_.add(std::move(problem), frames_.back().problems);
+    add_to_level(std::move(problem));
 }
 
 // A line that the parser found an error in has no other problem: they can follow from it.
@@ -715,6 +715,13 @@ void Elaborator::level_problem(ElabProblem problem) {
     problem.def = path().back().def;
     problem.path = prefix();
     if (!problem.path.empty()) problem.path.pop_back(); // the `.` at its end
+    add_to_level(std::move(problem));
+}
+
+// The lines of a subckt that the root reaches are checked in the instances from the root: the deck
+// has no instance of it in a subckt that the root does not reach.
+void Elaborator::add_to_level(ElabProblem problem) {
+    if (reached_.count(problem.def) != 0) return;
     problems_.add(std::move(problem), frames_.back().problems);
 }
 
@@ -803,9 +810,8 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
         }
         return card_id(line, *found.card, found.level);
     }
-    const MissingCard missing{name, found.card};
     error(found.card == nullptr ? Kind::MissingModel : Kind::WrongModel, line,
-          missing_card_message(line.kind(), missing));
+          missing_card_message(line.kind(), name, found));
     return no_card(line, name);
 }
 

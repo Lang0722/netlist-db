@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -99,6 +100,7 @@ class Elaborator : public CellWalk {
     void statement_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
                            std::string message);
     void level_problem(ElabProblem problem);
+    void add_to_level(ElabProblem problem);
     // Of the whole circuit: it counts once
     void circuit_problem(Kind kind, bool is_error, const SourceFile* file, Span at,
                          std::string message);
@@ -138,6 +140,8 @@ class Elaborator : public CellWalk {
     std::uint64_t lines_ = 0;   // read so far
     std::uint64_t max_lines_;   // to read
     bool is_reached_ = true;    // false: `read_unreached` runs
+    // The definitions of the instances from the root, when `read_unreached` runs
+    std::unordered_set<const SubcktDef*> reached_;
     ProblemList problems_;
 
     std::map<std::string, NamedVoltages> named_voltages_; // by the `subckt_key`

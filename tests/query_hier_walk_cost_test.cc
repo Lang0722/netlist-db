@@ -118,8 +118,7 @@ TEST(HierWalkCost, APathWithTooManyReadings) {
 }
 
 TEST(HierWalkCost, ManyCallCycles) {
-    // the message of each cycle names its calls: one search of a path, with
-    // one index of the names of the top level for all of them
+    // one diagnostic for each, with the first path to it
     const std::size_t n = 2000;
     string text = "* t\n";
     for (std::size_t k = 0; k < n; ++k) {
@@ -133,7 +132,7 @@ TEST(HierWalkCost, ManyCallCycles) {
     const std::vector<DiagnosticRow> cycles = with_code(net, "subckt_cycle");
     EXPECT_LT(millis_since(start), 1000);
     ASSERT_EQ(cycles.size(), n);
-    EXPECT_TRUE(contains(cycles[7].message, "(`a7` (`xb`) -> `b7` (`xa`) -> `a7`)"))
+    EXPECT_TRUE(contains(cycles[7].message, "(first at `x7.xb.xa`)"))
         << cycles[7].message;
 }
 

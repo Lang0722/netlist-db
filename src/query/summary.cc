@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <initializer_list>
 #include <map>
 #include <set>
 #include <system_error>
@@ -47,17 +46,8 @@ std::size_t definitions_in(const Level& level) {
 // Why the expanded totals have no number; empty when they have one
 string no_totals(const Session& session, const HierFacts& facts) {
     if (session.root_kind() == RootKind::None) return "no top-level instances";
-    for (const HierFacts::Problem& p : facts.problems) {
-        if (p.count == 0) continue;
-        if (p.error.kind == SelectError::Kind::Recursive) {
-            return "a call cycle: a definition is instantiated inside an instance of itself, and "
-                   "HSPICE rejects the deck (diagnostic `subckt_cycle`)";
-        }
-        if (p.error.kind == SelectError::Kind::TooDeep) {
-            return "the instance paths are deeper than " + to_string(kMaxHierarchyDepth) +
-                   " levels (diagnostic `hierarchy_too_deep`)";
-        }
-    }
+    const string stop = open_end(session);
+    if (!stop.empty()) return stop;
     if (facts.instances == kCountOverflow) return "overflow: more than 2^64 instances";
     for (const HierFacts::Devices& devices : facts.devices) {
         if (devices.count == kCountOverflow) return "overflow: more than 2^64 devices";
@@ -65,141 +55,98 @@ string no_totals(const Session& session, const HierFacts& facts) {
     return "";
 }
 
-// The caveats on the expanded totals, joined by `; `
-string caveats(const Session& session, const HierFacts& facts) {
-    std::vector<string> notes;
-    // The X lines on instance paths with no visible definition, by why they
-    // can still run
-    std::size_t unresolved = 0;
-    std::size_t unresolved_encrypted = 0;
-    std::size_t unresolved_verilog_a = 0;
-    CardFinder cards;
-    for (const HierFacts::XLine& x : facts.x_lines) {
-        for (const HierFacts::Binding& binding : x.bindings) {
-            if (binding.def != nullptr || binding.count == 0) continue;
-            switch (callee_of(session, cards, x).kind) {
-            case Callee::Kind::None: ++unresolved; break;
-            case Callee::Kind::Encrypted: ++unresolved_encrypted; break;
-            case Callee::Kind::ModelType:
-            case Callee::Kind::Hdl: ++unresolved_verilog_a; break;
-            }
+// The lines of the circuit that leave something out of the totals, by kind
+struct LeftOut {
+    std::size_t missing = 0;    // X lines with no definition
+    std::size_t other = 0;      // the same, where the name can be no subckt
+    std::size_t ports = 0;      // X lines with another number of nodes
+    std::size_t conditions = 0; // `.if` lines
+};
+
+LeftOut left_out(const Circuit& circuit) {
+    LeftOut lines;
+    for (const ElabProblem& p : circuit.problems) {
+        if (p.count == 0) continue;
+        switch (p.kind) {
+        case ElabProblem::Kind::MissingSubckt:
+            (p.is_error ? lines.missing : lines.other) += p.lines;
             break;
+        case ElabProblem::Kind::PortCount: lines.ports += p.lines; break;
+        case ElabProblem::Kind::Condition: lines.conditions += p.lines; break;
+        default: break;
         }
     }
-    std::size_t ports = 0;
-    std::size_t conditions = 0;
-    for (const HierFacts::Problem& p : facts.problems) {
-        if (p.count == 0) continue;
-        if (p.error.kind == SelectError::Kind::NodeCount) ++ports;
-        if (p.error.kind == SelectError::Kind::Condition) ++conditions;
+    return lines;
+}
+
+// The caveats on the expanded totals, joined by `; `
+string caveats(const Session& session) {
+    std::vector<string> notes;
+    const LeftOut lines = left_out(session.circuit());
+    const auto x_lines = [](std::size_t n) { return counted(n, "`X` line", "`X` lines"); };
+    if (const std::size_t n = lines.missing) {
+        notes.push_back("lower bound: " + x_lines(n) + " " + plural(n, "calls", "call") +
+                        " a subckt with no visible definition, and HSPICE rejects the deck "
+                        "(diagnostic `unresolved_subckt`); the instances are not counted");
     }
-    if (std::size_t n = unresolved) {
-        notes.push_back("lower bound: " + counted(n, "`X` line", "`X` lines") + " " +
-                        plural(n, "calls", "call") +
-                        " a subckt with no visible definition on some instance paths, and "
-                        "HSPICE rejects the deck (diagnostic `unresolved_subckt`); the instances "
-                        "they would make are not counted");
+    if (const std::size_t n = lines.other) {
+        notes.push_back("lower bound: " + x_lines(n) + " " + plural(n, "calls", "call") +
+                        " a name with no subckt definition, which a Verilog-A module or an "
+                        "encrypted block can have (diagnostic `unresolved_subckt`); " +
+                        plural(n, "it is", "they are") + " counted neither as instances nor as "
+                        "devices");
     }
-    if (std::size_t n = unresolved_encrypted) {
-        notes.push_back("lower bound: " + counted(n, "`X` line", "`X` lines") +
-                        " on instance paths " + plural(n, "calls", "call") +
-                        " a subckt with no visible definition, which an encrypted block (`.prot "
-                        "freelib`, not read) can define; the instances they make are not counted");
+    if (const std::size_t n = lines.ports) {
+        notes.push_back("lower bound: " + x_lines(n) + " " + plural(n, "has", "have") +
+                        " a node count that is not the port count of the subckt, and HSPICE "
+                        "rejects the deck (diagnostic `port_count_mismatch`); the instances are "
+                        "not counted");
     }
-    if (std::size_t n = unresolved_verilog_a) {
-        notes.push_back(counted(n, "`X` line", "`X` lines") + " on instance paths " +
-                        plural(n, "calls", "call") +
-                        " a name with no subckt definition, which can be a Verilog-A module "
-                        "(`.hdl`) or a model of one (diagnostic `unresolved_subckt`); " +
-                        plural(n, "it is", "they are") +
-                        " counted neither as subckt instances nor as devices");
-    }
-    if (std::size_t n = ports) {
-        notes.push_back("lower bound: " + counted(n, "`X` line", "`X` lines") +
-                        " on instance paths " + plural(n, "has", "have") +
-                        " a node count that is not the port count of the subckt " +
-                        plural(n, "it calls", "they call") +
-                        ", and HSPICE rejects the deck (diagnostic `port_count_mismatch`); " +
-                        plural(n, "its", "their") + " instances are not counted");
-    }
-    if (std::size_t n = conditions) {
+    if (const std::size_t n = lines.conditions) {
         notes.push_back("lower bound: " + counted(n, "`.if` condition", "`.if` conditions") +
-                        " on instance paths cannot be computed (diagnostic `if_condition`); " +
+                        " cannot be computed (diagnostic `if_condition`); " +
                         plural(n, "its block gives", "their blocks give") + " no statements");
     }
-    std::map<string, std::size_t> errors; // by code, those that no note has yet
-    std::size_t encrypted = 0;
-    for (const Diag& d : session.diagnostics()) {
-        if (d.level == DiagLevel::Error) ++errors[d.code];
-        if (d.code == "encrypted_block") ++encrypted;
+
+    // The errors that no note has yet: those of the load, and the others by code
+    std::set<string> of_load = {"file_unreadable"};
+    for (const NetlistDiagnostic& nd : session.netlist().diagnostics) {
+        of_load.insert(kind_name(nd.diagnostic.kind));
     }
-    auto take = [&](std::initializer_list<const char*> codes) {
-        std::size_t n = 0;
-        for (const char* code : codes) {
-            n += errors[code];
-            errors.erase(code);
-        }
-        return n;
-    };
-    // The notes above, and those of `no_totals`, count these in the facts
-    take({"subckt_cycle", "hierarchy_too_deep", "port_count_mismatch", "if_condition",
-          "unresolved_subckt", "hierarchy_problem"});
-    if (std::size_t n = take({"file_unreadable"})) {
+    std::size_t files = 0;
+    std::size_t load = 0;
+    std::size_t encrypted = 0;
+    std::map<string, std::size_t> errors;
+    for (const Diag& d : session.diagnostics()) {
+        if (d.code == "encrypted_block") ++encrypted;
+        if (d.level != DiagLevel::Error) continue;
+        ++(d.code == "file_unreadable" ? files : of_load.count(d.code) ? load : errors[d.code]);
+    }
+    for (const char* code : {"unresolved_subckt", "port_count_mismatch", "if_condition"}) {
+        errors.erase(code);
+    }
+    if (const std::size_t n = files) {
         notes.push_back("lower bound: " + counted(n, "line names", "lines name") +
                         " a file that cannot be read (diagnostic `file_unreadable`); the elements "
                         "and instances of the file are not counted");
     }
-    if (std::size_t n = take({"unresolved_model"})) {
-        notes.push_back("caveat: " + counted(n, "model", "models") + " of elements on instance "
-                        "paths " + plural(n, "has", "have") +
-                        " no card (diagnostic `unresolved_model`); the elements are counted");
+    if (const std::size_t n = encrypted) {
+        notes.push_back("lower bound: " + counted(n, "encrypted block", "encrypted blocks") +
+                        " (`.prot freelib`, diagnostic `encrypted_block`) not read; the elements "
+                        "and instances inside are not counted");
     }
-    if (std::size_t n = take({"m_not_positive"})) {
-        notes.push_back("caveat: " + counted(n, "element or `X` line", "element or `X` lines") +
-                        " on instance paths " + plural(n, "has", "have") +
-                        " `m` <= 0, and HSPICE rejects the deck (diagnostic `m_not_positive`); "
-                        "they are counted");
-    }
-    if (std::size_t n = take({"duplicate_element"})) {
-        notes.push_back("caveat: " + counted(n, "element or `X` line", "element or `X` lines") +
-                        " on instance paths " + plural(n, "has", "have") +
-                        " the name of an earlier line of " + plural(n, "its", "their") +
-                        " definition, and HSPICE rejects the deck (diagnostic "
-                        "`duplicate_element`); " +
-                        plural(n, "it is", "they are") + " counted");
-    }
-    if (std::size_t n = take({"connect_ports"})) {
-        notes.push_back("caveat: " + counted(n, "`.connect` statement", "`.connect` statements") +
-                        " on instance paths " + plural(n, "joins", "join") + " two ports of " +
-                        plural(n, "its", "their") +
-                        " subckt, and HSPICE rejects the deck (diagnostic `connect_ports`); the "
-                        "counts do not change");
-    }
-    if (std::size_t n = take({"connect_ground"})) {
-        notes.push_back("caveat: " + counted(n, "`.connect` statement", "`.connect` statements") +
-                        " on instance paths " + plural(n, "replaces", "replace") +
-                        " ground by another node, and HSPICE rejects the deck (diagnostic "
-                        "`connect_ground`); the counts do not change");
-    }
-    if (std::size_t n =
-            take({"undefined_param", "override_self", "statistical_in_element",
-                  "statistical_in_param", "name_then_model", "inductor_model_level"})) {
-        notes.push_back("caveat: " + counted(n, "line", "lines") + " " + plural(n, "has", "have") +
-                        " a form that HSPICE rejects (diagnostics `undefined_param`, "
-                        "`override_self`, `statistical_in_element`, `statistical_in_param`, "
-                        "`name_then_model`, `inductor_model_level`); the counts do not change");
-    }
-    std::size_t others = 0; // the errors of the load
-    for (const auto& [code, count] : errors) others += count;
-    if (std::size_t n = others) {
+    if (const std::size_t n = load) {
         notes.push_back("caveat: the load gave " +
                         counted(n, "error diagnostic", "error diagnostics") +
                         "; an element line whose nodes an error hides is not counted");
     }
-    if (std::size_t n = encrypted) {
-        notes.push_back("caveat: " + counted(n, "encrypted block", "encrypted blocks") +
-                        " (`.prot freelib`, diagnostic `encrypted_block`) not read; the elements "
-                        "and instances inside are not counted");
+    if (!errors.empty()) {
+        string codes;
+        for (const auto& [code, count] : errors) {
+            codes += (codes.empty() ? "" : ", ") + ticked(code) + " " + to_string(count);
+        }
+        notes.push_back("caveat: HSPICE rejects the deck for other errors, which do not change "
+                        "the counts (diagnostics " + codes + ")");
     }
     string joined;
     for (const string& note : notes) joined += (joined.empty() ? "" : "; ") + note;
@@ -242,7 +189,7 @@ Summary summary(const Session& session) {
             total = add_counts(total, devices.count);
         }
         answer.expanded_instances = facts.instances - (session.root() != nullptr ? 1 : 0);
-        answer.expanded_note = caveats(session, facts);
+        answer.expanded_note = caveats(session);
     }
     for (const AnalysisPlan& plan : session.analyses().plans) {
         ++answer.analyses[command_of(plan.line->text((*plan.line)->name))];

@@ -1,24 +1,18 @@
 // The diagnostics of a load, gathered from the parse, the netlist build, the
-// hierarchy facts and the DSPF files.
+// circuit and the DSPF files.
 #include "query/diagnostics.h"
 
 #include <algorithm>
-#include <cctype>
-#include <map>
 #include <set>
-#include <tuple>
 #include <utility>
 
 #include "dspf/format/scanner.h"
 #include "dspf/terminal.h"
-#include "elab/value_checks.h"
 #include "hier/path.h"
 #include "hier/roots.h"
 #include "netlist/level_nets.h"
 #include "netlist/level_walk.h"
 #include "query/doc_order.h"
-#include "query/duplicates.h"
-#include "query/multiplier.h"
 #include "query/nets.h"
 #include "query/show.h"
 #include "query/written.h"
@@ -62,42 +56,13 @@ class Gather {
     // read twice)
     void sort_read();
     void connects();
-    void duplicates();
-    void multipliers();
-    void unresolved();
-    void missing_models();
-    // The M lines with more than 7 nodes, sorted with the parse errors
-    void mosfet_nodes();
-    // The other values that HSPICE rejects (elab/value_checks.h)
-    void rejected_values();
-    // `refused`: the X lines that the walk does not go below (Recursive,
-    // TooDeep), else the other problems
-    void problems(bool refused);
+    void circuit();
     void included_dspf();
     void sim_dspf();
 
     std::vector<Diag> take() { return std::move(diags_); }
 
   private:
-    // The lines that name one thing which the deck does not define: those on
-    // instance paths, or all of them when no instance path reaches one
-    struct Missing {
-        std::size_t lines = 0;
-        bool reached = false;
-        const ElementLine* first = nullptr; // in reading order
-        const SubcktDef* owner = nullptr;   // where `first` is written; null: the top level
-        DocOrder::Key key;                  // of `first`
-    };
-    // Adds `lines` lines, of which `line` is the first. True when `line` is now
-    // the first of `row`.
-    bool add_lines(Missing& row, std::size_t lines, bool reached, const ElementLine& line,
-                   const SubcktDef* owner) const;
-    // "`x1` in subckt `a`", or "3 `X` lines, the first `x1` in subckt `a`"
-    static string lines_text(const Missing& row);
-    static string not_reached_text(const Missing& row);
-    // Adds the diagnostic of `row` at its first line
-    void add_missing(DiagLevel level, const char* code, string message, const Missing& row);
-
     void add(DiagLevel level, const char* code, string message, const SourceFile* file = nullptr,
              std::uint32_t line = 0);
     void add_at(DiagLevel level, const char* code, string message, Loc loc);
@@ -107,7 +72,6 @@ class Gather {
     // For a record path that names no instance with its first name: what it
     // would name without its first letter (`MXB0/XI0/MN1`), or empty
     string letter_hint(const dspf::BackAnnotated& ba, const dspf::RecordMiss& r);
-    string cycle_chain(const HierFacts::Problem& p);
     // Whether an instance path reaches `def` (null: the top level)
     bool is_reached(const SubcktDef* def) const;
     // Calls `f(def, level)` with the top level (`def` null) and with each definition
@@ -122,7 +86,7 @@ class Gather {
     // Not that of the session: a level keeps the values that it computes, and another thread
     // can ask for one at this time
     const TopLevel top_;
-    PathFinder paths_; // for the messages that name what is on a path
+    PathFinder paths_; // for `letter_hint`
     std::vector<Diag> diags_;
     std::vector<DocOrder::Key> keys_; // by diagnostic
 };
@@ -275,15 +239,6 @@ void Gather::lib_overrides() {
                 asked[k].to + "`) matched no `.lib` call: it changed nothing");
     }
 }
-
-} // namespace
-
-Callee callee_of(const Session& session, CardFinder& cards, const HierFacts::XLine& x) {
-    const WrittenPath path(session.netlist().top, session.top().active.branches, x.owner);
-    return cards.callee(session.netlist(), path.levels(), *x.line);
-}
-
-namespace {
 
 // The commands of every level and run as written that no query reads, one
 // note for each command at its first line
@@ -489,187 +444,6 @@ bool Gather::is_reached(const SubcktDef* def) const {
     return known != nullptr && known->copies != 0;
 }
 
-// The element lines whose name an earlier line of their level has
-void Gather::duplicates() {
-    auto check = [&](const SubcktDef* def, const Level& level) {
-        const bool reached = is_reached(def);
-        for (const DuplicateName& dup : duplicate_names(level)) {
-            const ElementLine& first = *dup.first;
-            // shorter than `def_place`: a file included twice gives one for each line
-            string message =
-                ticked(dup.line->name()) +
-                (def == nullptr ? " at the top level" : " in " + ticked(def_name(def)));
-            if (first.file == dup.line->file && first.record.index == dup.line->record.index &&
-                first.scope == dup.line->scope) {
-                // HSPICE reads a file again at each `.include` of it (golden `inc_twice`)
-                message += " is read twice, as its file is included twice";
-            } else {
-                message += " repeats the name of line " + to_string(first.name_span().line);
-                if (first.file != dup.line->file) message += " of " + first.file->path;
-            }
-            DiagLevel diag_level = DiagLevel::Warning;
-            if (!reached) {
-                message += "; no instance path reaches it, so HSPICE runs the deck";
-            } else if (dup.in_branch) {
-                message += ": a line of the two is in an `.if` branch; HSPICE rejects the deck "
-                           "when one instance reads both";
-            } else {
-                diag_level = DiagLevel::Error;
-                message += ": HSPICE rejects the deck (golden `elem_dup_name`)";
-            }
-            add(diag_level, "duplicate_element", std::move(message), dup.line->file,
-                dup.line->name_span().line);
-        }
-    };
-    for_each_cell(check);
-}
-
-// The element and `X` lines with `m` <= 0 (query/multiplier.h)
-void Gather::multipliers() {
-    auto check = [&](const SubcktDef* def, const Level& level) {
-        const bool reached = is_reached(def);
-        auto each = [&](const ElementLine& line, bool) {
-            string m;
-            if (!m_not_positive(line, m)) return;
-            string message = ticked(line.name()) + " " + def_place(def) + " has `m=" + m +
-                             "`: HSPICE rejects an element or `X` line whose multiplier is zero "
-                             "or less (\"Multiplication factor(M) ... cannot be < or = zero\", "
-                             "golden `elem_m_zero`, `hier_m_zero`)";
-            if (reached) {
-                message += ". The counts still count it once per instance";
-            } else {
-                message += ", but only on an instance path, and no instance path from the root "
-                           "reaches this line, so HSPICE runs the deck (golden "
-                           "`elem_m_zero_unused`)";
-            }
-            add(reached ? DiagLevel::Error : DiagLevel::Warning, "m_not_positive",
-                std::move(message), line.file, line.name_span().line);
-        };
-        for_each_written(level, &Level::elements, &BlockPlace::elements, each);
-    };
-    for_each_cell(check);
-}
-
-bool Gather::add_lines(Missing& row, std::size_t lines, bool reached, const ElementLine& line,
-                       const SubcktDef* owner) const {
-    if (row.reached && !reached) return false;
-    if (reached && !row.reached) row = Missing{};
-    const DocOrder::Key key = order_.key(line.file, line.name_span().line);
-    const bool is_first = row.lines == 0 || key < row.key;
-    if (is_first) row = Missing{row.lines, reached, &line, owner, key};
-    row.lines += lines;
-    return is_first;
-}
-
-string Gather::lines_text(const Missing& row) {
-    const string first = ticked(row.first->name()) + " " + def_place(row.owner);
-    if (row.lines == 1) return first;
-    const auto letter = static_cast<unsigned char>(row.first->name().front());
-    return to_string(row.lines) + " `" + static_cast<char>(std::toupper(letter)) +
-           "` lines, the first " + first;
-}
-
-string Gather::not_reached_text(const Missing& row) {
-    const bool one = row.lines == 1;
-    return string(". No instance path from the root reaches the ") + (one ? "line" : "lines") +
-           ", so HSPICE does not check " + (one ? "it" : "them");
-}
-
-void Gather::add_missing(DiagLevel level, const char* code, string message, const Missing& row) {
-    add(level, code, std::move(message), row.first->file, row.first->name_span().line);
-}
-
-// The X lines with no definition to bind to. One row for each name that they
-// call: a deck without its cell library has thousands of such lines.
-void Gather::unresolved() {
-    struct Row {
-        Missing lines;
-        Callee callee;   // what the first line can call
-        Count count = 0; // with one line: the instances that read it with no definition
-    };
-    std::vector<Row> rows;
-    std::map<std::pair<Callee::Kind, string>, std::size_t> known; // by the name in lower case
-    CardFinder cards;
-    for (const HierFacts::XLine& x : session_.facts().x_lines) {
-        for (const HierFacts::Binding& binding : x.bindings) {
-            if (binding.def != nullptr) continue;
-            const Callee callee = callee_of(session_, cards, x);
-            string name = subckt_key(x.line->text(x.line->subckt_call().subckt));
-            const auto [at, is_new] =
-                known.emplace(std::pair(callee.kind, std::move(name)), rows.size());
-            if (is_new) rows.emplace_back();
-            Row& row = rows[at->second];
-            if (add_lines(row.lines, 1, binding.count > 0, *x.line, x.owner)) row.callee = callee;
-            row.count = binding.count;
-        }
-    }
-    std::stable_sort(rows.begin(), rows.end(),
-                     [](const Row& a, const Row& b) { return a.lines.key < b.lines.key; });
-    for (const Row& row : rows) {
-        const ElementLine& line = *row.lines.first;
-        const SubcktDef* in = row.lines.owner;
-        const bool one = row.lines.lines == 1;
-        const string callee = ticked(line.text(line.subckt_call().subckt));
-        DiagLevel level = DiagLevel::Warning;
-        string message = lines_text(row.lines) + (one ? " calls " : ", call ");
-        if (row.callee.kind == Callee::Kind::ModelType) {
-            const Item<Model>& card = *row.callee.card;
-            message += callee + ": no subckt; can be Verilog-A (`.model` type `" +
-                       ascii_lower(card.text(card->type_text)) + "`)";
-        } else if (row.callee.kind == Callee::Kind::Hdl) {
-            message += callee + ": no subckt; can be Verilog-A (`.hdl` line)";
-        } else {
-            message += "subckt " + callee + ", which has no visible definition";
-            // On some of the instance paths of its definition only (golden
-            // `hier_unres_in_subckt`)
-            const HierFacts::Definition* owner =
-                in == nullptr ? nullptr : session_.facts().definition(in);
-            if (one && row.lines.reached && owner != nullptr && owner->copies_known &&
-                row.count < owner->copies) {
-                message += " on " + to_string(row.count) + " of the " + to_string(owner->copies) +
-                           " instance paths of " + ticked(qualified_name(*in));
-            }
-            if (row.callee.kind == Callee::Kind::Encrypted) {
-                message += ": an encrypted block (`.prot freelib`), which is not read, can define "
-                           "it";
-            } else if (row.lines.reached) {
-                level = DiagLevel::Error;
-                message += ": HSPICE rejects the deck";
-            } else {
-                message += string(" where ") + (one ? "it is" : "they are") + " written" +
-                           not_reached_text(row.lines);
-            }
-        }
-        add_missing(level, "unresolved_subckt", std::move(message), row.lines);
-    }
-}
-
-// Whether an error can hide the definition of a name: of a statement with one of these the
-// netlist has all, or the statement defines none
-bool can_hide_a_name(DiagnosticKind kind) {
-    switch (kind) {
-    case DiagnosticKind::ReservedName:
-    case DiagnosticKind::FuncNoArgs:
-    case DiagnosticKind::DataRows:
-    case DiagnosticKind::DuplicatePort:
-    case DiagnosticKind::DuplicateSubckt:
-    case DiagnosticKind::DuplicateModel:
-    case DiagnosticKind::DuplicateData:
-    case DiagnosticKind::UnreadAnalysis:
-    case DiagnosticKind::AnalysisInSubckt: return false;
-    default: return true;
-    }
-}
-
-// Whether a definition can be missing: a statement skipped, a file not read
-// or an encrypted block
-bool names_may_be_missing(const Session& session) {
-    for (const NetlistDiagnostic& nd : session.netlist().diagnostics) {
-        if (!nd.diagnostic.is_warning() && can_hide_a_name(nd.diagnostic.kind)) return true;
-    }
-    return session.netlist().has_encrypted;
-}
-
 // What HSPICE rejects in the numbers of an analysis line, or reads in a way of its own
 void Gather::analyses() {
     using Kind = AnalysisProblem::Kind;
@@ -680,234 +454,55 @@ void Gather::analyses() {
     }
 }
 
-// The lines with a model that has no card they can use: one row for each name
-void Gather::missing_models() {
-    struct Row {
-        Missing lines;
-        MissingCard what; // on the first line
-    };
-    std::vector<Row> rows;
-    using Key = std::tuple<RecordKind, const Item<Model>*, string>;
-    std::map<Key, std::size_t> known; // by the name in lower case
-    for (const HierFacts::MissingModel& found : session_.facts().missing_models) {
-        Key key{found.line->kind(), found.what.card, ascii_lower(found.what.model)};
-        const auto [at, is_new] = known.emplace(std::move(key), rows.size());
-        if (is_new) rows.emplace_back();
-        Row& row = rows[at->second];
-        if (add_lines(row.lines, found.lines, found.reached, *found.line, found.owner)) {
-            row.what = found.what;
-        }
-    }
-    std::stable_sort(rows.begin(), rows.end(),
-                     [](const Row& a, const Row& b) { return a.lines.key < b.lines.key; });
-    const bool not_all_read = names_may_be_missing(session_);
-    for (const Row& row : rows) {
-        const RecordKind kind = row.lines.first->kind();
-        const bool no_card = row.what.card == nullptr;
-        DiagLevel level = DiagLevel::Error;
-        string message = lines_text(row.lines) + ": " + missing_card_message(kind, row.what);
-        if (!row.lines.reached) {
-            level = DiagLevel::Warning;
-            message += not_reached_text(row.lines);
-        } else if (no_card && session_.netlist().has_encrypted) {
-            level = DiagLevel::Warning;
-            message += "; an encrypted block (`.prot freelib`), which is not read, can have it";
-        } else if (no_card && not_all_read) {
-            message += "; a file or a statement that could not be read can define it";
-        } else if (no_card && (kind == RecordKind::Resistor || kind == RecordKind::Capacitor ||
-                               kind == RecordKind::Inductor)) {
-            message += ": HSPICE rejects the deck (\"Undefined parameter or function "
-                       "definition\", golden `unquoted_space`)";
-        }
-        add_missing(level, "unresolved_model", std::move(message), row.lines);
-    }
+// "`M1` in subckt `a`", "3 lines, the first `M1` in subckt `a`"; for a statement with a value
+// "`vto` at the top level"
+string subject(const ElabProblem& p) {
+    const string_view name = p.line != nullptr ? p.line->name() : string_view(p.value);
+    string text = p.lines == 1 ? "" : to_string(p.lines) + " lines, the first ";
+    if (!name.empty()) text += ticked(name) + " ";
+    return text + def_place(p.def);
 }
 
-// HSPICE stops at the line (golden/NOTES.md, "The words before the model
-// name of a MOSFET")
-void Gather::mosfet_nodes() {
-    for (const HierFacts::Rejected& r : session_.facts().rejected) {
-        if (r.what.kind != RejectedValue::Kind::MosfetNodes) continue;
-        const ElementLine& line = *r.line;
-        const Span name = line.name_span();
-        add(DiagLevel::Error, "node_count",
-            "a MOSFET needs 3 to 7 nodes before its model name, but this line has " +
-                to_string(r.what.nodes) + ". Line: `" + line_at(line.file->text, name.start) +
-                "`",
-            line.file, name.line);
+// Which instances have the problem; empty for one that has no other place than its line.
+// `copies`: the instances of the definition, null when they are not known
+string where(const ElabProblem& p, const Count* copies) {
+    const bool one = p.lines == 1;
+    if (p.count == 0) {
+        const string it = one ? "it" : "them";
+        return " (no instance path reaches " + it + ", so HSPICE does not check " + it + ")";
     }
+    if (p.path.empty() || (p.line != nullptr && p.path == p.line->name())) return "";
+    string text = "first at " + ticked(p.path);
+    if (one && p.line != nullptr && copies != nullptr && p.count < *copies) {
+        text = "in " + to_string(p.count) + " of the " + to_string(*copies) + " instances of " +
+               ticked(def_name(p.def)) + ", " + text;
+    }
+    return " (" + text + ")";
 }
 
-void Gather::rejected_values() {
-    // A name is undefined only when every definition was read
-    const bool names = !names_may_be_missing(session_);
-    if (names) {
-        for (const UndefinedTopParam& found : session_.facts().undefined_top_params) {
-            const RejectedValue& p = found.problem;
-            add(DiagLevel::Error, "undefined_param",
-                "top-level `.param " + p.value + "` uses " + ticked(p.name) +
-                    ", which no top-level `.param` defines: HSPICE evaluates a top-level "
-                    "`.param` at the top level, used or not, and rejects the deck (\"Undefined "
-                    "parameter or function definition\", golden `pe_scope_global`, "
-                    "`param_undef_unused`)",
-                found.param->file, (*found.param)->key.line);
-        }
-    }
-    for (const StatisticalCall& call : session_.facts().statistical_calls) {
-        add(DiagLevel::Error, "statistical_in_param", call.message(), call.origin.file,
-            call.origin.key.line);
-    }
-    for (const HierFacts::Rejected& r : session_.facts().rejected) {
-        const RejectedValue& p = r.what;
-        const ElementLine& line = *r.line;
-        const string place = ticked(line.name()) + " " + def_place(r.owner);
-        const char* code = "";
-        string message;
+// What is wrong in the circuit, at the first line that has it
+void Gather::circuit() {
+    using Kind = ElabProblem::Kind;
+    for (const ElabProblem& p : session_.circuit().problems) {
         switch (p.kind) {
-        case RejectedValue::Kind::Undefined:
-            if (!names) continue;
-            code = "undefined_param";
-            message = place + " uses " + ticked(p.name) +
-                      ", which no `.param`, subckt default or `X`-line override on its instance "
-                      "path defines";
-            message += ": HSPICE rejects the deck (\"Undefined parameter or function "
-                       "definition\", golden `unquoted_space`)";
-            break;
-        case RejectedValue::Kind::Statistical:
-            code = "statistical_in_element";
-            message = place + " calls `" + p.name + "()` in " + ticked(p.value) + " = " +
-                      ticked(p.text) +
-                      ": HSPICE rejects a statistical function directly in an element "
-                      "expression (\"cannot be defined in expressions directly\", golden "
-                      "`stat_direct`, `stat_in_mos`); it belongs in a `.param`";
-            break;
-        case RejectedValue::Kind::OverrideSelf:
-            if (!names) continue;
-            code = "override_self";
-            message = place + " overrides " + ticked(p.value) + " with " + ticked(p.text) +
-                      ", which uses " + ticked(p.value) + " itself, and " +
-                      (r.owner == nullptr ? "no top-level `.param`"
-                                          : "no level above the new instance") +
-                      " defines " + ticked(p.value) +
-                      ": HSPICE rejects the deck (\"cannot redefine parameter to itself\", "
-                      "golden `ovr_self_global`)";
-            break;
-        case RejectedValue::Kind::NameThenModel:
-            code = "name_then_model";
-            message = place + ": " + ticked(p.value) + " is followed by the model name " +
-                      ticked(p.name) + ": HSPICE reads " + ticked(p.value) +
-                      " as a third node and rejects the deck (golden `res_value_model`, "
-                      "`res_name_model`)";
-            break;
-        case RejectedValue::Kind::InductorLevel:
-            code = "inductor_model_level";
-            message = place + " uses the model " + ticked(p.name) +
-                      ", an `l` card whose `level` is not 3 (the last `level` key counts): "
-                      "HSPICE rejects the deck (\"is not for L_element, its level must be 3\", "
-                      "golden `ind_model_nolevel`, `ind_level_twice`)";
-            break;
-        case RejectedValue::Kind::MosfetNodes: continue;
+        case Kind::ParserError:  // (the parse gives it)
+        case Kind::Connect:      // `connects` has the nodes of the DSPF files too
+        case Kind::Analysis:     // `analyses` has them for each root
+        case Kind::NotInCircuit: // the queries read those lines
+            continue;
+        default: break;
         }
-        add(DiagLevel::Error, code, std::move(message), line.file, line.name_span().line);
-    }
-}
-
-// The calls from the outer instance of `p.binds_to` to the X line of `p`,
-// as "`aa` (`xb`) -> `bb` (`xa`) -> `aa`"; empty when the path is not found
-string Gather::cycle_chain(const HierFacts::Problem& p) {
-    FoundPath found;
-    PathError error;
-    if (!paths_.find(session_.root(), p.path, PathWant::Element, found, error)) return "";
-    std::size_t from = found.steps.size();
-    for (std::size_t k = found.root_levels; k < found.steps.size(); ++k) {
-        if (found.steps[k].def == p.binds_to) from = k;
-    }
-    if (from >= found.steps.size()) return "";
-    string chain;
-    for (std::size_t k = from; k < found.steps.size(); ++k) {
-        const ElementLine* call = k + 1 < found.steps.size() ? found.steps[k + 1].line : p.line;
-        chain += ticked(def_name(found.steps[k].def)) + " (" + ticked(call->name()) + ") -> ";
-    }
-    return chain + ticked(def_name(p.binds_to));
-}
-
-void Gather::problems(bool refused) {
-    const HierFacts& facts = session_.facts();
-    auto report = [&](const HierFacts::Problem& p, bool reached) {
-        const SelectError& e = p.error;
-        if ((e.kind == SelectError::Kind::Recursive || e.kind == SelectError::Kind::TooDeep) !=
-            refused) {
-            return;
-        }
-        const char* code = "";
-        string message;
-        if (p.line != nullptr) {
-            message = ticked(p.line->name()) + " " + def_place(p.owner) + " ";
-        }
-        switch (e.kind) {
-        case SelectError::Kind::Recursive:
-            code = "subckt_cycle";
-            message +=
-                "calls subckt " + ticked(def_name(p.binds_to)) + ", inside an instance of it";
-            if (reached) {
-                const string chain = cycle_chain(p);
-                if (!chain.empty()) message += " (" + chain + ")";
-            }
-            message += ": HSPICE rejects a deck where an instance "
-                       "path goes through a cycle (\"defined recursively\"). The copies of the "
-                       "definitions below this line are not known";
-            break;
-        case SelectError::Kind::TooDeep:
-            code = "hierarchy_too_deep";
-            message += "calls subckt " + ticked(def_name(p.binds_to)) + " below " +
-                       to_string(kMaxHierarchyDepth) +
-                       " levels of instances: the walk does not go in, so the copies of the "
-                       "definitions below this line are not known";
-            break;
-        case SelectError::Kind::NodeCount:
-            code = "port_count_mismatch";
-            message += "has " + to_string(e.count) + " nodes, but subckt " +
-                       ticked(def_name(p.binds_to)) + " has " + to_string(e.ports) +
-                       " ports: HSPICE rejects the deck. The instance is not counted";
-            break;
-        case SelectError::Kind::Condition:
-            code = "if_condition";
-            message += "the `.if` condition `" + e.name + "` " + def_place(p.owner) +
-                       " cannot be computed (" + e.error.message() +
-                       "): HSPICE stops there, and the block gives no statements";
-            break;
-        default:
-            code = "hierarchy_problem";
-            message += e.message();
-            break;
-        }
-        const DiagLevel level = reached ? DiagLevel::Error : DiagLevel::Warning;
-        if (p.line == nullptr) {
-            // A condition: its path is that of the instance, then `if`
-            const string_view path = string_view(p.path).substr(0, p.path.rfind('.') + 1);
-            if (reached && !path.empty()) {
-                message +=
-                    " (first in the instance `" + string(path.substr(0, path.size() - 1)) + "`)";
-            } else if (!reached) {
-                message += ". No instance path from the root reaches it, so HSPICE runs the deck";
-            }
-            return add(level, code, std::move(message), e.block->file, e.block->pos.line);
-        }
-        message += reached ? " (first at `" + p.path + "`)"
-                           : ". No instance path from the root reaches it, so HSPICE runs the "
-                             "deck";
-        add(level, code, std::move(message), p.line->file, p.line->name_span().line);
-    };
-    for (const HierFacts::Problem& p : facts.problems) {
-        if (p.count > 0) report(p, true);
-    }
-    for (const HierFacts::Problem& p : facts.unreached_problems) {
-        // Below a line that the walk refuses, a path from the root can reach
-        // the line: the problem met there is not known to be reached or not
-        const HierFacts::Definition* owner =
-            p.owner == nullptr ? nullptr : facts.definition(p.owner);
-        if (owner != nullptr && !owner->copies_known) continue;
-        report(p, false);
+        const HierFacts::Definition* def = session_.facts().definition(p.def);
+        const bool is_known = def == nullptr || def->copies_known;
+        // Below a line where the elaboration stops, an instance path can reach a line that the
+        // circuit does not
+        if (p.count == 0 && !is_known) continue;
+        string message = subject(p) + ": ";
+        if (p.line != nullptr && !p.value.empty()) message += ticked(p.value) + ": ";
+        message += p.message + where(p, def != nullptr && is_known ? &def->copies : nullptr);
+        const DiagLevel level = p.is_error && p.count > 0 ? DiagLevel::Error : DiagLevel::Warning;
+        add_statement(level, kind_name(p.kind), std::move(message), p.file,
+                      Pos{p.at.start, p.at.line});
     }
 }
 
@@ -1179,7 +774,7 @@ void Gather::sim_dspf() {
 
 std::vector<Diag> load_diagnostics(const Session& session) {
     Gather gather(session);
-    // What the load reads, in reading order
+    // The lines of the deck, in reading order
     gather.title_line();
     gather.netlist();
     gather.file_notes();
@@ -1189,16 +784,9 @@ std::vector<Diag> load_diagnostics(const Session& session) {
     gather.parhier_values();
     gather.alter_blocks();
     gather.connects();
-    gather.mosfet_nodes();
+    gather.circuit();
     gather.sort_read();
-    // The lines on instance paths, then the DSPF files
-    gather.multipliers();
-    gather.duplicates();
-    gather.problems(true);
-    gather.unresolved();
-    gather.missing_models();
-    gather.problems(false);
-    gather.rejected_values();
+    // The DSPF files
     gather.included_dspf();
     gather.sim_dspf();
     return gather.take();

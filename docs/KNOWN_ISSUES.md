@@ -9,9 +9,8 @@ shows what HSPICE does (`docs/ARCHITECTURE.md`, "What a change must keep").
 The commit that fixes an item takes it off this list.
 
 The choices that were made without an HSPICE run are not here: they are in
-`golden/NOTES.md`, "Choices not probed". The decks that HSPICE rejects and
-netlist-db reads are there too ("Known differences"), and `tests/golden.py` lists
-the decks where the two differ, by the reason.
+`golden/NOTES.md`, "Choices not probed". `tests/golden.py` lists the decks where
+HSPICE and netlist-db differ, by the reason.
 
 ## The parser
 
@@ -96,8 +95,8 @@ What a rule checker or a simulator needs and does not have yet
 - **The queries keep a top-level net `x1.n` apart from the net `n` of `x1`**,
   with a caveat (README, "Limits"). The circuit joins them.
 - **`Circuit` holds views of the `Deck` and the `Netlist`**, which must outlive
-  it and must not move. Nothing owns the three together, as the query `Session`
-  does for the queries.
+  it and must not move. The query `Session` owns the three together
+  (`Session::circuit`), but no public header has such an owner.
 - **Python has no circuit**: the module gives the JSON queries only.
 
 ## DSPF files
@@ -106,7 +105,7 @@ An included DSPF is read as a stream (`src/dspf/`), and the netlist holds no
 parasitic line. The first four items come from this.
 
 - **No `duplicate_element` or `m_not_positive` for a parasitic line**: the
-  checks read the elements of the netlist (`src/query/diagnostics.cc`).
+  circuit has the elements of the netlist, and a parasitic line is none.
 - **No parse error for a parasitic line that the parser would reject**
   (`C1 a b {x}`): it is counted as a parasitic, and the sum of the values is
   `null` with a caveat.

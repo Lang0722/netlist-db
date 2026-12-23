@@ -43,25 +43,28 @@ TEST(MissingModels, OneDiagnosticForEachName) {
     const std::vector<DiagnosticRow> rows = with_code(net, "unresolved_model");
     ASSERT_EQ(levels_and_lines(rows),
               (std::vector<Row>{{"error", 3}, {"error", 4}, {"warning", 8}, {"error", 13},
-                                {"error", 14}, {"error", 15}, {"error", 16}, {"error", 18}}))
+                                {"error", 14}, {"error", 16}, {"error", 18}}))
         << shown(rows);
     EXPECT_EQ(rows[0].message,
               "`MP1` in subckt `inv`: no NMOS or PMOS card `pch`, nor bins `pch.N`, on the "
-              "instance path of the MOSFET");
+              "instance path of the MOSFET (first at `xa.MP1`). Line: `MP1 y a vdd vdd pch w=1u "
+              "l=30n`");
     // two lines: `Mu` is on no instance path
     EXPECT_EQ(rows[1].message,
-              "2 `M` lines, the first `MN1` in subckt `inv`: no NMOS or PMOS card `nch`, nor "
-              "bins `nch.N`, on the instance path of the MOSFET");
+              "2 lines, the first `MN1` in subckt `inv`: no NMOS or PMOS card `nch`, nor bins "
+              "`nch.N`, on the instance path of the MOSFET (first at `xa.MN1`). Line: `MN1 y a "
+              "vss vss nch w=1u l=30n`");
     EXPECT_EQ(rows[2].message,
-              "`Du` in subckt `unused`: no D card `dx` on the instance path of the line. No "
-              "instance path from the root reaches the line, so HSPICE does not check it");
+              "`Du` in subckt `unused`: no D card `dx` on the instance path of the line (no "
+              "instance path reaches it, so HSPICE does not check it). Line: `Du a 0 dx`");
     EXPECT_EQ(rows[5].message,
-              "`Q2` at the top level: the model `dcard` is of the type `d`, and the line needs "
-              "one of the type NPN or PNP");
-    EXPECT_EQ(rows[6].message,
               "`R1` at the top level: no R card `rppoly`, nor a parameter of this name, on the "
-              "instance path of the line: HSPICE rejects the deck (\"Undefined parameter or "
-              "function definition\", golden `unquoted_space`)");
+              "instance path of the line. Line: `R1 1 0 rppoly w=1u l=10u`");
+    const std::vector<DiagnosticRow> wrong = with_code(net, "wrong_model_type");
+    ASSERT_EQ(levels_and_lines(wrong), (std::vector<Row>{{"error", 15}}));
+    EXPECT_EQ(wrong[0].message,
+              "`Q2` at the top level: the model `dcard` is of the type `d`, and the line needs "
+              "one of the type NPN or PNP. Line: `Q2 1 2 0 dcard`");
 }
 
 // The names are missing also when a file could not be read
@@ -81,7 +84,7 @@ TEST(MissingModels, WithAMissingFile) {
     EXPECT_EQ(rows[1].message,
               "`R1` at the top level: no R card `rppoly`, nor a parameter of this name, on the "
               "instance path of the line; a file or a statement that could not be read can "
-              "define it");
+              "define it. Line: `R1 1 0 rppoly w=1u l=10u`");
     // what is missing, in numbers
     const Summary s = net.summary();
     EXPECT_EQ(s.missing_files, 2u);
@@ -89,7 +92,8 @@ TEST(MissingModels, WithAMissingFile) {
     EXPECT_EQ(s.missing_models, 2u);
     EXPECT_TRUE(contains(s.expanded_note, "3 lines name a file that cannot be read"))
         << s.expanded_note;
-    EXPECT_TRUE(contains(s.expanded_note, "2 models of elements on instance paths have no card"))
+    EXPECT_TRUE(contains(s.expanded_note, "other errors, which do not change the counts "
+                                          "(diagnostics `unresolved_model` 2)"))
         << s.expanded_note;
 }
 
@@ -108,7 +112,7 @@ TEST(MissingModels, WithABadAnalysisLine) {
     EXPECT_EQ(with_code(net, "undefined_param").size(), 1u);
     const std::vector<DiagnosticRow> rows = with_code(net, "unresolved_model");
     ASSERT_EQ(rows.size(), 1u);
-    EXPECT_TRUE(contains(rows[0].message, "HSPICE rejects the deck")) << rows[0].message;
+    EXPECT_FALSE(contains(rows[0].message, "can define it")) << rows[0].message;
 }
 
 // A card inside a subckt is visible on the instance paths through it only
@@ -143,6 +147,6 @@ TEST(MissingModels, BinsAndEncryptedCards) {
     const std::vector<DiagnosticRow> rows = with_code(net, "unresolved_model");
     ASSERT_EQ(levels_and_lines(rows), (std::vector<Row>{{"warning", 2}})) << shown(rows);
     EXPECT_TRUE(contains(rows[0].message, "an encrypted block (`.prot freelib`), which is not "
-                                          "read, can have it"))
+                                          "read, can define it"))
         << rows[0].message;
 }

@@ -89,7 +89,7 @@ KNOWN_BY_REASON = {
     "HSPICE reads a `dc` after the repeat of a PWL; here, as in HSPICE after any other function, "
     "it is an error": "pwl_repeat_dc",
     "HSPICE reads the name of an undefined function as an output variable (golden/NOTES.md, "
-    "Known differences)": "func_nested_global",
+    "`.param` functions)": "func_nested_global",
     "HSPICE reads the second word of `.ic v(n,0)=0.1` as the value of `n`, with a warning; here "
     "an error, since the line does not mean that": "ic_two_nodes ic_two_nodes_number",
     "HSPICE reads `2k(3)` as `2k (3)`, and in quotes it passes over a `#` or a `:` after a "

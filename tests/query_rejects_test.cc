@@ -1,5 +1,4 @@
-// Each golden deck that HSPICE rejects gives a load Error, except the cases
-// that `golden/NOTES.md` lists under "Known differences", and the load
+// Each golden deck that HSPICE rejects gives a load Error, and the load
 // checks of forms that HSPICE rejects give no Error on a deck that HSPICE
 // runs.
 #include <gtest/gtest.h>
@@ -41,58 +40,16 @@ std::vector<Case> cases() {
     return out;
 }
 
-// The case names that the bullets of the NOTES section "Known differences"
-// start with (before the first `: `)
-std::vector<string> known_differences() {
-    const string notes = read_file(repo("golden/NOTES.md"));
-    const std::size_t start = notes.find("\n## Known differences\n");
-    EXPECT_NE(start, string::npos) << "the section";
-    string body = notes.substr(start + 1);
-    const std::size_t end = body.find("\n## ", 3);
-    if (end != string::npos) body = body.substr(0, end);
-    std::vector<string> out;
-    for (const string& line : lines_of(body)) {
-        if (!starts_with(line, "- ")) continue;
-        const std::size_t colon = line.find(": ");
-        if (colon == string::npos) continue;
-        const string head = line.substr(2, colon - 2);
-        // the names in backquotes
-        std::size_t at = 0;
-        while (true) {
-            const std::size_t open = head.find('`', at);
-            if (open == string::npos) break;
-            const std::size_t close = head.find('`', open + 1);
-            if (close == string::npos) break;
-            out.push_back(head.substr(open + 1, close - open - 1));
-            at = close + 1;
-        }
-    }
-    std::sort(out.begin(), out.end());
-    return out;
-}
-
 std::vector<string> error_codes(const Net& net) { return codes_of(errors_of(net)); }
 
 } // namespace
 
 TEST(Rejects, RejectedDecksHaveErrors) {
-    const std::vector<string> known = known_differences();
-    EXPECT_EQ(known,
-              (std::vector<string>{"func_body_undef_global", "func_shadow_more",
-                                   "func_shadow_more_local", "m_expr_zero", "pulse_r_noparen"}));
     std::vector<string> silent;
     for (const Case& c : cases()) {
-        const bool quiet = errors(c.deck).empty();
-        if (std::find(known.begin(), known.end(), c.name) != known.end()) {
-            // the section lists rejected decks with no Error only
-            EXPECT_TRUE(c.rejected && quiet) << c.name << ": leave NOTES \"Known differences\"";
-        } else if (c.rejected && quiet) {
-            silent.push_back(c.name);
-        }
+        if (c.rejected && errors(c.deck).empty()) silent.push_back(c.name);
     }
-    EXPECT_TRUE(silent.empty()) << "HSPICE rejects these decks, and they load with no Error (and "
-                                   "are not in NOTES \"Known differences\"): "
-                                << joined(silent, ", ");
+    EXPECT_EQ(silent, std::vector<string>{});
 }
 
 TEST(Rejects, LoadChecksNameTheirForm) {
@@ -103,7 +60,6 @@ TEST(Rejects, LoadChecksNameTheirForm) {
     };
     for (const Want& c : std::vector<Want>{
              {"unquoted_space", "unresolved_model", 10},
-             {"pe_scope_global", "undefined_param", 3},
              {"param_undef_unused", "undefined_param", 2},
              {"res_name_model", "name_then_model", 4},
              {"ind_model_nolevel", "inductor_model_level", 5},
@@ -120,8 +76,10 @@ TEST(Rejects, LoadChecksNameTheirForm) {
         EXPECT_EQ(e.code, c.code) << c.name;
         EXPECT_TRUE(e.has_loc) << c.name;
         EXPECT_EQ(e.loc.line, c.line) << c.name;
-        EXPECT_TRUE(contains(e.message, c.name)) << c.name << ": " << e.message;
     }
+    // one name of a lower instance is read at the top level, another in a subckt
+    const std::vector<DiagnosticRow> scopes = errors(repo("golden/cases/pe_scope_global/deck.sp"));
+    EXPECT_EQ(lines_of(scopes), (std::vector<std::uint32_t>{3, 10})) << shown(scopes);
     const string body = "scripts/hspice_kit/choices/stat_body_quoted/deck.sp";
     const std::vector<DiagnosticRow> in_param = errors(repo(body));
     ASSERT_EQ(in_param.size(), 1u) << shown(in_param);
@@ -129,7 +87,7 @@ TEST(Rejects, LoadChecksNameTheirForm) {
     EXPECT_EQ(in_param[0].loc.line, 3u);
     // the summary note of the expanded totals says so
     const string note = load(repo("golden/cases/stat_direct/deck.sp")).summary().expanded_note;
-    EXPECT_TRUE(contains(note, "1 line has a form that HSPICE rejects")) << note;
+    EXPECT_TRUE(contains(note, "diagnostics `statistical_in_element` 1")) << note;
 }
 
 TEST(Rejects, LoadChecksQuietOnAcceptedDecks) {
@@ -178,12 +136,16 @@ TEST(Rejects, LoadChecksScope) {
         folder, "l_name_model",
         "* t\n.param lval=1n\n.model lmod l level=1\nl1 1 0 lval lmod\nv1 1 0 1\n.op\n.end\n");
     EXPECT_EQ(error_codes(net), std::vector<string>{"inductor_model_level"});
-    // after a load Error the checks of undefined names are off
+    // a statement with an error can define a name, but not one with `{...}`,
+    // whose names are read
     net = load_text(folder, "after_error",
                     "* t\n.param p='{a}*2'\n.param q='z*2'\nr1 1 0 p\nv1 1 0 1\n.op\n.end\n");
-    const std::vector<string> c = error_codes(net);
-    EXPECT_TRUE(!c.empty() && std::find(c.begin(), c.end(), "undefined_param") == c.end())
-        << joined(c);
+    EXPECT_EQ(error_codes(net), (std::vector<string>{"braces", "undefined_param"}));
+    EXPECT_FALSE(contains(errors_of(net)[1].message, "can define it"));
+    net = load_text(folder, "after_unread",
+                    "* t\n.param p 1\n.param q='z*2'\nv1 1 0 1\n.op\n.end\n");
+    EXPECT_EQ(error_codes(net), (std::vector<string>{"trailing_text", "undefined_param"}));
+    EXPECT_TRUE(contains(errors_of(net)[1].message, "can define it"));
 }
 
 // The reasons of parameter resolution for the forms of the review probes

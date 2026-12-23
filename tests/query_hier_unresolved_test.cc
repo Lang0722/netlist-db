@@ -38,7 +38,6 @@ TEST(HierUnresolved, GoldenHierTopNestedOnly) {
     EXPECT_EQ(unres[0].level, "error");
     const string& m = unres[0].message;
     EXPECT_TRUE(contains(m, "`x2`") && contains(m, "`only`")) << m;
-    EXPECT_TRUE(contains(m, "HSPICE rejects")) << m;
     EXPECT_EQ(lines_of(unres), Lines{11});
     const Summary s = net.summary();
     EXPECT_EQ(s.errors, 1u);
@@ -57,7 +56,7 @@ TEST(HierUnresolved, GoldenHierUnresInSubckt) {
     EXPECT_EQ(unres[0].level, "error");
     const string& m = unres[0].message;
     EXPECT_TRUE(contains(m, "`xn` in subckt `t`")) << m;
-    EXPECT_TRUE(contains(m, "on 1 of the 2 instance paths of `t`")) << m;
+    EXPECT_TRUE(contains(m, "in 1 of the 2 instances of `t`, first at `x2.xn`")) << m;
     EXPECT_EQ(lines_of(unres), Lines{4});
     EXPECT_EQ(info(net, "x1.xt.xn.ro").def, "outer>only");
     EXPECT_FALSE(net.element_info("x2.xn.ro").ok);
@@ -94,15 +93,15 @@ TEST(HierUnresolved, OneDiagnosticForEachMissingSubckt) {
         << shown(rows);
     ASSERT_EQ(rows.size(), 3u);
     EXPECT_EQ(rows[0].message,
-              "2 `X` lines, the first `xv` in subckt `unused`, call subckt `nor`, which has no "
-              "visible definition where they are written. No instance path from the root reaches "
-              "the lines, so HSPICE does not check them");
+              "2 lines, the first `xv` in subckt `unused`: no visible definition of subckt `nor`: "
+              "the lines that call it make no instance (no instance path reaches them, so HSPICE "
+              "does not check them). Line: `xv a nor`");
     EXPECT_EQ(rows[1].message,
-              "3 `X` lines, the first `x1` in subckt `blk`, call subckt `nand`, which has no "
-              "visible definition: HSPICE rejects the deck");
+              "3 lines, the first `x1` in subckt `blk`: no visible definition of subckt `nand`: "
+              "the lines that call it make no instance (first at `xb.x1`). Line: `x1 a nand m=2`");
     EXPECT_EQ(rows[2].message,
-              "`x4` at the top level calls subckt `inv`, which has no visible definition: HSPICE "
-              "rejects the deck");
+              "`x4` at the top level: no visible definition of subckt `inv`: the lines that call "
+              "it make no instance. Line: `x4 3 inv`");
 
     const Paged<InstanceRef> lines = net.instances_of("NAND", all_page()).get();
     std::vector<std::pair<string, std::uint64_t>> found;
@@ -151,7 +150,6 @@ TEST(HierUnresolved, ALineWithADefinitionOnSomeOfItsPaths) {
     ASSERT_NE(xn, nullptr);
     EXPECT_TRUE(contains(xn->message, "`only`")) << xn->message;
     EXPECT_TRUE(contains(xn->message, "2 of the 3")) << xn->message;
-    EXPECT_TRUE(contains(xn->message, "HSPICE rejects")) << xn->message;
     EXPECT_EQ(lines_of({*xn}), Lines{3});
     const DiagnosticRow* xm = saying(warns, "`xm`");
     ASSERT_NE(xm, nullptr);

@@ -243,9 +243,8 @@ TEST(Connect, GroundAndGlobalKeepTheirNames) {
                       "`scripts/hspice_kit/connect`). Ground is kept only as the first node of "
                       "the first statement of its net. Answers read the net as ground");
             EXPECT_TRUE(contains(net.summary().expanded_note,
-                                 "caveat: 1 `.connect` statement on instance paths replaces "
-                                 "ground by another node, and HSPICE rejects the deck "
-                                 "(diagnostic `connect_ground`)"))
+                                 "HSPICE rejects the deck for other errors, which do not change "
+                                 "the counts (diagnostics `connect_ground` 1)"))
                 << name;
         }
         // asked by a name of ground: shown as asked

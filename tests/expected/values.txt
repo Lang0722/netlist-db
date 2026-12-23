@@ -4892,6 +4892,16 @@ parhier = global
 temper = 2.5e1
 z = 1e0
 <exit code 0>
+=== scripts/hspice_kit/choices/elem_param_elsewhere/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/elem_param_xline/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 errors = false
 parhier = global
@@ -5574,6 +5584,16 @@ l = 2e0
 u = 7e0
 <exit code 0>
 === scripts/hspice_kit/choices/override_stat/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/own_name_global/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/own_name_known/deck.sp
 errors = false
 parhier = global
 temper = 2.5e1

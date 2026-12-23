@@ -493,7 +493,7 @@ TEST(Elaborate, ABackslashInAName) {
     EXPECT_TRUE(b->has_problem("R[2]", "line 2 has this name already"));
     b = build(".subckt s\\[1\\] p\nR1 p 0 1\n.ends\nX1 a s\\[1\\]\nX2 a s[1]\n");
     EXPECT_EQ(b->circuit.instance_count(), 2u);
-    EXPECT_TRUE(b->has_problem("X2", "no definition of subckt `s[1]`"));
+    EXPECT_TRUE(b->has_problem("X2", "no visible definition of subckt `s[1]`"));
 }
 
 // A K line names an inductor of an instance by its path (decks `k_path*` of
@@ -588,7 +588,7 @@ TEST(Elaborate, ProblemsLeaveTheRest) {
                    "D1 a b nomodel\n");
     const Circuit& c = b->circuit;
     EXPECT_EQ(c.errors, 4u);
-    EXPECT_TRUE(b->has_problem("X1", "no definition of subckt"));
+    EXPECT_TRUE(b->has_problem("X1", "no visible definition of subckt"));
     EXPECT_TRUE(b->has_problem("X2", "it has 1 node, but subckt `leaf` has 2 ports"));
     EXPECT_TRUE(b->has_problem("R1", "undefined parameter"));
     EXPECT_TRUE(b->has_problem("D1", "no D card"));
@@ -676,8 +676,8 @@ TEST(Elaborate, ASubcktWithoutADefinition) {
     // One error for each subckt, however many lines call it
     EXPECT_EQ(c.errors, 2u);
     EXPECT_EQ(c.warnings, 0u);
-    EXPECT_TRUE(b->has_problem("X1.X1", "no definition of subckt `pch_lvt`"));
-    EXPECT_TRUE(b->has_problem("X1.X2", "no definition of subckt `nch_lvt`"));
+    EXPECT_TRUE(b->has_problem("X1.X1", "no visible definition of subckt `pch_lvt`"));
+    EXPECT_TRUE(b->has_problem("X1.X2", "no visible definition of subckt `nch_lvt`"));
     EXPECT_EQ(c.instance_count(), 3u);
     EXPECT_EQ(c.count(&Cell::black_boxes), 5u);
     EXPECT_EQ(c.device_count(), 5u);
@@ -734,7 +734,7 @@ TEST(Elaborate, ACalleeThatIsNoSubckt) {
 
     b = build(".model amp nmos level=1\nX1 a b amp\n");
     EXPECT_EQ(b->circuit.errors, 1u);
-    EXPECT_TRUE(b->has_problem("X1", "no definition of subckt `amp`"));
+    EXPECT_TRUE(b->has_problem("X1", "no visible definition of subckt `amp`"));
 }
 
 // A device keeps the name of a model that has no card, and each missing model
@@ -814,11 +814,54 @@ TEST(Elaborate, AProblemOfManyLines) {
                         p.message + " " + std::to_string(p.lines) + " " +
                         std::to_string(p.count));
     }
+    // (a size that fails does not hide that the model has no card)
     EXPECT_EQ(found, (std::vector<std::string>{
                          "undefined_param X1.M1 W: undefined parameter `wn` 3 5",
+                         "unresolved_model X1.M1 : no NMOS or PMOS card `nch`, nor bins `nch.N`, "
+                         "on the instance path of the MOSFET 2 4",
                          "undefined_param X1.M2 L: undefined parameter `lx` 1 2",
                      }));
-    EXPECT_EQ(c.errors, 2u);
+    EXPECT_EQ(c.errors, 3u);
+
+    // In another definition, in another letter case, in several cells of a definition
+    b = build(".model dn d\n"
+              ".subckt s a b w=1\n"
+              "M1 a b 0 0 pch w=w l=1\nM2 a b 0 0 PCH w=w l=1\nD1 a b dn\nQ1 a b 0 dn\nR1 a b w\n"
+              ".ends\n"
+              "X1 1 0 s\nX2 1 0 s w=2\nM4 1 1 0 0 pch w=1 l=1\n");
+    ASSERT_EQ(b->circuit.problems.size(), 2u);
+    const ElabProblem& missing = b->circuit.problems[0];
+    EXPECT_EQ(missing.kind, ElabProblem::Kind::MissingModel);
+    EXPECT_EQ(missing.path, "X1.M1");
+    EXPECT_EQ(missing.lines, 3u);
+    EXPECT_EQ(missing.count, 5u);
+    EXPECT_EQ(b->circuit.problems[1].kind, ElabProblem::Kind::WrongModel);
+    EXPECT_EQ(b->circuit.problems[1].path, "X1.Q1");
+    EXPECT_EQ(b->circuit.problems[1].count, 2u);
+}
+
+// A name is undefined in the instances that lack it only, whatever place of a line reads it: the
+// words before the `r=` of an R line too, and the word in the place of its model, which is the
+// value without a card of that name (elab/rcl_line.h).
+TEST(Elaborate, AnUndefinedNameInSomeInstances) {
+    const auto found = [](const std::string& deck) {
+        std::string out;
+        const std::unique_ptr<Built> b = build(deck);
+        for (const ElabProblem& p : b->circuit.problems) {
+            out += std::string(kind_name(p.kind)) + " " + p.path + " " + std::to_string(p.count);
+            out += "\n";
+        }
+        return out;
+    };
+    EXPECT_EQ(found(".subckt s a b\nR1 a b k\n.ends\n"
+                    ".subckt with a b k=1\nXs a b s\n.ends\n"
+                    ".subckt without a b\nXs a b s\n.ends\n"
+                    "X1 1 0 with\nX2 1 0 without\nX3 1 0 with k=2\nX4 1 0 without\n"),
+              "unresolved_model X2.Xs.R1 2\n");
+    const std::string calls = ".ends\nX1 1 0 s rv=1k\nX2 1 0 s\nX3 1 0 s rv=2k\n";
+    EXPECT_EQ(found(".subckt s a b\nR1 a b rv r=5k\nR2 a b 'rv*2' r=5k\n" + calls),
+              "unresolved_model X2.R1 1\nundefined_param X2.R2 1\n");
+    EXPECT_EQ(found(".subckt s a b\nR1 a b rv 2m\n" + calls), "unresolved_model X2.R1 1\n");
 }
 
 // Each kind of problem, with the line that it is about
@@ -1444,6 +1487,42 @@ TEST(Elaborate, AStatisticalFunctionInAnExpression) {
     EXPECT_TRUE(b->has_problem("", "the parameter `k` = `1+agauss(1,0.1,3)` calls `agauss` in an "
                                    "expression, and HSPICE rejects the deck"));
     EXPECT_EQ(b->circuit.errors, 1u);
+
+    // The parameters with such a call, and the functions
+    const auto found = [](const std::string& deck) {
+        std::string out;
+        const std::unique_ptr<Built> made = build(deck);
+        for (const ElabProblem& p : made->circuit.problems) {
+            EXPECT_EQ(p.kind, ElabProblem::Kind::StatisticalParam) << deck;
+            std::vector<std::string> quoted; // `the parameter `k` = `...` calls `agauss` in an`
+            for (std::size_t at = 0; (at = p.message.find('`', at)) != std::string::npos; ++at) {
+                const std::size_t end = p.message.find('`', at + 1);
+                quoted.push_back(p.message.substr(at + 1, end - at - 1));
+                at = end;
+            }
+            if (quoted.size() >= 3) out += quoted[0] + " " + quoted[2] + " ";
+        }
+        return out;
+    };
+    EXPECT_EQ(found(".param k=agauss(1,0.1,3) l = GAUSS( 1 , 0.1 , '3' )\n"), "");
+    for (const std::string value :
+         {"'agauss(1,0.1,3)'", "\"agauss(1,0.1,3)\"", "'1+agauss(1,0.1,3)'", "1+agauss(1,0.1,3)",
+          "agauss(1,0.1,3)*2", "-agauss(1,0.1,3)", "(agauss(1,0.1,3))",
+          "'1 ? 2 : agauss(1,0.1,3)'", "agauss('agauss(1,0.1,3)',0.1,3)"}) {
+        EXPECT_EQ(found(".param k=" + value + "\n"), "k agauss ") << value;
+    }
+    // A value that a later line replaces, a function of the deck with the name, and the body of a
+    // function
+    EXPECT_EQ(found(".param k='agauss(1,0.1,3)'\n.param k=2\n"), "");
+    EXPECT_EQ(found(".param unif(a,b)='(a+b)/2' k='unif(1,3)'\n"), "");
+    EXPECT_EQ(found(".param f(x)='agauss(x,0.1,3)' k='f(1)'\n"), "f agauss ");
+    // In the instances
+    const std::string body = ".subckt s a k='agauss(1,0.1,3)'\n.param p='2*gauss(1,0.1,3)'\n"
+                             "R1 a 0 'k*p'\n.ends\n";
+    EXPECT_EQ(found(body + "R1 a 0 1\n"), "");
+    EXPECT_EQ(found(body + "X1 a s\nX2 b s\n"), "k agauss p gauss ");
+    EXPECT_EQ(found(body + "X1 a s k=agauss(2,0.1,3)\n"), "p gauss ");
+    EXPECT_EQ(found(body + "X1 a s k='limit(1,0.1)'\n"), "k limit p gauss ");
 }
 
 // ElabOptions::unreached: the other subckts are cells too, with no copies. Those that no line
@@ -1496,6 +1575,23 @@ TEST(Elaborate, TheSubcktsThatTheRootDoesNotReach) {
     options.subckt = "outer";
     EXPECT_EQ(cells(build(deck, options)->circuit),
               "inner 2 1, outer 0 1, used 1 0, top 0 0, nested 0 0, ");
+}
+
+// What a subckt that the root reaches would be in one that the root does not reach: there is no
+// such instance, so nothing is wrong with its lines.
+TEST(Elaborate, AnInstanceThatIsNotThere) {
+    ElabOptions options;
+    options.unreached = true;
+    auto b = build(".subckt s a k=1\nR1 a 0 'log(k,1,2)'\n.if (k > 5)\nM1 a a 0 0 nch\n.endif\n"
+                   ".ends\n.subckt unused a\nX1 a s k='2*nope'\nX2 a s k=9\n.ends\nX1 n s\n",
+                   options);
+    std::string problems;
+    for (const ElabProblem& p : b->circuit.problems) {
+        problems += std::string(kind_name(p.kind)) + " " + std::to_string(p.at.line) + " " +
+                    std::to_string(p.count) + ", ";
+    }
+    EXPECT_EQ(problems, "value_error 3 1, undefined_param 9 0, ");
+    EXPECT_EQ(b->circuit.cells.size(), 5u);
 }
 
 // A card is one line and counts once, also where instances give it other values

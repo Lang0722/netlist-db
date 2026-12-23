@@ -10484,6 +10484,32 @@ file "scripts/hspice_kit/choices/eff_top_twice_first_bad/deck.sp"
   param 4:126:"z"='4:129:"nope*2"'
   param 5:144:"z"=#3ff0000000000000
   analysis 6:149:"op" raw=6:151:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/elem_param_elsewhere/deck.sp
+file "scripts/hspice_kit/choices/elem_param_elsewhere/deck.sp"
+  after-end line=12 start=179 lines=0
+  subckt 2:72:"other" ports=(2:78:"a" 2:80:"b") params=[2:82:"wx"=#409f400000000000] text=2:64+40
+    elem R 3:88:"r1" nodes=(3:91:"a" 3:93:"b") words=<'3:95:"wx"'> key=- params=[]
+  ends
+  subckt 5:112:"cell" ports=(5:117:"a" 5:119:"b") params=[] text=5:104+37
+    elem R 6:121:"r1" nodes=(6:124:"a" 6:126:"b") words=<'6:129:"wx*2"'> key=- params=[]
+  ends
+  elem X 8:141:"xo" nodes=(8:144:"1" 8:146:"0") subckt=8:148:"other" params=[]
+  elem X 9:154:"xc" nodes=(9:157:"1" 9:159:"0") subckt=9:161:"cell" params=[]
+  elem V 10:166:"v1" nodes=(10:169:"1" 10:171:"0") dc=10:173:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  analysis 11:176:"op" raw=11:178:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/elem_param_xline/deck.sp
+file "scripts/hspice_kit/choices/elem_param_xline/deck.sp"
+  after-end line=12 start=197 lines=0
+  subckt 2:86:"cell" ports=(2:91:"a" 2:93:"b") params=[2:95:"w"=#408f400000000000] text=2:78+37
+    elem R 3:100:"r1" nodes=(3:103:"a" 3:105:"b") words=<'3:107:"w"'> key=- params=[]
+  ends
+  subckt 5:123:"plain" ports=(5:129:"a" 5:131:"b") params=[] text=5:115+38
+    elem R 6:133:"r1" nodes=(6:136:"a" 6:138:"b") words=<'6:141:"wz*2"'> key=- params=[]
+  ends
+  elem X 8:153:"xc" nodes=(8:156:"1" 8:158:"0") subckt=8:160:"cell" params=[8:165:"wz"=#40b3880000000000]
+  elem X 9:171:"xp" nodes=(9:174:"1" 9:176:"0") subckt=9:178:"plain" params=[]
+  elem V 10:184:"v1" nodes=(10:187:"1" 10:189:"0") dc=10:191:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  analysis 11:194:"op" raw=11:196:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 file "scripts/hspice_kit/choices/element_alone/deck.sp"
   after-end line=6 start=78 lines=0
@@ -11692,6 +11718,30 @@ file "scripts/hspice_kit/choices/override_stat/deck.sp"
   elem V 5:91:"v1" nodes=(5:94:"a" 5:96:"0") dc=5:98:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem X 6:100:"x1" nodes=(6:103:"a") subckt=6:105:"s" params=[6:107:"w"='6:110:"agauss(2,0.1,3)"']
   analysis 7:128:"op" raw=7:130:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/own_name_global/deck.sp
+file "scripts/hspice_kit/choices/own_name_global/deck.sp"
+  after-end line=11 start=177 lines=0
+  subckt 2:78:"cell" ports=(2:83:"a" 2:85:"b") params=[2:87:"w"=#408f400000000000] text=2:70+37
+    elem R 3:92:"r1" nodes=(3:95:"a" 3:97:"b") words=<'3:99:"w"'> key=- params=[]
+  ends
+  subckt 5:115:"outer" ports=(5:121:"a" 5:123:"b") params=[] text=5:107+44
+    elem X 6:125:"x1" nodes=(6:128:"a" 6:130:"b") subckt=6:132:"cell" params=[6:137:"w"='6:140:"w*2"']
+  ends
+  elem X 8:151:"xo" nodes=(8:154:"1" 8:156:"0") subckt=8:158:"outer" params=[]
+  elem V 9:164:"v1" nodes=(9:167:"1" 9:169:"0") dc=9:171:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  analysis 10:174:"op" raw=10:176:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/own_name_known/deck.sp
+file "scripts/hspice_kit/choices/own_name_known/deck.sp"
+  after-end line=11 start=172 lines=0
+  subckt 2:68:"cell" ports=(2:73:"a" 2:75:"b") params=[2:77:"w"=#408f400000000000] text=2:60+37
+    elem R 3:82:"r1" nodes=(3:85:"a" 3:87:"b") words=<'3:89:"w"'> key=- params=[]
+  ends
+  subckt 5:105:"outer" ports=(5:111:"a" 5:113:"b") params=[5:115:"w"=#40a7700000000000] text=5:97+49
+    elem X 6:120:"x1" nodes=(6:123:"a" 6:125:"b") subckt=6:127:"cell" params=[6:132:"w"='6:135:"w*2"']
+  ends
+  elem X 8:146:"xo" nodes=(8:149:"1" 8:151:"0") subckt=8:153:"outer" params=[]
+  elem V 9:159:"v1" nodes=(9:162:"1" 9:164:"0") dc=9:166:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  analysis 10:169:"op" raw=10:171:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/param_after_if/deck.sp
 file "scripts/hspice_kit/choices/param_after_if/deck.sp"
   after-end line=9 start=136 lines=0

@@ -320,6 +320,25 @@ string one_line(string_view text, bool quoted) {
     return out;
 }
 
+std::string open_end(const Session& session) {
+    for (const ElabProblem& p : session.circuit().problems) {
+        if (p.count == 0) continue;
+        switch (p.kind) {
+        case ElabProblem::Kind::Cycle:
+            return "an `X` line is inside an instance of the subckt that it calls (a cycle: HSPICE "
+                   "rejects the deck, diagnostic `subckt_cycle`)";
+        case ElabProblem::Kind::TooDeep:
+            return "an `X` line is below " + std::to_string(kMaxHierarchyDepth) +
+                   " levels of instances (diagnostic `hierarchy_too_deep`)";
+        case ElabProblem::Kind::TooLarge:
+            return "the circuit has too many instances that are not alike (diagnostic "
+                   "`circuit_too_large`)";
+        default: break;
+        }
+    }
+    return "";
+}
+
 CopiesShown copies_of(const Session& session, const SubcktDef& def) {
     CopiesShown shown;
     if (session.root_kind() == RootKind::None) {
@@ -328,22 +347,7 @@ CopiesShown copies_of(const Session& session, const SubcktDef& def) {
     }
     const HierFacts::Definition* facts = session.facts().definition(&def);
     if (!facts->copies_known) {
-        bool cycle = false;
-        bool deep = false;
-        for (const HierFacts::Problem& p : session.facts().problems) {
-            if (p.count == 0) continue;
-            cycle = cycle || p.error.kind == SelectError::Kind::Recursive;
-            deep = deep || p.error.kind == SelectError::Kind::TooDeep;
-        }
-        const string cycle_text = "an `X` line inside an instance of the definition it calls (a "
-                                  "cycle: HSPICE rejects the deck, diagnostic `subckt_cycle`)";
-        const string deep_text = "an `X` line below " + std::to_string(kMaxHierarchyDepth) +
-                                 " levels of instances (diagnostic `hierarchy_too_deep`)";
-        shown.note = "not known: the walk does not go below " +
-                     (cycle && deep ? cycle_text + " or " + deep_text
-                      : deep        ? deep_text
-                                    : cycle_text) +
-                     " on an instance path through this definition";
+        shown.note = "not known: " + open_end(session);
         return shown;
     }
     if (facts->copies == kCountOverflow) {
