@@ -322,7 +322,7 @@ try {
         Write-Host "== $name"
         & $hspice -i $deck.Name -o (Join-Path $results $name) *> (Join-Path $results "$name.stdout")
         if ($LASTEXITCODE -ne 0) {
-            Write-Host "   (hspice exited with status $LASTEXITCODE: see results\\$name.stdout and results\\$name.lis)"
+            Write-Host "   (hspice exited with status ${LASTEXITCODE}: see results\\$name.stdout and results\\$name.lis)"
         }
     }
 } finally {

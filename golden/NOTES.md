@@ -846,7 +846,7 @@ corner decks too.
 - A card that sets `vth0` twice: HSPICE uses the last one (`c_dup_key`: 0.32 of 0.24 and 0.32). For a bin limit the first one wins (`mdl_dup_keys`). Now each earlier item of a key that is not a bin limit has no value, and its reason names the last one.
 - R cards: per instance, the top-level value under `global` (`c_r_global`: 150) and the instance's value under `local` (`c_r_local`: 30, 60). An R line finds its card along the instance path (`c_r_dynamic`: mid's card 300 under mid, the top-level card 200 elsewhere).
 - A diode card inside a subckt is evaluated in each instance (`c_diode`: `is` 1e-14 and 4e-14).
-- The run: `run_cards.ps1` does not parse in Windows PowerShell 5.1 (`$LASTEXITCODE:` reads as a drive-qualified name). Over `ssh`, `hspice.exe` wrote empty files. The decks ran with one `prlctl exec` call per deck, from inside `decks/`, as `golden/tools/run_hspice.sh` does. `hspice -v` printed nothing there, so `hspice_version.txt` holds the header line of the listings.
+- The run: `run_cards.ps1` did not parse in Windows PowerShell 5.1 (`$LASTEXITCODE:` reads as a drive-qualified name; fixed on 2026-12-23, not run since). Over `ssh`, `hspice.exe` wrote empty files. The decks ran with one `prlctl exec` call per deck, from inside `decks/`, as `golden/tools/run_hspice.sh` does. `hspice -v` printed nothing there, so `hspice_version.txt` holds the header line of the listings.
 
 ## Known differences
 

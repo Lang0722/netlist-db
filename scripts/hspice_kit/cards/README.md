@@ -80,8 +80,9 @@ They write `results/` (`NAME.lis`, `NAME.ms0`, `NAME.stdout`,
 By hand, for one deck: `cd decks` and `hspice -i NAME.sp -o ../results/NAME`.
 
 What the run of 2026-11-08 met (`golden/NOTES.md`, "The card kit"):
-`run_cards.ps1` does not parse in Windows PowerShell 5.1, and over `ssh`
-`hspice.exe` wrote empty files. The decks ran by hand, with one `prlctl exec`
+`run_cards.ps1` did not parse in Windows PowerShell 5.1 (`$LASTEXITCODE:` in a
+text; fixed on 2026-12-23, not run since), and over `ssh` `hspice.exe` wrote
+empty files. The decks ran by hand, with one `prlctl exec`
 call per deck from inside `decks/`, as `golden/tools/run_hspice.sh` does (a loop
 inside one PowerShell call broke the quoting). `hspice -v` printed nothing
 there.
