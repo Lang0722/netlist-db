@@ -62,7 +62,7 @@ file "golden/cases/brace_fn_unquoted/deck.sp"
   param 3:92:"a"=#3fe0000000000000
   elem R 5:121:"r1" nodes=(5:124:"1" 5:126:"0") words=<#408f400000000000> key=- params=[]
   command cmd=6:132:"op" raw=6:134:"" tokens=<>
-  diag BadSource error pos=4:98 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
+  diag bad_source error pos=4:98 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
 === golden/cases/brace_meas/deck.sp
 file "golden/cases/brace_meas/deck.sp"
   title-line skipped=true line=1:0+39 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -71,7 +71,7 @@ file "golden/cases/brace_meas/deck.sp"
   elem V 3:51:"v1" nodes=(3:54:"a" 3:56:"0") dc=3:58:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:60:"r1" nodes=(4:63:"a" 4:65:"0") words=<#408f400000000000> key=- params=[]
   command cmd=5:71:"tran" raw=5:76:"1n 2n" tokens=<val(#3e112e0be826d695) val(#3e212e0be826d695)>
-  diag Syntax error pos=6:82 at=- "Syntax error"
+  diag syntax_error error pos=6:82 at=- "Syntax error"
 === golden/cases/brace_print/deck.sp
 file "golden/cases/brace_print/deck.sp"
   title-line skipped=true line=1:0+41 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -106,7 +106,7 @@ file "golden/cases/brace_quoted_elem/deck.sp"
   param 2:68:"a"=#409f400000000000
   elem V 3:73:"v1" nodes=(3:76:"1" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   command cmd=5:96:"op" raw=5:98:"" tokens=<>
-  diag BadValue error pos=4:82 at=4:88+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
+  diag bad_value error pos=4:82 at=4:88+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === golden/cases/brace_quoted_fn/deck.sp
 file "golden/cases/brace_quoted_fn/deck.sp"
   title-line skipped=true line=1:0+68 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -115,7 +115,7 @@ file "golden/cases/brace_quoted_fn/deck.sp"
   param 3:89:"a"=#3fe0000000000000
   elem R 5:120:"r1" nodes=(5:123:"1" 5:125:"0") words=<#408f400000000000> key=- params=[]
   command cmd=6:131:"op" raw=6:133:"" tokens=<>
-  diag BadSource error pos=4:95 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
+  diag bad_source error pos=4:95 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
 === golden/cases/brace_quoted_param/deck.sp
 file "golden/cases/brace_quoted_param/deck.sp"
   title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -123,7 +123,7 @@ file "golden/cases/brace_quoted_param/deck.sp"
   elem V 3:81:"v1" nodes=(3:84:"1" 3:86:"0") dc=3:88:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:90:"R1" nodes=(4:93:"1" 4:95:"0") words=<'4:97:"p"'> key=- params=[]
   command cmd=5:100:"op" raw=5:102:"" tokens=<>
-  diag TrailingText error pos=2:60 at=2:73+0 "text after the end of the statement"
+  diag trailing_text error pos=2:60 at=2:73+0 "text after the end of the statement"
 === golden/cases/brace_quoted_temp/deck.sp
 file "golden/cases/brace_quoted_temp/deck.sp"
   title-line skipped=true line=1:0+57 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -132,7 +132,7 @@ file "golden/cases/brace_quoted_temp/deck.sp"
   elem V 4:82:"v1" nodes=(4:85:"1" 4:87:"0") dc=4:89:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:91:"R1" nodes=(5:94:"1" 5:96:"0") words=<#408f400000000000> key=- params=[]
   command cmd=6:102:"op" raw=6:104:"" tokens=<>
-  diag Syntax error pos=3:70 at=- "Syntax error"
+  diag syntax_error error pos=3:70 at=- "Syntax error"
 === golden/cases/brace_temp/deck.sp
 file "golden/cases/brace_temp/deck.sp"
   title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -141,7 +141,7 @@ file "golden/cases/brace_temp/deck.sp"
   elem V 4:74:"v1" nodes=(4:77:"1" 4:79:"0") dc=4:81:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:83:"R1" nodes=(5:86:"1" 5:88:"0") words=<#408f400000000000> key=- params=[]
   command cmd=6:94:"op" raw=6:96:"" tokens=<>
-  diag Syntax error pos=3:64 at=- "Syntax error"
+  diag syntax_error error pos=3:64 at=- "Syntax error"
 === golden/cases/builtin_body_global/deck.sp
 file "golden/cases/builtin_body_global/deck.sp"
   title-line skipped=true line=1:0+107 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -295,7 +295,7 @@ file "golden/cases/cap_value_model/deck.sp"
   elem V 4:96:"v1" nodes=(4:99:"1" 4:101:"0") dc=4:103:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 6:120:"r1" nodes=(6:123:"2" 6:125:"0") words=<#408f400000000000> key=- params=[]
   command cmd=7:131:"op" raw=7:133:"" tokens=<>
-  diag ValueThenModel error pos=5:105 at=5:115+4 "a capacitor line has a value and then a model name (`cmod`): HSPICE does not read the value in this order and uses a capacitance of 0. Write the model name first"
+  diag value_then_model error pos=5:105 at=5:115+4 "a capacitor line has a value and then a model name (`cmod`): HSPICE does not read the value in this order and uses a capacitance of 0. Write the model name first"
 === golden/cases/case_mix/deck.sp
 file "golden/cases/case_mix/deck.sp"
   title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -549,7 +549,7 @@ file "golden/cases/elem_dup_kw_order/deck.sp"
   after-end line=5 start=101 lines=0
   elem V 2:73:"v3" nodes=(2:76:"3" 2:78:"0") dc=2:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   command cmd=4:98:"op" raw=4:100:"" tokens=<>
-  diag TrailingText error pos=3:82 at=3:94+0 "text after the end of the statement"
+  diag trailing_text error pos=3:82 at=3:94+0 "text after the end of the statement"
 === golden/cases/elem_dup_name/deck.sp
 file "golden/cases/elem_dup_name/deck.sp"
   title-line skipped=true line=1:0+66 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -651,7 +651,7 @@ file "golden/cases/elem_unquoted_cmtline/deck.sp"
   elem R 4:119:"re" nodes=(4:122:"1" 4:124:"0") words=<'4:126:"a*2"'> key=- params=[]
   elem R 8:168:"rc" nodes=(8:171:"1" 8:173:"0") words=<#408f400000000000> key=- params=[]
   command cmd=9:179:"op" raw=9:181:"" tokens=<>
-  diag TrailingText error pos=5:130 at=6:145+0 "text after the end of the statement"
+  diag trailing_text error pos=5:130 at=6:145+0 "text after the end of the statement"
 === golden/cases/end_in_include/deck.sp
 file "golden/cases/end_in_include/deck.sp"
   title-line skipped=true line=1:0+62 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -1433,7 +1433,7 @@ file "golden/cases/func_zero_args/deck.sp"
   elem V 3:82:"v1" nodes=(3:85:"1" 3:87:"0") dc=3:89:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:91:"r1" nodes=(4:94:"1" 4:96:"0") words=<#408f400000000000> key=- params=[]
   command cmd=5:102:"op" raw=5:104:"" tokens=<>
-  diag FuncNoArgs error pos=2:66 at=2:73+2 "the `.param` function `f0` has no arguments: HSPICE P-2019.06 gives a syntax error at the empty `()` and rejects the deck (golden `func_zero_args`). Write a `.param` with no `()`"
+  diag func_no_args error pos=2:66 at=2:73+2 "the `.param` function `f0` has no arguments: HSPICE P-2019.06 gives a syntax error at the empty `()` and rejects the deck (golden `func_zero_args`). Write a `.param` with no `()`"
 === golden/cases/funcs/deck.sp
 file "golden/cases/funcs/deck.sp"
   title-line skipped=true line=1:0+62 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -2736,8 +2736,8 @@ file "golden/cases/mos_digit_model/deck.sp"
   elem V 6:146:"vs" nodes=(6:149:"s" 6:151:"0") dc=6:153:"0":#0000000000000000 ac=- phase=- func=- params=[]
   elem V 7:155:"vb" nodes=(7:158:"b" 7:160:"0") dc=7:162:"0":#0000000000000000 ac=- phase=- func=- params=[]
   command cmd=9:193:"op" raw=9:195:"" tokens=<>
-  diag DigitFirstModel error pos=3:85 at=3:92+6 "a `.model` line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit"
-  diag DigitFirstModel error pos=8:164 at=8:175+6 "a MOSFET line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
+  diag digit_first_model error pos=3:85 at=3:92+6 "a `.model` line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit"
+  diag digit_first_model error pos=8:164 at=8:175+6 "a MOSFET line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === golden/cases/mos_digit_model_33/deck.sp
 file "golden/cases/mos_digit_model_33/deck.sp"
   title-line skipped=true line=1:0+74 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -2748,8 +2748,8 @@ file "golden/cases/mos_digit_model_33/deck.sp"
   elem V 6:149:"vs" nodes=(6:152:"s" 6:154:"0") dc=6:156:"0":#0000000000000000 ac=- phase=- func=- params=[]
   elem V 7:158:"vb" nodes=(7:161:"b" 7:163:"0") dc=7:165:"0":#0000000000000000 ac=- phase=- func=- params=[]
   command cmd=9:196:"op" raw=9:198:"" tokens=<>
-  diag DigitFirstModel error pos=3:88 at=3:95+6 "a `.model` line has `33nmos` in the place of its model name: HSPICE rejects a model name that starts with a digit"
-  diag DigitFirstModel error pos=8:167 at=8:178+6 "a MOSFET line has `33nmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
+  diag digit_first_model error pos=3:88 at=3:95+6 "a `.model` line has `33nmos` in the place of its model name: HSPICE rejects a model name that starts with a digit"
+  diag digit_first_model error pos=8:167 at=8:178+6 "a MOSFET line has `33nmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === golden/cases/mos_digit_model_ref/deck.sp
 file "golden/cases/mos_digit_model_ref/deck.sp"
   title-line skipped=true line=1:0+79 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -2761,7 +2761,7 @@ file "golden/cases/mos_digit_model_ref/deck.sp"
   elem V 6:151:"vs" nodes=(6:154:"s" 6:156:"0") dc=6:158:"0":#0000000000000000 ac=- phase=- func=- params=[]
   elem V 7:160:"vb" nodes=(7:163:"b" 7:165:"0") dc=7:167:"0":#0000000000000000 ac=- phase=- func=- params=[]
   command cmd=9:198:"op" raw=9:200:"" tokens=<>
-  diag DigitFirstModel error pos=8:169 at=8:180+6 "a MOSFET line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
+  diag digit_first_model error pos=8:169 at=8:180+6 "a MOSFET line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === golden/cases/mos_kw_and_positional/deck.sp
 file "golden/cases/mos_kw_and_positional/deck.sp"
   title-line skipped=true line=1:0+75 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3075,7 +3075,7 @@ file "golden/cases/nonutf8_comment/deck.sp"
   elem V 3:85:"v1" nodes=(3:88:"1" 3:90:"0") dc=3:92:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:94:"r1" nodes=(4:97:"1" 4:99:"0") words=<#409f400000000000> key=- params=[]
   command cmd=5:105:"op" raw=5:107:"" tokens=<>
-  diag Encoding warning pos=- at=- "The file is not valid UTF-8: each byte that is not UTF-8 was read as a private character (the first one on line 2)"
+  diag non_utf8 warning pos=- at=- "The file is not valid UTF-8: each byte that is not UTF-8 was read as a private character (the first one on line 2)"
 === golden/cases/ops/deck.sp
 file "golden/cases/ops/deck.sp"
   title-line skipped=true line=1:0+83 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3344,8 +3344,8 @@ file "golden/cases/param_braces/deck.sp"
   after-end line=6 start=107 lines=0
   elem V 3:83:"v1" nodes=(3:86:"1" 3:88:"0") dc=3:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   command cmd=5:104:"op" raw=5:106:"" tokens=<>
-  diag TrailingText error pos=2:64 at=2:77+0 "text after the end of the statement"
-  diag BadValue error pos=4:92 at=4:98+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
+  diag trailing_text error pos=2:64 at=2:77+0 "text after the end of the statement"
+  diag bad_value error pos=4:92 at=4:98+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === golden/cases/param_braces_param/deck.sp
 file "golden/cases/param_braces_param/deck.sp"
   title-line skipped=true line=1:0+50 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3353,7 +3353,7 @@ file "golden/cases/param_braces_param/deck.sp"
   elem V 3:70:"v1" nodes=(3:73:"1" 3:75:"0") dc=3:77:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:79:"R1" nodes=(4:82:"1" 4:84:"0") words=<'4:86:"c"'> key=- params=[]
   command cmd=5:89:"op" raw=5:91:"" tokens=<>
-  diag TrailingText error pos=2:51 at=2:64+0 "text after the end of the statement"
+  diag trailing_text error pos=2:51 at=2:64+0 "text after the end of the statement"
 === golden/cases/param_output_var/deck.sp
 file "golden/cases/param_output_var/deck.sp"
   title-line skipped=true line=1:0+80 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3677,7 +3677,7 @@ file "golden/cases/pwl_r_param_last/deck.sp"
   elem V 4:102:"V1" nodes=(4:105:"1" 4:107:"0") dc=- ac=- phase=- func=4:109:"PWL"{4:113:"0 0.3 1n"} params=[4:122:"r"=#0000000000000000]
   elem R 5:124:"r1" nodes=(5:127:"1" 5:129:"0") words=<#408f400000000000> key=- params=[]
   command cmd=6:135:"op" raw=6:137:"" tokens=<>
-  diag PwlOddValues warning pos=4:102 at=4:109+3 "the PWL has an odd number of values (3), so its last time point `1n` has no value. HSPICE uses a value for it, with a warning (`missing terminal voltage`). The values are kept as written"
+  diag pwl_odd_values warning pos=4:102 at=4:109+3 "the PWL has an odd number of values (3), so its last time point `1n` has no value. HSPICE uses a value for it, with a warning (`missing terminal voltage`). The values are kept as written"
 === golden/cases/pwl_repeat/deck.sp
 file "golden/cases/pwl_repeat/deck.sp"
   title-line skipped=true line=1:0+61 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3718,7 +3718,7 @@ file "golden/cases/pwl_repeat_key_only/deck.sp"
   elem V 3:51:"V1" nodes=(3:54:"1" 3:56:"0") dc=- ac=- phase=- func=3:58:"PWL"{3:62:"0 0.3 1n 1"} params=[3:74:"R"=#3e112e0be826d695]
   elem R 4:79:"r1" nodes=(4:82:"1" 4:84:"0") words=<#408f400000000000> key=- params=[]
   command cmd=5:90:"op" raw=5:92:"" tokens=<>
-  diag PwlRepeatDropped warning pos=3:51 at=3:58+3 "the repeat time `R` of the PWL (1e-9 s) is not before its last time point `1n`, so HSPICE drops the repeat, with a warning (`delay greater than piece-wise`). `R` is kept as written"
+  diag pwl_repeat_dropped warning pos=3:51 at=3:58+3 "the repeat time `R` of the PWL (1e-9 s) is not before its last time point `1n`, so HSPICE drops the repeat, with a warning (`delay greater than piece-wise`). `R` is kept as written"
 === golden/cases/pwl_repeat_noparen/deck.sp
 file "golden/cases/pwl_repeat_noparen/deck.sp"
   title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3771,7 +3771,7 @@ file "golden/cases/quoted_blank_line/deck.sp"
   elem R 4:104:"r7" nodes=(4:107:"1" 4:109:"0") words=<'4:112:"a\n\n+ *5"'> key=- params=[]
   elem R 7:121:"rc" nodes=(7:124:"1" 7:126:"0") words=<#408f400000000000> key=- params=[]
   command cmd=8:132:"op" raw=8:134:"" tokens=<>
-  diag LineInQuotes error pos=4:104 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=4:104 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
 === golden/cases/quoted_blank_param/deck.sp
 file "golden/cases/quoted_blank_param/deck.sp"
   title-line skipped=true line=1:0+88 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3782,7 +3782,7 @@ file "golden/cases/quoted_blank_param/deck.sp"
   elem R 7:129:"r1" nodes=(7:132:"1" 7:134:"0") words=<'7:136:"q"'> key=- params=[]
   elem R 8:138:"rc" nodes=(8:141:"1" 8:143:"0") words=<#408f400000000000> key=- params=[]
   command cmd=9:149:"op" raw=9:151:"" tokens=<>
-  diag LineInQuotes error pos=3:101 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=3:101 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
 === golden/cases/quoted_cmtline/deck.sp
 file "golden/cases/quoted_cmtline/deck.sp"
   title-line skipped=true line=1:0+81 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3792,7 +3792,7 @@ file "golden/cases/quoted_cmtline/deck.sp"
   elem R 4:103:"r7" nodes=(4:106:"1" 4:108:"0") words=<'4:111:"a\n* a comment line\n+ *5"'> key=- params=[]
   elem R 7:136:"rc" nodes=(7:139:"1" 7:141:"0") words=<#408f400000000000> key=- params=[]
   command cmd=8:147:"op" raw=8:149:"" tokens=<>
-  diag LineInQuotes error pos=4:103 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=4:103 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
 === golden/cases/quoted_dollarline_elem/deck.sp
 file "golden/cases/quoted_dollarline_elem/deck.sp"
   title-line skipped=true line=1:0+91 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3802,7 +3802,7 @@ file "golden/cases/quoted_dollarline_elem/deck.sp"
   elem R 4:113:"r1" nodes=(4:116:"1" 4:118:"0") words=<'4:121:"a\n$ a dollar comment line\n+ *5"'> key=- params=[]
   elem R 7:153:"rc" nodes=(7:156:"1" 7:158:"0") words=<#408f400000000000> key=- params=[]
   command cmd=8:164:"op" raw=8:166:"" tokens=<>
-  diag LineInQuotes error pos=4:113 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=4:113 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
 === golden/cases/quoted_dollarline_param/deck.sp
 file "golden/cases/quoted_dollarline_param/deck.sp"
   title-line skipped=true line=1:0+97 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3813,7 +3813,7 @@ file "golden/cases/quoted_dollarline_param/deck.sp"
   elem R 7:161:"r1" nodes=(7:164:"1" 7:166:"0") words=<'7:168:"q"'> key=- params=[]
   elem R 8:170:"rc" nodes=(8:173:"1" 8:175:"0") words=<#408f400000000000> key=- params=[]
   command cmd=9:181:"op" raw=9:183:"" tokens=<>
-  diag LineInQuotes error pos=3:110 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=3:110 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
 === golden/cases/quoted_plus_empty_elem/deck.sp
 file "golden/cases/quoted_plus_empty_elem/deck.sp"
   title-line skipped=true line=1:0+96 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3880,7 +3880,7 @@ file "golden/cases/quoted_spaces_elem/deck.sp"
   elem R 4:126:"r1" nodes=(4:129:"1" 4:131:"0") words=<'4:134:"a\n   \t\n+ *5"'> key=- params=[]
   elem R 7:147:"rc" nodes=(7:150:"1" 7:152:"0") words=<#408f400000000000> key=- params=[]
   command cmd=8:158:"op" raw=8:160:"" tokens=<>
-  diag LineInQuotes error pos=4:126 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=4:126 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
 === golden/cases/quoted_spaces_param/deck.sp
 file "golden/cases/quoted_spaces_param/deck.sp"
   title-line skipped=true line=1:0+110 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -3891,7 +3891,7 @@ file "golden/cases/quoted_spaces_param/deck.sp"
   elem R 7:155:"r1" nodes=(7:158:"1" 7:160:"0") words=<'7:162:"q"'> key=- params=[]
   elem R 8:164:"rc" nodes=(8:167:"1" 8:169:"0") words=<#408f400000000000> key=- params=[]
   command cmd=9:175:"op" raw=9:177:"" tokens=<>
-  diag LineInQuotes error pos=3:123 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=3:123 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
 === golden/cases/rcl_kw_after_more/deck.sp
 file "golden/cases/rcl_kw_after_more/deck.sp"
   title-line skipped=true line=1:0+108 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4128,7 +4128,7 @@ file "golden/cases/res_value_model/deck.sp"
   model 3:88:"rmod" type=R params=[]
   elem V 4:95:"v1" nodes=(4:98:"1" 4:100:"0") dc=4:102:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   command cmd=6:120:"op" raw=6:122:"" tokens=<>
-  diag ValueThenModel error pos=5:104 at=5:114+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
+  diag value_then_model error pos=5:104 at=5:114+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
 === golden/cases/sffm_phase/deck.sp
 file "golden/cases/sffm_phase/deck.sp"
   title-line skipped=true line=1:0+65 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4182,7 +4182,7 @@ file "golden/cases/src_fn_dc_more/deck.sp"
   option 2:62:"list"=-
   elem R 4:95:"r1" nodes=(4:98:"1" 4:100:"0") words=<#408f400000000000> key=- params=[]
   command cmd=5:106:"op" raw=5:108:"" tokens=<>
-  diag BadSource error pos=3:67 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
+  diag bad_source error pos=3:67 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
 === golden/cases/src_fn_dc_more_noparen/deck.sp
 file "golden/cases/src_fn_dc_more_noparen/deck.sp"
   title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4190,7 +4190,7 @@ file "golden/cases/src_fn_dc_more_noparen/deck.sp"
   option 2:80:"list"=-
   elem R 4:124:"r1" nodes=(4:127:"1" 4:129:"0") words=<#408f400000000000> key=- params=[]
   command cmd=5:135:"op" raw=5:137:"" tokens=<>
-  diag BadSource error pos=3:85 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
+  diag bad_source error pos=3:85 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
 === golden/cases/src_fn_nodc/deck.sp
 file "golden/cases/src_fn_nodc/deck.sp"
   title-line skipped=true line=1:0+79 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4244,7 +4244,7 @@ file "golden/cases/src_order_fn_first/deck.sp"
   option 2:73:"list"=-
   elem R 4:118:"r1" nodes=(4:121:"1" 4:123:"0") words=<#408f400000000000> key=- params=[]
   command cmd=5:129:"op" raw=5:131:"" tokens=<>
-  diag BadSource error pos=3:78 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
+  diag bad_source error pos=3:78 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
 === golden/cases/src_sin_t0/deck.sp
 file "golden/cases/src_sin_t0/deck.sp"
   title-line skipped=true line=1:0+85 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4302,7 +4302,7 @@ file "golden/cases/step_lin/deck.sp"
   elem R 5:61:"r2" nodes=(5:64:"1" 5:66:"0") words=<#40a7700000000000> key=- params=[]
   command cmd=6:72:"step" raw=6:77:"lin pv 1k 3k 1k" tokens=<val('6:77:"lin"') val('6:81:"pv"') val(#408f400000000000) val(#40a7700000000000) val(#408f400000000000)>
   command cmd=7:94:"op" raw=7:96:"" tokens=<>
-  diag Unknown warning pos=6:76 at=6:72+4 "Unknown command `step`, kept as-is"
+  diag unknown_command warning pos=6:76 at=6:72+4 "Unknown command `step`, kept as-is"
 === golden/cases/step_param/deck.sp
 file "golden/cases/step_param/deck.sp"
   title-line skipped=true line=1:0+32 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4313,7 +4313,7 @@ file "golden/cases/step_param/deck.sp"
   elem R 5:65:"r2" nodes=(5:68:"1" 5:70:"0") words=<#40a7700000000000> key=- params=[]
   command cmd=6:76:"step" raw=6:81:"param pv 1k 3k 1k" tokens=<val('6:81:"param"') val('6:87:"pv"') val(#408f400000000000) val(#40a7700000000000) val(#408f400000000000)>
   command cmd=7:100:"op" raw=7:102:"" tokens=<>
-  diag Unknown warning pos=6:80 at=6:76+4 "Unknown command `step`, kept as-is"
+  diag unknown_command warning pos=6:80 at=6:76+4 "Unknown command `step`, kept as-is"
 === golden/cases/step_plain/deck.sp
 file "golden/cases/step_plain/deck.sp"
   title-line skipped=true line=1:0+40 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4324,7 +4324,7 @@ file "golden/cases/step_plain/deck.sp"
   elem R 5:73:"r2" nodes=(5:76:"1" 5:78:"0") words=<#40a7700000000000> key=- params=[]
   command cmd=6:84:"step" raw=6:89:"pv 1k 3k 1k" tokens=<val('6:89:"pv"') val(#408f400000000000) val(#40a7700000000000) val(#408f400000000000)>
   command cmd=7:102:"op" raw=7:104:"" tokens=<>
-  diag Unknown warning pos=6:88 at=6:84+4 "Unknown command `step`, kept as-is"
+  diag unknown_command warning pos=6:88 at=6:84+4 "Unknown command `step`, kept as-is"
 === golden/cases/sticky_lazy_local/deck.sp
 file "golden/cases/sticky_lazy_local/deck.sp"
   title-line skipped=true line=1:0+106 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4501,7 +4501,7 @@ file "golden/cases/title_plus/deck.sp"
   elem V 3:20:"v1" nodes=(3:23:"1" 3:25:"0") dc=3:27:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:29:"r2" nodes=(4:32:"1" 4:34:"0") words=<#4000000000000000> key=- params=[]
   command cmd=5:39:"op" raw=5:41:"" tokens=<>
-  diag PlusAfterTitle error pos=2:9 at=- "a `+` line right after the title line: HSPICE rejects the deck"
+  diag plus_after_title error pos=2:9 at=- "a `+` line right after the title line: HSPICE rejects the deck"
 === golden/cases/title_plus_comment/deck.sp
 file "golden/cases/title_plus_comment/deck.sp"
   title-line skipped=true line=1:0+61 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4509,7 +4509,7 @@ file "golden/cases/title_plus_comment/deck.sp"
   elem V 3:73:"v1" nodes=(3:76:"1" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:82:"r2" nodes=(4:85:"1" 4:87:"0") words=<#4000000000000000> key=- params=[]
   command cmd=5:92:"op" raw=5:94:"" tokens=<>
-  diag PlusAfterTitle error pos=2:62 at=- "a `+` line right after the title line: HSPICE rejects the deck"
+  diag plus_after_title error pos=2:62 at=- "a `+` line right after the title line: HSPICE rejects the deck"
 === golden/cases/title_plus_gap/deck.sp
 file "golden/cases/title_plus_gap/deck.sp"
   title-line skipped=true line=1:0+25 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4517,7 +4517,7 @@ file "golden/cases/title_plus_gap/deck.sp"
   elem V 4:87:"v1" nodes=(4:90:"1" 4:92:"0") dc=4:94:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:96:"r2" nodes=(5:99:"1" 5:101:"0") words=<#4000000000000000> key=- params=[]
   command cmd=6:106:"op" raw=6:108:"" tokens=<>
-  diag PlusAfterTitle error pos=3:76 at=- "a `+` line right after the title line: HSPICE rejects the deck"
+  diag plus_after_title error pos=3:76 at=- "a `+` line right after the title line: HSPICE rejects the deck"
 === golden/cases/title_plus_words/deck.sp
 file "golden/cases/title_plus_words/deck.sp"
   title-line skipped=true line=1:0+27 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -4525,7 +4525,7 @@ file "golden/cases/title_plus_words/deck.sp"
   elem V 3:47:"v1" nodes=(3:50:"1" 3:52:"0") dc=3:54:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:56:"r2" nodes=(4:59:"1" 4:61:"0") words=<#4000000000000000> key=- params=[]
   command cmd=5:66:"op" raw=5:68:"" tokens=<>
-  diag PlusAfterTitle error pos=2:28 at=- "a `+` line right after the title line: HSPICE rejects the deck"
+  diag plus_after_title error pos=2:28 at=- "a `+` line right after the title line: HSPICE rejects the deck"
 === golden/cases/units/deck.sp
 file "golden/cases/units/deck.sp"
   title-line skipped=true line=1:0+81 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5269,7 +5269,7 @@ file "scripts/hspice_kit/connect/connect3_connects/deck.sp"
   command cmd=6:107:"connects" raw=6:116:"a b" tokens=<val('6:116:"a"') val('6:118:"b"')>
   option 7:128:"node"=-
   command cmd=8:134:"op" raw=8:136:"" tokens=<>
-  diag Unknown warning pos=6:115 at=6:107+8 "Unknown command `connects`, kept as-is"
+  diag unknown_command warning pos=6:115 at=6:107+8 "Unknown command `connects`, kept as-is"
 === scripts/hspice_kit/connect/connect3_global_first/deck.sp
 file "scripts/hspice_kit/connect/connect3_global_first/deck.sp"
   title-line skipped=true line=1:0+99 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5531,7 +5531,7 @@ file "scripts/hspice_kit/connect/connect_key_value/deck.sp"
   elem R 5:96:"r2" nodes=(5:99:"b" 5:101:"c") words=<#408f400000000000> key=- params=[]
   elem R 6:106:"r3" nodes=(6:109:"c" 6:111:"0") words=<#408f400000000000> key=- params=[]
   command cmd=8:130:"op" raw=8:132:"" tokens=<>
-  diag ConnectNodes error pos=7:116 at=- "`.connect` takes two node names (`.connect node1 node2`), but this line has one node name and then a word that is not a node name (a `key=value`, a quoted text, …)"
+  diag connect_form error pos=7:116 at=- "`.connect` takes two node names (`.connect node1 node2`), but this line has one node name and then a word that is not a node name (a `key=value`, a quoted text, …)"
 === scripts/hspice_kit/connect/connect_one_name/deck.sp
 file "scripts/hspice_kit/connect/connect_one_name/deck.sp"
   title-line skipped=true line=1:0+49 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5542,7 +5542,7 @@ file "scripts/hspice_kit/connect/connect_one_name/deck.sp"
   elem R 5:82:"r2" nodes=(5:85:"b" 5:87:"c") words=<#408f400000000000> key=- params=[]
   elem R 6:92:"r3" nodes=(6:95:"c" 6:97:"0") words=<#408f400000000000> key=- params=[]
   command cmd=8:114:"op" raw=8:116:"" tokens=<>
-  diag ConnectNodes error pos=7:102 at=- "`.connect` takes two node names (`.connect node1 node2`), but this line has one node name"
+  diag connect_form error pos=7:102 at=- "`.connect` takes two node names (`.connect node1 node2`), but this line has one node name"
 === scripts/hspice_kit/connect/connect_port_internal/deck.sp
 file "scripts/hspice_kit/connect/connect_port_internal/deck.sp"
   title-line skipped=true line=1:0+110 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -5627,7 +5627,7 @@ file "scripts/hspice_kit/connect/connect_three_names/deck.sp"
   elem R 5:88:"r2" nodes=(5:91:"b" 5:93:"c") words=<#408f400000000000> key=- params=[]
   elem R 6:98:"r3" nodes=(6:101:"c" 6:103:"0") words=<#408f400000000000> key=- params=[]
   command cmd=8:124:"op" raw=8:126:"" tokens=<>
-  diag ConnectNodes error pos=7:108 at=- "`.connect` takes two node names (`.connect node1 node2`), but this line has 3 node names"
+  diag connect_form error pos=7:108 at=- "`.connect` takes two node names (`.connect node1 node2`), but this line has 3 node names"
 === scripts/hspice_kit/connect/connect_two_globals/deck.sp
 file "scripts/hspice_kit/connect/connect_two_globals/deck.sp"
   title-line skipped=true line=1:0+97 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6396,6 +6396,7 @@ file "scripts/hspice_kit/net_rules/nr_port_twice/deck.sp"
   elem R 7:111:"rc" nodes=(7:114:"c" 7:116:"0") words=<#408f400000000000> key=- params=[]
   elem X 8:121:"xd" nodes=(8:124:"a" 8:126:"b" 8:128:"c") subckt=8:130:"dup" params=[]
   command cmd=9:135:"op" raw=9:137:"" tokens=<>
+  diag duplicate_port error pos=2:59 at=2:73+1 "port `p` of subckt `dup` is written twice: HSPICE rejects the definition"
 === scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp
 file "scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp"
   title-line skipped=true line=1:0+77 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6544,8 +6545,8 @@ file "scripts/hspice_kit/odd_lines/ol2_lib_comment_endl/deck.sp"
   elem R 7:139:"rb" nodes=(7:142:"1" 7:144:"0") words=<'7:146:"b"'> key=- params=[]
   elem R 8:148:"rc" nodes=(8:151:"1" 8:153:"0") words=<'8:155:"c"'> key=- params=[]
   command cmd=9:158:"op" raw=9:160:"" tokens=<>
-  diag TrailingText error pos=3:95 at=3:104+0 "text after the end of the statement"
-  diag Unknown warning pos=5:129 at=5:125+4 "Unknown command `endl`, kept as-is"
+  diag trailing_text error pos=3:95 at=3:104+0 "text after the end of the statement"
+  diag unknown_command warning pos=5:129 at=5:125+4 "Unknown command `endl`, kept as-is"
 === scripts/hspice_kit/odd_lines/ol2_r_eq/deck.sp
 file "scripts/hspice_kit/odd_lines/ol2_r_eq/deck.sp"
   title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6580,7 +6581,7 @@ file "scripts/hspice_kit/odd_lines/ol_endl_alone/deck.sp"
   elem R 6:96:"rb" nodes=(6:99:"1" 6:101:"0") words=<'6:103:"b"'> key=- params=[]
   elem R 7:105:"rc" nodes=(7:108:"1" 7:110:"0") words=<'7:112:"c"'> key=- params=[]
   command cmd=8:115:"op" raw=8:117:"" tokens=<>
-  diag Unknown warning pos=3:74 at=3:70+4 "Unknown command `endl`, kept as-is"
+  diag unknown_command warning pos=3:74 at=3:70+4 "Unknown command `endl`, kept as-is"
 === scripts/hspice_kit/odd_lines/ol_lib_bare/deck.sp
 file "scripts/hspice_kit/odd_lines/ol_lib_bare/deck.sp"
   title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6591,7 +6592,7 @@ file "scripts/hspice_kit/odd_lines/ol_lib_bare/deck.sp"
   elem R 6:93:"rb" nodes=(6:96:"1" 6:98:"0") words=<'6:100:"b"'> key=- params=[]
   elem R 7:102:"rc" nodes=(7:105:"1" 7:107:"0") words=<'7:109:"c"'> key=- params=[]
   command cmd=8:112:"op" raw=8:114:"" tokens=<>
-  diag Syntax error pos=3:67 at=3:71+0 "Syntax error"
+  diag syntax_error error pos=3:67 at=3:71+0 "Syntax error"
 === scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp
 file "scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp"
   title-line skipped=true line=1:0+72 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6603,8 +6604,8 @@ file "scripts/hspice_kit/odd_lines/ol_lib_bare_endl/deck.sp"
   elem R 7:117:"rb" nodes=(7:120:"1" 7:122:"0") words=<'7:124:"b"'> key=- params=[]
   elem R 8:126:"rc" nodes=(8:129:"1" 8:131:"0") words=<'8:133:"c"'> key=- params=[]
   command cmd=9:136:"op" raw=9:138:"" tokens=<>
-  diag Syntax error pos=3:85 at=3:89+0 "Syntax error"
-  diag Unknown warning pos=5:107 at=5:103+4 "Unknown command `endl`, kept as-is"
+  diag syntax_error error pos=3:85 at=3:89+0 "Syntax error"
+  diag unknown_command warning pos=5:107 at=5:103+4 "Unknown command `endl`, kept as-is"
 === scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp
 file "scripts/hspice_kit/odd_lines/ol_plus_eq/deck.sp"
   title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6638,7 +6639,7 @@ file "scripts/hspice_kit/param_no_value/pn_alone/deck.sp"
   elem R 6:96:"rb" nodes=(6:99:"1" 6:101:"0") words=<'6:103:"b"'> key=- params=[]
   elem R 7:105:"rc" nodes=(7:108:"1" 7:110:"0") words=<'7:112:"c"'> key=- params=[]
   command cmd=8:115:"op" raw=8:117:"" tokens=<>
-  diag ParamNoValue warning pos=3:73 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
+  diag param_no_value warning pos=3:73 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
 === scripts/hspice_kit/param_no_value/pn_between/deck.sp
 file "scripts/hspice_kit/param_no_value/pn_between/deck.sp"
   title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6649,7 +6650,7 @@ file "scripts/hspice_kit/param_no_value/pn_between/deck.sp"
   elem R 4:92:"rb" nodes=(4:95:"1" 4:97:"0") words=<'4:99:"b"'> key=- params=[]
   elem R 5:101:"rc" nodes=(5:104:"1" 5:106:"0") words=<'5:108:"c"'> key=- params=[]
   command cmd=6:111:"op" raw=6:113:"" tokens=<>
-  diag ParamNoValue warning pos=2:76 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
+  diag param_no_value warning pos=2:76 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
 === scripts/hspice_kit/param_no_value/pn_eq_end/deck.sp
 file "scripts/hspice_kit/param_no_value/pn_eq_end/deck.sp"
   title-line skipped=true line=1:0+65 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6660,7 +6661,7 @@ file "scripts/hspice_kit/param_no_value/pn_eq_end/deck.sp"
   elem R 6:109:"rb" nodes=(6:112:"1" 6:114:"0") words=<'6:116:"b"'> key=- params=[]
   elem R 7:118:"rc" nodes=(7:121:"1" 7:123:"0") words=<'7:125:"c"'> key=- params=[]
   command cmd=8:128:"op" raw=8:130:"" tokens=<>
-  diag ParamNoValue warning pos=3:85 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
+  diag param_no_value warning pos=3:85 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
 === scripts/hspice_kit/param_no_value/pn_eq_next/deck.sp
 file "scripts/hspice_kit/param_no_value/pn_eq_next/deck.sp"
   title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6671,7 +6672,7 @@ file "scripts/hspice_kit/param_no_value/pn_eq_next/deck.sp"
   elem R 4:89:"rb" nodes=(4:92:"1" 4:94:"0") words=<'4:96:"b"'> key=- params=[]
   elem R 5:98:"rc" nodes=(5:101:"1" 5:103:"0") words=<'5:105:"c"'> key=- params=[]
   command cmd=6:108:"op" raw=6:110:"" tokens=<>
-  diag ParamNoValue warning pos=2:72 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
+  diag param_no_value warning pos=2:72 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
 === scripts/hspice_kit/param_no_value/pn_plus_line/deck.sp
 file "scripts/hspice_kit/param_no_value/pn_plus_line/deck.sp"
   title-line skipped=true line=1:0+64 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6682,7 +6683,7 @@ file "scripts/hspice_kit/param_no_value/pn_plus_line/deck.sp"
   elem R 5:95:"rb" nodes=(5:98:"1" 5:100:"0") words=<'5:102:"b"'> key=- params=[]
   elem R 6:104:"rc" nodes=(6:107:"1" 6:109:"0") words=<'6:111:"c"'> key=- params=[]
   command cmd=7:114:"op" raw=7:116:"" tokens=<>
-  diag ParamNoValue warning pos=3:79 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
+  diag param_no_value warning pos=3:79 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
 === scripts/hspice_kit/param_no_value/pn_plus_mid/deck.sp
 file "scripts/hspice_kit/param_no_value/pn_plus_mid/deck.sp"
   title-line skipped=true line=1:0+64 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6694,7 +6695,7 @@ file "scripts/hspice_kit/param_no_value/pn_plus_mid/deck.sp"
   elem R 6:117:"rc" nodes=(6:120:"1" 6:122:"0") words=<'6:124:"c"'> key=- params=[]
   elem R 7:126:"rx" nodes=(7:129:"1" 7:131:"0") words=<'7:133:"x"'> key=- params=[]
   command cmd=8:136:"op" raw=8:138:"" tokens=<>
-  diag TrailingText error pos=3:82 at=3:95+0 "text after the end of the statement"
+  diag trailing_text error pos=3:82 at=3:95+0 "text after the end of the statement"
 === scripts/hspice_kit/param_no_value/pn_used/deck.sp
 file "scripts/hspice_kit/param_no_value/pn_used/deck.sp"
   title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6704,7 +6705,7 @@ file "scripts/hspice_kit/param_no_value/pn_used/deck.sp"
   elem R 5:91:"rb" nodes=(5:94:"1" 5:96:"0") words=<'5:98:"b"'> key=- params=[]
   elem R 6:100:"ra" nodes=(6:103:"1" 6:105:"0") words=<'6:108:"a+1k"'> key=- params=[]
   command cmd=7:115:"op" raw=7:117:"" tokens=<>
-  diag ParamNoValue warning pos=3:80 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
+  diag param_no_value warning pos=3:80 at=- "`.param a` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
 === scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp
 file "scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp"
   title-line skipped=true line=1:0+79 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6713,7 +6714,7 @@ file "scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp"
   elem V 3:92:"v1" nodes=(3:95:"1" 3:97:"0") dc=3:99:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:119:"rc" nodes=(5:122:"1" 5:124:"0") words=<#40a7700000000000> key=- params=[]
   command cmd=6:130:"op" raw=6:132:"" tokens=<>
-  diag TrailingText error pos=4:101 at=4:110+0 "text after the end of the statement"
+  diag trailing_text error pos=4:101 at=4:110+0 "text after the end of the statement"
 === scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
 file "scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc"
   title-line skipped=true line=1:0+11 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6745,7 +6746,7 @@ file "scripts/hspice_kit/path_forms/pf_env_unset/deck.sp"
   title-line skipped=true line=1:0+95 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=166 lines=0
   param 2:103:"b"=#409f400000000000
-  include pos=3:143 -> failed diag IO error pos=3:143 at=- "the file cannot be read"
+  include pos=3:143 -> failed diag file_unreadable error pos=3:143 at=- "the file cannot be read"
   elem V 4:144:"v1" nodes=(4:147:"1" 4:149:"0") dc=4:151:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:153:"rb" nodes=(5:156:"1" 5:158:"0") words=<'5:160:"b"'> key=- params=[]
   command cmd=6:163:"op" raw=6:165:"" tokens=<>
@@ -6754,7 +6755,7 @@ file "scripts/hspice_kit/path_forms/pf_installdir/deck.sp"
   title-line skipped=true line=1:0+109 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=184 lines=0
   param 2:117:"b"=#409f400000000000
-  include pos=3:161 -> failed diag IO error pos=3:161 at=- "the file cannot be read"
+  include pos=3:161 -> failed diag file_unreadable error pos=3:161 at=- "the file cannot be read"
   elem V 4:162:"v1" nodes=(4:165:"1" 4:167:"0") dc=4:169:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:171:"rb" nodes=(5:174:"1" 5:176:"0") words=<'5:178:"b"'> key=- params=[]
   command cmd=6:181:"op" raw=6:183:"" tokens=<>
@@ -6766,14 +6767,14 @@ file "scripts/hspice_kit/path_forms/pf_semicolon/deck.sp"
   elem V 3:102:"v1" nodes=(3:105:"1" 3:107:"0") dc=3:109:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 6:154:"rc" nodes=(6:157:"1" 6:159:"0") words=<#40a7700000000000> key=- params=[]
   command cmd=7:165:"op" raw=7:167:"" tokens=<>
-  diag TrailingText error pos=4:111 at=4:120+0 "text after the end of the statement"
-  diag Syntax error pos=5:129 at=5:129+0 "Syntax error"
+  diag trailing_text error pos=4:111 at=4:120+0 "text after the end of the statement"
+  diag syntax_error error pos=5:129 at=5:129+0 "Syntax error"
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp
 file "scripts/hspice_kit/path_forms/pf_tilde/deck.sp"
   title-line skipped=true line=1:0+77 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=7 start=142 lines=0
   param 2:85:"b"=#409f400000000000
-  include pos=3:119 -> failed diag IO error pos=3:119 at=- "the file cannot be read"
+  include pos=3:119 -> failed diag file_unreadable error pos=3:119 at=- "the file cannot be read"
   elem V 4:120:"v1" nodes=(4:123:"1" 4:125:"0") dc=4:127:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:129:"rb" nodes=(5:132:"1" 5:134:"0") words=<'5:136:"b"'> key=- params=[]
   command cmd=6:139:"op" raw=6:141:"" tokens=<>
@@ -6832,7 +6833,7 @@ file "scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp"
   option 8:109:"list"=-
   option 8:114:"nomod"=-
   option 8:120:"post"=#0000000000000000
-  diag TrailingText error pos=4:48 at=4:69+4 "text after the end of the statement"
+  diag trailing_text error pos=4:48 at=4:69+4 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp"
   title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6852,7 +6853,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut2_ge_space/deck.sp"
   elem V 4:120:"v1" nodes=(4:123:"1" 4:125:"0") dc=4:127:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:129:"rz" nodes=(5:132:"1" 5:134:"0") words=<'5:137:"z*1k"'> key=- params=[]
   command cmd=6:144:"op" raw=6:146:"" tokens=<>
-  diag TrailingText error pos=3:102 at=3:115+0 "text after the end of the statement"
+  diag trailing_text error pos=3:102 at=3:115+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut2_logic_nospace/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut2_logic_nospace/deck.sp"
   title-line skipped=true line=1:0+72 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6881,7 +6882,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp"
   option 7:174:"nomod"=-
   option 7:180:"post"=#0000000000000000
   command cmd=8:188:"op" raw=8:190:"" tokens=<>
-  diag TrailingText error pos=4:113 at=4:138+4 "text after the end of the statement"
+  diag trailing_text error pos=4:113 at=4:138+4 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp"
   title-line skipped=true line=1:0+68 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6907,7 +6908,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut2_nested_nospace/deck.sp"
   elem R 6:155:"rx" nodes=(6:158:"1" 6:160:"0") words=<'6:162:"x"'> key=- params=[]
   elem R 7:164:"ry" nodes=(7:167:"1" 7:169:"0") words=<'7:171:"y"'> key=- params=[]
   command cmd=8:174:"op" raw=8:176:"" tokens=<>
-  diag TrailingText error pos=4:120 at=4:132+0 "text after the end of the statement"
+  diag trailing_text error pos=4:120 at=4:132+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_then_paren/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut2_nested_then_paren/deck.sp"
   title-line skipped=true line=1:0+90 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6940,7 +6941,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut2_r_key/deck.sp"
   param 2:72:"b"=#4000000000000000
   elem V 3:76:"v1" nodes=(3:79:"1" 3:81:"0") dc=3:83:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   command cmd=5:105:"op" raw=5:107:"" tokens=<>
-  diag TrailingText error pos=4:85 at=4:95+8 "text after the end of the statement"
+  diag trailing_text error pos=4:85 at=4:95+8 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp"
   title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6985,7 +6986,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut3_and_space/deck.sp"
   elem V 4:120:"v1" nodes=(4:123:"1" 4:125:"0") dc=4:127:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:129:"rz" nodes=(5:132:"1" 5:134:"0") words=<'5:137:"z*1k+1k"'> key=- params=[]
   command cmd=6:147:"op" raw=6:149:"" tokens=<>
-  diag TrailingText error pos=3:102 at=3:115+0 "text after the end of the statement"
+  diag trailing_text error pos=3:102 at=3:115+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp"
   title-line skipped=true line=1:0+72 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -6995,7 +6996,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut3_colon_space/deck.sp"
   elem V 4:105:"v1" nodes=(4:108:"1" 4:110:"0") dc=4:112:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:114:"rz" nodes=(5:117:"1" 5:119:"0") words=<'5:122:"z*1k+1k"'> key=- params=[]
   command cmd=6:132:"op" raw=6:134:"" tokens=<>
-  diag TrailingText error pos=3:88 at=3:101+0 "text after the end of the statement"
+  diag trailing_text error pos=3:88 at=3:101+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp"
   title-line skipped=true line=1:0+86 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7005,7 +7006,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut3_le_space/deck.sp"
   elem V 4:120:"v1" nodes=(4:123:"1" 4:125:"0") dc=4:127:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:129:"rz" nodes=(5:132:"1" 5:134:"0") words=<'5:137:"z*1k+1k"'> key=- params=[]
   command cmd=6:147:"op" raw=6:149:"" tokens=<>
-  diag TrailingText error pos=3:102 at=3:115+0 "text after the end of the statement"
+  diag trailing_text error pos=3:102 at=3:115+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut3_ne_space/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut3_ne_space/deck.sp"
   title-line skipped=true line=1:0+86 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7026,7 +7027,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut3_not_space/deck.sp"
   elem V 4:94:"v1" nodes=(4:97:"1" 4:99:"0") dc=4:101:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:103:"rz" nodes=(5:106:"1" 5:108:"0") words=<'5:111:"z*1k+1k"'> key=- params=[]
   command cmd=6:121:"op" raw=6:123:"" tokens=<>
-  diag TrailingText error pos=3:77 at=3:90+0 "text after the end of the statement"
+  diag trailing_text error pos=3:77 at=3:90+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp"
   title-line skipped=true line=1:0+85 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7036,7 +7037,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut3_or_space/deck.sp"
   elem V 4:119:"v1" nodes=(4:122:"1" 4:124:"0") dc=4:126:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:128:"rz" nodes=(5:131:"1" 5:133:"0") words=<'5:136:"z*1k+1k"'> key=- params=[]
   command cmd=6:146:"op" raw=6:148:"" tokens=<>
-  diag TrailingText error pos=3:101 at=3:114+0 "text after the end of the statement"
+  diag trailing_text error pos=3:101 at=3:114+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut3_r_number/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut3_r_number/deck.sp"
   title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7056,7 +7057,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut3_then_compare/deck.sp"
   elem V 4:114:"v1" nodes=(4:117:"1" 4:119:"0") dc=4:121:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:123:"ry" nodes=(5:126:"1" 5:128:"0") words=<'5:131:"y*1k+1k"'> key=- params=[]
   command cmd=6:141:"op" raw=6:143:"" tokens=<>
-  diag TrailingText error pos=3:95 at=3:107+0 "text after the end of the statement"
+  diag trailing_text error pos=3:95 at=3:107+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut3_then_nested_q/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut3_then_nested_q/deck.sp"
   title-line skipped=true line=1:0+89 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7079,7 +7080,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut3_x_space/deck.sp"
   ends
   elem V 6:120:"v1" nodes=(6:123:"1" 6:125:"0") dc=6:127:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   command cmd=8:162:"op" raw=8:164:"" tokens=<>
-  diag TrailingText error pos=7:129 at=7:147+0 "text after the end of the statement"
+  diag trailing_text error pos=7:129 at=7:147+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp"
   title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7093,9 +7094,9 @@ file "scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp"
   elem R 8:187:"ry" nodes=(8:190:"1" 8:192:"0") words=<'8:194:"y"'> key=- params=[]
   elem R 9:196:"rz" nodes=(9:199:"1" 9:201:"0") words=<'9:203:"z"'> key=- params=[]
   command cmd=10:206:"op" raw=10:208:"" tokens=<>
-  diag TrailingText error pos=3:80 at=3:93+0 "text after the end of the statement"
-  diag TrailingText error pos=4:109 at=4:122+0 "text after the end of the statement"
-  diag TrailingText error pos=5:138 at=5:151+0 "text after the end of the statement"
+  diag trailing_text error pos=3:80 at=3:93+0 "text after the end of the statement"
+  diag trailing_text error pos=4:109 at=4:122+0 "text after the end of the statement"
+  diag trailing_text error pos=5:138 at=5:151+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_compare_ops/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut_compare_ops/deck.sp"
   title-line skipped=true line=1:0+68 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7130,8 +7131,8 @@ file "scripts/hspice_kit/unquoted_ternary/ut_eq_sep/deck.sp"
   elem R 8:157:"ry" nodes=(8:160:"1" 8:162:"0") words=<'8:164:"y"'> key=- params=[]
   elem R 9:166:"rz" nodes=(9:169:"1" 9:171:"0") words=<'9:174:"z*1k"'> key=- params=[]
   command cmd=10:181:"op" raw=10:183:"" tokens=<>
-  diag TrailingText error pos=4:93 at=4:106+0 "text after the end of the statement"
-  diag TrailingText error pos=5:121 at=5:134+0 "text after the end of the statement"
+  diag trailing_text error pos=4:93 at=4:106+0 "text after the end of the statement"
+  diag trailing_text error pos=5:121 at=5:134+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp"
   title-line skipped=true line=1:0+52 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7148,7 +7149,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut_logic_ops/deck.sp"
   elem R 10:206:"rn" nodes=(10:209:"1" 10:211:"0") words=<'10:213:"n"'> key=- params=[]
   elem R 11:215:"rns" nodes=(11:219:"1" 11:221:"0") words=<'11:223:"ns"'> key=- params=[]
   command cmd=12:227:"op" raw=12:229:"" tokens=<>
-  diag TrailingText error pos=6:141 at=6:155+0 "text after the end of the statement"
+  diag trailing_text error pos=6:141 at=6:155+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp"
   title-line skipped=true line=1:0+41 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7163,8 +7164,8 @@ file "scripts/hspice_kit/unquoted_ternary/ut_nested/deck.sp"
   elem R 8:175:"ry" nodes=(8:178:"1" 8:180:"0") words=<'8:182:"y"'> key=- params=[]
   elem R 9:184:"rz" nodes=(9:187:"1" 9:189:"0") words=<'9:191:"z"'> key=- params=[]
   command cmd=10:194:"op" raw=10:196:"" tokens=<>
-  diag TrailingText error pos=4:91 at=4:103+0 "text after the end of the statement"
-  diag TrailingText error pos=5:117 at=5:130+0 "text after the end of the statement"
+  diag trailing_text error pos=4:91 at=4:103+0 "text after the end of the statement"
+  diag trailing_text error pos=5:117 at=5:130+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_nospace/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut_nospace/deck.sp"
   title-line skipped=true line=1:0+50 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7192,7 +7193,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut_paren_cond/deck.sp"
   elem R 8:176:"ry" nodes=(8:179:"1" 8:181:"0") words=<'8:183:"y"'> key=- params=[]
   elem R 9:185:"rz" nodes=(9:188:"1" 9:190:"0") words=<'9:192:"z"'> key=- params=[]
   command cmd=10:195:"op" raw=10:197:"" tokens=<>
-  diag TrailingText error pos=4:102 at=4:121+0 "text after the end of the statement"
+  diag trailing_text error pos=4:102 at=4:121+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp"
   title-line skipped=true line=1:0+64 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7203,8 +7204,8 @@ file "scripts/hspice_kit/unquoted_ternary/ut_plus_line/deck.sp"
   elem R 8:140:"rx" nodes=(8:143:"1" 8:145:"0") words=<'8:147:"x"'> key=- params=[]
   elem R 9:149:"ry" nodes=(9:152:"1" 9:154:"0") words=<'9:156:"y"'> key=- params=[]
   command cmd=10:159:"op" raw=10:161:"" tokens=<>
-  diag TrailingText error pos=3:80 at=3:93+0 "text after the end of the statement"
-  diag TrailingText error pos=5:109 at=5:121+0 "text after the end of the statement"
+  diag trailing_text error pos=3:80 at=3:93+0 "text after the end of the statement"
+  diag trailing_text error pos=5:109 at=5:121+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp"
   title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7216,9 +7217,9 @@ file "scripts/hspice_kit/unquoted_ternary/ut_space_all/deck.sp"
   elem R 8:155:"ry" nodes=(8:158:"1" 8:160:"0") words=<'8:162:"y"'> key=- params=[]
   elem R 9:164:"rz" nodes=(9:167:"1" 9:169:"0") words=<'9:171:"z"'> key=- params=[]
   command cmd=10:174:"op" raw=10:176:"" tokens=<>
-  diag TrailingText error pos=3:64 at=3:77+0 "text after the end of the statement"
-  diag TrailingText error pos=4:91 at=4:102+0 "text after the end of the statement"
-  diag TrailingText error pos=5:112 at=5:127+0 "text after the end of the statement"
+  diag trailing_text error pos=3:64 at=3:77+0 "text after the end of the statement"
+  diag trailing_text error pos=4:91 at=4:102+0 "text after the end of the statement"
+  diag trailing_text error pos=5:112 at=5:127+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp"
   title-line skipped=true line=1:0+41 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7230,9 +7231,9 @@ file "scripts/hspice_kit/unquoted_ternary/ut_space_qc/deck.sp"
   elem R 8:140:"ry" nodes=(8:143:"1" 8:145:"0") words=<'8:147:"y"'> key=- params=[]
   elem R 9:149:"rz" nodes=(9:152:"1" 9:154:"0") words=<'9:156:"z"'> key=- params=[]
   command cmd=10:159:"op" raw=10:161:"" tokens=<>
-  diag TrailingText error pos=3:57 at=3:70+0 "text after the end of the statement"
-  diag TrailingText error pos=4:80 at=4:92+0 "text after the end of the statement"
-  diag TrailingText error pos=5:101 at=5:114+0 "text after the end of the statement"
+  diag trailing_text error pos=3:57 at=3:70+0 "text after the end of the statement"
+  diag trailing_text error pos=4:80 at=4:92+0 "text after the end of the statement"
+  diag trailing_text error pos=5:101 at=5:114+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp"
   title-line skipped=true line=1:0+72 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7247,8 +7248,8 @@ file "scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp"
   elem X 11:214:"x2" nodes=(11:217:"1" 11:219:"0") subckt=11:221:"cell" params=[11:226:"k"='11:228:"a<b?5k:6k"']
   elem X 13:270:"x4" nodes=(13:273:"1" 13:275:"0") subckt=13:277:"cell2" params=[]
   command cmd=14:284:"op" raw=14:286:"" tokens=<>
-  diag TrailingText error pos=6:136 at=6:162+0 "text after the end of the statement"
-  diag TrailingText error pos=12:238 at=12:256+0 "text after the end of the statement"
+  diag trailing_text error pos=6:136 at=6:162+0 "text after the end of the statement"
+  diag trailing_text error pos=12:238 at=12:256+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp"
   title-line skipped=true line=1:0+73 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7263,7 +7264,7 @@ file "scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp"
   elem R 8:172:"rz" nodes=(8:175:"1" 8:177:"0") words=<'8:179:"z"'> key=- params=[]
   elem R 9:181:"rw" nodes=(9:184:"1" 9:186:"0") words=<'9:188:"w"'> key=- params=[]
   command cmd=10:191:"op" raw=10:193:"" tokens=<>
-  diag TrailingText error pos=4:113 at=4:126+0 "text after the end of the statement"
+  diag trailing_text error pos=4:113 at=4:126+0 "text after the end of the statement"
 === scripts/parhier_probe.sp
 file "scripts/parhier_probe.sp"
   title-line skipped=true line=1:0+69 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7828,7 +7829,7 @@ file "tests/decks/errors.sp"
   elem M 46:771:"M5" nodes=(46:774:"d" 46:776:"g" 46:778:"s" 46:780:"b") extra=() model=46:782:"nch" pos=<> params=[46:786:"l"=#3eb0c6f7a0b5ed8d 46:791:"w"=#3eb0c6f7a0b5ed8d]
   cond if 47:801:"1" pos=47:796
   elem M 48:804:"M6" nodes=(48:807:"d" 48:809:"g" 48:811:"s" 48:813:"b") extra=() model=48:815:"nch" pos=<> params=[48:819:"l"=#3eb0c6f7a0b5ed8d 48:824:"w"=#3eb0c6f7a0b5ed8d]
-  diag TrailingText error pos=34:610 at=34:623+0 "text after the end of the statement"
+  diag trailing_text error pos=34:610 at=34:623+0 "text after the end of the statement"
 === tests/decks/hierarchy.sp
 file "tests/decks/hierarchy.sp"
   title-line skipped=true line=1:0+44 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -7938,7 +7939,7 @@ file "tests/decks/inc/../lib.sp" section "pre_layout"
   param 5:60:"prelayout"=#3ff0000000000000
   param 6:79:"flag_cc"=#3ff0000000000000
   command cmd=7:90:"params" raw=7:97:"flag=1" tokens=<kv(7:97:"flag"=#3ff0000000000000)>
-  diag Unknown warning pos=7:96 at=7:90+6 "Unknown command `params`, kept as-is"
+  diag unknown_command warning pos=7:96 at=7:90+6 "Unknown command `params`, kept as-is"
 file "tests/decks/inc/../cycle_ref0.sp"
   include pos=2:33 -> file "tests/decks/inc/../cycle_ref1.sp"
 file "tests/decks/inc/../cycle_ref1.sp"
@@ -8120,7 +8121,7 @@ file "tests/decks/mos_lines.sp"
   elem M 46:1238:"M29" nodes=(46:1242:"d" 46:1244:"g" 46:1246:"s" 46:1248:"b") extra=() model=46:1250:"nch" pos=<> params=[46:1254:"l"='46:1256:"nowhere"' 46:1264:"w"=#3ec0c6f7a0b5ed8d]
   elem M 47:1269:"M30" nodes=(47:1273:"d" 47:1275:"g" 47:1277:"s" 47:1279:"b") extra=() model=47:1281:"nch" pos=<> params=[47:1285:"l"=#3eb0c6f7a0b5ed8d 47:1290:"w"='47:1293:"f(2)"']
   elem M 49:1335:"M31" nodes=(49:1339:"d" 49:1341:"g" 49:1343:"s" 49:1345:"b") extra=() model=49:1347:"nch" pos=<> params=[49:1351:"l"=#3eb0c6f7a0b5ed8d 49:1356:"l"=#3ec0c6f7a0b5ed8d 49:1361:"w"=#3ec0c6f7a0b5ed8d]
-  diag DigitFirstModel error pos=23:590 at=23:602+6 "a MOSFET line has `2n7002` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
+  diag digit_first_model error pos=23:590 at=23:602+6 "a MOSFET line has `2n7002` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === tests/decks/options.sp
 file "tests/decks/options.sp"
   title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -8214,10 +8215,10 @@ file "tests/decks/top.sp"
   include pos=2:23 -> file "tests/decks/inc/inc1.sp"
   elem X 3:24:"X0.AAA" nodes=(3:31:"net8" 3:36:"net23" 3:42:"VSS" 3:46:"VPW") subckt=3:50:"NHVT11LL_CKT" params=[3:63:"W"=#3e821e908ed8f651 3:72:"L"=#3e65798ee2308c3a]
   subckt 4:89:"DEMO" ports=(4:94:"A1" 4:97:"A2") params=[4:100:"var1"=#3ff0000000000000 4:107:"var2"=#4000000000000000] text=4:81+77
-    include pos=5:132 -> failed diag IO error pos=5:132 at=- "the file cannot be read"
+    include pos=5:132 -> failed diag file_unreadable error pos=5:132 at=- "the file cannot be read"
     include pos=6:151 -> file "tests/decks/inc/inc2.sp"
   ends
-  include pos=8:174 -> failed diag NoLibSection error pos=8:174 at=- "Can NOT find section [tt] in file tests/decks/lib.sp"
+  include pos=8:174 -> failed diag lib_section_missing error pos=8:174 at=- "Can NOT find section [tt] in file tests/decks/lib.sp"
   subckt 10:184:"UNITS" ports=(10:190:"A") params=[] text=10:176+37
     include pos=11:207 -> file "tests/decks/units.sp"
   ends
@@ -8233,7 +8234,7 @@ file "tests/decks/inc/../lib.sp" section "pre_layout"
   param 5:60:"prelayout"=#3ff0000000000000
   param 6:79:"flag_cc"=#3ff0000000000000
   command cmd=7:90:"params" raw=7:97:"flag=1" tokens=<kv(7:97:"flag"=#3ff0000000000000)>
-  diag Unknown warning pos=7:96 at=7:90+6 "Unknown command `params`, kept as-is"
+  diag unknown_command warning pos=7:96 at=7:90+6 "Unknown command `params`, kept as-is"
 file "tests/decks/inc/../cycle_ref0.sp"
   include pos=2:33 -> file "tests/decks/inc/../cycle_ref1.sp"
 file "tests/decks/inc/../cycle_ref1.sp"

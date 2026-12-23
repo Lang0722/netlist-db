@@ -27,6 +27,7 @@
 #include "scan/words.h"
 #include "text/chars.h"
 #include "text/decode.h"
+#include "text/name_set.h"
 
 namespace spice {
 
@@ -382,6 +383,16 @@ bool FileParser::dot_subckt(const Cursor& start, Cursor& c, string_view keyword)
     // Text left over would change the ports or become a part of the body
     if (!end_statement(c)) return false;
     string_view name = text_at(start, subckt.name);
+    NameSet ports;
+    for (Span port : subckt.ports) {
+        const std::size_t known = ports.size();
+        ports.add(text_at(start, port));
+        if (ports.size() > known) continue;
+        Diagnostic twice = messages::duplicate_port(text_at(start, port), name);
+        twice.at = port;
+        add_diagnostic(*scope_, std::move(twice), start.pos());
+        break;
+    }
     if (bodies_.size() == kMaxNesting) {
         add_diagnostic(*scope_, messages::nesting_too_deep(keyword, name, kMaxNesting),
                        start.pos());

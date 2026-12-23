@@ -7907,7 +7907,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp
 cells	2
 instances	2

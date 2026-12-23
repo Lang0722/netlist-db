@@ -41,6 +41,7 @@ enum class DiagnosticKind {
     NoValue,            // R, C, L: no value and no parameters
     BadValue,           // R, C, L: text that is not a value
     ConnectNodes,       // `.connect` without exactly two node names
+    DuplicatePort,      // a port written twice on a `.subckt` line: kept
     ParamNoValue,       // `.param a` or `.param a=`: skipped
     FuncNoArgs,         // `.param f()=...`: kept, and HSPICE rejects it
     PwlOddValues,       // a PWL with an odd number of values: kept, HSPICE warns
@@ -75,7 +76,8 @@ struct Diagnostic {
     bool is_warning() const { return severity() == Severity::Warning; }
 };
 
-// The name of a kind, as the dump tool prints it (`Syntax`, `NodeCount`)
+// The name of a kind, as the tools and the queries give it (`syntax_error`,
+// `node_count`); some kinds share one
 const char* kind_name(DiagnosticKind kind);
 
 } // namespace spice

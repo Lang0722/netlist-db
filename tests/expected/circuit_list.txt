@@ -4183,7 +4183,7 @@ V	v2	b 0	-	dc=2e0	m=1e0
 R	xd.r1	a c	-	1e3	m=1e0	
 errors	0
 warnings	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	vdd 0	-	dc=1e0	m=1e0	

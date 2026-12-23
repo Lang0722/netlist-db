@@ -98,6 +98,7 @@ Diagnostic stray_cond(std::string_view keyword);
 // `keyword`: `elseif` or `else`
 Diagnostic after_else(std::string_view keyword);
 Diagnostic missing_endif();
+Diagnostic duplicate_port(std::string_view port, std::string_view subckt);
 // `line` of `file` has the first definition of `name`; `file` is empty for the
 // file of this one
 Diagnostic duplicate_subckt(std::string_view name, std::uint32_t line, std::string_view file);

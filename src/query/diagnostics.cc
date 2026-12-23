@@ -34,54 +34,6 @@ using std::to_string;
 // The most names a diagnostic shows of a list
 constexpr std::size_t kShown = 5;
 
-const char* code_of(DiagnosticKind kind) {
-    switch (kind) {
-    case DiagnosticKind::Io: return "file_unreadable";
-    case DiagnosticKind::NoLibSection: return "lib_section_missing";
-    case DiagnosticKind::Syntax:
-    case DiagnosticKind::OrphanContinuation: return "syntax_error";
-    case DiagnosticKind::Unknown: return "unknown_command";
-    case DiagnosticKind::Unsupported: return "unsupported_form";
-    case DiagnosticKind::NonHspice: return "not_hspice";
-    case DiagnosticKind::Encrypted: return "encrypted_block";
-    case DiagnosticKind::UnreadBlock: return "unread_block";
-    case DiagnosticKind::Encoding: return "non_utf8";
-    case DiagnosticKind::LoneCr: return "lone_cr";
-    case DiagnosticKind::StrayEnds: return "stray_ends";
-    case DiagnosticKind::MissingEnds: return "missing_ends";
-    case DiagnosticKind::TrailingText: return "trailing_text";
-    case DiagnosticKind::AlterInSubckt: return "alter_in_subckt";
-    case DiagnosticKind::MissingUnprot: return "missing_unprot";
-    case DiagnosticKind::NestingTooDeep: return "nesting_too_deep";
-    case DiagnosticKind::PlusAfterTitle: return "plus_after_title";
-    case DiagnosticKind::LineInQuotes: return "quoted_comment_line";
-    case DiagnosticKind::NodeCount: return "node_count";
-    case DiagnosticKind::NoModel: return "no_model";
-    case DiagnosticKind::NoSubcktName: return "no_subckt_name";
-    case DiagnosticKind::TooManyValues: return "too_many_values";
-    case DiagnosticKind::ValueThenModel: return "value_then_model";
-    case DiagnosticKind::BadPositional: return "bad_positional";
-    case DiagnosticKind::DigitFirstModel:
-    case DiagnosticKind::NotModelNameDigit: return "digit_first_model";
-    case DiagnosticKind::NotModelName: return "bad_model_name";
-    case DiagnosticKind::BadSource: return "bad_source";
-    case DiagnosticKind::NoValue: return "no_value";
-    case DiagnosticKind::BadValue: return "bad_value";
-    case DiagnosticKind::ConnectNodes: return "connect_form";
-    case DiagnosticKind::ParamNoValue: return "param_no_value";
-    case DiagnosticKind::FuncNoArgs: return "func_no_args";
-    case DiagnosticKind::PwlOddValues: return "pwl_odd_values";
-    case DiagnosticKind::PwlRepeatDropped: return "pwl_repeat_dropped";
-    case DiagnosticKind::StrayCond: return "stray_cond";
-    case DiagnosticKind::AfterElse: return "after_else";
-    case DiagnosticKind::MissingEndif: return "missing_endif";
-    case DiagnosticKind::DuplicateSubckt: return "duplicate_subckt";
-    case DiagnosticKind::IncludeLimit: return "include_limit";
-    case DiagnosticKind::CircularInclude: return "include_cycle";
-    }
-    return "parser_failed";
-}
-
 // The model types that HSPICE reads itself: a `.model` of another type can
 // stand for a Verilog-A module that an X line calls
 bool is_built_in_type(string_view type) {
@@ -233,7 +185,7 @@ void Gather::netlist() {
             // About a whole file: at the line it names
             const std::uint32_t line =
                 d.kind == DiagnosticKind::LoneCr ? nd.file->lone_cr_line : nd.file->non_utf8_line;
-            add(level, code_of(d.kind), "\"" + nd.file->path + "\": " + d.message, nd.file,
+            add(level, kind_name(d.kind), "\"" + nd.file->path + "\": " + d.message, nd.file,
                 line == 0 ? d.pos.line : line);
             continue;
         }
@@ -259,7 +211,7 @@ void Gather::netlist() {
                           ". It was ignored";
             }
         }
-        add_statement(level, code_of(d.kind), std::move(message), nd.file, d.pos);
+        add_statement(level, kind_name(d.kind), std::move(message), nd.file, d.pos);
     }
 }
 

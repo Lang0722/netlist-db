@@ -12,6 +12,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::IncludeLimit:
     case DiagnosticKind::CircularInclude:
     case DiagnosticKind::FuncNoArgs:
+    case DiagnosticKind::DuplicatePort:
         return Severity::Error;
     case DiagnosticKind::Unknown:
     case DiagnosticKind::DuplicateSubckt:
@@ -31,51 +32,51 @@ Severity Diagnostic::severity() const {
 
 const char* kind_name(DiagnosticKind kind) {
     switch (kind) {
-    case DiagnosticKind::Io: return "IO";
-    case DiagnosticKind::NoLibSection: return "NoLibSection";
-    case DiagnosticKind::Syntax: return "Syntax";
-    case DiagnosticKind::Unknown: return "Unknown";
-    case DiagnosticKind::OrphanContinuation: return "OrphanContinuation";
-    case DiagnosticKind::Unsupported: return "Unsupported";
-    case DiagnosticKind::NonHspice: return "NonHspice";
-    case DiagnosticKind::Encrypted: return "Encrypted";
-    case DiagnosticKind::UnreadBlock: return "UnreadBlock";
-    case DiagnosticKind::Encoding: return "Encoding";
-    case DiagnosticKind::LoneCr: return "LoneCr";
-    case DiagnosticKind::StrayEnds: return "StrayEnds";
-    case DiagnosticKind::MissingEnds: return "MissingEnds";
-    case DiagnosticKind::TrailingText: return "TrailingText";
-    case DiagnosticKind::AlterInSubckt: return "AlterInSubckt";
-    case DiagnosticKind::MissingUnprot: return "MissingUnprot";
-    case DiagnosticKind::NestingTooDeep: return "NestingTooDeep";
-    case DiagnosticKind::PlusAfterTitle: return "PlusAfterTitle";
-    case DiagnosticKind::LineInQuotes: return "LineInQuotes";
-    case DiagnosticKind::NodeCount: return "NodeCount";
-    case DiagnosticKind::NoModel: return "NoModel";
-    case DiagnosticKind::NoSubcktName: return "NoSubcktName";
-    case DiagnosticKind::TooManyValues: return "TooManyValues";
-    case DiagnosticKind::ValueThenModel: return "ValueThenModel";
-    case DiagnosticKind::BadPositional: return "BadPositional";
-    case DiagnosticKind::DigitFirstModel: return "DigitFirstModel";
-    case DiagnosticKind::NotModelName:
-    case DiagnosticKind::NotModelNameDigit:
-        return "NotModelName";
-    case DiagnosticKind::BadSource: return "BadSource";
-    case DiagnosticKind::NoValue: return "NoValue";
-    case DiagnosticKind::BadValue: return "BadValue";
-    case DiagnosticKind::ConnectNodes: return "ConnectNodes";
-    case DiagnosticKind::ParamNoValue: return "ParamNoValue";
-    case DiagnosticKind::FuncNoArgs: return "FuncNoArgs";
-    case DiagnosticKind::PwlOddValues: return "PwlOddValues";
-    case DiagnosticKind::PwlRepeatDropped: return "PwlRepeatDropped";
-    case DiagnosticKind::StrayCond: return "StrayCond";
-    case DiagnosticKind::AfterElse: return "AfterElse";
-    case DiagnosticKind::MissingEndif: return "MissingEndif";
-    case DiagnosticKind::DuplicateSubckt: return "DuplicateSubckt";
-    case DiagnosticKind::IncludeLimit: return "IncludeLimit";
-    case DiagnosticKind::CircularInclude: return "CircularInclude";
+    case DiagnosticKind::Io: return "file_unreadable";
+    case DiagnosticKind::NoLibSection: return "lib_section_missing";
+    case DiagnosticKind::Syntax:
+    case DiagnosticKind::OrphanContinuation: return "syntax_error";
+    case DiagnosticKind::Unknown: return "unknown_command";
+    case DiagnosticKind::Unsupported: return "unsupported_form";
+    case DiagnosticKind::NonHspice: return "not_hspice";
+    case DiagnosticKind::Encrypted: return "encrypted_block";
+    case DiagnosticKind::UnreadBlock: return "unread_block";
+    case DiagnosticKind::Encoding: return "non_utf8";
+    case DiagnosticKind::LoneCr: return "lone_cr";
+    case DiagnosticKind::StrayEnds: return "stray_ends";
+    case DiagnosticKind::MissingEnds: return "missing_ends";
+    case DiagnosticKind::TrailingText: return "trailing_text";
+    case DiagnosticKind::AlterInSubckt: return "alter_in_subckt";
+    case DiagnosticKind::MissingUnprot: return "missing_unprot";
+    case DiagnosticKind::NestingTooDeep: return "nesting_too_deep";
+    case DiagnosticKind::PlusAfterTitle: return "plus_after_title";
+    case DiagnosticKind::LineInQuotes: return "quoted_comment_line";
+    case DiagnosticKind::NodeCount: return "node_count";
+    case DiagnosticKind::NoModel: return "no_model";
+    case DiagnosticKind::NoSubcktName: return "no_subckt_name";
+    case DiagnosticKind::TooManyValues: return "too_many_values";
+    case DiagnosticKind::ValueThenModel: return "value_then_model";
+    case DiagnosticKind::BadPositional: return "bad_positional";
+    case DiagnosticKind::DigitFirstModel:
+    case DiagnosticKind::NotModelNameDigit: return "digit_first_model";
+    case DiagnosticKind::NotModelName: return "bad_model_name";
+    case DiagnosticKind::BadSource: return "bad_source";
+    case DiagnosticKind::NoValue: return "no_value";
+    case DiagnosticKind::BadValue: return "bad_value";
+    case DiagnosticKind::ConnectNodes: return "connect_form";
+    case DiagnosticKind::ParamNoValue: return "param_no_value";
+    case DiagnosticKind::FuncNoArgs: return "func_no_args";
+    case DiagnosticKind::PwlOddValues: return "pwl_odd_values";
+    case DiagnosticKind::PwlRepeatDropped: return "pwl_repeat_dropped";
+    case DiagnosticKind::StrayCond: return "stray_cond";
+    case DiagnosticKind::AfterElse: return "after_else";
+    case DiagnosticKind::MissingEndif: return "missing_endif";
+    case DiagnosticKind::DuplicatePort: return "duplicate_port";
+    case DiagnosticKind::DuplicateSubckt: return "duplicate_subckt";
+    case DiagnosticKind::IncludeLimit: return "include_limit";
+    case DiagnosticKind::CircularInclude: return "include_cycle";
     }
-    return "?";
+    return "";
 }
 
 namespace messages {
@@ -368,6 +369,12 @@ Diagnostic after_else(string_view keyword) {
 }
 
 Diagnostic missing_endif() { return make(DiagnosticKind::MissingEndif, "`.endif` is missing"); }
+
+Diagnostic duplicate_port(string_view port, string_view subckt) {
+    return make(DiagnosticKind::DuplicatePort,
+                join({"port `", port, "` of subckt `", subckt,
+                      "` is written twice: HSPICE rejects the definition"}));
+}
 
 Diagnostic duplicate_subckt(string_view name, std::uint32_t line, string_view file) {
     return make(DiagnosticKind::DuplicateSubckt,

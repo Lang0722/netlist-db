@@ -1565,7 +1565,7 @@ total	0
 === scripts/hspice_kit/net_rules/nr_port_twice/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp
 model	MOSFETs	share
 total	0

@@ -337,6 +337,21 @@ TEST(ControlledSource, ItsNodesCanStandInParentheses) {
     }
 }
 
+// HSPICE rejects a port that is written twice (deck `nr_port_twice` of
+// scripts/hspice_kit/net_rules). The definition stays, so its lines are read.
+TEST(SubcktLine, APortWrittenTwice) {
+    Parsed p = parse(".subckt s p q P r q\nr1 p q 1\n.ends\n.subckt t p q\n.ends\n");
+    ASSERT_EQ(p.root().diagnostics.size(), 1u);
+    const Diagnostic& d = p.root().diagnostics[0];
+    EXPECT_EQ(std::string(kind_name(d.kind)), "duplicate_port");
+    EXPECT_EQ(d.severity(), Severity::Error);
+    EXPECT_EQ(p.text(d.at), "P");
+    EXPECT_NE(d.message.find("`s`"), std::string::npos) << d.message;
+    ASSERT_EQ(p.root().subckts.size(), 2u);
+    EXPECT_EQ(p.root().subckts[0].ports.size(), 5u);
+    EXPECT_EQ(p.root().subckts[0].body.resistors.size(), 1u);
+}
+
 // The last word before the parameters of an X line is its subckt.
 TEST(SubcktCall, ALineWithNoSubckt) {
     Parsed p = parse("x1 k=1\nx2 a b cell k=1\n");

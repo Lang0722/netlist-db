@@ -22,14 +22,7 @@ by the review of 2026-12-21, are in `docs/HANDOVER.md`.
 
 ## Parser and netlist build
 
-1. **Errors past the nesting limit are dropped.** `src/netlist/build.cc`
-   (`cond_line`, `end_segment`): inside `.if` blocks nested deeper than
-   `kMaxNesting` (256), the statements are not added and their diagnostics
-   are not reported; only one "nested deeper than 256 levels" error is
-   given. The same lines two levels deep give their syntax errors and
-   warnings. The query engine does not have this: its `diagnostics` lists
-   the syntax errors of such lines.
-2. **`.if` state crosses top files.** `Builder::run` in
+1. **`.if` state crosses top files.** `Builder::run` in
    `src/netlist/build.cc` shares one target across all top files, and
    closes the open blocks only after the last one. A block left open in
    top file 1 takes in top file 2, with no error: `t1.sp` =
@@ -39,19 +32,9 @@ by the review of 2026-12-21, are in `docs/HANDOVER.md`.
    The same holds for `.alter`, with no message: after an `.alter` line in
    top file 1, the statements of top file 2 belong to that run, so the
    first run does not have them.
-3. **Only an adjacent duplicate of a search folder is dropped.**
-   `src/deck/loader.cc`: top files in the folders `a`, `b`, `a` give the
-   folders `a`, `b`, `a`. Read in the code only. The effect is that a
-   folder is tried twice (`src/deck/paths.cc`); the first hit wins either
-   way.
-4. **(Fixed.)** `.daa` counted as `.data` in the search for `.enddata`.
-5. **`K1 L1 L2 k=0.5 k=0.9`**: the second `k=` stays as an ordinary
-   parameter with no error (`src/element/mutual.cc`: only the first `K=`
-   is the coupling). HSPICE not asked.
-
 ## Evaluator and model selector
 
-6. **Finite check only at the end.** `Evaluation::eval_text` in
+2. **Finite check only at the end.** `Evaluation::eval_text` in
    `src/eval/evaluation.cc` checks the value of a whole expression, not
    its parts. An intermediate infinity passes through a comparison:
    `'1e200*1e200 == 1'` is 1 and `'1e200*1e200 > 1'` is 0. A NaN from
@@ -59,101 +42,42 @@ by the review of 2026-12-21, are in `docs/HANDOVER.md`.
    `'fmod(5,0) ? 7 : 8'` is 8. `.if (1e200*1e200)` takes the branch: a
    condition rejects only a NaN (`ParamScope::condition`,
    `src/eval/scope.cc`), so `.if (fmod(5,0))` is an error.
-7. **`'1 - - - 2'` parses** (it is -1, as is `'1 -- - 2'`; `'1---2'` is
+3. **`'1 - - - 2'` parses** (it is -1, as is `'1 -- - 2'`; `'1---2'` is
    an error): the three-sign rule of `src/eval/expr.cc` stops contiguous
    characters only. HSPICE not asked.
-8. **(Fixed.)** Calls that nest too deeply, of a function named like a
-   passed value, were read as a loop of that value, which was then
-   computed one level up. Now they are an error, and it does not depend on
-   the names that led to the calls. HSPICE not asked.
-9. **(Fixed.)** "depends on itself" was also the message when the call
-   depth (`kMaxCallDepth`, 64) stopped the evaluation. The message now
-   says that the calls nest too deeply.
-10. **The call memo is keyed by the address of a function definition**
-    (`Evaluation::Call`, `src/eval/evaluation.h`), and all the instances
-    of a subckt share one definition (`src/eval/scope_data.h`). This is
-    correct only because an evaluation goes up one instance path and
-    every public call of `ParamScope` starts a new memo. No fault was
-    seen: two instances with `p=3` and `p=5` of a subckt with
-    `.param f(x)='x*p'` give 6 and 10.
-11. **(Fixed.)** The result of values passed on one X line that read each
-    other (`X1 a b s w=l l=w`) depended on which one was read first, so an
-    `.if` condition and a MOSFET could read two values of one parameter.
-    Now the first of them on the line is computed at the level above
-    (`Evaluation::fail_in_loop`, `src/eval/evaluation.cc`), as HSPICE does
-    for two and three values (kit decks `q_cycle_swap*`,
-    `q_cycle_chain_passed*`).
-12. **`spice_models --summary` can name one more read from far above
-    than the list does**, and can give a smaller number of levels for a
-    read that both name (`src/hier/cells.cc`). The keys of the cell walk
-    evaluate the bindings of what an instance could read, and an
-    instance whose key is known is not read again. The
-    names that the list gives are always among those that the count
-    gives (`tests/fuzz.py usage` checks this). The Rust count did the
-    same.
+4. **`spice_models --summary` can name one more read from far above
+   than the list does**, and can give a smaller number of levels for a
+   read that both name (`src/hier/cells.cc`). The keys of the cell walk
+   evaluate the bindings of what an instance could read, and an
+   instance whose key is known is not read again. The
+   names that the list gives are always among those that the count
+   gives (`tests/fuzz.py usage` checks this). The Rust count did the
+   same.
 
 ## Query engine
 
-13. **No far-read caveat.** The selector and the elaboration record a
-    read more than 31 levels above the reader (`kHspiceReadReach`,
-    `src/eval/scope_data.cc`), and `spice_models` warns of it. Nothing
-    under `src/query/` does: `resolve_element`, `resolve_param` and
-    `resolve_model` give the value with no caveat.
-14. **(Fixed.)** The sweep caveat of a temperature came twice in
-    `resolve_element` when a `.data` block was included twice; the
-    answer on the engine gives it once (`swept_caveats`,
-    `src/query/other_runs.cc`).
-15. **A MOSFET rejected for more than 7 nodes is not in `skipped`**
-    (`src/element/mosfet.cc`): the error
-    `node_count` is given, but `net_info` of a net of that line has
-    `"connectivity_incomplete": false`. A line that the parser rejects
-    (`m2 n1 n2`) is in `incomplete_due_to`.
-16. **The parasitics of a block count in one definition**
-    (`src/dspf/read.cc`, `src/dspf/included.cc`): the definition of
-    a block is that of its first parasitic line. A block that starts at
-    the top level and has a `.SUBCKT` line inside it counts all its
-    resistors and capacitors at the top level; `subckt_info` of that
-    subckt has `"parasitics": null`, though `subckt_text` shows the
-    lines.
-17. **The text of a value is cut at a `$` inside a name**
-    (`one_line`, `src/query/subckts.cc`): for `.param x=a$b*2`,
-    `resolve_param x` shows the text `a`; its value is the engine's, as
-    `spice_eval` reads it (`a$b*2`, 10 when `a$b=5`).
-18. **On an `M` line, `w=2<3` is 2**: a word that starts with a number
-    is read as that number (`plain_word`, `src/element/shared.cc`);
-    `resolve_element` shows the text `2<3` with the value 2, and
-    `spice_models` has W=2.
-19. **The Warnings of a `.connect` form** (`connect_same_node`,
-    `connect_hier_name`, `connect_unused`) **are given for every
-    definition**, also for one that the top level does not reach
-    (`src/query/diagnostics.cc`). The Error `connect_ports` is given on
-    instance paths only.
-20. **`.temp "25"` (double quotes) gets the caveat "the deck sets more
-    than one temperature"**, with the value 25. Not checked against
-    HSPICE.
-21. **`.temp (50)` is a syntax error**, and the statement is skipped:
-    `resolve_param temper` answers the default 25 with "no `.temp` line
-    in the first run". Whether HSPICE takes the form was not checked.
-22. **`spice_query` does not flush its answers when stdout is a pipe**
-    (`tools/spice_query.cc`): a program that asks one question and waits
-    for the answer gets it only when the buffer is full or stdin closes.
-    `stdbuf -oL` helps.
-
+5. **The parasitics of a block count in one definition**
+   (`src/dspf/read.cc`, `src/dspf/included.cc`): the definition of
+   a block is that of its first parasitic line. A block that starts at
+   the top level and has a `.SUBCKT` line inside it counts all its
+   resistors and capacitors at the top level; `subckt_info` of that
+   subckt has `"parasitics": null`, though `subckt_text` shows the
+   lines.
+6. **On an `M` line, `w=2<3` is 2**: a word that starts with a number
+   is read as that number (`plain_word`, `src/element/shared.cc`);
+   `resolve_element` shows the text `2<3` with the value 2, and
+   `spice_models` has W=2.
+7. **`.temp (50)` is a syntax error**, and the statement is skipped:
+   `resolve_param temper` answers the default 25 with "no `.temp` line
+   in the first run". Whether HSPICE takes the form was not checked.
 ## Scripts and CI
 
-23. **`scripts/hspice_kit/cards/make_cards_kit.py` deletes the stored
-    HSPICE results** (`kit/results/`) when it remakes the kit, and that
-    is the command the stale-kit message of `tests/query_cards_kit_test.cc`
-    gives. The README says to restore them with `git checkout`.
-24. **`scripts/hspice_kit/cards/kit/run_cards.ps1`** does not parse in
-    Windows PowerShell 5.1 (recorded in `golden/NOTES.md` and in the
-    README of the kit).
-25. **`.github/workflows/publish.yml`** uploads wheels named
-    `netlist_db` to PyPI on a `v*.*.*` tag: the name of the upstream
-    project.
-26. **(Fixed.)** CI never built `pybind` or ran the Python and MCP
-    tests; its job `python` does both.
-
+8. **`scripts/hspice_kit/cards/kit/run_cards.ps1`** does not parse in
+   Windows PowerShell 5.1 (recorded in `golden/NOTES.md` and in the
+   README of the kit).
+9. **`.github/workflows/publish.yml`** uploads wheels named
+   `netlist_db` to PyPI on a `v*.*.*` tag: the name of the upstream
+   project.
 ## Query engine: what the DSPF stream does not keep
 
 An included DSPF is read as a stream (`src/dspf/`): the model
@@ -162,16 +86,16 @@ parasitic line, which the load does not keep; these are left as they are
 (none of the decks of the repository or of `tests/query_dspf_test.cc` shows
 them).
 
-27. **No `duplicate_element` or `m_not_positive` for a parasitic line.**
+10. **No `duplicate_element` or `m_not_positive` for a parasitic line.**
     The parser never gets a parasitic line
     (`src/dspf/format/scanner.cc`), and the checks read the elements of
     the netlist only (`src/query/diagnostics.cc`). Two parasitic lines
     with one name, a parasitic line with the name of a device, or one
     with `m=0`, are not reported.
-28. **No parse error for a malformed parasitic line**: a line that the
+11. **No parse error for a malformed parasitic line**: a line that the
     parser would reject (`C1 a b {x}`) gives no diagnostic and is
     counted as a parasitic.
-29. **Which nodes of a block are nodes of the netlist depends on the
+12. **Which nodes of a block are nodes of the netlist depends on the
     order of the file** (`named_outside`, `src/dspf/read.cc`): a node of a parasitic line is held as a node of
     the block (so the logical net of the name is the block) when a line
     that the parser reads names it before the block ends: a line outside
@@ -183,21 +107,12 @@ them).
     blocks swapped it is the net `A`. Likewise a sub-node of a block
     that only another file of the deck names is answered as that file's
     net.
-30. **A back-annotated DSPF is decoded as the parser decodes a file**
+13. **A back-annotated DSPF is decoded as the parser decodes a file**
     (`src/dspf/back_annotated.cc`,
     `src/dspf/format/lines.h`): lone CR line ends, `\` joins and
     `//` comments read as in a deck. No `lone_cr` warning is given for
     such a file. Names with bytes that are not UTF-8 were not run.
-31. **A block with no parasitic line belongs to the file's first
-    definition** (`Holders`, `src/dspf/included.cc`): a
-    block whose lines are all records, or whose R and C lines are all
-    devices, goes to the definition of the first `.SUBCKT` of the file,
-    or to the top level, not to the definition that holds its `*|NET`
-    line. With a file that has the blocks A (in `s1`) and C (records
-    only, in `s2`), `net_info x2 C` has `"parasitics": null`, and
-    `net_info x1 C` answers with the capacitance of C, though `s1` has
-    no net C.
-32. **The parasitics above a level climb by the `.connect` net of a
+14. **The parasitics above a level climb by the `.connect` net of a
     port** (`ports_above`, `src/query/net_parasitics.cc`): `trace_net` and
     `is_port` read a port as on the logical net that holds it
     (`logical_net`, `src/dspf/logical.h`), but the lookup of the

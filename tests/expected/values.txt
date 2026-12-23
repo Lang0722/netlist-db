@@ -2067,10 +2067,10 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/net_rules/nr_port_twice/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === scripts/hspice_kit/net_rules/nr_sub_global_port/deck.sp
 errors = false
 parhier = global
