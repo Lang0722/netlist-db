@@ -255,6 +255,20 @@ TEST(EditorDocument, WordsOfAFile) {
     EXPECT_EQ(loaded.text(0, values[3].end() - 8, 8), "'2*half'");
 }
 
+// A line of a letter that has no reader of its own (`T`, `J`, ...): its words
+// and its parameters
+TEST(EditorDocument, AnElementOfAnotherLetter) {
+    const TempFolder files;
+    const string deck = "* other\nt1 in 0 out 0 z0=50 td=1n\n";
+    const Loaded loaded(files.write("main.sp", deck).string());
+    EXPECT_NE(loaded.site(0, "t1", SiteKind::Element), nullptr);
+    EXPECT_NE(loaded.site(0, "out", SiteKind::Node), nullptr);
+    EXPECT_NE(loaded.site(0, "td", SiteKind::Key), nullptr);
+    ASSERT_EQ(loaded.tables.outline.size(), 1u);
+    EXPECT_EQ(loaded.tables.outline[0].kind, SymbolKind::Device);
+    EXPECT_EQ(loaded.tables.outline[0].name, "t1");
+}
+
 // A file that is included twice makes a run of its `.alter` line each time: the
 // text after the `.alter` line of the deck is of the third run.
 TEST(EditorDocument, AnAlterLineOfAFileThatIsIncludedTwice) {

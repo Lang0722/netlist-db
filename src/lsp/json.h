@@ -38,9 +38,6 @@ class Value {
     const std::vector<Value>& elements() const;
     const std::vector<std::pair<std::string, Value>>& members() const { return members_; }
 
-    // The string, which is left empty
-    std::string take_string();
-
     // Equal values; the members of an object in any order
     bool operator==(const Value& other) const;
     bool operator!=(const Value& other) const { return !(*this == other); }

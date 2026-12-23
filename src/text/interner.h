@@ -15,12 +15,10 @@ struct Sym {
 
     friend bool operator==(Sym a, Sym b) { return a.index == b.index; }
     friend bool operator!=(Sym a, Sym b) { return a.index != b.index; }
-    friend bool operator<(Sym a, Sym b) { return a.index < b.index; }
 };
 
 class Interner {
   public:
-    void reserve(std::size_t names);
     // Keeps the memory of the names; a table that grew large is given back.
     void clear();
 

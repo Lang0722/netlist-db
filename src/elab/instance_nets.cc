@@ -12,7 +12,7 @@ namespace spice {
 InstanceNets::InstanceNets(const InstancePath& path, const SubcktDef* def, bool start,
                            const Selector& selector, const GlobalNets& globals,
                            ConnectJoins joins)
-    : path_(path), def_(def), start_(start), selector_(selector), globals_(globals),
+    : path_(path), start_(start), selector_(selector), globals_(globals),
       elements_(elements_of(path.back())),
       ports_(port_names(def)), joins_(std::move(joins)) {}
 

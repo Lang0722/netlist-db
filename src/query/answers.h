@@ -59,8 +59,6 @@ bool query_failed(QueryError& error, QueryError::Kind kind, std::string message)
 // The DSPF `path` cannot be read again: `source_changed` when it changed
 // since the load, else `source_unreadable`
 bool dspf_unread(QueryError& error, std::string_view path, const dspf::ReadError& why);
-// Replaces the suggestions of a "not found" error
-void suggest_instead(QueryError& error, std::vector<std::string> suggestions);
 
 // --------------------------------------------------------------- answers
 

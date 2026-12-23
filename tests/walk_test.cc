@@ -321,6 +321,25 @@ TEST(Paths, InstanceNamesWithADot) {
     EXPECT_EQ(found.element->name(), "r.x");
 }
 
+// The lines of the branch taken are read with those around it, in line order:
+// of a name that is written twice, the first line counts.
+TEST(Paths, LinesOfABranch) {
+    auto built = build(".subckt cell a b\nr1 a b 1\n.ends\n"
+                       ".subckt other a b\nr2 a b 1\n.ends\n"
+                       "xa 1 0 cell\n"
+                       ".if (1)\nxa.b 1 0 other\nxa 1 0 other\n.else\nxc 1 0 cell\n.endif\n");
+    const TopLevel top = top_level(built->netlist);
+    PathFinder finder(built->netlist, top);
+    FoundPath found;
+    PathError error;
+    ASSERT_TRUE(finder.find(nullptr, "xa.b.r2", PathWant::Element, found, error));
+    EXPECT_EQ(defs_of(found), "other");
+    EXPECT_EQ(found.steps[1].name_length, 4u); // `xa.b`
+    ASSERT_TRUE(finder.find(nullptr, "xa", PathWant::Instance, found, error));
+    EXPECT_EQ(qualified(found.binds_to), "cell");
+    EXPECT_FALSE(finder.find(nullptr, "xc", PathWant::Instance, found, error));
+}
+
 TEST(Paths, ManyReadings) {
     // Both `xa` and `xa.xa` continue `xa.xa.xa...`: the readings grow as
     // the Fibonacci numbers.

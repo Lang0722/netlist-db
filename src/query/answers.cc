@@ -41,11 +41,6 @@ bool not_found(QueryError& error, std::string_view what, std::string_view name,
     return false;
 }
 
-void suggest_instead(QueryError& error, std::vector<std::string> suggestions) {
-    error.suggestions = std::move(suggestions);
-    error.message = not_found_message(error);
-}
-
 bool bad_argument(QueryError& error, std::string message) {
     return query_failed(error, QueryError::Kind::BadArgument, std::move(message));
 }

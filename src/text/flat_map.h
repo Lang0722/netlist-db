@@ -1,7 +1,6 @@
 // A map from a 64-bit key to a 32-bit value in two flat arrays (open
-// addressing). The hierarchy searches look up millions of `pair_key`s; a
-// node per entry, as in `std::unordered_map`, costs an allocation each and a
-// cache miss per lookup.
+// addressing), for millions of lookups: a node per entry, as in
+// `std::unordered_map`, costs an allocation each and a cache miss per lookup.
 #pragma once
 
 #include <cstddef>
@@ -10,11 +9,7 @@
 
 namespace spice {
 
-inline std::uint64_t pair_key(std::uint32_t a, std::uint32_t b) {
-    return (static_cast<std::uint64_t>(a) << 32) | b;
-}
-
-// Any key but UINT64_MAX, which marks an empty slot ("no id" twice).
+// Any key but UINT64_MAX, which marks an empty slot.
 class FlatMap {
   public:
     bool find(std::uint64_t key, std::uint32_t& value) const {
@@ -41,8 +36,6 @@ class FlatMap {
         ++size_;
         return true;
     }
-
-    std::size_t size() const { return size_; }
 
   private:
     static constexpr std::uint64_t kEmpty = UINT64_MAX;

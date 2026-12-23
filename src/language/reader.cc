@@ -100,10 +100,6 @@ std::uint32_t Reader::def_at(std::uint32_t file, std::size_t offset) {
 
 std::uint32_t Reader::file_of(const SourceFile* file) const { return files_.at(file); }
 
-const Netlist& Reader::netlist_of(std::uint32_t level) const {
-    return deck_.netlist(document().levels[level].netlist);
-}
-
 // ---------------------------------------------------------------- contexts
 
 bool Reader::needs_facts(std::uint32_t level) const {

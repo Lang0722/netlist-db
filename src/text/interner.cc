@@ -67,11 +67,6 @@ std::uint64_t hash_ignore_case(std::string_view name) {
     return hash;
 }
 
-void Interner::reserve(std::size_t names) {
-    ends_.reserve(names);
-    while (!has_room(slots_.size(), names)) grow();
-}
-
 void Interner::clear() {
     // A small table is emptied faster than it is made again.
     constexpr std::size_t kKeptSlots = 64;

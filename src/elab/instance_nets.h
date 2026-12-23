@@ -31,7 +31,6 @@ class InstanceNets {
     InstanceNets(const InstancePath& path, const SubcktDef* def, bool start,
                  const Selector& selector, const GlobalNets& globals, ConnectJoins joins);
 
-    const SubcktDef* def() const { return def_; }
     // Its element lines and those of its active branches, in netlist order
     const std::vector<const ElementLine*>& elements() const { return elements_; }
     // As the `.subckt` line writes them; none at the top level
@@ -57,7 +56,6 @@ class InstanceNets {
     bool has_port(const std::string& net) const;
 
     const InstancePath& path_;
-    const SubcktDef* def_;
     bool start_;
     const Selector& selector_;
     const GlobalNets& globals_;

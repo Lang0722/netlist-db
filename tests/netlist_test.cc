@@ -26,6 +26,16 @@ std::vector<std::string_view> element_names(const Level& level) {
 
 using Names = std::vector<std::string_view>;
 
+// `inside` in `count` pairs of the lines `open` and `close`
+std::string nested(int count, const std::string& open, const std::string& close,
+                   const std::string& inside) {
+    std::string text;
+    for (int k = 0; k < count; ++k) text += open + "\n";
+    text += inside;
+    for (int k = 0; k < count; ++k) text += close + "\n";
+    return text;
+}
+
 } // namespace
 
 TEST(Netlist, ParentIsTheDefinitionWrittenAround) {
@@ -51,6 +61,35 @@ TEST(Netlist, ParentIsTheDefinitionWrittenAround) {
     const SubcktDef& branch = outer->body.blocks.at(0).branches.at(0).level.subckts.at(0);
     EXPECT_EQ(branch.name(), "branch");
     EXPECT_EQ(branch.parent, outer);
+}
+
+// A definition or a block below the limit (256 levels) is left out with all
+// that is in it, with one error. The lines after it are read.
+TEST(Netlist, ADefinitionNestedTooDeep) {
+    const std::string after = "r2 b 0 2\n";
+    const std::string cells = nested(300, ".subckt s a", ".ends", "r1 a 0 1\n");
+    auto b = build(cells + after);
+    std::size_t depth = 0;
+    const Scope* scope = &b->deck.files[0]->root;
+    for (; !scope->subckts.empty(); scope = &scope->subckts[0].body) ++depth;
+    EXPECT_EQ(depth, 256u);
+    ASSERT_EQ(scope->diagnostics.size(), 1u);
+    EXPECT_EQ(scope->diagnostics[0].kind, DiagnosticKind::NestingTooDeep);
+    EXPECT_EQ(element_names(b->netlist.top), Names{"r2"});
+
+    // the levels of an included file go on from those around the include
+    const std::string more = nested(200, ".subckt t a", ".ends", "r1 a 0 1\n");
+    b = build(nested(200, ".subckt s a", ".ends", ".inc 'more.sp'\n") + after, {{"more.sp", more}});
+    ASSERT_EQ(b->netlist.diagnostics.size(), 1u);
+    EXPECT_EQ(b->netlist.diagnostics[0].diagnostic.kind, DiagnosticKind::NestingTooDeep);
+    EXPECT_EQ(b->netlist.diagnostics[0].diagnostic.pos.line, 57u);
+    EXPECT_EQ(element_names(b->netlist.top), Names{"r2"});
+
+    b = build(nested(300, ".if (1)", ".endif", "r1 a 0 1\n") + after);
+    ASSERT_EQ(b->netlist.diagnostics.size(), 1u);
+    EXPECT_EQ(b->netlist.diagnostics[0].diagnostic.kind, DiagnosticKind::NestingTooDeep);
+    EXPECT_EQ(element_names(b->netlist.top), Names{"r2"});
+    EXPECT_EQ(b->netlist.top.blocks.size(), 1u);
 }
 
 // golden `dup_subckt`: the later definition replaces the earlier one in its

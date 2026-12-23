@@ -337,6 +337,15 @@ TEST(ControlledSource, ItsNodesCanStandInParentheses) {
     }
 }
 
+// The last word before the parameters of an X line is its subckt.
+TEST(SubcktCall, ALineWithNoSubckt) {
+    Parsed p = parse("x1 k=1\nx2 a b cell k=1\n");
+    ASSERT_EQ(p.root().subckt_calls.size(), 1u);
+    EXPECT_EQ(p.text(p.root().subckt_calls[0].subckt), "cell");
+    ASSERT_EQ(p.root().diagnostics.size(), 1u);
+    EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::NoSubcktName);
+}
+
 // A form that is not read is an error, and its keyword is no node
 TEST(ControlledSource, AFormThatIsNotRead) {
     for (const std::string line :

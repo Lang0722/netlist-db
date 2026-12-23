@@ -74,8 +74,6 @@ class Reader {
     bool needs_facts(std::uint32_t level) const;
     // The contexts of `level`: with the facts when they are computed
     Contexts& contexts(std::uint32_t level);
-    // The netlist that holds `level`
-    const Netlist& netlist_of(std::uint32_t level) const;
 
     // ----------------------------------------------------- what is read
 
