@@ -197,13 +197,7 @@ bool read_model(Cursor& c, Model& model, Failure& failure) {
         return failure.syntax(at);
     }
     m.type = model_type_of(text_at(c, m.type_text));
-    for (;;) {
-        Cursor next = at;
-        KeyValue kv;
-        if (!read_node_sep(next) || !read_key_value(next, kv)) break;
-        m.params.push_back(kv);
-        at = next;
-    }
+    read_each(at, m.params, read_key_value);
     read_trailing_delims(at); // optional
     model = std::move(m);
     c = at;
@@ -260,13 +254,7 @@ bool read_node_voltages(Cursor& c, std::vector<NodeVoltage>& out) {
 bool read_connect(Cursor& c, Connect& connect, Failure& failure) {
     Cursor at = c;
     std::vector<Span> names;
-    for (;;) {
-        Cursor next = at;
-        Span name;
-        if (!read_node_sep(next) || !read_name(next, name)) break;
-        names.push_back(name);
-        at = next;
-    }
+    read_each(at, names, read_name);
     Cursor next;
     bool ends = statement_ends(at, next);
     if (names.size() == 2 && ends) {

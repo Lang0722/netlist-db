@@ -23,6 +23,19 @@ bool read_equal(Cursor& c, Reader read) {
     return true;
 }
 
+// Adds to `items` what `read` reads after each separator, up to the first text
+// that it does not read
+template <class Item, class Reader>
+void read_each(Cursor& c, std::vector<Item>& items, Reader read) {
+    for (;;) {
+        Cursor next = c;
+        Item item;
+        if (!read_node_sep(next) || !read(next, item)) return;
+        items.push_back(item);
+        c = next;
+    }
+}
+
 // `key=value`. No key starts with `<` or `>`: after a value and a space such
 // a text is a comparison (`.param z = c >= d`), which HSPICE rejects.
 bool read_key_value(Cursor& c, KeyValue& kv);

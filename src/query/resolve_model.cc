@@ -461,9 +461,6 @@ bool resolve_model(const Session& session, string_view path, const std::vector<s
                                            (resistor ? "resistor" : "capacitor") +
                                            " of a DSPF: it has no model card");
         }
-        if (found.element == nullptr) {
-            return bad_argument(error, "the path is empty: it names the root, not an element");
-        }
         PathElement element;
         read_element(readers, found, element);
         const ElementLine& line = *element.line;

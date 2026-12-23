@@ -572,9 +572,6 @@ bool resolve_element(const Session& session, string_view path, ElementParams& an
         if (found.parasitic != nullptr) {
             return parasitic_params(readers, found, path, answer, error);
         }
-        if (found.element == nullptr) {
-            return bad_argument(error, "the path is empty: it names the root, not an element");
-        }
         PathElement element;
         read_element(readers, found, element);
         const ElementLine& line = *element.line;

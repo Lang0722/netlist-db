@@ -20,7 +20,7 @@ bool has_root(const Session& session, std::string_view path, PathWant want, Quer
 
 // Reads `path` from the root of `session`. False with `error` when it names
 // nothing, or when the deck has no root and the path is not empty (or wants
-// an element).
+// an element). A path that wants an element has one, or a parasitic line of a DSPF.
 bool find_path(const Session& session, Readers& readers, std::string_view path, PathWant want,
                FoundPath& found, QueryError& error);
 

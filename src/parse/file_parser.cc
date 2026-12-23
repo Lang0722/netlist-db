@@ -529,13 +529,7 @@ bool FileParser::dot_param(Cursor& c) {
 bool FileParser::dot_global(Cursor& c) {
     // HSPICE also takes commas: `.global vdd,vss`
     std::vector<Span> names;
-    for (;;) {
-        Cursor next = c;
-        Span name;
-        if (!read_node_sep(next) || !read_name(next, name)) break;
-        names.push_back(name);
-        c = next;
-    }
+    read_each(c, names, read_name);
     if (names.empty()) return failure_.syntax(c);
     if (!end_statement(c)) return false;
     for (Span name : names) scope_->add(RecordKind::Global, scope_->globals, name);

@@ -155,10 +155,13 @@ bool find_path(const Session& session, Readers& readers, string_view path, PathW
                FoundPath& found, QueryError& error) {
     if (!has_root(session, path, want, error)) return false;
     PathError failed;
-    if (dspf::find_path(readers.paths, readers.dspf, session.root(), path, want, found, failed)) {
-        return true;
+    if (!dspf::find_path(readers.paths, readers.dspf, session.root(), path, want, found, failed)) {
+        return path_error(readers.dspf, failed, path, error);
     }
-    return path_error(readers.dspf, failed, path, error);
+    if (want == PathWant::Element && found.element == nullptr && found.parasitic == nullptr) {
+        return bad_argument(error, "the path is empty: it names the root, not an element");
+    }
+    return true;
 }
 
 bool is_scope(const FoundPath& found, string_view asked, QueryError& error) {

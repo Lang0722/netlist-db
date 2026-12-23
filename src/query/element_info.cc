@@ -128,9 +128,6 @@ bool element_info(const Session& session, string_view path, ElementInfo& answer,
         if (found.parasitic != nullptr) {
             return parasitic_info(readers, session, found, path, answer, error);
         }
-        if (found.element == nullptr) {
-            return bad_argument(error, "the path is empty: it names the root, not an element");
-        }
         PathElement element;
         read_element(readers, found, element);
         const ElementLine& line = *element.line;

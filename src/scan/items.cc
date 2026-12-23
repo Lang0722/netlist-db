@@ -196,13 +196,7 @@ bool read_ports_params(Cursor& c, std::vector<Span>& ports, std::vector<KeyValue
     Cursor at = c;
     std::vector<Span> names;
     names.reserve(8);
-    for (;;) {
-        Cursor next = at;
-        Span name;
-        if (!read_node_sep(next) || !read_name(next, name)) break;
-        names.push_back(name);
-        at = next;
-    }
+    read_each(at, names, read_name);
     if (names.empty()) return false;
 
     // A `=` after the last name makes it the key of the first parameter
@@ -217,15 +211,7 @@ bool read_ports_params(Cursor& c, std::vector<Span>& ports, std::vector<KeyValue
             items.push_back(KeyValue{key, first_value});
         }
     }
-    if (!items.empty()) {
-        for (;;) {
-            Cursor next = at;
-            KeyValue kv;
-            if (!read_node_sep(next) || !read_key_value(next, kv)) break;
-            items.push_back(kv);
-            at = next;
-        }
-    }
+    if (!items.empty()) read_each(at, items, read_key_value);
     read_trailing_delims(at); // optional
     ports = std::move(names);
     params = std::move(items);
