@@ -10,6 +10,7 @@
 
 #include "element/families.h"
 #include "element/shared.h"
+#include "element/source_function.h"
 #include "scan/items.h"
 #include "scan/lines.h"
 #include "scan/separators.h"
@@ -23,14 +24,10 @@ namespace {
 
 using std::string_view;
 
-bool is_function_name(string_view word) {
-    return is_one_of(word, {"pulse", "sin", "exp", "pwl", "sffm", "am", "pat", "lfsr"});
-}
-
 // `DC`, `AC` or the name of a transient function
 bool is_keyword(string_view word) {
     return equals_ignore_case(word, "dc") || equals_ignore_case(word, "ac") ||
-           is_function_name(word);
+           is_source_function(word);
 }
 
 // A value that is not a keyword. `SIN(0,1,1meg)` reads as one word, so the
@@ -332,7 +329,7 @@ bool read_values(Cursor& c, string_view element, Source& source, Failure& failur
                 if (!read_ac_phase(c, after_pwl, source.ac_phase)) return bad(kNoPhase);
             } else {
                 if (source.func_name.is_set()) return bad("two transient functions. Write one");
-                after_pwl = equals_ignore_case(keyword, "pwl");
+                after_pwl = is_pwl_function(keyword);
                 if (read_function_args(c, after_pwl, element, source, failure)) {
                     source.func_name = word;
                     continue;

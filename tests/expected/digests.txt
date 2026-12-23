@@ -1294,6 +1294,7 @@ signs_power_two/deck.sp 04408cab 6a2d87e6 dcbfb60b ad7b90bb 93344188
 signs_two_one/deck.sp 81ce5c6b 6a2d87e6 dcbfb60b 429e3092 763fcea0
 signs_two_spaces/deck.sp c58fd08e 6a2d87e6 eddec039 10e3b9ed 84a82f31
 source_no_value/deck.sp 947589d8 6a2d87e6 eddec039 63269cf9 f7f7db2b
+source_pu/deck.sp 303541df 6a2d87e6 eddec039 b65f0c2f 64c72906
 src_ac_default_phase/deck.sp bec596f4 6a2d87e6 eddec039 71540b1c eb335d94
 src_ac_phase/deck.sp d289026a 6a2d87e6 eddec039 5d807457 77d1d843
 src_delay_scale/deck.sp 311c3b61 6a2d87e6 eddec039 83f3056b b59779c6
@@ -1587,9 +1588,18 @@ ut_space_all/deck.sp fdc86eb4 f17df735 dcbfb60b 76f8253a f9a23809
 ut_space_qc/deck.sp 3e937caf f17df735 dcbfb60b ddaa012a 3f1ecbc1
 ut_subckt_x/deck.sp 3d6347c8 f17df735 dcbfb60b 2284036f bcffc27a
 ut_then_key/deck.sp f1b75132 eeedb9bb dcbfb60b 0b46436e 783e59cf
+v_cos/deck.sp 4833ccf5 6a2d87e6 eddec039 5a0a9862 1035c6b3
+v_cos_phase/deck.sp 6e77d2ff 6a2d87e6 eddec039 bc85b5ce f5a8206c
 v_dc_caret/deck.sp 15b9f11c 6a2d87e6 eddec039 978456e2 49dcb962
 v_digits_after/deck.sp 4d1eef74 6a2d87e6 eddec039 ff62ecbd f9e12fa6
+v_pl/deck.sp f0518b27 6a2d87e6 eddec039 f3c012d2 8248bdf1
+v_pl_odd/deck.sp a1a6de9d 6a2d87e6 eddec039 3abee2b6 051b8210
+v_pl_shift/deck.sp 4b00a916 6a2d87e6 eddec039 e7092e4e 7f9dbafb
+v_pu_paren/deck.sp 3dcd93c1 6a2d87e6 eddec039 889048c5 607d95e7
 v_pulse_digits/deck.sp 1092ae58 6a2d87e6 eddec039 6ff61968 f8c5d678
+v_pwlz/deck.sp 455dbeb6 6a2d87e6 eddec039 202d6a5d d1491adf
+v_pwlz_first/deck.sp e96be985 6a2d87e6 eddec039 9b8d16a9 8fab977d
+v_pwlz_param/deck.sp 55066e26 5b1f7fb6 eddec039 eb1dc1ba f6e2a182
 variation_block/deck.sp b4b2b20e 6a2d87e6 eddec039 ff62ecbd b2c38bd3
 word_alone_at/deck.sp 5fb15271 6a2d87e6 eddec039 ff62ecbd c22e6f3a
 word_alone_body/deck.sp 792b1206 6a2d87e6 eddec039 e6694019 71c7b880

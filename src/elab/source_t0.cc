@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "element/source_function.h"
 #include "spice/levels.h"
 #include "text/chars.h"
 
@@ -19,6 +20,7 @@ class Arguments {
     Arguments(const ElementLine& line, const std::function<EvalResult(ValueRef)>& eval)
         : line_(line), args_(line.source().func_args), eval_(eval) {}
 
+    string_view function() const { return line_.text(line_.source().func_name); }
     std::size_t size() const { return args_.size(); }
 
     // False with `out` set to why when the argument `k` has no value
@@ -59,18 +61,18 @@ SourceT0 first(const Arguments& args) {
     return args.value(0, value, out) ? value_of(value) : out;
 }
 
-SourceT0 sin_t0(const Arguments& args) {
+SourceT0 wave_t0(const Arguments& args, double (*wave)(double)) {
     constexpr double kRadiansOfDegree = 3.14159265358979323846 / 180.0;
     SourceT0 out;
     double offset = 0;
     double phase = 0;
     double amplitude = 0;
     if (!args.value(0, offset, out)) return out;
-    if (args.size() <= 5) return value_of(offset);
-    if (!args.value(5, phase, out)) return out;
-    if (phase == 0.0) return value_of(offset);
+    if (args.size() > 5 && !args.value(5, phase, out)) return out;
+    const double factor = wave(phase * kRadiansOfDegree);
+    if (factor == 0.0) return value_of(offset);
     if (!args.value(1, amplitude, out)) return out;
-    return value_of(offset + amplitude * std::sin(phase * kRadiansOfDegree));
+    return value_of(offset + amplitude * factor);
 }
 
 // `TD=` among the arguments, else on the line, else 0
@@ -96,16 +98,17 @@ SourceT0 pwl_t0(const ElementLine& line, const Arguments& args) {
         out.status = SourceT0::Status::NoPoint;
         return out;
     }
+    const std::size_t value_first = equals_ignore_case(args.function(), "pl") ? 1 : 0;
     double t0 = 0;
     double v0 = 0;
-    if (!args.value(0, t0, out) || !args.value(1, v0, out)) return out;
-    if (t <= t0) return value_of(v0);
-    for (std::size_t point = 1; point < points; ++point) {
+    for (std::size_t point = 0; point < points; ++point) {
         double t1 = 0;
-        double v1 = 0;
-        if (!args.value(2 * point, t1, out) || !args.value(2 * point + 1, v1, out)) return out;
+        double v1 = v0;
+        const std::size_t value = 2 * point + 1 - value_first;
+        if (!args.value(2 * point + value_first, t1, out)) return out;
+        if (!is_no_connection(line, value) && !args.value(value, v1, out)) return out;
         if (t <= t1) {
-            if (t1 == t0) return value_of(v1);
+            if (point == 0 || t1 == t0) return value_of(v1);
             return value_of(v0 + (v1 - v0) * (t - t0) / (t1 - t0));
         }
         t0 = t1;
@@ -122,15 +125,20 @@ ValueRef source_argument(const ElementLine& line, std::size_t k) {
     return ValueRef::of_expr(trim_end(trim_start(line.text(arg.text()))));
 }
 
+bool is_no_connection(const ElementLine& line, std::size_t k) {
+    return equals_ignore_case(line.text(line.source().func_name), "pwlz") &&
+           equals_ignore_case(line.text(line.source().func_args[k].written()), "z");
+}
+
 SourceT0 source_value_at_t0(const ElementLine& line,
                             const std::function<EvalResult(ValueRef)>& eval) {
-    const Source& source = line.source();
-    const std::string name = ascii_lower(line.text(source.func_name));
     const Arguments args(line, eval);
-    if (name == "pulse" || name == "exp" || name == "sffm") return first(args);
-    if (name == "sin") return sin_t0(args);
-    if (name == "pwl") return pwl_t0(line, args);
-    if (name == "am") return value_of(0.0);
+    const string_view name = args.function();
+    if (is_one_of(name, {"pulse", "pu", "exp", "sffm"})) return first(args);
+    if (equals_ignore_case(name, "sin")) return wave_t0(args, std::sin);
+    if (equals_ignore_case(name, "cos")) return wave_t0(args, std::cos);
+    if (is_pwl_function(name)) return pwl_t0(line, args);
+    if (equals_ignore_case(name, "am")) return value_of(0.0);
     return SourceT0{};
 }
 

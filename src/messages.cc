@@ -439,12 +439,14 @@ Diagnostic func_no_args(string_view name) {
                       "and rejects the deck. Write a `.param` with no `()`"}));
 }
 
-Diagnostic pwl_odd_values(std::size_t count, string_view last) {
+Diagnostic pwl_odd_values(std::size_t count, string_view last, bool value_first) {
+    const string_view word = value_first ? "value" : "time point";
+    const string_view missing = value_first ? "time" : "value";
     return make(DiagnosticKind::PwlOddValues,
                 join({"the PWL has an odd number of values (", std::to_string(count),
-                      "), so its last time point `", last,
-                      "` has no value. HSPICE uses a value for it, with a warning (`missing "
-                      "terminal voltage`). The values are kept as written"}));
+                      "), so its last ", word, " `", last, "` has no ", missing, ". HSPICE uses a ",
+                      missing, " for it, with a warning (`missing terminal ",
+                      value_first ? "time" : "voltage", "`). The values are kept as written"}));
 }
 
 Diagnostic pwl_repeat_dropped(string_view repeat, string_view last) {

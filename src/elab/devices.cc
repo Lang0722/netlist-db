@@ -96,7 +96,8 @@ void Elaborator::source(const ElementLine& line, std::vector<SourceDevice>& list
             // One that cannot be computed is 0, with an error, so that the
             // others keep their places.
             double number = 0;
-            if (has_words && !scope().eval(value.value).ok) {
+            if (is_no_connection(line, device.function_values.size()) ||
+                (has_words && !scope().eval(value.value).ok)) {
                 number = std::numeric_limits<double>::quiet_NaN();
             } else {
                 (void)compute(device, value, number);

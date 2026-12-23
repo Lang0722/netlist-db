@@ -94,8 +94,9 @@ Diagnostic func_no_args(std::string_view name);
 // Of the `.data` block `name`
 Diagnostic data_value(std::string_view name);
 Diagnostic data_rows(std::string_view name, std::size_t values, std::size_t params);
-// `last`: the last time point, as written (deck `pwl_r_param_last`)
-Diagnostic pwl_odd_values(std::size_t count, std::string_view last);
+// `last`: the last time point, as written (deck `pwl_r_param_last`), or the last value of
+// a `pl`, which writes each value first (deck `v_pl_odd`)
+Diagnostic pwl_odd_values(std::size_t count, std::string_view last, bool value_first);
 // `repeat`: the repeat time in seconds; `last`: the last time point, as written
 // (deck `pwl_repeat_key_only`)
 Diagnostic pwl_repeat_dropped(std::string_view repeat, std::string_view last);

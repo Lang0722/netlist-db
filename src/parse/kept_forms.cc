@@ -1,6 +1,7 @@
 // The forms that the parser keeps and HSPICE rejects or warns about.
 #include "parse/kept_forms.h"
 
+#include "element/source_function.h"
 #include "messages.h"
 #include "scan/number.h"
 #include "text/chars.h"
@@ -50,16 +51,16 @@ void data_checks(string_view text, const Data& data, Pos pos, std::vector<Diagno
 // time point (decks `pwl_repeat_key_only`, `pwl_repeat_key_mid`); checked only
 // where both are numbers as written.
 void pwl_checks(string_view text, const Source& source, Pos pos, std::vector<Diagnostic>& out) {
-    if (!source.func_name.is_set() || !equals_ignore_case(text_of(text, source.func_name), "pwl")) {
-        return;
-    }
+    const string_view function = text_of(text, source.func_name);
+    if (!is_pwl_function(function)) return;
+    const bool value_first = equals_ignore_case(function, "pl");
     // The values end at the repeat `R` (decks `pwl_repeat`, `pwl_r_param_last`)
     // or a key (`td=1n`): Source::func_values
     auto word = [&](std::size_t k) { return text_of(text, source.func_args[k].written()); };
     const std::size_t count = source.func_values;
     const bool odd = count % 2 == 1;
     if (odd) {
-        Diagnostic d = messages::pwl_odd_values(count, word(count - 1));
+        Diagnostic d = messages::pwl_odd_values(count, word(count - 1), value_first);
         d.at = source.func_name;
         d.pos = pos;
         out.push_back(std::move(d));
@@ -71,7 +72,7 @@ void pwl_checks(string_view text, const Source& source, Pos pos, std::vector<Dia
         }
     }
     if (repeat == nullptr || count < (odd ? 1u : 2u)) return;
-    const string_view last_time = word(count - (odd ? 1 : 2));
+    const string_view last_time = word(count - (odd != value_first ? 1 : 2));
     const Value& value = repeat->value;
     double r = value.is_number() ? value.as_number() : 0;
     double last = 0;

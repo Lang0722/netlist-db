@@ -136,7 +136,7 @@ struct PassiveDevice : Device {
     double value = 0;
 };
 
-// A V or I line
+// A V, I or P line
 struct SourceDevice : Device {
     // The DC value of the line; without one, that of its function at time 0,
     // which an operating point uses
@@ -146,7 +146,9 @@ struct SourceDevice : Device {
     double ac_mag = 0;
     double ac_phase = 0;
     // The function of time: its name (`pulse`, `pwl`, `sin`; empty without
-    // one) and its arguments in order, for a `pwl` time and value by turns.
+    // one) and its arguments in order, for a `pwl` time and value by turns, for a
+    // `pl` value and time. A word is NaN: the `z` of a `pwlz` (not connected), the
+    // pattern of a `pat`.
     // Those with a key (`td=1n`) and the repeat flag of a `pwl` (`r=0` for a
     // bare `R`) are in `params`.
     std::string_view function;

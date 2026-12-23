@@ -63,9 +63,10 @@ What a rule checker or a simulator needs and does not have yet
   - `vcr` (1), `vccap`, `npwl`, `ppwl` and the gates (`and`, `or`, ...) are a
     `pwl` source in the circuit, with no message. Their word is in the line
     (`ControlledSource::keyword`, `ControlledPwl::function`).
-  - `pu(...)` and the `poly` of a C or L line are an error. So are the words of
-    the RF analyses on a V, I or P line (`hb`, `hbac`, `snac`, `vmrf`) and the
-    lists of a port (`dfe_tap=`, `dfe_coeff=`, `rj=`). An L line with `nt=` has no value, with no message.
+  - The `poly` of a C or L line is an error. So are the words of the RF analyses
+    on a V, I or P line (`hb`, `hbac`, `snac`, `vmrf`) and the lists of a port
+    (`dfe_tap=`, `dfe_coeff=`, `rj=`). An L line with `nt=` has no value, with no
+    message.
 - **An F, H or K line finds no element of the instances above it**: in a body,
   `F1 a 0 V1 2` gives an error when the body has no `V1`. HSPICE looks for the
   source in the caller, then in the caller of that, to the top level

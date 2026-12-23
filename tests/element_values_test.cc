@@ -238,7 +238,8 @@ TEST(ElementValues, SourceLine) {
 }
 
 // The DC value of a source with none is its function at t=0 (decks `src_forms`,
-// `src_fn_nodc`, `src_sin_t0`, `src_delay_scale`).
+// `src_fn_nodc`, `src_sin_t0`, `src_delay_scale`, `v_cos_phase`, `v_pl_*`,
+// `v_pwlz_*`).
 TEST(SourceT0, ValueOfTheFunctionAtT0) {
     auto r = read(".param amp=2\n"
                   "V1 a 0 PULSE(0.5 1 0 1n 1n 5n 10n)\n"
@@ -250,6 +251,12 @@ TEST(SourceT0, ValueOfTheFunctionAtT0) {
                   "V7 a 0 EXP(0.7 1 0 1n)\n"
                   "V8 a 0 AM(1 0 1k 1meg 0)\n"
                   "V9 a 0 PULSE()\n"
+                  "V10 a 0 PU 0.6 1 0 1n\n"
+                  "V11 a 0 COS(0.5 'amp' 1meg)\n"
+                  "V12 a 0 COS(0.5 1 1meg 0 0 60)\n"
+                  "V13 a 0 PL(1 0 3 2n) td=-1n\n"
+                  "V14 a 0 PWLZ(0 1 1n z 2n 0) td=-1n\n"
+                  "V15 a 0 PWLZ(0 Z 1n 1)\n"
                   "I1 a 0 PULSE(nothere 1)\n");
     auto at_t0 = [&](std::string_view name) {
         auto eval = [&](ValueRef value) { return r->top->scope.eval(value); };
@@ -268,6 +275,12 @@ TEST(SourceT0, ValueOfTheFunctionAtT0) {
     EXPECT_EQ(value("V6"), 1.0);          // the first of two points at t = 0
     EXPECT_EQ(value("V7"), 0.7);
     EXPECT_EQ(value("V8"), 0.0);
+    EXPECT_EQ(value("V10"), 0.6);
+    EXPECT_EQ(value("V11"), 2.5);
+    EXPECT_NEAR(value("V12"), 1.0, 1e-12); // cos(60 degrees)
+    EXPECT_NEAR(value("V13"), 2.0, 1e-12); // each value comes before its time
+    EXPECT_EQ(value("V14"), 1.0);          // not connected: the value before it
+    EXPECT_EQ(value("V15"), 0.0);
     EXPECT_EQ(at_t0("V9").status, SourceT0::Status::TooFewArguments);
     const SourceT0 failed = at_t0("I1");
     EXPECT_EQ(failed.status, SourceT0::Status::Failed);

@@ -6226,6 +6226,68 @@ R1 1 0 2k rmod
           ***** job aborted
   # nodes = 3 # elements = 2 # resistors = 1 # volt_srcs = 1
 
+=== source_pu
+--- deck.sp
+* source_pu: the `pu` function of a V line
+.option list node
+v1 a 0 1
+v2 b 0 pu 0 1 1n 1n 1n 5n 20n
+r1 b 0 1k
+.tran 1n 5n
+.print v(b)
+.end
+--- hspice
+  **info** (deck.sp:4) DC voltage reset to initial transient source value in source 0:v2. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1
+ node1               0:b
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     0.         0.      dc
+  v2  b                 0                    0.         0.         0.      pulse
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     1.0000n
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:3)v1                      0:a                defined in subckt 0                     0:0                defined in subckt 0
+ 0                r1 v1 v2
+ a                v1
+ b                r1 v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =   0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             b
+    0.          0.
+    1.00000n    0.
+    2.00000n    1.0000
+    3.00000n    1.0000
+    4.00000n    1.0000
+    5.00000n    1.0000
+y
+  # nodes = 3 # elements = 4 # resistors = 2 # volt_srcs = 2
+
 === tc_tnom_dtemp
 --- deck.sp
 * tc_tnom_dtemp: TC1/TC2 with .option tnom and dtemp=
@@ -6304,3 +6366,637 @@ rn 1 0 1k
   v drop     1.0000
   current    1.0000m
   # nodes = 2 # elements = 8 # resistors = 7 # volt_srcs = 1
+
+=== v_cos
+--- deck.sp
+* v_cos: the `cos` function
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 p 0 cos(0 1 1g)
+r3 p 0 1k
+.op
+.tran 1n 5n
+.print v(p)
+.end
+--- hspice
+  **info** (deck.sp:6) DC voltage reset to initial transient source value in source 0:v2. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  p                 0                    0.         0.         0.      cos
+ ****** element node table
+ 0                r2               r3               v1               v2
+ a                r1               v1
+ b                r1               r2
+ p                r3               v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:p       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -500.0000u   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    1.0000
+  current  500.0000u  500.0000u    1.0000m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             p
+    0.          1.0000
+    1.00000n  985.2129m
+    2.00000n  975.1581m
+    3.00000n  962.9227m
+    4.00000n  983.4770m
+    5.00000n    1.0000
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== v_cos_phase
+--- deck.sp
+* v_cos_phase: a phase of a `cos`
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+r3 p 0 1k
+v2 p 0 cos(0.5 1 1g 0 0 60)
+.op
+.tran 1n 5n
+.print v(p)
+.end
+--- hspice
+  **info** (deck.sp:7) DC voltage reset to initial transient source value in source 0:v2. new dc=0.5000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  p                 0                  500.0000m    0.         0.      cos
+ ****** element node table
+ 0                r2               r3               v1               v2
+ a                r1               v1
+ b                r1               r2
+ p                r3               v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:p       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -500.0000u   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    1.0000
+  current  500.0000u  500.0000u    1.0000m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             p
+    0.          1.0000
+    1.00000n  974.4967m
+    2.00000n  971.6127m
+    3.00000n  971.5943m
+    4.00000n  992.9825m
+    5.00000n    1.0000
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== v_pl
+--- deck.sp
+* v_pl: the `pl` function: values before times
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 p 0 pl 0 0 1 1n 2 3n r 1n
+r3 p 0 1k
+.op
+.tran 1n 5n
+.print v(p)
+.end
+--- hspice
+  **info** (deck.sp:6) DC voltage reset to initial transient source value in source 0:v2. new dc=0.0000D+00
+  **warning** has discontinuity at the junction of repeated pwl source . A rise/fall time of 1e-15 second is added
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  p                 0                    0.         0.         0.      pl
+             repeat delay.     1.0000n
+                time        value
+                   0.           0.
+                   1.0000n      1.0000
+                   3.0000n      2.0000
+ ****** element node table
+ 0                r2               r3               v1               v2
+ a                r1               v1
+ b                r1               r2
+ p                r3               v2
+  **warning** has discontinuity at the junction of repeated pwl source . A rise/fall time of 1e-15 second is added
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:p       =   0.
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     0.
+  current -500.0000u    0.
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    0.
+  current  500.0000u  500.0000u    0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             p
+    0.          0.
+    1.00000n  906.2495m
+    2.00000n    1.5000
+    3.00000n    2.0000
+    4.00000n    1.5000
+    5.00000n    2.0000
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== v_pl_odd
+--- deck.sp
+* v_pl_odd: an odd number of values of a `pl`
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+r3 p 0 1k
+v2 p 0 pl 0 0 1 1n 2
+.op
+.tran 1n 5n
+.print v(p)
+.end
+--- hspice
+ **warning** Element        0:v2               is missing terminal time
+  **info** (deck.sp:7) DC voltage reset to initial transient source value in source 0:v2. new dc=0.0000D+00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  p                 0                    0.         0.         0.      pl
+                time        value
+                   0.           0.
+                   0.           2.0000
+                   1.0000n      1.0000
+ ****** element node table
+ 0                r2               r3               v1               v2
+ a                r1               v1
+ b                r1               r2
+ p                r3               v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:p       =   0.
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     0.
+  current -500.0000u    0.
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    0.
+  current  500.0000u  500.0000u    0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             p
+    0.          0.
+    1.00000n    1.0000
+    2.00000n    1.0000
+    3.00000n    1.0000
+    4.00000n    1.0000
+    5.00000n    1.0000
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== v_pl_shift
+--- deck.sp
+* v_pl_shift: a negative delay on a `pl`
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+r3 p 0 1k
+v2 p 0 pl(1 0 3 2n) td=-1n
+.op
+.tran 1n 5n
+.print v(p)
+.end
+--- hspice
+  **info** (deck.sp:7) DC voltage reset to initial transient source value in source 0:v2. new dc=0.1000D+01
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  p                 0                    1.0000     0.         0.      pl
+             delay time...    -1.0000n
+                time        value
+                   0.           1.0000
+                   2.0000n      3.0000
+ ****** element node table
+ 0                r2               r3               v1               v2
+ a                r1               v1
+ b                r1               r2
+ p                r3               v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:p       =   2.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     2.0000
+  current -500.0000u   -2.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    2.0000
+  current  500.0000u  500.0000u    2.0000m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             p
+    0.          2.0000
+    1.00000n    3.0000
+    2.00000n    3.0000
+    3.00000n    3.0000
+    4.00000n    3.0000
+    5.00000n    3.0000
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== v_pu_paren
+--- deck.sp
+* v_pu_paren: the short name `pu` with parentheses
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 p 0 pu(1 2 1n 1n 1n 5n 20n)
+r3 p 0 1k
+.op
+.tran 1n 5n
+.print v(p)
+.end
+--- hspice
+  **info** (deck.sp:6) DC voltage reset to initial transient source value in source 0:v2. new dc=0.1000D+01
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  p                 0                    1.0000     0.         0.      pulse
+             initial value     1.0000
+             pulsed value.     2.0000
+             delay time...     1.0000n
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+ ****** element node table
+ 0                r2               r3               v1               v2
+ a                r1               v1
+ b                r1               r2
+ p                r3               v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:p       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -500.0000u   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    1.0000
+  current  500.0000u  500.0000u    1.0000m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             p
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n    2.0000
+    3.00000n    2.0000
+    4.00000n    2.0000
+    5.00000n    2.0000
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== v_pwlz
+--- deck.sp
+* v_pwlz: the `pwlz` function
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 p 0 pwlz(0 1 1n 1 2n z 3n 0)
+r3 p 0 1k
+.op
+.tran 1n 5n
+.print v(p)
+.end
+--- hspice
+  **info** (deck.sp:6) DC voltage reset to initial transient source value in source 0:v2. new dc=0.1000D+01
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  p                 0                    1.0000     0.         0.      pwl
+                time        value
+                   0.           1.0000
+                   1.0000n      1.0000
+                   2.0000n      1.0000
+                   3.0000n      0.
+ ****** element node table
+ 0                r2               r3               v1               v2
+ a                r1               v1
+ b                r1               r2
+ p                r3               v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:p       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -500.0000u   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    1.0000
+  current  500.0000u  500.0000u    1.0000m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             p
+    0.          1.0000
+    1.00000n    1.0000
+    2.00000n  -58.2149a
+    3.00000n    0.
+    4.00000n    0.
+    5.00000n    0.
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== v_pwlz_first
+--- deck.sp
+* v_pwlz_first: `z` as the value of the first point
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+r3 p 0 1k
+v2 p 0 pwlz(0 z 1n 1 2n 2)
+.op
+.tran 1n 5n
+.print v(p)
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  p                 0                    0.         0.         0.      pwl
+                time        value
+                   0.           1.0000f
+                   1.0000n      1.0000
+                   2.0000n      2.0000
+ ****** element node table
+ 0                r2               r3               v1               v2
+ a                r1               v1
+ b                r1               r2
+ p                r3               v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:p       =   0.
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     0.
+  current -500.0000u    0.
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    0.
+  current  500.0000u  500.0000u    0.
+ **info** rebuilding matrix with pivot option
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:p       =   0.
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000f
+  current -500.0000u    0.
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    0.
+  current  500.0000u  500.0000u    0.
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             p
+    0.          0.
+    1.00000n   29.7020m
+    2.00000n    2.0000
+    3.00000n    2.0000
+    4.00000n    2.0000
+    5.00000n    2.0000
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
+
+=== v_pwlz_param
+--- deck.sp
+* v_pwlz_param: a parameter with the name `z`
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+r3 p 0 1k
+.param z=3
+v2 p 0 pwlz(0 1 1n z 2n 2)
+.op
+.tran 1n 5n
+.print v(p)
+.end
+--- hspice
+     0:z                                                       =   3.0000
+  **info** (deck.sp:8) DC voltage reset to initial transient source value in source 0:v2. new dc=0.1000D+01
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:p
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  p                 0                    1.0000     0.         0.      pwl
+                time        value
+                   0.           1.0000
+                   1.0000n      1.0000
+                   2.0000n      2.0000
+ ****** element node table
+ 0                r2               r3               v1               v2
+ a                r1               v1
+ b                r1               r2
+ p                r3               v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:p       =   1.0000
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000     1.0000
+  current -500.0000u   -1.0000m
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    1.0000
+  current  500.0000u  500.0000u    1.0000m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             p
+    0.          1.0000
+    1.00000n -115.6640a
+    2.00000n    2.0000
+    3.00000n    2.0000
+    4.00000n    2.0000
+    5.00000n    2.0000
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # volt_srcs = 2
