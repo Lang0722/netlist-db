@@ -367,6 +367,61 @@ TEST(Eval, ValuesPassedThatReadEachOther) {
     }
 }
 
+// A value passed that leads to a loop of values after it on the line is read
+// above too: HSPICE has not computed them yet (decks `ring_*` of
+// scripts/hspice_kit/choices).
+TEST(Eval, ValuesPassedThatLeadToALoop) {
+    struct Case {
+        std::vector<std::pair<std::string, std::string>> line;
+        std::vector<double> values;
+    };
+    const std::vector<Case> cases = {
+        {{{"u", "w"}, {"w", "l"}, {"l", "w"}}, {1, 2, 2}},
+        {{{"l", "w"}, {"u", "l"}, {"w", "l"}}, {1, 1, 1}},
+        {{{"w", "l"}, {"l", "w"}, {"u", "w+q"}, {"q", "5"}}, {2, 2, 7, 5}},
+        {{{"u", "w+q"}, {"q", "5"}, {"w", "l"}, {"l", "w"}}, {101, 5, 2, 2}},
+        {{{"t", "u"}, {"u", "w"}, {"w", "l"}, {"l", "w"}}, {7, 1, 2, 2}},
+        {{{"t", "u"}, {"w", "l"}, {"l", "w"}, {"u", "w"}}, {7, 2, 2, 2}},
+        {{{"u", "t"}, {"w", "l"}, {"l", "t"}, {"t", "w"}}, {9, 2, 2, 2}},
+        {{{"u", "w+p"}, {"w", "l"}, {"l", "w"}, {"p", "q"}, {"q", "p"}}, {201, 2, 2, 100, 100}},
+        {{{"w", "l"}, {"l", "w"}, {"u", "w+p"}, {"p", "q"}, {"q", "p"}}, {2, 2, 201, 100, 100}},
+        // `z` is a parameter of the body: `w*3`
+        {{{"u", "z"}, {"w", "l"}, {"l", "w"}}, {70, 2, 2}},
+    };
+    ParamScope top(ParHier::Local);
+    const std::vector<std::pair<std::string, double>> above = {
+        {"w", 1}, {"l", 2}, {"u", 7}, {"t", 9}, {"q", 100}, {"p", 200}, {"z", 70}};
+    for (const auto& [name, value] : above) top.define(name, ValueRef::of_number(value), {});
+    for (const Case& c : cases) {
+        for (std::size_t start = 0; start < c.line.size(); ++start) {
+            for (bool in_condition : {false, true}) {
+                std::string read;
+                ParamScope child = top.child();
+                child.define("z", ValueRef::of_expr("w*3"), {});
+                for (const auto& [name, text] : c.line) {
+                    child.pass(name, ValueRef::of_expr(text), {});
+                    read += name + "=" + text + " ";
+                }
+                SCOPED_TRACE(read + "from " + c.line[start].first +
+                             (in_condition ? " in a condition" : ""));
+                EvalResult result;
+                child.binding(c.line[start].first, in_condition, result);
+                for (std::size_t k = 0; k < c.line.size(); ++k) {
+                    ASSERT_TRUE(child.binding(c.line[k].first, in_condition, result));
+                    EXPECT_TRUE(gives(result, c.values[k])) << c.line[k].first;
+                }
+            }
+        }
+    }
+    // a value that has no value above
+    ParamScope child = top.child();
+    child.pass("w", ValueRef::of_expr("only_here"), {});
+    child.pass("only_here", ValueRef::of_expr("l"), {});
+    child.pass("l", ValueRef::of_expr("only_here"), {});
+    EXPECT_TRUE(fails(child.get("w"), Kind::Undefined, "only_here"));
+    EXPECT_TRUE(gives(child.get("l"), 2));
+}
+
 // In a condition a comparison is exact and any value but 0 is true; in a
 // value a comparison has a tolerance and the truth starts at 1e-28.
 TEST(Eval, Conditions) {

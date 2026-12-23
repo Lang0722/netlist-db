@@ -296,6 +296,7 @@ bool Evaluation::follow(const Binding& at, double& out) {
     const Kept* kept = known != cache.end() ? &known->second : nullptr;
     if (kept != nullptr &&
         (traced_ == nullptr || traced_->seen.count({at.level, at.def}) != 0)) {
+        note_above(level, kept->above);
         return take(kept->value, out);
     }
     if (kept == nullptr) {
@@ -315,24 +316,31 @@ bool Evaluation::follow(const Binding& at, double& out) {
         step = open_step(TraceStep::Kind::Read, name, def, level.height);
         traced_->seen.emplace(at.level, at.def);
     }
-    bool above = kept != nullptr && kept->above;
+    std::size_t above = kept != nullptr ? kept->above : 0;
     bool ok = false;
-    if (!above) {
+    bool loops = false; // whether the text leads back to the name
+    if (!passed || above != def.place) {
         TextUnit text;
         text.kind = passed ? TextUnit::Kind::Override : TextUnit::Kind::Named;
         if (!passed) text.name = name;
+        const std::size_t reader = std::exchange(above_, 0);
         open_.push_back(at);
         depth_ += kNameNesting;
         ok = value_of(level, def, &text, out);
         depth_ -= kNameNesting;
         open_.pop_back();
-        above = !ok && passed && in_loop() && error_.name == name;
+        above = std::exchange(above_, reader);
+        loops = !ok && in_loop() && error_.name == name;
     }
-    if (above) ok = value_above(at, out);
+    if (passed && (loops || above >= def.place)) {
+        ok = value_above(at, loops, out);
+        above = def.place;
+    }
     if (traced_ != nullptr) close_step(step, ok, out);
     if (kept == nullptr && (ok || !failed_here())) {
         cache.emplace(name, Kept{ok ? EvalResult::of(out) : EvalResult::failed(error_), above});
     }
+    note_above(level, above);
     return ok;
 }
 
@@ -349,13 +357,13 @@ bool Evaluation::out_of_reach(const Binding& at, const Kept* kept, double& out) 
     return take(kept->value, out);
 }
 
-// A passed value whose text leads back to it: the text, as a whole, at the
-// level above. Without a value there, the loop stays the error.
-bool Evaluation::value_above(const Binding& passed, double& out) {
+// The text of a passed value, as a whole, at the level above. Without a value
+// there, the loop of a text that leads back to its name stays the error.
+bool Evaluation::value_above(const Binding& passed, bool loops, double& out) {
     EvalError loop = std::move(error_);
     const ScopeData* above = passed.level->parent;
-    if (above != nullptr && value_of(*above, passed.def->second, nullptr, out)) return true;
-    return fail(std::move(loop));
+    const bool ok = above != nullptr && value_of(*above, passed.def->second, nullptr, out);
+    return ok || !loops ? ok : fail(std::move(loop));
 }
 
 // Of the text of `def`, read at `level`.

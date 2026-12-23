@@ -12182,7 +12182,7 @@ warnings	0
 === scripts/hspice_kit/choices/override_ring/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
-R	x1.r1	a 0	-	2e3	m=1e0	
+R	x1.r1	a 0	-	1e3	m=1e0	
 R	x1.r2	a 0	-	2e3	m=1e0	
 R	x1.r3	a 0	-	2e3	m=1e0	
 temperature	2.5e1
@@ -13392,8 +13392,23 @@ kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
 R	x1.rw	a 0	-	2e3	m=1e0	
 R	x1.rl	a 0	-	2e3	m=1e0	
-R	x1.ru	a 0	-	2e3	m=1e0	
-R	x1.rt	a 0	-	2e3	m=1e0	
+R	x1.ru	a 0	-	1e3	m=1e0	
+R	x1.rt	a 0	-	7e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_known_first/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.rw	a 0	-	2e3	m=1e0	
+R	x1.rl	a 0	-	2e3	m=1e0	
+R	x1.ru	a 0	-	7e3	m=1e0	
+R	x1.rt	a 0	-	4e4	m=1e0	
+R	x1.rq	a 0	-	5e3	m=1e0	
+R	x1.rp	a 0	-	6e4	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
@@ -13413,13 +13428,134 @@ analysis	op
 errors	0
 warnings	0
 <exit code 0>
-=== scripts/hspice_kit/choices/ring_three_reader/deck.sp
+=== scripts/hspice_kit/choices/ring_lead_undefined/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.rw	a 0	-	2e3	m=1e0	
+R	x1.rl	a 0	-	2e3	m=1e0	
+R	x1.ru	a 0	-	-	m=1e0	
+R	x1.rt	a 0	-	4e4	m=1e0	
+R	x1.rq	a 0	-	5e4	m=1e0	
+R	x1.rp	a 0	-	6e4	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: x1.ru: value: undefined parameter `w`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/ring_long_lead/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
 R	x1.rw	a 0	-	2e3	m=1e0	
 R	x1.rl	a 0	-	2e3	m=1e0	
 R	x1.ru	a 0	-	2e3	m=1e0	
+R	x1.rt	a 0	-	7e3	m=1e0	
+R	x1.rq	a 0	-	5e4	m=1e0	
+R	x1.rp	a 0	-	6e4	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_middle_reader/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.rw	a 0	-	1e3	m=1e0	
+R	x1.rl	a 0	-	1e3	m=1e0	
+R	x1.ru	a 0	-	1e3	m=1e0	
+R	x1.rt	a 0	-	4e4	m=1e0	
+R	x1.rq	a 0	-	5e4	m=1e0	
+R	x1.rp	a 0	-	6e4	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_three_reader/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.rw	a 0	-	2e3	m=1e0	
+R	x1.rl	a 0	-	2e3	m=1e0	
+R	x1.ru	a 0	-	9e3	m=1e0	
 R	x1.rt	a 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_through_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.rw	a 0	-	2e3	m=1e0	
+R	x1.rl	a 0	-	2e3	m=1e0	
+R	x1.ru	a 0	-	7e4	m=1e0	
+R	x1.rt	a 0	-	4e4	m=1e0	
+R	x1.rq	a 0	-	5e4	m=1e0	
+R	x1.rp	a 0	-	6e4	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_through_default/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.rw	a 0	-	2e3	m=1e0	
+R	x1.rl	a 0	-	2e3	m=1e0	
+R	x1.ru	a 0	-	9e3	m=1e0	
+R	x1.rt	a 0	-	6e3	m=1e0	
+R	x1.rq	a 0	-	5e4	m=1e0	
+R	x1.rp	a 0	-	6e4	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_two_rings/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.rw	a 0	-	2e3	m=1e0	
+R	x1.rl	a 0	-	2e3	m=1e0	
+R	x1.ru	a 0	-	2.01e5	m=1e0	
+R	x1.rt	a 0	-	4e4	m=1e0	
+R	x1.rq	a 0	-	1e5	m=1e0	
+R	x1.rp	a 0	-	1e5	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_two_rings_split/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.rw	a 0	-	2e3	m=1e0	
+R	x1.rl	a 0	-	2e3	m=1e0	
+R	x1.ru	a 0	-	2.01e5	m=1e0	
+R	x1.rt	a 0	-	4e4	m=1e0	
+R	x1.rq	a 0	-	1e5	m=1e0	
+R	x1.rp	a 0	-	1e5	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_whole_text/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.rw	a 0	-	2e3	m=1e0	
+R	x1.rl	a 0	-	2e3	m=1e0	
+R	x1.ru	a 0	-	1.01e5	m=1e0	
+R	x1.rt	a 0	-	4e4	m=1e0	
+R	x1.rq	a 0	-	5e3	m=1e0	
+R	x1.rp	a 0	-	6e4	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op

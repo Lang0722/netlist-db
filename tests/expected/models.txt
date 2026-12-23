@@ -3350,10 +3350,37 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/ring_chain/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/ring_known_first/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/ring_late/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/ring_lead_undefined/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_long_lead/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_middle_reader/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/ring_three_reader/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_through_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_through_default/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_two_rings/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_two_rings_split/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_whole_text/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/signs_after_times/deck.sp

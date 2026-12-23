@@ -5861,6 +5861,17 @@ l = 2e0
 u = 7e0
 t = 9e0
 <exit code 0>
+=== scripts/hspice_kit/choices/ring_known_first/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+w = 1e0
+l = 2e0
+u = 7e0
+t = 9e0
+q = 1e2
+p = 2e2
+<exit code 0>
 === scripts/hspice_kit/choices/ring_late/deck.sp
 errors = false
 parhier = local
@@ -5870,6 +5881,34 @@ l = 2e0
 u = 7e0
 t = 9e0
 <exit code 0>
+=== scripts/hspice_kit/choices/ring_lead_undefined/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+l = 2e0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_long_lead/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+w = 1e0
+l = 2e0
+u = 7e0
+t = 9e0
+q = 1e2
+p = 2e2
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_middle_reader/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+w = 1e0
+l = 2e0
+u = 7e0
+t = 9e0
+q = 1e2
+p = 2e2
+<exit code 0>
 === scripts/hspice_kit/choices/ring_three_reader/deck.sp
 errors = false
 parhier = local
@@ -5878,6 +5917,62 @@ w = 1e0
 l = 2e0
 u = 7e0
 t = 9e0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_through_body/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+w = 1e0
+l = 2e0
+u = 7e0
+t = 9e0
+q = 1e2
+p = 2e2
+z = 7e1
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_through_default/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+w = 1e0
+l = 2e0
+u = 7e0
+t = 9e0
+q = 1e2
+p = 2e2
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_two_rings/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+w = 1e0
+l = 2e0
+u = 7e0
+t = 9e0
+q = 1e2
+p = 2e2
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_two_rings_split/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+w = 1e0
+l = 2e0
+u = 7e0
+t = 9e0
+q = 1e2
+p = 2e2
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_whole_text/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+w = 1e0
+l = 2e0
+u = 7e0
+t = 9e0
+q = 1e2
+p = 2e2
 <exit code 0>
 === scripts/hspice_kit/choices/signs_after_times/deck.sp
 errors = false

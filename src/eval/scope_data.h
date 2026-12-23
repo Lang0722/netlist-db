@@ -36,8 +36,9 @@ EvalError fault_error(std::string_view expr, Value::Fault fault);
 // The value of a parameter at the level that defines it, or its error.
 struct Kept {
     EvalResult value;
-    // Of a value passed: its text leads back to it, so it was evaluated above.
-    bool above = false;
+    // Of the values passed that it depends on, or is, and that were evaluated
+    // above the instance: the last place on the X line. 0: none.
+    std::size_t above = 0;
 };
 
 // A function defined with `.param f(a, b) = 'expr'`

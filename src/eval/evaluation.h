@@ -3,10 +3,12 @@
 // A name is read at the level that defines it (`parhier`). A text that reads
 // its own name takes it at the level above (golden `ovr_self_local`,
 // `body_self_ref_global`). HSPICE computes the values of an X line in the order
-// of the line, when it makes the instance (kit decks `q_cycle_*`): of the
-// values passed whose texts lead back to one another, the first on the line is
-// evaluated, as a whole, at the level above. So a value does not depend on
-// where the evaluation started.
+// of the line, when it makes the instance (kit decks `q_cycle_*`, `ring_*`). A
+// text that leads to a loop of values that it has not computed yet is
+// evaluated, as a whole, at the level above. Here the first of a loop is
+// evaluated above when a text meets the loop, and so is each value before it on
+// the line that depends on it. So a value does not depend on where the
+// evaluation started.
 //
 // A level keeps the values and errors that it computes, but no loop: its error
 // names the loop from where the evaluation met it.
@@ -21,6 +23,7 @@
 // after the others.
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -104,7 +107,7 @@ class Evaluation {
               double& out);
     bool follow(const Binding& at, double& out);
     bool out_of_reach(const Binding& at, const Kept* kept, double& out);
-    bool value_above(const Binding& passed, double& out);
+    bool value_above(const Binding& passed, bool loops, double& out);
     bool value_of(const ScopeData& level, const Def& def, const TextUnit* text, double& out);
     const Parsed* parse(const ScopeData& level, const Def& def);
     bool eval_parsed(const ScopeData& level, const Parsed& parsed, const TextUnit* text,
@@ -147,6 +150,11 @@ class Evaluation {
         return far_.level == nullptr && error_.kind == EvalError::Kind::Recursive;
     }
 
+    // The text being evaluated reads a value of `level` (Kept::above).
+    void note_above(const ScopeData& level, std::size_t place) {
+        if (!open_.empty() && open_.back().level == &level) above_ = std::max(above_, place);
+    }
+
     // Keeps a read at `holder` past kHspiceReadReach levels above its reader
     // (Session::note_read), a step with a trace.
     void note_read(const ScopeData& reader, const ScopeData& holder, const std::string& name) {
@@ -175,6 +183,7 @@ class Evaluation {
     // The names whose texts are being evaluated, innermost last. A text reads
     // names of its level or above, so those of its level are the last ones.
     std::vector<Binding> open_;
+    std::size_t above_ = 0; // Kept::above of what the innermost of them read so far
     std::size_t depth_ = 0; // how deeply this nests (kMaxEvalNesting)
     // The first operation of finite numbers whose result is not, in the text
     // being evaluated (EvalError::detail).
