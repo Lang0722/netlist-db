@@ -170,7 +170,7 @@ References references(const std::vector<Place>& places, bool wait) {
             // The net of the port in its subckt, the pins that connect it,
             // then what is below it
             std::vector<FilePlace> found = net_places(reader, net.net);
-            const SubcktDef* def = reader.document().sources[net.net.cell].subckt;
+            const SubcktDef* def = reader.document().levels[net.net.cell].subckt;
             const std::vector<Span>& ports = def->def->ports;
             std::size_t pin = 0;
             while (pin < ports.size() && ports[pin].start != net.port.name.start) ++pin;

@@ -126,9 +126,9 @@ TEST(NetRules, EveryReaderGivesTheNetOfHspice) {
         reader.begin_answer();
         const spice::SubcktDef* def = at.cell->def;
         std::uint32_t level = 0;
-        const auto& sources = opened->document().sources;
-        while (def != nullptr && (sources[level].subckt == nullptr ||
-                                  sources[level].subckt->name() != def->name())) {
+        const auto& levels = opened->document().levels;
+        while (def != nullptr && (levels[level].subckt == nullptr ||
+                                  levels[level].subckt->name() != def->name())) {
             ++level;
         }
         EXPECT_EQ(language_net(reader, level, node), c.net) << "language server";

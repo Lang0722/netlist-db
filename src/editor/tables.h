@@ -1,13 +1,14 @@
 // The rows of the flat tables of a document (document.h): the levels and the
 // definitions of its names, and what each word of a file was read as. A deck
 // has a site for nearly every word, so the rows of a file are small and keep
-// 32-bit offsets: a word past 4 GiB of its text is not in them. Places are
+// 32-bit offsets (query/session.cc reads no file of more than 4 GiB). Places are
 // byte offsets of the texts, whose `\` lines are joined.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 
+#include "spice/netlist.h"
 #include "spice/tree.h"
 
 namespace spice::editor {
@@ -23,14 +24,6 @@ struct ByteSpan {
 
 // ------------------------------------------------------------- the names
 
-// The top level of a file read for itself, the body of a `.subckt`, or the
-// statements after an `.alter` line. Names are looked up here, then in
-// `parent`, and so on.
-struct NameLevel {
-    std::uint32_t parent = kNone; // kNone: the level of a file
-    std::uint32_t owner = kNone;  // the definition of the subckt whose body it is
-};
-
 enum class DefKind : std::uint32_t { Subckt, Model, Param, Func, Port };
 
 // Definitions are in text order, each file where its first include line
@@ -39,19 +32,9 @@ struct NameDef {
     DefKind kind = DefKind::Subckt;
     std::uint32_t file = 0;
     std::uint32_t level = 0; // the level that holds the definition
-    // A subckt: the level of its body (else kNone), and the number of its
-    // ports, which are the definitions right after it
-    std::uint32_t body = kNone;
-    std::uint32_t ports = 0;
+    // Of a subckt; its ports are the definitions right after it
+    const SubcktDef* subckt = nullptr;
     ByteSpan name;
-    ByteSpan text; // a subckt: from `.subckt` to the end of its `.ends` line
-};
-
-// A name of a `.global` statement
-struct GlobalName {
-    std::uint32_t file = 0;
-    std::uint32_t start = 0;
-    std::uint32_t len = 0;
 };
 
 // -------------------------------------------------- the words of a file
@@ -74,23 +57,14 @@ struct Site {
     std::uint32_t start = 0;
     std::uint32_t len = 0;
     std::uint32_t level = 0; // the level that holds the line
-    // A subckt name, a pin, a key: its index in `statements` of its file. A
-    // function: its index in `functions` of the document.
-    std::uint32_t of = 0;
+    // Of an element line: its index in `elements` of its file. A function: its
+    // index in `functions` of the document. Else kNone.
+    std::uint32_t of = kNone;
     // The kind in the low byte; above it, for a pin, its index on the line
     std::uint32_t kind_and_pin = 0;
 
     SiteKind kind() const { return static_cast<SiteKind>(kind_and_pin & 0xff); }
     std::uint32_t pin() const { return kind_and_pin >> 8; }
-};
-
-// What the pins and keys of one element line share: the element name, and
-// the subckt that an `X` line calls (length 0: none)
-struct SiteLine {
-    std::uint32_t element_start = 0;
-    std::uint32_t element_len = 0;
-    std::uint32_t callee_start = 0;
-    std::uint32_t callee_len = 0;
 };
 
 // The text of one level: the body of a subckt, or from an `.alter` line to the

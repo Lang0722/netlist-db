@@ -34,8 +34,8 @@ struct Asked {
     std::uint32_t target = editor::kNone; // Include, Definition
     std::uint32_t pin = 0;             // Pin
     Span argument;                     // Argument
-    Span element;                      // the name of the element of the line, when known
-    Span callee;                       // the subckt name of an X line
+    // The element line of a word that the parser read as a part of one
+    const ElementLine* line = nullptr;
 };
 
 // A byte of a name that an expression can hold, as src/eval/expr.cc reads it

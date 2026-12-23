@@ -18,13 +18,6 @@
 
 namespace spice::editor {
 
-// An element line of a file in a level of the tables
-struct ElementAt {
-    std::uint32_t start = 0; // of its name
-    std::uint32_t level = 0;
-    const ElementLine* line = nullptr;
-};
-
 // One text of a document, with the tables of its words.
 struct File {
     std::string path;
@@ -42,15 +35,13 @@ struct File {
     bool has_title = false;
     ByteSpan title = {0, 0};
     std::vector<Site> sites;
-    std::vector<SiteLine> statements;
+    std::vector<const ElementLine*> elements; // its element lines, level by level
     std::vector<LevelExtent> extents;
     std::vector<IncludeLine> includes;
     std::vector<ValueSite> values;
-    // Sorted by start; a file read into two levels has its lines twice
-    std::vector<ElementAt> elements;
 };
 
-// An entry of the outline (spice_symbol), its places as bytes of its file
+// An entry of the outline, its places as bytes of its file
 struct OutlineEntry {
     SymbolKind kind = SymbolKind::Device;
     std::uint32_t parent = kNone;
@@ -70,8 +61,12 @@ struct Fault {
     std::string message;
 };
 
-// What a level of the tables is in the Netlists
-struct LevelSource {
+// The top level of a file read for itself, the body of a `.subckt`, the
+// statements after an `.alter` line, or a branch of an `.if` block. Names are
+// looked up here, then in `parent`, and so on.
+struct NameLevel {
+    std::uint32_t parent = kNone; // kNone: the level of a file
+    // What it is in the Netlists
     const Level* level = nullptr;
     std::size_t netlist = 0;            // the top file whose Netlist holds it
     std::size_t alter = 0;              // in Netlist::alters[alter - 1]; 0: in the first run
@@ -82,15 +77,8 @@ struct LevelSource {
 struct Document {
     std::vector<File> files;
     std::vector<NameLevel> levels;
-    std::vector<LevelSource> sources; // one for each level
     std::vector<NameDef> defs;
-    // For each definition of a subckt, its Netlist definition; else null
-    std::vector<const SubcktDef*> subckts;
-    std::vector<GlobalName> globals;
-    // The arguments of the `.param` function `f`: `arguments` from
-    // `functions[f]` up to `functions[f + 1]`.
-    std::vector<ByteSpan> arguments;
-    std::vector<std::uint32_t> functions = {0};
+    std::vector<const ParamFunction*> functions; // of `.param`
     std::vector<OutlineEntry> outline;
     std::vector<Fault> faults;
 };

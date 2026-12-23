@@ -20,7 +20,7 @@ Scopes scopes_at(const Place& place, bool wait) {
     answer.how = contexts.how;
     answer.more = contexts.more;
     if (contexts.how == How::Written) {
-        const SubcktDef* def = reader.document().sources[answer.level].subckt;
+        const SubcktDef* def = reader.document().levels[answer.level].subckt;
         answer.subckt = qualified_name(*def);
         return answer;
     }

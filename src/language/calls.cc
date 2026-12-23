@@ -16,30 +16,27 @@ namespace {
 
 using std::string_view;
 
-// A cell: the top level of `file`, or the subckt of the definition `def`
+// A cell: the top level of `file`, or the subckt `def`
 struct Cell {
-    bool is_subckt = false;
+    const SubcktDef* def = nullptr;
     std::uint32_t file = 0;
-    std::uint32_t def = 0;
 
-    bool operator==(const Cell& other) const {
-        return is_subckt == other.is_subckt && (is_subckt ? def == other.def : file == other.file);
-    }
+    bool operator==(const Cell& other) const { return def == other.def && file == other.file; }
 };
+
+Cell cell_of(Reader& reader, const SubcktDef& def) {
+    return Cell{&def, reader.file_of(def.file)};
+}
 
 // The cell that holds the lines of `level` written in `file`
 Cell cell_of(Reader& reader, std::uint32_t level, std::uint32_t file) {
-    const SubcktDef* def = reader.document().sources[reader.cell_of(level)].subckt;
-    if (def != nullptr) return Cell{true, 0, reader.def_of(*def)};
-    return Cell{false, file, 0};
+    const SubcktDef* def = reader.document().levels[reader.cell_of(level)].subckt;
+    return def != nullptr ? cell_of(reader, *def) : Cell{nullptr, file};
 }
 
 std::string name_of(Reader& reader, const Cell& cell) {
     const editor::Document& document = reader.document();
-    if (cell.is_subckt) {
-        const editor::NameDef& def = document.defs[cell.def];
-        return std::string(reader.text(def.file, span_at(def.name.start, def.name.len)));
-    }
+    if (cell.def != nullptr) return std::string(cell.def->name());
     const editor::File& file = document.files[cell.file];
     std::string name(file_name(file.path));
     if (!file.section.empty()) name += " (" + file.section + ")";
@@ -50,7 +47,7 @@ CallItem item_of(Reader& reader, const Cell& cell) {
     const editor::Document& document = reader.document();
     CallItem item;
     item.name = name_of(reader, cell);
-    if (!cell.is_subckt) {
+    if (cell.def == nullptr) {
         item.stands = Stands::TopLevel;
         item.detail = "top level";
         item.file = cell.file;
@@ -58,17 +55,15 @@ CallItem item_of(Reader& reader, const Cell& cell) {
         item.selection = span_at(0, 0);
         return item;
     }
-    const editor::NameDef& def = document.defs[cell.def];
+    const Subckt& def = *cell.def->def;
     item.stands = Stands::Subckt;
-    // (the ports of a subckt are the definitions after it)
-    for (std::uint32_t port = cell.def + 1; port <= cell.def + def.ports; ++port) {
-        const editor::NameDef& written = document.defs[port];
+    for (Span port : def.ports) {
         if (!item.detail.empty()) item.detail += ' ';
-        item.detail += reader.text(written.file, span_at(written.name.start, written.name.len));
+        item.detail += reader.text(cell.file, port);
     }
-    item.file = def.file;
-    item.range = span_at(def.text.start, def.text.len);
-    item.selection = span_at(def.name.start, def.name.len);
+    item.file = cell.file;
+    item.range = def.text;
+    item.selection = def.name;
     return item;
 }
 
@@ -104,10 +99,10 @@ std::string count_text(std::size_t count) { return "×" + std::to_string(count);
 // The X lines that `cell` holds
 std::vector<LineAt> lines_of(Reader& reader, const Cell& cell) {
     std::vector<LineAt> lines = lines_in(reader, [&](std::uint32_t level) {
-        const SubcktDef* def = reader.document().sources[reader.cell_of(level)].subckt;
-        return cell.is_subckt ? def != nullptr && reader.def_of(*def) == cell.def : def == nullptr;
+        const SubcktDef* def = reader.document().levels[reader.cell_of(level)].subckt;
+        return def == cell.def;
     });
-    if (!cell.is_subckt) {
+    if (cell.def == nullptr) {
         auto elsewhere = [&](const LineAt& at) { return at.file != cell.file; };
         lines.erase(std::remove_if(lines.begin(), lines.end(), elsewhere), lines.end());
     }
@@ -134,7 +129,7 @@ std::vector<Call> outgoing(Reader& reader, const Cell& cell, std::uint32_t holde
             std::string detail;
             for (const SubcktDef* def : defs) {
                 if (!detail.empty()) detail += ", ";
-                detail += name_of(reader, Cell{true, 0, reader.def_of(*def)});
+                detail += name_of(reader, cell_of(reader, *def));
             }
             if (defs.empty()) detail = std::string(name) + ", no definition";
             Call call{line_item(at, detail), {}};
@@ -150,7 +145,7 @@ std::vector<Call> outgoing(Reader& reader, const Cell& cell, std::uint32_t holde
             if (known.second) {
                 Call call;
                 if (key.first != nullptr) {
-                    call.item = item_of(reader, Cell{true, 0, reader.def_of(*key.first)});
+                    call.item = item_of(reader, cell_of(reader, *key.first));
                 } else {
                     call.item.name = std::string(name);
                     call.item.file = at.file;
@@ -179,12 +174,11 @@ std::vector<Call> outgoing(Reader& reader, const Cell& cell, std::uint32_t holde
 
 std::vector<Call> incoming(Reader& reader, const Cell& cell, Listing listing) {
     std::vector<Call> calls;
-    if (!cell.is_subckt) return calls; // nothing calls a top level
+    if (cell.def == nullptr) return calls; // nothing calls a top level
     CallItem to = item_of(reader, cell);
-    const SubcktDef* def = reader.document().subckts[cell.def];
     std::vector<Cell> callers;
     std::vector<std::size_t> counts;
-    for (const LineAt& at : lines_calling(reader, *def)) {
+    for (const LineAt& at : lines_calling(reader, *cell.def)) {
         Cell caller = cell_of(reader, at.level, at.file);
         if (listing == Listing::ByLine) {
             Call call{line_item(at, "in " + name_of(reader, caller)), {at.line->name_span()}};
@@ -199,8 +193,7 @@ std::vector<Call> incoming(Reader& reader, const Cell& cell, Listing listing) {
             counts.push_back(0);
         }
         ++counts[index];
-        bool listed = !caller.is_subckt || reader.document().defs[caller.def].file == at.file;
-        if (listed && calls[index].lines.size() < kMaxLines) {
+        if (caller.file == at.file && calls[index].lines.size() < kMaxLines) {
             calls[index].lines.push_back(at.line->subckt_call().subckt);
         }
     }
@@ -213,13 +206,11 @@ std::vector<Call> incoming(Reader& reader, const Cell& cell, Listing listing) {
 // subckt it instantiates (`down`; none: no subckt has the name), else the
 // cell that holds it. False when no X line is named there.
 bool line_cell(Reader& reader, const Place& place, bool down, bool& has_cell, Cell& cell) {
-    std::uint32_t level = reader.level_at(place.file, place.offset);
     Asked asked;
-    if (asked_at(reader, place.file, place.offset, asked)) level = asked.level;
-    if (level == editor::kNone) return false;
-    const ElementLine* line = reader.element_at(level, place.file, place.offset);
-    if (line == nullptr || line->kind() != RecordKind::SubcktCall ||
-        line->name_span().start != place.offset) {
+    if (!asked_at(reader, place.file, place.offset, asked) || asked.line == nullptr) return false;
+    const std::uint32_t level = asked.level;
+    const ElementLine* line = asked.line;
+    if (line->kind() != RecordKind::SubcktCall || line->name_span().start != place.offset) {
         return false;
     }
     if (!down) {
@@ -229,7 +220,7 @@ bool line_cell(Reader& reader, const Place& place, bool down, bool& has_cell, Ce
     }
     std::vector<const SubcktDef*> defs = callees(reader, level, *line);
     has_cell = !defs.empty();
-    if (has_cell) cell = Cell{true, 0, reader.def_of(*defs.front())};
+    if (has_cell) cell = cell_of(reader, *defs.front());
     return true;
 }
 
@@ -272,7 +263,8 @@ CallItemAnswer call_item(const std::vector<Place>& places, bool wait) {
         if (asks && names_subckt) {
             for (const Target& target : definitions(reader, asked)) {
                 if (target.kind != Target::Kind::Subckt) continue;
-                cell = Cell{true, 0, reader.def_at(target.file, target.name.start)};
+                std::uint32_t def = reader.def_at(target.file, target.name.start);
+                cell = cell_of(reader, *reader.document().defs[def].subckt);
                 found = true;
                 break;
             }
@@ -300,13 +292,13 @@ Calls calls(const Place& place, Stands stands, bool outgoing_calls, Listing list
     Cell cell;
     bool has_cell = true;
     switch (stands) {
-    case Stands::TopLevel: cell = Cell{false, place.file, 0}; break;
+    case Stands::TopLevel: cell = Cell{nullptr, place.file}; break;
     case Stands::Subckt: {
         std::uint32_t def = reader.def_at(place.file, place.offset);
-        if (def == editor::kNone || reader.document().defs[def].kind != editor::DefKind::Subckt) {
-            return answer;
-        }
-        cell = Cell{true, 0, def};
+        const SubcktDef* subckt =
+            def == editor::kNone ? nullptr : reader.document().defs[def].subckt;
+        if (subckt == nullptr) return answer;
+        cell = cell_of(reader, *subckt);
         break;
     }
     case Stands::Line:

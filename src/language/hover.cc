@@ -84,7 +84,7 @@ std::string statement_text(const Reader& reader, const Asked& asked, const Targe
     std::string what;
     if (asked.kind == Asked::Kind::Pin) {
         what = "pin " + std::to_string(asked.pin + 1) + " of `" +
-               std::string(reader.text(asked.file, asked.callee)) + "`: port `" +
+               std::string(asked.line->text(asked.line->subckt_call().subckt)) + "`: port `" +
                std::string(reader.text(found.file, found.name)) + "`";
     } else if (asked.kind == Asked::Kind::Argument) {
         what = "argument of the function";
@@ -193,8 +193,7 @@ std::string values_text(const Reader& reader, const Asked& asked, const Scoped& 
                         const std::vector<Place>& places) {
     std::string_view word = reader.text(asked.file, asked.word);
     if (asked.kind == Asked::Kind::Element || asked.kind == Asked::Kind::CalleeParam) {
-        std::string_view element = reader.text(asked.file, asked.element);
-        return scope_note(scoped, places) + element_text(element.empty() ? word : element, scoped);
+        return scope_note(scoped, places) + element_text(asked.line->name(), scoped);
     }
     return scope_note(scoped, places) + param_text(word, scoped);
 }

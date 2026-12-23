@@ -14,7 +14,7 @@ bool waits_for_facts(const Place& place, std::uint32_t level, bool wait) {
 bool waits_for_deck(const Place& place, bool wait) {
     Reader& reader = place.deck->reader();
     if (!wait || reader.facts() != nullptr || place.deck->session() == nullptr) return false;
-    for (const editor::LevelSource& source : reader.document().sources) {
+    for (const editor::NameLevel& source : reader.document().levels) {
         if (source.subckt != nullptr && source.netlist == 0 && source.alter == 0) return true;
     }
     return false;

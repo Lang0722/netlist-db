@@ -23,7 +23,7 @@ bool has_key(string_view name, const std::string& key) {
 // The ports of `cell` on the net `key`, by its `.connect` joins
 std::vector<std::size_t> ports_on(Reader& reader, std::uint32_t cell, const std::string& key) {
     const ConnectJoins& joins = reader.joins(cell);
-    const std::vector<string_view> ports = port_names(reader.document().sources[cell].subckt);
+    const std::vector<string_view> ports = port_names(reader.document().levels[cell].subckt);
     std::vector<std::size_t> on;
     for (std::size_t k = 0; k < ports.size(); ++k) {
         if (joins.net_of(ports[k]) == key) on.push_back(k);
@@ -110,8 +110,7 @@ std::vector<Hop> down(Reader& reader, const Net& net, std::size_t& more) {
             if (reader.cell_of(site.level) != net.cell) continue;
             string_view node = reader.text(file, span_at(site.start, site.len));
             if (!(net_of(reader, site.level, node) == net)) continue;
-            const ElementLine* line = x_line_at(reader, file, site);
-            if (line == nullptr) continue;
+            const ElementLine* line = document.files[file].elements[site.of];
             std::size_t pin = site.pin();
             for (const SubcktDef* def : callees(reader, site.level, *line)) {
                 const std::vector<Span>& ports = def->def->ports;
@@ -139,7 +138,7 @@ std::vector<Hop> up(Reader& reader, const Net& net, std::size_t& more) {
     std::vector<Hop> hops;
     more = 0;
     if (net.global) return hops;
-    const SubcktDef* def = reader.document().sources[net.cell].subckt;
+    const SubcktDef* def = reader.document().levels[net.cell].subckt;
     if (def == nullptr) return hops;
     const std::vector<Span>& ports = def->def->ports;
     const std::vector<std::size_t> on = ports_on(reader, net.cell, net.key);
@@ -190,14 +189,14 @@ std::vector<FilePlace> places_below(Reader& reader, const Net& net) {
 
 std::string cell_name(Reader& reader, std::uint32_t level) {
     const editor::Document& document = reader.document();
-    const SubcktDef* def = document.sources[reader.cell_of(level)].subckt;
+    const SubcktDef* def = document.levels[reader.cell_of(level)].subckt;
     if (def != nullptr) return std::string(def->name());
     return std::string(file_name(document.files[0].path));
 }
 
 std::string where_text(Reader& reader, const Net& net) {
     if (net.global) return "global net";
-    if (reader.document().sources[net.cell].subckt != nullptr) {
+    if (reader.document().levels[net.cell].subckt != nullptr) {
         return "in " + cell_name(reader, net.cell);
     }
     return "top level of " + cell_name(reader, net.cell);

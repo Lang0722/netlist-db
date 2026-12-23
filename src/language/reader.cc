@@ -29,14 +29,8 @@ Reader::Reader(const LanguageDeck& deck) : deck_(deck) {
             files_.emplace(parsed.files[f].get(), static_cast<std::uint32_t>(f));
         }
     }
-    for (std::size_t k = 0; k < document.sources.size(); ++k) {
-        const editor::LevelSource& source = document.sources[k];
-        levels_.emplace(source.level, static_cast<std::uint32_t>(k));
-    }
-    for (std::size_t k = 0; k < document.subckts.size(); ++k) {
-        if (document.subckts[k] != nullptr) {
-            defs_.emplace(document.subckts[k], static_cast<std::uint32_t>(k));
-        }
+    for (std::size_t k = 0; k < document.levels.size(); ++k) {
+        levels_.emplace(document.levels[k].level, static_cast<std::uint32_t>(k));
     }
 }
 
@@ -52,15 +46,15 @@ std::string_view Reader::text(std::uint32_t file, Span span) const {
 
 std::uint32_t Reader::cell_of(std::uint32_t level) const {
     const editor::Document& document = this->document();
-    while (document.sources[level].block != nullptr) level = document.levels[level].parent;
+    while (document.levels[level].block != nullptr) level = document.levels[level].parent;
     return level;
 }
 
 std::vector<const Level*> Reader::branches_of(std::uint32_t level) const {
     const editor::Document& document = this->document();
     std::vector<const Level*> found;
-    while (document.sources[level].block != nullptr) {
-        found.push_back(document.sources[level].level);
+    while (document.levels[level].block != nullptr) {
+        found.push_back(document.levels[level].level);
         level = document.levels[level].parent;
     }
     std::reverse(found.begin(), found.end());
@@ -106,16 +100,14 @@ std::uint32_t Reader::def_at(std::uint32_t file, std::size_t offset) {
 
 std::uint32_t Reader::file_of(const SourceFile* file) const { return files_.at(file); }
 
-std::uint32_t Reader::def_of(const SubcktDef& def) const { return defs_.at(&def); }
-
 const Netlist& Reader::netlist_of(std::uint32_t level) const {
-    return deck_.netlist(document().sources[level].netlist);
+    return deck_.netlist(document().levels[level].netlist);
 }
 
 // ---------------------------------------------------------------- contexts
 
 bool Reader::needs_facts(std::uint32_t level) const {
-    const editor::LevelSource& cell = document().sources[cell_of(level)];
+    const editor::NameLevel& cell = document().levels[cell_of(level)];
     return deck_.session() != nullptr && cell.subckt != nullptr && cell.netlist == 0 &&
            cell.alter == 0;
 }
@@ -133,7 +125,7 @@ Contexts& Reader::contexts(std::uint32_t level) {
 
 void Reader::read_contexts(std::uint32_t level, Contexts& found) {
     std::uint32_t cell = cell_of(level);
-    const editor::LevelSource& source = document().sources[cell];
+    const editor::NameLevel& source = document().levels[cell];
     const Netlist& netlist = deck_.netlist(source.netlist);
     const Run& base = run(source.netlist, source.alter);
     if (source.subckt == nullptr) {
@@ -230,20 +222,6 @@ Run& Reader::run(std::size_t netlist, std::size_t alter) {
 
 // ------------------------------------------------------------ what is read
 
-const ElementLine* Reader::element_at(std::uint32_t level, std::uint32_t file,
-                                      std::size_t offset) const {
-    const std::vector<editor::ElementAt>& lines = document().files[file].elements;
-    auto after = std::upper_bound(
-        lines.begin(), lines.end(), offset,
-        [](std::size_t at, const editor::ElementAt& line) { return at < line.start; });
-    // (the lines of other levels in between are those of a subckt body)
-    while (after != lines.begin()) {
-        --after;
-        if (after->level == level) return after->line;
-    }
-    return nullptr;
-}
-
 std::vector<const Item<Model>*> Reader::mos_cards(Context& context, std::uint32_t level,
                                                   std::string_view name) {
     std::string key = ascii_lower(name);
@@ -261,7 +239,7 @@ std::vector<const Item<Model>*> Reader::mos_cards(Context& context, std::uint32_
         }
         return {};
     };
-    std::size_t netlist = document().sources[level].netlist;
+    std::size_t netlist = document().levels[level].netlist;
     if (netlist == 0) {
         return session().with_readers(
             [&](query::Readers& readers) { return cards_in(readers.models); });
@@ -316,7 +294,7 @@ bool Reader::parasitic_at(std::uint32_t file, std::uint32_t line, std::string& n
 const ConnectJoins& Reader::joins(std::uint32_t cell) {
     auto known = joins_.find(cell);
     if (known != joins_.end()) return known->second;
-    const editor::LevelSource& source = document().sources[cell];
+    const editor::NameLevel& source = document().levels[cell];
     std::vector<const Item<Connect>*> statements;
     auto add = [&](const Item<Connect>& item, bool) { statements.push_back(&item); };
     query::for_each_written(*source.level, &Level::connects, &BlockPlace::connects, add);
@@ -331,17 +309,17 @@ const ConnectJoins& Reader::joins(std::uint32_t cell) {
 }
 
 const GlobalNets& Reader::globals(std::uint32_t level) {
-    const std::vector<editor::LevelSource>& sources = document().sources;
-    const std::size_t netlist = sources[level].netlist;
+    const std::vector<editor::NameLevel>& all = document().levels;
+    const std::size_t netlist = all[level].netlist;
     auto known = globals_.find(netlist);
     if (known != globals_.end()) return known->second;
     // The top level, its branches and its later runs, as written
     std::vector<const Level*> levels;
     ConnectJoins first_run;
-    for (std::uint32_t k = 0; k < sources.size(); ++k) {
-        if (sources[k].netlist != netlist || sources[cell_of(k)].subckt != nullptr) continue;
-        levels.push_back(sources[k].level);
-        if (cell_of(k) == k && sources[k].alter == 0) first_run = joins(k);
+    for (std::uint32_t k = 0; k < all.size(); ++k) {
+        if (all[k].netlist != netlist || all[cell_of(k)].subckt != nullptr) continue;
+        levels.push_back(all[k].level);
+        if (cell_of(k) == k && all[k].alter == 0) first_run = joins(k);
     }
     return globals_.emplace(netlist, global_nets(levels, first_run)).first->second;
 }

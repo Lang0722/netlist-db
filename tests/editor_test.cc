@@ -145,11 +145,13 @@ TEST(EditorDocument, LevelsAndDefinitions) {
     ASSERT_NE(inv, kNone);
     const NameDef& subckt = tables.defs[inv];
     EXPECT_EQ(subckt.level, loaded.file(0).level);
-    EXPECT_EQ(subckt.ports, 4u);
+    ASSERT_NE(subckt.subckt, nullptr);
+    EXPECT_EQ(subckt.subckt->def->ports.size(), 4u);
     EXPECT_EQ(tables.levels[subckt.level].parent, kNone);
-    EXPECT_EQ(tables.levels[subckt.body].parent, subckt.level);
-    EXPECT_EQ(tables.levels[subckt.body].owner, inv);
-    const string_view body = loaded.text(0, subckt.text);
+    const std::uint32_t body_level = loaded.file(0).extents[0].level;
+    EXPECT_EQ(tables.levels[body_level].parent, subckt.level);
+    EXPECT_EQ(tables.levels[body_level].subckt, subckt.subckt);
+    const string_view body = loaded.text(0, span_of(subckt.subckt->def->text));
     EXPECT_EQ(body.substr(0, 11), ".subckt inv");
     EXPECT_EQ(body.substr(body.size() - 6), ".ends\n");
     const char* const ports[] = {"a", "y", "vdd", "vss"};
@@ -157,18 +159,17 @@ TEST(EditorDocument, LevelsAndDefinitions) {
         const NameDef& port = tables.defs[inv + 1 + p];
         EXPECT_EQ(port.kind, DefKind::Port);
         EXPECT_EQ(loaded.name(port), ports[p]);
-        EXPECT_EQ(port.level, subckt.body);
+        EXPECT_EQ(port.level, body_level);
     }
     // a parameter of the `.subckt` line and one of the body are of the body
-    EXPECT_EQ(tables.defs[loaded.def("wn", DefKind::Param)].level, subckt.body);
-    EXPECT_EQ(tables.defs[loaded.def("half", DefKind::Param)].level, subckt.body);
+    EXPECT_EQ(tables.defs[loaded.def("wn", DefKind::Param)].level, body_level);
+    EXPECT_EQ(tables.defs[loaded.def("half", DefKind::Param)].level, body_level);
     EXPECT_EQ(tables.defs[loaded.def("nch", DefKind::Model)].level, subckt.level);
     EXPECT_EQ(tables.defs[loaded.def("f", DefKind::Func)].level, subckt.level);
 
     // the body is an extent of its file
     ASSERT_EQ(loaded.file(0).extents.size(), 2u);
-    EXPECT_EQ(loaded.file(0).extents[0].start, subckt.text.start);
-    EXPECT_EQ(loaded.file(0).extents[0].level, subckt.body);
+    EXPECT_EQ(loaded.file(0).extents[0].start, subckt.subckt->def->text.start);
 
     // an included file is read into the level of its include line
     const NameDef& leaf = tables.defs[loaded.def("leaf", DefKind::Subckt)];
@@ -182,24 +183,21 @@ TEST(EditorDocument, LevelsAndDefinitions) {
     EXPECT_EQ(loaded.name(altered), "vdd");
     EXPECT_NE(altered.level, subckt.level);
     EXPECT_EQ(tables.levels[altered.level].parent, subckt.level);
-    EXPECT_EQ(tables.levels[altered.level].owner, kNone);
+    EXPECT_EQ(tables.levels[altered.level].subckt, nullptr);
     EXPECT_EQ(loaded.file(0).extents[1].level, altered.level);
     EXPECT_EQ(loaded.file(0).extents[1].end, loaded.file(0).text.size());
 
-    // the names of `.global`, and the arguments of a function
-    ASSERT_EQ(tables.globals.size(), 1u);
-    EXPECT_EQ(loaded.text(0, tables.globals[0].start, tables.globals[0].len), "vdd");
-    ASSERT_EQ(tables.functions.size() - 1, 1u);
-    EXPECT_EQ(tables.functions[1] - tables.functions[0], 2u);
-    EXPECT_EQ(loaded.text(0, tables.arguments[0]), "x");
-    EXPECT_EQ(loaded.text(0, tables.arguments[1]), "y");
+    // a function, whose arguments are words of its file
+    ASSERT_EQ(tables.functions.size(), 1u);
+    EXPECT_EQ(tables.functions[0]->args.size(), 2u);
+    EXPECT_NE(loaded.site(0, "x", SiteKind::Function), nullptr);
 }
 
 TEST(EditorDocument, WordsOfAFile) {
     const TempFolder files;
     const Loaded loaded(write_deck(files));
     const File& file = loaded.file(0);
-    const std::uint32_t body = loaded.tables.defs[loaded.def("inv", DefKind::Subckt)].body;
+    const std::uint32_t body = file.extents[0].level;
 
     // the sites are in the order of the text
     for (std::size_t s = 1; s < file.sites.size(); ++s) {
@@ -223,9 +221,9 @@ TEST(EditorDocument, WordsOfAFile) {
     EXPECT_EQ(first->of, last->of);
     EXPECT_EQ(first->of, callee->of);
     EXPECT_EQ(first->of, key->of);
-    const SiteLine& x_line = file.statements[first->of];
-    EXPECT_EQ(loaded.text(0, x_line.element_start, x_line.element_len), "x1");
-    EXPECT_EQ(loaded.text(0, x_line.callee_start, x_line.callee_len), "inv");
+    const spice::ElementLine& x_line = *file.elements[first->of];
+    EXPECT_EQ(x_line.name(), "x1");
+    EXPECT_EQ(x_line.text(x_line.subckt_call().subckt), "inv");
 
     // a device: its nodes, its model, a key of a `+` line, a value
     const Site* node = loaded.site(0, "y", SiteKind::Node);
@@ -234,9 +232,7 @@ TEST(EditorDocument, WordsOfAFile) {
     EXPECT_NE(loaded.site(0, "nch", SiteKind::Model), nullptr);
     const Site* length = loaded.site(0, "l", SiteKind::Key);
     ASSERT_NE(length, nullptr);
-    const SiteLine& m_line = file.statements[length->of];
-    EXPECT_EQ(loaded.text(0, m_line.element_start, m_line.element_len), "mn");
-    EXPECT_EQ(m_line.callee_len, 0u);
+    EXPECT_EQ(file.elements[length->of]->name(), "mn");
     EXPECT_NE(loaded.site(0, "wn", SiteKind::Expr), nullptr);
     EXPECT_NE(loaded.site(0, "wn/2", SiteKind::Expr), nullptr);
     // the value of an R, C or L line can be the name of a model
@@ -332,8 +328,8 @@ TEST(EditorDocument, Outline) {
         EXPECT_EQ(loaded.text(0, symbol.selection), expected[s].name);
     }
     // the text of a subckt is its whole body, to the end of its `.ends` line
-    const NameDef& inv = tables.defs[loaded.def("inv", DefKind::Subckt)];
-    EXPECT_EQ(loaded.text(0, tables.outline[0].range), loaded.text(0, inv.text));
+    const spice::SubcktDef& inv = *tables.defs[loaded.def("inv", DefKind::Subckt)].subckt;
+    EXPECT_EQ(loaded.text(0, tables.outline[0].range), loaded.text(0, span_of(inv.def->text)));
     // the text of an element has its `+` lines; that of a parameter is its line
     EXPECT_EQ(loaded.text(0, tables.outline[2].range), "mn y a vss vss nch w=wn\n+ l=0.1u");
     EXPECT_EQ(loaded.text(0, tables.outline[1].range), ".param half='wn/2'");

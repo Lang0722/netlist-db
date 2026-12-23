@@ -110,7 +110,7 @@ Target target_of(const Reader& reader, std::uint32_t def) {
 
 bool port_named(Reader& reader, std::uint32_t level, string_view name, Target& port) {
     if (level == editor::kNone) return false;
-    const SubcktDef* def = reader.document().sources[reader.cell_of(level)].subckt;
+    const SubcktDef* def = reader.document().levels[reader.cell_of(level)].subckt;
     if (def == nullptr) return false;
     for (Span written : def->def->ports) {
         if (equals_ignore_case(text_of(def->file->text, written), name)) {
@@ -131,7 +131,6 @@ std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked
     std::vector<Target> found;
     string_view name = reader.text(asked.file, asked.word);
     Target one;
-    auto element = [&] { return reader.element_at(asked.level, asked.file, asked.word.start); };
     switch (asked.kind) {
     case Asked::Kind::Callee:
     case Asked::Kind::Subckt:
@@ -140,8 +139,7 @@ std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked
         }
         break;
     case Asked::Kind::Pin: {
-        const ElementLine* line = element();
-        const SubcktDef* def = line != nullptr ? callee_in(context, *line) : nullptr;
+        const SubcktDef* def = callee_in(context, *asked.line);
         if (def != nullptr && asked.pin < def->def->ports.size()) {
             Span port = def->def->ports[asked.pin];
             found.push_back(Target{Target::Kind::Port, reader.file_of(def->file), port});
@@ -149,21 +147,17 @@ std::vector<Target> find_in(Reader& reader, Context& context, const Asked& asked
         break;
     }
     case Asked::Kind::CalleeParam: {
-        const SubcktDef* def = find_subckt(context.path, reader.text(asked.file, asked.callee));
+        const Span callee = asked.line->subckt_call().subckt;
+        const SubcktDef* def = find_subckt(context.path, asked.line->text(callee));
         if (def != nullptr && param_of(reader, *def, name, one)) found.push_back(one);
         break;
     }
-    case Asked::Kind::Model:
-        if (const ElementLine* line = element()) {
-            model_targets(reader, context, asked, *line, found);
-        }
-        break;
+    case Asked::Kind::Model: model_targets(reader, context, asked, *asked.line, found); break;
     case Asked::Kind::ModelOrValue: {
-        const ElementLine* line = element();
-        if (line == nullptr) break;
-        const RclReading reading = reader.rcl_line(context.path, *line);
-        if (!reading.model.empty() && equals_ignore_case(reading.model, name)) {
-            if (line_card(reader, context, *line, name, one)) found.push_back(one);
+        const RclReading reading = reader.rcl_line(context.path, *asked.line);
+        // (by its place in the text: `r1 a b rx rx` has one model name)
+        if (reading.model.data() == name.data()) {
+            if (line_card(reader, context, *asked.line, name, one)) found.push_back(one);
         } else if (value_target(reader, context.scope(), name, one)) {
             found.push_back(one);
         }
@@ -222,12 +216,6 @@ std::vector<const SubcktDef*> callees(Reader& reader, std::uint32_t level,
     return found;
 }
 
-const ElementLine* x_line_at(Reader& reader, std::uint32_t file, const editor::Site& site) {
-    const editor::SiteLine& statement = reader.document().files[file].statements[site.of];
-    const ElementLine* line = reader.element_at(site.level, file, statement.element_start);
-    return line != nullptr && line->kind() == RecordKind::SubcktCall ? line : nullptr;
-}
-
 namespace {
 
 // The X lines whose callee sites `keep` keeps
@@ -236,10 +224,10 @@ std::vector<LineAt> x_lines(Reader& reader, Keep keep) {
     std::vector<LineAt> found;
     const editor::Document& document = reader.document();
     for (std::uint32_t file = 0; file < document.files.size(); ++file) {
-        for (const editor::Site& site : document.files[file].sites) {
+        const editor::File& f = document.files[file];
+        for (const editor::Site& site : f.sites) {
             if (site.kind() != editor::SiteKind::Callee || !keep(file, site)) continue;
-            const ElementLine* line = x_line_at(reader, file, site);
-            if (line != nullptr) found.push_back(LineAt{site.level, file, line});
+            found.push_back(LineAt{site.level, file, f.elements[site.of]});
         }
     }
     return found;

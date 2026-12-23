@@ -73,8 +73,6 @@ class Reader {
     std::uint32_t def_at(std::uint32_t file, std::size_t offset);
     // The index of `file` in the deck
     std::uint32_t file_of(const SourceFile* file) const;
-    // The definition of the tables that `def` is
-    std::uint32_t def_of(const SubcktDef& def) const;
 
     // ---------------------------------------------------------- contexts
 
@@ -87,10 +85,6 @@ class Reader {
 
     // ----------------------------------------------------- what is read
 
-    // The element line of `level` whose name starts at or before `offset`
-    // of `file`, the last such
-    const ElementLine* element_at(std::uint32_t level, std::uint32_t file,
-                                  std::size_t offset) const;
     // The model cards that a MOSFET line at the end of `context` can use
     // for `name`: the card of the name, or the cards of its bins, of the
     // nearest level that has one (models/selector.h)
@@ -132,7 +126,6 @@ class Reader {
     const HierFacts* facts_ = nullptr;
     std::unordered_map<const SourceFile*, std::uint32_t> files_;
     std::unordered_map<const Level*, std::uint32_t> levels_;
-    std::unordered_map<const SubcktDef*, std::uint32_t> defs_;
     std::unordered_map<std::size_t, GlobalNets> globals_; // by netlist
     std::unordered_map<std::uint32_t, Contexts> contexts_;
     // By file: the definitions in the order of their names

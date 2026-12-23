@@ -14,9 +14,6 @@ namespace {
 // The pin number of a site has 24 bits.
 constexpr std::size_t kMaxPin = (std::size_t{1} << 24) - 1;
 
-// The tables of a file keep offsets of 32 bits.
-bool fits(std::size_t start) { return start <= UINT32_MAX; }
-
 // Sorts `items` by `less`, keeping the order of equal ones. A walk by levels
 // gives a few long sorted runs, which are merged.
 template <class T, class Less>
@@ -44,12 +41,6 @@ void sort_runs(std::vector<T>& items, Less less) {
     }
 }
 
-// The words that the sites of one element line share.
-struct Line {
-    Span element;
-    Span callee = Span::none(); // an `X` line: the subckt that it calls
-};
-
 class Names {
   public:
     Names(const Deck& deck, Document& document);
@@ -57,13 +48,11 @@ class Names {
     void read(const std::vector<const Netlist*>& netlists);
 
   private:
-    std::uint32_t new_level(std::uint32_t parent, std::uint32_t owner, const LevelSource& source);
+    std::uint32_t new_level(NameLevel level);
     std::uint32_t define(DefKind kind, std::uint32_t file, Span name, std::uint32_t level);
 
     void site(std::uint32_t file, Span span, SiteKind kind, std::uint32_t level,
-              std::uint32_t of = 0, std::size_t pin = 0);
-    void line_site(std::uint32_t file, Span span, SiteKind kind, std::uint32_t level,
-                   const Line& line, std::size_t pin = 0);
+              std::size_t pin = 0);
     void expr(std::uint32_t file, const Value& value, std::uint32_t level);
     void value(std::uint32_t file, const Value& value, std::uint32_t level, bool param,
                Span owner);
@@ -88,7 +77,7 @@ class Names {
     void other(const OtherElement& element, std::uint32_t file, std::uint32_t level);
     void node(std::uint32_t file, Span node, std::uint32_t level);
     void positional(std::uint32_t file, const std::vector<Value>& values, std::uint32_t level);
-    void keys(std::uint32_t file, const Line& line, const std::vector<KeyValue>& params,
+    void keys(std::uint32_t file, Span element, const std::vector<KeyValue>& params,
               std::uint32_t level);
 
     void finish_files();
@@ -97,7 +86,9 @@ class Names {
     Document& document_;
     std::unordered_map<const SourceFile*, std::uint32_t> file_index_;
     // Where the level being read is in the Netlists
-    LevelSource at_;
+    NameLevel at_;
+    // What the words being read are of (Site::of)
+    std::uint32_t of_ = kNone;
     // The subckts of the parse that the Netlists hold
     std::unordered_set<const Subckt*> held_;
 };
@@ -111,15 +102,15 @@ Names::Names(const Deck& deck, Document& document) : deck_(deck), document_(docu
 void Names::read(const std::vector<const Netlist*>& netlists) {
     for (std::size_t k = 0; k < netlists.size(); ++k) {
         const Netlist& netlist = *netlists[k];
-        at_ = LevelSource{&netlist.top, k, 0, nullptr, nullptr};
-        std::uint32_t run = new_level(kNone, kNone, at_);
+        at_ = NameLevel{kNone, &netlist.top, k, 0, nullptr, nullptr};
+        std::uint32_t run = new_level(at_);
         level(netlist.top, run);
         // A later run is a level inside the one before it, so that a name of
         // the first run does not find what a later run defines again, and a
         // name of the run finds both.
         for (std::size_t j = 0; j < netlist.alters.size(); ++j) {
-            at_ = LevelSource{&netlist.alters[j], k, j + 1, nullptr, nullptr};
-            run = new_level(run, kNone, at_);
+            at_ = NameLevel{run, &netlist.alters[j], k, j + 1, nullptr, nullptr};
+            run = new_level(at_);
             level(netlist.alters[j], run);
             const WrittenAt& line = netlist.alter_lines[j];
             document_.files[file_index_.at(line.file)].extents.push_back(
@@ -148,21 +139,15 @@ void Names::finish_files() {
         sort_runs(file.values, [](const ValueSite& a, const ValueSite& b) {
             return a.end() < b.end();
         });
-        sort_runs(file.elements, [](const ElementAt& a, const ElementAt& b) {
-            return a.start < b.start;
-        });
         // The lists grew by doubling.
         file.sites.shrink_to_fit();
-        file.statements.shrink_to_fit();
         file.values.shrink_to_fit();
         file.elements.shrink_to_fit();
     }
 }
 
-std::uint32_t Names::new_level(std::uint32_t parent, std::uint32_t owner,
-                               const LevelSource& source) {
-    document_.levels.push_back({parent, owner});
-    document_.sources.push_back(source);
+std::uint32_t Names::new_level(NameLevel level) {
+    document_.levels.push_back(level);
     return static_cast<std::uint32_t>(document_.levels.size() - 1);
 }
 
@@ -172,46 +157,21 @@ std::uint32_t Names::define(DefKind kind, std::uint32_t file, Span name,
     def.kind = kind;
     def.file = file;
     def.level = level;
-    def.body = kNone;
     def.name = span_of(name);
     document_.defs.push_back(def);
-    document_.subckts.push_back(nullptr);
     return static_cast<std::uint32_t>(document_.defs.size() - 1);
 }
 
 void Names::site(std::uint32_t file, Span span, SiteKind kind, std::uint32_t level,
-                 std::uint32_t of, std::size_t pin) {
-    if (!fits(span.start) || pin > kMaxPin) return;
+                 std::size_t pin) {
+    if (pin > kMaxPin) return;
     Site site = {};
     site.start = static_cast<std::uint32_t>(span.start);
     site.len = span.len;
     site.level = level;
-    site.of = of;
+    site.of = of_;
     site.kind_and_pin = static_cast<std::uint32_t>(kind) | static_cast<std::uint32_t>(pin << 8);
     document_.files[file].sites.push_back(site);
-}
-
-// A pin, a key or the subckt name of `line`. The sites of one line come one
-// after the other, so they share the last statement of the file.
-void Names::line_site(std::uint32_t file, Span span, SiteKind kind, std::uint32_t level,
-                      const Line& line, std::size_t pin) {
-    bool has_callee = line.callee.is_set();
-    if (!fits(line.element.start) || (has_callee && !fits(line.callee.start))) return;
-    SiteLine shared = {};
-    shared.element_start = static_cast<std::uint32_t>(line.element.start);
-    shared.element_len = line.element.len;
-    if (has_callee) {
-        shared.callee_start = static_cast<std::uint32_t>(line.callee.start);
-        shared.callee_len = line.callee.len;
-    }
-    std::vector<SiteLine>& statements = document_.files[file].statements;
-    bool is_last = !statements.empty() &&
-                   statements.back().element_start == shared.element_start &&
-                   statements.back().element_len == shared.element_len &&
-                   statements.back().callee_start == shared.callee_start &&
-                   statements.back().callee_len == shared.callee_len;
-    if (!is_last) statements.push_back(shared);
-    site(file, span, kind, level, static_cast<std::uint32_t>(statements.size() - 1), pin);
 }
 
 void Names::expr(std::uint32_t file, const Value& value, std::uint32_t level) {
@@ -243,11 +203,11 @@ void Names::level(const Level& level, std::uint32_t at) {
     for (const Item<Span>& item : level.globals) global(*item, file_of(item.file), at);
     for (const ElementLine& line : level.elements) element(line, at);
     for (const SubcktDef& def : level.subckts) subckt(def, at);
-    LevelSource around = at_;
+    NameLevel around = at_;
     for (const IfBlock& block : level.blocks) {
         for (const IfBranch& branch : block.branches) {
-            at_ = LevelSource{&branch.level, around.netlist, around.alter, nullptr, &block};
-            this->level(branch.level, new_level(at, kNone, at_));
+            at_ = NameLevel{at, &branch.level, around.netlist, around.alter, nullptr, &block};
+            this->level(branch.level, new_level(at_));
         }
     }
     at_ = around;
@@ -258,19 +218,16 @@ void Names::subckt(const SubcktDef& subckt, std::uint32_t level) {
     const Subckt& written = *subckt.def;
     held_.insert(&written);
     std::uint32_t def = define(DefKind::Subckt, file, written.name, level);
-    LevelSource around = at_;
-    at_ = LevelSource{&subckt.body, around.netlist, around.alter, &subckt, nullptr};
-    std::uint32_t body = new_level(level, def, at_);
+    document_.defs[def].subckt = &subckt;
+    NameLevel around = at_;
+    at_ = NameLevel{level, &subckt.body, around.netlist, around.alter, &subckt, nullptr};
+    std::uint32_t body = new_level(at_);
     for (Span port : written.ports) define(DefKind::Port, file, port, body);
     for (const KeyValue& param : written.params) {
         define(DefKind::Param, file, param.key, body);
         // A default is read where the subckt is written.
         expr(file, param.value, level);
     }
-    document_.defs[def].body = body;
-    document_.defs[def].ports = static_cast<std::uint32_t>(written.ports.size());
-    document_.defs[def].text = span_of(written.text);
-    document_.subckts[def] = &subckt;
     document_.files[file].extents.push_back({written.text.start, written.text.end(), body});
     this->level(subckt.body, body);
     at_ = around;
@@ -292,21 +249,16 @@ void Names::param(const KeyValue& param, std::uint32_t file, std::uint32_t level
 
 void Names::function(const ParamFunction& function, std::uint32_t file, std::uint32_t level) {
     define(DefKind::Func, file, function.name, level);
-    std::uint32_t number = static_cast<std::uint32_t>(document_.functions.size() - 1);
-    for (Span argument : function.args) {
-        document_.arguments.push_back(span_of(argument));
-        site(file, argument, SiteKind::Function, level, number);
-    }
-    document_.functions.push_back(static_cast<std::uint32_t>(document_.arguments.size()));
+    of_ = static_cast<std::uint32_t>(document_.functions.size());
+    document_.functions.push_back(&function);
+    for (Span argument : function.args) site(file, argument, SiteKind::Function, level);
     Span body = function.body.text();
-    if (body.len > 0) site(file, body, SiteKind::Function, level, number);
+    if (body.len > 0) site(file, body, SiteKind::Function, level);
+    of_ = kNone;
 }
 
 void Names::global(Span name, std::uint32_t file, std::uint32_t level) {
     site(file, name, SiteKind::Node, level);
-    if (fits(name.start)) {
-        document_.globals.push_back({file, static_cast<std::uint32_t>(name.start), name.len});
-    }
 }
 
 // The include lines of `scope` and of the bodies in it, and the text of each
@@ -337,11 +289,9 @@ void Names::includes(const Scope& scope, std::uint32_t file) {
 void Names::element(const ElementLine& line, std::uint32_t level) {
     const Scope& scope = *line.scope;
     std::uint32_t file = file_index_.at(line.file);
-    std::size_t start = line.name_span().start;
-    if (fits(start)) {
-        document_.files[file].elements.push_back(
-            ElementAt{static_cast<std::uint32_t>(start), level, &line});
-    }
+    std::vector<const ElementLine*>& elements = document_.files[file].elements;
+    of_ = static_cast<std::uint32_t>(elements.size());
+    elements.push_back(&line);
     std::uint32_t at = line.record.index;
     switch (line.record.kind) {
     case RecordKind::Resistor: passive(scope.resistors[at], file, level); break;
@@ -356,11 +306,12 @@ void Names::element(const ElementLine& line, std::uint32_t level) {
     case RecordKind::ControlledSource: controlled(scope.controlled_sources[at], file, level); break;
     case RecordKind::MutualInductor:
         site(file, scope.mutual_inductors[at].name, SiteKind::Element, level);
-        keys(file, {scope.mutual_inductors[at].name}, scope.mutual_inductors[at].params, level);
+        keys(file, scope.mutual_inductors[at].name, scope.mutual_inductors[at].params, level);
         break;
     case RecordKind::OtherElement: other(scope.other_elements[at], file, level); break;
     default: break;
     }
+    of_ = kNone;
 }
 
 void Names::node(std::uint32_t file, Span node, std::uint32_t level) {
@@ -372,12 +323,12 @@ void Names::positional(std::uint32_t file, const std::vector<Value>& values, std
 }
 
 // On an `X` line a key names a parameter of the subckt.
-void Names::keys(std::uint32_t file, const Line& line, const std::vector<KeyValue>& params,
+void Names::keys(std::uint32_t file, Span element, const std::vector<KeyValue>& params,
                  std::uint32_t level) {
     for (const KeyValue& param : params) {
-        line_site(file, param.key, SiteKind::Key, level, line);
+        site(file, param.key, SiteKind::Key, level);
         expr(file, param.value, level);
-        value(file, param.value, level, false, line.element);
+        value(file, param.value, level, false, element);
     }
 }
 
@@ -395,7 +346,7 @@ void Names::passive(const Passive& element, std::uint32_t file, std::uint32_t le
     for (const Value& more : element.more_words) word(more);
     expr(file, element.key, level);
     value(file, element.word.is_set() ? element.word : element.key, level, false, element.name);
-    keys(file, {element.name}, element.params, level);
+    keys(file, element.name, element.params, level);
 }
 
 void Names::source(const Source& element, std::uint32_t file, std::uint32_t level) {
@@ -407,7 +358,7 @@ void Names::source(const Source& element, std::uint32_t file, std::uint32_t leve
     expr(file, element.ac_phase, level);
     // The arguments of a transient function: `PWL(0 0 1n vdd)`.
     if (!element.func_args.empty()) site(file, element.func_text(), SiteKind::Expr, level);
-    keys(file, {element.name}, element.params, level);
+    keys(file, element.name, element.params, level);
 }
 
 void Names::mosfet(const Mosfet& element, std::uint32_t file, std::uint32_t level) {
@@ -419,7 +370,7 @@ void Names::mosfet(const Mosfet& element, std::uint32_t file, std::uint32_t leve
     for (Span extra : element.extra_nodes) node(file, extra, level);
     site(file, element.model, SiteKind::Model, level);
     positional(file, element.positional, level);
-    keys(file, {element.name}, element.params, level);
+    keys(file, element.name, element.params, level);
 }
 
 void Names::bjt(const Bjt& element, std::uint32_t file, std::uint32_t level) {
@@ -430,7 +381,7 @@ void Names::bjt(const Bjt& element, std::uint32_t file, std::uint32_t level) {
     node(file, element.ns, level);
     site(file, element.model, SiteKind::Model, level);
     positional(file, element.positional, level);
-    keys(file, {element.name}, element.params, level);
+    keys(file, element.name, element.params, level);
 }
 
 void Names::diode(const Diode& element, std::uint32_t file, std::uint32_t level) {
@@ -439,17 +390,16 @@ void Names::diode(const Diode& element, std::uint32_t file, std::uint32_t level)
     node(file, element.nminus, level);
     site(file, element.model, SiteKind::Model, level);
     positional(file, element.positional, level);
-    keys(file, {element.name}, element.params, level);
+    keys(file, element.name, element.params, level);
 }
 
 void Names::call(const SubcktCall& element, std::uint32_t file, std::uint32_t level) {
     site(file, element.name, SiteKind::Element, level);
-    Line line = {element.name, element.subckt};
     for (std::size_t pin = 0; pin < element.nodes.size(); ++pin) {
-        line_site(file, element.nodes[pin], SiteKind::Pin, level, line, pin);
+        site(file, element.nodes[pin], SiteKind::Pin, level, pin);
     }
-    line_site(file, element.subckt, SiteKind::Callee, level, line);
-    keys(file, line, element.params, level);
+    site(file, element.subckt, SiteKind::Callee, level);
+    keys(file, element.name, element.params, level);
 }
 
 void Names::controlled(const ControlledSource& element, std::uint32_t file,
@@ -462,13 +412,13 @@ void Names::controlled(const ControlledSource& element, std::uint32_t file,
         node(file, pair.second, level);
     }
     for (const Value& coeff : element.coeffs) expr(file, coeff, level);
-    keys(file, {element.name}, element.params, level);
+    keys(file, element.name, element.params, level);
 }
 
 void Names::other(const OtherElement& element, std::uint32_t file, std::uint32_t level) {
     site(file, element.name, SiteKind::Element, level);
     for (Span word : element.nodes) node(file, word, level);
-    keys(file, {element.name}, element.params, level);
+    keys(file, element.name, element.params, level);
 }
 
 } // namespace

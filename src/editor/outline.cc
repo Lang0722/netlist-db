@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include "scan/lines.h"
@@ -43,15 +42,10 @@ class Outline {
     void subckt(const Subckt& subckt, std::uint32_t parent);
     OutlineEntry entry(const Named& named, std::uint32_t parent) const;
     std::string text(std::uint32_t file, Span span) const;
-    // The names of the ports of the subckt of definition `def`, with a space
-    // between them
-    std::string ports(std::uint32_t def) const;
 
     const Deck& deck_;
     Document& document_;
     std::uint32_t file_ = 0; // the file being read
-    // The definition of each subckt of that file, by where its name starts.
-    std::unordered_map<std::size_t, std::uint32_t> subckt_defs_;
     // The entries that are not subckts, still to give.
     std::size_t budget_ = kMaxOutlineElements;
 };
@@ -69,11 +63,6 @@ void Outline::read() {
     std::vector<OutlineEntry>& outline = document_.outline;
     for (std::uint32_t top : tops) {
         file_ = top;
-        subckt_defs_.clear();
-        for (std::uint32_t def = 0; def < document_.defs.size(); ++def) {
-            const NameDef& d = document_.defs[def];
-            if (d.file == top && d.kind == DefKind::Subckt) subckt_defs_[d.name.start] = def;
-        }
         const SourceFile& file = *deck_.files[top];
         if (file.section.empty()) {
             level(file.root, kNone);
@@ -166,8 +155,10 @@ void Outline::level(const Scope& scope, std::uint32_t parent) {
 void Outline::subckt(const Subckt& subckt, std::uint32_t parent) {
     OutlineEntry found = entry({SymbolKind::Subckt, subckt.name}, parent);
     found.range = span_of(subckt.text);
-    auto def = subckt_defs_.find(subckt.name.start);
-    if (def != subckt_defs_.end()) found.detail = ports(def->second);
+    for (Span port : subckt.ports) {
+        if (!found.detail.empty()) found.detail += ' ';
+        found.detail += text(file_, port);
+    }
     document_.outline.push_back(found);
     level(subckt.body, static_cast<std::uint32_t>(document_.outline.size() - 1));
 }
@@ -203,17 +194,6 @@ OutlineEntry Outline::entry(const Named& named, std::uint32_t parent) const {
 
 std::string Outline::text(std::uint32_t file, Span span) const {
     return std::string(string_view(deck_.files[file]->text).substr(span.start, span.len));
-}
-
-std::string Outline::ports(std::uint32_t def) const {
-    std::string names;
-    const NameDef& subckt = document_.defs[def];
-    for (std::uint32_t port = def + 1; port <= def + subckt.ports; ++port) {
-        const NameDef& d = document_.defs[port];
-        if (!names.empty()) names.push_back(' ');
-        names += string_view(deck_.files[d.file]->text).substr(d.name.start, d.name.len);
-    }
-    return names;
 }
 
 } // namespace

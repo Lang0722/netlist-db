@@ -156,12 +156,9 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
     line = text.substr(line_start, line_end - line_start);
     asked.word = span_at(site.start, site.len);
     asked.level = site.level;
-    auto statement = [&] { return document.files[file].statements[site.of]; };
-    auto with_line = [&] {
-        editor::SiteLine shared = statement();
-        asked.element = span_at(shared.element_start, shared.element_len);
-        asked.callee = span_at(shared.callee_start, shared.callee_len);
-    };
+    if (site.kind() != editor::SiteKind::Function && site.of != editor::kNone) {
+        asked.line = document.files[file].elements[site.of];
+    }
     // The argument of an output variable is a node
     auto probed = [&] {
         Span word;
@@ -172,22 +169,18 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
         return true;
     };
     switch (site.kind()) {
-    case editor::SiteKind::Callee: asked.kind = Asked::Kind::Callee; with_line(); return true;
+    case editor::SiteKind::Callee: asked.kind = Asked::Kind::Callee; return true;
     case editor::SiteKind::Pin:
         asked.kind = Asked::Kind::Pin;
         asked.pin = site.pin();
-        with_line();
         return true;
     case editor::SiteKind::Model: asked.kind = Asked::Kind::Model; return true;
-    case editor::SiteKind::Element:
-        asked.kind = Asked::Kind::Element;
-        asked.element = asked.word;
-        return true;
+    case editor::SiteKind::Element: asked.kind = Asked::Kind::Element; return true;
     case editor::SiteKind::Node: asked.kind = Asked::Kind::Node; return true;
     case editor::SiteKind::Key:
-        with_line();
         // (a parameter of the element itself has no definition)
-        asked.kind = asked.callee.len > 0 ? Asked::Kind::CalleeParam : Asked::Kind::Element;
+        asked.kind = asked.line->kind() == RecordKind::SubcktCall ? Asked::Kind::CalleeParam
+                                                                  : Asked::Kind::Element;
         return true;
     case editor::SiteKind::CardKey: return false;
     case editor::SiteKind::Function: {
@@ -195,9 +188,7 @@ bool asked_by_site(Reader& reader, std::uint32_t file, std::size_t offset, const
         if (!word_at(text, offset, in_plain_name, word)) return false;
         asked.word = word;
         string_view name = text.substr(word.start, word.len);
-        for (std::uint32_t k = document.functions[site.of]; k < document.functions[site.of + 1];
-             ++k) {
-            Span argument = span_at(document.arguments[k].start, document.arguments[k].len);
+        for (Span argument : document.functions[site.of]->args) {
             if (equals_ignore_case(text.substr(argument.start, argument.len), name)) {
                 asked.kind = Asked::Kind::Argument;
                 asked.argument = argument;

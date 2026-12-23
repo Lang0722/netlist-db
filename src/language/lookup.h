@@ -42,9 +42,6 @@ const SubcktDef* callee_in(Context& context, const ElementLine& line);
 std::vector<const SubcktDef*> callees(Reader& reader, std::uint32_t level,
                                       const ElementLine& line);
 
-// The X line whose statement holds `site` of `file`; null when it is no X line
-const ElementLine* x_line_at(Reader& reader, std::uint32_t file, const editor::Site& site);
-
 // An X line and the level that holds it
 struct LineAt {
     std::uint32_t level = 0;
