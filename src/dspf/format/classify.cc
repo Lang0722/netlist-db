@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "text/chars.h"
+#include "text/name_set.h"
 
 namespace spice::dspf {
 

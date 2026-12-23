@@ -5,7 +5,6 @@
 // point.
 #pragma once
 
-#include <cstddef>
 #include <string_view>
 #include <vector>
 

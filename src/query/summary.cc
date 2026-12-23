@@ -1,7 +1,6 @@
 // The answer `summary`.
 #include "query/summary.h"
 
-#include <algorithm>
 #include <filesystem>
 #include <map>
 #include <set>

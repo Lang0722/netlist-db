@@ -87,7 +87,6 @@ double f_hypot(double x, double y) { return std::hypot(x, y); }
 double f_min(double x, double y) { return std::fmin(x, y); }
 double f_max(double x, double y) { return std::fmax(x, y); }
 
-
 struct Function1 {
     std::string_view name;
     double (*f)(double);

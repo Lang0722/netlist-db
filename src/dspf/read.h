@@ -14,7 +14,6 @@
 #include <utility>
 #include <vector>
 
-#include "dspf/format/scanner.h"
 #include "dspf/format/source.h"
 #include "spice/parser.h"
 #include "spice/text.h"

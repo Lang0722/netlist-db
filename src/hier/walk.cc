@@ -2,7 +2,6 @@
 #include "hier/walk.h"
 
 #include <deque>
-#include <utility>
 
 #include "models/instance_nodes.h"
 

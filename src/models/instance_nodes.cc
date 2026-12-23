@@ -2,6 +2,7 @@
 #include "models/instance_nodes.h"
 
 #include "models/mos_line.h"
+#include "spice/levels.h"
 #include "text/name_table.h"
 
 namespace spice {

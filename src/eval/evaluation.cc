@@ -603,7 +603,6 @@ bool Evaluation::call_user(const std::string& name, const Function& function,
 
 // ------------------------------------------------------------ the trace
 
-
 void Evaluation::note(TraceStep::Kind kind, const std::string& name) {
     TraceStep step;
     step.kind = kind;

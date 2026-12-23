@@ -10,7 +10,9 @@
 #include <string_view>
 #include <vector>
 
-#include "models/instance_nodes.h"
+#include "models/selector.h"
+#include "netlist/connect.h"
+#include "netlist/level_nets.h"
 #include "spice/netlist.h"
 
 namespace spice {

@@ -12,7 +12,7 @@
 #include <string_view>
 
 #include "dspf/format/block.h"
-#include "dspf/format/facts.h"
+#include "text/name_set.h"
 
 namespace spice::dspf {
 

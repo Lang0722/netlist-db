@@ -7,6 +7,7 @@
 #include "parse/lib_line.h"
 #include "scan/separators.h"
 #include "scan/words.h"
+#include "spice/text.h"
 #include "text/chars.h"
 
 namespace spice {

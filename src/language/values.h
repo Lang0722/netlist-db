@@ -5,14 +5,12 @@
 // writes it, with a scale letter.
 #pragma once
 
-#include <cstddef>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "language/answers.h"
-#include "query/answers.h"
 #include "query/session.h"
 
 namespace spice::language {

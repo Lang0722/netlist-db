@@ -2,7 +2,6 @@
 #include "language/references.h"
 
 #include <algorithm>
-#include <functional>
 #include <string>
 
 #include "language/lookup.h"

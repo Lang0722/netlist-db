@@ -24,7 +24,6 @@
 
 #include "editor/places.h"
 #include "language/answers.h"
-#include "lsp/columns.h"
 #include "lsp/deck.h"
 #include "lsp/evaluations.h"
 #include "lsp/events.h"

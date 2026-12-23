@@ -314,7 +314,6 @@ const std::string* Value::string() const { return kind_ == Kind::String ? &text_
 
 const std::vector<Value>& Value::elements() const { return elements_; }
 
-
 bool Value::operator==(const Value& other) const {
     if (kind_ != other.kind_) return false;
     switch (kind_) {

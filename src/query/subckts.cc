@@ -3,7 +3,6 @@
 
 #include <algorithm>
 #include <set>
-#include <unordered_set>
 
 #include "dspf/format/lines.h"
 #include "elab/rcl_line.h"

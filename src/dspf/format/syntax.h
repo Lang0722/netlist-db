@@ -1,7 +1,6 @@
 // The syntax of a DSPF line, as the reader reads it.
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>

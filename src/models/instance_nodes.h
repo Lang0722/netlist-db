@@ -7,7 +7,6 @@
 
 #include "models/selector.h"
 #include "netlist/level_nets.h"
-#include "spice/levels.h"
 #include "spice/netlist.h"
 
 namespace spice {

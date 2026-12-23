@@ -13,7 +13,6 @@
 
 #include <cstddef>
 #include <functional>
-#include <string_view>
 
 #include "spice/eval.h"
 #include "spice/netlist.h"

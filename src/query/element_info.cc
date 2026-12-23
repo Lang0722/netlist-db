@@ -5,7 +5,6 @@
 
 #include "dspf/files.h"
 #include "dspf/format/syntax.h"
-#include "models/instance_nodes.h"
 #include "query/element.h"
 #include "query/nets.h"
 #include "query/other_runs.h"

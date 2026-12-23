@@ -2,7 +2,6 @@
 #include "query/reasons.h"
 
 #include "eval/limits.h"
-#include "query/show.h"
 #include "scan/values.h"
 #include "text/chars.h"
 #include "text/number_text.h"

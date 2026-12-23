@@ -2,7 +2,6 @@
 // with its pins, flags, parasitics and caveats.
 #include "query/net_info.h"
 
-#include <algorithm>
 #include <utility>
 
 #include "hier/instance.h"

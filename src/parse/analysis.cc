@@ -1,7 +1,5 @@
 #include "parse/analysis.h"
 
-#include <algorithm>
-#include <iterator>
 #include <utility>
 
 #include "messages.h"

@@ -2,13 +2,11 @@
 // active `.if` branches, and the top level with `temper` and `parhier`.
 #include "spice/levels.h"
 
-#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include "text/chars.h"
-#include "text/command_names.h"
 
 namespace spice {
 

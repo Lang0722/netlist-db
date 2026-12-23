@@ -4,7 +4,6 @@
 // blocks accumulate over the runs).
 #pragma once
 
-#include <cstdint>
 #include <functional>
 #include <string>
 #include <string_view>

@@ -12,7 +12,6 @@
 #include <memory>
 #include <string_view>
 
-#include "element/element.h"
 #include "element/families.h"
 #include "element/shared.h"
 #include "scan/items.h"

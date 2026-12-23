@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "language/answers.h"
+#include "language/asked.h"
 
 namespace spice::language {
 

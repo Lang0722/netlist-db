@@ -13,7 +13,6 @@
 
 #include "editor/tables.h"
 #include "spice/netlist.h"
-#include "spice/parser.h"
 #include "text/line_map.h"
 
 namespace spice::editor {

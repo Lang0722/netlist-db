@@ -5,6 +5,10 @@
 #include <algorithm>
 #include <utility>
 
+#include "models/instance_nodes.h"
+#include "models/selector.h"
+#include "netlist/connect.h"
+#include "netlist/level_nets.h"
 #include "text/chars.h"
 
 namespace spice {

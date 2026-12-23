@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "dspf/flat_path.h"
+#include "dspf/format/scanner.h"
 #include "hier/instance.h"
 #include "netlist/level_walk.h"
 #include "query/element.h"

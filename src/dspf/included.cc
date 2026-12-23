@@ -6,6 +6,7 @@
 #include <map>
 #include <utility>
 
+#include "dspf/format/scanner.h"
 #include "hier/roots.h"
 #include "netlist/level_walk.h"
 #include "text/chars.h"

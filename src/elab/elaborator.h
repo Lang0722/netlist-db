@@ -17,7 +17,8 @@
 #include "elab/element_values.h"
 #include "elab/problem_list.h"
 #include "hier/cells.h"
-#include "models/instance_nodes.h"
+#include "netlist/connect.h"
+#include "netlist/level_nets.h"
 #include "spice/circuit.h"
 #include "text/name_table.h"
 

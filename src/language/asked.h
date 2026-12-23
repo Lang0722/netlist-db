@@ -5,9 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "language/reader.h"
 #include "editor/tables.h"
-#include "spice/text.h"
+#include "language/reader.h"
 
 namespace spice::language {
 

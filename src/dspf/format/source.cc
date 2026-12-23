@@ -2,8 +2,6 @@
 
 #include <system_error>
 
-#include "deck/paths.h"
-
 namespace spice::dspf {
 
 namespace fs = std::filesystem;

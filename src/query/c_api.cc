@@ -8,13 +8,12 @@
 #include <cstring>
 #include <exception>
 #include <string>
-#include <string_view>
 #include <vector>
 
 #include "c_text.h"
 #include "query/analyses.h"
-#include "query/devices.h"
 #include "query/c_deck.h"
+#include "query/devices.h"
 #include "query/diagnostics.h"
 #include "query/element_info.h"
 #include "query/instances_of.h"

@@ -1,6 +1,5 @@
 #include "elab/elaborator.h"
 
-#include <algorithm>
 #include <utility>
 
 #include "elab/analysis_plans.h"
@@ -8,6 +7,9 @@
 #include "elab/output_plans.h"
 #include "hier/instance.h"
 #include "hier/roots.h"
+#include "models/instance_nodes.h"
+#include "netlist/connect.h"
+#include "netlist/level_nets.h"
 #include "netlist/level_walk.h"
 #include "text/chars.h"
 #include "text/digest.h"

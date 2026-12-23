@@ -9,12 +9,11 @@
 // a subckt is one net here, for all its instances.
 #pragma once
 
+#include "language/reader.h"
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
-
-#include "language/answers.h"
 
 namespace spice::language {
 

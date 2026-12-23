@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "spice/span.h"
-#include "text/decode.h"
+#include "spice/text.h"
 
 namespace spice {
 

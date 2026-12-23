@@ -5,6 +5,8 @@
 #include <vector>
 
 #include "elab/elaborator.h"
+#include "netlist/connect.h"
+#include "netlist/level_nets.h"
 #include "spice/levels.h"
 
 namespace spice {

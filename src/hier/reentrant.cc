@@ -1,7 +1,6 @@
 #include "hier/reentrant.h"
 
 #include <unordered_set>
-#include <utility>
 
 #include "netlist/level_walk.h"
 

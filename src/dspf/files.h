@@ -4,7 +4,6 @@
 // file is checked to be the one that the load read.
 #pragma once
 
-#include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>

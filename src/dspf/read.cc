@@ -4,6 +4,7 @@
 #include <mutex>
 #include <utility>
 
+#include "dspf/format/scanner.h"
 #include "text/chars.h"
 
 namespace spice::dspf {

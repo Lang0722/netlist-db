@@ -7,6 +7,7 @@
 #include "elab/source_t0.h"
 #include "hier/roots.h"
 #include "models/mos_line.h"
+#include "netlist/level_nets.h"
 #include "text/chars.h"
 
 namespace spice {

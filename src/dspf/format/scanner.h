@@ -14,7 +14,6 @@
 #include <string_view>
 
 #include "dspf/format/block.h"
-#include "dspf/format/classify.h"
 #include "dspf/format/edges.h"
 #include "dspf/format/facts.h"
 #include "dspf/format/lines.h"

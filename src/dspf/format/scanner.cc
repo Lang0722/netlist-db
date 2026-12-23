@@ -1,7 +1,7 @@
 #include "dspf/format/scanner.h"
 
+#include "dspf/format/classify.h"
 #include <algorithm>
-#include <string>
 
 namespace spice::dspf {
 

@@ -13,7 +13,6 @@
 // `nfin` limits of a used FinFET bin by `.option scalm`; this code does not.
 #pragma once
 
-#include <cstddef>
 #include <map>
 #include <memory>
 #include <string>

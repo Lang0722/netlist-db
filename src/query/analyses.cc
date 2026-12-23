@@ -2,8 +2,6 @@
 // elab/output_plans.h).
 #include "query/analyses.h"
 
-#include <utility>
-
 #include "query/other_runs.h"
 #include "query/show.h"
 #include "query/subckts.h"

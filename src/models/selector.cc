@@ -1,7 +1,6 @@
 #include "models/selector.h"
 
 #include <algorithm>
-#include <cmath>
 #include <utility>
 
 #include "spice/levels.h"

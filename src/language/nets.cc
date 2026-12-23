@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "deck/paths.h"
+#include "language/answers.h"
 #include "language/lookup.h"
 #include "netlist/level_nets.h"
 #include "text/chars.h"

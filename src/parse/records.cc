@@ -9,7 +9,6 @@
 #include "scan/values.h"
 #include "scan/words.h"
 #include "text/chars.h"
-#include "text/command_names.h"
 
 namespace spice {
 

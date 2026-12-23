@@ -2,7 +2,6 @@
 #include "query/resolve_param.h"
 
 #include "hier/instance.h"
-#include "query/element.h"
 #include "query/other_runs.h"
 #include "query/paths.h"
 #include "query/show.h"

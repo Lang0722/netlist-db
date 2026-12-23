@@ -5,7 +5,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
-#include <vector>
 
 #include "dspf/format/block.h"
 #include "dspf/format/facts.h"

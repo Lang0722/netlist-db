@@ -1,6 +1,5 @@
 #include "dspf/format/lines.h"
 
-#include <algorithm>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>

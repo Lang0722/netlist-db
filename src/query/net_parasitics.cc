@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include "dspf/format/scanner.h"
 #include "query/show.h"
 #include "text/chars.h"
 

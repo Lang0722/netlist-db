@@ -1,7 +1,5 @@
 #include "parse/prot.h"
 
-#include <string>
-
 #include "messages.h"
 #include "scan/lines.h"
 #include "scan/separators.h"

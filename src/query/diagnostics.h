@@ -11,7 +11,6 @@
 // the line, else a warning.
 #pragma once
 
-#include <string>
 #include <string_view>
 #include <vector>
 
