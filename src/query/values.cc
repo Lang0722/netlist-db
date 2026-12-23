@@ -44,16 +44,6 @@ StepKind step_kind(const TraceStep& step) {
     return StepKind::Builtin;
 }
 
-// The `.temp` lines of the first run
-std::vector<const Item<Analysis>*> temp_lines(const Level& top) {
-    std::vector<const Item<Analysis>*> lines;
-    auto add = [&](const Item<Analysis>& line, bool) {
-        if (line->kind == Analysis::Kind::Temp) lines.push_back(&line);
-    };
-    for_each_written(top, &Level::analyses, &BlockPlace::analyses, add);
-    return lines;
-}
-
 // The caveats of the choices of functions that `order` made since it had
 // made `before`
 std::vector<string> creation_order_caveats(const InstanceOrder& order, std::uint64_t before) {
@@ -296,30 +286,25 @@ std::vector<string> Values::definition_caveats(const TraceStep& step) const {
     case Origin::Kind::Default:
     case Origin::Kind::Override:
         // A `.param` of a later run is at the top level: under GLOBAL it wins
-        // over every definition below it
+        // over every definition below it. A sweep is the same (`dc_local_param`,
+        // `dc_param_same_name_global`, `dc_param_same_name`).
         if (step.height == 0 || session_.top().scope.parhier() == ParHier::Global) {
             append(caveats, param_alter_caveats(session_, name));
-        }
-        if (origin.kind == Origin::Kind::Param && step.height == 0) {
-            append(caveats, swept_caveats(session_, name));
+            append(caveats, swept_param_caveats(session_, name));
         }
         break;
     case Origin::Kind::Function: append(caveats, function_alter_caveats(session_, name)); break;
     case Origin::Kind::Temp:
     case Origin::Kind::Tnom:
-    case Origin::Kind::Engine: {
-        const std::vector<const Item<Analysis>*> temps = temp_lines(session_.netlist().top);
-        if (!temps.empty() && (temps.size() > 1 || (*temps.front())->values.size() > 1)) {
+    case Origin::Kind::Engine:
+        if (origin.kind == Origin::Kind::Temp && session_.analyses().temperatures.size() > 1) {
             caveats.push_back("the deck sets more than one temperature (`.temp` at " +
-                              loc_text(session_, temps.front()->file,
-                                       (*temps.front())->name.line) +
+                              loc_text(session_, origin.file, origin.key.line) +
                               "): HSPICE runs each one; this value uses the first");
         }
         append(caveats, temp_alter_caveats(session_));
-        append(caveats, swept_caveats(session_, "temp"));
-        append(caveats, swept_caveats(session_, "temper"));
+        append(caveats, swept_temperature_caveats(session_));
         break;
-    }
     case Origin::Kind::Element:
     case Origin::Kind::Card: break;
     }

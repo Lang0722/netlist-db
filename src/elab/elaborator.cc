@@ -262,7 +262,8 @@ void Elaborator::finish(const Netlist& netlist) {
     circuit_.temperatures = std::move(planned.temperatures);
     circuit_.analyses = std::move(planned.plans);
     for (AnalysisProblem& problem : planned.problems) {
-        circuit_problem(problem.is_error, "", std::move(problem.message));
+        circuit_problem(problem.kind != AnalysisProblem::Kind::Warning, "",
+                        std::move(problem.message));
     }
 }
 

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "c_text.h"
+#include "query/analyses.h"
 #include "query/c_deck.h"
 #include "query/diagnostics.h"
 #include "query/element_info.h"
@@ -135,6 +136,15 @@ bool spice_diagnostics(const spice_deck* deck, spice_str level, spice_page page,
             return false;
         }
         json = to_json(rows);
+        return true;
+    });
+}
+
+bool spice_analyses(const spice_deck* deck, spice_page page, char** answer) {
+    return reply(answer, [&](QueryError& error, std::string& json) {
+        Analyses lines;
+        if (!analyses(*deck->session, page_of(page), lines, error)) return false;
+        json = to_json(lines);
         return true;
     });
 }

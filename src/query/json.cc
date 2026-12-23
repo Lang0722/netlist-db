@@ -117,6 +117,7 @@ void JsonWriter::boolean(std::string_view name, bool value) {
 // Each `write` is static, not in an unnamed namespace: the list writers find
 // it by the type of its item, so its place in the file is free.
 static void write(JsonWriter& out, const std::string& text) { out.string(text); }
+static void write(JsonWriter& out, double value) { out.real(value); }
 
 template <class T>
 static void write(JsonWriter& out, const std::vector<T>& items) {
@@ -428,6 +429,7 @@ static void write(JsonWriter& out, const Summary& answer) {
     field_if(out, "expanded_devices", answer.has_expanded, answer.expanded_devices);
     count(out, "expanded_instances", answer.has_expanded, answer.expanded_instances);
     note(out, "expanded_note", answer.expanded_note);
+    field(out, "analyses", answer.analyses);
     out.string("parhier", answer.parhier);
     out.number("diagnostics_count", answer.diagnostics_count);
     out.number("errors", answer.errors);
@@ -567,6 +569,62 @@ static void write(JsonWriter& out, const NetTrace& answer) {
     out.end_object();
 }
 
+static void write(JsonWriter& out, const LoopTarget& target) {
+    out.begin_object();
+    out.string("kind", target.kind);
+    out.string("name", target.name);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const LoopRow& loop) {
+    out.begin_object();
+    out.string("kind", loop.kind);
+    field(out, "changes", loop.changes);
+    out.number("points", loop.points);
+    field(out, "first", loop.first);
+    field(out, "last", loop.last);
+    if (!loop.rows.empty()) field(out, "rows", loop.rows);
+    if (!loop.block.empty()) {
+        out.key("block");
+        out.begin_object();
+        out.string("name", loop.block);
+        field(out, "loc", loop.block_loc);
+        out.end_object();
+    }
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const AnalysisRow::Interval& interval) {
+    out.begin_object();
+    out.real("step", interval.step);
+    out.real("stop", interval.stop);
+    out.end_object();
+}
+
+// An `op` has `times`, a `tran` has `intervals`, `start` and `uic`.
+static void write(JsonWriter& out, const AnalysisRow& row) {
+    out.begin_object();
+    out.string("kind", row.kind);
+    out.string("text", row.text);
+    field(out, "loc", row.loc);
+    if (row.kind == "op") field(out, "times", row.times);
+    if (row.kind == "tran") {
+        field(out, "intervals", row.intervals);
+        out.real("start", row.start);
+        out.boolean("uic", row.uic);
+    }
+    field(out, "loops", row.loops);
+    out.end_object();
+}
+
+static void write(JsonWriter& out, const Analyses& answer) {
+    out.begin_object();
+    field(out, "temperatures", answer.temperatures);
+    field(out, "analyses", answer.analyses);
+    field(out, "caveats", answer.caveats);
+    out.end_object();
+}
+
 template <class T>
 static std::string written(const T& answer) {
     JsonWriter out;
@@ -585,6 +643,7 @@ std::string to_json(const ElementParams& answer) { return written(answer); }
 std::string to_json(const ModelParams& answer) { return written(answer); }
 std::string to_json(const NetInfo& answer) { return written(answer); }
 std::string to_json(const NetTrace& answer) { return written(answer); }
+std::string to_json(const Analyses& answer) { return written(answer); }
 std::string to_json(const Resolved& answer) { return written(answer); }
 
 } // namespace spice::query

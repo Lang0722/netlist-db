@@ -89,11 +89,24 @@ def test_resolve_tool_matches_library():
     )
 
 
+def test_analyses():
+    h = load("sweep_op")["handle"]
+    lib = netlist_db.load(CASES / "sweep_op" / "deck.sp")
+    lines = call("analyses", handle=h)
+    assert lines == lib.analyses()
+    assert call("summary", handle=h)["analyses"] == {"dc": 1, "op": 1, "tran": 1}
+    # two loops in one page, then the other line
+    page = call("analyses", handle=h, limit=2)["analyses"]
+    assert len(page["items"]) == 2 and page["next_cursor"] == "2"
+    rest = call("analyses", handle=h, cursor=page["next_cursor"])["analyses"]["items"]
+    assert page["items"] + rest == lines["analyses"]["items"]
+
+
 def test_tools_have_docs():
     tools = asyncio.run(server.mcp.list_tools())
     names = {t.name for t in tools}
     assert names == {
-        "load_netlist", "unload_netlist", "summary", "diagnostics", "list_subckts",
+        "load_netlist", "unload_netlist", "summary", "diagnostics", "analyses", "list_subckts",
         "subckt_info", "subckt_text", "instances_of", "element_info", "resolve_param",
         "resolve_element", "resolve_model", "net_info", "trace_net", "more",
     }

@@ -166,6 +166,13 @@ const HierFacts& Session::facts() const {
     return facts_;
 }
 
+const AnalysisPlans& Session::analyses() const {
+    // (on a top level of its own, as another thread can ask `top_` for a value at this time)
+    std::call_once(analyses_once_,
+                   [&] { analyses_ = analysis_plans(netlist(), top_level(netlist())); });
+    return analyses_;
+}
+
 void Session::bind_lines() const {
     const HierFacts& hier = facts();
     auto add = [&](const Level& level) {

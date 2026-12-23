@@ -163,6 +163,21 @@ def test_paths_and_words(tmp_path):
         netlist_db.load(str(deck) + "\0")
 
 
+def test_analyses(tmp_path):
+    deck = tmp_path / "deck.sp"
+    deck.write_text("* t\n.param vmax=2\nv1 a 0 1\nr1 a 0 1\n.temp 25 75\n"
+                    ".dc v1 0 vmax 0.5\n.tran 1n 10n uic\n.end\n")
+    answer = netlist_db.load(deck).analyses()
+    assert answer["temperatures"] == [25, 75] and answer["caveats"] == []
+    dc, tran = answer["analyses"]["items"]
+    assert dc["loops"] == [{
+        "kind": "step", "changes": [{"kind": "source", "name": "v1"}],
+        "points": 5, "first": [0], "last": [2],
+    }]
+    assert (tran["intervals"], tran["uic"]) == ([{"step": 1e-9, "stop": 1e-8}], True)
+    assert netlist_db.load(deck).analyses(limit=1)["analyses"]["next_cursor"] == "1"
+
+
 def test_net_info_paging(tmp_path):
     lines = ["* fanout", "v1 hub 0 1"] + [f"r{k} hub n{k} 1k" for k in range(120)]
     deck = tmp_path / "fanout.sp"

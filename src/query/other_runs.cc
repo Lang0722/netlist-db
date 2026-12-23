@@ -1,8 +1,9 @@
 // The caveats of the `.alter` runs and of the sweeps of the analyses.
 #include "query/other_runs.h"
 
+#include <algorithm>
+
 #include "query/show.h"
-#include "query/written.h"
 #include "text/chars.h"
 #include "text/command_names.h"
 
@@ -19,26 +20,6 @@ const char* const kAccumulate =
 string alter_at(const Session& session, std::size_t run, const SourceFile* file,
                 std::uint32_t line) {
     return ".alter #" + std::to_string(run + 1) + " at " + loc_text(session, file, line);
-}
-
-// ------------------------------------------------------------- sweeps
-
-// The `.data` block `name` of the top level: where it is and whether it
-// has the parameter `param`
-bool data_param(const Level& top, string_view name, string_view param, const Item<Data>*& block) {
-    for (const Item<Data>& data : top.data) {
-        if (!equals_ignore_case(data.text(data->name), name)) continue;
-        block = &data;
-        bool has = false;
-        for (Span column : data->params) has = has || equals_ignore_case(data.text(column), param);
-        for (const DataFile& file : data->files) {
-            for (const auto& column : file.columns) {
-                has = has || equals_ignore_case(data.text(column.first), param);
-            }
-        }
-        return has;
-    }
-    return false;
 }
 
 // Calls `each(run, item)` with the items of the list `list` of each `.alter`
@@ -186,31 +167,66 @@ std::vector<string> temp_alter_caveats(const Session& session) {
     return caveats;
 }
 
-std::vector<string> swept_caveats(const Session& session, string_view name) {
+std::vector<string> analysis_alter_caveats(const Session& session) {
     std::vector<string> caveats;
-    const Level& top = session.netlist().top;
-    auto read = [&](const Item<Analysis>& analysis, bool) {
-        for (const Sweep& sweep : analysis->sweeps) {
-            string via;
-            const Item<Data>* block = nullptr;
-            if (sweep.kind == Sweep::Kind::Data) {
-                if (!data_param(top, analysis.text(sweep.name), name, block)) continue;
-                via = " (a parameter of the `.data` block " +
-                      ticked(block->text((*block)->name)) + " at " +
-                      loc_text(session, block->file, (*block)->name.line) + ")";
-            } else if (!equals_ignore_case(analysis.text(sweep.name), name)) {
-                continue;
-            }
-            const string caveat = ticked(name) + " is swept by ." +
-                                  command_of(analysis.text(analysis->name)) + " at " +
-                                  loc_text(session, analysis.file, analysis->name.line) + via +
-                                  "; this is the nominal value, the one of the deck, which is the "
-                                  "`.op` value";
-            append_new(caveats, {caveat});
-        }
-    };
-    for_each_written(top, &Level::analyses, &BlockPlace::analyses, read);
+    std::size_t runs = 0;
+    const std::vector<Level>& alters = session.netlist().alters;
+    for (std::size_t k = 0; k < alters.size(); ++k) {
+        if (alters[k].analyses.empty()) continue;
+        const Item<Analysis>& line = alters[k].analyses.front();
+        if (runs++ > 0) continue;
+        caveats.push_back(alter_at(session, k, line.file, line->name.line) +
+                          " has analysis lines of its own: this answer describes the first run");
+    }
+    if (runs > 1) caveats.back() += " (" + counted(runs, "block", "blocks") + " have some)";
     return caveats;
+}
+
+namespace {
+
+// The loops of the first run that change `name`: those with a variable for which `is_it` holds
+template <class IsIt>
+std::vector<string> swept_caveats(const Session& session, string_view name, IsIt is_it) {
+    std::vector<string> caveats;
+    for (const AnalysisPlan& plan : session.analyses().plans) {
+        for (const Loop& loop : plan.loops) {
+            if (std::none_of(loop.variables.begin(), loop.variables.end(), is_it)) continue;
+            string via;
+            if (loop.block != nullptr) {
+                const Item<Data>& block = *loop.block;
+                via = " (a column of the `.data` block " + ticked(block.text(block->name)) +
+                      " at " + loc_text(session, block.file, block->name.line) + ")";
+            }
+            const Item<Analysis>& line = *plan.line;
+            append_new(caveats, {ticked(name) + " is swept by ." +
+                                 command_of(line.text(line->name)) + " at " +
+                                 loc_text(session, line.file, line->name.line) + via +
+                                 "; this is the nominal value, the one of the deck, which is the "
+                                 "`.op` value"});
+        }
+    }
+    return caveats;
+}
+
+} // namespace
+
+std::vector<string> swept_param_caveats(const Session& session, string_view name) {
+    return swept_caveats(session, name, [&](const LoopVariable& v) {
+        return v.kind == LoopVariable::Kind::Parameter && equals_ignore_case(v.name, name);
+    });
+}
+
+std::vector<string> swept_source_caveats(const Session& session, const ElementLine& line,
+                                         string_view path) {
+    return swept_caveats(session, path, [&](const LoopVariable& v) {
+        return v.source == &line && same_name(v.source_path(), path);
+    });
+}
+
+std::vector<string> swept_temperature_caveats(const Session& session) {
+    return swept_caveats(session, "temp", [](const LoopVariable& v) {
+        return v.kind == LoopVariable::Kind::Temperature;
+    });
 }
 
 } // namespace spice::query

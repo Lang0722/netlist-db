@@ -12,6 +12,7 @@
 //     load
 //     summary
 //     diagnostics     LEVEL  LIMIT  CURSOR
+//     analyses        LIMIT  CURSOR
 //     list_subckts    FILTER  SORT  LIMIT  CURSOR
 //     subckt_info     NAME  LIMIT  CURSOR
 //     subckt_text     NAME  LIMIT  CURSOR
@@ -123,6 +124,9 @@ string answer(const spice_deck* deck, string_view line) {
     } else if (query == "diagnostics" && count == 4) {
         if (!read_page(fields[2], fields[3], page, error)) return to_json(error);
         spice_diagnostics(deck, optional(fields[1]), page, &json);
+    } else if (query == "analyses" && count == 3) {
+        if (!read_page(fields[1], fields[2], page, error)) return to_json(error);
+        spice_analyses(deck, page, &json);
     } else if (query == "list_subckts" && count == 5) {
         if (!read_page(fields[3], fields[4], page, error)) return to_json(error);
         spice_list_subckts(deck, arg(fields[1]), arg(fields[2]), page, &json);

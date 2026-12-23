@@ -3951,7 +3951,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	ac
 loop	data	frequency, parameter hertz	2	1e0,1e5 2e0,2e5
-warning: `.ac data=d1`: `hertz` is no parameter of the top level, and a column is never a source: nothing changes
+warning: `.ac data=d1`: `hertz` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -4339,7 +4339,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter k, parameter zz	2	1e0,5e0 2e0,6e0
-warning: `.dc data=d1`: `zz` is no parameter of the top level, and a column is never a source: nothing changes
+warning: `.dc data=d1`: `zz` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -4737,7 +4737,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter v1	3	1e0 5e0 2e0
-warning: `.dc data=d1`: `v1` is no parameter of the top level, and a column is never a source: nothing changes
+warning: `.dc data=d1`: `v1` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -5170,7 +5170,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter w	2	1e0 2e0
-warning: `.dc w 1 2 1`: `w` is no V or I source and no parameter of the top level: HSPICE runs the loop, and nothing changes
+warning: `.dc w 1 2 1`: `w` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -5429,7 +5429,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter x1.v9	2	1e0 2e0
-warning: `.dc x1.v9 1 2 1`: `x1.v9` is no V or I source and no parameter of the top level: HSPICE runs the loop, and nothing changes
+warning: `.dc x1.v9 1 2 1`: `x1.v9` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -5501,7 +5501,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter r1	2	1e3 2e3
-warning: `.dc r1 1k 2k 1k`: `r1` is no V or I source and no parameter of the top level: HSPICE runs the loop, and nothing changes
+warning: `.dc r1 1k 2k 1k`: `r1` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -5626,7 +5626,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	data	parameter v1, parameter temp	2	1e0,2.5e1 2e0,7.5e1
-warning: `.dc data=d1`: `v1` is no parameter of the top level, and a column is never a source: nothing changes
+warning: `.dc data=d1`: `v1` is no parameter of the top level, and a column is never a source: HSPICE takes it for a new parameter
 warning: `.dc data=d1`: the column `temp` is not the first one: HSPICE changes no temperature
 errors	0
 warnings	2
@@ -5685,7 +5685,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter temper	2	2.5e1 7.5e1
-warning: `.dc temper 25 75 50`: `temper` is no V or I source and no parameter of the top level: HSPICE runs the loop, and nothing changes
+warning: `.dc temper 25 75 50`: `temper` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>
@@ -5827,7 +5827,7 @@ temperature	2.5e1
 nominal temperature	2.5e1
 analysis	dc
 loop	step	parameter nosuch	2	0e0 1e0
-warning: `.dc nosuch 0 1 1`: `nosuch` is no V or I source and no parameter of the top level: HSPICE runs the loop, and nothing changes
+warning: `.dc nosuch 0 1 1`: `nosuch` is no V or I source and no parameter of the top level: HSPICE takes it for a new parameter
 errors	0
 warnings	1
 <exit code 0>

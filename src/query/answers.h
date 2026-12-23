@@ -280,6 +280,7 @@ struct Summary {
     std::string expanded_note;
     // Of included DSPF files, by type (not in `expanded_devices`)
     std::map<std::string, std::uint64_t> expanded_parasitics;
+    std::map<std::string, std::uint64_t> analyses; // of the first run, by kind: `dc`, `tran`, ...
     std::string parhier;               // `.option parhier` of the first run: `global` or `local`
     std::size_t diagnostics_count = 0; // of all levels
     std::size_t errors = 0;
@@ -521,6 +522,56 @@ struct NetTrace {
     // As `NetInfo::connectivity_incomplete`, for any net of the trace
     bool connectivity_incomplete = false;
     std::vector<std::string> incomplete_due_to; // as instance paths
+    std::vector<std::string> caveats;
+};
+
+// What a loop of an analysis changes
+struct LoopTarget {
+    std::string kind; // `parameter`, `source`, `temperature`, `frequency`, `time` or `run`
+    std::string name; // as written; of a source its instance path; empty: the line has none
+};
+
+// One loop of an analysis
+struct LoopRow {
+    // How the line writes the points: `step`, `lin`, `dec`, `oct`, `poi`, `data`, `monte`,
+    // `list` (`monte=list(...)`) or `optimize`
+    std::string kind;
+    std::vector<LoopTarget> changes;
+    std::uint64_t points = 0; // 0: the netlist does not say it (`optimize`, rows in files)
+    // The values at the first and at the last point, one for each of `changes`
+    std::vector<double> first;
+    std::vector<double> last;
+    // The values at each point, where the deck lists them: `poi`, `data`, `list`
+    std::vector<std::vector<double>> rows;
+    // `data`: the block
+    std::string block;
+    Loc block_loc;
+};
+
+// An `.op`, `.dc`, `.ac` or `.tran` line
+struct AnalysisRow {
+    struct Interval {
+        double step = 0;
+        double stop = 0;
+    };
+
+    std::string kind; // `op`, `dc`, `ac` or `tran`
+    std::string text; // the line, on one line
+    Loc loc;
+    std::vector<double> times; // op: the operating points after the one at 0
+    // tran: the times of the results, from `start` on (none with `data=`: a loop has them)
+    std::vector<Interval> intervals;
+    double start = 0;
+    bool uic = false;
+    std::vector<LoopRow> loops; // the inner loop first
+};
+
+// The answer of `analyses`: what the first run of the deck simulates
+struct Analyses {
+    std::vector<double> temperatures; // the deck runs at each of them
+    Paged<AnalysisRow> analyses;      // in netlist order
+    // The lines that HSPICE rejects, which are not in `analyses`, or reads in a way of its own;
+    // the lines of the `.alter` blocks
     std::vector<std::string> caveats;
 };
 

@@ -52,6 +52,12 @@ class Netlist:
     ) -> dict:
         return json.loads(self._n.diagnostics(level, _i64(limit), cursor))
 
+    def analyses(self, limit: int = 50, cursor: Optional[str] = None) -> dict:
+        """What the `.op`, `.dc`, `.ac` and `.tran` lines run, with their
+        numbers computed: the temperatures, the loops (what each one changes,
+        its points), the times of a `.tran`."""
+        return json.loads(self._n.analyses(_i64(limit), cursor))
+
     def list_subckts(
         self,
         filter: Optional[str] = None,

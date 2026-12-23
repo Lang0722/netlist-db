@@ -201,6 +201,7 @@ inline std::vector<string> explore_deck(const spice::query::Session* session, st
     for (const char* level : {"", "error", "warning", "info"})
         e.ask_paged({"diagnostics", level});
     e.ask({"diagnostics", "", "2", "x"});
+    e.ask_paged({"analyses"});
 
     // the subckts
     e.ask_paged({"list_subckts", "", "name"});

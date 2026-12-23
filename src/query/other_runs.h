@@ -38,9 +38,15 @@ std::vector<std::string> parhier_alter_caveats(const Session& session);
 // The `.temp` lines of the later runs
 std::vector<std::string> temp_alter_caveats(const Session& session);
 
-// The analyses of the first run that sweep `name` (a parameter, a source, or
-// `temp`), also as a parameter of the `.data` block of a `data=`. Not `.step`,
-// which HSPICE ignores (golden `step_param`).
-std::vector<std::string> swept_caveats(const Session& session, std::string_view name);
+// The analysis lines of the later runs
+std::vector<std::string> analysis_alter_caveats(const Session& session);
+
+// The analyses of the first run that sweep the top-level parameter `name`,
+// the source of `line` at the instance path `path`, or the temperature. Not
+// `.step`, which HSPICE ignores (golden `step_param`).
+std::vector<std::string> swept_param_caveats(const Session& session, std::string_view name);
+std::vector<std::string> swept_source_caveats(const Session& session, const ElementLine& line,
+                                              std::string_view path);
+std::vector<std::string> swept_temperature_caveats(const Session& session);
 
 } // namespace spice::query

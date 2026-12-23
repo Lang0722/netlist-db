@@ -154,36 +154,13 @@ void print_temperatures(const Circuit& circuit) {
     print("nominal temperature\t" + number(circuit.nominal_temperature) + "\n");
 }
 
+// `parameter w`, `source X1.V1`, `temperature`, ...
 std::string variable_text(const spice::LoopVariable& v) {
     using Kind = spice::LoopVariable::Kind;
-    switch (v.kind) {
-    case Kind::Parameter: return "parameter " + std::string(v.name);
-    case Kind::Source: {
-        const std::string name(v.source->name());
-        return "source " + (v.instance.empty() ? name : v.instance + "." + name);
-    }
-    case Kind::Temperature: return "temperature";
-    case Kind::Frequency: return "frequency";
-    case Kind::Time: return "time";
-    case Kind::Run: return "run";
-    }
-    return "?";
-}
-
-const char* kind_name(spice::Sweep::Kind kind) {
-    using Kind = spice::Sweep::Kind;
-    switch (kind) {
-    case Kind::Step: return "step";
-    case Kind::Lin: return "lin";
-    case Kind::Dec: return "dec";
-    case Kind::Oct: return "oct";
-    case Kind::Points: return "poi";
-    case Kind::Data: return "data";
-    case Kind::Monte: return "monte";
-    case Kind::Runs: return "list";
-    case Kind::Optimize: return "optimize";
-    }
-    return "?";
+    std::string text = kind_name(v.kind);
+    if (v.kind == Kind::Parameter) text += " " + std::string(v.name);
+    if (v.kind == Kind::Source) text += " " + v.source_path();
+    return text;
 }
 
 // The type of the loop, what it changes, its number of points, and the first of them. With more

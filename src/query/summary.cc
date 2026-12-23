@@ -14,6 +14,7 @@
 #include "query/show.h"
 #include "query/subckts.h"
 #include "query/written.h"
+#include "text/command_names.h"
 
 namespace spice::query {
 
@@ -242,6 +243,9 @@ Summary summary(const Session& session) {
         }
         answer.expanded_instances = facts.instances - (session.root() != nullptr ? 1 : 0);
         answer.expanded_note = caveats(session, facts);
+    }
+    for (const AnalysisPlan& plan : session.analyses().plans) {
+        ++answer.analyses[command_of(plan.line->text((*plan.line)->name))];
     }
     answer.parhier = session.top().scope.parhier() == ParHier::Global ? "global" : "local";
 

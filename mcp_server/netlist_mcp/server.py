@@ -195,7 +195,7 @@ MAX_SHOWN_OF = {"caveats": 50, "models": 50}
 #: The methods of `netlist_db.Netlist` that the tools call (a cursor of
 #: `more` names one of them).
 QUERIES = frozenset({
-    "summary", "diagnostics", "list_subckts", "subckt_info", "subckt_text",
+    "summary", "diagnostics", "analyses", "list_subckts", "subckt_info", "subckt_text",
     "instances_of", "element_info", "resolve_param", "resolve_element",
     "resolve_model", "net_info", "trace_net",
 })
@@ -342,7 +342,7 @@ def _more(net: netlist_db.Netlist, cursor: str, limit: int) -> str:
 
 @mcp.tool()
 def summary(handle: str) -> str:
-    """Overview: files, subckt definitions, the root, expanded device and instance totals (with a note when they are not exact), `parhier`, diagnostic counts, what the deck names and does not have (`missing`: files that cannot be read, subckts and models, each once; `diagnostics` names them), DSPF files, and the `.connect` statements of the top level (`top_level_connects`, only when there are some)."""
+    """Overview: files, subckt definitions, the root, expanded device and instance totals (with a note when they are not exact), the number of `analyses` by kind, `parhier`, diagnostic counts, what the deck names and does not have (`missing`: files that cannot be read, subckts and models, each once; `diagnostics` names them), DSPF files, and the `.connect` statements of the top level (`top_level_connects`, only when there are some)."""
     return _call(handle, "summary")
 
 
@@ -352,6 +352,12 @@ def diagnostics(
 ) -> str:
     """Load and hierarchy diagnostics (`level`: `error`, `warning` or `info`; all when omitted), paged. An `error` diagnostic is usually a deck that HSPICE rejects. A subckt that is missing is one diagnostic, with the number of its `X` lines: `instances_of` gives them."""
     return _call(handle, "diagnostics", _opt(level), _page_limit(limit), _opt(cursor))
+
+
+@mcp.tool()
+def analyses(handle: str, limit: int = 50, cursor: Optional[str] = None) -> str:
+    """What the deck simulates: its `.op`, `.dc`, `.ac` and `.tran` lines, with their numbers computed, paged, and the temperatures of its `.temp` lines. Each of the `loops` of a line (the inner one first) has what it `changes` (a parameter, a source, the temperature, the frequency, the time, a Monte Carlo run), the number of its `points`, and the values at the `first` and the `last` one; `rows` has every point that the deck lists. A `.tran` has `intervals` (a step up to a stop), `start` and `uic`. `caveats`: the lines that HSPICE rejects, or reads in a way of its own."""
+    return _call(handle, "analyses", _page_limit(limit), _opt(cursor))
 
 
 @mcp.tool()

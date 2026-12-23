@@ -55,6 +55,7 @@ class Gather {
     void file_notes();
     void lib_overrides();
     void commands();
+    void analyses();
     void parhier_values();
     void alter_blocks();
     // Sorts what was gathered in reading order, and drops repeats (a file
@@ -292,12 +293,11 @@ Callee callee_of(const Session& session, CardFinder& cards, const HierFacts::XLi
 
 namespace {
 
-// The analysis and output commands of every level and run as written, one
+// The commands of every level and run as written that no query reads, one
 // note for each command at its first line
 void Gather::commands() {
-    static constexpr string_view kAnalysis[] = {"temp", "print", "probe", "meas", "measure",
-                                                "hdl",  "save",  "tf",    "noise", "sens",
-                                                "four", "tran",  "op",    "dc",    "ac"};
+    static constexpr string_view kNotRead[] = {"print", "probe", "meas",  "measure", "hdl",
+                                               "save",  "tf",    "noise", "sens",    "four"};
     struct Count {
         string name;
         std::size_t count = 0;
@@ -309,7 +309,7 @@ void Gather::commands() {
     std::set<std::pair<const SourceFile*, std::uint32_t>> read; // a file read twice counts once
     auto add_line = [&](const SourceFile* file, Span written) {
         const string name = command_of(text_of(file->text, written));
-        if (std::find(std::begin(kAnalysis), std::end(kAnalysis), name) == std::end(kAnalysis)) {
+        if (std::find(std::begin(kNotRead), std::end(kNotRead), name) == std::end(kNotRead)) {
             return;
         }
         if (!read.insert({file, written.line}).second) return;
@@ -328,9 +328,6 @@ void Gather::commands() {
         }
     };
     auto count = [&](const Level& level) {
-        for (const Item<Analysis>& analysis : level.analyses) {
-            add_line(analysis.file, analysis->name);
-        }
         for (const Item<Command>& command : level.commands) add_line(command.file, command->name);
     };
     for_each_level(session_.netlist().top, count);
@@ -339,8 +336,6 @@ void Gather::commands() {
         string message = to_string(c.count) + " `." + c.name + "` " +
                          plural(c.count, "line", "lines") +
                          ": analysis and output commands are not simulated by the queries";
-        if (c.name == "temp")
-            message += " (its first value is the temperature that `temper` gives)";
         add(DiagLevel::Info, "analysis_commands", std::move(message), c.file, c.line);
     }
 }
@@ -680,6 +675,19 @@ bool names_may_be_missing(const Session& session) {
         if (!nd.diagnostic.is_warning() && can_hide_a_name(nd.diagnostic.kind)) return true;
     }
     return session.netlist().has_protected;
+}
+
+// What HSPICE rejects in the numbers of an analysis line, or reads in a way of its own
+void Gather::analyses() {
+    using Kind = AnalysisProblem::Kind;
+    const bool names = !names_may_be_missing(session_);
+    for (const AnalysisProblem& problem : session_.analyses().problems) {
+        if (problem.kind == Kind::BadText || (problem.kind == Kind::UnknownName && !names)) {
+            continue;
+        }
+        add(problem.kind == Kind::Warning ? DiagLevel::Warning : DiagLevel::Error,
+            "analysis_values", problem.message, problem.line->file, (*problem.line)->name.line);
+    }
 }
 
 // The lines with a model that has no card they can use: one row for each name
@@ -1183,6 +1191,7 @@ std::vector<Diag> load_diagnostics(const Session& session) {
     gather.file_notes();
     gather.lib_overrides();
     gather.commands();
+    gather.analyses();
     gather.parhier_values();
     gather.alter_blocks();
     gather.connects();

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "dspf/files.h"
+#include "elab/analysis_plans.h"
 #include "elab/card_finder.h"
 #include "elab/facts.h"
 #include "hier/order.h"
@@ -127,6 +128,8 @@ class Session {
 
     // The facts of the hierarchy from the root
     const HierFacts& facts() const;
+    // What the analysis lines of the first run do
+    const AnalysisPlans& analyses() const;
     // Every diagnostic, in the order of `diagnostics.h`
     const std::vector<Diag>& diagnostics() const;
     // Of the files that the parser read without some of their lines
@@ -186,6 +189,8 @@ class Session {
 
     mutable std::once_flag facts_once_;
     mutable HierFacts facts_;
+    mutable std::once_flag analyses_once_;
+    mutable AnalysisPlans analyses_;
     mutable std::once_flag diagnostics_once_;
     mutable std::vector<Diag> diagnostics_;
     mutable std::once_flag bound_once_;

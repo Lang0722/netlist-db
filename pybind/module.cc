@@ -26,6 +26,7 @@
 #include <utility>
 #include <vector>
 
+#include "query/analyses.h"
 #include "query/answers.h"
 #include "query/diagnostics.h"
 #include "query/element_info.h"
@@ -149,6 +150,23 @@ PyObject* netlist_diagnostics(PyObject* self, PyObject* args) {
             return false;
         }
         json = to_json(rows);
+        return true;
+    });
+}
+
+// (limit, cursor)
+PyObject* netlist_analyses(PyObject* self, PyObject* args) {
+    long long limit = 0;
+    Text cursor;
+    if (!PyArg_ParseTuple(args, "LO&", &limit, to_text_or_none, &cursor)) return nullptr;
+    return reply([&](QueryError& error, std::string& json) {
+        Page page;
+        Analyses lines;
+        if (!read_page(limit, cursor, page, error) ||
+            !analyses(session_of(self), page, lines, error)) {
+            return false;
+        }
+        json = to_json(lines);
         return true;
     });
 }
@@ -316,6 +334,7 @@ PyObject* netlist_trace_net(PyObject* self, PyObject* args) {
 PyMethodDef netlist_methods[] = {
     {"summary", netlist_summary, METH_NOARGS, nullptr},
     {"diagnostics", netlist_diagnostics, METH_VARARGS, nullptr},
+    {"analyses", netlist_analyses, METH_VARARGS, nullptr},
     {"list_subckts", netlist_list_subckts, METH_VARARGS, nullptr},
     {"subckt_info", netlist_by_name<SubcktInfo, subckt_info>, METH_VARARGS, nullptr},
     {"subckt_text", netlist_by_name<SubcktText, subckt_text>, METH_VARARGS, nullptr},

@@ -2,9 +2,9 @@
 //   - about what the load reads, in reading order, each with the line of its
 //     statement: the title line, the problems of the parse and of the netlist
 //     build, the notes of the files (`.prot` regions, lines after `.end`),
-//     `lib_overrides` that matched no `.lib` call, the commands, the `.alter`
-//     blocks, models of one name, the `.connect` statements, the M lines with
-//     too many nodes;
+//     `lib_overrides` that matched no `.lib` call, the commands that no query
+//     reads, the numbers of the analysis lines, the `.alter` blocks, models of
+//     one name, the `.connect` statements, the M lines with too many nodes;
 //   - about the lines on instance paths: multipliers, names given twice, X
 //     lines without an instance, the other problems of the walk
 //     (elab/facts.h), values that HSPICE rejects;

@@ -255,14 +255,15 @@ TEST(QueryLoad, PagingLimits) {
     EXPECT_TRUE(bad.failed_with(QueryError::Kind::BadArgument)) << bad.error.message;
 }
 
+// One row for each name of a command that no query reads
 TEST(QueryLoad, AnalysisCommandsCountedOncePerName) {
     TempFolder folder;
     Net net = load_text(folder, "analysis",
                         "* t\nR1 a 0 1\n.op\n.meas tran a1 avg v(a)\n.meas tran a2 avg v(a)\n"
-                        ".meas tran a3 avg v(a)\n.tran 1n 10n\n");
+                        ".meas tran a3 avg v(a)\n.tran 1n 10n\n.print v(a)\n");
     const std::vector<DiagnosticRow> diags = diags_of_level(net, DiagLevel::Info);
     const std::vector<DiagnosticRow> cmds = of_code(diags, "analysis_commands");
-    EXPECT_EQ(cmds.size(), 3u) << shown(diags);
+    EXPECT_EQ(cmds.size(), 2u) << shown(diags);
     const auto meas = std::find_if(cmds.begin(), cmds.end(), [](const DiagnosticRow& d) {
         return contains(d.message, ".meas");
     });
@@ -464,11 +465,14 @@ TEST(QueryLoad, DiagnosticsDocumentOrder) {
                                            ".subckt s a\n"
                                            "R2 a b\n"
                                            ".ends\n"
-                                           ".op\n"
+                                           ".print v(a)\n"
                                            ".option parhier=bad2\n"
                                            "R3 a b\n"
                                            ".inc 'twice.sp'\n"
                                            ".inc 'twice.sp'\n"
+                                           ".print v(b)\n"
+                                           ".temp 25 75\n"
+                                           ".op\n"
                                            ".op\n"},
                                {"twice.sp", ".option parhier=bad3\nR5 a b\n"}}));
     const std::vector<std::tuple<string, string, std::uint32_t>> want = {
@@ -476,13 +480,13 @@ TEST(QueryLoad, DiagnosticsDocumentOrder) {
         {"no_value", "main.sp", 4},          {"analysis_commands", "main.sp", 6},
         {"bad_option_value", "main.sp", 7},  {"no_value", "main.sp", 8},
         {"bad_option_value", "twice.sp", 1}, {"no_value", "twice.sp", 2},
-        {"duplicate_element", "twice.sp", 2},
+        {"analysis_values", "main.sp", 14},  {"duplicate_element", "twice.sp", 2},
     };
     EXPECT_EQ(code_file_line(all_diags(net)), want);
-    const std::vector<DiagnosticRow> op =
+    const std::vector<DiagnosticRow> print =
         of_code(diags_of_level(net, DiagLevel::Info), "analysis_commands");
-    ASSERT_FALSE(op.empty());
-    EXPECT_TRUE(starts_with(op[0].message, "2 `.op` lines")) << op[0].message;
+    ASSERT_FALSE(print.empty());
+    EXPECT_TRUE(starts_with(print[0].message, "2 `.print` lines")) << print[0].message;
 }
 
 TEST(QueryLoad, SummaryFirstRun) {

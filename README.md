@@ -239,6 +239,9 @@ questions about it, in JSON:
 - The value of a parameter or of an element parameter, through the
   hierarchy, with the chain of definitions that gave it (`resolve_param`,
   `resolve_element`).
+- What the deck simulates: its `.op`, `.dc`, `.ac` and `.tran` lines with
+  their numbers computed, the points of each sweep, and the temperatures
+  (`analyses`).
 - The `.model` card that an element uses and the values of the card's
   parameters (`resolve_model`). For a MOSFET the card is the bin that HSPICE
   chooses from its L, W and NF, as `spice_models` chooses it. The parameters
@@ -357,6 +360,12 @@ list of an answer; its tool `more` then gives the rest, to the last item
   Read them.
 - `diagnostics` lists the problems of the load. An `error` diagnostic is
   usually a form that HSPICE rejects.
+- `analyses` gives the loops of a line from the inner one to the outer one.
+  The `changes` of a loop name what it changes. `first` and `last` have one
+  value for each of them, and `rows` has every point of a `.data` block or
+  of a `poi` list. The values that the other answers give are those of the
+  deck, which are the `.op` values: a value that a sweep changes has a
+  caveat.
 
 ### Limits
 

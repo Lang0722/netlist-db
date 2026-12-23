@@ -124,12 +124,9 @@ void Items::read(Readers& readers) {
     tc_caveats();
     m_caveat();
     option_scale(readers);
-    // `.dc v1 0 1 0.1`: the DC value of a source of the top level is swept
-    const bool source = line_.kind() == RecordKind::VoltageSource ||
-                        line_.kind() == RecordKind::CurrentSource;
-    Resolved* dc = named("dc");
-    if (source && element_.holder == nullptr && dc != nullptr) {
-        append(dc->caveats, swept_caveats(values_.session(), line_.name()));
+    // `.dc x1.v1 0 1 0.1`: the DC value of a source is swept
+    if (Resolved* dc = named("dc")) {
+        append(dc->caveats, swept_source_caveats(values_.session(), line_, answer_.path));
     }
     for (Resolved& param : answer_.params) {
         if (param.has_value && !std::isfinite(param.value)) {
@@ -497,8 +494,7 @@ void Items::tc_caveats() {
         append(caveats, option_alter_caveats(session, "tnom"));
     }
     // A sweep of the temperature changes the value, also from TNOM
-    append(caveats, swept_caveats(session, "temp"));
-    append(caveats, swept_caveats(session, "temper"));
+    append(caveats, swept_temperature_caveats(session));
     append(value->caveats, std::move(caveats));
 }
 

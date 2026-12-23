@@ -57,6 +57,7 @@ std::string to_json(const ElementParams& answer);
 std::string to_json(const ModelParams& answer);
 std::string to_json(const NetInfo& answer);
 std::string to_json(const NetTrace& answer);
+std::string to_json(const Analyses& answer);
 std::string to_json(const QueryError& error);
 std::string to_json(const LoadError& error);
 // An error of kind `internal`: an engine bug, described by `what`

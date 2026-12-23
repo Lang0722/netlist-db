@@ -41,14 +41,13 @@ class Planner {
     AnalysisPlans run();
 
   private:
-    void warning(const string& message) { add_problem(false, message); }
-    bool error(const string& message) {
-        add_problem(true, message);
-        return false;
-    }
-    void add_problem(bool is_error, const string& message) {
+    void warning(const string& message) { add(AnalysisProblem::Kind::Warning, message); }
+    bool error(const string& message) { return add(AnalysisProblem::Kind::Rejected, message); }
+    // False
+    bool add(AnalysisProblem::Kind kind, const string& message) {
         const string line = line_at(line_->file->text, (*line_)->name.start);
-        out_.problems.push_back({line_, is_error, quoted(line) + ": " + message});
+        out_.problems.push_back({line_, kind, quoted(line) + ": " + message});
+        return false;
     }
 
     bool number(const SourceFile& file, const Value& value, double& x);
@@ -112,9 +111,14 @@ AnalysisPlans Planner::run() {
 
 bool Planner::number(const SourceFile& file, const Value& value, double& x) {
     const EvalResult result = top_.scope.eval(value_ref(file, value));
-    if (!result.ok) return error(result.error.message());
     x = result.value;
-    return true;
+    if (result.ok) return true;
+    using Kind = AnalysisProblem::Kind;
+    const EvalError& e = result.error;
+    return add(e.kind == EvalError::Kind::Undefined ? Kind::UnknownName
+               : e.kind == EvalError::Kind::Fault   ? Kind::BadText
+                                                    : Kind::Rejected,
+               e.message());
 }
 
 bool Planner::numbers(const std::vector<Value>& values, std::vector<double>& out) {
@@ -323,6 +327,7 @@ bool Planner::data(const Sweep& sweep, LoopVariable::Kind kind, Loop& loop) {
     const string_view name = line_->text(sweep.name);
     const Item<Data>* block = data_block(name);
     if (block == nullptr) return error("no `.data` block has the name " + quoted(name));
+    loop.block = block;
     const Data& data = **block;
     std::vector<string_view> names;
     for (Span param : data.params) names.push_back(block->text(param));
@@ -437,8 +442,8 @@ bool Planner::listed_runs(const Sweep& sweep, Loop& loop) {
 // ----------------------------------------------------------------- names
 
 // A V or I source, at the top level or in an instance; `temp`; else a parameter of the top
-// level, also one that no line has: HSPICE runs the loop then, and nothing changes
-// (`dc_unknown`, `dc_resistor`, `dc_temper`).
+// level, also one that no line has (`dc_unknown`, `dc_resistor`, `dc_temper`). With
+// `parhier=global` such a new one hides those of the subckts (`dc_local_param`).
 LoopVariable Planner::variable(string_view name) {
     LoopVariable v;
     v.name = name;
@@ -463,7 +468,7 @@ LoopVariable Planner::variable(string_view name) {
     }
     if (!is_parameter(name)) {
         warning(quoted(name) + " is no V or I source and no parameter of the top level: HSPICE "
-                               "runs the loop, and nothing changes");
+                               "takes it for a new parameter");
     }
     return v;
 }
@@ -484,12 +489,45 @@ LoopVariable Planner::column(string_view name, bool is_first) {
     // (`x1.m1:@:vth0` is a variable of a variation block)
     if (!is_parameter(name) && name.find(":@:") == string_view::npos) {
         warning(quoted(name) + " is no parameter of the top level, and a column is never a "
-                               "source: nothing changes");
+                               "source: HSPICE takes it for a new parameter");
     }
     return v;
 }
 
 } // namespace
+
+string LoopVariable::source_path() const {
+    return (instance.empty() ? "" : instance + ".") + string(source->name());
+}
+
+const char* kind_name(LoopVariable::Kind kind) {
+    using Kind = LoopVariable::Kind;
+    switch (kind) {
+    case Kind::Parameter: return "parameter";
+    case Kind::Source: return "source";
+    case Kind::Temperature: return "temperature";
+    case Kind::Frequency: return "frequency";
+    case Kind::Time: return "time";
+    case Kind::Run: return "run";
+    }
+    return "?";
+}
+
+const char* kind_name(Sweep::Kind kind) {
+    using Kind = Sweep::Kind;
+    switch (kind) {
+    case Kind::Step: return "step";
+    case Kind::Lin: return "lin";
+    case Kind::Dec: return "dec";
+    case Kind::Oct: return "oct";
+    case Kind::Points: return "poi";
+    case Kind::Data: return "data";
+    case Kind::Monte: return "monte";
+    case Kind::Runs: return "list";
+    case Kind::Optimize: return "optimize";
+    }
+    return "?";
+}
 
 double Loop::value(Count point, std::size_t variable) const {
     if (!rows.empty()) return rows[point * variables.size() + variable];

@@ -19,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+#include "query/analyses.h"
 #include "query/diagnostics.h"
 #include "query/element_info.h"
 #include "query/instances_of.h"
@@ -117,6 +118,11 @@ class Net {
         return ask<Paged<DiagnosticRow>>([&](auto& answer, auto& error) {
             return spice::query::diagnostics(*session_, level ? &*level : nullptr, page, answer,
                                              error);
+        });
+    }
+    Reply<Analyses> analyses(const Page& page = Page()) const {
+        return ask<Analyses>([&](auto& answer, auto& error) {
+            return spice::query::analyses(*session_, page, answer, error);
         });
     }
     Reply<Paged<SubcktRow>> list_subckts(std::string_view filter, SubcktSort sort,

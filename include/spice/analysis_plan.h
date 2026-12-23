@@ -37,11 +37,14 @@ struct LoopVariable {
     const ElementLine* source = nullptr; // Source: its line
     std::string instance;                // Source: the instance it is in, `X1.X2`; empty: the
                                          // top level
+
+    std::string source_path() const; // Source: `X1.X2.V1`
 };
 
 // One loop of an analysis
 struct Loop {
     const Sweep* line = nullptr;
+    const Item<Data>* block = nullptr; // `data=`: the block with its rows
     // One; for `data=` one for each column of the block; for `optimize=` none
     std::vector<LoopVariable> variables;
     // 0 where the netlist does not say it: for `optimize=`, and for a `.data` block whose
@@ -78,5 +81,10 @@ struct AnalysisPlan {
     double start = 0;
     std::vector<double> times; // Op: those of the operating points after the one at 0
 };
+
+// `parameter`, `source`, `temperature`, `frequency`, `time`, `run`
+const char* kind_name(LoopVariable::Kind kind);
+// `step`, `lin`, `dec`, `oct`, `poi`, `data`, `monte`, `list`, `optimize`
+const char* kind_name(Sweep::Kind kind);
 
 } // namespace spice
