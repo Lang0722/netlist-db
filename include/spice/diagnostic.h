@@ -18,6 +18,7 @@ enum class DiagnosticKind {
     NonHspice,          // syntax of another simulator; ignored
     Encrypted,          // a `.prot freelib` block, skipped
     UnreadBlock,        // a `.variation` or `.design_exploration` block, kept as text
+    ControlBlock,       // a `.control` block of ngspice, kept as text: HSPICE has none
     Encoding,           // the file is not valid UTF-8; it was read anyway
     LoneCr,             // lone CR line ends, read as line ends
     StrayEnds,          // `.ends` with no open `.subckt`

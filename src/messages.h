@@ -44,10 +44,11 @@ Diagnostic alter_in_subckt();
 // An `.alter` line in a file that an `.include` reads into a `.subckt` body
 Diagnostic alter_in_included_subckt();
 Diagnostic missing_unprot();
-// `.variation` ... `.end_variation`, kept as text: `lines` lines with its
-// closing line; with no closing line, the rest of the file
+// `.variation` ... `.end_variation` or `.control` ... `.endc`, kept as text:
+// `lines` lines with its closing line; with no closing line (`closing` is its
+// command), the rest of the file
 Diagnostic unread_block(std::string_view command, std::size_t lines);
-Diagnostic unread_block_no_end(std::string_view command);
+Diagnostic unread_block_no_end(std::string_view command, std::string_view closing);
 Diagnostic nesting_too_deep(std::string_view keyword, std::string_view subckt, std::size_t limit);
 Diagnostic plus_after_title();
 // A fault of a value, not `None` or `TextAfter`. `output`: of a `.print` or

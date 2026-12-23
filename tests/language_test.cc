@@ -287,6 +287,10 @@ TEST(Statements, AVariationBlockIsOneStatement) {
     EXPECT_EQ(read.statements[1].first, 1u);
     EXPECT_EQ(read.statements[1].last, 5u);
     EXPECT_EQ(read.statements[2].first, 6u);
+    // So is a `.control` block
+    const TextStatements control = read_statements("t\n.control\nrun\nop\n.endc\nr1 a b 1\n");
+    ASSERT_EQ(control.statements.size(), 3u);
+    EXPECT_EQ(control.statements[1].last, 4u);
 }
 
 namespace {

@@ -9,6 +9,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::Io:
     case DiagnosticKind::NoLibSection:
     case DiagnosticKind::Unsupported:
+    case DiagnosticKind::ControlBlock:
     case DiagnosticKind::IncludeLimit:
     case DiagnosticKind::CircularInclude:
     case DiagnosticKind::LineInQuotes:
@@ -47,6 +48,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::NonHspice: return "not_hspice";
     case DiagnosticKind::Encrypted: return "encrypted_block";
     case DiagnosticKind::UnreadBlock: return "unread_block";
+    case DiagnosticKind::ControlBlock: return "control_block";
     case DiagnosticKind::Encoding: return "non_utf8";
     case DiagnosticKind::LoneCr: return "lone_cr";
     case DiagnosticKind::StrayEnds: return "stray_ends";
@@ -206,15 +208,23 @@ Diagnostic missing_unprot() {
 }
 
 Diagnostic unread_block(string_view command, std::size_t lines) {
+    if (command == "control") {
+        return make(DiagnosticKind::ControlBlock,
+                    join({"a `.control` block of ngspice commands (", std::to_string(lines),
+                          " lines): HSPICE has no such block. It ignores a command that it does "
+                          "not know, with a warning (golden `step_param`), and reads the lines "
+                          "after it as elements. The block is kept as text, and its lines are no "
+                          "elements here"}));
+    }
     return make(DiagnosticKind::UnreadBlock,
                 join({"`.", command, "` block of ", std::to_string(lines),
-                      " line(s) is not read yet: its statements are skipped"}));
+                      " lines is not read: its statements are skipped"}));
 }
 
-Diagnostic unread_block_no_end(string_view command) {
+Diagnostic unread_block_no_end(string_view command, string_view closing) {
     return make(DiagnosticKind::Unsupported,
-                join({"`.", command, "` has no `.end_", command,
-                      "`: it is not read yet, and the rest of the file is skipped"}));
+                join({"`.", command, "` has no `.", closing,
+                      "`: it is not read, and the rest of the file is skipped"}));
 }
 
 Diagnostic nesting_too_deep(string_view keyword, string_view subckt, std::size_t limit) {

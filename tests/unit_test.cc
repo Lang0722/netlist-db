@@ -442,13 +442,48 @@ TEST(Loader, AVariationBlockIsKeptAsText) {
     EXPECT_FALSE(root.diagnostics[2].is_warning());
     EXPECT_EQ(root.diagnostics[0].pos.line, 2u);
     EXPECT_EQ(root.diagnostics[0].message,
-              "`.variation` block of 6 line(s) is not read yet: its statements are skipped");
+              "`.variation` block of 6 lines is not read: its statements are skipped");
     EXPECT_EQ(root.diagnostics[1].pos.line, 9u);
     // With no `.end_variation`, the block takes the rest of the file
     EXPECT_EQ(root.diagnostics[2].pos.line, 13u);
     EXPECT_EQ(root.diagnostics[2].message,
-              "`.variation` has no `.end_variation`: it is not read yet, and the rest of the "
-              "file is skipped");
+              "`.variation` has no `.end_variation`: it is not read, and the rest of the file "
+              "is skipped");
+}
+
+// The commands of an ngspice `.control` block are no element lines (`run`, `op`,
+// `let x=1`). HSPICE has no such block: one error says so.
+TEST(Loader, AControlBlockIsKeptAsText) {
+    TempFolder folder;
+    const std::string top = folder.write("top.sp", "* t\n"
+                                                   "r1 a b 1\n"
+                                                   ".control\n"
+                                                   "run\n"
+                                                   "op\n"
+                                                   "let x = v(a)*2\n"
+                                                   "* note\n"
+                                                   "meas tran t1 when v(a)=1\n"
+                                                   ".ENDC\n"
+                                                   "r2 a b 1\n"
+                                                   ".control\n"
+                                                   "quit\n")
+                                .string();
+    const Deck deck = parse_with(top, 1);
+    const SourceFile& file = *deck.files[0];
+    const Scope& root = file.root;
+    ASSERT_EQ(root.order.size(), 4u);
+    EXPECT_EQ(root.resistors.size(), 2u);
+    ASSERT_EQ(root.commands.size(), 2u);
+    EXPECT_EQ(text_of(file.text, root.commands[0].name), "control");
+    ASSERT_EQ(root.diagnostics.size(), 2u);
+    EXPECT_EQ(root.diagnostics[0].kind, DiagnosticKind::ControlBlock);
+    EXPECT_EQ(root.diagnostics[0].severity(), Severity::Error);
+    EXPECT_EQ(root.diagnostics[0].pos.line, 3u);
+    EXPECT_NE(root.diagnostics[0].message.find("7 lines"), std::string::npos);
+    // With no `.endc`, the block takes the rest of the file
+    EXPECT_EQ(root.diagnostics[1].kind, DiagnosticKind::Unsupported);
+    EXPECT_EQ(root.diagnostics[1].message,
+              "`.control` has no `.endc`: it is not read, and the rest of the file is skipped");
 }
 
 TEST(Loader, UnreadableTopFileHasTheError) {
