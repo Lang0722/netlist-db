@@ -13425,6 +13425,32 @@ analysis	op
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/ring_f_in_ring_twice/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.rw	1 0	-	8e0	m=1e0	
+R	x1.rl	1 0	-	3.2e1	m=1e0	
+R	x1.ru	1 0	-	5e0	m=1e0	
+R	x1.rt	1 0	-	1.4e1	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_f_same_arg/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.rw	1 0	-	4e0	m=1e0	
+R	x1.rl	1 0	-	8e0	m=1e0	
+R	x1.ru	1 0	-	6e0	m=1e0	
+R	x1.rt	1 0	-	3.6e1	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/ring_known_first/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	

@@ -12037,6 +12037,46 @@ file "scripts/hspice_kit/choices/ring_chain/deck.sp"
   elem V 10:210:"v1" nodes=(10:213:"a" 10:215:"0") dc=10:217:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem X 11:219:"x1" nodes=(11:222:"a" 11:224:"0") subckt=11:226:"s" params=[11:228:"t"='11:231:"u"' 11:234:"u"='11:237:"w"' 11:240:"w"='11:243:"l"' 11:246:"l"='11:249:"w"']
   analysis 12:253:"op" raw=12:255:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/ring_f_in_ring_twice/deck.sp
+file "scripts/hspice_kit/choices/ring_f_in_ring_twice/deck.sp"
+  after-end line=14 start=256 lines=0
+  option 2:31:"parhier"='2:39:"local"'
+  func 3:52:"f" args=(3:54:"x") body=3:58:"x*2"
+  func 3:63:"g" args=(3:65:"x") body=3:69:"x+w"
+  param 4:81:"w"=#3ff0000000000000
+  param 4:85:"l"=#4000000000000000
+  param 4:89:"u"=#401c000000000000
+  param 4:93:"t"=#4022000000000000
+  param 4:97:"q"=#4059000000000000
+  subckt 5:111:"cell" ports=(5:116:"a" 5:118:"b") params=[5:120:"w"=#4026000000000000 5:125:"l"=#4028000000000000 5:130:"u"=#402a000000000000 5:135:"t"=#402c000000000000 5:140:"q"=#402e000000000000] text=5:103+84
+    elem R 6:145:"rw" nodes=(6:148:"a" 6:150:"b") words=<'6:152:"w"'> key=- params=[]
+    elem R 7:154:"rl" nodes=(7:157:"a" 7:159:"b") words=<'7:161:"l"'> key=- params=[]
+    elem R 8:163:"ru" nodes=(8:166:"a" 8:168:"b") words=<'8:170:"u"'> key=- params=[]
+    elem R 9:172:"rt" nodes=(9:175:"a" 9:177:"b") words=<'9:179:"t"'> key=- params=[]
+  ends
+  elem V 11:187:"v1" nodes=(11:190:"1" 11:192:"0") dc=11:194:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 12:196:"x1" nodes=(12:199:"1" 12:201:"0") subckt=12:203:"cell" params=[12:208:"u"='12:211:"f(w)+w+f(w)"' 12:224:"w"='12:227:"f(l)+f(l)"' 12:238:"l"='12:241:"f(w)+f(w)"']
+  analysis 13:253:"op" raw=13:255:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/ring_f_same_arg/deck.sp
+file "scripts/hspice_kit/choices/ring_f_same_arg/deck.sp"
+  after-end line=14 start=258 lines=0
+  option 2:26:"parhier"='2:34:"local"'
+  func 3:47:"f" args=(3:49:"x") body=3:53:"x*2"
+  func 3:58:"g" args=(3:60:"x") body=3:64:"x+w"
+  param 4:76:"w"=#3ff0000000000000
+  param 4:80:"l"=#4000000000000000
+  param 4:84:"u"=#401c000000000000
+  param 4:88:"t"=#4022000000000000
+  param 4:92:"q"=#4059000000000000
+  subckt 5:106:"cell" ports=(5:111:"a" 5:113:"b") params=[5:115:"w"=#4026000000000000 5:120:"l"=#4028000000000000 5:125:"u"=#402a000000000000 5:130:"t"=#402c000000000000 5:135:"q"=#402e000000000000] text=5:98+84
+    elem R 6:140:"rw" nodes=(6:143:"a" 6:145:"b") words=<'6:147:"w"'> key=- params=[]
+    elem R 7:149:"rl" nodes=(7:152:"a" 7:154:"b") words=<'7:156:"l"'> key=- params=[]
+    elem R 8:158:"ru" nodes=(8:161:"a" 8:163:"b") words=<'8:165:"u"'> key=- params=[]
+    elem R 9:167:"rt" nodes=(9:170:"a" 9:172:"b") words=<'9:174:"t"'> key=- params=[]
+  ends
+  elem V 11:182:"v1" nodes=(11:185:"1" 11:187:"0") dc=11:189:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 12:191:"x1" nodes=(12:194:"1" 12:196:"0") subckt=12:198:"cell" params=[12:203:"u"='12:206:"f(l)+f(w)"' 12:217:"w"='12:220:"f(l)"' 12:226:"l"='12:229:"f(w)"' 12:235:"t"='12:238:"f(l)+f(w)+f(u)"']
+  analysis 13:255:"op" raw=13:257:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/ring_known_first/deck.sp
 file "scripts/hspice_kit/choices/ring_known_first/deck.sp"
   after-end line=15 start=322 lines=0

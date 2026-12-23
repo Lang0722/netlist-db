@@ -5871,6 +5871,26 @@ l = 2e0
 u = 7e0
 t = 9e0
 <exit code 0>
+=== scripts/hspice_kit/choices/ring_f_in_ring_twice/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+w = 1e0
+l = 2e0
+u = 7e0
+t = 9e0
+q = 1e2
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_f_same_arg/deck.sp
+errors = false
+parhier = local
+temper = 2.5e1
+w = 1e0
+l = 2e0
+u = 7e0
+t = 9e0
+q = 1e2
+<exit code 0>
 === scripts/hspice_kit/choices/ring_known_first/deck.sp
 errors = false
 parhier = local

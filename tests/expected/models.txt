@@ -3356,6 +3356,12 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/ring_chain/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/ring_f_in_ring_twice/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/ring_f_same_arg/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/ring_known_first/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
