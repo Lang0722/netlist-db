@@ -277,50 +277,32 @@ bool pin_fits(const ElementLine& line, const InstancePath& path, string_view pin
     return false;
 }
 
-// Keeps the blocks, and fits their `*|I` records as they come
-class BackAnnotSink : public Sink {
-  public:
-    BackAnnotSink(BackAnnotated& out, NamesBelow& names) : out_(out), names_(names) {}
-
-    void block(const BlockBuf& buf) override {
-        const auto index = static_cast<std::uint32_t>(out_.blocks.size());
-        for (const InstPin& pin : buf.inst_pins) {
-            record(index, buf.written(pin.instance), buf.written(pin.pin));
+// Fits one `*|I` record of the block `block`
+void fit_record(BackAnnotated& out, NamesBelow& names, std::uint32_t block, string_view instance,
+                string_view pin) {
+    ++out.records;
+    if (instance.find(out.source.facts.chars.divider) != string_view::npos) out.hierarchical = true;
+    RecordMiss record;
+    record.block = block;
+    std::uint32_t id = 0;
+    const ElementLine* line = nullptr;
+    if (!names.element(instance, id, line, record.miss)) {
+        record.kind = record.miss.end == instance.size() ? RecordMiss::Kind::DeviceMissing
+                                                         : RecordMiss::Kind::InstanceMissing;
+        if (out.not_expanded.empty() || out.not_expanded.back() != block) {
+            out.not_expanded.push_back(block);
         }
-        out_.blocks.push_back(held_net(buf));
+    } else if (pin_fits(*line, names.path_of(id), pin, record.binds_to)) {
+        ++out.resolved;
+        return;
+    } else {
+        record.kind = RecordMiss::Kind::PinUnknown;
+        record.line = line;
     }
-
-  private:
-    void record(std::uint32_t block, string_view instance, string_view pin) {
-        ++out_.records;
-        if (instance.find(out_.source.facts.chars.divider) != string_view::npos) {
-            out_.hierarchical = true;
-        }
-        RecordMiss record;
-        record.block = block;
-        std::uint32_t id = 0;
-        const ElementLine* line = nullptr;
-        if (!names_.element(instance, id, line, record.miss)) {
-            record.kind = record.miss.end == instance.size() ? RecordMiss::Kind::DeviceMissing
-                                                             : RecordMiss::Kind::InstanceMissing;
-            if (out_.not_expanded.empty() || out_.not_expanded.back() != block) {
-                out_.not_expanded.push_back(block);
-            }
-        } else if (pin_fits(*line, names_.path_of(id), pin, record.binds_to)) {
-            ++out_.resolved;
-            return;
-        } else {
-            record.kind = RecordMiss::Kind::PinUnknown;
-            record.line = line;
-        }
-        record.instance = string(instance);
-        record.pin = string(pin);
-        out_.record_misses.push_back(std::move(record));
-    }
-
-    BackAnnotated& out_;
-    NamesBelow& names_;
-};
+    record.instance = string(instance);
+    record.pin = string(pin);
+    out.record_misses.push_back(std::move(record));
+}
 
 // How a block name fits the scope
 BlockFit fit_block(BackAnnotated& out, NamesBelow& names, string_view name) {
@@ -369,10 +351,18 @@ void back_annotate(const Netlist& netlist, const TopLevel& top, const SubcktDef*
     out.blocks.reserve(heads.names.size());
 
     Lines lines;
-    BackAnnotSink sink(out, names);
-    if (!lines.open(out.path, LineStart{}, Ahead::Thread, out.error.message) ||
-        !Scanner(source.facts, sink).run(lines)) {
-        if (out.error.message.empty()) out.error.message = lines.error();
+    if (lines.open(out.path, LineStart{}, Ahead::Thread, out.error.message)) {
+        Scanner scanner(lines, source.facts, false);
+        while (const BlockBuf* block = scanner.next()) {
+            for (const InstPin& pin : block->inst_pins) {
+                fit_record(out, names, block->index, block->written(pin.instance),
+                           block->written(pin.pin));
+            }
+            out.blocks.push_back(held_net(*block));
+        }
+        out.error.message = lines.error();
+    }
+    if (!out.error.message.empty()) {
         out.status = BackAnnotated::Status::ReadFailed;
         return;
     }

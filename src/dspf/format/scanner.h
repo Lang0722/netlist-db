@@ -1,5 +1,5 @@
 // The second pass over a file, a block at a time: each `*|NET` block is held
-// until it ends (edges.h), classified (classify.h), given to a `Sink` and
+// until it ends (edges.h), classified (classify.h), given to the caller and
 // dropped. A block over the limit is not held: its lines and records are
 // counted as they come, unchecked. So memory is bounded by the limit plus
 // one line.
@@ -18,58 +18,65 @@
 #include "dspf/format/edges.h"
 #include "dspf/format/facts.h"
 #include "dspf/format/lines.h"
+#include "spice/text.h"
+#include "text/line_map.h"
 
 namespace spice::dspf {
 
 // The most bytes of one block held to classify it; its offsets fit 32 bits.
 constexpr std::size_t kBlockLimit = std::size_t{256} << 20;
 
-// `Scanner::run` to the end of the file
-constexpr std::uint32_t kNoLastBlock = UINT32_MAX;
+// The text that the parser reads: the file without its parasitic lines. The
+// first non-UTF-8 line and the first lone-CR line stay, blank if left out, so
+// the warnings name them.
+struct ParserText {
+    DecodedText& text;
+    LineMap& lines; // text line -> file line
+    DecodeNotes notes;
 
-// Gets, in file order, the lines (if it reads the text) and each block after
-// its lines: a held block gives its lines when it ends, an unchecked one as
-// they come.
-class Sink {
-  public:
-    virtual ~Sink() = default;
-
-    virtual bool reads_text() const { return false; }
-    virtual void block(const BlockBuf& block) = 0;
-    // `full` with its line end. Only when `reads_text`.
-    virtual void line(std::uint32_t /*line*/, std::string_view /*full*/, bool /*parser_reads*/) {}
+    // `full` with its line end
+    void add(std::uint32_t line, std::string_view full, bool parser_reads);
 };
 
 class Scanner {
   public:
-    // `limit`: at most `kBlockLimit`; smaller for tests of a block over it
-    Scanner(const FileFacts& facts, Sink& sink, std::size_t limit = kBlockLimit);
+    // `lines`: opened at the start of a block or of the file. `hold_lines`: a
+    // block holds the text of its lines. `parser_text` (or null) gets the
+    // lines that the parser reads: those of a held block when it ends.
+    // `limit`: at most `kBlockLimit`; smaller for tests of a block over it.
+    Scanner(Lines& lines, const FileFacts& facts, bool hold_lines,
+            ParserText* parser_text = nullptr, std::size_t limit = kBlockLimit);
 
-    // `lines` opened at the start of the block `first`; reads to the end of
-    // the block `last`. False when the read failed (`lines.error()`).
-    bool run(Lines& lines, std::uint32_t first = 0, std::uint32_t last = kNoLastBlock);
+    // The next block, valid until the next call. Null after the last one, and
+    // when the read failed (`lines.error()`).
+    const BlockBuf* next();
 
   private:
-    bool line(const Line& line);
-    void record(const Line& line, const Record& record);
-    void rc_line(const Line& line, const Kind& kind);
-    void inside(const Line& line, Role role);
-    void outside(const Line& line, const Kind& kind);
+    void record();
+    void rc_line();
+    void inside(Role role);
+    void outside();
     void overflow();
-    bool end_block();
+    const BlockBuf* end_block();
     void give(std::uint32_t line, std::string_view full, Role role);
     void give_held();
 
+    Lines& lines_;
     const FileFacts& facts_;
-    Sink& sink_;
-    const bool text_; // the sink reads the text
+    const bool hold_lines_;
+    ParserText* const parser_text_;
     const std::size_t limit_;
     BlockEdges edges_;
+    // The last line read. `again_`: it ended a block, and is still to be taken.
+    Line line_;
+    Kind kind_;
+    Record record_;
+    Edge edge_ = Edge::Outside;
+    bool again_ = false;
     bool last_read_ = true; // the parser reads the last statement
     BlockBuf block_;        // when `in_block_`
     bool in_block_ = false;
-    std::uint32_t next_ = 0; // the index of the next block
-    std::uint32_t last_ = kNoLastBlock;
+    std::uint32_t next_ = 0; // the index of the next block, from 0
 };
 
 } // namespace spice::dspf

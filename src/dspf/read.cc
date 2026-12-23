@@ -13,20 +13,13 @@ namespace {
 using std::string;
 using std::string_view;
 
-class IncludedSink : public Sink {
+// Adds the blocks of a file to its `IncludedRead`
+class BlockReader {
   public:
-    IncludedSink(Heads& heads, DecodedText& text, IncludedRead& read)
-        : words_(heads.words),
-          divider_(heads.facts.chars.divider),
-          notes_(heads.notes),
-          text_(text),
-          read_(read) {
-        read_.blocks.reserve(heads.names.size());
-    }
+    BlockReader(Heads& heads, IncludedRead& read)
+        : words_(heads.words), divider_(heads.facts.chars.divider), read_(read) {}
 
-    bool reads_text() const override { return true; }
-
-    void block(const BlockBuf& buf) override {
+    void add(const BlockBuf& buf) {
         IncludedBlock held;
         held.net = held_net(buf);
         held.def = buf.tally.def_line;
@@ -57,20 +50,6 @@ class IncludedSink : public Sink {
         read_.blocks.push_back(std::move(held));
     }
 
-    void line(std::uint32_t line, string_view full, bool parser_reads) override {
-        const bool noted = line == notes_.first_non_utf8 || line == notes_.first_lone_cr;
-        if (parser_reads) {
-            text_.text += full;
-        } else if (noted) {
-            text_.text += '\n';
-        } else {
-            return;
-        }
-        read_.lines.push(line);
-        if (line == notes_.first_non_utf8) text_.first_non_utf8 = read_.lines.lines();
-        if (line == notes_.first_lone_cr) text_.lone_cr.push_back(read_.lines.lines());
-    }
-
   private:
     // An R or C line that is a device: its nodes are netlist nodes
     void device(const BlockBuf& buf, const RcLine& line) {
@@ -96,8 +75,6 @@ class IncludedSink : public Sink {
 
     Words& words_; // of the lines that the parser reads
     const string& divider_;
-    const DecodeNotes notes_;
-    DecodedText& text_;
     IncludedRead& read_;
     std::vector<bool> is_node_; // by node of the block being read: see `node_names`
     // The last name whose prefixes were added: its definition and the part
@@ -128,8 +105,12 @@ bool read_included(const string& path, DecodedText& text, IncludedRead& read, st
     if (!read_facts(path, WantWords::Yes, heads, error)) return false;
     Lines lines;
     if (!lines.open(path, LineStart{}, Ahead::Thread, error)) return false;
-    IncludedSink sink(heads, text, read);
-    if (!Scanner(heads.facts, sink, limit).run(lines)) {
+    ParserText parser_text{text, read.lines, heads.notes};
+    Scanner scanner(lines, heads.facts, true, &parser_text, limit);
+    BlockReader blocks(heads, read);
+    read.blocks.reserve(heads.names.size());
+    while (const BlockBuf* block = scanner.next()) blocks.add(*block);
+    if (!lines.error().empty()) {
         error = lines.error();
         return false;
     }

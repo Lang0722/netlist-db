@@ -44,17 +44,13 @@ struct SeenBlock {
     std::size_t inst_pins = 0;
 };
 
-struct Seen : Sink {
+struct Seen {
     std::vector<SeenBlock> blocks;
     string text; // the lines that the parser reads
 
-    bool reads_text() const override { return true; }
-    void block(const BlockBuf& block) override {
+    void add(const BlockBuf& block) {
         blocks.push_back(
             {held_net(block), block.held_bytes(), block.records.size(), block.inst_pins.size()});
-    }
-    void line(std::uint32_t, string_view full, bool parser_reads) override {
-        if (parser_reads) text += full;
     }
 };
 
@@ -68,7 +64,13 @@ Seen scan(const string& text, std::size_t limit) {
     Lines lines;
     EXPECT_TRUE(lines.open(path, LineStart{}, Ahead::No, error));
     Seen seen;
-    EXPECT_TRUE(Scanner(heads.facts, seen, limit).run(lines));
+    spice::DecodedText decoded;
+    spice::LineMap map;
+    ParserText parser_text{decoded, map, DecodeNotes{}};
+    Scanner scanner(lines, heads.facts, true, &parser_text, limit);
+    while (const BlockBuf* block = scanner.next()) seen.add(*block);
+    EXPECT_EQ(lines.error(), "");
+    seen.text = decoded.text;
     return seen;
 }
 
@@ -405,7 +407,7 @@ TEST(DspfScanner, RecordsAfterAnOverflowAreCounted) {
     EXPECT_EQ(b.net.r.count, 1u);
 }
 
-// A scan stops after the block that it was asked to stop at.
+// A scan can start at any block.
 TEST(DspfScanner, ScanOfOneBlock) {
     const TempFolder folder;
     const string path = folder.write("t.dspf", kTwoBlocks).string();
@@ -424,11 +426,12 @@ TEST(DspfScanner, ScanOfOneBlock) {
     Lines lines;
     const string before = string(kTwoBlocks).substr(0, string(kTwoBlocks).find("*|NET B"));
     EXPECT_TRUE(lines.open(path, LineStart{before.size(), 8}, Ahead::No, error));
-    Seen seen;
-    EXPECT_TRUE(Scanner(heads.facts, seen).run(lines, 1, 1));
-    ASSERT_EQ(seen.blocks.size(), 1u);
-    EXPECT_EQ(seen.blocks[0].net.index, 1u);
-    EXPECT_EQ(seen.blocks[0].net.at.offset, before.size());
+    Scanner scanner(lines, heads.facts, true);
+    const BlockBuf* block = scanner.next();
+    ASSERT_NE(block, nullptr);
+    EXPECT_EQ(block->name, "B");
+    EXPECT_EQ(block->start.offset, before.size());
+    EXPECT_EQ(scanner.next(), nullptr);
 }
 
 // A stamp sees a file of another size, and a file that is gone.

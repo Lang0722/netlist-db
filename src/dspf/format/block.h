@@ -54,11 +54,11 @@ struct RcLine {
     double value = 0;
     Sym nodes[2];
     // Its name and its nodes in its line, from the start of the line; only
-    // when the sink reads the text (`BlockBuf::word`)
+    // when the block holds its lines (`BlockBuf::word`)
     TextAt words[3];
     // Valid only in a scan from the start of the file (the load)
     DefLine def_line = kTopLevelLines;
-    std::uint32_t held_at = 0; // in `BlockBuf::lines`, when the sink reads the text
+    std::uint32_t held_at = 0; // in `BlockBuf::lines`, when it holds them
 };
 
 // What a line is for the parser
@@ -137,7 +137,7 @@ class BlockBuf {
     std::string_view node_name(Sym node) const { return nodes_.name(node); }
     std::string_view written(TextAt at) const;
     // Word `k` of an R or C line as its line writes it: 0 its name, 1 and 2
-    // its nodes. Only when the sink reads the text.
+    // its nodes. Only when the block holds its lines.
     std::string_view word(const RcLine& line, std::size_t k) const {
         const TextAt at = line.words[k];
         return held_text(lines[line.held_at]).substr(at.start, at.end - at.start);
@@ -148,8 +148,8 @@ class BlockBuf {
     }
 
     // The statement of an R or C line as the file writes it: its line and its
-    // `+` lines, with the comment lines between them. Only when the sink reads
-    // the text.
+    // `+` lines, with the comment lines between them. Only when the block holds
+    // its lines.
     std::string_view statement(const RcLine& line) const;
 
     // The parasitic lines, held and those counted past the limit

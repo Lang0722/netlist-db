@@ -60,54 +60,6 @@ class Holders {
     std::vector<const SubcktDef*> fallback_;
 };
 
-// Keeps the parasitic lines of each block
-class LinesSink : public Sink {
-  public:
-    explicit LinesSink(ParasiticLines& out) : out_(out) {}
-
-    bool reads_text() const override { return true; }
-
-    void block(const BlockBuf& buf) override {
-        for (const RcLine& rc : buf.rc) {
-            if (rc.pin == Pin::None) continue;
-            ParasiticLine line;
-            line.at = out_.text.size();
-            for (std::size_t w = 0; w < 3; ++w) {
-                if (w > 0) out_.text += ' ';
-                out_.text += buf.word(rc, w);
-            }
-            line.length = static_cast<std::uint32_t>(out_.text.size() - line.at);
-            line.line = rc.line;
-            line.block = buf.index;
-            line.column = rc.words[0].start;
-            line.letter = rc.letter;
-            line.pin = rc.pin;
-            out_.lines.push_back(line);
-        }
-    }
-
-  private:
-    ParasiticLines& out_;
-};
-
-// Keeps the statement of the R or C line `line`
-class StatementSink : public Sink {
-  public:
-    StatementSink(std::uint32_t line, std::string& text) : line_(line), text_(text) {}
-
-    bool reads_text() const override { return true; }
-
-    void block(const BlockBuf& buf) override {
-        for (const RcLine& rc : buf.rc) {
-            if (rc.line == line_) text_ = std::string(buf.statement(rc));
-        }
-    }
-
-  private:
-    std::uint32_t line_;
-    std::string& text_;
-};
-
 } // namespace
 
 IncludedDspf::IncludedDspf(const SubcktDef* def, const IncludedFile& file)
@@ -236,12 +188,27 @@ bool read_parasitics(const IncludedFile& file, ParasiticLines& lines, ReadError&
     lines.text.reserve(static_cast<std::size_t>(source.stamp.size));
     Lines read;
     if (!source.lines_at(LineStart{}, Ahead::Thread, read, error)) return false;
-    LinesSink sink(lines);
-    if (!Scanner(source.facts, sink).run(read)) {
-        error.message = read.error();
-        return false;
+    Scanner scanner(read, source.facts, true);
+    while (const BlockBuf* block = scanner.next()) {
+        for (const RcLine& rc : block->rc) {
+            if (rc.pin == Pin::None) continue;
+            ParasiticLine line;
+            line.at = lines.text.size();
+            for (std::size_t w = 0; w < 3; ++w) {
+                if (w > 0) lines.text += ' ';
+                lines.text += block->word(rc, w);
+            }
+            line.length = static_cast<std::uint32_t>(lines.text.size() - line.at);
+            line.line = rc.line;
+            line.block = block->index;
+            line.column = rc.words[0].start;
+            line.letter = rc.letter;
+            line.pin = rc.pin;
+            lines.lines.push_back(line);
+        }
     }
-    return source.stamp.check(source.path, error);
+    error.message = read.error();
+    return error.message.empty() && source.stamp.check(source.path, error);
 }
 
 bool read_statement(const IncludedFile& file, const ParasiticLine& line, std::string& text,
@@ -251,12 +218,14 @@ bool read_statement(const IncludedFile& file, const ParasiticLine& line, std::st
     Lines read;
     const LineStart start = file.read->blocks[line.block].net.at;
     if (!source.lines_at(start, Ahead::No, read, error)) return false;
-    StatementSink sink(line.line, text);
-    if (!Scanner(source.facts, sink).run(read, line.block, line.block)) {
-        error.message = read.error();
-        return false;
+    Scanner scanner(read, source.facts, true);
+    if (const BlockBuf* block = scanner.next()) {
+        for (const RcLine& rc : block->rc) {
+            if (rc.line == line.line) text = std::string(block->statement(rc));
+        }
     }
-    return source.stamp.check(source.path, error);
+    error.message = read.error();
+    return error.message.empty() && source.stamp.check(source.path, error);
 }
 
 } // namespace spice::dspf
