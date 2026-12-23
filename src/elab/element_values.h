@@ -75,8 +75,9 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
 void mosfet_values(const MosLine& mos, bool wl, ElementValues& out);
 
 // Whether the value of the key `name` of `line` can be a word that is no parameter
-// (`power=dbm` of a P line, `nodemap=i1o1` of a W line). On a T or U line, and for `l` and
-// `m` of a W line, it is a number (decks `tline_undefined`, `wline_undefined`).
+// (`power=dbm` of a P line, `nodemap=i1o1` of a W line, `noise data=table` of an E line).
+// On a T or U line, and for `l` and `m` of a W line, it is a number (decks
+// `tline_undefined`, `wline_undefined`).
 bool can_be_word(const ElementLine& line, std::string_view name);
 
 // What `.option scale` multiplies the value `name` of a line by: the `scale` for a length, its

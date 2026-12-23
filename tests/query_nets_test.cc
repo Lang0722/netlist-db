@@ -388,13 +388,12 @@ TEST(QueryNets, AngleNames) {
 }
 
 TEST(QueryNets, LinesWithoutTheirNodesMakeNetsIncomplete) {
-    // The load gives an Error for a `DELAY` line and does not read its
-    // controlling nodes: the nets of its definition can have pins that are not
-    // listed
+    // The load gives an Error for a `poly` with no `(n)` and does not read the nodes that
+    // control it: the nets of its definition can have pins that are not listed
     TempFolder folder;
     Net net =
-        load_text(folder, "delay",
-                  "* delay\ng1 o1 0 delay in 0 td=1n\nv1 in 0 1\nvsense n2 0 0\nr1 o1 0 1\n.end\n");
+        load_text(folder, "poly",
+                  "* poly\ng1 o1 0 poly in 0 0 1\nv1 in 0 1\nvsense n2 0 0\nr1 o1 0 1\n.end\n");
     const NetInfo o1 = info(net, "", "o1");
     EXPECT_TRUE(o1.connectivity_incomplete);
     EXPECT_EQ(o1.incomplete_due_to, std::vector<string>{"g1"});
@@ -403,8 +402,8 @@ TEST(QueryNets, LinesWithoutTheirNodesMakeNetsIncomplete) {
     EXPECT_TRUE(
         net.trace_net("", "in", TraceDir::Down, 3, all_page()).get().connectivity_incomplete);
     // a definition with no skipped line is not marked
-    net = load_text(folder, "delay_sub",
-                    "* t\n.subckt s a b\ng1 a 0 delay b 0 td=1n\n.ends\nx1 1 2 s\nr1 1 2 1\nv1 1 0 "
+    net = load_text(folder, "poly_sub",
+                    "* t\n.subckt s a b\ng1 a 0 poly b 0 0 1\n.ends\nx1 1 2 s\nr1 1 2 1\nv1 1 0 "
                     "1\n.end\n");
     EXPECT_FALSE(info(net, "", "1").connectivity_incomplete);
     EXPECT_TRUE(info(net, "x1", "a").connectivity_incomplete);

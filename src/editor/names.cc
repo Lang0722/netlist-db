@@ -400,9 +400,8 @@ void Names::controlled(const ControlledSource& element, std::uint32_t file,
     site(file, element.name, SiteKind::Element, level);
     node(file, element.n1, level);
     node(file, element.n2, level);
-    for (const std::pair<Span, Span>& pair : element.ctrl_nodes) {
-        node(file, pair.first, level);
-        node(file, pair.second, level);
+    if (element.by_nodes()) {
+        for (Span input : element.inputs) node(file, input, level);
     }
     for (const Value& coeff : element.coeffs) expr(file, coeff, level);
     keys(file, element.name, element.params, level);

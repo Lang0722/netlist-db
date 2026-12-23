@@ -30,7 +30,6 @@ Diagnostic unknown_command(std::string_view command);
 Diagnostic orphan_continuation();
 Diagnostic unsupported(std::string message);
 // `form`: the keyword of an E, F, G or H line that is not read (`LAPLACE`)
-Diagnostic unsupported_source(std::string_view form);
 Diagnostic non_hspice(std::string message);
 Diagnostic encrypted(std::size_t lines);
 // Of the text of a whole file: the place is the first line it is about

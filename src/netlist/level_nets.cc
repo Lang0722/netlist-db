@@ -40,9 +40,8 @@ void line_nodes(const ElementLine& line, std::vector<string_view>& out) {
     case RecordKind::ControlledSource:
         add(line.controlled_source().n1);
         add(line.controlled_source().n2);
-        for (const auto& pair : line.controlled_source().ctrl_nodes) {
-            add(pair.first);
-            add(pair.second);
+        if (line.controlled_source().by_nodes()) {
+            for (Span node : line.controlled_source().inputs) add(node);
         }
         break;
     case RecordKind::Multiport:

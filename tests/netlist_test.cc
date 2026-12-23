@@ -127,7 +127,7 @@ TEST(Netlist, ALineWithAnErrorKeepsItsNodes) {
         {"D1 a k dio 1 2 3", "a k"},
         {"X1 a b inv w=1u m='n", "a b"},
         {"X1 a b inv w='w", "a b"},
-        {"E1 o 0 opamp p n", "o 0"},
+        {"E1 o 0 poly p n", "o 0"},
         {"G1 o 0 p n 'gm", "o 0 p n"},
         {"J1 d g s jf w='w", "d g s"},
     };

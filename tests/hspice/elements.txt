@@ -1180,6 +1180,297 @@ D5 5 0 dmod area=2 pj=1e-6
   cap        0.         0.         0.         0.         0.
   # nodes = 6 # elements = 10 # volt_srcs = 5 # diodes = 5
 
+=== e_coeffs_more
+--- deck.sp
+* e_coeffs_more: an E line with more than one number
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+e1 o 0 b 0 1 2 3
+r3 o 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               r3               e1               v1
+                  e1:-
+ a                r1               v1
+ b                r1               r2               e1:+
+ o                r3               e1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =   2.7500
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    2.7500
+  current  500.0000u  500.0000u    2.7500m
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts      2.7500
+  current   -2.7500m
+  # nodes = 4 # elements = 5 # resistors = 3 # vcvs = 1 # volt_srcs = 1
+
+=== e_delay
+--- deck.sp
+* e_delay: the `delay` form of E and G lines
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+e1 o 0 delay b 0 td=1n
+g1 o2 0 delay b 0 td=1n scale=2
+r3 o2 0 1k
+.op
+.ac dec 1 1k 100k
+.print v(o)
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:rl       0:r3
+ node1               0:a        0:b        0:o        0:o2
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled current sources
+      name        +             -          dimension  function  multiplier
+        0:g1              0:o2              0:0              1      poly       1.
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               rl               r3               g1
+                  e1               v1               g1:-             e1:-
+ a                r1               v1
+ b                r1               r2               g1:+             e1:+
+ o                rl               e1
+ o2               r3               g1
+ **info** dc convergence successful at GMINDC ramping method
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       = 500.0000m
+ +0:o2      =  -1.0000k
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:rl       0:r3
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m   -1.0000k
+  current  500.0000u  500.0000u  500.0000u   -1.0000
+ **** voltage-controlled current sources
+ element  0:g1
+  v drop    -1.0000k
+  current    1.0000
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts    500.0000m
+  current -500.0000u
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         voltage
+             o
+    1.00000k  500.0000m
+   10.00000k  500.0000m
+  100.00000k  500.0000m
+y
+  # nodes = 5 # elements = 7 # resistors = 4 # vccs = 1 # vcvs = 1 # volt_srcs = 1
+
+=== e_foster
+--- deck.sp
+* e_foster: the `foster` form of a G line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+g1 o 0 foster b 0 1m 0 (1k,0)/(-1meg,0) (2k,1k)/(-1meg,2meg)
+.op
+.ac dec 1 1k 100k
+.print v(o)
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:rl
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled current sources
+      name        +             -          dimension  function  multiplier
+        0:g1              0:o               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               rl               g1               v1
+                  g1:-
+ a                r1               v1
+ b                r1               r2               g1:+
+ o                rl               g1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =  -1.5000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:rl
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m   -1.5000
+  current  500.0000u  500.0000u   -1.5000m
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         voltage
+             o
+    1.00000k    1.5000
+   10.00000k    1.4972
+  100.00000k    1.3012
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # vccs = 1 # volt_srcs = 1
+
+=== e_freq
+--- deck.sp
+* e_freq: the `freq` form of an E line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+e1 o 0 freq b 0 1k,0,0 10k,-3,-45 100k,-20,-90 delf=1k maxf=1meg
+.op
+.ac dec 1 1k 100k
+.print v(o)
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:rl
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               rl               e1               v1
+                  e1:-
+ a                r1               v1
+ b                r1               r2               e1:+
+ o                rl               e1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:rl
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts    500.0000m
+  current -500.0000u
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         voltage
+             o
+    1.00000k  500.0000m
+   10.00000k  353.9729m
+  100.00000k   50.0000m
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # vcvs = 1 # volt_srcs = 1
+
+=== e_freq_five
+--- deck.sp
+* e_freq_five: a `freq` with a number of values that is no multiple of three
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 x 0 0.5
+r3 o 0 1k
+r4 p 0 1k
+r5 q 0 1k
+e1 o 0 freq b 0 1k,0,0 10k,-3
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+  **error** (deck.sp:11) PWL control source e1   must have more than one point.
+          ***** job aborted
+  # nodes = 7 # elements = 8 # resistors = 5 # vcvs = 1 # volt_srcs = 2
+
 === e_gain_digits
 --- deck.sp
 * e_gain_digits: such a word as the gain of an E line: `4k7`
@@ -1206,6 +1497,528 @@ r2 b 0 1k
   volts      4.0000k
   current   -4.0000
   # nodes = 3 # elements = 4 # resistors = 2 # vcvs = 1 # volt_srcs = 1
+
+=== e_gain_none
+--- deck.sp
+* e_gain_none: an E line with no gain
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+e1 o 0 b 0
+r3 o 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:6)  Value is missing or is nonpositive            token number=   6
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 3 # resistors = 2 # vcvs = 1
+
+=== e_gates
+--- deck.sp
+* e_gates: the gate forms of an E line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+e1 o 0 nand(2) a 0 b 0 0,1 0.5,0.5 1,0
+e2 p 0 or(2) a 0 b 0 0 1 1 0
+r3 p 0 1k
+e3 q 0 and(2) a 0 b 0 0,0 1,1
+r5 q 0 1k
+e4 s 0 nor(2) a 0 b 0 0,1 1,0
+r6 s 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:rl       0:r3
+ node1               0:a        0:b        0:o        0:p
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ element name        0:r5       0:r6
+ node1               0:q        0:s
+ node2               0:0        0:0
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              2    and/nand     1.
+        0:e2              0:p               0:0              2     or/nor      1.
+        0:e3              0:q               0:0              2    and/nand     1.
+        0:e4              0:s               0:0              2     or/nor      1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               rl               r3               r5
+                  r6               e1               e2               e3
+                  e4               v1               e1:-             e2:-
+                  e3:-             e4:-
+ a                r1               v1               e1:+             e2:+
+                  e3:+             e4:+
+ b                r1               r2               e1:+             e2:+
+                  e3:+             e4:+
+ o                rl               e1
+ p                r3               e2
+ q                r5               e3
+ s                r6               e4
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       = 500.0000m
+ +0:p       =   0.      0:q       = 500.0000m 0:s       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:rl       0:r3       0:r5       0:r6
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m    0.       500.0000m    0.
+  current  500.0000u  500.0000u  500.0000u    0.       500.0000u    0.
+ **** voltage-controlled voltage sources
+ element  0:e1       0:e2       0:e3       0:e4
+  volts    500.0000m    0.       500.0000m    0.
+  current -500.0000u    0.      -500.0000u    0.
+  # nodes = 7 # elements = 11 # resistors = 6 # vcvs = 4 # volt_srcs = 1
+
+=== e_laplace_no_slash
+--- deck.sp
+* e_laplace_no_slash: a `laplace` with no `/`
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 x 0 0.5
+r3 o 0 1k
+r4 p 0 1k
+r5 q 0 1k
+e1 o 0 laplace b 0 1 2u
+.op
+.end
+--- hspice
+  **error** (deck.sp:11) syntax error at or before ".op"
+               ***** job aborted
+
+=== e_laplace_tight
+--- deck.sp
+* e_laplace_tight: no blanks around the `/`
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 x 0 0.5
+r3 o 0 1k
+r4 p 0 1k
+r5 q 0 1k
+e1 o 0 laplace b 0 1,2u/1,1u
+.op
+.end
+--- hspice
+  **error** (deck.sp:11) syntax error at or before ".op"
+               ***** job aborted
+
+=== e_laplace_words
+--- deck.sp
+* e_laplace_words: the `laplace` form with blanks for the commas
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+.param k=2
+e1 o 0 laplace b 0 'k*1' 2u / 1 1u 3p scale=2
+.op
+.ac dec 1 1k 100k
+.print v(o)
+.end
+--- hspice
+     0:k                                                       =   2.0000
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:rl
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       2.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               rl               e1               v1
+                  e1:-
+ a                r1               v1
+ b                r1               r2               e1:+
+ o                rl               e1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =   2.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:rl
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    2.0000
+  current  500.0000u  500.0000u    2.0000m
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts      2.0000
+  current   -2.0000m
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         voltage
+             o
+    1.00000k    2.0002
+   10.00000k    2.0239
+  100.00000k    3.6072
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # vcvs = 1 # volt_srcs = 1
+
+=== e_level
+--- deck.sp
+* e_level: the forms of an E line given by `level=`
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+r3 b x 1k
+r4 x o 2k
+e1 o 0 0 x level=1
+r5 p 0 1k
+e2 p 0 b 0 level=2 2
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:b        0:b        0:x
+ node2               0:b        0:0        0:x        0:o
+ model
+ res eff             1.0000k    1.0000k    1.0000k    2.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    2.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ element name        0:r5
+ node1               0:p
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       1.
+        0:e2              0:p               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               r5               e1               e2
+                  v1               e1:+             e2:-
+ a                r1               v1
+ b                r1               r2               r3               e2:+
+ o                r4               e1
+ p                r5               e2
+ x                r3               r4               e1:-
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 307.6923m 0:o       =-615.3846m
+ +0:p       = 153.8462m 0:x       =   6.1538f
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -692.3077u
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5
+  r value    1.0000k    1.0000k    1.0000k    2.0000k    1.0000k
+  v drop   692.3077m  307.6923m  307.6923m  615.3846m  153.8462m
+  current  692.3077u  307.6923u  307.6923u  307.6923u  153.8462u
+ **** voltage-controlled voltage sources
+ element  0:e1       0:e2
+  volts   -615.3846m  153.8462m
+  current  307.6923u -153.8462u
+  # nodes = 6 # elements = 8 # resistors = 5 # vcvs = 2 # volt_srcs = 1
+
+=== e_noise_data
+--- deck.sp
+* e_noise_data: a table of noise in a `.data` block
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 x 0 0.5
+r3 o 0 1k
+r4 p 0 1k
+r5 q 0 1k
+e1 o 0 noise data=nd
+.data nd
++ freq noi
++ 1k 1e-18
++ 1meg 2e-18
+.enddata
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+     0:freq                                                    =   1.0000k
+     0:noi                                                     =   1.0000a
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:b        0:o        0:p
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ element name        0:r5
+ node1               0:q
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              0      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  x                 0                  500.0000m    0.         0.      dc
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:7)v2                      0:x                defined in subckt 0                     0:0                defined in subckt 0
+ Warning:'1 connection nodes' occurs 2 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |p         |0         |
+ |q         |0         |
+ -----------------------
+ 0                r2               r3               r4               r5
+                  e1               v1               v2
+ a                r1               v1
+ b                r1               r2
+ o                r3               e1
+ p                r4
+ q                r5
+ x                v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =   0.
+ +0:p       =   0.      0:q       =   0.      0:x       = 500.0000m
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000   500.0000m
+  current -500.0000u -500.0000n
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    0.         0.         0.
+  current  500.0000u  500.0000u    0.         0.         0.
+  # nodes = 7 # elements = 9 # resistors = 6 # vcvs = 1 # volt_srcs = 2
+
+=== e_opamp_more
+--- deck.sp
+* e_opamp_more: words after the nodes of an `opamp`
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+e1 o 0 opamp b o 1k
+.op
+.ac dec 1 1k 100k
+.print v(o)
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:rl
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               rl               e1               v1
+ a                r1               v1
+ b                r1               r2               e1:+
+ o                rl               e1               e1:-
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:rl
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000m
+  current  500.0000u  500.0000u  500.0000u
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts    500.0000m
+  current -500.0000u
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         voltage
+             o
+    1.00000k  500.0000m
+   10.00000k  500.0000m
+  100.00000k  500.0000m
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # vcvs = 1 # volt_srcs = 1
+
+=== e_params_first
+--- deck.sp
+* e_params_first: parameters before the gain, as the manual has them
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+e1 o 0 b 0 max=5 min=-5 2.0
+e2 p 0 poly(1) b 0 max=5 0 2
+r3 o 0 1k
+r4 p 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:b        0:o        0:p
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       1.
+        0:e2              0:p               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               r3               r4               e1
+                  e2               v1               e1:-             e2:-
+ a                r1               v1
+ b                r1               r2               e1:+             e2:+
+ o                r3               e1
+ p                r4               e2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =   1.0000
+ +0:p       =   1.0000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    1.0000     1.0000
+  current  500.0000u  500.0000u    1.0000m    1.0000m
+ **** voltage-controlled voltage sources
+ element  0:e1       0:e2
+  volts      1.0000     1.0000
+  current   -1.0000m   -1.0000m
+  # nodes = 5 # elements = 7 # resistors = 4 # vcvs = 2 # volt_srcs = 1
 
 === e_path
 --- deck.sp
@@ -1239,6 +2052,399 @@ r2 c 0 1k
  element  0:e1
   volts      1.0000
   current   -1.0000m
+  # nodes = 4 # elements = 5 # resistors = 3 # vcvs = 1 # volt_srcs = 1
+
+=== e_pole
+--- deck.sp
+* e_pole: the `pole` form of an E line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+e1 o 0 pole b 0 1 1k,0 / 1 2k,0 3k,1k
+.op
+.ac dec 1 1k 100k
+.print v(o)
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:rl
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               rl               e1               v1
+                  e1:-
+ a                r1               v1
+ b                r1               r2               e1:+
+ o                rl               e1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =   5.1569n
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:rl
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    5.1569n
+  current  500.0000u  500.0000u    5.1569p
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts      5.1569n
+  current   -5.1569p
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         voltage
+             o
+    1.00000k   12.4474n
+   10.00000k  127.5825p
+  100.00000k    1.2666p
+y
+  # nodes = 4 # elements = 5 # resistors = 3 # vcvs = 1 # volt_srcs = 1
+
+=== e_poly_bare
+--- deck.sp
+* e_poly_bare: `poly` with no number
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+e1 o 0 poly b 0 0 2
+r3 o 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "b" "0" "0" "2"
+               ***** job aborted
+
+=== e_poly_none
+--- deck.sp
+* e_poly_none: a `poly(1)` with no coefficient
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 x 0 0.5
+r3 o 0 1k
+r4 p 0 1k
+r5 q 0 1k
+e1 o 0 poly(1) b 0
+.op
+.end
+--- hspice
+  **error** (deck.sp:11) syntax error at or before ".op"
+               ***** job aborted
+
+=== e_poly_two_one
+--- deck.sp
+* e_poly_two_one: a `poly(2)` with one coefficient
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 x 0 0.5
+r3 o 0 1k
+r4 p 0 1k
+r5 q 0 1k
+e1 o 0 poly(2) b 0 x 0 3
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:b        0:o        0:p
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ element name        0:r5
+ node1               0:q
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              2      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  x                 0                  500.0000m    0.         0.      dc
+ ****** element node table
+ Warning:'1 connection nodes' occurs 2 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |p         |0         |
+ |q         |0         |
+ -----------------------
+ 0                r2               r3               r4               r5
+                  e1               v1               v2               e1:-
+ a                r1               v1
+ b                r1               r2               e1:+
+ o                r3               e1
+ p                r4
+ q                r5
+ x                v2               e1:+
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =   1.5000
+ +0:p       =   0.      0:q       =   0.      0:x       = 500.0000m
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000   500.0000m
+  current -500.0000u    0.
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    1.5000     0.         0.
+  current  500.0000u  500.0000u    1.5000m    0.         0.
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts      1.5000
+  current   -1.5000m
+  # nodes = 7 # elements = 8 # resistors = 5 # vcvs = 1 # volt_srcs = 2
+
+=== e_pwl_words
+--- deck.sp
+* e_pwl_words: parameters and expressions as points
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 x 0 0.5
+r3 o 0 1k
+r4 p 0 1k
+r5 q 0 1k
+e1 o 0 pwl(1) b 0 0,'k-2' k,k delta=0.1 3,4
+.op
+.end
+--- hspice
+  **error** (deck.sp:11) incorrect number of points specified in 'e1'.syntax error at or before "3" "4"
+               ***** job aborted
+
+=== e_transformer_no_k
+--- deck.sp
+* e_transformer_no_k: the `transformer` form with no ratio
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+e1 o 0 transformer b 0
+.op
+.ac dec 1 1k 100k
+.print v(o)
+.end
+--- hspice
+  **error** (deck.sp:7)  Value is missing or is nonpositive            token number=   7
+  **error** (deck.sp:7) difficulty in reading input
+          ***** job aborted
+  # elements = 4 # resistors = 3 # vcvs = 1
+
+=== e_transformer_two
+--- deck.sp
+* e_transformer_two: two numbers after a `transformer`
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 x 0 0.5
+r3 o 0 1k
+r4 p 0 1k
+r5 q 0 1k
+e1 o 0 transformer b 0 2 3
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:b        0:o        0:p
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ element name        0:r5
+ node1               0:q
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  x                 0                  500.0000m    0.         0.      dc
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:7)v2                      0:x                defined in subckt 0                     0:0                defined in subckt 0
+ Warning:'1 connection nodes' occurs 2 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |p         |0         |
+ |q         |0         |
+ -----------------------
+ 0                r2               r3               r4               r5
+                  e1               v1               v2               e1:-
+ a                r1               v1
+ b                r1               r2               e1:+
+ o                r3               e1
+ p                r4
+ q                r5
+ x                v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 473.6842m 0:o       = 157.8947m
+ +0:p       =   0.      0:q       =   0.      0:x       = 500.0000m
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000   500.0000m
+  current -526.3158u -500.0000n
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   526.3158m  473.6842m  157.8947m    0.         0.
+  current  526.3158u  473.6842u  157.8947u    0.         0.
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts    157.8947m
+  current -157.8947u
+  # nodes = 7 # elements = 9 # resistors = 6 # vcvs = 1 # volt_srcs = 2
+
+=== e_ztrans
+--- deck.sp
+* e_ztrans: the `ztrans` form of an E line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+e1 o 0 ztrans b 0 1 0.5 / 1 0.2 maxf=1meg
+r3 o 0 1k
+.op
+.ac dec 1 1k 100k
+.print v(o)
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               r3               e1               v1
+                  e1:-
+ a                r1               v1
+ b                r1               r2               e1:+
+ o                r3               e1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       = 625.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  625.0000m
+  current  500.0000u  500.0000u  625.0000u
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts    625.0000m
+  current -625.0000u
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         voltage
+             o
+    1.00000k  624.9997m
+   10.00000k  624.9743m
+  100.00000k  622.4104m
+y
   # nodes = 4 # elements = 5 # resistors = 3 # vcvs = 1 # volt_srcs = 1
 
 === elem_m_negative
@@ -1466,6 +2672,197 @@ rc 1 0 1k
 --- hspice
   **error** (deck.sp:5) string misses dexter quotation mark, error is  before or at "'a"
                ***** job aborted
+
+=== f_delay
+--- deck.sp
+* f_delay: the `delay` of F and H lines
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 x 0 0.5
+r3 o 0 1k
+r4 p 0 1k
+r5 q 0 1k
+f1 o 0 delay v2 td=1n
+h1 p 0 delay v2 td=1n scale=2
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:b        0:o        0:p
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ element name        0:r5
+ node1               0:q
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** current-controlled current sources
+      name        +             -          dimension  function  multiplier
+        0:f1              0:o               0:0              1      poly       1.
+ **** current-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:h1              0:p               0:0              1      poly       2.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  x                 0                  500.0000m    0.         0.      dc
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:7)v2                      0:x                defined in subckt 0                     0:0                defined in subckt 0
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |q         |0         |
+ -----------------------
+ 0                r2               r3               r4               r5
+                  f1               h1               v1               v2
+ a                r1               v1
+ b                r1               r2
+ o                r3               f1
+ p                r4               h1
+ q                r5
+ x                v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       = 500.0000u
+ +0:p       =  -1.0000u 0:q       =   0.      0:x       = 500.0000m
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000   500.0000m
+  current -500.0000u -500.0000n
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  500.0000u   -1.0000u    0.
+  current  500.0000u  500.0000u  500.0000n   -1.0000n    0.
+ **** current-controlled current sources
+ element  0:f1
+  current -500.0000n
+ **** current-controlled voltage sources
+ element  0:h1
+  volts     -1.0000u
+  current    1.0000n
+  # nodes = 7 # elements = 10 # resistors = 6 # cccs = 1 # ccvs = 1 # volt_srcs = 2
+
+=== f_gate
+--- deck.sp
+* f_gate: a gate and a `poly` on F and H lines
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 c 0 0
+v3 d 0 0
+r3 b c 1k
+r4 b d 1k
+f1 o 0 and(2) v2 v3 0,0 1,1
+h1 p 0 nand(2) v2,v3 0 1 1 0
+r5 o 0 1k
+r6 p 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:b        0:b        0:b
+ node2               0:b        0:0        0:c        0:d
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ element name        0:r5       0:r6
+ node1               0:o        0:p
+ node2               0:0        0:0
+ model
+ res eff             1.0000k    1.0000k
+ tc1                 0.         0.
+ tc2                 0.         0.
+ scale               1.0000     1.0000
+ m                   1.0000     1.0000
+ ac                  1.0000k    1.0000k
+ temp               25.0000    25.0000
+ l                   0.         0.
+ w                   0.         0.
+ cap                 0.         0.
+ noise            1.000e+00  1.000e+00
+ **** current-controlled current sources
+      name        +             -          dimension  function  multiplier
+        0:f1              0:o               0:0              2    and/nand     1.
+ **** current-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:h1              0:p               0:0              2    and/nand     1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  c                 0                    0.         0.         0.      dc
+  v3  d                 0                    0.         0.         0.      dc
+ ****** element node table
+ 0                r2               r5               r6               f1
+                  h1               v1               v2               v3
+ a                r1               v1
+ b                r1               r2               r3               r4
+ c                r3               v2
+ d                r4               v3
+ o                r5               f1
+ p                r6               h1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 250.0000m 0:c       =   0.
+ +0:d       =   0.      0:o       = -12.5313m 0:p       = 999.9875m
+ **** voltage sources
+ element  0:v1       0:v2       0:v3
+  volts      1.0000     0.         0.
+  current -750.0000u  250.0000u  250.0000u
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5       0:r6
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   750.0000m  250.0000m  250.0000m  250.0000m  -12.5313m  999.9875m
+  current  750.0000u  250.0000u  250.0000u  250.0000u  -12.5313u  999.9875u
+ **** current-controlled current sources
+ element  0:f1
+  current   12.5313u
+ **** current-controlled voltage sources
+ element  0:h1
+  volts    999.9875m
+  current -999.9875u
+  # nodes = 7 # elements = 11 # resistors = 6 # cccs = 1 # ccvs = 1 # volt_srcs = 3
 
 === f_path
 --- deck.sp
@@ -1777,6 +3174,343 @@ x5 c t
  element  1:f1
   current    2.0000m
   # nodes = 4 # elements = 5 # resistors = 2 # cccs = 1 # volt_srcs = 1 # curr_srcs = 1
+
+=== g_epwl
+--- deck.sp
+* g_epwl: the `epwl` and `poly` forms of a `vcr`
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+g1 b 0 vcr epwl(1) a 0 0,1k 1,2k
+g2 b 0 vcr poly(1) a 0 1k 2
+.op
+.end
+--- hspice
+  **error** (deck.sp:6)  Value is missing or is nonpositive            token number=  13
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 3 # resistors = 2 # vccs = 1
+
+=== g_forms
+--- deck.sp
+* g_forms: the transfer functions of a G line
+.option list node
+.param k=2
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+v2 x 0 0.5
+r3 o 0 1k
+r4 p 0 1k
+r5 q 0 1k
+g1 o 0 laplace b 0 1m / 1 1u
+g2 p 0 pole b 0 1m / 1 1k,0
+g3 q 0 freq b 0 1k,-60,0 10k,-63,-45 maxf=1meg
+.op
+.end
+--- hspice
+     0:k                                                       =   2.0000
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:b        0:o        0:p
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ element name        0:r5
+ node1               0:q
+ node2               0:0
+ model
+ res eff             1.0000k
+ tc1                 0.
+ tc2                 0.
+ scale               1.0000
+ m                   1.0000
+ ac                  1.0000k
+ temp               25.0000
+ l                   0.
+ w                   0.
+ cap                 0.
+ noise            1.000e+00
+ **** voltage-controlled current sources
+      name        +             -          dimension  function  multiplier
+        0:g1              0:o               0:0              1      poly       1.
+        0:g2              0:p               0:0              1      poly       1.
+        0:g3              0:q               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+  v2  x                 0                  500.0000m    0.         0.      dc
+ ****** element node table
+  **warning** the following singular supplies were terminated to 1 meg resistor
+          supply       node1            node2
+(deck.sp:7)v2                      0:x                defined in subckt 0                     0:0                defined in subckt 0
+ 0                r2               r3               r4               r5
+                  g1               g2               g3               v1
+                  v2               g1:-             g2:-             g3:-
+ a                r1               v1
+ b                r1               r2               g1:+             g2:+
+                  g3:+
+ o                r3               g1
+ p                r4               g2
+ q                r5               g3
+ x                v2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =-500.0000m
+ +0:p       =-500.0000u 0:q       =-500.0000m 0:x       = 500.0000m
+ **** voltage sources
+ element  0:v1       0:v2
+  volts      1.0000   500.0000m
+  current -500.0000u -500.0000n
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4       0:r5
+  r value    1.0000k    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m -500.0000m -500.0000u -500.0000m
+  current  500.0000u  500.0000u -500.0000u -500.0000n -500.0000u
+ **** voltage-controlled current sources
+ element  0:g1       0:g2       0:g3
+  v drop  -500.0000m -500.0000u -500.0000m
+  current  500.0000u  500.0000n  500.0000u
+  # nodes = 7 # elements = 11 # resistors = 6 # vccs = 3 # volt_srcs = 2
+
+=== g_level
+--- deck.sp
+* g_level: `level=` on a G line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+g1 b 0 level=0 a 0 1m
+g2 b 0 level=1 a 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "a" "0" "1m"
+               ***** job aborted
+
+=== g_npwl
+--- deck.sp
+* g_npwl: the `npwl` and `ppwl` forms of a G line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+g1 o 0 npwl(1) b 0 0,0 1,1m
+g2 o 0 ppwl(1) b 0 0,0 1,1m
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:rl
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled current sources
+      name        +             -          dimension  function  multiplier
+        0:g1              0:o               0:0              1      npwl       1.
+        0:g2              0:o               0:0              1      ppwl       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               rl               g1               g2
+                  v1               g1:-             g2:-
+ a                r1               v1
+ b                r1               r2               g1:+             g2:+
+ o                rl               g1               g2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =  -1.5000
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:rl
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m   -1.5000
+  current  500.0000u  500.0000u   -1.5000m
+ **** voltage-controlled current sources
+ element  0:g1       0:g2
+  v drop    -1.5000    -1.5000
+  current    1.0000m  500.0000u
+  # nodes = 4 # elements = 6 # resistors = 3 # vccs = 2 # volt_srcs = 1
+
+=== g_vccs_delta
+--- deck.sp
+* g_vccs_delta: the `delta=` and the limits of a `pwl`
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+g1 o 0 vccs pwl(1) b 0 0,0 1,1m delta=0.1 m=2
+e1 p 0 vcvs pwl(1) b 0 0,0 1,1 max=0.4
+r3 p 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:rl       0:r3
+ node1               0:a        0:b        0:o        0:p
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled current sources
+      name        +             -          dimension  function  multiplier
+        0:g1              0:o               0:0              1      pwl        2.
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:p               0:0              1      pwl        1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               rl               r3               g1
+                  e1               v1               g1:-             e1:-
+ a                r1               v1
+ b                r1               r2               g1:+             e1:+
+ o                rl               g1
+ p                r3               e1
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =  -1.0000
+ +0:p       = 500.0000m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:rl       0:r3
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m   -1.0000   500.0000m
+  current  500.0000u  500.0000u   -1.0000m  500.0000u
+ **** voltage-controlled current sources
+ element  0:g1
+  v drop    -1.0000
+  current    1.0000m
+ **** voltage-controlled voltage sources
+ element  0:e1
+  volts    500.0000m
+  current -500.0000u
+  # nodes = 5 # elements = 7 # resistors = 4 # vccs = 1 # vcvs = 1 # volt_srcs = 1
+
+=== g_vcr
+--- deck.sp
+* g_vcr: the `vcr` and `vccap` forms of a G line
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+rl o 0 1k
+g1 o 0 vcr b 0 2k
+g2 o 0 vcr pwl(1) b 0 0,1k 1,2k
+g3 o 0 vccap pwl(1) b 0 0,1p 1,2p
+g4 a o vcr b 0 1k min=1 max=1meg
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:rl
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled resistors
+      name        +             -          dimension  function  multiplier
+        0:g1              0:o               0:0              1      poly       1.
+        0:g2              0:o               0:0              1      pwl        1.
+        0:g4              0:a               0:o              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               rl               g1               g2
+                  g3               v1               g1:-             g2:-
+                  g3:-             g4:-
+ a                r1               g4               v1
+ b                r1               r2               g1:+             g2:+
+                  g3:+             g4:+
+ o                rl               g1               g2               g3
+                  g4
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       = 428.5714m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current   -1.6429m
+ **** resistors
+ element  0:r1       0:r2       0:rl
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m  428.5714m
+  current  500.0000u  500.0000u  428.5714u
+ **** voltage-controlled resistors
+ element  0:g1       0:g2       0:g4
+  r value    1.0000k    1.5000k  500.0000
+ **** voltage-controlled capacitors
+ element  0:g3
+  c value    1.5000p
+  # nodes = 4 # elements = 8 # resistors = 3 # vccs = 4 # volt_srcs = 1
+
+=== g_vcr_epwl
+--- deck.sp
+* g_vcr_epwl: the `epwl` form of a `vcr`
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+g1 b 0 vcr epwl(1) a 0 1,1k 2,2k
+.op
+.end
+--- hspice
+  **error** (deck.sp:6)  Value is missing or is nonpositive            token number=  13
+  **error** (deck.sp:6) difficulty in reading input
+          ***** job aborted
+  # elements = 3 # resistors = 2 # vccs = 1
 
 === h_path
 --- deck.sp
@@ -4642,6 +6376,69 @@ M2 d2 g s b nch l=2u w=1u
   cgs      460.4215a  460.4215a
   cgd      9.208e-19  9.208e-19
   # nodes = 6 # elements = 7 # volt_srcs = 5 # mosfets = 2
+
+=== poly_one
+--- deck.sp
+* poly_one: one coefficient in a `poly` and more in a linear source
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+e1 o 0 poly(1) b 0 2
+e2 p 0 b 0 1 2 3
+r3 o 0 1k
+r4 p 0 1k
+.op
+.end
+--- hspice
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:b        0:o        0:p
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ **** voltage-controlled voltage sources
+      name        +             -          dimension  function  scale
+        0:e1              0:o               0:0              1      poly       1.
+        0:e2              0:p               0:0              1      poly       1.
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ ****** element node table
+ 0                r2               r3               r4               e1
+                  e2               v1               e1:-             e2:-
+ a                r1               v1
+ b                r1               r2               e1:+             e2:+
+ o                r3               e1
+ p                r4               e2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =   1.0000
+ +0:p       =   2.7500
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    1.0000     2.7500
+  current  500.0000u  500.0000u    1.0000m    2.7500m
+ **** voltage-controlled voltage sources
+ element  0:e1       0:e2
+  volts      1.0000     2.7500
+  current   -1.0000m   -2.7500m
+  # nodes = 5 # elements = 7 # resistors = 4 # vcvs = 2 # volt_srcs = 1
 
 === port_five
 --- deck.sp

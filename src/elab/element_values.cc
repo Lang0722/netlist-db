@@ -125,32 +125,31 @@ void model_element_values(const ElementLine& line, ElementValues& out) {
     add_keys(line, written.params, out);
 }
 
-void controlled_values(const ElementLine& line, ElementValues& out) {
-    using DeviceForm = ControlledSourceDevice::Form;
-    const ControlledSource& written = line.controlled_source();
-    bool by_current = written.kind == 'F' || written.kind == 'H';
-    if (by_current) {
-        out.controls = written.ctrl_sources;
-    } else {
-        for (const auto& pair : written.ctrl_nodes) {
-            out.controls.push_back(pair.first);
-            out.controls.push_back(pair.second);
-        }
+// The name of the number `k` of the line `written`; empty: HSPICE does not use it (decks
+// `e_opamp_more`, `e_transformer_two`)
+string_view number_name(const ControlledSource& written, std::size_t k) {
+    using Form = ControlledSource::Form;
+    switch (written.form) {
+    case Form::Linear: return "gain";
+    case Form::Poly:
+    case Form::Foster: return "coefficient";
+    case Form::Pwl:
+    case Form::Freq: return "point";
+    case Form::Laplace:
+    case Form::Pole:
+    case Form::Ztrans: return k < written.denominator ? "numerator" : "denominator";
+    case Form::Transformer: return k == 0 ? "ratio" : "";
+    default: return "";
     }
-    if (written.pwl) {
-        out.form = DeviceForm::Pwl;
-        for (const auto& point : written.pwl->points) {
-            add(out, "point", *line.file, point.first);
-            add(out, "point", *line.file, point.second);
-        }
-    } else if (written.has_poly) {
-        out.form = DeviceForm::Poly;
-        for (const Value& coeff : written.coeffs) add(out, "coefficient", *line.file, coeff);
-    } else if (out.controls.empty()) {
-        out.form = DeviceForm::Behavioral;
-    } else {
-        out.form = DeviceForm::Linear;
-        for (const Value& gain : written.coeffs) add(out, "gain", *line.file, gain);
+}
+
+void controlled_values(const ElementLine& line, ElementValues& out) {
+    const ControlledSource& written = line.controlled_source();
+    out.controls = written.inputs;
+    out.form = written.form;
+    for (std::size_t k = 0; k < written.coeffs.size(); ++k) {
+        const string_view name = number_name(written, k);
+        if (!name.empty()) add(out, name, *line.file, written.coeffs[k]);
     }
     add_keys(line, written.params, out);
 }
@@ -248,6 +247,7 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
 }
 
 bool can_be_word(const ElementLine& line, string_view name) {
+    if (line.kind() == RecordKind::ControlledSource) return equals_ignore_case(name, "data");
     if (line.kind() != RecordKind::Multiport) return line.kind() == RecordKind::Port;
     const string_view element = line.name().substr(0, 1);
     if (is_one_of(element, {"t", "u"})) return false;

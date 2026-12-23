@@ -420,6 +420,16 @@ decks that were not kept.
 - More functions of a V, I or P line. `pu` is `pulse` (`v_pu_paren`, `source_pu`). `cos` is `offset + amplitude * cos(...)` with the arguments of a `sin` (`v_cos`, `v_cos_phase`). `pl` is a `pwl` that writes each value before its time (`v_pl`, `v_pl_shift`), and a last value with no time gives a warning (`v_pl_odd`). In a `pwlz`, the value `z` disconnects the source, also when a parameter has the name `z` (`v_pwlz`, `v_pwlz_first`, `v_pwlz_param`).
 - A P line has 2, 3 or 5 nodes and then what a V line has: `dc`, `ac`, a function and keys, in any order (`port_forms`, `port_list`, `port_five`). 4 nodes stop the deck (`port_four`). Each word before the first keyword or key is a node, so the `1` of `p1 a 0 1` is one (`port_plain_value`). HSPICE runs a line with no `port=` (`port_no_number`), and two lines with the same number.
 
+#### Controlled sources
+
+- After its two nodes, an E, F, G or H line has an optional keyword (`vcvs`, `vcr`, `vccap`, ...), an optional function word, the inputs (two nodes each on E and G, a V source on F and H), and numbers. The numbers are one run, with keys before and after it (`e_params_first`, `g_vccs_delta`), not in it (`e_pwl_words`). No number stops the deck where one is needed (`e_gain_none`, `e_poly_none`, `e_transformer_no_k`).
+- One number is the gain, and more are the coefficients of a polynomial (`e_coeffs_more`). One coefficient of a `poly(n)` is the gain of its first input (`poly_one`, `e_poly_two_one`). `poly` with no `(n)` stops the deck (`e_poly_bare`).
+- `pwl`, `npwl`, `ppwl` and the gates `and(k)`, `nand(k)`, `or(k)`, `nor(k)` have points (`g_npwl`, `e_gates`, `f_gate`), also after `vcr` and `vccap` (`g_vcr`).
+- `laplace`, `pole` and `ztrans` have a `/` between blanks before the denominator (`e_laplace_words`, `e_pole`, `e_ztrans`, `g_forms`). REJECTED: no `/`, or `2u/1` (`e_laplace_no_slash`, `e_laplace_tight`). `freq` has three numbers for each point and two points or more (`e_freq`, `e_freq_five`). In a `foster`, each `/` is a separator (`e_foster`).
+- `delay` is a function of all four letters (`e_delay`, `f_delay`), the others are of E and G lines.
+- `opamp` and `level=1`, and `transformer` and `level=2`, are the same on an E line (`e_level`). HSPICE does not use a number after an `opamp`, or a second one after a `transformer` (`e_opamp_more`, `e_transformer_two`). On a G line `level=` stops the deck (`g_level`).
+- `noise data=name` names a `.data` block (`e_noise_data`), and `noise='...'` is a key.
+
 #### Elements with any number of nodes
 
 - A T line has 4 nodes, then the name of a U card or none, then keys (`tline_forms`, `tline_model_z`, `t_mixed`). Without a card it needs `z0=` and one of `td=` and `f=` (`tline_no_z0`, `tline_no_delay`). `ic=v1,i1,v2,i2` is a list. A number by place and a node after a key stop the deck (`tline_positional`, `tline_words_after`).

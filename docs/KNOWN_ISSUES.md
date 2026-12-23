@@ -55,17 +55,13 @@ What a rule checker or a simulator needs and does not have yet
 - **The files that a W, S or B line names are not read** (`rlgcfile=`,
   `tstonefile=`, an IBIS file), so nothing compares the nodes of an S line with
   the ports of its data (`sline_node_count`, `sline_many_nodes`).
-- **Rare forms of the element lines that HSPICE has.** The numbers are the decks
-  that use the form, of 6,348 real decks of HSPICE.
-  - `opamp` (4), `transformer` (4), `laplace`, `pole`, `freq`, `foster` and
-    `delay` of an E, F, G or H line are an error. The line stays in the circuit
-    as a `behavioral` source with its two output nodes.
-  - `vcr` (1), `vccap`, `npwl`, `ppwl` and the gates (`and`, `or`, ...) are a
-    `pwl` source in the circuit, with no message. Their word is in the line
-    (`ControlledSource::keyword`, `ControlledPwl::function`).
+- **Rare forms of the element lines that HSPICE has.**
+  - `vcr`, `vccap`, `npwl`, `ppwl` and the gates (`and`, `or`, ...) are a `pwl`
+    source in the circuit. Their word is in the line only
+    (`ControlledSource::keyword` and `function`).
   - The `poly` of a C or L line is an error. So are the words of the RF analyses
-    on a V, I or P line (`hb`, `hbac`, `snac`, `vmrf`) and the lists of a port
-    (`dfe_tap=`, `dfe_coeff=`, `rj=`). An L line with `nt=` has no value, with no
+    on a V, I or P line (`hb`, `hbac`, `snac`, `vmrf`), the `vmrf` of an E, F, G
+    or H line, and the lists of a port (`dfe_tap=`, `dfe_coeff=`, `rj=`). An L line with `nt=` has no value, with no
     message.
 - **An F, H or K line finds no element of the instances above it**: in a body,
   `F1 a 0 V1 2` gives an error when the body has no `V1`. HSPICE looks for the

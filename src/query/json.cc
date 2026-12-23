@@ -687,6 +687,7 @@ static void write(JsonWriter& out, const DeviceRow& row) {
     if (!row.function.empty()) out.string("function", row.function);
     if (!row.form.empty()) out.string("form", row.form);
     if (!row.values.empty()) field(out, "values", row.values);
+    if (row.denominator > 0) out.number("denominator", row.denominator);
     if (!row.controls.empty()) {
         out.key("controls");
         out.begin_array();

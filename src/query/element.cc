@@ -16,7 +16,9 @@ using std::string_view;
 
 // Names that several values of one line have by design
 bool is_repeated(const ElementValue& value) {
-    return value.in_function() || value.name == "point" || value.name == "coefficient";
+    return value.in_function() ||
+           (value.form == ElementValue::Form::Place &&
+            is_one_of(value.name, {"point", "coefficient", "numerator", "denominator"}));
 }
 
 // The value of an R, C or L line is its place `r`, `c` or `l`: the reader

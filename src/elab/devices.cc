@@ -212,9 +212,13 @@ void Elaborator::controlled_source(const ElementLine& line) {
             (void)compute(device, value, number);
             device.values.push_back(number);
         } else {
-            add_param(device, value);
+            add_key(device, value);
         }
     }
+    if (device.form == ControlledSource::Form::Poly && device.values.size() == 1) {
+        device.values.insert(device.values.begin(), 0.0);
+    }
+    device.denominator = line.controlled_source().denominator;
 }
 
 // A K line. `bind_inductors` finds its inductors.

@@ -195,26 +195,41 @@ struct SubcktCall {
     std::vector<KeyValue> params;
 };
 
-// The table of an E or G line written as `pwl(1) ...` or `pwl(2) ...`
-struct ControlledPwl {
-    Span function; // `pwl`, `npwl` or `ppwl`
-    std::size_t dimensions = 1;
-    std::vector<std::pair<Value, Value>> points;
-};
-
 // An E, F, G or H line (a controlled source)
 struct ControlledSource {
+    enum class Form : std::uint8_t {
+        Linear,      // one input and its gain
+        Poly,        // `poly(n)`: n inputs and the coefficients. One coefficient is the gain of
+                     // the first input (deck `e_poly_two_one`)
+        Pwl,         // n inputs and the points of a table, x then y: `pwl(n)`, `npwl`, `ppwl`
+                     // and the gates (`and(2)`), of which `function` has the word
+        Behavioral,  // `vol='v(a)*2'`, `cur=`, `noise=`: only keys
+        Laplace,     // the coefficients of s^0, s^1, ... of the numerator, then those of the
+                     // denominator
+        Pole,        // a factor, then a real part and a frequency for each zero; then the same
+                     // for the poles
+        Ztrans,      // as Laplace, of z^0, z^-1, ...
+        Freq,        // a frequency, a magnitude in dB and a phase in degrees for each point
+        Foster,      // k0, k1, then a residue and a pole, both complex, for each term
+        Delay,       // `td=`
+        Opamp,       // no number counts
+        Transformer, // the first number is the ratio
+        Noise,       // a table of noise: `data=` is the name of the `.data` block
+    };
     Span name;
     char kind = 'E'; // 'E', 'F', 'G' or 'H'
+    Form form = Form::Linear;
     Span n1, n2;
-    Span keyword = Span::none(); // `vcvs`, `vol`, `poly`, ... when written
-    bool has_poly = false;
-    std::size_t poly = 0;        // the N of `poly(N)`, when `has_poly`
-    std::unique_ptr<ControlledPwl> pwl;
-    std::vector<std::pair<Span, Span>> ctrl_nodes; // E, G: controlling node pairs
-    std::vector<Span> ctrl_sources;                // F, H: controlling V sources
-    std::vector<Value> coeffs;
+    Span keyword = Span::none();  // `vcvs`, `vcr`, ... when written
+    Span function = Span::none(); // `poly`, `pwl`, `laplace`, ... when written
+    std::vector<Span> inputs;     // E, G: pairs of nodes; F, H: V sources
+    std::vector<Value> coeffs;    // the numbers in the order of the line
+    std::size_t denominator = 0;  // Laplace, Pole, Ztrans: the place in `coeffs` of the first
+                                  // number after the `/`
     std::vector<KeyValue> params;
+
+    // Whether `inputs` are nodes, else V sources
+    bool by_nodes() const { return kind == 'E' || kind == 'G'; }
 };
 
 // A K line: `Kxxx L1 L2 coupling`

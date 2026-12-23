@@ -71,13 +71,7 @@ void for_each_value(S& scope, Record record, F f) {
     case RecordKind::SubcktCall: key_values(scope.subckt_calls[i].params); return;
     case RecordKind::ControlledSource: {
         auto& e = scope.controlled_sources[i];
-        if (e.pwl) {
-            for (auto& point : e.pwl->points) {
-                f(point.first);
-                f(point.second);
-            }
-        }
-        for (auto& coeff : e.coeffs) f(coeff);
+        values(e.coeffs);
         key_values(e.params);
         return;
     }

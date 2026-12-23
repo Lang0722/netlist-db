@@ -147,7 +147,10 @@ class Lister {
         for (std::uint32_t source : d.sources) {
             values += " by=" + source_name(source);
         }
-        for (double value : d.values) values += " " + number(value);
+        for (std::size_t k = 0; k < d.values.size(); ++k) {
+            if (k > 0 && k == d.denominator) values += " /";
+            values += " " + number(d.values[k]);
+        }
         row(string_view(&d.kind, 1), d, values);
     }
 

@@ -198,23 +198,11 @@ class Dump {
     }
 
     string controlled(const ControlledSource& e) const {
-        string pwl = "-";
-        if (e.pwl) {
-            string points = join(e.pwl->points, [&](const std::pair<Value, Value>& p) {
-                return value(p.first) + "," + value(p.second);
-            });
-            pwl = span(e.pwl->function) + "/" + std::to_string(e.pwl->dimensions) + "/<" +
-                  points + ">";
-        }
-        string ctrl = join(e.ctrl_nodes, [&](const std::pair<Span, Span>& pair) {
-            return span(pair.first) + "," + span(pair.second);
-        });
-        string coeffs = join(e.coeffs, [&](const Value& v) { return value(v); });
+        const string coeffs = join(e.coeffs, [&](const Value& v) { return value(v); });
         return string("elem ") + e.kind + " " + span(e.name) + " nodes=" + spans({e.n1, e.n2}) +
-               " keyword=" + opt_span(e.keyword) +
-               " poly=" + (e.has_poly ? std::to_string(e.poly) : "-") + " pwl=" + pwl +
-               " ctrl=<" + ctrl + "> sources=" + spans(e.ctrl_sources) +
-               " coeffs=<" + coeffs + "> params=" + kvs(e.params);
+               " keyword=" + opt_span(e.keyword) + " function=" + opt_span(e.function) +
+               " inputs=" + spans(e.inputs) + " coeffs=<" + coeffs + ">/" +
+               std::to_string(e.denominator) + " params=" + kvs(e.params);
     }
 
     string mutual(const MutualInductor& e) const {

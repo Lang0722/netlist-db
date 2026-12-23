@@ -230,7 +230,9 @@ void Elaborator::bind_sources(Cell& cell) {
     const auto names = line_names(cell.voltage_sources);
     const NameTable sources(cell.voltage_sources.size(), names);
     for (ControlledSourceDevice& device : cell.controlled_sources) {
-        for (Span written : device.line->controlled_source().ctrl_sources) {
+        const ControlledSource& line = device.line->controlled_source();
+        if (line.by_nodes()) continue;
+        for (Span written : line.inputs) {
             const string_view name = device.line->text(written);
             const std::uint32_t place = sources.find(name, names);
             device.sources.push_back(place != NameTable::kNone ? place : kNoId);

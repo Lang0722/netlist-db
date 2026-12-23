@@ -139,6 +139,7 @@ class DeviceList {
     void add_values(const Instance& at, const ControlledSourceDevice& d, DeviceRow& row) const {
         row.form = form_name(d.form);
         row.values = d.values;
+        row.denominator = d.denominator;
         for (std::uint32_t source : d.sources) {
             row.controls.push_back(
                 source == kNoId

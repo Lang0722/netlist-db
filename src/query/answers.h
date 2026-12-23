@@ -237,12 +237,13 @@ struct DeviceRow {
     std::string model_type; // `nmos`; empty: the deck has no card of the model
     double m = 1;           // of the line, times those of the instances above
     std::vector<DeviceValue> params;
-    // V, I: the function of time (`pulse`; empty: none). E, F, G, H: `linear`, `poly`, `pwl`
-    // or `behavioral`
+    // V, I, P: the function of time (`pulse`; empty: none). E, F, G, H: the form, `linear`,
+    // `poly`, `pwl`, `behavioral`, `laplace`, ... (ControlledSource::Form of spice/tree.h)
     std::string function;
     std::string form;
-    // The arguments of the function; the gain, the coefficients or the points
+    // The arguments of the function; the numbers of the form
     std::vector<double> values;
+    std::size_t denominator = 0; // `laplace`, `pole`, `ztrans`: where it starts in `values`
     // F, H: the voltage sources that control it. K: its two inductors. Empty: not found
     std::vector<std::string> controls;
 };

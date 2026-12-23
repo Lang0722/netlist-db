@@ -501,16 +501,12 @@ TEST(ControlledSource, ItsNodesCanStandInParentheses) {
         const ControlledSource& e = p.root().controlled_sources[0];
         std::string out(p.text(e.n1));
         out.append(" ").append(p.text(e.n2)).append(" ").append(p.text(e.keyword));
-        out += " poly=" + std::to_string(e.has_poly ? e.poly : 0);
-        for (const auto& pair : e.ctrl_nodes) {
-            out.append(" ").append(p.text(pair.first)).append("-").append(p.text(pair.second));
-        }
-        for (Span source : e.ctrl_sources) out.append(" ").append(p.text(source));
+        out.append(" ").append(p.text(e.function));
+        for (Span input : e.inputs) out.append(" ").append(p.text(input));
         return out + " coeffs=" + std::to_string(e.coeffs.size()) +
-               " points=" + std::to_string(e.pwl ? e.pwl->points.size() : 0) +
                " params=" + std::to_string(e.params.size());
     };
-    EXPECT_EQ(shape("E1 o 0 VCVS in 0 2"), "o 0 VCVS poly=0 in-0 coeffs=1 points=0 params=0");
+    EXPECT_EQ(shape("E1 o 0 VCVS in 0 2"), "o 0 VCVS  in 0 coeffs=1 params=0");
     for (const std::string form :
          {"in 0 2", "VCVS in 0 2", "VCVS (in 0) 2", "POLY(1) in 0 0 1", "VOL='v(in)*2'",
           "VCVS VOL='v(in)*2' max=5", "PWL(1) in 0 0,0 1,1"}) {
@@ -583,19 +579,57 @@ TEST(MutualInductor, TheLastCouplingCounts) {
     EXPECT_TRUE(p.root().order[2].has_error);
 }
 
-// A form that is not read is an error. Its output nodes are read, and its
-// keyword is no node.
-TEST(ControlledSource, AFormThatIsNotRead) {
-    for (const std::string line :
-         {"E1 o 0 DELAY in 0 td=1n", "E1 (o 0) DELAY in 0 td=1n",
-          "G1 o 0 VCCS LAPLACE in 0 1 / 1"}) {
-        Parsed p = parse(line + "\n");
-        ASSERT_EQ(p.root().controlled_sources.size(), 1u) << line;
-        EXPECT_EQ(p.text(p.root().controlled_sources[0].n1), "o") << line;
-        EXPECT_TRUE(p.root().controlled_sources[0].ctrl_nodes.empty()) << line;
+// Decks `e_*`, `f_delay`, `g_forms`: the form of a line, its numbers and the place of the
+// first one after the `/`
+TEST(ControlledSource, Forms) {
+    using Form = ControlledSource::Form;
+    struct Line {
+        const char* text;
+        Form form;
+        std::size_t inputs, numbers, denominator, params;
+    };
+    for (const Line& want : {
+             Line{"E1 o 0 a 0 max=5 min=-5 2.0", Form::Linear, 2, 1, 0, 2},
+             Line{"E1 o 0 a 0 1 2 3 m=2", Form::Poly, 2, 3, 0, 1},
+             Line{"E1 o 0 poly(2) a 0 b 0 3", Form::Poly, 4, 1, 0, 0},
+             Line{"G1 o 0 vcr ppwl(1) a 0 delta=1m (0,1k) (1,2k)", Form::Pwl, 2, 4, 0, 1},
+             Line{"F1 o 0 and(2) v1,v2 0 0 1 1", Form::Pwl, 2, 4, 0, 0},
+             Line{"E1 o 0 laplace (a,0) 1,2u / 1,'k*2',3p scale=2", Form::Laplace, 2, 5, 2, 1},
+             Line{"G1 o 0 pole a 0 1 1k,0 / 1 2k,0", Form::Pole, 2, 6, 3, 0},
+             Line{"E1 o 0 ztrans a 0 1 0.5 / 1 0.2 maxf=1meg", Form::Ztrans, 2, 4, 2, 1},
+             Line{"G1 o 0 freq a 0 1k,0,0 10k,-3,-45 delf=1k", Form::Freq, 2, 6, 0, 1},
+             Line{"G1 o 0 foster a 0 1m 0 (1k,0)/(-1meg,0) (2k,1k)/(-1meg,2meg)", Form::Foster, 2,
+                  10, 0, 0},
+             Line{"H1 o 0 delay v1 td=1n scale=2", Form::Delay, 1, 0, 0, 2},
+             Line{"E1 o 0 opamp a b 1k", Form::Opamp, 2, 1, 0, 0},
+             Line{"E1 o 0 a b level=1", Form::Opamp, 2, 0, 0, 1},
+             Line{"E1 o 0 a b level=2 3", Form::Transformer, 2, 1, 0, 1},
+             Line{"E1 o 0 transformer a b 3", Form::Transformer, 2, 1, 0, 0},
+             Line{"E1 o 0 noise data=nd", Form::Noise, 0, 0, 0, 1},
+             Line{"E1 o 0 noise 0 2", Form::Linear, 2, 1, 0, 0}, // a node with this name
+             Line{"G1 o 0 noise='1e-20'", Form::Behavioral, 0, 0, 0, 1},
+         }) {
+        Parsed p = parse(std::string(want.text) + "\n");
+        ASSERT_EQ(p.root().controlled_sources.size(), 1u) << want.text;
+        EXPECT_TRUE(p.root().diagnostics.empty()) << want.text;
+        const ControlledSource& e = p.root().controlled_sources[0];
+        EXPECT_EQ(e.form, want.form) << want.text;
+        EXPECT_EQ(e.inputs.size(), want.inputs) << want.text;
+        EXPECT_EQ(e.coeffs.size(), want.numbers) << want.text;
+        EXPECT_EQ(e.denominator, want.denominator) << want.text;
+        EXPECT_EQ(e.params.size(), want.params) << want.text;
+    }
+    for (const char* line : {
+             "E1 o 0 a 0", "E1 o 0 a 0 max=1", "G1 o 0 a 0 level=1", "E1 o 0 poly(1) a 0",
+             "E1 o 0 poly a 0 0 2", "E1 o 0 pwl(1) a 0 0,0 1", "E1 o 0 pwl(1) a 0 0,0 m=1 1,1",
+             "E1 o 0 laplace a 0 1 2u", "E1 o 0 laplace a 0 1,2u/1,1u", "E1 o 0 transformer a 0",
+             "E1 o 0 freq a 0 1k,0,0", "E1 o 0 opamp a", "E1 o 0 level=0 a 0 2",
+             "G1 o 0 vcr epwl(1) a 0 0,1k 1,2k", "H1 o 0 laplace v1 1 / 1 1u",
+         }) {
+        Parsed p = parse(std::string(line) + "\n");
+        EXPECT_EQ(p.root().diagnostics.size(), 1u) << line;
+        ASSERT_EQ(p.root().order.size(), 1u) << line; // (its output nodes are read)
         EXPECT_TRUE(p.root().order[0].has_error) << line;
-        ASSERT_EQ(p.root().diagnostics.size(), 1u) << line;
-        EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::Unsupported) << line;
     }
 }
 

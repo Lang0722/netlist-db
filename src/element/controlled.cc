@@ -1,15 +1,18 @@
-// E, F, G and H lines: E and G are controlled by node voltages, F and H by
-// the currents of voltage sources.
-//     E1 o 0 [VCVS] in+ in- gain                    linear
-//     E1 o 0 POLY(2) a 0 b 0  0 1 1                 polynomial
-//     G1 o 0 PWL(1) a 0  0,0 1,1m                   piecewise linear
-//     E1 o 0 VOL='v(a)*2'                           behavioral
+// E, F, G and H lines: E and G are controlled by node voltages, F and H by the currents
+// of voltage sources.
+//     E1 o 0 [VCVS] in+ in- gain              one number is the gain, more are a polynomial
 //     F1 o 0 [CCCS] vsense gain
-//     F1 o 0 POLY(2) v1 v2  0 1 1
-//
-// DELAY, LAPLACE, POLE, FREQ, OPAMP and TRANSFORMER are not read; they are
-// reported rather than misread as nodes.
-#include <memory>
+//     E1 o 0 POLY(2) a 0 b 0  0 1 1
+//     G1 o 0 PWL(1) a 0  0,0 1,1m             also NPWL, PPWL and the gates: AND(2), ...
+//     E1 o 0 VOL='v(a)*2'                     only keys
+//     E1 o 0 LAPLACE a 0  1 2u / 1 1u 3p      also POLE, ZTRANS: `/` before the denominator
+//     E1 o 0 FREQ a 0  1k,0,0 10k,-3,-45
+//     G1 o 0 FOSTER a 0  1m 0 (1k,0)/(-1meg,0)
+//     E1 o 0 DELAY a 0 TD=1n
+//     E1 o 0 OPAMP a b                        or `a b LEVEL=1`
+//     E1 o 0 TRANSFORMER a b 2                or `a b LEVEL=2 2`
+//     E1 o 0 NOISE DATA=table
+// The numbers can have keys before and after them, not between (deck `e_pwl_words`).
 #include <string_view>
 
 #include "element/families.h"
@@ -25,31 +28,32 @@ namespace spice {
 namespace {
 
 using std::string_view;
+using Form = ControlledSource::Form;
 
-bool is_controlled_keyword(string_view word) {
+bool is_element_keyword(string_view word) {
     return is_one_of(word, {"vcvs", "vccs", "cccs", "ccvs", "vcr", "vccap"});
 }
-bool is_unsupported_form(string_view word) {
-    return is_one_of(word, {"delay", "laplace", "pole", "freq", "opamp", "transformer"});
-}
-bool is_pwl_function(string_view word) {
-    return is_one_of(word, {"pwl", "npwl", "ppwl", "and", "nand", "or", "nor"});
-}
 
-// The next word, when `accept` takes it
-bool read_keyword(Cursor& c, bool (*accept)(string_view), Span& keyword) {
-    Span word;
-    bool found = read_after_sep(
-        c, [&](Cursor& at) { return read_key(at, word) && accept(text_at(at, word)); });
-    if (found) keyword = word;
-    return found;
-}
-
-// `NAME(n)`, where `accept` takes `NAME`
-bool read_counted_function(Cursor& c, bool (*accept)(string_view), Span& name,
-                           std::size_t& count) {
+// The next word, when it is the optional keyword of the line
+void read_element_keyword(Cursor& c, Span& keyword) {
     Cursor at = c;
-    if (!read_key(at, name) || !accept(text_at(c, name))) return false;
+    Span word;
+    if (!read_after_sep(at, [&](Cursor& text) { return read_key(text, word); })) return;
+    if (!is_element_keyword(text_at(c, word))) return;
+    keyword = word;
+    c = at;
+}
+
+// A `key=` comes next
+bool key_follows(const Cursor& c) {
+    Cursor at = c;
+    Span word;
+    return read_node_sep(at) && read_name(at, word) && eq_follows(at);
+}
+
+// The `(n)` of `poly(n)`
+bool read_count(Cursor& c, std::size_t& count) {
+    Cursor at = c;
     skip_optional_sep(at);
     if (!at.eat('(')) return false;
     skip_optional_sep(at);
@@ -60,125 +64,147 @@ bool read_counted_function(Cursor& c, bool (*accept)(string_view), Span& name,
     return true;
 }
 
-bool is_poly(string_view word) { return equals_ignore_case(word, "poly"); }
-
-// A value that is not the key of a `key=value`
-bool read_coeff(Cursor& c, Value& value) {
-    Cursor at = c;
-    if (!read_value(at, value) || eq_follows(at)) return false;
-    c = at;
-    return true;
+bool bad(string_view what, Failure& failure) {
+    return failure.set(messages::bad_source("a controlled source", what));
 }
 
-// `n` voltage sources when `by_current` (F, H), else `n` node pairs
-bool read_inputs(Cursor& c, std::size_t n, bool by_current, ControlledSource& source,
-                 Failure& failure) {
-    for (std::size_t k = 0; k < n; ++k) {
-        Span first, second;
-        if (!read_node(c, first, failure)) return false;
-        if (by_current) {
-            source.ctrl_sources.push_back(first);
-            continue;
+// A function word with its `(n)`, if there is one, and how many inputs come after it
+bool read_function(Cursor& c, ControlledSource& source, std::size_t& inputs, Failure& failure) {
+    struct Function {
+        string_view name;
+        Form form;
+        bool has_count;
+    };
+    static constexpr Function kFunctions[] = {
+        {"poly", Form::Poly, true},
+        {"pwl", Form::Pwl, true},
+        {"npwl", Form::Pwl, true},
+        {"ppwl", Form::Pwl, true},
+        {"and", Form::Pwl, true},
+        {"nand", Form::Pwl, true},
+        {"or", Form::Pwl, true},
+        {"nor", Form::Pwl, true},
+        {"laplace", Form::Laplace, false},
+        {"pole", Form::Pole, false},
+        {"ztrans", Form::Ztrans, false},
+        {"freq", Form::Freq, false},
+        {"foster", Form::Foster, false},
+        {"delay", Form::Delay, false},
+        {"opamp", Form::Opamp, false},
+        {"transformer", Form::Transformer, false},
+        {"noise", Form::Noise, false},
+    };
+    Cursor at = c;
+    Span word;
+    if (!read_after_sep(at, [&](Cursor& text) { return read_key(text, word); }) || eq_follows(at)) {
+        return true;
+    }
+    // (the manual has it after `vcr`: decks `g_epwl`, `g_vcr_epwl`)
+    if (equals_ignore_case(text_at(c, word), "epwl")) return bad("HSPICE rejects `epwl`", failure);
+    for (const Function& known : kFunctions) {
+        if (!equals_ignore_case(text_at(c, word), known.name)) continue;
+        if (known.form == Form::Noise) {
+            if (!key_follows(at)) return true; // a node with this name
+            inputs = 0;
         }
-        if (!read_node(c, second, failure)) return false;
-        source.ctrl_nodes.emplace_back(first, second);
+        if (known.has_count && !read_count(at, inputs)) {
+            return bad("its function has no `(n)`, the number of its inputs", failure);
+        }
+        if (!known.has_count && known.form != Form::Delay && !source.by_nodes()) {
+            return bad("only an E or a G line has this function", failure);
+        }
+        source.form = known.form;
+        source.function = word;
+        c = at;
+        return true;
     }
     return true;
 }
 
-// `x1,y1 x2,y2`, `(x1,y1) (x2,y2)` or `x1 y1 x2 y2`, with parameters
-// (`DELTA=`, `SMOOTH=`, ...) among them. Fails with no point or half a point.
-bool read_pwl_points(Cursor& c, ControlledPwl& pwl, std::vector<KeyValue>& params,
-                     Failure& failure) {
-    const Cursor start = c;
-    std::vector<Value> coords;
+void read_keys(Cursor& c, std::vector<KeyValue>& params) {
+    read_each(c, params, read_key_value);
+}
+
+// The numbers, and the keys before and after them
+void read_numbers(Cursor& c, ControlledSource& source) {
+    const bool has_slash = source.form == Form::Laplace || source.form == Form::Pole ||
+                           source.form == Form::Ztrans || source.form == Form::Foster;
+    read_keys(c, source.params);
     for (;;) {
         Cursor at = c;
-        if (!read_node_sep(at)) break;
-        KeyValue kv;
         Value value;
-        if (read_key_value(at, kv)) {
-            params.push_back(kv);
-        } else if (read_value(at, value)) {
-            coords.push_back(value);
-        } else {
-            break;
+        bool separated = read_node_sep(at);
+        if (has_slash && at.eat('/')) {
+            if (source.denominator == 0) source.denominator = source.coeffs.size();
+            read_node_sep(at); // optional
+            separated = true;
         }
+        if (!separated || !read_value(at, value) || eq_follows(at)) break;
+        source.coeffs.push_back(value);
         c = at;
     }
+    read_keys(c, source.params);
     read_trailing_delims(c); // optional
-    if (coords.empty() || coords.size() % 2 != 0) return failure.syntax(start);
-    for (std::size_t k = 0; k < coords.size(); k += 2) {
-        pwl.points.emplace_back(coords[k], coords[k + 1]);
-    }
-    return true;
 }
 
-// One voltage source (F, H) or node pair (E, G), and the gain
-bool read_linear(Cursor& c, bool by_current, ControlledSource& source, Failure& failure) {
-    if (!read_inputs(c, 1, by_current, source, failure)) return false;
-    Value gain;
-    if (!read_node_sep(c) || !read_value(c, gain)) return failure.syntax(c);
-    source.coeffs.push_back(gain);
-    return true;
-}
-
-// One of the forms at the top of this file
-bool read_control(Cursor& c, ControlledSource& source, Failure& failure) {
-    bool by_current = source.kind == 'F' || source.kind == 'H';
-    Span function;
-    std::size_t n = 0;
-
-    if (read_after_sep(c, [&](Cursor& at) {
-            return read_counted_function(at, is_poly, function, n);
-        })) {
-        source.has_poly = true;
-        source.poly = n;
-        if (!read_inputs(c, n, by_current, source, failure)) return false;
-        Value coeff;
-        while (read_after_sep(c, [&](Cursor& at) { return read_coeff(at, coeff); })) {
-            source.coeffs.push_back(coeff);
+// What the numbers tell about the form, and whether they are enough for it
+bool check_numbers(const Cursor& c, ControlledSource& source, Failure& failure) {
+    const std::size_t count = source.coeffs.size();
+    switch (source.form) {
+    case Form::Linear:
+        // (deck `e_level`; other lines have no `level`: deck `g_level`)
+        for (const KeyValue& kv : source.params) {
+            if (source.kind != 'E' || !equals_ignore_case(text_at(c, kv.key), "level")) continue;
+            if (kv.value.is_number() && kv.value.as_number() == 1) source.form = Form::Opamp;
+            if (kv.value.is_number() && kv.value.as_number() == 2) source.form = Form::Transformer;
         }
+        if (source.form == Form::Opamp) return true;
+        if (count == 0) return bad("it has no gain", failure);
+        if (count > 1) source.form = Form::Poly; // (deck `e_coeffs_more`)
         return true;
+    case Form::Poly: return count > 0 || bad("its `poly` has no coefficient", failure);
+    case Form::Transformer: return count > 0 || bad("its transformer has no ratio", failure);
+    case Form::Foster:
+        source.denominator = 0; // (each `/` is a separator)
+        return count > 0 || bad("its `foster` has no number", failure);
+    case Form::Pwl:
+        return (count > 0 && count % 2 == 0) ||
+               bad("its table does not have two numbers for each point", failure);
+    case Form::Freq:
+        return (count >= 6 && count % 3 == 0) ||
+               bad("its `freq` does not have two points or more of three numbers", failure);
+    case Form::Laplace:
+    case Form::Pole:
+    case Form::Ztrans:
+        return (source.denominator > 0 && source.denominator < count) ||
+               bad("it does not have numbers before and after a `/` between blanks", failure);
+    default: return true;
     }
-
-    if (read_after_sep(c, [&](Cursor& at) {
-            return read_counted_function(at, is_pwl_function, function, n);
-        })) {
-        if (!read_inputs(c, n, by_current, source, failure)) return false;
-        source.pwl = std::make_unique<ControlledPwl>();
-        source.pwl->function = function;
-        source.pwl->dimensions = n;
-        return read_pwl_points(c, *source.pwl, source.params, failure);
-    }
-
-    // Behavioral (`VOL='...'`, `CUR='...'`): only parameters
-    KeyValue kv;
-    if (read_after_sep(c, [&](Cursor& at) { return read_key_value(at, kv); })) {
-        source.params.push_back(kv);
-        return true;
-    }
-
-    return read_linear(c, by_current, source, failure);
 }
 
 } // namespace
 
 bool read_controlled_source(Cursor& c, ControlledSource& source, Failure& failure) {
     if (!read_two_nodes(c, source.n1, source.n2, failure)) return false;
-    read_keyword(c, is_controlled_keyword, source.keyword); // optional
-
-    Span form;
-    if (read_keyword(c, is_unsupported_form, form)) {
-        return failure.at_word(messages::unsupported_source(text_at(c, form)), form);
+    read_element_keyword(c, source.keyword);
+    std::size_t inputs = 1;
+    if (!read_function(c, source, inputs, failure)) return false;
+    if (!source.function.is_set() && key_follows(c)) {
+        source.form = Form::Behavioral;
+        inputs = 0;
     }
-
-    if (!read_control(c, source, failure)) return false;
-    KeyValue kv;
-    while (read_after_sep(c, [&](Cursor& at) { return read_key_value(at, kv); })) {
-        source.params.push_back(kv);
+    // (E, G: two nodes for each input)
+    for (std::size_t k = 0; k < (source.by_nodes() ? 2 * inputs : inputs); ++k) {
+        Span input;
+        if (!read_node(c, input, failure)) return false;
+        source.inputs.push_back(input);
     }
-    return true;
+    if (source.form == Form::Behavioral) {
+        read_keys(c, source.params);
+        return true;
+    }
+    read_numbers(c, source);
+    return check_numbers(c, source, failure);
 }
 
 } // namespace spice

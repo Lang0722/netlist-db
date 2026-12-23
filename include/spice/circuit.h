@@ -168,25 +168,19 @@ struct MosfetDevice : Device {
 
 // An E, F, G or H line
 struct ControlledSourceDevice : Device {
-    enum class Form : std::uint8_t {
-        Linear,     // one input and its gain
-        Poly,       // `poly(n)`: n inputs and the coefficients
-        // `pwl(n)`: n inputs and the points of a table. Also `npwl`, `ppwl`, `vcr`, `vccap` and
-        // the gates: the line has the word (`keyword` and `pwl.function` of ControlledSource).
-        Pwl,
-        Behavioral, // `vol='v(a)*2'`: in `expressions`, a constant in `params`
-    };
+    using Form = ControlledSource::Form;
     char kind = 'E'; // 'E' and 'G': controlled by voltages. 'F' and 'H': by currents
     Form form = Form::Linear;
     // F, H: the voltage sources that control it, as places in
     // Cell::voltage_sources (kNoId for one that was not found)
     std::vector<std::uint32_t> sources;
-    // Linear: the gain. Poly: the coefficients. Pwl: the points, `x` then `y`
-    // for each one.
+    // The numbers of the form, as ControlledSource::Form says, without those that HSPICE does
+    // not use. A Poly has two or more.
     std::vector<double> values;
+    std::size_t denominator = 0; // as ControlledSource::denominator, for `values`
 };
 
-// `linear`, `poly`, `pwl`, `behavioral`
+// `linear`, `poly`, `pwl`, `behavioral`, `laplace`, ...
 const char* form_name(ControlledSourceDevice::Form form);
 
 // A K line
