@@ -468,10 +468,6 @@ struct SourceFile {
     TitleLineInfo title_info;
     bool has_after_end = false;
     AfterEnd after_end;
-    // The first line with bytes that are not UTF-8, or 0
-    std::uint32_t non_utf8_line = 0;
-    // The line that the first lone CR line end ends, or 0
-    std::uint32_t lone_cr_line = 0;
 };
 
 struct IncludeResult {

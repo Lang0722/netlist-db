@@ -162,19 +162,17 @@ Diagnostic encrypted(std::size_t lines) {
                 join({"Encrypted block of ", std::to_string(lines), " line(s) skipped"}));
 }
 
-Diagnostic encoding(std::uint32_t first_line) {
+Diagnostic encoding() {
     return make(DiagnosticKind::Encoding,
-                join({"The file is not valid UTF-8: each byte that is not UTF-8 was read as a "
-                      "private character (the first one on line ",
-                      std::to_string(first_line), ")"}));
+                "The file is not valid UTF-8: each byte that is not UTF-8 was read as a private "
+                "character (the first one is on this line)");
 }
 
-Diagnostic lone_cr(std::uint32_t line) {
+Diagnostic lone_cr() {
     return make(DiagnosticKind::LoneCr,
-                join({"Lone CR line ends were read as line ends (the first one ends line ",
-                      std::to_string(line),
-                      "). HSPICE on Windows reads a lone CR as a space: to it these lines are "
-                      "one line, and a file with only CR line ends is one title line"}));
+                "Lone CR line ends were read as line ends (the first one ends this line). HSPICE "
+                "on Windows reads a lone CR as a space: to it these lines are one line, and a "
+                "file with only CR line ends is one title line");
 }
 
 Diagnostic stray_ends(string_view keyword) {

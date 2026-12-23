@@ -33,8 +33,9 @@ Diagnostic unsupported(std::string message);
 Diagnostic unsupported_source(std::string_view form);
 Diagnostic non_hspice(std::string message);
 Diagnostic encrypted(std::size_t lines);
-Diagnostic encoding(std::uint32_t first_line);
-Diagnostic lone_cr(std::uint32_t line);
+// Of the text of a whole file: the place is the first line it is about
+Diagnostic encoding();
+Diagnostic lone_cr();
 // `keyword`: `ends` or `eom`
 Diagnostic stray_ends(std::string_view keyword);
 // `keyword`: `subckt` or `macro`

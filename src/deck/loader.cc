@@ -64,6 +64,24 @@ unsigned thread_count(const ParseOptions& options) {
     return processors == 0 ? 1 : processors;
 }
 
+// The first lines where the text of a file is not as the file has it, or 0
+struct TextNotes {
+    std::uint32_t non_utf8 = 0; // with bytes that are not UTF-8
+    std::uint32_t lone_cr = 0;  // that a lone CR ends
+};
+
+// Adds a diagnostic about the text of `file` at the line `line` of the file
+void add_note(SourceFile& file, Diagnostic note, std::uint32_t line) {
+    std::size_t at = 0;
+    for (std::uint32_t k = file.first_line; k < line; ++k) {
+        const std::size_t newline = file.text.find('\n', at);
+        if (newline == kNotFound) break;
+        at = newline + 1;
+    }
+    note.pos = Pos{at, line};
+    file.root.diagnostics.push_back(std::move(note));
+}
+
 class Loader {
   public:
     Loader(const std::vector<TopFile>& tops, const ParseOptions& options);
@@ -86,8 +104,9 @@ class Loader {
     std::uint32_t claim(const std::string& path, const std::string& section, bool& is_new);
     // A file that cannot be read goes to `failed_` with the reason
     void read_and_parse(std::uint32_t index, bool top);
-    bool read_whole_text(SourceFile& file, bool top, std::string& error);
-    bool read_section_text(SourceFile& file, const std::string& key, ReadFailure& failure);
+    bool read_whole_text(SourceFile& file, bool top, TextNotes& notes, std::string& error);
+    bool read_section_text(SourceFile& file, const std::string& key, TextNotes& notes,
+                           ReadFailure& failure);
     const LibFile* library(const std::string& path, const std::string& key, std::string& error);
 
     // --- `.lib` overrides and `.option search`
@@ -243,16 +262,16 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
     }
     // From here on only this task uses `*file`, until the deck is loaded
     ReadFailure failure;
-    const bool read = file->section.empty() ? read_whole_text(*file, top, failure.reason)
-                                            : read_section_text(*file, key, failure);
+    TextNotes notes;
+    const bool read = file->section.empty() ? read_whole_text(*file, top, notes, failure.reason)
+                                            : read_section_text(*file, key, notes, failure);
     if (!read) {
         std::lock_guard<std::mutex> lock(mutex_);
         failed_.emplace(index, std::move(failure));
         return;
     }
-    std::vector<Diagnostic>& diagnostics = file->root.diagnostics;
-    if (file->non_utf8_line != 0) diagnostics.push_back(messages::encoding(file->non_utf8_line));
-    if (file->lone_cr_line != 0) diagnostics.push_back(messages::lone_cr(file->lone_cr_line));
+    if (notes.non_utf8 != 0) add_note(*file, messages::encoding(), notes.non_utf8);
+    if (notes.lone_cr != 0) add_note(*file, messages::lone_cr(), notes.lone_cr);
 
     FileParseOptions parse;
     parse.top = top;
@@ -266,7 +285,7 @@ void Loader::read_and_parse(std::uint32_t index, bool top) {
 }
 
 // The text supplied by ParseOptions::supply, else the bytes of the file
-bool Loader::read_whole_text(SourceFile& file, bool top, std::string& error) {
+bool Loader::read_whole_text(SourceFile& file, bool top, TextNotes& notes, std::string& error) {
     // A top file is read as it is; an include line must name a regular file
     if (!top && !is_regular_file(file.path, error)) return false;
     SuppliedText source;
@@ -280,14 +299,15 @@ bool Loader::read_whole_text(SourceFile& file, bool top, std::string& error) {
     }
     file.text = std::move(source.text.text);
     file.joins = std::move(source.text.joins);
-    if (!source.text.lone_cr.empty()) file.lone_cr_line = source.text.lone_cr.front();
-    file.non_utf8_line = source.text.first_non_utf8;
+    if (!source.text.lone_cr.empty()) notes.lone_cr = source.text.lone_cr.front();
+    notes.non_utf8 = source.text.first_non_utf8;
     return true;
 }
 
 // Lines are counted in the file, and only what is inside the section is
 // reported
-bool Loader::read_section_text(SourceFile& file, const std::string& key, ReadFailure& failure) {
+bool Loader::read_section_text(SourceFile& file, const std::string& key, TextNotes& notes,
+                               ReadFailure& failure) {
     const LibFile* lib = library(file.path, key, failure.reason);
     if (lib == nullptr) return false;
     std::string text;
@@ -301,14 +321,12 @@ bool Loader::read_section_text(SourceFile& file, const std::string& key, ReadFai
 
     const std::vector<std::uint32_t>& lone_cr = lib->text().lone_cr;
     auto first_inside = std::lower_bound(lone_cr.begin(), lone_cr.end(), file.first_line);
-    if (first_inside != lone_cr.end() && *first_inside <= last_line) {
-        file.lone_cr_line = *first_inside;
-    }
+    if (first_inside != lone_cr.end() && *first_inside <= last_line) notes.lone_cr = *first_inside;
     blank_section_lines(text);
     if (lib->text().first_non_utf8 != 0) {
         std::size_t at = find_raw_byte(text);
         if (at != std::string::npos) {
-            file.non_utf8_line = file.first_line + count_lines(string_view(text).substr(0, at));
+            notes.non_utf8 = file.first_line + count_lines(string_view(text).substr(0, at));
         }
     }
     file.text = join_continued_lines(std::move(text), file.joins);

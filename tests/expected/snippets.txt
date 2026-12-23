@@ -766,7 +766,7 @@ file "127.sp"
 file "128.sp"
   elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") words=<#3ff0000000000000> key=- params=[]
   elem R 3:13:"R2" nodes=(3:16:"a" 3:18:"b") words=<#4000000000000000> key=- params=[]
-  diag lone_cr warning pos=- at=- "Lone CR line ends were read as line ends (the first one ends line 2). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
+  diag lone_cr warning pos=2:4 at=- "Lone CR line ends were read as line ends (the first one ends this line). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
 === 129.sp
 file "129.sp"
   elem R 2:4:"R1" nodes=(2:7:"a" 2:9:"b") words=<#3ff0000000000000> key=- params=[]
@@ -858,7 +858,7 @@ file "142.sp"
 === 143.sp
 file "143.sp"
   elem R 3:12:"R2" nodes=(3:15:"a" 3:17:"b") words=<#4000000000000000> key=- params=[]
-  diag lone_cr warning pos=- at=- "Lone CR line ends were read as line ends (the first one ends line 1). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
+  diag lone_cr warning pos=1:0 at=- "Lone CR line ends were read as line ends (the first one ends this line). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
   diag syntax_error error pos=2:8 at=- "Continuation line without a statement"
 === 144.sp
 file "144.sp"
@@ -1752,7 +1752,7 @@ file "346.sp"
 file "347.sp"
 === 348.sp
 file "348.sp"
-  diag lone_cr warning pos=- at=- "Lone CR line ends were read as line ends (the first one ends line 5). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
+  diag lone_cr warning pos=5:34 at=- "Lone CR line ends were read as line ends (the first one ends this line). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
 === 349.sp
 file "349.sp"
 === 350.sp
@@ -5410,7 +5410,7 @@ file "1093.sp"
 file "1094.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   elem R 2:9:"R2" nodes=(2:12:"a" 2:14:"b") words=<#4000000000000000> key=- params=[]
-  diag lone_cr warning pos=- at=- "Lone CR line ends were read as line ends (the first one ends line 1). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
+  diag lone_cr warning pos=1:0 at=- "Lone CR line ends were read as line ends (the first one ends this line). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
 === 1095.sp
 file "1095.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#3f50624dd2f1a9fc> key=- params=[]
@@ -8099,7 +8099,7 @@ file "1828.sp"
   elem R 2:11:"R1" nodes=(2:14:"a" 2:16:"b") words=<#3ff0000000000000> key=- params=[]
   elem R 3:25:"R2" nodes=(3:28:"a" 3:31:"b") words=<#4000000000000000> key=- params=[]
   elem R 5:36:"Ré3" nodes=(5:41:"a" 5:43:"b") words=<#4008000000000000> key=- params=[]
-  diag lone_cr warning pos=- at=- "Lone CR line ends were read as line ends (the first one ends line 2). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
+  diag lone_cr warning pos=2:11 at=- "Lone CR line ends were read as line ends (the first one ends this line). HSPICE on Windows reads a lone CR as a space: to it these lines are one line, and a file with only CR line ends is one title line"
   diag syntax_error error pos=1:0 at=- "Syntax error"
 === 1829.sp
 file "1829.sp"

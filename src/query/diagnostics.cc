@@ -174,11 +174,9 @@ void Gather::netlist() {
         const Diagnostic& d = nd.diagnostic;
         const DiagLevel level = d.is_warning() ? DiagLevel::Warning : DiagLevel::Error;
         if (d.kind == DiagnosticKind::LoneCr || d.kind == DiagnosticKind::Encoding) {
-            // About a whole file: at the line it names
-            const std::uint32_t line =
-                d.kind == DiagnosticKind::LoneCr ? nd.file->lone_cr_line : nd.file->non_utf8_line;
+            // About the text of a whole file
             add(level, kind_name(d.kind), "\"" + nd.file->path + "\": " + d.message, nd.file,
-                line == 0 ? d.pos.line : line);
+                d.pos.line);
             continue;
         }
         string message = d.message;

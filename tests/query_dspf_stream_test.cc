@@ -45,6 +45,30 @@ TEST(DspfStream, ParasiticLinesReadAgain) {
     EXPECT_EQ(net.net_info("xi", "A", NetView::Physical, all_page()).get().total, 10u);
 }
 
+// The parser gets the DSPF without its parasitic lines, so its line numbers are
+// not those of the file. The note about the text names the line of the file only.
+TEST(DspfStream, ANoteAboutTheTextIsAtItsLine) {
+    TempFolder folder;
+    string dspf = inv_dspf();
+    const std::size_t ends = dspf.find("\n.ENDS");
+    ASSERT_NE(ends, string::npos);
+    dspf.insert(ends + 1, "* one\r* two \xE9\n");
+    const std::uint32_t line =
+        1 + static_cast<std::uint32_t>(std::count(dspf.begin(), dspf.begin() + ends + 1, '\n'));
+    Net net = load(write_deck(folder, "stream_notes", {{"main.sp", kMain}, {"inv.dspf", dspf}}));
+    const std::vector<DiagnosticRow> warnings = diags_of_level(net, DiagLevel::Warning);
+    const std::vector<DiagnosticRow> lone_cr = of_code(warnings, "lone_cr");
+    ASSERT_EQ(lone_cr.size(), 1u);
+    EXPECT_EQ(lone_cr[0].loc.line, line);
+    EXPECT_TRUE(contains(lone_cr[0].message, "(the first one ends this line)"))
+        << lone_cr[0].message;
+    const std::vector<DiagnosticRow> encoding = of_code(warnings, "non_utf8");
+    ASSERT_EQ(encoding.size(), 1u);
+    EXPECT_EQ(encoding[0].loc.line, line + 1);
+    EXPECT_TRUE(contains(encoding[0].message, "(the first one is on this line)"))
+        << encoding[0].message;
+}
+
 TEST(DspfStream, ChangedSinceTheLoad) {
     TempFolder folder;
     const string main =

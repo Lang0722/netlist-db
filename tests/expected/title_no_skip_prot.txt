@@ -2933,11 +2933,10 @@ file "golden/cases/node_dotted_two_splits_b/deck.sp"
 === golden/cases/nonutf8_comment/deck.sp
 file "golden/cases/nonutf8_comment/deck.sp"
   after-end line=6 start=108 lines=0
-  non-utf8 line=2
   elem V 3:85:"v1" nodes=(3:88:"1" 3:90:"0") dc=3:92:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:94:"r1" nodes=(4:97:"1" 4:99:"0") words=<#409f400000000000> key=- params=[]
   command cmd=5:105:"op" raw=5:107:"" tokens=<>
-  diag non_utf8 warning pos=- at=- "The file is not valid UTF-8: each byte that is not UTF-8 was read as a private character (the first one on line 2)"
+  diag non_utf8 warning pos=2:60 at=- "The file is not valid UTF-8: each byte that is not UTF-8 was read as a private character (the first one is on this line)"
 === golden/cases/ops/deck.sp
 file "golden/cases/ops/deck.sp"
   after-end line=27 start=523 lines=0

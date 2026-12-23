@@ -119,9 +119,6 @@ class Dump {
                         " start=" + std::to_string(end.start) +
                         " lines=" + std::to_string(end.lines));
         }
-        if (file_.non_utf8_line != 0) {
-            line(1, "non-utf8 line=" + std::to_string(file_.non_utf8_line));
-        }
         level(1, file_.root);
     }
 

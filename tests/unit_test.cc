@@ -617,6 +617,27 @@ TEST(TitleLine, IsNotParsedUnlessItStartsALibrary) {
     EXPECT_EQ(statements(".model m nmos"), 1u);
 }
 
+// Each is at the first line that it is about, also in a `.lib` section
+TEST(Loader, ANoteAboutTheTextIsAtItsLine) {
+    TempFolder folder;
+    folder.write("lib.sp", ".lib tt\nr8 a b 8\n* \xE9\n.endl\n");
+    const std::string top =
+        folder.write("top.sp", "title\nr1 a b 1\n* \xE9\nr2 a b 1\rr3 a b 1\n.lib 'lib.sp' tt\n")
+            .string();
+    const Deck deck = parse_with(top, 1);
+    ASSERT_EQ(deck.files.size(), 2u);
+    const std::vector<Diagnostic>& notes = deck.files[0]->root.diagnostics;
+    ASSERT_EQ(notes.size(), 2u);
+    EXPECT_EQ(notes[0].kind, DiagnosticKind::Encoding);
+    EXPECT_EQ(notes[0].pos.line, 3u);
+    EXPECT_EQ(notes[1].kind, DiagnosticKind::LoneCr);
+    EXPECT_EQ(notes[1].pos.line, 4u);
+    EXPECT_EQ(deck.files[0]->text.substr(notes[1].pos.start, 2), "r2");
+    const std::vector<Diagnostic>& inside = deck.files[1]->root.diagnostics;
+    ASSERT_EQ(inside.size(), 1u);
+    EXPECT_EQ(inside[0].pos.line, 3u);
+}
+
 // Also for a run of whole lines of the file.
 TEST(DecodeText, ReadsAsTheParser) {
     const std::string bytes =
