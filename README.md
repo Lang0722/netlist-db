@@ -36,7 +36,7 @@ it.
   `nch.2`, ...).
 - **Makes the circuit**: the devices with their nodes, values and model cards,
   and what the deck simulates, prints and measures. Each different cell is kept
-  once: a chip of 300 million MOSFETs takes a quarter of a second and 125 MB.
+  once: a chip of 300 million MOSFETs takes a quarter of a second and 120 MB.
 - **Reads the parasitics** of a DSPF, included or back-annotated.
 - **Answers small questions** about a large deck, in JSON: on the command line,
   in Python, for an LLM (MCP) and in C.
@@ -124,8 +124,9 @@ engine.
 The decks of `tests/decks/` are small examples: `build/spice_dump
 tests/decks/top.sp`. That deck has errors on purpose (a file that does not
 exist, a circular include, a `.lib` section that does not exist): each is a
-`diag` line. `spice_eval`, `spice_models` and `spice_elab` print the errors
-of a deck on standard error and exit with 1. The release workflow attaches
+`diag` line. `spice_eval`, `spice_models` and `spice_elab` exit with 1 when the
+deck has an error: the errors are on standard error, and `spice_elab` lists the
+problems of the circuit after its counts. The release workflow attaches
 `tools.zip` to a release: the tools, linked statically for Linux x86-64.
 
 ## Parameters and models
@@ -235,12 +236,12 @@ Apple M1 Pro, with a release build:
 
 | Deck | Load | Memory |
 |---|---|---|
-| 114,000 lines, 1.02 million devices when expanded | 0.04 s | 57 MB |
-| one million resistors, flat | 0.15 s | 332 MB |
+| 114,000 lines, 1.02 million devices when expanded | 0.04 s | 87 MB |
+| one million resistors, flat | 0.19 s | 317 MB |
 | a DSPF of 307 MB (600,000 nets), included | 3.1 s | 683 MB |
 
 A question takes less than 1 ms on the first deck, and the first one that needs
-the facts of the hierarchy 3 ms. `docs/SPEED.md` has all the measurements, and the
+the circuit 3 ms. `docs/SPEED.md` has all the measurements, and the
 gate `build/spice_perf` checks them.
 
 ## Where the code is

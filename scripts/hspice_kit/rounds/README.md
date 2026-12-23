@@ -1,7 +1,8 @@
 # The comparison rounds with HSPICE
 
 These scripts wrote and compared the decks of the section "Comparison rounds with
-HSPICE as the reference" in `golden/NOTES.md`. They are work tools, not a test suite.
+HSPICE as the reference" in `golden/NOTES.md`. That file is in the git history, and
+its rules are in `docs/HSPICE.md`. The scripts are work tools, not a test suite.
 They are kept as they were run, as the record of what HSPICE was asked: do not
 rewrite them to share code.
 

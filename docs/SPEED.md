@@ -21,10 +21,10 @@ build/spice_elab --subckt CLUSTER /tmp/big/chip.sp
 
 | Work | Time | Peak memory |
 | --- | --- | --- |
-| The parse (`spice_bench`) | 0.065 s | 101 MB (10 parses) |
-| The parse on one thread (`--threads 1`) | 0.075 s | 100 MB |
-| The parse and the count of the MOSFETs by model (`spice_models --summary`) | 0.15 s | 94 MB |
-| The parse and the circuit (`spice_elab`) | 0.24 s | 118 MB |
+| The parse (`spice_bench`) | 0.07 s | 102 MB (10 parses) |
+| The parse on one thread (`--threads 1`) | 0.08 s | 106 MB |
+| The parse and the circuit (`spice_elab`) | 0.26 s | 119 MB |
+| The same, and the count of the MOSFETs by model (`spice_models --summary`) | 0.26 s | 119 MB |
 
 The circuit keeps each different cell once, so the time and the memory follow
 the cells, not the devices:
@@ -32,28 +32,25 @@ the cells, not the devices:
 | Block | Devices | Nodes | Instances | Cells | Time after the parse |
 | --- | --- | --- | --- | --- | --- |
 | `CORE_LIT` | 429,174 | 184,829 | 68,655 | 391 | 0.03 s |
-| `CORE_BIG` | 2,206,418 | 991,563 | 328,589 | 502 | 0.08 s |
-| `CLUSTER` | 27,657,278 | 11,659,428 | 4,529,085 | 583 | 0.12 s |
-| the chip | 300,000,216 | 121,709,351 | 52,659,951 | 674 | 0.17 s |
+| `CORE_BIG` | 2,206,418 | 991,563 | 328,589 | 502 | 0.09 s |
+| `CLUSTER` | 27,657,278 | 11,659,428 | 4,529,085 | 583 | 0.14 s |
+| the chip | 300,000,216 | 121,709,351 | 52,659,951 | 674 | 0.18 s |
 
-What visits every device takes time for each one, and no memory: 8.5 s for the
+What visits every device takes time for each one, and no memory: 8.7 s for the
 300 million MOSFETs with the numbers of their nodes
-(`Circuit::for_each_instance`), and 0.6 s for each million of rows of
+(`Circuit::for_each_instance`), and 0.45 s for each million of rows of
 `spice_models`, which writes the path, the size and the model of each MOSFET.
 
 Decks where little repeats, one million MOSFETs each:
 
 | Deck | The parse | The circuit | Peak memory |
 | --- | --- | --- | --- |
-| one flat subckt of 1,000,000 MOSFET lines, each with ten values of its own | 1.1 s | 1.2 s | 1.64 GB |
-| 1,000,000 instances of a subckt with one MOSFET, each with other values | 0.5 s | 2.8 s | 1.80 GB |
+| one flat subckt of 1,000,000 MOSFET lines, each with ten values of its own | 1.2 s | 0.8 s | 1.53 GB |
+| 1,000,000 instances of a subckt with one MOSFET, each with another width | 0.35 s | 2.5 s | 1.61 GB |
 
-The second one is the worst case: each instance is a cell of its own. (Until
-2026-12-23 the circuit was a list of the flat devices. It took 1.04 s and 2.3 s
-for these two, and `CLUSTER` stopped at the limit of 20 million devices after 22 s,
-with 8.2 GB.)
+The second one is the worst case: each instance is a cell of its own.
 
-A deck of 300,000 parameters, each an expression of the one before, takes 0.66 s
+A deck of 300,000 parameters, each an expression of the one before, takes 0.72 s
 (`spice_eval`).
 
 What makes it fast, and must stay so:
@@ -69,8 +66,9 @@ What makes it fast, and must stay so:
 - All the instances of a subckt share its `.param` statements
   (`ParamScope::use_shared`); an instance holds only what its X line
   passes and the values it has computed.
-- The walk over the MOSFETs looks up the models of a level once for an
-  instance, not for each MOSFET, and builds the path of a row in place.
+- Each different cell is read once, however many instances it has
+  (`src/hier/cells.h`), and the models of a level are looked up once
+  (`src/models/selector.h`).
 
 Before a change in `src/text/`, `src/scan/`, `src/hier/walk.cc` or
 `src/models/`, measure; after it, measure again.
@@ -84,17 +82,17 @@ The gate has a deck of 1,000 subckts with 102 devices each, called 10 times each
 | Measure | Result | Gate |
 | --- | --- | --- |
 | Load | 0.04 s | < 1 s |
-| `list_subckts`, by copies (the first question: it computes the facts of the hierarchy) | 3.1 ms | < 10 ms |
-| `element_info` / `resolve_element` / `net_info`, first time | 0.5 / 0.06 / 0.2 ms | < 10 ms |
+| `list_subckts`, by copies (the first question: it makes the circuit) | 3.2 ms | < 10 ms |
+| `element_info` / `resolve_element` / `net_info`, first time | 0.8 / 0.6 / 0.2 ms | < 10 ms |
 | `devices`, 50 of them from the middle of the 1.02 million on | 0.08 ms | < 10 ms |
-| `devices` of one kind, the last page | 1.8 ms, each time | < 10 ms |
+| `devices` of one kind, the last page | 1.7 ms, each time | < 10 ms |
 | any of the others again | < 0.1 ms | < 10 ms |
-| Peak memory | 57 MB | |
-| Peak memory with one more level: 10 times the instances, 10% more lines | 67 MB (1.17 times) | < 1.3 times |
-| Peak memory of 1.11 million instances, against the same lines not used | 76 MB, against 75 MB | < 1.1 times |
+| Peak memory | 87 MB | |
+| Peak memory with one more level: 10 times the instances, 10% more lines | 97 MB (1.12 times) | < 1.3 times |
+| Peak memory of 1.11 million instances, against the same lines not used | 108 MB, against 106 MB | < 1.1 times |
 
 The memory follows the lines, not the expanded hierarchy. A flat deck of one
-million resistors loads in 0.15 s with 332 MB.
+million resistors loads in 0.19 s with 317 MB.
 
 **DSPF files.** `tests/perf/gen_dspf.py` writes files as StarRC does, with one
 MOSFET for each net. An included file is read in the load, and a file of
