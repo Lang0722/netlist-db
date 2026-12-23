@@ -135,10 +135,12 @@ struct Passive {
     std::vector<KeyValue> params; // the other `key=value` parameters
 };
 
-// A V or I line: `Vxxx n+ n- [[DC] value] [AC mag [phase]] [func(args)]`
+// A V or I line: `Vxxx n+ n- [[DC] value] [AC mag [phase]] [func(args)]`, or a P
+// line (a port), which has `port=`, `z0=` and more keys: `Pxxx n+ n- [ref [n4 n5]] ...`
 struct Source {
     Span name;
     Span n1, n2;
+    std::vector<Span> more_nodes; // of a P line
     Value dc;
     Value ac_mag;
     Value ac_phase;
@@ -430,8 +432,8 @@ struct Subckt;
 
 // The kind of a record, and so the list of the Scope that holds it
 enum class RecordKind : std::uint8_t {
-    Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Mosfet, Bjt, Jfet,
-    Diode, SubcktCall, ControlledSource, MutualInductor, OtherElement,
+    Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Port, Mosfet, Bjt,
+    Jfet, Diode, SubcktCall, ControlledSource, MutualInductor, OtherElement,
     Param, ParamFunction, Global, Connect, Option, Model, Data,
     InitialCondition, Nodeset, Analysis, Output, Measure, Command, EncryptedBlock, IgnoredEnd,
     Include, CondLine, Alter, Subckt,
@@ -454,6 +456,7 @@ struct Scope {
     std::vector<Passive> inductors;
     std::vector<Source> voltage_sources;
     std::vector<Source> current_sources;
+    std::vector<Source> port_elements;
     std::vector<Mosfet> mosfets;
     std::vector<ModelElement> bjts;
     std::vector<ModelElement> jfets;

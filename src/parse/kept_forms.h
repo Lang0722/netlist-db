@@ -48,6 +48,9 @@ inline void kept_form_diagnostics(std::string_view file_text, Scope& scope, Reco
     case RecordKind::VoltageSource:
         pwl_checks(file_text, scope.voltage_sources[record.index], pos, scope.diagnostics);
         break;
+    case RecordKind::Port:
+        pwl_checks(file_text, scope.port_elements[record.index], pos, scope.diagnostics);
+        break;
     case RecordKind::CurrentSource:
         pwl_checks(file_text, scope.current_sources[record.index], pos, scope.diagnostics);
         break;

@@ -79,6 +79,7 @@ string pin_role(const ElementLine& line, std::size_t pin, std::size_t nodes,
     case RecordKind::Inductor:
     case RecordKind::VoltageSource:
     case RecordKind::CurrentSource:
+    case RecordKind::Port:
         if (pin < 2) return kTwoPins[pin];
         break;
     case RecordKind::SubcktCall:

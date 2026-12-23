@@ -81,6 +81,7 @@ class Lister {
         for (const spice::PassiveDevice& d : cell.inductors) passive("L", d);
         for (const spice::SourceDevice& d : cell.voltage_sources) source("V", d);
         for (const spice::SourceDevice& d : cell.current_sources) source("I", d);
+        for (const spice::SourceDevice& d : cell.port_elements) source("P", d);
         for (const spice::MosfetDevice& d : cell.mosfets) {
             row("M", d, "l=" + number(d.l) + " w=" + number(d.w) + " nf=" + number(d.nf));
         }
@@ -280,6 +281,7 @@ void summary(const Circuit& circuit) {
     count("inductors", circuit.count(&Cell::inductors));
     count("voltage sources", circuit.count(&Cell::voltage_sources));
     count("current sources", circuit.count(&Cell::current_sources));
+    count("ports", circuit.count(&Cell::port_elements));
     count("mosfets", circuit.count(&Cell::mosfets));
     count("bjts", circuit.count(&Cell::bjts));
     count("jfets", circuit.count(&Cell::jfets));

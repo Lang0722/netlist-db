@@ -104,14 +104,6 @@ bool read_element(Cursor& c, Scope& scope, Span name, RecordKind kind, std::vect
     return good;
 }
 
-bool read_voltage_source(Cursor& c, Source& v, Failure& failure) {
-    return read_source(c, "a voltage source", v, failure);
-}
-
-bool read_current_source(Cursor& c, Source& i, Failure& failure) {
-    return read_source(c, "a current source", i, failure);
-}
-
 } // namespace
 
 bool read_lone_word(Cursor& c, Span& word) {
@@ -146,6 +138,7 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
     case 'l': return read(RecordKind::Inductor, scope.inductors, read_inductor);
     case 'v': return read(RecordKind::VoltageSource, scope.voltage_sources, read_voltage_source);
     case 'i': return read(RecordKind::CurrentSource, scope.current_sources, read_current_source);
+    case 'p': return read(RecordKind::Port, scope.port_elements, read_port);
     case 'm': return read(RecordKind::Mosfet, scope.mosfets, read_mosfet);
     case 'q': return read(RecordKind::Bjt, scope.bjts, read_bjt);
     case 'j': return read(RecordKind::Jfet, scope.jfets, read_jfet);

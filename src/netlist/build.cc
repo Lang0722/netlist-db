@@ -496,8 +496,11 @@ const Passive& ElementLine::passive() const {
 }
 
 const Source& ElementLine::source() const {
-    if (record.kind == RecordKind::CurrentSource) return scope->current_sources[record.index];
-    return scope->voltage_sources[record.index];
+    switch (record.kind) {
+    case RecordKind::CurrentSource: return scope->current_sources[record.index];
+    case RecordKind::Port: return scope->port_elements[record.index];
+    default: return scope->voltage_sources[record.index];
+    }
 }
 
 const ModelElement& ElementLine::model_element() const {
@@ -514,7 +517,8 @@ Span ElementLine::name_span() const {
     case RecordKind::Capacitor:
     case RecordKind::Inductor: return passive().name;
     case RecordKind::VoltageSource:
-    case RecordKind::CurrentSource: return source().name;
+    case RecordKind::CurrentSource:
+    case RecordKind::Port: return source().name;
     case RecordKind::Mosfet: return mosfet().name;
     case RecordKind::Bjt:
     case RecordKind::Jfet:

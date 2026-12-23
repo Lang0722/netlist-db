@@ -295,8 +295,9 @@ void Names::element(const ElementLine& line, std::uint32_t level) {
     case RecordKind::Resistor: passive(scope.resistors[at], file, level); break;
     case RecordKind::Capacitor: passive(scope.capacitors[at], file, level); break;
     case RecordKind::Inductor: passive(scope.inductors[at], file, level); break;
-    case RecordKind::VoltageSource: source(scope.voltage_sources[at], file, level); break;
-    case RecordKind::CurrentSource: source(scope.current_sources[at], file, level); break;
+    case RecordKind::VoltageSource:
+    case RecordKind::CurrentSource:
+    case RecordKind::Port: source(line.source(), file, level); break;
     case RecordKind::Mosfet: mosfet(scope.mosfets[at], file, level); break;
     case RecordKind::Bjt:
     case RecordKind::Jfet:
@@ -354,6 +355,7 @@ void Names::source(const Source& element, std::uint32_t file, std::uint32_t leve
     site(file, element.name, SiteKind::Element, level);
     node(file, element.n1, level);
     node(file, element.n2, level);
+    for (Span pin : element.more_nodes) node(file, pin, level);
     expr(file, element.dc, level);
     expr(file, element.ac_mag, level);
     expr(file, element.ac_phase, level);

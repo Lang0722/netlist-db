@@ -39,9 +39,11 @@ void for_each_value(S& scope, Record record, F f) {
         return;
     }
     case RecordKind::VoltageSource:
-    case RecordKind::CurrentSource: {
-        auto& e = record.kind == RecordKind::VoltageSource ? scope.voltage_sources[i]
-                                                           : scope.current_sources[i];
+    case RecordKind::CurrentSource:
+    case RecordKind::Port: {
+        auto& e = record.kind == RecordKind::VoltageSource   ? scope.voltage_sources[i]
+                  : record.kind == RecordKind::CurrentSource ? scope.current_sources[i]
+                                                             : scope.port_elements[i];
         f(e.dc);
         f(e.ac_mag);
         f(e.ac_phase);

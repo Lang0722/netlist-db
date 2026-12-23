@@ -40,7 +40,7 @@ struct ElementLine {
     std::string_view text(Span span) const { return text_of(file->text, span); }
     // Resistor, Capacitor or Inductor
     const Passive& passive() const;
-    // VoltageSource or CurrentSource
+    // VoltageSource, CurrentSource or Port
     const Source& source() const;
     const Mosfet& mosfet() const { return scope->mosfets[record.index]; }
     // Bjt, Jfet or Diode

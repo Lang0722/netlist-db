@@ -220,6 +220,7 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
         break;
     case RecordKind::VoltageSource:
     case RecordKind::CurrentSource:
+    case RecordKind::Port:
         source_values(line, out);
         break;
     case RecordKind::Bjt:

@@ -1396,6 +1396,25 @@ TEST(Elaborate, AListOfValuesHasAName) {
     EXPECT_EQ(params_of(top.diodes.at(0)), "ic=1 ");
 }
 
+// Decks `port_*`
+TEST(Elaborate, APortIsASourceWithAnImpedance) {
+    auto b = build("P1 a 0 port=1 z0=75 dc 0.5 ac 1 45\nP2 a b 0 port=2 power=dbm\n"
+                   "P3 a b 0 c d port=3\nP4 a 0 1\n");
+    EXPECT_EQ(b->circuit.errors, 0u);
+    const std::vector<SourceDevice>& ports = b->root().port_elements;
+    ASSERT_EQ(ports.size(), 4u);
+    EXPECT_EQ(ports[0].dc, 0.5);
+    EXPECT_EQ(ports[0].ac_phase, 45.0);
+    EXPECT_EQ(params_of(ports[0]), "port=1 z0=75 ");
+    EXPECT_EQ(ports[1].nodes.size(), 3u);
+    ASSERT_EQ(ports[1].expressions.size(), 1u);
+    EXPECT_EQ(ports[1].expressions[0].text, "dbm");
+    EXPECT_EQ(ports[2].nodes.size(), 5u);
+    EXPECT_EQ(ports[3].nodes.size(), 3u); // (a number is a node too)
+    EXPECT_FALSE(ports[3].has_dc);
+    EXPECT_EQ(build("P1 a b 0 c port=1\n")->netlist.diagnostics.size(), 1u);
+}
+
 TEST(Elaborate, TheScaleOption) {
     auto b = build(".option scale=0.5\n.model n nmos level=54\n.model d1 d level=1\n"
                    ".model d3 d level=3\n.model rs r rsh=1\n.model cs c cox=1\n.model q npn\n"

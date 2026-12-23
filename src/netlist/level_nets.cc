@@ -18,8 +18,10 @@ void line_nodes(const ElementLine& line, std::vector<string_view>& out) {
         break;
     case RecordKind::VoltageSource:
     case RecordKind::CurrentSource:
+    case RecordKind::Port:
         add(line.source().n1);
         add(line.source().n2);
+        for (Span node : line.source().more_nodes) add(node);
         break;
     case RecordKind::Mosfet:
         add(line.mosfet().nd);

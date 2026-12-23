@@ -4390,6 +4390,399 @@ M2 d2 g s b nch l=2u w=1u
   cgd      9.208e-19  9.208e-19
   # nodes = 6 # elements = 7 # volt_srcs = 5 # mosfets = 2
 
+=== port_five
+--- deck.sp
+* port_five: a P line with five nodes
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+p1 a b 0 c d port=1 z0=50
+r3 c 0 1k
+r4 d 0 1k
+.op
+.end
+--- hspice
+ s-model [thru4iop] setting up through connection (IO pair)
+ **** List of Port Elements
+Port Number     Mode        Zo       DC bias
+     1         mixed     ( 50.0    ,0.0)    0.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3       0:r4
+ node1               0:a        0:b        0:c        0:d
+ node2               0:b        0:0        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.         0.
+ tc2                 0.         0.         0.         0.
+ scale               1.0000     1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000    25.0000
+ l                   0.         0.         0.         0.
+ w                   0.         0.         0.         0.
+ cap                 0.         0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ **** port elements
+     name         node1        node2      dc volt    ac mag    ac phase    type
+        0:p1             0:a              0:b           0.         0.         0.
+                      z0       rdc         rac      rtran
+                   50.0000    50.0000    50.0000    50.0000
+ ****** element node table
+ Warning:'1 connection nodes' occurs 2 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |c         |0         |
+ |d         |0         |
+ -----------------------
+ 0                r2               r3               r4               v1
+ a                r1               v1               p1
+ b                r1               r2               p1
+ c                r3
+ d                r4
+ s-model [thru4iop] setting up through connection (IO pair)
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =  43.4783m 0:c       =   1.0000
+ +0:d       =  43.4783m
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current  -21.9565m
+ ****  port elements
+ element  0:p1
+  volts    956.5217m
+  current    1.0000
+     total port element power dissipation= -956.5217m       watts
+ **** resistors
+ element  0:r1       0:r2       0:r3       0:r4
+  r value    1.0000k    1.0000k    1.0000k    1.0000k
+  v drop   956.5217m   43.4783m    1.0000    43.4783m
+  current  956.5217u   43.4783u    1.0000m   43.4783u
+  # nodes = 9 # elements = 6 # resistors = 4 # volt_srcs = 1 # P elements = 1
+
+=== port_forms
+--- deck.sp
+* port_forms: the forms of a P line
+.option list node
+r1 a 0 50
+r2 a b 50
+r3 b 0 50
+p1 a 0 port=1 z0=50 dc 1 ac 1
+p2 b 0 port=2 z0=75
+.op
+.ac lin 1 1g 1g
+.print v(b)
+.end
+--- hspice
+ **** List of Port Elements
+Port Number     Mode        Zo       DC bias
+     1         single    ( 50.0    ,0.0)    1.00
+     2         single    ( 75.0    ,0.0)    0.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1      0:r2      0:r3
+ node1               0:a       0:a       0:b
+ node2               0:0       0:b       0:0
+ model
+ res eff            50.0000   50.0000   50.0000
+ tc1                 0.        0.        0.
+ tc2                 0.        0.        0.
+ scale               1.0000    1.0000    1.0000
+ m                   1.0000    1.0000    1.0000
+ ac                 50.0000   50.0000   50.0000
+ temp               25.0000   25.0000   25.0000
+ l                   0.        0.        0.
+ w                   0.        0.        0.
+ cap                 0.        0.        0.
+ noise            1.000e+00 1.000e+00 1.000e+00
+ **** port elements
+     name         node1        node2      dc volt    ac mag    ac phase    type
+        0:p1             0:a              0:0           1.0000     1.0000     0.
+                      z0       rdc         rac      rtran
+                   50.0000    50.0000    50.0000    50.0000
+        0:p2             0:b              0:0           0.         0.         0.
+                      z0       rdc         rac      rtran
+                   75.0000    75.0000    75.0000    75.0000
+ ****** element node table
+ 0                r1               r3               p1               p2
+ a                r1               r2               p1
+ b                r2               r3               p2
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       = 380.9524m 0:b       = 142.8571m
+ ****  port elements
+ element  0:p1       0:p2
+  volts    380.9524m  142.8571m
+  current  -12.3810m    1.9048m
+     total port element power dissipation=    4.4444m       watts
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value   50.0000    50.0000    50.0000
+  v drop   380.9524m  238.0952m  142.8571m
+  current    7.6190m    4.7619m    2.8571m
+ ****** ac analysis tnom=  25.000 temp=  25.000 ******
+x
+ freq         voltage
+             b
+    1.00000g  142.8571m
+y
+  # nodes = 3 # elements = 5 # resistors = 3 # P elements = 2
+
+=== port_four
+--- deck.sp
+* port_four: a P line with four nodes
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+p1 a b 0 c port=1 z0=50
+r3 c 0 1k
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) syntax error at or before "port" "1" "z0" "=" "50"
+               ***** job aborted
+
+=== port_list
+--- deck.sp
+* port_list: functions and lists on P lines
+.option list node
+v1 a 0 dc 1 ac 1
+r1 a b 1k
+r2 b 0 1k
+p1 b 0 port=1 z0=75 dc 0.5 ac 1 45 pulse(0 1 1n 1n 1n 5n 20n)
+p2 o 0 port=2 power=1 dc=0.1 rdc=10
+p3 p 0 port=3 pwl 0 0 1n 1 2n 0 r
+r3 o 0 1k
+.op
+.tran 1n 5n
+.print v(p)
+.end
+--- hspice
+  **info** (deck.sp:8) DC voltage reset to initial transient source value in source 0:p3. new dc=0.0000D+00
+ **** List of Port Elements
+Port Number     Mode        Zo       DC bias
+     1         single    ( 75.0    ,0.0)   0.500
+     2         single    ( 50.0    ,0.0)   0.100
+     3         single    ( 50.0    ,0.0)    0.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1       0:r2       0:r3
+ node1               0:a        0:b        0:o
+ node2               0:b        0:0        0:0
+ model
+ res eff             1.0000k    1.0000k    1.0000k
+ tc1                 0.         0.         0.
+ tc2                 0.         0.         0.
+ scale               1.0000     1.0000     1.0000
+ m                   1.0000     1.0000     1.0000
+ ac                  1.0000k    1.0000k    1.0000k
+ temp               25.0000    25.0000    25.0000
+ l                   0.         0.         0.
+ w                   0.         0.         0.
+ cap                 0.         0.         0.
+ noise            1.000e+00  1.000e+00  1.000e+00
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  v1  a                 0                    1.0000     1.0000     0.      dc
+ **** port elements
+     name         node1        node2      dc volt    ac mag    ac phase    type
+        0:p1             0:b              0:0         500.0000m    1.0000    45.0000
+                      z0       rdc         rac      rtran
+                   75.0000    75.0000    75.0000    75.0000
+             initial value     0.
+             pulsed value.     1.0000
+             delay time...     1.0000n
+             risetime.....     1.0000n
+             falltime.....     1.0000n
+             width........     5.0000n
+             period.......    20.0000n
+        0:p2             0:o              0:0         100.0000m    0.         0.
+                      z0       rdc         rac      rtran
+                   50.0000    10.0000    50.0000    50.0000
+        0:p3             0:p              0:0           0.         0.         0.
+                      z0       rdc         rac      rtran
+                   50.0000    50.0000    50.0000    50.0000
+             repeat delay.     0.
+                time        value
+                   0.           0.
+                   1.0000n      1.0000
+                   2.0000n      0.
+ ****** element node table
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |p         |0         |
+ -----------------------
+ 0                r2               r3               v1               p1
+                  p2               p3
+ a                r1               v1
+ b                r1               r2               p1
+ o                r3               p2
+ p                p3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       = 500.0000m 0:o       =   1.9802
+ +0:p       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -500.0000u
+ ****  port elements
+ element  0:p1       0:p2       0:p3
+  volts    500.0000m    1.9802     0.
+  current    0.        -1.9802m    0.
+     total port element power dissipation=    3.9212m       watts
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   500.0000m  500.0000m    1.9802
+  current  500.0000u  500.0000u    1.9802m
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       =   1.0000  0:b       =  65.2174m 0:o       =   1.9802
+ +0:p       =   0.
+ **** voltage sources
+ element  0:v1
+  volts      1.0000
+  current -934.7826u
+ ****  port elements
+ element  0:p1       0:p2       0:p3
+  volts     65.2174m    1.9802     0.
+  current  869.5652u   -1.9802m    0.
+     total port element power dissipation=    3.8645m       watts
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value    1.0000k    1.0000k    1.0000k
+  v drop   934.7826m   65.2174m    1.9802
+  current  934.7826u   65.2174u    1.9802m
+ ****** transient analysis tnom=  25.000 temp=  25.000 ******
+x
+ time         voltage
+             p
+    0.          0.
+    1.00000n    1.0000
+    2.00000n    0.
+    3.00000n 1000.0000m
+    4.00000n    0.
+    5.00000n 1000.0000m
+y
+  # nodes = 5 # elements = 7 # resistors = 3 # volt_srcs = 1 # P elements = 3
+
+=== port_no_number
+--- deck.sp
+* port_no_number: a P line with no `port=`
+.option list node
+r1 a 0 50
+r2 a b 50
+r3 b 0 50
+p1 a 0 z0=50 dc 1
+.op
+.end
+--- hspice
+ **** List of Port Elements
+Port Number     Mode        Zo       DC bias
+    -1         single    ( 50.0    ,0.0)    1.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1      0:r2      0:r3
+ node1               0:a       0:a       0:b
+ node2               0:0       0:b       0:0
+ model
+ res eff            50.0000   50.0000   50.0000
+ tc1                 0.        0.        0.
+ tc2                 0.        0.        0.
+ scale               1.0000    1.0000    1.0000
+ m                   1.0000    1.0000    1.0000
+ ac                 50.0000   50.0000   50.0000
+ temp               25.0000   25.0000   25.0000
+ l                   0.        0.        0.
+ w                   0.        0.        0.
+ cap                 0.        0.        0.
+ noise            1.000e+00 1.000e+00 1.000e+00
+ **** port elements
+     name         node1        node2      dc volt    ac mag    ac phase    type
+        0:p1             0:a              0:0           1.0000     0.         0.
+                      z0       rdc         rac      rtran
+                   50.0000    50.0000    50.0000    50.0000
+ ****** element node table
+ 0                r1 r3 p1
+ a                r1 r2 p1
+ b                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       = 400.0000m 0:b       = 200.0000m
+ ****  port elements
+ element  0:p1
+  volts    400.0000m
+  current  -12.0000m
+     total port element power dissipation=    4.8000m       watts
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value   50.0000    50.0000    50.0000
+  v drop   400.0000m  200.0000m  200.0000m
+  current    8.0000m    4.0000m    4.0000m
+  # nodes = 3 # elements = 4 # resistors = 3 # P elements = 1
+
+=== port_plain_value
+--- deck.sp
+* port_plain_value: a P line with a value and no `dc`
+.option list node
+r1 a 0 50
+r2 a b 50
+r3 b 0 50
+p1 a 0 1 port=1
+.op
+.end
+--- hspice
+ **** List of Port Elements
+Port Number     Mode        Zo       DC bias
+     1         mixed     ( 50.0    ,0.0)    0.00
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** resistors
+ element name        0:r1      0:r2      0:r3
+ node1               0:a       0:a       0:b
+ node2               0:0       0:b       0:0
+ model
+ res eff            50.0000   50.0000   50.0000
+ tc1                 0.        0.        0.
+ tc2                 0.        0.        0.
+ scale               1.0000    1.0000    1.0000
+ m                   1.0000    1.0000    1.0000
+ ac                 50.0000   50.0000   50.0000
+ temp               25.0000   25.0000   25.0000
+ l                   0.        0.        0.
+ w                   0.        0.        0.
+ cap                 0.        0.        0.
+ noise            1.000e+00 1.000e+00 1.000e+00
+ **** port elements
+     name         node1        node2      dc volt    ac mag    ac phase    type
+        0:p1             0:a              0:0           0.         0.         0.
+                      z0       rdc         rac      rtran
+                   50.0000    50.0000    50.0000    50.0000
+ ****** element node table
+ 0                r1 r3 p1
+ 1                p1
+ a                r1 r2 p1
+ b                r2 r3
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:1       =   0.      0:a       =   0.      0:b       =   0.
+ ****  port elements
+ element  0:p1
+  volts      0.
+  current    0.
+     total port element power dissipation=    0.            watts
+ **** resistors
+ element  0:r1       0:r2       0:r3
+  r value   50.0000    50.0000    50.0000
+  v drop     0.         0.         0.
+  current    0.         0.         0.
+  # nodes = 4 # elements = 4 # resistors = 3 # P elements = 1
+
 === r_caret
 --- deck.sp
 * r_caret: a power with no quotes as the value: `2^3`

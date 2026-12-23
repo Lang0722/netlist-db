@@ -99,7 +99,8 @@ void Items::read(Readers& readers) {
     case RecordKind::Capacitor:
     case RecordKind::Inductor: rcl(readers); break;
     case RecordKind::VoltageSource:
-    case RecordKind::CurrentSource: source(); break;
+    case RecordKind::CurrentSource:
+    case RecordKind::Port: source(); break;
     case RecordKind::SubcktCall: x_line(); break;
     case RecordKind::OtherElement:
         for (const ElementValue& v : element_.values.values) {

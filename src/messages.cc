@@ -336,7 +336,7 @@ Diagnostic value_fault(Value::Fault fault, bool output) {
 
 Diagnostic node_count(string_view element, string_view want, std::size_t found) {
     return make(DiagnosticKind::NodeCount,
-                join({element, " needs ", want, " nodes before its model name, but this line has ",
+                join({element, " needs ", want, " nodes, but this line has ",
                       std::to_string(found)}));
 }
 

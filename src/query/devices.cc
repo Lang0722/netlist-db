@@ -167,8 +167,8 @@ bool read_kind(string_view text, string& kind, QueryError& error) {
     if (kind.empty() || (kind.size() == 1 && is_ascii_letter(kind[0]))) return true;
     string all;
     for (RecordKind k : {RecordKind::Resistor, RecordKind::Capacitor, RecordKind::Inductor,
-                         RecordKind::VoltageSource, RecordKind::CurrentSource, RecordKind::Mosfet,
-                         RecordKind::Bjt, RecordKind::Jfet, RecordKind::Diode,
+                         RecordKind::VoltageSource, RecordKind::CurrentSource, RecordKind::Port,
+                         RecordKind::Mosfet, RecordKind::Bjt, RecordKind::Jfet, RecordKind::Diode,
                          RecordKind::SubcktCall}) {
         const string name = kind_name(k, '\0');
         if (name == kind) return true;

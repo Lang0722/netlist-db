@@ -39,7 +39,7 @@ struct ElementValues {
     // By the kind of the line, in this order:
     //   R, C, L     `r`, `c` or `l`; the numbers after it (`rcl_places`); the
     //               keys, each once (its last)
-    //   V, I        `dc`, `ac`, `acphase`; the arguments of the function; the
+    //   V, I, P     `dc`, `ac`, `acphase`; the arguments of the function; the
     //               keys among them; the keys
     //   M           by place `l`, `w` (`w`, `l` with `.option wl`), `ad`, `as`,
     //               `pd`, `ps`, `nrd`, `nrs`; the keys
@@ -56,7 +56,7 @@ struct ElementValues {
     // R, C, L: its words as HSPICE reads them. No `r` (`c`) in `values` with
     // `rcl.model_after_value`.
     RclReading rcl;
-    // V, I: the transient function (`pulse`) and the text of its arguments
+    // V, I, P: the transient function (`pulse`) and the text of its arguments
     Span function = Span::none();
     Span function_text = Span::none();
     // E, F, G, H

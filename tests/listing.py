@@ -113,7 +113,7 @@ def counts(run):
         for name, count in re.findall(r"(\w+) +(\d+)", table[1]):
             found[_DSPF_NAMES[name]] += int(count)
         return found
-    for name, count in re.findall(r"# (\w+) = (\d+)", run):
+    for name, count in re.findall(r"# (\w[\w ]*?) = (\d+)", run):
         found[name] = int(count)
     # (it puts a resistor at a source that drives nothing)
     found["resistors"] -= run.count("terminated to 1 meg resistor")

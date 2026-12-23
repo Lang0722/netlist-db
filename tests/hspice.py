@@ -42,7 +42,7 @@ TOPICS = Path(ROOT, "tests", "hspice")
 KINDS = {
     "R": "resistors", "C": "capacitors", "L": "inductors", "K": "mutual_inds", "V": "volt_srcs",
     "I": "curr_srcs", "E": "vcvs", "F": "cccs", "G": "vccs", "H": "ccvs", "D": "diodes",
-    "Q": "bjts", "J": "jfets", "M": "mosfets",
+    "Q": "bjts", "J": "jfets", "M": "mosfets", "P": "P elements",
 }
 
 # The decks where netlist-db is known to differ from HSPICE, by the reason. A deck that no
@@ -56,6 +56,7 @@ KNOWN_BY_REASON = {
     "two nodes of two instances have the same full name, and are one node in HSPICE "
     "(docs/KNOWN_ISSUES.md)": "node_dotted_two_splits_a node_dotted_two_splits_b",
     "HSPICE makes nodes in a MOSFET for its drain and source resistance": "mos_positional_all",
+    "HSPICE makes an S element with nodes of its own for a port with five nodes": "port_five",
     "HSPICE reads the word before the model name of a C line as a node":
         "cap_name_model cap_value_model",
     "HSPICE leaves a time out of its table for the second point of the sweep": "tran_data_sweep",

@@ -35,6 +35,7 @@ std::string kind_name(RecordKind kind, char letter) {
     case RecordKind::Inductor: return "inductor";
     case RecordKind::VoltageSource: return "vsource";
     case RecordKind::CurrentSource: return "isource";
+    case RecordKind::Port: return "port";
     case RecordKind::Mosfet: return "mosfet";
     case RecordKind::Bjt: return "bjt";
     case RecordKind::Jfet: return "jfet";

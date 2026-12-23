@@ -1,10 +1,11 @@
-// V and I lines: two nodes, then an optional DC value, AC magnitude and
+// V, I and P lines: the nodes, then an optional DC value, AC magnitude and
 // phase, transient function and `key=value` parameters (none: 0 V or 0 A).
 //     V1 a 0 1.8
 //     V1 a 0 DC 1.8 AC 1 90
 //     V1 a 0 DC=1.8 AC=1,90
 //     V1 a 0 PULSE(0 1 0 1n 1n 5n 10n)
 //     V1 a 0 PWL 0 0 1n 1 R TD=1n
+//     P1 a 0 port=1 z0=50 AC 1    a port: 2 nodes, 3 or 5
 #include <string_view>
 
 #include "element/families.h"
@@ -293,11 +294,8 @@ bool read_function_args(Cursor& c, bool pwl, string_view element,
     return true;
 }
 
-} // namespace
-
-bool read_source(Cursor& c, string_view element, Source& source, Failure& failure) {
-    if (!read_two_nodes(c, source.n1, source.n2, failure)) return false;
-
+// What follows the nodes
+bool read_values(Cursor& c, string_view element, Source& source, Failure& failure) {
     auto bad = [&](string_view what) { return failure.set(messages::bad_source(element, what)); };
     constexpr string_view kFunctionBeforeDc =
         "a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter "
@@ -354,6 +352,32 @@ bool read_source(Cursor& c, string_view element, Source& source, Failure& failur
     Cursor next;
     if (items == 0 && !statement_ends(c, next)) return no_value(c, element, "dc", failure);
     return true;
+}
+
+} // namespace
+
+bool read_voltage_source(Cursor& c, Source& v, Failure& failure) {
+    return read_two_nodes(c, v.n1, v.n2, failure) && read_values(c, "a voltage source", v, failure);
+}
+
+bool read_current_source(Cursor& c, Source& i, Failure& failure) {
+    return read_two_nodes(c, i.n1, i.n2, failure) && read_values(c, "a current source", i, failure);
+}
+
+// The words before the first keyword or key are nodes, also a number (deck `port_plain_value`).
+bool read_port(Cursor& c, Source& p, Failure& failure) {
+    if (!read_two_nodes(c, p.n1, p.n2, failure)) return false;
+    Span node;
+    while (read_after_sep(c, [&](Cursor& at) {
+        return read_name(at, node) && !eq_follows(at) && !is_keyword(text_at(at, node));
+    })) {
+        p.more_nodes.push_back(node);
+    }
+    const std::size_t nodes = 2 + p.more_nodes.size();
+    if (nodes == 4 || nodes > 5) {
+        return failure.set(messages::node_count("a port", "2, 3 or 5", nodes));
+    }
+    return read_values(c, "a port", p, failure);
 }
 
 } // namespace spice

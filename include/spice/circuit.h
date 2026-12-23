@@ -246,6 +246,7 @@ struct Cell {
     std::vector<PassiveDevice> inductors;
     std::vector<SourceDevice> voltage_sources;
     std::vector<SourceDevice> current_sources;
+    std::vector<SourceDevice> port_elements; // P lines
     std::vector<MosfetDevice> mosfets;
     std::vector<Device> bjts;
     std::vector<Device> jfets;
@@ -279,7 +280,7 @@ struct Cell {
 template <class C, class F>
 void for_each_list(C& cell, F f) {
     f(cell.resistors), f(cell.capacitors), f(cell.inductors);
-    f(cell.voltage_sources), f(cell.current_sources);
+    f(cell.voltage_sources), f(cell.current_sources), f(cell.port_elements);
     f(cell.mosfets), f(cell.bjts), f(cell.jfets), f(cell.diodes);
     f(cell.controlled_sources), f(cell.mutual_inductors), f(cell.other_devices);
     f(cell.black_boxes);

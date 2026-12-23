@@ -15,8 +15,10 @@ bool read_resistor(Cursor& c, Passive& r, Failure& failure);
 bool read_capacitor(Cursor& c, Passive& cap, Failure& failure);
 bool read_inductor(Cursor& c, Passive& l, Failure& failure);
 
-// source.cc: `element` is `a voltage source` or `a current source`
-bool read_source(Cursor& c, std::string_view element, Source& source, Failure& failure);
+// source.cc
+bool read_voltage_source(Cursor& c, Source& v, Failure& failure);
+bool read_current_source(Cursor& c, Source& i, Failure& failure);
+bool read_port(Cursor& c, Source& p, Failure& failure);
 
 // mosfet.cc
 bool read_mosfet(Cursor& c, Mosfet& m, Failure& failure);

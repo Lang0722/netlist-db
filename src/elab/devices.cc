@@ -33,6 +33,7 @@ void Elaborator::element(const ElementLine& line) {
     case RecordKind::Inductor: passive(line, cell.inductors); break;
     case RecordKind::VoltageSource: source(line, cell.voltage_sources); break;
     case RecordKind::CurrentSource: source(line, cell.current_sources); break;
+    case RecordKind::Port: source(line, cell.port_elements); break;
     case RecordKind::Mosfet: mosfet(line); break;
     case RecordKind::Bjt: model_element(line, cell.bjts); break;
     case RecordKind::Jfet: model_element(line, cell.jfets); break;
@@ -106,7 +107,9 @@ void Elaborator::source(const ElementLine& line, std::vector<SourceDevice>& list
                     "the points of a `pwl` are in the file `" +
                         std::string(line.text(value.text)) + "`, which is not read");
         } else if (value.form != ElementValue::Form::Place) {
-            add_param(device, value);
+            // (`power=dbm`, `encode=dw8b10b` of a port)
+            line.kind() == RecordKind::Port ? add_param_or_word(device, value)
+                                            : add_param(device, value);
         } else if (value.name == "dc") {
             device.has_dc = true;
             (void)compute(device, value, device.dc);

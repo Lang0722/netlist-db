@@ -169,7 +169,9 @@ class Dump {
     string source(const char* letter, const Source& e) const {
         string func = "-";
         if (e.func_name.is_set()) func = span(e.func_name) + "{" + span(e.func_text()) + "}";
-        return string("elem ") + letter + " " + span(e.name) + " nodes=" + spans({e.n1, e.n2}) +
+        std::vector<Span> nodes = {e.n1, e.n2};
+        nodes.insert(nodes.end(), e.more_nodes.begin(), e.more_nodes.end());
+        return string("elem ") + letter + " " + span(e.name) + " nodes=" + spans(nodes) +
                " dc=" + opt_text_value(e.dc) + " ac=" + opt_text_value(e.ac_mag) +
                " phase=" + opt_text_value(e.ac_phase) + " func=" + func +
                " params=" + kvs(e.params);
@@ -358,6 +360,7 @@ class Dump {
             case RecordKind::Inductor: line(depth, passive("L", s.inductors[k])); break;
             case RecordKind::VoltageSource: line(depth, source("V", s.voltage_sources[k])); break;
             case RecordKind::CurrentSource: line(depth, source("I", s.current_sources[k])); break;
+            case RecordKind::Port: line(depth, source("P", s.port_elements[k])); break;
             case RecordKind::Mosfet: line(depth, mosfet(s.mosfets[k])); break;
             case RecordKind::Bjt: line(depth, model_element("Q", s.bjts[k])); break;
             case RecordKind::Jfet: line(depth, model_element("J", s.jfets[k])); break;
