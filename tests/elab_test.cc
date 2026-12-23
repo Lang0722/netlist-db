@@ -484,6 +484,45 @@ TEST(Elaborate, SourcesBoundByName) {
     EXPECT_TRUE(b->has_problem("H1", "no voltage source"));
 }
 
+// A K line names an inductor of an instance by its path (decks `k_path*` of
+// scripts/hspice_kit/choices). The inductors of an instance have places after those of the cell.
+TEST(Elaborate, AnInductorInAnInstance) {
+    auto b = build(".subckt leaf a\nL1 a n 1n\nL2 n 0 2n\n.ends\n"
+                   ".subckt block a\nX1 a leaf\nK1 x1.l2 L9 0.5\nR1 a 0 1\nX2 a leaf\n"
+                   "L9 a 0 9n\nK2 X2.L1 X1.L1 0.4\n.ends\n"
+                   "K1 Xb.X2.L2 Xc.L9 0.1\nXr a 0 res\nXb a block\nXc a block\nL1 a 0 1n\n"
+                   "K2 L1 Xb.L9 0.2\nK3 Xb.L7 Xz.L1 0.3\n.subckt res a b\nR1 a b 1\n.ends\n");
+    const Circuit& c = b->circuit;
+    // The k-th inductor of the walk has the number k.
+    std::vector<std::string> inductors;
+    c.for_each_instance([&](const Instance& x) {
+        EXPECT_EQ(x.first_inductor, inductors.size()) << x.path;
+        for (const PassiveDevice& l : x.cell->inductors) inductors.push_back(x.full_name(l.name()));
+    });
+    ASSERT_EQ(inductors.size(), 11u);
+    EXPECT_EQ(c.count(&Cell::inductors), 11u);
+    for (std::size_t k = 0; k < inductors.size(); ++k) EXPECT_EQ(c.inductor_name(k), inductors[k]);
+
+    std::vector<std::string> coupled;
+    c.for_each_instance([&](const Instance& x) {
+        for (const MutualInductorDevice& k : x.cell->mutual_inductors) {
+            std::string text = x.full_name(k.name());
+            for (FlatInductor l : {k.l1, k.l2}) {
+                text += l == kNoInductor ? " -" : " " + c.inductor_name(x.first_inductor + l);
+            }
+            coupled.push_back(text);
+        }
+    });
+    EXPECT_EQ(coupled, (std::vector<std::string>{
+                           "K1 Xb.X2.L2 Xc.L9", "K2 L1 Xb.L9", "K3 - -", "Xb.K1 Xb.X1.L2 Xb.L9",
+                           "Xb.K2 Xb.X2.L1 Xb.X1.L1", "Xc.K1 Xc.X1.L2 Xc.L9",
+                           "Xc.K2 Xc.X2.L1 Xc.X1.L1"}));
+    EXPECT_EQ(c.cells.size(), 4u);
+    EXPECT_EQ(c.errors, 2u);
+    EXPECT_TRUE(b->has_problem("K3", "no inductor `Xb.L7`"));
+    EXPECT_TRUE(b->has_problem("K3", "no inductor `Xz.L1`"));
+}
+
 TEST(Elaborate, StartAtASubckt) {
     const char* text = ".param r0=1k\n"
                        ".subckt div top bot k=2\n"

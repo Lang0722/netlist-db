@@ -9,13 +9,15 @@ the answers show, with the deck of each, by the subject:
 | Decks | Subject |
 |---|---|
 | `name_*`, `*_from_outside` | names: a `\`, characters, and a node by its path |
-| `r_*`, `c_*`, `l_*`, `k_*`, `m_zero_*`, `cond_*` | the values of element lines |
+| `r_*`, `c_*`, `l_*`, `m_zero_*`, `cond_*` | the values of element lines |
+| `k_*`, `f_*`, `h_*`, `e_path` | the inductors, the sources and the nodes that a line names |
 | `card_*`, `two_cards` | `.model` cards |
 | `ring_*`, `override_*`, `param_*`, `stat_*`, `key_next_line` | parameters |
 | `if_*` | a condition that reads `temper`, and one that reads a value of an X line |
 | `ends_*`, `element_*`, `control_*`, `lib_*`, `include_cycle`, `subckt_unused` | the lines and blocks of a deck |
 
-`k_path_unknown` has no listing: HSPICE ends with an empty one, each time.
+`k_path_unknown` and `k_path_unknown_mixed` have no listing: HSPICE ends with an empty
+one, each time.
 
 `tests/golden.py` compares each other deck with netlist-db: whether the deck stops,
 its nodes, its devices and the values of its resistors. The decks have no

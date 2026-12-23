@@ -6788,6 +6788,18 @@ file "scripts/hspice_kit/choices/dup_v/deck.sp"
   elem R 6:72:"r2" nodes=(6:75:"b" 6:77:"0") words=<#408f400000000000> key=- params=[]
   elem R 7:82:"r3" nodes=(7:85:"c" 7:87:"0") words=<#408f400000000000> key=- params=[]
   analysis 8:93:"op" raw=8:95:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/e_path/deck.sp
+file "scripts/hspice_kit/choices/e_path/deck.sp"
+  after-end line=11 start=148 lines=0
+  subckt 2:72:"s" ports=(2:74:"a") params=[] text=2:64+38
+    elem R 3:76:"r1" nodes=(3:79:"a" 3:81:"n") words=<#408f400000000000> key=- params=[]
+    elem R 4:86:"r2" nodes=(4:89:"n" 4:91:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 6:102:"v1" nodes=(6:105:"a" 6:107:"0") dc=6:109:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 7:111:"x1" nodes=(7:114:"a") subckt=7:116:"s" params=[]
+  elem E 8:118:"e1" nodes=(8:121:"c" 8:123:"0") keyword=- poly=- pwl=- ctrl=<8:125:"x1.n",8:130:"0"> sources=() coeffs=<#4000000000000000> params=[]
+  elem R 9:134:"r2" nodes=(9:137:"c" 9:139:"0") words=<#408f400000000000> key=- params=[]
+  analysis 10:145:"op" raw=10:147:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 file "scripts/hspice_kit/choices/element_alone/deck.sp"
   after-end line=6 start=78 lines=0
@@ -6862,6 +6874,142 @@ file "scripts/hspice_kit/choices/ends_wrong_name/deck.sp"
   elem V 5:91:"v1" nodes=(5:94:"a" 5:96:"0") dc=5:98:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem X 6:100:"x1" nodes=(6:103:"a" 6:105:"0") subckt=6:107:"s" params=[]
   analysis 7:110:"op" raw=7:112:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/f_path/deck.sp
+file "scripts/hspice_kit/choices/f_path/deck.sp"
+  after-end line=11 start=142 lines=0
+  subckt 2:63:"s" ports=(2:65:"a" 2:67:"b") params=[] text=2:55+29
+    elem V 3:69:"v1" nodes=(3:72:"a" 3:74:"b") dc=3:76:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  ends
+  elem I 5:84:"i1" nodes=(5:87:"0" 5:89:"a") dc=5:91:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem X 6:94:"x1" nodes=(6:97:"a" 6:99:"b") subckt=6:101:"s" params=[]
+  elem R 7:103:"r1" nodes=(7:106:"b" 7:108:"0") words=<#408f400000000000> key=- params=[]
+  elem F 8:113:"f1" nodes=(8:116:"0" 8:118:"c") keyword=- poly=- pwl=- ctrl=<> sources=(8:120:"x1.v1") coeffs=<#4000000000000000> params=[]
+  elem R 9:128:"r2" nodes=(9:131:"c" 9:133:"0") words=<#408f400000000000> key=- params=[]
+  analysis 10:139:"op" raw=10:141:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/f_path_body/deck.sp
+file "scripts/hspice_kit/choices/f_path_body/deck.sp"
+  after-end line=14 start=192 lines=0
+  subckt 2:84:"s" ports=(2:86:"a" 2:88:"b") params=[] text=2:76+29
+    elem V 3:90:"v1" nodes=(3:93:"a" 3:95:"b") dc=3:97:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  ends
+  subckt 5:113:"t" ports=(5:115:"a" 5:117:"c") params=[] text=5:105+64
+    elem X 6:119:"x1" nodes=(6:122:"a" 6:124:"b") subckt=6:126:"s" params=[]
+    elem R 7:128:"r1" nodes=(7:131:"b" 7:133:"0") words=<#408f400000000000> key=- params=[]
+    elem F 8:138:"f1" nodes=(8:141:"0" 8:143:"c") keyword=- poly=- pwl=- ctrl=<> sources=(8:145:"x1.v1") coeffs=<#4000000000000000> params=[]
+    elem R 9:153:"r2" nodes=(9:156:"c" 9:158:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem I 11:169:"i1" nodes=(11:172:"0" 11:174:"a") dc=11:176:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem X 12:179:"x5" nodes=(12:182:"a" 12:184:"c") subckt=12:186:"t" params=[]
+  analysis 13:189:"op" raw=13:191:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/f_path_from_top/deck.sp
+file "scripts/hspice_kit/choices/f_path_from_top/deck.sp"
+  after-end line=14 start=202 lines=0
+  subckt 2:98:"s" ports=(2:100:"a" 2:102:"b") params=[] text=2:90+29
+    elem V 3:104:"v1" nodes=(3:107:"a" 3:109:"b") dc=3:111:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  ends
+  subckt 5:127:"t" ports=(5:129:"c") params=[] text=5:119+43
+    elem F 6:131:"f1" nodes=(6:134:"0" 6:136:"c") keyword=- poly=- pwl=- ctrl=<> sources=(6:138:"x1.v1") coeffs=<#4000000000000000> params=[]
+    elem R 7:146:"r2" nodes=(7:149:"c" 7:151:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem I 9:162:"i1" nodes=(9:165:"0" 9:167:"a") dc=9:169:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem X 10:172:"x1" nodes=(10:175:"a" 10:177:"b") subckt=10:179:"s" params=[]
+  elem R 11:181:"r1" nodes=(11:184:"b" 11:186:"0") words=<#408f400000000000> key=- params=[]
+  elem X 12:191:"x5" nodes=(12:194:"c") subckt=12:196:"t" params=[]
+  analysis 13:199:"op" raw=13:201:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/f_source_below/deck.sp
+file "scripts/hspice_kit/choices/f_source_below/deck.sp"
+  after-end line=11 start=158 lines=0
+  subckt 2:82:"low" ports=(2:86:"a") params=[] text=2:74+39
+    elem V 3:88:"v1" nodes=(3:91:"a" 3:93:"b") dc=3:95:"0":#0000000000000000 ac=- phase=- func=- params=[]
+    elem R 4:97:"r1" nodes=(4:100:"b" 4:102:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem I 6:113:"i1" nodes=(6:116:"0" 6:118:"a") dc=6:120:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem X 7:123:"x5" nodes=(7:126:"a") subckt=7:128:"low" params=[]
+  elem F 8:132:"f1" nodes=(8:135:"0" 8:137:"c") keyword=- poly=- pwl=- ctrl=<> sources=(8:139:"v1") coeffs=<#4000000000000000> params=[]
+  elem R 9:144:"r2" nodes=(9:147:"c" 9:149:"0") words=<#408f400000000000> key=- params=[]
+  analysis 10:155:"op" raw=10:157:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/f_source_both/deck.sp
+file "scripts/hspice_kit/choices/f_source_both/deck.sp"
+  after-end line=14 start=218 lines=0
+  subckt 2:109:"low" ports=(2:113:"a" 2:115:"c") params=[] text=2:101+63
+    elem V 3:117:"v1" nodes=(3:120:"a" 3:122:"b") dc=3:124:"0":#0000000000000000 ac=- phase=- func=- params=[]
+    elem R 4:126:"r1" nodes=(4:129:"b" 4:131:"0") words=<#408f400000000000> key=- params=[]
+    elem F 5:136:"f1" nodes=(5:139:"0" 5:141:"c") keyword=- poly=- pwl=- ctrl=<> sources=(5:143:"v1") coeffs=<#4000000000000000> params=[]
+    elem R 6:148:"r2" nodes=(6:151:"c" 6:153:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem I 8:164:"i1" nodes=(8:167:"0" 8:169:"a") dc=8:171:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem X 9:174:"x5" nodes=(9:177:"a" 9:179:"c") subckt=9:181:"low" params=[]
+  elem I 10:185:"i2" nodes=(10:188:"0" 10:190:"d") dc=10:192:"3m":#3f689374bc6a7efa ac=- phase=- func=- params=[]
+  elem V 11:195:"v1" nodes=(11:198:"d" 11:200:"e") dc=11:202:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  elem R 12:204:"r3" nodes=(12:207:"e" 12:209:"0") words=<#408f400000000000> key=- params=[]
+  analysis 13:215:"op" raw=13:217:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/f_source_caller_and_top/deck.sp
+file "scripts/hspice_kit/choices/f_source_caller_and_top/deck.sp"
+  after-end line=17 start=259 lines=0
+  subckt 2:121:"low" ports=(2:125:"c") params=[] text=2:113+42
+    elem F 3:127:"f1" nodes=(3:130:"0" 3:132:"c") keyword=- poly=- pwl=- ctrl=<> sources=(3:134:"v1") coeffs=<#4000000000000000> params=[]
+    elem R 4:139:"r2" nodes=(4:142:"c" 4:144:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  subckt 6:163:"mid" ports=(6:167:"a" 6:169:"c") params=[] text=6:155+50
+    elem V 7:171:"v1" nodes=(7:174:"a" 7:176:"b") dc=7:178:"0":#0000000000000000 ac=- phase=- func=- params=[]
+    elem R 8:180:"r1" nodes=(8:183:"b" 8:185:"0") words=<#408f400000000000> key=- params=[]
+    elem X 9:190:"x1" nodes=(9:193:"c") subckt=9:195:"low" params=[]
+  ends
+  elem I 11:205:"i1" nodes=(11:208:"0" 11:210:"a") dc=11:212:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem X 12:215:"x5" nodes=(12:218:"a" 12:220:"c") subckt=12:222:"mid" params=[]
+  elem I 13:226:"i2" nodes=(13:229:"0" 13:231:"d") dc=13:233:"3m":#3f689374bc6a7efa ac=- phase=- func=- params=[]
+  elem V 14:236:"v1" nodes=(14:239:"d" 14:241:"e") dc=14:243:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  elem R 15:245:"r3" nodes=(15:248:"e" 15:250:"0") words=<#408f400000000000> key=- params=[]
+  analysis 16:256:"op" raw=16:258:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/f_source_of_caller/deck.sp
+file "scripts/hspice_kit/choices/f_source_of_caller/deck.sp"
+  after-end line=14 start=207 lines=0
+  subckt 2:98:"low" ports=(2:102:"c") params=[] text=2:90+42
+    elem F 3:104:"f1" nodes=(3:107:"0" 3:109:"c") keyword=- poly=- pwl=- ctrl=<> sources=(3:111:"v1") coeffs=<#4000000000000000> params=[]
+    elem R 4:116:"r2" nodes=(4:119:"c" 4:121:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  subckt 6:140:"mid" ports=(6:144:"a" 6:146:"c") params=[] text=6:132+50
+    elem V 7:148:"v1" nodes=(7:151:"a" 7:153:"b") dc=7:155:"0":#0000000000000000 ac=- phase=- func=- params=[]
+    elem R 8:157:"r1" nodes=(8:160:"b" 8:162:"0") words=<#408f400000000000> key=- params=[]
+    elem X 9:167:"x1" nodes=(9:170:"c") subckt=9:172:"low" params=[]
+  ends
+  elem I 11:182:"i1" nodes=(11:185:"0" 11:187:"a") dc=11:189:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem X 12:192:"x5" nodes=(12:195:"a" 12:197:"c") subckt=12:199:"mid" params=[]
+  analysis 13:204:"op" raw=13:206:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/f_source_two_callers/deck.sp
+file "scripts/hspice_kit/choices/f_source_two_callers/deck.sp"
+  after-end line=21 start=273 lines=0
+  subckt 2:91:"low" ports=(2:95:"c") params=[] text=2:83+42
+    elem F 3:97:"f1" nodes=(3:100:"0" 3:102:"c") keyword=- poly=- pwl=- ctrl=<> sources=(3:104:"v1") coeffs=<#4000000000000000> params=[]
+    elem R 4:109:"r2" nodes=(4:112:"c" 4:114:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  subckt 6:133:"mid" ports=(6:137:"a" 6:139:"c") params=[] text=6:125+50
+    elem V 7:141:"v1" nodes=(7:144:"a" 7:146:"b") dc=7:148:"0":#0000000000000000 ac=- phase=- func=- params=[]
+    elem R 8:150:"r1" nodes=(8:153:"b" 8:155:"0") words=<#408f400000000000> key=- params=[]
+    elem X 9:160:"x1" nodes=(9:163:"c") subckt=9:165:"low" params=[]
+  ends
+  subckt 11:183:"mid2" ports=(11:188:"a" 11:190:"c") params=[] text=11:175+51
+    elem V 12:192:"v1" nodes=(12:195:"a" 12:197:"b") dc=12:199:"0":#0000000000000000 ac=- phase=- func=- params=[]
+    elem R 13:201:"r1" nodes=(13:204:"b" 13:206:"0") words=<#408f400000000000> key=- params=[]
+    elem X 14:211:"x1" nodes=(14:214:"c") subckt=14:216:"low" params=[]
+  ends
+  elem I 16:226:"i1" nodes=(16:229:"0" 16:231:"a") dc=16:233:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem X 17:236:"x5" nodes=(17:239:"a" 17:241:"c") subckt=17:243:"mid" params=[]
+  elem I 18:247:"i2" nodes=(18:250:"0" 18:252:"d") dc=18:254:"3m":#3f689374bc6a7efa ac=- phase=- func=- params=[]
+  elem X 19:257:"x6" nodes=(19:260:"d" 19:262:"f") subckt=19:264:"mid2" params=[]
+  analysis 20:270:"op" raw=20:272:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/f_top_source_in_body/deck.sp
+file "scripts/hspice_kit/choices/f_top_source_in_body/deck.sp"
+  after-end line=11 start=161 lines=0
+  subckt 2:89:"t" ports=(2:91:"c") params=[] text=2:81+40
+    elem F 3:93:"f1" nodes=(3:96:"0" 3:98:"c") keyword=- poly=- pwl=- ctrl=<> sources=(3:100:"v1") coeffs=<#4000000000000000> params=[]
+    elem R 4:105:"r2" nodes=(4:108:"c" 4:110:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem I 6:121:"i1" nodes=(6:124:"0" 6:126:"a") dc=6:128:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem V 7:131:"v1" nodes=(7:134:"a" 7:136:"b") dc=7:138:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  elem R 8:140:"r1" nodes=(8:143:"b" 8:145:"0") words=<#408f400000000000> key=- params=[]
+  elem X 9:150:"x5" nodes=(9:153:"c") subckt=9:155:"t" params=[]
+  analysis 10:158:"op" raw=10:160:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/global_from_outside/deck.sp
 file "scripts/hspice_kit/choices/global_from_outside/deck.sp"
   after-end line=11 start=151 lines=0
@@ -6885,6 +7033,30 @@ file "scripts/hspice_kit/choices/ground_from_outside/deck.sp"
   elem R 7:105:"r2" nodes=(7:108:"a" 7:110:"x1.0") words=<#408f400000000000> key=- params=[]
   elem R 8:118:"r3" nodes=(8:121:"a" 8:123:"x1.gnd") words=<#408f400000000000> key=- params=[]
   analysis 9:134:"op" raw=9:136:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/h_path/deck.sp
+file "scripts/hspice_kit/choices/h_path/deck.sp"
+  after-end line=11 start=143 lines=0
+  subckt 2:63:"s" ports=(2:65:"a" 2:67:"b") params=[] text=2:55+29
+    elem V 3:69:"v1" nodes=(3:72:"a" 3:74:"b") dc=3:76:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  ends
+  elem I 5:84:"i1" nodes=(5:87:"0" 5:89:"a") dc=5:91:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem X 6:94:"x1" nodes=(6:97:"a" 6:99:"b") subckt=6:101:"s" params=[]
+  elem R 7:103:"r1" nodes=(7:106:"b" 7:108:"0") words=<#408f400000000000> key=- params=[]
+  elem H 8:113:"h1" nodes=(8:116:"c" 8:118:"0") keyword=- poly=- pwl=- ctrl=<> sources=(8:120:"x1.v1") coeffs=<#409f400000000000> params=[]
+  elem R 9:129:"r2" nodes=(9:132:"c" 9:134:"0") words=<#408f400000000000> key=- params=[]
+  analysis 10:140:"op" raw=10:142:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/h_top_source_in_body/deck.sp
+file "scripts/hspice_kit/choices/h_top_source_in_body/deck.sp"
+  after-end line=11 start=166 lines=0
+  subckt 2:89:"low" ports=(2:93:"c") params=[] text=2:81+43
+    elem H 3:95:"h1" nodes=(3:98:"c" 3:100:"0") keyword=- poly=- pwl=- ctrl=<> sources=(3:102:"v1") coeffs=<#409f400000000000> params=[]
+    elem R 4:108:"r2" nodes=(4:111:"c" 4:113:"0") words=<#408f400000000000> key=- params=[]
+  ends
+  elem I 6:124:"i1" nodes=(6:127:"0" 6:129:"a") dc=6:131:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
+  elem V 7:134:"v1" nodes=(7:137:"a" 7:139:"b") dc=7:141:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  elem R 8:143:"r1" nodes=(8:146:"b" 8:148:"0") words=<#408f400000000000> key=- params=[]
+  elem X 9:153:"x5" nodes=(9:156:"c") subckt=9:158:"low" params=[]
+  analysis 10:163:"op" raw=10:165:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/if_param_passed/deck.sp
 file "scripts/hspice_kit/choices/if_param_passed/deck.sp"
   after-end line=13 start=177 lines=0
@@ -6948,6 +7120,26 @@ file "scripts/hspice_kit/choices/include_cycle/b.inc"
 file "scripts/hspice_kit/choices/include_cycle/c.inc"
   include pos=2:20 -> file "scripts/hspice_kit/choices/include_cycle/b.inc"
   param 3:28:"q"=#3ff0000000000000
+=== scripts/hspice_kit/choices/k_before_inductors/deck.sp
+file "scripts/hspice_kit/choices/k_before_inductors/deck.sp"
+  after-end line=10 start=144 lines=0
+  option 2:73:"list"=-
+  elem K 3:78:"k1" inductors=(3:81:"l1" 3:84:"l2") coupling=#3fe0000000000000 params=[]
+  elem V 4:91:"v1" nodes=(4:94:"a" 4:96:"0") dc=4:98:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:100:"r1" nodes=(5:103:"a" 5:105:"b") words=<#408f400000000000> key=- params=[]
+  elem R 6:110:"r2" nodes=(6:113:"a" 6:115:"c") words=<#408f400000000000> key=- params=[]
+  elem L 7:120:"l1" nodes=(7:123:"b" 7:125:"0") words=<#3e112e0be826d695> key=- params=[]
+  elem L 8:130:"l2" nodes=(8:133:"c" 8:135:"0") words=<#3e312e0be826d695> key=- params=[]
+  analysis 9:141:"op" raw=9:143:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/k_one_inductor_twice/deck.sp
+file "scripts/hspice_kit/choices/k_one_inductor_twice/deck.sp"
+  after-end line=8 start=129 lines=0
+  option 2:78:"list"=-
+  elem V 3:83:"v1" nodes=(3:86:"a" 3:88:"0") dc=3:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:92:"r1" nodes=(4:95:"a" 4:97:"b") words=<#408f400000000000> key=- params=[]
+  elem L 5:102:"l1" nodes=(5:105:"b" 5:107:"0") words=<#3e112e0be826d695> key=- params=[]
+  elem K 6:112:"k1" inductors=(6:115:"l1" 6:118:"l1") coupling=#3fe0000000000000 params=[]
+  analysis 7:126:"op" raw=7:128:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/k_path/deck.sp
 file "scripts/hspice_kit/choices/k_path/deck.sp"
   after-end line=13 start=176 lines=0
@@ -6979,6 +7171,40 @@ file "scripts/hspice_kit/choices/k_path_body/deck.sp"
   elem R 13:195:"r2" nodes=(13:198:"a" 13:200:"c") words=<#408f400000000000> key=- params=[]
   elem X 14:205:"x5" nodes=(14:208:"b" 14:210:"c") subckt=14:212:"t" params=[]
   analysis 15:215:"op" raw=15:217:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/k_path_deep/deck.sp
+file "scripts/hspice_kit/choices/k_path_deep/deck.sp"
+  after-end line=16 start=206 lines=0
+  option 2:75:"list"=-
+  subckt 3:88:"s" ports=(3:90:"a" 3:92:"b") params=[] text=3:80+30
+    elem L 4:94:"l1" nodes=(4:97:"a" 4:99:"b") words=<#3e112e0be826d695> key=- params=[]
+  ends
+  subckt 6:118:"t" ports=(6:120:"p") params=[] text=6:110+27
+    elem X 7:122:"x1" nodes=(7:125:"p" 7:127:"0") subckt=7:129:"s" params=[]
+  ends
+  elem V 9:137:"v1" nodes=(9:140:"a" 9:142:"0") dc=9:144:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 10:146:"r1" nodes=(10:149:"a" 10:151:"b") words=<#408f400000000000> key=- params=[]
+  elem R 11:156:"r2" nodes=(11:159:"a" 11:161:"c") words=<#408f400000000000> key=- params=[]
+  elem X 12:166:"x5" nodes=(12:169:"b") subckt=12:171:"t" params=[]
+  elem L 13:173:"l2" nodes=(13:176:"c" 13:178:"0") words=<#3e312e0be826d695> key=- params=[]
+  elem K 14:183:"k1" inductors=(14:186:"x5.x1.l1" 14:195:"l2") coupling=#3fe0000000000000 params=[]
+  analysis 15:203:"op" raw=15:205:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/k_path_from_top/deck.sp
+file "scripts/hspice_kit/choices/k_path_from_top/deck.sp"
+  after-end line=16 start=234 lines=0
+  option 2:100:"list"=-
+  subckt 3:113:"s" ports=(3:115:"a" 3:117:"b") params=[] text=3:105+30
+    elem L 4:119:"l1" nodes=(4:122:"a" 4:124:"b") words=<#3e112e0be826d695> key=- params=[]
+  ends
+  subckt 6:143:"body" ports=(6:148:"q") params=[] text=6:135+47
+    elem L 7:150:"l2" nodes=(7:153:"q" 7:155:"0") words=<#3e312e0be826d695> key=- params=[]
+    elem K 8:160:"k1" inductors=(8:163:"x1.l1" 8:169:"l2") coupling=#3fe0000000000000 params=[]
+  ends
+  elem V 10:182:"v1" nodes=(10:185:"a" 10:187:"0") dc=10:189:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 11:191:"r1" nodes=(11:194:"a" 11:196:"b") words=<#408f400000000000> key=- params=[]
+  elem R 12:201:"r2" nodes=(12:204:"a" 12:206:"c") words=<#408f400000000000> key=- params=[]
+  elem X 13:211:"x1" nodes=(13:214:"b" 13:216:"0") subckt=13:218:"s" params=[]
+  elem X 14:220:"x5" nodes=(14:223:"c") subckt=14:225:"body" params=[]
+  analysis 15:231:"op" raw=15:233:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/k_path_mixed/deck.sp
 file "scripts/hspice_kit/choices/k_path_mixed/deck.sp"
   after-end line=13 start=197 lines=0
@@ -6993,6 +7219,41 @@ file "scripts/hspice_kit/choices/k_path_mixed/deck.sp"
   elem L 10:167:"l2" nodes=(10:170:"c" 10:172:"0") words=<#3e312e0be826d695> key=- params=[]
   elem K 11:177:"k1" inductors=(11:180:"l2" 11:183:"x1.l1") coupling=#3fe0000000000000 params=[]
   analysis 12:194:"op" raw=12:196:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/k_path_not_inductor/deck.sp
+file "scripts/hspice_kit/choices/k_path_not_inductor/deck.sp"
+  after-end line=14 start=193 lines=0
+  option 2:80:"list"=-
+  subckt 3:93:"s" ports=(3:95:"a" 3:97:"b") params=[] text=3:85+40
+    elem L 4:99:"l1" nodes=(4:102:"a" 4:104:"b") words=<#3e112e0be826d695> key=- params=[]
+    elem R 5:109:"r7" nodes=(5:112:"a" 5:114:"b") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 7:125:"v1" nodes=(7:128:"a" 7:130:"0") dc=7:132:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 8:134:"r1" nodes=(8:137:"a" 8:139:"b") words=<#408f400000000000> key=- params=[]
+  elem R 9:144:"r2" nodes=(9:147:"a" 9:149:"c") words=<#408f400000000000> key=- params=[]
+  elem X 10:154:"x1" nodes=(10:157:"b" 10:159:"0") subckt=10:161:"s" params=[]
+  elem L 11:163:"l2" nodes=(11:166:"c" 11:168:"0") words=<#3e312e0be826d695> key=- params=[]
+  elem K 12:173:"k1" inductors=(12:176:"x1.r7" 12:182:"l2") coupling=#3fe0000000000000 params=[]
+  analysis 13:190:"op" raw=13:192:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/k_path_two_instances/deck.sp
+file "scripts/hspice_kit/choices/k_path_two_instances/deck.sp"
+  after-end line=19 start=244 lines=0
+  option 2:83:"list"=-
+  subckt 3:96:"s" ports=(3:98:"a" 3:100:"b") params=[] text=3:88+30
+    elem L 4:102:"l1" nodes=(4:105:"a" 4:107:"b") words=<#3e112e0be826d695> key=- params=[]
+  ends
+  subckt 6:126:"t" ports=(6:128:"p" 6:130:"q") params=[] text=6:118+55
+    elem X 7:132:"x1" nodes=(7:135:"p" 7:137:"0") subckt=7:139:"s" params=[]
+    elem L 8:141:"l2" nodes=(8:144:"q" 8:146:"0") words=<#3e312e0be826d695> key=- params=[]
+    elem K 9:151:"k1" inductors=(9:154:"x1.l1" 9:160:"l2") coupling=#3fe0000000000000 params=[]
+  ends
+  elem V 11:173:"v1" nodes=(11:176:"a" 11:178:"0") dc=11:180:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 12:182:"r1" nodes=(12:185:"a" 12:187:"b") words=<#408f400000000000> key=- params=[]
+  elem R 13:192:"r2" nodes=(13:195:"a" 13:197:"c") words=<#408f400000000000> key=- params=[]
+  elem R 14:202:"r3" nodes=(14:205:"a" 14:207:"d") words=<#408f400000000000> key=- params=[]
+  elem R 15:212:"r4" nodes=(15:215:"a" 15:217:"e") words=<#408f400000000000> key=- params=[]
+  elem X 16:222:"x5" nodes=(16:225:"b" 16:227:"c") subckt=16:229:"t" params=[]
+  elem X 17:231:"x6" nodes=(17:234:"d" 17:236:"e") subckt=17:238:"t" params=[]
+  analysis 18:241:"op" raw=18:243:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/k_path_unknown/deck.sp
 file "scripts/hspice_kit/choices/k_path_unknown/deck.sp"
   after-end line=13 start=184 lines=0
@@ -7007,6 +7268,34 @@ file "scripts/hspice_kit/choices/k_path_unknown/deck.sp"
   elem X 10:152:"x2" nodes=(10:155:"c" 10:157:"0") subckt=10:159:"s" params=[]
   elem K 11:161:"k1" inductors=(11:164:"x1.l1" 11:170:"x2.l9") coupling=#3fe0000000000000 params=[]
   analysis 12:181:"op" raw=12:183:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/k_path_unknown_mixed/deck.sp
+file "scripts/hspice_kit/choices/k_path_unknown_mixed/deck.sp"
+  after-end line=13 start=207 lines=0
+  option 2:104:"list"=-
+  subckt 3:117:"s" ports=(3:119:"a" 3:121:"b") params=[] text=3:109+30
+    elem L 4:123:"l1" nodes=(4:126:"a" 4:128:"b") words=<#3e112e0be826d695> key=- params=[]
+  ends
+  elem V 6:139:"v1" nodes=(6:142:"a" 6:144:"0") dc=6:146:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:148:"r1" nodes=(7:151:"a" 7:153:"b") words=<#408f400000000000> key=- params=[]
+  elem R 8:158:"r2" nodes=(8:161:"a" 8:163:"c") words=<#408f400000000000> key=- params=[]
+  elem X 9:168:"x1" nodes=(9:171:"b" 9:173:"0") subckt=9:175:"s" params=[]
+  elem L 10:177:"l2" nodes=(10:180:"c" 10:182:"0") words=<#3e312e0be826d695> key=- params=[]
+  elem K 11:187:"k1" inductors=(11:190:"x1.l9" 11:196:"l2") coupling=#3fe0000000000000 params=[]
+  analysis 12:204:"op" raw=12:206:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/k_top_inductor_in_body/deck.sp
+file "scripts/hspice_kit/choices/k_top_inductor_in_body/deck.sp"
+  after-end line=13 start=189 lines=0
+  option 2:93:"list"=-
+  subckt 3:106:"t" ports=(3:108:"q") params=[] text=3:98+41
+    elem L 4:110:"l2" nodes=(4:113:"q" 4:115:"0") words=<#3e312e0be826d695> key=- params=[]
+    elem K 5:120:"k1" inductors=(5:123:"l1" 5:126:"l2") coupling=#3fe0000000000000 params=[]
+  ends
+  elem V 7:139:"v1" nodes=(7:142:"a" 7:144:"0") dc=7:146:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 8:148:"r1" nodes=(8:151:"a" 8:153:"b") words=<#408f400000000000> key=- params=[]
+  elem R 9:158:"r2" nodes=(9:161:"a" 9:163:"c") words=<#408f400000000000> key=- params=[]
+  elem L 10:168:"l1" nodes=(10:171:"b" 10:173:"0") words=<#3e112e0be826d695> key=- params=[]
+  elem X 11:178:"x5" nodes=(11:181:"c") subckt=11:183:"t" params=[]
+  analysis 12:186:"op" raw=12:188:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/k_unknown/deck.sp
 file "scripts/hspice_kit/choices/k_unknown/deck.sp"
   after-end line=7 start=120 lines=0

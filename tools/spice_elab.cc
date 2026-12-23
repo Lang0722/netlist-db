@@ -79,8 +79,7 @@ class Lister {
         for (const spice::ControlledSourceDevice& d : cell.controlled_sources) controlled(d);
         for (const spice::MutualInductorDevice& d : cell.mutual_inductors) {
             row("K", d,
-                name_in(cell.inductors, d.l1) + " " + name_in(cell.inductors, d.l2) +
-                    " k=" + number(d.coupling));
+                inductor_name(d.l1) + " " + inductor_name(d.l2) + " k=" + number(d.coupling));
         }
         for (const spice::Device& d : cell.other_devices) {
             row(string_view(&d.line->other_element().letter, 1), d, "");
@@ -128,15 +127,19 @@ class Lister {
         static constexpr const char* kForms[] = {"linear", "poly", "pwl", "behavioral"};
         std::string values = kForms[static_cast<std::size_t>(d.form)];
         for (std::uint32_t source : d.sources) {
-            values += " by=" + name_in(instance_.cell->voltage_sources, source);
+            values += " by=" + source_name(source);
         }
         for (double value : d.values) values += " " + number(value);
         row(string_view(&d.kind, 1), d, values);
     }
 
-    template <class T>
-    std::string name_in(const std::vector<T>& list, std::uint32_t place) const {
-        return place == spice::kNoId ? "-" : instance_.full_name(list[place].name());
+    std::string source_name(std::uint32_t place) const {
+        if (place == spice::kNoId) return "-";
+        return instance_.full_name(instance_.cell->voltage_sources[place].name());
+    }
+    std::string inductor_name(spice::FlatInductor place) const {
+        if (place == spice::kNoInductor) return "-";
+        return circuit_.inductor_name(instance_.first_inductor + place);
     }
 
     const Circuit& circuit_;

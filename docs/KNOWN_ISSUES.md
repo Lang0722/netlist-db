@@ -58,6 +58,13 @@ What a rule checker or a simulator needs and does not have yet
 - **A line of another letter (J, T, U, W, S, B, O, P) joins no node**, with a
   warning (`Elaborator::other`): the parser does not know which of its words
   are nodes. The words are in `OtherElement::nodes`.
+- **An F, H or K line finds no element of the instances above it**: in a body,
+  `F1 a 0 V1 2` gives an error when the body has no `V1`. HSPICE looks for the
+  source in the caller, then in the caller of that, to the top level
+  (`f_source_of_caller`, `f_source_caller_and_top`). A K line finds the path
+  `X1.L1` from its own level only, and HSPICE also from the top level
+  (`k_path_from_top`). The instances of a cell can then name other elements, so
+  the cells must know it. No line of 65,870 real netlists needs it.
 - **A name with `*` in an `.ic` or a `.nodeset` names no node**: `.ic v(n*)=0.1`
   gives a warning. In HSPICE it is every node whose name fits (`ic_wildcard`).
   No line of 65,870 real netlists has one.

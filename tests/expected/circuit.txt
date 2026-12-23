@@ -10965,6 +10965,28 @@ error: v2: it has the name of an earlier line of its level: HSPICE rejects the d
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/e_path/deck.sp
+cells	2
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 cells	1
 instances	1
@@ -11163,6 +11185,212 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/f_path/deck.sp
+cells	2
+instances	2
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	1
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: f1: no voltage source `x1.v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_path_body/deck.sp
+cells	3
+instances	3
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	1
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x5.f1: no voltage source `x1.v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_path_from_top/deck.sp
+cells	3
+instances	3
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	1
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x5.f1: no voltage source `x1.v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_source_below/deck.sp
+cells	2
+instances	2
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	1
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: f1: no voltage source `v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_source_both/deck.sp
+cells	2
+instances	2
+nodes	6
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	2
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/f_source_caller_and_top/deck.sp
+cells	3
+instances	3
+nodes	6
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	2
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x5.x1.f1: no voltage source `v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_source_of_caller/deck.sp
+cells	3
+instances	3
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	1
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x5.x1.f1: no voltage source `v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_source_two_callers/deck.sp
+cells	4
+instances	5
+nodes	7
+resistors	4
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	2
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	2
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x5.x1.f1: no voltage source `v1` at its level (in 2 instances)
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_top_source_in_body/deck.sp
+cells	2
+instances	2
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	1
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x5.f1: no voltage source `v1` at its level
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/global_from_outside/deck.sp
 cells	2
 instances	2
@@ -11207,6 +11435,52 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/h_path/deck.sp
+cells	2
+instances	2
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	1
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: h1: no voltage source `x1.v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/h_top_source_in_body/deck.sp
+cells	2
+instances	2
+nodes	4
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	1
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	1
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x5.h1: no voltage source `v1` at its level
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/if_param_passed/deck.sp
 cells	3
 instances	3
@@ -11341,6 +11615,50 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/k_before_inductors/deck.sp
+cells	1
+instances	1
+nodes	4
+resistors	2
+capacitors	0
+inductors	2
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	1
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/k_one_inductor_twice/deck.sp
+cells	1
+instances	1
+nodes	3
+resistors	1
+capacitors	0
+inductors	1
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	1
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/k_path/deck.sp
 cells	2
 instances	3
@@ -11360,12 +11678,54 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: k1: no inductor `x1.l1` at its level
-error: k1: no inductor `x2.l1` at its level
-errors	2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/k_path_body/deck.sp
+cells	3
+instances	3
+nodes	4
+resistors	2
+capacitors	0
+inductors	2
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	1
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/k_path_deep/deck.sp
+cells	3
+instances	3
+nodes	4
+resistors	2
+capacitors	0
+inductors	2
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	1
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/k_path_from_top/deck.sp
 cells	3
 instances	3
 nodes	4
@@ -11407,10 +11767,54 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: k1: no inductor `x1.l1` at its level
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/k_path_not_inductor/deck.sp
+cells	2
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	2
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	1
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: k1: no inductor `x1.r7` at its level
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/k_path_two_instances/deck.sp
+cells	3
+instances	5
+nodes	6
+resistors	4
+capacitors	0
+inductors	4
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	2
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/k_path_unknown/deck.sp
 cells	2
 instances	3
@@ -11430,9 +11834,54 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: k1: no inductor `x1.l1` at its level
 error: k1: no inductor `x2.l9` at its level
-errors	2
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/k_path_unknown_mixed/deck.sp
+cells	2
+instances	2
+nodes	4
+resistors	2
+capacitors	0
+inductors	2
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	1
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: k1: no inductor `x1.l9` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/k_top_inductor_in_body/deck.sp
+cells	2
+instances	2
+nodes	4
+resistors	2
+capacitors	0
+inductors	2
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	1
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x5.k1: no inductor `l1` at its level
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/k_unknown/deck.sp

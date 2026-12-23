@@ -87,7 +87,10 @@ KNOWN_BY_REASON = {
         c_model_dash r_model_amp r_model_at r_model_bang r_model_dash r_model_dash_alone
         r_model_hash r_model_or_expression r_model_or_expression_alone r_model_plus
         r_model_slash r_model_star""",
-    "a K line can name an inductor of an instance": "k_path k_path_body k_path_mixed",
+    "an F or an H line in a body can name a V source of a caller, and a K line an inductor by "
+    "its path from the top level (docs/KNOWN_ISSUES.md)": """
+        f_source_caller_and_top f_source_of_caller f_source_two_callers f_top_source_in_body
+        h_top_source_in_body k_path_from_top""",
     "`version=4.5.0` in a card": "card_version_dots",
     "nothing checks a P line": "probe_noxref",
     "a line with one word is a warning in HSPICE, also in a `.control` block, which HSPICE "
@@ -172,22 +175,39 @@ def statistics(listing):
     return counts
 
 
+def full_name(directory, number, name):
+    """The name of the listing `1:n` with the path of the circuit: `x1.n`."""
+    path = directory[int(number)][0] if int(number) != 0 else ""
+    return f"{path}.{name}" if path else name
+
+
 def node_voltages(listing):
     """The voltages of the first operating point by the full names of the nodes."""
     directory = lis2json.parse_directory(listing.splitlines())
     table = re.search(r"node +=voltage.*?\n(.*?)\n *\*\*\*\*", listing, re.S)
-    found = {}
-    for number, name, value in re.findall(r"(\d+):(\S+) *= *(\S+)", table.group(1) if table else ""):
-        path = directory[int(number)][0] if int(number) != 0 else ""
-        found[f"{path}.{name}" if path else name] = lis2json.parse_value(value)
-    return found
+    rows = re.findall(r"(\d+):(\S+) *= *(\S+)", table.group(1) if table else "")
+    return {
+        full_name(directory, number, name): lis2json.parse_value(value)
+        for number, name, value in rows
+    }
+
+
+def couplings(listing):
+    """{K line: its two inductors}, by their full names, from the table of `.option list`."""
+    directory = lis2json.parse_directory(listing.splitlines())
+    table = re.search(r"coupled +inductors.*?\n(.*?)\n *\*\*\*\*", listing, re.S)
+    rows = re.findall(r"^ +(\S+) +(\S+) +(\S+) +\S+ +\S+ *$", table.group(1) if table else "", re.M)
+    names = ([full_name(directory, *word.split(":", 1)) for word in row] for row in rows)
+    return {name: " ".join(pair) for name, *pair in names}
 
 
 def circuit(result, temperature, nominal):
     """The circuit in the output of `spice_elab --list`: {resistor path: value / m, or None for
-    one that only its model card gives}, the totals, and {node: voltage} of the `.ic` lines."""
+    one that only its model card gives}, the totals, {node: voltage} of the `.ic` lines, and
+    {K line: its two inductors}."""
     resistors = {}
     held = {}
+    coupled = {}
     totals = dict.fromkeys(KINDS.values(), 0)
     for line in result.stdout.decode("utf-8", errors="replace").splitlines():
         fields = line.split("\t")
@@ -200,11 +220,13 @@ def circuit(result, temperature, nominal):
             has_value = fields[4] != "-"
             resistors[fields[1].lower()] = (
                 resistance(fields, temperature, nominal) if has_value else None)
+        if fields[0] == "K":
+            coupled[fields[1].lower()] = fields[4].lower().partition(" k=")[0]
     # (the last line on stderr has the counts; the top level is an instance too)
     counts = re.search(rb"(\d+) node\(s\), (\d+) instance\(s\)", result.stderr)
     totals["nodes"] = int(counts.group(1))
     totals["subckt_instances"] = int(counts.group(2)) - 1
-    return resistors, totals, held
+    return resistors, totals, held, coupled
 
 
 def differences(folder):
@@ -221,7 +243,7 @@ def differences(folder):
         return [] if has_error else ["HSPICE rejects the deck, and there is no error here"], True
     found = ["HSPICE runs the deck, and there is an error here"] if has_error else []
     listing = listing_of(folder)
-    resistors, totals, held = circuit(result, *temperatures(listing))
+    resistors, totals, held, coupled = circuit(result, *temperatures(listing))
     printed = dict(expected["totals"], resistors=None)
     printed.update(statistics(listing))
     skipped = {name.lower() for name in expected["extra"].get("skip_value_check", [])}
@@ -242,6 +264,9 @@ def differences(folder):
         for node, value in held.items():
             if node in voltages and abs(voltages[node] - value) > 1e-3 * abs(value):
                 found.append(f"node {node}: HSPICE {voltages[node]}, the `.ic` here {value}")
+    for name, pair in couplings(listing).items():
+        if coupled.get(name) != pair:
+            found.append(f"{name}: HSPICE couples {pair}, here {coupled.get(name)}")
     return found, False
 
 

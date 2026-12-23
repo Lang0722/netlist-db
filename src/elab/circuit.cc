@@ -66,6 +66,7 @@ Instance Circuit::child(const Instance& above, const Call& call) const {
     child.path = above.full_name(call.name());
     child.m = above.m * call.m;
     child.first_node = above.first_node + call.first_node;
+    child.first_inductor = above.first_inductor + call.first_inductor;
     child.ports.reserve(call.nodes.size());
     for (NodeId at_port : call.nodes) child.ports.push_back(node(above, at_port));
     return child;
@@ -95,6 +96,26 @@ bool find(const Circuit& circuit, const Instance& at, std::string_view path, Ins
     return false;
 }
 
+// The cell of the instance that has the node or the inductor `place` of the circuit, `path` with
+// a `.` at its end, and `place` in the `list` of the cell. An instance has its own ones, then
+// those of each call, from `first`.
+template <class T>
+const Cell& holder(const Circuit& circuit, std::vector<T> Cell::*list,
+                   std::uint64_t Call::*first, std::uint64_t& place, std::string& path) {
+    const Cell* cell = &circuit.cells.back();
+    while (place >= (cell->*list).size()) {
+        // The last call whose first one is at `place` or before
+        const auto after = std::upper_bound(
+            cell->calls.begin(), cell->calls.end(), place,
+            [&](std::uint64_t wanted, const Call& call) { return wanted < call.*first; });
+        const Call& call = *std::prev(after);
+        path.append(call.name()).push_back('.');
+        place -= call.*first;
+        cell = &circuit.cells[call.cell];
+    }
+    return *cell;
+}
+
 } // namespace
 
 void Circuit::for_each_instance(const std::function<void(const Instance&)>& f) const {
@@ -122,20 +143,15 @@ FlatNode Circuit::node(const Instance& instance, NodeId node) const {
 std::string Circuit::node_name(FlatNode node) const {
     if (node < shared_nodes.size()) return std::string(shared_nodes[node]);
     node -= shared_nodes.size();
-    std::string name;
-    const Cell* cell = &cells.back();
-    while (node >= cell->nodes.size()) {
-        // The instance that holds it: the last one whose nodes start at `node`
-        // or before
-        const auto after = std::upper_bound(
-            cell->calls.begin(), cell->calls.end(), node,
-            [](FlatNode wanted, const Call& call) { return wanted < call.first_node; });
-        const Call& call = *std::prev(after);
-        name.append(call.name()).push_back('.');
-        node -= call.first_node;
-        cell = &cells[call.cell];
-    }
-    return name.append(cell->nodes[node]);
+    std::string path;
+    const Cell& cell = holder(*this, &Cell::nodes, &Call::first_node, node, path);
+    return path.append(cell.nodes[node]);
+}
+
+std::string Circuit::inductor_name(FlatInductor inductor) const {
+    std::string path;
+    const Cell& cell = holder(*this, &Cell::inductors, &Call::first_inductor, inductor, path);
+    return path.append(cell.inductors[inductor].name());
 }
 
 std::vector<std::pair<FlatNode, const StartVoltage*>> Circuit::start_voltages() const {

@@ -5028,6 +5028,16 @@ error: v2: it has the name of an earlier line of its level: HSPICE rejects the d
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/e_path/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+E	e1	c 0 x1.n 0	-	linear 2e0	m=1e0	
+R	x1.r1	a x1.n	-	1e3	m=1e0	
+R	x1.r2	x1.n 0	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/element_alone/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -5092,6 +5102,115 @@ R	x1.r1	a 0	-	1e3	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/f_path/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b 0	-	1e3	m=1e0	
+R	r2	c 0	-	1e3	m=1e0	
+I	i1	0 a	-	dc=1e-3	m=1e0	
+F	f1	0 c	-	linear by=- 2e0	m=1e0	
+V	x1.v1	a b	-	dc=0e0	m=1e0	
+error: f1: no voltage source `x1.v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_path_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+I	i1	0 a	-	dc=1e-3	m=1e0	
+R	x5.r1	x5.b 0	-	1e3	m=1e0	
+R	x5.r2	c 0	-	1e3	m=1e0	
+F	x5.f1	0 c	-	linear by=- 2e0	m=1e0	
+V	x5.x1.v1	a x5.b	-	dc=0e0	m=1e0	
+error: x5.f1: no voltage source `x1.v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_path_from_top/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b 0	-	1e3	m=1e0	
+I	i1	0 a	-	dc=1e-3	m=1e0	
+V	x1.v1	a b	-	dc=0e0	m=1e0	
+R	x5.r2	c 0	-	1e3	m=1e0	
+F	x5.f1	0 c	-	linear by=- 2e0	m=1e0	
+error: x5.f1: no voltage source `x1.v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_source_below/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r2	c 0	-	1e3	m=1e0	
+I	i1	0 a	-	dc=1e-3	m=1e0	
+F	f1	0 c	-	linear by=- 2e0	m=1e0	
+R	x5.r1	x5.b 0	-	1e3	m=1e0	
+V	x5.v1	a x5.b	-	dc=0e0	m=1e0	
+error: f1: no voltage source `v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_source_both/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r3	e 0	-	1e3	m=1e0	
+V	v1	d e	-	dc=0e0	m=1e0	
+I	i1	0 a	-	dc=1e-3	m=1e0	
+I	i2	0 d	-	dc=3e-3	m=1e0	
+R	x5.r1	x5.b 0	-	1e3	m=1e0	
+R	x5.r2	c 0	-	1e3	m=1e0	
+V	x5.v1	a x5.b	-	dc=0e0	m=1e0	
+F	x5.f1	0 c	-	linear by=x5.v1 2e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/f_source_caller_and_top/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r3	e 0	-	1e3	m=1e0	
+V	v1	d e	-	dc=0e0	m=1e0	
+I	i1	0 a	-	dc=1e-3	m=1e0	
+I	i2	0 d	-	dc=3e-3	m=1e0	
+R	x5.r1	x5.b 0	-	1e3	m=1e0	
+V	x5.v1	a x5.b	-	dc=0e0	m=1e0	
+R	x5.x1.r2	c 0	-	1e3	m=1e0	
+F	x5.x1.f1	0 c	-	linear by=- 2e0	m=1e0	
+error: x5.x1.f1: no voltage source `v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_source_of_caller/deck.sp
+kind	path	nodes	model	values	m	parameters
+I	i1	0 a	-	dc=1e-3	m=1e0	
+R	x5.r1	x5.b 0	-	1e3	m=1e0	
+V	x5.v1	a x5.b	-	dc=0e0	m=1e0	
+R	x5.x1.r2	c 0	-	1e3	m=1e0	
+F	x5.x1.f1	0 c	-	linear by=- 2e0	m=1e0	
+error: x5.x1.f1: no voltage source `v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_source_two_callers/deck.sp
+kind	path	nodes	model	values	m	parameters
+I	i1	0 a	-	dc=1e-3	m=1e0	
+I	i2	0 d	-	dc=3e-3	m=1e0	
+R	x5.r1	x5.b 0	-	1e3	m=1e0	
+V	x5.v1	a x5.b	-	dc=0e0	m=1e0	
+R	x5.x1.r2	c 0	-	1e3	m=1e0	
+F	x5.x1.f1	0 c	-	linear by=- 2e0	m=1e0	
+R	x6.r1	x6.b 0	-	1e3	m=1e0	
+V	x6.v1	d x6.b	-	dc=0e0	m=1e0	
+R	x6.x1.r2	f 0	-	1e3	m=1e0	
+F	x6.x1.f1	0 f	-	linear by=- 2e0	m=1e0	
+error: x5.x1.f1: no voltage source `v1` at its level (in 2 instances)
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/f_top_source_in_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b 0	-	1e3	m=1e0	
+V	v1	a b	-	dc=0e0	m=1e0	
+I	i1	0 a	-	dc=1e-3	m=1e0	
+R	x5.r2	c 0	-	1e3	m=1e0	
+F	x5.f1	0 c	-	linear by=- 2e0	m=1e0	
+error: x5.f1: no voltage source `v1` at its level
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/global_from_outside/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r2	x1.vdd 0	-	1e3	m=1e0	
@@ -5110,6 +5229,28 @@ R	x1.r1	a 0	-	1e3	m=1e0
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/h_path/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b 0	-	1e3	m=1e0	
+R	r2	c 0	-	1e3	m=1e0	
+I	i1	0 a	-	dc=1e-3	m=1e0	
+H	h1	c 0	-	linear by=- 2e3	m=1e0	
+V	x1.v1	a b	-	dc=0e0	m=1e0	
+error: h1: no voltage source `x1.v1` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/h_top_source_in_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b 0	-	1e3	m=1e0	
+V	v1	a b	-	dc=0e0	m=1e0	
+I	i1	0 a	-	dc=1e-3	m=1e0	
+R	x5.r2	c 0	-	1e3	m=1e0	
+H	x5.h1	c 0	-	linear by=- 2e3	m=1e0	
+error: x5.h1: no voltage source `v1` at its level
+errors	1
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/if_param_passed/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -5149,27 +5290,67 @@ V	v1	a 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/k_before_inductors/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	a c	-	1e3	m=1e0	
+L	l1	b 0	-	1e-9	m=1e0	
+L	l2	c 0	-	4e-9	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+K	k1		-	l1 l2 k=5e-1	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/k_one_inductor_twice/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+L	l1	b 0	-	1e-9	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+K	k1		-	l1 l1 k=5e-1	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/k_path/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
 R	r2	a c	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-K	k1		-	- - k=5e-1	m=1e0	
+K	k1		-	x1.l1 x2.l1 k=5e-1	m=1e0	
 L	x1.l1	b 0	-	1e-9	m=1e0	
 L	x2.l1	c 0	-	1e-9	m=1e0	
-error: k1: no inductor `x1.l1` at its level
-error: k1: no inductor `x2.l1` at its level
-errors	2
+errors	0
 warnings	0
-<exit code 1>
+<exit code 0>
 === scripts/hspice_kit/choices/k_path_body/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
 R	r2	a c	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 L	x5.l2	c 0	-	4e-9	m=1e0	
-K	x5.k1		-	- x5.l2 k=5e-1	m=1e0	
+K	x5.k1		-	x5.x1.l1 x5.l2 k=5e-1	m=1e0	
 L	x5.x1.l1	b 0	-	1e-9	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/k_path_deep/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	a c	-	1e3	m=1e0	
+L	l2	c 0	-	4e-9	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+K	k1		-	x5.x1.l1 l2 k=5e-1	m=1e0	
+L	x5.x1.l1	b 0	-	1e-9	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/k_path_from_top/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	a c	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+L	x1.l1	b 0	-	1e-9	m=1e0	
+L	x5.l2	c 0	-	4e-9	m=1e0	
+K	x5.k1		-	- x5.l2 k=5e-1	m=1e0	
 error: x5.k1: no inductor `x1.l1` at its level
 errors	1
 warnings	0
@@ -5180,23 +5361,74 @@ R	r1	a b	-	1e3	m=1e0
 R	r2	a c	-	1e3	m=1e0	
 L	l2	c 0	-	4e-9	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-K	k1		-	l2 - k=5e-1	m=1e0	
+K	k1		-	l2 x1.l1 k=5e-1	m=1e0	
 L	x1.l1	b 0	-	1e-9	m=1e0	
-error: k1: no inductor `x1.l1` at its level
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/k_path_not_inductor/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	a c	-	1e3	m=1e0	
+L	l2	c 0	-	4e-9	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+K	k1		-	- l2 k=5e-1	m=1e0	
+R	x1.r7	b 0	-	1e3	m=1e0	
+L	x1.l1	b 0	-	1e-9	m=1e0	
+error: k1: no inductor `x1.r7` at its level
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/k_path_two_instances/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	a c	-	1e3	m=1e0	
+R	r3	a d	-	1e3	m=1e0	
+R	r4	a e	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+L	x5.l2	c 0	-	4e-9	m=1e0	
+K	x5.k1		-	x5.x1.l1 x5.l2 k=5e-1	m=1e0	
+L	x5.x1.l1	b 0	-	1e-9	m=1e0	
+L	x6.l2	e 0	-	4e-9	m=1e0	
+K	x6.k1		-	x6.x1.l1 x6.l2 k=5e-1	m=1e0	
+L	x6.x1.l1	d 0	-	1e-9	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/k_path_unknown/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a b	-	1e3	m=1e0	
 R	r2	a c	-	1e3	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
-K	k1		-	- - k=5e-1	m=1e0	
+K	k1		-	x1.l1 - k=5e-1	m=1e0	
 L	x1.l1	b 0	-	1e-9	m=1e0	
 L	x2.l1	c 0	-	1e-9	m=1e0	
-error: k1: no inductor `x1.l1` at its level
 error: k1: no inductor `x2.l9` at its level
-errors	2
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/k_path_unknown_mixed/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	a c	-	1e3	m=1e0	
+L	l2	c 0	-	4e-9	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+K	k1		-	- l2 k=5e-1	m=1e0	
+L	x1.l1	b 0	-	1e-9	m=1e0	
+error: k1: no inductor `x1.l9` at its level
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/k_top_inductor_in_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	a c	-	1e3	m=1e0	
+L	l1	b 0	-	1e-9	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+L	x5.l2	c 0	-	4e-9	m=1e0	
+K	x5.k1		-	- x5.l2 k=5e-1	m=1e0	
+error: x5.k1: no inductor `l1` at its level
+errors	1
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/k_unknown/deck.sp

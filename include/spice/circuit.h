@@ -53,6 +53,10 @@ using FlatNode = std::uint64_t;
 // No model, or a device that was not found
 constexpr std::uint32_t kNoId = 0xFFFFFFFFu;
 
+// An inductor of the flat circuit, counted as the nodes are: a K line can name one of an instance
+using FlatInductor = std::uint64_t;
+constexpr FlatInductor kNoInductor = ~FlatInductor{0}; // one that was not found
+
 // A parameter of a device or of a model card, as a number
 struct Param {
     std::string_view name; // as written
@@ -174,10 +178,11 @@ struct ControlledSourceDevice : Device {
 
 // A K line
 struct MutualInductorDevice : Device {
-    // The two inductors, as places in Cell::inductors (kNoId for one that was
-    // not found)
-    std::uint32_t l1 = kNoId;
-    std::uint32_t l2 = kNoId;
+    // The two inductors, as places in Cell::inductors. Those of the instances
+    // in the cell (`K1 X1.L1 X2.L1 0.5`) come after them, counted as
+    // Call::first_inductor.
+    FlatInductor l1 = kNoInductor;
+    FlatInductor l2 = kNoInductor;
     double coupling = 0;
 };
 
@@ -189,9 +194,10 @@ struct Call {
     CellId cell = 0;
     double m = 1;              // of its line
     std::vector<NodeId> nodes; // of the cell that holds the line, one for each port
-    // Where the nodes of the instance start, counted from those of the
-    // instance that holds the line
+    // Where the nodes and the inductors of the instance start, counted from
+    // those of the instance that holds the line
     FlatNode first_node = 0;
+    FlatInductor first_inductor = 0;
 
     std::string_view name() const { return line->name(); }
 };
@@ -243,6 +249,7 @@ struct Cell {
 
     Count copies = 0;       // its instances in the flat circuit
     FlatNode all_nodes = 0; // its own nodes and those of all the instances in it
+    FlatInductor all_inductors = 0;
     std::uint32_t errors = 0; // the problems of its lines
     std::uint32_t warnings = 0;
 };
@@ -264,6 +271,7 @@ struct Instance {
     // The `m` of its X line times the `m` of every instance above
     double m = 1;
     FlatNode first_node = 0;     // the first of its own nodes
+    FlatInductor first_inductor = 0;
     std::vector<FlatNode> ports; // the node at each port
 
     // Of a device or a node in it: `X1.X2.M1`
@@ -332,6 +340,8 @@ struct Circuit {
     FlatNode node(const Instance& instance, NodeId node) const;
     // `X1.X2.n`; `0` for the ground
     std::string node_name(FlatNode node) const;
+    // `X1.X2.L1`: MutualInductorDevice::l1 is counted from Instance::first_inductor
+    std::string inductor_name(FlatInductor inductor) const;
 
     // The nodes with a voltage of an `.ic` or a `.nodeset`, by their numbers, each with the one
     // that HSPICE takes: an `.ic` before a `.nodeset`, then that of the deepest instance, then

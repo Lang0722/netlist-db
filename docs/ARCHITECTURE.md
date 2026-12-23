@@ -404,7 +404,9 @@ made, the numbers of the names of its nodes, the nodes that its `.connect`
 statements join, and its problems. When the level ends, `CellWalk` tells
 whether a cell with these contents is known: then the new one is dropped.
 F, H and K lines name a V source or an inductor of their level, also
-before its line, so they are bound at that moment. A problem of a cell is
+before its line, so they are bound at that moment. A K line can name an
+inductor of an instance (`K1 X1.L1 X2.L1 0.5`): the inductors have numbers
+in the flat circuit, as the nodes have. A problem of a cell is
 kept once, with the path of its first instance and the number of its
 instances. `devices.cc` has one function for each kind of line, and each
 one is short: find the nodes, compute the values that `element_values`

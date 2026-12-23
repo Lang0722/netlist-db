@@ -35,11 +35,12 @@ class Elaborator : public CellWalk {
     void leave() override;
 
   private:
-    // The ports and the own nodes of a cell by `node_key`, and the places in Cell::calls
-    // by the name in lower case
+    // The ports and the own nodes of a cell by `node_key`, and the places in its lists by the
+    // name in lower case
     struct CellNames {
         std::unordered_map<std::string, NodeId> nodes;
         std::unordered_map<std::string, std::uint32_t> calls;
+        std::unordered_map<std::string, std::uint32_t> inductors;
     };
     // A level that the walk is reading
     struct Frame {
@@ -49,8 +50,7 @@ class Elaborator : public CellWalk {
         std::unordered_map<std::string, NodeId> nodes;
         // What its `.connect` statements join
         ConnectJoins joins;
-        // The calls, for the names of nodes in instances: made at the end of the level, when a
-        // name has a `.`
+        // The calls and the inductors, for the names in instances: made at the end of the level
         CellNames names;
         std::vector<ElabProblem> problems;
     };
@@ -73,11 +73,17 @@ class Elaborator : public CellWalk {
     NodeId node(std::string_view name);
     void place_nodes(Frame& frame);
     void take_inner_nodes(Frame& frame);
+    PathNode seen_from_above(const Call& call, PathNode found) const;
+
+    // Names in an instance: `x1.x2.n`
     const CellNames& call_names(Frame& frame);
+    const CellNames& names_in(CellId id);
     bool find_node(CellId id, std::string_view name, PathNode& found);
     bool find_inner_node(const Cell& cell, const CellNames& names, std::string_view path,
                          PathNode& found);
-    PathNode seen_from_above(const Call& call, PathNode found) const;
+    bool find_inductor(const Cell& cell, const CellNames& names, std::string_view name,
+                       FlatInductor& found);
+
     // The `.ic` and `.nodeset` lines (start_voltages.cc)
     void read_named_voltages();
     void start_voltages();
@@ -118,7 +124,8 @@ class Elaborator : public CellWalk {
     ModelId undefined_callee(const ElementLine& line);
     // What the F, H and K lines name, when the level ends: a line can name a
     // source that comes later.
-    void bind_names(Cell& cell);
+    void bind_sources(Cell& cell);
+    void bind_inductors(Frame& frame);
     void check_lines(const Cell& cell);
 
     const Netlist& netlist_;
@@ -135,7 +142,7 @@ class Elaborator : public CellWalk {
 
     GlobalNets globals_;
     std::unordered_map<std::string, NodeId> global_nodes_; // of each name of `globals_`, by key
-    std::unordered_map<CellId, CellNames> names_in_; // of the cells that `find_node` read
+    std::unordered_map<CellId, CellNames> names_in_; // of the cells that a path went into
     CardFinder finder_;
     // For each level of `path()`, the ModelCard of each card computed there
     std::vector<std::unordered_map<const Item<Model>*, ModelId>> cards_;
