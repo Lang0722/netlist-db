@@ -4537,6 +4537,116 @@ V	v1	1 0	-	dc=1e0	m=1e0
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a n1	-	-	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_backslash/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r\[2\]	out 0	-	1e3	m=1e0	
+R	r3	\$93 0	-	1e3	m=1e0	
+V	v1	u.gen\[6\].b 0	-	dc=1e0	m=1e0	
+V	v2	\$93 0	-	dc=2e0	m=1e0	
+R	x1.r1	u.gen\[6\].b out	-	1e3	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_card_type/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=5e-1	m=1e0	
+D	d1	a 0	nch#0		m=1e0	
+model	nch#0	-	
+error: d1: the model `nch` is of the type `nmos`, and the line needs one of the type D
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_control/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+R	r2	a 0	-	2e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_header_left/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	n 0	-	dc=1e0	m=1e0	
+X	x1	n 0	s#0		m=1e0	
+model	s#0	-	
+error: x1: no definition of subckt `s`: the lines that call it are black boxes
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_no_card_d/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=5e-1	m=1e0	
+D	d1	a 0	nosuch#0		m=1e0	
+model	nosuch#0	-	
+error: d1: no D card `nosuch` on the instance path of the line
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_no_card_m/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+M	m1	a a 0 0	nosuch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+model	nosuch#0	-	
+error: m1: no NMOS or PMOS card `nosuch`, nor bins `nosuch.N`, on the instance path of the MOSFET
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_no_card_q/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=5e-1	m=1e0	
+Q	q1	a a 0	nosuch#0		m=1e0	
+model	nosuch#0	-	
+error: q1: no NPN or PNP card `nosuch` on the instance path of the line
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_node_digits/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	3n5 0	-	1e3	m=1e0	
+R	r2	3n5 0	-	1e3	m=1e0	
+R	r3	3 0	-	1e3	m=1e0	
+V	v1	3 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_node_zero/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0x	-	1e3	m=1e0	
+R	r2	0x 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_others/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a&b c?d	-	1e3	m=1e0	
+R	r2	c?d e;f	-	1e3	m=1e0	
+R	r3	e;f 0	-	1e3	m=1e0	
+V	v1	a&b 0	-	dc=1e0	m=1e0	
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_quoted_area/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=6e-1	m=1e0	
+D	d1	a 0	dio#0		m=1e0	 area=3e0
+D	d2	a 0	dio#0		m=1e0	 area=3e0
+model	dio#0	d	 is=1e-14
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	Vd	d 0	-	dc=1e0	m=1e0	

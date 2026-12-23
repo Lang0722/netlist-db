@@ -60,10 +60,10 @@ struct RejectedValue {
 // The checks of the lines of instances: they keep the cards found by level.
 class ValueChecks {
   public:
-    // The problems of `line`, not an X line, at the end of `path`. `out` is
-    // cleared first.
+    // The problems of `line`, not an X line, at the end of `path`, and its model
+    // when that has no card. `out` and `missing` are cleared first.
     void element(const ElementLine& line, const InstancePath& path, const Selector& selector,
-                 std::vector<RejectedValue>& out);
+                 std::vector<RejectedValue>& out, MissingCard& missing);
     // The problems of the values that the X line `line` passes to the
     // instance whose parameters are `child`. `out` is cleared first.
     static void passed(const ElementLine& line, const ParamScope& child,

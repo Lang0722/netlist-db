@@ -26,6 +26,16 @@ struct LineCard {
     std::size_t level = 0; // the index of that level in the path
 };
 
+// The model that a line names, when it has no card that the line can use
+struct MissingCard {
+    std::string_view model; // as the line writes it; empty: the line has its card, or no model
+    // The nearest card of that name, whose type the line cannot use; null: none
+    const Item<Model>* card = nullptr;
+};
+
+// What `missing` (its `model` is not empty) is on a line of `kind`, for a message
+std::string missing_card_message(RecordKind kind, const MissingCard& missing);
+
 // Whether HSPICE rejects the `l` card `card` on an L line: its last `level` is
 // not 3 (golden `ind_model_nolevel`, `ind_level_twice`). A level that is an
 // expression is not checked.

@@ -31,6 +31,12 @@ struct CellFacts {
     std::vector<size_t> problems;                  // in FactsWalk::problems
     std::vector<size_t> rejected;                  // in FactsWalk::rejected
     std::vector<std::pair<size_t, Count>> devices; // (in FactsWalk::devices, count)
+    struct Missing {
+        size_t name = 0;                    // in FactsWalk::missing
+        const ElementLine* first = nullptr; // the first line that names it
+        size_t lines = 0;
+    };
+    std::vector<Missing> missing;
 };
 
 class FactsWalk : public CellWalk {
@@ -41,6 +47,7 @@ class FactsWalk : public CellWalk {
     std::vector<HierFacts::Devices> devices;   // with no count
     std::vector<HierFacts::Problem> problems;  // with no count
     std::vector<HierFacts::Rejected> rejected; // with no count
+    std::vector<MissingCard> missing;
     std::unordered_set<const SubcktDef*> walked; // the definitions that a run reached
 
   protected:
@@ -53,9 +60,12 @@ class FactsWalk : public CellWalk {
 
   private:
     void add_rejected(const ElementLine& line);
+    void add_missing(const ElementLine& line, const MissingCard& what);
 
     HierFacts& facts_;
     std::vector<CellFacts> reading_; // of the levels being read
+    // Of each of them: a name (in `missing`) to its place in CellFacts::missing
+    std::vector<std::unordered_map<size_t, size_t>> missing_places_;
     std::unordered_map<std::uint32_t, size_t> device_kinds_; // by kind and letter
     using ProblemKey = std::tuple<const ElementLine*, const IfBlock*, const SubcktDef*,
                                   const SubcktDef*, std::string>;
@@ -64,10 +74,13 @@ class FactsWalk : public CellWalk {
     std::vector<RejectedValue> found_; // at the line being read
     using RejectedKey = std::tuple<const ElementLine*, const SubcktDef*, std::string>;
     std::map<RejectedKey, size_t> rejected_index_;
+    using MissingKey = std::tuple<RecordKind, const Item<Model>*, std::string>;
+    std::map<MissingKey, size_t> missing_index_; // by the name in lower case
 };
 
 void FactsWalk::enter() {
     reading_.emplace_back();
+    missing_places_.emplace_back();
     reading_.back().def = path().back().def;
     walked.insert(reading_.back().def);
 }
@@ -84,19 +97,27 @@ void FactsWalk::leave() {
     for (size_t problem : cell.problems) content.add(problem);
     content.add(cell.rejected.size());
     for (size_t k : cell.rejected) content.add(k);
+    content.add(cell.missing.size());
+    for (const CellFacts::Missing& missing_here : cell.missing) {
+        content.add(missing_here.name);
+        content.add(missing_here.lines);
+    }
     for (const auto& [device, count] : cell.devices) {
         content.add(device);
         content.add(count);
     }
     if (new_cell(content)) cells.push_back(std::move(reading_.back()));
     reading_.pop_back();
+    missing_places_.pop_back();
 }
 
 void FactsWalk::element(const ElementLine& line) {
     // (a line with an error of the parser gets no second one)
     if (!line.has_error()) {
-        checks_.element(line, path(), selector(), found_);
+        MissingCard no_card;
+        checks_.element(line, path(), selector(), found_, no_card);
         add_rejected(line);
+        if (!no_card.model.empty()) add_missing(line, no_card);
     }
     string_view name = line.name();
     auto letter = static_cast<unsigned char>(name.empty() ? 0 : ascii_lower(name.front()));
@@ -138,6 +159,16 @@ void FactsWalk::add_rejected(const ElementLine& line) {
         }
         reading_.back().rejected.push_back(known.first->second);
     }
+}
+
+void FactsWalk::add_missing(const ElementLine& line, const MissingCard& what) {
+    MissingKey key{line.kind(), what.card, ascii_lower(what.model)};
+    const auto [known, is_new] = missing_index_.emplace(std::move(key), missing.size());
+    if (is_new) missing.push_back(what);
+    std::vector<CellFacts::Missing>& here = reading_.back().missing;
+    const auto [place, is_first] = missing_places_.back().emplace(known->second, here.size());
+    if (is_first) here.push_back(CellFacts::Missing{known->second, &line, 0});
+    ++here[place->second].lines;
 }
 
 // An X line with no definition is in its bindings.
@@ -190,11 +221,14 @@ class Facts {
   private:
     void add_root_run(CellId root);
     void add_unreached_runs(const std::vector<CellId>& roots);
+    void add_missing(const CellFacts& cell, bool reached);
     bool is_reached(const SubcktDef* owner) const;
     void mark_unknown_copies();
 
     HierFacts facts_;
     FactsWalk walk_;
+    // By the name (in FactsWalk::missing) and the definition: in HierFacts::missing_models
+    std::map<std::pair<size_t, const SubcktDef*>, size_t> missing_index_;
 };
 
 Facts::Facts(const Netlist& netlist, const SubcktDef* root) : walk_(netlist, facts_) {
@@ -262,6 +296,7 @@ void Facts::add_root_run(CellId root) {
             problems[problem] = add_counts(problems[problem], count);
         }
         for (size_t at : cell.rejected) rejected[at] = add_counts(rejected[at], count);
+        if (count != 0) add_missing(cell, true);
     }
     add_counted(walk_.devices, devices, facts_.devices);
     std::sort(facts_.devices.begin(), facts_.devices.end(),
@@ -287,8 +322,23 @@ void Facts::add_unreached_runs(const std::vector<CellId>& roots) {
         for (size_t problem : cell.problems) {
             problems[problem] = add_counts(problems[problem], copies[k]);
         }
+        add_missing(cell, false);
     }
     add_counted(walk_.problems, problems, facts_.unreached_problems);
+}
+
+// Two cells of one definition have the same lines, but for their `.if` branches.
+void Facts::add_missing(const CellFacts& cell, bool reached) {
+    for (const CellFacts::Missing& missing : cell.missing) {
+        const auto [at, is_new] = missing_index_.emplace(std::pair(missing.name, cell.def),
+                                                         facts_.missing_models.size());
+        if (is_new) {
+            facts_.missing_models.push_back(HierFacts::MissingModel{
+                walk_.missing[missing.name], missing.first, cell.def, 0, reached});
+        }
+        size_t& lines = facts_.missing_models[at->second].lines;
+        lines = std::max(lines, missing.lines);
+    }
 }
 
 // Below an X line that the walk refuses on a path from the root, by the

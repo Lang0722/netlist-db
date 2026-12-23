@@ -41,7 +41,7 @@ void take_includes(const LoadedDeck& loaded, Scope& scope, const std::string& fo
                 const std::string& section = loaded.files[line.file]->section;
                 result.error = failure->second.no_section
                                    ? messages::no_lib_section(path, section)
-                                   : messages::io(failure->second.reason);
+                                   : messages::io(path, failure->second.reason);
                 result.error.pos = line.pos;
                 result.section = section;
                 result.path = std::move(path);

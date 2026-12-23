@@ -77,6 +77,33 @@ LineCard CardFinder::line_card(const InstancePath& path, RecordKind kind, std::s
     return out;
 }
 
+std::string missing_card_message(RecordKind kind, const MissingCard& missing) {
+    const std::string name(missing.model);
+    const char* types = "";
+    bool or_parameter = false; // the word can be a parameter too (elab/rcl_line.h)
+    switch (kind) {
+    case RecordKind::Mosfet: {
+        SelectError error;
+        error.kind = SelectError::Kind::NoModel;
+        error.name = name;
+        return error.message();
+    }
+    case RecordKind::Bjt: types = "NPN or PNP"; break;
+    case RecordKind::Diode: types = "D"; break;
+    case RecordKind::Resistor: types = "R", or_parameter = true; break;
+    case RecordKind::Capacitor: types = "C", or_parameter = true; break;
+    default: types = "L", or_parameter = true; break;
+    }
+    if (missing.card != nullptr) {
+        return "the model `" + name + "` is of the type `" +
+               std::string(missing.card->text((*missing.card)->type_text)) +
+               "`, and the line needs one of the type " + types;
+    }
+    return std::string("no ") + types + " card `" + name + "`" +
+           (or_parameter ? ", nor a parameter of this name," : "") +
+           " on the instance path of the line";
+}
+
 Callee CardFinder::callee(const Netlist& netlist, const InstancePath& path,
                           const ElementLine& line) {
     Callee out;

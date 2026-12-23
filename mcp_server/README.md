@@ -43,7 +43,7 @@ claude mcp add netlist-db -- /path/to/netlist-db/.venv/bin/python -m netlist_mcp
 |---|---|
 | `load_netlist(path, top, lib_override, title_line, reload)` | A handle (`n1`, `n2`, …) and the summary |
 | `unload_netlist(handle)` | Frees the netlist |
-| `summary(handle)` | Files, definitions, root, expanded totals, `parhier`, diagnostic counts, DSPF files, the top level's `.connect` statements |
+| `summary(handle)` | Files, definitions, root, expanded totals, `parhier`, diagnostic counts, the numbers of missing files, subckts and models, DSPF files, the top level's `.connect` statements |
 | `diagnostics(handle, level, limit, cursor)` | Load and hierarchy diagnostics |
 | `list_subckts(handle, filter, sort, limit, cursor)` | Definitions with ports, devices, `X` lines and copies |
 | `subckt_info(handle, name, limit, cursor)` | One definition, a page of its elements, and its `.connect` statements |

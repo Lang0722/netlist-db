@@ -94,12 +94,12 @@ TEST(HierUnresolved, OneDiagnosticForEachMissingSubckt) {
         << shown(rows);
     ASSERT_EQ(rows.size(), 3u);
     EXPECT_EQ(rows[0].message,
-              "2 `X` lines call subckt `nor`, which has no visible definition where they are "
-              "written. No instance path from the root reaches the lines, so HSPICE does not "
-              "check them. The first is `xv` in subckt `unused`");
+              "2 `X` lines, the first `xv` in subckt `unused`, call subckt `nor`, which has no "
+              "visible definition where they are written. No instance path from the root reaches "
+              "the lines, so HSPICE does not check them");
     EXPECT_EQ(rows[1].message,
-              "3 `X` lines call subckt `nand`, which has no visible definition: HSPICE rejects "
-              "the deck. The first is `x1` in subckt `blk`");
+              "3 `X` lines, the first `x1` in subckt `blk`, call subckt `nand`, which has no "
+              "visible definition: HSPICE rejects the deck");
     EXPECT_EQ(rows[2].message,
               "`x4` at the top level calls subckt `inv`, which has no visible definition: HSPICE "
               "rejects the deck");

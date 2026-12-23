@@ -431,6 +431,12 @@ static void write(JsonWriter& out, const Summary& answer) {
     out.string("parhier", answer.parhier);
     out.number("diagnostics_count", answer.diagnostics_count);
     out.number("errors", answer.errors);
+    out.key("missing");
+    out.begin_object();
+    out.number("files", answer.missing_files);
+    out.number("subckts", answer.missing_subckts);
+    out.number("models", answer.missing_models);
+    out.end_object();
     out.number("alter_runs", answer.alter_runs);
     field_if(out, "expanded_parasitics",
              answer.has_expanded && !answer.expanded_parasitics.empty(),

@@ -23,7 +23,7 @@ constexpr Names kRclNames = {2, "tc1 tc2"};
 constexpr Names kBjtNames = {1, "area"};
 constexpr Names kDiodeNames = {2, "area pj"};
 
-Diagnostic io(std::string_view system_message);
+Diagnostic io(std::string_view path, std::string_view reason);
 Diagnostic no_lib_section(std::string_view path, std::string_view section);
 Diagnostic syntax();
 Diagnostic unknown_command(std::string_view command);

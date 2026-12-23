@@ -1701,6 +1701,56 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_backslash/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_card_type/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_control/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_header_left/deck.sp
+model	MOSFETs	share
+error: X line with no definition of subckt `s`: the MOSFETs below it are not counted	1	-	e.g. x1
+total	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_no_card_d/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_no_card_m/deck.sp
+model	MOSFETs	share
+error: no NMOS or PMOS card `nosuch`, nor bins `nosuch.N`, on the instance path of the MOSFET	1	100.000%	e.g. m1
+total	1
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_no_card_q/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_node_digits/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_node_zero/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_others/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_quoted_area/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
 model	MOSFETs	share
 n	1	100.000%

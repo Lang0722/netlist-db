@@ -57,12 +57,18 @@ string RejectedValue::key() const {
 }
 
 void ValueChecks::element(const ElementLine& line, const InstancePath& path,
-                          const Selector& selector, std::vector<RejectedValue>& out) {
+                          const Selector& selector, std::vector<RejectedValue>& out,
+                          MissingCard& missing) {
     out.clear();
+    missing = MissingCard{};
     if (line.kind() == RecordKind::Mosfet) {
         MosLine mos = selector.read(line, path);
         SelectError error;
-        if (!mos.check(error) && error.kind == SelectError::Kind::TooManyNodes) {
+        if (mos.check(error)) {
+            if (!Selector::names_model(path, ascii_lower(mos.model_name()))) {
+                missing.model = mos.model_name();
+            }
+        } else if (error.kind == SelectError::Kind::TooManyNodes) {
             RejectedValue nodes;
             nodes.kind = Kind::MosfetNodes;
             nodes.nodes = error.count;
@@ -94,17 +100,6 @@ void ValueChecks::element(const ElementLine& line, const InstancePath& path,
         out.push_back(std::move(problem));
     }
 
-    if (values_.rcl.model_undefined) {
-        // HSPICE reads the word as a parameter: "Undefined parameter ..."
-        RejectedValue problem;
-        problem.kind = Kind::Undefined;
-        problem.value = line.kind() == RecordKind::Resistor    ? "r"
-                        : line.kind() == RecordKind::Capacitor ? "c"
-                                                               : "l";
-        problem.text.assign(values_.model);
-        problem.name = ascii_lower(values_.model);
-        out.push_back(std::move(problem));
-    }
     if (values_.rcl.model_after_value && line.kind() == RecordKind::Resistor) {
         RejectedValue problem;
         problem.kind = Kind::NameThenModel;
@@ -112,14 +107,15 @@ void ValueChecks::element(const ElementLine& line, const InstancePath& path,
         problem.name.assign(values_.model);
         out.push_back(std::move(problem));
     }
-    if (line.kind() == RecordKind::Inductor && !values_.model.empty()) {
-        LineCard card = cards_.line_card(path, RecordKind::Inductor, values_.model);
-        if (card.status == LineCard::Status::Found && inductor_level_wrong(*card.card)) {
-            RejectedValue problem;
-            problem.kind = Kind::InductorLevel;
-            problem.name.assign(card.card->text((*card.card)->name));
-            out.push_back(std::move(problem));
-        }
+    if (line.kind() == RecordKind::Mosfet || values_.model.empty()) return;
+    const LineCard card = cards_.line_card(path, line.kind(), values_.model);
+    if (card.status != LineCard::Status::Found) {
+        missing = MissingCard{values_.model, card.card};
+    } else if (line.kind() == RecordKind::Inductor && inductor_level_wrong(*card.card)) {
+        RejectedValue problem;
+        problem.kind = Kind::InductorLevel;
+        problem.name.assign(card.card->text((*card.card)->name));
+        out.push_back(std::move(problem));
     }
 }
 

@@ -251,7 +251,7 @@ TEST(GoldenQuoting, CommentLineInQuotes) {
     EXPECT_EQ(value(net, "rp", "r"), 4000.0);
     net = golden("unquoted_space");
     // HSPICE rejects the deck: `rc2` names `c2`
-    EXPECT_EQ(error_lines(net, "undefined_param"), Lines{"deck.sp:10"});
+    EXPECT_EQ(error_lines(net, "unresolved_model"), Lines{"deck.sp:10"});
     EXPECT_EQ(net.summary().errors, 1u);
     EXPECT_EQ(value(net, "rb2", "r"), 2000.0);
     EXPECT_TRUE(contains(unresolved(param_of(net, "rc2", "r")), "`c2`"));

@@ -326,6 +326,9 @@ TEST(Loader, ReportsAMissingFileOnEachLine) {
     EXPECT_EQ(deck.includes[0].error.kind, DiagnosticKind::Io);
     EXPECT_FALSE(deck.includes[1].ok());
     EXPECT_EQ(deck.includes[1].error.kind, DiagnosticKind::Io);
+    // The error names the place where the file was looked for
+    EXPECT_EQ(deck.includes[0].error.message,
+              "Cannot read \"" + folder.file("missing.sp") + "\": No such file or directory");
     EXPECT_EQ(deck.includes[0].error.pos.line, 2u);
     EXPECT_EQ(deck.includes[1].error.pos.line, 3u);
     EXPECT_FALSE(deck.includes[2].ok());
@@ -492,6 +495,9 @@ TEST(Loader, UnreadableTopFileHasTheError) {
     ASSERT_EQ(none.files.size(), 1u);
     ASSERT_EQ(none.files[0]->root.diagnostics.size(), 1u);
     EXPECT_EQ(none.files[0]->root.diagnostics[0].kind, DiagnosticKind::Io);
+    EXPECT_EQ(none.files[0]->root.diagnostics[0].message,
+              "Cannot read \"" + folder.file("no_such_file.sp") +
+                  "\": No such file or directory");
 }
 
 // A list of path literals in braces is a list of top files

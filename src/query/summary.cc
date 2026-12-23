@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <initializer_list>
 #include <map>
+#include <set>
 #include <system_error>
 
 #include "hier/roots.h"
@@ -22,22 +23,19 @@ namespace fs = std::filesystem;
 using std::string;
 using std::to_string;
 
-// The files read (a file and its `.lib` sections count once), and the
-// includes that could not be read, as the line names them
-std::size_t distinct_files(const Deck& deck) {
-    std::vector<string> paths;
-    auto add = [&](const string& path) {
+// Different files: a file and its `.lib` sections count once
+class FilePaths {
+  public:
+    void add(const string& path) {
         std::error_code not_found;
-        fs::path real = fs::canonical(path, not_found);
-        paths.push_back(not_found ? path : real.string());
-    };
-    for (const auto& file : deck.files) add(file->path);
-    for (const IncludeResult& include : deck.includes) {
-        if (!include.ok()) add(include.path);
+        const fs::path real = fs::canonical(path, not_found);
+        paths_.insert((not_found ? fs::path(path).lexically_normal() : real).string());
     }
-    std::sort(paths.begin(), paths.end());
-    return static_cast<std::size_t>(std::unique(paths.begin(), paths.end()) - paths.begin());
-}
+    std::size_t count() const { return paths_.size(); }
+
+  private:
+    std::set<string> paths_;
+};
 
 std::size_t definitions_in(const Level& level) {
     std::size_t count = 0;
@@ -146,6 +144,16 @@ string caveats(const Session& session, const HierFacts& facts) {
     // The notes above, and those of `no_totals`, count these in the facts
     take({"subckt_cycle", "hierarchy_too_deep", "port_count_mismatch", "if_condition",
           "unresolved_subckt", "hierarchy_problem"});
+    if (std::size_t n = take({"file_unreadable"})) {
+        notes.push_back("lower bound: " + counted(n, "line names", "lines name") +
+                        " a file that cannot be read (diagnostic `file_unreadable`); the elements "
+                        "and instances of the file are not counted");
+    }
+    if (std::size_t n = take({"unresolved_model"})) {
+        notes.push_back("caveat: " + counted(n, "model", "models") + " of elements on instance "
+                        "paths " + plural(n, "has", "have") +
+                        " no card (diagnostic `unresolved_model`); the elements are counted");
+    }
     if (std::size_t n = take({"m_not_positive"})) {
         notes.push_back("caveat: " + counted(n, "element or `X` line", "element or `X` lines") +
                         " on instance paths " + plural(n, "has", "have") +
@@ -202,7 +210,16 @@ string caveats(const Session& session, const HierFacts& facts) {
 Summary summary(const Session& session) {
     const Netlist& netlist = session.netlist();
     Summary answer;
-    answer.files = distinct_files(session.deck());
+    FilePaths files;
+    FilePaths missing_files;
+    for (const auto& file : session.deck().files) files.add(file->path);
+    for (const IncludeResult& include : session.deck().includes) {
+        if (include.ok()) continue;
+        files.add(include.path);
+        if (include.error.kind == DiagnosticKind::Io) missing_files.add(include.path);
+    }
+    answer.files = files.count();
+    answer.missing_files = missing_files.count();
     answer.definitions = all_definitions(netlist).size();
     for (const Level& run : netlist.alters) answer.alter_definitions += definitions_in(run);
     switch (session.root_kind()) {
@@ -230,6 +247,12 @@ Summary summary(const Session& session) {
 
     const std::vector<Diag>& diags = session.diagnostics();
     answer.diagnostics_count = diags.size();
+    auto rows = [&](const char* code) {
+        return static_cast<std::size_t>(std::count_if(
+            diags.begin(), diags.end(), [&](const Diag& d) { return d.code == string(code); }));
+    };
+    answer.missing_subckts = rows("unresolved_subckt");
+    answer.missing_models = rows("unresolved_model");
     answer.errors = static_cast<std::size_t>(std::count_if(
         diags.begin(), diags.end(), [](const Diag& d) { return d.level == DiagLevel::Error; }));
     answer.alter_runs = netlist.alters.size();

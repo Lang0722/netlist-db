@@ -93,6 +93,9 @@ class Selector {
     // `line` and `path` must outlive the result.
     MosLine read(const ElementLine& line, const InstancePath& path) const;
 
+    // Whether a level of `path` has a card or bins of the name `key` (in lower case)
+    static bool names_model(const InstancePath& path, const std::string& key);
+
     // For a line at the end of `path`. False with `error` when no model can
     // be chosen.
     bool select(const MosLine& mos, const InstancePath& path, Selection& out, SelectError& error);

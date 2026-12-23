@@ -53,7 +53,7 @@ bool parse(const LoadOptions& options, const std::vector<string>& sections,
     for (const string& section : sections) tops.push_back({options.path, section});
     deck = parse_top_files(tops, parse);
     if (const Diagnostic* failed = top_io_error(deck)) {
-        return io_error(error, "cannot read " + shown + ": " + failed->message);
+        return io_error(error, failed->message);
     }
     for (const auto& file : deck.files) {
         if (file->text.size() > UINT32_MAX) {

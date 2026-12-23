@@ -16,7 +16,8 @@ using std::string;
 namespace {
 
 // The codes of the load checks of the forms that HSPICE rejects
-const std::vector<string> kCodes = {"undefined_param", "override_self", "statistical_in_element",
+const std::vector<string> kCodes = {"undefined_param", "unresolved_model", "override_self",
+                                    "statistical_in_element",
                                     "name_then_model", "inductor_model_level"};
 
 std::vector<DiagnosticRow> errors_of(const Net& net) {
@@ -101,7 +102,7 @@ TEST(Rejects, LoadChecksNameTheirForm) {
         std::uint32_t line;
     };
     for (const Want& c : std::vector<Want>{
-             {"unquoted_space", "undefined_param", 10},
+             {"unquoted_space", "unresolved_model", 10},
              {"pe_scope_global", "undefined_param", 3},
              {"param_undef_unused", "undefined_param", 2},
              {"res_name_model", "name_then_model", 4},
@@ -151,7 +152,7 @@ TEST(Rejects, LoadChecksScope) {
     std::vector<string> used = error_codes(load_text(folder, "used", deck("x1 1 0 s\n")));
     std::sort(used.begin(), used.end());
     EXPECT_EQ(used, (std::vector<string>{"inductor_model_level", "statistical_in_element",
-                                         "undefined_param"}));
+                                         "unresolved_model"}));
     // names that HSPICE knows, a name that an X line or a subckt defines, an
     // inductor card with level=3 or a level expression
     Net net = load_text(folder, "fine",

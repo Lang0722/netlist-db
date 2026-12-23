@@ -476,7 +476,7 @@ Deck Loader::finish() {
         const SourceFile& file = *files_[top];
         diagnostics.push_back(failure->second.no_section
                                   ? messages::no_lib_section(file.path, file.section)
-                                  : messages::io(failure->second.reason));
+                                  : messages::io(file.path, failure->second.reason));
     }
     LoadedDeck loaded;
     loaded.files = std::move(files_);

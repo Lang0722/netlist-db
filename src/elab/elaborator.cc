@@ -586,24 +586,11 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
         }
         return card_id(line, *found.card, found.level);
     }
-    const char* types = "";
-    bool or_parameter = false; // the word can be a parameter too (elab/rcl_line.h)
-    switch (line.kind()) {
-    case RecordKind::Bjt: types = "NPN or PNP"; break;
-    case RecordKind::Diode: types = "D"; break;
-    case RecordKind::Resistor: types = "R", or_parameter = true; break;
-    case RecordKind::Capacitor: types = "C", or_parameter = true; break;
-    default: types = "L", or_parameter = true; break;
-    }
-    if (found.status == LineCard::Status::NoCard) {
-        missing_card(line, std::string("no ") + types + " card " + quoted(name) +
-                               (or_parameter ? ", nor a parameter of this name," : "") +
-                               " on the instance path of the line");
+    const MissingCard missing{name, found.card};
+    if (found.card == nullptr) {
+        missing_card(line, missing_card_message(line.kind(), missing));
     } else {
-        shared_problem(true, line,
-                       "the model " + quoted(name) + " is of the type " +
-                           quoted(found.card->text((*found.card)->type_text)) +
-                           ", and the line needs one of the type " + types);
+        shared_problem(true, line, missing_card_message(line.kind(), missing));
     }
     return no_card(line, name);
 }

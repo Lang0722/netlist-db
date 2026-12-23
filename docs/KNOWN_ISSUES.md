@@ -16,6 +16,11 @@ that HSPICE rejects and netlist-db reads are there too ("Known differences").
 
 - **`.ends wrongname` closes the innermost body with no diagnostic**
   (`dot_ends`, `src/parse/file_parser.cc`). HSPICE not asked.
+- **A `.subckt` line with an error after its ports loses its body**
+  (`dot_subckt`, `src/parse/file_parser.cc`): `.subckt s a b w=1 l=2 c` gives
+  one error, and the lines up to `.ends` are skipped with it. An element line
+  with such an error keeps its nodes. In 65,870 real netlists, 16 `.subckt`
+  lines have an error of this kind.
 - **A `+` in the middle of a line is read as a continuation mark**
   (`src/scan/separators.cc`): `r1 +n1 b 1k` has the node `n1`, with no
   diagnostic. HSPICE not asked here. In a `.param` line it ignores an extra
@@ -53,9 +58,6 @@ that HSPICE rejects and netlist-db reads are there too ("Known differences").
   name (`src/hier/cells.cc`): the keys of the cell walk evaluate what an
   instance could read. The names that the list gives are always among them
   (`tests/fuzz.py usage` checks this).
-- **The query `diagnostics` does not name a line whose model card is missing or
-  of another type** (`Q1 c b e nomod`). `resolve_model` says it for the line,
-  and the circuit has an error for each one.
 
 ## The circuit
 

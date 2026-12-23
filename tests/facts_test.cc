@@ -118,6 +118,16 @@ std::vector<std::string> rejected(const HierFacts& facts) {
     return out;
 }
 
+// Each model with no card: a line that names it, the name, the number of lines
+std::vector<std::string> missing(const HierFacts& facts) {
+    std::vector<std::string> out;
+    for (const HierFacts::MissingModel& m : facts.missing_models) {
+        out.push_back(std::string(m.line->name()) + " " + std::string(m.what.model) + ":" +
+                      std::to_string(m.lines) + (m.reached ? "" : " unreached"));
+    }
+    return out;
+}
+
 } // namespace
 
 // The facts are what a walk of every instance counts.
@@ -338,12 +348,33 @@ TEST(HierFacts, RejectedValues) {
                        "x1 1 0 s\n"
                        "x2 1 0 s w=2\n");
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
-    // golden `stat_direct`, `unquoted_space`, `ind_model_nolevel`,
-    // `res_name_model`; golden/NOTES.md for the 8 nodes
+    // golden `stat_direct`, `ind_model_nolevel`, `res_name_model`;
+    // golden/NOTES.md for the 8 nodes
     EXPECT_EQ(rejected(facts),
-              (std::vector<std::string>{"rs statistical agauss:2", "ru undefined nosuch:2",
-                                        "l1 level lmod:2", "m1 nodes 8:2",
-                                        "r3 name_model rmod:2"}));
+              (std::vector<std::string>{"rs statistical agauss:2", "l1 level lmod:2",
+                                        "m1 nodes 8:2", "r3 name_model rmod:2"}));
+    // golden `unquoted_space`
+    EXPECT_EQ(missing(facts), (std::vector<std::string>{"ru nosuch:1", "rv nowhere:1 unreached"}));
+}
+
+// The lines are counted once, also in a definition that has several cells: here
+// the two instances of `s` have other values
+TEST(HierFacts, MissingModels) {
+    auto built = build(".model nch.1 nmos level=54\n"
+                       ".model dn d\n"
+                       ".subckt s a b w=1\n"
+                       "m1 a b 0 0 nch w=w l=1\n"
+                       "m2 a b 0 0 pch w=w l=1\n"
+                       "m3 a b 0 0 PCH w=w l=1\n"
+                       "d1 a b dn\n"
+                       "q1 a b 0 dn\n"
+                       "r1 a b w\n"
+                       ".ends\n"
+                       "x1 1 0 s\n"
+                       "x2 1 0 s w=2\n"
+                       "m4 1 1 0 0 pch\n");
+    const HierFacts facts = hierarchy_facts(built->netlist, nullptr);
+    EXPECT_EQ(missing(facts), (std::vector<std::string>{"m2 pch:2", "q1 dn:1", "m4 pch:1"}));
 }
 
 // An X-line value that reads the name it passes, which no level above
@@ -389,7 +420,7 @@ TEST(HierFacts, AnUndefinedNameOnSomePaths) {
                        ".subckt without a b\nxs a b s\n.ends\n"
                        "x1 1 0 with\nx2 1 0 without\nx3 1 0 with k=2\nx4 1 0 without\n");
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
-    EXPECT_EQ(rejected(facts), (std::vector<std::string>{"r1 undefined k:2"}));
+    EXPECT_EQ(missing(facts), (std::vector<std::string>{"r1 k:1"}));
 }
 
 // The words before the `r=` of an R line are read too (elab/rcl_line.h): a name
@@ -399,8 +430,8 @@ TEST(HierFacts, AnUndefinedWordBeforeTheKeyOnSomePaths) {
     auto built = build(".subckt s a b\nr1 a b rv r=5k\nr2 a b 'rv*2' r=5k\n.ends\n"
                        "x1 1 0 s rv=1k\nx2 1 0 s\nx3 1 0 s rv=2k\n");
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
-    EXPECT_EQ(rejected(facts),
-              (std::vector<std::string>{"r1 undefined rv:1", "r2 undefined rv:1"}));
+    EXPECT_EQ(missing(facts), (std::vector<std::string>{"r1 rv:1"}));
+    EXPECT_EQ(rejected(facts), (std::vector<std::string>{"r2 undefined rv:1"}));
 }
 
 // `R1 a b rv 2m`: without a card `rv` the word is the value, not the model.
@@ -408,5 +439,5 @@ TEST(HierFacts, AnUndefinedWordInTheModelPlaceOnSomePaths) {
     auto built = build(".subckt s a b\nr1 a b rv 2m\n.ends\n"
                        "x1 1 0 s rv=1k\nx2 1 0 s\nx3 1 0 s rv=2k\n");
     HierFacts facts = hierarchy_facts(built->netlist, nullptr);
-    EXPECT_EQ(rejected(facts), (std::vector<std::string>{"r1 undefined rv:1"}));
+    EXPECT_EQ(missing(facts), (std::vector<std::string>{"r1 rv:1"}));
 }

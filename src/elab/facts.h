@@ -65,6 +65,15 @@ struct HierFacts {
         Count count = 0; // the instances that read it
     };
 
+    // The lines of one definition that name one model with no card that they can use
+    struct MissingModel {
+        MissingCard what;
+        const ElementLine* line = nullptr; // the first of them
+        const SubcktDef* owner = nullptr;  // where they are written; null: the top level
+        std::size_t lines = 0;
+        bool reached = false; // on a path from the root
+    };
+
     const SubcktDef* root = nullptr; // null: the top level
     // In the order of `all_definitions` (roots.h).
     std::vector<Definition> definitions;
@@ -84,6 +93,9 @@ struct HierFacts {
     // Met in the walks of the definitions the root does not reach, in lines
     // written there.
     std::vector<Problem> unreached_problems;
+    // One entry for each name in each definition, also in one that the root does
+    // not reach: a deck without its PDK has thousands of such lines.
+    std::vector<MissingModel> missing_models;
 
     // Null for a definition of a later `.alter` run.
     const Definition* definition(const SubcktDef* def) const;

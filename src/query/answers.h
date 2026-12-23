@@ -283,6 +283,11 @@ struct Summary {
     std::string parhier;               // `.option parhier` of the first run: `global` or `local`
     std::size_t diagnostics_count = 0; // of all levels
     std::size_t errors = 0;
+    // What the deck names and does not have, each once (diagnostics
+    // `file_unreadable`, `unresolved_subckt`, `unresolved_model`)
+    std::size_t missing_files = 0;
+    std::size_t missing_subckts = 0;
+    std::size_t missing_models = 0;
     std::size_t alter_runs = 0; // the runs after the first one
     // Included (a `*|DSPF` line in the first 50 lines) and `.option sim_dspf`
     std::vector<DspfFile> dspf;

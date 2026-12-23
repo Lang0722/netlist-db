@@ -342,7 +342,7 @@ def _more(net: netlist_db.Netlist, cursor: str, limit: int) -> str:
 
 @mcp.tool()
 def summary(handle: str) -> str:
-    """Overview: files, subckt definitions, the root, expanded device and instance totals (with a note when they are not exact), `parhier`, diagnostic counts, DSPF files, and the `.connect` statements of the top level (`top_level_connects`, only when there are some)."""
+    """Overview: files, subckt definitions, the root, expanded device and instance totals (with a note when they are not exact), `parhier`, diagnostic counts, what the deck names and does not have (`missing`: files that cannot be read, subckts and models, each once; `diagnostics` names them), DSPF files, and the `.connect` statements of the top level (`top_level_connects`, only when there are some)."""
     return _call(handle, "summary")
 
 

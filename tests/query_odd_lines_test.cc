@@ -78,6 +78,7 @@ TEST(OddLines, ADiagnosticAboutAWordIsAtItsLine) {
                         "+ p\n"
                         "R1 p n 1\n"
                         ".ends\n"
+                        ".model nch nmos\n"
                         ".end\n");
     std::vector<std::pair<std::string, std::uint32_t>> found;
     for (const DiagnosticRow& d : diags_of_level(net, DiagLevel::Error)) {

@@ -127,8 +127,8 @@ string node_names(std::size_t n) {
 
 } // namespace
 
-Diagnostic io(string_view system_message) {
-    return make(DiagnosticKind::Io, string(system_message));
+Diagnostic io(string_view path, string_view reason) {
+    return make(DiagnosticKind::Io, join({"Cannot read \"", path, "\": ", reason}));
 }
 
 Diagnostic no_lib_section(string_view path, string_view section) {

@@ -9048,6 +9048,276 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
+cells	1
+instances	1
+nodes	3
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_backslash/deck.sp
+cells	2
+instances	2
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	2
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_card_type/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	1
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: d1: the model `nch` is of the type `nmos`, and the line needs one of the type D
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_control/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_header_left/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	1
+models	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: x1: no definition of subckt `s`: the lines that call it are black boxes
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_no_card_d/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	1
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: d1: no D card `nosuch` on the instance path of the line
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_no_card_m/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	1
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: m1: no NMOS or PMOS card `nosuch`, nor bins `nosuch.N`, on the instance path of the MOSFET
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_no_card_q/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	1
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	1
+temperature	2.5e1
+nominal temperature	2.5e1
+error: q1: no NPN or PNP card `nosuch` on the instance path of the line
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_node_digits/deck.sp
+cells	1
+instances	1
+nodes	3
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_node_zero/deck.sp
+cells	1
+instances	1
+nodes	3
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_others/deck.sp
+cells	1
+instances	1
+nodes	4
+resistors	3
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_quoted_area/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	0
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	2
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
 cells	1
 instances	1

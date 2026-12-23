@@ -1,5 +1,6 @@
 #include "models/selector.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -199,14 +200,13 @@ bool Selector::choose(string_view name, const Size& size, const InstancePath& pa
     return false;
 }
 
+bool Selector::names_model(const InstancePath& path, const std::string& key) {
+    return std::any_of(path.begin(), path.end(),
+                       [&](const PathLevel& level) { return level.models->names(key); });
+}
+
 MosLine Selector::read(const ElementLine& line, const InstancePath& path) const {
-    auto names_model = [&](const std::string& key) {
-        for (const PathLevel& level : path) {
-            if (level.models->names(key)) return true;
-        }
-        return false;
-    };
-    return MosLine(line, names_model);
+    return MosLine(line, [&](const std::string& key) { return names_model(path, key); });
 }
 
 bool Selector::select(const MosLine& mos, const InstancePath& path, Selection& out,

@@ -1422,6 +1422,44 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
+=== scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_backslash/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_card_type/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_control/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_header_left/deck.sp
+path	model name	L	W	NF	model
+x1	s				error: X line with no definition of subckt `s`: the MOSFETs below it are not counted
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_no_card_d/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_no_card_m/deck.sp
+path	model name	L	W	NF	model
+m1	nosuch				error: no NMOS or PMOS card `nosuch`, nor bins `nosuch.N`, on the instance path of the MOSFET
+<exit code 1>
+=== scripts/hspice_kit/real_decks/rn_no_card_q/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_node_digits/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_node_zero/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_others/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/real_decks/rn_quoted_area/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
 path	model name	L	W	NF	model
 M1	n	1e-6	2e0	1	n

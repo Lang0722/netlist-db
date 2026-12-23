@@ -6819,6 +6819,116 @@ file "scripts/hspice_kit/path_forms/pf_tilde/deck.sp"
   elem V 4:120:"v1" nodes=(4:123:"1" 4:125:"0") dc=4:127:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 5:129:"rb" nodes=(5:132:"1" 5:134:"0") words=<'5:136:"b"'> key=- params=[]
   command cmd=6:139:"op" raw=6:141:"" tokens=<>
+=== scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp
+file "scripts/hspice_kit/real_decks/rn_apostrophe/deck.sp"
+  title-line skipped=true line=1:0+79 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=117 lines=0
+  elem V 2:80:"v1" nodes=(2:83:"a" 2:85:"0") dc=2:87:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem R 3:89:"r1" nodes=(3:92:"a" 3:94:"n1") words=<> key=- params=[]
+  command cmd=5:114:"op" raw=5:116:"" tokens=<>
+  diag bad_value error pos=3:89 at=3:96+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
+  diag syntax_error error pos=4:101 at=4:106+0 "Syntax error"
+=== scripts/hspice_kit/real_decks/rn_backslash/deck.sp
+file "scripts/hspice_kit/real_decks/rn_backslash/deck.sp"
+  title-line skipped=true line=1:0+94 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=11 start=216 lines=0
+  subckt 2:103:"sub" ports=(2:107:"a" 2:109:"b") params=[] text=2:95+32
+    elem R 3:111:"r1" nodes=(3:114:"a" 3:116:"b") words=<#408f400000000000> key=- params=[]
+  ends
+  elem V 5:127:"v1" nodes=(5:130:"u.gen\\[6\\].b" 5:143:"0") dc=5:145:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 6:147:"x1" nodes=(6:150:"u.gen\\[6\\].b" 6:163:"out") subckt=6:167:"sub" params=[]
+  elem R 7:171:"r\\[2\\]" nodes=(7:178:"out" 7:182:"0") words=<#408f400000000000> key=- params=[]
+  elem R 8:187:"r3" nodes=(8:190:"\\$93" 8:195:"0") words=<#408f400000000000> key=- params=[]
+  elem V 9:200:"v2" nodes=(9:203:"\\$93" 9:208:"0") dc=9:210:"2":#4000000000000000 ac=- phase=- func=- params=[]
+  command cmd=10:213:"op" raw=10:215:"" tokens=<>
+=== scripts/hspice_kit/real_decks/rn_card_type/deck.sp
+file "scripts/hspice_kit/real_decks/rn_card_type/deck.sp"
+  title-line skipped=true line=1:0+59 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=120 lines=0
+  model 2:67:"nch" type=NMOS params=[2:76:"level"=#3ff0000000000000]
+  elem V 3:84:"v1" nodes=(3:87:"a" 3:89:"0") dc=3:91:"0.5":#3fe0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:95:"r1" nodes=(4:98:"a" 4:100:"0") words=<#408f400000000000> key=- params=[]
+  elem D 5:105:"d1" nodes=(5:108:"a" 5:110:"0") model=5:112:"nch" pos=<> params=[]
+  command cmd=6:117:"op" raw=6:119:"" tokens=<>
+=== scripts/hspice_kit/real_decks/rn_control/deck.sp
+file "scripts/hspice_kit/real_decks/rn_control/deck.sp"
+  title-line skipped=true line=1:0+70 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=10 start=134 lines=0
+  elem V 2:71:"v1" nodes=(2:74:"a" 2:76:"0") dc=2:78:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:80:"r1" nodes=(3:83:"a" 3:85:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=4:91:"op" raw=4:93:"" tokens=<>
+  command cmd=5:95:"control" raw=5:102:"\nrun\nprint v(a)\n.endc" tokens=<>
+  elem R 9:124:"r2" nodes=(9:127:"a" 9:129:"0") words=<#409f400000000000> key=- params=[]
+  diag control_block error pos=5:94 at=- "a `.control` block of ngspice commands (4 lines): HSPICE has no such block. It ignores a command that it does not know, with a warning (golden `step_param`), and reads the lines after it as elements. The block is kept as text, and its lines are no elements here"
+=== scripts/hspice_kit/real_decks/rn_header_left/deck.sp
+file "scripts/hspice_kit/real_decks/rn_header_left/deck.sp"
+  title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=126 lines=0
+  elem V 5:104:"v1" nodes=(5:107:"n" 5:109:"0") dc=5:111:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 6:113:"x1" nodes=(6:116:"n" 6:118:"0") subckt=6:120:"s" params=[]
+  command cmd=7:123:"op" raw=7:125:"" tokens=<>
+  diag trailing_text error pos=2:64 at=2:86+0 "text after the end of the statement"
+=== scripts/hspice_kit/real_decks/rn_no_card_d/deck.sp
+file "scripts/hspice_kit/real_decks/rn_no_card_d/deck.sp"
+  title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=88 lines=0
+  elem V 2:49:"v1" nodes=(2:52:"a" 2:54:"0") dc=2:56:"0.5":#3fe0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:60:"r1" nodes=(3:63:"a" 3:65:"0") words=<#408f400000000000> key=- params=[]
+  elem D 4:70:"d1" nodes=(4:73:"a" 4:75:"0") model=4:77:"nosuch" pos=<> params=[]
+  command cmd=5:85:"op" raw=5:87:"" tokens=<>
+=== scripts/hspice_kit/real_decks/rn_no_card_m/deck.sp
+file "scripts/hspice_kit/real_decks/rn_no_card_m/deck.sp"
+  title-line skipped=true line=1:0+49 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=101 lines=0
+  elem V 2:50:"v1" nodes=(2:53:"a" 2:55:"0") dc=2:57:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:59:"r1" nodes=(3:62:"a" 3:64:"0") words=<#408f400000000000> key=- params=[]
+  elem M 4:69:"m1" nodes=(4:72:"a" 4:74:"a" 4:76:"0" 4:78:"0") extra=() model=4:80:"nosuch" pos=<> params=[4:87:"w"=#3eb0c6f7a0b5ed8d 4:92:"l"=#3eb0c6f7a0b5ed8d]
+  command cmd=5:98:"op" raw=5:100:"" tokens=<>
+=== scripts/hspice_kit/real_decks/rn_no_card_q/deck.sp
+file "scripts/hspice_kit/real_decks/rn_no_card_q/deck.sp"
+  title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=90 lines=0
+  elem V 2:49:"v1" nodes=(2:52:"a" 2:54:"0") dc=2:56:"0.5":#3fe0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:60:"r1" nodes=(3:63:"a" 3:65:"0") words=<#408f400000000000> key=- params=[]
+  elem Q 4:70:"q1" nodes=(4:73:"a" 4:75:"a" 4:77:"0") model=4:79:"nosuch" pos=<> params=[]
+  command cmd=5:87:"op" raw=5:89:"" tokens=<>
+=== scripts/hspice_kit/real_decks/rn_node_digits/deck.sp
+file "scripts/hspice_kit/real_decks/rn_node_digits/deck.sp"
+  title-line skipped=true line=1:0+72 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=120 lines=0
+  elem V 2:73:"v1" nodes=(2:76:"3" 2:78:"0") dc=2:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:82:"r1" nodes=(3:85:"3n5" 3:89:"0") words=<#408f400000000000> key=- params=[]
+  elem R 4:94:"r2" nodes=(4:97:"3n5" 4:101:"0") words=<#408f400000000000> key=- params=[]
+  elem R 5:106:"r3" nodes=(5:109:"3" 5:111:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=6:117:"op" raw=6:119:"" tokens=<>
+=== scripts/hspice_kit/real_decks/rn_node_zero/deck.sp
+file "scripts/hspice_kit/real_decks/rn_node_zero/deck.sp"
+  title-line skipped=true line=1:0+65 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=101 lines=0
+  elem V 2:66:"v1" nodes=(2:69:"a" 2:71:"0") dc=2:73:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:75:"r1" nodes=(3:78:"a" 3:80:"0x") words=<#408f400000000000> key=- params=[]
+  elem R 4:86:"r2" nodes=(4:89:"0x" 4:92:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=5:98:"op" raw=5:100:"" tokens=<>
+=== scripts/hspice_kit/real_decks/rn_others/deck.sp
+file "scripts/hspice_kit/real_decks/rn_others/deck.sp"
+  title-line skipped=true line=1:0+55 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=111 lines=0
+  elem V 2:56:"v1" nodes=(2:59:"a&b" 2:63:"0") dc=2:65:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 3:67:"r1" nodes=(3:70:"a&b" 3:74:"c?d") words=<#408f400000000000> key=- params=[]
+  elem R 4:81:"r2" nodes=(4:84:"c?d" 4:88:"e;f") words=<#408f400000000000> key=- params=[]
+  elem R 5:95:"r3" nodes=(5:98:"e;f" 5:102:"0") words=<#408f400000000000> key=- params=[]
+  command cmd=6:108:"op" raw=6:110:"" tokens=<>
+=== scripts/hspice_kit/real_decks/rn_quoted_area/deck.sp
+file "scripts/hspice_kit/real_decks/rn_quoted_area/deck.sp"
+  title-line skipped=true line=1:0+78 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=159 lines=0
+  param 2:86:"k"=#3ff8000000000000
+  model 3:99:"dio" type=D params=[3:105:"is"=#3d06849b86a12b9b]
+  elem V 4:114:"v1" nodes=(4:117:"a" 4:119:"0") dc=4:121:"0.6":#3fe3333333333333 ac=- phase=- func=- params=[]
+  elem D 5:125:"d1" nodes=(5:128:"a" 5:130:"0") model=5:132:"dio" pos=<5:136:"'2*k'":'5:137:"2*k"'> params=[]
+  elem D 6:142:"d2" nodes=(6:145:"a" 6:147:"0") model=6:149:"dio" pos=<6:153:"3":#4008000000000000> params=[]
+  command cmd=7:156:"op" raw=7:158:"" tokens=<>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp
 file "scripts/hspice_kit/unquoted_ternary/f24_hx_53/deck.sp"
   title-line skipped=true line=1:0+7 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
