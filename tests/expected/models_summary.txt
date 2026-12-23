@@ -3728,6 +3728,10 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/func_command_braces/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/choices/global_from_outside/deck.sp
 model	MOSFETs	share
 total	0
@@ -3828,6 +3832,10 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/kept_fft_braces/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
 === scripts/hspice_kit/choices/key_next_line/deck.sp
 model	MOSFETs	share
 total	0
@@ -5294,6 +5302,10 @@ total	0
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/title_braces/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/choices/tran_braces/deck.sp
 model	MOSFETs	share
 total	0
@@ -5852,6 +5864,150 @@ model	MOSFETs	share
 error: X line with no definition of subckt `0`: the MOSFETs below it are not counted	1	-	e.g. x1
 total	0
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_analysis_words/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_avg_parens/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_find_nothing/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_forms/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_key_last/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_max_negative/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_name_digit/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_names/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_noise_word/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_param_parens/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_print_word/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_star_number/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_star_two/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_targ_only/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_trig_only/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_unknown_word/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_when_find/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_when_no_value_rise/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_ac_words/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_analysis_words/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_bars/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_braces_par/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_braces_plot/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_csv/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_dc_v1/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_forms/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_graph_syntax/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_i_two/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_nothing_at_all/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_plot_syntax/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_says_nothing/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_short_forms/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_start_x3/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_sum/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_three_nodes/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_word_middle/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/param_no_value/pn_alone/deck.sp
 model	MOSFETs	share
 total	0

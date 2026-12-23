@@ -11618,6 +11618,16 @@ error: scripts/hspice_kit/choices/f_top_source_in_body/deck.sp:3: x5.f1: no volt
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/func_command_braces/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/global_from_outside/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r2	x1.vdd 0	-	1e3	m=1e0	
@@ -11943,6 +11953,16 @@ nominal temperature	2.5e1
 analysis	op
 error: scripts/hspice_kit/choices/k_unknown/deck.sp:5: k1: no inductor `l9` at its level
 errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/kept_fft_braces/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 sin(0e0 1e0 1e6)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-8..2e-6
+errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/key_next_line/deck.sp
@@ -16003,6 +16023,16 @@ analysis	op
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/title_braces/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/tran_braces/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	1e3	m=1e0	
@@ -17756,6 +17786,403 @@ error: scripts/hspice_kit/odd_lines/ol_x_plus_eq/deck.sp:7: x1: no visible defin
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_analysis_words/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_avg_parens/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_find_nothing/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_forms/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_key_last/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_max_negative/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_name_digit/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_names/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_noise_word/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+C	c1	b 0	-	1e-9	m=1e0	
+V	v1	a 0	-	dc=0e0 ac=1e0,0e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	ac
+loop	dec	frequency	31	1e3 1.258925411794e3 1.58489319246e3 1.99526231497e3 2.51188643151e3 3.16227766017e3 3.981071705535e3 5.01187233627e3 6.3095734448e3 7.94328234724e3 1e4 1.258925411794e4 1.58489319246e4 1.99526231497e4 2.51188643151e4 3.16227766017e4 3.981071705535e4 5.01187233627e4 6.3095734448e4 7.94328234724e4 1e5 1.258925411794e5 1.58489319246e5 1.99526231497e5 2.51188643151e5 3.16227766017e5 3.981071705535e5 5.01187233627e5 6.3095734448e5 7.94328234724e5 1e6
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_param_parens/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_print_word/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_star_number/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_star_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_targ_only/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..3e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_trig_only/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pulse(0e0 1e0 1e-9 1e-9 1e-9 3e-9 1e-8)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-10..3e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_unknown_word/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_when_find/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_when_no_value_rise/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_ac_words/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_analysis_words/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_bars/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_braces_par/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_braces_plot/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_csv/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_dc_v1/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	source v1	2	1e0 2e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_forms/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_graph_syntax/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_i_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_nothing_at_all/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_plot_syntax/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_says_nothing/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_short_forms/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc(t=0)=0e0 pwl(0e0 0e0 1e-8 1e0)	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..1e-8
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_start_x3/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_sum/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_three_nodes/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b c	-	1e3	m=1e0	
+R	r3	c 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_word_middle/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a b	-	1e3	m=1e0	
+R	r2	b 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/param_no_value/pn_alone/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	rb	1 0	-	2e3	m=1e0	

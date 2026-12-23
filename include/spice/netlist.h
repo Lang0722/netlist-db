@@ -56,6 +56,20 @@ struct ElementLine {
     Span name_span() const;
 };
 
+// A line that says what to run, to print or to measure: `record` gives its kind (Analysis,
+// Output or Measure) and its index in the lists of `scope`
+struct RunLine {
+    const SourceFile* file = nullptr;
+    const Scope* scope = nullptr;
+    Record record{RecordKind::Analysis, false, 0};
+
+    RecordKind kind() const { return record.kind; }
+    std::string_view text(Span span) const { return text_of(file->text, span); }
+    const Analysis& analysis() const { return scope->analyses[record.index]; }
+    const Output& output() const { return scope->outputs[record.index]; }
+    const Measure& measure() const { return scope->measures[record.index]; }
+};
+
 struct SubcktDef;
 struct IfBlock;
 
@@ -68,6 +82,7 @@ struct BlockPlace {
     std::size_t elements = 0;
     std::size_t options = 0;
     std::size_t analyses = 0;
+    std::size_t run_lines = 0;
     std::size_t commands = 0;
     std::size_t connects = 0;
     std::size_t initial_conditions = 0;
@@ -84,6 +99,7 @@ struct Level {
     std::vector<ElementLine> elements;
     std::vector<Item<Option>> options;
     std::vector<Item<Analysis>> analyses;
+    std::vector<RunLine> run_lines; // the analyses again, with the outputs and the measures
     std::vector<Item<Command>> commands;
     std::vector<Item<Span>> globals;
     std::vector<Item<Connect>> connects;

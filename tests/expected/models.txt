@@ -2852,6 +2852,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/f_top_source_in_body/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/func_command_braces/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/global_from_outside/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -2929,6 +2932,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/k_unknown/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/kept_fft_braces/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
 === scripts/hspice_kit/choices/key_next_line/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -4048,6 +4054,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/choices/temp_digits/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/title_braces/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/tran_braces/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
@@ -4560,6 +4569,114 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 x1	0				error: X line with no definition of subckt `0`: the MOSFETs below it are not counted
 <exit code 1>
+=== scripts/hspice_kit/outputs/meas_analysis_words/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_avg_parens/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_find_nothing/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_forms/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_key_last/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_max_negative/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_name_digit/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_names/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_noise_word/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_param_parens/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_print_word/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_star_number/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_star_two/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_targ_only/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_trig_only/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/meas_unknown_word/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_when_find/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/meas_when_no_value_rise/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_ac_words/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_analysis_words/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_bars/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_braces_par/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_braces_plot/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_csv/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_dc_v1/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_forms/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_graph_syntax/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_i_two/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_nothing_at_all/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_plot_syntax/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_says_nothing/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_short_forms/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_start_x3/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/outputs/out_sum/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_three_nodes/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/outputs/out_word_middle/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/param_no_value/pn_alone/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>

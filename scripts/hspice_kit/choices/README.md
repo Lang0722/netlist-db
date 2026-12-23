@@ -19,6 +19,7 @@ the answers show, with the deck of each, by the subject:
 | `reserved_*` | the names `temper`, `time` and `hertz` for a parameter, and the names that are free |
 | `if_*` | a condition that reads `temper`, and one that reads a value of an X line |
 | `ends_*`, `element_*`, `control_*`, `lib_*`, `include_cycle`, `subckt_unused` | the lines and blocks of a deck |
+| `unknown_command_*`, `quote_open_*`, `kept_fft_braces`, `title_braces`, `func_command_braces` | a quote with no end, and `{}`, in a command |
 
 `k_path_unknown`, `k_path_unknown_mixed` and `k_path_element_dot_owner` have no
 listing: HSPICE ends with an empty one, each time.

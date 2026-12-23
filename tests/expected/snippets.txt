@@ -167,7 +167,7 @@ file "31.sp"
   ends
 === 32.sp
 file "32.sp"
-  command cmd=1:3:"endl" raw=1:8:"ss" tokens=<val('1:8:"ss"')>
+  command cmd=1:3:"endl" raw=1:8:"ss"
   diag unknown_command warning pos=1:7 at=1:3+4 "Unknown command `endl`, kept as-is"
 === 33.sp
 file "33.sp"
@@ -205,13 +205,13 @@ file "43.sp"
   elem ?s 1:1:"s" nodes=(1:4:"models" 1:11:"chosen" 1:18:"in") params=[]
 === 44.sp
 file "44.sp"
-  command cmd=2:17:"filter_map" raw=2:27:"(|l| l.split(" tokens=<>
+  command cmd=2:17:"filter_map" raw=2:27:"(|l| l.split("
   diag syntax_error error pos=1:0 at=1:0+0 "Syntax error"
   diag unknown_command warning pos=2:27 at=2:17+10 "Unknown command `filter_map`, kept as-is"
 === 45.sp
 file "45.sp"
-  command cmd=2:23:"flat_map" raw=2:31:"(|pat| pat.split('|'))" tokens=<>
-  command cmd=3:67:"map" raw=3:70:"(|n| n.trim().trim_matches('" tokens=<>
+  command cmd=2:23:"flat_map" raw=2:31:"(|pat| pat.split('|'))"
+  command cmd=3:67:"map" raw=3:70:"(|n| n.trim().trim_matches('"
   diag syntax_error error pos=1:0 at=1:0+0 "Syntax error"
   diag unknown_command warning pos=2:31 at=2:23+8 "Unknown command `flat_map`, kept as-is"
   diag unknown_command warning pos=3:70 at=3:67+3 "Unknown command `map`, kept as-is"
@@ -913,7 +913,7 @@ file "160.sp"
 file "161.sp"
 === 162.sp
 file "162.sp"
-  command cmd=1:1:"ENDL" raw=1:6:"TT" tokens=<val('1:6:"TT"')>
+  command cmd=1:1:"ENDL" raw=1:6:"TT"
   diag unknown_command warning pos=1:5 at=1:1+4 "Unknown command `ENDL`, kept as-is"
 === 163.sp
 file "163.sp"
@@ -1023,7 +1023,7 @@ file "183.sp"
   diag syntax_error error pos=1:0 at=1:8+0 "Syntax error"
 === 184.sp
 file "184.sp"
-  command cmd=1:1:"TITLE" raw=1:6:"" tokens=<>
+  command cmd=1:1:"TITLE" raw=1:6:""
 === 185.sp
 file "185.sp"
 === 186.sp
@@ -1032,7 +1032,7 @@ file "186.sp"
   connect 2:13:"c" 2:15:"d"
   connect 3:23:"e" 3:25:"f"
   connect 4:35:"g" 4:37:"h"
-  command cmd=5:40:"connects" raw=5:49:"i j" tokens=<val('5:49:"i"') val('5:51:"j"')>
+  command cmd=5:40:"connects" raw=5:49:"i j"
   elem R 6:53:"R1" nodes=(6:56:"a" 6:58:"0") words=<#3ff0000000000000> key=- params=[]
   diag unknown_command warning pos=5:48 at=5:40+8 "Unknown command `connects`, kept as-is"
 === 187.sp
@@ -1076,7 +1076,7 @@ file "194.sp"
   diag syntax_error error pos=1:0 at=1:3+0 "Syntax error"
 === 195.sp
 file "195.sp"
-  command cmd=1:1:"daa" raw=1:4:"" tokens=<>
+  command cmd=1:1:"daa" raw=1:4:""
   diag unknown_command warning pos=1:4 at=1:1+3 "Unknown command `daa`, kept as-is"
 === 196.sp
 file "196.sp"
@@ -1101,15 +1101,15 @@ file "201.sp"
   diag syntax_error error pos=11:110 at=13:127+0 "a word in the rows of the `.data` block `open` is not a number: HSPICE rejects the deck. The rows go up to the next command, such as `.enddata`. With the word `dataform` after the names, a value can be a parameter or an expression"
 === 202.sp
 file "202.sp"
-  command cmd=1:1:"datas" raw=1:6:"" tokens=<>
-  command cmd=2:8:"enddata_x" raw=2:17:"" tokens=<>
-  command cmd=3:19:"endd1" raw=3:24:"" tokens=<>
+  command cmd=1:1:"datas" raw=1:6:""
+  command cmd=2:8:"enddata_x" raw=2:17:""
+  command cmd=3:19:"endd1" raw=3:24:""
   diag unknown_command warning pos=1:6 at=1:1+5 "Unknown command `datas`, kept as-is"
   diag unknown_command warning pos=2:17 at=2:8+9 "Unknown command `enddata_x`, kept as-is"
   diag unknown_command warning pos=3:24 at=3:19+5 "Unknown command `endd1`, kept as-is"
 === 203.sp
 file "203.sp"
-  command cmd=1:1:"data²" raw=1:7:"" tokens=<>
+  command cmd=1:1:"data²" raw=1:7:""
   diag unknown_command warning pos=1:7 at=1:1+6 "Unknown command `data²`, kept as-is"
 === 204.sp
 file "204.sp"
@@ -1157,11 +1157,11 @@ file "219.sp"
   cond endif pos=1:0
 === 220.sp
 file "220.sp"
-  command cmd=1:1:"endl" raw=1:5:"" tokens=<>
+  command cmd=1:1:"endl" raw=1:5:""
   diag unknown_command warning pos=1:5 at=1:1+4 "Unknown command `endl`, kept as-is"
 === 221.sp
 file "221.sp"
-  command cmd=1:1:"endlx" raw=1:6:"" tokens=<>
+  command cmd=1:1:"endlx" raw=1:6:""
   diag unknown_command warning pos=1:6 at=1:1+5 "Unknown command `endlx`, kept as-is"
 === 222.sp
 file "222.sp"
@@ -1222,12 +1222,12 @@ file "240.sp"
   diag stray_ends error pos=1:0 at=- "`.ends` without an open `.subckt` or `.macro`"
 === 241.sp
 file "241.sp"
-  command cmd=1:1:"foo" raw=1:5:"1 2" tokens=<val(#3ff0000000000000) val(#4000000000000000)>
+  command cmd=1:1:"foo" raw=1:5:"1 2"
   elem R 2:9:"R1" nodes=(2:12:"a" 2:14:"b") words=<#3ff0000000000000> key=- params=[]
   diag unknown_command warning pos=1:4 at=1:1+3 "Unknown command `foo`, kept as-is"
 === 242.sp
 file "242.sp"
-  command cmd=1:1:"foo" raw=1:5:"bar" tokens=<val('1:5:"bar"')>
+  command cmd=1:1:"foo" raw=1:5:"bar"
   diag unknown_command warning pos=1:4 at=1:1+3 "Unknown command `foo`, kept as-is"
 === 243.sp
 file "243.sp"
@@ -1256,10 +1256,10 @@ file "246.sp"
   analysis 4:53:"op" raw=4:55:"" values=<> sweeps=<>
   option 5:65:"post"=#4000000000000000
   option 5:72:"probe"=-
-  command cmd=6:79:"print" raw=6:85:"tran v(out) i(V1)" tokens=<val('6:85:"tran"') V(6:92:"out") I(6:99:"V1")>
-  command cmd=7:104:"probe" raw=7:110:"tran v(out) par('v(out)*2')" tokens=<>
-  command cmd=8:139:"meas" raw=8:144:"tran tdel trig v(in) val=0.9 rise=1\n+ targ v(out) val=0.9 fall=1" tokens=<val('8:144:"tran"') val('8:149:"tdel"') val('8:154:"trig"') V(8:161:"in") kv(8:165:"val"=#3feccccccccccccd) kv(8:173:"rise"=#3ff0000000000000) val('9:182:"targ"') V(9:189:"out") kv(9:194:"val"=#3feccccccccccccd) kv(9:202:"fall"=#3ff0000000000000)>
-  command cmd=10:210:"foo" raw=10:214:"bar" tokens=<val('10:214:"bar"')>
+  output 6:79:"print" raw=6:85:"tran v(out) i(V1)" analysis=6:85:"tran" variables=<6:90:"v"(6:92:"out") 6:97:"i"(6:99:"V1")>
+  output 7:104:"probe" raw=7:110:"tran v(out) par('v(out)*2')" analysis=7:110:"tran" variables=<7:115:"v"(7:117:"out") 7:122:"par"'7:127:"v(out)*2"'>
+  measure 8:139:"meas" raw=8:144:"tran tdel trig v(in) val=0.9 rise=1\n+ targ v(out) val=0.9 fall=1" analysis=8:144:"tran" result=8:149:"tdel" parts=<trig<8:159:"v"(8:161:"in")>[8:165:"val"=#3feccccccccccccd 8:173:"rise"=#3ff0000000000000] targ<9:187:"v"(9:189:"out")>[9:194:"val"=#3feccccccccccccd 9:202:"fall"=#3ff0000000000000]>
+  command cmd=10:210:"foo" raw=10:214:"bar"
   diag unknown_command warning pos=10:213 at=10:210+3 "Unknown command `foo`, kept as-is"
 === 247.sp
 file "247.sp"
@@ -1381,7 +1381,7 @@ file "267.sp"
 === 268.sp
 file "268.sp"
   cond if 1:5:"1" pos=1:0
-  alter 1 pos=2:8 cmd=2:9:"alter" raw=2:14:"\n.endif" tokens=<>
+  alter 1 pos=2:8 cmd=2:9:"alter" raw=2:14:"\n.endif"
   cond endif pos=3:15
 === 269.sp
 file "269.sp"
@@ -1633,9 +1633,9 @@ file "323.sp"
   param 3:78:"DelayTime"='3:90:"Opt1 ( 0n, 0n, 5n )"'
   elem V 4:110:"Vsig1" nodes=(4:116:"sig1" 4:121:"0") dc=- ac=- phase=- func=4:123:"PWL"{4:126:""} params=[4:127:"PWLFILE"='4:135:"str(wav_left)"' 4:150:"TD"=#3e112e0be826d695]
   elem C 5:156:"cload" nodes=(5:162:"out" 5:166:"gnd") words=<#3d719799812dea11> key=- params=[]
-  command cmd=6:193:"Local_Variation" raw=6:208:"" tokens=<>
-  command cmd=7:210:"End_Local_Variation" raw=7:229:"" tokens=<>
-  command cmd=8:231:"mea" raw=8:235:"tran t1 trig v(a) val=0.5 rise=1 targ v(b) val=0.5 rise=1" tokens=<val('8:235:"tran"') val('8:240:"t1"') val('8:243:"trig"') V(8:250:"a") kv(8:253:"val"=#3fe0000000000000) kv(8:261:"rise"=#3ff0000000000000) val('8:268:"targ"') V(8:275:"b") kv(8:278:"val"=#3fe0000000000000) kv(8:286:"rise"=#3ff0000000000000)>
+  command cmd=6:193:"Local_Variation" raw=6:208:""
+  command cmd=7:210:"End_Local_Variation" raw=7:229:""
+  measure 8:231:"mea" raw=8:235:"tran t1 trig v(a) val=0.5 rise=1 targ v(b) val=0.5 rise=1" analysis=8:235:"tran" result=8:240:"t1" parts=<trig<8:248:"v"(8:250:"a")>[8:253:"val"=#3fe0000000000000 8:261:"rise"=#3ff0000000000000] targ<8:273:"v"(8:275:"b")>[8:278:"val"=#3fe0000000000000 8:286:"rise"=#3ff0000000000000]>
   include pos=9:308 -> failed diag file_unreadable error pos=9:308 at=- "the file cannot be read"
 === 324.sp
 file "324.sp"
@@ -1643,11 +1643,11 @@ file "324.sp"
   include pos=1:19 -> failed diag file_unreadable error pos=1:19 at=- "the file cannot be read"
   param 2:27:"w"=#3eb0c6f7a0b5ed8d
   elem M 3:32:"M1" nodes=(3:35:"d" 3:37:"g" 3:39:"s" 3:41:"b") extra=() model=3:43:"nmod" pos=<> params=[3:48:"w"='3:50:"w"' 3:52:"l"=#3eb0c6f7a0b5ed8d]
-  alter 1 pos=4:57 cmd=4:58:"alter" raw=4:64:"ss corner\n.del lib 'corners.l' tt\n.lib 'corners.l' ss\n.param w=2u\n.alter\n.param w=3u\n.end" tokens=<>
-  command cmd=5:75:"del" raw=5:79:"lib 'corners.l' tt" tokens=<val('5:79:"lib"') val('5:84:"corners.l"') val('5:95:"tt"')>
+  alter 1 pos=4:57 cmd=4:58:"alter" raw=4:64:"ss corner\n.del lib 'corners.l' tt\n.lib 'corners.l' ss\n.param w=2u\n.alter\n.param w=3u\n.end"
+  command cmd=5:75:"del" raw=5:79:"lib 'corners.l' tt"
   include pos=6:117 -> failed diag file_unreadable error pos=6:117 at=- "the file cannot be read"
   param 7:125:"w"=#3ec0c6f7a0b5ed8d
-  alter 2 pos=8:130 cmd=8:131:"alter" raw=8:136:"\n.param w=3u\n.end" tokens=<>
+  alter 2 pos=8:130 cmd=8:131:"alter" raw=8:136:"\n.param w=3u\n.end"
   param 9:144:"w"=#3ec92a737110e454
 === 325.sp
 file "325.sp"
@@ -1666,38 +1666,38 @@ file "329.sp"
   diag syntax_error error pos=1:0 at=1:5+0 "Syntax error"
 === 330.sp
 file "330.sp"
-  command cmd=6:48:"endl" raw=6:53:"a" tokens=<val('6:53:"a"')>
+  command cmd=6:48:"endl" raw=6:53:"a"
   diag unknown_command warning pos=6:52 at=6:48+4 "Unknown command `endl`, kept as-is"
 === 331.sp
 file "331.sp"
-  command cmd=6:42:"endl" raw=6:47:"b" tokens=<val('6:47:"b"')>
-  command cmd=7:50:"endl" raw=7:55:"a" tokens=<val('7:55:"a"')>
+  command cmd=6:42:"endl" raw=6:47:"b"
+  command cmd=7:50:"endl" raw=7:55:"a"
   diag unknown_command warning pos=6:46 at=6:42+4 "Unknown command `endl`, kept as-is"
   diag unknown_command warning pos=7:54 at=7:50+4 "Unknown command `endl`, kept as-is"
 === 332.sp
 file "332.sp"
-  command cmd=5:35:"endl" raw=5:40:"a" tokens=<val('5:40:"a"')>
+  command cmd=5:35:"endl" raw=5:40:"a"
   diag unknown_command warning pos=5:39 at=5:35+4 "Unknown command `endl`, kept as-is"
 === 333.sp
 file "333.sp"
   param 5:41:"k"=#3ec92a737110e454
-  command cmd=6:47:"endl" raw=6:52:"a" tokens=<val('6:52:"a"')>
+  command cmd=6:47:"endl" raw=6:52:"a"
   diag unknown_command warning pos=6:51 at=6:47+4 "Unknown command `endl`, kept as-is"
 === 334.sp
 file "334.sp"
-  command cmd=4:28:"endl" raw=4:33:"a" tokens=<val('4:33:"a"')>
+  command cmd=4:28:"endl" raw=4:33:"a"
   diag unknown_command warning pos=4:32 at=4:28+4 "Unknown command `endl`, kept as-is"
 === 335.sp
 file "335.sp"
   param 4:36:"k"=#3ed4f8b588e368f1
 === 336.sp
 file "336.sp"
-  command cmd=6:47:"endl" raw=6:52:"a" tokens=<val('6:52:"a"')>
+  command cmd=6:47:"endl" raw=6:52:"a"
   diag unknown_command warning pos=6:51 at=6:47+4 "Unknown command `endl`, kept as-is"
 === 337.sp
 file "337.sp"
-  command cmd=7:54:"endl" raw=7:59:"b" tokens=<val('7:59:"b"')>
-  command cmd=8:62:"endl" raw=8:67:"a" tokens=<val('8:67:"a"')>
+  command cmd=7:54:"endl" raw=7:59:"b"
+  command cmd=8:62:"endl" raw=8:67:"a"
   diag unknown_command warning pos=7:58 at=7:54+4 "Unknown command `endl`, kept as-is"
   diag unknown_command warning pos=8:66 at=8:62+4 "Unknown command `endl`, kept as-is"
 === 338.sp
@@ -1750,7 +1750,7 @@ file "357.sp"
   diag syntax_error error pos=1:0 at=1:5+0 "Syntax error"
 === 358.sp
 file "358.sp"
-  command cmd=1:1:"libtt" raw=1:6:"" tokens=<>
+  command cmd=1:1:"libtt" raw=1:6:""
   diag unknown_command warning pos=1:6 at=1:1+5 "Unknown command `libtt`, kept as-is"
 === 359.sp
 file "359.sp"
@@ -1772,7 +1772,7 @@ file "362.sp"
   ends
 === 363.sp
 file "363.sp"
-  command cmd=1:1:"meas" raw=1:6:"tran tdel trig v(in) val=0.9 rise=1\n+ targ v(out) val=0.9 fall=1" tokens=<val('1:6:"tran"') val('1:11:"tdel"') val('1:16:"trig"') V(1:23:"in") kv(1:27:"val"=#3feccccccccccccd) kv(1:35:"rise"=#3ff0000000000000) val('2:44:"targ"') V(2:51:"out") kv(2:56:"val"=#3feccccccccccccd) kv(2:64:"fall"=#3ff0000000000000)>
+  measure 1:1:"meas" raw=1:6:"tran tdel trig v(in) val=0.9 rise=1\n+ targ v(out) val=0.9 fall=1" analysis=1:6:"tran" result=1:11:"tdel" parts=<trig<1:21:"v"(1:23:"in")>[1:27:"val"=#3feccccccccccccd 1:35:"rise"=#3ff0000000000000] targ<2:49:"v"(2:51:"out")>[2:56:"val"=#3feccccccccccccd 2:64:"fall"=#3ff0000000000000]>
 === 364.sp
 file "364.sp"
   model 1:5:"q" type=NMOS params=[1:12:"level"=#404b000000000000]
@@ -2262,11 +2262,11 @@ file "440.sp"
   diag braces error pos=10:451 at=10:472+21 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 441.sp
 file "441.sp"
-  command cmd=1:1:"models" raw=1:8:"x" tokens=<val('1:8:"x"')>
+  command cmd=1:1:"models" raw=1:8:"x"
   diag unknown_command warning pos=1:7 at=1:1+6 "Unknown command `models`, kept as-is"
 === 442.sp
 file "442.sp"
-  command cmd=1:1:"models" raw=1:8:"x" tokens=<val('1:8:"x"')>
+  command cmd=1:1:"models" raw=1:8:"x"
   elem R 2:10:"R1" nodes=(2:13:"a" 2:15:"b") words=<#3ff0000000000000> key=- params=[]
   diag unknown_command warning pos=1:7 at=1:1+6 "Unknown command `models`, kept as-is"
 === 443.sp
@@ -2464,7 +2464,7 @@ file "479.sp"
   data 28:623:"d1" num params=(29:628:"p1" 29:631:"p2") values=<#3ff0000000000000 #4000000000000000 #4008000000000000 #4010000000000000>
   global 33:663:"vdd"
   analysis 34:668:"tran" raw=34:673:"1p 10n" values=<#3d719799812dea11 #3e45798ee2308c3a> sweeps=<>
-  command cmd=35:681:"meas" raw=35:686:"tran t1 trig v(in) val=0.9 rise=1\n+ targ v(out) val=0.9 fall=1" tokens=<val('35:686:"tran"') val('35:691:"t1"') val('35:694:"trig"') V(35:701:"in") kv(35:705:"val"=#3feccccccccccccd) kv(35:713:"rise"=#3ff0000000000000) val('36:722:"targ"') V(36:729:"out") kv(36:734:"val"=#3feccccccccccccd) kv(36:742:"fall"=#3ff0000000000000)>
+  measure 35:681:"meas" raw=35:686:"tran t1 trig v(in) val=0.9 rise=1\n+ targ v(out) val=0.9 fall=1" analysis=35:686:"tran" result=35:691:"t1" parts=<trig<35:699:"v"(35:701:"in")>[35:705:"val"=#3feccccccccccccd 35:713:"rise"=#3ff0000000000000] targ<36:727:"v"(36:729:"out")>[36:734:"val"=#3feccccccccccccd 36:742:"fall"=#3ff0000000000000]>
 === 480.sp
 file "480.sp"
   option 1:8:"scale"='1:15:"1u"'
@@ -3554,9 +3554,9 @@ file "701.sp"
 === 702.sp
 file "702.sp"
   param 1:7:"x"=#3ff0000000000000
-  alter 1 pos=2:11 cmd=2:12:"alter" raw=2:17:"\n.param x=2\n.ALTER second run\nR1 a b 1" tokens=<>
+  alter 1 pos=2:11 cmd=2:12:"alter" raw=2:17:"\n.param x=2\n.ALTER second run\nR1 a b 1"
   param 3:25:"x"=#4000000000000000
-  alter 2 pos=4:29 cmd=4:30:"ALTER" raw=4:36:"second run\nR1 a b 1" tokens=<>
+  alter 2 pos=4:29 cmd=4:30:"ALTER" raw=4:36:"second run\nR1 a b 1"
   elem R 5:47:"R1" nodes=(5:50:"a" 5:52:"b") words=<#3ff0000000000000> key=- params=[]
 === 703.sp
 file "703.sp"
@@ -3584,18 +3584,18 @@ file "709.sp"
   elem M 2:17:"M1" nodes=(2:20:"d" 2:22:"g" 2:24:"0" 2:26:"0") extra=() model=2:28:"n" pos=<> params=[2:30:"l"='2:32:"k"' 2:34:"w"=#3eb0c6f7a0b5ed8d]
 === 710.sp
 file "710.sp"
-  command cmd=1:1:"params" raw=1:7:"" tokens=<>
+  command cmd=1:1:"params" raw=1:7:""
   diag unknown_command warning pos=1:7 at=1:1+6 "Unknown command `params`, kept as-is"
 === 711.sp
 file "711.sp"
-  command cmd=1:1:"params" raw=1:8:"flag=1" tokens=<kv(1:8:"flag"=#3ff0000000000000)>
+  command cmd=1:1:"params" raw=1:8:"flag=1"
   diag unknown_command warning pos=1:7 at=1:1+6 "Unknown command `params`, kept as-is"
 === 712.sp
 file "712.sp"
-  command cmd=1:1:"print" raw=1:7:"tran v(out) i(V1)" tokens=<val('1:7:"tran"') V(1:14:"out") I(1:21:"V1")>
+  output 1:1:"print" raw=1:7:"tran v(out) i(V1)" analysis=1:7:"tran" variables=<1:12:"v"(1:14:"out") 1:19:"i"(1:21:"V1")>
 === 713.sp
 file "713.sp"
-  command cmd=1:1:"probe" raw=1:7:"tran v(out) par('v(out)*2')" tokens=<>
+  output 1:1:"probe" raw=1:7:"tran v(out) par('v(out)*2')" analysis=1:7:"tran" variables=<1:12:"v"(1:14:"out") 1:19:"par"'1:24:"v(out)*2"'>
 === 714.sp
 file "714.sp"
 === 715.sp
@@ -4325,7 +4325,7 @@ file "831.sp"
   analysis 1:1:"temperatures" raw=1:14:"75" values=<#4052c00000000000> sweeps=<>
 === 832.sp
 file "832.sp"
-  command cmd=1:1:"tempx" raw=1:7:"75" tokens=<val(#4052c00000000000)>
+  command cmd=1:1:"tempx" raw=1:7:"75"
   diag unknown_command warning pos=1:6 at=1:1+5 "Unknown command `tempx`, kept as-is"
 === 833.sp
 file "833.sp"
@@ -4338,18 +4338,18 @@ file "834.sp"
   analysis 3:18:"dc" raw=3:21:"v1 0 1 0.1" values=<> sweeps=<step 3:21:"v1" values=<#0000000000000000 #3ff0000000000000 #3fb999999999999a>>
   analysis 4:33:"ac" raw=4:36:"dec 10 1 1g" values=<> sweeps=<dec - values=<#4024000000000000 #3ff0000000000000 #41cdcd6500000000>>
   analysis 5:49:"temp" raw=5:54:"50" values=<#4049000000000000> sweeps=<>
-  command cmd=6:58:"print" raw=6:64:"tran v(a) i(r1)" tokens=<val('6:64:"tran"') V(6:71:"a") I(6:76:"r1")>
-  command cmd=7:81:"probe" raw=7:87:"tran v(a)" tokens=<val('7:87:"tran"') V(7:94:"a")>
-  command cmd=8:98:"meas" raw=8:103:"tran t1 trig v(a) val=0.5 rise=1 targ v(b) val=0.5 rise=1" tokens=<val('8:103:"tran"') val('8:108:"t1"') val('8:111:"trig"') V(8:118:"a") kv(8:121:"val"=#3fe0000000000000) kv(8:129:"rise"=#3ff0000000000000) val('8:136:"targ"') V(8:143:"b") kv(8:146:"val"=#3fe0000000000000) kv(8:154:"rise"=#3ff0000000000000)>
-  command cmd=9:162:"measure" raw=9:170:"tran x find v(out) when v(in)=0.5" tokens=<>
+  output 6:58:"print" raw=6:64:"tran v(a) i(r1)" analysis=6:64:"tran" variables=<6:69:"v"(6:71:"a") 6:74:"i"(6:76:"r1")>
+  output 7:81:"probe" raw=7:87:"tran v(a)" analysis=7:87:"tran" variables=<7:92:"v"(7:94:"a")>
+  measure 8:98:"meas" raw=8:103:"tran t1 trig v(a) val=0.5 rise=1 targ v(b) val=0.5 rise=1" analysis=8:103:"tran" result=8:108:"t1" parts=<trig<8:116:"v"(8:118:"a")>[8:121:"val"=#3fe0000000000000 8:129:"rise"=#3ff0000000000000] targ<8:141:"v"(8:143:"b")>[8:146:"val"=#3fe0000000000000 8:154:"rise"=#3ff0000000000000]>
+  measure 9:162:"measure" raw=9:170:"tran x find v(out) when v(in)=0.5" analysis=9:170:"tran" result=9:175:"x" parts=<find<9:182:"v"(9:184:"out")>[] when<9:194:"v"(9:196:"in")>[-=#3fe0000000000000]>
   option 10:213:"post"=#4000000000000000
   option 11:228:"probe"=-
-  command cmd=12:235:"hdl" raw=12:239:"\"model.va\"" tokens=<val('12:240:"model.va"')>
-  command cmd=13:251:"save" raw=13:256:"level=all" tokens=<kv(13:256:"level"='13:262:"all"')>
-  command cmd=14:267:"tf" raw=14:270:"v(out) v1" tokens=<V(14:272:"out") val('14:277:"v1"')>
-  command cmd=15:281:"noise" raw=15:287:"v(out) v1 10" tokens=<V(15:289:"out") val('15:294:"v1"') val(#4024000000000000)>
-  command cmd=16:301:"sens" raw=16:306:"v(out)" tokens=<V(16:308:"out")>
-  command cmd=17:314:"four" raw=17:319:"1meg v(out)" tokens=<val(#412e848000000000) V(17:326:"out")>
+  command cmd=12:235:"hdl" raw=12:239:"\"model.va\""
+  command cmd=13:251:"save" raw=13:256:"level=all"
+  command cmd=14:267:"tf" raw=14:270:"v(out) v1"
+  command cmd=15:281:"noise" raw=15:287:"v(out) v1 10"
+  command cmd=16:301:"sens" raw=16:306:"v(out)"
+  command cmd=17:314:"four" raw=17:319:"1meg v(out)"
   ic 18:337:"a" #3ff0000000000000 subckt=-
   nodeset 19:353:"a" #3ff0000000000000 subckt=-
   data 20:364:"d" num params=(21:368:"p") values=<#3ff0000000000000>
@@ -6200,7 +6200,7 @@ file "1335.sp"
 === 1336.sp
 file "1336.sp"
   elem X 1:0:"Xcdl" nodes=(1:5:"a<0>" 1:10:"b" 1:12:"VDD!" 1:17:"0") subckt=1:22:"INV" params=[]
-  command cmd=2:27:"meas" raw=2:32:"tran t1 trig v(a) val=1\n+ targ v(b) val=1\n+" tokens=<val('2:32:"tran"') val('2:37:"t1"') val('2:40:"trig"') V(2:47:"a") kv(2:50:"val"=#3ff0000000000000) val('3:58:"targ"') V(3:65:"b") kv(3:68:"val"=#3ff0000000000000)>
+  measure 2:27:"meas" raw=2:32:"tran t1 trig v(a) val=1\n+ targ v(b) val=1\n+" analysis=2:32:"tran" result=2:37:"t1" parts=<trig<2:45:"v"(2:47:"a")>[2:50:"val"=#3ff0000000000000] targ<3:63:"v"(3:65:"b")>[3:68:"val"=#3ff0000000000000]>
 === 1337.sp
 file "1337.sp"
   elem ?a 1:0:"a" nodes=(1:2:">" 1:4:"b" 1:6:"?" 1:8:"1" 1:10:":" 1:12:"2") params=[]
@@ -7383,7 +7383,7 @@ file "1695.sp"
 === 1696.sp
 file "1696.sp"
   elem ?s 1:0:"ss" nodes=(1:3:"corner") params=[]
-  command cmd=2:11:"del" raw=2:15:"lib" tokens=<val('2:15:"lib"')>
+  command cmd=2:11:"del" raw=2:15:"lib"
 === 1697.sp
 file "1697.sp"
   diag syntax_error error pos=1:0 at=1:7+0 "Syntax error"

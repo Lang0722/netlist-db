@@ -99,12 +99,19 @@ void for_each_value(S& scope, Record record, F f) {
         }
         return;
     }
-    case RecordKind::Command:
-        for (auto& token : scope.commands[i].tokens) f(token.value);
+    case RecordKind::Output:
+        for (auto& variable : scope.outputs[i].variables) f(variable.expression);
+        return;
+    case RecordKind::Measure:
+        for (auto& part : scope.measures[i].parts) {
+            for (auto& variable : part.variables) f(variable.expression);
+            key_values(part.params);
+        }
         return;
     case RecordKind::Subckt: key_values(scope.subckts[i].params); return;
     case RecordKind::Global:
     case RecordKind::Connect:
+    case RecordKind::Command:
     case RecordKind::EncryptedBlock:
     case RecordKind::IgnoredEnd:
     case RecordKind::Include:

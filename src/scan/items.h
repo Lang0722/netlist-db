@@ -55,9 +55,6 @@ bool read_option(Cursor& c, Option& option);
 // `V(name)` or `I(name)`: `letter` (lower case) in either case
 bool read_probe(Cursor& c, char letter, Span& name);
 
-// `key=value`, `V(name)`, `I(name)`, or a value
-bool read_token(Cursor& c, Token& token);
-
 // The nodes and `key=value` parameters of an element or `.subckt` line: names
 // up to the first one with `=` after it, the first key. At least one name. When
 // the value of that key does not read, `c` is at its `=`.

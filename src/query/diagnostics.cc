@@ -243,8 +243,8 @@ void Gather::lib_overrides() {
 // The commands of every level and run as written that no query reads, one
 // note for each command at its first line
 void Gather::commands() {
-    static constexpr string_view kNotRead[] = {"print", "probe", "meas",  "measure", "hdl",
-                                               "save",  "tf",    "noise", "sens",    "four"};
+    static constexpr string_view kNotRead[] = {"print", "probe", "measure", "hdl", "save",
+                                               "tf",    "noise", "sens",    "four"};
     struct Count {
         string name;
         std::size_t count = 0;
@@ -276,6 +276,10 @@ void Gather::commands() {
     };
     auto count = [&](const Level& level) {
         for (const Item<Command>& command : level.commands) add_line(command.file, command->name);
+        for (const RunLine& line : level.run_lines) {
+            if (line.kind() == RecordKind::Output) add_line(line.file, line.output().name);
+            if (line.kind() == RecordKind::Measure) add_line(line.file, line.measure().name);
+        }
     };
     for_each_level(session_.netlist().top, count);
     for (const Level& run : session_.netlist().alters) for_each_level(run, count);

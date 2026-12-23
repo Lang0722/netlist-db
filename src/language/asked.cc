@@ -127,7 +127,7 @@ Words words_of(const std::string& command) {
     if (is({"global", "connect"})) return Words::Nodes;
     if (is({"ic", "nodeset", "dcvolt"})) return Words::NodesAndValues;
     if (is({"ends", "eom"})) return Words::Subckt;
-    if (is({"print", "probe", "plot", "graph", "meas", "measure"})) return Words::Outputs;
+    if (is({"print", "probe", "plot", "graph", "measure"})) return Words::Outputs;
     if (is({"title", "end", "endl", "alter", "protect", "unprot", "hdl", "vec"})) {
         return Words::Nothing;
     }

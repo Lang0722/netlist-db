@@ -21,6 +21,9 @@ enum class DiagnosticKind {
                         // `.control` block whose lines HSPICE ignores
     ControlBlock,       // another `.control` block of ngspice, kept as text: HSPICE has none
     UnreadAnalysis,     // a `.tran`, `.dc`, `.ac`, `.op` or `.temp` line that does not read
+    UnreadOutput,       // a `.print`, `.probe`, `.plot` or `.graph` line of which HSPICE
+                        // ignores a part, or all
+    UnreadMeasure,      // a `.meas` line that does not read
     WordAlone,          // a line with one word, which HSPICE ignores
     Encoding,           // the file is not valid UTF-8; it was read anyway
     LoneCr,             // lone CR line ends, read as line ends

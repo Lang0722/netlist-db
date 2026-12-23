@@ -52,6 +52,13 @@ Diagnostic unread_block(std::string_view command, std::size_t lines, bool is_ign
 Diagnostic unread_block_no_end(std::string_view command, std::string_view closing);
 // `command`: `tran`, `dc`, `ac` or `op`
 Diagnostic unread_analysis(std::string_view command);
+// An output line that HSPICE ignores: all of it, from `word` on, or the one output
+// `function`, a word with no parentheses
+Diagnostic unread_output(std::string_view command);
+Diagnostic ignored_outputs(std::string_view command, std::string_view word);
+Diagnostic output_without_name(std::string_view function);
+// `word`: the first one that does not read, empty at the end of the line
+Diagnostic unread_measure(std::string_view word);
 Diagnostic nesting_too_deep(std::string_view keyword, std::string_view subckt, std::size_t limit);
 Diagnostic plus_after_title();
 // A fault of a value, not `None` or `TextAfter`. `output`: of a `.print` or

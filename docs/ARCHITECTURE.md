@@ -142,7 +142,7 @@ it in this table (`tests/layers.py` checks this).
 | `src/scan/` | The small readers: numbers, names, values, separators, lines. `cursor.h` is the place to start |
 | `src/*.h` | What the folders below share: every error message (`messages`), why a statement failed (`failure.h`), the texts that cross a C header (`c_text.h`) |
 | `src/element/` | One file for each family of element lines (R/C/L, V/I, M, Q/D, X, E/F/G/H, K) |
-| `src/parse/` | The parse of one file: its statements (`file_parser`), the dot commands that become records (`records`), the analyses with their sweeps (`analysis`), `.subckt` and `.data` blocks (`blocks`), the title line, `.lib` lines (`lib_line`), `.prot`, the blocks it keeps as text (`unread_block`: `.variation`), the forms it keeps that HSPICE rejects or warns about (`kept_forms`, `value_faults`) |
+| `src/parse/` | The parse of one file: its statements (`file_parser`), the dot commands that become records (`records`), the analyses with their sweeps (`analysis`), the output lines and the measures (`outputs`), `.subckt` and `.data` blocks (`blocks`), the title line, `.lib` lines (`lib_line`), `.prot`, the blocks it keeps as text (`unread_block`: `.variation`), the forms it keeps that HSPICE rejects or warns about (`kept_forms`, `value_faults`) |
 | `src/deck/` | The files of a deck: the loader, the pool of threads, paths, `.lib` sections, the final order |
 | `src/eval/` | Parameters: the expression parser (`expr`), the arithmetic of HSPICE (`math`), the levels of parameters (`scope`, `scope_data`), one evaluation (`evaluation`) and its limits (`limits.h`), and the expression that a simulator takes for a value that reads voltages (`reduce`) |
 | `src/netlist/` | From the parse to one netlist (`build`), its parameters level by level (`levels`), the nodes that the `.connect` statements of a level join (`connect`), the nodes of an element line with the one rule for what net a name is (`level_nets`), and the walk over the `.if` branches and the definition bodies of a level as written (`level_walk`) |
@@ -462,7 +462,8 @@ data, ready for that code. Also not done yet:
 - the nodes in a `v(...)` of an expression are names, not numbers;
 - the points of a `PWLFILE=` are not read, and the pattern of a `pat` source
   is only in its line;
-- the outputs (`.print`, `.probe`, `.meas`) are text in the netlist;
+- the outputs and the measures (`.print`, `.probe`, `.meas`) are lines of the
+  netlist (`Level::run_lines`) and not of the circuit;
 - an element of another letter (J, T, W, ...) is kept in `other_devices`
   with a warning: the parser does not know which of its words are nodes;
 - where no two instances are alike, nothing is shared: some 700 bytes for
@@ -565,6 +566,7 @@ scripts need Python 3.
 | `order_test.cc` | the creation order of the instances, and the creation-order rule of `.param` functions on small forms of the golden cases |
 | `elab_test.cc` | the circuit of small netlists: nodes, ports, global nodes, multipliers, model cards, sources bound by name, the function of time of a source, the values that only a simulation knows, problems, the device limit, a subckt of 20,000 ports, the nodes that `.connect` joins, a node named from outside its instance, the lines that HSPICE rejects |
 | `analysis_test.cc` | the parse of the analysis lines, their sweeps and the `.data` blocks: each form, and the forms that HSPICE rejects |
+| `outputs_test.cc` | the parse of the output lines and the measures: each form, what HSPICE ignores, and the forms that it rejects |
 | `analysis_plan_test.cc` | the plan of an analysis: the points of each kind of loop, the times of a `.tran`, the temperatures, and the numbers that HSPICE rejects |
 | `elab_analysis_test.cc` | the analyses and the voltages of `.ic` and `.nodeset` in the circuit |
 | `sweep_point_test.cc` | the values that a sweep gives: to a parameter that no `.param` line defines, and to the circuit at one point |

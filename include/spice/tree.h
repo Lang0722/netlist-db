@@ -346,22 +346,60 @@ struct Analysis {
     std::vector<Sweep> sweeps;
 };
 
-// One word of a Command
-struct Token {
-    enum class Kind : std::uint8_t { KeyValue, Value, V, I };
-    Kind kind = Kind::Value;
-    Span text = Span::none(); // KeyValue: the key; V, I: the node name
-    Value value;              // KeyValue, Value
+// ------------------------------------------------------------- outputs
+
+// What an output line prints, or a measure reads:
+//     v(a,b)  vdb(out)  i2(m1)  isub(x1.p)  lx7(m1)  y=par('v(a)*2')  power
+struct OutputVariable {
+    Span label = Span::none();    // `y`
+    // `v`, `lx7`, `par`; a word alone (`power`); none for an expression with no word before it
+    // (`'v(a)*2'`, `-i(v1)`)
+    Span function = Span::none();
+    std::vector<Span> names; // in the parentheses: nodes or elements, `a` and `b` of `v(a,b)`
+    Value expression;        // of `par`, `deriv` and `integ`, or alone
 };
 
-// A dot command kept as written: the outputs (`.print`, `.meas`, ...), the
-// analyses that are no Analysis (`.noise`, ...) and every command the parser does
-// not know
+// `.print`, `.probe`, `.plot` or `.graph`. What HSPICE ignores in it is not here: a
+// diagnostic says so.
+struct Output {
+    Span name;                    // `print`
+    Span raw;                     // the text after the name, `+` lines included
+    Span analysis = Span::none(); // `tran`; none: the line has no such word
+    std::vector<OutputVariable> variables;
+};
+
+// A word of a measure with what follows it: `trig v(a) val=0.5 rise=1`
+struct MeasurePart {
+    enum class Kind : std::uint8_t {
+        Trig, Targ, // one time each: the result is the second one less the first one
+        Find, When, Deriv,
+        Avg, EmAvg, Integ, Min, Max, Pp, Rms, // of one variable
+        Err1, Err2, Err3,                     // of two (`err` is `err1`)
+        Param,                                // `param='m1*2'`
+    };
+    Kind kind = Kind::Trig;
+    // One; two for `when v(a)=v(b)` and `err1 v(a) v(b)`; none for `trig at=1n` and `param`
+    std::vector<OutputVariable> variables;
+    // `val=0.5`, `rise=1`. The `0.5` of `when v(a)=0.5` has no key, and `reverse` no value.
+    // Param: the equation, first, with the key `param`
+    std::vector<KeyValue> params;
+};
+
+// `.meas tran delay trig v(a) val=0.5 rise=1 targ v(b) val=0.5 fall=1`
+struct Measure {
+    Span name;                    // `meas`
+    Span raw;                     // the text after the name, `+` lines included
+    Span analysis = Span::none(); // `tran`; none: the line has no such word
+    Span result;                  // `delay`
+    std::vector<MeasurePart> parts; // one, or `trig` and `targ`, `find` or `deriv` and `when`
+};
+
+// A dot command kept as written: the analyses that are no Analysis (`.noise`, ...)
+// and every command the parser does not know
 struct Command {
-    Span name;                 // `print`
-    std::vector<Token> tokens; // best effort; empty when the text does not read as words
-    Span raw;                  // the text after the name, `+` lines included; for
-                               // `.variation`, the block up to `.end_variation`
+    Span name; // `noise`
+    Span raw;  // the text after the name, `+` lines included; for `.variation`, the
+               // block up to `.end_variation`
 };
 
 // The lines of a `.prot freelib` ... `.unprot` block: only HSPICE can read its text. (What is in
@@ -404,7 +442,7 @@ enum class RecordKind : std::uint8_t {
     Resistor, Capacitor, Inductor, VoltageSource, CurrentSource, Mosfet, Bjt,
     Diode, SubcktCall, ControlledSource, MutualInductor, OtherElement,
     Param, ParamFunction, Global, Connect, Option, Model, Data,
-    InitialCondition, Nodeset, Analysis, Command, EncryptedBlock, IgnoredEnd,
+    InitialCondition, Nodeset, Analysis, Output, Measure, Command, EncryptedBlock, IgnoredEnd,
     Include, CondLine, Alter, Subckt,
 };
 
@@ -443,6 +481,8 @@ struct Scope {
     std::vector<NodeVoltage> initial_conditions; // `.ic`
     std::vector<NodeVoltage> nodesets;           // `.nodeset`
     std::vector<Analysis> analyses;
+    std::vector<Output> outputs;
+    std::vector<Measure> measures;
     std::vector<Command> commands;
     std::vector<EncryptedBlock> encrypted_blocks;
     // The lines of `.end` in a file that is not a top file: HSPICE ignores

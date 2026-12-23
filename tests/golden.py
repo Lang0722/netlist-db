@@ -227,8 +227,11 @@ def printed_tables(listing):
         if line != "x":
             continue
         _, kinds, names, *rows = [row.split() for row in iter(lambda: next(lines), "y")]
-        columns = [[lis2json.parse_value(word) for word in column]
-                   for column in zip(*filter(None, rows))]
+        rows = [row for row in rows if row]
+        # `v(a,b)` has a second row of names, with no word for the first column
+        if len(rows) > 1 and len(rows[0]) < len(rows[1]):
+            del rows[0]
+        columns = [[lis2json.parse_value(word) for word in column] for column in zip(*rows)]
         currents = {name.lower(): column
                     for what, name, column in zip(kinds[1:], names, columns[1:])
                     if what == "current" and re.match(r"(.*\.)?r", name.lower())}

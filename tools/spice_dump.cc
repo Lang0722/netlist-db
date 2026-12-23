@@ -290,19 +290,38 @@ class Dump {
                " sweeps=<" + join(a.sweeps, [&](const Sweep& s) { return sweep(s); }) + ">";
     }
 
-    string token(const Token& t) const {
-        switch (t.kind) {
-        case Token::Kind::KeyValue: return "kv(" + span(t.text) + "=" + value(t.value) + ")";
-        case Token::Kind::Value: return "val(" + value(t.value) + ")";
-        case Token::Kind::V: return "V(" + span(t.text) + ")";
-        case Token::Kind::I: return "I(" + span(t.text) + ")";
-        }
-        return "";
+    string variables(const std::vector<OutputVariable>& list) const {
+        return "<" + join(list, [&](const OutputVariable& v) {
+            return (v.label.is_set() ? span(v.label) + "=" : "") +
+                   (v.function.is_set() ? span(v.function) : "") +
+                   (v.names.empty() ? "" : spans(v.names)) +
+                   (v.expression.is_set() ? value(v.expression) : "");
+        }) + ">";
     }
 
-    string command(Span name, Span raw, const std::vector<Token>& tokens) const {
-        return "cmd=" + span(name) + " raw=" + span(raw) + " tokens=<" +
-               join(tokens, [&](const Token& t) { return token(t); }) + ">";
+    string output(const Output& o) const {
+        return "output " + span(o.name) + " raw=" + span(o.raw) + " analysis=" +
+               opt_span(o.analysis) + " variables=" + variables(o.variables);
+    }
+
+    string measure(const Measure& m) const {
+        // in the order of MeasurePart::Kind
+        static const char* const kKinds[] = {"trig",   "targ",  "find", "when", "deriv", "avg",
+                                             "em_avg", "integ", "min",  "max",  "pp",    "rms",
+                                             "err1",   "err2",  "err3", "param"};
+        const auto part = [&](const MeasurePart& p) {
+            return kKinds[static_cast<int>(p.kind)] + variables(p.variables) + "[" +
+                   join(p.params, [&](const KeyValue& kv) {
+                       return opt_span(kv.key) + "=" + opt_value(kv.value);
+                   }) + "]";
+        };
+        return "measure " + span(m.name) + " raw=" + span(m.raw) + " analysis=" +
+               opt_span(m.analysis) + " result=" + span(m.result) + " parts=<" +
+               join(m.parts, part) + ">";
+    }
+
+    string command(Span name, Span raw) const {
+        return "cmd=" + span(name) + " raw=" + span(raw);
     }
 
     string cond_line(const CondLine& c) const {
@@ -381,11 +400,11 @@ class Dump {
                 break;
             case RecordKind::Nodeset: line(depth, node_voltage("nodeset", s.nodesets[k])); break;
             case RecordKind::Analysis: line(depth, analysis(s.analyses[k])); break;
-            case RecordKind::Command: {
-                const Command& c = s.commands[k];
-                line(depth, "command " + command(c.name, c.raw, c.tokens));
+            case RecordKind::Output: line(depth, output(s.outputs[k])); break;
+            case RecordKind::Measure: line(depth, measure(s.measures[k])); break;
+            case RecordKind::Command:
+                line(depth, "command " + command(s.commands[k].name, s.commands[k].raw));
                 break;
-            }
             case RecordKind::EncryptedBlock:
                 line(depth, "encrypted " + std::to_string(s.encrypted_blocks[k].first_line) +
                                 " " + std::to_string(s.encrypted_blocks[k].last_line));
@@ -398,7 +417,7 @@ class Dump {
             case RecordKind::Alter: {
                 const Alter& a = s.alters[k];
                 line(depth, "alter " + std::to_string(a.index) + " pos=" + pos(a.pos) + " " +
-                                command(a.name, a.raw, {}));
+                                command(a.name, a.raw));
                 break;
             }
             case RecordKind::Subckt: {

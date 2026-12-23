@@ -265,7 +265,7 @@ TEST(QueryLoad, AnalysisCommandsCountedOncePerName) {
     const std::vector<DiagnosticRow> cmds = of_code(diags, "analysis_commands");
     EXPECT_EQ(cmds.size(), 2u) << shown(diags);
     const auto meas = std::find_if(cmds.begin(), cmds.end(), [](const DiagnosticRow& d) {
-        return contains(d.message, ".meas");
+        return contains(d.message, ".measure");
     });
     ASSERT_NE(meas, cmds.end());
     EXPECT_TRUE(contains(meas->message, "3")) << meas->message;

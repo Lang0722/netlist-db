@@ -29,6 +29,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::NonHspice:
     case DiagnosticKind::Encrypted:
     case DiagnosticKind::UnreadBlock:
+    case DiagnosticKind::UnreadOutput:
     case DiagnosticKind::WordAlone:
     case DiagnosticKind::Encoding:
     case DiagnosticKind::LoneCr:
@@ -56,6 +57,8 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::UnreadBlock: return "unread_block";
     case DiagnosticKind::ControlBlock: return "control_block";
     case DiagnosticKind::UnreadAnalysis: return "unread_analysis";
+    case DiagnosticKind::UnreadOutput: return "unread_output";
+    case DiagnosticKind::UnreadMeasure: return "unread_measure";
     case DiagnosticKind::WordAlone: return "word_alone";
     case DiagnosticKind::Encoding: return "non_utf8";
     case DiagnosticKind::LoneCr: return "lone_cr";
@@ -253,6 +256,34 @@ Diagnostic unread_analysis(string_view command) {
     return make(DiagnosticKind::UnreadAnalysis,
                 join({"the `.", command, "` line does not read here: its form is `.", form,
                       "`. HSPICE stops at it"}));
+}
+
+Diagnostic unread_output(string_view command) {
+    return make(DiagnosticKind::UnreadOutput,
+                join({"the `.", command, "` line does not read here: HSPICE ignores the whole "
+                      "line, with a warning. An expression is `par('v(a)+v(b)')`"}));
+}
+
+Diagnostic ignored_outputs(string_view command, string_view word) {
+    return make(DiagnosticKind::UnreadOutput,
+                join({"`", word, "` is no output of a `.", command, "` line: HSPICE ignores it "
+                      "and all that follows on the line, with a warning"}));
+}
+
+Diagnostic output_without_name(string_view function) {
+    return make(DiagnosticKind::UnreadOutput,
+                join({"`", function, "` needs a name in parentheses, as `v(a)` and `i(r1)`: "
+                      "HSPICE ignores this output, with a warning"}));
+}
+
+Diagnostic unread_measure(string_view word) {
+    return make(DiagnosticKind::UnreadMeasure,
+                join({"HSPICE stops at this `.meas` line, which ",
+                      word.empty() ? "is not complete" : join({"does not read at `", word, "`"}),
+                      ". After the name comes `trig v(a) val=1 rise=1 targ "
+                      "v(b) val=1 fall=1`, `find v(a) at=1n`, `[find v(a)] when v(b)=1`, `deriv "
+                      "v(a) at=1n`, `avg|integ|max|min|pp|rms v(a) [from=1n] [to=2n]`, `err1 v(a) "
+                      "v(b)` or `param='expression'`"}));
 }
 
 Diagnostic unread_block_no_end(string_view command, string_view closing) {

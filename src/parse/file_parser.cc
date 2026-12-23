@@ -14,6 +14,7 @@
 #include "parse/body.h"
 #include "parse/kept_forms.h"
 #include "parse/lib_line.h"
+#include "parse/outputs.h"
 #include "parse/prot.h"
 #include "parse/records.h"
 #include "parse/simulator_lang.h"
@@ -43,6 +44,13 @@ string_view statement_text(const Cursor& c) {
     Cursor end = c;
     skip_statement(end);
     return c.rest().substr(0, end.offset - c.offset);
+}
+
+// From `c` to the end of the statement, without the spaces around it
+Span raw_text(const Cursor& c) {
+    Cursor end = c;
+    skip_statement(end);
+    return trimmed_span_between(c, end);
 }
 
 // A line inside quotes that is not a `+` line. Outside quotes, comment and
@@ -126,12 +134,13 @@ class FileParser {
     bool dot_alter(const Cursor& start, Cursor& c, Span cmd);
     bool dot_unread_block(const Cursor& start, Cursor& c, string_view command, Span cmd);
     bool dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd);
-    bool dot_words(const Cursor& start, Cursor& c, string_view command, Span cmd);
+    bool dot_output(const Cursor& start, Cursor& c, string_view command, Span cmd);
+    bool dot_measure(const Cursor& start, Cursor& c, Span cmd);
     bool dot_if(const Cursor& start, Cursor& c, CondLine::Kind kind);
     bool dot_else(const Cursor& start, Cursor& c, CondLine::Kind kind);
     bool dot_node_voltages(Cursor& c, RecordKind kind, std::vector<NodeVoltage>& into);
     bool dot_end(const Cursor& start, Cursor& c);
-    bool keep_as_written(Cursor& c, Span cmd, bool all_or_none);
+    bool keep_as_written(Cursor& c, Span cmd);
     // The lines from `c` on that hold more than a comment, without those of a
     // `.lib <section>` definition, which a call can read
     std::uint32_t unread_lines(Cursor c);
@@ -336,18 +345,20 @@ bool FileParser::read_dot_command(Cursor& c) {
     if (command == "nodeset") return dot_node_voltages(c, RecordKind::Nodeset, scope_->nodesets);
     if (command == "end") return dot_end(start, c);
     if (is_analysis(command)) return dot_analysis(start, c, command, cmd);
-    if (is_one_of(command, {"print", "probe", "meas", "measure", "hdl", "save", "tf",
-                            "noise", "sens", "four"})) {
-        return dot_words(start, c, command, cmd);
-    }
-    // Any other command is kept as written, with a warning when HSPICE does
-    // not know it
+    if (is_output(command)) return dot_output(start, c, command, cmd);
+    if (command == "measure") return dot_measure(start, c, cmd);
+    // Any other command is kept as written. HSPICE ignores one that it does not
+    // know, with a warning, and stops at braces in the others, but in a `.title`
+    // (decks `func_command_braces`, `kept_fft_braces` and `title_braces` of
+    // scripts/hspice_kit/choices).
     if (!is_known_command(command)) {
         Diagnostic unknown = messages::unknown_command(text_of(file_.text, cmd));
         unknown.at = cmd;
         add_diagnostic(*scope_, std::move(unknown), c.pos());
+    } else if (command != "title" && has_braces(statement_text(start))) {
+        add_diagnostic(*scope_, messages::value_fault(Value::Fault::Braces, false), start.pos());
     }
-    return keep_as_written(c, cmd, false);
+    return keep_as_written(c, cmd);
 }
 
 // `.lib 'file' section` includes a section; `.lib section` defines one,
@@ -594,9 +605,7 @@ bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view co
 bool FileParser::dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd) {
     Analysis analysis;
     analysis.name = cmd;
-    Cursor end = c;
-    skip_statement(end);
-    analysis.raw = trimmed_span_between(c, end);
+    analysis.raw = raw_text(c);
     if (!read_analysis(c, command, analysis, failure_)) {
         const bool braces = has_braces(statement_text(start));
         return braces && failure_.set(messages::value_fault(Value::Fault::Braces, false));
@@ -605,39 +614,38 @@ bool FileParser::dot_analysis(const Cursor& start, Cursor& c, string_view comman
     return true;
 }
 
-// Kept as written, without tokens when the text does not read as words
-// (`.meas ... when v(a)=0.5`, `.hdl "x.va"`)
-bool FileParser::dot_words(const Cursor& start, Cursor& c, string_view command, Span cmd) {
-    // Braces count here also where the words do not read: `.meas ... max v({a})`
-    if (has_braces(statement_text(start))) {
-        const bool output = command == "print" || command == "probe";
-        add_diagnostic(*scope_, messages::value_fault(Value::Fault::Braces, output), start.pos());
-    }
-    return keep_as_written(c, cmd, true);
+// `.print`, `.probe`, `.plot` or `.graph`
+bool FileParser::dot_output(const Cursor& start, Cursor& c, string_view command, Span cmd) {
+    Output output;
+    output.name = cmd;
+    output.raw = raw_text(c);
+    std::vector<Diagnostic> ignored;
+    if (!read_output(c, command, output, ignored, failure_)) return false;
+    scope_->add(RecordKind::Output, scope_->outputs, std::move(output));
+    for (Diagnostic& d : ignored) add_diagnostic(*scope_, std::move(d), start.pos());
+    return true;
 }
 
-// With the tokens that can be read; with `all_or_none`, none unless the
-// whole text reads as tokens
-bool FileParser::keep_as_written(Cursor& c, Span cmd, bool all_or_none) {
+bool FileParser::dot_measure(const Cursor& start, Cursor& c, Span cmd) {
+    Measure measure;
+    measure.name = cmd;
+    measure.raw = raw_text(c);
+    if (!read_measure(c, measure, failure_)) {
+        const bool braces = has_braces(statement_text(start));
+        return braces && failure_.set(messages::value_fault(Value::Fault::Braces, false));
+    }
+    scope_->add(RecordKind::Measure, scope_->measures, std::move(measure));
+    return true;
+}
+
+bool FileParser::keep_as_written(Cursor& c, Span cmd) {
     // HSPICE stops at such a quote, but in a `.title` (decks `quote_open_*` of
     // scripts/hspice_kit/choices)
     Cursor quote;
     const bool is_title = equals_ignore_case(text_at(c, cmd), "title");
     if (!is_title && find_open_quote(c, quote)) return failure_.syntax(quote);
-    Cursor end = c;
-    skip_statement(end);
-    Command kept;
-    kept.name = cmd;
-    kept.raw = trimmed_span_between(c, end);
-    Cursor at = c;
-    Token token;
-    while (read_after_sep(at, [&](Cursor& word) { return read_token(word, token); })) {
-        kept.tokens.push_back(token);
-    }
-    Cursor next;
-    if (all_or_none && !statement_ends(at, next)) kept.tokens.clear();
-    scope_->add(RecordKind::Command, scope_->commands, std::move(kept));
-    c = end;
+    scope_->add(RecordKind::Command, scope_->commands, Command{cmd, raw_text(c)});
+    skip_statement(c);
     return true;
 }
 

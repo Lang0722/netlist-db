@@ -376,10 +376,9 @@ TEST(ValueFault, BracesInADefault) {
     EXPECT_EQ(inv.body.diagnostics.size(), 1u);
 }
 
-// An analysis or output line with braces is kept, also when its words do not
-// read. HSPICE rejects the line (golden `brace_meas`, `brace_temp`), but for an
-// output that it ignores with a warning (`brace_print`, `brace_probe`,
-// `brace_probe_quoted`).
+// HSPICE rejects an analysis or a measure with braces (golden `brace_meas`, `brace_temp`), and
+// ignores an output with them (`brace_print`, `brace_probe`, `brace_probe_quoted`), but not of a
+// `.plot` or in the quotes of an expression (decks `out_braces_plot`, `out_braces_par`)
 TEST(ValueFault, BracesInAnalysisAndOutputLines) {
     for (const auto& [line, kind] : std::vector<std::pair<std::string, DiagnosticKind>>{
              {".meas tran d trig v(a) val={vdd/2} rise=1 targ v(b) val=1 fall=1",
@@ -389,10 +388,14 @@ TEST(ValueFault, BracesInAnalysisAndOutputLines) {
              {".print tran v(a) {v(b)*2}", DiagnosticKind::BracesOutput},
              {".print v({a})", DiagnosticKind::BracesOutput},
              {".probe v('{a}')", DiagnosticKind::BracesOutput},
+             {".plot tran v(a) v({b})", DiagnosticKind::Braces},
+             {".print tran v(a) par('{v(b)*2}')", DiagnosticKind::Braces},
+             {".noise v({a}) v1", DiagnosticKind::Braces},
+             // (HSPICE stops at the `precision=12`: `out_start_x3`)
+             {".print dc precision=12 v(a) {v(b)*2}", DiagnosticKind::Syntax},
          }) {
         SCOPED_TRACE(line);
         Parsed p = parse(line + "\n");
-        EXPECT_EQ(p.root().commands.size(), 1u);
         ASSERT_EQ(p.root().diagnostics.size(), 1u);
         EXPECT_EQ(p.root().diagnostics[0].kind, kind);
         EXPECT_EQ(p.root().diagnostics[0].is_warning(), kind == DiagnosticKind::BracesOutput);
@@ -712,11 +715,32 @@ TEST(KeptCommand, WithAQuoteThatHasNoEnd) {
                              ".meas dc x find 'v(a)' at=1"}) {
         SCOPED_TRACE(line);
         Parsed p = parse(line);
-        EXPECT_EQ(p.root().commands.size(), 1u);
+        EXPECT_EQ(p.root().order.size(), 1u);
         for (const Diagnostic& d : p.root().diagnostics) {
             EXPECT_EQ(d.kind, DiagnosticKind::Unknown);
         }
     }
+}
+
+// HSPICE stops at braces too, but in a `.title`, and in a command that it does not know (decks
+// `kept_fft_braces`, `title_braces`, `unknown_command_braces` and `func_command_braces` of
+// scripts/hspice_kit/choices)
+TEST(KeptCommand, WithBraces) {
+    const auto kinds = [](const char* line) {
+        Parsed p = parse(line);
+        EXPECT_EQ(p.root().commands.size(), 1u);
+        std::vector<DiagnosticKind> found;
+        for (const Diagnostic& d : p.root().diagnostics) found.push_back(d.kind);
+        return found;
+    };
+    using Kinds = std::vector<DiagnosticKind>;
+    for (const char* line : {".fft {v(a)}", ".width out={80}", ".pz {v(b)} v1", ".save {v(a)}"}) {
+        EXPECT_EQ(kinds(line), Kinds{DiagnosticKind::Braces}) << line;
+    }
+    for (const char* line : {".foo x={1}", ".func f(x) {x*2}"}) {
+        EXPECT_EQ(kinds(line), Kinds{DiagnosticKind::Unknown}) << line;
+    }
+    EXPECT_EQ(kinds(".title {a b}"), Kinds());
 }
 
 // HSPICE uses what is in a plain `.prot` region, and only leaves it out of its listing (decks

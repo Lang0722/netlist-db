@@ -192,29 +192,6 @@ bool read_probe(Cursor& c, char letter, Span& name) {
     return true;
 }
 
-bool read_token(Cursor& c, Token& token) {
-    KeyValue kv;
-    if (read_key_value(c, kv)) {
-        token = Token{Token::Kind::KeyValue, kv.key, kv.value};
-        return true;
-    }
-    Span name;
-    if (read_probe(c, 'v', name)) {
-        token = Token{Token::Kind::V, name, Value()};
-        return true;
-    }
-    if (read_probe(c, 'i', name)) {
-        token = Token{Token::Kind::I, name, Value()};
-        return true;
-    }
-    Value value;
-    if (read_value(c, value)) {
-        token = Token{Token::Kind::Value, Span::none(), value};
-        return true;
-    }
-    return false;
-}
-
 bool read_ports_params(Cursor& c, std::vector<Span>& ports, std::vector<KeyValue>& params) {
     Cursor at = c;
     std::vector<Span> names;
