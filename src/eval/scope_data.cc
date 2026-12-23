@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "scan/values.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -36,25 +37,19 @@ bool calls_statistical(const Expr& expr) {
     return false;
 }
 
-StatisticalUse statistical_use(std::string_view text, const Expr& tree) {
-    if (!calls_statistical(tree)) return StatisticalUse::None;
-    const bool in_part = std::any_of(tree.parts.begin(), tree.parts.end(), calls_statistical);
-    const bool in_group = starts_with(trim_start(text), '(');
-    return in_part || in_group ? StatisticalUse::Inside : StatisticalUse::Whole;
-}
-
 } // namespace
 
-const Parsed* Session::parse(std::string_view text, EvalError& error) {
-    auto found = parsed_.find(text);
-    if (found != parsed_.end()) return found->second.get();
+const Parsed* Session::parse(std::string_view text, EvalError& error, bool can_vary) {
+    auto& known = parsed_[can_vary ? 1 : 0];
+    auto found = known.find(text);
+    if (found != known.end()) return found->second.get();
     auto parsed = std::make_unique<Parsed>();
-    if (!parse_expr(text, parsed->tree, error)) return nullptr;
+    if (!parse_expr(text, parsed->tree, error, can_vary)) return nullptr;
     parsed->text.assign(text);
-    parsed->statistical = statistical_use(text, parsed->tree);
+    parsed->calls_statistical = calls_statistical(parsed->tree);
     const Parsed* kept = parsed.get();
     std::string_view key = parsed->text;
-    parsed_.emplace(key, std::move(parsed));
+    known.emplace(key, std::move(parsed));
     return kept;
 }
 

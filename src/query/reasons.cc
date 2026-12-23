@@ -3,6 +3,7 @@
 
 #include "eval/limits.h"
 #include "query/show.h"
+#include "scan/values.h"
 #include "text/chars.h"
 #include "text/number_text.h"
 
@@ -147,10 +148,13 @@ string why_no_value(const EvalError& error, bool has_encrypted) {
     return error.message();
 }
 
-string statistical_nominal(string_view function) {
+string nominal_value_of(string_view function) {
     return ticked(function) +
-           " gives its nominal value, as HSPICE's `.op` without Monte Carlo does (golden "
-           "`stat_nominal`)";
+           (is_optimized(function)
+                ? " gives its start value, as in HSPICE without an optimization (deck `opt_three` "
+                  "of `scripts/hspice_kit/choices`)"
+                : " gives its nominal value, as HSPICE's `.op` without Monte Carlo does (golden "
+                  "`stat_nominal`)");
 }
 
 string reset_to_zero(string_view function, double argument) {

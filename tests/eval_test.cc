@@ -609,18 +609,60 @@ TEST(Eval, StatisticalFunctions) {
     EXPECT_TRUE(gives(top.eval(ValueRef::of_number(3), Origin::Kind::Element), 3));
 
     // the counts of the arguments, and every argument is evaluated
-    EXPECT_TRUE(fails(top.eval_text("agauss(1, 0.1)"), Kind::Arguments, "agauss"));
-    EXPECT_EQ(top.eval_text("agauss(1, 0.1)").error.message(),
-              "`agauss` takes 3 or 4 argument(s), but 2 were given");
+    EXPECT_TRUE(gives(top.eval_text("agauss(1) + unif(1, 2, 3, 4) + limit(1, 2, 3)"), 3));
     EXPECT_TRUE(fails(top.eval_text("gauss(1, 2, 3, 4, 5)"), Kind::Arguments, "gauss"));
-    EXPECT_TRUE(fails(top.eval_text("aunif(1)"), Kind::Arguments, "aunif"));
-    EXPECT_TRUE(fails(top.eval_text("unif(1, 2, 3, 4)"), Kind::Arguments, "unif"));
-    EXPECT_TRUE(fails(top.eval_text("limit(1)"), Kind::Arguments, "limit"));
-    EXPECT_TRUE(fails(top.eval_text("limit(1, 2, 3)"), Kind::Arguments, "limit"));
+    EXPECT_EQ(top.eval_text("gauss(1, 2, 3, 4, 5)").error.message(),
+              "`gauss` takes 0 to 4 argument(s), but 5 were given");
     EXPECT_TRUE(fails(top.eval_text("agauss(1, nope, 3)"), Kind::Undefined, "nope"));
 
     top.define_function("unif", {"a", "b"}, ValueRef::of_expr("(a+b)/2"), {});
     EXPECT_TRUE(gives(top.eval_text("unif(1k, 3k)", Origin::Kind::Element), 2000));
+}
+
+// The whole value of a parameter, with no quotes: HSPICE reads a call of a
+// statistical function, or of a name that starts with `opt` (the parameter of
+// an optimization), with a rule of its own (decks `stat_args_*` and `opt_*` of
+// scripts/hspice_kit/choices).
+TEST(Eval, ValuesThatVary) {
+    const auto value = [](std::string_view text, bool quoted = false) {
+        ParamScope top(ParHier::Global);
+        top.define("q", ValueRef::of_number(1000), {});
+        top.define_function("optimum", {"a"}, ValueRef::of_expr("a*3"), {});
+        top.define_function("gauss", {"a", "b"}, ValueRef::of_expr("a+b"), {});
+        top.define("p", ValueRef::of_expr(text, Value::Fault::None, quoted), {});
+        return top.get("p");
+    };
+    for (const char* text :
+         {"agauss(2k,0.1,3)", "agauss(2k 0.1 3)", "AGAUSS ( 2k , 0.1 3 )", "agauss(2k -100 3)",
+          "agauss('q*2' 0.1 3)", "agauss(\"q*2\",0.1,3)", "agauss(2*q,0.1,3)", "agauss(2k,,0.1,3)",
+          "agauss(2k,\n+ 0.1 $ the variation\n+ 3)", "agauss(2k)", "agauss(2k,0.1)",
+          "unif(2k,0.1,2,3)", "limit(2k,0.1,3)", "opt1(2k,1k,3k)", "opt1(2k 1k 3k)",
+          "opt1 (2k,1k,3k,100)", "OPT('q*2','q/2','q*3')", "optical(2k,q,3k)",
+          // a function of the netlist is for the expressions
+          "gauss(2k,0.1)", "optimum(2k,1k,3k)"}) {
+        EXPECT_TRUE(gives(value(text), 2000)) << text;
+    }
+    EXPECT_TRUE(gives(value("agauss(-2k,0.1,3)"), -2000));
+    EXPECT_TRUE(gives(value("agauss()"), 0));
+    EXPECT_TRUE(gives(value("gauss(2k,0.1)", true), 2000.1));
+    EXPECT_TRUE(gives(value("optimum(2k)", true), 6000));
+
+    EXPECT_TRUE(fails(value("agauss(2k,0.1,3,2,1)"), Kind::Arguments, "agauss"));
+    EXPECT_TRUE(fails(value("opt1(2k,1k)"), Kind::Arguments, "opt1"));
+    EXPECT_EQ(value("opt1(2k,1k)").error.message(),
+              "`opt1` takes 3 or 4 argument(s), but 2 were given");
+    EXPECT_TRUE(fails(value("opt1(2k,1k,3k,100,5)"), Kind::Arguments, "opt1"));
+    EXPECT_TRUE(fails(value("optimum(3k)"), Kind::Arguments, "optimum"));
+    EXPECT_TRUE(fails(value("agauss(2k,nope,3)"), Kind::Undefined, "nope"));
+    EXPECT_TRUE(fails(value("opt1(2k,1k,nope)"), Kind::Undefined, "nope"));
+    for (const char* text : {"agauss(2k + 1k,0.1,3)", "agauss(max(1k,2k) 0.1 3)",
+                             "agauss((2k),0.1,3)", "opt1(2k,1k,3k"}) {
+        EXPECT_FALSE(value(text).ok) << text;
+    }
+    // only as the whole value
+    EXPECT_TRUE(fails(value("opt1(2k,1k,3k)", true), Kind::UnknownFunction, "opt1"));
+    EXPECT_TRUE(fails(value("opt1(2k,1k,3k)*2"), Kind::UnknownFunction, "opt1"));
+    EXPECT_FALSE(value("agauss(2k 0.1 3)", true).ok);
 }
 
 // A value with a fault of its text has no number: HSPICE rejects the deck.
@@ -1010,8 +1052,8 @@ TEST(EvalMath, ValuesOfHspice) {
 }
 
 TEST(EvalMath, TheNumberOfArgumentsIsChecked) {
-    for (const char* text : {"sqrt()", "sqrt(1,2)", "max(1)", "max(1,2,3)", "agauss(1,2)",
-                             "unif(1)", "sign(1)", "nint()", "floor(1,2)", "db()", "tanh(1,2)"}) {
+    for (const char* text : {"sqrt()", "sqrt(1,2)", "max(1)", "max(1,2,3)", "sign(1)", "nint()",
+                             "floor(1,2)", "db()", "tanh(1,2)"}) {
         SCOPED_TRACE(text);
         EXPECT_TRUE(fails(result_of(text), Kind::Arguments));
     }

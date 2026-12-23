@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "eval/limits.h"
+#include "scan/values.h"
 #include "text/chars.h"
 #include "text/number_text.h"
 
@@ -162,7 +163,7 @@ EvalResult Evaluation::text(const ScopeData& level, std::string_view expr, Origi
     const Parsed* parsed = level.session->parse(expr, error);
     if (parsed == nullptr) return EvalResult::failed(std::move(error));
     bool direct = kind == Origin::Kind::Element || kind == Origin::Kind::Card;
-    if (direct && parsed->statistical != StatisticalUse::None) {
+    if (direct && parsed->calls_statistical) {
         if (const Expr* call = direct_statistical(level, parsed->tree)) {
             error.kind = EvalError::Kind::Statistical;
             error.name = call->name;
@@ -385,18 +386,16 @@ bool Evaluation::value_of(const ScopeData& level, const Def& def, const TextUnit
     return parsed != nullptr && eval_parsed(level, *parsed, text, out);
 }
 
-// Null when the expression of `def` is not valid. A statistical function that
-// HSPICE does not take there is noted, and has its nominal value.
+// Null when the expression of `def` is not valid. A statistical function in an
+// expression, which HSPICE rejects, is noted, and has its nominal value.
 const Parsed* Evaluation::parse(const ScopeData& level, const Def& def) {
     if (def.fault != Value::Fault::None) {
         fail(fault_error(def.expr, def.fault));
         return nullptr;
     }
-    const Parsed* parsed = level.session->parse(def.expr, error_);
-    if (parsed == nullptr || parsed->statistical == StatisticalUse::None) return parsed;
-    const bool is_value = parsed->statistical == StatisticalUse::Whole && !def.quoted &&
-                          def.origin.kind != Origin::Kind::Function;
-    if (is_value) return parsed;
+    const bool can_vary = !def.quoted && def.origin.kind != Origin::Kind::Function;
+    const Parsed* parsed = level.session->parse(def.expr, error_, can_vary);
+    if (parsed == nullptr || !parsed->calls_statistical) return parsed;
     const Expr* call = direct_statistical(level, parsed->tree);
     if (call != nullptr) level.session->note_statistical(def.origin, call->name);
     return parsed;
@@ -448,6 +447,7 @@ bool Evaluation::eval_tree(const ScopeData& level, const Expr& expr, const Frame
         ok = eval_chain(level, expr, frame, out);
         break;
     case Expr::Kind::Call:
+    case Expr::Kind::Varied:
         ok = call(level, expr, frame, out);
         break;
     case Expr::Kind::Number:
@@ -504,14 +504,17 @@ bool Evaluation::eval_chain(const ScopeData& level, const Expr& chain, const Fra
 // one is on the stack once for each call inside the arguments of another)
 bool Evaluation::call(const ScopeData& level, const Expr& call, const Frame& frame,
                       double& out) {
+    // (a `.param` function of the name is not for a value that varies: deck
+    // `opt_user_function`)
+    const bool varied = call.kind == Expr::Kind::Varied;
     const Function* function = nullptr;
     const ScopeData* holder = nullptr;
-    if (!find_callee(level, call, frame, function, holder)) return false;
+    if (!varied && !find_callee(level, call, frame, function, holder)) return false;
     std::vector<double> args(call.parts.size());
     for (std::size_t k = 0; k < args.size(); ++k) {
         if (!eval_tree(level, call.parts[k], frame, args[k])) return false;
     }
-    if (function == nullptr) return call_builtin(call.name, args, out);
+    if (function == nullptr) return call_builtin(call.name, args, varied, out);
     return call_user(call.name, *function, *holder, args, frame, out);
 }
 
@@ -539,9 +542,13 @@ bool Evaluation::find_callee(const ScopeData& level, const Expr& call, const Fra
 }
 
 bool Evaluation::call_builtin(const std::string& name, const std::vector<double>& args,
-                              double& out) {
+                              bool varied, double& out) {
     EvalResult result;
-    if (!builtin(name, args, result)) return fail(EvalError::Kind::UnknownFunction, name);
+    if (varied) {
+        result = nominal_value(name, args);
+    } else if (!builtin(name, args, result)) {
+        return fail(EvalError::Kind::UnknownFunction, name);
+    }
     if (!result.ok) return fail(std::move(result.error));
     if (traced_ != nullptr) note_builtin(name, args);
     out = result.value;
@@ -597,7 +604,7 @@ void Evaluation::note_far(const std::string& name, std::size_t levels) {
 }
 
 void Evaluation::note_builtin(const std::string& name, const std::vector<double>& args) {
-    if (is_statistical(name)) {
+    if (is_statistical(name) || is_optimized(name)) {
         note(TraceStep::Kind::Nominal, name);
     } else if (out_of_range(name, args)) {
         note(TraceStep::Kind::OutOfRange, name);

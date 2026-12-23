@@ -3305,6 +3305,14 @@ model	MOSFETs	share
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/args_blanks_builtin/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/args_blanks_user_function/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/choices/body_undef_global_wins/deck.sp
 model	MOSFETs	share
 total	0
@@ -4039,6 +4047,106 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/choices/name_escapes/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_blanks/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_default/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_element/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_expressions/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_five/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_four/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_in_body/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_lines/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_longer_name/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_names/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_only/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_other_name/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_quoted/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_space_before/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_start_outside/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_three/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_times/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_two/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_undefined_limit/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_unread/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_upper/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_user_function/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_user_function_quoted/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_x_line/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_x_line_two/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>
@@ -4900,6 +5008,90 @@ model	MOSFETs	share
 total	0
 <exit code 0>
 === scripts/hspice_kit/choices/source_no_value/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_blanks/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_brackets/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_call/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_default/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_five/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_in_quotes/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_limit_three/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_minus/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_names/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_none/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_one/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_operator/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_plus_blank/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_quoted_blanks/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_two/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_two_commas/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_undefined/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_unif_four/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_user_function/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_user_function_quoted/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_x_line/deck.sp
 model	MOSFETs	share
 total	0
 <exit code 0>

@@ -6,6 +6,7 @@
 
 #include "eval/evaluation.h"
 #include "eval/limits.h"
+#include "scan/values.h"
 
 namespace spice {
 
@@ -114,9 +115,9 @@ bool Evaluation::reduce_call(const ScopeData& level, const Expr& call, const Fra
     }
     // (with any numbers, for the errors of a call)
     double number = 0;
-    if (!call_builtin(call.name, std::vector<double>(values.size()), number)) return false;
+    if (!call_builtin(call.name, std::vector<double>(values.size()), false, number)) return false;
     if (is_statistical(call.name)) { // its nominal value
-        out = std::move(values[0]);
+        if (!values.empty()) out = std::move(values[0]);
         return true;
     }
     out.kind = Expr::Kind::Call;

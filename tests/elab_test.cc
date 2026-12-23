@@ -837,6 +837,7 @@ TEST(Elaborate, TheKindsOfTheProblems) {
              {"R1 a 0 'nowhere*2'\n", "undefined_param 2"},
              {"R1 a 0 'nowhere(2)'\n", "undefined_function 2"},
              {"R1 a 0 'agauss(1k,1,1)'\n", "statistical_in_element 2"},
+             {"R1 a 0 opt1(1k,1,2k)\n", "undefined_function 2"},
              {".param p='agauss(1,1,1)*2'\nR1 a 0 p\n", "statistical_in_param 2"},
              {".param p='q*2'\n", "undefined_param 2"},
              {"R1 a 0 'max(1)'\n", "value_error 2"},

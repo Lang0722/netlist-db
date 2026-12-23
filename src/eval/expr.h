@@ -25,6 +25,7 @@ struct Expr {
         Chain,  // operators of one precedence, from left to right: `a + b - c`
         Choice, // `c ? a : b`
         Call,   // `f(a, b)`
+        Varied, // the same, the whole value of a parameter: `agauss(1k 10 3)`
         Output, // a result of the simulation: `v(a,b)`, `i(v1)`
     };
     Kind kind = Kind::Number;
@@ -32,7 +33,7 @@ struct Expr {
     // In lower case. Output: all of it, its nodes as written but for white space
     std::string name;
     // Negate, Not: the operand. Chain: the operands. Choice: the condition,
-    // then the two values. Call: the arguments.
+    // then the two values. Call, Varied: the arguments.
     std::vector<Expr> parts;
     // Chain: `ops[k]` stands between `parts[k]` and `parts[k + 1]`. A long
     // chain is a long list, not a deep tree.
@@ -48,7 +49,14 @@ struct Expr {
 // the sign of `b`, and `--b` is an error. Quotes and the `+` of a
 // continuation line are white space (`'1+2'*'3'` is 7). A name is letters,
 // digits and `_.$`.
-bool parse_expr(std::string_view text, Expr& out, EvalError& error);
+//
+// `can_vary`: `text` is the value of a parameter, with no quotes. When the
+// whole of it is a call of a function whose value varies (scan/values.h), it is
+// an Expr::Kind::Varied. HSPICE reads its arguments with a rule of its own:
+// blanks and commas between them, each a number, a name or a formula with no
+// blanks, or a text in quotes (decks `stat_args_*` of
+// scripts/hspice_kit/choices).
+bool parse_expr(std::string_view text, Expr& out, EvalError& error, bool can_vary = false);
 
 // A text that `parse_expr` reads as `expr`, with every digit of its numbers
 std::string expr_text(const Expr& expr);

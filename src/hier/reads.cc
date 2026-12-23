@@ -268,19 +268,22 @@ bool ReadFinder::element_reads(const ElementLine& line, NameList& all) {
 
 // Null when not known.
 const ReadFinder::Names* ReadFinder::names(ValueRef value) {
-    return value.is_number ? &no_names_ : text_names(value.expr);
+    return value.is_number ? &no_names_ : text_names(value.expr, !value.quoted);
 }
 
 // Null when not known. An invalid expression reads nothing: it is an
 // error wherever it is.
-const ReadFinder::Names* ReadFinder::text_names(string_view text) {
-    auto known = names_.find(text);
-    if (known != names_.end()) return known->second.get();
+const ReadFinder::Names* ReadFinder::text_names(string_view text, bool can_vary) {
+    auto& texts = names_[can_vary ? 1 : 0];
+    auto known = texts.find(text);
+    if (known != texts.end()) return known->second.get();
     auto read = std::make_unique<Names>();
     Expr tree;
     EvalError error;
-    if (parse_expr(text, tree, error) && !add_names_read(tree, functions_, *read)) read.reset();
-    return (names_[text] = std::move(read)).get();
+    if (parse_expr(text, tree, error, can_vary) && !add_names_read(tree, functions_, *read)) {
+        read.reset();
+    }
+    return (texts[text] = std::move(read)).get();
 }
 
 // What the model cards of `level` and of its branches read. Null when not

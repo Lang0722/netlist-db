@@ -74,7 +74,7 @@ TEST(ParsedValue, FunctionBodyIsAValue) {
 TEST(ParsedValue, FunctionBodyWithoutQuotes) {
     for (const std::string body :
          {"2k", "a", "(a + 1k)*2", "max(a, 3k)", "max(a,\n+ 3k)", "a>1?2:3", "(a>1)?2:3", "!a",
-          "agauss(a,0,'2*1')", "\"a*2\"", "'a*2'"}) {
+          "agauss(a,0,'2*1')", "opt1('a*2' a 'a*3')", "\"a*2\"", "'a*2'"}) {
         Parsed p = parse(".param x=" + body + " y=1\n.param f(a)=" + body + " z=1\n");
         EXPECT_TRUE(p.root().diagnostics.empty()) << body;
         ASSERT_EQ(p.root().params.size(), 3u) << body;
@@ -92,7 +92,7 @@ TEST(ParsedValue, FunctionBodyWithoutQuotes) {
 TEST(ParsedValue, GroupWithSpacesAndLines) {
     for (const std::string value :
          {"max(1k, 3k)", "max(1k,\n+ 3k)", "max(1k, 2k,\n+ 3k)", "max( 1k, $ c\n+ 3k )*2",
-          "agauss(1k, 0,\n+ '3')", "(1k + 2k\n\n+ + 3k)"}) {
+          "agauss(1k, 0,\n+ '3')", "OPT1('1k', 0,\n+ '3')", "(1k + 2k\n\n+ + 3k)"}) {
         for (const std::string line :
              {".param w=", ".param f(x)=", ".option w=", ".model m nmos w=", ".subckt s a b w=",
               "X1 a b s w=", "M1 d g s b n w=", "R1 a b r=", "V1 a b dc="}) {

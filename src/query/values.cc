@@ -201,7 +201,7 @@ void Values::answer(const Read& read, Resolved& out) const {
             break;
         }
         case TraceStep::Kind::Nominal:
-            owner(step.depth).push_back(statistical_nominal(step.name));
+            owner(step.depth).push_back(nominal_value_of(step.name));
             break;
         case TraceStep::Kind::Zero: owner(step.depth).push_back(reads_zero(step.name)); break;
         case TraceStep::Kind::OutOfRange:

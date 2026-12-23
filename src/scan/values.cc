@@ -176,7 +176,7 @@ void take_expr(Cursor& c, std::size_t len, Value& value) {
 // whole value: HSPICE runs `.param a=agauss(0,0,'2*p')`. It rejects quotes
 // in any other group.
 bool is_quoted_arg_function(string_view word) {
-    return is_one_of(word, {"agauss", "gauss", "aunif", "unif", "limit", "str"});
+    return is_statistical(word) || is_optimized(word) || equals_ignore_case(word, "str");
 }
 
 // Formula characters, a `$` in a name, and groups: `2*(a+b)`
@@ -258,6 +258,14 @@ bool read_plain_group_value(Cursor& c, Value& value) {
 }
 
 } // namespace
+
+bool is_statistical(string_view function) {
+    return is_one_of(function, {"agauss", "gauss", "aunif", "unif", "limit"});
+}
+
+bool is_optimized(string_view function) {
+    return equals_ignore_case(function.substr(0, 3), "opt");
+}
 
 std::size_t group_len(string_view s, Group holds) {
     if (!starts_with(s, '(')) return kNotFound;

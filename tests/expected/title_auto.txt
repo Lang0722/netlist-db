@@ -10533,6 +10533,23 @@ file "scripts/hspice_kit/choices/ac_function/deck.sp"
   elem R 3:92:"r1" nodes=(3:95:"a" 3:97:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:103:"tran" raw=4:108:"100n 500n" values=<#3e7ad7f29abcaf48 #3ea0c6f7a0b5ed8d> sweeps=<>
   command cmd=5:119:"print" raw=5:125:"tran v(a)" tokens=<val('5:125:"tran"') V(5:132:"a")>
+=== scripts/hspice_kit/choices/args_blanks_builtin/deck.sp
+file "scripts/hspice_kit/choices/args_blanks_builtin/deck.sp"
+  title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=97 lines=0
+  param 2:62:"w"='2:64:"max(2k 1k)"'
+  elem V 3:75:"v1" nodes=(3:78:"1" 3:80:"0") dc=3:82:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:84:"r1" nodes=(4:87:"1" 4:89:"0") words=<'4:91:"w"'> key=- params=[]
+  analysis 5:94:"op" raw=5:96:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/args_blanks_user_function/deck.sp
+file "scripts/hspice_kit/choices/args_blanks_user_function/deck.sp"
+  title-line skipped=true line=1:0+60 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=121 lines=0
+  func 2:68:"f" args=(2:70:"a" 2:72:"b") body=2:76:"a+b"
+  param 3:88:"w"='3:90:"f(2k 1k)"'
+  elem V 4:99:"v1" nodes=(4:102:"1" 4:104:"0") dc=4:106:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:108:"r1" nodes=(5:111:"1" 5:113:"0") words=<'5:115:"w"'> key=- params=[]
+  analysis 6:118:"op" raw=6:120:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/body_undef_global_wins/deck.sp
 file "scripts/hspice_kit/choices/body_undef_global_wins/deck.sp"
   title-line skipped=true line=1:0+24 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -12461,6 +12478,218 @@ file "scripts/hspice_kit/choices/name_escapes/deck.sp"
   elem R 41:708:"ra19" nodes=(41:713:"k" 41:715:"n19\\_b") words=<#408f400000000000> key=- params=[]
   elem R 42:725:"rb19" nodes=(42:730:"n19_b" 42:736:"0") words=<#408f400000000000> key=- params=[]
   analysis 43:742:"op" raw=43:744:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_blanks/deck.sp
+file "scripts/hspice_kit/choices/opt_blanks/deck.sp"
+  title-line skipped=true line=1:0+58 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=105 lines=0
+  param 2:66:"w"='2:68:"opt1(2k 1k 3k)"'
+  elem V 3:83:"v1" nodes=(3:86:"1" 3:88:"0") dc=3:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:92:"r1" nodes=(4:95:"1" 4:97:"0") words=<'4:99:"w"'> key=- params=[]
+  analysis 5:102:"op" raw=5:104:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_default/deck.sp
+file "scripts/hspice_kit/choices/opt_default/deck.sp"
+  title-line skipped=true line=1:0+47 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=122 lines=0
+  subckt 2:56:"cell" ports=(2:61:"a" 2:63:"b") params=[2:65:"w"='2:67:"opt1(2k,1k,3k)"'] text=2:48+49
+    elem R 3:82:"r1" nodes=(3:85:"a" 3:87:"b") words=<'3:89:"w"'> key=- params=[]
+  ends
+  elem V 5:97:"v1" nodes=(5:100:"1" 5:102:"0") dc=5:104:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 6:106:"x1" nodes=(6:109:"1" 6:111:"0") subckt=6:113:"cell" params=[]
+  analysis 7:119:"op" raw=7:121:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_element/deck.sp
+file "scripts/hspice_kit/choices/opt_element/deck.sp"
+  title-line skipped=true line=1:0+41 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=88 lines=0
+  elem V 3:53:"v1" nodes=(3:56:"1" 3:58:"0") dc=3:60:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:62:"r1" nodes=(4:65:"1" 4:67:"0") words=<'4:69:"opt1(2k,1k,3k)"'> key=- params=[]
+  analysis 5:85:"op" raw=5:87:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_expressions/deck.sp
+file "scripts/hspice_kit/choices/opt_expressions/deck.sp"
+  title-line skipped=true line=1:0+45 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=113 lines=0
+  param 2:53:"q"=#409f400000000000
+  param 3:65:"w"='3:67:"opt1('q*2','q/2','q*3')"'
+  elem V 4:91:"v1" nodes=(4:94:"1" 4:96:"0") dc=4:98:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:100:"r1" nodes=(5:103:"1" 5:105:"0") words=<'5:107:"w"'> key=- params=[]
+  analysis 6:110:"op" raw=6:112:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_five/deck.sp
+file "scripts/hspice_kit/choices/opt_five/deck.sp"
+  title-line skipped=true line=1:0+28 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=81 lines=0
+  param 2:36:"w"='2:38:"opt1(2k,1k,3k,100,5)"'
+  elem V 3:59:"v1" nodes=(3:62:"1" 3:64:"0") dc=3:66:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:68:"r1" nodes=(4:71:"1" 4:73:"0") words=<'4:75:"w"'> key=- params=[]
+  analysis 5:78:"op" raw=5:80:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_four/deck.sp
+file "scripts/hspice_kit/choices/opt_four/deck.sp"
+  title-line skipped=true line=1:0+38 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=89 lines=0
+  param 2:46:"w"='2:48:"opt1(2k,1k,3k,100)"'
+  elem V 3:67:"v1" nodes=(3:70:"1" 3:72:"0") dc=3:74:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:76:"r1" nodes=(4:79:"1" 4:81:"0") words=<'4:83:"w"'> key=- params=[]
+  analysis 5:86:"op" raw=5:88:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_in_body/deck.sp
+file "scripts/hspice_kit/choices/opt_in_body/deck.sp"
+  title-line skipped=true line=1:0+26 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=9 start=108 lines=0
+  subckt 2:35:"cell" ports=(2:40:"a" 2:42:"b") params=[] text=2:27+56
+    param 3:51:"w"='3:53:"opt1(2k,1k,3k)"'
+    elem R 4:68:"r1" nodes=(4:71:"a" 4:73:"b") words=<'4:75:"w"'> key=- params=[]
+  ends
+  elem V 6:83:"v1" nodes=(6:86:"1" 6:88:"0") dc=6:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 7:92:"x1" nodes=(7:95:"1" 7:97:"0") subckt=7:99:"cell" params=[]
+  analysis 8:105:"op" raw=8:107:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_lines/deck.sp
+file "scripts/hspice_kit/choices/opt_lines/deck.sp"
+  title-line skipped=true line=1:0+27 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=77 lines=0
+  param 2:35:"w"='2:37:"opt1(2k,\n+ 1k,3k)"'
+  elem V 4:55:"v1" nodes=(4:58:"1" 4:60:"0") dc=4:62:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:64:"r1" nodes=(5:67:"1" 5:69:"0") words=<'5:71:"w"'> key=- params=[]
+  analysis 6:74:"op" raw=6:76:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_longer_name/deck.sp
+file "scripts/hspice_kit/choices/opt_longer_name/deck.sp"
+  title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=103 lines=0
+  param 2:61:"w"='2:63:"optical(2k,1k,3k)"'
+  elem V 3:81:"v1" nodes=(3:84:"1" 3:86:"0") dc=3:88:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:90:"r1" nodes=(4:93:"1" 4:95:"0") words=<'4:97:"w"'> key=- params=[]
+  analysis 5:100:"op" raw=5:102:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_names/deck.sp
+file "scripts/hspice_kit/choices/opt_names/deck.sp"
+  title-line skipped=true line=1:0+33 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=91 lines=0
+  param 2:41:"q"=#409f400000000000
+  param 3:53:"w"='3:55:"opt1(q,1k,3k)"'
+  elem V 4:69:"v1" nodes=(4:72:"1" 4:74:"0") dc=4:76:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:78:"r1" nodes=(5:81:"1" 5:83:"0") words=<'5:85:"w"'> key=- params=[]
+  analysis 6:88:"op" raw=6:90:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_only/deck.sp
+file "scripts/hspice_kit/choices/opt_only/deck.sp"
+  title-line skipped=true line=1:0+32 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=78 lines=0
+  param 2:40:"w"='2:42:"opt(2k,1k,3k)"'
+  elem V 3:56:"v1" nodes=(3:59:"1" 3:61:"0") dc=3:63:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:65:"r1" nodes=(4:68:"1" 4:70:"0") words=<'4:72:"w"'> key=- params=[]
+  analysis 5:75:"op" raw=5:77:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_other_name/deck.sp
+file "scripts/hspice_kit/choices/opt_other_name/deck.sp"
+  title-line skipped=true line=1:0+46 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=92 lines=0
+  param 2:54:"w"='2:56:"foo(2k,1k,3k)"'
+  elem V 3:70:"v1" nodes=(3:73:"1" 3:75:"0") dc=3:77:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:79:"r1" nodes=(4:82:"1" 4:84:"0") words=<'4:86:"w"'> key=- params=[]
+  analysis 5:89:"op" raw=5:91:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_quoted/deck.sp
+file "scripts/hspice_kit/choices/opt_quoted/deck.sp"
+  title-line skipped=true line=1:0+23 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=72 lines=0
+  param 2:31:"w"='2:34:"opt1(2k,1k,3k)"'
+  elem V 3:50:"v1" nodes=(3:53:"1" 3:55:"0") dc=3:57:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:59:"r1" nodes=(4:62:"1" 4:64:"0") words=<'4:66:"w"'> key=- params=[]
+  analysis 5:69:"op" raw=5:71:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_space_before/deck.sp
+file "scripts/hspice_kit/choices/opt_space_before/deck.sp"
+  title-line skipped=true line=1:0+51 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=99 lines=0
+  param 2:59:"w"='2:61:"opt1 (2k,1k,3k)"'
+  elem V 3:77:"v1" nodes=(3:80:"1" 3:82:"0") dc=3:84:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:86:"r1" nodes=(4:89:"1" 4:91:"0") words=<'4:93:"w"'> key=- params=[]
+  analysis 5:96:"op" raw=5:98:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_start_outside/deck.sp
+file "scripts/hspice_kit/choices/opt_start_outside/deck.sp"
+  title-line skipped=true line=1:0+52 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=99 lines=0
+  param 2:60:"w"='2:62:"opt1(5k,1k,3k)"'
+  elem V 3:77:"v1" nodes=(3:80:"1" 3:82:"0") dc=3:84:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:86:"r1" nodes=(4:89:"1" 4:91:"0") words=<'4:93:"w"'> key=- params=[]
+  analysis 5:96:"op" raw=5:98:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_three/deck.sp
+file "scripts/hspice_kit/choices/opt_three/deck.sp"
+  title-line skipped=true line=1:0+87 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=134 lines=0
+  param 2:95:"w"='2:97:"opt1(2k,1k,3k)"'
+  elem V 3:112:"v1" nodes=(3:115:"1" 3:117:"0") dc=3:119:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:121:"r1" nodes=(4:124:"1" 4:126:"0") words=<'4:128:"w"'> key=- params=[]
+  analysis 5:131:"op" raw=5:133:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_times/deck.sp
+file "scripts/hspice_kit/choices/opt_times/deck.sp"
+  title-line skipped=true line=1:0+29 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=78 lines=0
+  param 2:37:"w"='2:39:"opt1(2k,1k,3k)*2"'
+  elem V 3:56:"v1" nodes=(3:59:"1" 3:61:"0") dc=3:63:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:65:"r1" nodes=(4:68:"1" 4:70:"0") words=<'4:72:"w"'> key=- params=[]
+  analysis 5:75:"op" raw=5:77:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_two/deck.sp
+file "scripts/hspice_kit/choices/opt_two/deck.sp"
+  title-line skipped=true line=1:0+26 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=70 lines=0
+  param 2:34:"w"='2:36:"opt1(2k,1k)"'
+  elem V 3:48:"v1" nodes=(3:51:"1" 3:53:"0") dc=3:55:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:57:"r1" nodes=(4:60:"1" 4:62:"0") words=<'4:64:"w"'> key=- params=[]
+  analysis 5:67:"op" raw=5:69:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_undefined_limit/deck.sp
+file "scripts/hspice_kit/choices/opt_undefined_limit/deck.sp"
+  title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=103 lines=0
+  param 2:62:"w"='2:64:"opt1(2k,nope,3k)"'
+  elem V 3:81:"v1" nodes=(3:84:"1" 3:86:"0") dc=3:88:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:90:"r1" nodes=(4:93:"1" 4:95:"0") words=<'4:97:"w"'> key=- params=[]
+  analysis 5:100:"op" raw=5:102:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_unread/deck.sp
+file "scripts/hspice_kit/choices/opt_unread/deck.sp"
+  title-line skipped=true line=1:0+32 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=80 lines=0
+  param 2:40:"w"='2:42:"opt1(2k,1k,3k)"'
+  elem V 3:57:"v1" nodes=(3:60:"1" 3:62:"0") dc=3:64:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:66:"r1" nodes=(4:69:"1" 4:71:"0") words=<#408f400000000000> key=- params=[]
+  analysis 5:77:"op" raw=5:79:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_upper/deck.sp
+file "scripts/hspice_kit/choices/opt_upper/deck.sp"
+  title-line skipped=true line=1:0+33 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=81 lines=0
+  param 2:41:"w"='2:43:"OPTIM(2k,1k,3k)"'
+  elem V 3:59:"v1" nodes=(3:62:"1" 3:64:"0") dc=3:66:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:68:"r1" nodes=(4:71:"1" 4:73:"0") words=<'4:75:"w"'> key=- params=[]
+  analysis 5:78:"op" raw=5:80:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_user_function/deck.sp
+file "scripts/hspice_kit/choices/opt_user_function/deck.sp"
+  title-line skipped=true line=1:0+68 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=136 lines=0
+  func 2:76:"optimum" args=(2:84:"a") body=2:88:"a*2"
+  param 3:100:"w"='3:102:"optimum(3k)"'
+  elem V 4:114:"v1" nodes=(4:117:"1" 4:119:"0") dc=4:121:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:123:"r1" nodes=(5:126:"1" 5:128:"0") words=<'5:130:"w"'> key=- params=[]
+  analysis 6:133:"op" raw=6:135:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_user_function_quoted/deck.sp
+file "scripts/hspice_kit/choices/opt_user_function_quoted/deck.sp"
+  title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=118 lines=0
+  func 2:56:"optimum" args=(2:64:"a") body=2:68:"a*2"
+  param 3:80:"w"='3:83:"optimum(3k)"'
+  elem V 4:96:"v1" nodes=(4:99:"1" 4:101:"0") dc=4:103:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:105:"r1" nodes=(5:108:"1" 5:110:"0") words=<'5:112:"w"'> key=- params=[]
+  analysis 6:115:"op" raw=6:117:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_x_line/deck.sp
+file "scripts/hspice_kit/choices/opt_x_line/deck.sp"
+  title-line skipped=true line=1:0+26 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=106 lines=0
+  subckt 2:35:"cell" ports=(2:40:"a" 2:42:"b") params=[2:44:"w"=#408f400000000000] text=2:27+37
+    elem R 3:49:"r1" nodes=(3:52:"a" 3:54:"b") words=<'3:56:"w"'> key=- params=[]
+  ends
+  elem V 5:64:"v1" nodes=(5:67:"1" 5:69:"0") dc=5:71:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 6:73:"x1" nodes=(6:76:"1" 6:78:"0") subckt=6:80:"cell" params=[6:85:"w"='6:87:"opt1(2k,1k,3k)"']
+  analysis 7:103:"op" raw=7:105:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/opt_x_line_two/deck.sp
+file "scripts/hspice_kit/choices/opt_x_line_two/deck.sp"
+  title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=148 lines=0
+  subckt 2:80:"cell" ports=(2:85:"a" 2:87:"b") params=[2:89:"w"=#408f400000000000] text=2:72+37
+    elem R 3:94:"r1" nodes=(3:97:"a" 3:99:"b") words=<'3:101:"w"'> key=- params=[]
+  ends
+  elem V 5:109:"v1" nodes=(5:112:"1" 5:114:"0") dc=5:116:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 6:118:"x1" nodes=(6:121:"1" 6:123:"0") subckt=6:125:"cell" params=[6:130:"w"='6:132:"opt1(2k,1k)"']
+  analysis 7:145:"op" raw=7:147:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/override_ring/deck.sp
 file "scripts/hspice_kit/choices/override_ring/deck.sp"
   title-line skipped=true line=1:0+78 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -14631,6 +14860,183 @@ file "scripts/hspice_kit/choices/source_no_value/deck.sp"
   elem V 2:42:"v1" nodes=(2:45:"a" 2:47:"0") dc=- ac=- phase=- func=- params=[]
   elem R 3:49:"r1" nodes=(3:52:"a" 3:54:"0") words=<#408f400000000000> key=- params=[]
   analysis 4:60:"op" raw=4:62:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_blanks/deck.sp
+file "scripts/hspice_kit/choices/stat_args_blanks/deck.sp"
+  title-line skipped=true line=1:0+76 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=125 lines=0
+  param 2:84:"w"='2:86:"agauss(2k 0.1 3)"'
+  elem V 3:103:"v1" nodes=(3:106:"1" 3:108:"0") dc=3:110:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:112:"r1" nodes=(4:115:"1" 4:117:"0") words=<'4:119:"w"'> key=- params=[]
+  analysis 5:122:"op" raw=5:124:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_brackets/deck.sp
+file "scripts/hspice_kit/choices/stat_args_brackets/deck.sp"
+  title-line skipped=true line=1:0+45 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=96 lines=0
+  param 2:53:"w"='2:55:"agauss((2k),0.1,3)"'
+  elem V 3:74:"v1" nodes=(3:77:"1" 3:79:"0") dc=3:81:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:83:"r1" nodes=(4:86:"1" 4:88:"0") words=<'4:90:"w"'> key=- params=[]
+  analysis 5:93:"op" raw=5:95:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_call/deck.sp
+file "scripts/hspice_kit/choices/stat_args_call/deck.sp"
+  title-line skipped=true line=1:0+48 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=105 lines=0
+  param 2:56:"w"='2:58:"agauss(max(1k,2k) 0.1 3)"'
+  elem V 3:83:"v1" nodes=(3:86:"1" 3:88:"0") dc=3:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:92:"r1" nodes=(4:95:"1" 4:97:"0") words=<'4:99:"w"'> key=- params=[]
+  analysis 5:102:"op" raw=5:104:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_default/deck.sp
+file "scripts/hspice_kit/choices/stat_args_default/deck.sp"
+  title-line skipped=true line=1:0+62 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=139 lines=0
+  subckt 2:71:"cell" ports=(2:76:"a" 2:78:"b") params=[2:80:"w"='2:82:"agauss(2k 0.1 3)"'] text=2:63+51
+    elem R 3:99:"r1" nodes=(3:102:"a" 3:104:"b") words=<'3:106:"w"'> key=- params=[]
+  ends
+  elem V 5:114:"v1" nodes=(5:117:"1" 5:119:"0") dc=5:121:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 6:123:"x1" nodes=(6:126:"1" 6:128:"0") subckt=6:130:"cell" params=[]
+  analysis 7:136:"op" raw=7:138:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_five/deck.sp
+file "scripts/hspice_kit/choices/stat_args_five/deck.sp"
+  title-line skipped=true line=1:0+32 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=85 lines=0
+  param 2:40:"w"='2:42:"agauss(2k,0.1,3,2,1)"'
+  elem V 3:63:"v1" nodes=(3:66:"1" 3:68:"0") dc=3:70:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:72:"r1" nodes=(4:75:"1" 4:77:"0") words=<'4:79:"w"'> key=- params=[]
+  analysis 5:82:"op" raw=5:84:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_in_quotes/deck.sp
+file "scripts/hspice_kit/choices/stat_args_in_quotes/deck.sp"
+  title-line skipped=true line=1:0+67 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=118 lines=0
+  param 2:75:"w"='2:78:"agauss(2k 0.1 3)"'
+  elem V 3:96:"v1" nodes=(3:99:"1" 3:101:"0") dc=3:103:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:105:"r1" nodes=(4:108:"1" 4:110:"0") words=<'4:112:"w"'> key=- params=[]
+  analysis 5:115:"op" raw=5:117:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_limit_three/deck.sp
+file "scripts/hspice_kit/choices/stat_args_limit_three/deck.sp"
+  title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=101 lines=0
+  param 2:61:"w"='2:63:"limit(2k,0.1,3)"'
+  elem V 3:79:"v1" nodes=(3:82:"1" 3:84:"0") dc=3:86:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:88:"r1" nodes=(4:91:"1" 4:93:"0") words=<'4:95:"w"'> key=- params=[]
+  analysis 5:98:"op" raw=5:100:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_minus/deck.sp
+file "scripts/hspice_kit/choices/stat_args_minus/deck.sp"
+  title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=103 lines=0
+  param 2:61:"w"='2:63:"agauss(2k -100 3)"'
+  elem V 3:81:"v1" nodes=(3:84:"1" 3:86:"0") dc=3:88:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:90:"r1" nodes=(4:93:"1" 4:95:"0") words=<'4:97:"w"'> key=- params=[]
+  analysis 5:100:"op" raw=5:102:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_names/deck.sp
+file "scripts/hspice_kit/choices/stat_args_names/deck.sp"
+  title-line skipped=true line=1:0+36 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=100 lines=0
+  param 2:44:"q"=#409f400000000000
+  param 2:49:"d"=#3fb999999999999a
+  param 3:62:"w"='3:64:"agauss(q d 3)"'
+  elem V 4:78:"v1" nodes=(4:81:"1" 4:83:"0") dc=4:85:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:87:"r1" nodes=(5:90:"1" 5:92:"0") words=<'5:94:"w"'> key=- params=[]
+  analysis 6:97:"op" raw=6:99:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_none/deck.sp
+file "scripts/hspice_kit/choices/stat_args_none/deck.sp"
+  title-line skipped=true line=1:0+29 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=70 lines=0
+  param 2:37:"w"='2:39:"agauss()"'
+  elem V 3:48:"v1" nodes=(3:51:"1" 3:53:"0") dc=3:55:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:57:"r1" nodes=(4:60:"1" 4:62:"0") words=<'4:64:"w"'> key=- params=[]
+  analysis 5:67:"op" raw=5:69:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_one/deck.sp
+file "scripts/hspice_kit/choices/stat_args_one/deck.sp"
+  title-line skipped=true line=1:0+29 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=72 lines=0
+  param 2:37:"w"='2:39:"agauss(2k)"'
+  elem V 3:50:"v1" nodes=(3:53:"1" 3:55:"0") dc=3:57:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:59:"r1" nodes=(4:62:"1" 4:64:"0") words=<'4:66:"w"'> key=- params=[]
+  analysis 5:69:"op" raw=5:71:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_operator/deck.sp
+file "scripts/hspice_kit/choices/stat_args_operator/deck.sp"
+  title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=114 lines=0
+  param 2:71:"w"='2:73:"agauss(2*1k,0.1,3)"'
+  elem V 3:92:"v1" nodes=(3:95:"1" 3:97:"0") dc=3:99:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:101:"r1" nodes=(4:104:"1" 4:106:"0") words=<'4:108:"w"'> key=- params=[]
+  analysis 5:111:"op" raw=5:113:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_plus_blank/deck.sp
+file "scripts/hspice_kit/choices/stat_args_plus_blank/deck.sp"
+  title-line skipped=true line=1:0+64 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=118 lines=0
+  param 2:72:"w"='2:74:"agauss(2k + 1k,0.1,3)"'
+  elem V 3:96:"v1" nodes=(3:99:"1" 3:101:"0") dc=3:103:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:105:"r1" nodes=(4:108:"1" 4:110:"0") words=<'4:112:"w"'> key=- params=[]
+  analysis 5:115:"op" raw=5:117:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_quoted_blanks/deck.sp
+file "scripts/hspice_kit/choices/stat_args_quoted_blanks/deck.sp"
+  title-line skipped=true line=1:0+64 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=128 lines=0
+  param 2:72:"q"=#408f400000000000
+  param 3:84:"w"='3:86:"agauss('q*2' 0.1 3)"'
+  elem V 4:106:"v1" nodes=(4:109:"1" 4:111:"0") dc=4:113:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:115:"r1" nodes=(5:118:"1" 5:120:"0") words=<'5:122:"w"'> key=- params=[]
+  analysis 6:125:"op" raw=6:127:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_two/deck.sp
+file "scripts/hspice_kit/choices/stat_args_two/deck.sp"
+  title-line skipped=true line=1:0+30 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=77 lines=0
+  param 2:38:"w"='2:40:"agauss(2k,0.1)"'
+  elem V 3:55:"v1" nodes=(3:58:"1" 3:60:"0") dc=3:62:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:64:"r1" nodes=(4:67:"1" 4:69:"0") words=<'4:71:"w"'> key=- params=[]
+  analysis 5:74:"op" raw=5:76:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_two_commas/deck.sp
+file "scripts/hspice_kit/choices/stat_args_two_commas/deck.sp"
+  title-line skipped=true line=1:0+34 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=84 lines=0
+  param 2:42:"w"='2:44:"agauss(2k,,0.1,3)"'
+  elem V 3:62:"v1" nodes=(3:65:"1" 3:67:"0") dc=3:69:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:71:"r1" nodes=(4:74:"1" 4:76:"0") words=<'4:78:"w"'> key=- params=[]
+  analysis 5:81:"op" raw=5:83:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_undefined/deck.sp
+file "scripts/hspice_kit/choices/stat_args_undefined/deck.sp"
+  title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=113 lines=0
+  param 2:71:"w"='2:73:"agauss(2k,nope,3)"'
+  elem V 3:91:"v1" nodes=(3:94:"1" 3:96:"0") dc=3:98:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:100:"r1" nodes=(4:103:"1" 4:105:"0") words=<'4:107:"w"'> key=- params=[]
+  analysis 5:110:"op" raw=5:112:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_unif_four/deck.sp
+file "scripts/hspice_kit/choices/stat_args_unif_four/deck.sp"
+  title-line skipped=true line=1:0+49 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=6 start=98 lines=0
+  param 2:57:"w"='2:59:"unif(2k,0.1,2,3)"'
+  elem V 3:76:"v1" nodes=(3:79:"1" 3:81:"0") dc=3:83:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 4:85:"r1" nodes=(4:88:"1" 4:90:"0") words=<'4:92:"w"'> key=- params=[]
+  analysis 5:95:"op" raw=5:97:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_user_function/deck.sp
+file "scripts/hspice_kit/choices/stat_args_user_function/deck.sp"
+  title-line skipped=true line=1:0+89 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=167 lines=0
+  func 2:97:"agauss" args=(2:104:"a" 2:106:"b" 2:108:"c") body=2:112:"a+b+c"
+  param 3:126:"w"='3:128:"agauss(2k,1k,3k)"'
+  elem V 4:145:"v1" nodes=(4:148:"1" 4:150:"0") dc=4:152:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:154:"r1" nodes=(5:157:"1" 5:159:"0") words=<'5:161:"w"'> key=- params=[]
+  analysis 6:164:"op" raw=6:166:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_user_function_quoted/deck.sp
+file "scripts/hspice_kit/choices/stat_args_user_function_quoted/deck.sp"
+  title-line skipped=true line=1:0+54 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=7 start=134 lines=0
+  func 2:62:"agauss" args=(2:69:"a" 2:71:"b" 2:73:"c") body=2:77:"a+b+c"
+  param 3:91:"w"='3:94:"agauss(2k,1k,3k)"'
+  elem V 4:112:"v1" nodes=(4:115:"1" 4:117:"0") dc=4:119:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 5:121:"r1" nodes=(5:124:"1" 5:126:"0") words=<'5:128:"w"'> key=- params=[]
+  analysis 6:131:"op" raw=6:133:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/stat_args_x_line/deck.sp
+file "scripts/hspice_kit/choices/stat_args_x_line/deck.sp"
+  title-line skipped=true line=1:0+52 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
+  after-end line=8 start=134 lines=0
+  subckt 2:61:"cell" ports=(2:66:"a" 2:68:"b") params=[2:70:"w"=#408f400000000000] text=2:53+37
+    elem R 3:75:"r1" nodes=(3:78:"a" 3:80:"b") words=<'3:82:"w"'> key=- params=[]
+  ends
+  elem V 5:90:"v1" nodes=(5:93:"1" 5:95:"0") dc=5:97:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem X 6:99:"x1" nodes=(6:102:"1" 6:104:"0") subckt=6:106:"cell" params=[6:111:"w"='6:113:"agauss(2k 0.1 3)"']
+  analysis 7:131:"op" raw=7:133:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/stat_body_quoted/deck.sp
 file "scripts/hspice_kit/choices/stat_body_quoted/deck.sp"
   title-line skipped=true line=1:0+73 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"

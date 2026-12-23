@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "scan/number.h"
+#include "scan/values.h"
 #include "text/chars.h"
 #include "text/number_text.h"
 
@@ -57,17 +58,39 @@ class ExprParser {
   public:
     explicit ExprParser(string_view text) : text_(text) {}
 
-    bool parse(Expr& out, EvalError& error) {
-        if (ternary(out)) {
-            skip_space();
-            if (pos_ == text_.size()) return true;
-            fail("unexpected", rest());
-        }
+    // `is_varied`: the text is a call of a function whose value varies
+    bool parse(bool is_varied, Expr& out, EvalError& error) {
+        if (is_varied ? varied(out) : whole(out)) return true;
         error = std::move(error_);
         return false;
     }
 
   private:
+    bool whole(Expr& out) {
+        if (!ternary(out)) return false;
+        skip_space();
+        return pos_ == text_.size() || fail("unexpected", rest());
+    }
+
+    // `agauss(1k 'a*2', 3)`
+    bool varied(Expr& out) {
+        pos_ = text_.find('(');
+        out.kind = Expr::Kind::Varied;
+        out.name = ascii_lower(trim_end(text_.substr(0, pos_++)));
+        for (;;) {
+            skip_space(",");
+            if (starts_with(rest(), ')')) return true;
+            const string_view text = rest();
+            const bool quoted = starts_with(text, '\'') || starts_with(text, '"');
+            const std::size_t end = quoted ? text.find(text.front(), 1)
+                                           : text.find_first_of(" \t\r\n,)");
+            if (end == string_view::npos) return fail("`(` without `)`");
+            const string_view argument = quoted ? text.substr(1, end - 1) : text.substr(0, end);
+            if (!parse_expr(argument, out.parts.emplace_back(), error_)) return false;
+            pos_ += quoted ? end + 1 : end;
+        }
+    }
+
     string_view rest() const { return text_.substr(pos_); }
 
     // `shown`, when given, comes after the message in backquotes.
@@ -80,15 +103,17 @@ class ExprParser {
         return false;
     }
 
-    // Skips white space, quotes, the `+` of a continuation line, and a `$`
-    // comment that a line of the text ends with (golden/NOTES.md: line breaks
-    // inside the open parentheses of an unquoted expression).
-    void skip_space() {
+    // Skips white space, the characters `also`, the `+` of a continuation line,
+    // and a `$` comment that a line of the text ends with (golden/NOTES.md: line
+    // breaks inside the open parentheses of an unquoted expression).
+    // (quotes only come in the arguments of a call, `agauss(0,0,'2')`)
+    void skip_space(string_view also = "'\"") {
         bool line_start = false;
         for (; pos_ < text_.size(); ++pos_) {
             char c = text_[pos_];
-            // (quotes only come in the arguments of a call, `agauss(0,0,'2')`)
-            if (c == ' ' || c == '\t' || c == '\r' || c == '\'' || c == '"') continue;
+            if (c == ' ' || c == '\t' || c == '\r' || also.find(c) != string_view::npos) {
+                continue;
+            }
             const std::size_t end_of_line = c == '$' ? text_.find('\n', pos_) : string_view::npos;
             if (c == '\n') {
                 line_start = true;
@@ -261,10 +286,20 @@ class ExprParser {
     EvalError error_;
 };
 
+// Whether `text` is one call of a function whose value varies, and nothing else
+bool is_varied_call(string_view text) {
+    const std::size_t open = text.find('(');
+    if (open == string_view::npos) return false;
+    const string_view name = trim_end(text.substr(0, open));
+    const string_view group = trim_end(text.substr(open));
+    return (is_statistical(name) || is_optimized(name)) &&
+           group_len(group, Group::Quotes) == group.size();
+}
+
 } // namespace
 
-bool parse_expr(std::string_view text, Expr& out, EvalError& error) {
-    return ExprParser(text).parse(out, error);
+bool parse_expr(std::string_view text, Expr& out, EvalError& error, bool can_vary) {
+    return ExprParser(text).parse(can_vary && is_varied_call(text), out, error);
 }
 
 string_view op_text(Op op) {
@@ -309,6 +344,7 @@ void write(const Expr& expr, bool is_operand, std::string& out) {
         write(expr.parts[2], true, out);
         break;
     case Kind::Call:
+    case Kind::Varied:
         out += expr.name;
         for (std::size_t k = 0; k < expr.parts.size(); ++k) {
             out.push_back(k == 0 ? '(' : ',');

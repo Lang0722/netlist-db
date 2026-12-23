@@ -22,12 +22,20 @@ bool read_group_value(Cursor& c, Value& value);
 
 // After the `=` of `key=value`, a value can also be:
 //   - an expression without quotes whose groups hold spaces: `max(1k, 3k)`;
-//   - a call of agauss, gauss, aunif, unif, limit or str, whose arguments
-//     can hold quotes: `agauss(0,0,'2*p')`;
+//   - a call of `str` or of a function whose value varies, whose arguments can
+//     hold quotes: `agauss(0,0,'2*p')`;
 //   - a list of numbers, kept as one expression: `tc=0,0`;
 //   - a conditional value, parts joined by operators with no space:
 //     `a>b?1:2`, `(a>b)?1u:2u`, `a<=b&&!c`.
 bool read_assigned_value(Cursor& c, Value& value);
+
+// The functions whose value varies. HSPICE takes a call of one as the whole
+// value of a parameter with no quotes, and its first argument is the value. A
+// Monte Carlo analysis varies the first kind: `agauss`, `gauss`, `aunif`,
+// `unif` and `limit`. An optimization varies the second: each name that starts
+// with `opt` (decks `opt_*` of scripts/hspice_kit/choices). In any letter case.
+bool is_statistical(std::string_view function);
+bool is_optimized(std::string_view function);
 
 // A value with an operator outside parentheses: `(a>b)?1u:2u`, `!a`; not
 // `(2u + 3u)`

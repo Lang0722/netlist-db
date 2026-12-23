@@ -121,7 +121,8 @@ class Evaluation {
     bool call(const ScopeData& level, const Expr& call, const Frame& frame, double& out);
     bool find_callee(const ScopeData& level, const Expr& call, const Frame& frame,
                      const Function*& function, const ScopeData*& holder);
-    bool call_builtin(const std::string& name, const std::vector<double>& args, double& out);
+    bool call_builtin(const std::string& name, const std::vector<double>& args, bool varied,
+                      double& out);
     bool call_user(const std::string& name, const Function& function, const ScopeData& holder,
                    const std::vector<double>& args, const Frame& frame, double& out);
 

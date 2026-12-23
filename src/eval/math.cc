@@ -4,6 +4,7 @@
 #include <cmath>
 #include <string>
 
+#include "scan/values.h"
 #include "text/chars.h"
 
 namespace spice {
@@ -111,21 +112,6 @@ constexpr Function2 kFunctions2[] = {
     {"atan2", f_atan2}, {"hypot", f_hypot}, {"min", f_min},   {"max", f_max},
 };
 
-// The arguments: the nominal value, the variation, then the sigma (`agauss`,
-// `gauss`), then a multiplier. The counts are those the query engine checked;
-// HSPICE was not asked about others.
-struct Statistical {
-    std::string_view name;
-    std::size_t min_args;
-    std::size_t max_args;
-    const char* expected;
-};
-
-constexpr Statistical kStatistical[] = {
-    {"agauss", 3, 4, "3 or 4"}, {"gauss", 3, 4, "3 or 4"}, {"aunif", 2, 3, "2 or 3"},
-    {"unif", 2, 3, "2 or 3"},   {"limit", 2, 2, "2"},
-};
-
 } // namespace
 
 EvalError wrong_count(std::string_view name, std::string_view expected, std::size_t found) {
@@ -179,14 +165,18 @@ bool builtin(std::string_view name, const std::vector<double>& args, EvalResult&
                                : EvalResult::failed(wrong_count(name, "2", args.size()));
         return true;
     }
-    for (const Statistical& function : kStatistical) {
-        if (function.name != name) continue;
-        bool counted = args.size() >= function.min_args && args.size() <= function.max_args;
-        out = counted ? EvalResult::of(args[0])
-                      : EvalResult::failed(wrong_count(name, function.expected, args.size()));
-        return true;
+    if (!is_statistical(name)) return false;
+    out = nominal_value(name, args);
+    return true;
+}
+
+EvalResult nominal_value(std::string_view name, const std::vector<double>& args) {
+    const bool optimized = is_optimized(name);
+    if (args.size() > 4 || (optimized && args.size() < 3)) {
+        return EvalResult::failed(
+            wrong_count(name, optimized ? "3 or 4" : "0 to 4", args.size()));
     }
-    return false;
+    return EvalResult::of(args.empty() ? 0.0 : args[0]);
 }
 
 bool is_builtin(std::string_view name) {
@@ -201,13 +191,6 @@ bool is_builtin(std::string_view name) {
 
 bool out_of_range(std::string_view name, const std::vector<double>& args) {
     return (name == "asin" || name == "acos") && args.size() == 1 && std::fabs(args[0]) > 1.0;
-}
-
-bool is_statistical(std::string_view name) {
-    for (const Statistical& function : kStatistical) {
-        if (function.name == name) return true;
-    }
-    return false;
 }
 
 bool is_simulation_function(std::string_view name) {

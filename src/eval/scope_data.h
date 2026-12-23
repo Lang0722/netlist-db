@@ -65,18 +65,13 @@ const typename Map::value_type* find_in(const Map& map, const std::string& key) 
     return it == map.end() ? nullptr : &*it;
 }
 
-// How a text calls a statistical function
-enum class StatisticalUse {
-    None,
-    Whole,  // the text is the call: `agauss(1, 0.1, 3)`
-    Inside, // `2*agauss(1, 0.1, 3)`, `(agauss(1, 0.1, 3))`
-};
-
 // A text parsed once.
 struct Parsed {
     std::string text;
     Expr tree;
-    StatisticalUse statistical = StatisticalUse::None;
+    // Whether the expression calls a statistical function. HSPICE takes one only as
+    // the whole of a value that varies (Expr::Kind::Varied).
+    bool calls_statistical = false;
 };
 
 // What all the levels of one hierarchy share.
@@ -87,9 +82,9 @@ class Session {
     // Null: each call takes the nearest definition.
     CreationOrder* order = nullptr;
 
-    // Parsed once; it lives as long as the session. Null with `error` when
-    // `text` is not valid.
-    const Parsed* parse(std::string_view text, EvalError& error);
+    // Parsed once (parse_expr); it lives as long as the session. Null with
+    // `error` when `text` is not valid.
+    const Parsed* parse(std::string_view text, EvalError& error, bool can_vary = false);
 
     // Keeps a read of `name`, `levels` above its reader, past
     // kHspiceReadReach.
@@ -101,8 +96,8 @@ class Session {
     const std::vector<StatisticalCall>& statistical_calls() const { return statistical_; }
 
   private:
-    // The key views the `text` of its value.
-    std::unordered_map<std::string_view, std::unique_ptr<Parsed>> parsed_;
+    // By `can_vary`. The key views the `text` of its value.
+    std::unordered_map<std::string_view, std::unique_ptr<Parsed>> parsed_[2];
     std::vector<FarRead> far_reads_;
     std::vector<StatisticalCall> statistical_;
     std::unordered_set<const char*> statistical_keys_; // where they are written

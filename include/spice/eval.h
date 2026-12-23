@@ -161,7 +161,7 @@ struct TraceStep {
         // says where the value comes from (Temp, Tnom or Engine).
         Read,
         Call,       // a call of a `.param` function: its definition
-        Nominal,    // the statistical function `name` gives its nominal value
+        Nominal,    // `name`, whose value varies (`agauss`, `opt1`), gives its nominal one
         Zero,       // `time` or `hertz` (`name`), not defined, read as 0
         OutOfRange, // `asin` or `acos` (`name`) of `args[0]` out of -1..1 gives 0
         FarRead,    // `name` read `levels` levels above, past kHspiceReadReach

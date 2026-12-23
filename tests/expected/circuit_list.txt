@@ -10426,6 +10426,30 @@ analysis	tran	1e-7..5e-7
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/args_blanks_builtin/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/args_blanks_builtin/deck.sp:2: w: bad arguments of `max` at offset 7 in `max(2k 1k)`
+error: scripts/hspice_kit/choices/args_blanks_builtin/deck.sp:4: r1: r: bad arguments of `max` at offset 7 in `max(2k 1k)`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/args_blanks_user_function/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/args_blanks_user_function/deck.sp:3: w: bad arguments of `f` at offset 5 in `f(2k 1k)`
+error: scripts/hspice_kit/choices/args_blanks_user_function/deck.sp:5: r1: r: bad arguments of `f` at offset 5 in `f(2k 1k)`
+errors	2
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/body_undef_global_wins/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
@@ -12549,6 +12573,269 @@ analysis	op
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/opt_blanks/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_default/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_element/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/opt_element/deck.sp:4: r1: r: unknown function `opt1`
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/opt_expressions/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	4e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_five/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/opt_five/deck.sp:2: w: `opt1` takes 3 or 4 argument(s), but 5 were given
+error: scripts/hspice_kit/choices/opt_five/deck.sp:4: r1: r: `opt1` takes 3 or 4 argument(s), but 5 were given
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/opt_four/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_in_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_lines/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_longer_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_names/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_only/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_other_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/opt_other_name/deck.sp:2: w: unknown function `foo` (2 lines)
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/opt_quoted/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/opt_quoted/deck.sp:2: w: unknown function `opt1` (2 lines)
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/opt_space_before/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_start_outside/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	5e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_times/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/opt_times/deck.sp:2: w: unknown function `opt1` (2 lines)
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/opt_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/opt_two/deck.sp:2: w: `opt1` takes 3 or 4 argument(s), but 2 were given
+error: scripts/hspice_kit/choices/opt_two/deck.sp:4: r1: r: `opt1` takes 3 or 4 argument(s), but 2 were given
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/opt_undefined_limit/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/opt_undefined_limit/deck.sp:2: w: undefined parameter `nope` (2 lines)
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/opt_unread/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	1e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_upper/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_user_function/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/opt_user_function/deck.sp:3: w: `optimum` takes 3 or 4 argument(s), but 1 were given
+error: scripts/hspice_kit/choices/opt_user_function/deck.sp:5: r1: r: `optimum` takes 3 or 4 argument(s), but 1 were given
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/opt_user_function_quoted/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	6e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_x_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/opt_x_line_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	-	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/opt_x_line_two/deck.sp:6: x1: w: `opt1` takes 3 or 4 argument(s), but 2 were given
+error: scripts/hspice_kit/choices/opt_x_line_two/deck.sp:3: x1.r1: r: `opt1` takes 3 or 4 argument(s), but 2 were given
+errors	2
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/choices/override_ring/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	a 0	-	dc=1e0	m=1e0	
@@ -14921,6 +15208,227 @@ analysis	op
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/choices/stat_args_blanks/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_brackets/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/stat_args_brackets/deck.sp:2: w: `(` without `)` at offset 3 in `(2k`
+error: scripts/hspice_kit/choices/stat_args_brackets/deck.sp:4: r1: r: `(` without `)` at offset 3 in `(2k`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/stat_args_call/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/stat_args_call/deck.sp:2: w: bad arguments of `max` at offset 6 in `max(1k`
+error: scripts/hspice_kit/choices/stat_args_call/deck.sp:4: r1: r: bad arguments of `max` at offset 6 in `max(1k`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/stat_args_default/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_five/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/stat_args_five/deck.sp:2: w: `agauss` takes 0 to 4 argument(s), but 5 were given
+error: scripts/hspice_kit/choices/stat_args_five/deck.sp:4: r1: r: `agauss` takes 0 to 4 argument(s), but 5 were given
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/stat_args_in_quotes/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/stat_args_in_quotes/deck.sp:2: w: bad arguments of `agauss` at offset 10 in `agauss(2k 0.1 3)`
+error: scripts/hspice_kit/choices/stat_args_in_quotes/deck.sp:4: r1: r: bad arguments of `agauss` at offset 10 in `agauss(2k 0.1 3)`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/stat_args_limit_three/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_minus/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_names/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_none/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	0e0	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_one/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_operator/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_plus_blank/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/stat_args_plus_blank/deck.sp:2: w: expected a value at offset 1 in `+`
+error: scripts/hspice_kit/choices/stat_args_plus_blank/deck.sp:4: r1: r: expected a value at offset 1 in `+`
+errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/stat_args_quoted_blanks/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_two/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_two_commas/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_undefined/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	-	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/stat_args_undefined/deck.sp:2: w: undefined parameter `nope` (2 lines)
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/stat_args_unif_four/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_user_function/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	2e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_user_function_quoted/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	1 0	-	6e3	m=1e0	
+V	v1	1 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/stat_args_x_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	1 0	-	dc=1e0	m=1e0	
+R	x1.r1	1 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/stat_body_quoted/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r0	a 0	-	1e3	m=1e0	
@@ -15087,13 +15595,14 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/stat_nested_bare/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	r1	a 0	-	1e3	m=1e0	
+R	r1	a 0	-	-	m=1e0	
 V	v1	a 0	-	dc=1e0	m=1e0	
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
-error: scripts/hspice_kit/choices/stat_nested_bare/deck.sp:2: the parameter `k` = `agauss(agauss(1,0.1,3),0.1,3)` calls `agauss` in an expression, and HSPICE rejects the deck ("cannot be defined in expressions directly"): such a function must be the whole value of a parameter, with no quotes. The value here is the nominal one
-errors	1
+error: scripts/hspice_kit/choices/stat_nested_bare/deck.sp:2: k: bad arguments of `agauss` at offset 8 in `agauss(1`
+error: scripts/hspice_kit/choices/stat_nested_bare/deck.sp:4: r1: r: bad arguments of `agauss` at offset 8 in `agauss(1`
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/stat_nested_quoted/deck.sp

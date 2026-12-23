@@ -35,8 +35,8 @@ bool truth(double v, Mode mode);
 double binary(Op op, double x, double y, Mode mode);
 
 // The built-in function `name` (in lower case) of `args`, a statistical one
-// too. False when `name` is no built-in; else `out` is the value or an
-// argument-count error.
+// too, which gives its nominal value. False when `name` is no built-in; else
+// `out` is the value or an argument-count error.
 bool builtin(std::string_view name, const std::vector<double>& args, EvalResult& out);
 
 // Whether `name` (in lower case) is a built-in function, a statistical one too
@@ -50,8 +50,10 @@ bool out_of_range(std::string_view name, const std::vector<double>& args);
 // `expected` of them (`2`, `2 or more`).
 EvalError wrong_count(std::string_view name, std::string_view expected, std::size_t found);
 
-// `agauss`, `gauss`, `aunif`, `unif`, `limit`
-bool is_statistical(std::string_view name);
+// The nominal value of a function whose value varies (scan/values.h): the first
+// of `args`, or an argument-count error. HSPICE takes 0 to 4 arguments, and 3
+// or 4 in the call of an optimization: `opt1(start,lower,upper,step)`.
+EvalResult nominal_value(std::string_view name, const std::vector<double>& args);
 
 // A function of the results of a simulation: `v`, `i`, `lx8`, ...
 bool is_simulation_function(std::string_view name);

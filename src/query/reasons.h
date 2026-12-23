@@ -15,7 +15,8 @@ namespace spice::query {
 // which can define a name.
 std::string why_no_value(const EvalError& error, bool has_encrypted);
 
-std::string statistical_nominal(std::string_view function);
+// The value of a function whose value varies: `agauss`, `opt1`
+std::string nominal_value_of(std::string_view function);
 // `asin` or `acos` of `argument`, out of -1 to 1, read as 0
 std::string reset_to_zero(std::string_view function, double argument);
 // `time` or `hertz` read as 0
