@@ -11,7 +11,6 @@
 #include "models/instance_nodes.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
-#include "spice/parser.h"
 #include "test_kit.h"
 
 using namespace spice;

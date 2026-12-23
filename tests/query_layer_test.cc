@@ -11,8 +11,6 @@
 #include "query/doc_order.h"
 #include "query/session.h"
 #include "query/suggest.h"
-#include "spice/netlist.h"
-#include "spice/parser.h"
 #include "test_kit.h"
 
 using namespace spice;

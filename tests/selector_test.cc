@@ -16,7 +16,6 @@
 #include "query/session.h"
 #include "spice/circuit.h"
 #include "spice/netlist.h"
-#include "spice/parser.h"
 #include "test_kit.h"
 
 namespace {

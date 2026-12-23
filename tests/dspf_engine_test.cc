@@ -15,7 +15,6 @@
 #include "dspf/logical.h"
 #include "dspf/terminal.h"
 #include "hier/path.h"
-#include "hier/roots.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"

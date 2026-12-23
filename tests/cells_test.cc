@@ -8,7 +8,6 @@
 #include "elab/card_finder.h"
 #include "hier/cells.h"
 #include "spice/netlist.h"
-#include "spice/parser.h"
 #include "test_kit.h"
 
 using namespace spice;
