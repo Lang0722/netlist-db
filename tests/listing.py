@@ -13,7 +13,7 @@ _PARTS = re.compile("|".join((
     r"\A.*?Start time:.*?\n",
     r"^ \*{6} *\n.*?\n",
     r"^(?:Syntax reference:|Source Files|new block partition).*?\n\s*\n",
-    r"^ \*{6} \w+ +model parameters .*?(?=^ \*{6} |^ +\*\*\w+\*\*)",
+    r"^ \*{6} \w+ +model parameters .*?(?=^ \*{6} |^ +\*\*\w+\*\*|^ L\d+: Fatal)",
     r"^  \*{6}  Runtime Statistics .*?job ended .*?\n",
     r"^  \*{6}  Summary of Possible Problems .*?\n\s*\n",
 )), re.M | re.S)

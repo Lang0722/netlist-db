@@ -12,7 +12,7 @@ namespace {
 
 using std::string_view;
 
-// Of a parameter given twice, the first counts (deck `mdl_dup_keys`).
+// Of a parameter given twice, the first counts (deck `bin_limit_twice`).
 const KeyValue* model_param(const Item<Model>& model, string_view key) {
     for (const KeyValue& kv : model->params) {
         if (equals_ignore_case(model.text(kv.key), key)) return &kv;
@@ -23,7 +23,7 @@ const KeyValue* model_param(const Item<Model>& model, string_view key) {
 // The ranges that the card of a bin sets, with no values. False when it lacks
 // the limits of its level: LMIN, LMAX and WMIN, WMAX; at level 72 LMIN, LMAX
 // and NFINMIN, NFINMAX or WSHEETMIN, WSHEETMAX. A bin of level 72 reads no
-// WMIN and WMAX (decks `k_lw`, `h_six_w_out`). The level is the first `level`
+// WMIN and WMAX (decks `bin_level72_l_w`, `bin_level72_w_out`). The level is the first `level`
 // of the card, as a plain number.
 bool bin_ranges(const Item<Model>& model, Limits& out) {
     auto sets = [&](string_view min, string_view max) {

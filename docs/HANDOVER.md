@@ -73,7 +73,7 @@ written on 2026-12-21. It is not in the repository. Its steps:
    prototype takes 0.9 V for the core models and 1.8 V for the others.
 
 It ran on a generated chip of 14.4 million transistors
-(`scripts/gen_big_netlist.py bigs --small --mos 0`), with a supplies deck that
+(`tests/perf/gen_chip.py bigs --small --mos 0`), with a supplies deck that
 ties `VSS` to 0. The graph and the propagation took 0.8 s. The rule gave 72
 reports, checked by hand: 64 are real (each `IO_PAD` puts the 1.8 V nets `d18`
 and `oe18` on the gates of a core NAND and a core NOR cell), and 8 are the

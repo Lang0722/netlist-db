@@ -15,8 +15,8 @@ namespace spice::query {
 // selector's choice (models/selector.h), for an R, C, L, D or Q line the
 // nearest card of its type (elab/card_finder.h). Its `key=value` items are
 // as written (no bin terms, no temperature), each evaluated in the scope
-// where the card is defined (decks `q_limits_mac_*`, `q_limits_nested_*`,
-// `c_*`). `names` picks items in that order (a name
+// where the card is defined (decks `bin_limits_of_instance`, `bin_limits_outer_card`,
+// `card_*`). `names` picks items in that order (a name
 // the card does not set gives an item with no value); none: all, in card
 // order. With no card, `unresolved` and no items. False with an error when
 // the path names no element, or one with no model.

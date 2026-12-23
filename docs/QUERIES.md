@@ -103,8 +103,7 @@ has each finding with its deck.
   the defaults of the parameters that the card does not set. A card's
   parameters are evaluated where the card is defined. HSPICE was measured
   to do so for the limits of a bin (with one known gap,
-  `scripts/hspice_kit/README.md`) and for the other card parameters (the
-  kit `scripts/hspice_kit/cards`).
+  the header of `src/models/selector.h`) and for the other card parameters.
 - An element letter that the parser does not read (for example `J`, `T`,
   `B`) is counted by its letter, and its nets are marked
   `connectivity_incomplete`. So are the nets of a definition with an

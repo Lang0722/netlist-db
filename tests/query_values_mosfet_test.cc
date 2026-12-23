@@ -13,8 +13,7 @@ using std::string;
 // The words after the fourth node of a MOSFET line: the first one that names
 // a model of the deck is the model, the words before it are pins, and the
 // words after it are the first values. HSPICE reads `M1 d g s b nch lv wv`
-// with L=lv and W=wv (decks `q_positional_names`, `q_positional_mix`,
-// `q_two_model_words`).
+// with L=lv and W=wv (decks `mos_value_order`, `mos_two_models`, `mos_two_models_4th`).
 TEST(ValuesMosfet, ModelWordAfterNodes) {
     TempFolder folder;
     Net net = load_text(folder, "mos_model_word",

@@ -3,7 +3,7 @@
 // A name is read at the level that defines it (`parhier`). A text that reads
 // its own name takes it at the level above (decks `ovr_self_local`,
 // `body_self_ref_global`). HSPICE computes the values of an X line in the order
-// of the line, when it makes the instance (decks `q_cycle_*`, `ring_*`). A text
+// of the line, when it makes the instance (decks `ring_*`). A text
 // that leads to a loop of values that it has not computed yet is evaluated, as
 // a whole, at the level above. Here the first of a loop is evaluated above when
 // a text meets the loop, and so is each value before it on the line that

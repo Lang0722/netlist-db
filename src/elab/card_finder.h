@@ -57,7 +57,7 @@ class CardFinder {
   public:
     // The card of the nearest level that has one named `name` (of any type),
     // seen from the end of `path`; `level` gets the index of that level. Probed
-    // for an R line only (deck `c_r_dynamic`).
+    // for an R line only (deck `card_r_dynamic`).
     const Item<Model>* find(const InstancePath& path, std::string_view name, std::size_t& level);
 
     // The card `name` of a line of `kind` (R, C, L, D or Q) at the end of

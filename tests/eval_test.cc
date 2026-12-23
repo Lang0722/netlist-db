@@ -209,7 +209,7 @@ TEST(Eval, ExpressionsOfASimulation) {
     EXPECT_EQ(text("v(a)>low ? r0 : 1"), "(v(a)>(-2))?1000:1");
     EXPECT_EQ(text("0 && v(a)"), "=0");
     EXPECT_EQ(text("v(a) && 0"), "v(a)&&0");
-    // The `time` of a `.param` is 0 (deck `p_time_in_expr`)
+    // The `time` of a `.param` is 0 (deck `eff_top_time`)
     EXPECT_EQ(text("late"), "=1");
     EXPECT_EQ(text("late*hertz"), "1*hertz");
     // Errors: the nodes of another text are not those of the line
@@ -362,7 +362,7 @@ TEST(Eval, ValuePassedReadFromTheBody) {
 }
 
 // Values passed that read each other: HSPICE computes the values of an X line in
-// the order of the line (decks `q_cycle_swap*`, `q_cycle_chain_passed*`), so the
+// the order of the line (decks `ring_*`), so the
 // first one on the loop is read above, wherever the evaluation starts.
 TEST(Eval, ValuesPassedThatReadEachOther) {
     for (const std::string start : {"a", "b", "c", "body"}) {
@@ -586,7 +586,7 @@ TEST(Eval, OverrideThatReadsItself) {
 
 // A statistical function gives its nominal value through a `.param` (deck
 // `stat_nominal`); HSPICE rejects it directly in an element value (decks
-// `stat_direct`, `stat_in_mos`) or a card item (deck `c_stat_direct`), also in
+// `stat_direct`, `stat_in_mos`) or a card item (deck `card_stat_direct`), also in
 // a branch not taken. A `.param` function of its name hides it (deck
 // `stat_user_func`).
 TEST(Eval, StatisticalFunctions) {

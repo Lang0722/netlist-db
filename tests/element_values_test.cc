@@ -107,7 +107,7 @@ TEST(ElementValues, RclLine) {
 }
 
 // The numbers after the value have fixed places: TC1, TC2 and the scale, then M on an R line, IC
-// and M on a C line, IC on an L line (decks `r_*`, `c_*` and `l_*` of tests/hspice).
+// and M on a C line, IC on an L line (decks `r_*`, `card_*` and `l_*` of tests/hspice).
 TEST(ElementValues, NumbersAfterTheValue) {
     auto r = read(".param k=2m rval=1k\n.model rmod r\n"
                   "R1 a b 1k 1 2 3 4 5\nC1 a b 1p 1 2 3 4 5 6\nL1 a b 1n 1 2 3 4 5\n"

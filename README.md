@@ -22,7 +22,6 @@ it.
 | `tests/` | its tests, with the decks that HSPICE ran (`tests/hspice/`), other decks (`tests/decks/`) and the kept outputs (`tests/expected/`) |
 | `pybind/`, `mcp_server/` | the Python module `netlist_db` and the MCP server |
 | `src/lsp/`, `editors/vscode/` | the language server and the VS Code extension |
-| `scripts/` | generators of decks, and the comparisons with HSPICE that need more than one deck |
 | `docs/` | the architecture, what HSPICE does, the queries, the speed, the known issues |
 
 ## What it does
@@ -255,11 +254,9 @@ starts with a comment that states its one job.
 |---|---|
 | What HSPICE does, the decks that show it, and how to run a deck in HSPICE | `docs/HSPICE.md`, `tests/hspice/` |
 | How to read an answer of the query engine, and its limits | `docs/QUERIES.md` |
-| The older comparisons with HSPICE, and the generators of large decks | `scripts/README.md` |
 | The measured speed and memory | `docs/SPEED.md` |
 | What is wrong or missing, and known | `docs/KNOWN_ISSUES.md` |
 | Voltages and rule checks on the circuit | `docs/HANDOVER.md` |
-| How the Rust engine was replaced, step by step | `docs/history/` |
 
 `ctest --test-dir build` runs the tests. One check runs by hand:
 `tests/fuzz.py` tries random decks.

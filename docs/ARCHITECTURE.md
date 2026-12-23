@@ -7,8 +7,7 @@ that states its one job; this file says how they
 fit together.
 
 The engine is C++ and lives at the root of the repository. The language
-server, the Python module and the command-line tools are built on it. (It
-replaced a Rust engine: `docs/history/` is the record of that work.)
+server, the Python module and the command-line tools are built on it.
 
 ## The parts
 
@@ -524,13 +523,10 @@ was measured:
   errors and warnings, the values, the tables and the counts.
 - [HSPICE.md](HSPICE.md) has the rules that these decks show, by topic, and how
   to run and add a deck.
-- `scripts/hspice_kit/` holds the comparisons of the model selector and of the
-  model cards (`scripts/README.md` maps the folder).
 - A comment that names a deck (``deck `ovr_self_local` ``) marks a rule that was
-  measured. Search for `=== ovr_self_local` in `tests/hspice/`. The names `c_*`
-  and `q_*` are decks of `scripts/hspice_kit/`. Keep the rule and the citation
-  when you move the code. A message to the user says what HSPICE does, and names
-  no deck.
+  measured. Search for `=== ovr_self_local` in `tests/hspice/`. Keep the
+  rule and the citation when you move the code. A message to the user says what
+  HSPICE does, and names no deck.
 
 Rules that were not measured say so where they are written: the list at
 the end of "The stages after the parse" for the elaboration, and

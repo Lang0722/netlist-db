@@ -33,8 +33,7 @@ TEST(ValuesTemperature, TemperValueAndCaveat) {
 }
 
 // `temper`: the first `.temp` value (any spelling that HSPICE reads as
-// `.temp`), else the last `.option tnom` number, else 25 (decks `t_tnom_op`,
-// `p_option_tnom`, `ab_temp_*`).
+// `.temp`), else the last `.option tnom` number, else 25 (decks `t_tnom_op`).
 TEST(ValuesTemperature, TemperSpellingsAndTnom) {
     auto deck = [](const string& option) {
         return "* t\n" + option +
@@ -95,7 +94,7 @@ TEST(ValuesTemperature, TempValueForms) {
 }
 
 // `time` and `hertz` with no definition read 0 in a value, as HSPICE gives
-// them at `.op` (decks `p_time_in_expr`, `sv_hertz*`). A `.param` of the
+// them at `.op` (deck `reserved_hertz_free_ac`). A `.param` of the
 // name wins.
 TEST(ValuesTemperature, TimeAndHertzReadZero) {
     TempFolder folder;

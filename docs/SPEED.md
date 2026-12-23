@@ -14,7 +14,7 @@ The deck is a generated chip of 300 million MOSFETs: 31 MB of text in 10 files,
 with its includes and `.lib` sections.
 
 ```bash
-python3 scripts/gen_big_netlist.py /tmp/big
+python3 tests/perf/gen_chip.py /tmp/big
 build/spice_bench --repeat 10 /tmp/big/chip.sp
 build/spice_elab --subckt CLUSTER /tmp/big/chip.sp
 ```

@@ -23,12 +23,11 @@ top-level .param that a subckt default must win over under the local rule.
 With --instance-ids, every instance of a block, unit, core or cluster passes
 a parameter that nothing reads, unique to it (the counts do not change).
 
-usage: gen_big_netlist.py OUTDIR [--seed N] [--clusters N] [--mos N]
+usage: gen_chip.py OUTDIR [--seed N] [--clusters N] [--mos N]
            [--small] [--block-scale F] [--parhier local|global] [--instance-ids]
 
-Check a tool's counts with check_model_usage.py, e.g. for netlist-db:
-  build/spice_models --summary OUTDIR/chip.sp > usage.txt
-  scripts/check_model_usage.py OUTDIR/expected.tsv usage.txt
+expected.tsv has the counts that `build/spice_models --summary OUTDIR/chip.sp`
+must give.
 """
 
 import argparse

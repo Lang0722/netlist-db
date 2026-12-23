@@ -3,7 +3,7 @@
 //
 // Known gaps (docs/HSPICE.md, "Differences that stay"). HSPICE evaluates the
 // limits of a bin in the instance of the first MOSFET (breadth first) that
-// looks at it (decks `q_limits_*`); here they are evaluated where the model is
+// looks at it (decks `bin_limits_first_mosfet`); here they are evaluated where the model is
 // defined, so a model depends only on the line and the levels above it, in any
 // walk order. This differs for at most one MOSFET per bin, and only when a
 // level below the model binds a name that the limits read. HSPICE also takes

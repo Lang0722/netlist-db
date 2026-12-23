@@ -40,7 +40,7 @@ struct EvalError {
         OverrideSelf,
         // A statistical function called directly in an element value or a
         // `.model` card item: HSPICE rejects it (decks `stat_direct`,
-        // `stat_in_mos`, `c_stat_direct`: "cannot be defined in expressions
+        // `stat_in_mos`, `card_stat_direct`: "cannot be defined in expressions
         // directly"). Through a `.param` it is its nominal value.
         Statistical,
         Fault, // a value with a fault of its text (`fault`): HSPICE rejects it

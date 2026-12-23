@@ -87,8 +87,8 @@ struct ModelCard {
 
     ModelType type() const { return card == nullptr ? ModelType::Unknown : (*card)->type; }
     // The parameter `name` (any letter case), or null. Of one given twice
-    // HSPICE uses the last (deck `c_dup_key`), but the first of a limit of a
-    // bin (deck `mdl_dup_keys`).
+    // HSPICE uses the last (deck `card_dup_key`), but the first of a limit of a
+    // bin (deck `bin_limit_twice`).
     const Param* param(std::string_view name) const;
 };
 

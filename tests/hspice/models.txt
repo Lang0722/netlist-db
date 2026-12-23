@@ -1,5 +1,4470 @@
 Decks that HSPICE P-2019.06 ran, each with its listing: see tests/hspice.py
 
+=== bin_level72_l_w
+--- deck.sp
+* bin_level72_l_w: a bin of level 72 with limits of L and W only
+.model f.1 nmos level=72 lmin=1e-8 lmax=1u wmin=1e-8 wmax=1e-3
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 f l=500n w=1u
+.op
+.end
+--- hspice
+  **error** model name f.1 used in model statement contains a character period (.). you must set either all four parameters(nfinmin,nfinmax,lmin,lmax) or (wsheetmin,wsheetmax,lmin,lmax) for model binning.
+  **error** (deck.sp:2) difficulty in reading input
+          ***** job aborted
+
+=== bin_level72_w_out
+--- deck.sp
+* bin_level72_w_out: a bin of level 72 reads no WMIN and WMAX
+.model f.1 nmos level=72 lmin=1e-8 lmax=1u wmin=1e-3 wmax=1 nfinmin=1 nfinmax=4
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 f l=500n w=1u nfin=2
+.op
+.end
+--- hspice
+  **warning** (f.1   ) [Warning]Unsupported model parameter 'wmin' in BSIMCMG model card. Ignored.
+ Model file: deck.sp
+ Model line:            2
+ Model Name: f.1
+ BSIM-MG SOI Model(Level72)
+   VERSION =  106.1
+   L =  3e-08
+   D =  4e-08
+   TFIN = 1.5e-08
+   FPITCH =  8e-08
+   NF = 1
+   NFIN =      1
+   NGCON = 1
+   ASEO =      0
+   ADEO =      0
+   PSEO =      0
+   PDEO =      0
+   ASEJ =      0
+   ADEJ =      0
+   PSEJ =      0
+   PDEJ =      0
+   CGSP =      0
+   CGDP =      0
+   CDSP =      0
+   NRS =      0
+   NRD =      0
+   LRSD =  3e-08
+   XL =      0
+   DTEMP =      0
+   DELVTRAND =      0
+   U0MULT =      1
+   IDS0MULT =      1
+   DEVTYPE = 1
+   BULKMOD = 0
+   COREMOD = 0
+   GEOMOD = 1
+   RDSMOD = 0
+   ASYMMOD = 0
+   IGCMOD = 0
+   IGBMOD = 0
+   GIDLMOD = 0
+   IIMOD = 0
+   NQSMOD = 0
+   SHMOD = 0
+   RGATEMOD = 0
+   RGEOMOD = 0
+   CGEOMOD = 0
+   CAPMOD = 0
+   LINT =      0
+   LL =      0
+   LLN =      1
+   DLC =      0
+   DLCACC =      0
+   DLBIN =      0
+   LLC =      0
+   EOT =  1e-09
+   TOXP = 1.2e-09
+   EOTBOX = 1.4e-07
+   HFIN =  3e-08
+   FECH =      1
+   DELTAW =      0
+   FECHCV =      1
+   DELTAWCV =      0
+   NBODY =  1e+22
+   NSD =  2e+26
+   PHIG =   4.61
+   EPSROX =    3.9
+   EPSRSUB =   11.9
+   EASUB =   4.05
+   NI0SUB = 1.1e+16
+   BG0SUB =   1.12
+   NC0SUB = 2.86e+25
+   NGATE =      0
+   CIT =      0
+   CDSC =  0.007
+   CDSCD =  0.007
+   CDSCDR =  0.007
+   DVT0 =      0
+   DVT1 =    0.6
+   PHIN =   0.05
+   ETA0 =    0.6
+   ETA0R =    0.6
+   DSUB =   1.06
+   K1RSCE =      0
+   LPE0 =  5e-09
+   DVTSHIFT =      0
+   PHIBE =    0.7
+   K0 =      0
+   K0SI =      1
+   K1 =      0
+   K1SAT =      0
+   QMFACTOR =      0
+   QMTCENIV =      0
+   QMTCENCV =      0
+   QMTCENCVA =      0
+   AQMTCEN =      0
+   BQMTCEN = 1.2e-08
+   ETAQM =   0.54
+   QM0 =  0.001
+   PQM =   0.66
+   QM0ACC =  0.001
+   PQMACC =   0.66
+   VSAT = 8.5e+04
+   AVSAT =      0
+   BVSAT =  1e-07
+   VSAT1 = 8.5e+04
+   VSAT1R = 8.5e+04
+   AVSAT1 =      0
+   BVSAT1 =  1e-07
+   DELTAVSAT =      1
+   PSAT =      2
+   APSAT =      0
+   BPSAT =      1
+   KSATIV =      1
+   VSATCV = 8.5e+04
+   AVSATCV =      0
+   BVSATCV =  1e-07
+   MEXP =      4
+   AMEXP =      0
+   BMEXP =      1
+   PTWG =      0
+   PTWGR =      0
+   APTWG =      0
+   BPTWG =  1e-07
+   AT = -0.00156
+   TMEXP =      0
+   PTWGT =  0.004
+   U0 =   0.03
+   ETAMOB =      2
+   UP =      0
+   LPA =      1
+   UA =    0.3
+   AUA =      0
+   BUA =  1e-07
+   UC =      0
+   EU =    2.5
+   AEU =      0
+   BEU =  1e-07
+   UD =      0
+   AUD =      0
+   BUD =  5e-08
+   UCS =      1
+   UTE =      0
+   UTL = -0.0015
+   EMOBT =      0
+   UA1 = 0.001032
+   UC1 = 5.6e-11
+   UD1 =      0
+   UCSTE = -0.004775
+   RDSWMIN =      0
+   RDSW =    100
+   ARDSW =      0
+   BRDSW =  1e-07
+   RSWMIN =      0
+   RSW =     50
+   ARSW =      0
+   BRSW =  1e-07
+   RDWMIN =      0
+   RDW =     50
+   ARDW =      0
+   BRDW =  1e-07
+   RSDR =      0
+   RSDRR =      0
+   RDDR =      0
+   RDDRR =      0
+   PRSDR =      1
+   PRDDR =      1
+   PRWGS =      0
+   PRWGD =      0
+   WR =      1
+   PRT =  0.001
+   TRSDR =      0
+   TRDDR =      0
+   PDIBL1 =    1.3
+   PDIBL1R =    1.3
+   PDIBL2 = 0.0002
+   DROUT =   1.06
+   PVAG =      1
+   PCLM =  0.013
+   APCLM =      0
+   BPCLM =  1e-07
+   PCLMG =      0
+   PCLMCV =  0.013
+   A1 =      0
+   A2 =      0
+   RGEXT =      0
+   RGFIN =  0.001
+   RSHS =      0
+   RSHD =      0
+   HEPI =  1e-08
+   TSILI =  1e-08
+   RHOC =  1e-12
+   RHORSD =      1
+   RHOEXT =      1
+   CRATIO =    0.5
+   DELTAPRSD =      0
+   SDTERM = 0
+   LSP =  6e-09
+   LDG =  5e-09
+   EPSRSP =    3.9
+   TGATE =  3e-08
+   TMASK =  3e-08
+   ASILIEND =      0
+   ARSDEND =      0
+   PRSDEND =      0
+   NSDE =  2e+25
+   RGEOA =      1
+   RGEOB =      0
+   RGEOC =      0
+   RGEOD =      0
+   RGEOE =      0
+   CGEOA =      1
+   CGEOB =      0
+   CGEOC =      0
+   CGEOD =      0
+   CGEOE =      1
+   AIGBINV = 0.0111
+   BIGBINV = 0.000949
+   CIGBINV =  0.006
+   EIGBINV =    1.1
+   NIGBINV =      3
+   AIGBACC = 0.0136
+   BIGBACC = 0.00171
+   CIGBACC =  0.075
+   NIGBACC =      1
+   AIGC = 0.0136
+   BIGC = 0.00171
+   CIGC =  0.075
+   PIGCD =      1
+   DLCIGS =      0
+   AIGS = 0.0136
+   BIGS = 0.00171
+   CIGS =  0.075
+   DLCIGD =      0
+   AIGD = 0.0136
+   BIGD = 0.00171
+   CIGD =  0.075
+   TOXREF = 1.2e-09
+   NTOX =      1
+   POXEDGE =      1
+   AGISL = 6.055e-12
+   BGISL =  3e+08
+   CGISL =    0.5
+   EGISL =    0.2
+   PGISL =      1
+   AGIDL = 6.055e-12
+   BGIDL =  3e+08
+   CGIDL =    0.5
+   EGIDL =    0.2
+   PGIDL =      1
+   ALPHA0 =      0
+   ALPHA1 =      0
+   BETA0 =      0
+   BETAII0 =      0
+   BETAII1 =      0
+   BETAII2 =    0.1
+   ESATII =  1e+07
+   LII =  5e-10
+   SII0 =    0.5
+   SII1 =    0.1
+   SII2 =      0
+   SIID =      0
+   EOTACC =  1e-09
+   DELVFBACC =      0
+   CFS = 2.5e-11
+   CFD = 2.5e-11
+   COVS = 2.5e-11
+   COVD = 2.5e-11
+   CGSO =      0
+   CGDO =      0
+   CGSL =      0
+   CGDL =      0
+   CKAPPAS =    0.6
+   CKAPPAD =    0.6
+   CGBO =      0
+   CGBN =      0
+   CGBL =      0
+   CKAPPAB =    0.6
+   CSDESW =      0
+   CJS = 0.0005
+   CJD = 0.0005
+   CJSWS =  5e-10
+   CJSWD =  5e-10
+   CJSWGS =      0
+   CJSWGD =      0
+   PBS =      1
+   PBD =      1
+   PBSWS =      1
+   PBSWD =      1
+   PBSWGS =      1
+   PBSWGD =      1
+   MJS =    0.5
+   MJD =    0.5
+   MJSWS =   0.33
+   MJSWD =   0.33
+   MJSWGS =   0.33
+   MJSWGD =   0.33
+   SJS =      0
+   SJD =      0
+   SJSWS =      0
+   SJSWD =      0
+   SJSWGS =      0
+   SJSWGD =      0
+   MJS2 =  0.125
+   MJD2 =  0.125
+   MJSWS2 =  0.083
+   MJSWD2 =  0.083
+   MJSWGS2 =  0.083
+   MJSWGD2 =  0.083
+   JSS = 0.0001
+   JSD = 0.0001
+   JSWS =      0
+   JSWD =      0
+   JSWGS =      0
+   JSWGD =      0
+   NJS =      1
+   NJD =      1
+   IJTHSFWD =    0.1
+   IJTHDFWD =    0.1
+   IJTHSREV =    0.1
+   IJTHDREV =    0.1
+   BVS =     10
+   BVD =     10
+   XJBVS =      1
+   XJBVD =      1
+   JTSS =      0
+   JTSD =      0
+   JTSSWS =      0
+   JTSSWD =      0
+   JTSSWGS =      0
+   JTSSWGD =      0
+   JTWEFF =      0
+   NJTS =     20
+   NJTSD =     20
+   NJTSSW =     20
+   NJTSSWD =     20
+   NJTSSWG =     20
+   NJTSSWGD =     20
+   VTSS =     10
+   VTSD =     10
+   VTSSWS =     10
+   VTSSWD =     10
+   VTSSWGS =     10
+   VTSSWGD =     10
+   LINTIGEN =      0
+   NTGEN =      1
+   AIGEN =      0
+   BIGEN =      0
+   XRCRG1 =     12
+   XRCRG2 =      1
+   NSEG = 4
+   EF =      1
+   EM = 4.1e+07
+   NOIA = 6.25e+39
+   NOIB = 3.125e+24
+   NOIC = 8.75e+07
+   NTNOI =      1
+   TNOM =     27
+   TBGASUB = 0.000702
+   TBGBSUB =   1108
+   KT1 =      0
+   KT1L =      0
+   TSS =      0
+   IIT =   -0.5
+   TII =      0
+   TGIDL = -0.003
+   IGT =    2.5
+   TCJ =      0
+   TCJSW =      0
+   TCJSWG =      0
+   TPB =      0
+   TPBSW =      0
+   TPBSWG =      0
+   XTIS =      3
+   XTID =      3
+   XTSS =   0.02
+   XTSD =   0.02
+   XTSSWS =   0.02
+   XTSSWD =   0.02
+   XTSSWGS =   0.02
+   XTSSWGD =   0.02
+   TNJTS =      0
+   TNJTSD =      0
+   TNJTSSW =      0
+   TNJTSSWD =      0
+   TNJTSSWG =      0
+   TNJTSSWGD =      0
+   RTH0 =   0.01
+   CTH0 =  1e-05
+   WTH0 =      0
+   LNBODY =      0
+   NNBODY =      0
+   PNBODY =      0
+   LPHIG =      0
+   NPHIG =      0
+   PPHIG =      0
+   LNGATE =      0
+   NNGATE =      0
+   PNGATE =      0
+   LCIT =      0
+   NCIT =      0
+   PCIT =      0
+   LCDSC =      0
+   NCDSC =      0
+   PCDSC =      0
+   LCDSCD =      0
+   NCDSCD =      0
+   PCDSCD =      0
+   LCDSCDR =      0
+   NCDSCDR =      0
+   PCDSCDR =      0
+   LDVT0 =      0
+   NDVT0 =      0
+   PDVT0 =      0
+   LDVT1 =      0
+   NDVT1 =      0
+   PDVT1 =      0
+   LPHIN =      0
+   NPHIN =      0
+   PPHIN =      0
+   LETA0 =      0
+   NETA0 =      0
+   PETA0 =      0
+   LETA0R =      0
+   NETA0R =      0
+   PETA0R =      0
+   LDSUB =      0
+   NDSUB =      0
+   PDSUB =      0
+   LK1RSCE =      0
+   NK1RSCE =      0
+   PK1RSCE =      0
+   LLPE0 =      0
+   NLPE0 =      0
+   PLPE0 =      0
+   LDVTSHIFT =      0
+   NDVTSHIFT =      0
+   PDVTSHIFT =      0
+   LPHIBE =      0
+   NPHIBE =      0
+   PPHIBE =      0
+   LK0 =      0
+   NK0 =      0
+   PK0 =      0
+   LK0SI =      0
+   NK0SI =      0
+   PK0SI =      0
+   LK1 =      0
+   NK1 =      0
+   PK1 =      0
+   LK1SAT =      0
+   NK1SAT =      0
+   PK1SAT =      0
+   LDVTB =      0
+   NDVTB =      0
+   PDVTB =      0
+   LLPEB =      0
+   NLPEB =      0
+   PLPEB =      0
+   LQMFACTOR =      0
+   NQMFACTOR =      0
+   PQMFACTOR =      0
+   LQMTCENIV =      0
+   NQMTCENIV =      0
+   PQMTCENIV =      0
+   LQMTCENCV =      0
+   NQMTCENCV =      0
+   PQMTCENCV =      0
+   LQMTCENCVA =      0
+   NQMTCENCVA =      0
+   PQMTCENCVA =      0
+   LVSAT =      0
+   NVSAT =      0
+   PVSAT =      0
+   LVSAT1 =      0
+   NVSAT1 =      0
+   PVSAT1 =      0
+   LVSAT1R =      0
+   NVSAT1R =      0
+   PVSAT1R =      0
+   LPSAT =      0
+   NPSAT =      0
+   PPSAT =      0
+   LDELTAVSAT =      0
+   NDELTAVSAT =      0
+   PDELTAVSAT =      0
+   LKSATIV =      0
+   NKSATIV =      0
+   PKSATIV =      0
+   LVSATCV =      0
+   NVSATCV =      0
+   PVSATCV =      0
+   LMEXP =      0
+   NMEXP =      0
+   PMEXP =      0
+   LPTWG =      0
+   NPTWG =      0
+   PPTWG =      0
+   LPTWGR =      0
+   NPTWGR =      0
+   PPTWGR =      0
+   LU0 =      0
+   NU0 =      0
+   PU0 =      0
+   LETAMOB =      0
+   NETAMOB =      0
+   PETAMOB =      0
+   LUP =      0
+   NUP =      0
+   PUP =      0
+   LUA =      0
+   NUA =      0
+   PUA =      0
+   LUC =      0
+   NUC =      0
+   PUC =      0
+   LEU =      0
+   NEU =      0
+   PEU =      0
+   LUD =      0
+   NUD =      0
+   PUD =      0
+   LUCS =      0
+   NUCS =      0
+   PUCS =      0
+   LPCLM =      0
+   NPCLM =      0
+   PPCLM =      0
+   LPCLMG =      0
+   NPCLMG =      0
+   PPCLMG =      0
+   LPCLMCV =      0
+   NPCLMCV =      0
+   PPCLMCV =      0
+   LA1 =      0
+   NA1 =      0
+   PA1 =      0
+   LA2 =      0
+   NA2 =      0
+   PA2 =      0
+   LRDSW =      0
+   NRDSW =      0
+   PRDSW =      0
+   LRSW =      0
+   NRSW =      0
+   PRSW =      0
+   LRDW =      0
+   NRDW =      0
+   PRDW =      0
+   LPRWGS =      0
+   NPRWGS =      0
+   PPRWGS =      0
+   LPRWGD =      0
+   NPRWGD =      0
+   PPRWGD =      0
+   LWR =      0
+   NWR =      0
+   PWR =      0
+   LPDIBL1 =      0
+   NPDIBL1 =      0
+   PPDIBL1 =      0
+   LPDIBL1R =      0
+   NPDIBL1R =      0
+   PPDIBL1R =      0
+   LPDIBL2 =      0
+   NPDIBL2 =      0
+   PPDIBL2 =      0
+   LDROUT =      0
+   NDROUT =      0
+   PDROUT =      0
+   LPVAG =      0
+   NPVAG =      0
+   PPVAG =      0
+   LAIGBINV =      0
+   NAIGBINV =      0
+   PAIGBINV =      0
+   LBIGBINV =      0
+   NBIGBINV =      0
+   PBIGBINV =      0
+   LCIGBINV =      0
+   NCIGBINV =      0
+   PCIGBINV =      0
+   LEIGBINV =      0
+   NEIGBINV =      0
+   PEIGBINV =      0
+   LNIGBINV =      0
+   NNIGBINV =      0
+   PNIGBINV =      0
+   LAIGBACC =      0
+   NAIGBACC =      0
+   PAIGBACC =      0
+   LBIGBACC =      0
+   NBIGBACC =      0
+   PBIGBACC =      0
+   LCIGBACC =      0
+   NCIGBACC =      0
+   PCIGBACC =      0
+   LNIGBACC =      0
+   NNIGBACC =      0
+   PNIGBACC =      0
+   LAIGC =      0
+   NAIGC =      0
+   PAIGC =      0
+   LBIGC =      0
+   NBIGC =      0
+   PBIGC =      0
+   LCIGC =      0
+   NCIGC =      0
+   PCIGC =      0
+   LPIGCD =      0
+   NPIGCD =      0
+   PPIGCD =      0
+   LAIGS =      0
+   NAIGS =      0
+   PAIGS =      0
+   LBIGS =      0
+   NBIGS =      0
+   PBIGS =      0
+   LCIGS =      0
+   NCIGS =      0
+   PCIGS =      0
+   LAIGD =      0
+   NAIGD =      0
+   PAIGD =      0
+   LBIGD =      0
+   NBIGD =      0
+   PBIGD =      0
+   LCIGD =      0
+   NCIGD =      0
+   PCIGD =      0
+   LNTOX =      0
+   NNTOX =      0
+   PNTOX =      0
+   LPOXEDGE =      0
+   NPOXEDGE =      0
+   PPOXEDGE =      0
+   LAGISL =      0
+   NAGISL =      0
+   PAGISL =      0
+   LBGISL =      0
+   NBGISL =      0
+   PBGISL =      0
+   LCGISL =      0
+   NCGISL =      0
+   PCGISL =      0
+   LEGISL =      0
+   NEGISL =      0
+   PEGISL =      0
+   LPGISL =      0
+   NPGISL =      0
+   PPGISL =      0
+   LAGIDL =      0
+   NAGIDL =      0
+   PAGIDL =      0
+   LBGIDL =      0
+   NBGIDL =      0
+   PBGIDL =      0
+   LCGIDL =      0
+   NCGIDL =      0
+   PCGIDL =      0
+   LEGIDL =      0
+   NEGIDL =      0
+   PEGIDL =      0
+   LPGIDL =      0
+   NPGIDL =      0
+   PPGIDL =      0
+   LALPHA0 =      0
+   NALPHA0 =      0
+   PALPHA0 =      0
+   LALPHA1 =      0
+   NALPHA1 =      0
+   PALPHA1 =      0
+   LBETA0 =      0
+   NBETA0 =      0
+   PBETA0 =      0
+   LBETAII0 =      0
+   NBETAII0 =      0
+   PBETAII0 =      0
+   LBETAII1 =      0
+   NBETAII1 =      0
+   PBETAII1 =      0
+   LBETAII2 =      0
+   NBETAII2 =      0
+   PBETAII2 =      0
+   LESATII =      0
+   NESATII =      0
+   PESATII =      0
+   LLII =      0
+   NLII =      0
+   PLII =      0
+   LSII0 =      0
+   NSII0 =      0
+   PSII0 =      0
+   LSII1 =      0
+   NSII1 =      0
+   PSII1 =      0
+   LSII2 =      0
+   NSII2 =      0
+   PSII2 =      0
+   LSIID =      0
+   NSIID =      0
+   PSIID =      0
+   LCFS =      0
+   NCFS =      0
+   PCFS =      0
+   LCFD =      0
+   NCFD =      0
+   PCFD =      0
+   LCOVS =      0
+   NCOVS =      0
+   PCOVS =      0
+   LCOVD =      0
+   NCOVD =      0
+   PCOVD =      0
+   LCGSL =      0
+   NCGSL =      0
+   PCGSL =      0
+   LCGDL =      0
+   NCGDL =      0
+   PCGDL =      0
+   LCKAPPAS =      0
+   NCKAPPAS =      0
+   PCKAPPAS =      0
+   LCKAPPAD =      0
+   NCKAPPAD =      0
+   PCKAPPAD =      0
+   LCGBL =      0
+   NCGBL =      0
+   PCGBL =      0
+   LCKAPPAB =      0
+   NCKAPPAB =      0
+   PCKAPPAB =      0
+   LNTGEN =      0
+   NNTGEN =      0
+   PNTGEN =      0
+   LAIGEN =      0
+   NAIGEN =      0
+   PAIGEN =      0
+   LBIGEN =      0
+   NBIGEN =      0
+   PBIGEN =      0
+   LXRCRG1 =      0
+   NXRCRG1 =      0
+   PXRCRG1 =      0
+   LXRCRG2 =      0
+   NXRCRG2 =      0
+   PXRCRG2 =      0
+   LINTNOI =      0
+   NINTNOI =      0
+   PINTNOI =      0
+   LUTE =      0
+   NUTE =      0
+   PUTE =      0
+   LUTL =      0
+   NUTL =      0
+   PUTL =      0
+   LEMOBT =      0
+   NEMOBT =      0
+   PEMOBT =      0
+   LUA1 =      0
+   NUA1 =      0
+   PUA1 =      0
+   LUC1 =      0
+   NUC1 =      0
+   PUC1 =      0
+   LUD1 =      0
+   NUD1 =      0
+   PUD1 =      0
+   LUCSTE =      0
+   NUCSTE =      0
+   PUCSTE =      0
+   LPTWGT =      0
+   NPTWGT =      0
+   PPTWGT =      0
+   LAT =      0
+   NAT =      0
+   PAT =      0
+   LSTTHETASAT =      0
+   NSTTHETASAT =      0
+   PSTTHETASAT =      0
+   LPRT =      0
+   NPRT =      0
+   PPRT =      0
+   LKT1 =      0
+   NKT1 =      0
+   PKT1 =      0
+   LTSS =      0
+   NTSS =      0
+   PTSS =      0
+   LIIT =      0
+   NIIT =      0
+   PIIT =      0
+   LTII =      0
+   NTII =      0
+   PTII =      0
+   LTGIDL =      0
+   NTGIDL =      0
+   PTGIDL =      0
+   LIGT =      0
+   NIGT =      0
+   PIGT =      0
+   Imin =  1e-15
+   K01 =      0
+   K0SI1 =      0
+   K1SI =      1
+   K1SI1 =      0
+   K11 =      0
+   K1SAT1 =      0
+   DELTAVSATCV =      1
+   PSATCV =      2
+   APSATCV =      0
+   BPSATCV =      1
+   A11 =      0
+   A21 =      0
+   AIGBINV1 =      0
+   AIGBACC1 =      0
+   AIGC1 =      0
+   AIGS1 =      0
+   AIGD1 =      0
+   TOXG = 1.2e-09
+   ALPHA01 =      0
+   ALPHA11 =      0
+   ALPHAII0 =      0
+   ALPHAII01 =      0
+   ALPHAII1 =      0
+   ALPHAII11 =      0
+   LK01 =      0
+   NK01 =      0
+   PK01 =      0
+   LK0SI1 =      0
+   NK0SI1 =      0
+   PK0SI1 =      0
+   LK1SI =      0
+   NK1SI =      0
+   PK1SI =      0
+   LK1SI1 =      0
+   NK1SI1 =      0
+   PK1SI1 =      0
+   LK11 =      0
+   NK11 =      0
+   PK11 =      0
+   LK1SAT1 =      0
+   NK1SAT1 =      0
+   PK1SAT1 =      0
+   LPSATCV =      0
+   NPSATCV =      0
+   PPSATCV =      0
+   LDELTAVSATCV =      0
+   NDELTAVSATCV =      0
+   PDELTAVSATCV =      0
+   LA11 =      0
+   NA11 =      0
+   PA11 =      0
+   LA21 =      0
+   NA21 =      0
+   PA21 =      0
+   LAIGBINV1 =      0
+   NAIGBINV1 =      0
+   PAIGBINV1 =      0
+   LAIGBACC1 =      0
+   NAIGBACC1 =      0
+   PAIGBACC1 =      0
+   LAIGC1 =      0
+   NAIGC1 =      0
+   PAIGC1 =      0
+   LAIGS1 =      0
+   NAIGS1 =      0
+   PAIGS1 =      0
+   LAIGD1 =      0
+   NAIGD1 =      0
+   PAIGD1 =      0
+   LALPHAII0 =      0
+   NALPHAII0 =      0
+   PALPHAII0 =      0
+   LALPHAII1 =      0
+   NALPHAII1 =      0
+   PALPHAII1 =      0
+   Lmin =  1e-08 m
+   Lmax =  1e-06 m
+   NFINmin =      1
+   NFINmax =      4
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:d       =   1.0000  0:g       =   1.0000
+ **** voltage sources
+ element  0:vd       0:vg
+  volts      1.0000     1.0000
+  current  -25.4756u    0.
+ **** mosfets
+ element  0:m1
+ model    0:f.1
+ region   Saturation
+  id        25.4756u
+  ibs        0.
+  ibd        0.
+  vgs        1.0000
+  vds        1.0000
+  vbs        0.
+  vth      516.7137m
+  vdsat    397.4890m
+  vod      483.2863m
+  beta     341.7574u
+  gam eff    0.
+  gm        86.4169u
+  gds      842.3100n
+  gmb        0.
+  cdtot     36.4503a
+  cgtot      1.5683f
+  cstot    934.4137a
+  cbtot      0.
+  cgs        1.5281f
+  cgd       40.1511a
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== bin_limit_twice
+--- deck.sp
+* bin_limit_twice: a bin limit that the card sets twice: the first one counts
+.model b.1 nmos level=54 lmin=1e-8 lmax=1e-6 lmax=1e-3 wmin=1e-8 wmax=1e-3
+.model b.2 nmos level=54 lmin=1e-3 lmax=1 wmin=1e-8 wmax=1e-3
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 b l=2u w=1u
+.op
+.end
+--- hspice
+  **error** (deck.sp:6) Reference b not found, or instance width or length does not fit into the wmax/wmin or lmax/lmin range.  It was referenced in element m1. The channel width=   1.000E-06 and length=   2.000E-06 .
+ ***Template model information
+ MODEL b.1 lmin=1.000000e-08 lmax=1.000000e-06 wmin=1.000000e-08 wmax=1.000000e-03 (l is out of range)
+ MODEL b.2 lmin=1.000000e-03 lmax=1.000000e+00 wmin=1.000000e-08 wmax=1.000000e-03 (l is out of range)
+          ***** job aborted
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== bin_limits_first_mosfet
+--- deck.sp
+* bin_limits_first_mosfet: the limits of a top-level bin are read in the instance of the first MOSFET
+.option parhier=local
+.param lb=2e-7
+.model tg.1 nmos level=54 lmin=1e-8 lmax='lb' wmin=1e-8 wmax=1
+.model tg.2 nmos level=54 lmin='lb' lmax=1e-3 wmin=1e-8 wmax=1
+.subckt s1 d g s lb=1e-6
+m1 d g s s tg l=5e-7 w=1u
+.ends
+.subckt s2 d g s lb=1e-7
+m1 d g s s tg l=1.5e-7 w=1u
+.ends
+x1 d g 0 s1
+x2 d g 0 s2
+vd d 0 1
+vg g 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             s1                 1.00
+        2 x2.                             s2                 1.00
+ Model file: deck.sp
+ Model line:            4
+ Model Name: tg.1
+ BSIM4 Model (Level 54)
+    MOBMOD = 0
+    BINUNIT = 1
+    PARAMCHK = 1
+    CAPMOD = 2
+    DIOMOD = 1
+    RDSMOD = 0
+    TRNQSMOD = 0
+    ACNQSMOD = 0
+    RBODYMOD = 0
+    RGATEMOD = 0
+    PERMOD = 1
+    GEOMOD = 0
+    RGEOMOD = 0
+    FNOIMOD = 1
+    TNOIMOD = 0
+    IGCMOD = 0
+    IGBMOD = 0
+    STIMOD = 1
+    VBFWDMOD = 0
+    VERSION =   4.81
+    TOXREF =  3e-09
+    TOXE =  3e-09
+    TOXP =  3e-09
+    TOXM =  3e-09
+    DTOX =      0
+    EPSROX =    3.9
+    CDSC = 0.00024
+    CDSCB =      0
+    CDSCD =      0
+    CIT =      0
+    NFACTOR =      1
+    XJ = 1.5e-07
+    VSAT =  8e+04
+    A0 =      1
+    AGS =      0
+    A1 =      0
+    A2 =      1
+    AT = 3.3e+04
+    KETA = -0.047
+    NSUB =  6e+16
+    NDEP = 1.7e+17
+    NSD =  1e+20
+    NGATE =      0
+    GAMMA1 =      0
+    GAMMA2 =      0
+    VBX =      0
+    VBM =     -3
+    XT = 1.55e-07
+    K1 =      0
+    KT1 =  -0.11
+    KT1L =      0
+    KT2 =  0.022
+    K2 =      0
+    K3 =     80
+    K3B =      0
+    LPE0 = 1.74e-07
+    LPEB =      0
+    DVTP0 =      0
+    DVTP1 =      0
+    W0 = 2.5e-06
+    DVT0 =    2.2
+    DVT1 =   0.53
+    DVT2 = -0.032
+    DVT0W =      0
+    DVT1W = 5.3e+06
+    DVT2W = -0.032
+    DROUT =   0.56
+    DSUB =   0.56
+    VTH0 =    0.7
+    EU =   1.67
+    UA =  1e-09
+    UA1 =  1e-09
+    UB =  1e-19
+    UB1 = -1e-18
+    UC = -4.65e-11
+    UC1 = -5.6e-11
+    U0 =  0.067
+    UTE =   -1.5
+    VOFF =  -0.08
+    VOFFL =      0
+    MINV =      0
+    FPROUT =      0
+    PDITS =      0
+    PDITSD =      0
+    PDITSL =      0
+    DELTA =   0.01
+    RDSW =    200
+    RDSWMIN =      0
+    RDWMIN =      0
+    RSWMIN =      0
+    RDW =    100
+    RSW =    100
+    PRWG =      1
+    PRWB =      0
+    PRT =      0
+    ETA0 =   0.08
+    ETAB =  -0.07
+    PCLM =    1.3
+    PDIBLC1 =   0.39
+    PDIBLC2 = 0.0086
+    PDIBLCB =      0
+    PSCBE1 = 4.24e+08
+    PSCBE2 =  1e-05
+    PVAG =      0
+    WR =      1
+    DWG =      0
+    DWB =      0
+    XW =      0
+    XWREF =      0
+    XL =      0
+    XLREF =      0
+    B0 =      0
+    B1 =      0
+    ALPHA0 =      0
+    ALPHA1 =      0
+    AGIDL =      0
+    BGIDL = 2.3e+09
+    CGIDL =    0.5
+    PHIN =      0
+    EGIDL =    0.8
+    AIGC = 0.0136
+    BIGC = 0.00171
+    CIGC =  0.075
+    AIGSD = 0.0136
+    BIGSD = 0.00171
+    CIGSD =  0.075
+    AIGBACC = 0.0136
+    BIGBACC = 0.00171
+    CIGBACC =  0.075
+    AIGBINV = 0.0111
+    BIGBINV = 0.000949
+    CIGBINV =  0.006
+    NIGC =      1
+    NIGBINV =      3
+    NIGBACC =      1
+    NTOX =      1
+    EIGBINV =    1.1
+    PIGCD =      1
+    POXEDGE =      1
+    XRCRG1 =     12
+    TNOIA =    1.5
+    TNOIB =    3.5
+    NTNOI =      1
+    XRCRG2 =      1
+    BETA0 =      0
+    IJTHDFWD =    0.1
+    IJTHSFWD =    0.1
+    IJTHDREV =    0.1
+    IJTHSREV =    0.1
+    XJBVD =      1
+    XJBVS =      1
+    BVD =     10
+    BVS =     10
+    VFB =     -1
+    GBMIN =  1e-12
+    RBDB =     50
+    RBPB =     50
+    RBSB =     50
+    RBPS =     50
+    RBPD =     50
+    CGSL =      0
+    CGDL =      0
+    CKAPPAS =    0.6
+    CKAPPAD =    0.6
+    CF = 1.077e-10
+    CLC =  1e-07
+    CLE =    0.6
+    DWC =      0
+    DLC =      0
+    DLCIG =      0
+    DWJ =      0
+    VFBCV =     -1
+    ACDE =      1
+    MOIN =     15
+    NOFF =      1
+    VOFFCV =      0
+    DMCG =      0
+    DMCI =      0
+    DMDG =      0
+    DMCGT =      0
+    XGW =      0
+    XGL =      0
+    RSHG =    0.1
+    NGCON =      1
+    TCJ =      0
+    TPB =      0
+    TCJSW =      0
+    TPBSW =      0
+    TCJSWG =      0
+    TPBSWG =      0
+    SK0 =      0
+    SK1 =      0
+    SK2 =      0
+    SL =  2e-06
+    SW =  2e-06
+    K =      0
+    TNOM =  298.1
+    CGSO =      0
+    CGDO =      0
+    CGBO =      0
+    XPART =      0
+    RSH =      0
+    JSS = 0.0001
+    JSWS =      0
+    JSWGS =      0
+    PBS =      1
+    MJS =    0.5
+    PBSWS =      1
+    MJSWS =   0.33
+    CJS = 0.0005
+    CJSWS =  5e-10
+    NJS =      1
+    PBSWGS =      1
+    MJSWGS =   0.33
+    CJSWGS =  5e-10
+    XTIS =      3
+    JSD = 0.0001
+    JSWD =      0
+    JSWGD =      0
+    PBD =      1
+    MJD =    0.5
+    PBSWD =      1
+    MJSWD =   0.33
+    CJD = 0.0005
+    CJSWD =  5e-10
+    NJD =      1
+    PBSWGD =      1
+    MJSWGD =   0.33
+    CJSWGD =  5e-10
+    XTID =      3
+    LMLT =      1
+    WMLT =      1
+    LINT =      0
+    LL =      0
+    LLC =      0
+    LLN =      1
+    LW =      0
+    LWC =      0
+    LWN =      1
+    LWL =      0
+    LWLC =      0
+    LMIN =  1e-08
+    LMAX =  2e-07
+    WINT =      0
+    WL =      0
+    WLC =      0
+    WLN =      1
+    WW =      0
+    WWC =      0
+    WWN =      1
+    WWL =      0
+    WWLC =      0
+    WMIN =  1e-08
+    WMAX =      1
+    NOIA = 6.25e+41
+    NOIB = 3.125e+26
+    NOIC = 8.75e+09
+    EM = 4.1e+07
+    EF =      1
+    AF =      1
+    KF =      0
+    TRS =      0
+    TRD =      0
+    TEMPMOD  =      0
+    LAMBDA   =      0
+    VTL      =  2e+05 m/s
+    LC       =  5e-09
+    XN       =      3
+    LLAMBDA  =      0
+    LVTL     =      0
+    LXN      =      0
+    WLAMBDA  =      0
+    WVTL     =      0
+    WXN      =      0
+    PLAMBDA  =      0
+    PVTL     =      0
+    PXN      =      0
+    RNOIA    =  0.577
+    RNOIB    = 0.5164
+    SAREF(SA0) =  1e-06 m
+    SBREF(SB0) =  1e-06 m
+    WLOD     =      0 m
+    KU0      =      0 1/m
+    KVSAT    =      0
+    KVTH0    =      0 m
+    TKU0     =      0
+    LLODKU0  =      0
+    WLODKU0  =      0
+    LLODVTH  =      0
+    WLODVTH  =      0
+    LKU0     =      0
+    WKU0     =      0
+    PKU0     =      0
+    LKVTH0   =      0
+    WKVTH0   =      0
+    PKVTH0   =      0
+    STK2     =      0
+    LODK2    =      1
+    STETA0   =      0
+    LODETA0  =      1
+    LXRCRG1  =      0
+    WXRCRG1  =      0
+    PXRCRG1  =      0
+    LXRCRG2  =      0
+    WXRCRG2  =      0
+    PXRCRG2  =      0
+     *** UCB's BSIM4.4.0 new diode model is activated. ***
+    *** UCB's Diode Model Parameters ***
+    JTSS         =      0
+    JTSSWS       =      0
+    JTSSWGS      =      0
+    JTSD         =      0
+    JTSSWD       =      0
+    JTSSWGD      =      0
+    NJTS         =     20
+    NJTSSW       =     20
+    NJTSSWG      =     20
+    XTSS         =   0.02
+    XTSSWS       =   0.02
+    XTSSWGS      =   0.02
+    XTSD         =   0.02
+    XTSSWD       =   0.02
+    XTSSWGD      =   0.02
+    TNJTS        =      0
+    TNJTSSW      =      0
+    TNJTSSWG     =      0
+    VFBSDOFF     =      0
+    LVFBSDOFF    =      0
+    WVFBSDOFF    =      0
+    PVFBSDOFF    =      0
+    LINTNOI      =      0
+    VTSS         =     10
+    VTSD         =     10
+    VTSSWS       =     10
+    VTSSWD       =     10
+    VTSSWGS      =     10
+    VTSSWGD      =     10
+    TTDIOMOD     =      1
+     *** UCB's BSIM4.5.0 new model is activated. ***
+    UD         =      0
+    UD1        =      0
+    UP         =      0
+    LP         =  1e-08
+    TVOFF      =      0
+    TVFBSDOFF  =      0
+    RBPS0      =     50
+    RBPSL      =      0
+    RBPSW      =      0
+    RBPSNF     =      0
+    RBPD0      =     50
+    RBPDL      =      0
+    RBPDW      =      0
+    RBPDNF     =      0
+    RBPBX0     =    100
+    RBPBXL     =      0
+    RBPBXW     =      0
+    RBPBXNF    =      0
+    RBPBY0     =    100
+    RBPBYL     =      0
+    RBPBYW     =      0
+    RBPBYNF    =      0
+    RBSBX0     =    100
+    RBSBY0     =    100
+    RBDBX0     =    100
+    RBDBY0     =    100
+    RBSDBXL    =      0
+    RBSDBXW    =      0
+    RBSDBXNF   =      0
+    RBSDBYL    =      0
+    RBSDBYW    =      0
+    RBSDBYNF   =      0
+    LUD        =      0
+    LUD1       =      0
+    LUP        =      0
+    LLP        =      0
+    LTVOFF     =      0
+    LTVFBSDOFF =      0
+    WUD        =      0
+    WUD1       =      0
+    WUP        =      0
+    WLP        =      0
+    WTVOFF     =      0
+    WTVFBSDOFF =      0
+    PUD        =      0
+    PUD1       =      0
+    PUP        =      0
+    PLP        =      0
+    PTVOFF     =      0
+    PTVFBSDOFF =      0
+    WEB        =      0
+    WEC        =      0
+    KVTH0WE    =      0
+    K2WE       =      0
+    KU0WE      =      0
+    SCREF      =  1e-06
+    WPEMOD     =      0
+    LKVTH0WE   =      0
+    LK2WE      =      0
+    LKU0WE     =      0
+    WKVTH0WE   =      0
+    WK2WE      =      0
+    WKU0WE     =      0
+    PKVTH0WE   =      0
+    PK2WE      =      0
+    PKU0WE     =      0
+     *** UCB's BSIM4.6.0 new model is activated. ***
+    AGISL     =      0
+    BGISL     = 2.3e+09
+    CGISL     =    0.5
+    EGISL     =    0.8
+    AIGS      = 0.0136
+    BIGS      = 0.00171
+    CIGS      =  0.075
+    AIGD      = 0.0136
+    BIGD      = 0.00171
+    CIGD      =  0.075
+    NJTSD     =     20
+    NJTSSWD   =     20
+    NJTSSWGD  =     20
+    TNJTSD    =      0
+    TNJTSSWD  =      0
+    TNJTSSWGD =      0
+    DLCIGD    =      0
+    LAGISL    =      0
+    LBGISL    =      0
+    LCGISL    =      0
+    LEGISL    =      0
+    LAIGS     =      0
+    LBIGS     =      0
+    LCIGS     =      0
+    LAIGD     =      0
+    LBIGD     =      0
+    LCIGD     =      0
+    WAGISL    =      0
+    WBGISL    =      0
+    WCGISL    =      0
+    WEGISL    =      0
+    WAIGS     =      0
+    WBIGS     =      0
+    WCIGS     =      0
+    WAIGD     =      0
+    WBIGD     =      0
+    WCIGD     =      0
+    PAGISL    =      0
+    PBGISL    =      0
+    PCGISL    =      0
+    PEGISL    =      0
+    PAIGS     =      0
+    PBIGS     =      0
+    PCIGS     =      0
+    PAIGD     =      0
+    PBIGD     =      0
+    PCIGD     =      0
+     *** UCB's BSIM4.6.1 new model is activated. ***
+    CVCHARGEMOD     = 0
+    MTRLMOD     = 0
+    EOT     = 1.5e-09
+    VDDEOT     =    1.5
+    ADOS     =      1
+    BDOS     =      1
+    PHIG     =   4.05
+    EPSRGATE     =   11.7
+    EASUB     =   4.05
+    EPSRSUB     =   11.7
+    NI0SUB     = 1.45e+10
+    BG0SUB     =   1.16
+    TBGASUB     = 0.000702
+    TBGBSUB     =   1108
+    MINVCV     =      0
+    VOFFCV1     =      0
+    LMINVCV     =      0
+    WMINVCV     =      0
+    PMINVCV     =      0
+    TEMPEOT     =  300.1
+    LEFFEOT     =      1
+    WEFFEOT     =     10
+    UCS         =   1.67
+    UCSTE       = -0.004775
+    LUCS        =      0
+    LUCSTE      =      0
+    WUCS        =      0
+    WUCSTE      =      0
+    PUCS        =      0
+    PUCSTE      =      0
+    JTWEFF      =      0
+     *** UCB's BSIM4.6.6 new model is activated. ***
+    GIDLMOD     = 0
+    DVTP2       =      0
+    DVTP3       =      0
+    DVTP4       =      0
+    DVTP5       =      0
+    TNFACTOR    =      0
+    TETA0       =      0
+    TVOFFCV     =      0
+    FGIDL       =      1
+    KGIDL       =      0
+    RGIDL       =      1
+    FGISL       =      1
+    KGISL       =      0
+    RGISL       =      1
+    TNOIC       =      0
+    RNOIC       =  0.395
+    LDVTP2      =      0
+    LDVTP3      =      0
+    LDVTP4      =      0
+    LDVTP5      =      0
+    LTNFACTOR   =      0
+    LTETA0      =      0
+    LTVOFFCV    =      0
+    LFGIDL      =      0
+    LKGIDL      =      0
+    LRGIDL      =      0
+    LFGISL      =      0
+    LKGISL      =      0
+    LRGISL      =      0
+    WDVTP2      =      0
+    WDVTP3      =      0
+    WDVTP4      =      0
+    WDVTP5      =      0
+    WTNFACTOR   =      0
+    WTETA0      =      0
+    WTVOFFCV    =      0
+    WFGIDL      =      0
+    WKGIDL      =      0
+    WRGIDL      =      0
+    WFGISL      =      0
+    WKGISL      =      0
+    WRGISL      =      0
+    PDVTP2      =      0
+    PDVTP3      =      0
+    PDVTP4      =      0
+    PDVTP5      =      0
+    PTNFACTOR   =      0
+    PTETA0      =      0
+    PTVOFFCV    =      0
+    PFGIDL      =      0
+    PKGIDL      =      0
+    PRGIDL      =      0
+    PFGISL      =      0
+    PKGISL      =      0
+    PRGISL      =      0
+    MTRLCOMPATMOD      = 0
+ **info** set option symb=1 internally to help for convergence.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:d       =   1.0000  0:g       =   1.0000
+ **** voltage sources
+ element  0:vd       0:vg
+  volts      1.0000     1.0000
+  current -573.4980u    0.
+ **** mosfets
+ subckt   x1         x2
+ element  1:m1       2:m1
+ model    0:tg.1     0:tg.1
+ region   Saturation Saturation
+  id       192.7009u  380.7971u
+  ibs        0.         0.
+  ibd       -1.0000p   -1.0000p
+  vgs        1.0000     1.0000
+  vds        1.0000     1.0000
+  vbs        0.         0.
+  vth      280.5525m  360.5208m
+  vdsat    506.7203m  324.4741m
+  vod      719.4475m  639.4792m
+  beta       1.0051m    3.2806m
+  gam eff  206.0759m  206.0759m
+  gm       389.1074u  708.4494u
+  gds       24.1528u   89.3263u
+  gmb       50.9155u   78.7411u
+  cdtot      1.9452f    1.9386f
+  cgtot      6.3607f    3.5666f
+  cstot      4.5184f    2.8358f
+  cbtot      2.4567f    1.9995f
+  cgs        5.0492f    2.3410f
+  cgd        1.1487f    1.1404f
+  # nodes = 3 # elements = 4 # volt_srcs = 2 # mosfets = 2
+
+=== bin_limits_of_instance
+--- deck.sp
+* bin_limits_of_instance: the limits of a bin in a subckt, with a parameter of the instance
+.option parhier=local
+.subckt mac d g s lb=1e-6
+.model lo.1 nmos level=54 lmin=1e-8 lmax='lb' wmin=1e-8 wmax=1
+.model lo.2 nmos level=54 lmin='lb' lmax=1e-3 wmin=1e-8 wmax=1
+m1 d g s s lo l=5e-7 w=1u
+.ends
+x1 d g 0 mac
+x2 d g 0 mac lb=1e-7
+vd d 0 1
+vg g 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             mac                1.00
+        2 x2.                             mac                1.00
+ Model file: deck.sp
+ Model line:            4
+ Model Name: lo.1
+ BSIM4 Model (Level 54)
+    MOBMOD = 0
+    BINUNIT = 1
+    PARAMCHK = 1
+    CAPMOD = 2
+    DIOMOD = 1
+    RDSMOD = 0
+    TRNQSMOD = 0
+    ACNQSMOD = 0
+    RBODYMOD = 0
+    RGATEMOD = 0
+    PERMOD = 1
+    GEOMOD = 0
+    RGEOMOD = 0
+    FNOIMOD = 1
+    TNOIMOD = 0
+    IGCMOD = 0
+    IGBMOD = 0
+    STIMOD = 1
+    VBFWDMOD = 0
+    VERSION =   4.81
+    TOXREF =  3e-09
+    TOXE =  3e-09
+    TOXP =  3e-09
+    TOXM =  3e-09
+    DTOX =      0
+    EPSROX =    3.9
+    CDSC = 0.00024
+    CDSCB =      0
+    CDSCD =      0
+    CIT =      0
+    NFACTOR =      1
+    XJ = 1.5e-07
+    VSAT =  8e+04
+    A0 =      1
+    AGS =      0
+    A1 =      0
+    A2 =      1
+    AT = 3.3e+04
+    KETA = -0.047
+    NSUB =  6e+16
+    NDEP = 1.7e+17
+    NSD =  1e+20
+    NGATE =      0
+    GAMMA1 =      0
+    GAMMA2 =      0
+    VBX =      0
+    VBM =     -3
+    XT = 1.55e-07
+    K1 =      0
+    KT1 =  -0.11
+    KT1L =      0
+    KT2 =  0.022
+    K2 =      0
+    K3 =     80
+    K3B =      0
+    LPE0 = 1.74e-07
+    LPEB =      0
+    DVTP0 =      0
+    DVTP1 =      0
+    W0 = 2.5e-06
+    DVT0 =    2.2
+    DVT1 =   0.53
+    DVT2 = -0.032
+    DVT0W =      0
+    DVT1W = 5.3e+06
+    DVT2W = -0.032
+    DROUT =   0.56
+    DSUB =   0.56
+    VTH0 =    0.7
+    EU =   1.67
+    UA =  1e-09
+    UA1 =  1e-09
+    UB =  1e-19
+    UB1 = -1e-18
+    UC = -4.65e-11
+    UC1 = -5.6e-11
+    U0 =  0.067
+    UTE =   -1.5
+    VOFF =  -0.08
+    VOFFL =      0
+    MINV =      0
+    FPROUT =      0
+    PDITS =      0
+    PDITSD =      0
+    PDITSL =      0
+    DELTA =   0.01
+    RDSW =    200
+    RDSWMIN =      0
+    RDWMIN =      0
+    RSWMIN =      0
+    RDW =    100
+    RSW =    100
+    PRWG =      1
+    PRWB =      0
+    PRT =      0
+    ETA0 =   0.08
+    ETAB =  -0.07
+    PCLM =    1.3
+    PDIBLC1 =   0.39
+    PDIBLC2 = 0.0086
+    PDIBLCB =      0
+    PSCBE1 = 4.24e+08
+    PSCBE2 =  1e-05
+    PVAG =      0
+    WR =      1
+    DWG =      0
+    DWB =      0
+    XW =      0
+    XWREF =      0
+    XL =      0
+    XLREF =      0
+    B0 =      0
+    B1 =      0
+    ALPHA0 =      0
+    ALPHA1 =      0
+    AGIDL =      0
+    BGIDL = 2.3e+09
+    CGIDL =    0.5
+    PHIN =      0
+    EGIDL =    0.8
+    AIGC = 0.0136
+    BIGC = 0.00171
+    CIGC =  0.075
+    AIGSD = 0.0136
+    BIGSD = 0.00171
+    CIGSD =  0.075
+    AIGBACC = 0.0136
+    BIGBACC = 0.00171
+    CIGBACC =  0.075
+    AIGBINV = 0.0111
+    BIGBINV = 0.000949
+    CIGBINV =  0.006
+    NIGC =      1
+    NIGBINV =      3
+    NIGBACC =      1
+    NTOX =      1
+    EIGBINV =    1.1
+    PIGCD =      1
+    POXEDGE =      1
+    XRCRG1 =     12
+    TNOIA =    1.5
+    TNOIB =    3.5
+    NTNOI =      1
+    XRCRG2 =      1
+    BETA0 =      0
+    IJTHDFWD =    0.1
+    IJTHSFWD =    0.1
+    IJTHDREV =    0.1
+    IJTHSREV =    0.1
+    XJBVD =      1
+    XJBVS =      1
+    BVD =     10
+    BVS =     10
+    VFB =     -1
+    GBMIN =  1e-12
+    RBDB =     50
+    RBPB =     50
+    RBSB =     50
+    RBPS =     50
+    RBPD =     50
+    CGSL =      0
+    CGDL =      0
+    CKAPPAS =    0.6
+    CKAPPAD =    0.6
+    CF = 1.077e-10
+    CLC =  1e-07
+    CLE =    0.6
+    DWC =      0
+    DLC =      0
+    DLCIG =      0
+    DWJ =      0
+    VFBCV =     -1
+    ACDE =      1
+    MOIN =     15
+    NOFF =      1
+    VOFFCV =      0
+    DMCG =      0
+    DMCI =      0
+    DMDG =      0
+    DMCGT =      0
+    XGW =      0
+    XGL =      0
+    RSHG =    0.1
+    NGCON =      1
+    TCJ =      0
+    TPB =      0
+    TCJSW =      0
+    TPBSW =      0
+    TCJSWG =      0
+    TPBSWG =      0
+    SK0 =      0
+    SK1 =      0
+    SK2 =      0
+    SL =  2e-06
+    SW =  2e-06
+    K =      0
+    TNOM =  298.1
+    CGSO =      0
+    CGDO =      0
+    CGBO =      0
+    XPART =      0
+    RSH =      0
+    JSS = 0.0001
+    JSWS =      0
+    JSWGS =      0
+    PBS =      1
+    MJS =    0.5
+    PBSWS =      1
+    MJSWS =   0.33
+    CJS = 0.0005
+    CJSWS =  5e-10
+    NJS =      1
+    PBSWGS =      1
+    MJSWGS =   0.33
+    CJSWGS =  5e-10
+    XTIS =      3
+    JSD = 0.0001
+    JSWD =      0
+    JSWGD =      0
+    PBD =      1
+    MJD =    0.5
+    PBSWD =      1
+    MJSWD =   0.33
+    CJD = 0.0005
+    CJSWD =  5e-10
+    NJD =      1
+    PBSWGD =      1
+    MJSWGD =   0.33
+    CJSWGD =  5e-10
+    XTID =      3
+    LMLT =      1
+    WMLT =      1
+    LINT =      0
+    LL =      0
+    LLC =      0
+    LLN =      1
+    LW =      0
+    LWC =      0
+    LWN =      1
+    LWL =      0
+    LWLC =      0
+    LMIN =  1e-08
+    LMAX =  1e-06
+    WINT =      0
+    WL =      0
+    WLC =      0
+    WLN =      1
+    WW =      0
+    WWC =      0
+    WWN =      1
+    WWL =      0
+    WWLC =      0
+    WMIN =  1e-08
+    WMAX =      1
+    NOIA = 6.25e+41
+    NOIB = 3.125e+26
+    NOIC = 8.75e+09
+    EM = 4.1e+07
+    EF =      1
+    AF =      1
+    KF =      0
+    TRS =      0
+    TRD =      0
+    TEMPMOD  =      0
+    LAMBDA   =      0
+    VTL      =  2e+05 m/s
+    LC       =  5e-09
+    XN       =      3
+    LLAMBDA  =      0
+    LVTL     =      0
+    LXN      =      0
+    WLAMBDA  =      0
+    WVTL     =      0
+    WXN      =      0
+    PLAMBDA  =      0
+    PVTL     =      0
+    PXN      =      0
+    RNOIA    =  0.577
+    RNOIB    = 0.5164
+    SAREF(SA0) =  1e-06 m
+    SBREF(SB0) =  1e-06 m
+    WLOD     =      0 m
+    KU0      =      0 1/m
+    KVSAT    =      0
+    KVTH0    =      0 m
+    TKU0     =      0
+    LLODKU0  =      0
+    WLODKU0  =      0
+    LLODVTH  =      0
+    WLODVTH  =      0
+    LKU0     =      0
+    WKU0     =      0
+    PKU0     =      0
+    LKVTH0   =      0
+    WKVTH0   =      0
+    PKVTH0   =      0
+    STK2     =      0
+    LODK2    =      1
+    STETA0   =      0
+    LODETA0  =      1
+    LXRCRG1  =      0
+    WXRCRG1  =      0
+    PXRCRG1  =      0
+    LXRCRG2  =      0
+    WXRCRG2  =      0
+    PXRCRG2  =      0
+     *** UCB's BSIM4.4.0 new diode model is activated. ***
+    *** UCB's Diode Model Parameters ***
+    JTSS         =      0
+    JTSSWS       =      0
+    JTSSWGS      =      0
+    JTSD         =      0
+    JTSSWD       =      0
+    JTSSWGD      =      0
+    NJTS         =     20
+    NJTSSW       =     20
+    NJTSSWG      =     20
+    XTSS         =   0.02
+    XTSSWS       =   0.02
+    XTSSWGS      =   0.02
+    XTSD         =   0.02
+    XTSSWD       =   0.02
+    XTSSWGD      =   0.02
+    TNJTS        =      0
+    TNJTSSW      =      0
+    TNJTSSWG     =      0
+    VFBSDOFF     =      0
+    LVFBSDOFF    =      0
+    WVFBSDOFF    =      0
+    PVFBSDOFF    =      0
+    LINTNOI      =      0
+    VTSS         =     10
+    VTSD         =     10
+    VTSSWS       =     10
+    VTSSWD       =     10
+    VTSSWGS      =     10
+    VTSSWGD      =     10
+    TTDIOMOD     =      1
+     *** UCB's BSIM4.5.0 new model is activated. ***
+    UD         =      0
+    UD1        =      0
+    UP         =      0
+    LP         =  1e-08
+    TVOFF      =      0
+    TVFBSDOFF  =      0
+    RBPS0      =     50
+    RBPSL      =      0
+    RBPSW      =      0
+    RBPSNF     =      0
+    RBPD0      =     50
+    RBPDL      =      0
+    RBPDW      =      0
+    RBPDNF     =      0
+    RBPBX0     =    100
+    RBPBXL     =      0
+    RBPBXW     =      0
+    RBPBXNF    =      0
+    RBPBY0     =    100
+    RBPBYL     =      0
+    RBPBYW     =      0
+    RBPBYNF    =      0
+    RBSBX0     =    100
+    RBSBY0     =    100
+    RBDBX0     =    100
+    RBDBY0     =    100
+    RBSDBXL    =      0
+    RBSDBXW    =      0
+    RBSDBXNF   =      0
+    RBSDBYL    =      0
+    RBSDBYW    =      0
+    RBSDBYNF   =      0
+    LUD        =      0
+    LUD1       =      0
+    LUP        =      0
+    LLP        =      0
+    LTVOFF     =      0
+    LTVFBSDOFF =      0
+    WUD        =      0
+    WUD1       =      0
+    WUP        =      0
+    WLP        =      0
+    WTVOFF     =      0
+    WTVFBSDOFF =      0
+    PUD        =      0
+    PUD1       =      0
+    PUP        =      0
+    PLP        =      0
+    PTVOFF     =      0
+    PTVFBSDOFF =      0
+    WEB        =      0
+    WEC        =      0
+    KVTH0WE    =      0
+    K2WE       =      0
+    KU0WE      =      0
+    SCREF      =  1e-06
+    WPEMOD     =      0
+    LKVTH0WE   =      0
+    LK2WE      =      0
+    LKU0WE     =      0
+    WKVTH0WE   =      0
+    WK2WE      =      0
+    WKU0WE     =      0
+    PKVTH0WE   =      0
+    PK2WE      =      0
+    PKU0WE     =      0
+     *** UCB's BSIM4.6.0 new model is activated. ***
+    AGISL     =      0
+    BGISL     = 2.3e+09
+    CGISL     =    0.5
+    EGISL     =    0.8
+    AIGS      = 0.0136
+    BIGS      = 0.00171
+    CIGS      =  0.075
+    AIGD      = 0.0136
+    BIGD      = 0.00171
+    CIGD      =  0.075
+    NJTSD     =     20
+    NJTSSWD   =     20
+    NJTSSWGD  =     20
+    TNJTSD    =      0
+    TNJTSSWD  =      0
+    TNJTSSWGD =      0
+    DLCIGD    =      0
+    LAGISL    =      0
+    LBGISL    =      0
+    LCGISL    =      0
+    LEGISL    =      0
+    LAIGS     =      0
+    LBIGS     =      0
+    LCIGS     =      0
+    LAIGD     =      0
+    LBIGD     =      0
+    LCIGD     =      0
+    WAGISL    =      0
+    WBGISL    =      0
+    WCGISL    =      0
+    WEGISL    =      0
+    WAIGS     =      0
+    WBIGS     =      0
+    WCIGS     =      0
+    WAIGD     =      0
+    WBIGD     =      0
+    WCIGD     =      0
+    PAGISL    =      0
+    PBGISL    =      0
+    PCGISL    =      0
+    PEGISL    =      0
+    PAIGS     =      0
+    PBIGS     =      0
+    PCIGS     =      0
+    PAIGD     =      0
+    PBIGD     =      0
+    PCIGD     =      0
+     *** UCB's BSIM4.6.1 new model is activated. ***
+    CVCHARGEMOD     = 0
+    MTRLMOD     = 0
+    EOT     = 1.5e-09
+    VDDEOT     =    1.5
+    ADOS     =      1
+    BDOS     =      1
+    PHIG     =   4.05
+    EPSRGATE     =   11.7
+    EASUB     =   4.05
+    EPSRSUB     =   11.7
+    NI0SUB     = 1.45e+10
+    BG0SUB     =   1.16
+    TBGASUB     = 0.000702
+    TBGBSUB     =   1108
+    MINVCV     =      0
+    VOFFCV1     =      0
+    LMINVCV     =      0
+    WMINVCV     =      0
+    PMINVCV     =      0
+    TEMPEOT     =  300.1
+    LEFFEOT     =      1
+    WEFFEOT     =     10
+    UCS         =   1.67
+    UCSTE       = -0.004775
+    LUCS        =      0
+    LUCSTE      =      0
+    WUCS        =      0
+    WUCSTE      =      0
+    PUCS        =      0
+    PUCSTE      =      0
+    JTWEFF      =      0
+     *** UCB's BSIM4.6.6 new model is activated. ***
+    GIDLMOD     = 0
+    DVTP2       =      0
+    DVTP3       =      0
+    DVTP4       =      0
+    DVTP5       =      0
+    TNFACTOR    =      0
+    TETA0       =      0
+    TVOFFCV     =      0
+    FGIDL       =      1
+    KGIDL       =      0
+    RGIDL       =      1
+    FGISL       =      1
+    KGISL       =      0
+    RGISL       =      1
+    TNOIC       =      0
+    RNOIC       =  0.395
+    LDVTP2      =      0
+    LDVTP3      =      0
+    LDVTP4      =      0
+    LDVTP5      =      0
+    LTNFACTOR   =      0
+    LTETA0      =      0
+    LTVOFFCV    =      0
+    LFGIDL      =      0
+    LKGIDL      =      0
+    LRGIDL      =      0
+    LFGISL      =      0
+    LKGISL      =      0
+    LRGISL      =      0
+    WDVTP2      =      0
+    WDVTP3      =      0
+    WDVTP4      =      0
+    WDVTP5      =      0
+    WTNFACTOR   =      0
+    WTETA0      =      0
+    WTVOFFCV    =      0
+    WFGIDL      =      0
+    WKGIDL      =      0
+    WRGIDL      =      0
+    WFGISL      =      0
+    WKGISL      =      0
+    WRGISL      =      0
+    PDVTP2      =      0
+    PDVTP3      =      0
+    PDVTP4      =      0
+    PDVTP5      =      0
+    PTNFACTOR   =      0
+    PTETA0      =      0
+    PTVOFFCV    =      0
+    PFGIDL      =      0
+    PKGIDL      =      0
+    PRGIDL      =      0
+    PFGISL      =      0
+    PKGISL      =      0
+    PRGISL      =      0
+    MTRLCOMPATMOD      = 0
+ Model file: deck.sp
+ Model line:            5
+ Model Name: lo.2
+ BSIM4 Model (Level 54)
+    MOBMOD = 0
+    BINUNIT = 1
+    PARAMCHK = 1
+    CAPMOD = 2
+    DIOMOD = 1
+    RDSMOD = 0
+    TRNQSMOD = 0
+    ACNQSMOD = 0
+    RBODYMOD = 0
+    RGATEMOD = 0
+    PERMOD = 1
+    GEOMOD = 0
+    RGEOMOD = 0
+    FNOIMOD = 1
+    TNOIMOD = 0
+    IGCMOD = 0
+    IGBMOD = 0
+    STIMOD = 1
+    VBFWDMOD = 0
+    VERSION =   4.81
+    TOXREF =  3e-09
+    TOXE =  3e-09
+    TOXP =  3e-09
+    TOXM =  3e-09
+    DTOX =      0
+    EPSROX =    3.9
+    CDSC = 0.00024
+    CDSCB =      0
+    CDSCD =      0
+    CIT =      0
+    NFACTOR =      1
+    XJ = 1.5e-07
+    VSAT =  8e+04
+    A0 =      1
+    AGS =      0
+    A1 =      0
+    A2 =      1
+    AT = 3.3e+04
+    KETA = -0.047
+    NSUB =  6e+16
+    NDEP = 1.7e+17
+    NSD =  1e+20
+    NGATE =      0
+    GAMMA1 =      0
+    GAMMA2 =      0
+    VBX =      0
+    VBM =     -3
+    XT = 1.55e-07
+    K1 =      0
+    KT1 =  -0.11
+    KT1L =      0
+    KT2 =  0.022
+    K2 =      0
+    K3 =     80
+    K3B =      0
+    LPE0 = 1.74e-07
+    LPEB =      0
+    DVTP0 =      0
+    DVTP1 =      0
+    W0 = 2.5e-06
+    DVT0 =    2.2
+    DVT1 =   0.53
+    DVT2 = -0.032
+    DVT0W =      0
+    DVT1W = 5.3e+06
+    DVT2W = -0.032
+    DROUT =   0.56
+    DSUB =   0.56
+    VTH0 =    0.7
+    EU =   1.67
+    UA =  1e-09
+    UA1 =  1e-09
+    UB =  1e-19
+    UB1 = -1e-18
+    UC = -4.65e-11
+    UC1 = -5.6e-11
+    U0 =  0.067
+    UTE =   -1.5
+    VOFF =  -0.08
+    VOFFL =      0
+    MINV =      0
+    FPROUT =      0
+    PDITS =      0
+    PDITSD =      0
+    PDITSL =      0
+    DELTA =   0.01
+    RDSW =    200
+    RDSWMIN =      0
+    RDWMIN =      0
+    RSWMIN =      0
+    RDW =    100
+    RSW =    100
+    PRWG =      1
+    PRWB =      0
+    PRT =      0
+    ETA0 =   0.08
+    ETAB =  -0.07
+    PCLM =    1.3
+    PDIBLC1 =   0.39
+    PDIBLC2 = 0.0086
+    PDIBLCB =      0
+    PSCBE1 = 4.24e+08
+    PSCBE2 =  1e-05
+    PVAG =      0
+    WR =      1
+    DWG =      0
+    DWB =      0
+    XW =      0
+    XWREF =      0
+    XL =      0
+    XLREF =      0
+    B0 =      0
+    B1 =      0
+    ALPHA0 =      0
+    ALPHA1 =      0
+    AGIDL =      0
+    BGIDL = 2.3e+09
+    CGIDL =    0.5
+    PHIN =      0
+    EGIDL =    0.8
+    AIGC = 0.0136
+    BIGC = 0.00171
+    CIGC =  0.075
+    AIGSD = 0.0136
+    BIGSD = 0.00171
+    CIGSD =  0.075
+    AIGBACC = 0.0136
+    BIGBACC = 0.00171
+    CIGBACC =  0.075
+    AIGBINV = 0.0111
+    BIGBINV = 0.000949
+    CIGBINV =  0.006
+    NIGC =      1
+    NIGBINV =      3
+    NIGBACC =      1
+    NTOX =      1
+    EIGBINV =    1.1
+    PIGCD =      1
+    POXEDGE =      1
+    XRCRG1 =     12
+    TNOIA =    1.5
+    TNOIB =    3.5
+    NTNOI =      1
+    XRCRG2 =      1
+    BETA0 =      0
+    IJTHDFWD =    0.1
+    IJTHSFWD =    0.1
+    IJTHDREV =    0.1
+    IJTHSREV =    0.1
+    XJBVD =      1
+    XJBVS =      1
+    BVD =     10
+    BVS =     10
+    VFB =     -1
+    GBMIN =  1e-12
+    RBDB =     50
+    RBPB =     50
+    RBSB =     50
+    RBPS =     50
+    RBPD =     50
+    CGSL =      0
+    CGDL =      0
+    CKAPPAS =    0.6
+    CKAPPAD =    0.6
+    CF = 1.077e-10
+    CLC =  1e-07
+    CLE =    0.6
+    DWC =      0
+    DLC =      0
+    DLCIG =      0
+    DWJ =      0
+    VFBCV =     -1
+    ACDE =      1
+    MOIN =     15
+    NOFF =      1
+    VOFFCV =      0
+    DMCG =      0
+    DMCI =      0
+    DMDG =      0
+    DMCGT =      0
+    XGW =      0
+    XGL =      0
+    RSHG =    0.1
+    NGCON =      1
+    TCJ =      0
+    TPB =      0
+    TCJSW =      0
+    TPBSW =      0
+    TCJSWG =      0
+    TPBSWG =      0
+    SK0 =      0
+    SK1 =      0
+    SK2 =      0
+    SL =  2e-06
+    SW =  2e-06
+    K =      0
+    TNOM =  298.1
+    CGSO =      0
+    CGDO =      0
+    CGBO =      0
+    XPART =      0
+    RSH =      0
+    JSS = 0.0001
+    JSWS =      0
+    JSWGS =      0
+    PBS =      1
+    MJS =    0.5
+    PBSWS =      1
+    MJSWS =   0.33
+    CJS = 0.0005
+    CJSWS =  5e-10
+    NJS =      1
+    PBSWGS =      1
+    MJSWGS =   0.33
+    CJSWGS =  5e-10
+    XTIS =      3
+    JSD = 0.0001
+    JSWD =      0
+    JSWGD =      0
+    PBD =      1
+    MJD =    0.5
+    PBSWD =      1
+    MJSWD =   0.33
+    CJD = 0.0005
+    CJSWD =  5e-10
+    NJD =      1
+    PBSWGD =      1
+    MJSWGD =   0.33
+    CJSWGD =  5e-10
+    XTID =      3
+    LMLT =      1
+    WMLT =      1
+    LINT =      0
+    LL =      0
+    LLC =      0
+    LLN =      1
+    LW =      0
+    LWC =      0
+    LWN =      1
+    LWL =      0
+    LWLC =      0
+    LMIN =  1e-07
+    LMAX =  0.001
+    WINT =      0
+    WL =      0
+    WLC =      0
+    WLN =      1
+    WW =      0
+    WWC =      0
+    WWN =      1
+    WWL =      0
+    WWLC =      0
+    WMIN =  1e-08
+    WMAX =      1
+    NOIA = 6.25e+41
+    NOIB = 3.125e+26
+    NOIC = 8.75e+09
+    EM = 4.1e+07
+    EF =      1
+    AF =      1
+    KF =      0
+    TRS =      0
+    TRD =      0
+    TEMPMOD  =      0
+    LAMBDA   =      0
+    VTL      =  2e+05 m/s
+    LC       =  5e-09
+    XN       =      3
+    LLAMBDA  =      0
+    LVTL     =      0
+    LXN      =      0
+    WLAMBDA  =      0
+    WVTL     =      0
+    WXN      =      0
+    PLAMBDA  =      0
+    PVTL     =      0
+    PXN      =      0
+    RNOIA    =  0.577
+    RNOIB    = 0.5164
+    SAREF(SA0) =  1e-06 m
+    SBREF(SB0) =  1e-06 m
+    WLOD     =      0 m
+    KU0      =      0 1/m
+    KVSAT    =      0
+    KVTH0    =      0 m
+    TKU0     =      0
+    LLODKU0  =      0
+    WLODKU0  =      0
+    LLODVTH  =      0
+    WLODVTH  =      0
+    LKU0     =      0
+    WKU0     =      0
+    PKU0     =      0
+    LKVTH0   =      0
+    WKVTH0   =      0
+    PKVTH0   =      0
+    STK2     =      0
+    LODK2    =      1
+    STETA0   =      0
+    LODETA0  =      1
+    LXRCRG1  =      0
+    WXRCRG1  =      0
+    PXRCRG1  =      0
+    LXRCRG2  =      0
+    WXRCRG2  =      0
+    PXRCRG2  =      0
+     *** UCB's BSIM4.4.0 new diode model is activated. ***
+    *** UCB's Diode Model Parameters ***
+    JTSS         =      0
+    JTSSWS       =      0
+    JTSSWGS      =      0
+    JTSD         =      0
+    JTSSWD       =      0
+    JTSSWGD      =      0
+    NJTS         =     20
+    NJTSSW       =     20
+    NJTSSWG      =     20
+    XTSS         =   0.02
+    XTSSWS       =   0.02
+    XTSSWGS      =   0.02
+    XTSD         =   0.02
+    XTSSWD       =   0.02
+    XTSSWGD      =   0.02
+    TNJTS        =      0
+    TNJTSSW      =      0
+    TNJTSSWG     =      0
+    VFBSDOFF     =      0
+    LVFBSDOFF    =      0
+    WVFBSDOFF    =      0
+    PVFBSDOFF    =      0
+    LINTNOI      =      0
+    VTSS         =     10
+    VTSD         =     10
+    VTSSWS       =     10
+    VTSSWD       =     10
+    VTSSWGS      =     10
+    VTSSWGD      =     10
+    TTDIOMOD     =      1
+     *** UCB's BSIM4.5.0 new model is activated. ***
+    UD         =      0
+    UD1        =      0
+    UP         =      0
+    LP         =  1e-08
+    TVOFF      =      0
+    TVFBSDOFF  =      0
+    RBPS0      =     50
+    RBPSL      =      0
+    RBPSW      =      0
+    RBPSNF     =      0
+    RBPD0      =     50
+    RBPDL      =      0
+    RBPDW      =      0
+    RBPDNF     =      0
+    RBPBX0     =    100
+    RBPBXL     =      0
+    RBPBXW     =      0
+    RBPBXNF    =      0
+    RBPBY0     =    100
+    RBPBYL     =      0
+    RBPBYW     =      0
+    RBPBYNF    =      0
+    RBSBX0     =    100
+    RBSBY0     =    100
+    RBDBX0     =    100
+    RBDBY0     =    100
+    RBSDBXL    =      0
+    RBSDBXW    =      0
+    RBSDBXNF   =      0
+    RBSDBYL    =      0
+    RBSDBYW    =      0
+    RBSDBYNF   =      0
+    LUD        =      0
+    LUD1       =      0
+    LUP        =      0
+    LLP        =      0
+    LTVOFF     =      0
+    LTVFBSDOFF =      0
+    WUD        =      0
+    WUD1       =      0
+    WUP        =      0
+    WLP        =      0
+    WTVOFF     =      0
+    WTVFBSDOFF =      0
+    PUD        =      0
+    PUD1       =      0
+    PUP        =      0
+    PLP        =      0
+    PTVOFF     =      0
+    PTVFBSDOFF =      0
+    WEB        =      0
+    WEC        =      0
+    KVTH0WE    =      0
+    K2WE       =      0
+    KU0WE      =      0
+    SCREF      =  1e-06
+    WPEMOD     =      0
+    LKVTH0WE   =      0
+    LK2WE      =      0
+    LKU0WE     =      0
+    WKVTH0WE   =      0
+    WK2WE      =      0
+    WKU0WE     =      0
+    PKVTH0WE   =      0
+    PK2WE      =      0
+    PKU0WE     =      0
+     *** UCB's BSIM4.6.0 new model is activated. ***
+    AGISL     =      0
+    BGISL     = 2.3e+09
+    CGISL     =    0.5
+    EGISL     =    0.8
+    AIGS      = 0.0136
+    BIGS      = 0.00171
+    CIGS      =  0.075
+    AIGD      = 0.0136
+    BIGD      = 0.00171
+    CIGD      =  0.075
+    NJTSD     =     20
+    NJTSSWD   =     20
+    NJTSSWGD  =     20
+    TNJTSD    =      0
+    TNJTSSWD  =      0
+    TNJTSSWGD =      0
+    DLCIGD    =      0
+    LAGISL    =      0
+    LBGISL    =      0
+    LCGISL    =      0
+    LEGISL    =      0
+    LAIGS     =      0
+    LBIGS     =      0
+    LCIGS     =      0
+    LAIGD     =      0
+    LBIGD     =      0
+    LCIGD     =      0
+    WAGISL    =      0
+    WBGISL    =      0
+    WCGISL    =      0
+    WEGISL    =      0
+    WAIGS     =      0
+    WBIGS     =      0
+    WCIGS     =      0
+    WAIGD     =      0
+    WBIGD     =      0
+    WCIGD     =      0
+    PAGISL    =      0
+    PBGISL    =      0
+    PCGISL    =      0
+    PEGISL    =      0
+    PAIGS     =      0
+    PBIGS     =      0
+    PCIGS     =      0
+    PAIGD     =      0
+    PBIGD     =      0
+    PCIGD     =      0
+     *** UCB's BSIM4.6.1 new model is activated. ***
+    CVCHARGEMOD     = 0
+    MTRLMOD     = 0
+    EOT     = 1.5e-09
+    VDDEOT     =    1.5
+    ADOS     =      1
+    BDOS     =      1
+    PHIG     =   4.05
+    EPSRGATE     =   11.7
+    EASUB     =   4.05
+    EPSRSUB     =   11.7
+    NI0SUB     = 1.45e+10
+    BG0SUB     =   1.16
+    TBGASUB     = 0.000702
+    TBGBSUB     =   1108
+    MINVCV     =      0
+    VOFFCV1     =      0
+    LMINVCV     =      0
+    WMINVCV     =      0
+    PMINVCV     =      0
+    TEMPEOT     =  300.1
+    LEFFEOT     =      1
+    WEFFEOT     =     10
+    UCS         =   1.67
+    UCSTE       = -0.004775
+    LUCS        =      0
+    LUCSTE      =      0
+    WUCS        =      0
+    WUCSTE      =      0
+    PUCS        =      0
+    PUCSTE      =      0
+    JTWEFF      =      0
+     *** UCB's BSIM4.6.6 new model is activated. ***
+    GIDLMOD     = 0
+    DVTP2       =      0
+    DVTP3       =      0
+    DVTP4       =      0
+    DVTP5       =      0
+    TNFACTOR    =      0
+    TETA0       =      0
+    TVOFFCV     =      0
+    FGIDL       =      1
+    KGIDL       =      0
+    RGIDL       =      1
+    FGISL       =      1
+    KGISL       =      0
+    RGISL       =      1
+    TNOIC       =      0
+    RNOIC       =  0.395
+    LDVTP2      =      0
+    LDVTP3      =      0
+    LDVTP4      =      0
+    LDVTP5      =      0
+    LTNFACTOR   =      0
+    LTETA0      =      0
+    LTVOFFCV    =      0
+    LFGIDL      =      0
+    LKGIDL      =      0
+    LRGIDL      =      0
+    LFGISL      =      0
+    LKGISL      =      0
+    LRGISL      =      0
+    WDVTP2      =      0
+    WDVTP3      =      0
+    WDVTP4      =      0
+    WDVTP5      =      0
+    WTNFACTOR   =      0
+    WTETA0      =      0
+    WTVOFFCV    =      0
+    WFGIDL      =      0
+    WKGIDL      =      0
+    WRGIDL      =      0
+    WFGISL      =      0
+    WKGISL      =      0
+    WRGISL      =      0
+    PDVTP2      =      0
+    PDVTP3      =      0
+    PDVTP4      =      0
+    PDVTP5      =      0
+    PTNFACTOR   =      0
+    PTETA0      =      0
+    PTVOFFCV    =      0
+    PFGIDL      =      0
+    PKGIDL      =      0
+    PRGIDL      =      0
+    PFGISL      =      0
+    PKGISL      =      0
+    PRGISL      =      0
+    MTRLCOMPATMOD      = 0
+ **info** set option symb=1 internally to help for convergence.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:d       =   1.0000  0:g       =   1.0000
+ **** voltage sources
+ element  0:vd       0:vg
+  volts      1.0000     1.0000
+  current -385.4017u    0.
+ **** mosfets
+ subckt   x1         x2
+ element  1:m1       2:m1
+ model    1:lo.1     2:lo.2
+ region   Saturation Saturation
+  id       192.7009u  192.7009u
+  ibs        0.         0.
+  ibd       -1.0000p   -1.0000p
+  vgs        1.0000     1.0000
+  vds        1.0000     1.0000
+  vbs        0.         0.
+  vth      280.5525m  280.5525m
+  vdsat    506.7203m  506.7203m
+  vod      719.4475m  719.4475m
+  beta       1.0051m    1.0051m
+  gam eff  206.0759m  206.0759m
+  gm       389.1074u  389.1074u
+  gds       24.1528u   24.1528u
+  gmb       50.9155u   50.9155u
+  cdtot      1.9452f    1.9452f
+  cgtot      6.3607f    6.3607f
+  cstot      4.5184f    4.5184f
+  cbtot      2.4567f    2.4567f
+  cgs        5.0492f    5.0492f
+  cgd        1.1487f    1.1487f
+  # nodes = 3 # elements = 4 # volt_srcs = 2 # mosfets = 2
+
+=== bin_limits_outer_card
+--- deck.sp
+* bin_limits_outer_card: a card in `outer`, and a MOSFET in `inner`, which has another `lb`
+.option parhier=local
+.subckt outer d g s lb=1e-6
+.model lo.1 nmos level=54 lmin=1e-8 lmax='lb' wmin=1e-8 wmax=1
+.model lo.2 nmos level=54 lmin='lb' lmax=1e-3 wmin=1e-8 wmax=1
+.subckt inner d g s lb=1e-7
+m1 d g s s lo l=5e-7 w=1u
+.ends inner
+x1 d g s inner
+.ends outer
+x1 d g 0 outer
+vd d 0 1
+vg g 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+        2 x1.x1.                          inner              1.00
+ Model file: deck.sp
+ Model line:            5
+ Model Name: lo.2
+ BSIM4 Model (Level 54)
+    MOBMOD = 0
+    BINUNIT = 1
+    PARAMCHK = 1
+    CAPMOD = 2
+    DIOMOD = 1
+    RDSMOD = 0
+    TRNQSMOD = 0
+    ACNQSMOD = 0
+    RBODYMOD = 0
+    RGATEMOD = 0
+    PERMOD = 1
+    GEOMOD = 0
+    RGEOMOD = 0
+    FNOIMOD = 1
+    TNOIMOD = 0
+    IGCMOD = 0
+    IGBMOD = 0
+    STIMOD = 1
+    VBFWDMOD = 0
+    VERSION =   4.81
+    TOXREF =  3e-09
+    TOXE =  3e-09
+    TOXP =  3e-09
+    TOXM =  3e-09
+    DTOX =      0
+    EPSROX =    3.9
+    CDSC = 0.00024
+    CDSCB =      0
+    CDSCD =      0
+    CIT =      0
+    NFACTOR =      1
+    XJ = 1.5e-07
+    VSAT =  8e+04
+    A0 =      1
+    AGS =      0
+    A1 =      0
+    A2 =      1
+    AT = 3.3e+04
+    KETA = -0.047
+    NSUB =  6e+16
+    NDEP = 1.7e+17
+    NSD =  1e+20
+    NGATE =      0
+    GAMMA1 =      0
+    GAMMA2 =      0
+    VBX =      0
+    VBM =     -3
+    XT = 1.55e-07
+    K1 =      0
+    KT1 =  -0.11
+    KT1L =      0
+    KT2 =  0.022
+    K2 =      0
+    K3 =     80
+    K3B =      0
+    LPE0 = 1.74e-07
+    LPEB =      0
+    DVTP0 =      0
+    DVTP1 =      0
+    W0 = 2.5e-06
+    DVT0 =    2.2
+    DVT1 =   0.53
+    DVT2 = -0.032
+    DVT0W =      0
+    DVT1W = 5.3e+06
+    DVT2W = -0.032
+    DROUT =   0.56
+    DSUB =   0.56
+    VTH0 =    0.7
+    EU =   1.67
+    UA =  1e-09
+    UA1 =  1e-09
+    UB =  1e-19
+    UB1 = -1e-18
+    UC = -4.65e-11
+    UC1 = -5.6e-11
+    U0 =  0.067
+    UTE =   -1.5
+    VOFF =  -0.08
+    VOFFL =      0
+    MINV =      0
+    FPROUT =      0
+    PDITS =      0
+    PDITSD =      0
+    PDITSL =      0
+    DELTA =   0.01
+    RDSW =    200
+    RDSWMIN =      0
+    RDWMIN =      0
+    RSWMIN =      0
+    RDW =    100
+    RSW =    100
+    PRWG =      1
+    PRWB =      0
+    PRT =      0
+    ETA0 =   0.08
+    ETAB =  -0.07
+    PCLM =    1.3
+    PDIBLC1 =   0.39
+    PDIBLC2 = 0.0086
+    PDIBLCB =      0
+    PSCBE1 = 4.24e+08
+    PSCBE2 =  1e-05
+    PVAG =      0
+    WR =      1
+    DWG =      0
+    DWB =      0
+    XW =      0
+    XWREF =      0
+    XL =      0
+    XLREF =      0
+    B0 =      0
+    B1 =      0
+    ALPHA0 =      0
+    ALPHA1 =      0
+    AGIDL =      0
+    BGIDL = 2.3e+09
+    CGIDL =    0.5
+    PHIN =      0
+    EGIDL =    0.8
+    AIGC = 0.0136
+    BIGC = 0.00171
+    CIGC =  0.075
+    AIGSD = 0.0136
+    BIGSD = 0.00171
+    CIGSD =  0.075
+    AIGBACC = 0.0136
+    BIGBACC = 0.00171
+    CIGBACC =  0.075
+    AIGBINV = 0.0111
+    BIGBINV = 0.000949
+    CIGBINV =  0.006
+    NIGC =      1
+    NIGBINV =      3
+    NIGBACC =      1
+    NTOX =      1
+    EIGBINV =    1.1
+    PIGCD =      1
+    POXEDGE =      1
+    XRCRG1 =     12
+    TNOIA =    1.5
+    TNOIB =    3.5
+    NTNOI =      1
+    XRCRG2 =      1
+    BETA0 =      0
+    IJTHDFWD =    0.1
+    IJTHSFWD =    0.1
+    IJTHDREV =    0.1
+    IJTHSREV =    0.1
+    XJBVD =      1
+    XJBVS =      1
+    BVD =     10
+    BVS =     10
+    VFB =     -1
+    GBMIN =  1e-12
+    RBDB =     50
+    RBPB =     50
+    RBSB =     50
+    RBPS =     50
+    RBPD =     50
+    CGSL =      0
+    CGDL =      0
+    CKAPPAS =    0.6
+    CKAPPAD =    0.6
+    CF = 1.077e-10
+    CLC =  1e-07
+    CLE =    0.6
+    DWC =      0
+    DLC =      0
+    DLCIG =      0
+    DWJ =      0
+    VFBCV =     -1
+    ACDE =      1
+    MOIN =     15
+    NOFF =      1
+    VOFFCV =      0
+    DMCG =      0
+    DMCI =      0
+    DMDG =      0
+    DMCGT =      0
+    XGW =      0
+    XGL =      0
+    RSHG =    0.1
+    NGCON =      1
+    TCJ =      0
+    TPB =      0
+    TCJSW =      0
+    TPBSW =      0
+    TCJSWG =      0
+    TPBSWG =      0
+    SK0 =      0
+    SK1 =      0
+    SK2 =      0
+    SL =  2e-06
+    SW =  2e-06
+    K =      0
+    TNOM =  298.1
+    CGSO =      0
+    CGDO =      0
+    CGBO =      0
+    XPART =      0
+    RSH =      0
+    JSS = 0.0001
+    JSWS =      0
+    JSWGS =      0
+    PBS =      1
+    MJS =    0.5
+    PBSWS =      1
+    MJSWS =   0.33
+    CJS = 0.0005
+    CJSWS =  5e-10
+    NJS =      1
+    PBSWGS =      1
+    MJSWGS =   0.33
+    CJSWGS =  5e-10
+    XTIS =      3
+    JSD = 0.0001
+    JSWD =      0
+    JSWGD =      0
+    PBD =      1
+    MJD =    0.5
+    PBSWD =      1
+    MJSWD =   0.33
+    CJD = 0.0005
+    CJSWD =  5e-10
+    NJD =      1
+    PBSWGD =      1
+    MJSWGD =   0.33
+    CJSWGD =  5e-10
+    XTID =      3
+    LMLT =      1
+    WMLT =      1
+    LINT =      0
+    LL =      0
+    LLC =      0
+    LLN =      1
+    LW =      0
+    LWC =      0
+    LWN =      1
+    LWL =      0
+    LWLC =      0
+    LMIN =  1e-06
+    LMAX =  0.001
+    WINT =      0
+    WL =      0
+    WLC =      0
+    WLN =      1
+    WW =      0
+    WWC =      0
+    WWN =      1
+    WWL =      0
+    WWLC =      0
+    WMIN =  1e-08
+    WMAX =      1
+    NOIA = 6.25e+41
+    NOIB = 3.125e+26
+    NOIC = 8.75e+09
+    EM = 4.1e+07
+    EF =      1
+    AF =      1
+    KF =      0
+    TRS =      0
+    TRD =      0
+    TEMPMOD  =      0
+    LAMBDA   =      0
+    VTL      =  2e+05 m/s
+    LC       =  5e-09
+    XN       =      3
+    LLAMBDA  =      0
+    LVTL     =      0
+    LXN      =      0
+    WLAMBDA  =      0
+    WVTL     =      0
+    WXN      =      0
+    PLAMBDA  =      0
+    PVTL     =      0
+    PXN      =      0
+    RNOIA    =  0.577
+    RNOIB    = 0.5164
+    SAREF(SA0) =  1e-06 m
+    SBREF(SB0) =  1e-06 m
+    WLOD     =      0 m
+    KU0      =      0 1/m
+    KVSAT    =      0
+    KVTH0    =      0 m
+    TKU0     =      0
+    LLODKU0  =      0
+    WLODKU0  =      0
+    LLODVTH  =      0
+    WLODVTH  =      0
+    LKU0     =      0
+    WKU0     =      0
+    PKU0     =      0
+    LKVTH0   =      0
+    WKVTH0   =      0
+    PKVTH0   =      0
+    STK2     =      0
+    LODK2    =      1
+    STETA0   =      0
+    LODETA0  =      1
+    LXRCRG1  =      0
+    WXRCRG1  =      0
+    PXRCRG1  =      0
+    LXRCRG2  =      0
+    WXRCRG2  =      0
+    PXRCRG2  =      0
+     *** UCB's BSIM4.4.0 new diode model is activated. ***
+    *** UCB's Diode Model Parameters ***
+    JTSS         =      0
+    JTSSWS       =      0
+    JTSSWGS      =      0
+    JTSD         =      0
+    JTSSWD       =      0
+    JTSSWGD      =      0
+    NJTS         =     20
+    NJTSSW       =     20
+    NJTSSWG      =     20
+    XTSS         =   0.02
+    XTSSWS       =   0.02
+    XTSSWGS      =   0.02
+    XTSD         =   0.02
+    XTSSWD       =   0.02
+    XTSSWGD      =   0.02
+    TNJTS        =      0
+    TNJTSSW      =      0
+    TNJTSSWG     =      0
+    VFBSDOFF     =      0
+    LVFBSDOFF    =      0
+    WVFBSDOFF    =      0
+    PVFBSDOFF    =      0
+    LINTNOI      =      0
+    VTSS         =     10
+    VTSD         =     10
+    VTSSWS       =     10
+    VTSSWD       =     10
+    VTSSWGS      =     10
+    VTSSWGD      =     10
+    TTDIOMOD     =      1
+     *** UCB's BSIM4.5.0 new model is activated. ***
+    UD         =      0
+    UD1        =      0
+    UP         =      0
+    LP         =  1e-08
+    TVOFF      =      0
+    TVFBSDOFF  =      0
+    RBPS0      =     50
+    RBPSL      =      0
+    RBPSW      =      0
+    RBPSNF     =      0
+    RBPD0      =     50
+    RBPDL      =      0
+    RBPDW      =      0
+    RBPDNF     =      0
+    RBPBX0     =    100
+    RBPBXL     =      0
+    RBPBXW     =      0
+    RBPBXNF    =      0
+    RBPBY0     =    100
+    RBPBYL     =      0
+    RBPBYW     =      0
+    RBPBYNF    =      0
+    RBSBX0     =    100
+    RBSBY0     =    100
+    RBDBX0     =    100
+    RBDBY0     =    100
+    RBSDBXL    =      0
+    RBSDBXW    =      0
+    RBSDBXNF   =      0
+    RBSDBYL    =      0
+    RBSDBYW    =      0
+    RBSDBYNF   =      0
+    LUD        =      0
+    LUD1       =      0
+    LUP        =      0
+    LLP        =      0
+    LTVOFF     =      0
+    LTVFBSDOFF =      0
+    WUD        =      0
+    WUD1       =      0
+    WUP        =      0
+    WLP        =      0
+    WTVOFF     =      0
+    WTVFBSDOFF =      0
+    PUD        =      0
+    PUD1       =      0
+    PUP        =      0
+    PLP        =      0
+    PTVOFF     =      0
+    PTVFBSDOFF =      0
+    WEB        =      0
+    WEC        =      0
+    KVTH0WE    =      0
+    K2WE       =      0
+    KU0WE      =      0
+    SCREF      =  1e-06
+    WPEMOD     =      0
+    LKVTH0WE   =      0
+    LK2WE      =      0
+    LKU0WE     =      0
+    WKVTH0WE   =      0
+    WK2WE      =      0
+    WKU0WE     =      0
+    PKVTH0WE   =      0
+    PK2WE      =      0
+    PKU0WE     =      0
+     *** UCB's BSIM4.6.0 new model is activated. ***
+    AGISL     =      0
+    BGISL     = 2.3e+09
+    CGISL     =    0.5
+    EGISL     =    0.8
+    AIGS      = 0.0136
+    BIGS      = 0.00171
+    CIGS      =  0.075
+    AIGD      = 0.0136
+    BIGD      = 0.00171
+    CIGD      =  0.075
+    NJTSD     =     20
+    NJTSSWD   =     20
+    NJTSSWGD  =     20
+    TNJTSD    =      0
+    TNJTSSWD  =      0
+    TNJTSSWGD =      0
+    DLCIGD    =      0
+    LAGISL    =      0
+    LBGISL    =      0
+    LCGISL    =      0
+    LEGISL    =      0
+    LAIGS     =      0
+    LBIGS     =      0
+    LCIGS     =      0
+    LAIGD     =      0
+    LBIGD     =      0
+    LCIGD     =      0
+    WAGISL    =      0
+    WBGISL    =      0
+    WCGISL    =      0
+    WEGISL    =      0
+    WAIGS     =      0
+    WBIGS     =      0
+    WCIGS     =      0
+    WAIGD     =      0
+    WBIGD     =      0
+    WCIGD     =      0
+    PAGISL    =      0
+    PBGISL    =      0
+    PCGISL    =      0
+    PEGISL    =      0
+    PAIGS     =      0
+    PBIGS     =      0
+    PCIGS     =      0
+    PAIGD     =      0
+    PBIGD     =      0
+    PCIGD     =      0
+     *** UCB's BSIM4.6.1 new model is activated. ***
+    CVCHARGEMOD     = 0
+    MTRLMOD     = 0
+    EOT     = 1.5e-09
+    VDDEOT     =    1.5
+    ADOS     =      1
+    BDOS     =      1
+    PHIG     =   4.05
+    EPSRGATE     =   11.7
+    EASUB     =   4.05
+    EPSRSUB     =   11.7
+    NI0SUB     = 1.45e+10
+    BG0SUB     =   1.16
+    TBGASUB     = 0.000702
+    TBGBSUB     =   1108
+    MINVCV     =      0
+    VOFFCV1     =      0
+    LMINVCV     =      0
+    WMINVCV     =      0
+    PMINVCV     =      0
+    TEMPEOT     =  300.1
+    LEFFEOT     =      1
+    WEFFEOT     =     10
+    UCS         =   1.67
+    UCSTE       = -0.004775
+    LUCS        =      0
+    LUCSTE      =      0
+    WUCS        =      0
+    WUCSTE      =      0
+    PUCS        =      0
+    PUCSTE      =      0
+    JTWEFF      =      0
+     *** UCB's BSIM4.6.6 new model is activated. ***
+    GIDLMOD     = 0
+    DVTP2       =      0
+    DVTP3       =      0
+    DVTP4       =      0
+    DVTP5       =      0
+    TNFACTOR    =      0
+    TETA0       =      0
+    TVOFFCV     =      0
+    FGIDL       =      1
+    KGIDL       =      0
+    RGIDL       =      1
+    FGISL       =      1
+    KGISL       =      0
+    RGISL       =      1
+    TNOIC       =      0
+    RNOIC       =  0.395
+    LDVTP2      =      0
+    LDVTP3      =      0
+    LDVTP4      =      0
+    LDVTP5      =      0
+    LTNFACTOR   =      0
+    LTETA0      =      0
+    LTVOFFCV    =      0
+    LFGIDL      =      0
+    LKGIDL      =      0
+    LRGIDL      =      0
+    LFGISL      =      0
+    LKGISL      =      0
+    LRGISL      =      0
+    WDVTP2      =      0
+    WDVTP3      =      0
+    WDVTP4      =      0
+    WDVTP5      =      0
+    WTNFACTOR   =      0
+    WTETA0      =      0
+    WTVOFFCV    =      0
+    WFGIDL      =      0
+    WKGIDL      =      0
+    WRGIDL      =      0
+    WFGISL      =      0
+    WKGISL      =      0
+    WRGISL      =      0
+    PDVTP2      =      0
+    PDVTP3      =      0
+    PDVTP4      =      0
+    PDVTP5      =      0
+    PTNFACTOR   =      0
+    PTETA0      =      0
+    PTVOFFCV    =      0
+    PFGIDL      =      0
+    PKGIDL      =      0
+    PRGIDL      =      0
+    PFGISL      =      0
+    PKGISL      =      0
+    PRGISL      =      0
+    MTRLCOMPATMOD      = 0
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:d       =   1.0000  0:g       =   1.0000
+ **** voltage sources
+ element  0:vd       0:vg
+  volts      1.0000     1.0000
+  current -192.7009u    0.
+ **** mosfets
+ subckt   x1.x1
+ element  2:m1
+ model    1:lo.2
+ region   Saturation
+  id       192.7009u
+  ibs        0.
+  ibd       -1.0000p
+  vgs        1.0000
+  vds        1.0000
+  vbs        0.
+  vth      280.5525m
+  vdsat    506.7203m
+  vod      719.4475m
+  beta       1.0051m
+  gam eff  206.0759m
+  gm       389.1074u
+  gds       24.1528u
+  gmb       50.9155u
+  cdtot      1.9452f
+  cgtot      6.3607f
+  cstot      4.5184f
+  cbtot      2.4567f
+  cgs        5.0492f
+  cgd        1.1487f
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== bin_named_on_line
+--- deck.sp
+* bin_named_on_line: a MOSFET line cannot name a bin
+.model e.4 nmos level=54 lmin=1e-8 lmax=1 wmin=1e-8 wmax=1
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 e.4 l=5u w=5u
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Definition of model/subckt "e.4" is not found for the element "m1". Please specify a defined model/subckt name.
+          ***** job aborted
+  # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== bin_of_caller
+--- deck.sp
+* bin_of_caller: a bin in the subckt that calls the one of the MOSFET
+.model dy.1 nmos level=54 lmin=1e-8 lmax=1 wmin=1e-8 wmax=1
+.subckt leaf d g s
+m1 d g s s dy l=1u w=1u
+.ends leaf
+.subckt host d g s
+.model dy.2 nmos level=54 lmin=1e-8 lmax=1 wmin=1e-8 wmax=1
+x1 d g s leaf
+.ends host
+x1 d g 0 leaf
+x2 d g 0 host
+vd d 0 1
+vg g 0 1
+.op
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             leaf               1.00
+        2 x2.                             host               1.00
+        3 x2.x1.                          leaf               1.00
+ Model file: deck.sp
+ Model line:            2
+ Model Name: dy.1
+ BSIM4 Model (Level 54)
+    MOBMOD = 0
+    BINUNIT = 1
+    PARAMCHK = 1
+    CAPMOD = 2
+    DIOMOD = 1
+    RDSMOD = 0
+    TRNQSMOD = 0
+    ACNQSMOD = 0
+    RBODYMOD = 0
+    RGATEMOD = 0
+    PERMOD = 1
+    GEOMOD = 0
+    RGEOMOD = 0
+    FNOIMOD = 1
+    TNOIMOD = 0
+    IGCMOD = 0
+    IGBMOD = 0
+    STIMOD = 1
+    VBFWDMOD = 0
+    VERSION =   4.81
+    TOXREF =  3e-09
+    TOXE =  3e-09
+    TOXP =  3e-09
+    TOXM =  3e-09
+    DTOX =      0
+    EPSROX =    3.9
+    CDSC = 0.00024
+    CDSCB =      0
+    CDSCD =      0
+    CIT =      0
+    NFACTOR =      1
+    XJ = 1.5e-07
+    VSAT =  8e+04
+    A0 =      1
+    AGS =      0
+    A1 =      0
+    A2 =      1
+    AT = 3.3e+04
+    KETA = -0.047
+    NSUB =  6e+16
+    NDEP = 1.7e+17
+    NSD =  1e+20
+    NGATE =      0
+    GAMMA1 =      0
+    GAMMA2 =      0
+    VBX =      0
+    VBM =     -3
+    XT = 1.55e-07
+    K1 =      0
+    KT1 =  -0.11
+    KT1L =      0
+    KT2 =  0.022
+    K2 =      0
+    K3 =     80
+    K3B =      0
+    LPE0 = 1.74e-07
+    LPEB =      0
+    DVTP0 =      0
+    DVTP1 =      0
+    W0 = 2.5e-06
+    DVT0 =    2.2
+    DVT1 =   0.53
+    DVT2 = -0.032
+    DVT0W =      0
+    DVT1W = 5.3e+06
+    DVT2W = -0.032
+    DROUT =   0.56
+    DSUB =   0.56
+    VTH0 =    0.7
+    EU =   1.67
+    UA =  1e-09
+    UA1 =  1e-09
+    UB =  1e-19
+    UB1 = -1e-18
+    UC = -4.65e-11
+    UC1 = -5.6e-11
+    U0 =  0.067
+    UTE =   -1.5
+    VOFF =  -0.08
+    VOFFL =      0
+    MINV =      0
+    FPROUT =      0
+    PDITS =      0
+    PDITSD =      0
+    PDITSL =      0
+    DELTA =   0.01
+    RDSW =    200
+    RDSWMIN =      0
+    RDWMIN =      0
+    RSWMIN =      0
+    RDW =    100
+    RSW =    100
+    PRWG =      1
+    PRWB =      0
+    PRT =      0
+    ETA0 =   0.08
+    ETAB =  -0.07
+    PCLM =    1.3
+    PDIBLC1 =   0.39
+    PDIBLC2 = 0.0086
+    PDIBLCB =      0
+    PSCBE1 = 4.24e+08
+    PSCBE2 =  1e-05
+    PVAG =      0
+    WR =      1
+    DWG =      0
+    DWB =      0
+    XW =      0
+    XWREF =      0
+    XL =      0
+    XLREF =      0
+    B0 =      0
+    B1 =      0
+    ALPHA0 =      0
+    ALPHA1 =      0
+    AGIDL =      0
+    BGIDL = 2.3e+09
+    CGIDL =    0.5
+    PHIN =      0
+    EGIDL =    0.8
+    AIGC = 0.0136
+    BIGC = 0.00171
+    CIGC =  0.075
+    AIGSD = 0.0136
+    BIGSD = 0.00171
+    CIGSD =  0.075
+    AIGBACC = 0.0136
+    BIGBACC = 0.00171
+    CIGBACC =  0.075
+    AIGBINV = 0.0111
+    BIGBINV = 0.000949
+    CIGBINV =  0.006
+    NIGC =      1
+    NIGBINV =      3
+    NIGBACC =      1
+    NTOX =      1
+    EIGBINV =    1.1
+    PIGCD =      1
+    POXEDGE =      1
+    XRCRG1 =     12
+    TNOIA =    1.5
+    TNOIB =    3.5
+    NTNOI =      1
+    XRCRG2 =      1
+    BETA0 =      0
+    IJTHDFWD =    0.1
+    IJTHSFWD =    0.1
+    IJTHDREV =    0.1
+    IJTHSREV =    0.1
+    XJBVD =      1
+    XJBVS =      1
+    BVD =     10
+    BVS =     10
+    VFB =     -1
+    GBMIN =  1e-12
+    RBDB =     50
+    RBPB =     50
+    RBSB =     50
+    RBPS =     50
+    RBPD =     50
+    CGSL =      0
+    CGDL =      0
+    CKAPPAS =    0.6
+    CKAPPAD =    0.6
+    CF = 1.077e-10
+    CLC =  1e-07
+    CLE =    0.6
+    DWC =      0
+    DLC =      0
+    DLCIG =      0
+    DWJ =      0
+    VFBCV =     -1
+    ACDE =      1
+    MOIN =     15
+    NOFF =      1
+    VOFFCV =      0
+    DMCG =      0
+    DMCI =      0
+    DMDG =      0
+    DMCGT =      0
+    XGW =      0
+    XGL =      0
+    RSHG =    0.1
+    NGCON =      1
+    TCJ =      0
+    TPB =      0
+    TCJSW =      0
+    TPBSW =      0
+    TCJSWG =      0
+    TPBSWG =      0
+    SK0 =      0
+    SK1 =      0
+    SK2 =      0
+    SL =  2e-06
+    SW =  2e-06
+    K =      0
+    TNOM =  298.1
+    CGSO =      0
+    CGDO =      0
+    CGBO =      0
+    XPART =      0
+    RSH =      0
+    JSS = 0.0001
+    JSWS =      0
+    JSWGS =      0
+    PBS =      1
+    MJS =    0.5
+    PBSWS =      1
+    MJSWS =   0.33
+    CJS = 0.0005
+    CJSWS =  5e-10
+    NJS =      1
+    PBSWGS =      1
+    MJSWGS =   0.33
+    CJSWGS =  5e-10
+    XTIS =      3
+    JSD = 0.0001
+    JSWD =      0
+    JSWGD =      0
+    PBD =      1
+    MJD =    0.5
+    PBSWD =      1
+    MJSWD =   0.33
+    CJD = 0.0005
+    CJSWD =  5e-10
+    NJD =      1
+    PBSWGD =      1
+    MJSWGD =   0.33
+    CJSWGD =  5e-10
+    XTID =      3
+    LMLT =      1
+    WMLT =      1
+    LINT =      0
+    LL =      0
+    LLC =      0
+    LLN =      1
+    LW =      0
+    LWC =      0
+    LWN =      1
+    LWL =      0
+    LWLC =      0
+    LMIN =  1e-08
+    LMAX =      1
+    WINT =      0
+    WL =      0
+    WLC =      0
+    WLN =      1
+    WW =      0
+    WWC =      0
+    WWN =      1
+    WWL =      0
+    WWLC =      0
+    WMIN =  1e-08
+    WMAX =      1
+    NOIA = 6.25e+41
+    NOIB = 3.125e+26
+    NOIC = 8.75e+09
+    EM = 4.1e+07
+    EF =      1
+    AF =      1
+    KF =      0
+    TRS =      0
+    TRD =      0
+    TEMPMOD  =      0
+    LAMBDA   =      0
+    VTL      =  2e+05 m/s
+    LC       =  5e-09
+    XN       =      3
+    LLAMBDA  =      0
+    LVTL     =      0
+    LXN      =      0
+    WLAMBDA  =      0
+    WVTL     =      0
+    WXN      =      0
+    PLAMBDA  =      0
+    PVTL     =      0
+    PXN      =      0
+    RNOIA    =  0.577
+    RNOIB    = 0.5164
+    SAREF(SA0) =  1e-06 m
+    SBREF(SB0) =  1e-06 m
+    WLOD     =      0 m
+    KU0      =      0 1/m
+    KVSAT    =      0
+    KVTH0    =      0 m
+    TKU0     =      0
+    LLODKU0  =      0
+    WLODKU0  =      0
+    LLODVTH  =      0
+    WLODVTH  =      0
+    LKU0     =      0
+    WKU0     =      0
+    PKU0     =      0
+    LKVTH0   =      0
+    WKVTH0   =      0
+    PKVTH0   =      0
+    STK2     =      0
+    LODK2    =      1
+    STETA0   =      0
+    LODETA0  =      1
+    LXRCRG1  =      0
+    WXRCRG1  =      0
+    PXRCRG1  =      0
+    LXRCRG2  =      0
+    WXRCRG2  =      0
+    PXRCRG2  =      0
+     *** UCB's BSIM4.4.0 new diode model is activated. ***
+    *** UCB's Diode Model Parameters ***
+    JTSS         =      0
+    JTSSWS       =      0
+    JTSSWGS      =      0
+    JTSD         =      0
+    JTSSWD       =      0
+    JTSSWGD      =      0
+    NJTS         =     20
+    NJTSSW       =     20
+    NJTSSWG      =     20
+    XTSS         =   0.02
+    XTSSWS       =   0.02
+    XTSSWGS      =   0.02
+    XTSD         =   0.02
+    XTSSWD       =   0.02
+    XTSSWGD      =   0.02
+    TNJTS        =      0
+    TNJTSSW      =      0
+    TNJTSSWG     =      0
+    VFBSDOFF     =      0
+    LVFBSDOFF    =      0
+    WVFBSDOFF    =      0
+    PVFBSDOFF    =      0
+    LINTNOI      =      0
+    VTSS         =     10
+    VTSD         =     10
+    VTSSWS       =     10
+    VTSSWD       =     10
+    VTSSWGS      =     10
+    VTSSWGD      =     10
+    TTDIOMOD     =      1
+     *** UCB's BSIM4.5.0 new model is activated. ***
+    UD         =      0
+    UD1        =      0
+    UP         =      0
+    LP         =  1e-08
+    TVOFF      =      0
+    TVFBSDOFF  =      0
+    RBPS0      =     50
+    RBPSL      =      0
+    RBPSW      =      0
+    RBPSNF     =      0
+    RBPD0      =     50
+    RBPDL      =      0
+    RBPDW      =      0
+    RBPDNF     =      0
+    RBPBX0     =    100
+    RBPBXL     =      0
+    RBPBXW     =      0
+    RBPBXNF    =      0
+    RBPBY0     =    100
+    RBPBYL     =      0
+    RBPBYW     =      0
+    RBPBYNF    =      0
+    RBSBX0     =    100
+    RBSBY0     =    100
+    RBDBX0     =    100
+    RBDBY0     =    100
+    RBSDBXL    =      0
+    RBSDBXW    =      0
+    RBSDBXNF   =      0
+    RBSDBYL    =      0
+    RBSDBYW    =      0
+    RBSDBYNF   =      0
+    LUD        =      0
+    LUD1       =      0
+    LUP        =      0
+    LLP        =      0
+    LTVOFF     =      0
+    LTVFBSDOFF =      0
+    WUD        =      0
+    WUD1       =      0
+    WUP        =      0
+    WLP        =      0
+    WTVOFF     =      0
+    WTVFBSDOFF =      0
+    PUD        =      0
+    PUD1       =      0
+    PUP        =      0
+    PLP        =      0
+    PTVOFF     =      0
+    PTVFBSDOFF =      0
+    WEB        =      0
+    WEC        =      0
+    KVTH0WE    =      0
+    K2WE       =      0
+    KU0WE      =      0
+    SCREF      =  1e-06
+    WPEMOD     =      0
+    LKVTH0WE   =      0
+    LK2WE      =      0
+    LKU0WE     =      0
+    WKVTH0WE   =      0
+    WK2WE      =      0
+    WKU0WE     =      0
+    PKVTH0WE   =      0
+    PK2WE      =      0
+    PKU0WE     =      0
+     *** UCB's BSIM4.6.0 new model is activated. ***
+    AGISL     =      0
+    BGISL     = 2.3e+09
+    CGISL     =    0.5
+    EGISL     =    0.8
+    AIGS      = 0.0136
+    BIGS      = 0.00171
+    CIGS      =  0.075
+    AIGD      = 0.0136
+    BIGD      = 0.00171
+    CIGD      =  0.075
+    NJTSD     =     20
+    NJTSSWD   =     20
+    NJTSSWGD  =     20
+    TNJTSD    =      0
+    TNJTSSWD  =      0
+    TNJTSSWGD =      0
+    DLCIGD    =      0
+    LAGISL    =      0
+    LBGISL    =      0
+    LCGISL    =      0
+    LEGISL    =      0
+    LAIGS     =      0
+    LBIGS     =      0
+    LCIGS     =      0
+    LAIGD     =      0
+    LBIGD     =      0
+    LCIGD     =      0
+    WAGISL    =      0
+    WBGISL    =      0
+    WCGISL    =      0
+    WEGISL    =      0
+    WAIGS     =      0
+    WBIGS     =      0
+    WCIGS     =      0
+    WAIGD     =      0
+    WBIGD     =      0
+    WCIGD     =      0
+    PAGISL    =      0
+    PBGISL    =      0
+    PCGISL    =      0
+    PEGISL    =      0
+    PAIGS     =      0
+    PBIGS     =      0
+    PCIGS     =      0
+    PAIGD     =      0
+    PBIGD     =      0
+    PCIGD     =      0
+     *** UCB's BSIM4.6.1 new model is activated. ***
+    CVCHARGEMOD     = 0
+    MTRLMOD     = 0
+    EOT     = 1.5e-09
+    VDDEOT     =    1.5
+    ADOS     =      1
+    BDOS     =      1
+    PHIG     =   4.05
+    EPSRGATE     =   11.7
+    EASUB     =   4.05
+    EPSRSUB     =   11.7
+    NI0SUB     = 1.45e+10
+    BG0SUB     =   1.16
+    TBGASUB     = 0.000702
+    TBGBSUB     =   1108
+    MINVCV     =      0
+    VOFFCV1     =      0
+    LMINVCV     =      0
+    WMINVCV     =      0
+    PMINVCV     =      0
+    TEMPEOT     =  300.1
+    LEFFEOT     =      1
+    WEFFEOT     =     10
+    UCS         =   1.67
+    UCSTE       = -0.004775
+    LUCS        =      0
+    LUCSTE      =      0
+    WUCS        =      0
+    WUCSTE      =      0
+    PUCS        =      0
+    PUCSTE      =      0
+    JTWEFF      =      0
+     *** UCB's BSIM4.6.6 new model is activated. ***
+    GIDLMOD     = 0
+    DVTP2       =      0
+    DVTP3       =      0
+    DVTP4       =      0
+    DVTP5       =      0
+    TNFACTOR    =      0
+    TETA0       =      0
+    TVOFFCV     =      0
+    FGIDL       =      1
+    KGIDL       =      0
+    RGIDL       =      1
+    FGISL       =      1
+    KGISL       =      0
+    RGISL       =      1
+    TNOIC       =      0
+    RNOIC       =  0.395
+    LDVTP2      =      0
+    LDVTP3      =      0
+    LDVTP4      =      0
+    LDVTP5      =      0
+    LTNFACTOR   =      0
+    LTETA0      =      0
+    LTVOFFCV    =      0
+    LFGIDL      =      0
+    LKGIDL      =      0
+    LRGIDL      =      0
+    LFGISL      =      0
+    LKGISL      =      0
+    LRGISL      =      0
+    WDVTP2      =      0
+    WDVTP3      =      0
+    WDVTP4      =      0
+    WDVTP5      =      0
+    WTNFACTOR   =      0
+    WTETA0      =      0
+    WTVOFFCV    =      0
+    WFGIDL      =      0
+    WKGIDL      =      0
+    WRGIDL      =      0
+    WFGISL      =      0
+    WKGISL      =      0
+    WRGISL      =      0
+    PDVTP2      =      0
+    PDVTP3      =      0
+    PDVTP4      =      0
+    PDVTP5      =      0
+    PTNFACTOR   =      0
+    PTETA0      =      0
+    PTVOFFCV    =      0
+    PFGIDL      =      0
+    PKGIDL      =      0
+    PRGIDL      =      0
+    PFGISL      =      0
+    PKGISL      =      0
+    PRGISL      =      0
+    MTRLCOMPATMOD      = 0
+ Model file: deck.sp
+ Model line:            7
+ Model Name: dy.2
+ BSIM4 Model (Level 54)
+    MOBMOD = 0
+    BINUNIT = 1
+    PARAMCHK = 1
+    CAPMOD = 2
+    DIOMOD = 1
+    RDSMOD = 0
+    TRNQSMOD = 0
+    ACNQSMOD = 0
+    RBODYMOD = 0
+    RGATEMOD = 0
+    PERMOD = 1
+    GEOMOD = 0
+    RGEOMOD = 0
+    FNOIMOD = 1
+    TNOIMOD = 0
+    IGCMOD = 0
+    IGBMOD = 0
+    STIMOD = 1
+    VBFWDMOD = 0
+    VERSION =   4.81
+    TOXREF =  3e-09
+    TOXE =  3e-09
+    TOXP =  3e-09
+    TOXM =  3e-09
+    DTOX =      0
+    EPSROX =    3.9
+    CDSC = 0.00024
+    CDSCB =      0
+    CDSCD =      0
+    CIT =      0
+    NFACTOR =      1
+    XJ = 1.5e-07
+    VSAT =  8e+04
+    A0 =      1
+    AGS =      0
+    A1 =      0
+    A2 =      1
+    AT = 3.3e+04
+    KETA = -0.047
+    NSUB =  6e+16
+    NDEP = 1.7e+17
+    NSD =  1e+20
+    NGATE =      0
+    GAMMA1 =      0
+    GAMMA2 =      0
+    VBX =      0
+    VBM =     -3
+    XT = 1.55e-07
+    K1 =      0
+    KT1 =  -0.11
+    KT1L =      0
+    KT2 =  0.022
+    K2 =      0
+    K3 =     80
+    K3B =      0
+    LPE0 = 1.74e-07
+    LPEB =      0
+    DVTP0 =      0
+    DVTP1 =      0
+    W0 = 2.5e-06
+    DVT0 =    2.2
+    DVT1 =   0.53
+    DVT2 = -0.032
+    DVT0W =      0
+    DVT1W = 5.3e+06
+    DVT2W = -0.032
+    DROUT =   0.56
+    DSUB =   0.56
+    VTH0 =    0.7
+    EU =   1.67
+    UA =  1e-09
+    UA1 =  1e-09
+    UB =  1e-19
+    UB1 = -1e-18
+    UC = -4.65e-11
+    UC1 = -5.6e-11
+    U0 =  0.067
+    UTE =   -1.5
+    VOFF =  -0.08
+    VOFFL =      0
+    MINV =      0
+    FPROUT =      0
+    PDITS =      0
+    PDITSD =      0
+    PDITSL =      0
+    DELTA =   0.01
+    RDSW =    200
+    RDSWMIN =      0
+    RDWMIN =      0
+    RSWMIN =      0
+    RDW =    100
+    RSW =    100
+    PRWG =      1
+    PRWB =      0
+    PRT =      0
+    ETA0 =   0.08
+    ETAB =  -0.07
+    PCLM =    1.3
+    PDIBLC1 =   0.39
+    PDIBLC2 = 0.0086
+    PDIBLCB =      0
+    PSCBE1 = 4.24e+08
+    PSCBE2 =  1e-05
+    PVAG =      0
+    WR =      1
+    DWG =      0
+    DWB =      0
+    XW =      0
+    XWREF =      0
+    XL =      0
+    XLREF =      0
+    B0 =      0
+    B1 =      0
+    ALPHA0 =      0
+    ALPHA1 =      0
+    AGIDL =      0
+    BGIDL = 2.3e+09
+    CGIDL =    0.5
+    PHIN =      0
+    EGIDL =    0.8
+    AIGC = 0.0136
+    BIGC = 0.00171
+    CIGC =  0.075
+    AIGSD = 0.0136
+    BIGSD = 0.00171
+    CIGSD =  0.075
+    AIGBACC = 0.0136
+    BIGBACC = 0.00171
+    CIGBACC =  0.075
+    AIGBINV = 0.0111
+    BIGBINV = 0.000949
+    CIGBINV =  0.006
+    NIGC =      1
+    NIGBINV =      3
+    NIGBACC =      1
+    NTOX =      1
+    EIGBINV =    1.1
+    PIGCD =      1
+    POXEDGE =      1
+    XRCRG1 =     12
+    TNOIA =    1.5
+    TNOIB =    3.5
+    NTNOI =      1
+    XRCRG2 =      1
+    BETA0 =      0
+    IJTHDFWD =    0.1
+    IJTHSFWD =    0.1
+    IJTHDREV =    0.1
+    IJTHSREV =    0.1
+    XJBVD =      1
+    XJBVS =      1
+    BVD =     10
+    BVS =     10
+    VFB =     -1
+    GBMIN =  1e-12
+    RBDB =     50
+    RBPB =     50
+    RBSB =     50
+    RBPS =     50
+    RBPD =     50
+    CGSL =      0
+    CGDL =      0
+    CKAPPAS =    0.6
+    CKAPPAD =    0.6
+    CF = 1.077e-10
+    CLC =  1e-07
+    CLE =    0.6
+    DWC =      0
+    DLC =      0
+    DLCIG =      0
+    DWJ =      0
+    VFBCV =     -1
+    ACDE =      1
+    MOIN =     15
+    NOFF =      1
+    VOFFCV =      0
+    DMCG =      0
+    DMCI =      0
+    DMDG =      0
+    DMCGT =      0
+    XGW =      0
+    XGL =      0
+    RSHG =    0.1
+    NGCON =      1
+    TCJ =      0
+    TPB =      0
+    TCJSW =      0
+    TPBSW =      0
+    TCJSWG =      0
+    TPBSWG =      0
+    SK0 =      0
+    SK1 =      0
+    SK2 =      0
+    SL =  2e-06
+    SW =  2e-06
+    K =      0
+    TNOM =  298.1
+    CGSO =      0
+    CGDO =      0
+    CGBO =      0
+    XPART =      0
+    RSH =      0
+    JSS = 0.0001
+    JSWS =      0
+    JSWGS =      0
+    PBS =      1
+    MJS =    0.5
+    PBSWS =      1
+    MJSWS =   0.33
+    CJS = 0.0005
+    CJSWS =  5e-10
+    NJS =      1
+    PBSWGS =      1
+    MJSWGS =   0.33
+    CJSWGS =  5e-10
+    XTIS =      3
+    JSD = 0.0001
+    JSWD =      0
+    JSWGD =      0
+    PBD =      1
+    MJD =    0.5
+    PBSWD =      1
+    MJSWD =   0.33
+    CJD = 0.0005
+    CJSWD =  5e-10
+    NJD =      1
+    PBSWGD =      1
+    MJSWGD =   0.33
+    CJSWGD =  5e-10
+    XTID =      3
+    LMLT =      1
+    WMLT =      1
+    LINT =      0
+    LL =      0
+    LLC =      0
+    LLN =      1
+    LW =      0
+    LWC =      0
+    LWN =      1
+    LWL =      0
+    LWLC =      0
+    LMIN =  1e-08
+    LMAX =      1
+    WINT =      0
+    WL =      0
+    WLC =      0
+    WLN =      1
+    WW =      0
+    WWC =      0
+    WWN =      1
+    WWL =      0
+    WWLC =      0
+    WMIN =  1e-08
+    WMAX =      1
+    NOIA = 6.25e+41
+    NOIB = 3.125e+26
+    NOIC = 8.75e+09
+    EM = 4.1e+07
+    EF =      1
+    AF =      1
+    KF =      0
+    TRS =      0
+    TRD =      0
+    TEMPMOD  =      0
+    LAMBDA   =      0
+    VTL      =  2e+05 m/s
+    LC       =  5e-09
+    XN       =      3
+    LLAMBDA  =      0
+    LVTL     =      0
+    LXN      =      0
+    WLAMBDA  =      0
+    WVTL     =      0
+    WXN      =      0
+    PLAMBDA  =      0
+    PVTL     =      0
+    PXN      =      0
+    RNOIA    =  0.577
+    RNOIB    = 0.5164
+    SAREF(SA0) =  1e-06 m
+    SBREF(SB0) =  1e-06 m
+    WLOD     =      0 m
+    KU0      =      0 1/m
+    KVSAT    =      0
+    KVTH0    =      0 m
+    TKU0     =      0
+    LLODKU0  =      0
+    WLODKU0  =      0
+    LLODVTH  =      0
+    WLODVTH  =      0
+    LKU0     =      0
+    WKU0     =      0
+    PKU0     =      0
+    LKVTH0   =      0
+    WKVTH0   =      0
+    PKVTH0   =      0
+    STK2     =      0
+    LODK2    =      1
+    STETA0   =      0
+    LODETA0  =      1
+    LXRCRG1  =      0
+    WXRCRG1  =      0
+    PXRCRG1  =      0
+    LXRCRG2  =      0
+    WXRCRG2  =      0
+    PXRCRG2  =      0
+     *** UCB's BSIM4.4.0 new diode model is activated. ***
+    *** UCB's Diode Model Parameters ***
+    JTSS         =      0
+    JTSSWS       =      0
+    JTSSWGS      =      0
+    JTSD         =      0
+    JTSSWD       =      0
+    JTSSWGD      =      0
+    NJTS         =     20
+    NJTSSW       =     20
+    NJTSSWG      =     20
+    XTSS         =   0.02
+    XTSSWS       =   0.02
+    XTSSWGS      =   0.02
+    XTSD         =   0.02
+    XTSSWD       =   0.02
+    XTSSWGD      =   0.02
+    TNJTS        =      0
+    TNJTSSW      =      0
+    TNJTSSWG     =      0
+    VFBSDOFF     =      0
+    LVFBSDOFF    =      0
+    WVFBSDOFF    =      0
+    PVFBSDOFF    =      0
+    LINTNOI      =      0
+    VTSS         =     10
+    VTSD         =     10
+    VTSSWS       =     10
+    VTSSWD       =     10
+    VTSSWGS      =     10
+    VTSSWGD      =     10
+    TTDIOMOD     =      1
+     *** UCB's BSIM4.5.0 new model is activated. ***
+    UD         =      0
+    UD1        =      0
+    UP         =      0
+    LP         =  1e-08
+    TVOFF      =      0
+    TVFBSDOFF  =      0
+    RBPS0      =     50
+    RBPSL      =      0
+    RBPSW      =      0
+    RBPSNF     =      0
+    RBPD0      =     50
+    RBPDL      =      0
+    RBPDW      =      0
+    RBPDNF     =      0
+    RBPBX0     =    100
+    RBPBXL     =      0
+    RBPBXW     =      0
+    RBPBXNF    =      0
+    RBPBY0     =    100
+    RBPBYL     =      0
+    RBPBYW     =      0
+    RBPBYNF    =      0
+    RBSBX0     =    100
+    RBSBY0     =    100
+    RBDBX0     =    100
+    RBDBY0     =    100
+    RBSDBXL    =      0
+    RBSDBXW    =      0
+    RBSDBXNF   =      0
+    RBSDBYL    =      0
+    RBSDBYW    =      0
+    RBSDBYNF   =      0
+    LUD        =      0
+    LUD1       =      0
+    LUP        =      0
+    LLP        =      0
+    LTVOFF     =      0
+    LTVFBSDOFF =      0
+    WUD        =      0
+    WUD1       =      0
+    WUP        =      0
+    WLP        =      0
+    WTVOFF     =      0
+    WTVFBSDOFF =      0
+    PUD        =      0
+    PUD1       =      0
+    PUP        =      0
+    PLP        =      0
+    PTVOFF     =      0
+    PTVFBSDOFF =      0
+    WEB        =      0
+    WEC        =      0
+    KVTH0WE    =      0
+    K2WE       =      0
+    KU0WE      =      0
+    SCREF      =  1e-06
+    WPEMOD     =      0
+    LKVTH0WE   =      0
+    LK2WE      =      0
+    LKU0WE     =      0
+    WKVTH0WE   =      0
+    WK2WE      =      0
+    WKU0WE     =      0
+    PKVTH0WE   =      0
+    PK2WE      =      0
+    PKU0WE     =      0
+     *** UCB's BSIM4.6.0 new model is activated. ***
+    AGISL     =      0
+    BGISL     = 2.3e+09
+    CGISL     =    0.5
+    EGISL     =    0.8
+    AIGS      = 0.0136
+    BIGS      = 0.00171
+    CIGS      =  0.075
+    AIGD      = 0.0136
+    BIGD      = 0.00171
+    CIGD      =  0.075
+    NJTSD     =     20
+    NJTSSWD   =     20
+    NJTSSWGD  =     20
+    TNJTSD    =      0
+    TNJTSSWD  =      0
+    TNJTSSWGD =      0
+    DLCIGD    =      0
+    LAGISL    =      0
+    LBGISL    =      0
+    LCGISL    =      0
+    LEGISL    =      0
+    LAIGS     =      0
+    LBIGS     =      0
+    LCIGS     =      0
+    LAIGD     =      0
+    LBIGD     =      0
+    LCIGD     =      0
+    WAGISL    =      0
+    WBGISL    =      0
+    WCGISL    =      0
+    WEGISL    =      0
+    WAIGS     =      0
+    WBIGS     =      0
+    WCIGS     =      0
+    WAIGD     =      0
+    WBIGD     =      0
+    WCIGD     =      0
+    PAGISL    =      0
+    PBGISL    =      0
+    PCGISL    =      0
+    PEGISL    =      0
+    PAIGS     =      0
+    PBIGS     =      0
+    PCIGS     =      0
+    PAIGD     =      0
+    PBIGD     =      0
+    PCIGD     =      0
+     *** UCB's BSIM4.6.1 new model is activated. ***
+    CVCHARGEMOD     = 0
+    MTRLMOD     = 0
+    EOT     = 1.5e-09
+    VDDEOT     =    1.5
+    ADOS     =      1
+    BDOS     =      1
+    PHIG     =   4.05
+    EPSRGATE     =   11.7
+    EASUB     =   4.05
+    EPSRSUB     =   11.7
+    NI0SUB     = 1.45e+10
+    BG0SUB     =   1.16
+    TBGASUB     = 0.000702
+    TBGBSUB     =   1108
+    MINVCV     =      0
+    VOFFCV1     =      0
+    LMINVCV     =      0
+    WMINVCV     =      0
+    PMINVCV     =      0
+    TEMPEOT     =  300.1
+    LEFFEOT     =      1
+    WEFFEOT     =     10
+    UCS         =   1.67
+    UCSTE       = -0.004775
+    LUCS        =      0
+    LUCSTE      =      0
+    WUCS        =      0
+    WUCSTE      =      0
+    PUCS        =      0
+    PUCSTE      =      0
+    JTWEFF      =      0
+     *** UCB's BSIM4.6.6 new model is activated. ***
+    GIDLMOD     = 0
+    DVTP2       =      0
+    DVTP3       =      0
+    DVTP4       =      0
+    DVTP5       =      0
+    TNFACTOR    =      0
+    TETA0       =      0
+    TVOFFCV     =      0
+    FGIDL       =      1
+    KGIDL       =      0
+    RGIDL       =      1
+    FGISL       =      1
+    KGISL       =      0
+    RGISL       =      1
+    TNOIC       =      0
+    RNOIC       =  0.395
+    LDVTP2      =      0
+    LDVTP3      =      0
+    LDVTP4      =      0
+    LDVTP5      =      0
+    LTNFACTOR   =      0
+    LTETA0      =      0
+    LTVOFFCV    =      0
+    LFGIDL      =      0
+    LKGIDL      =      0
+    LRGIDL      =      0
+    LFGISL      =      0
+    LKGISL      =      0
+    LRGISL      =      0
+    WDVTP2      =      0
+    WDVTP3      =      0
+    WDVTP4      =      0
+    WDVTP5      =      0
+    WTNFACTOR   =      0
+    WTETA0      =      0
+    WTVOFFCV    =      0
+    WFGIDL      =      0
+    WKGIDL      =      0
+    WRGIDL      =      0
+    WFGISL      =      0
+    WKGISL      =      0
+    WRGISL      =      0
+    PDVTP2      =      0
+    PDVTP3      =      0
+    PDVTP4      =      0
+    PDVTP5      =      0
+    PTNFACTOR   =      0
+    PTETA0      =      0
+    PTVOFFCV    =      0
+    PFGIDL      =      0
+    PKGIDL      =      0
+    PRGIDL      =      0
+    PFGISL      =      0
+    PKGISL      =      0
+    PRGISL      =      0
+    MTRLCOMPATMOD      = 0
+ **info** set option symb=1 internally to help for convergence.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:d       =   1.0000  0:g       =   1.0000
+ **** voltage sources
+ element  0:vd       0:vg
+  volts      1.0000     1.0000
+  current -231.1390u    0.
+ **** mosfets
+ subckt   x1         x2.x1
+ element  1:m1       3:m1
+ model    0:dy.1     2:dy.2
+ region   Saturation Saturation
+  id       115.5695u  115.5695u
+  ibs        0.         0.
+  ibd       -1.0000p   -1.0000p
+  vgs        1.0000     1.0000
+  vds        1.0000     1.0000
+  vbs        0.         0.
+  vth      253.7502m  253.7502m
+  vdsat    593.2615m  593.2615m
+  vod      746.2498m  746.2498m
+  beta     506.1079u  506.1079u
+  gam eff  206.0759m  206.0759m
+  gm       240.9848u  240.9848u
+  gds       10.8341u   10.8341u
+  gmb       29.9063u   29.9063u
+  cdtot      1.9553f    1.9553f
+  cgtot     10.2596f   10.2596f
+  cstot      6.9033f    6.9033f
+  cbtot      3.1012f    3.1012f
+  cgs        8.7952f    8.7952f
+  cgd        1.1583f    1.1583f
+  # nodes = 3 # elements = 4 # volt_srcs = 2 # mosfets = 2
+
 === c_model_dash
 --- deck.sp
 * c_model_dash: a model name with a `-` on a C line
@@ -244,6 +4709,242 @@ v1 1 0 1
   current    1.0000m
   # nodes = 3 # elements = 3 # resistors = 1 # capacitors = 1 # volt_srcs = 1
 
+=== card_body_param
+--- deck.sp
+* card_body_param: a card that reads a body .param computed from the instance's L, as a PDK macro model does
+.subckt nch_mac d g s l=1u w=1u
+.param dvl='5e-8/l'
+.model nm nmos level=54 vth0='0.2+dvl'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+M0 d g s s nm l=l w=w
+.ends nch_mac
+X1 d g 0 nch_mac l=0.5u
+X2 d g 0 nch_mac l=2u
+X3 d g 0 nch_mac
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.m0) at=1
+.meas dc p1 find lv9(x2.m0) at=1
+.meas dc p2 find lv9(x3.m0) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             nch_mac            1.00
+        2 x2.                             nch_mac            1.00
+        3 x3.                             nch_mac            1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 2.9999999815e-01
+ p1= 2.2500000000e-01
+ p2= 2.5000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -4.915407240e-04  0.000000000e+00
+ **** mosfets
+ subckt                    x1               x2               x3
+ element        0:mctl           1:m0             2:m0             3:m0
+ model          0:ctl            1:nm             2:nm             3:nm
+ region   Saturation       Saturation       Saturation       Saturation
+  id       1.080628572e-04  1.891035571e-04  7.143547407e-05  1.229388316e-04
+  ibs      0.000000000e+00  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12 -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  2.999999982e-01  2.250000000e-01  2.500000000e-01
+  vdsat    6.205515619e-01  5.334827314e-01  7.380149377e-01  6.529497218e-01
+  vod      7.000000000e-01  7.000000018e-01  7.750000000e-01  7.500000000e-01
+  beta     4.828667472e-04  9.657334950e-04  2.468649453e-04  4.900862921e-04
+  gam eff  0.000000000e+00  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  3.961886572e-04  1.502481374e-04  2.555852637e-04
+  gds      1.064741990e-05  2.454064947e-05  5.659279416e-06  1.261013484e-05
+  gmb      0.000000000e+00  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.945967107e-15  2.002954167e-15  1.961403853e-15
+  cgtot    9.881123270e-15  6.209616367e-15  1.721716276e-14  9.923281187e-15
+  cstot    6.254062865e-15  4.198741187e-15  1.042251713e-14  6.273653550e-15
+  cbtot    1.749059148e-15  1.776170005e-15  1.672729458e-15  1.743639121e-15
+  cgs      8.766230213e-15  5.078936842e-15  1.612462285e-14  8.808315667e-15
+  cgd      1.160876775e-15  1.149867572e-15  1.213147611e-15  1.166170936e-15
+  # nodes = 3 # elements = 6 # volt_srcs = 2 # mosfets = 4
+
+=== card_corner_ff
+--- deck.sp
+* card_corner_ff: the same library, corner ff (dvg=-0.05)
+.lib 'cards_pdk.lib' ff
+X1 d g 0 0 nch_mac l=50n
+X2 d g 0 0 nch_mac l=500n w=2u nf=2
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.m0) at=1
+.meas dc p1 find lv9(x2.m0) at=1
+.end
+--- cards_pdk.lib
+* cards kit: a PDK library in the macro-model style: corner sections set
+* a global shift and load the core section, whose wrapper subckt passes its
+* size to the binned cards inside it
+.lib tt
+.param dvg=0
+.lib 'cards_pdk.lib' core
+.endl tt
+.lib ff
+.param dvg=-0.05
+.lib 'cards_pdk.lib' core
+.endl ff
+.lib core
+.subckt nch_mac d g s b l=100n w=1u nf=1
+.param dvl='1e-8/l'
+.model nch.1 nmos level=54 lmin=1e-8 lmax=2e-7 wmin=1e-8 wmax=1e-4 vth0='0.30+dvg+dvl'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+.model nch.2 nmos level=54 lmin=2e-7 lmax=1e-4 wmin=1e-8 wmax=1e-4 vth0='0.45+dvg+dvl'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+M0 d g s b nch l=l w=w nf=nf
+.ends nch_mac
+.endl core
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             nch_mac            1.00
+        2 x2.                             nch_mac            1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 4.4994473039e-01
+ p1= 4.1999999815e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -1.219505027e-03  0.000000000e+00
+ **** mosfets
+ subckt                    x1               x2
+ element        0:mctl           1:m0             2:m0
+ model          0:ctl            1:nch.1          2:nch.2
+ region   Saturation       Saturation       Saturation
+  id       1.080628572e-04  8.378969328e-04  2.735452335e-04
+  ibs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  4.499447304e-01  4.199999982e-01
+  vdsat    6.205515619e-01  2.000436836e-01  4.725469621e-01
+  vod      7.000000000e-01  5.500552696e-01  5.800000018e-01
+  beta     4.828667472e-04  9.233000337e-03  1.863380153e-03
+  gam eff  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  9.437317232e-04  7.146523535e-04
+  gds      1.064741990e-05  5.867238633e-04  3.427706207e-05
+  gmb      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.939375746e-15  3.090538855e-15
+  cgtot    9.881123270e-15  2.726847234e-15  1.230469544e-14
+  cstot    6.254062865e-15  2.345555684e-15  8.341656706e-15
+  cbtot    1.749059148e-15  1.795544133e-15  2.767275114e-15
+  cgs      8.766230213e-15  1.583105930e-15  1.003843668e-14
+  cgd      1.160876775e-15  1.143731590e-15  2.294353571e-15
+  # nodes = 3 # elements = 5 # volt_srcs = 2 # mosfets = 3
+
+=== card_corner_tt
+--- deck.sp
+* card_corner_tt: a PDK library (cards_pdk.lib): corner tt, binned cards in the wrapper subckt nch_mac
+.lib 'cards_pdk.lib' tt
+X1 d g 0 0 nch_mac l=50n
+X2 d g 0 0 nch_mac l=500n w=2u nf=2
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.m0) at=1
+.meas dc p1 find lv9(x2.m0) at=1
+.end
+--- cards_pdk.lib
+* cards kit: a PDK library in the macro-model style: corner sections set
+* a global shift and load the core section, whose wrapper subckt passes its
+* size to the binned cards inside it
+.lib tt
+.param dvg=0
+.lib 'cards_pdk.lib' core
+.endl tt
+.lib ff
+.param dvg=-0.05
+.lib 'cards_pdk.lib' core
+.endl ff
+.lib core
+.subckt nch_mac d g s b l=100n w=1u nf=1
+.param dvl='1e-8/l'
+.model nch.1 nmos level=54 lmin=1e-8 lmax=2e-7 wmin=1e-8 wmax=1e-4 vth0='0.30+dvg+dvl'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+.model nch.2 nmos level=54 lmin=2e-7 lmax=1e-4 wmin=1e-8 wmax=1e-4 vth0='0.45+dvg+dvl'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+M0 d g s b nch l=l w=w nf=nf
+.ends nch_mac
+.endl core
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             nch_mac            1.00
+        2 x2.                             nch_mac            1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 4.9994473039e-01
+ p1= 4.6999999815e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -1.127850190e-03  0.000000000e+00
+ **** mosfets
+ subckt                    x1               x2
+ element        0:mctl           1:m0             2:m0
+ model          0:ctl            1:nch.1          2:nch.2
+ region   Saturation       Saturation       Saturation
+  id       1.080628572e-04  7.857744783e-04  2.340128513e-04
+  ibs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  4.999447304e-01  4.699999982e-01
+  vdsat    6.205515619e-01  1.919718409e-01  4.448406330e-01
+  vod      7.000000000e-01  5.000552696e-01  5.300000018e-01
+  beta     4.828667472e-04  9.093485048e-03  1.835386191e-03
+  gam eff  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  9.510579196e-04  6.779855139e-04
+  gds      1.064741990e-05  5.734652840e-04  2.906050103e-05
+  gmb      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.939347802e-15  3.088913190e-15
+  cgtot    9.881123270e-15  2.723478652e-15  1.224832046e-14
+  cstot    6.254062865e-15  2.344059315e-15  8.313736852e-15
+  cbtot    1.749059148e-15  1.795592151e-15  2.771052236e-15
+  cgs      8.766230213e-15  1.579703685e-15  9.979822683e-15
+  cgd      1.160876775e-15  1.143717720e-15  2.292862511e-15
+  # nodes = 3 # elements = 5 # volt_srcs = 2 # mosfets = 3
+
 === card_digits
 --- deck.sp
 * card_digits: such a word as a value of a card: `rsh=1h5`
@@ -265,6 +4966,237 @@ r1 a 0 rmod l=10u w=10u
   v drop     1.0000
   current  250.0000u
   # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
+
+=== card_diode
+--- deck.sp
+* card_diode: a diode card inside a subckt, evaluated for each instance?
+.subckt dcell p n k=1
+.model dm d is='1e-14*k' n=1
+D1 p n dm
+.ends dcell
+X1 p 0 dcell
+X2 p 0 dcell k=4
+.model dcc d is=1e-14 n=1
+dctl p 0 dcc
+Vp p 0 0.6
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vp 0.6 0.6 0.6
+.meas dc ctl find i(dctl) at=0.6
+.meas dc p0 find i(x1.d1) at=0.6
+.meas dc p1 find i(x2.d1) at=0.6
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             dcell              1.00
+        2 x2.                             dcell              1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 1.3879993388e-04
+ p0= 1.3879993388e-04
+ p1= 5.5519973372e-04
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:p       = 6.000000000e-01
+ **** voltage sources
+ element        0:vp
+  volts    6.000000000e-01
+  current -8.327996015e-04
+ **** diodes
+ subckt                            x1               x2
+ element        0:dctl           1:d1             2:d1
+ model          0:dcc            1:dm             2:dm
+  id       1.387999333e-04  1.387999333e-04  5.551997331e-04
+  vd       6.000000000e-01  6.000000000e-01  6.000000000e-01
+  req      1.850998342e+02  1.850998342e+02  4.627495856e+01
+  cap      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  # nodes = 2 # elements = 4 # volt_srcs = 1 # diodes = 3
+
+=== card_dup_key
+--- deck.sp
+* card_dup_key: a card that sets vth0 twice: which one does HSPICE use? (netlist-db lists both)
+.model md2 nmos level=54 vth0=0.24
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0 vth0=0.32
+M1 d g 0 0 md2 l=1u w=1u
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(m1) at=1
+.end
+--- hspice
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 3.2000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -2.104247282e-04  0.000000000e+00
+ **** mosfets
+ element        0:m1             0:mctl
+ model          0:md2            0:ctl
+ region   Saturation       Saturation
+  id       1.023618689e-04  1.080628572e-04
+  ibs      0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00
+  vth      3.200000000e-01  3.000000000e-01
+  vdsat    6.072928186e-01  6.205515619e-01
+  vod      6.800000000e-01  7.000000000e-01
+  beta     4.800021805e-04  4.828667472e-04
+  gam eff  0.000000000e+00  0.000000000e+00
+  gm       2.389147489e-04  2.438112158e-04
+  gds      9.942432467e-06  1.064741990e-05
+  gmb      0.000000000e+00  0.000000000e+00
+  cdtot    1.954492573e-15  1.956196848e-15
+  cgtot    9.863559122e-15  9.881123270e-15
+  cstot    6.245676340e-15  6.254062865e-15
+  cbtot    1.751158057e-15  1.749059148e-15
+  cgs      8.748360912e-15  8.766230213e-15
+  cgd      1.159145530e-15  1.160876775e-15
+  # nodes = 3 # elements = 4 # volt_srcs = 2 # mosfets = 2
+
+=== card_dynamic_local
+--- deck.sp
+* card_dynamic_local: a card in mid, found along the instance path by a MOSFET of the top-level subckt leaf, which defines dv too
+.option parhier=local
+.subckt leaf d g s dv=0.05
+M1 d g s s md l=1u w=1u
+.ends leaf
+.subckt mid d g s dv=0.03
+.model md nmos level=54 vth0='0.2+dv'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+X1 d g s leaf
+.ends mid
+X1 d g 0 mid
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.x1.m1) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             mid                1.00
+        2 x1.x1.                          leaf               1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 2.3000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -2.371985447e-04  0.000000000e+00
+ **** mosfets
+ subckt                    x1.x1
+ element        0:mctl           2:m1
+ model          0:ctl            1:md
+ region   Saturation       Saturation
+  id       1.080628572e-04  1.291356854e-04
+  ibs      0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  2.300000000e-01
+  vdsat    6.205515619e-01  6.656111289e-01
+  vod      7.000000000e-01  7.700000000e-01
+  beta     4.828667472e-04  4.929992651e-04
+  gam eff  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  2.601042043e-04
+  gds      1.064741990e-05  1.348377729e-05
+  gmb      0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.963944672e-15
+  cgtot    9.881123270e-15  9.939599465e-15
+  cstot    6.254062865e-15  6.280980143e-15
+  cbtot    1.749059148e-15  1.741407782e-15
+  cgs      8.766230213e-15  8.824179474e-15
+  cgd      1.160876775e-15  1.168756643e-15
+  # nodes = 3 # elements = 4 # volt_srcs = 2 # mosfets = 2
+
+=== card_func_global
+--- deck.sp
+* card_func_global: a card that calls a top-level .param function with a subckt parameter
+.param f(x)='x*2'
+.subckt fm d g s dv=0.02
+.model mf nmos level=54 vth0='0.2+f(dv)'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+M1 d g s s mf l=1u w=1u
+.ends fm
+X1 d g 0 fm
+X2 d g 0 fm dv=0.05
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.m1) at=1
+.meas dc p1 find lv9(x2.m1) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             fm                 1.00
+        2 x2.                             fm                 1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 2.4000000000e-01
+ p1= 3.0000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -3.421455158e-04  0.000000000e+00
+ **** mosfets
+ subckt                    x1               x2
+ element        0:mctl           1:m1             2:m1
+ model          0:ctl            1:mf             2:mf
+ region   Saturation       Saturation       Saturation
+  id       1.080628572e-04  1.260197983e-04  1.080628572e-04
+  ibs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  2.400000000e-01  3.000000000e-01
+  vdsat    6.205515619e-01  6.593016257e-01  6.205515619e-01
+  vod      7.000000000e-01  7.600000000e-01  7.000000000e-01
+  beta     4.828667472e-04  4.915408941e-04  4.828667472e-04
+  gam eff  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  2.578585419e-04  2.438112158e-04
+  gds      1.064741990e-05  1.304019786e-05  1.064741990e-05
+  gmb      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.962637210e-15  1.956196848e-15
+  cgtot    9.881123270e-15  9.931471703e-15  9.881123270e-15
+  cstot    6.254062865e-15  6.277351536e-15  6.254062865e-15
+  cbtot    1.749059148e-15  1.742527723e-15  1.749059148e-15
+  cgs      8.766230213e-15  8.816314266e-15  8.766230213e-15
+  cgd      1.160876775e-15  1.167425901e-15  1.160876775e-15
+  # nodes = 3 # elements = 5 # volt_srcs = 2 # mosfets = 3
 
 === card_in_body
 --- deck.sp
@@ -294,6 +5226,481 @@ x1 a s
   current    1.0000m
   # nodes = 2 # elements = 2 # resistors = 1 # volt_srcs = 1
 
+=== card_mac_global
+--- deck.sp
+* card_mac_global: a card inside a subckt: is it evaluated for each instance? (parhier=global, no top-level dv)
+.option parhier=global
+.subckt mac d g s dv=0.03
+.model mn nmos level=54 vth0='0.2+dv'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+M1 d g s s mn l=1u w=1u
+.ends mac
+X1 d g 0 mac
+X2 d g 0 mac dv=0.07
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.m1) at=1
+.meas dc p1 find lv9(x2.m1) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             mac                1.00
+        2 x2.                             mac                1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 2.3000000000e-01
+ p1= 2.7000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -3.540807895e-04  0.000000000e+00
+ **** mosfets
+ subckt                    x1               x2
+ element        0:mctl           1:m1             2:m1
+ model          0:ctl            1:mn             2:mn
+ region   Saturation       Saturation       Saturation
+  id       1.080628572e-04  1.291356854e-04  1.168822438e-04
+  ibs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  2.300000000e-01  2.700000000e-01
+  vdsat    6.205515619e-01  6.656111289e-01  6.401184140e-01
+  vod      7.000000000e-01  7.700000000e-01  7.300000000e-01
+  beta     4.828667472e-04  4.929992651e-04  4.871880486e-04
+  gam eff  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  2.601042043e-04  2.509566221e-04
+  gds      1.064741990e-05  1.348377729e-05  1.178878066e-05
+  gmb      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.963944672e-15  1.959141218e-15
+  cgtot    9.881123270e-15  9.939599465e-15  9.906681478e-15
+  cstot    6.254062865e-15  6.280980143e-15  6.266042892e-15
+  cbtot    1.749059148e-15  1.741407782e-15  1.745835313e-15
+  cgs      8.766230213e-15  8.824179474e-15  8.791908519e-15
+  cgd      1.160876775e-15  1.168756643e-15  1.163869592e-15
+  # nodes = 3 # elements = 5 # volt_srcs = 2 # mosfets = 3
+
+=== card_mac_global_top
+--- deck.sp
+* card_mac_global_top: a card inside a subckt, parhier=global, with a top-level dv: does the top level win, as for an element?
+.option parhier=global
+.param dv=0.01
+.subckt mac d g s dv=0.03
+.model mn nmos level=54 vth0='0.2+dv'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+M1 d g s s mn l=1u w=1u
+.ends mac
+X1 d g 0 mac
+X2 d g 0 mac dv=0.07
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.m1) at=1
+.meas dc p1 find lv9(x2.m1) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             mac                1.00
+        2 x2.                             mac                1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 2.1000000000e-01
+ p1= 2.1000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -3.790061077e-04  0.000000000e+00
+ **** mosfets
+ subckt                    x1               x2
+ element        0:mctl           1:m1             2:m1
+ model          0:ctl            1:mn             2:mn
+ region   Saturation       Saturation       Saturation
+  id       1.080628572e-04  1.354716237e-04  1.354716237e-04
+  ibs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  2.100000000e-01  2.100000000e-01
+  vdsat    6.205515619e-01  6.781032274e-01  6.781032274e-01
+  vod      7.000000000e-01  7.900000000e-01  7.900000000e-01
+  beta     4.828667472e-04  4.959276539e-04  4.959276539e-04
+  gam eff  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  2.645118933e-04  2.645118933e-04
+  gds      1.064741990e-05  1.441336076e-05  1.441336076e-05
+  gmb      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.966802165e-15  1.966802165e-15
+  cgtot    9.881123270e-15  9.955697901e-15  9.955697901e-15
+  cstot    6.254062865e-15  6.288035170e-15  6.288035170e-15
+  cbtot    1.749059148e-15  1.739143183e-15  1.739143183e-15
+  cgs      8.766230213e-15  8.839518111e-15  8.839518111e-15
+  cgd      1.160876775e-15  1.171666298e-15  1.171666298e-15
+  # nodes = 3 # elements = 5 # volt_srcs = 2 # mosfets = 3
+
+=== card_mac_local
+--- deck.sp
+* card_mac_local: a card inside a subckt, parhier=local, with a top-level dv
+.option parhier=local
+.param dv=0.01
+.subckt mac d g s dv=0.03
+.model mn nmos level=54 vth0='0.2+dv'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+M1 d g s s mn l=1u w=1u
+.ends mac
+X1 d g 0 mac
+X2 d g 0 mac dv=0.07
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.m1) at=1
+.meas dc p1 find lv9(x2.m1) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             mac                1.00
+        2 x2.                             mac                1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 2.3000000000e-01
+ p1= 2.7000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -3.540807895e-04  0.000000000e+00
+ **** mosfets
+ subckt                    x1               x2
+ element        0:mctl           1:m1             2:m1
+ model          0:ctl            1:mn             2:mn
+ region   Saturation       Saturation       Saturation
+  id       1.080628572e-04  1.291356854e-04  1.168822438e-04
+  ibs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  2.300000000e-01  2.700000000e-01
+  vdsat    6.205515619e-01  6.656111289e-01  6.401184140e-01
+  vod      7.000000000e-01  7.700000000e-01  7.300000000e-01
+  beta     4.828667472e-04  4.929992651e-04  4.871880486e-04
+  gam eff  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  2.601042043e-04  2.509566221e-04
+  gds      1.064741990e-05  1.348377729e-05  1.178878066e-05
+  gmb      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.963944672e-15  1.959141218e-15
+  cgtot    9.881123270e-15  9.939599465e-15  9.906681478e-15
+  cstot    6.254062865e-15  6.280980143e-15  6.266042892e-15
+  cbtot    1.749059148e-15  1.741407782e-15  1.745835313e-15
+  cgs      8.766230213e-15  8.824179474e-15  8.791908519e-15
+  cgd      1.160876775e-15  1.168756643e-15  1.163869592e-15
+  # nodes = 3 # elements = 5 # volt_srcs = 2 # mosfets = 3
+
+=== card_nested_global
+--- deck.sp
+* card_nested_global: the same, parhier=global
+.option parhier=global
+.subckt outer d g s dv=0.03
+.model mo nmos level=54 vth0='0.2+dv'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+.subckt inner d g s dv=0.05
+M1 d g s s mo l=1u w=1u
+.ends inner
+X1 d g s inner
+.ends outer
+X1 d g 0 outer
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.x1.m1) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+        2 x1.x1.                          inner              1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 2.3000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -2.371985447e-04  0.000000000e+00
+ **** mosfets
+ subckt                    x1.x1
+ element        0:mctl           2:m1
+ model          0:ctl            1:mo
+ region   Saturation       Saturation
+  id       1.080628572e-04  1.291356854e-04
+  ibs      0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  2.300000000e-01
+  vdsat    6.205515619e-01  6.656111289e-01
+  vod      7.000000000e-01  7.700000000e-01
+  beta     4.828667472e-04  4.929992651e-04
+  gam eff  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  2.601042043e-04
+  gds      1.064741990e-05  1.348377729e-05
+  gmb      0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.963944672e-15
+  cgtot    9.881123270e-15  9.939599465e-15
+  cstot    6.254062865e-15  6.280980143e-15
+  cbtot    1.749059148e-15  1.741407782e-15
+  cgs      8.766230213e-15  8.824179474e-15
+  cgd      1.160876775e-15  1.168756643e-15
+  # nodes = 3 # elements = 4 # volt_srcs = 2 # mosfets = 2
+
+=== card_nested_local
+--- deck.sp
+* card_nested_local: a card in outer, read by a MOSFET in inner, which defines dv too (parhier=local)
+.option parhier=local
+.subckt outer d g s dv=0.03
+.model mo nmos level=54 vth0='0.2+dv'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+.subckt inner d g s dv=0.05
+M1 d g s s mo l=1u w=1u
+.ends inner
+X1 d g s inner
+.ends outer
+X1 d g 0 outer
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.x1.m1) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             outer              1.00
+        2 x1.x1.                          inner              1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 2.3000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -2.371985447e-04  0.000000000e+00
+ **** mosfets
+ subckt                    x1.x1
+ element        0:mctl           2:m1
+ model          0:ctl            1:mo
+ region   Saturation       Saturation
+  id       1.080628572e-04  1.291356854e-04
+  ibs      0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  2.300000000e-01
+  vdsat    6.205515619e-01  6.656111289e-01
+  vod      7.000000000e-01  7.700000000e-01
+  beta     4.828667472e-04  4.929992651e-04
+  gam eff  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  2.601042043e-04
+  gds      1.064741990e-05  1.348377729e-05
+  gmb      0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.963944672e-15
+  cgtot    9.881123270e-15  9.939599465e-15
+  cstot    6.254062865e-15  6.280980143e-15
+  cbtot    1.749059148e-15  1.741407782e-15
+  cgs      8.766230213e-15  8.824179474e-15
+  cgd      1.160876775e-15  1.168756643e-15
+  # nodes = 3 # elements = 4 # volt_srcs = 2 # mosfets = 2
+
+=== card_r_dynamic
+--- deck.sp
+* card_r_dynamic: an R card: the one on the instance path (mid's), or the one that the line's definition sees (the top level)?
+.model rm r rsh=200
+.subckt leaf a b
+R1 a b rm l=10u w=1u
+.ends leaf
+.subckt mid a b
+.model rm r rsh=300
+X1 a b leaf
+.ends mid
+X1 a 0 mid
+X2 a 0 leaf
+.model rc r rsh=100
+rctl a 0 rc l=10u w=1u
+Va a 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Va 1 1 1
+.meas dc ctl find i(rctl) at=1
+.meas dc p0 find i(x1.x1.r1) at=1
+.meas dc p1 find i(x2.r1) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             mid                1.00
+        2 x2.                             leaf               1.00
+        3 x1.x1.                          leaf               1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 1.0000000000e-03
+ p0= 3.3333333333e-04
+ p1= 5.0000000000e-04
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:a       = 1.000000000e+00
+ **** voltage sources
+ element        0:va
+  volts    1.000000000e+00
+  current -1.833333333e-03
+ **** resistors
+ subckt                    x2               x1.x1
+ element        0:rctl           2:r1             3:r1
+  r value  1.000000000e+03  2.000000000e+03  3.000000000e+03
+  v drop   1.000000000e+00  1.000000000e+00  1.000000000e+00
+  current  1.000000000e-03  5.000000000e-04  3.333333333e-04
+  # nodes = 2 # elements = 4 # resistors = 3 # volt_srcs = 1
+
+=== card_r_global
+--- deck.sp
+* card_r_global: R cards: one at the top level, one inside a subckt read by its instances (parhier=global)
+.option parhier=global
+.param rs=50
+.model rtop r rsh='rs*2'
+.subckt rcell a b rs=10
+.model rloc r rsh='rs*3'
+R1 a b rloc l=10u w=1u
+.ends rcell
+X1 a 0 rcell
+X2 a 0 rcell rs=20
+R0 a 0 rtop l=10u w=1u
+.model rc r rsh=100
+rctl a 0 rc l=10u w=1u
+Va a 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Va 1 1 1
+.meas dc ctl find i(rctl) at=1
+.meas dc p0 find i(x1.r1) at=1
+.meas dc p1 find i(x2.r1) at=1
+.meas dc p2 find i(r0) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             rcell              1.00
+        2 x2.                             rcell              1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 1.0000000000e-03
+ p0= 6.6666666667e-04
+ p1= 6.6666666667e-04
+ p2= 1.0000000000e-03
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:a       = 1.000000000e+00
+ **** voltage sources
+ element        0:va
+  volts    1.000000000e+00
+  current -3.333333333e-03
+ **** resistors
+ subckt                                     x1               x2
+ element        0:r0             0:rctl           1:r1             2:r1
+  r value  1.000000000e+03  1.000000000e+03  1.500000000e+03  1.500000000e+03
+  v drop   1.000000000e+00  1.000000000e+00  1.000000000e+00  1.000000000e+00
+  current  1.000000000e-03  1.000000000e-03  6.666666667e-04  6.666666667e-04
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
+=== card_r_local
+--- deck.sp
+* card_r_local: the same, parhier=local
+.option parhier=local
+.param rs=50
+.model rtop r rsh='rs*2'
+.subckt rcell a b rs=10
+.model rloc r rsh='rs*3'
+R1 a b rloc l=10u w=1u
+.ends rcell
+X1 a 0 rcell
+X2 a 0 rcell rs=20
+R0 a 0 rtop l=10u w=1u
+.model rc r rsh=100
+rctl a 0 rc l=10u w=1u
+Va a 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Va 1 1 1
+.meas dc ctl find i(rctl) at=1
+.meas dc p0 find i(x1.r1) at=1
+.meas dc p1 find i(x2.r1) at=1
+.meas dc p2 find i(r0) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             rcell              1.00
+        2 x2.                             rcell              1.00
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 1.0000000000e-03
+ p0= 3.3333333333e-03
+ p1= 1.6666666667e-03
+ p2= 1.0000000000e-03
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:a       = 1.000000000e+00
+ **** voltage sources
+ element        0:va
+  volts    1.000000000e+00
+  current -7.000000000e-03
+ **** resistors
+ subckt                                     x1               x2
+ element        0:r0             0:rctl           1:r1             2:r1
+  r value  1.000000000e+03  1.000000000e+03  3.000000000e+02  6.000000000e+02
+  v drop   1.000000000e+00  1.000000000e+00  1.000000000e+00  1.000000000e+00
+  current  1.000000000e-03  1.000000000e-03  3.333333333e-03  1.666666667e-03
+  # nodes = 2 # elements = 5 # resistors = 4 # volt_srcs = 1
+
 === card_stat
 --- deck.sp
 * card_stat: a statistical function in a card
@@ -307,6 +5714,241 @@ d1 b 0 dm
   **error** (deck.sp:2) "agauss" function cannot be defined in expressions directly. Please pre-define a parameter for it , then use the parameter in expressions.
           ***** job aborted
   # elements = 3 # resistors = 1 # volt_srcs = 1 # diodes = 1
+
+=== card_stat_direct
+--- deck.sp
+* card_stat_direct: agauss directly in a card (HSPICE rejects it directly in an element expression: does it in a card?)
+.model ms nmos level=54 vth0='0.25+agauss(0,0.02,3)'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+M1 d g 0 0 ms l=1u w=1u
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(m1) at=1
+.end
+--- hspice
+  **error** (card_stat_direct.sp:2) "agauss" function cannot be defined in expressions directly. Please pre-define a parameter for it , then use the parameter in expressions.
+          ***** job aborted
+  # elements = 4 # volt_srcs = 2 # mosfets = 2
+
+=== card_stat_param
+--- deck.sp
+* card_stat_param: a card that reads a .param with agauss (no Monte Carlo: the nominal value)
+.param mis=agauss(0,0.02,3)
+.model ms nmos level=54 vth0='0.25+mis'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+M1 d g 0 0 ms l=1u w=1u
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(m1) at=1
+.end
+--- hspice
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 2.5000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -2.310016909e-04  0.000000000e+00
+ **** mosfets
+ element        0:m1             0:mctl
+ model          0:ms             0:ctl
+ region   Saturation       Saturation
+  id       1.229388316e-04  1.080628572e-04
+  ibs      0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00
+  vth      2.500000000e-01  3.000000000e-01
+  vdsat    6.529497218e-01  6.205515619e-01
+  vod      7.500000000e-01  7.000000000e-01
+  beta     4.900862921e-04  4.828667472e-04
+  gam eff  0.000000000e+00  0.000000000e+00
+  gm       2.555852637e-04  2.438112158e-04
+  gds      1.261013484e-05  1.064741990e-05
+  gmb      0.000000000e+00  0.000000000e+00
+  cdtot    1.961403853e-15  1.956196848e-15
+  cgtot    9.923281187e-15  9.881123270e-15
+  cstot    6.273653550e-15  6.254062865e-15
+  cbtot    1.743639121e-15  1.749059148e-15
+  cgs      8.808315667e-15  8.766230213e-15
+  cgd      1.166170936e-15  1.160876775e-15
+  # nodes = 3 # elements = 4 # volt_srcs = 2 # mosfets = 2
+
+=== card_temper
+--- deck.sp
+* card_temper: a card that reads temper, at .temp 50 (the temperature terms zeroed)
+.temp 50
+.model mtp nmos level=54 vth0='0.2+temper*2m'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0 kt1=0 kt1l=0 kt2=0
+M1 d g 0 0 mtp l=1u w=1u
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0 kt1=0 kt1l=0 kt2=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(m1) at=1
+.end
+--- hspice
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  50.000 ******
+ ctl= 3.0000000000e-01
+ p0= 3.0000000000e-01
+ ****** operating point information tnom=  25.000 temp=  50.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -1.928589375e-04  0.000000000e+00
+ **** mosfets
+ element        0:m1             0:mctl
+ model          0:mtp            0:ctl
+ region   Saturation       Saturation
+  id       9.642946775e-05  9.642946775e-05
+  ibs      0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  3.000000000e-01
+  vdsat    6.336407100e-01  6.336407100e-01
+  vod      7.000000000e-01  7.000000000e-01
+  beta     4.219484973e-04  4.219484973e-04
+  gam eff  0.000000000e+00  0.000000000e+00
+  gm       2.185005797e-04  2.185005797e-04
+  gds      9.556123366e-06  9.556123366e-06
+  gmb      0.000000000e+00  0.000000000e+00
+  cdtot    1.955880416e-15  1.955880416e-15
+  cgtot    9.850881028e-15  9.850881028e-15
+  cstot    6.237767480e-15  6.237767480e-15
+  cbtot    1.749504004e-15  1.749504004e-15
+  cgs      8.735876355e-15  8.735876355e-15
+  cgd      1.160555264e-15  1.160555264e-15
+  # nodes = 3 # elements = 4 # volt_srcs = 2 # mosfets = 2
+
+=== card_top_card_local
+--- deck.sp
+* card_top_card_local: a top-level card used only by MOSFETs in subckts that define dv too (parhier=local): the known gap of the bin limits
+.option parhier=local
+.param dv=0.01
+.model mt nmos level=54 vth0='0.2+dv'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+.subckt c5 d g s dv=0.05
+M1 d g s s mt l=1u w=1u
+.ends c5
+.subckt c7 d g s dv=0.07
+M1 d g s s mt l=1u w=1u
+.ends c7
+X1 d g 0 c5
+X2 d g 0 c7
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.m1) at=1
+.meas dc p1 find lv9(x2.m1) at=1
+.end
+--- hspice
+   number circuitname                     definition         multiplier
+        1 x1.                             c5                 1.00
+        2 x2.                             c7                 1.00
+ **info** set option symb=1 internally to help for convergence.
+ ****** dc transfer curves tnom=  25.000 temp=  25.000 ******
+ ctl= 3.0000000000e-01
+ p0= 2.1000000000e-01
+ p1= 2.1000000000e-01
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ ****** operating point status is all       simulation time is   0.000000000e+00
+ +0:d       = 1.000000000e+00 0:g       = 1.000000000e+00
+ **** voltage sources
+ element        0:vd             0:vg
+  volts    1.000000000e+00  1.000000000e+00
+  current -3.790061077e-04  0.000000000e+00
+ **** mosfets
+ subckt                    x1               x2
+ element        0:mctl           1:m1             2:m1
+ model          0:ctl            0:mt             0:mt
+ region   Saturation       Saturation       Saturation
+  id       1.080628572e-04  1.354716237e-04  1.354716237e-04
+  ibs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  ibd     -1.000000000e-12 -1.000000000e-12 -1.000000000e-12
+  vgs      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vds      1.000000000e+00  1.000000000e+00  1.000000000e+00
+  vbs      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  vth      3.000000000e-01  2.100000000e-01  2.100000000e-01
+  vdsat    6.205515619e-01  6.781032274e-01  6.781032274e-01
+  vod      7.000000000e-01  7.900000000e-01  7.900000000e-01
+  beta     4.828667472e-04  4.959276539e-04  4.959276539e-04
+  gam eff  0.000000000e+00  0.000000000e+00  0.000000000e+00
+  gm       2.438112158e-04  2.645118933e-04  2.645118933e-04
+  gds      1.064741990e-05  1.441336076e-05  1.441336076e-05
+  gmb      0.000000000e+00  0.000000000e+00  0.000000000e+00
+  cdtot    1.956196848e-15  1.966802165e-15  1.966802165e-15
+  cgtot    9.881123270e-15  9.955697901e-15  9.955697901e-15
+  cstot    6.254062865e-15  6.288035170e-15  6.288035170e-15
+  cbtot    1.749059148e-15  1.739143183e-15  1.739143183e-15
+  cgs      8.766230213e-15  8.839518111e-15  8.839518111e-15
+  cgd      1.160876775e-15  1.171666298e-15  1.171666298e-15
+  # nodes = 3 # elements = 5 # volt_srcs = 2 # mosfets = 3
+
+=== card_top_card_notop
+--- deck.sp
+* card_top_card_notop: a top-level card that reads a name only the MOSFETs' subckts define (parhier=global)
+.option parhier=global
+.model mt nmos level=54 vth0='0.2+dv'
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+.subckt c5 d g s dv=0.05
+M1 d g s s mt l=1u w=1u
+.ends c5
+.subckt c7 d g s dv=0.07
+M1 d g s s mt l=1u w=1u
+.ends c7
+X1 d g 0 c5
+X2 d g 0 c7
+.model ctl nmos level=54 vth0=0.3
++ k1=0 k2=0 k3=0 dvt0=0 dvt0w=0 eta0=0 etab=0 dvtp0=0 lpe0=0 lpeb=0 lint=0 wint=0 xl=0 xw=0
+mctl d g 0 0 ctl l=1u w=1u
+Vd d 0 1
+Vg g 0 1
+.option post=0 ingold=2 numdgt=10 measdgt=10
+.op
+.dc Vd 1 1 1
+.meas dc ctl find lv9(mctl) at=1
+.meas dc p0 find lv9(x1.m1) at=1
+.meas dc p1 find lv9(x2.m1) at=1
+.end
+--- hspice
+  **error** (card_top_card_notop.sp:3) Undefined parameter or function definition "dv" for mt. Please enter a defined name.
+          ***** job aborted
+  # elements = 3 # volt_srcs = 2 # mosfets = 1
 
 === card_type_cap
 --- deck.sp
@@ -903,6 +6545,328 @@ M1 d g s b 5vnmos w=1u l=1u
 --- hspice
   **error** (deck.sp:8) syntax error at or before "w" "1u" "l" "=" "1u"
                ***** job aborted
+
+=== mos_l_neg
+--- deck.sp
+* mos_l_neg: `l=-1u w=2u` on an M line
+.model n nmos level=54
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 n l=-1u w=2u
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) User-defined mosfet(m1)channel length was  -0.1000E-05it must not be negative.
+          ***** job aborted
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== mos_l_zero
+--- deck.sp
+* mos_l_zero: `l=0 w=2u` on an M line
+.model n nmos level=54
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 n l=0 w=2u
+.op
+.end
+--- hspice
+ L54: Fatal error(s) detected in BSIM4 model with w=2e-06 l=0 during BSIM4 parameter checking
+          ***** job aborted
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== mos_m_zero
+--- deck.sp
+* mos_m_zero: `l=1u w=2u m=0` on an M line
+.model n nmos level=54
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 n l=1u w=2u m=0
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) Multiplication factor(M) for the element m1 cannot be < or = zero. Enter a valid M value.
+          ***** job aborted
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== mos_nf_neg
+--- deck.sp
+* mos_nf_neg: `l=1u w=2u nf=-1` on an M line
+.model n nmos level=54
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 n l=1u w=2u nf=-1
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) User-defined mosfet(m1)channel width was  -0.2000E-05it must not be negative.
+          ***** job aborted
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== mos_two_models
+--- deck.sp
+* mos_two_models: the first word after the fourth node that names a model
+.option list
+.param b=2u
+.model a nmos level=1
+.model b nmos level=1
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 a b w=1u
+.op
+.end
+--- hspice
+     0:b                                                       =   2.0000u
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vd  d                 0                    1.0000     0.         0.      dc
+  vg  g                 0                    1.0000     0.         0.      dc
+ **** mosfets
+ element name        0:m1
+ drain               0:d
+ gate                0:g
+ source              0:0
+ bulk                0:0
+ model               0:a
+ w eff               1.0000u
+ l eff               2.0000u
+ rd eff              0.
+ rs eff              0.
+ cdsat              10.0000f
+ cssat              10.0000f
+ capbd               0.
+ capbs               0.
+ temp               25.0000
+ aic
+ m                   1.0000
+ w drawn             1.0000u
+ l drawn             2.0000u
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:d       =   1.0000  0:g       =   1.0000
+ **** voltage sources
+ element  0:vd       0:vg
+  volts      1.0000     1.0000
+  current   -3.8856u    0.
+ **** mosfets
+ element  0:m1
+ model    0:a
+ region   Saturation
+  id         3.8856u
+  ibs        0.
+  ibd      -10.0000f
+  vgs        1.0000
+  vds        1.0000
+  vbs        0.
+  vth      133.8819m
+  vdsat    866.1181m
+  vod      866.1181m
+  beta      10.3594u
+  gam eff  527.6252m
+  gm         8.9725u
+  gds        0.
+  gmb        3.1085u
+  cdtot    9.208e-19
+  cgtot    465.3531a
+  cstot    460.4215a
+  cbtot      4.0108a
+  cgs      460.4215a
+  cgd      9.208e-19
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== mos_two_models_4th
+--- deck.sp
+* mos_two_models_4th: the fourth word names a model, and so does the one after it
+.option list
+.param b=2u
+.model a nmos level=1
+.model b nmos level=1
+vd d 0 1
+vg g 0 1
+m1 d g 0 a b w=1u
+.op
+.end
+--- hspice
+     0:b                                                       =   2.0000u
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vd  d                 0                    1.0000     0.         0.      dc
+  vg  g                 0                    1.0000     0.         0.      dc
+ **** mosfets
+ element name        0:m1
+ drain               0:d
+ gate                0:g
+ source              0:0
+ bulk                0:a
+ model               0:b
+ w eff               1.0000u
+ l eff             100.0000u
+ rd eff              0.
+ rs eff              0.
+ cdsat              10.0000f
+ cssat              10.0000f
+ capbd               0.
+ capbs               0.
+ temp               25.0000
+ aic
+ m                   1.0000
+ w drawn             1.0000u
+ l drawn             0.
+ Warning:'1 connection nodes' occurs 1 times
+ Summary of 1 connection from the following nodes:
+ -----------------------
+ |Node      |Subckt    |
+ |----------+----------|
+ |a         |0         |
+ -----------------------
+ Warning:'Floating bulk' occurs 1 times
+ Summary of floating bulk:
+ -----------------------
+ |Node      |Device    |
+ |----------+----------|
+ |a         |m1        |
+ -----------------------
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:a       = 112.3919m 0:d       =   1.0000  0:g       =   1.0000
+ **** voltage sources
+ element  0:vd       0:vg
+  volts      1.0000     1.0000
+  current  -84.8588n    0.
+ **** mosfets
+ element  0:m1
+ model    0:b
+ region   Saturation
+  id        84.8569n
+  ibs      784.0922f
+  ibd       -8.8761f
+  vgs        1.0000
+  vds        1.0000
+  vbs      112.3919m
+  vth       94.9437m
+  vdsat    905.0563m
+  vod      905.0563m
+  beta     207.1886n
+  gam eff  527.6252m
+  gm       187.5174n
+  gds        0.
+  gmb       71.9374n
+  cdtot     46.0421a
+  cgtot     23.2747f
+  cstot     23.0211f
+  cbtot    207.6251a
+  cgs       23.0211f
+  cgd       46.0421a
+  # nodes = 4 # elements = 3 # volt_srcs = 2 # mosfets = 1
+
+=== mos_value_order
+--- deck.sp
+* mos_value_order: numbers first, then expressions, and the last one stays
+.option list
+.param k=7u
+.model n nmos level=1
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 n 1u 2u w=5u
+m2 d g 0 0 n 1u k w=5u
+m3 d g 0 0 n l=1u w=k w=5u
+m4 d g 0 0 n l=1u w=5u w=6u
+m5 d g 0 0 n w=5u 1u k
+m6 d g 0 0 n k 2u l=5u
+.op
+.end
+--- hspice
+  **warning** (deck.sp:7) Duplicate parameter w is set. The last one overrides previous ones.
+     0:k                                                       =   7.0000u
+ ****** circuit element summary tnom=  25.000 temp=  25.000 ******
+ **** independent sources
+     name         node1        node2      dc volt    ac mag    ac phase    type
+  vd  d                 0                    1.0000     0.         0.      dc
+  vg  g                 0                    1.0000     0.         0.      dc
+ **** mosfets
+ element name        0:m1       0:m2       0:m3       0:m4
+ drain               0:d        0:d        0:d        0:d
+ gate                0:g        0:g        0:g        0:g
+ source              0:0        0:0        0:0        0:0
+ bulk                0:0        0:0        0:0        0:0
+ model               0:n        0:n        0:n        0:n
+ w eff               5.0000u    7.0000u    7.0000u    6.0000u
+ l eff               1.0000u    1.0000u    1.0000u    1.0000u
+ rd eff              0.         0.         0.         0.
+ rs eff              0.         0.         0.         0.
+ cdsat              10.0000f   10.0000f   10.0000f   10.0000f
+ cssat              10.0000f   10.0000f   10.0000f   10.0000f
+ capbd               0.         0.         0.         0.
+ capbs               0.         0.         0.         0.
+ temp               25.0000    25.0000    25.0000    25.0000
+ aic
+ m                   1.0000     1.0000     1.0000     1.0000
+ w drawn             5.0000u    7.0000u    7.0000u    6.0000u
+ l drawn             1.0000u    1.0000u    1.0000u    1.0000u
+ element name        0:m5       0:m6
+ drain               0:d        0:d
+ gate                0:g        0:g
+ source              0:0        0:0
+ bulk                0:0        0:0
+ model               0:n        0:n
+ w eff               1.0000u    2.0000u
+ l eff             100.0000u    7.0000u
+ rd eff              0.         0.
+ rs eff              0.         0.
+ cdsat              10.0000f   10.0000f
+ cssat              10.0000f   10.0000f
+ capbd             712.9569p    0.
+ capbs               0.         0.
+ temp               25.0000    25.0000
+ aic
+ m                   1.0000     1.0000
+ w drawn             1.0000u    2.0000u
+ l drawn             0.         7.0000u
+ **info** set option symb=1 internally to help for convergence.
+ ****** operating point information tnom=  25.000 temp=  25.000 ******
+ +0:d       =   1.0000  0:g       =   1.0000
+ **** voltage sources
+ element  0:vd       0:vg
+  volts      1.0000     1.0000
+  current -196.5790u    0.
+ **** mosfets
+ element  0:m1       0:m2       0:m3       0:m4       0:m5       0:m6
+ model    0:n        0:n        0:n        0:n        0:n        0:n
+ region   Saturation Saturation Saturation Saturation Saturation Saturation
+  id        38.8562u   54.3987u   54.3987u   46.6274u   77.7124n    2.2204u
+  ibs        0.         0.         0.         0.         0.         0.
+  ibd      -10.0000f  -10.0000f  -10.0000f  -10.0000f  -10.0000f  -10.0000f
+  vgs        1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  vds        1.0000     1.0000     1.0000     1.0000     1.0000     1.0000
+  vbs        0.         0.         0.         0.         0.         0.
+  vth      133.8819m  133.8819m  133.8819m  133.8819m  133.8819m  133.8819m
+  vdsat    866.1181m  866.1181m  866.1181m  866.1181m  866.1181m  866.1181m
+  vod      866.1181m  866.1181m  866.1181m  866.1181m  866.1181m  866.1181m
+  beta     103.5943u  145.0320u  145.0320u  124.3132u  207.1886n    5.9197u
+  gam eff  527.6252m  527.6252m  527.6252m  527.6252m  527.6252m  527.6252m
+  gm        89.7249u  125.6149u  125.6149u  107.6699u  179.4498n    5.1271u
+  gds        0.         0.         0.         0.         0.         0.
+  gmb       31.0852u   43.5193u   43.5193u   37.3023u   62.1705n    1.7763u
+  cdtot      2.3021a    3.2230a    3.2230a    2.7625a  475.3046p    6.4459a
+  cgtot      1.1634f    1.6287f    1.6287f    1.3961f   23.2677f    3.2575f
+  cstot      1.1511f    1.6115f    1.6115f    1.3813f   23.0211f    3.2230f
+  cbtot     10.0271a   14.0379a   14.0379a   12.0325a  475.3048p   28.0758a
+  cgs        1.1511f    1.6115f    1.6115f    1.3813f   23.0211f    3.2230f
+  cgd        2.3021a    3.2230a    3.2230a    2.7625a   46.0421a    6.4459a
+  # nodes = 3 # elements = 8 # volt_srcs = 2 # mosfets = 6
+
+=== mos_w_neg
+--- deck.sp
+* mos_w_neg: `l=1u w=-2u` on an M line
+.model n nmos level=54
+vd d 0 1
+vg g 0 1
+m1 d g 0 0 n l=1u w=-2u
+.op
+.end
+--- hspice
+  **error** (deck.sp:5) User-defined mosfet(m1)channel width was  -0.2000E-05it must not be negative.
+          ***** job aborted
+  # nodes = 3 # elements = 3 # volt_srcs = 2 # mosfets = 1
 
 === own_name_global
 --- deck.sp

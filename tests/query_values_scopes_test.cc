@@ -243,7 +243,7 @@ TEST(ValuesScopes, TopNestedScopes) {
 
 // Under `parhier=local`, a body `.param` or a default that reads its own name
 // reads it at the level above, and a value passed whose text leads back to
-// it is computed, as a whole, at the level above (decks `q_cycle_*`). A loop
+// it is computed, as a whole, at the level above (decks `ring_*`). A loop
 // at the top level stays an error.
 TEST(ValuesScopes, LocalSelfReadIsNoCycle) {
     const string head = "* t\n.option parhier=local\n.model n nmos level=54\n";

@@ -346,8 +346,8 @@ TEST(Elaborate, GlobalNodes) {
     EXPECT_EQ(b->circuit.errors, 0u);
 }
 
-// Of a key that a card sets twice HSPICE uses the last (deck `c_dup_key`), but
-// the first of a limit of a bin (deck `mdl_dup_keys`).
+// Of a key that a card sets twice HSPICE uses the last (deck `card_dup_key`), but
+// the first of a limit of a bin (deck `bin_limit_twice`).
 TEST(Elaborate, AKeyThatACardSetsTwice) {
     auto b = build(".model n nmos vth0=0.24 lmin=1u vth0=0.32 lmin=2u\nM1 a b 0 0 n l=1u w=1u\n");
     ASSERT_EQ(b->circuit.models.size(), 1u);

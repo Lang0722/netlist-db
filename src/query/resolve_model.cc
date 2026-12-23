@@ -25,7 +25,8 @@ using std::string_view;
 
 // ----------------------------------------------------------- the wording
 
-// On each answer with a card (the limits of a bin: `q_limits_mac_*`, `q_limits_nested_*`)
+// On each answer with a card (the limits of a bin: decks `bin_limits_of_instance`,
+// `bin_limits_outer_card`)
 const char* const kScopeRule =
     "the parameters of a card are evaluated where the card is defined, as HSPICE does: a "
     "top-level card with the top-level parameters, a card inside a subckt with the parameters of "
@@ -50,7 +51,8 @@ string not_set(string_view name) {
            ": the simulator uses the model's default for it, which this tool does not know";
 }
 
-// `mdl_dup_keys` (the limits), `c_dup_key` (`vth0`), `ind_level_twice` (the `level` of an L card)
+// Decks `bin_limit_twice` (the limits), `card_dup_key` (`vth0`), `ind_level_twice` (the
+// `level` of an L card)
 string set_twice(string_view name, const std::vector<std::uint32_t>& lines) {
     string shown;
     for (std::uint32_t line : lines) {
@@ -276,7 +278,7 @@ Choice choose_card(Readers& readers, const Session& session, const PathElement& 
     choice.card = &card;
     choice.level = found.level;
     // For an R line HSPICE takes the card on the instance path (deck
-    // `c_r_dynamic`); for other kinds this was not probed.
+    // `card_r_dynamic`); for other kinds this was not probed.
     if (line.kind() == RecordKind::Resistor ||
         is_written_in(element.holder, element.path[found.level].def)) {
         return choice;
@@ -286,7 +288,7 @@ Choice choose_card(Readers& readers, const Session& session, const PathElement& 
                               element.holder);
     std::size_t level = 0;
     if (const Item<Model>* seen = readers.cards.find(written.levels(), model, level)) {
-        choice.caveats.push_back( // `q_model_dynamic`
+        choice.caveats.push_back( // deck `bin_of_caller`
             "the card is looked up along the instance path, as HSPICE looks up the card of a "
             "MOSFET; for a " + kind +
             " this was not probed, and the card " + ticked(model) +
@@ -364,7 +366,7 @@ std::vector<Entry> card_entries(const Item<Model>& card, const std::vector<strin
 }
 
 // One item, evaluated at the card's level. HSPICE uses the first item of a bin
-// limit, the last of any other key (decks `mdl_dup_keys`, `c_dup_key`).
+// limit, the last of any other key (decks `bin_limit_twice`, `card_dup_key`).
 Resolved card_item(const Values& values, const Choice& choice, std::size_t mos_level,
                    const KeyValue& item) {
     const Item<Model>& card = *choice.card;

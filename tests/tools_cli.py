@@ -60,7 +60,6 @@ def text_error():
         check(case, status == 1, stderr)
         check(case, "`.prot freelib` has no `.unprot`" in stderr, stderr)
         check(case, f"tools_cli_text{mode}.sp:5:" in stderr, stderr)
-        # (scripts/hspice_kit/make_kit.py looks for this text)
         check(case, "the netlist has errors" in stderr, stderr)
         check(case, "error" not in stdout, stdout)
         if not options:

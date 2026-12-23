@@ -78,7 +78,7 @@ string creation_order(const InstanceOrder::Decision& decision) {
 }
 
 // `pe_scope_global`, `func_body_undef_global`, `func_nested_global`, `rcl_output_var`,
-// `ovr_self_global`, `stat_direct`, `stat_in_mos`, `c_stat_direct`, `func_shadow_*`
+// `ovr_self_global`, `stat_direct`, `stat_in_mos`, `card_stat_direct`, `func_shadow_*`
 string why_no_value(const EvalError& error, bool has_encrypted) {
     using Kind = EvalError::Kind;
     const string name = ticked(error.name);

@@ -142,7 +142,7 @@ std::size_t MosLine::keys_before(std::size_t position) const {
 
 // HSPICE assigns the plain numbers of a line first, then its expressions, each
 // in line order, and the last one stays: `1u 2u w=5u` has W=5u, and `1u k w=5u`
-// has W=k (decks `kx_*`, `ky_*`, `ma_*`, `mb_*`, `mc_*`). So the value is the
+// has W=k (deck `mos_value_order`). So the value is the
 // last expression of the line, else its last number.
 bool MosLine::param(SizeKey key, std::size_t position, ValueRef& out) const {
     bool found = false;
@@ -205,8 +205,8 @@ bool MosLine::size(const ParamScope& scope, const ModelOptions& options, Size& o
     size.wsheet *= options.scale;
     size.bin_w = per_finger != 0.0 && size.nf > 0.0 ? size.w / size.nf : size.w;
 
-    // L not positive, W or NF negative, then M not positive (decks `m_l_neg`,
-    // `m_l_zero`, `m_w_neg`, `m_nf_neg`, `m_m_zero`)
+    // L not positive, W or NF negative, then M not positive (decks `mos_l_neg`,
+    // `mos_l_zero`, `mos_w_neg`, `mos_nf_neg`, `mos_m_zero`)
     if (size.l <= 0.0) return stops_at("L", size.l);
     if (size.w < 0.0) return stops_at("W", size.w);
     if (size.nf < 0.0) return stops_at("NF", size.nf);

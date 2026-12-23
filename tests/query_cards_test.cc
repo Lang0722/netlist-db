@@ -120,7 +120,7 @@ TEST(Cards, MacroModelPerInstanceAndCorner) {
                           {"l", 60e-9, 20e-9, 200e-9}, {"w", 1e-6, 0.1e-6, 5e-6}}));
     EXPECT_TRUE(any_holds(m.caveats, "evaluated where the card is defined"));
     EXPECT_TRUE(any_holds(m.caveats, "values written on the card"));
-    // the card kit confirmed the scope rule (`c_mac_*`): no "not probed"
+    // the card kit confirmed the scope rule (`card_mac_*`): no "not probed"
     EXPECT_FALSE(any_holds(m.caveats, "not probed")) << joined(m.caveats);
     // the other instance: L=500n takes the second bin
     const ModelParams m2 = all(net, "xamp.x2.m0");
@@ -170,7 +170,7 @@ TEST(Cards, NamesAndPages) {
 TEST(Cards, TopLevelCardScope) {
     // a top-level card reads the top-level parameters, also from a MOSFET in
     // a subckt that defines the same name (as the bin limits do: decks
-    // `q_limits_nested_*`, `q_limits_notop_local`)
+    // `bin_limits_outer_card`, `card_top_card_notop`)
     const string body = ".param dv=0.01\n"
                         ".model n nmos level=54 vth0='0.3+dv' k1='kk*2' u0=0.02\n"
                         ".subckt cell d g dv=0.5 kk=0.25\nM1 d g 0 0 n l=1u w=1u\n.ends cell\n"
@@ -185,13 +185,13 @@ TEST(Cards, TopLevelCardScope) {
         EXPECT_TRUE(close(value(m, "vth0"), 0.31)) << mode;
         EXPECT_TRUE(close(value(m, "u0"), 0.02));
         // `kk` is defined below the card only: no value where the card is
-        // defined (HSPICE stops on such a deck: deck `c_top_card_notop`)
+        // defined (HSPICE stops on such a deck: deck `card_top_card_notop`)
         const Resolved& k1 = named(m.params.items, "k1");
         EXPECT_FALSE(k1.has_value) << mode;
         EXPECT_TRUE(contains(k1.unresolved, "`kk` is not defined"));
         EXPECT_TRUE(k1.caveats.empty()) << mode << ": " << joined(k1.caveats);
         // under LOCAL the subckt's `dv` is nearer to the MOSFET, and HSPICE
-        // still uses the top-level `dv` (deck `c_top_card_local`)
+        // still uses the top-level `dv` (deck `card_top_card_local`)
         const Resolved& vth0 = named(m.params.items, "vth0");
         EXPECT_TRUE(vth0.caveats.empty()) << mode << ": " << joined(vth0.caveats);
         // the top-level MOSFET: no level below the card
@@ -259,7 +259,7 @@ TEST(Cards, CardAlongTheInstancePath) {
     EXPECT_EQ(under_mid.card.def, "mid");
     EXPECT_TRUE(close(value(under_mid, "tc1r"), 2.0));
     // HSPICE takes the card on the instance path for an R line (deck
-    // `c_r_dynamic`): no caveat
+    // `card_r_dynamic`): no caveat
     EXPECT_FALSE(any_holds(under_mid.caveats, "looked up along the instance path"));
     const ModelParams at_top = all(net, "x2.r1");
     EXPECT_EQ(at_top.card.def, "(top level)");
@@ -323,7 +323,7 @@ TEST(Cards, CaveatsOfACard) {
                         "M1 d g 0 0 n l=1u w=1u\nV1 d 0 1\n.op\n.alter\n.model n nmos level=54 "
                         "vth0=0.5\n.end\n");
     ModelParams m = all(net, "m1");
-    // a key twice: both items, and HSPICE uses the last one (deck `c_dup_key`),
+    // a key twice: both items, and HSPICE uses the last one (deck `card_dup_key`),
     // so the first one has no value
     const std::vector<Resolved> vth0 = items_named(m, "vth0");
     ASSERT_EQ(vth0.size(), 2u);
@@ -335,7 +335,7 @@ TEST(Cards, CaveatsOfACard) {
     EXPECT_TRUE(any_holds(vth0[1].caveats, "the card sets `vth0` 2 times (lines 3, 3)"));
     EXPECT_TRUE(any_holds(vth0[1].caveats, "HSPICE uses the last one"));
     // a statistical function directly in a card: HSPICE rejects it (deck
-    // `c_stat_direct`), so it has no value
+    // `card_stat_direct`), so it has no value
     const Resolved& u0 = named(m.params.items, "u0");
     EXPECT_FALSE(u0.has_value);
     why = u0.unresolved;
@@ -370,7 +370,7 @@ TEST(Cards, CaveatsOfTheScopeRule) {
     EXPECT_TRUE(any_holds(lmin.caveats, "so for that MOSFET this limit can differ"));
     EXPECT_FALSE(any_holds(lmin.caveats, "not probed")) << joined(lmin.caveats);
     EXPECT_TRUE(named(m.params.items, "vth0").caveats.empty());
-    // the card of an R line along the instance path (deck `c_r_dynamic`): no
+    // the card of an R line along the instance path (deck `card_r_dynamic`): no
     // "not probed" caveat for an R line
     net =
         load_text(folder, "r_dynamic",
@@ -392,7 +392,7 @@ TEST(Cards, CaveatsOfTheScopeRule) {
 
 TEST(Cards, LimitTwiceAndStatThroughParam) {
     // a limit of a bin set twice: both items keep their values, and the
-    // first one is the limit (deck `mdl_dup_keys`)
+    // first one is the limit (deck `bin_limit_twice`)
     TempFolder folder;
     Net net = load_text(folder, "limit_twice",
                         "* t\n.param sig='0.01*agauss(1,0.1,3)'\n"
@@ -408,7 +408,7 @@ TEST(Cards, LimitTwiceAndStatThroughParam) {
         EXPECT_TRUE(any_holds(p.caveats, "the first one for a limit of a bin"));
     }
     // a statistical function through a `.param` gives its nominal value (deck
-    // `c_stat_param`)
+    // `card_stat_param`)
     const Resolved& u0 = named(m.params.items, "u0");
     EXPECT_TRUE(close(u0.value, 0.01));
     EXPECT_TRUE(any_holds(u0.caveats, "nominal value"));
