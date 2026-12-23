@@ -656,6 +656,7 @@ void Gather::unresolved() {
 // netlist has all, or the statement defines none
 bool can_hide_a_name(DiagnosticKind kind) {
     switch (kind) {
+    case DiagnosticKind::ReservedName:
     case DiagnosticKind::FuncNoArgs:
     case DiagnosticKind::DataRows:
     case DiagnosticKind::DuplicatePort:

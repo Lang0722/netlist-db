@@ -80,6 +80,7 @@ Diagnostic bad_value(std::string_view element);
 // with `then_other_word`, with a word that is not a node name after them.
 Diagnostic connect_nodes(std::size_t names, bool then_other_word);
 Diagnostic param_no_value(std::string_view name);
+Diagnostic reserved_name(std::string_view name);
 // `.param name()=...` (golden `func_zero_args`)
 Diagnostic func_no_args(std::string_view name);
 // Of the `.data` block `name`

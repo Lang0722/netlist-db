@@ -12928,6 +12928,29 @@ nominal temperature	2.5e1
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/point_data_temper_outer_param/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	2
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	2
+temperature	5e0
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/analyses/point_data_temper_second/deck.sp
 cells	1
 instances	1
@@ -25200,6 +25223,604 @@ nominal temperature	2.5e1
 error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
 error: r1: tc1: the value has text after it that does not read, which HSPICE rejects
 errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_free/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	29
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_ac/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_argument/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_as_function/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_chain/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_default/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_free_ac/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_free_chain/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_function/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_if/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_passed_on/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_sweep/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	5e0
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_argument/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper_body/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_default/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_function/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_on_card/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	1
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper_x_line/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time_argument/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_time_default/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time_free_chain/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_time_x_line/deck.sp
+cells	2
+instances	2
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	2.5e1
+nominal temperature	2.5e1
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_upper/deck.sp
+cells	1
+instances	1
+nodes	2
+resistors	1
+capacitors	0
+inductors	0
+voltage sources	1
+current sources	0
+mosfets	0
+bjts	0
+diodes	0
+controlled sources	0
+mutual inductors	0
+other devices	0
+black boxes	0
+models	0
+analyses	1
+temperature	5e0
+nominal temperature	2.5e1
+errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/ring_between/deck.sp

@@ -10,6 +10,18 @@ namespace spice {
 
 using std::string_view;
 
+// Decks `reserved_*` of scripts/hspice_kit/choices: `time` and `temper` in any letter case.
+// `freq`, `temp`, `hertz` and the names of functions and options are free.
+void name_check(string_view text, Span name, Pos pos, std::vector<Diagnostic>& out) {
+    if (name.len != 4 && name.len != 6) return; // (each parameter of each X line comes here)
+    const string_view word = text_of(text, name);
+    if (!equals_ignore_case(word, "time") && !equals_ignore_case(word, "temper")) return;
+    Diagnostic d = messages::reserved_name(word);
+    d.at = name;
+    d.pos = pos;
+    out.push_back(std::move(d));
+}
+
 // A `.param` function with no arguments: HSPICE P-2019.06 gives a syntax
 // error at the empty `()` (golden `func_zero_args`).
 void function_checks(string_view text, const ParamFunction& function, Pos pos,

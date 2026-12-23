@@ -103,6 +103,7 @@ class Evaluation {
     template <class Compute>
     EvalResult outermost(Compute compute);
 
+    Binding param_of(const ScopeData& level, const std::string& key) const;
     bool read(const ScopeData& level, const std::string& key, std::string_view written,
               double& out);
     bool follow(const Binding& at, double& out);

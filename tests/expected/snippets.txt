@@ -4313,6 +4313,8 @@ file "826.sp"
   elem X 8:115:"X1" nodes=(8:118:"a" 8:120:"b") subckt=8:122:"tcell" params=[]
   elem X 9:128:"X2" nodes=(9:131:"a" 9:133:"b") subckt=9:135:"tblk" params=[]
   elem X 10:140:"X3" nodes=(10:143:"a" 10:145:"b") subckt=10:147:"tblk" params=[10:152:"temper"=#4069000000000000]
+  diag reserved_name error pos=5:70 at=5:87+6 "a parameter or a function cannot have the name `temper`: HSPICE keeps it for a variable of the simulation, and rejects the deck"
+  diag reserved_name error pos=10:140 at=10:152+6 "a parameter or a function cannot have the name `temper`: HSPICE keeps it for a variable of the simulation, and rejects the deck"
 === 827.sp
 file "827.sp"
   analysis 1:1:"temp" raw=1:6:"kept" values=<'1:6:"kept"'> sweeps=<>

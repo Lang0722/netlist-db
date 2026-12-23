@@ -53,7 +53,7 @@ bool Evaluation::reduce_name(const ScopeData& level, const Expr& expr, const Fra
         }
     }
     const bool is_variable = expr.name == "time" || expr.name == "hertz";
-    if (is_variable && find_param(level, expr.name, mode_).level == nullptr) {
+    if (is_variable && param_of(level, expr.name).level == nullptr) {
         out = expr;
         return true;
     }

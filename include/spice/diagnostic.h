@@ -49,7 +49,8 @@ enum class DiagnosticKind {
     ConnectNodes,       // `.connect` without exactly two node names
     DuplicatePort,      // a port written twice on a `.subckt` line: kept
     ParamNoValue,       // `.param a` or `.param a=`: skipped
-    FuncNoArgs,         // `.param f()=...`: kept, and HSPICE rejects it
+    ReservedName,       // a parameter with the name `time` or `temper`: kept, and HSPICE rejects it
+    FuncNoArgs,         // `.param f()=...`: the same
     DataRows,           // a `.data` block with no row, or a row not complete: kept
     PwlOddValues,       // a PWL with an odd number of values: kept, HSPICE warns
     PwlRepeatDropped,   // a PWL repeat time not before its last time point

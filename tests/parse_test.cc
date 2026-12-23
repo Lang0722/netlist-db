@@ -10,6 +10,7 @@
 #include "parse/value_faults.h"
 #include "spice/parser.h"
 #include "temp_folder.h"
+#include "text/chars.h"
 
 using namespace spice;
 
@@ -421,6 +422,28 @@ TEST(KeptForms, AFunctionWithNoArguments) {
     EXPECT_EQ(d.severity(), Severity::Error);
     EXPECT_EQ(p.text(d.at), "f0");
     EXPECT_EQ(d.pos.line, 2u);
+}
+
+// Decks `reserved_*` of scripts/hspice_kit/choices: `temper` and `time` name no parameter
+TEST(KeptForms, AParameterWithAReservedName) {
+    for (const std::string line :
+         {".param temper=5", ".param a=1 TIME=2", ".param temper(x)='x*2'", "x1 a s temper=5",
+          ".subckt s p time=2\n.ends", ".subckt s p\n.param Temper=1\n.ends"}) {
+        SCOPED_TRACE(line);
+        Parsed p = parse(line + "\n");
+        const bool in_body = line.find("\n.param") != std::string::npos;
+        const Scope& scope = in_body ? p.root().subckts.at(0).body : p.root();
+        ASSERT_EQ(scope.diagnostics.size(), 1u);
+        EXPECT_STREQ(kind_name(scope.diagnostics[0].kind), "reserved_name");
+        EXPECT_EQ(scope.diagnostics[0].severity(), Severity::Error);
+        const std::string name = ascii_lower(p.text(scope.diagnostics[0].at));
+        EXPECT_TRUE(name == "temper" || name == "time") << name;
+    }
+    // An argument and a parameter of a card can have the name, and `hertz` a parameter
+    EXPECT_TRUE(parse(".param f(temper)='temper*2' g(time)='time' hertz=5 temp=3 times=1\n"
+                      ".model rm r rsh=1 temper=5\nx1 a s hertz=1 temp=2\n")
+                    .root()
+                    .diagnostics.empty());
 }
 
 // Decks `data_short_row` and `data_no_rows` of scripts/hspice_kit/analyses. Rows can be on

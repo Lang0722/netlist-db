@@ -3077,6 +3077,11 @@ parhier = global
 temper = 2.5e1
 temp = 5e0
 <exit code 0>
+=== scripts/hspice_kit/analyses/point_data_temper_outer_param/deck.sp
+errors = true
+parhier = global
+temper = 5e0
+<exit code 1>
 === scripts/hspice_kit/analyses/point_data_temper_second/deck.sp
 errors = false
 parhier = global
@@ -5852,6 +5857,176 @@ temper = 1.25e2
 errors = true
 parhier = global
 temper = 1.25e2
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_free/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+freq = 2e0
+temp = 3e0
+tnom = 4e0
+pi = 5e0
+boltz = 6e0
+echarge = 7e0
+lx1 = 8e0
+v = 9e0
+i = 1e1
+par = 1.1e1
+gmin = 1.2e1
+inf = 1.3e1
+nan = 1.4e1
+true = 1.5e1
+int = 1.6e1
+max = 1.7e1
+abs = 1.8e1
+yes = 1.9e1
+m = 2e1
+tempk = 2.1e1
+kelvin = 2.2e1
+sweep = 2.3e1
+hz = 2.4e1
+tstop = 2.5e1
+tstep = 2.6e1
+trnoise = 2.7e1
+gauss = 2.8e1
+agauss = 2.9e1
+defad = 3e1
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+hertz = 0e0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_ac/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+hertz = 0e0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_argument/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_as_function/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_chain/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+hertz = 0e0
+q = 0e0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_default/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_free_ac/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_free_chain/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+q = 0e0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_function/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+hertz = 0e0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_if/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+hertz = 0e0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_passed_on/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+hertz = 0e0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_sweep/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+hertz = 0e0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper/deck.sp
+errors = true
+parhier = global
+temper = 5e0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_argument/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper_body/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_default/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_function/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_on_card/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper_x_line/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+time = 5e0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time_argument/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_time_default/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time_free_chain/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+q = 0e0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_time_x_line/deck.sp
+errors = true
+parhier = global
+temper = 2.5e1
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_upper/deck.sp
+errors = true
+parhier = global
+temper = 5e0
 <exit code 1>
 === scripts/hspice_kit/choices/ring_between/deck.sp
 errors = false

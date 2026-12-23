@@ -1715,6 +1715,9 @@ path	model name	L	W	NF	model
 === scripts/hspice_kit/analyses/point_data_temper_of_param/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/analyses/point_data_temper_outer_param/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
 === scripts/hspice_kit/analyses/point_data_temper_second/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3348,6 +3351,84 @@ path	model name	L	W	NF	model
 path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/r_word_key_word/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_free/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_ac/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_argument/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_as_function/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_chain/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_default/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_free_ac/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_free_chain/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_function/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_if/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_passed_on/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_sweep/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_argument/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper_body/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_default/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_function/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_on_card/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper_x_line/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time_argument/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_time_default/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time_free_chain/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_time_x_line/deck.sp
+path	model name	L	W	NF	model
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_upper/deck.sp
 path	model name	L	W	NF	model
 <exit code 1>
 === scripts/hspice_kit/choices/ring_between/deck.sp

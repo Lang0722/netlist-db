@@ -17,6 +17,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::CommentInParens:
     case DiagnosticKind::DollarInQuotes:
     case DiagnosticKind::Braces:
+    case DiagnosticKind::ReservedName:
     case DiagnosticKind::FuncNoArgs:
     case DiagnosticKind::DataRows:
     case DiagnosticKind::DuplicatePort:
@@ -81,6 +82,7 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::BadValue: return "bad_value";
     case DiagnosticKind::ConnectNodes: return "connect_form";
     case DiagnosticKind::ParamNoValue: return "param_no_value";
+    case DiagnosticKind::ReservedName: return "reserved_name";
     case DiagnosticKind::FuncNoArgs: return "func_no_args";
     case DiagnosticKind::DataRows: return "data_rows";
     case DiagnosticKind::PwlOddValues: return "pwl_odd_values";
@@ -388,6 +390,13 @@ Diagnostic word_alone(string_view word) {
     return make(DiagnosticKind::WordAlone,
                 join({"`", word, "` is alone on its line, with no nodes and no value: HSPICE "
                                  "ignores the line, with a warning"}));
+}
+
+Diagnostic reserved_name(string_view name) {
+    return make(DiagnosticKind::ReservedName,
+                join({"a parameter or a function cannot have the name `", name,
+                      "`: HSPICE keeps it for a variable of the simulation, and rejects the "
+                      "deck"}));
 }
 
 Diagnostic func_no_args(string_view name) {

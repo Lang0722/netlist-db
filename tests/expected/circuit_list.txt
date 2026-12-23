@@ -7257,6 +7257,19 @@ analysis	op
 errors	0
 warnings	0
 <exit code 0>
+=== scripts/hspice_kit/analyses/point_data_temper_outer_param/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+R	r2	a 0	-	1e3	m=1e0	 tc1=1e-2
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	5e0
+nominal temperature	2.5e1
+analysis	dc
+loop	data	temperature	2	2.5e1 7.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
 === scripts/hspice_kit/analyses/point_data_temper_second/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	2.5e4	m=1e0	
@@ -13397,6 +13410,299 @@ analysis	op
 error: r1: the parser found an error in the line: its nodes are read, and a value can be missing
 error: r1: tc1: the value has text after it that does not read, which HSPICE rejects
 errors	2
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_free/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r_freq	a 0	-	2e3	m=1e0	
+R	r_temp	a 0	-	3e3	m=1e0	
+R	r_tnom	a 0	-	4e3	m=1e0	
+R	r_pi	a 0	-	5e3	m=1e0	
+R	r_boltz	a 0	-	6e3	m=1e0	
+R	r_echarge	a 0	-	7e3	m=1e0	
+R	r_lx1	a 0	-	8e3	m=1e0	
+R	r_v	a 0	-	9e3	m=1e0	
+R	r_i	a 0	-	1e4	m=1e0	
+R	r_par	a 0	-	1.1e4	m=1e0	
+R	r_gmin	a 0	-	1.2e4	m=1e0	
+R	r_inf	a 0	-	1.3e4	m=1e0	
+R	r_nan	a 0	-	1.4e4	m=1e0	
+R	r_true	a 0	-	1.5e4	m=1e0	
+R	r_int	a 0	-	1.6e4	m=1e0	
+R	r_max	a 0	-	1.7e4	m=1e0	
+R	r_abs	a 0	-	1.8e4	m=1e0	
+R	r_yes	a 0	-	1.9e4	m=1e0	
+R	r_m	a 0	-	2e4	m=1e0	
+R	r_tempk	a 0	-	2.1e4	m=1e0	
+R	r_kelvin	a 0	-	2.2e4	m=1e0	
+R	r_sweep	a 0	-	2.3e4	m=1e0	
+R	r_hz	a 0	-	2.4e4	m=1e0	
+R	r_tstop	a 0	-	2.5e4	m=1e0	
+R	r_tstep	a 0	-	2.6e4	m=1e0	
+R	r_trnoise	a 0	-	2.7e4	m=1e0	
+R	r_gauss	a 0	-	2.8e4	m=1e0	
+R	r_agauss	a 0	-	2.9e4	m=1e0	
+R	r_defad	a 0	-	3e4	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	 r={hertz*1000}
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_ac/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	 r={hertz+1000}
+V	v1	a 0	-	dc=1e0 ac=1e0,0e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	ac
+loop	lin	frequency	2	1e3 2e3
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_argument/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_as_function/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_chain/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_default/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	-	m=1e0	 r={(hertz*1000)+1000}
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_free_ac/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	 r={hertz+1000}
+V	v1	a 0	-	dc=1e0 ac=1e0,0e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	ac
+loop	lin	frequency	2	1e3 2e3
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_free_chain/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0 ac=1e0,0e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	ac
+loop	lin	frequency	2	1e3 2e3
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_function/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	 r={(1000*hertz)+1000}
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_if/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_passed_on/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	2e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_hertz_sweep/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	-	m=1e0	 r={(hertz*1000)+1000}
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	dc
+loop	step	parameter hertz	3	1e0 2e0 3e0
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	5e0
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_argument/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper_body/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	2.5e4	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_default/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	2.5e4	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_function/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_temper_on_card/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	rm#0	-	m=1e0	 l=1e-6 w=1e-6
+V	v1	a 0	-	dc=1e0	m=1e0	
+model	rm#0	r	 rsh=1e0 temper=5e0
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_temper_x_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	2.6e4	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	5e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time_argument/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_time_default/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	3e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_time_free_chain/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	tran	1e-9..2e-9
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/reserved_time_x_line/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	v1	a 0	-	dc=1e0	m=1e0	
+R	x1.r1	a 0	-	6e3	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/reserved_upper/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	a 0	-	1e3	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+temperature	5e0
+nominal temperature	2.5e1
+analysis	op
+errors	0
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/choices/ring_between/deck.sp

@@ -148,6 +148,30 @@ TEST(Eval, Errors) {
     EXPECT_EQ(s.get("x").error.message(), "parameter `x` depends on itself");
 }
 
+// In a value `hertz` is the frequency of the simulation, also where a parameter has this name. A
+// condition reads the parameter. An argument and a function can have the name (decks
+// `reserved_hertz*` of scripts/hspice_kit/choices).
+TEST(Eval, AParameterNamedHertz) {
+    ParamScope s(ParHier::Global);
+    s.define("hertz", ValueRef::of_number(5), {});
+    s.define("q", ValueRef::of_expr("hertz*2"), {});
+    s.define_function("f", {"x"}, ValueRef::of_expr("x*hertz+x"), {});
+    s.define_function("g", {"hertz"}, ValueRef::of_expr("hertz*2"), {});
+    s.define_function("hertz", {"x"}, ValueRef::of_expr("x*3"), {});
+    EXPECT_TRUE(gives(s.eval_text("hertz*1k+1k"), 1000));
+    EXPECT_TRUE(gives(s.get("q"), 0));
+    EXPECT_TRUE(gives(s.eval_text("f(1k)"), 1000));
+    EXPECT_TRUE(gives(s.eval_text("g(500)"), 1000));
+    EXPECT_TRUE(gives(s.eval_text("hertz(500)"), 1500));
+    std::string expression;
+    EXPECT_TRUE(s.eval_for_simulator(ValueRef::of_expr("HERTZ+1k"), expression).ok);
+    EXPECT_EQ(expression, "hertz+1000");
+    bool holds = false;
+    EvalError error;
+    EXPECT_TRUE(s.condition("hertz==5", holds, error));
+    EXPECT_TRUE(holds);
+}
+
 // A value that reads what only a simulation knows is the text of its
 // expression, with the parameters as numbers and the functions written out.
 TEST(Eval, ExpressionsOfASimulation) {

@@ -238,10 +238,18 @@ EvalResult Evaluation::outermost(Compute compute) {
 
 // ------------------------------------------------------------- parameters
 
+// The parameter that a text of `level` reads. In a value `hertz` is the frequency of the
+// simulation, also where a parameter has this name (decks `reserved_hertz*` of
+// scripts/hspice_kit/choices).
+Binding Evaluation::param_of(const ScopeData& level, const std::string& key) const {
+    if (mode_ == Mode::Value && key == "hertz") return Binding();
+    return find_param(level, key, mode_);
+}
+
 // `written` is the name as its reader wrote it, for the message.
 bool Evaluation::read(const ScopeData& level, const std::string& key, std::string_view written,
                       double& out) {
-    Binding used = find_param(level, key, mode_);
+    Binding used = param_of(level, key);
     if (used.level == nullptr) {
         if (key == "pi") {
             out = kPi;
@@ -259,7 +267,7 @@ bool Evaluation::read(const ScopeData& level, const std::string& key, std::strin
     }
     if (!open_.empty() && open_.back().level == &level && open_.back().def->first == key) {
         // A text that reads its own name takes the name at the level above.
-        used = level.parent != nullptr ? find_param(*level.parent, key, mode_) : Binding();
+        used = level.parent != nullptr ? param_of(*level.parent, key) : Binding();
         if (used.level == nullptr) {
             // An `X`-line value: HSPICE rejects it (golden `ovr_self_global`).
             if (open_.back().def->second.place != 0) {
