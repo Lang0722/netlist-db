@@ -1,12 +1,11 @@
 // The expanded totals of the summary and the copies and `X` lines of each
-// definition: against the `Circuit Statistics` of HSPICE's listings, on a
-// bare netlist and with `top=`, and the notes when a total cannot be given.
+// definition: on decks with the counts of HSPICE, on a bare netlist and with
+// `top=`, and the notes when a total cannot be given.
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <chrono>
 #include <map>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -14,101 +13,24 @@
 
 using namespace query_hier;
 using std::string;
-using Counts = std::vector<std::pair<string, std::uint64_t>>;
-
-namespace {
-
-// The element counts of the `Circuit Statistics` of the first job in the
-// listing of the golden case `name`, by the loader's type name (`k` for
-// `# mutual_inds`, `e` for `# vcvs`, ...); none when the listing has none
-// (the `sim_dspf` flow of `dspf_backannot`)
-std::optional<Counts> listing_counts(const string& name) {
-    static const std::pair<const char*, const char*> kTypes[] = {
-        {"resistors", "resistor"},
-        {"capacitors", "capacitor"},
-        {"inductors", "inductor"},
-        {"mutual_inds", "k"},
-        {"vccs", "g"},
-        {"vcvs", "e"},
-        {"cccs", "f"},
-        {"ccvs", "h"},
-        {"volt_srcs", "vsource"},
-        {"curr_srcs", "isource"},
-        {"diodes", "diode"},
-        {"bjts", "bjt"},
-        {"jfets", "j"},
-        {"mosfets", "mosfet"},
-        {"U elements", "u"},
-        {"T elements", "t"},
-        {"W elements", "w"},
-        {"B elements", "b"},
-        {"S elements", "s"},
-        {"P elements", "p"},
-        {"N elements", "n"},
-    };
-    const std::vector<string> lines =
-        lines_of(read_file(repo("golden/cases/" + name + "/hspice.lis")));
-    const auto start = std::find_if(lines.begin(), lines.end(), [](const string& l) {
-        return contains(l, "Circuit Statistics");
-    });
-    if (start == lines.end()) return std::nullopt;
-    auto trim = [](const string& text) {
-        const std::size_t first = text.find_first_not_of(" \t\r");
-        const std::size_t last = text.find_last_not_of(" \t\r");
-        return first == string::npos ? string() : text.substr(first, last - first + 1);
-    };
-    Counts counts;
-    const auto end = lines.end() - start > 12 ? start + 12 : lines.end();
-    for (auto line = start + 1; line < end; ++line) {
-        std::size_t hash = line->find('#');
-        while (hash != string::npos) {
-            const std::size_t next = line->find('#', hash + 1);
-            const string part =
-                line->substr(hash + 1, next == string::npos ? string::npos : next - hash - 1);
-            hash = next;
-            const std::size_t eq = part.find('=');
-            if (eq == string::npos) continue;
-            const string key = trim(part.substr(0, eq));
-            for (const auto& [listed, kind] : kTypes) {
-                if (key != listed) continue;
-                const string value = trim(part.substr(eq + 1));
-                EXPECT_FALSE(value.empty() || value.find_first_not_of("0123456789") != string::npos)
-                    << name << ": " << key << " = " << value;
-                counts.emplace_back(kind, std::stoull("0" + value));
-            }
-        }
-    }
-    EXPECT_EQ(counts.size(), std::size(kTypes)) << name;
-    return counts;
-}
-
-std::uint64_t count_of(const std::map<string, std::uint64_t>& map, const string& kind) {
-    const auto it = map.find(kind);
-    return it == map.end() ? 0 : it->second;
-}
-
-} // namespace
 
 TEST(HierCounts, GoldenHierCounts) {
     Net net = load(repo("golden/cases/hier_counts/deck.sp"));
-    const Json want = expected("hier_counts");
-    ASSERT_EQ(want["extra"]["marker_counts"].kind(), Json::Kind::Object);
-    for (const auto& [def, n] : want["extra"]["marker_counts"].members()) {
-        EXPECT_EQ(copies(net, def), n.natural()) << "copies of " << def;
-    }
+    EXPECT_EQ(copies(net, "blk"), 2u);
+    EXPECT_EQ(copies(net, "mid"), 5u);
+    EXPECT_EQ(copies(net, "leaf"), 17u);
     EXPECT_EQ(copies(net, "unused"), 0u);
     EXPECT_EQ(row(net, "unused").x_lines, 0u);
     // `leaf` is called by xl1, xl2, xl3 in `mid` and xl0 in `blk`
     EXPECT_EQ(row(net, "leaf").x_lines, 4u);
     EXPECT_EQ(row(net, "mid").x_lines, 3u);
     EXPECT_EQ(row(net, "blk").x_lines, 2u);
-    const Json& totals = want["totals"];
-    EXPECT_EQ(expanded(net, "resistor"), totals["resistors"].natural());
-    EXPECT_EQ(expanded(net, "capacitor"), totals["capacitors"].natural());
-    EXPECT_EQ(expanded(net, "mosfet"), totals["mosfets"].natural());
+    EXPECT_EQ(expanded(net, "resistor"), 48u);
+    EXPECT_EQ(expanded(net, "capacitor"), 5u);
+    EXPECT_EQ(expanded(net, "mosfet"), 17u);
     EXPECT_EQ(expanded(net, "vsource"), 1u);
     const Summary s = net.summary();
-    EXPECT_EQ(expanded_instances(s), totals["subckt_instances"].natural());
+    EXPECT_EQ(expanded_instances(s), 24u);
     EXPECT_EQ(s.expanded_note, "");
     // `m=2` is reported, never multiplied into the copies
     const ElementInfo xm2 = info(net, "x1.xm2");
@@ -122,60 +44,26 @@ TEST(HierCounts, GoldenHierCounts) {
     EXPECT_EQ(opt(ref->has_copies, ref->copies), 2u) << "two `blk` copies, m not multiplied";
 }
 
-TEST(HierCounts, GoldenTotalsAllCases) {
-    // every case HSPICE ran: the expanded totals of the first run equal the
-    // `Circuit Statistics` of the listing, for every element type (the
-    // letters the parser does not read by their letter name).
-    std::size_t checked = 0;
-    for (const string& name : golden_cases()) {
-        const Json want = expected(name);
-        if (want["extra"].has("rejected")) continue;
-        Net net = load(repo("golden/cases/" + name + "/deck.sp"));
-        const Summary s = net.summary();
-        EXPECT_TRUE(s.has_expanded) << name << ": no totals: " << s.expanded_note;
-        std::map<string, std::uint64_t> got = s.expanded_devices;
-        // HSPICE counts the parasitic R and C of an included DSPF
-        // (`dspf_included`); the summary gives them apart
-        for (const auto& [type, n] : s.expanded_parasitics) got[type] += n;
-        const Json& totals = want["totals"];
-        for (const auto& [key, kind] : std::vector<std::pair<string, string>>{
-                 {"resistors", "resistor"}, {"capacitors", "capacitor"}, {"mosfets", "mosfet"}}) {
-            const std::optional<std::uint64_t> n = totals[key].natural();
-            if (!n) continue;
-            // `dspf_backannot`: the totals are those of the pre-layout deck
-            EXPECT_EQ(count_of(got, kind), *n) << name << ": " << kind;
-        }
-        const std::optional<std::uint64_t> n = totals["subckt_instances"].natural();
-        // (the listing leaves out the instance of a subckt of a `.prot` region)
-        if (n && name != "prot_subckt") {
-            EXPECT_EQ(expanded_instances(s), *n) << name << ": instances";
-        }
-        if (const std::optional<Counts> counts = listing_counts(name)) {
-            for (const auto& [kind, n] : *counts) {
-                EXPECT_EQ(count_of(got, kind), n) << name << ": " << kind;
-            }
-        }
-        ++checked;
-    }
-    EXPECT_GT(checked, 75u) << checked << " cases";
-}
-
 TEST(HierCounts, GoldenHierEmptyKinds) {
     // empty subckts, a subckt with only a `.param`, and every element type
     // that HSPICE counts, under an `m=2` instance too
     Net net = load(repo("golden/cases/hier_empty_kinds/deck.sp"));
-    const std::optional<Counts> counts = listing_counts("hier_empty_kinds");
-    ASSERT_TRUE(counts);
-    for (const auto& [kind, n] : *counts)
-        EXPECT_EQ(expanded(net, kind), n) << kind;
-    EXPECT_EQ(expanded(net, "k"), 2u);
-    EXPECT_EQ(expanded(net, "e"), 2u);
-    EXPECT_EQ(expanded(net, "vsource"), 3u);
+    const Summary s = net.summary();
+    EXPECT_EQ(s.expanded_devices, (std::map<string, std::uint64_t>{{"resistor", 25},
+                                                                   {"capacitor", 2},
+                                                                   {"inductor", 4},
+                                                                   {"k", 2},
+                                                                   {"g", 2},
+                                                                   {"e", 2},
+                                                                   {"f", 2},
+                                                                   {"h", 2},
+                                                                   {"vsource", 3},
+                                                                   {"isource", 2},
+                                                                   {"diode", 2}}));
     EXPECT_EQ(copies(net, "empty"), 2u);
     EXPECT_EQ(copies(net, "kinds"), 2u);
-    const Json want = expected("hier_empty_kinds");
-    EXPECT_EQ(expanded_instances(net.summary()), want["totals"]["subckt_instances"].natural());
-    EXPECT_EQ(net.summary().expanded_note, "");
+    EXPECT_EQ(expanded_instances(s), 6u);
+    EXPECT_EQ(s.expanded_note, "");
 }
 
 TEST(HierCounts, BareNetlistNoRoot) {

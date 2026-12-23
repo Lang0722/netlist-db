@@ -26,21 +26,27 @@ NetInfo logical(const Net& net, const string& scope, const string& name) {
     return info(net, scope, name, NetView::Logical);
 }
 
-// The `extra.nets` of a golden case
-Json golden_nets(const string& name) { return expected(name)["extra"]["nets"]; }
+// The parasitics of one net
+struct Sums {
+    double total_cap;
+    std::uint64_t r_count;
+    double r_sum;
+    std::uint64_t c_count;
+    double c_sum;
+    std::uint32_t pins;
+};
 
-// `p` matches the golden numbers of one net
-void check_sums(const Parasitics& p, const Json& want) {
-    EXPECT_TRUE(p.has_total_cap &&
-                close_rel(p.total_cap, want["total_cap"].number().value_or(-1), 1e-9))
-        << p.total_cap;
-    EXPECT_EQ(p.r_count, want["r_count"].natural());
-    EXPECT_TRUE(p.has_r_sum && close_rel(p.r_sum, want["r_sum"].number().value_or(-1), 1e-9))
-        << p.r_sum;
-    EXPECT_EQ(p.c_count, want["c_count"].natural());
-    EXPECT_TRUE(p.has_c_sum && close_rel(p.c_sum, want["c_sum"].number().value_or(-1), 1e-9))
-        << p.c_sum;
-    EXPECT_EQ(std::uint64_t{p.pins}, want["pins"].natural());
+// The nets `A` and `Y` of `inv.dspf`
+const Sums kNetA = {1.2e-15, 3, 20, 2, 3e-16, 3};
+const Sums kNetY = {8e-16, 2, 40, 1, 5e-16, 3};
+
+void expect_sums(const Parasitics& p, const Sums& want) {
+    EXPECT_TRUE(p.has_total_cap && close_rel(p.total_cap, want.total_cap, 1e-9)) << p.total_cap;
+    EXPECT_EQ(p.r_count, want.r_count);
+    EXPECT_TRUE(p.has_r_sum && close_rel(p.r_sum, want.r_sum, 1e-9)) << p.r_sum;
+    EXPECT_EQ(p.c_count, want.c_count);
+    EXPECT_TRUE(p.has_c_sum && close_rel(p.c_sum, want.c_sum, 1e-9)) << p.c_sum;
+    EXPECT_EQ(p.pins, want.pins);
 }
 
 // The DSPF of the golden cases, as a file of its own
@@ -212,27 +218,21 @@ TEST(QueryDspf, LogicalNet) {
 
 TEST(QueryDspf, ParasiticSums) {
     Net net = load(repo("golden/cases/dspf_included/deck.sp"));
-    const Json want = golden_nets("dspf_included");
-    for (const auto& [name, key] : std::vector<std::pair<string, string>>{{"A", "a"}, {"Y", "y"}}) {
-        check_sums(par_of(net, "xi", name), want[key]);
-    }
+    expect_sums(par_of(net, "xi", "A"), kNetA);
+    expect_sums(par_of(net, "xi", "Y"), kNetY);
     // a net with no `*|NET` block has none
     EXPECT_FALSE(par(net, "xi", "vdd"));
 }
 
 TEST(QueryDspf, NotInDeviceTotals) {
-    const Json golden = expected("dspf_included");
     Net net = load(repo("golden/cases/dspf_included/deck.sp"));
     const Summary s = net.summary();
     ASSERT_TRUE(s.has_expanded);
-    const std::uint64_t parasitic_r = golden["extra"]["parasitic_resistors"].natural().value_or(0);
-    const std::uint64_t parasitic_c = golden["extra"]["parasitic_capacitors"].natural().value_or(0);
-    EXPECT_EQ(total_of(s.expanded_devices, "resistor"),
-              golden["totals"]["resistors"].natural().value_or(0) - parasitic_r);
+    EXPECT_EQ(total_of(s.expanded_devices, "resistor"), 1u);
     EXPECT_FALSE(total_of(s.expanded_devices, "capacitor"));
     EXPECT_EQ(total_of(s.expanded_devices, "mosfet"), 2u);
-    EXPECT_EQ(total_of(s.expanded_parasitics, "resistor"), parasitic_r);
-    EXPECT_EQ(total_of(s.expanded_parasitics, "capacitor"), parasitic_c);
+    EXPECT_EQ(total_of(s.expanded_parasitics, "resistor"), 5u);
+    EXPECT_EQ(total_of(s.expanded_parasitics, "capacitor"), 3u);
     ASSERT_EQ(s.dspf.size(), 1u);
     const DspfFile& f = s.dspf[0];
     EXPECT_EQ(f.mode, "included");
@@ -261,7 +261,7 @@ TEST(QueryDspf, ThroughInclude) {
     const NetInfo a = logical(net, "xi", "a");
     EXPECT_EQ(pins(a), (Pairs{{"mn1", "g"}, {"mp1", "g"}}));
     EXPECT_TRUE(a.has_parasitics);
-    check_sums(a.parasitics, golden_nets("dspf_included")["a"]);
+    expect_sums(a.parasitics, kNetA);
     const Summary s = net.summary();
     EXPECT_TRUE(s.has_expanded);
     EXPECT_FALSE(total_of(s.expanded_devices, "resistor"));
@@ -279,12 +279,11 @@ TEST(QueryDspf, HeaderAfterFirstLine) {
 TEST(QueryDspf, Backannot) {
     // golden `dspf_backannot`: `.option sim_dspf="inv inv.dspf"`
     Net net = load(repo("golden/cases/dspf_backannot/deck.sp"));
-    const Json want = golden_nets("dspf_included");
     const NetInfo a = logical(net, "xi", "A");
     EXPECT_EQ(pins(a), (Pairs{{"mn1", "g"}, {"mp1", "g"}}));
     EXPECT_TRUE(a.has_parasitics);
-    check_sums(a.parasitics, want["a"]);
-    check_sums(par_of(net, "xi", "y"), want["y"]);
+    expect_sums(a.parasitics, kNetA);
+    expect_sums(par_of(net, "xi", "y"), kNetY);
     EXPECT_FALSE(par(net, "", "in"));
     const Summary s = net.summary();
     ASSERT_EQ(s.dspf.size(), 1u);

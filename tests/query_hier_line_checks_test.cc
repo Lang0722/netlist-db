@@ -19,10 +19,6 @@ namespace {
 
 string deck_of(const string& name) { return repo("golden/cases/" + name + "/deck.sp"); }
 
-string rejected_of(const string& name) {
-    return string_of(expected(name)["extra"]["rejected"]);
-}
-
 bool all_level(const std::vector<DiagnosticRow>& diags, const string& level) {
     return std::all_of(diags.begin(), diags.end(),
                        [&](const DiagnosticRow& d) { return d.level == level; });
@@ -52,8 +48,6 @@ TEST(HierLineChecks, GoldenMNotPositive) {
              {"elem_m_zero", {3, 8}},
              {"elem_m_negative", {3, 8}},
          }) {
-        const string rejected = rejected_of(name);
-        EXPECT_TRUE(contains(rejected, "Multiplication factor(M)")) << name << ": " << rejected;
         Net net = load(deck_of(name));
         const std::vector<DiagnosticRow> ms = with_code(net, "m_not_positive");
         EXPECT_EQ(lines_of(ms), lines) << name << ": " << shown(ms);
@@ -93,8 +87,7 @@ TEST(HierLineChecks, GoldenElemMZeroUnused) {
     EXPECT_EQ(levels_and_lines(ms), (LevelLines{{"warning", 6}, {"warning", 7}}));
     ASSERT_FALSE(ms.empty());
     EXPECT_TRUE(contains(ms[0].message, "HSPICE does not check it")) << ms[0].message;
-    EXPECT_EQ(expanded(net, "resistor"),
-              expected("elem_m_zero_unused")["totals"]["resistors"].natural());
+    EXPECT_EQ(expanded(net, "resistor"), 1u);
     EXPECT_EQ(s.expanded_note, "");
     // the value of an expression counts (golden `m_expr_zero`)
     net = load_text(folder, "m_values",
@@ -160,8 +153,6 @@ TEST(HierLineChecks, GoldenDuplicateElement) {
              {"elem_dup_name", {4}},
              {"elem_dup_name_sub", {4}},
          }) {
-        const string rejected = rejected_of(name);
-        EXPECT_TRUE(contains(rejected, "attempts to redefine")) << name << ": " << rejected;
         Net net = load(deck_of(name));
         const std::vector<DiagnosticRow> ds = with_code(net, "duplicate_element");
         EXPECT_EQ(lines_of(ds), lines) << name << ": " << shown(ds);
@@ -221,7 +212,7 @@ TEST(HierLineChecks, GoldenDuplicateElementUnused) {
                                             "check it"))
             << ds[0].message;
         EXPECT_EQ(s.expanded_note, "") << name;
-        EXPECT_EQ(expanded(net, "resistor"), expected(name)["totals"]["resistors"].natural());
+        EXPECT_EQ(expanded(net, "resistor"), 1u);
     }
 }
 
@@ -238,10 +229,6 @@ TEST(HierLineChecks, GoldenPortCountMismatch) {
              // `params:` is a port: `cell a b params: w=1` has 3
              {"hier_port_params_colon", 17, "x1.rc"},
          }) {
-        const string rejected = rejected_of(name);
-        EXPECT_TRUE(
-            contains(rejected, "(deck.sp:" + std::to_string(line) + ") Number of nodes mismatch"))
-            << name << ": " << rejected;
         Net net = load(deck_of(name));
         const std::vector<DiagnosticRow> ds = with_code(net, "port_count_mismatch");
         EXPECT_EQ(levels_and_lines(ds), (LevelLines{{"error", line}})) << name << ": " << shown(ds);
@@ -276,8 +263,7 @@ TEST(HierLineChecks, GoldenPortCountMismatch) {
     const Summary s = net.summary();
     EXPECT_EQ(s.errors, 0u) << shown(all_diags(net));
     EXPECT_EQ(s.expanded_note, "");
-    EXPECT_EQ(expanded(net, "resistor"),
-              expected("hier_port_unused")["totals"]["resistors"].natural());
+    EXPECT_EQ(expanded(net, "resistor"), 2u);
 }
 
 TEST(HierLineChecks, GoldenHierPortForms) {

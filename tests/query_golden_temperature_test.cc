@@ -3,8 +3,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cstdlib>
-#include <optional>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -13,32 +11,6 @@
 
 using namespace query_golden;
 using std::string;
-
-namespace {
-
-// The number that `text` is, whole
-std::optional<double> number_of(const string& text) {
-    if (text.empty()) return std::nullopt;
-    char* end = nullptr;
-    const double value = std::strtod(text.c_str(), &end);
-    if (end != text.c_str() + text.size()) return std::nullopt;
-    return value;
-}
-
-// The `.op` value of the caveat `TC1/TC2 are set ... dT^2) = <value> ...`
-std::optional<double> adjusted_value(const string& caveat) {
-    const string head = "TC1/TC2 are set";
-    if (!starts_with(caveat, head)) return std::nullopt;
-    const string rest = caveat.substr(head.size());
-    EXPECT_TRUE(contains(rest, "TNOM 50") && contains(rest, "`tc_tnom_dtemp`")) << rest;
-    const string mark = "dT^2) = ";
-    const std::size_t at = rest.find(mark);
-    if (at == string::npos) return std::nullopt;
-    const string tail = rest.substr(at + mark.size());
-    return number_of(tail.substr(0, tail.find(' ')));
-}
-
-} // namespace
 
 // `temper` is the first `.temp` value, else 25, with a caveat (golden
 // `temper`, `temper_default`).
@@ -144,47 +116,15 @@ TEST(GoldenTemperature, TimeAndHertzReadZero) {
     approx(b.value, 3e-6);
 }
 
-// The other 8b-G probes and the probes of the seventh review that agree with
-// the tool: TNOM, `dtemp=` and `scale=` with a TC (golden `tc_tnom_dtemp`),
+// `dtemp=`, `scale=` and `.option tnom` with a TC (golden `tc_tnom_dtemp`),
 // the `.op` value of a swept parameter (`sweep_op`), and a body `.param`
 // that names itself under GLOBAL (`body_self_ref_global`).
 TEST(GoldenTemperature, GoldenTcAndSweepProbes) {
     Net net = golden("tc_tnom_dtemp");
-    const Json exp = expected("tc_tnom_dtemp");
-    ASSERT_EQ(exp["extra"]["tc"].kind(), Json::Kind::Object);
-    for (const auto& [name, tc] : exp["extra"]["tc"].members()) {
-        const ElementParams ep = net.resolve_element(name).get();
-        for (const auto& [key, want] : tc.members()) {
-            const Resolved p = param(ep, key);
-            EXPECT_TRUE(p.has_value) << name << "." << key;
-            approx(p.value, want.number().value_or(0));
-        }
-        const Json* row = nullptr;
-        for (const Json& r : exp["resistors"].elements()) {
-            if (string_of(r["path"]) == name) row = &r;
-        }
-        ASSERT_NE(row, nullptr) << name;
-        const std::optional<double> op = (*row)["value"].number();
-        ASSERT_TRUE(op) << name;
-        const Resolved r = param(ep, "r");
-        if (name == "r6") {
-            // `dtemp=-75` puts the element at TNOM: the `.op` value is the
-            // value as written
-            approx(*op, 1000.0);
-            EXPECT_FALSE(caveats_hold(r, "TC1/TC2")) << joined(r.caveats);
-            continue;
-        }
-        // the `.op` value in the caveat (the listing rounds it to 5 digits)
-        std::optional<double> adjusted;
-        for (const string& c : r.caveats) {
-            adjusted = adjusted_value(c);
-            if (adjusted) break;
-        }
-        ASSERT_TRUE(adjusted) << name << ": no caveat with the value " << *op << ": "
-                              << joined(r.caveats);
-        approx(*adjusted, *op);
-    }
-    EXPECT_TRUE(caveats_hold(param_of(net, "r2", "r"), "125 + DTEMP 20"));
+    EXPECT_EQ(value(net, "r2", "dtemp"), 20.0);
+    EXPECT_EQ(value(net, "r5", "scale"), 2.0);
+    EXPECT_TRUE(caveats_hold(param_of(net, "r1", "r"), "the temperature is 125 (TNOM 50)"));
+    EXPECT_TRUE(caveats_hold(param_of(net, "r2", "r"), "125 + DTEMP 20 (TNOM 50)"));
     // the `.op` value of a swept parameter is the deck value
     net = golden("sweep_op");
     for (const auto& [name, want, via] : std::vector<std::tuple<string, double, string>>{

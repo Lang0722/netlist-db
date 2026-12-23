@@ -3,7 +3,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <charconv>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -13,94 +12,78 @@
 using namespace query_golden;
 using std::string;
 
-namespace {
-
-// `x` in the shortest digits that read back as `x`, with no exponent
-// (`992.06`, `1000`)
-string plain(double x) {
-    char buffer[400];
-    const auto end = std::to_chars(buffer, buffer + sizeof buffer, x, std::chars_format::fixed);
-    return string(buffer, end.ptr);
-}
-
-// `x` in the shortest digits that read back as `x`, with an exponent of no
-// sign or zeros of its own (`9.9206e2`, `1e-12`)
-string exponent_form(double x) {
-    char buffer[64];
-    const auto end =
-        std::to_chars(buffer, buffer + sizeof buffer, x, std::chars_format::scientific);
-    const string text(buffer, end.ptr);
-    const std::size_t e = text.find('e');
-    return text.substr(0, e + 1) + std::to_string(std::stoi(text.substr(e + 1)));
-}
-
-// The parameters of `json` (an object) whose names start with `tc`
-std::size_t tc_keys(const Json& json) {
-    const auto& items = json.members();
-    return std::size_t(std::count_if(items.begin(), items.end(), [](const auto& item) {
-        return starts_with(item.first, "tc");
-    }));
-}
-
-// The op value of the resistor `name` of the golden `exp`
-std::optional<double> op_value(const Json& exp, const string& name) {
-    for (const Json& r : exp["resistors"].elements()) {
-        if (string_of(r["path"]) == name) return r["value"].number();
-    }
-    return std::nullopt;
-}
-
-} // namespace
-
 // The bare numbers after an R, C or L value are TC1, TC2 (golden
 // `res_tc_positional`, `cl_tc_positional`). The value is the element's own
 // value; at a temperature that is not TNOM, a caveat gives the
 // temperature-adjusted value, which `.op` prints.
 TEST(GoldenRcl, GoldenRclTc) {
-    // `rcl_name_first_cl`, `ind_name_model`: a parameter name in the C or L
-    // value place, then numbers or a model name
-    for (const string name : {"cl_tc_positional", "rcl_name_first_cl", "ind_name_model"}) {
-        for (const auto& [group, key, at_temp] : std::vector<std::tuple<string, string, string>>{
-                 {"capacitors", "c", "c_at_temp"}, {"inductors", "l", "l_at_temp"}}) {
-            Net net = golden(name);
-            const Json exp = expected(name);
-            if (exp["extra"][group].kind() != Json::Kind::Object) continue;
-            for (const auto& [element, want] : exp["extra"][group].members()) {
-                const ElementParams ep = net.resolve_element(element).get();
-                approx(value(net, element, key), want[key].number().value_or(0));
-                for (const char* tc : {"tc1", "tc2"}) {
-                    const std::optional<double> w = want[tc].number();
-                    ASSERT_TRUE(w) << element << " " << tc;
-                    if (*w == 0.0) {
-                        EXPECT_FALSE(has_param(ep, tc)) << element << " has " << tc;
-                    } else {
-                        const Resolved p = param(ep, tc);
-                        EXPECT_TRUE(p.has_value) << element << " " << tc;
-                        approx(p.value, *w);
-                    }
-                }
-                EXPECT_EQ(ep.model, string_of(want["model"]))
-                    << element << ": model";
-                const Resolved v = param(ep, key);
-                if (want["tc1"].number() != 0.0) {
-                    const std::optional<double> adjusted = want[at_temp].number();
-                    ASSERT_TRUE(adjusted) << element;
-                    const string shown_value = exponent_form(*adjusted);
-                    EXPECT_TRUE(std::any_of(v.caveats.begin(), v.caveats.end(),
-                                            [&](const string& c) {
-                                                return contains(c, "125") &&
-                                                       contains(c, shown_value);
-                                            }))
-                        << element << ": no caveat with the value " << shown_value
-                        << " at 125: " << joined(v.caveats);
-                } else if (name == "cl_tc_positional") {
-                    EXPECT_TRUE(v.caveats.empty()) << element << ": " << joined(v.caveats);
-                } else {
-                    EXPECT_FALSE(caveats_hold(v, "TC1/TC2"))
-                        << element << ": " << joined(v.caveats);
-                }
-            }
+    struct Line {
+        const char *deck, *element;
+        double value, tc1, tc2; // 0: the element has no such parameter
+        const char *model, *adjusted;
+    };
+    for (const Line& want : std::vector<Line>{
+             {"cl_tc_positional", "c1", 1e-12, 4e-3, 0, "cmod", "1.4e-12"},
+             {"cl_tc_positional", "c2", 1e-12, 4e-3, 0, "", "1.4e-12"},
+             {"cl_tc_positional", "c3", 1e-12, 4e-3, 1e-5, "cmod", "1.5e-12"},
+             {"cl_tc_positional", "c4", 1e-12, 4e-3, 1e-5, "", "1.5e-12"},
+             {"cl_tc_positional", "c5", 1e-12, 4e-3, 0, "cmod", "1.4e-12"},
+             {"cl_tc_positional", "c6", 1e-12, 4e-3, 1e-5, "", "1.5e-12"},
+             {"cl_tc_positional", "c7", 1e-12, 0, 0, "", ""},
+             {"cl_tc_positional", "l1", 1e-9, 4e-3, 0, "lmod", "1.4e-9"},
+             {"cl_tc_positional", "l2", 1e-9, 4e-3, 0, "", "1.4e-9"},
+             {"cl_tc_positional", "l3", 1e-9, 4e-3, 1e-5, "lmod", "1.5e-9"},
+             {"cl_tc_positional", "l4", 1e-9, 4e-3, 1e-5, "", "1.5e-9"},
+             {"cl_tc_positional", "l5", 1e-9, 4e-3, 0, "lmod", "1.4e-9"},
+             {"cl_tc_positional", "l6", 1e-9, 4e-3, 1e-5, "", "1.5e-9"},
+             {"cl_tc_positional", "l7", 1e-9, 0, 0, "", ""},
+             // a parameter name in the place of the value
+             {"rcl_name_first_cl", "c1", 2e-12, 4e-3, 0, "", "2.8e-12"},
+             {"rcl_name_first_cl", "c2", 2e-12, 4e-3, 1e-5, "", "3e-12"},
+             {"rcl_name_first_cl", "c3", 2e-12, 4e-3, 0, "", "2.8e-12"},
+             {"rcl_name_first_cl", "l1", 2e-9, 4e-3, 0, "", "2.8e-9"},
+             {"rcl_name_first_cl", "l4", 2e-9, 4e-3, 1e-5, "", "3e-9"},
+             {"rcl_name_first_cl", "l5", 2e-9, 4e-3, 0, "", "2.8e-9"},
+             {"ind_name_model", "l2", 2e-9, 0, 0, "lmod", ""},
+             {"ind_name_model", "l3", 2e-9, 4e-3, 0, "lmod", "2.8e-9"},
+             {"ind_name_model", "l6", 1e-9, 0, 0, "lmod", ""},
+             {"rcl_param_tc", "r1", 2e3, 4e-3, 0, "", "= 2800 "},
+             {"rcl_param_tc", "r3", 2e3, 4e-3, 1e-5, "", "= 3000 "},
+             {"res_tc_positional", "r1", 1e3, 4e-3, 0, "", "= 1400 "},
+             {"res_tc_positional", "r2", 1e3, 4e-3, 1e-5, "", "= 1500 "},
+             {"res_tc_positional", "r3", 1e3, 4e-3, 0, "", "= 1400 "},
+             {"res_tc_positional", "r4", 1e3, 4e-3, 1e-5, "", "= 1500 "},
+             // an `r=` after a name and after a number
+             {"rcl_tc_kw_after", "r4", 2e3, 4e-3, 1e-5, "", "= 3000 "},
+             {"rcl_tc_kw_after", "r5", 5e3, 4e-3, 1e-5, "", "= 7500 "},
+             {"rcl_kw_after_more", "r7", 5e3, 4e-3, 1e-5, "", "= 7500 "},
+             {"rcl_kw_after_more", "r8", 2e3, 4e-3, 0, "", "= 2800 "},
+             {"rcl_kw_after_more", "r9", 5e3, 4e-3, 0, "", "= 7000 "},
+             // `.option tnom=50`, `dtemp=` and `scale=` too
+             {"tc_tnom_dtemp", "r1", 1e3, 4e-3, 0, "", "= 1300 "},
+             {"tc_tnom_dtemp", "r2", 1e3, 4e-3, 0, "", "= 1380 "},
+             {"tc_tnom_dtemp", "r3", 1e3, 4e-3, 1e-5, "", "= 1356.25 "},
+             {"tc_tnom_dtemp", "r4", 2e3, 4e-3, 0, "", "= 2600 "},
+             {"tc_tnom_dtemp", "r5", 2e3, 4e-3, 0, "", "= 2600 "},
+             {"tc_tnom_dtemp", "r6", 1e3, 4e-3, 0, "", ""}, // (`dtemp=-75`: at TNOM)
+         }) {
+        const string where = string(want.deck) + " " + want.element;
+        const ElementParams ep = golden(want.deck).resolve_element(want.element).get();
+        const Resolved v = param(ep, string(1, want.element[0]));
+        EXPECT_TRUE(v.has_value) << where;
+        approx(v.value, want.value);
+        for (const auto& [name, tc] : {std::pair("tc1", want.tc1), std::pair("tc2", want.tc2)}) {
+            EXPECT_EQ(has_param(ep, name), tc != 0) << where << " " << name;
+            if (tc != 0) approx(param(ep, name).value, tc);
         }
+        EXPECT_EQ(ep.model, want.model) << where;
+        // the caveat gives the value at 125, the temperature of these decks
+        const bool is_adjusted =
+            std::any_of(v.caveats.begin(), v.caveats.end(), [&](const string& c) {
+                return contains(c, "TC1/TC2") && contains(c, "temperature is 125") &&
+                       contains(c, want.adjusted);
+            });
+        EXPECT_EQ(is_adjusted, *want.adjusted != '\0') << where << ": " << joined(v.caveats);
     }
     // the caveat of a name in the value place names the probe
     for (const auto& [name, element, key] : std::vector<std::tuple<string, string, string>>{
@@ -114,43 +97,6 @@ TEST(GoldenRcl, GoldenRclTc) {
         const Resolved v = param_of(golden(name), element, key);
         EXPECT_TRUE(caveats_hold(v, "golden `" + name + "`") || caveats_hold(v, "`" + name + "`)"))
             << name << " " << element << ": " << joined(v.caveats);
-    }
-    // the value at TNOM, and the `.op` value (adjusted to 125) in the
-    // caveat; `rcl_param_tc` has a parameter name as the value, and
-    // `rcl_tc_kw_after`, `rcl_kw_after_more` an `r=` after it (the value at
-    // TNOM of each is `nominal_value`, or `r` in `tc`)
-    for (const string name :
-         {"res_tc_positional", "rcl_param_tc", "rcl_tc_kw_after", "rcl_kw_after_more"}) {
-        Net net = golden(name);
-        const Json exp = expected(name);
-        const std::optional<double> nominal = exp["extra"]["nominal_value"].number();
-        ASSERT_EQ(exp["extra"]["tc"].kind(), Json::Kind::Object) << name;
-        for (const auto& [element, tc] : exp["extra"]["tc"].members()) {
-            const ElementParams ep = net.resolve_element(element).get();
-            if (nominal) {
-                EXPECT_TRUE(param(ep, "r").has_value) << element;
-                approx(param(ep, "r").value, *nominal);
-            }
-            EXPECT_EQ(std::size_t(std::count_if(
-                          ep.params.begin(), ep.params.end(),
-                          [](const Resolved& p) { return starts_with(p.name, "tc"); })),
-                      tc_keys(tc))
-                << name << " " << element << ": " << joined(names_of(ep.params));
-            for (const auto& [k, w] : tc.members()) {
-                const Resolved p = param(ep, k);
-                EXPECT_TRUE(p.has_value) << element << "." << k;
-                approx(p.value, w.number().value_or(0));
-            }
-            const std::optional<double> op = op_value(exp, element);
-            ASSERT_TRUE(op) << name << " " << element;
-            const string shown_value = plain(*op);
-            const Resolved r = param(ep, "r");
-            EXPECT_TRUE(std::any_of(
-                r.caveats.begin(), r.caveats.end(),
-                [&](const string& c) { return contains(c, "125") && contains(c, shown_value); }))
-                << name << " " << element << ": no caveat with the value " << shown_value
-                << " at 125: " << joined(r.caveats);
-        }
     }
     // no TC at 125: no caveat
     EXPECT_TRUE(param_of(golden("res_tc_positional"), "r5", "r").caveats.empty());
@@ -355,16 +301,12 @@ TEST(GoldenRcl, RclQuotedValue) {
 // a line with a card (kit `scale_rc`), not an inductor's inductance.
 TEST(GoldenRcl, ElementScale) {
     Net net = golden("elem_scale_cl");
-    const Json exp = expected("elem_scale_cl");
-    for (const auto& [group, key, eff] : std::vector<std::tuple<string, string, string>>{
-             {"capacitors", "c", "cap_eff"}, {"inductors", "l", "ind_eff"}}) {
-        ASSERT_EQ(exp["extra"][group].kind(), Json::Kind::Object) << group;
-        for (const auto& [name, want] : exp["extra"][group].members()) {
-            const Resolved v = param_of(net, name, key);
-            EXPECT_TRUE(v.has_value) << name;
-            approx(v.value, want[eff].number().value_or(0));
-            EXPECT_TRUE(caveats_hold(v, "scale=3")) << name << ": " << joined(v.caveats);
-        }
+    for (const auto& [name, key, want] : std::vector<std::tuple<string, string, double>>{
+             {"c1", "c", 3e-12}, {"l1", "l", 3e-9}}) {
+        const Resolved v = param_of(net, name, key);
+        EXPECT_TRUE(v.has_value) << name;
+        approx(v.value, want);
+        EXPECT_TRUE(caveats_hold(v, "scale=3")) << name << ": " << joined(v.caveats);
     }
     Resolved r = param_of(golden("src_delay_scale"), "r6", "r");
     EXPECT_EQ(value_of(r), 2000.0);

@@ -1,6 +1,6 @@
 // The helpers of the tests of the queries: decks loaded for a test, the
 // answers of the queries (a query that is to succeed and fails, fails the
-// test), the golden corpus, diagnostics and number comparisons.
+// test), diagnostics and number comparisons.
 #pragma once
 
 #include <gtest/gtest.h>
@@ -49,11 +49,6 @@ inline Json json_file(const std::string& path) { return json_of(read_file(path))
 template <class T>
 Json json(const T& answer) {
     return json_of(to_json(answer));
-}
-
-// The `expected.json` of the golden case `name`
-inline Json expected(const std::string& name) {
-    return json_file(repo("golden/cases/" + name + "/expected.json"));
 }
 
 // ----------------------------------------------------------------- answers

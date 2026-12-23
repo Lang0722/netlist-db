@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <cstdlib>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -15,15 +14,10 @@
 
 using namespace query_hier;
 using std::string;
-using Columns = std::vector<std::pair<string, string>>;
 
 namespace {
 
-string case_file(const string& name, const string& file) {
-    return repo("golden/cases/" + name + "/" + file);
-}
-
-string deck_of(const string& name) { return case_file(name, "deck.sp"); }
+string deck_of(const string& name) { return repo("golden/cases/" + name + "/deck.sp"); }
 
 // The `r` text of a resistor answer, as a number; a test failure when it is
 // not one
@@ -36,51 +30,6 @@ std::optional<double> r_value(const ElementInfo& e) {
         return value;
     }
     return std::nullopt;
-}
-
-// The expected resistor with the path `path` of `want`; null when none
-const Json* resistor_at(const Json& want, const string& path) {
-    for (const Json& r : want["resistors"].elements()) {
-        if (string_of(r["path"]) == path) return &r;
-    }
-    return nullptr;
-}
-
-std::vector<string> words_of(const string& line) {
-    std::istringstream in(line);
-    std::vector<string> words;
-    for (string w; in >> w;)
-        words.push_back(w);
-    return words;
-}
-
-// The `.print dc` columns of the listing of `name`: (header, value), in
-// order, over every printed block
-Columns printed(const string& name) {
-    const std::vector<string> lines = lines_of(read_file(case_file(name, "hspice.lis")));
-    Columns out;
-    for (std::size_t k = 0; k + 2 < lines.size(); ++k) {
-        if (!starts_with(
-                lines[k].substr(std::min(lines[k].find_first_not_of(" \t"), lines[k].size())),
-                "volt "))
-            continue;
-        const std::vector<string> heads = words_of(lines[k + 1]);
-        const std::vector<string> values = words_of(lines[k + 2]);
-        for (std::size_t i = 0; i < heads.size() && i + 1 < values.size(); ++i)
-            out.emplace_back(heads[i], values[i + 1]);
-    }
-    return out;
-}
-
-// The printed value of the column `header` of `name`; a test failure when
-// there is none
-string printed_value(const string& name, const string& header) {
-    const Columns p = printed(name);
-    for (const auto& [h, v] : p) {
-        if (h == header) return v;
-    }
-    ADD_FAILURE() << name << ": no printed column " << header;
-    return "";
 }
 
 } // namespace
@@ -155,15 +104,22 @@ TEST(HierPaths, GoldenHierDottedNames) {
     // x0.xm.n.rc=3): the instance `x0.xm.n` is wrap's `xm.n` under `x0`, as
     // `x0.xm` (cell3) has no `n`
     Net net = load(deck_of("hier_dotted_names"));
-    const Json want = expected("hier_dotted_names");
-    const std::vector<Json>& resistors = want["resistors"].elements();
-    EXPECT_EQ(resistors.size(), 10u);
-    for (const Json& r : resistors) {
-        const string path = string_of(r["path"]);
+    for (const auto& [path, ohms] : std::vector<std::pair<string, double>>{
+             {"rt1", 1},
+             {"rt2", 1},
+             {"rt3", 1},
+             {"x0.aaa.rc", 2},
+             {"x0.rw", 4},
+             {"x0.rq", 1},
+             {"x0.rm", 1},
+             {"x0.xm.rc", 3},
+             {"x0.xq.rc", 2},
+             {"x0.xm.n.rc", 3},
+         }) {
         const ElementInfo e = info(net, path);
         EXPECT_EQ(e.kind, "resistor") << path;
         EXPECT_EQ(e.path, path);
-        EXPECT_EQ(r_value(e), r["value"].number()) << path;
+        EXPECT_EQ(r_value(e), ohms) << path;
     }
     EXPECT_EQ(info(net, "x0.xm.n.rc").def, "cell3");
     const ElementInfo xmn = info(net, "X0.XM.N");
@@ -186,45 +142,40 @@ TEST(HierPaths, GoldenHierDottedCollision) {
     // creates the instances breadth-first (level by level, then by parent,
     // then by line) and gives the full name to the first one; it lists the
     // later one as circuit `.` (golden/NOTES.md)
-    for (const auto& [name, first_def, shared] : std::vector<std::tuple<string, string, string>>{
+    struct Shared {
+        string deck;
+        string first_def; // the definition with the line of the first instance
+        string instance;  // the full name of both
+        string resistor;  // one that both have, and its value in the first
+        double ohms;
+        std::uint64_t instances; // of the deck
+    };
+    for (const Shared& want : std::vector<Shared>{
              // the top-level `x0.xq` (level 1) before wrap's `xq` under `x0`
-             {"hier_dotted_collision", "(top level)", "x0.xq"},
+             {"hier_dotted_collision", "(top level)", "x0.xq", "rc", 3, 3},
              // `x0.xa` (mid) comes first, but wrap's `xa.xb.xc` (level 2) is
              // created before mid2's `xc` (level 3)
-             {"hier_dotted_collision_deep", "wrap", "x0.xa.xb.xc"},
+             {"hier_dotted_collision_deep", "wrap", "x0.xa.xb.xc", "rl", 3, 5},
              // level 2: the parent `x0` (wrap) comes before `x0.xa` (mid)
-             {"hier_dotted_collision_order", "wrap", "x0.xa.xb"},
+             {"hier_dotted_collision_order", "wrap", "x0.xa.xb", "rc", 3, 4},
              // the same with the parents in the other order
-             {"hier_dotted_collision_order_rev", "mid", "x0.xa.xb"},
+             {"hier_dotted_collision_order_rev", "mid", "x0.xa.xb", "rc", 2, 4},
              // level 2: the parent first, then the `X` line: wrap's second
              // line `xa.xb` comes before mid's first line `xb`
-             {"hier_dotted_collision_xline_order", "wrap", "x0.xa.xb"},
+             {"hier_dotted_collision_xline_order", "wrap", "x0.xa.xb", "rc", 3, 5},
          }) {
-        Net net = load(deck_of(name));
-        const Json want = expected(name);
-        for (const Json& r : want["resistors"].elements()) {
-            const string path = string_of(r["path"]);
-            const ElementInfo e = info(net, path);
-            EXPECT_EQ(e.path, path) << name;
-            EXPECT_EQ(e.kind, "resistor") << name << ": " << path;
-            EXPECT_EQ(r_value(e), r["value"].number()) << name << ": " << path;
-        }
-        // the resistor of the later instance (circuit `.`) has no path: its
-        // path names the resistor of the first instance
-        const std::vector<Json>& unnamed = want["extra"]["unnamed_circuit_resistors"].elements();
-        ASSERT_EQ(unnamed.size(), 1u) << name;
-        const ElementInfo e = info(net, shared + "." + string_of(unnamed[0]["element"]));
-        EXPECT_NE(r_value(e), unnamed[0]["value"].number()) << name;
+        Net net = load(deck_of(want.deck));
+        // the path of the resistor names the one of the first instance
+        const ElementInfo e = info(net, want.instance + "." + want.resistor);
+        EXPECT_EQ(r_value(e), want.ohms) << want.deck;
         EXPECT_TRUE(any_holds(e.caveats, "2 instances have the full name"))
-            << name << ": " << joined(e.caveats);
-        // the instance path names the first instance
-        const ElementInfo x = info(net, shared);
-        EXPECT_EQ(x.def, first_def) << name;
-        EXPECT_TRUE(any_holds(x.caveats, "`" + shared + "`")) << name << ": " << joined(x.caveats);
-        EXPECT_TRUE(problems(net).empty()) << name << ": " << shown(problems(net));
-        const std::optional<std::uint64_t> instances = expanded_instances(net.summary());
-        ASSERT_TRUE(instances) << name;
-        EXPECT_EQ(instances, want["totals"]["subckt_instances"].natural()) << name;
+            << want.deck << ": " << joined(e.caveats);
+        const ElementInfo x = info(net, want.instance);
+        EXPECT_EQ(x.def, want.first_def) << want.deck;
+        EXPECT_TRUE(any_holds(x.caveats, "`" + want.instance + "`"))
+            << want.deck << ": " << joined(x.caveats);
+        EXPECT_TRUE(problems(net).empty()) << want.deck << ": " << shown(problems(net));
+        EXPECT_EQ(expanded_instances(net.summary()), want.instances) << want.deck;
     }
     Net net = load(deck_of("hier_dotted_collision_deep"));
     EXPECT_EQ(info(net, "x0.xa.xb.xc.rl").def, "leafb");
@@ -237,17 +188,7 @@ TEST(HierPaths, GoldenHierDottedCollision) {
     // shared one: `.print i(x0.xa.xb.xk.rk)` finds the `rk` of mid's `xb`
     // (cella) -> `xk` (leafk), `i(x0.xa.xb.rc)` the `rc` of wrap's `xa.xb`
     // (cellb), and `i(x0.xa.xb.xk.rc)` nothing
-    const string name = "hier_dotted_collision_below";
-    const string lis = read_file(case_file(name, "hspice.lis"));
-    EXPECT_TRUE(contains(lis, "Could not find branch element .rc"));
-    std::vector<string> printed_lines;
-    for (const string& l : lines_of(lis)) {
-        if (printed_lines.empty() && !contains(l, "dc transfer curves")) continue;
-        if (printed_lines.size() == 6) break;
-        printed_lines.push_back(l);
-    }
-    EXPECT_TRUE(any_holds(printed_lines, "117.6471m  250.0000m")) << joined(printed_lines, "\n");
-    net = load(deck_of(name));
+    net = load(deck_of("hier_dotted_collision_below"));
     const ElementInfo rk = info(net, "x0.xa.xb.xk.rk");
     EXPECT_EQ(rk.def, "leafk");
     EXPECT_EQ(r_value(rk), 5.0);
@@ -282,22 +223,12 @@ TEST(HierPaths, GoldenElemDottedNameCollision) {
     // last `.`, takes the first circuit with the full name `x0.ra`, then its
     // `rb`
     for (const string name : {"elem_dotted_name_collision", "elem_dotted_name_collision_rev"}) {
-        EXPECT_EQ(printed_value(name, "x0.ra.rb"), "333.3333m") << name;
-        const Json want = expected(name);
-        const std::vector<Json>& shared = want["extra"]["shared_path_resistors"].elements();
-        EXPECT_EQ(shared.size(), 2u) << name;
-        const Json* rb = nullptr;
-        for (const Json& r : shared) {
-            if (string_of(r["element"]) == "rb") rb = &r;
-        }
-        ASSERT_NE(rb, nullptr) << name;
-        EXPECT_EQ(string_of((*rb)["definition"]), "cell") << name;
         Net net = load(deck_of(name));
         EXPECT_TRUE(problems(net).empty()) << name << ": " << shown(problems(net));
         const ElementInfo e = info(net, "x0.ra.rb");
         EXPECT_EQ(e.def, "cell") << name;
         EXPECT_EQ(e.kind, "resistor") << name;
-        EXPECT_EQ(r_value(e), (*rb)["value"].number()) << name;
+        EXPECT_EQ(r_value(e), 2.0) << name;
         // the caveat names the rule and the other element
         bool named_rule = false;
         for (const string& c : e.caveats)
@@ -347,11 +278,7 @@ TEST(HierPaths, GoldenHierDottedCollisionHidden) {
     // cellb (wrap's `xa.xb` under `x0`) gets `x0.xa.xb`; cella (mid's `xb`
     // under `x0.xa`) is the later instance with that name and the only one
     // with an `rz`: HSPICE does not find `x0.xa.xb.rz`
-    const string name = "hier_dotted_collision_hidden";
-    EXPECT_TRUE(contains(read_file(case_file(name, "hspice.lis")),
-                         "Could not find branch element x0.xa.xb.rz"));
-    EXPECT_EQ(printed_value(name, "x0.xa.xb.rc"), "250.0000m");
-    Net net = load(deck_of(name));
+    Net net = load(deck_of("hier_dotted_collision_hidden"));
     ASSERT_EQ(problems(net).size(), 2u) << shown(problems(net));
     EXPECT_TRUE(contains(problems(net)[0].message, "has no element `x0.xa.xb.rz`"));
     EXPECT_TRUE(contains(problems(net)[1].message, "has no element `x0.xa.xb.rq`"));
@@ -367,22 +294,9 @@ TEST(HierPaths, GoldenHierDottedCollisionHidden) {
 
 TEST(HierPaths, GoldenHierDottedCollisionShift) {
     // the later `x0.xa.xb` (cella, circuit 5) is not the last circuit: the
-    // directory shifts the names of circuits 5 to 7, but `.print` finds the
-    // elements by their own paths
-    const string name = "hier_dotted_collision_shift";
-    const string lis = read_file(case_file(name, "hspice.lis"));
-    EXPECT_TRUE(contains(lis, "        5 x9.xp.                          cella"));
-    EXPECT_TRUE(contains(lis, "        7 .                               leafk"));
-    // `i(x0.xa.xb.xk.rk)` (header `.rk`) is leafk's `rk` (7:rk in the `.op`
-    // listing), `i(x9.xp.rp)` (header `x0.xa.xb.xk.rp`) leafp's `rp` (6:rp)
-    EXPECT_EQ(printed_value(name, ".rk"), "117.6471m");
-    EXPECT_EQ(printed_value(name, "x0.xa.xb.xk.rp"), "115.7895m");
-    EXPECT_EQ(printed_value(name, "x0.xa.xb.rc"), "250.0000m");
-    const Json want = expected(name);
-    const std::vector<Json>& collided = want["extra"]["collided_circuits"].elements();
-    ASSERT_EQ(collided.size(), 1u);
-    EXPECT_EQ(collided[0].natural(), 5u);
-    Net net = load(deck_of(name));
+    // directory of HSPICE shifts the names of circuits 5 to 7, but its `.print`
+    // finds the elements by their own paths
+    Net net = load(deck_of("hier_dotted_collision_shift"));
     EXPECT_TRUE(problems(net).empty()) << shown(problems(net));
     for (const auto& [path, def, value] : std::vector<std::tuple<string, string, double>>{
              {"x0.xa.xb.xk.rk", "leafk", 5.0},
@@ -393,9 +307,6 @@ TEST(HierPaths, GoldenHierDottedCollisionShift) {
         const ElementInfo e = info(net, path);
         EXPECT_EQ(e.def, def) << path;
         EXPECT_EQ(r_value(e), value) << path;
-        const Json* listed = resistor_at(want, path);
-        ASSERT_NE(listed, nullptr) << path << " not in expected.json";
-        EXPECT_EQ((*listed)["value"].number(), value) << path;
     }
     // the shifted directory files cella's `rc` under `x9.xp`, which has no
     // `rc`

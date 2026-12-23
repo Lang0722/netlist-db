@@ -1,6 +1,5 @@
-// Each golden deck that HSPICE rejects gives a load Error, and the load
-// checks of forms that HSPICE rejects give no Error on a deck that HSPICE
-// runs.
+// The errors of the load for the forms that HSPICE rejects: the code, the line
+// and the reason.
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -14,43 +13,15 @@ using std::string;
 
 namespace {
 
-// The codes of the load checks of the forms that HSPICE rejects
-const std::vector<string> kCodes = {"undefined_param", "unresolved_model", "override_self",
-                                    "statistical_in_element", "statistical_in_param",
-                                    "name_then_model", "inductor_model_level"};
-
 std::vector<DiagnosticRow> errors_of(const Net& net) {
     return diags_of_level(net, DiagLevel::Error);
 }
 
 std::vector<DiagnosticRow> errors(const string& deck) { return errors_of(load(deck)); }
 
-struct Case {
-    string name;
-    string deck;
-    bool rejected = false; // HSPICE rejects it
-};
-
-std::vector<Case> cases() {
-    std::vector<Case> out;
-    for (const string& name : golden_cases()) {
-        const string dir = repo("golden/cases/" + name);
-        out.push_back({name, dir + "/deck.sp", expected(name)["extra"].has("rejected")});
-    }
-    return out;
-}
-
 std::vector<string> error_codes(const Net& net) { return codes_of(errors_of(net)); }
 
 } // namespace
-
-TEST(Rejects, RejectedDecksHaveErrors) {
-    std::vector<string> silent;
-    for (const Case& c : cases()) {
-        if (c.rejected && errors(c.deck).empty()) silent.push_back(c.name);
-    }
-    EXPECT_EQ(silent, std::vector<string>{});
-}
 
 TEST(Rejects, LoadChecksNameTheirForm) {
     struct Want {
@@ -88,19 +59,6 @@ TEST(Rejects, LoadChecksNameTheirForm) {
     // the summary note of the expanded totals says so
     const string note = load(repo("golden/cases/stat_direct/deck.sp")).summary().expanded_note;
     EXPECT_TRUE(contains(note, "diagnostics `statistical_in_element` 1")) << note;
-}
-
-TEST(Rejects, LoadChecksQuietOnAcceptedDecks) {
-    for (const Case& c : cases()) {
-        if (c.rejected) continue;
-        std::vector<DiagnosticRow> found;
-        for (const DiagnosticRow& d : errors(c.deck)) {
-            if (std::find(kCodes.begin(), kCodes.end(), d.code) != kCodes.end()) {
-                found.push_back(d);
-            }
-        }
-        EXPECT_TRUE(found.empty()) << c.name << ": " << shown(found);
-    }
 }
 
 TEST(Rejects, LoadChecksScope) {

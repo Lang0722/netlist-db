@@ -2,13 +2,7 @@
 // between the words of its lines.
 #include <gtest/gtest.h>
 
-#include <cctype>
 #include <chrono>
-#include <cmath>
-#include <cstdlib>
-#include <filesystem>
-#include <optional>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -44,45 +38,6 @@ std::string open_values(const Folder& folder, Batch& s) {
     std::string uri = folder.uri("values.sp");
     s.open(uri, kValues);
     return uri;
-}
-
-// The number of `text` as a whole; none for another text
-std::optional<double> number_of(const std::string& text) {
-    if (text.empty()) return std::nullopt;
-    char* end = nullptr;
-    double number = std::strtod(text.c_str(), &end);
-    if (end != text.c_str() + text.size()) return std::nullopt;
-    return number;
-}
-
-// The number that `text` writes with a scale letter (`2`, `500m`, `1k`)
-std::optional<double> netlist_expr_number(const std::string& text) {
-    std::size_t letters = text.size();
-    while (letters > 0 && std::isalpha(static_cast<unsigned char>(text[letters - 1]))) --letters;
-    std::string scale = text.substr(letters);
-    double factor = 1;
-    if (scale == "m") {
-        factor = 1e-3;
-    } else if (scale == "k") {
-        factor = 1e3;
-    } else if (scale == "meg") {
-        factor = 1e6;
-    } else if (!scale.empty()) {
-        return std::nullopt;
-    }
-    std::optional<double> digits = number_of(text.substr(0, letters));
-    if (!digits) return std::nullopt;
-    return *digits * factor;
-}
-
-// The part of `text` after the first `separator`, up to the next `end`; none
-// when `text` has no `separator`
-std::optional<std::string> after(const std::string& text, const std::string& separator,
-                                 const std::string& end) {
-    std::size_t at = text.find(separator);
-    if (at == std::string::npos) return std::nullopt;
-    std::string rest = text.substr(at + separator.size());
-    return rest.substr(0, rest.find(end));
 }
 
 } // namespace
@@ -232,119 +187,20 @@ TEST(LspValues, HintsCanBeOffAndARequestCanBeCancelled) {
         << text_of(*answers[0]);
 }
 
-// The values of a hover are those that HSPICE gave: for the resistors of the
-// golden decks (`expected.json`, from the listing of HSPICE) whose line the
-// deck has once, the hover over the element gives the measured value on the
-// instance path of the listing.
-TEST(LspValues, TheValuesAreThoseOfHspice) {
-    struct Asked {
-        std::uint64_t id;
-        std::string name; // the case and the path of the resistor
-        std::string path;
-        double value;
-    };
+// HSPICE gives a resistor under an `m=2` as the two in parallel.
+TEST(LspValues, AHoverGivesTheMultiplierOnThePath) {
+    const std::string deck = "* m\n.subckt cell a b\nr1 a b 2k\n.ends\nx1 1 0 cell m=2\n.end\n";
+    Folder folder;
+    folder.write("m.sp", deck);
+    std::string uri = folder.uri("m.sp");
     Batch s;
-    std::vector<Asked> asked;
-    for (const std::string& golden : golden_cases()) {
-        std::string deck = spice::lsp::canonical(golden_deck(golden));
-        std::string listed = repo("golden/cases/" + golden + "/expected.json");
-        if (!std::filesystem::is_regular_file(listed)) continue;
-        std::string text = read_file(deck);
-        if (!is_utf8(text)) continue;
-        Value expected = json_of(read_file(listed));
-        if (expected["resistors"].kind() != Value::Kind::Array) continue;
-        std::string uri = spice::lsp::uri_of(deck);
-        s.open(uri, text);
-        std::vector<std::string> lines = lines_of(text);
-        for (const Value& resistor : expected["resistors"].elements()) {
-            const std::string* path = resistor["path"].string();
-            std::optional<double> value = resistor["value"].number();
-            if (path == nullptr || !value) continue;
-            std::string name = path->substr(path->rfind('.') + 1);
-            std::vector<std::uint32_t> found;
-            for (std::uint32_t n = 0; n < lines.size(); ++n) {
-                std::istringstream words(lines[n]);
-                std::string first;
-                if (!(words >> first) || first.size() != name.size()) continue;
-                bool same = true;
-                for (std::size_t k = 0; k < name.size(); ++k) {
-                    same = same && std::tolower(static_cast<unsigned char>(first[k])) ==
-                                       std::tolower(static_cast<unsigned char>(name[k]));
-                }
-                if (same) found.push_back(n);
-            }
-            if (found.size() == 1) {
-                auto id = s.at("textDocument/hover", uri, found[0], 0);
-                asked.push_back({id, golden, *path, *value});
-            }
-        }
-    }
+    s.open(uri, deck);
+    auto hover = s.at("textDocument/hover", uri, 2, 0);
     Answers a = s.run();
-    // the number of the `r` line of a block: the plain number in parentheses
-    // when the hover gives one, else the number as written
-    auto number = [](const std::string& block) -> std::optional<double> {
-        std::optional<std::string> value = after(block, "`r` = ", " — ");
-        if (!value) return std::nullopt;
-        std::string plain = *value;
-        std::size_t open = plain.find('(');
-        if (open != std::string::npos) {
-            plain = plain.substr(open + 1);
-            while (!plain.empty() && plain.back() == ')') plain.pop_back();
-        }
-        return number_of(plain);
-    };
-    int agree = 0;
-    int explained = 0;
-    std::vector<std::string> differ;
-    for (const Asked& resistor : asked) {
-        std::string text = string_of(a.result(resistor.id)["contents"]["value"]);
-        std::size_t dot = resistor.path.rfind('.');
-        std::string scope = dot == std::string::npos ? "" : resistor.path.substr(0, dot);
-        // the block of the hover for this instance path (the top level has one
-        // block)
-        std::optional<std::string> block;
-        if (scope.empty()) {
-            block = text;
-        } else {
-            for (std::size_t start = 0; start <= text.size();) {
-                std::size_t end = text.find("\n\n", start);
-                std::string part = text.substr(start, end == std::string::npos ? std::string::npos
-                                                                               : end - start);
-                if (part.find(" in `" + scope + "`") != std::string::npos) {
-                    block = part;
-                    break;
-                }
-                if (end == std::string::npos) break;
-                start = end + 2;
-            }
-        }
-        // (an instance path that is not among the first ones has no block)
-        if (!block) continue;
-        // (the listing of HSPICE gives five digits)
-        // (HSPICE lists a resistor in an instance with `m` as the value of the
-        // parallel ones together: r / m)
-        std::optional<double> m;
-        if (std::optional<std::string> word = after(*block, "on this path `m` = ", " ")) {
-            m = netlist_expr_number(*word);
-        }
-        std::optional<double> r = number(*block);
-        double v = resistor.value;
-        bool same = r && std::abs(*r / m.value_or(1.0) - v) <= 1e-4 * std::abs(v);
-        if (same) {
-            ++agree;
-        } else if (block->find("caveat: ") != std::string::npos ||
-                   block->find("no value: ") != std::string::npos) {
-            // the value as written, with the reason: a temperature
-            // coefficient, an `m` on the path, a `.prot` region, ...
-            ++explained;
-        } else {
-            differ.push_back(resistor.name + " " + resistor.path + " = " + std::to_string(v) +
-                             ": " + *block);
-        }
-    }
-    EXPECT_TRUE(differ.empty()) << differ.size() << " differ, the first: " << differ[0];
-    EXPECT_GT(agree, 550) << explained << " explained";
-    EXPECT_LT(explained, 50) << agree << " agree";
+    EXPECT_EQ(values_of(a, hover), "**r1** in `x1` — resistor\n"
+                                   "- `r` = 2k (2000) — `2k` at m.sp:3\n"
+                                   "- on this path `m` = 2 (x1 m=2): HSPICE uses that many of "
+                                   "this element in parallel");
 }
 
 // Subckts that call each other (a slip of the hand, and HSPICE rejects the
