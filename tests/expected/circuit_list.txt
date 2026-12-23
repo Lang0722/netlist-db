@@ -45,7 +45,9 @@ warnings	0
 === golden/cases/brace_fn_unquoted/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-errors	0
+V	V1	1 0	-	dc=0e0	m=1e0	
+error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/brace_meas/deck.sp
@@ -78,14 +80,18 @@ warnings	0
 <exit code 0>
 === golden/cases/brace_quoted_elem/deck.sp
 kind	path	nodes	model	values	m	parameters
+R	R1	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_fn/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-errors	0
+V	V1	1 0	-	dc=0e0	m=1e0	
+error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_param/deck.sp
@@ -182,10 +188,13 @@ warnings	1
 === golden/cases/cap_value_model/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	2 0	-	1e3	m=1e0	
+C	C1	1 2	cmod#0	0e0	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
+model	cmod#0	c	
+warning: C1: `1p` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
 errors	0
-warnings	0
-<exit code 1>
+warnings	1
+<exit code 0>
 === golden/cases/case_mix/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	Rtop	1 0	-	2e0	m=1e0	
@@ -368,8 +377,11 @@ warnings	0
 <exit code 0>
 === golden/cases/elem_dup_kw_order/deck.sp
 kind	path	nodes	model	values	m	parameters
+R	R3	3 0	-	-	m=1e0	
 V	v3	3 0	-	dc=1e0	m=1e0	
-errors	0
+error: R3: the parser found an error in the line: its nodes are read, and a value can be missing
+error: R3: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/elem_dup_name/deck.sp
@@ -448,9 +460,12 @@ warnings	0
 === golden/cases/elem_unquoted_cmtline/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	re	1 0	-	4e3	m=1e0	
+R	r7	1 0	-	-	m=1e0	
 R	rc	1 0	-	1e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: r7: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r7: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/end_in_include/deck.sp
@@ -1742,7 +1757,11 @@ V	vd	d 0	-	dc=1e0	m=1e0
 V	vg	g 0	-	dc=1e0	m=1e0	
 V	vs	s 0	-	dc=0e0	m=1e0	
 V	vb	b 0	-	dc=0e0	m=1e0	
-errors	0
+M	M1	d g s b	5vnmos#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+model	5vnmos#0	-	
+error: M1: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET
+error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/mos_digit_model_33/deck.sp
@@ -1751,7 +1770,11 @@ V	vd	d 0	-	dc=1e0	m=1e0
 V	vg	g 0	-	dc=1e0	m=1e0	
 V	vs	s 0	-	dc=0e0	m=1e0	
 V	vb	b 0	-	dc=0e0	m=1e0	
-errors	0
+M	M1	d g s b	33nmos#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+model	33nmos#0	-	
+error: M1: no NMOS or PMOS card `33nmos`, nor bins `33nmos.N`, on the instance path of the MOSFET
+error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/mos_digit_model_ref/deck.sp
@@ -1760,7 +1783,11 @@ V	vd	d 0	-	dc=1e0	m=1e0
 V	vg	g 0	-	dc=1e0	m=1e0	
 V	vs	s 0	-	dc=0e0	m=1e0	
 V	vb	b 0	-	dc=0e0	m=1e0	
-errors	0
+M	M1	d g s b	5vnmos#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 w=1e-6 l=1e-6
+model	5vnmos#0	-	
+error: M1: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET
+error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/mos_kw_and_positional/deck.sp
@@ -2082,8 +2109,10 @@ warnings	0
 <exit code 0>
 === golden/cases/param_braces/deck.sp
 kind	path	nodes	model	values	m	parameters
+R	R1	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/param_braces_param/deck.sp
@@ -2651,8 +2680,11 @@ warnings	0
 <exit code 0>
 === golden/cases/res_value_model/deck.sp
 kind	path	nodes	model	values	m	parameters
+R	R1	1 0	rmod#0	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+model	rmod#0	r	
+error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/sffm_phase/deck.sp
@@ -2700,13 +2732,17 @@ warnings	0
 === golden/cases/src_fn_dc_more/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-errors	0
+V	V1	1 0	-	dc(t=0)=0e0 SIN(0e0 1e0 1e6)	m=1e0	
+error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/src_fn_dc_more_noparen/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-errors	0
+V	V1	1 0	-	dc(t=0)=0e0 PULSE(0e0 1e0 0e0 1e-9 1e-9 5e-9 1e-8)	m=1e0	
+error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/src_fn_nodc/deck.sp
@@ -2755,7 +2791,9 @@ warnings	0
 === golden/cases/src_order_fn_first/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-errors	0
+V	V1	1 0	-	dc(t=0)=0e0 PULSE(0e0 1e0 0e0 1e-9 1e-9 5e-9 1e-8)	m=1e0	
+error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/src_sin_t0/deck.sp
@@ -4442,9 +4480,12 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp
 kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	-	m=1e0	
 R	rc	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: rb: the parser found an error in the line: its nodes are read, and a value can be missing
+error: rb: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
@@ -4487,9 +4528,12 @@ warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_semicolon/deck.sp
 kind	path	nodes	model	values	m	parameters
+R	rb	1 0	-	-	m=1e0	
 R	rc	1 0	-	3e3	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: rb: the parser found an error in the line: its nodes are read, and a value can be missing
+error: rb: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp
@@ -4534,7 +4578,11 @@ kind	path	nodes	model	values	m	parameters
 V	Vd	d 0	-	dc=1e0	m=1e0	
 V	Vg	g 0	-	dc=1e0	m=1e0	
 V	Vs	s 0	-	dc=0e0	m=1e0	
-errors	0
+M	M1	d g 0 0	n#0	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
+model	n#0	-	
+error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: M1: W: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
@@ -4565,7 +4613,11 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 V	Vd	d 0	-	dc=1e0	m=1e0	
 V	Vg	g 0	-	dc=1e0	m=1e0	
-errors	0
+M	M1	d g 0 0	n#0	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
+model	n#0	-	
+error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: M1: W: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
@@ -4602,8 +4654,11 @@ warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_r_key/deck.sp
 kind	path	nodes	model	values	m	parameters
+R	rx	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+error: rx: the parser found an error in the line: its nodes are read, and a value can be missing
+error: rx: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp
@@ -4702,7 +4757,10 @@ warnings	0
 === scripts/hspice_kit/unquoted_ternary/ut3_x_space/deck.sp
 kind	path	nodes	model	values	m	parameters
 V	v1	1 0	-	dc=1e0	m=1e0	
-errors	0
+R	x3.rc	1 0	-	-	m=1e0	
+error: x3: the parser found an error in the line: its nodes are read, and a value can be missing
+error: x3.rc: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp
@@ -4837,9 +4895,12 @@ V	v1	1 0	-	dc=1e0	m=1e0
 X	x4	1 0	cell2#0		m=1e0	
 R	x1.rc	1 0	-	2e3	m=1e0	
 R	x2.rc	1 0	-	5e3	m=1e0	
+R	x3.rc	1 0	-	-	m=1e0	
 model	cell2#0	-	
 error: x4: no definition of subckt `cell2`: the lines that call it are black boxes
-errors	1
+error: x3: the parser found an error in the line: its nodes are read, and a value can be missing
+error: x3.rc: value: the value has text after it that does not read, which HSPICE rejects
+errors	3
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp
@@ -5267,6 +5328,7 @@ M	X6.M1	a b a b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 X	X6.X1	a b	loop#3		m=1e0	
 M	X7.X1.M1	a b a b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 X	X7.X1.X1	a b	ping#4		m=1e0	
+M	X8.M1	a b a b	nch#0	l=1e-6 w=1e-6 nf=1e0	m=1e0	 l=1e-6 w=1e-6
 model	nch#0	nmos	 level=5.4e1
 model	cell#1	-	
 model	nowhere#2	-	
@@ -5275,9 +5337,10 @@ model	ping#4	-
 error: X4: no definition of subckt `nowhere`: the lines that call it are black boxes
 error: X2: 1 node(s), and subckt `cell` has 2 port(s): the line is a black box
 error: X3: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
+error: X8: the parser found an error in the line: its nodes are read, and a value can be missing
 error: X6.X1: inside the definition of subckt `loop`, which it calls: the line is a black box
 error: X7.X1.X1: inside the definition of subckt `ping`, which it calls: the line is a black box
-errors	5
+errors	6
 warnings	0
 <exit code 1>
 === tests/decks/hierarchy.sp
@@ -5417,6 +5480,7 @@ M	M10	d g s b e	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M11	d g s b e f g2	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M12	d g s b e f g h	nch#1	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M13	d g s b 5	nch#1	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M14	d g s b	2n7002#2	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
 M	M15	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 nf=4e0
 M	M16	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=2e0	 l=1e-6 w=8e-6 nf=4e0 m=2e0
 M	M17	d g s b	nch#0	l=1e-6 w=8e-6 nf=4e0	m=1e0	 l=1e-6 w=8e-6 nf=4e0 ad=1e-12 as=1e-12
@@ -5436,8 +5500,11 @@ M	M30	d g s b	nch#1	l=0e0 w=0e0 nf=1e0	m=1e0	 l=1e-6
 M	M31	d g s b	nch#0	l=2e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 l=2e-6 w=2e-6
 model	nch#0	nmos	 level=5.4e1
 model	nch#1	-	
+model	2n7002#2	-	
+error: M14: no NMOS or PMOS card `2n7002`, nor bins `2n7002.N`, on the instance path of the MOSFET
 error: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
 error: M13: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
+error: M14: the parser found an error in the line: its nodes are read, and a value can be missing
 error: M23: L=0: HSPICE stops at this size
 error: M24: W=-2e-6: HSPICE stops at this size
 error: M25: M=-1: HSPICE stops at this size
@@ -5445,7 +5512,7 @@ error: M28: L: expected a value at offset 3 in `lg*`
 error: M29: L: undefined parameter `nowhere`
 error: M30: W: unknown function `f`
 error: M25: m=-1 is a multiplier of zero or less, which HSPICE rejects
-errors	9
+errors	11
 warnings	0
 <exit code 1>
 === tests/decks/options.sp

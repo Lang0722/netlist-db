@@ -13,7 +13,12 @@ bool split_model(const Cursor& c, const std::vector<Span>& words, string_view el
     const bool is_mosfet = names.count == 0;
     const std::size_t count = words.size();
     auto text = [&](std::size_t k) { return text_at(c, words[k]); };
+    auto split_at = [&](std::size_t k) {
+        out.nodes.assign(words.begin(), words.begin() + static_cast<std::ptrdiff_t>(k));
+        out.model = words[k];
+    };
     auto digit_first = [&](std::size_t k) {
+        split_at(k);
         return failure.at_word(messages::digit_first_model(element, text(k), true),
                                words[k]);
     };
@@ -40,6 +45,7 @@ bool split_model(const Cursor& c, const std::vector<Span>& words, string_view el
     if (model == count) {
         return inexact < count ? digit_first(inexact) : failure.set(messages::no_model(element));
     }
+    split_at(model);
 
     for (std::size_t k = model + 1; k < count; ++k) {
         if (!is_number(k)) {
@@ -57,8 +63,6 @@ bool split_model(const Cursor& c, const std::vector<Span>& words, string_view el
                                                          "its model name"),
                                out.positional[names.count].text());
     }
-    out.nodes.assign(words.begin(), words.begin() + static_cast<std::ptrdiff_t>(model));
-    out.model = words[model];
     return true;
 }
 

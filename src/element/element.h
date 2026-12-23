@@ -10,7 +10,8 @@ namespace spice {
 
 // Reads the whole element line at `c` (name first) into `scope`, leaving `c`
 // at the next statement. A line not in the form of its element fails
-// (NodeCount, NoModel, ...) with `scope` unchanged.
+// (NodeCount, NoModel, ...): when its nodes are read, `scope` has it all the
+// same, as a record with `has_error`.
 bool read_element_line(Cursor& c, Scope& scope, Failure& failure);
 
 } // namespace spice

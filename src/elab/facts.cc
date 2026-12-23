@@ -93,8 +93,11 @@ void FactsWalk::leave() {
 }
 
 void FactsWalk::element(const ElementLine& line) {
-    checks_.element(line, path(), selector(), found_);
-    add_rejected(line);
+    // (a line with an error of the parser gets no second one)
+    if (!line.has_error()) {
+        checks_.element(line, path(), selector(), found_);
+        add_rejected(line);
+    }
     string_view name = line.name();
     auto letter = static_cast<unsigned char>(name.empty() ? 0 : ascii_lower(name.front()));
     std::uint32_t kind = static_cast<std::uint32_t>(line.kind()) << 8 | letter;
@@ -119,6 +122,7 @@ void FactsWalk::subckt_line(const ElementLine& line, const SubcktDef* def) {
 }
 
 void FactsWalk::passed(const ElementLine& line, const ParamScope& child) {
+    if (line.has_error()) return;
     ValueChecks::passed(line, child, found_);
     add_rejected(line);
 }

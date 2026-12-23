@@ -375,9 +375,10 @@ TEST(QueryNets, GoldenAngleNames) {
     EXPECT_EQ(up.hops.items[0].to_net, "a<0>");
 }
 
-TEST(QueryNets, SkippedLinesMakeNetsIncomplete) {
-    // `DELAY` lines are skipped with a load Error: the nets of their
-    // definition can have pins that are not listed
+TEST(QueryNets, LinesWithoutTheirNodesMakeNetsIncomplete) {
+    // The load gives an Error for a `DELAY` line and does not read its
+    // controlling nodes: the nets of its definition can have pins that are not
+    // listed
     TempFolder folder;
     Net net =
         load_text(folder, "delay",
@@ -385,7 +386,8 @@ TEST(QueryNets, SkippedLinesMakeNetsIncomplete) {
     const NetInfo o1 = info(net, "", "o1");
     EXPECT_TRUE(o1.connectivity_incomplete);
     EXPECT_EQ(o1.incomplete_due_to, std::vector<string>{"g1"});
-    EXPECT_TRUE(any_holds(o1.caveats, "skipped by a load error"));
+    EXPECT_EQ(pins(o1), (Pairs{{"g1", "n1"}, {"r1", "1"}}));
+    EXPECT_TRUE(any_holds(o1.caveats, "a load error (`diagnostics`) that hides nodes of it"));
     EXPECT_TRUE(
         net.trace_net("", "in", TraceDir::Down, 3, all_page()).get().connectivity_incomplete);
     // a definition with no skipped line is not marked
@@ -394,6 +396,10 @@ TEST(QueryNets, SkippedLinesMakeNetsIncomplete) {
                     "1\n.end\n");
     EXPECT_FALSE(info(net, "", "1").connectivity_incomplete);
     EXPECT_TRUE(info(net, "x1", "a").connectivity_incomplete);
+    // nor is one with a line whose nodes are read before its error
+    net = load_text(folder, "value_error", "* t\nr1 a 0 1k 2k foo\nr2 a 0 1\n.end\n");
+    EXPECT_EQ(pins(info(net, "", "a")), (Pairs{{"r1", "1"}, {"r2", "1"}}));
+    EXPECT_FALSE(info(net, "", "a").connectivity_incomplete);
 }
 
 // An `X` line whose node count is not the port count makes no instance

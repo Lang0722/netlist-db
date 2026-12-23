@@ -215,6 +215,14 @@ void FileParser::read_statements(Cursor c) {
                 add_diagnostic(scope, messages::line_in_quotes(), start.pos());
             }
         } else {
+            // (an element line stays when its nodes are read: Record::has_error)
+            for (std::size_t k = first_record; k < scope.order.size(); ++k) {
+                mark_value_faults(file_.text, scope, scope.order[k]);
+                if (failure_.diagnostic.kind == DiagnosticKind::TrailingText) {
+                    mark_cut_value(scope, scope.order[k], c.offset);
+                }
+            }
+            failure_.diagnostic.line_kept = scope.order.size() > first_record;
             add_diagnostic(scope, std::move(failure_.diagnostic), start.pos());
             c = recover(start);
         }

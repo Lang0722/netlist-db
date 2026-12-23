@@ -112,10 +112,10 @@ temper = 2.5e1
 cval = 1e-12
 <exit code 0>
 === golden/cases/cap_value_model/deck.sp
-errors = true
+errors = false
 parhier = global
 temper = 2.5e1
-<exit code 1>
+<exit code 0>
 === golden/cases/case_mix/deck.sp
 errors = false
 parhier = global

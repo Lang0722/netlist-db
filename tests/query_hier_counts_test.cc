@@ -125,10 +125,7 @@ TEST(HierCounts, GoldenHierCounts) {
 TEST(HierCounts, GoldenTotalsAllCases) {
     // every case HSPICE ran: the expanded totals of the first run equal the
     // `Circuit Statistics` of the listing, for every element type (the
-    // letters the parser does not read by their letter name). The loader
-    // skips a statement that HSPICE counts in these cases, with an error
-    // diagnostic that the summary notes.
-    const std::vector<string> skipped_with_error = {"cap_value_model"};
+    // letters the parser does not read by their letter name).
     // an `X` line calls a subckt that a `.prot` region defines: the loader
     // does not read the region, so the totals are a lower bound, with a
     // summary note
@@ -142,11 +139,6 @@ TEST(HierCounts, GoldenTotalsAllCases) {
         if (want["extra"].has("rejected")) continue;
         Net net = load(repo("golden/cases/" + name + "/deck.sp"));
         const Summary s = net.summary();
-        if (holds(skipped_with_error, name)) {
-            EXPECT_GT(s.errors, 0u) << name;
-            EXPECT_TRUE(contains(s.expanded_note, "error")) << name << ": " << s.expanded_note;
-            continue;
-        }
         EXPECT_TRUE(s.has_expanded) << name << ": no totals: " << s.expanded_note;
         std::map<string, std::uint64_t> got = s.expanded_devices;
         if (holds(protected_lower_bound, name)) {

@@ -168,8 +168,11 @@ TEST(SourceFunction, LinesWithNoArgument) {
         EXPECT_EQ(v.func_text().line, v.func_name.line) << none;
     }
     // A `*` after a space starts a comment (golden `unquoted_space`), which
-    // hides the `)`
-    EXPECT_TRUE(parse("V1 a 0 SIN(0 1 *2)\n").root().voltage_sources.empty());
+    // hides the `)`: an error, and the line has no function
+    Parsed p = parse("V1 a 0 SIN(0 1 *2)\n");
+    ASSERT_EQ(p.root().voltage_sources.size(), 1u);
+    EXPECT_FALSE(p.root().voltage_sources[0].func_name.is_set());
+    EXPECT_TRUE(p.root().order[0].has_error);
 }
 
 TEST(SourceFunction, ArgumentsWithoutParentheses) {
@@ -365,22 +368,28 @@ TEST(SubcktCall, ALineWithNoSubckt) {
 // `mos_kw_and_positional`), also for the coupling.
 TEST(MutualInductor, TheLastCouplingCounts) {
     Parsed p = parse("k1 l1 l2 k=0.5 K=0.9 m=2\nk2 l1 l2 0.7\nk3 l1 l2 0.7 k=0.8\n");
-    ASSERT_EQ(p.root().mutual_inductors.size(), 2u);
+    ASSERT_EQ(p.root().mutual_inductors.size(), 3u);
     const MutualInductor& k = p.root().mutual_inductors[0];
     EXPECT_EQ(k.coupling.as_number(), 0.9);
     ASSERT_EQ(k.params.size(), 1u);
     EXPECT_EQ(p.text(k.params[0].key), "m");
     EXPECT_EQ(p.root().mutual_inductors[1].coupling.as_number(), 0.7);
-    EXPECT_EQ(p.root().diagnostics.size(), 1u); // both forms on one line
+    EXPECT_EQ(p.root().diagnostics.size(), 1u); // `k3`: both forms on one line
+    EXPECT_FALSE(p.root().order[1].has_error);
+    EXPECT_TRUE(p.root().order[2].has_error);
 }
 
-// A form that is not read is an error, and its keyword is no node
+// A form that is not read is an error. Its output nodes are read, and its
+// keyword is no node.
 TEST(ControlledSource, AFormThatIsNotRead) {
     for (const std::string line :
          {"E1 o 0 DELAY in 0 td=1n", "E1 (o 0) DELAY in 0 td=1n",
           "G1 o 0 VCCS LAPLACE in 0 1 / 1"}) {
         Parsed p = parse(line + "\n");
-        EXPECT_TRUE(p.root().controlled_sources.empty()) << line;
+        ASSERT_EQ(p.root().controlled_sources.size(), 1u) << line;
+        EXPECT_EQ(p.text(p.root().controlled_sources[0].n1), "o") << line;
+        EXPECT_TRUE(p.root().controlled_sources[0].ctrl_nodes.empty()) << line;
+        EXPECT_TRUE(p.root().order[0].has_error) << line;
         ASSERT_EQ(p.root().diagnostics.size(), 1u) << line;
         EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::Unsupported) << line;
     }

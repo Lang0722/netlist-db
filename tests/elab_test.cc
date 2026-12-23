@@ -490,6 +490,38 @@ TEST(Elaborate, ProblemsLeaveTheRest) {
     EXPECT_EQ(b->node(&Cell::black_boxes, "X2", 0), "a");
 }
 
+// The parser reads the nodes of a line with an error, so the device is in the
+// circuit, with the values before the error, and one error of the line.
+TEST(Elaborate, ALineWithAnError) {
+    auto b = build(".subckt cell a b k=1k\n"
+                   "R1 a b k\n"
+                   ".ends\n"
+                   ".model rmod r\n"
+                   "R1 a b 1k rmod\n"
+                   "V1 a 0 dc 1 foo\n"
+                   "D1 a k sub dio area=2\n"
+                   "X1 a b cell k = 2 > 1 ? 7k : 8k\n"
+                   "X2 a b nch_lvt w=1u > 2\n");
+    const Circuit& c = b->circuit;
+    EXPECT_EQ(b->node(&Cell::resistors, "R1", 0), "a");
+    EXPECT_EQ(b->node(&Cell::resistors, "R1", 1), "b");
+    // (HSPICE does not read `1k` as the value: golden `res_value_model`)
+    EXPECT_FALSE(b->device(&Cell::resistors, "R1").device->has_value);
+    EXPECT_EQ(b->model_name(&Cell::resistors, "R1"), "rmod");
+    EXPECT_EQ(b->node(&Cell::voltage_sources, "V1", 0), "a");
+    EXPECT_EQ(b->node(&Cell::diodes, "D1", 2), "sub");
+    // The value just before the text that does not read can be a part of a
+    // longer one: it is not used, and neither is the default
+    EXPECT_FALSE(b->device(&Cell::resistors, "X1.R1").device->has_value);
+    EXPECT_EQ(b->node(&Cell::black_boxes, "X2", 0), "a");
+    for (const char* line : {"R1", "V1", "D1", "X1", "X2"}) {
+        EXPECT_TRUE(b->has_problem(line, "the parser found an error in the line")) << line;
+    }
+    EXPECT_TRUE(b->has_problem("X1.R1", "text after it"));
+    // and the `w` of X2, no subckt `nch_lvt`, no D card `dio`
+    EXPECT_EQ(c.errors, 9u);
+}
+
 // An X line whose subckt has no definition is a device with its nodes and its
 // parameters: the circuit of a deck without its PDK has each transistor.
 TEST(Elaborate, ASubcktWithoutADefinition) {

@@ -59,7 +59,8 @@ bool read_probe(Cursor& c, char letter, Span& name);
 bool read_token(Cursor& c, Token& token);
 
 // The nodes and `key=value` parameters of an element or `.subckt` line: names
-// up to the first one with `=` after it, the first key. At least one name.
+// up to the first one with `=` after it, the first key. At least one name. When
+// the value of that key does not read, `c` is at its `=`.
 bool read_ports_params(Cursor& c, std::vector<Span>& ports, std::vector<KeyValue>& params);
 
 } // namespace spice

@@ -169,7 +169,9 @@ void Elaborator::enter() {
     }
 }
 
-void Elaborator::subckt_line(const ElementLine&, const SubcktDef*) { (void)one_more_line(); }
+void Elaborator::subckt_line(const ElementLine& line, const SubcktDef*) {
+    (void)one_more_line(line);
+}
 
 void Elaborator::called(const ElementLine& line, CellId id) {
     Call call;
@@ -231,9 +233,13 @@ void Elaborator::finish(const Netlist& netlist) {
 }
 
 // Counts a line to read. At the limit it stops the walk, with an error.
-bool Elaborator::one_more_line() {
+bool Elaborator::one_more_line(const ElementLine& line) {
     if (lines_ < max_lines_) {
         ++lines_;
+        if (line.has_error()) {
+            error(line, "the parser found an error in the line: its nodes are read, and a value "
+                        "can be missing");
+        }
         return true;
     }
     circuit_problem(true, "",

@@ -216,9 +216,26 @@ std::vector<string> reading_caveats(const FoundPath& found, string_view asked) {
     return caveats;
 }
 
+string line_error(const ElementLine& line) {
+    for (const Diagnostic& d : line.scope->diagnostics) {
+        if (!d.is_warning() && d.pos.line == line.name_span().line) return kind_name(d.kind);
+    }
+    return "syntax_error";
+}
+
 std::vector<string> line_caveats(const FoundPath& found, Readers& readers) {
     std::vector<string> caveats;
     const std::vector<PathLine> lines = lines_of(found);
+    Capped errors("line");
+    for (const PathLine& at : lines) {
+        if (!at.line->has_error()) continue;
+        errors.add("the line of " + ticked(at.line->name()) + " has an error (diagnostic " +
+                   ticked(line_error(*at.line)) +
+                   "), and HSPICE rejects the deck: its nodes are read, and a value after the "
+                   "error can be missing");
+    }
+    errors.add_to(caveats);
+
     Capped multipliers("line");
     for (const PathLine& at : lines) {
         string written;

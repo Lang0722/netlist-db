@@ -475,16 +475,19 @@ std::vector<string> unread_on(const InstanceView& view, const std::vector<LinePi
 
 namespace {
 
-// The non-warning diagnostics of `scope` before its first `.alter`, on lines
-// that start with a letter: element lines that a load error skipped
-void skipped_lines(const SourceFile& file, const Scope& scope, NameSet& names) {
+// The element lines of `scope` before its first `.alter` with a load error
+// that hides nodes: the non-warning diagnostics on lines that start with a letter
+void lines_without_nodes(const SourceFile& file, const Scope& scope, NameSet& names) {
     const std::uint32_t alter =
         scope.alters.empty() ? UINT32_MAX : scope.alters.front().pos.line;
     for (const Diagnostic& d : scope.diagnostics) {
         if (!d.pos.is_set() || d.is_warning() || d.pos.line > alter) continue;
         const string line = line_at(file.text, d.pos.start);
         const string_view first = string_view(line).substr(0, line.find_first_of(" \t"));
-        if (!first.empty() && is_ascii_letter(first.front())) names.add(first);
+        if (first.empty() || !is_ascii_letter(first.front())) continue;
+        // (of an E, F, G or H line, the nodes that control it can be missing)
+        const bool controlled = string_view("efgh").find(ascii_lower(first.front())) != kNotFound;
+        if (!d.line_kept || controlled) names.add(first);
     }
 }
 
@@ -498,22 +501,21 @@ void files_of(const Level& level, std::vector<const SourceFile*>& files) {
 
 } // namespace
 
-std::vector<string> skipped_in(const Session& session, const SubcktDef* def) {
+std::vector<string> lines_without_nodes(const Session& session, const SubcktDef* def) {
     NameSet names;
-    if (def != nullptr) skipped_lines(*def->file, def->def->body, names);
+    if (def != nullptr) lines_without_nodes(*def->file, def->def->body, names);
     std::vector<const SourceFile*> files;
     files_of(def == nullptr ? session.netlist().top : def->body, files);
-    for (const SourceFile* file : files) skipped_lines(*file, file->root, names);
-    std::vector<string> skipped;
-    for (std::size_t k = 0; k < names.size(); ++k) skipped.push_back(ascii_lower(names.name(k)));
-    return skipped;
+    for (const SourceFile* file : files) lines_without_nodes(*file, file->root, names);
+    std::vector<string> lines;
+    for (std::size_t k = 0; k < names.size(); ++k) lines.push_back(ascii_lower(names.name(k)));
+    return lines;
 }
 
-string skipped_caveat(std::size_t n) {
+string without_nodes_caveat(std::size_t n) {
     return std::to_string(n) + " element line" + plural(n, "", "s") + " of this definition " +
-           plural(n, "was", "were") + " skipped by a load error (`diagnostics`): " +
-           plural(n, "its", "their") + " pins are not known, so " + plural(n, "it", "they") +
-           " can touch this net";
+           plural(n, "has", "have") + " a load error (`diagnostics`) that hides nodes of " +
+           plural(n, "it", "them") + ", so " + plural(n, "it", "they") + " can touch this net";
 }
 
 // -------------------------------------------------------------- connect

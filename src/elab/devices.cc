@@ -14,7 +14,7 @@ using std::string_view;
 
 // Each line makes one device.
 void Elaborator::element(const ElementLine& line) {
-    if (!one_more_line()) return;
+    if (!one_more_line(line)) return;
     Cell& cell = frames_.back().cell;
     switch (line.kind()) {
     case RecordKind::Resistor: passive(line, cell.resistors); break;
@@ -55,7 +55,7 @@ void Elaborator::passive(const ElementLine& line, std::vector<PassiveDevice>& li
             add_param(device, value);
         }
     }
-    if (!values_.rcl.model_after_value) return;
+    if (!values_.rcl.model_after_value || line.has_error()) return;
     // A value before the model: HSPICE reads an R value as a third node and
     // rejects the line (golden `res_value_model`, `res_name_model`); it does
     // not read a C value and uses 0 (`cap_value_model`, `cap_name_model`).

@@ -64,9 +64,7 @@ Diagnostic no_subckt_name();
 // `after`: `its model name` or `its value`
 Diagnostic too_many_values(std::string_view element, std::size_t found, Names names,
                            std::string_view after);
-// `what`: what HSPICE does with the line
-Diagnostic value_then_model(std::string_view element, std::string_view model,
-                            std::string_view what);
+Diagnostic value_then_model(std::string_view element, std::string_view model);
 Diagnostic bad_positional(std::string_view element, std::string_view token, Names names);
 // `or_number`: the place can also hold a number
 Diagnostic digit_first_model(std::string_view element, std::string_view name, bool or_number);

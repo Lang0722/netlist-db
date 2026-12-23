@@ -216,6 +216,15 @@ under the cursor where the parse holds nothing (a line half typed), and
 `src/dspf/format/`, because DSPF is another format.
 `tests/one_parse_test.cc` holds the forms where two rules once disagreed.
 
+**A line with an error stays in the tree.** Many decks have some lines that
+HSPICE rejects: a slip, or a form of another simulator. Such a line must not
+take a device, and the connections that it makes, away from every tool. So the
+parser gives the error, and it keeps an element line whose nodes it read, with a
+mark (`Record::has_error`). The words and parameters after the error can be
+missing. The value just before text that does not read can be a part of a longer
+one (the `a` of `k = a > b`): it has a fault, and no reader uses it. The circuit
+has an error for such a line, and the answers about it have a caveat.
+
 **Parameters** (`eval.h`, `src/eval/`). A `ParamScope` is one level of
 parameters: the top level, or one instance of a subckt
 (`parent.child()`). `define` gives it a `.param`, `pass` a value from the

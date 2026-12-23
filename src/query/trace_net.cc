@@ -103,7 +103,7 @@ class Trace {
     bool dotted_;
     std::deque<Reached> reached_;
     std::set<std::pair<std::size_t, string>> seen_; // (instance, key)
-    std::map<const SubcktDef*, std::vector<string>> skipped_; // `skipped_in`, of each reached
+    std::map<const SubcktDef*, std::vector<string>> without_nodes_; // of each reached
     // Full names of elements with no reader and of lines a load error skipped
     std::vector<string> incomplete_;
     bool full_ = false; // it stopped at `kMaxHops` steps
@@ -150,8 +150,8 @@ void Trace::note(Reached& net, const InstanceView& view, const dspf::LogicalNet&
     for (const string& element : unread_on(view, pins)) {
         incomplete_.push_back(full(ascii_lower(element)));
     }
-    const auto known = skipped_.try_emplace(at.def);
-    if (known.second) known.first->second = skipped_in(question_.session(), at.def);
+    const auto known = without_nodes_.try_emplace(at.def);
+    if (known.second) known.first->second = lines_without_nodes(question_.session(), at.def);
     for (const string& line : known.first->second) incomplete_.push_back(full(line));
     net.incomplete = incomplete_.size() > before;
     for (const LinePin& pin : pins) {

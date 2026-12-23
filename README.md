@@ -371,8 +371,10 @@ list of an answer; its tool `more` then gives the rest, to the last item
 - An element letter that the parser does not read (for example `J`, `T`,
   `B`) is counted by its letter, and its nets are marked
   `connectivity_incomplete`. So are the nets of a definition with an
-  element line that a load error skipped (for example `C1 a b 1p cmod`,
-  where HSPICE wants the model name first).
+  element line whose nodes a load error hides (for example `X1 a {b} inv`).
+- An element line with an error in its values (for example `R1 a b 1k foo`)
+  is in the answers with its nodes. HSPICE rejects the deck, and each answer
+  about the line says so. A value after the error can be missing.
 - Verilog-A modules (`.hdl`) and encrypted regions (`.prot`) are not read.
   In a deck with a `.prot` region, the load checks of undefined names are
   off, and a name that only the region defines has no value. An `X` line

@@ -61,3 +61,38 @@ TEST(OddLines, ContinuedEqualsOnAnXLine) {
         EXPECT_EQ(value(net, "rc", "r"), 3e3) << deck;
     }
 }
+
+// An element line with an error is in the answers with its nodes. Each answer
+// about it, and about what is below it, says that the line has an error, and
+// gives no value for what the parser did not read.
+TEST(OddLines, AnElementLineWithAnError) {
+    using std::string;
+    TempFolder folder;
+    Net net = load_text(folder, "line_with_an_error",
+                        "* t\n"
+                        ".subckt cell p n k=1k\n"
+                        "R1 p n k\n"
+                        ".ends\n"
+                        "V1 a 0 dc 1 foo\n"
+                        "V2 b 0 pulse(0 1 2\n"
+                        "R1 a b\n"
+                        "X1 a b cell k=2k > 1\n"
+                        "R9 a 0 1k\n"
+                        ".end\n");
+    const string has_error = "has an error (diagnostic `";
+    const NetInfo net_a = net.net_info("", "a", NetView::Logical, all_page()).get();
+    std::vector<string> on_a;
+    for (const Conn& c : net_a.connections.items) on_a.push_back(c.element);
+    EXPECT_EQ(on_a, (std::vector<string>{"V1", "R1", "X1", "R9"}));
+
+    for (const auto& [path, name] :
+         {std::pair{"V2", "dc"}, std::pair{"R1", "r"}, std::pair{"X1.R1", "r"}}) {
+        const ElementParams answer = net.resolve_element(path).get();
+        EXPECT_TRUE(any_holds(answer.caveats, has_error)) << path;
+        EXPECT_FALSE(named(answer.params, name).has_value) << path;
+    }
+    EXPECT_TRUE(any_holds(net.element_info("V1").get().caveats, has_error));
+    EXPECT_TRUE(net.element_info("R9").get().caveats.empty());
+    // One error for each of these lines
+    EXPECT_EQ(diags_of_level(net, DiagLevel::Error).size(), 4u);
+}

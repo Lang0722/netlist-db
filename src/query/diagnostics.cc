@@ -160,6 +160,7 @@ const char* skipped_text(const NetlistDiagnostic& nd) {
     }
     default: break;
     }
+    if (d.line_kept) return "Its nodes are read, and a value after the error can be missing";
     return d.severity() == Severity::SyntaxError ? "The statement was skipped" : nullptr;
 }
 
@@ -288,6 +289,7 @@ std::pair<const char*, string> fault_text(Value::Fault fault, bool output) {
                 "a `*` comment line inside open parentheses with no quotes: HSPICE P-2019.06 "
                 "reads it as a part of the expression, and it rejects the deck (golden "
                 "`paren_cmtline_call`). The value has no number"};
+    case Value::Fault::TextAfter: break; // (its line has an error of the parser)
     }
     return {"", ""};
 }

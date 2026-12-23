@@ -247,10 +247,11 @@ Diagnostic too_many_values(string_view element, std::size_t found, Names names,
                       names.count == 1 ? "is" : "are", " read (", names.text, ")"}));
 }
 
-Diagnostic value_then_model(string_view element, string_view model, string_view what) {
+Diagnostic value_then_model(string_view element, string_view model) {
     return make(DiagnosticKind::ValueThenModel,
-                join({element, " line has a value and then a model name (`", model, "`): HSPICE ",
-                      what, ". Write the model name first"}));
+                join({element, " line has a value and then a model name (`", model,
+                      "`): HSPICE reads the value as a third node and rejects the line. Write the "
+                      "model name first"}));
 }
 
 Diagnostic bad_positional(string_view element, string_view token, Names names) {

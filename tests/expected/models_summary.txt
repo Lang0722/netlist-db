@@ -81,7 +81,7 @@ total	0
 === golden/cases/cap_value_model/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 1>
+<exit code 0>
 === golden/cases/case_mix/deck.sp
 model	MOSFETs	share
 total	0
@@ -585,15 +585,18 @@ total	0
 <exit code 0>
 === golden/cases/mos_digit_model/deck.sp
 model	MOSFETs	share
-total	0
+error: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET	1	100.000%	e.g. M1
+total	1
 <exit code 1>
 === golden/cases/mos_digit_model_33/deck.sp
 model	MOSFETs	share
-total	0
+error: no NMOS or PMOS card `33nmos`, nor bins `33nmos.N`, on the instance path of the MOSFET	1	100.000%	e.g. M1
+total	1
 <exit code 1>
 === golden/cases/mos_digit_model_ref/deck.sp
 model	MOSFETs	share
-total	0
+error: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET	1	100.000%	e.g. M1
+total	1
 <exit code 1>
 === golden/cases/mos_kw_and_positional/deck.sp
 model	MOSFETs	share
@@ -1715,7 +1718,8 @@ total	1
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp
 model	MOSFETs	share
-total	0
+error: W: the value has text after it that does not read, which HSPICE rejects	1	100.000%	e.g. M1
+total	1
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
 model	MOSFETs	share
@@ -1731,7 +1735,8 @@ total	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp
 model	MOSFETs	share
-total	0
+error: W: the value has text after it that does not read, which HSPICE rejects	1	100.000%	e.g. M1
+total	1
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
 model	MOSFETs	share
@@ -1968,13 +1973,13 @@ total	9
 <exit code 0>
 === tests/decks/errors.sp
 model	MOSFETs	share
-nch	8	100.000%
+nch	9	100.000%
 error: X line with 1 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted	1	-	e.g. X2
 error: X line with 3 nodes, and subckt `cell` has 2: the MOSFETs below it are not counted	1	-	e.g. X3
 error: X line with no definition of subckt `nowhere`: the MOSFETs below it are not counted	1	-	e.g. X4
 error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted	1	-	e.g. X6.X1
 error: X line inside the definition of subckt `ping`, which it calls: the MOSFETs below it are not counted	1	-	e.g. X7.X1.X1
-total	8
+total	9
 <exit code 1>
 === tests/decks/hierarchy.sp
 model	MOSFETs	share
@@ -2022,16 +2027,17 @@ broken:total	1
 <exit code 1>
 === tests/decks/mos_lines.sp
 model	MOSFETs	share
-nch	22	73.333%
-error: 8 nodes before the model name `nch`: HSPICE reads at most 7	1	3.333%	e.g. M12
-error: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter	1	3.333%	e.g. M13
-error: L=0: HSPICE stops at this size	1	3.333%	e.g. M23
-error: W=-2e-6: HSPICE stops at this size	1	3.333%	e.g. M24
-error: M=-1: HSPICE stops at this size	1	3.333%	e.g. M25
-error: L: expected a value at offset 3 in `lg*`	1	3.333%	e.g. M28
-error: L: undefined parameter `nowhere`	1	3.333%	e.g. M29
-error: W: unknown function `f`	1	3.333%	e.g. M30
-total	30
+nch	22	70.968%
+error: 8 nodes before the model name `nch`: HSPICE reads at most 7	1	3.226%	e.g. M12
+error: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter	1	3.226%	e.g. M13
+error: no NMOS or PMOS card `2n7002`, nor bins `2n7002.N`, on the instance path of the MOSFET	1	3.226%	e.g. M14
+error: L=0: HSPICE stops at this size	1	3.226%	e.g. M23
+error: W=-2e-6: HSPICE stops at this size	1	3.226%	e.g. M24
+error: M=-1: HSPICE stops at this size	1	3.226%	e.g. M25
+error: L: expected a value at offset 3 in `lg*`	1	3.226%	e.g. M28
+error: L: undefined parameter `nowhere`	1	3.226%	e.g. M29
+error: W: unknown function `f`	1	3.226%	e.g. M30
+total	31
 <exit code 1>
 === tests/decks/options.sp
 model	MOSFETs	share

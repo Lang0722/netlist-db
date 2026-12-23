@@ -35,6 +35,9 @@ struct ModelSplit {
 // `2u*1` is an expression, and after `full_nodes` nodes a word that starts
 // with a number is that number (`plain_word`).
 // Rules measured on HSPICE: golden/NOTES.md, "Elements: MOSFET, diode and BJT".
+//
+// False with the error in `failure`. `out` has the nodes and the model name then
+// too, unless no word can be the model name.
 bool split_model(const Cursor& c, const std::vector<Span>& words, std::string_view element,
                  messages::Names names, std::size_t full_nodes, ModelSplit& out,
                  Failure& failure);

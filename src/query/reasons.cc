@@ -47,6 +47,9 @@ string fault_reason(Value::Fault fault) {
                "misses dexter quotation mark\"), or a `*` comment line inside open parentheses "
                "with no quotes (golden `paren_cmtline_call`: \"Illegal character in statement\"): "
                "no value";
+    case Value::Fault::TextAfter:
+        return "the text after it does not read, so it can be a part of a longer value, and HSPICE "
+               "P-2019.06 rejects the deck (golden/NOTES.md, `ut3_x_space`): no value";
     }
     return "the text has a fault that HSPICE rejects: no value";
 }

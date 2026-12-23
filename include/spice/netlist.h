@@ -33,9 +33,10 @@ struct Item {
 struct ElementLine {
     const SourceFile* file = nullptr;
     const Scope* scope = nullptr;
-    Record record{RecordKind::OtherElement, 0};
+    Record record{RecordKind::OtherElement, false, 0};
 
     RecordKind kind() const { return record.kind; }
+    bool has_error() const { return record.has_error; } // see Record
     std::string_view text(Span span) const { return text_of(file->text, span); }
     // Resistor, Capacitor or Inductor
     const Passive& passive() const;

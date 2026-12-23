@@ -52,4 +52,13 @@ Value::Fault value_fault(string_view text, bool quoted) {
     return dollar ? Fault::DollarInQuotes : Fault::None;
 }
 
+void mark_cut_value(Scope& scope, Record record, std::size_t stop) {
+    for_each_value(scope, record, [&](Value& value) {
+        if (!value.is_set() || value.written().end() != stop) return;
+        // (only an expression has a fault)
+        value = Value::expr(value.text(), value.quoted());
+        value.set_fault(Fault::TextAfter);
+    });
+}
+
 } // namespace spice

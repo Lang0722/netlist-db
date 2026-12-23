@@ -60,7 +60,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/cap_value_model/deck.sp
 path	model name	L	W	NF	model
-<exit code 1>
+<exit code 0>
 === golden/cases/case_mix/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -465,12 +465,15 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/mos_digit_model/deck.sp
 path	model name	L	W	NF	model
+M1	5vnmos				error: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET
 <exit code 1>
 === golden/cases/mos_digit_model_33/deck.sp
 path	model name	L	W	NF	model
+M1	33nmos				error: no NMOS or PMOS card `33nmos`, nor bins `33nmos.N`, on the instance path of the MOSFET
 <exit code 1>
 === golden/cases/mos_digit_model_ref/deck.sp
 path	model name	L	W	NF	model
+M1	5vnmos				error: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET
 <exit code 1>
 === golden/cases/mos_kw_and_positional/deck.sp
 path	model name	L	W	NF	model
@@ -1433,6 +1436,7 @@ M1	n	1e-6	2e0	1	n
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp
 path	model name	L	W	NF	model
+M1	n				error: W: the value has text after it that does not read, which HSPICE rejects
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
 path	model name	L	W	NF	model
@@ -1445,6 +1449,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp
 path	model name	L	W	NF	model
+M1	n				error: W: the value has text after it that does not read, which HSPICE rejects
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
 path	model name	L	W	NF	model
@@ -1743,6 +1748,7 @@ X6.M1	nch	1e-6	1e-6	1	nch
 X6.X1	loop				error: X line inside the definition of subckt `loop`, which it calls: the MOSFETs below it are not counted
 X7.X1.M1	nch	1e-6	1e-6	1	nch
 X7.X1.X1	ping				error: X line inside the definition of subckt `ping`, which it calls: the MOSFETs below it are not counted
+X8.M1	nch	1e-6	1e-6	1	nch
 M1	nch	1e-6	1e-6	1	nch
 M2	nch	1e-6	1e-6	1	nch
 M3	nch	1e-6	1e-6	1	nch
@@ -1856,6 +1862,7 @@ M10	nch	1e-6	2e-6	1	nch
 M11	nch	1e-6	2e-6	1	nch
 M12	nch				error: 8 nodes before the model name `nch`: HSPICE reads at most 7
 M13	nch				error: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
+M14	2n7002				error: no NMOS or PMOS card `2n7002`, nor bins `2n7002.N`, on the instance path of the MOSFET
 M15	nch	1e-6	8e-6	4	nch
 M16	nch	1e-6	8e-6	4	nch
 M17	nch	1e-6	8e-6	4	nch

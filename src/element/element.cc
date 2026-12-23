@@ -70,17 +70,34 @@ bool check_values(const Cursor& c, Element& e, Failure& failure) {
 
 // ------------------------------------------------------------ the line
 
-// Checks the values, requires the statement to end with the element, and
-// adds it to `list` of `scope`
+// Whether the reader of the family came as far as the nodes
+bool has_nodes(const Passive& e) { return e.n2.len > 0; }
+bool has_nodes(const Source& e) { return e.n2.len > 0; }
+bool has_nodes(const ControlledSource& e) { return e.n2.len > 0; }
+bool has_nodes(const SubcktCall& e) { return e.subckt.len > 0; }
+bool has_nodes(const MutualInductor& e) { return e.coupling.is_set(); }
+bool has_nodes(const OtherElement& e) { return !e.nodes.empty(); }
+// Mosfet, Bjt, Diode: the nodes are those before the model name
 template <class Element>
-bool finish(Cursor& c, Scope& scope, RecordKind kind, std::vector<Element>& list, Element& element,
-            Failure& failure) {
-    if (!check_values(c, element, failure)) return false;
+bool has_nodes(const Element& e) {
+    return e.model.len > 0;
+}
+
+bool end_line(Cursor& c, Failure& failure) {
     Cursor next;
     if (!statement_ends(c, next)) return failure.at_place(messages::trailing_text(), next);
     c = next;
-    scope.add(kind, list, std::move(element));
     return true;
+}
+
+// Checks the values, requires the statement to end with the element, and
+// adds it to `list` of `scope`. `read`: what the reader of its family returned.
+template <class Element>
+bool finish(Cursor& c, Scope& scope, RecordKind kind, std::vector<Element>& list, Element& element,
+            bool read, Failure& failure) {
+    const bool good = read && check_values(c, element, failure) && end_line(c, failure);
+    if (good || has_nodes(element)) scope.add(kind, list, std::move(element), !good);
+    return good;
 }
 
 } // namespace
@@ -95,56 +112,56 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
     case 'r': {
         Passive r;
         r.name = name;
-        return read_resistor(c, r, failure) &&
-               finish(c, scope, RecordKind::Resistor, scope.resistors, r, failure);
+        return finish(c, scope, RecordKind::Resistor, scope.resistors, r,
+                      read_resistor(c, r, failure), failure);
     }
     case 'c': {
         Passive cap;
         cap.name = name;
-        return read_capacitor(c, cap, failure) &&
-               finish(c, scope, RecordKind::Capacitor, scope.capacitors, cap, failure);
+        return finish(c, scope, RecordKind::Capacitor, scope.capacitors, cap,
+                      read_capacitor(c, cap, failure), failure);
     }
     case 'l': {
         Passive l;
         l.name = name;
-        return read_inductor(c, l, failure) &&
-               finish(c, scope, RecordKind::Inductor, scope.inductors, l, failure);
+        return finish(c, scope, RecordKind::Inductor, scope.inductors, l,
+                      read_inductor(c, l, failure), failure);
     }
     case 'v': {
         Source v;
         v.name = name;
-        return read_source(c, "a voltage source", v, failure) &&
-               finish(c, scope, RecordKind::VoltageSource, scope.voltage_sources, v, failure);
+        return finish(c, scope, RecordKind::VoltageSource, scope.voltage_sources, v,
+                      read_source(c, "a voltage source", v, failure), failure);
     }
     case 'i': {
         Source i;
         i.name = name;
-        return read_source(c, "a current source", i, failure) &&
-               finish(c, scope, RecordKind::CurrentSource, scope.current_sources, i, failure);
+        return finish(c, scope, RecordKind::CurrentSource, scope.current_sources, i,
+                      read_source(c, "a current source", i, failure), failure);
     }
     case 'm': {
         Mosfet m;
         m.name = name;
-        return read_mosfet(c, m, failure) &&
-               finish(c, scope, RecordKind::Mosfet, scope.mosfets, m, failure);
+        return finish(c, scope, RecordKind::Mosfet, scope.mosfets, m,
+                      read_mosfet(c, m, failure), failure);
     }
     case 'q': {
         Bjt q;
         q.name = name;
-        return read_bjt(c, q, failure) &&
-               finish(c, scope, RecordKind::Bjt, scope.bjts, q, failure);
+        return finish(c, scope, RecordKind::Bjt, scope.bjts, q,
+                      read_bjt(c, q, failure), failure);
     }
     case 'd': {
         Diode d;
         d.name = name;
-        return read_diode(c, d, failure) &&
-               finish(c, scope, RecordKind::Diode, scope.diodes, d, failure);
+        return finish(c, scope, RecordKind::Diode, scope.diodes, d,
+                      read_diode(c, d, failure), failure);
     }
     case 'x': {
         SubcktCall x;
         x.name = name;
-        return read_subckt_call(c, x, failure) &&
-               finish(c, scope, RecordKind::SubcktCall, scope.subckt_calls, x, failure);
+        return finish(c, scope, RecordKind::SubcktCall, scope.subckt_calls, x,
+                      read_subckt_call(c, x, failure), failure);
     }
     case 'e':
     case 'f':
@@ -153,22 +170,21 @@ bool read_element_line(Cursor& c, Scope& scope, Failure& failure) {
         ControlledSource source;
         source.name = name;
         source.kind = static_cast<char>(letter - 'a' + 'A');
-        return read_controlled_source(c, source, failure) &&
-               finish(c, scope, RecordKind::ControlledSource, scope.controlled_sources,
-                      source, failure);
+        return finish(c, scope, RecordKind::ControlledSource, scope.controlled_sources, source,
+                      read_controlled_source(c, source, failure), failure);
     }
     case 'k': {
         MutualInductor k;
         k.name = name;
-        return read_mutual_inductor(c, k, failure) &&
-               finish(c, scope, RecordKind::MutualInductor, scope.mutual_inductors, k, failure);
+        return finish(c, scope, RecordKind::MutualInductor, scope.mutual_inductors, k,
+                      read_mutual_inductor(c, k, failure), failure);
     }
     default: {
         OtherElement other;
         other.name = name;
         other.letter = letter;
-        if (!read_nodes_params(c, other.nodes, other.params, failure)) return false;
-        return finish(c, scope, RecordKind::OtherElement, scope.other_elements, other, failure);
+        return finish(c, scope, RecordKind::OtherElement, scope.other_elements, other,
+                      read_nodes_params(c, other.nodes, other.params, failure), failure);
     }
     }
 }

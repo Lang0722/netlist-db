@@ -60,6 +60,8 @@ file "golden/cases/brace_fn_unquoted/deck.sp"
   after-end line=7 start=135 lines=0
   option 2:80:"list"=-
   param 3:92:"a"=#3fe0000000000000
+  the next line has an error
+  elem V 4:98:"V1" nodes=(4:101:"1" 4:103:"0") dc=- ac=- phase=- func=- params=[]
   elem R 5:121:"r1" nodes=(5:124:"1" 5:126:"0") words=<#408f400000000000> key=- params=[]
   command cmd=6:132:"op" raw=6:134:"" tokens=<>
   diag bad_source error pos=4:98 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
@@ -105,6 +107,8 @@ file "golden/cases/brace_quoted_elem/deck.sp"
   after-end line=6 start=99 lines=0
   param 2:68:"a"=#409f400000000000
   elem V 3:73:"v1" nodes=(3:76:"1" 3:78:"0") dc=3:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem R 4:82:"R1" nodes=(4:85:"1" 4:87:"0") words=<> key=- params=[]
   command cmd=5:96:"op" raw=5:98:"" tokens=<>
   diag bad_value error pos=4:82 at=4:88+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === golden/cases/brace_quoted_fn/deck.sp
@@ -113,6 +117,8 @@ file "golden/cases/brace_quoted_fn/deck.sp"
   after-end line=7 start=134 lines=0
   option 2:77:"list"=-
   param 3:89:"a"=#3fe0000000000000
+  the next line has an error
+  elem V 4:95:"V1" nodes=(4:98:"1" 4:100:"0") dc=- ac=- phase=- func=- params=[]
   elem R 5:120:"r1" nodes=(5:123:"1" 5:125:"0") words=<#408f400000000000> key=- params=[]
   command cmd=6:131:"op" raw=6:133:"" tokens=<>
   diag bad_source error pos=4:95 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
@@ -293,9 +299,9 @@ file "golden/cases/cap_value_model/deck.sp"
   option 2:77:"list"=-
   model 3:89:"cmod" type=C params=[]
   elem V 4:96:"v1" nodes=(4:99:"1" 4:101:"0") dc=4:103:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem C 5:105:"C1" nodes=(5:108:"1" 5:110:"2") words=<#3d719799812dea11 '5:115:"cmod"'> key=- params=[]
   elem R 6:120:"r1" nodes=(6:123:"2" 6:125:"0") words=<#408f400000000000> key=- params=[]
   command cmd=7:131:"op" raw=7:133:"" tokens=<>
-  diag value_then_model error pos=5:105 at=5:115+4 "a capacitor line has a value and then a model name (`cmod`): HSPICE does not read the value in this order and uses a capacitance of 0. Write the model name first"
 === golden/cases/case_mix/deck.sp
 file "golden/cases/case_mix/deck.sp"
   title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
@@ -548,6 +554,8 @@ file "golden/cases/elem_dup_kw_order/deck.sp"
   title-line skipped=true line=1:0+72 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=5 start=101 lines=0
   elem V 2:73:"v3" nodes=(2:76:"3" 2:78:"0") dc=2:80:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem R 3:82:"R3" nodes=(3:85:"3" 3:87:"0") words=<> key='3:91:"3k"' params=[]
   command cmd=4:98:"op" raw=4:100:"" tokens=<>
   diag trailing_text error pos=3:82 at=3:94+0 "text after the end of the statement"
 === golden/cases/elem_dup_name/deck.sp
@@ -649,6 +657,8 @@ file "golden/cases/elem_unquoted_cmtline/deck.sp"
   param 2:105:"a"=#409f400000000000
   elem V 3:110:"v1" nodes=(3:113:"1" 3:115:"0") dc=3:117:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem R 4:119:"re" nodes=(4:122:"1" 4:124:"0") words=<'4:126:"a*2"'> key=- params=[]
+  the next line has an error
+  elem R 5:130:"r7" nodes=(5:133:"1" 5:135:"0") words=<'5:138:"a\n* it"'> key=- params=[]
   elem R 8:168:"rc" nodes=(8:171:"1" 8:173:"0") words=<#408f400000000000> key=- params=[]
   command cmd=9:179:"op" raw=9:181:"" tokens=<>
   diag trailing_text error pos=5:130 at=6:145+0 "text after the end of the statement"
@@ -2735,6 +2745,8 @@ file "golden/cases/mos_digit_model/deck.sp"
   elem V 5:137:"vg" nodes=(5:140:"g" 5:142:"0") dc=5:144:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem V 6:146:"vs" nodes=(6:149:"s" 6:151:"0") dc=6:153:"0":#0000000000000000 ac=- phase=- func=- params=[]
   elem V 7:155:"vb" nodes=(7:158:"b" 7:160:"0") dc=7:162:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem M 8:164:"M1" nodes=(8:167:"d" 8:169:"g" 8:171:"s" 8:173:"b") extra=() model=8:175:"5vnmos" pos=<> params=[8:182:"w"=#3eb0c6f7a0b5ed8d 8:187:"l"=#3eb0c6f7a0b5ed8d]
   command cmd=9:193:"op" raw=9:195:"" tokens=<>
   diag digit_first_model error pos=3:85 at=3:92+6 "a `.model` line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit"
   diag digit_first_model error pos=8:164 at=8:175+6 "a MOSFET line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
@@ -2747,6 +2759,8 @@ file "golden/cases/mos_digit_model_33/deck.sp"
   elem V 5:140:"vg" nodes=(5:143:"g" 5:145:"0") dc=5:147:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem V 6:149:"vs" nodes=(6:152:"s" 6:154:"0") dc=6:156:"0":#0000000000000000 ac=- phase=- func=- params=[]
   elem V 7:158:"vb" nodes=(7:161:"b" 7:163:"0") dc=7:165:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem M 8:167:"M1" nodes=(8:170:"d" 8:172:"g" 8:174:"s" 8:176:"b") extra=() model=8:178:"33nmos" pos=<> params=[8:185:"w"=#3eb0c6f7a0b5ed8d 8:190:"l"=#3eb0c6f7a0b5ed8d]
   command cmd=9:196:"op" raw=9:198:"" tokens=<>
   diag digit_first_model error pos=3:88 at=3:95+6 "a `.model` line has `33nmos` in the place of its model name: HSPICE rejects a model name that starts with a digit"
   diag digit_first_model error pos=8:167 at=8:178+6 "a MOSFET line has `33nmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
@@ -2760,6 +2774,8 @@ file "golden/cases/mos_digit_model_ref/deck.sp"
   elem V 5:142:"vg" nodes=(5:145:"g" 5:147:"0") dc=5:149:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem V 6:151:"vs" nodes=(6:154:"s" 6:156:"0") dc=6:158:"0":#0000000000000000 ac=- phase=- func=- params=[]
   elem V 7:160:"vb" nodes=(7:163:"b" 7:165:"0") dc=7:167:"0":#0000000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem M 8:169:"M1" nodes=(8:172:"d" 8:174:"g" 8:176:"s" 8:178:"b") extra=() model=8:180:"5vnmos" pos=<> params=[8:187:"w"=#3eb0c6f7a0b5ed8d 8:192:"l"=#3eb0c6f7a0b5ed8d]
   command cmd=9:198:"op" raw=9:200:"" tokens=<>
   diag digit_first_model error pos=8:169 at=8:180+6 "a MOSFET line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === golden/cases/mos_kw_and_positional/deck.sp
@@ -3343,6 +3359,8 @@ file "golden/cases/param_braces/deck.sp"
   title-line skipped=true line=1:0+63 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=107 lines=0
   elem V 3:83:"v1" nodes=(3:86:"1" 3:88:"0") dc=3:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem R 4:92:"R1" nodes=(4:95:"1" 4:97:"0") words=<> key=- params=[]
   command cmd=5:104:"op" raw=5:106:"" tokens=<>
   diag trailing_text error pos=2:64 at=2:77+0 "text after the end of the statement"
   diag bad_value error pos=4:92 at=4:98+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
@@ -4127,6 +4145,8 @@ file "golden/cases/res_value_model/deck.sp"
   option 2:76:"list"=-
   model 3:88:"rmod" type=R params=[]
   elem V 4:95:"v1" nodes=(4:98:"1" 4:100:"0") dc=4:102:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem R 5:104:"R1" nodes=(5:107:"1" 5:109:"0") words=<#409f400000000000 '5:114:"rmod"'> key=- params=[]
   command cmd=6:120:"op" raw=6:122:"" tokens=<>
   diag value_then_model error pos=5:104 at=5:114+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
 === golden/cases/sffm_phase/deck.sp
@@ -4180,6 +4200,8 @@ file "golden/cases/src_fn_dc_more/deck.sp"
   title-line skipped=true line=1:0+53 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=109 lines=0
   option 2:62:"list"=-
+  the next line has an error
+  elem V 3:67:"V1" nodes=(3:70:"1" 3:72:"0") dc=- ac=- phase=- func=3:74:"SIN"{3:78:"0 1 1meg"} params=[]
   elem R 4:95:"r1" nodes=(4:98:"1" 4:100:"0") words=<#408f400000000000> key=- params=[]
   command cmd=5:106:"op" raw=5:108:"" tokens=<>
   diag bad_source error pos=3:67 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
@@ -4188,6 +4210,8 @@ file "golden/cases/src_fn_dc_more_noparen/deck.sp"
   title-line skipped=true line=1:0+71 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=138 lines=0
   option 2:80:"list"=-
+  the next line has an error
+  elem V 3:85:"V1" nodes=(3:88:"1" 3:90:"0") dc=- ac=- phase=- func=3:92:"PULSE"{3:98:"0 1 0 1n 1n 5n 10n"} params=[]
   elem R 4:124:"r1" nodes=(4:127:"1" 4:129:"0") words=<#408f400000000000> key=- params=[]
   command cmd=5:135:"op" raw=5:137:"" tokens=<>
   diag bad_source error pos=3:85 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
@@ -4242,6 +4266,8 @@ file "golden/cases/src_order_fn_first/deck.sp"
   title-line skipped=true line=1:0+64 "line 1 is the title line (HSPICE ignores line 1 of the top file), so it is not parsed"
   after-end line=6 start=132 lines=0
   option 2:73:"list"=-
+  the next line has an error
+  elem V 3:78:"V1" nodes=(3:81:"1" 3:83:"0") dc=- ac=- phase=- func=3:85:"PULSE"{3:91:"0 1 0 1n 1n 5n 10n"} params=[]
   elem R 4:118:"r1" nodes=(4:121:"1" 4:123:"0") words=<#408f400000000000> key=- params=[]
   command cmd=5:129:"op" raw=5:131:"" tokens=<>
   diag bad_source error pos=3:78 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
@@ -6712,6 +6738,8 @@ file "scripts/hspice_kit/path_forms/pf2_semicolon_tail/deck.sp"
   after-end line=7 start=133 lines=0
   param 2:87:"b"=#409f400000000000
   elem V 3:92:"v1" nodes=(3:95:"1" 3:97:"0") dc=3:99:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem R 4:101:"rb" nodes=(4:104:"1" 4:106:"0") words=<'4:108:"b"'> key=- params=[]
   elem R 5:119:"rc" nodes=(5:122:"1" 5:124:"0") words=<#40a7700000000000> key=- params=[]
   command cmd=6:130:"op" raw=6:132:"" tokens=<>
   diag trailing_text error pos=4:101 at=4:110+0 "text after the end of the statement"
@@ -6765,6 +6793,8 @@ file "scripts/hspice_kit/path_forms/pf_semicolon/deck.sp"
   after-end line=8 start=168 lines=0
   param 2:97:"b"=#409f400000000000
   elem V 3:102:"v1" nodes=(3:105:"1" 3:107:"0") dc=3:109:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem R 4:111:"rb" nodes=(4:114:"1" 4:116:"0") words=<'4:118:"b"'> key=- params=[]
   elem R 6:154:"rc" nodes=(6:157:"1" 6:159:"0") words=<#40a7700000000000> key=- params=[]
   command cmd=7:165:"op" raw=7:167:"" tokens=<>
   diag trailing_text error pos=4:111 at=4:120+0 "text after the end of the statement"
@@ -6827,6 +6857,8 @@ file "scripts/hspice_kit/unquoted_ternary/f24_hx_60/deck.sp"
   model 2:15:"n" type=NMOS params=[2:22:"level"=#404b000000000000]
   param 3:38:"k"=#3ec0c6f7a0b5ed8d
   param 3:43:"j"=#3ec92a737110e454
+  the next line has an error
+  elem M 4:48:"M1" nodes=(4:51:"d" 4:53:"g" 4:55:"0" 4:57:"0") extra=() model=4:59:"n" pos=<> params=[4:61:"l"=#3eb0c6f7a0b5ed8d 4:66:"w"='4:68:"k?j:1"']
   elem V 5:74:"Vd" nodes=(5:77:"d" 5:79:"0") dc=5:81:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem V 6:83:"Vg" nodes=(6:86:"g" 6:88:"0") dc=6:90:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem V 7:92:"Vs" nodes=(7:95:"s" 7:97:"0") dc=7:99:"0":#0000000000000000 ac=- phase=- func=- params=[]
@@ -6876,6 +6908,8 @@ file "scripts/hspice_kit/unquoted_ternary/ut2_m_names_paren/deck.sp"
   model 2:80:"n" type=NMOS params=[2:87:"level"=#404b000000000000]
   param 3:103:"k"=#3ec0c6f7a0b5ed8d
   param 3:108:"j"=#3ec92a737110e454
+  the next line has an error
+  elem M 4:113:"M1" nodes=(4:116:"d" 4:118:"g" 4:120:"0" 4:122:"0") extra=() model=4:124:"n" pos=<> params=[4:126:"l"=#3eb0c6f7a0b5ed8d 4:131:"w"='4:133:"(k>j)?j:k"']
   elem V 5:143:"Vd" nodes=(5:146:"d" 5:148:"0") dc=5:150:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem V 6:152:"Vg" nodes=(6:155:"g" 6:157:"0") dc=6:159:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   option 7:169:"list"=-
@@ -6940,6 +6974,8 @@ file "scripts/hspice_kit/unquoted_ternary/ut2_r_key/deck.sp"
   param 2:68:"a"=#3ff0000000000000
   param 2:72:"b"=#4000000000000000
   elem V 3:76:"v1" nodes=(3:79:"1" 3:81:"0") dc=3:83:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem R 4:85:"rx" nodes=(4:88:"1" 4:90:"0") words=<> key='4:94:"a<b?1k:2k"' params=[]
   command cmd=5:105:"op" raw=5:107:"" tokens=<>
   diag trailing_text error pos=4:85 at=4:95+8 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp
@@ -7079,6 +7115,8 @@ file "scripts/hspice_kit/unquoted_ternary/ut3_x_space/deck.sp"
     elem R 4:103:"rc" nodes=(4:106:"n1" 4:109:"n2") words=<'4:112:"k"'> key=- params=[]
   ends
   elem V 6:120:"v1" nodes=(6:123:"1" 6:125:"0") dc=6:127:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  the next line has an error
+  elem X 7:129:"x3" nodes=(7:132:"1" 7:134:"0") subckt=7:136:"cell" params=[7:141:"k"='7:145:"a"']
   command cmd=8:162:"op" raw=8:164:"" tokens=<>
   diag trailing_text error pos=7:129 at=7:147+0 "text after the end of the statement"
 === scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp
@@ -7246,6 +7284,8 @@ file "scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp"
   elem V 9:193:"v1" nodes=(9:196:"1" 9:198:"0") dc=9:200:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem X 10:202:"x1" nodes=(10:205:"1" 10:207:"0") subckt=10:209:"cell" params=[]
   elem X 11:214:"x2" nodes=(11:217:"1" 11:219:"0") subckt=11:221:"cell" params=[11:226:"k"='11:228:"a<b?5k:6k"']
+  the next line has an error
+  elem X 12:238:"x3" nodes=(12:241:"1" 12:243:"0") subckt=12:245:"cell" params=[12:250:"k"='12:254:"a"']
   elem X 13:270:"x4" nodes=(13:273:"1" 13:275:"0") subckt=13:277:"cell2" params=[]
   command cmd=14:284:"op" raw=14:286:"" tokens=<>
   diag trailing_text error pos=6:136 at=6:162+0 "text after the end of the statement"
@@ -7932,6 +7972,8 @@ file "tests/decks/errors.sp"
   elem X 31:573:"X5" nodes=(31:576:"a" 31:578:"b") subckt=31:580:"twice" params=[]
   elem X 32:586:"X6" nodes=(32:589:"a" 32:591:"b") subckt=32:593:"loop" params=[]
   elem X 33:598:"X7" nodes=(33:601:"a" 33:603:"b") subckt=33:605:"ping" params=[]
+  the next line has an error
+  elem X 34:610:"X8" nodes=(34:613:"a" 34:615:"b") subckt=34:617:"cell" params=[]
   elem M 35:625:"M1" nodes=(35:628:"d" 35:630:"g" 35:632:"s" 35:634:"b") extra=() model=35:636:"nch" pos=<> params=[35:640:"l"=#3eb0c6f7a0b5ed8d 35:645:"w"=#3eb0c6f7a0b5ed8d]
   cond else pos=37:651
   elem M 38:657:"M2" nodes=(38:660:"d" 38:662:"g" 38:664:"s" 38:666:"b") extra=() model=38:668:"nch" pos=<> params=[38:672:"l"=#3eb0c6f7a0b5ed8d 38:677:"w"=#3eb0c6f7a0b5ed8d]
@@ -8220,6 +8262,8 @@ file "tests/decks/mos_lines.sp"
   elem M 19:435:"M11" nodes=(19:439:"d" 19:441:"g" 19:443:"s" 19:445:"b") extra=(19:447:"e" 19:449:"f" 19:451:"g2") model=19:454:"nch" pos=<> params=[19:458:"l"=#3eb0c6f7a0b5ed8d 19:463:"w"=#3ec0c6f7a0b5ed8d]
   elem M 20:468:"M12" nodes=(20:472:"d" 20:474:"g" 20:476:"s" 20:478:"b") extra=(20:480:"e" 20:482:"f" 20:484:"g" 20:486:"h") model=20:488:"nch" pos=<> params=[20:492:"l"=#3eb0c6f7a0b5ed8d 20:497:"w"=#3ec0c6f7a0b5ed8d]
   elem M 22:562:"M13" nodes=(22:566:"d" 22:568:"g" 22:570:"s" 22:572:"b") extra=(22:574:"5") model=22:576:"nch" pos=<> params=[22:580:"l"=#3eb0c6f7a0b5ed8d 22:585:"w"=#3ec0c6f7a0b5ed8d]
+  the next line has an error
+  elem M 23:590:"M14" nodes=(23:594:"d" 23:596:"g" 23:598:"s" 23:600:"b") extra=() model=23:602:"2n7002" pos=<> params=[23:609:"l"=#3eb0c6f7a0b5ed8d 23:614:"w"=#3ec0c6f7a0b5ed8d]
   elem M 25:642:"M15" nodes=(25:646:"d" 25:648:"g" 25:650:"s" 25:652:"b") extra=() model=25:654:"nch" pos=<> params=[25:658:"l"=#3eb0c6f7a0b5ed8d 25:663:"w"=#3ee0c6f7a0b5ed8d 25:668:"nf"=#4010000000000000]
   elem M 26:673:"M16" nodes=(26:677:"d" 26:679:"g" 26:681:"s" 26:683:"b") extra=() model=26:685:"nch" pos=<> params=[26:689:"l"=#3eb0c6f7a0b5ed8d 26:694:"w"=#3ee0c6f7a0b5ed8d 26:699:"nf"=#4010000000000000 26:704:"m"=#4000000000000000]
   elem M 27:708:"M17" nodes=(27:712:"d" 27:714:"g" 27:716:"s" 27:718:"b") extra=() model=27:720:"nch" pos=<> params=[27:724:"l"=#3eb0c6f7a0b5ed8d 27:729:"w"=#3ee0c6f7a0b5ed8d 27:734:"nf"='27:738:"2*2"' 27:743:"ad"=#3d719799812dea11 27:749:"as"=#3d719799812dea11]

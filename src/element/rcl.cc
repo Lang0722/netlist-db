@@ -26,16 +26,14 @@ struct RclForm {
     string_view element; // names the element in an error: `a resistor`
     // R and C read only "model, then value"; L reads both orders
     bool model_first;
-    // What HSPICE does with "value, then model" when `model_first`
-    // (`res_value_model`, `cap_value_model`)
-    string_view otherwise;
+    // "Value, then model" is an error (`res_value_model`). A capacitor has a
+    // capacitance of 0 then, with a warning (`cap_value_model`): elab/rcl_line.h
+    bool value_then_model_fails;
 };
 
-constexpr RclForm kResistor = {"r", "a resistor", true,
-                               "reads the value as a third node and rejects the line"};
-constexpr RclForm kCapacitor = {
-    "c", "a capacitor", true, "does not read the value in this order and uses a capacitance of 0"};
-constexpr RclForm kInductor = {"l", "an inductor", false, ""};
+constexpr RclForm kResistor = {"r", "a resistor", true, true};
+constexpr RclForm kCapacitor = {"c", "a capacitor", true, false};
+constexpr RclForm kInductor = {"l", "an inductor", false, false};
 
 // What a word after the nodes of an R, C or L line can be
 enum class Word {
@@ -93,10 +91,9 @@ bool check_words(const Cursor& c, const RclForm& form, const Passive& e, Failure
                 messages::digit_after_value(form.element, text(second), form.model_first),
                 second.written());
         }
-        if (after == Word::Name && form.model_first) {
-            return failure.at_word(
-                messages::value_then_model(form.element, text(second), form.otherwise),
-                second.written());
+        if (after == Word::Name && form.value_then_model_fails) {
+            return failure.at_word(messages::value_then_model(form.element, text(second)),
+                                   second.written());
         }
         // `rmod-1 2k`: a model name with a character that model names do not
         // have, or an expression value without quotes

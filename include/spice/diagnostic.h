@@ -59,7 +59,8 @@ enum class DiagnosticKind {
 enum class Severity {
     Error,       // a file or a part of the netlist could not be read, or HSPICE
                  // rejects what the parser read
-    SyntaxError, // a statement that is not valid: it is skipped
+    SyntaxError, // a statement that is not valid: it is skipped, but for an
+                 // element line whose nodes are read (Diagnostic::line_kept)
     Warning,     // reported, but nothing was dropped from the netlist
 };
 
@@ -72,6 +73,9 @@ struct Diagnostic {
     // set when it is about the whole statement.
     Span at = Span::none();
     std::string message;
+    // An element line that is in the tree all the same, with its nodes and what
+    // was read before the error (Record::has_error)
+    bool line_kept = false;
 
     Severity severity() const;
     bool is_warning() const { return severity() == Severity::Warning; }

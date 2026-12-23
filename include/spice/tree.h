@@ -40,6 +40,10 @@ class Value {
         // A `*` comment line inside open parentheses, with no quotes
         // (golden `paren_cmtline_call`)
         CommentInParens,
+        // The last value before text that does not read, in a line with an error
+        // (Record::has_error). It can be a part of a longer one: the `a` of
+        // `k = a > b ? 1 : 2` (`ut3_x_space`).
+        TextAfter,
     };
 
     Value() : start_(0), kind_(0), quoted_(0), fault_(0) {}
@@ -173,6 +177,7 @@ struct Bjt {
     Span name;
     Span nc, nb, ne;
     Span ns = Span::none();
+    std::vector<Span> extra_nodes; // after the 4th: the line has an error
     Span model;
     std::vector<Value> positional; // area
     std::vector<KeyValue> params;
@@ -182,6 +187,7 @@ struct Bjt {
 struct Diode {
     Span name;
     Span nplus, nminus;
+    std::vector<Span> extra_nodes; // after the 2nd: the line has an error
     Span model;
     std::vector<Value> positional; // area, pj
     std::vector<KeyValue> params;
@@ -361,7 +367,11 @@ enum class RecordKind : std::uint8_t {
 // One record of a Scope: `index` in the list of its `kind`
 struct Record {
     RecordKind kind;
-    std::uint32_t index;
+    // An element line with an error, which is in the diagnostics of the scope.
+    // Its nodes are read. Of its words and parameters, those after the error can
+    // be missing.
+    bool has_error = false;
+    std::uint32_t index = 0;
 };
 
 // The statements of one level: a file, or the body of a `.subckt`
@@ -407,8 +417,8 @@ struct Scope {
 
     // Appends `item` to `list`, a list of this scope, as the next record
     template <class T>
-    void add(RecordKind kind, std::vector<T>& list, T item) {
-        order.push_back({kind, static_cast<std::uint32_t>(list.size())});
+    void add(RecordKind kind, std::vector<T>& list, T item, bool has_error = false) {
+        order.push_back({kind, has_error, static_cast<std::uint32_t>(list.size())});
         list.push_back(std::move(item));
     }
 };

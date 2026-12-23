@@ -115,7 +115,7 @@ nodes	2
 resistors	1
 capacitors	0
 inductors	0
-voltage sources	0
+voltage sources	1
 current sources	0
 mosfets	0
 bjts	0
@@ -127,7 +127,8 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/brace_meas/deck.sp
@@ -222,7 +223,7 @@ warnings	0
 cells	1
 instances	1
 nodes	2
-resistors	0
+resistors	1
 capacitors	0
 inductors	0
 voltage sources	1
@@ -237,7 +238,8 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_fn/deck.sp
@@ -247,7 +249,7 @@ nodes	2
 resistors	1
 capacitors	0
 inductors	0
-voltage sources	0
+voltage sources	1
 current sources	0
 mosfets	0
 bjts	0
@@ -259,7 +261,8 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_param/deck.sp
@@ -445,7 +448,7 @@ cells	1
 instances	1
 nodes	3
 resistors	1
-capacitors	0
+capacitors	1
 inductors	0
 voltage sources	1
 current sources	0
@@ -456,12 +459,13 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
+warning: C1: `1p` is followed by the model name `cmod`: HSPICE does not read it and uses a capacitance of 0
 errors	0
-warnings	0
-<exit code 1>
+warnings	1
+<exit code 0>
 === golden/cases/case_mix/deck.sp
 cells	4
 instances	4
@@ -777,7 +781,7 @@ warnings	0
 cells	1
 instances	1
 nodes	2
-resistors	0
+resistors	1
 capacitors	0
 inductors	0
 voltage sources	1
@@ -792,7 +796,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: R3: the parser found an error in the line: its nodes are read, and a value can be missing
+error: R3: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/elem_dup_name/deck.sp
@@ -981,7 +987,7 @@ warnings	0
 cells	1
 instances	1
 nodes	2
-resistors	2
+resistors	3
 capacitors	0
 inductors	0
 voltage sources	1
@@ -996,7 +1002,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: r7: the parser found an error in the line: its nodes are read, and a value can be missing
+error: r7: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/end_in_include/deck.sp
@@ -3231,17 +3239,19 @@ capacitors	0
 inductors	0
 voltage sources	4
 current sources	0
-mosfets	0
+mosfets	1
 bjts	0
 diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: M1: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET
+error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/mos_digit_model_33/deck.sp
@@ -3253,17 +3263,19 @@ capacitors	0
 inductors	0
 voltage sources	4
 current sources	0
-mosfets	0
+mosfets	1
 bjts	0
 diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: M1: no NMOS or PMOS card `33nmos`, nor bins `33nmos.N`, on the instance path of the MOSFET
+error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/mos_digit_model_ref/deck.sp
@@ -3275,17 +3287,19 @@ capacitors	0
 inductors	0
 voltage sources	4
 current sources	0
-mosfets	0
+mosfets	1
 bjts	0
 diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: M1: no NMOS or PMOS card `5vnmos`, nor bins `5vnmos.N`, on the instance path of the MOSFET
+error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	2
 warnings	0
 <exit code 1>
 === golden/cases/mos_kw_and_positional/deck.sp
@@ -3887,7 +3901,7 @@ warnings	0
 cells	1
 instances	1
 nodes	2
-resistors	0
+resistors	1
 capacitors	0
 inductors	0
 voltage sources	1
@@ -3902,7 +3916,8 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/param_braces_param/deck.sp
@@ -5247,7 +5262,7 @@ warnings	0
 cells	1
 instances	1
 nodes	2
-resistors	0
+resistors	1
 capacitors	0
 inductors	0
 voltage sources	1
@@ -5259,10 +5274,11 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/sffm_phase/deck.sp
@@ -5360,7 +5376,7 @@ nodes	2
 resistors	1
 capacitors	0
 inductors	0
-voltage sources	0
+voltage sources	1
 current sources	0
 mosfets	0
 bjts	0
@@ -5372,7 +5388,8 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/src_fn_dc_more_noparen/deck.sp
@@ -5382,7 +5399,7 @@ nodes	2
 resistors	1
 capacitors	0
 inductors	0
-voltage sources	0
+voltage sources	1
 current sources	0
 mosfets	0
 bjts	0
@@ -5394,7 +5411,8 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/src_fn_nodc/deck.sp
@@ -5470,7 +5488,7 @@ nodes	2
 resistors	1
 capacitors	0
 inductors	0
-voltage sources	0
+voltage sources	1
 current sources	0
 mosfets	0
 bjts	0
@@ -5482,7 +5500,8 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+errors	1
 warnings	0
 <exit code 1>
 === golden/cases/src_sin_t0/deck.sp
@@ -8835,7 +8854,7 @@ warnings	0
 cells	1
 instances	1
 nodes	2
-resistors	1
+resistors	2
 capacitors	0
 inductors	0
 voltage sources	1
@@ -8850,7 +8869,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: rb: the parser found an error in the line: its nodes are read, and a value can be missing
+error: rb: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_dollar_dir/$pf_dir/pf_inc.inc
@@ -8989,7 +9010,7 @@ warnings	0
 cells	1
 instances	1
 nodes	2
-resistors	1
+resistors	2
 capacitors	0
 inductors	0
 voltage sources	1
@@ -9004,7 +9025,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: rb: the parser found an error in the line: its nodes are read, and a value can be missing
+error: rb: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/path_forms/pf_tilde/deck.sp
@@ -9104,17 +9127,19 @@ capacitors	0
 inductors	0
 voltage sources	3
 current sources	0
-mosfets	0
+mosfets	1
 bjts	0
 diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: M1: W: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_eq_nospace/deck.sp
@@ -9193,17 +9218,19 @@ capacitors	0
 inductors	0
 voltage sources	2
 current sources	0
-mosfets	0
+mosfets	1
 bjts	0
 diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	0
+models	1
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: M1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: M1: W: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_nested_else/deck.sp
@@ -9299,7 +9326,7 @@ warnings	0
 cells	1
 instances	1
 nodes	2
-resistors	0
+resistors	1
 capacitors	0
 inductors	0
 voltage sources	1
@@ -9314,7 +9341,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: rx: the parser found an error in the line: its nodes are read, and a value can be missing
+error: rx: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut2_space_around_eq/deck.sp
@@ -9588,10 +9617,10 @@ errors	0
 warnings	0
 <exit code 0>
 === scripts/hspice_kit/unquoted_ternary/ut3_x_space/deck.sp
-cells	1
-instances	1
+cells	2
+instances	2
 nodes	2
-resistors	0
+resistors	1
 capacitors	0
 inductors	0
 voltage sources	1
@@ -9606,7 +9635,9 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-errors	0
+error: x3: the parser found an error in the line: its nodes are read, and a value can be missing
+error: x3.rc: value: the value has text after it that does not read, which HSPICE rejects
+errors	2
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_arith_space/deck.sp
@@ -9847,10 +9878,10 @@ errors	3
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_subckt_x/deck.sp
-cells	3
-instances	3
+cells	4
+instances	4
 nodes	2
-resistors	2
+resistors	3
 capacitors	0
 inductors	0
 voltage sources	1
@@ -9866,7 +9897,9 @@ models	1
 temperature	2.5e1
 nominal temperature	2.5e1
 error: x4: no definition of subckt `cell2`: the lines that call it are black boxes
-errors	1
+error: x3: the parser found an error in the line: its nodes are read, and a value can be missing
+error: x3.rc: value: the value has text after it that does not read, which HSPICE rejects
+errors	3
 warnings	0
 <exit code 1>
 === scripts/hspice_kit/unquoted_ternary/ut_then_key/deck.sp
@@ -10240,14 +10273,14 @@ warnings	0
 <exit code 0>
 === tests/decks/errors.sp
 cells	6
-instances	6
+instances	7
 nodes	7
 resistors	0
 capacitors	0
 inductors	0
 voltage sources	0
 current sources	0
-mosfets	8
+mosfets	9
 bjts	0
 diodes	0
 controlled sources	0
@@ -10260,9 +10293,10 @@ nominal temperature	2.5e1
 error: X4: no definition of subckt `nowhere`: the lines that call it are black boxes
 error: X2: 1 node(s), and subckt `cell` has 2 port(s): the line is a black box
 error: X3: 3 node(s), and subckt `cell` has 2 port(s): the line is a black box
+error: X8: the parser found an error in the line: its nodes are read, and a value can be missing
 error: X6.X1: inside the definition of subckt `loop`, which it calls: the line is a black box
 error: X7.X1.X1: inside the definition of subckt `ping`, which it calls: the line is a black box
-errors	5
+errors	6
 warnings	0
 <exit code 1>
 === tests/decks/hierarchy.sp
@@ -10432,18 +10466,20 @@ capacitors	0
 inductors	0
 voltage sources	0
 current sources	0
-mosfets	30
+mosfets	31
 bjts	0
 diodes	0
 controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	2
+models	3
 temperature	2.5e1
 nominal temperature	2.5e1
+error: M14: no NMOS or PMOS card `2n7002`, nor bins `2n7002.N`, on the instance path of the MOSFET
 error: M12: 8 nodes before the model name `nch`: HSPICE reads at most 7
 error: M13: the word `5` after the fourth node, before the model name `nch`: HSPICE wants the model name there, and a model name starts with a letter
+error: M14: the parser found an error in the line: its nodes are read, and a value can be missing
 error: M23: L=0: HSPICE stops at this size
 error: M24: W=-2e-6: HSPICE stops at this size
 error: M25: M=-1: HSPICE stops at this size
@@ -10451,7 +10487,7 @@ error: M28: L: expected a value at offset 3 in `lg*`
 error: M29: L: undefined parameter `nowhere`
 error: M30: W: unknown function `f`
 error: M25: m=-1 is a multiplier of zero or less, which HSPICE rejects
-errors	9
+errors	11
 warnings	0
 <exit code 1>
 === tests/decks/options.sp

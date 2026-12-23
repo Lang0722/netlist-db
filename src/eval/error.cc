@@ -20,6 +20,8 @@ std::string fault_text(Value::Fault fault) {
         return "a line inside quotes that is not a `+` line";
     case Value::Fault::CommentInParens:
         return "a `*` comment line inside parentheses";
+    case Value::Fault::TextAfter:
+        return "text after it that does not read";
     }
     return "a fault";
 }

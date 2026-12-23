@@ -29,10 +29,23 @@ bool read_two_nodes(Cursor& c, Span& n1, Span& n2, Failure& failure) {
 
 bool read_nodes_params(Cursor& c, std::vector<Span>& nodes, std::vector<KeyValue>& params,
                        Failure& failure) {
-    if (read_ports_params(c, nodes, params)) return true;
-    Cursor at = c;
-    read_node_sep(at); // (no node comes after it)
-    return failure.syntax(at);
+    if (!read_ports_params(c, nodes, params)) {
+        Cursor at = c;
+        read_node_sep(at); // (no node comes after it)
+        return failure.syntax(at);
+    }
+    if (!params.empty() || words_end(c, failure)) return true;
+    nodes.clear();
+    return false;
+}
+
+bool words_end(const Cursor& c, Failure& failure) {
+    Cursor next;
+    if (statement_ends(c, next)) return true;
+    Cursor after = next;
+    Span key;
+    if (after.eat('=') || (read_name(after, key) && eq_follows(after))) return true;
+    return failure.at_place(messages::trailing_text(), next);
 }
 
 bool eq_follows(const Cursor& c) {

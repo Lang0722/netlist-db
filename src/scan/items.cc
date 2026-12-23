@@ -231,11 +231,16 @@ bool read_ports_params(Cursor& c, std::vector<Span>& ports, std::vector<KeyValue
     // A `=` after the last name makes it the key of the first parameter
     std::vector<KeyValue> items;
     Value first_value;
-    bool has_params =
-        read_equal(at, [&](Cursor& value) { return read_assigned_value(value, first_value); });
-    if (has_params) {
-        items.push_back(KeyValue{names.back(), first_value});
+    Cursor equal = at;
+    skip_optional_sep(equal);
+    if (equal.starts_with('=')) {
+        const Span key = names.back();
         names.pop_back();
+        if (read_equal(at, [&](Cursor& v) { return read_assigned_value(v, first_value); })) {
+            items.push_back(KeyValue{key, first_value});
+        }
+    }
+    if (!items.empty()) {
         for (;;) {
             Cursor next = at;
             KeyValue kv;

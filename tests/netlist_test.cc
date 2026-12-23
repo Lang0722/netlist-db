@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "netlist/connect.h"
+#include "netlist/level_nets.h"
 #include "spice/levels.h"
 #include "spice/netlist.h"
 #include "spice/parser.h"
@@ -25,6 +26,15 @@ std::vector<std::string_view> element_names(const Level& level) {
 }
 
 using Names = std::vector<std::string_view>;
+
+// `a b 0`
+std::string nodes_of(const ElementLine& line) {
+    std::vector<std::string_view> nodes;
+    line_nodes(line, nodes);
+    std::string text;
+    for (std::string_view node : nodes) text += (text.empty() ? "" : " ") + std::string(node);
+    return text;
+}
 
 // `inside` in `count` pairs of the lines `open` and `close`
 std::string nested(int count, const std::string& open, const std::string& close,
@@ -90,6 +100,91 @@ TEST(Netlist, ADefinitionNestedTooDeep) {
     EXPECT_EQ(b->netlist.diagnostics[0].diagnostic.kind, DiagnosticKind::NestingTooDeep);
     EXPECT_EQ(element_names(b->netlist.top), Names{"r2"});
     EXPECT_EQ(b->netlist.top.blocks.size(), 1u);
+}
+
+// An error in a value does not take the device out of the netlist, nor the
+// connections that it makes.
+TEST(Netlist, ALineWithAnErrorKeepsItsNodes) {
+    struct Row {
+        std::string line, nodes;
+    };
+    const Row rows[] = {
+        {"R1 a b", "a b"},
+        {"R1 a b {x} m=2", "a b"},
+        {"R1 a b 1k foo", "a b"},
+        {"C1 a b 1p 2p 3p 4p", "a b"},
+        {"L1 a b l=1n {x}", "a b"},
+        {"V1 a 0 dc {v}", "a 0"},
+        {"V1 a 0 pulse({v} 0 1n)", "a 0"},
+        {"I1 a 0 1m foo", "a 0"},
+        {"M1 d g s b nch l=1u w={w}", "d g s b"},
+        {"M1 d g s b nch w={w}", "d g s b"},
+        {"M1 d g s b 2N7002 w=1u", "d g s b"},
+        {"Q1 c b e 2N2222", "c b e"},
+        {"Q1 c b e s t vbic", "c b e s t"},
+        {"D1 a k 1N4148", "a k"},
+        {"D1 a k s dio area=2", "a k s"},
+        {"D1 a k dio 1 2 3", "a k"},
+        {"X1 a b inv w=1u m={n}", "a b"},
+        {"X1 a b inv w={w}", "a b"},
+        {"E1 o 0 opamp p n", "o 0"},
+        {"G1 o 0 p n {gm}", "o 0 p n"},
+        {"J1 d g s jf w={w}", "d g s jf"},
+    };
+    for (const Row& row : rows) {
+        auto b = build(row.line + "\nR9 c 0 1k\n");
+        EXPECT_EQ(b->netlist.diagnostics.size(), 1u) << row.line;
+        const std::vector<ElementLine>& lines = b->netlist.top.elements;
+        ASSERT_EQ(lines.size(), 2u) << row.line;
+        EXPECT_TRUE(lines[0].has_error()) << row.line;
+        EXPECT_FALSE(lines[1].has_error()) << row.line;
+        EXPECT_EQ(nodes_of(lines[0]), row.nodes) << row.line;
+    }
+    // Here the nodes are not known: too few words, or one that does not read
+    // among those that can be nodes
+    for (const std::string line :
+         {"R1 a", "V1 {a} 0 1", "D1 a k", "M1 d g s", "M1 d g s {b} nch w=1u", "Q1 c b {e} npn",
+          "X1 a {b} inv w=1u", "J1 {d} g s jf"}) {
+        auto b = build(line + "\nR9 c 0 1k\n");
+        EXPECT_EQ(b->netlist.diagnostics.size(), 1u) << line;
+        EXPECT_EQ(element_names(b->netlist.top), Names{"R9"}) << line;
+    }
+}
+
+// The words that were read before the error
+TEST(Netlist, WhatALineWithAnErrorKeeps) {
+    auto b = build("D1 a k s dio area=2\n"
+                   "Q1 c b e 2N2222\n"
+                   "X1 a b inv w=1u m={n}\n"
+                   "X2 a b inv w={w}\n"
+                   "R1 a b 1k foo\n"
+                   "M1 d g s b 2N7002 w=2u l=1u\n");
+    const Level& top = b->netlist.top;
+    ASSERT_EQ(top.elements.size(), 6u);
+    const ElementLine& d1 = top.elements[0];
+    EXPECT_EQ(d1.text(d1.diode().model), "dio");
+    EXPECT_EQ(d1.diode().params.size(), 1u);
+    const ElementLine& q1 = top.elements[1];
+    EXPECT_EQ(q1.text(q1.bjt().model), "2N2222");
+    const ElementLine& x1 = top.elements[2];
+    EXPECT_EQ(x1.text(x1.subckt_call().subckt), "inv");
+    EXPECT_EQ(x1.subckt_call().params.size(), 1u);
+    // (`w` is a key, not the name of the subckt)
+    const ElementLine& x2 = top.elements[3];
+    EXPECT_EQ(x2.text(x2.subckt_call().subckt), "inv");
+    const ElementLine& r1 = top.elements[4];
+    EXPECT_EQ(r1.passive().word.as_number(), 1000.0);
+    const ElementLine& m1 = top.elements[5];
+    EXPECT_EQ(m1.text(m1.mosfet().model), "2N7002");
+    EXPECT_EQ(m1.mosfet().params.size(), 2u);
+}
+
+// HSPICE runs `C1 a b 1p cmod` (golden `cap_value_model`): no error of the parser
+TEST(Netlist, ACapacitorWithItsValueBeforeItsModel) {
+    auto b = build("C1 a b 1p cmod\n.model cmod c\n");
+    EXPECT_TRUE(b->netlist.diagnostics.empty());
+    ASSERT_EQ(b->netlist.top.elements.size(), 1u);
+    EXPECT_FALSE(b->netlist.top.elements[0].has_error());
 }
 
 // golden `dup_subckt`: the later definition replaces the earlier one in its

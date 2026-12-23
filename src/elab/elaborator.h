@@ -52,7 +52,7 @@ class Elaborator : public CellWalk {
         std::unordered_map<std::string, std::uint32_t> calls;
     };
 
-    bool one_more_line();
+    bool one_more_line(const ElementLine& line);
 
     // Nodes
     void add_shared_nodes();

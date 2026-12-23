@@ -185,7 +185,7 @@ string caveats(const Session& session, const HierFacts& facts) {
     if (std::size_t n = others) {
         notes.push_back("caveat: the load gave " +
                         counted(n, "error diagnostic", "error diagnostics") +
-                        "; a statement that an error skipped is not counted");
+                        "; an element line whose nodes an error hides is not counted");
     }
     if (std::size_t n = regions) {
         notes.push_back("caveat: " + counted(n, "protected region", "protected regions") +

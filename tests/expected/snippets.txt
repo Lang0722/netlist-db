@@ -69,11 +69,17 @@ file "18.sp"
 === 19.sp
 file "19.sp"
   elem ?n 2:1:"No" nodes=(2:4:"such" 2:9:"file") params=[]
+  the next line has an error
+  elem C 3:14:"Can" nodes=(3:18:"NOT" 3:22:"find") words=<'3:27:"section"'> key=- params=[]
   elem ?s 4:61:"Syntax" nodes=(4:68:"error") params=[]
   elem C 10:222:"Continuation" nodes=(10:235:"line" 10:240:"without") words=<'10:248:"a"' '10:250:"statement"'> key=- params=[]
   elem ?n 12:297:"not" nodes=(12:301:"yet") params=[]
   elem ?a 14:313:"a" nodes=(14:315:"task" 14:320:"failed") params=[]
+  the next line has an error
+  elem E 15:327:"Encrypted" nodes=(15:337:"block" 15:343:"of") keyword=- poly=- pwl=- ctrl=<15:346:"3",15:348:"line"> sources=() coeffs=<'15:353:"s"'> params=[]
   elem ?n 16:364:"not" nodes=(16:368:"UTF-8") params=[]
+  the next line has an error
+  elem L 17:374:"Lone" nodes=(17:379:"CR" 17:382:"line") words=<'17:387:"ends"' '17:392:"were"' '17:397:"read"' '17:402:"as"' '17:405:"line"' '17:410:"ends"'> key=- params=[]
   elem ?t 18:574:"The" nodes=(18:578:"title" 18:584:"line" 18:589:"is" 18:592:"also" 18:597:"an" 18:600:"element") params=[]
   elem ?t 22:709:"text" nodes=(22:714:"after" 22:720:"the" 22:724:"end" 22:728:"of" 22:731:"the" 22:735:"statement") params=[]
   elem ?t 24:773:"too" nodes=(24:777:"deep") params=[]
@@ -299,6 +305,32 @@ file "55.sp"
   param 2:27:"b"=#4000000000000000
   param 2:31:"k"=#3ec0c6f7a0b5ed8d
   param 2:36:"j"=#3ec92a737110e454
+  the next line has an error
+  elem R 3:41:"r1" nodes=(3:44:"1" 3:46:"0") words=<> key='3:50:"a<b?1k:2k"' params=[]
+  the next line has an error
+  elem R 4:60:"r2" nodes=(4:63:"1" 4:65:"0") words=<> key='4:69:"a<b?5k:6k"' params=[4:79:"tc1"='4:83:"0"']
+  the next line has an error
+  elem C 5:85:"c1" nodes=(5:88:"1" 5:90:"0") words=<> key='5:94:"a<b?1p:2p"' params=[]
+  the next line has an error
+  elem L 6:104:"l1" nodes=(6:107:"1" 6:109:"0") words=<> key='6:113:"!a"' params=[]
+  the next line has an error
+  elem V 7:116:"v1" nodes=(7:119:"1" 7:121:"0") dc=7:126:"a<b?1:2":'7:126:"a<b?1:2"' ac=- phase=- func=- params=[]
+  the next line has an error
+  elem I 8:134:"i1" nodes=(8:137:"1" 8:139:"0") dc=- ac=8:144:"a<b?1:2":'8:144:"a<b?1:2"' phase=- func=- params=[]
+  the next line has an error
+  elem E 9:152:"e1" nodes=(9:155:"1" 9:157:"0") keyword=- poly=- pwl=- ctrl=<9:159:"2",9:161:"0"> sources=() coeffs=<#4008000000000000> params=[9:165:"m"='9:167:"a>b?2:3"']
+  the next line has an error
+  elem D 10:175:"d1" nodes=(10:178:"1" 10:180:"0") model=10:182:"dmod" pos=<> params=[10:187:"area"='10:192:"a&&b"']
+  the next line has an error
+  elem Q 11:197:"q1" nodes=(11:200:"1" 11:202:"2" 11:204:"0") model=11:206:"qmod" pos=<> params=[11:211:"area"='11:216:"a||b"']
+  the next line has an error
+  elem M 12:221:"m1" nodes=(12:224:"d" 12:226:"g" 12:228:"0" 12:230:"0") extra=() model=12:232:"nch" pos=<> params=[12:236:"l"=#3eb0c6f7a0b5ed8d 12:241:"w"='12:243:"k?j:1"']
+  the next line has an error
+  elem M 13:249:"m2" nodes=(13:252:"d" 13:254:"g" 13:256:"0" 13:258:"0") extra=() model=13:260:"nch" pos=<> params=[13:264:"l"=#3eb0c6f7a0b5ed8d 13:269:"w"='13:271:"(k>j)?j:k"']
+  the next line has an error
+  elem M 14:281:"m3" nodes=(14:284:"d" 14:286:"g" 14:288:"0" 14:290:"0") extra=() model=14:292:"nch" pos=<> params=[14:296:"l"='14:298:"a==b?1u:2u"' 14:309:"w"='14:311:"1u"']
+  the next line has an error
+  elem K 15:314:"k1" inductors=(15:317:"l7" 15:320:"l8") coupling='15:325:"a<b?0.5:0.6"' params=[]
   elem R 16:337:"r3" nodes=(16:340:"1" 16:342:"0") words=<> key=#409f400000000000 params=[]
   elem R 17:358:"r4" nodes=(17:361:"1" 17:363:"0") words=<> key=#40b7700000000000 params=[]
   elem M 18:373:"m4" nodes=(18:376:"d" 18:378:"g" 18:380:"0" 18:382:"0") extra=() model=18:384:"nch" pos=<> params=[18:388:"l"=#3eb0c6f7a0b5ed8d 18:393:"w"=#4000000000000000]
@@ -325,6 +357,8 @@ file "56.sp"
   param 2:20:"b"=#4000000000000000
   param 2:24:"c"=#4008000000000000
   param 2:28:"d"=#4010000000000000
+  the next line has an error
+  elem R 12:188:"r1" nodes=(12:191:"1" 12:193:"0") words=<'12:195:"a"'> key=- params=[]
   elem M 13:203:"m1" nodes=(13:206:"d" 13:208:"g" 13:210:"s" 13:212:"b") extra=() model=13:214:"n" pos=<13:220:"":'13:220:""' 13:220:">":'13:220:">"' 13:222:"b":'13:222:"b"'> params=[13:216:"l"='13:218:"a"' 13:224:"w"=#3eb0c6f7a0b5ed8d]
   elem M 14:229:"m2" nodes=(14:232:"d" 14:234:"g" 14:236:"s" 14:238:"b") extra=() model=14:240:"n" pos=<14:248:"":'14:248:""' 14:248:"+":'14:248:"+"' 14:250:"3u":#3ec92a737110e454> params=[14:242:"l"=#3ec0c6f7a0b5ed8d 14:254:"w"=#3eb0c6f7a0b5ed8d]
   diag trailing_text error pos=3:32 at=3:46+0 "text after the end of the statement"
@@ -380,6 +414,8 @@ file "63.sp"
   subckt 21:494:"cell2" ports=(21:500:"n1" 21:503:"n2") params=[21:506:"k"=#408f400000000000] text=21:486+42
     elem R 22:511:"rc" nodes=(22:514:"n1" 22:517:"n2") words=<'22:520:"k"'> key=- params=[]
   ends
+  the next line has an error
+  elem X 24:528:"x3" nodes=(24:531:"1" 24:533:"0") subckt=24:535:"cell2" params=[24:541:"k"='24:545:"a"']
   param 25:568:"ne"='25:573:"c"'
   param 25:575:"!"='25:578:"d"'
   diag trailing_text error pos=3:37 at=3:51+0 "text after the end of the statement"
@@ -610,6 +646,8 @@ file "108.sp"
 === 109.sp
 file "109.sp"
   model 3:40:"nch" type=NMOS params=[3:49:"level"=#404b000000000000]
+  the next line has an error
+  elem M 4:58:"M1" nodes=(4:61:"d" 4:63:"g" 4:65:"0" 4:67:"0") extra=() model=4:69:"nch" pos=<4:73:"l":'4:73:"l"'> params=[]
   diag trailing_text error pos=2:4 at=2:11+0 "text after the end of the statement"
   diag trailing_text error pos=4:58 at=4:74+0 "text after the end of the statement"
 === 110.sp
@@ -800,6 +838,10 @@ file "141.sp"
   include pos=3:53 -> failed diag file_unreadable error pos=3:53 at=- "the file cannot be read"
 === 142.sp
 file "142.sp"
+  the next line has an error
+  elem E 2:8:"E1" nodes=(2:11:"out" 2:15:"0") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
+  the next line has an error
+  elem H 3:34:"H1" nodes=(3:37:"out" 3:41:"0") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   elem R 4:65:"R1" nodes=(4:68:"a" 4:70:"b") words=<#408f400000000000> key=- params=[]
   diag unsupported_form error pos=2:8 at=2:17+5 "Controlled source form `DELAY` is not supported yet; the statement is skipped"
   diag unsupported_form error pos=3:34 at=3:43+7 "Controlled source form `LAPLACE` is not supported yet; the statement is skipped"
@@ -2217,6 +2259,18 @@ file "439.sp"
   model 2:66:"s.2" type=NMOS params=[2:75:"level"=#404b000000000000 2:84:"lmin"=#3ff0000000000000 2:91:"lmax"=#4059000000000000 2:100:"wmin"=#3fb999999999999a 2:109:"wmax"=#4059000000000000]
 === 440.sp
 file "440.sp"
+  the next line has an error
+  elem M 5:248:"M1" nodes=(5:251:"d" 5:253:"g" 5:255:"0" 5:257:"0") extra=() model=5:259:"tl" pos=<5:262:"l":'5:262:"l"'> params=[]
+  the next line has an error
+  elem M 6:291:"M2" nodes=(6:294:"d" 6:296:"g" 6:298:"0" 6:300:"0") extra=() model=6:302:"tl" pos=<6:305:"l":'6:305:"l"'> params=[]
+  the next line has an error
+  elem M 7:334:"M3" nodes=(7:337:"d" 7:339:"g" 7:341:"0" 7:343:"0") extra=() model=7:345:"tl" pos=<7:348:"l":'7:348:"l"'> params=[]
+  the next line has an error
+  elem M 8:365:"M4" nodes=(8:368:"d" 8:370:"g" 8:372:"0" 8:374:"0") extra=() model=8:376:"tl" pos=<8:379:"l":'8:379:"l"'> params=[]
+  the next line has an error
+  elem M 9:408:"M5" nodes=(9:411:"d" 9:413:"g" 9:415:"0" 9:417:"0") extra=() model=9:419:"tw" pos=<9:427:"":'9:427:""' 9:427:"w":'9:427:"w"'> params=[9:422:"l"=#3eb0c6f7a0b5ed8d]
+  the next line has an error
+  elem M 10:451:"M6" nodes=(10:454:"d" 10:456:"g" 10:458:"0" 10:460:"0") extra=() model=10:462:"tw" pos=<10:470:"":'10:470:""' 10:470:"w":'10:470:"w"'> params=[10:465:"l"=#3eb0c6f7a0b5ed8d]
   diag trailing_text error pos=1:0 at=1:17+0 "text after the end of the statement"
   diag trailing_text error pos=2:62 at=2:79+0 "text after the end of the statement"
   diag trailing_text error pos=3:124 at=3:159+0 "text after the end of the statement"
@@ -4354,30 +4408,42 @@ file "844.sp"
   elem C 1:0:"C1" nodes=(1:3:"1" 1:5:"0") words=<> key=#3d819799812dea11 params=[]
 === 845.sp
 file "845.sp"
-  diag value_then_model error pos=1:0 at=1:10+4 "a capacitor line has a value and then a model name (`cmod`): HSPICE does not read the value in this order and uses a capacitance of 0. Write the model name first"
+  elem C 1:0:"C1" nodes=(1:3:"1" 1:5:"2") words=<#3d719799812dea11 '1:10:"cmod"'> key=- params=[]
 === 846.sp
 file "846.sp"
   elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<#3da5fd7fe1796495> key=- params=[]
 === 847.sp
 file "847.sp"
+  the next line has an error
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<#3da5fd7fe1796495 #3f70624dd2f1a9fc> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:7+4 "a capacitor line has `10pF` before its value: R and C take \"model, then value\", so `10pF` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 848.sp
 file "848.sp"
   elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<#3d719799812dea11 #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=- params=[]
 === 849.sp
 file "849.sp"
+  the next line has an error
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<#3d719799812dea11 #3f70624dd2f1a9fc> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:10+3 "a capacitor line has `4mx` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
 === 850.sp
 file "850.sp"
+  the next line has an error
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<#3d719799812dea11 #4014000000000000> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:10+6 "a capacitor line has `5vnmos` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
 === 851.sp
 file "851.sp"
+  the next line has an error
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<#3d719799812dea11> key=#3d819799812dea11 params=[]
   diag digit_first_model error pos=1:0 at=1:7+3 "a capacitor line has `1pF` before its value: R and C take \"model, then value\", so `1pF` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 852.sp
 file "852.sp"
+  the next line has an error
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<#3e61b77c47680d49 #3d719799812dea11> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:7+6 "a capacitor line has `33nmos` before its value: R and C take \"model, then value\", so `33nmos` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 853.sp
 file "853.sp"
+  the next line has an error
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   diag bad_value error pos=1:0 at=1:6+0 "a capacitor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 854.sp
 file "854.sp"
@@ -4393,27 +4459,41 @@ file "857.sp"
   elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"cmod"' #3d719799812dea11 #3f70624dd2f1a9fc> key=- params=[]
 === 858.sp
 file "858.sp"
+  the next line has an error
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"x*2"' #3f70624dd2f1a9fc> key=- params=[]
   diag bad_model_name error pos=1:0 at=1:7+3 "a capacitor line has `x*2` before its value: R and C take \"model, then value\", so `x*2` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === 859.sp
 file "859.sp"
+  the next line has an error
+  elem C 1:0:"C1" nodes=(1:3:"out" 1:7:"0") words=<> key=- params=[]
   diag no_value error pos=1:0 at=- "a capacitor line has no value: write it after the two nodes, or as `c=`"
 === 860.sp
 file "860.sp"
   elem C 1:0:"C2" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[1:7:"m"=#4000000000000000]
 === 861.sp
 file "861.sp"
+  the next line has an error
+  elem C 1:0:"C7" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   diag no_value error pos=1:0 at=- "a capacitor line has no value: write it after the two nodes, or as `c=`"
 === 862.sp
 file "862.sp"
+  the next line has an error
+  elem C 1:0:"CR" nodes=(1:3:"in" 1:6:"a") words=<'1:8:"name"' '1:13:"or"' '1:16:"value:"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:16+6 "a capacitor line has `value:` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 863.sp
 file "863.sp"
+  the next line has an error
+  elem C 1:0:"Can" nodes=(1:4:"NOT" 1:8:"find") words=<'1:13:"section"'> key=- params=[]
   diag trailing_text error pos=1:0 at=1:21+0 "text after the end of the statement"
 === 864.sp
 file "864.sp"
+  the next line has an error
+  elem C 1:0:"Can" nodes=(1:4:"NOT" 1:8:"find") words=<'1:13:"section"'> key=- params=[]
   diag trailing_text error pos=1:0 at=1:21+0 "text after the end of the statement"
 === 865.sp
 file "865.sp"
+  the next line has an error
+  elem C 1:0:"Comparison" nodes=(1:11:"rounds" 1:18:"with") words=<'1:23:"HSPICE"' '1:30:"as"' '1:33:"the"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:33+3 "a capacitor line has `the` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 866.sp
 file "866.sp"
@@ -4432,12 +4512,16 @@ file "870.sp"
   diag node_count error pos=1:0 at=- "a diode needs 2 nodes before its model name, but this line has 1"
 === 871.sp
 file "871.sp"
+  the next line has an error
+  elem D 1:0:"D1" nodes=(1:3:"a" 1:5:"k") model=1:7:"1n4148" pos=<> params=[]
   diag digit_first_model error pos=1:0 at=1:7+6 "a diode line has `1n4148` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 872.sp
 file "872.sp"
   elem D 1:0:"D1" nodes=(1:3:"a" 1:5:"k") model=1:7:"dmod" pos=<> params=[]
 === 873.sp
 file "873.sp"
+  the next line has an error
+  elem D 1:0:"D1" nodes=(1:3:"a" 1:5:"k") model=1:7:"dmod" pos=<1:12:"1":#3ff0000000000000 1:14:"2":#4000000000000000 1:16:"3":#4008000000000000> params=[]
   diag too_many_values error pos=1:0 at=1:16+1 "a diode line has 3 numbers after its model name, but at most 2 are read (area pj)"
 === 874.sp
 file "874.sp"
@@ -4447,7 +4531,9 @@ file "875.sp"
   elem D 1:0:"D1" nodes=(1:3:"a" 1:5:"k") model=1:7:"dmod" pos=<1:12:"2":#4000000000000000 1:14:"3":#4008000000000000> params=[1:16:"m"=#4000000000000000]
 === 876.sp
 file "876.sp"
-  diag node_count error pos=1:0 at=- "a diode needs 2 nodes before its model name, but this line has 3"
+  the next line has an error
+  elem D 1:0:"D1" nodes=(1:3:"a" 1:5:"k") model=1:7:"dmod" pos=<> params=[]
+  diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
 === 877.sp
 file "877.sp"
   elem D 1:0:"DIC" nodes=(1:4:"Lab" 1:8:"7:") model=1:11:"ring" pos=<> params=[]
@@ -4461,6 +4547,8 @@ file "879.sp"
   include pos=3:39 -> failed diag file_unreadable error pos=3:39 at=- "the file cannot be read"
 === 880.sp
 file "880.sp"
+  the next line has an error
+  elem D 1:0:"Differences" nodes=(1:12:"that" 1:17:"stay:") model=1:36:"and" pos=<> params=[]
   diag node_count error pos=1:0 at=- "a diode needs 2 nodes before its model name, but this line has 4"
 === 881.sp
 file "881.sp"
@@ -4483,12 +4571,16 @@ file "884.sp"
   diag syntax_error error pos=1:0 at=1:17+0 "Syntax error"
 === 885.sp
 file "885.sp"
+  the next line has an error
+  elem E 1:0:"Encrypted" nodes=(1:10:"block" 1:16:"of") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:19+0 "Syntax error"
 === 886.sp
 file "886.sp"
   diag syntax_error error pos=1:0 at=1:5+0 "Syntax error"
 === 887.sp
 file "887.sp"
+  the next line has an error
+  elem F 1:0:"File" nodes=(1:5:"name" 1:10:"too") keyword=- poly=- pwl=- ctrl=<> sources=(1:14:"long") coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:18+0 "Syntax error"
 === 888.sp
 file "888.sp"
@@ -4498,18 +4590,26 @@ file "888.sp"
   elem F 6:174:"F1" nodes=(6:177:"a" 6:179:"b") keyword=- poly=- pwl=6:181:"NAND"/2/<#0000000000000000,#0000000000000000 #3ff0000000000000,#3ff0000000000000> ctrl=<> sources=(6:189:"v1" 6:192:"v2") coeffs=<> params=[6:203:"SCALE"=#4000000000000000]
 === 889.sp
 file "889.sp"
+  the next line has an error
+  elem H 1:0:"HSPICE" nodes=(1:7:"on" 1:10:"Windows") keyword=- poly=- pwl=- ctrl=<> sources=(1:18:"reads") coeffs=<'1:24:"a"'> params=[]
   diag trailing_text error pos=1:0 at=1:26+0 "text after the end of the statement"
 === 890.sp
 file "890.sp"
+  the next line has an error
+  elem H 1:0:"HSPICE" nodes=(1:7:"reads" 1:13:"the") keyword=- poly=- pwl=- ctrl=<> sources=(1:17:"first") coeffs=<'1:23:"line"'> params=[]
   diag trailing_text error pos=1:0 at=1:28+0 "text after the end of the statement"
 === 891.sp
 file "891.sp"
   elem I 1:0:"I1" nodes=(1:3:"0" 1:5:"6") dc=1:10:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
 === 892.sp
 file "892.sp"
+  the next line has an error
+  elem I 1:0:"I1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"0 1m 0 1n"} params=[]
   diag trailing_text error pos=1:0 at=2:24+0 "text after the end of the statement"
 === 893.sp
 file "893.sp"
+  the next line has an error
+  elem I 1:0:"I1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"SIN"{1:11:"0 1 1k"} params=[]
   diag bad_source error pos=1:0 at=- "a current source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
 === 894.sp
 file "894.sp"
@@ -4519,6 +4619,8 @@ file "895.sp"
   elem I 1:0:"I1" nodes=(1:3:"a" 1:5:"0") dc=1:7:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
 === 896.sp
 file "896.sp"
+  the next line has an error
+  elem I 1:0:"I1" nodes=(1:3:"a" 1:5:"0") dc=1:10:"AC":'1:10:"AC"' ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a current source line: `DC` has no value after it"
 === 897.sp
 file "897.sp"
@@ -4531,6 +4633,8 @@ file "899.sp"
   elem I 1:0:"I1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"sin"{1:11:"0 1m 1meg"} params=[]
 === 900.sp
 file "900.sp"
+  the next line has an error
+  elem I 1:0:"I1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a current source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
 === 901.sp
 file "901.sp"
@@ -4555,19 +4659,27 @@ file "907.sp"
   elem L 1:0:"L1" nodes=(1:3:"1" 1:5:"2") words=<'1:7:"lmod"' #3e112e0be826d695> key=- params=[]
 === 908.sp
 file "908.sp"
+  the next line has an error
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 #3e61b77c47680d49> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:10+6 "an inductor line has `33nmos` right after its value, with no model name before it: L takes \"value, then model\" there, and HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 909.sp
 file "909.sp"
+  the next line has an error
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 #3f70624dd2f1a9fc> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:10+3 "an inductor line has `4mx` right after its value, with no model name before it: L takes \"value, then model\" there, and HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 910.sp
 file "910.sp"
   elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"'> key=- params=[]
+  the next line has an error
+  elem R 2:15:"R1" nodes=(2:18:"a" 2:20:"b") words=<#409f400000000000 '2:25:"rmod"'> key=- params=[]
   elem R 3:30:"R2" nodes=(3:33:"a" 3:35:"b") words=<'3:38:"rmod"' #409f400000000000> key=- params=[]
+  elem C 4:47:"C1" nodes=(4:50:"a" 4:52:"b") words=<'4:54:"x*2"' '4:58:"cmod"'> key=- params=[]
   elem R 5:63:"R3" nodes=(5:66:"a" 5:68:"b") words=<#3ff0000000000000> key=- params=[]
   diag value_then_model error pos=2:15 at=2:25+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
-  diag value_then_model error pos=4:47 at=4:58+4 "a capacitor line has a value and then a model name (`cmod`): HSPICE does not read the value in this order and uses a capacitance of 0. Write the model name first"
 === 911.sp
 file "911.sp"
+  the next line has an error
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"'> key=- params=[]
   diag trailing_text error pos=1:0 at=1:15+0 "text after the end of the statement"
 === 912.sp
 file "912.sp"
@@ -4580,9 +4692,13 @@ file "914.sp"
   elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"' #3f70624dd2f1a9fc> key=- params=[]
 === 915.sp
 file "915.sp"
+  the next line has an error
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"' '1:15:"x"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:15+1 "an inductor line has `x` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 916.sp
 file "916.sp"
+  the next line has an error
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 #3f70624dd2f1a9fc> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:7+3 "an inductor line has `1nH` before its value: L takes \"model, then value\" or \"value, then model\", so `1nH` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 917.sp
 file "917.sp"
@@ -4601,9 +4717,13 @@ file "921.sp"
   elem L 1:0:"L6" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"lval"' '1:12:"lmod"'> key=- params=[]
 === 922.sp
 file "922.sp"
+  the next line has an error
+  elem L 1:0:"L7" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   diag no_value error pos=1:0 at=- "an inductor line has no value: write it after the two nodes, or as `l=`"
 === 923.sp
 file "923.sp"
+  the next line has an error
+  elem L 1:0:"Lone" nodes=(1:5:"CR" 1:8:"line") words=<'1:13:"ends"' '1:18:"were"' '1:23:"read"' '1:28:"as"' '1:31:"line"' '1:36:"ends"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:23+4 "an inductor line has `read` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 924.sp
 file "924.sp"
@@ -4625,6 +4745,8 @@ file "929.sp"
   elem M 1:0:"M1" nodes=(1:3:"1" 1:5:"2" 1:7:"3" 1:9:"4") extra=(1:11:"5") model=1:13:"nch" pos=<1:17:"2u":#3ec0c6f7a0b5ed8d> params=[1:20:"W"=#3ec92a737110e454]
 === 930.sp
 file "930.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"1" 1:5:"2" 1:7:"3" 1:9:"4") extra=() model=1:11:"5vnmos" pos=<> params=[]
   diag digit_first_model error pos=1:0 at=1:11+6 "a MOSFET line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 931.sp
 file "931.sp"
@@ -4634,6 +4756,8 @@ file "932.sp"
   elem M 1:0:"M1" nodes=(1:3:"1" 1:5:"2" 1:7:"3" 1:9:"4") extra=() model=1:11:"nch" pos=<1:15:"2u":#3ec0c6f7a0b5ed8d 1:18:"1e-6":#3eb0c6f7a0b5ed8d> params=[]
 === 933.sp
 file "933.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"d" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"='1:15:"p"']
   diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
 === 934.sp
 file "934.sp"
@@ -4757,6 +4881,8 @@ file "970.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"=#3eb0c6f7a0b5ed8d 1:18:"w"=#3ec0c6f7a0b5ed8d]
 === 971.sp
 file "971.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"='1:15:"1u"']
   diag trailing_text error pos=1:0 at=1:18+0 "text after the end of the statement"
 === 972.sp
 file "972.sp"
@@ -4769,6 +4895,8 @@ file "974.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"=#4000000000000000 1:17:"w"=#4008000000000000]
 === 975.sp
 file "975.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"='1:15:"p"']
   diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
 === 976.sp
 file "976.sp"
@@ -4807,15 +4935,23 @@ file "986.sp"
   diag node_count error pos=1:0 at=- "a MOSFET needs 3 to 7 nodes before its model name, but this line has 2"
 === 987.sp
 file "987.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s") extra=() model=1:9:"5vnmos" pos=<> params=[]
   diag digit_first_model error pos=1:0 at=1:9+6 "a MOSFET line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 988.sp
 file "988.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"2n7002" pos=<> params=[]
   diag digit_first_model error pos=1:0 at=1:11+6 "a MOSFET line has `2n7002` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 989.sp
 file "989.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"33nmos" pos=<> params=[1:18:"w"=#3eb0c6f7a0b5ed8d 1:23:"l"=#3eb0c6f7a0b5ed8d]
   diag digit_first_model error pos=1:0 at=1:11+6 "a MOSFET line has `33nmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 990.sp
 file "990.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"5vnmos" pos=<> params=[1:18:"w"=#3eb0c6f7a0b5ed8d 1:23:"l"=#3eb0c6f7a0b5ed8d]
   diag digit_first_model error pos=1:0 at=1:11+6 "a MOSFET line has `5vnmos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 991.sp
 file "991.sp"
@@ -4843,6 +4979,8 @@ file "996.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<2:17:"2u":#3ec0c6f7a0b5ed8d 3:22:"1u":#3eb0c6f7a0b5ed8d> params=[3:25:"L"=#3ec92a737110e454]
 === 997.sp
 file "997.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<2:17:"l":'2:17:"l"'> params=[]
   diag trailing_text error pos=1:0 at=2:18+0 "text after the end of the statement"
 === 998.sp
 file "998.sp"
@@ -4870,6 +5008,8 @@ file "1003.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<1:15:"2umos":#3ec0c6f7a0b5ed8d 1:21:"1u":#3eb0c6f7a0b5ed8d> params=[]
 === 1004.sp
 file "1004.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[1:15:"W"='1:17:"1u"']
   elem R 4:33:"R2" nodes=(4:36:"a" 4:38:"b") words=<#3ff0000000000000> key=- params=[]
   diag trailing_text error pos=1:0 at=2:20+0 "text after the end of the statement"
 === 1005.sp
@@ -4892,6 +5032,8 @@ file "1009.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[1:15:"W"=#3eb0c6f7a0b5ed8d]
 === 1010.sp
 file "1010.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[1:15:"W"=#3eb0c6f7a0b5ed8d 1:20:"L"='1:22:"0.1u"']
   elem M 3:41:"M2" nodes=(3:44:"d" 3:46:"g" 3:48:"s" 3:50:"b") extra=() model=3:52:"nch" pos=<> params=[3:56:"W"=#3eb0c6f7a0b5ed8d 3:61:"L"=#3e7ad7f29abcaf48]
   elem M 5:71:"M3" nodes=(5:74:"d" 5:76:"g" 5:78:"s" 5:80:"b") extra=() model=5:82:"nch" pos=<> params=[5:86:"W"=#3eb0c6f7a0b5ed8d 5:91:"L"=#3e7ad7f29abcaf48]
   diag trailing_text error pos=1:0 at=1:27+0 "text after the end of the statement"
@@ -4904,6 +5046,8 @@ file "1012.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<1:15:"off":'1:15:"off"'> params=[1:19:"W"=#3eb0c6f7a0b5ed8d]
 === 1013.sp
 file "1013.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<1:15:"w":'1:15:"w"'> params=[]
   diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
 === 1014.sp
 file "1014.sp"
@@ -4913,9 +5057,13 @@ file "1015.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s") extra=() model=1:9:"nch" pos=<1:13:"1e-3k":#3f50624dd2f1a9fc 1:19:"1e3MEG":#408f400000000000> params=[]
 === 1016.sp
 file "1016.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"nch") extra=() model=1:13:"2umos" pos=<> params=[]
   diag digit_first_model error pos=1:0 at=1:13+5 "a MOSFET line has `2umos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 1017.sp
 file "1017.sp"
+  the next line has an error
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"nch") extra=() model=1:13:"2umos" pos=<> params=[]
   diag digit_first_model error pos=1:0 at=1:13+5 "a MOSFET line has `2umos` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 1018.sp
 file "1018.sp"
@@ -4984,21 +5132,29 @@ file "1036.sp"
   elem ?p 1:0:"PULSE" nodes=(1:6:"0" 1:8:"1" 1:10:"0" 1:12:"1n") params=[]
 === 1037.sp
 file "1037.sp"
+  the next line has an error
+  elem Q 1:0:"Q1" nodes=(1:3:"1" 1:5:"2" 1:7:"3" 1:9:"4") model=1:11:"2n3904" pos=<> params=[]
   diag digit_first_model error pos=1:0 at=1:11+6 "a BJT line has `2n3904` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 1038.sp
 file "1038.sp"
   elem Q 1:0:"Q1" nodes=(1:3:"1" 1:5:"2" 1:7:"3" 1:9:"4") model=1:11:"q2n3904" pos=<1:19:"3":#4008000000000000> params=[]
 === 1039.sp
 file "1039.sp"
+  the next line has an error
+  elem Q 1:0:"Q1" nodes=(1:3:"c" 1:5:"b" 1:7:"e") model=1:9:"2n3904" pos=<> params=[]
   diag digit_first_model error pos=1:0 at=1:9+6 "a BJT line has `2n3904` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 1040.sp
 file "1040.sp"
+  the next line has an error
+  elem Q 1:0:"Q1" nodes=(1:3:"c" 1:5:"b" 1:7:"e") model=1:9:"qmod" pos=<1:14:"1":#3ff0000000000000 1:16:"2":#4000000000000000> params=[]
   diag too_many_values error pos=1:0 at=1:16+1 "a BJT line has 2 numbers after its model name, but at most 1 is read (area)"
 === 1041.sp
 file "1041.sp"
   elem Q 1:0:"Q1" nodes=(1:3:"c" 1:5:"b" 1:7:"e") model=1:9:"qmod" pos=<1:14:"2":#4000000000000000> params=[]
 === 1042.sp
 file "1042.sp"
+  the next line has an error
+  elem Q 1:0:"Q1" nodes=(1:3:"c" 1:5:"b" 1:7:"e") model=1:9:"qmod" pos=<> params=[]
   diag trailing_text error pos=1:0 at=1:18+0 "text after the end of the statement"
 === 1043.sp
 file "1043.sp"
@@ -5017,6 +5173,8 @@ file "1047.sp"
   elem R 1:0:"R" nodes=(1:2:"and" 1:6:"C") words=<'1:8:"take"' '1:14:"model, then value"'> key=- params=[]
 === 1048.sp
 file "1048.sp"
+  the next line has an error
+  elem R 1:0:"R" nodes=(1:2:"and" 1:6:"C") words=<'1:8:"take"' '1:14:"model, then value"'> key=- params=[]
   diag trailing_text error pos=1:0 at=1:32+0 "text after the end of the statement"
 === 1049.sp
 file "1049.sp"
@@ -5103,6 +5261,8 @@ file "1063.sp"
   ends
 === 1064.sp
 file "1064.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<> key=- params=[]
   diag bad_value error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1065.sp
 file "1065.sp"
@@ -5112,15 +5272,21 @@ file "1066.sp"
   elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<#408f400000000000 #3f70624dd2f1a9fc> key=- params=[]
 === 1067.sp
 file "1067.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<#408f400000000000 #3f70624dd2f1a9fc '1:16:"a*2"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:16+3 "a resistor line has `a*2` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 1068.sp
 file "1068.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<#409f400000000000 '1:10:"rmod"'> key=- params=[]
   diag value_then_model error pos=1:0 at=1:10+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
 === 1069.sp
 file "1069.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<#409f400000000000 '1:10:"rmod"'> key=- params=[]
+  elem C 2:15:"C1" nodes=(2:18:"1" 2:20:"2") words=<#3d719799812dea11 '2:25:"cmod"'> key=- params=[]
   elem L 3:30:"L1" nodes=(3:33:"1" 3:35:"2") words=<#3e112e0be826d695 '3:40:"lmod"'> key=- params=[]
   diag value_then_model error pos=1:0 at=1:10+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
-  diag value_then_model error pos=2:15 at=2:25+4 "a capacitor line has a value and then a model name (`cmod`): HSPICE does not read the value in this order and uses a capacitance of 0. Write the model name first"
 === 1070.sp
 file "1070.sp"
   elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<> key=#409f400000000000 params=[]
@@ -5129,9 +5295,13 @@ file "1071.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"0") words=<#408f400000000000> key=- params=[]
 === 1072.sp
 file "1072.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"0") words=<#408f400000000000 #3ec0c6f7a0b5ed8d> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:10+5 "a resistor line has `2umos` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
 === 1073.sp
 file "1073.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"0") words=<#4014000000000000 #408f400000000000> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:7+6 "a resistor line has `5vrmod` before its value: R and C take \"model, then value\", so `5vrmod` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 1074.sp
 file "1074.sp"
@@ -5141,10 +5311,14 @@ file "1075.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'2:9:"rmod"' #409f400000000000> key=- params=[]
 === 1076.sp
 file "1076.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   cond if 2:12:"1" pos=2:7
   diag no_value error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1077.sp
 file "1077.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   cond if 2:12:"1" pos=2:7
   diag no_value error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1078.sp
@@ -5156,6 +5330,8 @@ file "1079.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:8:"2*x"'> key=- params=[]
 === 1080.sp
 file "1080.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   diag bad_value error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1081.sp
 file "1081.sp"
@@ -5282,9 +5458,13 @@ file "1107.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[]
 === 1108.sp
 file "1108.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000 '2:12:"2n7002"'> key=- params=[]
   diag digit_first_model error pos=1:0 at=2:12+6 "a resistor line has `2n7002` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
 === 1109.sp
 file "1109.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000 '2:12:"junk"'> key=- params=[]
   diag value_then_model error pos=1:0 at=2:12+4 "a resistor line has a value and then a model name (`junk`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
 === 1110.sp
 file "1110.sp"
@@ -5382,6 +5562,8 @@ file "1131.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000 #3f70624dd2f1a9fc #4014000000000000> key=- params=[]
 === 1132.sp
 file "1132.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000 #3ff0000000000000 #4000000000000000 #4008000000000000> key=- params=[]
   diag too_many_values error pos=1:0 at=1:14+1 "a resistor line has 3 numbers after its value, but at most 2 are read (tc1 tc2)"
 === 1133.sp
 file "1133.sp"
@@ -5394,6 +5576,8 @@ file "1133.sp"
   elem L 7:103:"L1" nodes=(7:106:"a" 7:108:"b") words=<#3e112e0be826d695 '7:113:"lmod"'> key=- params=[]
 === 1134.sp
 file "1134.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=#409f400000000000 params=[]
   diag digit_first_model error pos=1:0 at=1:7+5 "a resistor line has `1kohm` before its value: R and C take \"model, then value\", so `1kohm` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 1135.sp
 file "1135.sp"
@@ -5427,18 +5611,24 @@ file "1144.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#409f400000000000 #3f70624dd2f1a9fc #3f70624dd2f1a9fc> key=- params=[]
 === 1145.sp
 file "1145.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#409f400000000000 #3f70624dd2f1a9fc> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:10+3 "a resistor line has `4mx` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
 === 1146.sp
 file "1146.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"2k*x"'> key=- params=[]
 === 1147.sp
 file "1147.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"2n7002"' #409f400000000000> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:7+6 "a resistor line has `2n7002` before its value: R and C take \"model, then value\", so `2n7002` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 1148.sp
 file "1148.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#4014000000000000> key=- params=[]
 === 1149.sp
 file "1149.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<#4014000000000000 #409f400000000000> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:7+6 "a resistor line has `5vnmos` before its value: R and C take \"model, then value\", so `5vnmos` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 1150.sp
 file "1150.sp"
@@ -5454,6 +5644,8 @@ file "1153.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' '1:13:"w*2"'> key=- params=[1:18:"m"=#4000000000000000]
 === 1154.sp
 file "1154.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"'> key=- params=[]
   diag trailing_text error pos=1:0 at=1:12+0 "text after the end of the statement"
 === 1155.sp
 file "1155.sp"
@@ -5467,6 +5659,8 @@ file "1157.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #408f400000000000 #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=- params=[1:26:"m"=#4000000000000000]
 === 1158.sp
 file "1158.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #408f400000000000 #3ff0000000000000 '1:17:"x"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:17+1 "a resistor line has `x` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 1159.sp
 file "1159.sp"
@@ -5479,27 +5673,37 @@ file "1161.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #409f400000000000> key=- params=[1:15:"m"=#4000000000000000]
 === 1162.sp
 file "1162.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod+a"' '1:15:"w*2"'> key=- params=[]
   diag bad_model_name error pos=1:0 at=1:7+6 "a resistor line has `rmod+a` before its value: R and C take \"model, then value\", so `rmod+a` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === 1163.sp
 file "1163.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod-1"'> key=- params=[]
 === 1164.sp
 file "1164.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod-1"' #409f400000000000> key=- params=[]
   diag bad_model_name error pos=1:0 at=1:7+6 "a resistor line has `rmod-1` before its value: R and C take \"model, then value\", so `rmod-1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === 1165.sp
 file "1165.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod-1"'> key=#409f400000000000 params=[]
 === 1166.sp
 file "1166.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod/2"' #409f400000000000> key=- params=[]
   diag bad_model_name error pos=1:0 at=1:7+6 "a resistor line has `rmod/2` before its value: R and C take \"model, then value\", so `rmod/2` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === 1167.sp
 file "1167.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rval"'> key=- params=[]
 === 1168.sp
 file "1168.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"x*2"' '1:11:"rmod"'> key=- params=[]
   diag value_then_model error pos=1:0 at=1:11+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
 === 1169.sp
 file "1169.sp"
+  the next line has an error
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"y") words=<> key=- params=[]
   diag no_value error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1170.sp
 file "1170.sp"
@@ -5526,6 +5730,8 @@ file "1176.sp"
   include pos=2:26 -> failed diag file_unreadable error pos=2:26 at=- "the file cannot be read"
 === 1177.sp
 file "1177.sp"
+  the next line has an error
+  elem R 1:0:"R2" nodes=(1:3:"a" 1:5:"b") words=<#4014000000000000> key=#409f400000000000 params=[]
   diag digit_first_model error pos=1:0 at=1:7+5 "a resistor line has `5vmod` before its value: R and C take \"model, then value\", so `5vmod` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 1178.sp
 file "1178.sp"
@@ -5582,9 +5788,13 @@ file "1194.sp"
   diag syntax_error error pos=2:9 at=2:13+0 "Syntax error"
 === 1195.sp
 file "1195.sp"
+  the next line has an error
+  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") words=<'1:8:"R6"' '1:11:"c"' '1:13:"d"' #4018000000000000> key=- params=[]
   diag bad_positional error pos=1:0 at=1:13+1 "a resistor line has `d` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 1196.sp
 file "1196.sp"
+  the next line has an error
+  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #409f400000000000 #40a7700000000000 #4010000000000000 #4014000000000000> key=- params=[]
   elem R 2:22:"R6" nodes=(2:25:"a" 2:27:"b") words=<#3ff0000000000000> key=- params=[]
   diag too_many_values error pos=1:0 at=1:20+1 "a resistor line has 3 numbers after its value, but at most 2 are read (tc1 tc2)"
 === 1197.sp
@@ -5592,19 +5802,27 @@ file "1197.sp"
   elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"'> key=#408f400000000000 params=[]
 === 1198.sp
 file "1198.sp"
+  the next line has an error
+  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   diag bad_value error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1199.sp
 file "1199.sp"
   elem R 1:0:"R6" nodes=(1:3:"a" 1:5:"b") words=<> key='2:12:"w*2"' params=[3:19:"m"=#4000000000000000]
 === 1200.sp
 file "1200.sp"
+  the next line has an error
+  elem R 1:0:"R7" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   diag no_value error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1201.sp
 file "1201.sp"
+  the next line has an error
+  elem R 1:0:"R7" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   elem R 2:7:"R8" nodes=(2:10:"a" 2:12:"b") words=<#3ff0000000000000> key=- params=[]
   diag no_value error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1202.sp
 file "1202.sp"
+  the next line has an error
+  elem R 1:0:"R7" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   diag no_value error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1203.sp
 file "1203.sp"
@@ -5614,6 +5832,8 @@ file "1204.sp"
   elem R 1:0:"R_top" nodes=(1:6:"a" 1:8:"b") words=<#3ff0000000000000> key=- params=[]
 === 1205.sp
 file "1205.sp"
+  the next line has an error
+  elem R 1:0:"Reset" nodes=(1:6:"value" 1:12:"of") words=<'1:15:"asin"'> key=- params=[]
   diag trailing_text error pos=1:0 at=1:19+0 "text after the end of the statement"
 === 1206.sp
 file "1206.sp"
@@ -5648,6 +5868,8 @@ file "1215.sp"
   diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
 === 1216.sp
 file "1216.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_value error pos=1:0 at=1:6+0 "a voltage source line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1217.sp
 file "1217.sp"
@@ -5660,24 +5882,34 @@ file "1219.sp"
   elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=1:10:"1":#3ff0000000000000 phase=1:12:"R":'1:12:"R"' func=- params=[]
 === 1220.sp
 file "1220.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `DC` has no value after it"
 === 1221.sp
 file "1221.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=1:10:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `AC` has no magnitude after it"
 === 1222.sp
 file "1222.sp"
   elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=1:10:"1.2":#3ff3333333333333 ac=- phase=- func=- params=[]
 === 1223.sp
 file "1223.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"0 1 0 1n 1n 5n 10n"} params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
 === 1224.sp
 file "1224.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0"} params=[]
   diag trailing_text error pos=1:0 at=1:13+0 "text after the end of the statement"
 === 1225.sp
 file "1225.sp"
   elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0.3 1n 1"} params=[1:22:"R"=#0000000000000000]
 === 1226.sp
 file "1226.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
 === 1227.sp
 file "1227.sp"
@@ -5702,6 +5934,8 @@ file "1233.sp"
   elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0.3 1n 1"} params=[1:23:"R"=#0000000000000000 1:25:"TD"=#3e112e0be826d695]
 === 1234.sp
 file "1234.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0.3 1n 1"} params=[1:23:"R"='1:23:"R"']
   diag trailing_text error pos=1:0 at=1:24+0 "text after the end of the statement"
 === 1235.sp
 file "1235.sp"
@@ -5736,6 +5970,8 @@ file "1243.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:7:"0":#0000000000000000 ac=1:28:"1":#3ff0000000000000 phase=- func=1:9:"PULSE"{1:15:"0 1 0 1n"} params=[]
 === 1244.sp
 file "1244.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:7:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `AC` has no magnitude after it"
 === 1245.sp
 file "1245.sp"
@@ -5745,6 +5981,8 @@ file "1246.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=1:10:"1":#3ff0000000000000 phase=1:12:"'sin(p)'":'1:13:"sin(p)"' func=- params=[]
 === 1247.sp
 file "1247.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=1:10:"1":#3ff0000000000000 phase=1:12:"0":'1:12:"0"' func=- params=[]
   elem R 2:18:"R1" nodes=(2:21:"a" 2:23:"b") words=<#3ff0000000000000> key=- params=[]
   diag trailing_text error pos=1:0 at=1:14+0 "text after the end of the statement"
 === 1248.sp
@@ -5764,6 +6002,8 @@ file "1252.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"AM"{1:10:"1 0.5 1k 10k 1n"} params=[]
 === 1253.sp
 file "1253.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `DC` has no value after it"
 === 1254.sp
 file "1254.sp"
@@ -5780,12 +6020,16 @@ file "1257.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:10:"1":#3ff0000000000000 ac=2:32:"1":#3ff0000000000000 phase=2:34:"90":#4056800000000000 func=1:12:"PULSE"{1:18:"0 1\n+ 0 1n"} params=[]
 === 1258.sp
 file "1258.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:10:"1":'1:10:"1"' ac=- phase=- func=- params=[]
   diag trailing_text error pos=1:0 at=1:12+0 "text after the end of the statement"
 === 1259.sp
 file "1259.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:10:"1":#3ff0000000000000 ac=- phase=- func=- params=[1:12:"foo"=#4000000000000000]
 === 1260.sp
 file "1260.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:10:"SIN(0,1,1k)":'1:10:"SIN(0,1,1k)"' ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `DC` has no value after it"
 === 1261.sp
 file "1261.sp"
@@ -5807,24 +6051,36 @@ file "1266.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"0 1 $ {x}\n+ 0 1n"} params=[]
 === 1267.sp
 file "1267.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"0 1 0 1n"} params=[]
   diag trailing_text error pos=1:0 at=1:23+0 "text after the end of the statement"
 === 1268.sp
 file "1268.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=1:21:"1":#3ff0000000000000 phase=- func=1:7:"PULSE"{1:13:"0 1"} params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: two transient functions. Write one"
 === 1269.sp
 file "1269.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"0 1"} params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: two transient functions. Write one"
 === 1270.sp
 file "1270.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
 === 1271.sp
 file "1271.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=1:21:"1":#3ff0000000000000 phase=- func=1:7:"PULSE"{1:13:"0,1"} params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: two transient functions. Write one"
 === 1272.sp
 file "1272.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"0,1,0,1n,1n,5n,10n"} params=[]
 === 1273.sp
 file "1273.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
 === 1274.sp
 file "1274.sp"
@@ -5840,9 +6096,13 @@ file "1277.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0 1n 1"} params=[]
 === 1278.sp
 file "1278.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0 1n 1"} params=[1:21:"R"='1:21:"R"']
   diag trailing_text error pos=1:0 at=1:23+0 "text after the end of the statement"
 === 1279.sp
 file "1279.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0 1n 1"} params=[1:21:"R"='1:21:"R"']
   diag trailing_text error pos=1:0 at=1:23+0 "text after the end of the statement"
 === 1280.sp
 file "1280.sp"
@@ -5852,9 +6112,13 @@ file "1281.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"SFFM"{1:12:"0 1 1meg 5 10k"} params=[]
 === 1282.sp
 file "1282.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: the `(` of its transient function does not close on its logical line"
 === 1283.sp
 file "1283.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   elem R 2:20:"R1" nodes=(2:23:"a" 2:25:"b") words=<#3ff0000000000000> key=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: the `(` of its transient function does not close on its logical line"
 === 1284.sp
@@ -5862,9 +6126,13 @@ file "1284.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"SIN"{1:11:"0 1 1meg"} params=[]
 === 1285.sp
 file "1285.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=1:22:"1":#3ff0000000000000 phase=1:24:"90":#4056800000000000 func=1:7:"SIN"{1:11:"0,1,1k"} params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: two transient functions. Write one"
 === 1286.sp
 file "1286.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=1:22:"1":#3ff0000000000000 phase=- func=1:7:"SIN"{1:11:"0,1,1k"} params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: the `,` after the AC magnitude has no AC phase after it"
 === 1287.sp
 file "1287.sp"
@@ -5886,6 +6154,8 @@ file "1292.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:7:"vdd":'1:7:"vdd"' ac=- phase=- func=- params=[]
 === 1293.sp
 file "1293.sp"
+  the next line has an error
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_value error pos=1:0 at=1:6+0 "a voltage source line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1294.sp
 file "1294.sp"
@@ -5924,18 +6194,26 @@ file "1302.sp"
   elem V 1:0:"V5" nodes=(1:3:"5" 1:5:"0") dc=1:10:"2":#4000000000000000 ac=- phase=- func=- params=[]
 === 1303.sp
 file "1303.sp"
+  the next line has an error
+  elem V 1:0:"V5" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0 1n"} params=[]
   diag trailing_text error pos=1:0 at=1:18+0 "text after the end of the statement"
 === 1304.sp
 file "1304.sp"
+  the next line has an error
+  elem V 1:0:"V5" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
 === 1305.sp
 file "1305.sp"
+  the next line has an error
+  elem V 1:0:"V5" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
 === 1306.sp
 file "1306.sp"
   elem V 1:0:"V5" nodes=(1:3:"c" 1:5:"0") dc=- ac=1:10:"1":#3ff0000000000000 phase=1:13:"90":#4056800000000000 func=1:16:"sffm"{1:21:"0,1,1meg"} params=[]
 === 1307.sp
 file "1307.sp"
+  the next line has an error
+  elem V 1:0:"Vsig1" nodes=(1:6:"sig1" 1:11:"0") dc=- ac=- phase=- func=1:13:"PWL"{1:16:""} params=[1:17:"PWLFILE"='1:25:"str(wav_left)"']
   diag trailing_text error pos=1:0 at=1:39+0 "text after the end of the statement"
 === 1308.sp
 file "1308.sp"
@@ -5978,10 +6256,14 @@ file "1319.sp"
   elem X 2:9:"x2" nodes=(2:12:"1" 2:14:"0") subckt=2:16:"a" params=[]
 === 1320.sp
 file "1320.sp"
+  the next line has an error
+  elem X 1:0:"X1" nodes=(1:3:"a" 1:5:"b") subckt=1:7:"sub" params=[2:13:"w"='2:15:"max"']
   elem R 4:32:"R2" nodes=(4:35:"a" 4:37:"b") words=<#3ff0000000000000> key=- params=[]
   diag trailing_text error pos=1:0 at=2:19+0 "text after the end of the statement"
 === 1321.sp
 file "1321.sp"
+  the next line has an error
+  elem X 1:0:"X1" nodes=(1:3:"a" 1:5:"b") subckt=1:7:"sub" params=[]
   diag trailing_text error pos=1:0 at=1:12+0 "text after the end of the statement"
 === 1322.sp
 file "1322.sp"
@@ -6170,12 +6452,18 @@ file "1379.sp"
   elem ?a 1:0:"a" nodes=(1:2:"k" 1:4:"b") params=[1:6:"l"=#3ed4f8b588e368f1]
 === 1380.sp
 file "1380.sp"
+  the next line has an error
+  elem ?a 1:0:"a" nodes=(1:2:"k") params=[1:4:"l"='1:6:"5u"']
   diag trailing_text error pos=1:0 at=1:9+0 "text after the end of the statement"
 === 1381.sp
 file "1381.sp"
+  the next line has an error
+  elem ?a 1:0:"a" nodes=(1:2:"k") params=[1:4:"w"='1:6:"5u"']
   diag trailing_text error pos=1:0 at=1:9+0 "text after the end of the statement"
 === 1382.sp
 file "1382.sp"
+  the next line has an error
+  elem ?a 1:0:"a" nodes=(1:2:"k") params=[1:4:"w"='1:6:"j"']
   diag trailing_text error pos=1:0 at=1:8+0 "text after the end of the statement"
 === 1383.sp
 file "1383.sp"
@@ -6359,9 +6647,13 @@ file "1442.sp"
   diag trailing_text error pos=1:0 at=1:43+0 "text after the end of the statement"
 === 1443.sp
 file "1443.sp"
+  the next line has an error
+  elem C 1:0:"c1" nodes=(1:3:"a" 1:5:"b") words=<#3d719799812dea11 #3d819799812dea11 #3d8a636641c4df1a #3d919799812dea11 #3d95fd7fe1796495> key=- params=[]
   diag too_many_values error pos=1:0 at=1:16+2 "a capacitor line has 4 numbers after its value, but at most 2 are read (tc1 tc2)"
 === 1444.sp
 file "1444.sp"
+  the next line has an error
+  elem C 1:0:"cannot" nodes=(1:7:"be" 1:10:"followed") words=<> key=- params=[]
   diag no_value error pos=1:0 at=- "a capacitor line has no value: write it after the two nodes, or as `c=`"
 === 1445.sp
 file "1445.sp"
@@ -6386,6 +6678,8 @@ file "1451.sp"
   diag syntax_error error pos=1:0 at=1:8+0 "Syntax error"
 === 1452.sp
 file "1452.sp"
+  the next line has an error
+  elem D 1:0:"d1" nodes=(1:3:"a" 1:5:"k") model=1:7:"dmod" pos=<1:12:"1":#3ff0000000000000 1:14:"2":#4000000000000000 1:16:"3":#4008000000000000 1:18:"4":#4010000000000000 1:20:"5":#4014000000000000 1:22:"6":#4018000000000000 1:24:"7":#401c000000000000> params=[]
   diag too_many_values error pos=1:0 at=1:16+1 "a diode line has 7 numbers after its model name, but at most 2 are read (area pj)"
 === 1453.sp
 file "1453.sp"
@@ -6404,9 +6698,13 @@ file "1457.sp"
   diag node_count error pos=1:0 at=- "a diode needs 2 nodes before its model name, but this line has 1"
 === 1458.sp
 file "1458.sp"
+  the next line has an error
+  elem D 1:0:"does" nodes=(1:5:"not" 1:9:"read") model=1:61:"of" pos=<1:64:"0":#0000000000000000> params=[]
   diag node_count error pos=1:0 at=- "a diode needs 2 nodes before its model name, but this line has 11"
 === 1459.sp
 file "1459.sp"
+  the next line has an error
+  elem E 1:0:"each" nodes=(1:5:"error" 1:11:"is") keyword=- poly=- pwl=- ctrl=<1:14:"counted",1:22:"once"> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:26+0 "Syntax error"
 === 1460.sp
 file "1460.sp"
@@ -6443,39 +6741,61 @@ file "1470.sp"
   diag syntax_error error pos=1:0 at=1:9+0 "Syntax error"
 === 1471.sp
 file "1471.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"L:" 1:10:"undefined") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:30+0 "Syntax error"
 === 1472.sp
 file "1472.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"W:" 1:10:"parameter") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:20+0 "Syntax error"
 === 1473.sp
 file "1473.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"cannot" 1:14:"write") keyword=- poly=- pwl=- ctrl=<1:20:"the",1:24:"rows:"> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:30+0 "Syntax error"
 === 1474.sp
 file "1474.sp"
   diag syntax_error error pos=1:0 at=1:13+0 "Syntax error"
 === 1475.sp
 file "1475.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"no" 1:10:"model") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:16+0 "Syntax error"
 === 1476.sp
 file "1476.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"no" 1:10:"model") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:16+0 "Syntax error"
 === 1477.sp
 file "1477.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"no" 1:10:"model") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:16+0 "Syntax error"
 === 1478.sp
 file "1478.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"no" 1:10:"model") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:16+0 "Syntax error"
 === 1479.sp
 file "1479.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"no" 1:10:"model") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:16+0 "Syntax error"
 === 1480.sp
 file "1480.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"no" 1:10:"model") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:16+0 "Syntax error"
 === 1481.sp
 file "1481.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"none" 1:12:"of") keyword=- poly=- pwl=- ctrl=<1:15:"the",1:19:"2"> sources=() coeffs=<'1:21:"bins"'> params=[]
   diag trailing_text error pos=1:0 at=1:26+0 "text after the end of the statement"
 === 1482.sp
 file "1482.sp"
+  the next line has an error
+  elem E 1:0:"error:" nodes=(1:7:"none" 1:12:"of") keyword=- poly=- pwl=- ctrl=<1:15:"the",1:19:"5"> sources=() coeffs=<'1:21:"bins"'> params=[]
   diag trailing_text error pos=1:0 at=1:26+0 "text after the end of the statement"
 === 1483.sp
 file "1483.sp"
@@ -6491,30 +6811,46 @@ file "1486.sp"
   diag syntax_error error pos=1:0 at=1:9+0 "Syntax error"
 === 1487.sp
 file "1487.sp"
+  the next line has an error
+  elem E 1:0:"expected" nodes=(1:9:"a" 1:11:"digit") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:23+0 "Syntax error"
 === 1488.sp
 file "1488.sp"
+  the next line has an error
+  elem E 1:0:"expected" nodes=(1:9:"a" 1:11:"number") keyword=- poly=- pwl=- ctrl=<1:19:"got",1:23:"expression"> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:34+0 "Syntax error"
 === 1489.sp
 file "1489.sp"
+  the next line has an error
+  elem E 1:0:"expected" nodes=(1:9:"a" 1:11:"value") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:16+0 "Syntax error"
 === 1490.sp
 file "1490.sp"
+  the next line has an error
+  elem E 1:0:"expected" nodes=(1:9:"an" 1:12:"operator") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:20+0 "Syntax error"
 === 1491.sp
 file "1491.sp"
   diag syntax_error error pos=1:0 at=1:11+0 "Syntax error"
 === 1492.sp
 file "1492.sp"
+  the next line has an error
+  elem E 1:0:"expression" nodes=(1:11:"is" 1:14:"nested") keyword=- poly=- pwl=- ctrl=<1:21:"too",1:25:"deeply"> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:31+0 "Syntax error"
 === 1493.sp
 file "1493.sp"
+  the next line has an error
+  elem E 1:0:"expression" nodes=(1:11:"is" 1:14:"too") keyword=- poly=- pwl=- ctrl=<1:18:"long",1:24:"nested"> sources=() coeffs=<'1:31:"too"'> params=[]
   diag trailing_text error pos=1:0 at=1:35+0 "text after the end of the statement"
 === 1494.sp
 file "1494.sp"
+  the next line has an error
+  elem F 1:0:"f" nodes=(1:2:"2" 1:7:"1") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:8+0 "Syntax error"
 === 1495.sp
 file "1495.sp"
+  the next line has an error
+  elem F 1:0:"f" nodes=(1:2:"a" 1:5:"B") keyword=- poly=- pwl=- ctrl=<> sources=(1:10:"max") coeffs=<'1:14:"c"'> params=[]
   diag trailing_text error pos=1:0 at=1:15+0 "text after the end of the statement"
 === 1496.sp
 file "1496.sp"
@@ -6527,10 +6863,14 @@ file "1498.sp"
   diag syntax_error error pos=1:0 at=1:5+0 "Syntax error"
 === 1499.sp
 file "1499.sp"
+  the next line has an error
+  elem R 2:4:"r2" nodes=(2:7:"1" 2:9:"0") words=<'2:11:"1k"'> key=- params=[]
   diag syntax_error error pos=1:0 at=1:3+0 "Syntax error"
   diag trailing_text error pos=2:4 at=2:13+0 "text after the end of the statement"
 === 1500.sp
 file "1500.sp"
+  the next line has an error
+  elem G 1:0:"groups" nodes=(1:7:"on" 1:12:"lines") keyword=- poly=- pwl=- ctrl=<> sources=() coeffs=<> params=[]
   diag syntax_error error pos=1:0 at=1:17+0 "Syntax error"
 === 1501.sp
 file "1501.sp"
@@ -6549,6 +6889,8 @@ file "1505.sp"
   diag syntax_error error pos=1:0 at=1:2+0 "Syntax error"
 === 1506.sp
 file "1506.sp"
+  the next line has an error
+  elem I 1:0:"in" nodes=(1:3:"the" 1:7:"place") dc=1:13:"of":'1:13:"of"' ac=- phase=- func=- params=[]
   diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
 === 1507.sp
 file "1507.sp"
@@ -6558,12 +6900,16 @@ file "1508.sp"
   elem I 1:0:"install" nodes=(1:8:"a" 1:10:"logger") dc=- ac=- phase=- func=- params=[]
 === 1509.sp
 file "1509.sp"
+  the next line has an error
+  elem I 1:0:"int" nodes=(1:4:"2.7" 1:11:"nint") dc=- ac=- phase=- func=- params=[]
   diag bad_value error pos=1:0 at=1:15+0 "a current source line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1510.sp
 file "1510.sp"
   elem I 1:0:"its" nodes=(1:4:"model" 1:10:"name") dc=- ac=- phase=- func=- params=[]
 === 1511.sp
 file "1511.sp"
+  the next line has an error
+  elem I 1:0:"its" nodes=(1:4:"transient" 1:14:"function") dc=1:23:"has":'1:23:"has"' ac=- phase=- func=- params=[]
   diag trailing_text error pos=1:0 at=1:27+0 "text after the end of the statement"
 === 1512.sp
 file "1512.sp"
@@ -6747,12 +7093,18 @@ file "1571.sp"
   diag syntax_error error pos=1:0 at=1:1+0 "Syntax error"
 === 1572.sp
 file "1572.sp"
+  the next line has an error
+  elem L 1:0:"line" nodes=(1:5:"1" 1:7:"is") words=<'1:10:"the"' '1:14:"title"' '1:20:"line"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:20+4 "an inductor line has `line` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 1573.sp
 file "1573.sp"
+  the next line has an error
+  elem L 1:0:"line" nodes=(1:5:"1" 1:7:"is") words=<'1:10:"the"' '1:14:"title"' '1:20:"line"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:20+4 "an inductor line has `line` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 1574.sp
 file "1574.sp"
+  the next line has an error
+  elem L 1:0:"line" nodes=(1:5:"1" 1:7:"starts") words=<'1:14:"with"'> key=- params=[]
   diag trailing_text error pos=1:0 at=1:19+0 "text after the end of the statement"
 === 1575.sp
 file "1575.sp"
@@ -6769,9 +7121,13 @@ file "1578.sp"
   diag node_count error pos=1:0 at=- "a MOSFET needs 3 to 7 nodes before its model name, but this line has 1"
 === 1579.sp
 file "1579.sp"
+  the next line has an error
+  elem M 1:0:"m1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"2n7002" pos=<> params=[]
   diag digit_first_model error pos=1:0 at=1:11+6 "a MOSFET line has `2n7002` in the place of its model name: HSPICE rejects a model name that starts with a digit (a number in this place has no letters after its scale: `2u`, not `2umos`)"
 === 1580.sp
 file "1580.sp"
+  the next line has an error
+  elem M 1:0:"m1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"n" pos=<1:19:"":'1:19:""' 1:19:"'>'":'1:20:">"' 1:23:"'b'":'1:24:"b"' 1:27:"w":'1:27:"w"'> params=[1:13:"l"='1:16:"a"']
   diag trailing_text error pos=1:0 at=1:28+0 "text after the end of the statement"
 === 1581.sp
 file "1581.sp"
@@ -6868,6 +7224,8 @@ file "1610.sp"
   elem ?n 1:0:"n" nodes=(1:2:"1u") params=[1:5:"l"=#3ed4f8b588e368f1]
 === 1611.sp
 file "1611.sp"
+  the next line has an error
+  elem ?n 1:0:"n" nodes=(1:2:"1u") params=[1:5:"w"='1:7:"5u"']
   diag trailing_text error pos=1:0 at=1:10+0 "text after the end of the statement"
 === 1612.sp
 file "1612.sp"
@@ -7052,6 +7410,8 @@ file "1669.sp"
 file "1670.sp"
   after-end line=4 start=37 lines=0
   elem R 1:0:"r0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
+  the next line has an error
+  elem R 2:9:"r1" nodes=(2:12:"a" 2:14:"b") words=<#408f400000000000> key=- params=[3:21:"tc1"='3:25:"1"']
   diag trailing_text error pos=2:9 at=3:27+0 "text after the end of the statement"
 === 1671.sp
 file "1671.sp"
@@ -7069,27 +7429,43 @@ file "1674.sp"
   elem R 4:92:"rv" nodes=(4:95:"a" 4:97:"b") words=<'4:99:"rval"'> key=- params=[5:111:"m"=#4000000000000000]
 === 1675.sp
 file "1675.sp"
+  the next line has an error
+  elem R 1:0:"r1" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   diag no_value error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1676.sp
 file "1676.sp"
+  the next line has an error
+  elem R 1:0:"r1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000> key=- params=[2:12:"tc1"='2:16:"1"']
   diag trailing_text error pos=1:0 at=2:18+0 "text after the end of the statement"
 === 1677.sp
 file "1677.sp"
+  the next line has an error
+  elem R 1:0:"r1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000 #3fb999999999999a '1:14:"foo"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:14+3 "a resistor line has `foo` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 1678.sp
 file "1678.sp"
+  the next line has an error
+  elem R 1:0:"r1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000 #3f60624dd2f1a9fc> key=- params=[]
   diag digit_first_model error pos=1:0 at=1:10+4 "a resistor line has `2mod` right after its value, with no model name before it: R and C take \"model, then value\", so it is not a model name. Right after a value with no model name before it, the place of `tc1`, a number has no letters after its scale (`2u`, not `2umos`). After a model name and a value, the letters after a number are ignored"
 === 1679.sp
 file "1679.sp"
+  the next line has an error
+  elem R 1:0:"r1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"1k"'> key=- params=[]
   diag trailing_text error pos=1:0 at=1:10+0 "text after the end of the statement"
 === 1680.sp
 file "1680.sp"
+  the next line has an error
+  elem R 1:0:"r1" nodes=(1:3:"a" 1:5:"b") words=<#408f400000000000 '1:10:"extra"' '1:16:"junk"'> key=- params=[]
   diag value_then_model error pos=1:0 at=1:10+5 "a resistor line has a value and then a model name (`extra`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
 === 1681.sp
 file "1681.sp"
+  the next line has an error
+  elem R 1:0:"r1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod-1"' #409f400000000000> key=- params=[]
   diag bad_model_name error pos=1:0 at=1:7+6 "a resistor line has `rmod-1` before its value: R and C take \"model, then value\", so `rmod-1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === 1682.sp
 file "1682.sp"
+  the next line has an error
+  elem R 1:0:"r1" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
   diag bad_value error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
 === 1683.sp
 file "1683.sp"
@@ -7115,15 +7491,23 @@ file "1689.sp"
   diag syntax_error error pos=1:0 at=1:12+0 "Syntax error"
 === 1690.sp
 file "1690.sp"
+  the next line has an error
+  elem R 1:0:"reads" nodes=(1:6:"the" 1:10:"value") words=<'1:16:"as"' '1:19:"a"' '1:21:"third"' '1:27:"node"' '1:32:"and"' '1:36:"rejects"' '1:44:"the"' '1:48:"line"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:21+5 "a resistor line has `third` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 1691.sp
 file "1691.sp"
+  the next line has an error
+  elem R 1:0:"rejects" nodes=(1:8:"the" 1:12:"line") words=<> key=- params=[]
   diag no_value error pos=1:0 at=- "a resistor line has no value: write it after the two nodes, or as `r=`"
 === 1692.sp
 file "1692.sp"
+  the next line has an error
+  elem R 1:0:"right" nodes=(1:6:"after" 1:12:"its") words=<'1:16:"value"'> key=- params=[]
   diag trailing_text error pos=1:0 at=1:21+0 "text after the end of the statement"
 === 1693.sp
 file "1693.sp"
+  the next line has an error
+  elem R 1:0:"right" nodes=(1:6:"after" 1:12:"its") words=<'1:16:"value"'> key=- params=[]
   diag trailing_text error pos=1:0 at=1:21+0 "text after the end of the statement"
 === 1694.sp
 file "1694.sp"
@@ -7284,6 +7668,8 @@ file "1742.sp"
   elem V 1:0:"v1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 '0.3 $ c\n+ *1' 1n 1"} params=[]
 === 1743.sp
 file "1743.sp"
+  the next line has an error
+  elem V 1:0:"v1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: the `(` of its transient function does not close on its logical line"
 === 1744.sp
 file "1744.sp"
@@ -7296,12 +7682,16 @@ file "1746.sp"
   elem V 1:0:"v1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0.3\n* c\n+ 1n 1"} params=[]
 === 1747.sp
 file "1747.sp"
+  the next line has an error
+  elem V 1:0:"v1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
   diag bad_source error pos=1:0 at=- "a voltage source line: `DC` has no value after it"
 === 1748.sp
 file "1748.sp"
   elem V 1:0:"value" nodes=(1:7:"then" 1:12:"model") dc=- ac=- phase=- func=- params=[]
 === 1749.sp
 file "1749.sp"
+  the next line has an error
+  elem V 1:0:"values" nodes=(1:7:"as" 1:10:"the") dc=1:14:"HSPICE":'1:14:"HSPICE"' ac=- phase=- func=- params=[]
   diag trailing_text error pos=1:0 at=1:21+0 "text after the end of the statement"
 === 1750.sp
 file "1750.sp"
@@ -7373,6 +7763,8 @@ file "1771.sp"
   elem X 1:0:"x0" nodes=(1:3:"a" 1:5:"b") subckt=1:7:"s40" params=[]
 === 1772.sp
 file "1772.sp"
+  the next line has an error
+  elem X 1:0:"x1" nodes=(1:3:"a" 1:5:"b") subckt=1:7:"sub" params=[]
   diag trailing_text error pos=1:0 at=1:12+0 "text after the end of the statement"
 === 1773.sp
 file "1773.sp"

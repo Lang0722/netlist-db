@@ -51,6 +51,8 @@ class Items {
     Resolved builtin_zero(const char* name, const char* text) const;
     void rcl(Readers& readers);
     std::string word_reading() const;
+    // Why a value of a line with an error is not known
+    std::string value_after_error() const;
     void source();
     void x_line();
     Resolved* named(string_view name);
@@ -195,7 +197,7 @@ void Items::rcl(Readers& readers) {
         why = "no `.model` card of the type of the line has the name " + ticked(model) + ", and " +
               why_no_value(undefined, session.netlist().has_protected);
     }
-    if (why.empty()) why = "the line has no value";
+    if (why.empty()) why = line_.has_error() ? value_after_error() : "the line has no value";
     ChainStep own = step(value_name(), Span::none());
     own.text = string(model);
     own.has_loc = true;
@@ -278,6 +280,10 @@ string Items::word_reading() const {
            unplaced;
 }
 
+string Items::value_after_error() const {
+    return "the line has an error before its value (diagnostic " + ticked(line_error(line_)) + ")";
+}
+
 void Items::source() {
     const ElementValues& written = element_.values;
     const string function =
@@ -296,6 +302,8 @@ void Items::source() {
     if (!has_dc && !function.empty()) {
         answer_.params.push_back(
             values_.at_t0(level_, line_, step(function, written.function_text)));
+    } else if (!has_dc && line_.has_error()) {
+        answer_.params.push_back(Values::failed("dc", value_after_error()));
     } else if (!has_dc) {
         Resolved zero = builtin_zero("dc", "0 (no DC value on the line)");
         zero.caveats.push_back("the line has no DC value and no function: its DC value is 0, as "

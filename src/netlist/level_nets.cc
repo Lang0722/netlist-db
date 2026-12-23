@@ -32,10 +32,12 @@ void line_nodes(const ElementLine& line, std::vector<string_view>& out) {
         add(line.bjt().nb);
         add(line.bjt().ne);
         add(line.bjt().ns);
+        for (Span node : line.bjt().extra_nodes) add(node);
         break;
     case RecordKind::Diode:
         add(line.diode().nplus);
         add(line.diode().nminus);
+        for (Span node : line.diode().extra_nodes) add(node);
         break;
     case RecordKind::SubcktCall:
         for (Span node : line.subckt_call().nodes) add(node);

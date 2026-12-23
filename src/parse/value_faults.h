@@ -103,6 +103,10 @@ void for_each_value(S& scope, Record record, F f) {
     }
 }
 
+// After a line whose reading stopped at `stop`: Value::Fault::TextAfter for the
+// value that ends there
+void mark_cut_value(Scope& scope, Record record, std::size_t stop);
+
 // Sets the fault of each value of `record` of `scope`. Inline: it runs on
 // every statement.
 inline void mark_value_faults(std::string_view file_text, Scope& scope, Record record) {

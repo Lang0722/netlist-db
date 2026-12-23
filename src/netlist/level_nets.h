@@ -28,7 +28,7 @@ namespace spice {
 // I `1 2`; M the four words after its name (the words after them can be its
 // model name: models/instance_nodes.h); Q `c b e [s]`; D `p n`; X its nodes; E, F,
 // G, H the two nodes, then the controlling nodes; K none; another element the
-// nodes the parser found.
+// nodes the parser found. A Q or D line with an error can have more.
 void line_nodes(const ElementLine& line, std::vector<std::string_view>& out);
 
 // As the `.subckt` line writes them; none for the top level (null)

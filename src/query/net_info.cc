@@ -256,15 +256,15 @@ std::vector<string> connect_caveats(const Session& session, const InstanceView& 
     return caveats;
 }
 
-// Elements with no reader among the pins, and lines a load error skipped
+// Elements with no reader among the pins, and lines whose nodes a load error hides
 void set_incomplete(const Session& session, const InstanceView& view, const FoundNet& found,
                     NetInfo& info) {
     info.incomplete_due_to = unread_on(view, found.pins);
-    const std::vector<string> skipped = skipped_in(session, view.instance().def);
-    info.connectivity_incomplete = !info.incomplete_due_to.empty() || !skipped.empty();
-    if (skipped.empty()) return;
-    info.caveats.push_back(skipped_caveat(skipped.size()));
-    for (const string& name : skipped) info.incomplete_due_to.push_back(name);
+    const std::vector<string> hidden = lines_without_nodes(session, view.instance().def);
+    info.connectivity_incomplete = !info.incomplete_due_to.empty() || !hidden.empty();
+    if (hidden.empty()) return;
+    info.caveats.push_back(without_nodes_caveat(hidden.size()));
+    append(info.incomplete_due_to, hidden);
 }
 
 // Whether a name with a `.` can be a net of `at`: a port, a node of a line,

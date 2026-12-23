@@ -164,12 +164,12 @@ std::string shown_name(const InstanceView& view, const FoundNet& found, std::str
 // reader of their kind): their node lists are not trusted. As written.
 std::vector<std::string> unread_on(const InstanceView& view, const std::vector<LinePin>& pins);
 
-// The names of the element lines of the instance's definition that a load
-// error skipped (their pins are not known), in lower case
-std::vector<std::string> skipped_in(const Session& session, const SubcktDef* def);
+// The names of the element lines of the instance's definition whose nodes are
+// not all known because of a load error, in lower case
+std::vector<std::string> lines_without_nodes(const Session& session, const SubcktDef* def);
 
-// The caveat of the lines that a load error skipped in a definition
-std::string skipped_caveat(std::size_t count);
+// The caveat of `count` such lines
+std::string without_nodes_caveat(std::size_t count);
 
 // The `.connect` net that holds `net` (by key), as its statements write it
 struct ConnectedNet {

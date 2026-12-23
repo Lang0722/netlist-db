@@ -123,7 +123,8 @@ TEST(Conditionals, EqualityIsNotAKey) {
 // without quotes as one word: a name that is not defined (decks `ut2_r_key`,
 // `f24_hx_60`, `ut2_m_names_paren`), so it stops, or the number at its start
 // (`ut3_r_number`, `f24_hx_53`, `f24_hx_54`, `f24_hx_59`). The engine gives
-// the Error `trailing_text` for the first, and the element is not there.
+// the Error `trailing_text` for the first, and the answers say that the line
+// has an error.
 TEST(Conditionals, ElementLinesReadOneWord) {
     TempFolder folder;
     Net net = load_text(folder, "conditionals_elements",
@@ -141,7 +142,9 @@ TEST(Conditionals, ElementLinesReadOneWord) {
                         ".end\n");
     EXPECT_EQ(trailing_text_lines(net), (std::vector<std::uint32_t>{4, 5, 6}));
     for (const char* path : {"rx", "m1", "m2"}) {
-        EXPECT_FALSE(net.resolve_element(path).ok) << path;
+        const ElementParams answer = net.resolve_element(path).get();
+        EXPECT_TRUE(any_holds(answer.caveats, "has an error (diagnostic `trailing_text`)"))
+            << path;
     }
     EXPECT_EQ(elem(net, "r3", "r").first, 2e3);
     EXPECT_EQ(elem(net, "r4", "r").first, 6e3);
@@ -149,8 +152,8 @@ TEST(Conditionals, ElementLinesReadOneWord) {
         EXPECT_EQ(elem(net, path, "w").first, 2.0) << path;
 }
 
-// A text that is not a conditional as a whole is skipped with the load error
-// that it gave before. An operator after a space is such a text: HSPICE
+// A text that is not a conditional as a whole is a load error, and the value
+// before it is not used. An operator after a space is such a text: HSPICE
 // rejects it (decks `ut_space_all`, `ut_paren_cond`, `ut2_ge_space`,
 // `ut3_x_space`). `.param ne = c != d` gives `c` (`ut3_ne_space`).
 TEST(Conditionals, TextsThatStayErrors) {
@@ -175,7 +178,13 @@ TEST(Conditionals, TextsThatStayErrors) {
     for (const char* name : {"e1", "e2", "e3", "e4", "e5", "e6"}) {
         EXPECT_FALSE(net.resolve_param("", name).ok) << name;
     }
-    EXPECT_FALSE(net.resolve_element("x3.rc").ok);
+    // (not the `a` before the ` > b`, and not the default of `k`)
+    for (const auto& [path, name] : {std::pair{"x3", "k"}, std::pair{"x3.rc", "r"}}) {
+        const Resolved value = named(net.resolve_element(path).get().params, name);
+        EXPECT_FALSE(value.has_value) << path;
+        EXPECT_TRUE(contains(value.unresolved, "the text after it does not read"))
+            << path << ": " << value.unresolved;
+    }
     EXPECT_EQ(param(net, "", "ne"), Plain(3.0, {"c", "3"}));
 }
 

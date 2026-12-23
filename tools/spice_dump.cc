@@ -321,6 +321,7 @@ class Dump {
     void level(std::size_t depth, const Scope& s) {
         for (Record r : s.order) {
             std::size_t k = r.index;
+            if (r.has_error) line(depth, "the next line has an error");
             switch (r.kind) {
             case RecordKind::Resistor: line(depth, passive("R", s.resistors[k])); break;
             case RecordKind::Capacitor: line(depth, passive("C", s.capacitors[k])); break;

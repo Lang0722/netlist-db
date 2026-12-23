@@ -470,8 +470,8 @@ struct NetInfo {
     bool is_global = false; // a `.global` name: the same net at every level
     // `0`, `gnd`, `gnd!`, `ground`, any case: one net at every level
     bool is_ground = false;
-    // An element with no reader may touch the net, or a load error skipped
-    // a line of the definition: the list can miss pins.
+    // An element with no reader may touch the net, or a load error hides nodes
+    // of a line of the definition: the list can miss pins.
     bool connectivity_incomplete = false;
     std::vector<std::string> incomplete_due_to; // those elements
     std::size_t total = 0;                      // the pins on the net in this scope

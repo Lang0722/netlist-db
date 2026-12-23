@@ -136,21 +136,24 @@ bool read_mosfet(Cursor& c, Mosfet& m, Failure& failure) {
     }
 
     ModelSplit split;
-    if (!split_model(c, words, kElement, messages::kNoNames, 4, split, failure)) return false;
-    m.positional = std::move(split.positional);
-    read_mixed_args(c, m.positional, m.params);
-
-    std::vector<Span>& nodes = split.nodes;
-    if (nodes.size() < 3) {
+    const bool good = split_model(c, words, kElement, messages::kNoNames, 4, split, failure);
+    const std::vector<Span>& nodes = split.nodes;
+    if (good && nodes.size() < 3) {
         return failure.set(messages::node_count(kElement, "3 to 7", nodes.size()));
     }
+    if (nodes.size() < 3) return false;
+    m.positional = std::move(split.positional);
+    const std::size_t places = m.positional.size();
+    read_mixed_args(c, m.positional, m.params);
+    const bool no_args = m.params.empty() && m.positional.size() == places;
+    if (good && no_args && !words_end(c, failure)) return false;
     m.nd = nodes[0];
     m.ng = nodes[1];
     m.ns = nodes[2];
     if (nodes.size() > 3) m.nb = nodes[3];
     if (nodes.size() > 4) m.extra_nodes.assign(nodes.begin() + 4, nodes.end());
     m.model = split.model;
-    return true;
+    return good;
 }
 
 } // namespace spice

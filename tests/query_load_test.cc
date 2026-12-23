@@ -476,6 +476,7 @@ TEST(QueryLoad, DiagnosticsDocumentOrder) {
         {"no_value", "main.sp", 4},          {"analysis_commands", "main.sp", 6},
         {"bad_option_value", "main.sp", 7},  {"no_value", "main.sp", 8},
         {"bad_option_value", "twice.sp", 1}, {"no_value", "twice.sp", 2},
+        {"duplicate_element", "twice.sp", 2},
     };
     EXPECT_EQ(code_file_line(all_diags(net)), want);
     const std::vector<DiagnosticRow> op =
