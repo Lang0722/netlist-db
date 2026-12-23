@@ -74,4 +74,10 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
 // The values of an M line as `mos` reads it; `wl`: `.option wl`.
 void mosfet_values(const MosLine& mos, bool wl, ElementValues& out);
 
+// What `.option scale` multiplies the value `name` of a line by: the `scale` for a length, its
+// square for an area, 1 for the others. `card` is the model card of the line, or null. HSPICE
+// scales the sizes of an M line, of an R or C line with a card, and of a D line with a card of
+// level 3 (decks `scale_*` of scripts/hspice_kit/choices).
+double scale_factor(double scale, RecordKind kind, const Item<Model>* card, std::string_view name);
+
 } // namespace spice

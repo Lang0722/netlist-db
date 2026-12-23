@@ -31,12 +31,6 @@ bool is_rcl(RecordKind kind) {
            kind == RecordKind::Inductor;
 }
 
-// R, C, L, M, Q, D: the lines with `m` and sizes
-bool is_device(RecordKind kind) {
-    return is_rcl(kind) || kind == RecordKind::Mosfet || kind == RecordKind::Bjt ||
-           kind == RecordKind::Diode;
-}
-
 class Items {
   public:
     Items(const Values& values, const PathElement& element, ElementParams& answer)
@@ -59,7 +53,7 @@ class Items {
     const char* value_name() const;
     void line_scale();
     void tc_caveats();
-    void option_scale(const Readers& readers);
+    void option_scale(Readers& readers);
 
     const Values& values_;
     const PathElement& element_;
@@ -497,10 +491,10 @@ void Items::tc_caveats() {
     append(value->caveats, std::move(caveats));
 }
 
-// `.option scale` multiplies the sizes of a device (models/options.h)
-void Items::option_scale(const Readers& readers) {
-    static constexpr string_view kGeometric[] = {"w", "l", "ad", "as", "pd", "ps", "area", "pj"};
-    if (!is_device(line_.kind()) || readers.models.options().scale == 1.0) return;
+// `.option scale` multiplies the sizes of a device (`scale_factor`)
+void Items::option_scale(Readers& readers) {
+    const double scale = readers.models.options().scale;
+    if (scale == 1) return;
     const Session& session = values_.session();
     const Item<Option>* option = nullptr; // the last one that sets it
     for (const Item<Option>* item :
@@ -511,16 +505,21 @@ void Items::option_scale(const Readers& readers) {
         }
     }
     if (option == nullptr) return;
-    for (string_view name : kGeometric) {
-        // the `l` of an inductor is its inductance, not a length
-        if (line_.kind() == RecordKind::Inductor && name == "l") continue;
-        Resolved* geometric = named(name);
-        if (geometric == nullptr) continue;
-        geometric->caveats.push_back("`.option scale` is set (" +
-                                     loc_text(session, option->file, (*option)->name.line) +
-                                     "): HSPICE multiplies this geometric parameter by it; the "
-                                     "value here is as written");
-        append(geometric->caveats, option_alter_caveats(session, "scale"));
+    const string_view model = element_.values.model;
+    LineCard card;
+    if (!model.empty()) card = readers.cards.line_card(element_.path, line_.kind(), model);
+    if (card.status != LineCard::Status::Found) card.card = nullptr;
+    for (Resolved& size : answer_.params) {
+        const double factor = scale_factor(scale, line_.kind(), card.card, size.name);
+        if (factor == 1 || !size.has_value) continue;
+        const double as_written = size.value;
+        size.value = as_written * factor;
+        size.caveats.push_back("`.option scale` (" +
+                               loc_text(session, option->file, (*option)->name.line) +
+                               ") multiplies the value as written (" + short_number(as_written) +
+                               ")" + (factor == scale ? "" : ", here by its square") +
+                               ": HSPICE's effective value is " + short_number(size.value));
+        append(size.caveats, option_alter_caveats(session, "scale"));
     }
 }
 

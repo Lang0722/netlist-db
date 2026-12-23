@@ -5303,6 +5303,52 @@ errors = false
 parhier = global
 temper = 2.5e1
 <exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_l/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+lv = 3e0
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_name/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+lv = 1e0
+lx = 3e0
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_paren/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_quoted/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+lv = 1e0
+lx = 3e0
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_r/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+lv = 1e0
+lx = 3e0
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_twice/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+lv = 1e0
+lx = 3e0
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_unused/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+lv = 1e0
+lx = 3e0
+<exit code 0>
 === scripts/hspice_kit/choices/minus_minus/deck.sp
 errors = false
 parhier = global
@@ -6706,6 +6752,51 @@ u = 7e0
 t = 9e0
 q = 1e2
 p = 2e2
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_bjt/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_defaults/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode_metal/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode_metal_meters/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_mosfet/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_rc/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_stress/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_stress_meters/deck.sp
+errors = false
+parhier = global
+temper = 2.5e1
 <exit code 0>
 === scripts/hspice_kit/choices/signs_after_times/deck.sp
 errors = false

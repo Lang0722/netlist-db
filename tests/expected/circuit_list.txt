@@ -12271,6 +12271,105 @@ error: scripts/hspice_kit/choices/m_zero_v/deck.sp:4: i1: `m=0` is a multiplier 
 errors	1
 warnings	0
 <exit code 1>
+=== scripts/hspice_kit/choices/mdl_level_l/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	b 0	-	1e3	m=1e0	
+L	l1	a b	lx#0	1e-9	m=1e0	
+V	v1	a 0	-	dc=1e0	m=1e0	
+model	lx#0	l	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/mdl_level_l/deck.sp:3: l1: level: HSPICE takes a plain number only, and rejects a name or an expression
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/mdl_level_name/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rd	d 0	-	1e3	m=1e0	
+R	rg	g 0	-	1e3	m=1e0	
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+M	m1	d g 0 0	n#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+model	n#0	nmos	 vto=4e-1
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/mdl_level_name/deck.sp:3: m1: level: HSPICE takes a plain number only, and rejects a name or an expression
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/mdl_level_paren/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rd	d 0	-	1e3	m=1e0	
+R	rg	g 0	-	1e3	m=1e0	
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+M	m1	d g 0 0	n#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+model	n#0	nmos	 level=1e0 vto=4e-1
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_quoted/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rd	d 0	-	1e3	m=1e0	
+R	rg	g 0	-	1e3	m=1e0	
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+M	m1	d g 0 0	n#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+model	n#0	nmos	 vto=4e-1
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/mdl_level_quoted/deck.sp:3: m1: level: HSPICE takes a plain number only, and rejects a name or an expression
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/mdl_level_r/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	d 0	rr#0	-	m=1e0	 l=2e0 w=1e0
+R	rd	d 0	-	1e3	m=1e0	
+R	rg	g 0	-	1e3	m=1e0	
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+model	rr#0	r	 rsh=1e1
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+error: scripts/hspice_kit/choices/mdl_level_r/deck.sp:3: r1: level: HSPICE takes a plain number only, and rejects a name or an expression
+errors	1
+warnings	0
+<exit code 1>
+=== scripts/hspice_kit/choices/mdl_level_twice/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	rd	d 0	-	1e3	m=1e0	
+R	rg	g 0	-	1e3	m=1e0	
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+D	d1	d 0	dd#0		m=1e0	 area=3e0
+model	dd#0	d	 level=3e0 level=1e0 is=1e-6
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_unused/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	d 0	-	1e3	m=1e0	
+R	rd	d 0	-	1e3	m=1e0	
+R	rg	g 0	-	1e3	m=1e0	
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
 === scripts/hspice_kit/choices/minus_minus/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	a 0	-	-	m=1e0	
@@ -13511,7 +13610,7 @@ kind	path	nodes	model	values	m	parameters
 R	r9	vdd 0	-	3e3	m=1e0	
 R	r2	vdd 0	-	2e3	m=1e0	
 V	v1	vdd 0	-	dc=1e0	m=1e0	
-M	m1	vdd vdd 0 0	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 w=2e0 l=1e0
+M	m1	vdd vdd 0 0	nch#0	l=1e-6 w=2e-6 nf=1e0	m=1e0	 w=2e-6 l=1e-6
 R	x1.r1	vdd 0	-	4e3	m=1e0	
 model	nch#0	nmos	 level=1e0 vto=5e-1
 temperature	2.5e1
@@ -15000,6 +15099,130 @@ R	x1.ru	a 0	-	1.01e5	m=1e0
 R	x1.rt	a 0	-	4e4	m=1e0	
 R	x1.rq	a 0	-	5e3	m=1e0	
 R	x1.rp	a 0	-	6e4	m=1e0	
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_bjt/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+Q	q1	d g 0	q#0		m=1e0	 area=3e0 areab=5e0 areac=7e0
+Q	q2	d g 0 0	q#0		m=1e0	 area=3e0
+model	q#0	npn	 is=1e-15 bf=1e2
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_defaults/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=6e-1	m=1e0	
+M	m1	d g 0 0	n#0	l=1e-6 w=1.5e-6 nf=1e0	m=1e0	
+M	m2	d g 0 0	n#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6 ad=7.5e-13 pd=3.5e-6
+model	n#0	nmos	 level=1e0 vto=4e-1 cj=1e-3 cjsw=1e-9
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+D	d1	d 0	dj#0		m=1e0	 area=3e0 pj=5e0
+D	d2	d 0	dj#0		m=1e0	 area=3e0 pj=5e0
+D	d3	d 0	dm#1		m=1e0	 area=7.5e-13 pj=2.5e-6
+D	d4	d 0	dm#1		m=1e0	 w=1e-6 l=1.5e-6
+D	d5	d 0	dm#1		m=1e0	 w=1e-6 l=1.5e-6 pj=3.5e-6
+D	d6	d 0	dj#0		m=1e0	 w=2e0 l=3e0
+model	dj#0	d	 level=1e0 is=1e-6 cj=1e-3 cjsw=1e-9
+model	dm#1	d	 level=3e0 is=1e-6 cj=1e-3 cjsw=1e-9
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode_metal/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=6e-1	m=1e0	
+D	d1	d 0	dm#0		m=1e0	 w=1e-6 l=1.5e-6 wp=2e-6 lp=2.5e-6 wm=3e-6 lm=3.5e-6
+model	dm#0	d	 level=3e0 is=1e-6 cj=1e-3 cjsw=1e-9 xm=0e0 xp=0e0 xw=0e0 xoi=1e4 xom=1e4
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode_metal_meters/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=6e-1	m=1e0	
+D	d1	d 0	dm#0		m=1e0	 w=1e-6 l=1.5e-6 wp=2e-6 lp=2.5e-6 wm=3e-6 lm=3.5e-6
+model	dm#0	d	 level=3e0 is=1e-6 cj=1e-3 cjsw=1e-9 xm=0e0 xp=0e0 xw=0e0 xoi=1e4 xom=1e4
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_mosfet/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+M	m1	d g 0 0	n#0	l=5e-7 w=1e-6 nf=1e0	m=2e0	 l=5e-7 w=1e-6 ad=7.5e-13 as=1.25e-12 pd=3.5e-6 ps=4.5e-6 nrd=1.1e1 nrs=1.3e1 sa=9.5e-6 sb=1.05e-5 sd=1.15e-5 nf=1e0 sca=1e-1 scb=2e-1 scc=3e-1 m=2e0
+model	n#0	nmos	 level=5.4e1 version=4.5e0
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_rc/deck.sp
+kind	path	nodes	model	values	m	parameters
+R	r1	d 0	rs#0	-	m=1e0	 w=1e-6 l=1.5e-5
+R	r2	d 0	-	1e3	m=1e0	 w=2e0 l=3e1
+C	c1	d 0	cs#1	-	m=1e0	 w=1e-6 l=1.5e-5
+C	c2	d 0	-	1e-12	m=1e0	 w=2e0 l=3e1
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=1e0	m=1e0	
+model	rs#0	r	 rsh=1e2 dw=0e0
+model	cs#1	c	 cox=1e-3 capsw=1e-9
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_stress/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=6e-1	m=1e0	
+M	m1	d g 0 0	n#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6 sc=1e-6
+M	m2	d g 0 0	n#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6 sa1=1e-6 sb1=1.5e-6 sw1=1e-6
+M	m3	d g 0 0	n#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6 sa=1e-6 sb=1.5e-6
+model	n#0	nmos	 level=5.4e1 version=4.5e0 wpemod=1e0 web=2e0 wec=3e0 kvth0we=5e-2 k2we=1e-2 ku0we=1e-2 scref=1e-6 saref=1e-6 sbref=1e-6 kvth0=-2e-8 ku0=-2e-8 stimod=1e0
+temperature	2.5e1
+nominal temperature	2.5e1
+analysis	op
+errors	0
+warnings	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_stress_meters/deck.sp
+kind	path	nodes	model	values	m	parameters
+V	vd	d 0	-	dc=1e0	m=1e0	
+V	vg	g 0	-	dc=6e-1	m=1e0	
+M	m1	d g 0 0	n#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6 sc=1e-6
+M	m2	d g 0 0	n#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6 sa1=1e-6 sb1=1.5e-6 sw1=1e-6
+M	m3	d g 0 0	n#0	l=5e-7 w=1e-6 nf=1e0	m=1e0	 l=5e-7 w=1e-6 sa=1e-6 sb=1.5e-6
+model	n#0	nmos	 level=5.4e1 version=4.5e0 wpemod=1e0 web=2e0 wec=3e0 kvth0we=5e-2 k2we=1e-2 ku0we=1e-2 scref=1e-6 saref=1e-6 sbref=1e-6 kvth0=-2e-8 ku0=-2e-8 stimod=1e0
 temperature	2.5e1
 nominal temperature	2.5e1
 analysis	op
@@ -19080,10 +19303,10 @@ warnings	0
 === tests/decks/options.sp
 kind	path	nodes	model	values	m	parameters
 M	M1	d g s b	nch.1#0	l=5e-7 w=2e-6 nf=1e0	m=1e0	
-M	M2	d g s b	nch.1#0	l=5e-7 w=2e-6 nf=1e0	m=1e0	 l=5e-1 w=2e0
-M	M3	d g s b	nch.2#1	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e0 w=2e0
-M	M4	d g s b	nch.2#1	l=1.5e-6 w=8e-6 nf=4e0	m=1e0	 l=1.5e0 w=8e0 nf=4e0
-M	M5	d g s b	nch.2#1	l=1.5e-6 w=8e-6 nf=4e0	m=1e0	 l=1.5e0 w=8e0 nf=4e0 wnflag=1e0
+M	M2	d g s b	nch.1#0	l=5e-7 w=2e-6 nf=1e0	m=1e0	 l=5e-7 w=2e-6
+M	M3	d g s b	nch.2#1	l=1e-6 w=2e-6 nf=1e0	m=1e0	 l=1e-6 w=2e-6
+M	M4	d g s b	nch.2#1	l=1.5e-6 w=8e-6 nf=4e0	m=1e0	 l=1.5e-6 w=8e-6 nf=4e0
+M	M5	d g s b	nch.2#1	l=1.5e-6 w=8e-6 nf=4e0	m=1e0	 l=1.5e-6 w=8e-6 nf=4e0 wnflag=1e0
 M	X1.M1	a b a b	nch.1#0	l=9e-7 w=4e-6 nf=1e0	m=1e0	
 model	nch.1#0	nmos	 lmin=2e-7 lmax=2e-6 wmin=2e-7 wmax=2e-4
 model	nch.2#1	nmos	 lmin=2e-6 lmax=2e-4 wmin=2e-7 wmax=2e-4

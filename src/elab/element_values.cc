@@ -136,6 +136,23 @@ void clear(ElementValues& out) {
     out.controls.clear();
 }
 
+// Whether `.option scale` counts for a line with the card `card`
+bool has_scaled_sizes(RecordKind kind, const Item<Model>* card) {
+    if (kind == RecordKind::Mosfet) return true;
+    if (card == nullptr) return false;
+    if (kind == RecordKind::Resistor || kind == RecordKind::Capacitor) return true;
+    const Value* level = kind == RecordKind::Diode ? card_level(*card) : nullptr;
+    return level != nullptr && level->is_number() && level->as_number() == 3;
+}
+
+bool is_length(string_view name) {
+    // `sa1`, `sb1`, `sw1`, `sa2`, ...
+    const string_view word = name.substr(0, name.find_last_not_of("0123456789") + 1);
+    if (word.size() < name.size()) return is_one_of(word, {"sa", "sb", "sw"});
+    return is_one_of(name, {"l", "w", "pd", "ps", "pj", "sa", "sb", "sd", "sc", "lm", "wm", "lp",
+                            "wp"});
+}
+
 } // namespace
 
 void mosfet_values(const MosLine& mos, bool wl, ElementValues& out) {
@@ -192,6 +209,12 @@ void element_values(const ElementLine& line, const InstancePath& path, CardFinde
         add_keys(line, line.other_element().params, out);
         break;
     }
+}
+
+double scale_factor(double scale, RecordKind kind, const Item<Model>* card, string_view name) {
+    if (scale == 1 || !has_scaled_sizes(kind, card)) return 1;
+    if (is_length(name)) return scale;
+    return is_one_of(name, {"ad", "as", "area"}) ? scale * scale : 1;
 }
 
 } // namespace spice

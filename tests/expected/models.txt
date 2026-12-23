@@ -3033,6 +3033,30 @@ m1	nch				error: M=0: HSPICE stops at this size
 === scripts/hspice_kit/choices/m_zero_v/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_l/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_name/deck.sp
+path	model name	L	W	NF	model
+m1	n	1e-6	2e-6	1	n
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_paren/deck.sp
+path	model name	L	W	NF	model
+m1	n	1e-6	2e-6	1	n
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_quoted/deck.sp
+path	model name	L	W	NF	model
+m1	n	1e-6	2e-6	1	n
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_r/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_twice/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_unused/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
 === scripts/hspice_kit/choices/minus_minus/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -3771,6 +3795,42 @@ path	model name	L	W	NF	model
 <exit code 0>
 === scripts/hspice_kit/choices/ring_whole_text/deck.sp
 path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_bjt/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_defaults/deck.sp
+path	model name	L	W	NF	model
+m1	n	1e-6	1.5e-6	1	n
+m2	n	5e-7	1e-6	1	n
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode_metal/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode_metal_meters/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_mosfet/deck.sp
+path	model name	L	W	NF	model
+m1	n	5e-7	1e-6	1	n
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_rc/deck.sp
+path	model name	L	W	NF	model
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_stress/deck.sp
+path	model name	L	W	NF	model
+m1	n	5e-7	1e-6	1	n
+m2	n	5e-7	1e-6	1	n
+m3	n	5e-7	1e-6	1	n
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_stress_meters/deck.sp
+path	model name	L	W	NF	model
+m1	n	5e-7	1e-6	1	n
+m2	n	5e-7	1e-6	1	n
+m3	n	5e-7	1e-6	1	n
 <exit code 0>
 === scripts/hspice_kit/choices/signs_after_times/deck.sp
 path	model name	L	W	NF	model

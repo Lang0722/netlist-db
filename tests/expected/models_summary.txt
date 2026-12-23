@@ -3955,6 +3955,37 @@ total	1
 model	MOSFETs	share
 total	0
 <exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_l/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_name/deck.sp
+model	MOSFETs	share
+n	1	100.000%
+total	1
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_paren/deck.sp
+model	MOSFETs	share
+n	1	100.000%
+total	1
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_quoted/deck.sp
+model	MOSFETs	share
+n	1	100.000%
+total	1
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_r/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_twice/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/mdl_level_unused/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
 === scripts/hspice_kit/choices/minus_minus/deck.sp
 model	MOSFETs	share
 total	0
@@ -4934,6 +4965,46 @@ total	0
 === scripts/hspice_kit/choices/ring_whole_text/deck.sp
 model	MOSFETs	share
 total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_bjt/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_defaults/deck.sp
+model	MOSFETs	share
+n	2	100.000%
+total	2
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode_metal/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_diode_metal_meters/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_mosfet/deck.sp
+model	MOSFETs	share
+n	1	100.000%
+total	1
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_rc/deck.sp
+model	MOSFETs	share
+total	0
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_stress/deck.sp
+model	MOSFETs	share
+n	3	100.000%
+total	3
+<exit code 0>
+=== scripts/hspice_kit/choices/scale_stress_meters/deck.sp
+model	MOSFETs	share
+n	3	100.000%
+total	3
 <exit code 0>
 === scripts/hspice_kit/choices/signs_after_times/deck.sp
 model	MOSFETs	share

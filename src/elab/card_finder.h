@@ -29,9 +29,12 @@ struct LineCard {
 // Why `found` gives an R, C, L, D or Q line no card, for a message; `name` as the line writes it
 std::string missing_card_message(RecordKind kind, std::string_view name, const LineCard& found);
 
+// The value of the last `level` of `card`, or null
+const Value* card_level(const Item<Model>& card);
+
 // Whether HSPICE rejects the `l` card `card` on an L line: its last `level` is
-// not 3 (golden `ind_model_nolevel`, `ind_level_twice`). A level that is an
-// expression is not checked.
+// not 3 (golden `ind_model_nolevel`, `ind_level_twice`). (A level that is an
+// expression has an error of its own, on every card.)
 bool inductor_level_wrong(const Item<Model>& card);
 
 // What can be the name that an X line calls, when no definition of such a subckt

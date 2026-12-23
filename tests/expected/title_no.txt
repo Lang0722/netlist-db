@@ -11268,6 +11268,88 @@ file "scripts/hspice_kit/choices/m_zero_v/deck.sp"
   elem R 3:40:"r1" nodes=(3:43:"a" 3:45:"0") words=<#408f400000000000> key=- params=[]
   elem I 4:50:"i1" nodes=(4:53:"a" 4:55:"0") dc=4:57:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[4:60:"m"=#0000000000000000]
   analysis 5:65:"op" raw=5:67:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/mdl_level_l/deck.sp
+file "scripts/hspice_kit/choices/mdl_level_l/deck.sp"
+  after-end line=8 start=104 lines=0
+  param 2:42:"lv"=#4008000000000000
+  model 3:54:"lx" type=L params=[3:59:"level"='3:65:"lv"']
+  elem V 4:68:"v1" nodes=(4:71:"a" 4:73:"0") dc=4:75:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem L 5:77:"l1" nodes=(5:80:"a" 5:82:"b") words=<#3e112e0be826d695 '5:87:"lx"'> key=- params=[]
+  elem R 6:90:"r1" nodes=(6:93:"b" 6:95:"0") words=<#408f400000000000> key=- params=[]
+  analysis 7:101:"op" raw=7:103:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/mdl_level_name/deck.sp
+file "scripts/hspice_kit/choices/mdl_level_name/deck.sp"
+  after-end line=10 start=152 lines=0
+  param 2:46:"lv"=#3ff0000000000000
+  param 2:51:"lx"=#4008000000000000
+  model 3:63:"n" type=NMOS params=[3:70:"level"='3:76:"lv"' 3:79:"vto"=#3fd999999999999a]
+  elem M 4:87:"m1" nodes=(4:90:"d" 4:92:"g" 4:94:"0" 4:96:"0") extra=() model=4:98:"n" pos=<> params=[4:100:"l"=#3eb0c6f7a0b5ed8d 4:105:"w"=#3ec0c6f7a0b5ed8d]
+  elem V 5:110:"vd" nodes=(5:113:"d" 5:115:"0") dc=5:117:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 6:119:"vg" nodes=(6:122:"g" 6:124:"0") dc=6:126:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:128:"rd" nodes=(7:131:"d" 7:133:"0") words=<#408f400000000000> key=- params=[]
+  elem R 8:138:"rg" nodes=(8:141:"g" 8:143:"0") words=<#408f400000000000> key=- params=[]
+  analysis 9:149:"op" raw=9:151:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/mdl_level_paren/deck.sp
+file "scripts/hspice_kit/choices/mdl_level_paren/deck.sp"
+  after-end line=9 start=124 lines=0
+  model 2:34:"n" type=NMOS params=[2:41:"level"='2:47:"(1)"' 2:51:"vto"=#3fd999999999999a]
+  elem M 3:59:"m1" nodes=(3:62:"d" 3:64:"g" 3:66:"0" 3:68:"0") extra=() model=3:70:"n" pos=<> params=[3:72:"l"=#3eb0c6f7a0b5ed8d 3:77:"w"=#3ec0c6f7a0b5ed8d]
+  elem V 4:82:"vd" nodes=(4:85:"d" 4:87:"0") dc=4:89:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 5:91:"vg" nodes=(5:94:"g" 5:96:"0") dc=5:98:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 6:100:"rd" nodes=(6:103:"d" 6:105:"0") words=<#408f400000000000> key=- params=[]
+  elem R 7:110:"rg" nodes=(7:113:"g" 7:115:"0") words=<#408f400000000000> key=- params=[]
+  analysis 8:121:"op" raw=8:123:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/mdl_level_quoted/deck.sp
+file "scripts/hspice_kit/choices/mdl_level_quoted/deck.sp"
+  after-end line=10 start=163 lines=0
+  param 2:56:"lv"=#3ff0000000000000
+  param 2:61:"lx"=#4008000000000000
+  model 3:73:"n" type=NMOS params=[3:80:"level"='3:87:"1"' 3:90:"vto"=#3fd999999999999a]
+  elem M 4:98:"m1" nodes=(4:101:"d" 4:103:"g" 4:105:"0" 4:107:"0") extra=() model=4:109:"n" pos=<> params=[4:111:"l"=#3eb0c6f7a0b5ed8d 4:116:"w"=#3ec0c6f7a0b5ed8d]
+  elem V 5:121:"vd" nodes=(5:124:"d" 5:126:"0") dc=5:128:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 6:130:"vg" nodes=(6:133:"g" 6:135:"0") dc=6:137:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:139:"rd" nodes=(7:142:"d" 7:144:"0") words=<#408f400000000000> key=- params=[]
+  elem R 8:149:"rg" nodes=(8:152:"g" 8:154:"0") words=<#408f400000000000> key=- params=[]
+  analysis 9:160:"op" raw=9:162:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/mdl_level_r/deck.sp
+file "scripts/hspice_kit/choices/mdl_level_r/deck.sp"
+  after-end line=10 start=140 lines=0
+  param 2:42:"lv"=#3ff0000000000000
+  param 2:47:"lx"=#4008000000000000
+  model 3:59:"rr" type=R params=[3:64:"level"='3:70:"lv"' 3:73:"rsh"=#4024000000000000]
+  elem R 4:80:"r1" nodes=(4:83:"d" 4:85:"0") words=<'4:87:"rr"'> key=- params=[4:90:"l"=#4000000000000000 4:94:"w"=#3ff0000000000000]
+  elem V 5:98:"vd" nodes=(5:101:"d" 5:103:"0") dc=5:105:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 6:107:"vg" nodes=(6:110:"g" 6:112:"0") dc=6:114:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:116:"rd" nodes=(7:119:"d" 7:121:"0") words=<#408f400000000000> key=- params=[]
+  elem R 8:126:"rg" nodes=(8:129:"g" 8:131:"0") words=<#408f400000000000> key=- params=[]
+  analysis 9:137:"op" raw=9:139:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/mdl_level_twice/deck.sp
+file "scripts/hspice_kit/choices/mdl_level_twice/deck.sp"
+  after-end line=11 start=156 lines=0
+  param 2:20:"lv"=#3ff0000000000000
+  param 2:25:"lx"=#4008000000000000
+  option 3:38:"list"=-
+  option 3:43:"post"=#0000000000000000
+  option 3:50:"scale"=#3ea0c6f7a0b5ed8d
+  model 4:68:"dd" type=D params=[4:73:"level"=#4008000000000000 4:81:"level"=#3ff0000000000000 4:89:"is"=#3eb0c6f7a0b5ed8d]
+  elem D 5:97:"d1" nodes=(5:100:"d" 5:102:"0") model=5:104:"dd" pos=<> params=[5:107:"area"=#4008000000000000]
+  elem V 6:114:"vd" nodes=(6:117:"d" 6:119:"0") dc=6:121:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 7:123:"vg" nodes=(7:126:"g" 7:128:"0") dc=7:130:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 8:132:"rd" nodes=(8:135:"d" 8:137:"0") words=<#408f400000000000> key=- params=[]
+  elem R 9:142:"rg" nodes=(9:145:"g" 9:147:"0") words=<#408f400000000000> key=- params=[]
+  analysis 10:153:"op" raw=10:155:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/mdl_level_unused/deck.sp
+file "scripts/hspice_kit/choices/mdl_level_unused/deck.sp"
+  after-end line=10 start=151 lines=0
+  param 2:58:"lv"=#3ff0000000000000
+  param 2:63:"lx"=#4008000000000000
+  model 3:75:"n" type=NMOS params=[3:82:"level"='3:88:"lv"' 3:91:"vto"=#3fd999999999999a]
+  elem R 4:99:"r1" nodes=(4:102:"d" 4:104:"0") words=<#408f400000000000> key=- params=[]
+  elem V 5:109:"vd" nodes=(5:112:"d" 5:114:"0") dc=5:116:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 6:118:"vg" nodes=(6:121:"g" 6:123:"0") dc=6:125:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem R 7:127:"rd" nodes=(7:130:"d" 7:132:"0") words=<#408f400000000000> key=- params=[]
+  elem R 8:137:"rg" nodes=(8:140:"g" 8:142:"0") words=<#408f400000000000> key=- params=[]
+  analysis 9:148:"op" raw=9:150:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/minus_minus/deck.sp
 file "scripts/hspice_kit/choices/minus_minus/deck.sp"
   after-end line=5 start=60 lines=0
@@ -13535,6 +13617,121 @@ file "scripts/hspice_kit/choices/ring_whole_text/deck.sp"
   elem V 12:288:"v1" nodes=(12:291:"a" 12:293:"0") dc=12:295:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
   elem X 13:297:"x1" nodes=(13:300:"a" 13:302:"0") subckt=13:304:"s" params=[13:306:"u"='13:309:"w+q"' 13:314:"q"=#4014000000000000 13:318:"w"='13:321:"l"' 13:324:"l"='13:327:"w"']
   analysis 14:331:"op" raw=14:333:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/scale_bjt/deck.sp
+file "scripts/hspice_kit/choices/scale_bjt/deck.sp"
+  after-end line=9 start=146 lines=0
+  option 2:23:"scale"=#3ea0c6f7a0b5ed8d
+  option 2:34:"list"=-
+  option 2:39:"post"=#0000000000000000
+  model 3:53:"q" type=NPN params=[3:59:"is"=#3cd203af9ee75616 3:68:"bf"=#4059000000000000]
+  elem Q 4:75:"q1" nodes=(4:78:"d" 4:80:"g" 4:82:"0") model=4:84:"q" pos=<> params=[4:86:"area"=#4008000000000000 4:93:"areab"=#4014000000000000 4:101:"areac"=#401c000000000000]
+  elem Q 5:109:"q2" nodes=(5:112:"d" 5:114:"g" 5:116:"0" 5:118:"0") model=5:120:"q" pos=<5:122:"3":#4008000000000000> params=[]
+  elem V 6:124:"vd" nodes=(6:127:"d" 6:129:"0") dc=6:131:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 7:133:"vg" nodes=(7:136:"g" 7:138:"0") dc=7:140:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  analysis 8:143:"op" raw=8:145:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/scale_defaults/deck.sp
+file "scripts/hspice_kit/choices/scale_defaults/deck.sp"
+  after-end line=9 start=196 lines=0
+  option 2:43:"scale"=#3ea0c6f7a0b5ed8d
+  option 2:54:"defl"=#4000000000000000
+  option 2:61:"defw"=#4008000000000000
+  option 2:68:"list"=-
+  option 2:73:"post"=#0000000000000000
+  model 3:87:"n" type=NMOS params=[3:94:"level"=#3ff0000000000000 3:102:"vto"=#3fd999999999999a 3:110:"cj"=#3f50624dd2f1a9fc 3:118:"cjsw"=#3e112e0be826d695]
+  elem M 4:128:"m1" nodes=(4:131:"d" 4:133:"g" 4:135:"0" 4:137:"0") extra=() model=4:139:"n" pos=<> params=[]
+  elem M 5:141:"m2" nodes=(5:144:"d" 5:146:"g" 5:148:"0" 5:150:"0") extra=() model=5:152:"n" pos=<> params=[5:154:"l"=#3ff0000000000000 5:158:"w"=#4000000000000000 5:162:"ad"=#4008000000000000 5:167:"pd"=#401c000000000000]
+  elem V 6:172:"vd" nodes=(6:175:"d" 6:177:"0") dc=6:179:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 7:181:"vg" nodes=(7:184:"g" 7:186:"0") dc=7:188:"0.6":#3fe3333333333333 ac=- phase=- func=- params=[]
+  analysis 8:193:"op" raw=8:195:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/scale_diode/deck.sp
+file "scripts/hspice_kit/choices/scale_diode/deck.sp"
+  after-end line=14 start=278 lines=0
+  option 2:24:"scale"=#3ea0c6f7a0b5ed8d
+  option 2:35:"list"=-
+  option 2:40:"post"=#0000000000000000
+  model 3:54:"dj" type=D params=[3:59:"level"=#3ff0000000000000 3:67:"is"=#3eb0c6f7a0b5ed8d 3:75:"cj"=#3f50624dd2f1a9fc 3:83:"cjsw"=#3e112e0be826d695]
+  model 4:100:"dm" type=D params=[4:105:"level"=#4008000000000000 4:113:"is"=#3eb0c6f7a0b5ed8d 4:121:"cj"=#3f50624dd2f1a9fc 4:129:"cjsw"=#3e112e0be826d695]
+  elem D 5:139:"d1" nodes=(5:142:"d" 5:144:"0") model=5:146:"dj" pos=<> params=[5:149:"area"=#4008000000000000 5:156:"pj"=#4014000000000000]
+  elem D 6:161:"d2" nodes=(6:164:"d" 6:166:"0") model=6:168:"dj" pos=<6:171:"3":#4008000000000000 6:173:"5":#4014000000000000> params=[]
+  elem D 7:175:"d3" nodes=(7:178:"d" 7:180:"0") model=7:182:"dm" pos=<> params=[7:185:"area"=#4008000000000000 7:192:"pj"=#4014000000000000]
+  elem D 8:197:"d4" nodes=(8:200:"d" 8:202:"0") model=8:204:"dm" pos=<> params=[8:207:"w"=#4000000000000000 8:211:"l"=#4008000000000000]
+  elem D 9:215:"d5" nodes=(9:218:"d" 9:220:"0") model=9:222:"dm" pos=<> params=[9:225:"w"=#4000000000000000 9:229:"l"=#4008000000000000 9:233:"pj"=#401c000000000000]
+  elem D 10:238:"d6" nodes=(10:241:"d" 10:243:"0") model=10:245:"dj" pos=<> params=[10:248:"w"=#4000000000000000 10:252:"l"=#4008000000000000]
+  elem V 11:256:"vd" nodes=(11:259:"d" 11:261:"0") dc=11:263:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 12:265:"vg" nodes=(12:268:"g" 12:270:"0") dc=12:272:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  analysis 13:275:"op" raw=13:277:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/scale_diode_metal/deck.sp
+file "scripts/hspice_kit/choices/scale_diode_metal/deck.sp"
+  after-end line=8 start=206 lines=0
+  option 2:40:"scale"=#3ea0c6f7a0b5ed8d
+  option 2:51:"list"=-
+  option 2:56:"post"=#0000000000000000
+  model 3:70:"dm" type=D params=[3:75:"level"=#4008000000000000 3:83:"is"=#3eb0c6f7a0b5ed8d 3:91:"cj"=#3f50624dd2f1a9fc 3:99:"cjsw"=#3e112e0be826d695 3:109:"xm"=#0000000000000000 3:114:"xp"=#0000000000000000 3:119:"xw"=#0000000000000000 3:124:"xoi"=#40c3880000000000 3:134:"xom"=#40c3880000000000]
+  elem D 4:144:"d1" nodes=(4:147:"d" 4:149:"0") model=4:151:"dm" pos=<> params=[4:154:"w"=#4000000000000000 4:158:"l"=#4008000000000000 4:162:"wp"=#4010000000000000 4:167:"lp"=#4014000000000000 4:172:"wm"=#4018000000000000 4:177:"lm"=#401c000000000000]
+  elem V 5:182:"vd" nodes=(5:185:"d" 5:187:"0") dc=5:189:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 6:191:"vg" nodes=(6:194:"g" 6:196:"0") dc=6:198:"0.6":#3fe3333333333333 ac=- phase=- func=- params=[]
+  analysis 7:203:"op" raw=7:205:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/scale_diode_metal_meters/deck.sp
+file "scripts/hspice_kit/choices/scale_diode_metal_meters/deck.sp"
+  after-end line=8 start=196 lines=0
+  option 2:29:"list"=-
+  option 2:34:"post"=#0000000000000000
+  model 3:48:"dm" type=D params=[3:53:"level"=#4008000000000000 3:61:"is"=#3eb0c6f7a0b5ed8d 3:69:"cj"=#3f50624dd2f1a9fc 3:77:"cjsw"=#3e112e0be826d695 3:87:"xm"=#0000000000000000 3:92:"xp"=#0000000000000000 3:97:"xw"=#0000000000000000 3:102:"xoi"=#40c3880000000000 3:112:"xom"=#40c3880000000000]
+  elem D 4:122:"d1" nodes=(4:125:"d" 4:127:"0") model=4:129:"dm" pos=<> params=[4:132:"w"=#3eb0c6f7a0b5ed8d 4:137:"l"=#3eb92a737110e454 4:144:"wp"=#3ec0c6f7a0b5ed8d 4:150:"lp"=#3ec4f8b588e368f1 4:158:"wm"=#3ec92a737110e454 4:164:"lm"=#3ecd5c31593e5fb7]
+  elem V 5:172:"vd" nodes=(5:175:"d" 5:177:"0") dc=5:179:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 6:181:"vg" nodes=(6:184:"g" 6:186:"0") dc=6:188:"0.6":#3fe3333333333333 ac=- phase=- func=- params=[]
+  analysis 7:193:"op" raw=7:195:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/scale_mosfet/deck.sp
+file "scripts/hspice_kit/choices/scale_mosfet/deck.sp"
+  after-end line=8 start=267 lines=0
+  option 2:81:"scale"=#3ea0c6f7a0b5ed8d
+  option 2:92:"list"=-
+  option 2:97:"post"=#0000000000000000
+  model 3:111:"n" type=NMOS params=[3:118:"level"=#404b000000000000 3:127:"version"=#4012000000000000]
+  elem M 4:139:"m1" nodes=(4:142:"d" 4:144:"g" 4:146:"0" 4:148:"0") extra=() model=4:150:"n" pos=<> params=[4:152:"l"=#3ff0000000000000 4:156:"w"=#4000000000000000 4:160:"ad"=#4008000000000000 4:165:"as"=#4014000000000000 4:170:"pd"=#401c000000000000 4:175:"ps"=#4022000000000000 4:180:"nrd"=#4026000000000000 4:187:"nrs"=#402a000000000000 4:194:"sa"=#4033000000000000 4:200:"sb"=#4035000000000000 4:206:"sd"=#4037000000000000 4:212:"nf"=#3ff0000000000000 4:217:"sca"=#3fb999999999999a 4:225:"scb"=#3fc999999999999a 4:233:"scc"=#3fd3333333333333 4:241:"m"=#4000000000000000]
+  elem V 5:245:"vd" nodes=(5:248:"d" 5:250:"0") dc=5:252:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 6:254:"vg" nodes=(6:257:"g" 6:259:"0") dc=6:261:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  analysis 7:264:"op" raw=7:266:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/scale_rc/deck.sp
+file "scripts/hspice_kit/choices/scale_rc/deck.sp"
+  after-end line=12 start=233 lines=0
+  option 2:55:"scale"=#3ea0c6f7a0b5ed8d
+  option 2:66:"list"=-
+  option 2:71:"post"=#0000000000000000
+  model 3:85:"rs" type=R params=[3:90:"rsh"=#4059000000000000 3:98:"dw"=#0000000000000000]
+  model 4:110:"cs" type=C params=[4:115:"cox"=#3f50624dd2f1a9fc 4:124:"capsw"=#3e112e0be826d695]
+  elem R 5:135:"r1" nodes=(5:138:"d" 5:140:"0") words=<'5:142:"rs"'> key=- params=[5:145:"w"=#4000000000000000 5:149:"l"=#403e000000000000]
+  elem R 6:154:"r2" nodes=(6:157:"d" 6:159:"0") words=<#408f400000000000> key=- params=[6:164:"w"=#4000000000000000 6:168:"l"=#403e000000000000]
+  elem C 7:173:"c1" nodes=(7:176:"d" 7:178:"0") words=<'7:180:"cs"'> key=- params=[7:183:"w"=#4000000000000000 7:187:"l"=#403e000000000000]
+  elem C 8:192:"c2" nodes=(8:195:"d" 8:197:"0") words=<#3d719799812dea11> key=- params=[8:202:"w"=#4000000000000000 8:206:"l"=#403e000000000000]
+  elem V 9:211:"vd" nodes=(9:214:"d" 9:216:"0") dc=9:218:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 10:220:"vg" nodes=(10:223:"g" 10:225:"0") dc=10:227:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  analysis 11:230:"op" raw=11:232:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/scale_stress/deck.sp
+file "scripts/hspice_kit/choices/scale_stress/deck.sp"
+  after-end line=11 start=388 lines=0
+  option 2:95:"scale"=#3ea0c6f7a0b5ed8d
+  option 2:106:"list"=-
+  option 2:111:"post"=#0000000000000000
+  model 3:125:"n" type=NMOS params=[3:132:"level"=#404b000000000000 3:141:"version"=#4012000000000000 3:153:"wpemod"=#3ff0000000000000 3:162:"web"=#4000000000000000 3:168:"wec"=#4008000000000000 3:174:"kvth0we"=#3fa999999999999a 3:187:"k2we"=#3f847ae147ae147b 3:197:"ku0we"=#3f847ae147ae147b 3:208:"scref"=#3eb0c6f7a0b5ed8d 4:219:"saref"=#3eb0c6f7a0b5ed8d 4:228:"sbref"=#3eb0c6f7a0b5ed8d 4:237:"kvth0"=#be55798ee2308c3a 4:249:"ku0"=#be55798ee2308c3a 4:259:"stimod"=#3ff0000000000000]
+  elem M 5:268:"m1" nodes=(5:271:"d" 5:273:"g" 5:275:"0" 5:277:"0") extra=() model=5:279:"n" pos=<> params=[5:281:"l"=#3ff0000000000000 5:285:"w"=#4000000000000000 5:289:"sc"=#4000000000000000]
+  elem M 6:294:"m2" nodes=(6:297:"d" 6:299:"g" 6:301:"0" 6:303:"0") extra=() model=6:305:"n" pos=<> params=[6:307:"l"=#3ff0000000000000 6:311:"w"=#4000000000000000 6:315:"sa1"=#4000000000000000 6:321:"sb1"=#4008000000000000 6:327:"sw1"=#4000000000000000]
+  elem M 7:333:"m3" nodes=(7:336:"d" 7:338:"g" 7:340:"0" 7:342:"0") extra=() model=7:344:"n" pos=<> params=[7:346:"l"=#3ff0000000000000 7:350:"w"=#4000000000000000 7:354:"sa"=#4000000000000000 7:359:"sb"=#4008000000000000]
+  elem V 8:364:"vd" nodes=(8:367:"d" 8:369:"0") dc=8:371:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 9:373:"vg" nodes=(9:376:"g" 9:378:"0") dc=9:380:"0.6":#3fe3333333333333 ac=- phase=- func=- params=[]
+  analysis 10:385:"op" raw=10:387:"" values=<> sweeps=<>
+=== scripts/hspice_kit/choices/scale_stress_meters/deck.sp
+file "scripts/hspice_kit/choices/scale_stress_meters/deck.sp"
+  after-end line=11 start=369 lines=0
+  option 2:65:"list"=-
+  option 2:70:"post"=#0000000000000000
+  model 3:84:"n" type=NMOS params=[3:91:"level"=#404b000000000000 3:100:"version"=#4012000000000000 3:112:"wpemod"=#3ff0000000000000 3:121:"web"=#4000000000000000 3:127:"wec"=#4008000000000000 3:133:"kvth0we"=#3fa999999999999a 3:146:"k2we"=#3f847ae147ae147b 3:156:"ku0we"=#3f847ae147ae147b 3:167:"scref"=#3eb0c6f7a0b5ed8d 4:178:"saref"=#3eb0c6f7a0b5ed8d 4:187:"sbref"=#3eb0c6f7a0b5ed8d 4:196:"kvth0"=#be55798ee2308c3a 4:208:"ku0"=#be55798ee2308c3a 4:218:"stimod"=#3ff0000000000000]
+  elem M 5:227:"m1" nodes=(5:230:"d" 5:232:"g" 5:234:"0" 5:236:"0") extra=() model=5:238:"n" pos=<> params=[5:240:"l"=#3ea0c6f7a0b5ed8d 5:247:"w"=#3eb0c6f7a0b5ed8d 5:252:"sc"=#3eb0c6f7a0b5ed8d]
+  elem M 6:258:"m2" nodes=(6:261:"d" 6:263:"g" 6:265:"0" 6:267:"0") extra=() model=6:269:"n" pos=<> params=[6:271:"l"=#3ea0c6f7a0b5ed8d 6:278:"w"=#3eb0c6f7a0b5ed8d 6:283:"sa1"=#3eb0c6f7a0b5ed8d 6:290:"sb1"=#3eb92a737110e454 6:299:"sw1"=#3eb0c6f7a0b5ed8d]
+  elem M 7:306:"m3" nodes=(7:309:"d" 7:311:"g" 7:313:"0" 7:315:"0") extra=() model=7:317:"n" pos=<> params=[7:319:"l"=#3ea0c6f7a0b5ed8d 7:326:"w"=#3eb0c6f7a0b5ed8d 7:331:"sa"=#3eb0c6f7a0b5ed8d 7:337:"sb"=#3eb92a737110e454]
+  elem V 8:345:"vd" nodes=(8:348:"d" 8:350:"0") dc=8:352:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
+  elem V 9:354:"vg" nodes=(9:357:"g" 9:359:"0") dc=9:361:"0.6":#3fe3333333333333 ac=- phase=- func=- params=[]
+  analysis 10:366:"op" raw=10:368:"" values=<> sweeps=<>
 === scripts/hspice_kit/choices/signs_after_times/deck.sp
 file "scripts/hspice_kit/choices/signs_after_times/deck.sp"
   after-end line=5 start=67 lines=0

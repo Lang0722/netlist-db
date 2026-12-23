@@ -351,8 +351,8 @@ TEST(GoldenRcl, RclQuotedValue) {
 }
 
 // The element `scale=` multiplies the R, C and L value (golden
-// `src_delay_scale`, `elem_scale_cl`); `.option scale` gives a caveat on
-// geometric parameters only, not on an inductor's inductance.
+// `src_delay_scale`, `elem_scale_cl`); `.option scale` multiplies the sizes of
+// a line with a card (kit `scale_rc`), not an inductor's inductance.
 TEST(GoldenRcl, ElementScale) {
     Net net = golden("elem_scale_cl");
     const Json exp = expected("elem_scale_cl");
@@ -385,29 +385,40 @@ TEST(GoldenRcl, ElementScale) {
     EXPECT_EQ(ep.model, "rm");
     EXPECT_TRUE(caveats_hold(r, "model")) << joined(r.caveats);
     net = load_text(folder, "scale_more",
-                    "* t\n.option scale=1e-6\nv1 1 0 1\nr1 1 0 1k scale=sx\nl1 1 2 3n\nr2 2 0 1k "
-                    "l=2 w=1\n.end\n");
+                    "* t\n.option scale=1e-6\n.model rm r rsh=1\nv1 1 0 1\nr1 1 0 1k scale=sx\n"
+                    "l1 1 2 3n\nr2 2 0 1k l=2 w=1\nr3 2 0 rm l=2 w=1\n.end\n");
     EXPECT_TRUE(contains(unresolved(param_of(net, "r1", "r")), "scale"));
     r = param_of(net, "l1", "l");
     EXPECT_TRUE(r.caveats.empty()) << joined(r.caveats);
     ep = net.resolve_element("r2").get();
-    for (const char* name : {"l", "w"}) {
-        EXPECT_TRUE(caveats_hold(param(ep, name), "option scale")) << name;
-    }
+    EXPECT_EQ(value_of(param(ep, "l")), 2.0);
+    EXPECT_TRUE(param(ep, "l").caveats.empty()) << joined(param(ep, "l").caveats);
+    ep = net.resolve_element("r3").get();
+    EXPECT_EQ(value_of(param(ep, "l")), 2e-6);
+    EXPECT_EQ(value_of(param(ep, "w")), 1e-6);
+    EXPECT_TRUE(caveats_hold(param(ep, "l"), "option scale"));
 }
 
-// `.option scale` gives a caveat on the geometric parameters; `dtemp=` on a
-// line with TC1 gives the TC caveat at TNOM too; a duplicate `.subckt` on the
+// `.option scale` multiplies the sizes of a MOSFET, an area by its square (kit
+// `scale_mosfet`); `dtemp=` on a line with TC1 gives the TC caveat at TNOM too;
+// a duplicate `.subckt` on the
 // path gives a caveat (HSPICE rejects the deck, golden `dup_subckt`).
 TEST(GoldenRcl, ScaleDtempAndDuplicateCaveats) {
     TempFolder folder;
     Net net = load_text(folder, "scale",
                         "* t\n.option scale=1e-6\n.model nch nmos level=1\nv1 1 0 1\n"
-                        "m1 1 1 0 0 nch w=2 l=1 m=2\nr1 1 0 1k tc1=1e-3 dtemp=10\nr2 1 0 1k "
+                        "m1 1 1 0 0 nch w=2 l=1 m=2 ad=3\nr1 1 0 1k tc1=1e-3 dtemp=10\nr2 1 0 1k "
                         "tc1=1e-3\n.end\n");
     ElementParams ep = net.resolve_element("m1").get();
-    for (const char* name : {"w", "l"})
-        EXPECT_TRUE(caveats_hold(param(ep, name), "scale")) << name;
+    EXPECT_EQ(value_of(param(ep, "w")), 2e-6);
+    EXPECT_EQ(value_of(param(ep, "l")), 1e-6);
+    EXPECT_EQ(value_of(param(ep, "ad")), 3 * 1e-6 * 1e-6);
+    EXPECT_EQ(param(ep, "ad").chain.front().value, 3.0);
+    EXPECT_EQ(joined(param(ep, "ad").caveats),
+              "`.option scale` (" + folder.file("scale/main.sp") +
+                  ":2) multiplies the value as written (3), here by its square: HSPICE's "
+                  "effective value is 3e-12");
+    EXPECT_EQ(value_of(param(ep, "m")), 2.0);
     EXPECT_TRUE(param(ep, "m").caveats.empty());
     const Resolved r = param_of(net, "r1", "r");
     EXPECT_TRUE(caveats_hold(r, "DTEMP 10") && caveats_hold(r, "= 1010 ")) << joined(r.caveats);

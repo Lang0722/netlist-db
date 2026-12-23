@@ -117,13 +117,16 @@ TEST(Rejects, LoadChecksScope) {
     EXPECT_EQ(used, (std::vector<string>{"inductor_model_level", "statistical_in_element",
                                          "unresolved_model"}));
     // names that HSPICE knows, a name that an X line or a subckt defines, an
-    // inductor card with level=3 or a level expression
+    // inductor card with level=3
     Net net = load_text(folder, "fine",
-                        "* t\n.param lv=3 a='temper*2'\n.model l3 l level=3\n.model lx l "
-                        "level=lv\n.subckt s a b w=1\nrw a b w\nrq a b q\n.ends\nx1 1 0 s "
-                        "q=2\nrt 1 0 'hertz+time+1'\nla 1 0 1n l3\nlb 1 0 1n lx\nv1 1 0 "
-                        "1\n.op\n.end\n");
+                        "* t\n.param a='temper*2'\n.model l3 l level=3\n.subckt s a b w=1\n"
+                        "rw a b w\nrq a b q\n.ends\nx1 1 0 s q=2\nrt 1 0 'hertz+time+1'\n"
+                        "la 1 0 1n l3\nv1 1 0 1\n.op\n.end\n");
     EXPECT_EQ(error_codes(net), std::vector<string>{});
+    // a level that is a name (kit `mdl_level_l`)
+    net = load_text(folder, "level",
+                    "* t\n.param lv=3\n.model lx l level=lv\nlb 1 0 1n lx\nv1 1 0 1\n.end\n");
+    EXPECT_EQ(error_codes(net), std::vector<string>{"value_error"});
     // an override that names itself, in a subckt and at the top level, with
     // a top-level `.param` of the name: fine
     net = load_text(folder, "ovr",

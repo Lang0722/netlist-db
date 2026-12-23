@@ -26,13 +26,17 @@ bool is_built_in_type(std::string_view type) {
 
 } // namespace
 
-bool inductor_level_wrong(const Item<Model>& card) {
-    const KeyValue* level = nullptr;
+const Value* card_level(const Item<Model>& card) {
+    const Value* level = nullptr;
     for (const KeyValue& kv : card->params) {
-        if (equals_ignore_case(card.text(kv.key), "level")) level = &kv;
+        if (equals_ignore_case(card.text(kv.key), "level")) level = &kv.value;
     }
-    if (level == nullptr) return true;
-    return level->value.is_number() && level->value.as_number() != 3;
+    return level;
+}
+
+bool inductor_level_wrong(const Item<Model>& card) {
+    const Value* level = card_level(card);
+    return level == nullptr || (level->is_number() && level->as_number() != 3);
 }
 
 const CardFinder::Cards& CardFinder::cards_of(const Level& level) {

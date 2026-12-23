@@ -105,7 +105,8 @@ struct Device {
     double m = 1;
     // The `key=value` parameters of its line in line order, and the values
     // given by place under the name of the place (`tc1`, `ad`, `area`);
-    // without those that cannot be computed.
+    // without those that cannot be computed. The sizes are those after
+    // `.option scale`: meters and square meters.
     std::vector<Param> params;
     // Those that are no number, of an R, C, L, E, F, G or H line; `r`, `c` or `l`
     // for the value of an R, C or L line. In `other_devices` and `black_boxes`

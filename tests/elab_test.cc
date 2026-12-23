@@ -1370,6 +1370,43 @@ TEST(Elaborate, TheSizeOfAMosfetWithoutAModel) {
     EXPECT_EQ(b->root().mosfets[2].l, 0.0);
 }
 
+// `.option scale` multiplies the lengths of a line, and the areas by its square. An R and a C line
+// have sizes with a card only, and a diode with a card of level 3 (decks `scale_*` of
+// scripts/hspice_kit/choices).
+TEST(Elaborate, TheScaleOption) {
+    auto b = build(".option scale=0.5\n.model n nmos level=54\n.model d1 d level=1\n"
+                   ".model d3 d level=3\n.model rs r rsh=1\n.model cs c cox=1\n.model q npn\n"
+                   "M1 d g s b n l=1 w=2 ad=4 AS=8 pd=3 ps=5 nrd=6 sa=7 sb=9 sd=2 sc=1 m=2 nf=2\n"
+                   "M2 d g s b n 1 2 4 8 3 5 6 7\nM3 d g s b n l=1 w=2 sa1=2 sb1=4 sw12=6 swx=1\n"
+                   "D1 a 0 d1 area=4 pj=2 w=6 l=8\nD2 a 0 d3 4 2 w=6 l=8 lm=2 wm=4 lp=6 wp=8\n"
+                   "R1 a 0 rs w=2 l=4 tc1=1\nR2 a 0 1k w=2 l=4\nC1 a 0 cs w=2 l=4\n"
+                   "L1 a 0 2\nQ1 c b e q area=4\nX1 a none w=2 l=4\n");
+    const auto params = [&](const auto& list, const std::string& name) {
+        std::string all;
+        for (const Device& d : list) {
+            if (d.name() != name) continue;
+            for (const Param& p : d.params) {
+                all += std::string(p.name) + "=" + plain_text(p.value) + " ";
+            }
+        }
+        return all;
+    };
+    const Cell& top = b->root();
+    EXPECT_EQ(params(top.mosfets, "M1"), "l=0.5 w=1 ad=1 AS=2 pd=1.5 ps=2.5 nrd=6 sa=3.5 sb=4.5 "
+                                         "sd=1 sc=0.5 m=2 nf=2 ");
+    EXPECT_EQ(params(top.mosfets, "M2"), "ad=1 as=2 pd=1.5 ps=2.5 nrd=6 nrs=7 ");
+    EXPECT_EQ(params(top.mosfets, "M3"), "l=0.5 w=1 sa1=1 sb1=2 sw12=3 swx=1 ");
+    EXPECT_EQ(top.mosfets.at(0).l, 0.5);
+    EXPECT_EQ(params(top.diodes, "D1"), "area=4 pj=2 w=6 l=8 ");
+    EXPECT_EQ(params(top.diodes, "D2"), "area=1 pj=1 w=3 l=4 lm=1 wm=2 lp=3 wp=4 ");
+    EXPECT_EQ(params(top.resistors, "R1"), "w=1 l=2 tc1=1 ");
+    EXPECT_EQ(params(top.resistors, "R2"), "w=2 l=4 ");
+    EXPECT_EQ(params(top.capacitors, "C1"), "w=1 l=2 ");
+    EXPECT_EQ(top.inductors.at(0).value, 2.0);
+    EXPECT_EQ(params(top.bjts, "Q1"), "area=4 ");
+    EXPECT_EQ(params(top.black_boxes, "X1"), "w=2 l=4 ");
+}
+
 // The temperature of the circuit, and the one that the values are given for
 TEST(Elaborate, Temperatures) {
     auto temperatures = [](const std::string& text) {
@@ -1601,6 +1638,24 @@ TEST(Elaborate, AnInstanceThatIsNotThere) {
     }
     EXPECT_EQ(problems, "value_error 3 1, undefined_param 9 0, ");
     EXPECT_EQ(b->circuit.cells.size(), 5u);
+}
+
+// The `level` of a card that a line uses is a number as it is written (decks `mdl_level_*` of
+// scripts/hspice_kit/choices)
+TEST(Elaborate, TheLevelOfACard) {
+    auto b = build(".param lv=1\n.model a nmos level=lv\n.model b r level='1' rsh=1\n"
+                   ".model unused d level=lv\n.model c nmos level=(1)\nM1 d g 0 0 a l=1u w=1u\n"
+                   "R1 a 0 b l=1 w=1\nR2 a 0 b l=1 w=2\nM2 d g 0 0 c l=1u w=1u\n");
+    std::string problems;
+    for (const ElabProblem& p : b->circuit.problems) {
+        problems += std::to_string(p.at.line) + " " + p.path + " " + kind_name(p.kind) + " " +
+                    p.value + ": " + p.message + "\n";
+    }
+    const std::string rule = " value_error level: HSPICE takes a plain number only, and rejects "
+                             "a name or an expression\n";
+    EXPECT_EQ(problems, "3 M1" + rule + "4 R1" + rule);
+    EXPECT_EQ(b->circuit.errors, 2u);
+    EXPECT_EQ(value(b->circuit.models.at(b->root().mosfets.at(1).model).param("level")), 1.0);
 }
 
 // A card is one line and counts once, also where instances give it other values

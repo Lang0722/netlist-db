@@ -759,10 +759,13 @@ bool Elaborator::compute(Device& device, const ElementValue& value, double& out)
     return true;
 }
 
-// A parameter of `device`, unless it cannot be computed. The last `m` counts.
+// A parameter of `device`, whose model is known, unless it cannot be computed. The last `m`
+// counts.
 void Elaborator::add_param(Device& device, const ElementValue& value) {
     double number = 0;
     if (!compute(device, value, number)) return;
+    const Item<Model>* card = device.model == kNoId ? nullptr : circuit_.models[device.model].card;
+    number *= scale_factor(selector().options().scale, device.line->kind(), card, value.name);
     device.params.push_back(Param{value.name, number});
     if (is_multiplier(value.name)) device.m = number;
 }
@@ -796,6 +799,12 @@ ModelId Elaborator::model(const ElementLine& line, string_view name) {
     return no_card(line, name);
 }
 
+// `1`, or `(1)`: the only forms of the `level` of a card (decks `mdl_level_*` of
+// scripts/hspice_kit/choices)
+static bool is_plain_number(const Item<Model>& card, const Value& value) {
+    return value.is_number() || (!value.quoted() && starts_with(card.text(value.text()), '('));
+}
+
 // The ModelCard of `card`, a card of the level `level` of `path()`, that `line`
 // uses: computed once for each instance of that level.
 ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, std::size_t level) {
@@ -806,10 +815,19 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
     made.card = &card;
     made.name = card.text(card->name);
     std::vector<ElabProblem> problems;
+    const auto problem = [&](const KeyValue& kv, Kind kind, std::string message) {
+        problems.push_back(problem_at(kind, true, card.file, kv.key, std::move(message)));
+        problems.back().value = card.text(kv.key);
+    };
     Digest contents;
     contents.add_pointer(&card);
     for (const KeyValue& kv : card->params) {
         const string_view key = card.text(kv.key);
+        if (equals_ignore_case(key, "level") && !is_plain_number(card, kv.value)) {
+            problem(kv, Kind::BadValue,
+                    "HSPICE takes a plain number only, and rejects a name or an expression");
+            continue;
+        }
         const EvalResult result =
             path()[level].scope->eval(value_ref(*card.file, kv.value), Origin::Kind::Card);
         contents.add_pointer(key.data());
@@ -817,9 +835,7 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
             made.params.push_back(Param{key, result.value});
             contents.add(bits_of(result.value));
         } else {
-            problems.push_back(problem_at(kind_of(result.error), true, card.file, kv.key,
-                                          result.error.message()));
-            problems.back().value = key;
+            problem(kv, kind_of(result.error), result.error.message());
             contents.add(problems.back().message);
         }
     }
@@ -827,10 +843,10 @@ ModelId Elaborator::card_id(const ElementLine& line, const Item<Model>& card, st
     const ModelId id = shared_cards_.emplace(contents.value(), next).first->second;
     if (id == next) {
         circuit_.models.push_back(std::move(made));
-        for (ElabProblem& problem : problems) {
-            problem.def = path()[level].def;
-            problem.path = prefix() + std::string(line.name());
-            problems_.add_once(std::move(problem), is_reached_);
+        for (ElabProblem& found : problems) {
+            found.def = path()[level].def;
+            found.path = prefix() + std::string(line.name());
+            problems_.add_once(std::move(found), is_reached_);
         }
     }
     cards_[level].emplace(&card, id);

@@ -12,7 +12,8 @@ the answers show, with the deck of each, by the subject:
 | `r_*`, `c_*`, `l_*`, `m_zero_*`, `cond_*` | the values of element lines |
 | `r_caret`, `r_digits_*`, `param_digits_*`, `param_quoted_*`, `*_digits` | a word that starts with a number |
 | `k_*`, `f_*`, `h_*`, `e_path` | the inductors, the sources and the nodes that a line names |
-| `card_*`, `two_cards` | `.model` cards |
+| `card_*`, `two_cards`, `mdl_level_*` | `.model` cards |
+| `scale_*` | the sizes that `.option scale` multiplies |
 | `ring_*`, `override_*`, `param_*`, `stat_*`, `key_next_line` | parameters |
 | `prot_*`, `unprot_words` | plain `.prot` regions: what is in them counts; text after `.prot` and `.unprot` |
 | `reserved_*` | the names `temper`, `time` and `hertz` for a parameter, and the names that are free |
