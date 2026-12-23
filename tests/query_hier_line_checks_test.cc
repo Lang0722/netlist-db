@@ -36,7 +36,7 @@ const InstanceRef* line_named(const std::vector<InstanceRef>& refs, const string
 
 } // namespace
 
-TEST(HierLineChecks, GoldenMNotPositive) {
+TEST(HierLineChecks, MNotPositive) {
     // HSPICE rejects an element or `X` line with `m` <= 0 on an instance
     // path: "Multiplication factor(M) for the element x1.x1 cannot be < or
     // = zero"
@@ -74,7 +74,7 @@ TEST(HierLineChecks, GoldenMNotPositive) {
     EXPECT_TRUE(contains(ms[1].message, "`m=-1`")) << ms[1].message;
 }
 
-TEST(HierLineChecks, GoldenElemMZeroUnused) {
+TEST(HierLineChecks, ElemMZeroUnused) {
     // `m=0` on lines of a subckt with no instances: HSPICE runs the deck,
     // so the loader gives Warnings only
     TempFolder folder;
@@ -87,7 +87,7 @@ TEST(HierLineChecks, GoldenElemMZeroUnused) {
     EXPECT_TRUE(contains(ms[0].message, "HSPICE does not check it")) << ms[0].message;
     EXPECT_EQ(expanded(net, "resistor"), 1u);
     EXPECT_EQ(s.expanded_note, "");
-    // the value of an expression counts (golden `m_expr_zero`)
+    // the value of an expression counts (deck `m_expr_zero`)
     net = load_text(folder, "m_values",
                     "* t\n.param mz=0\n.subckt c a\nr1 a 0 1 m=2\n.ends\nx1 1 c m=mz\n"
                     "x2 1 c m=0.5\nr2 1 0 1 m='1-1'\nr3 1 0 1 m='1+mz'\n");
@@ -111,7 +111,7 @@ TEST(HierLineChecks, GoldenElemMZeroUnused) {
 }
 
 // One name in two branches of one `.if` block is no duplicate: an instance
-// reads one branch. HSPICE runs such a macro (golden/NOTES.md, the `.if`
+// reads one branch. HSPICE runs such a macro (docs/HSPICE.md, the `.if`
 // macro that has `M0` in each branch). A name in a branch and outside the
 // block is one in the instances that read the branch.
 TEST(HierLineChecks, DuplicateInIfBranches) {
@@ -142,7 +142,7 @@ TEST(HierLineChecks, DuplicateInIfBranches) {
     EXPECT_TRUE(any_holds(info(net, "x1.m0").caveats, "duplicate_element"));
 }
 
-TEST(HierLineChecks, GoldenDuplicateElement) {
+TEST(HierLineChecks, DuplicateElement) {
     // two element or `X` lines with one name in one definition on an
     // instance path: HSPICE rejects the deck ("attempts to redefine")
     for (const auto& [name, lines] : std::vector<std::pair<string, Lines>>{
@@ -196,7 +196,7 @@ TEST(HierLineChecks, GoldenDuplicateElement) {
     EXPECT_TRUE(cell.caveats.empty()) << joined(cell.caveats);
 }
 
-TEST(HierLineChecks, GoldenDuplicateElementUnused) {
+TEST(HierLineChecks, DuplicateElementUnused) {
     // the same lines in a subckt with no instances: HSPICE runs the deck,
     // so the loader gives Warnings only
     for (const string name : {"hier_dup_instance_unused", "elem_dup_name_unused"}) {
@@ -214,7 +214,7 @@ TEST(HierLineChecks, GoldenDuplicateElementUnused) {
     }
 }
 
-TEST(HierLineChecks, GoldenPortCountMismatch) {
+TEST(HierLineChecks, PortCountMismatch) {
     // an `X` line whose node count is not the port count of its subckt:
     // HSPICE rejects the deck on an instance path ("Number of nodes
     // mismatch between instance "x1" and subcircuit "cell"")
@@ -264,7 +264,7 @@ TEST(HierLineChecks, GoldenPortCountMismatch) {
     EXPECT_EQ(expanded(net, "resistor"), 2u);
 }
 
-TEST(HierLineChecks, GoldenHierPortForms) {
+TEST(HierLineChecks, PortForms) {
     // node counts equal to the port counts in other written forms: HSPICE
     // runs the deck. `params:` in a `.subckt` header is a port: `cell a b
     // params: w=1` has 3 ports (with 2 nodes, `hier_port_params_colon` is

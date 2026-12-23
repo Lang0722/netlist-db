@@ -14,7 +14,7 @@
 using namespace query_hier;
 using std::string;
 
-TEST(HierCounts, GoldenHierCounts) {
+TEST(HierCounts, Counts) {
     Net net = load(deck_path("hier_counts"));
     EXPECT_EQ(copies(net, "blk"), 2u);
     EXPECT_EQ(copies(net, "mid"), 5u);
@@ -44,7 +44,7 @@ TEST(HierCounts, GoldenHierCounts) {
     EXPECT_EQ(opt(ref->has_copies, ref->copies), 2u) << "two `blk` copies, m not multiplied";
 }
 
-TEST(HierCounts, GoldenHierEmptyKinds) {
+TEST(HierCounts, EmptyKinds) {
     // empty subckts, a subckt with only a `.param`, and every element type
     // that HSPICE counts, under an `m=2` instance too
     Net net = load(deck_path("hier_empty_kinds"));

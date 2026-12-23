@@ -8,34 +8,34 @@
 #include <tuple>
 #include <vector>
 
-#include "query_golden.h"
+#include "query_values.h"
 
-using namespace query_golden;
+using namespace query_values;
 using std::string;
 
-// `.param f(a,b)` functions: GLOBAL looks at the top level first, then down
-// the instance path (golden `func_scope`, `func_two_levels_global`); LOCAL
-// looks at the scope of the call, then up the path, nearest first, then at
-// the top level (golden `func_scope_local`, `ovr_self_combo`,
-// `func_levels_local`; `FunctionCreationOrder` pins the exception). A
-// function defined only in a subckt is visible there and below. A free name
-// in the body is resolved where the function is defined, also for a function
-// defined in a subckt (golden `func_free_local`, `func_nested_local`).
-TEST(GoldenFunctions, ParamFunctionScope) {
-    // the argument list can go on on a `+` line (golden `func_args_plus`)
-    Net net = golden("func_args_plus");
+// `.param f(a,b)` functions: GLOBAL looks at the top level first, then down the
+// instance path (decks `func_scope`, `func_two_levels_global`); LOCAL looks at
+// the scope of the call, then up the path, nearest first, then at the top level
+// (decks `func_scope_local`, `ovr_self_combo`, `func_levels_local`;
+// `FunctionCreationOrder` pins the exception). A function defined only in a
+// subckt is visible there and below. A free name in the body is resolved where
+// the function is defined, also for a function defined in a subckt (decks
+// `func_free_local`, `func_nested_local`).
+TEST(ValuesFunctions, ParamFunctionScope) {
+    // the argument list can go on on a `+` line (deck `func_args_plus`)
+    Net net = load_deck("func_args_plus");
     EXPECT_EQ(net.summary().errors, 0u);
     EXPECT_EQ(value(net, "r1", "r"), 3000.0);
     for (const auto& [name, own] : std::vector<std::pair<string, double>>{
              {"func_scope", 2000.0}, {"func_scope_local", 3000.0}}) {
-        net = golden(name);
+        net = load_deck(name);
         EXPECT_EQ(value(net, "x1.r1", "r"), own) << name;
         EXPECT_EQ(value(net, "x1.xl.rl", "r"), 2000.0) << name;
         EXPECT_EQ(value(net, "x2.xl.rg", "r"), 5000.0) << name;
         EXPECT_EQ(function_scopes(param_of(net, "x2.xl.rg", "r")), std::vector<string>{"x2"})
             << name << ": g is defined in x2's subckt";
     }
-    Resolved r = param_of(golden("func_free_local"), "x1.r1", "r");
+    Resolved r = param_of(load_deck("func_free_local"), "x1.r1", "r");
     EXPECT_EQ(value_of(r), 2000.0);
     EXPECT_TRUE(r.caveats.empty()) << joined(r.caveats);
     TempFolder folder;
@@ -60,13 +60,13 @@ TEST(GoldenFunctions, ParamFunctionScope) {
         const string why = unresolved(param_of(net, path, "r"));
         EXPECT_TRUE(contains(why, "g")) << path << ": " << why;
     }
-    // `k` in the body of the top-level `h` is the top-level k = 10, not the
-    // k = 1 of the calling subckt (golden `func_free_local`)
+    // `k` in the body of the top-level `h` is the top-level k = 10, not the k =
+    // 1 of the calling subckt (deck `func_free_local`)
     r = param_of(net, "x1.rh", "r");
     EXPECT_EQ(value_of(r), 20.0);
     EXPECT_TRUE(r.caveats.empty()) << joined(r.caveats);
-    // under LOCAL, `k` in the body of `a`'s `q` is `a`'s k = 1, also when
-    // `q` is called from `b` below it, whose default is k = 7 (golden
+    // under LOCAL, `k` in the body of `a`'s `q` is `a`'s k = 1, also when `q`
+    // is called from `b` below it, whose default is k = 7 (deck
     // `func_nested_local`: x3.xk.r3)
     net = load_text(folder, "funcs_local",
                     "* t\n.option parhier=local\n.param k=10\nv1 1 0 1\n"
@@ -77,18 +77,17 @@ TEST(GoldenFunctions, ParamFunctionScope) {
         EXPECT_EQ(value_of(r), 2.0) << path;
         expect_caveat(r, "", path);
     }
-    net = golden("func_nested_local");
+    net = load_deck("func_nested_local");
     for (const auto& [path, want] : std::vector<std::pair<string, double>>{
              {"x1.r1", 2000.0}, {"x2.xk.r2", 5000.0}, {"x3.xk.r3", 2000.0}}) {
         r = param_of(net, path, "r");
         EXPECT_EQ(value_of(r), want) << path;
         expect_caveat(r, "", path);
     }
-    // two instance levels above the call define `g`, the top level does
-    // not: GLOBAL takes the outer one (golden `func_two_levels_global`),
-    // LOCAL the nearer one (golden `ovr_self_combo`); a call in an `X`-line
-    // override uses the new instance's scope (LOCAL: `cf`'s `f`, golden
-    // `func_three_local`)
+    // two instance levels above the call define `g`, the top level does not:
+    // GLOBAL takes the outer one (deck `func_two_levels_global`), LOCAL the
+    // nearer one (deck `ovr_self_combo`); a call in an `X`-line override uses
+    // the new instance's scope (LOCAL: `cf`'s `f`, deck `func_three_local`)
     for (const string mode : {"global", "local"}) {
         net = load_text(folder, "funcs_levels_" + mode,
                         "* t\n.option parhier=" + mode +
@@ -101,27 +100,27 @@ TEST(GoldenFunctions, ParamFunctionScope) {
         EXPECT_EQ(value(net, "x1.xb.xc.rg", "r"), mode == "local" ? 12.0 : 11.0) << mode;
         EXPECT_EQ(value(net, "x2", "w"), mode == "local" ? 3.0 : 2.0) << mode;
     }
-    // the funcs golden case: a two-argument function
-    EXPECT_EQ(value(golden("funcs"), "rf", "r"), 7.0);
+    // Deck `funcs`: a two-argument function
+    EXPECT_EQ(value(load_deck("funcs"), "rf", "r"), 7.0);
 }
 
 // Under LOCAL a call takes the nearest function definition up its instance
 // path, except when an instance that HSPICE creates before it evaluated the
-// same text and took the top-level one (golden `func_scope_local`,
+// same text and took the top-level one (decks `func_scope_local`,
 // `func_sticky_local`, `func_sticky_ovr_local`): then the answer gives the
 // top-level value, with a caveat that names that instance.
-TEST(GoldenFunctions, FunctionCreationOrder) {
+TEST(ValuesFunctions, FunctionCreationOrder) {
     for (const auto& [name, path, first] : std::vector<std::tuple<string, string, string>>{
              {"func_scope_local", "x1.xl.rl", "`xt`"},
              {"func_sticky_local", "x1.xl.rc", "`x0.xl`"},
          }) {
-        const Resolved r = param_of(golden(name), path, "r");
+        const Resolved r = param_of(load_deck(name), path, "r");
         EXPECT_EQ(value_of(r), 2000.0) << name;
         expect_caveat(r, first, name);
         EXPECT_EQ(function_scopes(r), std::vector<string>{""}) << name << ": the top-level f";
     }
     // the instance created first takes its parent's f, with no caveat
-    Net net = golden("func_sticky_local");
+    Net net = load_deck("func_sticky_local");
     Resolved r = param_of(net, "x3.xl.rd", "r");
     EXPECT_EQ(value_of(r), 3000.0);
     EXPECT_TRUE(r.caveats.empty()) << joined(r.caveats);
@@ -136,12 +135,12 @@ TEST(GoldenFunctions, FunctionCreationOrder) {
                     "x2 1 0 w\nx1 1 0 cf\n.end\n");
     EXPECT_EQ(value(net, "x1.xl.rl", "r"), 3.0);
     EXPECT_EQ(value(net, "x2.xm.xl.rl", "r"), 2.0);
-    // the unit is the text (golden `func_sticky_ovr_local`): a `.subckt`
-    // default that the `X` line of the first instance overrides does not
-    // count (x1.xl.rd); the override text of one `X` line counts for the
-    // instances it makes (x3.xm.xl.ro, also on the `X` line itself); any
-    // earlier instance counts, not only the first (cf6, then w6, then cf6)
-    net = golden("func_sticky_ovr_local");
+    // the unit is the text (deck `func_sticky_ovr_local`): a `.subckt` default
+    // that the `X` line of the first instance overrides does not count
+    // (x1.xl.rd); the override text of one `X` line counts for the instances it
+    // makes (x3.xm.xl.ro, also on the `X` line itself); any earlier instance
+    // counts, not only the first (cf6, then w6, then cf6)
+    net = load_deck("func_sticky_ovr_local");
     for (const auto& [path, want, first] : std::vector<std::tuple<string, double, string>>{
              {"x1.xl.rd", 3000.0, ""},
              {"x3.xm.xl.ro", 2000.0, "`x2.xm.xl`"},
@@ -153,10 +152,9 @@ TEST(GoldenFunctions, FunctionCreationOrder) {
         expect_caveat(r, first, path);
     }
     EXPECT_EQ(value(net, "x3.xm.xl", "v"), 2000.0);
-    // two `X` lines with one override text count separately (x5.xl.ro); a
-    // body `.param` and a `.subckt` default count (golden
-    // `rcl_quoted_sticky_local`)
-    net = golden("rcl_quoted_sticky_local");
+    // two `X` lines with one override text count separately (x5.xl.ro); a body
+    // `.param` and a `.subckt` default count (deck `rcl_quoted_sticky_local`)
+    net = load_deck("rcl_quoted_sticky_local");
     r = param_of(net, "x5.xl.ro", "r");
     EXPECT_TRUE(r.caveats.empty()) << joined(r.caveats);
     for (const auto& [path, first] :
@@ -171,7 +169,7 @@ TEST(GoldenFunctions, FunctionCreationOrder) {
 // lines in one search (src/hier/order.h kMaxOrderLines); after that, a call
 // takes the nearest definition with a caveat. Many functions over a wide
 // top level answer in time.
-TEST(GoldenFunctions, FunctionCreationOrderBounded) {
+TEST(ValuesFunctions, FunctionCreationOrderBounded) {
     auto deck = [](bool distinct) {
         string s = "* t\n.option parhier=local\nv1 1 0 1\n.subckt w a b\nrw a b 1\n.ends\n";
         std::vector<string> calls;
@@ -210,14 +208,14 @@ TEST(GoldenFunctions, FunctionCreationOrderBounded) {
 }
 
 // A call in a function body takes the nearest definition, with no
-// creation-order rule (golden `sticky_lazy_local`: x5.xc.rh, x7.xc.rk). The
-// other forms of the probe: a body `.param` that the `X` line of the first
-// instance overrides does not count (x1.xl.rp), a body `.param` or a ternary
-// branch that the first instance does not use counts (x9.xl.ru, x3.xl.rq),
-// and an argument hides a parameter of the same name (r11, x10.ry, x12.rz;
-// golden `func_global_more` under GLOBAL).
-TEST(GoldenFunctions, FunctionBodyNearest) {
-    Net net = golden("sticky_lazy_local");
+// creation-order rule (deck `sticky_lazy_local`: x5.xc.rh, x7.xc.rk). The other
+// forms of the probe: a body `.param` that the `X` line of the first instance
+// overrides does not count (x1.xl.rp), a body `.param` or a ternary branch that
+// the first instance does not use counts (x9.xl.ru, x3.xl.rq), and an argument
+// hides a parameter of the same name (r11, x10.ry, x12.rz; deck
+// `func_global_more` under GLOBAL).
+TEST(ValuesFunctions, FunctionBodyNearest) {
+    Net net = load_deck("sticky_lazy_local");
     for (const auto& [path, want, first] : std::vector<std::tuple<string, double, string>>{
              {"x5.xc.rh", 3000.0, ""},
              {"x7.xc.rk", 3000.0, ""},
@@ -234,7 +232,7 @@ TEST(GoldenFunctions, FunctionBodyNearest) {
     }
     // the body of `h` uses `cf3`'s `f`: a chain step of `f` in `x5`
     EXPECT_EQ(function_scopes(param_of(net, "x5.xc.rh", "r"), "f"), std::vector<string>{"x5"});
-    net = golden("func_global_more");
+    net = load_deck("func_global_more");
     for (const auto& [path, want] : std::vector<std::pair<string, double>>{
              {"x1.rk", 9000.0},
              {"r2", 3000.0},
@@ -247,23 +245,23 @@ TEST(GoldenFunctions, FunctionBodyNearest) {
     }
 }
 
-// A `.param` function with the name of a built-in function hides it where it
-// is visible, and the built-in is used elsewhere (golden `func_shadow_top`,
+// A `.param` function with the name of a built-in function hides it where it is
+// visible, and the built-in is used elsewhere (decks `func_shadow_top`,
 // `func_shadow_sub`, `func_shadow_scope`). The instance that HSPICE creates
-// first among those that evaluate a text decides the kind of function for
-// the later ones: x2.xk.rk uses the built-in after x4.rk did, and x8.xk.rk2,
-// which finds no `.param` `sgn` after x7.xk.rk2 used one, makes HSPICE
-// reject the deck (golden `func_shadow_more`, `func_shadow_more_local`;
-// x7.xk.rk2 gets a caveat). A call in a function body takes the nearest
-// `.param` function, else the built-in, with no such rule (golden
-// `builtin_body_global`, `builtin_body_global_rev`, `builtin_local`: (4)),
-// and with a top-level `.param` function of the name, the rule of
-// `func_sticky_local` applies under LOCAL (`builtin_local`: (1), (2)).
-TEST(GoldenFunctions, BuiltinFunctionNames) {
-    EXPECT_EQ(value(golden("func_shadow_top"), "r1", "r"), 3000.0);
-    EXPECT_EQ(value(golden("func_shadow_sub"), "x1.rs", "r"), 7000.0);
+// first among those that evaluate a text decides the kind of function for the
+// later ones: x2.xk.rk uses the built-in after x4.rk did, and x8.xk.rk2, which
+// finds no `.param` `sgn` after x7.xk.rk2 used one, makes HSPICE reject the
+// deck (`func_shadow_more`, `func_shadow_more_local`; x7.xk.rk2 gets a caveat).
+// A call in a function body takes the nearest `.param` function, else the
+// built-in, with no such rule (decks `builtin_body_global`,
+// `builtin_body_global_rev`, `builtin_local`: (4)), and with a top-level
+// `.param` function of the name, the rule of `func_sticky_local` applies under
+// LOCAL (`builtin_local`: (1), (2)).
+TEST(ValuesFunctions, BuiltinFunctionNames) {
+    EXPECT_EQ(value(load_deck("func_shadow_top"), "r1", "r"), 3000.0);
+    EXPECT_EQ(value(load_deck("func_shadow_sub"), "x1.rs", "r"), 7000.0);
     for (const string name : {"func_shadow_scope", "func_shadow_more", "func_shadow_more_local"}) {
-        Net net = golden(name);
+        Net net = load_deck(name);
         for (const auto& [path, want] : std::vector<std::pair<string, double>>{
                  {"x1.rm", 16000.0},
                  {"x2.rs", 7000.0},
@@ -316,7 +314,7 @@ TEST(GoldenFunctions, BuiltinFunctionNames) {
              {"builtin_local", "x7.xc.rh", 1000.0, ""},
              {"builtin_local", "x8.xc.rh", 6000.0, ""},
          }) {
-        const Resolved r = param_of(golden(name), path, "r");
+        const Resolved r = param_of(load_deck(name), path, "r");
         EXPECT_EQ(value_of(r), want) << name << ": " << path;
         expect_caveat(r, caveat, name + ": " + path);
     }
@@ -324,7 +322,7 @@ TEST(GoldenFunctions, BuiltinFunctionNames) {
 
 // The built-in functions that HSPICE P-2019.06 computes in a `.param` (`ln`,
 // `round`, ...), and a `.param` function of the same name hides one.
-TEST(GoldenFunctions, MoreBuiltinFunctions) {
+TEST(ValuesFunctions, MoreBuiltinFunctions) {
     TempFolder folder;
     Net net = load_text(folder, "more_builtins",
                         "* t\n.model n nmos level=54\n.param a='round(2.5)*1u' b='ln(2)'\n"

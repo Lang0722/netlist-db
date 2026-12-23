@@ -8,14 +8,14 @@
 #include <string>
 #include <vector>
 
-#include "query_golden.h"
+#include "query_values.h"
 
-using namespace query_golden;
+using namespace query_values;
 using std::string;
 
 // A name that refers to itself through other names is unresolved, with the
 // cycle in the reason; no number is given.
-TEST(GoldenEvaluation, CycleUnresolved) {
+TEST(ValuesEvaluation, CycleUnresolved) {
     TempFolder folder;
     Net net = load_text(folder, "cycle",
                         "* t\n.param a='b+1' b='a*2' c=3\nv1 1 0 1\nr1 1 0 a\nr2 1 0 c\n"
@@ -31,7 +31,7 @@ TEST(GoldenEvaluation, CycleUnresolved) {
 // A reference chain of 5000 names resolves, with no stack overflow: the
 // engine computes a long chain from its far end (src/eval/evaluation.cc
 // `outermost`).
-TEST(GoldenEvaluation, DeepChainNoOverflow) {
+TEST(ValuesEvaluation, DeepChainNoOverflow) {
     string text = "* t\n.param p0=1\n";
     for (int k = 1; k < 5000; ++k) {
         text += ".param p" + std::to_string(k) + "='p" + std::to_string(k - 1) + "+1'\n";
@@ -46,7 +46,7 @@ TEST(GoldenEvaluation, DeepChainNoOverflow) {
 // The limits of one call: calls of functions with the same arguments are
 // computed once (2^18 calls of `f0` in `f18(1)`, in time); deep chains of
 // names and long sums have values; a number out of range is no number.
-TEST(GoldenEvaluation, LimitsOfOneCall) {
+TEST(ValuesEvaluation, LimitsOfOneCall) {
     string text = "* t\n.param f0(x)='x'\n";
     for (int i = 1; i <= 18; ++i) {
         const string p = "f" + std::to_string(i - 1);
@@ -90,7 +90,7 @@ TEST(GoldenEvaluation, LimitsOfOneCall) {
 
 // An E line is read as the engine reads it (element_values): its gain by
 // place and its keys.
-TEST(GoldenEvaluation, ControlledSourceValues) {
+TEST(ValuesEvaluation, ControlledSourceValues) {
     TempFolder folder;
     Net net = load_text(folder, "letters",
                         "* t\n.param g=2\nv1 1 0 1\ne1 2 0 1 0 2 max=g\nr1 2 0 1k\n.end\n");
@@ -103,7 +103,7 @@ TEST(GoldenEvaluation, ControlledSourceValues) {
 
 // Two values within a relative 1e-13 are equal, for all six comparisons, as
 // the model selector reads them (decks `cmp_*`, `eq_edge`).
-TEST(GoldenEvaluation, CompareWithinTolerance) {
+TEST(ValuesEvaluation, CompareWithinTolerance) {
     TempFolder folder;
     Net net = load_text(folder, "cmp_near",
                         "* t\n.model n nmos level=54\n.param fin=0.016u\n.subckt mac d g tw=1u\n"
@@ -133,7 +133,7 @@ TEST(GoldenEvaluation, CompareWithinTolerance) {
 // `asin` and `acos` out of range give 0 with a caveat: HSPICE reads 0 with
 // the warning "Reset value of asin(  2.00) to zero" (decks `eng_asin_range`,
 // `eng_acos_range` of `tests/hspice`).
-TEST(GoldenEvaluation, EngAsinRange) {
+TEST(ValuesEvaluation, EngAsinRange) {
     TempFolder folder;
     Net net = load_text(folder, "eng_asin_range",
                         "* t\n.param z=0\n.param p0 = 'asin(2)' p1 = 'acos(-2)' p2 = 'asin(0.5)'\n"
@@ -153,10 +153,10 @@ TEST(GoldenEvaluation, EngAsinRange) {
     EXPECT_TRUE(p.caveats.empty()) << joined(p.caveats);
 }
 
-// The query engine gives HSPICE's value on the golden decks `eng_*`. The `.op`
+// The query engine gives HSPICE's value on the decks `eng_*`. The `.op`
 // voltage of node `nN` is the value of `.param pN`. HSPICE rejects `max` and
 // `min` with other than two arguments, and there `pN` has no value.
-TEST(GoldenEvaluation, EngineValues) {
+TEST(ValuesEvaluation, EngineValues) {
     using Want = std::vector<std::optional<double>>;
     const std::optional<double> none;
     const std::vector<std::pair<string, Want>> cases = {
@@ -181,8 +181,9 @@ TEST(GoldenEvaluation, EngineValues) {
             const std::optional<double> got =
                 value_of(net.resolve_param("", "p" + std::to_string(n)).get());
             // (the listing gives four or five digits)
-            const bool same =
-                got && want[n] ? *got == *want[n] || close_golden(*got, *want[n]) : got == want[n];
+            const bool same = got && want[n]
+                                  ? *got == *want[n] || close_to_hspice(*got, *want[n])
+                                  : got == want[n];
             EXPECT_TRUE(same) << deck << " p" << n << ": got " << ::testing::PrintToString(got)
                               << ", HSPICE " << ::testing::PrintToString(want[n]);
         }

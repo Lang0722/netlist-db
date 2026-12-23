@@ -79,7 +79,7 @@ TEST(Rejects, LoadChecksScope) {
                         "rw a b w\nrq a b q\n.ends\nx1 1 0 s q=2\nrt 1 0 'hertz+time+1'\n"
                         "la 1 0 1n l3\nv1 1 0 1\n.op\n.end\n");
     EXPECT_EQ(error_codes(net), std::vector<string>{});
-    // a level that is a name (golden `mdl_level_l`)
+    // a level that is a name (deck `mdl_level_l`)
     net = load_text(folder, "level",
                     "* t\n.param lv=3\n.model lx l level=lv\nlb 1 0 1n lx\nv1 1 0 1\n.end\n");
     EXPECT_EQ(error_codes(net), std::vector<string>{"value_error"});
@@ -117,8 +117,8 @@ TEST(Rejects, ResolverReasonsOfAcceptedForms) {
         return std::make_pair(value_of(r), r.unresolved);
     };
     auto [v, why] = reason("rcl_output_var", "r1");
-    // the engine reads `v(out)` as an output variable (golden
-    // `rcl_output_var`: HSPICE gives the resistance at the operating point)
+    // the engine reads `v(out)` as an output variable (deck `rcl_output_var`:
+    // HSPICE gives the resistance at the operating point)
     EXPECT_TRUE(!v && contains(why, "output variable")) << why;
     EXPECT_EQ(reason("prot_param", "r1").first, 1000.0);
     EXPECT_EQ(reason("stat_user_func", "r1").first, 2000.0);

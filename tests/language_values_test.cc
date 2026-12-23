@@ -135,8 +135,8 @@ TEST(LanguageHover, AnElementGivesTheMultiplierOfItsPath) {
         << text;
 }
 
-// The name of an instance can hold a `.` (golden `hier_dotted_names`): `x` is
-// not on the path `x.5.x1`.
+// The name of an instance can hold a `.` (deck `hier_dotted_names`): `x` is not
+// on the path `x.5.x1`.
 TEST(LanguageValues, TheMultiplierOfAPathWithADottedName) {
     Opened deck(".subckt leaf a b\nr1 a b 1k\n.ends\n"
                 ".subckt mid a b\nx1 a b leaf m=3\n.ends\n"

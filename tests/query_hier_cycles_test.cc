@@ -53,8 +53,8 @@ TEST(HierCycles, CycleReported) {
 }
 
 TEST(HierCycles, UnusedCycleHasNoCopies) {
-    // a cycle that no instance reaches: reported as a Warning (HSPICE runs
-    // such a deck: golden `hier_unused_cycle_unres`), and nothing expands
+    // a cycle that no instance reaches: reported as a Warning (HSPICE runs such
+    // a deck: deck `hier_unused_cycle_unres`), and nothing expands
     TempFolder folder;
     Net net = load_text(folder, "unused_cycle",
                         "* t\n.subckt a p\nxb p b\n.ends\n.subckt b p\nxa p a\n.ends\nr1 1 0 1\n");
@@ -67,7 +67,7 @@ TEST(HierCycles, UnusedCycleHasNoCopies) {
     EXPECT_EQ(expanded(net, "resistor"), 1u);
 }
 
-TEST(HierCycles, GoldenHierUnusedCycleUnres) {
+TEST(HierCycles, UnusedCycleUnres) {
     // HSPICE runs the deck with no warning: an unused `loop` that calls
     // itself, and an unused `orphan` that calls an undefined name
     Net net = load(deck_path("hier_unused_cycle_unres"));
@@ -90,7 +90,7 @@ TEST(HierCycles, GoldenHierUnusedCycleUnres) {
     EXPECT_EQ(s.expanded_note, "");
 }
 
-TEST(HierCycles, GoldenHierReentry) {
+TEST(HierCycles, Reentry) {
     // HSPICE rejects a definition instantiated inside an instance of itself,
     // also when the inner instance binds its `X` lines elsewhere so that the
     // expansion ends: `aa` -> `bb` -> `aa` -> `bb>bb` (`aa` nests `zz`,
@@ -182,7 +182,7 @@ TEST(HierCycles, ImaginedCycleThroughAReachedDefinitionIsAWarning) {
     EXPECT_EQ(expanded(net, "resistor"), 1u);
 }
 
-TEST(HierCycles, GoldenHierUnusedNested) {
+TEST(HierCycles, UnusedNested) {
     // a used `outer` nests an unused `helper` that calls an undefined name,
     // or an unused `loop` that calls itself: HSPICE runs both decks with no
     // warning. The loader checks the nested definition inside an imagined

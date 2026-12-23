@@ -1,6 +1,6 @@
 // The creation order of the instances (hier/order.h) and the creation-order
-// rule of `.param` functions (spice/eval.h), on small forms of the golden
-// cases `func_sticky_local`, `func_sticky_ovr_local`, `func_sticky_more_local`,
+// rule of `.param` functions (spice/eval.h), on small forms of the decks
+// `func_sticky_local`, `func_sticky_ovr_local`, `func_sticky_more_local`,
 // `sticky_lazy_local`, `func_shadow_scope`, `func_shadow_more`,
 // `builtin_body_global`, `builtin_local` and `rcl_quoted_sticky_local`.
 #include <gtest/gtest.h>
@@ -74,9 +74,9 @@ const std::string kLocal = ".option parhier=local\n"
 
 TEST(CreationOrder, ByDepthThenByParentThenByXLine) {
     // `w` > `w2` > leafc is first in the text but at depth 3; the instance
-    // under cf (depth 2) is created first (golden `func_sticky_more_local`).
-    // In `wrap`, the later X line of an earlier parent comes before the
-    // first X line of a later parent (`hier_dotted_collision_xline_order`).
+    // under cf (depth 2) is created first (deck `func_sticky_more_local`). In
+    // `wrap`, the later X line of an earlier parent comes before the first X
+    // line of a later parent (`hier_dotted_collision_xline_order`).
     auto b = build(kLocal + ".subckt w a b\nxm a b w2\n.ends\n"
                             ".subckt w2 a b\nxl a b leafc\n.ends\n"
                             ".subckt cf a b\n.param f(x)='x*3'\nxl a b leafc\n.ends\n"
@@ -109,7 +109,7 @@ TEST(CreationOrder, ByDepthThenByParentThenByXLine) {
 }
 
 TEST(CreationOrder, TheTopLevelFunctionSticks) {
-    // golden `func_sticky_local`
+    // Deck `func_sticky_local`
     auto b = build(kLocal + ".subckt w a b\nxl a b leafc\n.ends\n"
                             ".subckt cf a b\n.param f(x)='x*3'\nxl a b leafc\n.ends\n"
                             ".subckt leafc a b\nrc a b 'f(1)*1k'\n.ends\n"
@@ -125,7 +125,7 @@ TEST(CreationOrder, TheTopLevelFunctionSticks) {
 }
 
 TEST(CreationOrder, AnyEarlierInstanceCounts) {
-    // golden `func_sticky_ovr_local` (3): under cf6, then w6, then cf6 again
+    // Deck `func_sticky_ovr_local` (3): under cf6, then w6, then cf6 again
     auto b = build(kLocal + ".subckt leafb a b\nrb a b 'f(1)*1k'\n.ends\n"
                             ".subckt cf6 a b\n.param f(x)='x*3'\nxl a b leafb\n.ends\n"
                             ".subckt w6 a b\nxl a b leafb\n.ends\n"
@@ -136,10 +136,10 @@ TEST(CreationOrder, AnyEarlierInstanceCounts) {
 }
 
 TEST(CreationOrder, TheUnitIsTheTextAnInstanceEvaluates) {
-    // golden `func_sticky_ovr_local` (1), (2), `sticky_lazy_local` (1), (2),
-    // (5), `rcl_quoted_sticky_local`: an overridden default does not count, an
-    // untaken branch and an unused body `.param` do, and an X-line value is
-    // of its line.
+    // Deck `func_sticky_ovr_local` (1), (2), `sticky_lazy_local` (1), (2), (5),
+    // `rcl_quoted_sticky_local`: an overridden default does not count, an
+    // untaken branch and an unused body `.param` do, and an X-line value is of
+    // its line.
     auto b = build(kLocal + ".subckt w4 a b\nxl a b leafd v=5k\n.ends\n"
                             ".subckt cf4 a b\n.param f(x)='x*3'\nxl a b leafd\n.ends\n"
                             ".subckt leafd a b v='f(1)*1k'\nrd a b v\n.ends\n"
@@ -179,7 +179,7 @@ TEST(CreationOrder, TheUnitIsTheTextAnInstanceEvaluates) {
 }
 
 TEST(CreationOrder, PerFunctionNameAndNotInFunctionBodies) {
-    // golden `func_sticky_more_local` (2), `sticky_lazy_local` (3)
+    // Deck `func_sticky_more_local` (2), `sticky_lazy_local` (3)
     auto b = build(kLocal + ".param g(x)='x*4'\n"
                             ".subckt wg a b\n.param g(x)='x*5'\nxl a b leafg\n.ends\n"
                             ".subckt cfg a b\n.param f(x)='x*3'\n.param g(x)='x*7'\n"
@@ -199,7 +199,7 @@ TEST(CreationOrder, PerFunctionNameAndNotInFunctionBodies) {
 }
 
 TEST(CreationOrder, ABuiltInName) {
-    // golden `func_shadow_scope`, `func_shadow_more`, `builtin_body_global`
+    // Decks `func_shadow_scope`, `func_shadow_more`, `builtin_body_global`
     auto b = build(".subckt ks a b\nrk a b 'sgn(1)*1k'\n.ends\n"
                    ".subckt cs a b\n.param sgn(x)='x*7'\nrs a b 'sgn(1)*1k'\nxk a b ks\n.ends\n"
                    "x2 12 0 cs\nx4 14 0 ks\n"
@@ -230,7 +230,7 @@ TEST(CreationOrder, ABuiltInName) {
 }
 
 TEST(CreationOrder, ABuiltInNameUnderLocal) {
-    // golden `builtin_local` (1), (3)
+    // Deck `builtin_local` (1), (3)
     auto b = build(".option parhier=local\n.param sgn(x)='x*2'\n"
                    ".subckt ks a b\nrk a b 'sgn(1)*1k'\n.ends\n"
                    ".subckt w1 a b\nxk a b ks\n.ends\n"

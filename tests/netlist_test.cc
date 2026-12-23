@@ -179,7 +179,7 @@ TEST(Netlist, WhatALineWithAnErrorKeeps) {
     EXPECT_EQ(m1.mosfet().params.size(), 2u);
 }
 
-// HSPICE runs `C1 a b 1p cmod` (golden `cap_value_model`): no error of the parser
+// HSPICE runs `C1 a b 1p cmod` (deck `cap_value_model`): no error of the parser
 TEST(Netlist, ACapacitorWithItsValueBeforeItsModel) {
     auto b = build("C1 a b 1p cmod\n.model cmod c\n");
     EXPECT_TRUE(b->netlist.diagnostics.empty());
@@ -187,7 +187,7 @@ TEST(Netlist, ACapacitorWithItsValueBeforeItsModel) {
     EXPECT_FALSE(b->netlist.top.elements[0].has_error());
 }
 
-// golden `dup_subckt`: the later definition replaces the earlier one in its
+// Deck `dup_subckt`: the later definition replaces the earlier one in its
 // place; HSPICE rejects the deck
 TEST(Netlist, ReplacedDefinitionsAreKept) {
     auto b = build(".subckt a x\nR1 x 0 1\n.ends\n"
@@ -208,8 +208,8 @@ TEST(Netlist, ReplacedDefinitionsAreKept) {
     EXPECT_TRUE(b->netlist.has_errors);
 }
 
-// golden `inc_twice_params`: HSPICE rejects a second card of a name at its
-// level. An `.if` branch is not the level around it.
+// Deck `inc_twice_params`: HSPICE rejects a second card of a name at its level.
+// An `.if` branch is not the level around it.
 TEST(Netlist, ASecondModelOfANameIsAnError) {
     auto b = build(".model m nmos\n"
                    ".model n nmos\n"
@@ -239,7 +239,7 @@ TEST(Netlist, ASecondDataBlockOfANameIsAnError) {
     EXPECT_EQ(d.pos.line, 8u);
 }
 
-// HSPICE reads a file again at each `.include` of it (golden `inc_twice`,
+// HSPICE reads a file again at each `.include` of it (decks `inc_twice`,
 // `inc_twice_params`).
 TEST(Netlist, TheDefinitionsOfAFileThatIsReadTwice) {
     TempFolder folder;
@@ -254,7 +254,7 @@ TEST(Netlist, TheDefinitionsOfAFileThatIsReadTwice) {
                          "Duplicate definition of model `m`: its file is read twice"}));
 }
 
-// golden `alter`: each run after the first is the statements of its block
+// Deck `alter`: each run after the first is the statements of its block
 TEST(Netlist, AlterRunsAreLevels) {
     auto b = build("R1 a 0 1\n"
                    ".alter one\n"
@@ -324,7 +324,7 @@ TEST(Netlist, ConnectStatementsInOrderWithTheirBranches) {
     EXPECT_EQ(firsts, (Names{"a", "c", "g"}));
 }
 
-// The last line that defines a name wins (golden `dup_param`, `func_redef`),
+// The last line that defines a name wins (decks `dup_param`, `func_redef`),
 // also when the lines before it are in an `.if` block, or in a block of that.
 TEST(Netlist, TheLastLineOfANameWinsAroundABlock) {
     auto b = build(".param before=1 after=1 nested=1\n.param f(x)='x*1' g(x)='x*1'\n"

@@ -71,7 +71,7 @@ std::unique_ptr<Indexed> build(const std::string& text, const ElabOptions& optio
                                      options);
 }
 
-std::unique_ptr<Indexed> golden(const std::string& name) {
+std::unique_ptr<Indexed> load_deck(const std::string& name) {
     return std::make_unique<Indexed>(test_kit::deck_path(name));
 }
 
@@ -139,16 +139,16 @@ TEST(CircuitIndex, ANameFromOutside) {
     b = build("V1 a 0 1\nR1 a n 1k\nR2 k 0 1k\n.connect n k\n");
     EXPECT_EQ(b->node("n"), "n");
     EXPECT_EQ(b->node("k"), "-");
-    b = golden("path_connect_body");
+    b = load_deck("path_connect_body");
     EXPECT_EQ(b->pins("x1.n"), (Names{"r5 0", "x1.r1 1", "x1.r2 0"}));
     EXPECT_EQ(b->pins("x1.k"), (Names{"r3 0", "r4 0"}));
-    b = golden("path_connect_port");
+    b = load_deck("path_connect_port");
     EXPECT_EQ(b->node("x1.n"), "a");
     EXPECT_EQ(b->pins("a"), (Names{"r3 0", "r4 0", "v1 0", "x1.r1 0", "x1.r2 0"}));
     EXPECT_EQ(b->pins("x1.p"), (Names{"r5 0", "r6 0"}));
 
     // The `\` of a name is not a part of it, also before the `.` of a path.
-    b = golden("path_escape_dot");
+    b = load_deck("path_escape_dot");
     EXPECT_EQ(b->pins("x1.n"), (Names{"r2 0", "r3 0", "x1.r1 1", "x1.r4 0"}));
 
     // The ports of a subckt where the circuit starts are nodes of its own.
@@ -216,23 +216,23 @@ TEST(CircuitIndex, ADeviceByItsName) {
 }
 
 // Two instances can have one full name: HSPICE gives it to the one that it makes first, level by
-// level (golden `hier_dotted_*`).
+// level (decks `hier_dotted_*`).
 TEST(CircuitIndex, AnInstanceThatHoldsADot) {
-    auto b = golden("hier_dotted_names");
+    auto b = load_deck("hier_dotted_names");
     EXPECT_EQ(b->ohms("x0.xm.rc"), 3);
     EXPECT_EQ(b->ohms("x0.xm.n.rc"), 3);
     EXPECT_EQ(b->ohms("x0.aaa.rc"), 2);
     EXPECT_EQ(b->ohms("x0.xq.rc"), 2);
-    EXPECT_EQ(golden("hier_dotted_collision")->ohms("x0.xq.rc"), 3);
-    EXPECT_EQ(golden("hier_dotted_collision_deep")->ohms("x0.xa.xb.xc.rl"), 3);
-    b = golden("hier_dotted_collision_order");
+    EXPECT_EQ(load_deck("hier_dotted_collision")->ohms("x0.xq.rc"), 3);
+    EXPECT_EQ(load_deck("hier_dotted_collision_deep")->ohms("x0.xa.xb.xc.rl"), 3);
+    b = load_deck("hier_dotted_collision_order");
     EXPECT_EQ(b->ohms("x0.xa.xb.rc"), 3);
     EXPECT_EQ(b->instance("x0.xa.xb"), "x0.xa.xb cellb");
-    b = golden("hier_dotted_collision_order_rev");
+    b = load_deck("hier_dotted_collision_order_rev");
     EXPECT_EQ(b->ohms("x0.xa.xb.rc"), 2);
     EXPECT_EQ(b->instance("x0.xa.xb"), "x0.xa.xb cella");
-    EXPECT_EQ(golden("hier_dotted_collision_xline_order")->ohms("x0.xa.xb.rc"), 3);
-    b = golden("hier_dotted_collision_below");
+    EXPECT_EQ(load_deck("hier_dotted_collision_xline_order")->ohms("x0.xa.xb.rc"), 3);
+    b = load_deck("hier_dotted_collision_below");
     EXPECT_EQ(b->ohms("x0.xa.xb.xk.rk"), 5);
     EXPECT_EQ(b->ohms("x0.xa.xb.rc"), 3);
     EXPECT_EQ(b->ohms("x0.xa.xb.xk.rc"), 0);
@@ -251,27 +251,27 @@ TEST(CircuitIndex, AnInstanceThatHoldsADot) {
 }
 
 // An element is in the instance with the longest name that the path starts with, or nowhere
-// (golden `elem_dotted_*`, `hier_dotted_collision_hidden` and `path_element_dot*`).
+// (decks `elem_dotted_*`, `hier_dotted_collision_hidden` and `path_element_dot*`).
 TEST(CircuitIndex, ADeviceThatHoldsADot) {
-    EXPECT_EQ(golden("elem_dotted_name_collision")->ohms("x0.ra.rb"), 2);
-    EXPECT_EQ(golden("elem_dotted_name_collision_rev")->ohms("x0.ra.rb"), 2);
-    auto b = golden("hier_dotted_collision_hidden"); // only the later `x0.xa.xb` has an `rz`
+    EXPECT_EQ(load_deck("elem_dotted_name_collision")->ohms("x0.ra.rb"), 2);
+    EXPECT_EQ(load_deck("elem_dotted_name_collision_rev")->ohms("x0.ra.rb"), 2);
+    auto b = load_deck("hier_dotted_collision_hidden"); // only the later `x0.xa.xb` has an `rz`
     EXPECT_EQ(b->ohms("x0.xa.xb.rz"), 0);
     EXPECT_EQ(b->ohms("x0.xa.xb.rc"), 3);
-    EXPECT_EQ(golden("path_element_dot")->ohms("x1.r.1"), 1e3);
-    b = golden("path_element_dot_owner"); // `x1.r` is an instance
+    EXPECT_EQ(load_deck("path_element_dot")->ohms("x1.r.1"), 1e3);
+    b = load_deck("path_element_dot_owner"); // `x1.r` is an instance
     EXPECT_EQ(b->ohms("x1.r.1"), 0);
     EXPECT_EQ(b->ohms("x1.r.r9"), 4e3);
-    EXPECT_EQ(golden("path_element_dot_owner_rev")->ohms("x0.ra.rb"), 0);
-    EXPECT_EQ(golden("path_element_dot_two")->ohms("x0.ra.rb.rc"), 0); // `x0.ra` is an instance
-    EXPECT_EQ(golden("path_element_dot_three")->ohms("x0.ra.rb.rc"), 1e3);
-    EXPECT_EQ(golden("path_element_dot_longest")->ohms("x0.ra.rb.rc"), 2e3);
-    b = golden("path_element_dot_later");
+    EXPECT_EQ(load_deck("path_element_dot_owner_rev")->ohms("x0.ra.rb"), 0);
+    EXPECT_EQ(load_deck("path_element_dot_two")->ohms("x0.ra.rb.rc"), 0); // `x0.ra` is an instance
+    EXPECT_EQ(load_deck("path_element_dot_three")->ohms("x0.ra.rb.rc"), 1e3);
+    EXPECT_EQ(load_deck("path_element_dot_longest")->ohms("x0.ra.rb.rc"), 2e3);
+    b = load_deck("path_element_dot_later");
     EXPECT_EQ(b->ohms("x0.xa.xb.r.b"), 0);
     EXPECT_EQ(b->ohms("x0.xa.xb.rc"), 3e3);
     EXPECT_EQ(build("R.2 a 0 8\n")->ohms("r.2"), 8);
     // a node can be in each of the instances
-    b = golden("path_node_two_levels");
+    b = load_deck("path_node_two_levels");
     EXPECT_EQ(b->pins("x0.b.c.d"), (Names{"x0.r1 1", "x0.r2 0"}));
     EXPECT_EQ(b->pins("x0.b.c.n"), (Names{"x0.b.c.rc 1"}));
 }

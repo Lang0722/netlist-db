@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "query_golden.h"
+#include "query_values.h"
 #include "query_hier.h"
 #include "spice/parser.h"
 
@@ -73,7 +73,7 @@ TEST(OneParse, KeyAmongTheArgumentsOfAPwl) {
                         "* t\nv1 1 0 pwl(0 1 1n 3 td=-0.5n)\nv2 2 0 pwl(0 1 1n 3 td = '-0.5n')\n"
                         "v3 3 0 pwl(0 1 1n 3) td=-0.5n\n");
     for (const char* name : {"v1", "v2", "v3"}) {
-        EXPECT_DOUBLE_EQ(query_golden::param_of(net, name, "dc").value, 2.0) << name;
+        EXPECT_DOUBLE_EQ(query_values::param_of(net, name, "dc").value, 2.0) << name;
     }
     EXPECT_TRUE(problems(net).empty());
 }

@@ -209,7 +209,7 @@ TEST(Eval, ExpressionsOfASimulation) {
     EXPECT_EQ(text("v(a)>low ? r0 : 1"), "(v(a)>(-2))?1000:1");
     EXPECT_EQ(text("0 && v(a)"), "=0");
     EXPECT_EQ(text("v(a) && 0"), "v(a)&&0");
-    // The `time` of a `.param` is 0 (kit deck `p_time_in_expr`)
+    // The `time` of a `.param` is 0 (deck `p_time_in_expr`)
     EXPECT_EQ(text("late"), "=1");
     EXPECT_EQ(text("late*hertz"), "1*hertz");
     // Errors: the nodes of another text are not those of the line
@@ -326,7 +326,7 @@ TEST(Eval, LoopsOfAValuePassed) {
 }
 
 // A `$` comment line and a blank line inside open parentheses are passed
-// over (golden/NOTES.md, after `paren_blank_call`).
+// over (docs/HSPICE.md, after `paren_blank_call`).
 TEST(Eval, CommentLineInParentheses) {
     ParamScope s(ParHier::Global);
     EXPECT_TRUE(gives(s.eval_text("max(1k,\n$ c\n\n+ 3k)"), 3000));
@@ -361,9 +361,9 @@ TEST(Eval, ValuePassedReadFromTheBody) {
     }
 }
 
-// Values passed that read each other: HSPICE computes the values of an X line
-// in the order of the line (kit decks `q_cycle_swap*`, `q_cycle_chain_passed*`),
-// so the first one on the loop is read above, wherever the evaluation starts.
+// Values passed that read each other: HSPICE computes the values of an X line in
+// the order of the line (decks `q_cycle_swap*`, `q_cycle_chain_passed*`), so the
+// first one on the loop is read above, wherever the evaluation starts.
 TEST(Eval, ValuesPassedThatReadEachOther) {
     for (const std::string start : {"a", "b", "c", "body"}) {
         for (bool in_condition : {false, true}) {
@@ -554,9 +554,9 @@ TEST(Eval, CallsNestAsDeeplyFromEachName) {
     }
 }
 
-// An `X`-line value that reads its own name reads it above the new
-// instance (golden `ovr_self_local`); with no definition there, HSPICE
-// rejects it (golden `ovr_self_global`), also when the subckt has a default.
+// An `X`-line value that reads its own name reads it above the new instance
+// (deck `ovr_self_local`); with no definition there, HSPICE rejects it (deck
+// `ovr_self_global`), also when the subckt has a default.
 TEST(Eval, OverrideThatReadsItself) {
     for (ParHier parhier : {ParHier::Local, ParHier::Global}) {
         for (bool above : {false, true}) {
@@ -584,11 +584,11 @@ TEST(Eval, OverrideThatReadsItself) {
     EXPECT_TRUE(fails(child.get("v"), Kind::Recursive, "v", "v -> v"));
 }
 
-// A statistical function gives its nominal value through a `.param`
-// (golden `stat_nominal`); HSPICE rejects it directly in an element value
-// (golden `stat_direct`, `stat_in_mos`) or a card item (card kit
-// `c_stat_direct`), also in a branch not taken. A `.param` function of its
-// name hides it (golden `stat_user_func`).
+// A statistical function gives its nominal value through a `.param` (deck
+// `stat_nominal`); HSPICE rejects it directly in an element value (decks
+// `stat_direct`, `stat_in_mos`) or a card item (deck `c_stat_direct`), also in
+// a branch not taken. A `.param` function of its name hides it (deck
+// `stat_user_func`).
 TEST(Eval, StatisticalFunctions) {
     ParamScope top(ParHier::Global);
     top.define("p", ValueRef::of_expr("agauss(1k, 0.1k, 3)"), {});
@@ -938,7 +938,7 @@ TEST(EvalMath, ValuesFollowThePrecedence) {
 
 TEST(EvalMath, AZeroBaseGivesZero) {
     // HSPICE gives 0 for every exponent of a zero base, with no error
-    // (golden case `ops2`)
+    // (deck `ops2`)
     for (const char* text : {"0**0", "0^0", "0**-1", "0**0.5", "0**2", "(-0)**-1"}) {
         SCOPED_TRACE(text);
         EXPECT_EQ(val(text), 0.0);
@@ -1016,7 +1016,7 @@ TEST(EvalMath, ValuesOfHspice) {
         const char* text;
         double want;
     };
-    // The golden cases `funcs`, `funcs_neg` and `funcs_extra`: the listing
+    // The decks `funcs`, `funcs_neg` and `funcs_extra`: the listing
     // of HSPICE P-2019.06 prints 4 decimals
     const Case listed[] = {
         {"sqrt(4)", 2.0},          {"pow(2,3)", 8.0},         {"10+pow(-2,3)", 2.0},

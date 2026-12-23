@@ -229,7 +229,7 @@ TEST(HierQueries, ListSubcktsSortFilterPage) {
 }
 
 TEST(HierQueries, DuplicateSubcktCaveats) {
-    // the later definition of a name replaces the earlier one (golden
+    // the later definition of a name replaces the earlier one (deck
     // `dup_subckt`: HSPICE rejects the deck), so `inv` has one row
     Net net = load(deck_path("dup_subckt"));
     std::vector<SubcktRow> invs;
@@ -401,13 +401,13 @@ TEST(HierQueries, ElementInfoPinRolesMatchNetInfo) {
 
 TEST(HierQueries, RclLinesReadAsHspiceReadsThem) {
     // `r1 1 0 rval 0.004` with `.param rval=2k` and no `.model rval`: the
-    // value, then TC1 (golden `rcl_param_tc`)
+    // value, then TC1 (deck `rcl_param_tc`)
     Net net = load(deck_path("rcl_param_tc"));
     EXPECT_EQ(net.element_info("r1").get().model, "");
     EXPECT_EQ(param_texts(net, "r1"), (Pairs{{"r", "rval"}, {"tc1", "0.004"}}));
     EXPECT_EQ(param_texts(net, "r3"), (Pairs{{"r", "rval"}, {"tc1", "0.004"}, {"tc2", "1e-5"}}));
     EXPECT_EQ(param_texts(net, "r2"), (Pairs{{"r", "rval"}}));
-    // `l2 1 12 lval lmod`: the value, then the model (golden `ind_name_model`)
+    // `l2 1 12 lval lmod`: the value, then the model (deck `ind_name_model`)
     net = load(deck_path("ind_name_model"));
     EXPECT_EQ(net.element_info("l2").get().model, "lmod");
     EXPECT_EQ(param_texts(net, "l2"), (Pairs{{"l", "lval"}}));

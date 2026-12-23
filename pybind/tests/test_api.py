@@ -18,12 +18,12 @@ DECKS = pathlib.Path(FOLDER.name)
 unpack(DECKS)
 
 
-def golden(name: str) -> netlist_db.Netlist:
+def load_deck(name: str) -> netlist_db.Netlist:
     return netlist_db.load(DECKS / name / "deck.sp")
 
 
 def test_load_and_summary():
-    s = golden("hier_counts").summary()
+    s = load_deck("hier_counts").summary()
     assert s["root"] == "top-level"
     assert s["parhier"] == "global"
     assert s["expanded_instances"] == 24
@@ -34,7 +34,7 @@ def test_load_and_summary():
 
 
 def test_the_copies_of_each_subckt():
-    net = golden("hier_counts")
+    net = load_deck("hier_counts")
     rows = net.list_subckts(limit=500)
     copies = {r["name"]: r["copies"] for r in rows["items"]}
     assert copies == {"blk": 2, "mid": 5, "leaf": 17, "unused": 0}
@@ -72,7 +72,7 @@ def test_every_port_and_pin_is_given(tmp_path):
 
 
 def test_resolve_param_chain():
-    net = golden("parhier_global")
+    net = load_deck("parhier_global")
     p = net.resolve_param("x1", "whowins")
     assert p["value"] == 4.0
     assert p["chain"][-1]["kind"] == "GlobalParam"
@@ -105,30 +105,30 @@ def test_devices(tmp_path):
 
 
 def test_full_node_name():
-    net = golden("hier_counts")
+    net = load_deck("hier_counts")
     i = net.net_info("", "x1.xm1.n1")
     assert (i["scope"], i["net"], i["def"]) == ("x1.xm1", "n1", "mid")
     assert "full node name" in i["caveats"][0]
     t = net.trace_net("", "x1.xm1.xl1.a", direction="up", depth=3)
     assert t["scope"] == "x1.xm1.xl1" and t["hops"]["total"] == 3
 
-    # a net name with a `.`, and nets that HSPICE joins (golden `node_dotted_*`)
-    i = golden("node_dotted_in_subckt").net_info("", "x1.n.1")
+    # a net name with a `.`, and nets that HSPICE joins (decks `node_dotted_*`)
+    i = load_deck("node_dotted_in_subckt").net_info("", "x1.n.1")
     assert (i["scope"], i["net"]) == ("x1", "n.1")
-    j = golden("node_dotted_collision").net_info("x1", "n")
+    j = load_deck("node_dotted_collision").net_info("x1", "n")
     assert "HSPICE joins" in j["caveats"][0]
 
 
 def test_rcl_reading_and_protected_subckt():
-    e = golden("rcl_param_tc").element_info("r1")
+    e = load_deck("rcl_param_tc").element_info("r1")
     assert e["model"] is None
     assert [(p["name"], p["text"]) for p in e["params"]] == [("r", "rval"), ("tc1", "0.004")]
-    s = golden("prot_subckt").summary()
+    s = load_deck("prot_subckt").summary()
     assert s["errors"] == 0
 
 
 def test_error_is_dict():
-    net = golden("hier_counts")
+    net = load_deck("hier_counts")
     e = net.subckt_info("lef")
     assert set(e) == {"error"}
     assert e["error"]["kind"] == "not_found"
@@ -153,7 +153,7 @@ def test_error_is_dict():
 
 
 def test_a_wrong_type_raises():
-    net = golden("hier_counts")
+    net = load_deck("hier_counts")
     for ask in (
         lambda: net.element_info(3),
         lambda: net.subckt_info(None),
@@ -236,7 +236,7 @@ def test_net_info_paging(tmp_path):
 
 
 def test_dspf_and_views():
-    net = golden("dspf_included")
+    net = load_deck("dspf_included")
     a = net.net_info("xi", "A")
     assert [c["pin_role"] for c in a["connections"]["items"]] == ["g", "g"]
     assert a["parasitics"]["r_count"] == 3
@@ -322,8 +322,8 @@ def test_resolve_model(tmp_path):
     assert net.resolve_model("x1")["error"]["kind"] == "bad_argument"
     assert net.resolve_model("x9.m0")["error"]["kind"] == "not_found"
     assert net.resolve_model("x1.m0", limit=-1)["error"]["kind"] == "bad_argument"
-    # a golden deck: a top-level card with no bins
-    exact = golden("hier_counts").resolve_model("x1.xl0.mn")
+    # a deck of tests/hspice: a top-level card with no bins
+    exact = load_deck("hier_counts").resolve_model("x1.xl0.mn")
     assert exact["card"]["scope"] == "" and exact["selection"]["by"] == "exact"
     first = exact["params"]["items"][0]
     assert (first["name"], first["value"]) == ("level", 1.0)

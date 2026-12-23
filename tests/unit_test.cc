@@ -168,7 +168,7 @@ TEST(LibFile, SectionIsFoundByItsWholeName) {
     EXPECT_EQ(lib.defined_sections(), (std::vector<std::string>{"TT", "tt-lv", "tt.hv"}));
 }
 
-// A comma is a delimiter of HSPICE (golden/NOTES.md, "Other forms"), so it is
+// A comma is a delimiter of HSPICE (docs/HSPICE.md, "Other forms"), so it is
 // no part of the name, nor of the text of the section
 TEST(LibFile, ACommaEndsTheNameOfASection) {
     LibFile lib(decode_bytes(".lib tt,\n"
@@ -635,7 +635,7 @@ TEST(SuppliedText, IsJoinedOnce) {
     EXPECT_EQ(file_named(deck, "a.sp").text, "R5 a b \\\nR6 c d 6\n");
 }
 
-// HSPICE reads line 1 of the top file as the title in all cases (golden
+// HSPICE reads line 1 of the top file as the title in all cases (decks
 // `title_line`, `title_dot`). A library that is loaded directly has no title.
 TEST(TitleLine, IsNotParsedUnlessItStartsALibrary) {
     TempFolder folder;

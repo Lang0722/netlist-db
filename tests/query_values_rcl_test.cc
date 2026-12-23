@@ -7,16 +7,16 @@
 #include <tuple>
 #include <vector>
 
-#include "query_golden.h"
+#include "query_values.h"
 
-using namespace query_golden;
+using namespace query_values;
 using std::string;
 
-// The bare numbers after an R, C or L value are TC1, TC2 (golden
+// The bare numbers after an R, C or L value are TC1, TC2 (decks
 // `res_tc_positional`, `cl_tc_positional`). The value is the element's own
 // value; at a temperature that is not TNOM, a caveat gives the
 // temperature-adjusted value, which `.op` prints.
-TEST(GoldenRcl, GoldenRclTc) {
+TEST(ValuesRcl, RclTc) {
     struct Line {
         const char *deck, *element;
         double value, tc1, tc2; // 0: the element has no such parameter
@@ -68,7 +68,7 @@ TEST(GoldenRcl, GoldenRclTc) {
              {"tc_tnom_dtemp", "r6", 1e3, 4e-3, 0, "", ""}, // (`dtemp=-75`: at TNOM)
          }) {
         const string where = string(want.deck) + " " + want.element;
-        const ElementParams ep = golden(want.deck).resolve_element(want.element).get();
+        const ElementParams ep = load_deck(want.deck).resolve_element(want.element).get();
         const Resolved v = param(ep, string(1, want.element[0]));
         EXPECT_TRUE(v.has_value) << where;
         approx(v.value, want.value);
@@ -94,12 +94,12 @@ TEST(GoldenRcl, GoldenRclTc) {
              {"ind_name_model", "l2", "l"},
              {"ind_name_model", "l3", "l"},
          }) {
-        const Resolved v = param_of(golden(name), element, key);
+        const Resolved v = param_of(load_deck(name), element, key);
         EXPECT_TRUE(caveats_hold(v, "so it is read as the value"))
             << name << " " << element << ": " << joined(v.caveats);
     }
     // no TC at 125: no caveat
-    EXPECT_TRUE(param_of(golden("res_tc_positional"), "r5", "r").caveats.empty());
+    EXPECT_TRUE(param_of(load_deck("res_tc_positional"), "r5", "r").caveats.empty());
     // TNOM from `.option tnom`: dT = 125 - 50
     TempFolder folder;
     Net net = load_text(folder, "tnom",
@@ -114,7 +114,7 @@ TEST(GoldenRcl, GoldenRclTc) {
 // first word is visible, else value and TC1 (R, C, and L with a number
 // second) or value and model (L with a name second). One bare name is a
 // model when a `.model` of that name is visible.
-TEST(GoldenRcl, RclTwoTokens) {
+TEST(ValuesRcl, RclTwoTokens) {
     TempFolder folder;
     Net net = load_text(folder, "rcl",
                         "* t\n.param rval=2k lval=3n\n.model rmod r\n.model lmod l level=3\nv1 1 0 "
@@ -145,7 +145,7 @@ TEST(GoldenRcl, RclTwoTokens) {
     EXPECT_EQ(value_of(param(ep, "tc1")), 1e-3) << "the keyword wins";
     EXPECT_FALSE(has_param(ep, "tc2"));
     // a name in the value place, then `r=`: HSPICE uses the name and not the
-    // `r=` (golden `rcl_kw_after_more`); a name that is not defined is a model
+    // `r=` (deck `rcl_kw_after_more`); a name that is not defined is a model
     // whose card is missing
     ep = net.resolve_element("r6").get();
     EXPECT_EQ(ep.model, "nomodel");
@@ -154,9 +154,8 @@ TEST(GoldenRcl, RclTwoTokens) {
     ep = net.resolve_element("r8").get();
     EXPECT_EQ(value_of(param(ep, "r")), 2000.0);
     EXPECT_TRUE(caveats_hold(param(ep, "r"), "`r=3k`"));
-    // the numbers after the name are TC1, TC2 (golden `rcl_tc_kw_after`) and
-    // the scale (golden `r_third_number`), a keyword wins over the number in its
-    // place
+    // the numbers after the name are TC1, TC2 (deck `rcl_tc_kw_after`) and the
+    // scale (deck `r_third_number`), a keyword wins over the number in its place
     ep = net.resolve_element("r9").get();
     const Resolved r = param(ep, "r");
     EXPECT_EQ(value_of(r), 6000.0);
@@ -166,14 +165,14 @@ TEST(GoldenRcl, RclTwoTokens) {
     EXPECT_EQ(value_of(param(ep, "tc2")), 2e-5);
     EXPECT_EQ(value_of(param(ep, "scale")), 3.0);
     EXPECT_EQ(ep.params.size(), 4u) << joined(names_of(ep.params));
-    // four numbers have a place on an R line (golden `r_five_numbers`)
+    // four numbers have a place on an R line (deck `r_five_numbers`)
     ep = net.resolve_element("r10").get();
     EXPECT_EQ(value_of(param(ep, "m")), 2.0);
     EXPECT_EQ(ep.params.size(), 5u) << joined(names_of(ep.params));
     EXPECT_TRUE(caveats_hold(param(ep, "r"), "does not use `7`"))
         << joined(param(ep, "r").caveats);
-    // L: a name, then a model name, then TC1, then `l=` (not probed); a
-    // number before the model is replaced by `l=` (golden `elem_dup_kw`)
+    // L: a name, then a model name, then TC1, then `l=` (not probed); a number
+    // before the model is replaced by `l=` (deck `elem_dup_kw`)
     ep = net.resolve_element("l5").get();
     EXPECT_EQ(value_of(param(ep, "l")), 3e-9);
     EXPECT_EQ(value_of(param(ep, "tc1")), 0.004);
@@ -193,23 +192,23 @@ TEST(GoldenRcl, RclTwoTokens) {
     EXPECT_EQ(value_of(param(ep, "tc1")), 0.004);
 }
 
-// A parameter name as the R or C value, then the name of a visible model
-// card: HSPICE rejects the R line (golden `res_name_model`) and uses a
-// capacitance of 0 for C (golden `cap_name_model`).
-TEST(GoldenRcl, RcNameThenModel) {
-    ElementParams ep = golden("res_name_model").resolve_element("r1").get();
+// A parameter name as the R or C value, then the name of a visible model card:
+// HSPICE rejects the R line (deck `res_name_model`) and uses a capacitance of 0
+// for C (deck `cap_name_model`).
+TEST(ValuesRcl, RcNameThenModel) {
+    ElementParams ep = load_deck("res_name_model").resolve_element("r1").get();
     EXPECT_TRUE(contains(unresolved(param(ep, "r")), "third node"));
     EXPECT_EQ(ep.model, "rmod");
     EXPECT_FALSE(has_param(ep, "tc1")) << joined(names_of(ep.params));
-    ep = golden("cap_name_model").resolve_element("c1").get();
+    ep = load_deck("cap_name_model").resolve_element("c1").get();
     EXPECT_TRUE(contains(unresolved(param(ep, "c")), "capacitance of 0"));
     EXPECT_EQ(ep.model, "cmod");
 }
 
-// The numbers after a name value move one place on (golden `rcl_param_tc`);
-// a keyword `tc1=` or `tc2=` wins over the number in its place, and params
-// stay unique by name.
-TEST(GoldenRcl, RclNameValueTcKeywords) {
+// The numbers after a name value move one place on (deck `rcl_param_tc`); a
+// keyword `tc1=` or `tc2=` wins over the number in its place, and params stay
+// unique by name.
+TEST(ValuesRcl, RclNameValueTcKeywords) {
     TempFolder folder;
     Net net = load_text(folder, "tc_kw",
                         "* t\n.param rval=2k\nv1 1 0 1\nr1 1 0 rval 0.004 1e-5 tc2=2e-5\n"
@@ -237,13 +236,13 @@ TEST(GoldenRcl, RclNameValueTcKeywords) {
     }
 }
 
-// A quoted expression in the place of the R, C or L value is the value, and
-// a later `r=`, `c=` or `l=` is not used (golden `rcl_quoted_sticky_local`,
-// `rcl_quoted_more`); a number there loses to the keyword (golden
-// `elem_dup_kw`). Not probed: the numbers after a quoted value (TC1, TC2, as
-// after a name), an L model after it, and a quoted value after a model name.
-TEST(GoldenRcl, RclQuotedValue) {
-    Net net = golden("rcl_quoted_more");
+// A quoted expression in the place of the R, C or L value is the value, and a
+// later `r=`, `c=` or `l=` is not used (decks `rcl_quoted_sticky_local`,
+// `rcl_quoted_more`); a number there loses to the keyword (deck `elem_dup_kw`).
+// Not probed: the numbers after a quoted value (TC1, TC2, as after a name), an
+// L model after it, and a quoted value after a model name.
+TEST(ValuesRcl, RclQuotedValue) {
+    Net net = load_deck("rcl_quoted_more");
     for (const auto& [path, key, want] : std::vector<std::tuple<string, string, double>>{
              {"r14", "r", 2000.0},
              {"r15", "r", 2000.0},
@@ -259,12 +258,12 @@ TEST(GoldenRcl, RclQuotedValue) {
             << path << ": " << joined(p.caveats);
     }
     EXPECT_EQ(value(net, "r15", "tc1"), 0.004);
-    // a quoted C or L value that goes on on a `+` line (golden
-    // `rcl_quoted_plus`: `cap eff` 6.0000p, `ind eff` 6.0000n)
-    net = golden("rcl_quoted_plus");
+    // a quoted C or L value that goes on on a `+` line (deck `rcl_quoted_plus`:
+    // `cap eff` 6.0000p, `ind eff` 6.0000n)
+    net = load_deck("rcl_quoted_plus");
     approx(value(net, "c1", "c"), 6e-12);
     approx(value(net, "l1", "l"), 6e-9);
-    net = golden("rcl_quoted_sticky_local");
+    net = load_deck("rcl_quoted_sticky_local");
     EXPECT_EQ(value(net, "r10", "r"), 2000.0);
     EXPECT_EQ(value(net, "r13", "r"), 5000.0);
     TempFolder folder;
@@ -285,10 +284,10 @@ TEST(GoldenRcl, RclQuotedValue) {
     const Resolved c = param_of(net, "c1", "c");
     EXPECT_EQ(value_of(c), 2e-12);
     EXPECT_TRUE(caveats_hold(c, "after a model name")) << joined(c.caveats);
-    // a quoted value that goes on on a `+` line, as `param_text` reads it
-    // (golden `rcl_quoted_plus` pins the forms that HSPICE accepts); a `$`
-    // inside the quotes is not a comment, and HSPICE rejects the deck
-    // (golden `rcl_quoted_dollar`)
+    // a quoted value that goes on on a `+` line, as `param_text` reads it (deck
+    // `rcl_quoted_plus` pins the forms that HSPICE accepts); a `$` inside the
+    // quotes is not a comment, and HSPICE rejects the deck
+    // (`rcl_quoted_dollar`)
     net = load_text(folder, "quoted_plus",
                     "* t\n.param rval=2k\nv1 1 0 1\nr3 1 0 'rval\n+ *3' r=5k\nr4 1 0 'rval $ "
                     "c\n+ *2' tc1=0.004 r=5k\n.end\n");
@@ -297,11 +296,11 @@ TEST(GoldenRcl, RclQuotedValue) {
     EXPECT_EQ(value(net, "r4", "tc1"), 0.004);
 }
 
-// The element `scale=` multiplies the R, C and L value (golden
+// The element `scale=` multiplies the R, C and L value (decks
 // `src_delay_scale`, `elem_scale_cl`); `.option scale` multiplies the sizes of
-// a line with a card (golden `scale_rc`), not an inductor's inductance.
-TEST(GoldenRcl, ElementScale) {
-    Net net = golden("elem_scale_cl");
+// a line with a card (deck `scale_rc`), not an inductor's inductance.
+TEST(ValuesRcl, ElementScale) {
+    Net net = load_deck("elem_scale_cl");
     for (const auto& [name, key, want] : std::vector<std::tuple<string, string, double>>{
              {"c1", "c", 3e-12}, {"l1", "l", 3e-9}}) {
         const Resolved v = param_of(net, name, key);
@@ -309,7 +308,7 @@ TEST(GoldenRcl, ElementScale) {
         approx(v.value, want);
         EXPECT_TRUE(caveats_hold(v, "scale=3")) << name << ": " << joined(v.caveats);
     }
-    Resolved r = param_of(golden("src_delay_scale"), "r6", "r");
+    Resolved r = param_of(load_deck("src_delay_scale"), "r6", "r");
     EXPECT_EQ(value_of(r), 2000.0);
     EXPECT_TRUE(std::any_of(r.chain.begin(), r.chain.end(),
                             [](const ChainStep& s) { return same_letters(s.name, "scale"); }));
@@ -342,11 +341,11 @@ TEST(GoldenRcl, ElementScale) {
     EXPECT_TRUE(caveats_hold(param(ep, "l"), "option scale"));
 }
 
-// `.option scale` multiplies the sizes of a MOSFET, an area by its square (golden
-// `scale_mosfet`); `dtemp=` on a line with TC1 gives the TC caveat at TNOM too;
-// a duplicate `.subckt` on the path gives a caveat (HSPICE rejects the deck,
-// golden `dup_subckt`).
-TEST(GoldenRcl, ScaleDtempAndDuplicateCaveats) {
+// `.option scale` multiplies the sizes of a MOSFET, an area by its square (deck
+// `scale_mosfet`); `dtemp=` on a line with TC1 gives the TC caveat at TNOM too; a
+// duplicate `.subckt` on the path gives a caveat (HSPICE rejects the deck, deck
+// `dup_subckt`).
+TEST(ValuesRcl, ScaleDtempAndDuplicateCaveats) {
     TempFolder folder;
     Net net = load_text(folder, "scale",
                         "* t\n.option scale=1e-6\n.model nch nmos level=1\nv1 1 0 1\n"

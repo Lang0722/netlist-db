@@ -87,8 +87,8 @@ TEST(Diagnostics, FileIncludedTwiceGivesItsErrorOnce) {
     EXPECT_EQ(diagnostics_of(top, "no_value").size(), 1u);
 }
 
-// Two `.model` cards of one name in one scope, in any letter case; other
-// scopes and the `.alter` blocks do not count (golden `inc_twice_params`)
+// Two `.model` cards of one name in one scope, in any letter case; other scopes
+// and the `.alter` blocks do not count (deck `inc_twice_params`)
 TEST(Diagnostics, DuplicateModel) {
     TempFolder folder;
     const std::string top =
@@ -102,8 +102,8 @@ TEST(Diagnostics, DuplicateModel) {
     EXPECT_EQ(dups[0].loc.line, 3u);
 }
 
-// The names of a back-annotated DSPF that miss the netlist: one diagnostic
-// for each reason, at the file (golden `hier_missing_instance`)
+// The names of a back-annotated DSPF that miss the netlist: one diagnostic for
+// each reason, at the file (deck `hier_missing_instance`)
 TEST(Diagnostics, DspfNamesThatMissOncePerReason) {
     const std::vector<Diag> missing =
         diagnostics_of(deck_path("hier_missing_instance"), "dspf_path_instance_missing");

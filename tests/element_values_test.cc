@@ -95,9 +95,9 @@ TEST(ElementValues, RclLine) {
                   "L1 a b 1n lmod\n"
                   "C1 a b c=1p\n");
     EXPECT_EQ(r->values("R1").model, "rmod");
-    // a key once, its last value (golden `elem_dup_kw`)
+    // a key once, its last value (deck `elem_dup_kw`)
     EXPECT_EQ(r->shown("R1"), (Shown{"r 2k", "tc1 0.1", "tc2 0.2", "tc1=3", "M=4"}));
-    // without a card `rval`, the word is the value (golden `rcl_param_tc`)
+    // without a card `rval`, the word is the value (deck `rcl_param_tc`)
     EXPECT_TRUE(r->values("R2").model.empty());
     EXPECT_EQ(r->shown("R2"), (Shown{"r rval", "tc1 0.004"}));
     EXPECT_EQ(r->values("L1").model, "lmod");
@@ -144,8 +144,8 @@ TEST(ElementValues, ACardWhoseNameIsAnExpression) {
 }
 
 // A value, then the name of a card: HSPICE reads an R value as a third node
-// (golden `res_name_model`) and does not read a C value (`cap_name_model`);
-// an inductor reads its model there (`ind_name_model`).
+// (deck `res_name_model`) and does not read a C value (`cap_name_model`); an
+// inductor reads its model there (`ind_name_model`).
 TEST(ElementValues, ValueBeforeTheModel) {
     auto r = read(".model rmod r\n.model cmod c\n.model lmod l\n.param rval=1k tc=1m\n"
                   "R1 a b rval rmod\n"
@@ -162,13 +162,13 @@ TEST(ElementValues, ValueBeforeTheModel) {
     EXPECT_EQ(l1.model, "lmod");
     EXPECT_FALSE(l1.rcl.model_after_value);
     EXPECT_EQ(r->shown("L1"), (Shown{"l lval"}));
-    // no card: a value, then TC1 (golden `rcl_param_tc`)
+    // no card: a value, then TC1 (deck `rcl_param_tc`)
     EXPECT_FALSE(r->values("R3").rcl.model_after_value);
     EXPECT_EQ(r->shown("R3"), (Shown{"r rval", "tc1 tc"}));
 }
 
 // A word that is no card and no parameter is a model whose card is missing: a
-// deck without its PDK. (HSPICE rejects the line: golden `unquoted_space`.)
+// deck without its PDK. (HSPICE rejects the line: deck `unquoted_space`.)
 TEST(ElementValues, AWordThatIsNotDefined) {
     auto r = read(".param rval=1k\n.model rmod r\n"
                   "R1 a b rppoly w=1u l=2u\n"
@@ -237,8 +237,8 @@ TEST(ElementValues, SourceLine) {
     EXPECT_FALSE(r->values("I1").values[0].value.is_number);
 }
 
-// The DC value of a source with none is its function at t=0 (golden
-// `src_forms`, `src_fn_nodc`, `src_sin_t0`, `src_delay_scale`).
+// The DC value of a source with none is its function at t=0 (decks `src_forms`,
+// `src_fn_nodc`, `src_sin_t0`, `src_delay_scale`).
 TEST(SourceT0, ValueOfTheFunctionAtT0) {
     auto r = read(".param amp=2\n"
                   "V1 a 0 PULSE(0.5 1 0 1n 1n 5n 10n)\n"

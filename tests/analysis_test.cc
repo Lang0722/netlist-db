@@ -194,7 +194,7 @@ TEST(ParsedAnalysis, Op) {
     for (const auto& [line, want] : cases) EXPECT_EQ(read(line), want) << line;
 }
 
-// Golden `t_*` and `temp_*`. A word that starts with a number is that number, as on every line.
+// Decks `t_*` and `temp_*`. A word that starts with a number is that number, as on every line.
 TEST(ParsedAnalysis, Temp) {
     const Cases cases = {
         {".temp 85 125", "temp 85 125"},

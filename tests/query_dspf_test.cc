@@ -49,7 +49,7 @@ void expect_sums(const Parasitics& p, const Sums& want) {
     EXPECT_EQ(p.pins, want.pins);
 }
 
-// The DSPF of the golden cases, as a file of its own
+// The DSPF of the decks of tests/hspice/, as a file of its own
 string inv_dspf() { return read_file(deck_path("dspf_backannot", "inv.dspf")); }
 
 const char* const kIncludeInv =
@@ -71,7 +71,7 @@ Net backannot(const TempFolder& folder, const string& name, const string& option
 // `top` (`top` -> `buf` x2 -> `inv` x2) whose names are paths (`XB0/mid`,
 // `XB0/XI0/MN1:G`), back-annotated on the pre-layout hierarchy (`pre.sp`)
 // and included as the netlist of `top` (`post.sp`). What HSPICE does with such
-// names: `golden/NOTES.md`, "Findings", DSPF.
+// names: `docs/HSPICE.md`, "Findings", DSPF.
 string hier_path(const string& name) { return repo("tests/decks/dspf_hier/" + name); }
 string hier_file(const string& name) { return read_file(hier_path(name)); }
 
@@ -183,7 +183,7 @@ const std::vector<string> kInvs = {"xtop.xb0.xi0", "xtop.xb0.xi1", "xtop.xb1.xi0
 } // namespace
 
 TEST(QueryDspf, LogicalNet) {
-    // golden `dspf_included`: the DSPF is the netlist itself
+    // Deck `dspf_included`: the DSPF is the netlist itself
     Net net = load(deck_path("dspf_included"));
     const NetInfo a = logical(net, "xi", "A");
     // `MN1 MN1:D MN1:G ...`: the gate is on `MN1:G`, a pin node of net `A`
@@ -269,7 +269,7 @@ TEST(QueryDspf, HeaderAfterFirstLine) {
 }
 
 TEST(QueryDspf, Backannot) {
-    // golden `dspf_backannot`: `.option sim_dspf="inv inv.dspf"`
+    // Deck `dspf_backannot`: `.option sim_dspf="inv inv.dspf"`
     Net net = load(deck_path("dspf_backannot"));
     const NetInfo a = logical(net, "xi", "A");
     EXPECT_EQ(pins(a), (Pairs{{"mn1", "g"}, {"mp1", "g"}}));
@@ -297,7 +297,7 @@ TEST(QueryDspf, BackannotScopes) {
     // a subckt name: every instance of it
     Net net = backannot(folder, "by_subckt", ".option sim_dspf=\"inv inv.dspf\"");
     EXPECT_TRUE(par(net, "xj", "a"));
-    // without `.option sim_dspf_rail=on`, a caveat (golden `dspf_backannot`);
+    // without `.option sim_dspf_rail=on`, a caveat (deck `dspf_backannot`);
     // with it, none
     auto rail = [](const Net& n) {
         return any_holds(par_of(n, "xj", "a").caveats, "sim_dspf_rail");
@@ -661,34 +661,33 @@ TEST(QueryDspf, HierNetNamedFromAbove) {
     EXPECT_EQ(p.parasitics.dspf_net, "XB0/mid");
 }
 
-// The scope of `.option sim_dspf` is an instance first: as written, or with
-// the `X` of its name left out. HSPICE reads the scope `top` as the instance
-// `xtop` when there is one (golden `hier_scope_twice`: `Nets parsed 2`, 5 new
-// nets with `xtop` and `xtop2`, where the subckt scope `inv` of
-// `flat_scope_def` expands each of its 4 instances), and as the subckt `top`
-// when there is none.
+// The scope of `.option sim_dspf` is an instance first: as written, or with the
+// `X` of its name left out. HSPICE reads the scope `top` as the instance `xtop`
+// when there is one (deck `hier_scope_twice`: `Nets parsed 2`, 5 new nets with
+// `xtop` and `xtop2`, where the subckt scope `inv` of `flat_scope_def` expands
+// each of its 4 instances), and as the subckt `top` when there is none.
 TEST(QueryDspf, HierScopeInstanceAndDefinitionUsedTwice) {
-    // golden `hier_scope_twice`: `top` used twice (`xtop`, `xtop2`)
+    // Deck `hier_scope_twice`: `top` used twice (`xtop`, `xtop2`)
     Net net = load(deck_path("hier_scope_twice"));
     EXPECT_TRUE(par(net, "xtop.xb0", "mid"));
     EXPECT_FALSE(par(net, "xtop2.xb0", "mid"));
     const DspfFile f = first_dspf(net);
     EXPECT_EQ(f.scope, "top");
     EXPECT_EQ(f.subckt, "top");
-    // golden `hier_scope_twice_ac` and `hier_scope_twice_ac_rev`: a 1 Mohm
-    // block gives vm(out) = 9.9701e-04 for `xtop` and 0.3333 (no block) for
-    // `xtop2`, whichever `X` line comes first
+    // Decks `hier_scope_twice_ac` and `hier_scope_twice_ac_rev`: a 1 Mohm block
+    // gives vm(out) = 9.9701e-04 for `xtop` and 0.3333 (no block) for `xtop2`,
+    // whichever `X` line comes first
     for (const char* deck : {"hier_scope_twice_ac", "hier_scope_twice_ac_rev"}) {
         net = load(deck_path(deck));
         const Parasitics p = par_of(net, "xtop.xb0", "mid");
         EXPECT_TRUE(p.has_r_sum && close_rel(p.r_sum, 1e6 + 1.0, 1e-9)) << deck;
         EXPECT_FALSE(par(net, "xtop2.xb0", "mid")) << deck;
     }
-    // golden `hier_scope_x_dropped`: `xa` and `xtop`: `xtop` only
+    // Deck `hier_scope_x_dropped`: `xa` and `xtop`: `xtop` only
     net = load(deck_path("hier_scope_x_dropped"));
     EXPECT_TRUE(par(net, "xtop.xb0", "mid"));
     EXPECT_FALSE(par(net, "xa.xb0", "mid"));
-    // golden `hier_scope_twice_names`: `xa` and `xb`, no `xtop`: the subckt
+    // Deck `hier_scope_twice_names`: `xa` and `xb`, no `xtop`: the subckt
     // `top`, so both instances (vm(out) and vm(out2) = 9.9701e-04)
     net = load(deck_path("hier_scope_twice_names"));
     for (const char* scope : {"xa.xb0", "xb.xb0"})
@@ -866,7 +865,7 @@ TEST(QueryDspf, HierLineThatMakesNoInstance) {
 // expanded" (`netlist missing instance "TOP/XB0/XI9/MN1"`), counts `error
 // net 1`, and writes the R of `n1` only (2 of 5).
 TEST(QueryDspf, HierMissingInstanceIsNotExpanded) {
-    // golden `hier_missing_instance`: `XB0/XI9/MN1` in `*|NET XB0/mid`
+    // Deck `hier_missing_instance`: `XB0/XI9/MN1` in `*|NET XB0/mid`
     Net net = load(deck_path("hier_missing_instance"));
     const Parasitics mid = par_of(net, "xtop.xb0", "mid");
     expect_not_expanded(mid, "XB0/mid", 2e-15);
@@ -888,7 +887,7 @@ TEST(QueryDspf, HierMissingInstanceIsNotExpanded) {
                                "the `*|NET` block that holds such a record (HSPICE: \"netlist "
                                "missing instance\")"))
         << d;
-    // golden `hier_missing_device`: a device that is not there (`XB0/XI0/MN9`)
+    // Deck `hier_missing_device`: a device that is not there (`XB0/XI0/MN9`)
     net = load(deck_path("hier_missing_device"));
     expect_not_expanded(par_of(net, "xtop.xb0", "mid"), "XB0/mid", 2e-15);
     EXPECT_EQ(codes(net), std::vector<string>{"dspf_device_missing"});
@@ -896,7 +895,7 @@ TEST(QueryDspf, HierMissingInstanceIsNotExpanded) {
     EXPECT_TRUE(contains(d, "`XB0/XI0/MN9` of `*|NET XB0/mid` (no `MN9` in `inv` at `xb0.xi0`): "
                             "HSPICE does not expand"))
         << d;
-    // golden `flat_missing_device`: flat names, the scope the subckt `inv` (4
+    // Deck `flat_missing_device`: flat names, the scope the subckt `inv` (4
     // instances, each listed as not expanded): `MN9` in `*|NET ai`
     net = load(deck_path("flat_missing_device"));
     for (const string& inv : kInvs) {
@@ -906,9 +905,9 @@ TEST(QueryDspf, HierMissingInstanceIsNotExpanded) {
     EXPECT_EQ(first_dspf(net).nets_not_expanded, 1u);
     EXPECT_TRUE(
         contains(diag_text(net, "dspf_device_missing"), "`MN9` of `*|NET ai` (no `MN9` in `inv`)"));
-    // golden `hier_lumpcap_ac`: the capacitor is the total of the `*|NET` line
-    // (1n), not the sum of the C of the block (3 x 1p): the `.ac` gives
-    // vm(out) = 1.5892e-05 at 10 kHz, as a 1n on `mid` does
+    // Deck `hier_lumpcap_ac`: the capacitor is the total of the `*|NET` line
+    // (1n), not the sum of the C of the block (3 x 1p): the `.ac` gives vm(out)
+    // = 1.5892e-05 at 10 kHz, as a 1n on `mid` does
     net = load(deck_path("hier_lumpcap_ac"));
     expect_not_expanded(par_of(net, "xtop.xb0", "mid"), "XB0/mid", 1e-9);
 }
@@ -957,7 +956,7 @@ TEST(QueryDspf, HierLetterCase) {
 }
 
 // `*|I` records that put the element letter in front of the path, as the
-// instance section does: HSPICE does not drop the letter. The golden deck
+// instance section does: HSPICE does not drop the letter. The deck
 // `hier_device_letter` (`MXB0/XI0/MN1`, `MXB0/XI0/MP1` in `*|NET XB0/mid`)
 // gives `netlist missing instance "TOP/MXB0/XI0/MN1"` (and `MP1`), and the
 // net is not expanded (`error net 1`, 2 of 5 R written).
@@ -979,8 +978,8 @@ TEST(QueryDspf, HierDeviceLetter) {
         << d.message;
 }
 
-// The golden decks that HSPICE expands as netlist-db matches them
-// (`expanded 2`, `error net 0`; `golden/NOTES.md`, Findings, DSPF).
+// The decks that HSPICE expands as netlist-db matches them
+// (`expanded 2`, `error net 0`; `docs/HSPICE.md`, Findings, DSPF).
 TEST(QueryDspf, HierKitDecksThatExpand) {
     for (const auto& [deck, scope, name, block, r] :
          std::vector<std::tuple<string, string, string, string, std::uint64_t>>{
@@ -999,7 +998,7 @@ TEST(QueryDspf, HierKitDecksThatExpand) {
         EXPECT_TRUE(codes(net).empty()) << deck << ": " << shown(all_diags(net));
         EXPECT_EQ(first_dspf(net).nets_not_expanded, 0u) << deck;
     }
-    // golden `flat_scope_def`: the subckt scope `inv`, each of its 4 instances
+    // Deck `flat_scope_def`: the subckt scope `inv`, each of its 4 instances
     Net net = load(deck_path("flat_scope_def"));
     for (const string& inv : kInvs) {
         EXPECT_EQ(par_of(net, inv, "ai").r_count, 3u) << inv;
@@ -1008,9 +1007,9 @@ TEST(QueryDspf, HierKitDecksThatExpand) {
     EXPECT_TRUE(codes(net).empty()) << shown(all_diags(net));
 }
 
-// A `*|I` record whose pin names no terminal of its element does not stop
-// the expansion: golden `hier_pin_unknown` (`XB0/XI1/RA:Q` in `*|NET
-// XB0/mid`) gives `error net 0`, 5 R written, and no message.
+// A `*|I` record whose pin names no terminal of its element does not stop the
+// expansion: deck `hier_pin_unknown` (`XB0/XI1/RA:Q` in `*|NET XB0/mid`) gives
+// `error net 0`, 5 R written, and no message.
 TEST(QueryDspf, HierPinUnknownIsExpanded) {
     Net net = load(deck_path("hier_pin_unknown"));
     const Parasitics mid = par_of(net, "xtop.xb0", "mid");

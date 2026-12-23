@@ -87,7 +87,7 @@ KNOWN_BY_REASON = {
     "error, since it is a typing mistake": "quote_open_element quote_open_ends quote_open_tran",
     "HSPICE reads a `dc` after the repeat of a PWL; here, as in HSPICE after any other function, "
     "it is an error": "pwl_repeat_dc",
-    "HSPICE reads the name of an undefined function as an output variable (golden/NOTES.md, "
+    "HSPICE reads the name of an undefined function as an output variable (docs/HSPICE.md, "
     "`.param` functions)": "func_nested_global",
     "HSPICE reads the second word of `.ic v(n,0)=0.1` as the value of `n`, with a warning; here "
     "an error, since the line does not mean that": "ic_two_nodes ic_two_nodes_number",

@@ -147,8 +147,8 @@ TEST(HierFacts, FactsAreTheTallyOfTheWalk) {
     EXPECT_GT(decks, 1500u);
 }
 
-// The instance counts of HSPICE's circuit directory (golden `hier_counts`):
-// `m` is not multiplied in.
+// The instance counts of HSPICE's circuit directory (deck `hier_counts`): `m`
+// is not multiplied in.
 TEST(HierFacts, Copies) {
     auto built = build_file(deck_path("hier_counts"));
     HierFacts facts = Made(built->netlist).facts;
@@ -166,7 +166,7 @@ TEST(HierFacts, Copies) {
     EXPECT_EQ(bindings(facts, "mid", "xl1"), (std::set<std::string>{"leaf:5"}));
 }
 
-// An X line binds along the instance path (golden `nested_def_dynamic`).
+// An X line binds along the instance path (deck `nested_def_dynamic`).
 TEST(HierFacts, BindingsFollowTheInstancePath) {
     auto built = build_file(deck_path("nested_def_dynamic"));
     HierFacts facts = Made(built->netlist).facts;
@@ -188,8 +188,8 @@ TEST(HierFacts, LinesWithNoDefinition) {
     EXPECT_EQ(bindings(facts, "", "x9"), (std::set<std::string>{"-:1"}));
 }
 
-// Definitions that the root does not reach are walked where they are
-// written, and their X lines get bindings with no count (golden
+// Definitions that the root does not reach are walked where they are written,
+// and their X lines get bindings with no count (deck
 // `hier_unused_caller_reach`).
 TEST(HierFacts, UnreachedDefinitions) {
     auto built = build_file(deck_path("hier_unused_caller_reach"));
@@ -211,9 +211,8 @@ TEST(HierFacts, UnreachedDefinitions) {
     }
 }
 
-// A definition twice on one instance path (golden `hier_reentry`, which
-// HSPICE rejects): the walk does not go in, and the copies there are not
-// known.
+// A definition twice on one instance path (deck `hier_reentry`, which HSPICE
+// rejects): the walk does not go in, and the copies there are not known.
 TEST(HierFacts, Recursion) {
     auto built = build_file(deck_path("hier_reentry"));
     const HierFacts facts = Made(built->netlist).facts;

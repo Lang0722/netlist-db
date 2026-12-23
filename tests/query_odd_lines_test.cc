@@ -1,13 +1,13 @@
 // Lines that a deck can hold by mistake, as HSPICE reads them.
-#include "query_golden.h"
+#include "query_values.h"
 
-using namespace query_golden;
+using namespace query_values;
 
 // A `.lib` line with no words does not start a section: HSPICE stops on it,
 // with or without an `.endl` line after it. The lines after it are read.
 TEST(OddLines, BareLibIsAnErrorAndSkipsNoLine) {
     for (const char* deck : {"ol_lib_bare", "ol_lib_bare_endl"}) {
-        Net net = golden(deck);
+        Net net = load_deck(deck);
         const std::vector<DiagnosticRow> errors = diags_of_level(net, DiagLevel::Error);
         ASSERT_EQ(errors.size(), 1u) << deck << shown(errors);
         EXPECT_EQ(errors[0].code, "syntax_error") << deck;
@@ -20,7 +20,7 @@ TEST(OddLines, BareLibIsAnErrorAndSkipsNoLine) {
 // HSPICE reads on after an `.endl` line with no section open, and gives no
 // warning (`ol_endl_alone`). The Warning here must not say that it gives one.
 TEST(OddLines, LoneEndlIsAWarningThatHspiceDoesNotGive) {
-    Net net = golden("ol_endl_alone");
+    Net net = load_deck("ol_endl_alone");
     EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty());
     const std::vector<DiagnosticRow> found = of_code(all_diags(net), "unknown_command");
     ASSERT_EQ(found.size(), 1u);
@@ -35,7 +35,7 @@ TEST(OddLines, LoneEndlIsAWarningThatHspiceDoesNotGive) {
 // HSPICE reads the parameter `b=5` of `rb`, and `rb` has no value.
 TEST(OddLines, ContinuedEqualsOnAResistorLine) {
     for (const char* deck : {"ol_plus_eq", "ol2_r_eq"}) {
-        Net net = golden(deck);
+        Net net = load_deck(deck);
         EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty()) << deck;
         EXPECT_EQ(value(net, "rb", "b"), 5.0) << deck;
         EXPECT_EQ(unresolved(param_of(net, "rb", "r")), "the line has no value") << deck;
@@ -46,7 +46,7 @@ TEST(OddLines, ContinuedEqualsOnAResistorLine) {
 // HSPICE stops on the `X` line, in both forms
 TEST(OddLines, ContinuedEqualsOnAnXLine) {
     for (const char* deck : {"ol_x_plus_eq", "ol2_x_eq"}) {
-        Net net = golden(deck);
+        Net net = load_deck(deck);
         EXPECT_EQ(of_code(diags_of_level(net, DiagLevel::Error), "unresolved_subckt").size(), 1u)
             << deck;
         EXPECT_EQ(value(net, "rc", "r"), 3e3) << deck;

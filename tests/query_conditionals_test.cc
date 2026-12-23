@@ -88,7 +88,7 @@ TEST(Conditionals, ValuesChainsAndNoCaveats) {
         {"t", {0.0, {"!a", "1"}}},
         {"q", {2e3, {"a>b?1000:2000", "1", "2"}}},
         {"s", {2.0, {"a==b?1:2", "1", "2"}}},
-        // ` * 2` after an unquoted `.param` value is a comment (golden
+        // ` * 2` after an unquoted `.param` value is a comment (deck
         // `unquoted_space_val`)
         {"u", {7.0, {"a<b?7:8", "1", "2"}}},
         {"f", {1.0, {"a>b?max(a,b):min(a,b)", "1", "2"}}},

@@ -7,9 +7,9 @@
 #include <tuple>
 #include <vector>
 
-#include "query_golden.h"
+#include "query_values.h"
 
-using namespace query_golden;
+using namespace query_values;
 using std::string;
 
 namespace {
@@ -25,16 +25,16 @@ std::optional<double> step_value(const ChainStep& s) { return opt(s.has_value, s
 
 } // namespace
 
-// The chain lists the definitions that gave the value; the winner of the
-// name the element uses comes last (golden `parhier_*`).
-TEST(GoldenScopes, ChainShowsWinner) {
+// The chain lists the definitions that gave the value; the winner of the name
+// the element uses comes last (decks `parhier_*`).
+TEST(ValuesScopes, ChainShowsWinner) {
     for (const auto& [name, kind, want, shown_want] :
          std::vector<std::tuple<string, StepKind, double, string>>{
              {"parhier_global", StepKind::GlobalParam, 4.0, "4"},
              {"parhier_default", StepKind::GlobalParam, 4.0, "4"},
              {"parhier_local", StepKind::InstanceOverride, 3.0, "3"},
          }) {
-        Net net = golden(name);
+        Net net = load_deck(name);
         const Resolved r = param_of(net, "x1.r1", "r");
         EXPECT_EQ(value_of(r), want) << name;
         ASSERT_FALSE(r.chain.empty()) << name;
@@ -51,8 +51,8 @@ TEST(GoldenScopes, ChainShowsWinner) {
         EXPECT_EQ(p.chain.back().kind, kind);
     }
     // a scope chain: x10.xi.r10 of nested_global is u = w*5 with the
-    // top-level w = 9 (golden: 45)
-    const Resolved r = param_of(golden("nested_global"), "x10.xi.r10", "r");
+    // top-level w = 9 (HSPICE: 45)
+    const Resolved r = param_of(load_deck("nested_global"), "x10.xi.r10", "r");
     EXPECT_EQ(value_of(r), 45.0);
     ASSERT_EQ(kinds_of(r),
               (std::vector<StepKind>{StepKind::ElementParam, StepKind::InstanceOverride,
@@ -63,8 +63,8 @@ TEST(GoldenScopes, ChainShowsWinner) {
 
 // `resolve_param`: a scope path names an instance (or `""`, the top level,
 // also in a bare netlist); an unknown name gives close names.
-TEST(GoldenScopes, ResolveParamScopes) {
-    Net net = golden("inherit");
+TEST(ValuesScopes, ResolveParamScopes) {
+    Net net = load_deck("inherit");
     const std::optional<double> want = value_of(param_of(net, "x1.xc.r2", "r"));
     EXPECT_EQ(want, 4.0);
     // a device path is not a scope
@@ -93,7 +93,7 @@ TEST(GoldenScopes, ResolveParamScopes) {
 
 // Why a question has no answer: no scope has the name (with the names that
 // are close), or the path names no scope or no element.
-TEST(GoldenScopes, WhyThereIsNoAnswer) {
+TEST(ValuesScopes, WhyThereIsNoAnswer) {
     TempFolder folder;
     Net net = load_text(folder, "no_answer",
                         "* t\n.param a=1 width=4u\n.subckt cell p n a=2\n.param ten='a*10'\n"
@@ -124,13 +124,13 @@ TEST(GoldenScopes, WhyThereIsNoAnswer) {
 }
 
 // The text of an `X`-line override is evaluated in the scope of the instance
-// that the line makes (golden `ovr_scope_local`, `ovr_scope_child_global`,
+// that the line makes (decks `ovr_scope_local`, `ovr_scope_child_global`,
 // `ovr_scope_more_local`); the overridden name itself comes from the scope
-// above (golden `ovr_self_local`), and with none there HSPICE rejects the
-// deck (golden `ovr_self_global`); `m` is evaluated in the line's scope
-// (golden `ovr_scope_more_local`).
-TEST(GoldenScopes, OverrideScope) {
-    Net net = golden("ovr_scope_local");
+// above (deck `ovr_self_local`), and with none there HSPICE rejects the deck
+// (`ovr_self_global`); `m` is evaluated in the line's scope (deck
+// `ovr_scope_more_local`).
+TEST(ValuesScopes, OverrideScope) {
+    Net net = load_deck("ovr_scope_local");
     Resolved p = net.resolve_param("x1", "l").get();
     EXPECT_EQ(value_of(p), 6.0);
     std::vector<std::pair<StepKind, string>> steps;
@@ -144,20 +144,20 @@ TEST(GoldenScopes, OverrideScope) {
     EXPECT_EQ(names_of(ep.params), (std::vector<string>{"w", "l"}));
     EXPECT_EQ(value_of(param(ep, "l")), 15.0);
     EXPECT_EQ(value_of(param(ep, "w")), 5.0);
-    net = golden("ovr_scope_child_global");
+    net = load_deck("ovr_scope_child_global");
     EXPECT_EQ(value_of(net.resolve_param("x1", "l").get()), 6.0);
-    net = golden("ovr_self_local");
+    net = load_deck("ovr_self_local");
     p = net.resolve_param("x1", "w").get();
     EXPECT_EQ(value_of(p), 12.0);
     ASSERT_FALSE(p.chain.empty());
     EXPECT_EQ(p.chain.back().kind, StepKind::GlobalParam);
     EXPECT_EQ(value(net, "x1", "w"), 12.0);
-    net = golden("ovr_self_global");
+    net = load_deck("ovr_self_global");
     for (const Resolved& r : {param_of(net, "x1.r1", "r"), param_of(net, "x1", "w")}) {
         const string why = unresolved(r);
         EXPECT_TRUE(contains(why, "cannot redefine parameter to itself")) << why;
     }
-    net = golden("ovr_scope_more_local");
+    net = load_deck("ovr_scope_more_local");
     EXPECT_EQ(value(net, "x2", "m"), 2.0) << "m in the line's scope";
     EXPECT_EQ(value(net, "x1", "l"), 6.0);
     // an `X` line with no visible definition: the scope of an override
@@ -169,13 +169,13 @@ TEST(GoldenScopes, OverrideScope) {
     EXPECT_TRUE(contains(unresolved(param_of(net, "x1", "l")), "no visible definition"));
 }
 
-// Under GLOBAL a definition above a new instance beats the override on its
-// `X` line (golden `nested_global`, `parhier_global`): `resolve_element` on
-// the `X` line gives the override's own value, with a caveat that names the
-// winning definition and the value the instance uses (which `resolve_param`
-// gives). Under LOCAL the override wins.
-TEST(GoldenScopes, ShadowedOverrideCaveat) {
-    Net net = golden("nested_global");
+// Under GLOBAL a definition above a new instance beats the override on its `X`
+// line (decks `nested_global`, `parhier_global`): `resolve_element` on the `X`
+// line gives the override's own value, with a caveat that names the winning
+// definition and the value the instance uses (which `resolve_param` gives).
+// Under LOCAL the override wins.
+TEST(ValuesScopes, ShadowedOverrideCaveat) {
+    Net net = load_deck("nested_global");
     for (const auto& [path, name, own, used, shown_used, winner] :
          std::vector<std::tuple<string, string, double, double, string, string>>{
              {"x7.xi", "q", 5.0, 2.0, "2", "the `.subckt` default of `x7`"},
@@ -194,12 +194,12 @@ TEST(GoldenScopes, ShadowedOverrideCaveat) {
     EXPECT_TRUE(caveats_hold(param_of(net, "x9.xm.xi", "t"), "t = 4"));
     Resolved p = param_of(net, "x10.xi", "u");
     EXPECT_TRUE(p.caveats.empty()) << joined(p.caveats);
-    p = param_of(golden("parhier_global"), "x1", "whowins");
+    p = param_of(load_deck("parhier_global"), "x1", "whowins");
     EXPECT_EQ(value_of(p), 3.0);
     EXPECT_TRUE(caveats_hold(p, "the top-level `.param`") && caveats_hold(p, "whowins = 4"))
         << joined(p.caveats);
     // LOCAL: the override wins, no caveat
-    EXPECT_TRUE(param_of(golden("parhier_local"), "x1", "whowins").caveats.empty());
+    EXPECT_TRUE(param_of(load_deck("parhier_local"), "x1", "whowins").caveats.empty());
     // a winner of 0 is written `0`
     TempFolder folder;
     net = load_text(folder, "shadow_zero",
@@ -223,8 +223,8 @@ TEST(GoldenScopes, ShadowedOverrideCaveat) {
 }
 
 // `top` set to a nested definition: the definitions it is written inside are
-// scopes too (golden/NOTES.md, "Choices not probed").
-TEST(GoldenScopes, TopNestedScopes) {
+// scopes too (docs/HSPICE.md, "Choices not probed").
+TEST(ValuesScopes, TopNestedScopes) {
     TempFolder folder;
     const string main =
         write_deck(folder, "top_nested",
@@ -245,7 +245,7 @@ TEST(GoldenScopes, TopNestedScopes) {
 // reads it at the level above, and a value passed whose text leads back to
 // it is computed, as a whole, at the level above (decks `q_cycle_*`). A loop
 // at the top level stays an error.
-TEST(GoldenScopes, LocalSelfReadIsNoCycle) {
+TEST(ValuesScopes, LocalSelfReadIsNoCycle) {
     const string head = "* t\n.option parhier=local\n.model n nmos level=54\n";
     TempFolder folder;
     for (const auto& [name, body, path, w] :
@@ -296,7 +296,7 @@ TEST(GoldenScopes, LocalSelfReadIsNoCycle) {
 // The answer names the parameter asked for, and its chain starts there, also
 // for a chain too long for one pass of the evaluation, and for a definition
 // from far above, which has a caveat.
-TEST(GoldenScopes, TheChainStartsAtTheNameAskedFor) {
+TEST(ValuesScopes, TheChainStartsAtTheNameAskedFor) {
     TempFolder folder;
     string body = "* t\n.param P0='p1+1'\n";
     for (int k = 1; k < 300; ++k) {
@@ -324,7 +324,7 @@ TEST(GoldenScopes, TheChainStartsAtTheNameAskedFor) {
 
 // Only a top-level `.option parhier` sets the mode, and a bare `.option
 // parhier` means local (decks `oph_sub`, `oph_flag`).
-TEST(GoldenScopes, ParhierOptionForms) {
+TEST(ValuesScopes, ParhierOptionForms) {
     TempFolder folder;
     Net net = load_text(folder, "parhier_in_subckt",
                         "* t\n.param k=1u\n.model n nmos level=54\n.subckt z d g\n.option "

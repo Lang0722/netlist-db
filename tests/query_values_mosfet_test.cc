@@ -5,9 +5,9 @@
 #include <string>
 #include <vector>
 
-#include "query_golden.h"
+#include "query_values.h"
 
-using namespace query_golden;
+using namespace query_values;
 using std::string;
 
 // The words after the fourth node of a MOSFET line: the first one that names
@@ -15,7 +15,7 @@ using std::string;
 // words after it are the first values. HSPICE reads `M1 d g s b nch lv wv`
 // with L=lv and W=wv (decks `q_positional_names`, `q_positional_mix`,
 // `q_two_model_words`).
-TEST(GoldenMosfet, ModelWordAfterNodes) {
+TEST(ValuesMosfet, ModelWordAfterNodes) {
     TempFolder folder;
     Net net = load_text(folder, "mos_model_word",
                         "* t\n.param lv=1u wv=2u adp=1p asp=2p\n.model nch nmos level=54\n"
@@ -45,7 +45,7 @@ TEST(GoldenMosfet, ModelWordAfterNodes) {
 // `.option wl`, anywhere in the deck: the first value after the model is W
 // and the second L. Keyed values do not change. HSPICE P-2019.06 on
 // `M1 d g 0 0 nch 1u 2u`: W=1u, L=2u.
-TEST(GoldenMosfet, OptionWlSwapsPositionalValues) {
+TEST(ValuesMosfet, OptionWlSwapsPositionalValues) {
     TempFolder folder;
     Net net = load_text(folder, "option_wl",
                         "* t\n.model nch nmos level=54\nM1 d g 0 0 nch 1u 2u\nM2 d g 0 0 nch l=1u "

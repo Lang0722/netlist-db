@@ -7,9 +7,9 @@
 #include <tuple>
 #include <vector>
 
-#include "query_golden.h"
+#include "query_values.h"
 
-using namespace query_golden;
+using namespace query_values;
 using std::string;
 
 namespace {
@@ -21,10 +21,10 @@ bool caveats_hold(const std::vector<string>& caveats, std::string_view part) {
 } // namespace
 
 // A statistical function in a `.param` gives its nominal value with a caveat
-// (golden `stat_nominal`). Directly in an element expression, HSPICE rejects
-// it (golden `stat_direct`): unresolved, naming the function.
-TEST(GoldenCaveats, StatCaveat) {
-    Net net = golden("stat_nominal");
+// (deck `stat_nominal`). Directly in an element expression, HSPICE rejects it
+// (deck `stat_direct`): unresolved, naming the function.
+TEST(ValuesCaveats, StatCaveat) {
+    Net net = load_deck("stat_nominal");
     for (const auto& [path, f, want] : std::vector<std::tuple<string, string, double>>{
              {"ra", "agauss", 1e3},
              {"rg", "gauss", 2e3},
@@ -38,15 +38,15 @@ TEST(GoldenCaveats, StatCaveat) {
             found |= contains(c, "`" + f + "`") && contains(c, "nominal");
         EXPECT_TRUE(found) << path << ": " << joined(r.caveats);
     }
-    net = golden("stat_direct");
+    net = load_deck("stat_direct");
     const string why = unresolved(param_of(net, "rd", "r"));
     EXPECT_TRUE(contains(why, "agauss") && contains(why, "directly")) << why;
 }
 
 // A parameter or element that an `.alter` block changes gets a caveat; the
-// value is the first run's (golden `alter`).
-TEST(GoldenCaveats, AlterCaveat) {
-    Net net = golden("alter");
+// value is the first run's (deck `alter`).
+TEST(ValuesCaveats, AlterCaveat) {
+    Net net = load_deck("alter");
     const Resolved r = param_of(net, "r1", "r");
     EXPECT_EQ(value_of(r), 1000.0);
     EXPECT_TRUE(caveats_hold(r, ".alter #1")) << joined(r.caveats);
@@ -61,7 +61,7 @@ TEST(GoldenCaveats, AlterCaveat) {
 // `.alter` blocks: a caveat for an `X` line of the path that a block
 // replaces, for a `.temp` of a block, and for a `.param` function that a
 // block defines again; the values are the first run's.
-TEST(GoldenCaveats, AlterMoreCaveats) {
+TEST(ValuesCaveats, AlterMoreCaveats) {
     TempFolder folder;
     Net net = load_text(folder, "alter_more",
                         "* t\n.param f(x)='x*2'\nv1 1 0 1\n.subckt s a b w=1\nr1 a b w\nr2 a b "
@@ -107,12 +107,12 @@ TEST(GoldenCaveats, AlterMoreCaveats) {
 }
 
 // A name that a first-run analysis sweeps (`.dc`, a `sweep` of `.tran` or
-// `.ac`, a `.data` block that they name) gives a caveat on an
-// answer that uses it: the value is the nominal one, the deck's, which is the
-// `.op` value (golden `sweep_op`). The caveat is not probed. HSPICE
-// P-2019.06 ignores `.step` with a warning (golden `step_param`,
-// `step_plain`, `step_lin`), so it sweeps nothing.
-TEST(GoldenCaveats, SweepCaveat) {
+// `.ac`, a `.data` block that they name) gives a caveat on an answer that uses
+// it: the value is the nominal one, the deck's, which is the `.op` value (deck
+// `sweep_op`). The caveat is not probed. HSPICE P-2019.06 ignores `.step` with
+// a warning (decks `step_param`, `step_plain`, `step_lin`), so it sweeps
+// nothing.
+TEST(ValuesCaveats, SweepCaveat) {
     TempFolder folder;
     Net net = load_text(folder, "sweep",
                         "* t\n.param rval=2k rb=1k rc=3k rd=4k\nv1 1 0 1\nv2 2 0 2\n"
@@ -126,7 +126,7 @@ TEST(GoldenCaveats, SweepCaveat) {
     Resolved r = param_of(net, "r6", "r");
     EXPECT_FALSE(caveats_hold(r, "swept")) << joined(r.caveats);
     for (const string name : {"step_param", "step_plain", "step_lin"}) {
-        Net step = golden(name);
+        Net step = load_deck(name);
         r = param_of(step, "r1", "r");
         EXPECT_EQ(value_of(r), 2000.0);
         EXPECT_FALSE(caveats_hold(r, "swept")) << name << ": " << joined(r.caveats);
@@ -205,7 +205,7 @@ TEST(GoldenCaveats, SweepCaveat) {
 }
 
 // A caveat that users read names no internal document.
-TEST(GoldenCaveats, SweepCaveatHasNoInternalCitation) {
+TEST(ValuesCaveats, SweepCaveatHasNoInternalCitation) {
     TempFolder folder;
     Net net = load_text(folder, "sweep_citation",
                         "* t\n.param pv=1k\nv1 1 0 1\nr1 1 0 pv\n.dc pv 1k 2k 1k\n.end\n");
@@ -215,7 +215,7 @@ TEST(GoldenCaveats, SweepCaveatHasNoInternalCitation) {
 }
 
 // An answer gives all its caveats, each once.
-TEST(GoldenCaveats, EveryCaveatIsGiven) {
+TEST(ValuesCaveats, EveryCaveatIsGiven) {
     const int n = 60;
     string text = "* t\nv1 1 0 1\n";
     std::vector<string> sum;
@@ -241,9 +241,9 @@ TEST(GoldenCaveats, EveryCaveatIsGiven) {
     EXPECT_EQ(net.resolve_param("", "p1").get().caveats.size(), 1u);
 }
 
-// `m` <= 0 through an expression: HSPICE rejects the deck (golden
-// `elem_m_zero`), so the value has a caveat.
-TEST(GoldenCaveats, MExpressionNotPositive) {
+// `m` <= 0 through an expression: HSPICE rejects the deck (`elem_m_zero`), so
+// the value has a caveat.
+TEST(ValuesCaveats, MExpressionNotPositive) {
     TempFolder folder;
     Net net = load_text(folder, "mexpr",
                         "* t\n.param mz=0\nv1 1 0 1\nr1 1 0 1k m=mz\nr2 1 0 1k m=0\n.end\n");
@@ -256,9 +256,9 @@ TEST(GoldenCaveats, MExpressionNotPositive) {
 }
 
 // `m` <= 0 from an expression on an `X` line of the path: HSPICE rejects the
-// deck (golden `m_expr_zero`), so the answers below it have a caveat.
-TEST(GoldenCaveats, MExpressionOnPath) {
-    Net net = golden("m_expr_zero");
+// deck (`m_expr_zero`), so the answers below it have a caveat.
+TEST(ValuesCaveats, MExpressionOnPath) {
+    Net net = load_deck("m_expr_zero");
     ElementParams ep = net.resolve_element("x1.xq.r2").get();
     EXPECT_EQ(value_of(param(ep, "r")), 1000.0);
     EXPECT_TRUE(caveats_hold(ep.caveats, "`x1.xq` has `m=0`")) << joined(ep.caveats);
@@ -274,10 +274,10 @@ TEST(GoldenCaveats, MExpressionOnPath) {
     EXPECT_TRUE(ep.caveats.empty()) << joined(ep.caveats);
 }
 
-// The parameter forms that HSPICE was not run on (golden/NOTES.md, "Choices
+// The parameter forms that HSPICE was not run on (docs/HSPICE.md, "Choices
 // not probed"): a function that calls itself, a statistical function in an
 // `X` line override, a `.model` card in a subckt, several temperatures.
-TEST(GoldenCaveats, UnprobedChoices) {
+TEST(ValuesCaveats, UnprobedChoices) {
     TempFolder folder;
     Net net = load_text(folder, "unprobed",
                         "* t\n.temp 30\n.temp 60\n.param f(x)='x<1 ? 1 : x*f(x-1)' rval=2k\nv1 1 0 "
@@ -309,7 +309,7 @@ TEST(GoldenCaveats, UnprobedChoices) {
 
 // A chain lists every step, also when there are hundreds: a sum of 600
 // parameters (as 30 sums of 20: an expression has a limit of depth).
-TEST(GoldenCaveats, ALongChainIsWhole) {
+TEST(ValuesCaveats, ALongChainIsWhole) {
     string text = "* t\n";
     for (int p = 0; p < 600; ++p)
         text += ".param p" + std::to_string(p) + "=1\n";
@@ -330,14 +330,13 @@ TEST(GoldenCaveats, ALongChainIsWhole) {
     EXPECT_EQ(r.chain.size(), 632u);
 }
 
-// Small rules of the answers: a value out of range after the element
-// `scale=` or in a PWL has no number; a long expression that does not parse
-// is quoted in part; the function of a source with a DC value says that
-// `.op` uses the DC value; an `.alter` `.param` at the top level gives no
-// caveat on a definition below the top level that wins under LOCAL; an
-// undefined name says that HSPICE rejects the deck (golden
-// `pe_scope_global`).
-TEST(GoldenCaveats, AnswerDetails) {
+// Small rules of the answers: a value out of range after the element `scale=`
+// or in a PWL has no number; a long expression that does not parse is quoted in
+// part; the function of a source with a DC value says that `.op` uses the DC
+// value; an `.alter` `.param` at the top level gives no caveat on a definition
+// below the top level that wins under LOCAL; an undefined name says that HSPICE
+// rejects the deck (`pe_scope_global`).
+TEST(ValuesCaveats, AnswerDetails) {
     const string long_text = chain_of("q", 400, "+(");
     TempFolder folder;
     Net net = load_text(folder, "details",
@@ -362,15 +361,15 @@ TEST(GoldenCaveats, AnswerDetails) {
         EXPECT_EQ(value_of(r), 2.0);
         EXPECT_EQ(caveats_hold(r, ".alter #1"), alter) << mode << ": " << joined(r.caveats);
     }
-    why = unresolved(param_of(golden("pe_scope_global"), "x1.r1", "r"));
+    why = unresolved(param_of(load_deck("pe_scope_global"), "x1.r1", "r"));
     EXPECT_TRUE(contains(why, "`b`") && contains(why, "rejects")) << why;
-    // a function that only the calling subckt defines, called in the body of
-    // a top-level function (golden `func_body_undef_global`)
-    why = unresolved(param_of(golden("func_body_undef_global"), "x1.r1", "r"));
+    // a function that only the calling subckt defines, called in the body of a
+    // top-level function (deck `func_body_undef_global`)
+    why = unresolved(param_of(load_deck("func_body_undef_global"), "x1.r1", "r"));
     EXPECT_TRUE(contains(why, "`hq`") && contains(why, "rejects")) << why;
-    // the name `h` (golden `func_nested_global`): HSPICE reads `h(...)` as
-    // an output variable, so the reason hedges
-    why = unresolved(param_of(golden("func_nested_global"), "x1.r1", "r"));
+    // the name `h` (deck `func_nested_global`): HSPICE reads `h(...)` as an
+    // output variable, so the reason hedges
+    why = unresolved(param_of(load_deck("func_nested_global"), "x1.r1", "r"));
     EXPECT_TRUE(contains(why, "`h`") &&
                 contains(why, "rejects this deck or reads the name as an output variable"))
         << why;

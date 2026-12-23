@@ -67,8 +67,8 @@ TEST(HierPaths, PathFirstCreatedMatch) {
                         ".ends\n"
                         "x1 1 cell\n"
                         "x1.r2 1 other\n");
-    // `x1.r2` names the top-level instance `x1.r2` and the `r2` of `x1`:
-    // HSPICE finds an element by splitting its path at the last `.` (golden
+    // `x1.r2` names the top-level instance `x1.r2` and the `r2` of `x1`: HSPICE
+    // finds an element by splitting its path at the last `.` (deck
     // `elem_dotted_name_collision`), so the device `r2` of `x1` wins, with a
     // caveat
     const ElementInfo x = info(net, "x1.r2");
@@ -96,7 +96,7 @@ TEST(HierPaths, PathFirstCreatedMatch) {
     EXPECT_TRUE(net.element_info("").failed_with(QueryError::Kind::BadArgument));
 }
 
-TEST(HierPaths, GoldenHierDottedNames) {
+TEST(HierPaths, DottedNames) {
     // instance names with `.`: the top level has `x0.xm` (cell3) and `x0`
     // (wrap), and wrap holds `xm.n` (cell3). HSPICE lists `x0.xm.n` (cell3,
     // x0.xm.n.rc=3): the instance `x0.xm.n` is wrap's `xm.n` under `x0`, as
@@ -135,11 +135,11 @@ TEST(HierPaths, GoldenHierDottedNames) {
     EXPECT_TRUE(problems(net).empty()) << shown(problems(net));
 }
 
-TEST(HierPaths, GoldenHierDottedCollision) {
+TEST(HierPaths, DottedCollision) {
     // two instances get one full name (instance names with a `.`). HSPICE
     // creates the instances breadth-first (level by level, then by parent,
     // then by line) and gives the full name to the first one; it lists the
-    // later one as circuit `.` (golden/NOTES.md)
+    // later one as circuit `.` (docs/HSPICE.md)
     struct Shared {
         string deck;
         string first_def; // the definition with the line of the first instance
@@ -213,7 +213,7 @@ TEST(HierPaths, GoldenHierDottedCollision) {
     EXPECT_EQ(info(net, "x0.xa.xb.rd").def, "cellb");
 }
 
-TEST(HierPaths, GoldenElemDottedNameCollision) {
+TEST(HierPaths, ElemDottedNameCollision) {
     // two resistors have the full path `x0.ra.rb`: the device `rb` of the
     // instance `x0.ra` (cell) and the device `ra.rb` of `x0` (wrap). In both
     // line orders, `.print i(x0.ra.rb)` gives 333.3333m, the current of
@@ -272,7 +272,7 @@ TEST(HierPaths, ADeviceWithADotInItsName) {
     }
 }
 
-TEST(HierPaths, GoldenHierDottedCollisionHidden) {
+TEST(HierPaths, DottedCollisionHidden) {
     // cellb (wrap's `xa.xb` under `x0`) gets `x0.xa.xb`; cella (mid's `xb`
     // under `x0.xa`) is the later instance with that name and the only one
     // with an `rz`: HSPICE does not find `x0.xa.xb.rz`
@@ -290,7 +290,7 @@ TEST(HierPaths, GoldenHierDottedCollisionHidden) {
     EXPECT_EQ(r_value(rc), 3.0);
 }
 
-TEST(HierPaths, GoldenHierDottedCollisionShift) {
+TEST(HierPaths, DottedCollisionShift) {
     // the later `x0.xa.xb` (cella, circuit 5) is not the last circuit: the
     // directory of HSPICE shifts the names of circuits 5 to 7, but its `.print`
     // finds the elements by their own paths
@@ -337,7 +337,7 @@ TEST(HierPaths, SharedNameCountsSkippedInstances) {
 TEST(HierPaths, PathCaveatsAreCapped) {
     // every `X` line of a 30-level path has `m=0`: one caveat, with a count
     // (a line with one node too many makes no instance, so it ends the
-    // path: HierLineChecks.GoldenPortCountMismatch)
+    // path: HierLineChecks.PortCountMismatch)
     const int n = 30;
     string text = "* t\n";
     for (int i = 0; i < n; ++i) {

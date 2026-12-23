@@ -185,13 +185,13 @@ TEST(Cards, TopLevelCardScope) {
         EXPECT_TRUE(close(value(m, "vth0"), 0.31)) << mode;
         EXPECT_TRUE(close(value(m, "u0"), 0.02));
         // `kk` is defined below the card only: no value where the card is
-        // defined (HSPICE stops on such a deck: card kit `c_top_card_notop`)
+        // defined (HSPICE stops on such a deck: deck `c_top_card_notop`)
         const Resolved& k1 = named(m.params.items, "k1");
         EXPECT_FALSE(k1.has_value) << mode;
         EXPECT_TRUE(contains(k1.unresolved, "`kk` is not defined"));
         EXPECT_TRUE(k1.caveats.empty()) << mode << ": " << joined(k1.caveats);
         // under LOCAL the subckt's `dv` is nearer to the MOSFET, and HSPICE
-        // still uses the top-level `dv` (card kit `c_top_card_local`)
+        // still uses the top-level `dv` (deck `c_top_card_local`)
         const Resolved& vth0 = named(m.params.items, "vth0");
         EXPECT_TRUE(vth0.caveats.empty()) << mode << ": " << joined(vth0.caveats);
         // the top-level MOSFET: no level below the card
@@ -224,8 +224,8 @@ TEST(Cards, OtherElements) {
     EXPECT_TRUE(c.has_card);
     EXPECT_EQ(c.card.params_total, 0u);
     EXPECT_EQ(c.params.total, 0u);
-    // the model as the only word after the nodes, with L and W: the wire
-    // model, as `element_info` reads the line (golden `res_model`)
+    // the model as the only word after the nodes, with L and W: the wire model,
+    // as `element_info` reads the line (deck `res_model`)
     Net wire = load_text(
         folder, "others_wire",
         "* t\n.param rs=50\n.model rw r rsh='rs*2'\nR1 a 0 rw l=10u w=1u\nV1 a 0 1\n.end\n");
@@ -258,7 +258,7 @@ TEST(Cards, CardAlongTheInstancePath) {
     const ModelParams under_mid = all(net, "x1.x1.r1");
     EXPECT_EQ(under_mid.card.def, "mid");
     EXPECT_TRUE(close(value(under_mid, "tc1r"), 2.0));
-    // HSPICE takes the card on the instance path for an R line (card kit
+    // HSPICE takes the card on the instance path for an R line (deck
     // `c_r_dynamic`): no caveat
     EXPECT_FALSE(any_holds(under_mid.caveats, "looked up along the instance path"));
     const ModelParams at_top = all(net, "x2.r1");
@@ -323,8 +323,8 @@ TEST(Cards, CaveatsOfACard) {
                         "M1 d g 0 0 n l=1u w=1u\nV1 d 0 1\n.op\n.alter\n.model n nmos level=54 "
                         "vth0=0.5\n.end\n");
     ModelParams m = all(net, "m1");
-    // a key twice: both items, and HSPICE uses the last one (card kit deck
-    // `c_dup_key`), so the first one has no value
+    // a key twice: both items, and HSPICE uses the last one (deck `c_dup_key`),
+    // so the first one has no value
     const std::vector<Resolved> vth0 = items_named(m, "vth0");
     ASSERT_EQ(vth0.size(), 2u);
     EXPECT_FALSE(vth0[0].has_value);
@@ -334,8 +334,8 @@ TEST(Cards, CaveatsOfACard) {
     EXPECT_TRUE(close(vth0[1].value, 0.4));
     EXPECT_TRUE(any_holds(vth0[1].caveats, "the card sets `vth0` 2 times (lines 3, 3)"));
     EXPECT_TRUE(any_holds(vth0[1].caveats, "HSPICE uses the last one"));
-    // a statistical function directly in a card: HSPICE rejects it (card kit
-    // deck `c_stat_direct`), so it has no value
+    // a statistical function directly in a card: HSPICE rejects it (deck
+    // `c_stat_direct`), so it has no value
     const Resolved& u0 = named(m.params.items, "u0");
     EXPECT_FALSE(u0.has_value);
     why = u0.unresolved;
@@ -370,8 +370,8 @@ TEST(Cards, CaveatsOfTheScopeRule) {
     EXPECT_TRUE(any_holds(lmin.caveats, "so for that MOSFET this limit can differ"));
     EXPECT_FALSE(any_holds(lmin.caveats, "not probed")) << joined(lmin.caveats);
     EXPECT_TRUE(named(m.params.items, "vth0").caveats.empty());
-    // the card of an R line along the instance path (card kit
-    // `c_r_dynamic`): no "not probed" caveat for an R line
+    // the card of an R line along the instance path (deck `c_r_dynamic`): no
+    // "not probed" caveat for an R line
     net =
         load_text(folder, "r_dynamic",
                   "* t\n.model rm r rsh=200\n.subckt leaf a b\nR1 a b rm l=10u w=1u\n.ends leaf\n"
@@ -407,8 +407,8 @@ TEST(Cards, LimitTwiceAndStatThroughParam) {
     for (const Resolved& p : lmin) {
         EXPECT_TRUE(any_holds(p.caveats, "the first one for a limit of a bin"));
     }
-    // a statistical function through a `.param` gives its nominal value
-    // (card kit deck `c_stat_param`)
+    // a statistical function through a `.param` gives its nominal value (deck
+    // `c_stat_param`)
     const Resolved& u0 = named(m.params.items, "u0");
     EXPECT_TRUE(close(u0.value, 0.01));
     EXPECT_TRUE(any_holds(u0.caveats, "nominal value"));

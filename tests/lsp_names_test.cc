@@ -332,7 +332,7 @@ TEST(LspNames, ANameIsReadWhereItStands) {
 
 // A word after the nodes of an R, C or L line is a model when a `.model` card
 // of that name is visible, else a value (the query engine reads the line so:
-// golden `res_model`).
+// deck `res_model`).
 TEST(LspNames, AWordAfterTheNodesOfAResistorIsAModelOrAValue) {
     const char* rcl =
         "* the word after the nodes of an R, C or L line\n"

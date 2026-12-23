@@ -1,4 +1,4 @@
-// Connectivity: `net_info` and `trace_net` on golden decks and on small ones.
+// Connectivity: `net_info` and `trace_net` on decks that HSPICE ran and on small ones.
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -141,7 +141,7 @@ TEST(QueryNets, TraceDownThroughPorts) {
 }
 
 // An `X` line inside an instance of the definition that it calls makes no
-// instance (golden `hier_reentry`): a trace stops there.
+// instance (deck `hier_reentry`): a trace stops there.
 TEST(QueryNets, TraceStopsAtReenteringLine) {
     TempFolder folder;
     Net net = load_text(folder, "trace_cycle",
@@ -180,7 +180,7 @@ TEST(QueryNets, TraceUpFromPort) {
 }
 
 TEST(QueryNets, GlobalAndGround) {
-    // golden `ground_alias`: `0`, `gnd`, `gnd!`, `ground`, `GND` are one net
+    // Deck `ground_alias`: `0`, `gnd`, `gnd!`, `ground`, `GND` are one net
     Net net = load(deck_path("ground_alias"));
     for (const char* name : {"0", "gnd", "GND", "gnd!", "ground"}) {
         const NetInfo g = info(net, "", name);
@@ -194,8 +194,8 @@ TEST(QueryNets, GlobalAndGround) {
     NetTrace t = net.trace_net("", "0", TraceDir::Both, 4, all_page()).get();
     EXPECT_EQ(t.hops.total, 0u);
     EXPECT_TRUE(any_holds(t.caveats, "ground")) << joined(t.caveats);
-    // golden `global_net`: `.global vdd` is the same net inside `load`, which
-    // has no `vdd` port; `vss` is not global
+    // Deck `global_net`: `.global vdd` is the same net inside `load`, which has
+    // no `vdd` port; `vss` is not global
     net = load(deck_path("global_net"));
     const NetInfo inside = info(net, "x1", "vdd");
     EXPECT_TRUE(inside.is_global && !inside.is_port);
@@ -232,10 +232,10 @@ TEST(QueryNets, TraceUpEndsAtANetOfEveryLevel) {
     EXPECT_EQ(info(net, "x2", "vdd").total, 0u);
 }
 
-// E, F, G and H lines are read, so their pins are known; a line of a type
-// that the engine does not read (here `T`) makes its nets incomplete.
-// A `\` before a character that is no letter and no digit is not a part of a name (golden
-// `name_backslash`, `name_escape_instance`): both spellings are one net and one instance.
+// E, F, G and H lines are read, so their pins are known; a line of a type that the engine
+// does not read (here `T`) makes its nets incomplete. A `\` before a character that is no
+// letter and no digit is not a part of a name (decks `name_backslash`,
+// `name_escape_instance`): both spellings are one net and one instance.
 TEST(QueryNets, ABackslashInAName) {
     TempFolder folder;
     Net net = load_text(folder, "backslash",
@@ -383,9 +383,9 @@ TEST(QueryNets, TraceStopsAtItsStepLimit) {
     EXPECT_TRUE(any_holds(t.caveats, "stopped"));
 }
 
-TEST(QueryNets, GoldenAngleNames) {
-    // golden `node_angle_names`: HSPICE accepts `<` and `>` in node names and
-    // in `.subckt` ports
+TEST(QueryNets, AngleNames) {
+    // Deck `node_angle_names`: HSPICE accepts `<` and `>` in node names and in
+    // `.subckt` ports
     Net net = load(deck_path("node_angle_names"));
     EXPECT_EQ(pins(info(net, "", "a<0>")),
               (Pairs{{"r1", "2"}, {"r2", "1"}, {"r3", "1"}, {"x1", "d<1>"}}));
@@ -424,7 +424,7 @@ TEST(QueryNets, LinesWithoutTheirNodesMakeNetsIncomplete) {
 }
 
 // An `X` line whose node count is not the port count makes no instance
-// (golden NOTES `hier_port_dynamic`): its path is no scope.
+// (deck `hier_port_dynamic`): its path is no scope.
 TEST(QueryNets, MismatchedXLineIsNoScope) {
     TempFolder folder;
     Net net = load_text(folder, "mismatch_up",
@@ -497,7 +497,7 @@ TEST(QueryNets, FullNodeNames) {
 
 TEST(QueryNets, FullNodeNamesWithDottedInstances) {
     // instance names with a `.`: the path is found as HSPICE names the
-    // instances (golden `hier_dotted_names`)
+    // instances (deck `hier_dotted_names`)
     Net net = load(deck_path("hier_dotted_names"));
     NetInfo i = info(net, "", "x0.xm.n.a");
     EXPECT_EQ(std::tie(i.scope, i.def), std::make_tuple("x0.xm.n", "cell3"));
@@ -542,7 +542,7 @@ TEST(QueryNets, TraceFromAFullNodeName) {
     EXPECT_FALSE(net.trace_net("", "x1.xm1.n9", TraceDir::Up, 3, all_page()).ok);
 }
 
-// Full node names with more than one reading (golden `node_dotted_*`)
+// Full node names with more than one reading (decks `node_dotted_*`)
 
 TEST(QueryNets, FullNodeNameWithADotInTheNet) {
     // `x1.n.1` is the net `n.1` of `x1`: the deck has no instance `x1.n`
@@ -593,7 +593,7 @@ TEST(QueryNets, NetsWithOneFullNameAreJoinedByHspice) {
 
 TEST(QueryNets, TraceIntoAnInstanceWhoseFullNameIsTaken) {
     // `x0.xq` is the top-level `X` line (cell3), which HSPICE creates first:
-    // the `xq` line of `wrap` under `x0` does not get that name (golden
+    // the `xq` line of `wrap` under `x0` does not get that name (deck
     // `hier_dotted_collision`)
     Net net = load(deck_path("hier_dotted_collision"));
     const NetTrace t = net.trace_net("", "1", TraceDir::Down, 2, all_page()).get();

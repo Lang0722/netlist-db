@@ -263,7 +263,7 @@ TEST(Paths, BelowTheLaterInstanceOfAName) {
     EXPECT_FALSE(finder.find(nullptr, "x0.xa.xb.xk.rc", PathWant::Element, found, error));
 }
 
-// (golden `elem_dotted_name_collision`)
+// (deck `elem_dotted_name_collision`)
 TEST(Paths, AnElementOfTheInstanceWithTheLongestName) {
     for (const char* deck : {"elem_dotted_name_collision", "elem_dotted_name_collision_rev"}) {
         auto built = build_file(deck_path(deck));

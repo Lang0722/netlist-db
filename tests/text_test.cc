@@ -152,10 +152,9 @@ TEST(Hash, AsciiLower8) {
     }
 }
 
-// The names at most max(|wanted| / 3, 1) edits away, the closest first, then
-// those that hold the name wanted.
-// Golden `name_backslash*` and `name_escape*`: HSPICE takes a `\` before a character that is no
-// letter and no digit out of the name of a node or an element.
+// The names at most max(|wanted| / 3, 1) edits away, the closest first, then those that hold
+// the name wanted. decks `name_backslash*` and `name_escape*`: HSPICE takes a `\` before a
+// character that is no letter and no digit out of the name of a node or an element.
 TEST(Names, ABackslash) {
     using namespace spice;
     EXPECT_EQ(name_key("U1.Q\\[1\\]"), "u1.q[1]");

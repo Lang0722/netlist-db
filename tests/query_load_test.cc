@@ -133,7 +133,7 @@ TEST(QueryLoad, EveryErrorMessageIsPlainEnglish) {
             EXPECT_FALSE(contains(d.message, bad)) << shown(d);
         }
     }
-    // HSPICE P-2019.06 ignores an unknown command with a warning (golden
+    // HSPICE P-2019.06 ignores an unknown command with a warning (deck
     // `step_param`)
     const std::vector<DiagnosticRow> all = all_diags(net);
     const std::vector<DiagnosticRow> unknown = of_code(all, "unknown_command");
@@ -186,7 +186,7 @@ TEST(QueryLoad, DuplicateSubcktSaysWhereTheFirstIs) {
     }
 }
 
-TEST(QueryLoad, GoldenDupSubcktDiagnosed) {
+TEST(QueryLoad, DupSubcktDiagnosed) {
     Net net = load(deck_path("dup_subckt"));
     const std::vector<DiagnosticRow> diags = diags_of_level(net, DiagLevel::Error);
     const std::vector<DiagnosticRow> dups = of_code(diags, "duplicate_subckt");
@@ -212,7 +212,7 @@ TEST(QueryLoad, ParhierOptionRead) {
     EXPECT_EQ(parhier("parhier_local"), "local");
     EXPECT_EQ(parhier("parhier_global"), "global");
     EXPECT_EQ(parhier("parhier_default"), "global");
-    // line 1 `.option parhier=local` is the title line (golden `title_dot`)
+    // line 1 `.option parhier=local` is the title line (deck `title_dot`)
     EXPECT_EQ(parhier("title_dot"), "global");
     TempFolder folder;
     EXPECT_EQ(load_text(folder, "parhier_case", "* t\n.OPTIONS PARHIER='LOCAL' post\nR1 a b 1\n")
@@ -275,8 +275,8 @@ TEST(QueryLoad, AnalysisCommandsCountedOncePerName) {
     EXPECT_TRUE(diags_of_level(net, DiagLevel::Error).empty());
 }
 
-// What is in a plain `.prot` region counts, as in HSPICE (golden `prot_param`, `prot_subckt`,
-// decks `prot_kinds`, `prot_lib` of tests/hspice)
+// What is in a plain `.prot` region counts, as in HSPICE (decks `prot_param`, `prot_subckt`,
+// `prot_kinds`, `prot_lib` of tests/hspice)
 TEST(QueryLoad, APlainProtectedRegionIsRead) {
     Net net = load(deck_path("prot_lib"));
     EXPECT_TRUE(diags_of_level(net, DiagLevel::Warning).empty()) << shown(all_diags(net));
@@ -348,7 +348,7 @@ TEST(QueryLoad, AlterBlocksRenumberedAcrossFiles) {
     EXPECT_EQ(alters[1].loc.line, 4u);
 }
 
-TEST(QueryLoad, GoldenAlterRuns) {
+TEST(QueryLoad, AlterRuns) {
     EXPECT_EQ(load(deck_path("alter")).summary().alter_runs, 2u);
 }
 
@@ -558,7 +558,7 @@ TEST(QueryLoad, FindTopRule) {
 
 // A `.param` item with no value is the Warning `param_no_value` at its
 // line, and no Error: the other items of its statement are defined, and the
-// name is not (no HSPICE run confirms the choice: `golden/NOTES.md`,
+// name is not (no HSPICE run confirms the choice: `docs/HSPICE.md`,
 // "Choices not probed").
 TEST(QueryLoad, ParamWithoutValueIsAWarning) {
     TempFolder folder;

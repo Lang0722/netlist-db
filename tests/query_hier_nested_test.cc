@@ -18,7 +18,7 @@ namespace {
 
 } // namespace
 
-TEST(HierNested, GoldenNestedDef) {
+TEST(HierNested, NestedDef) {
     Net net = load(deck_path("nested_def"));
     EXPECT_EQ(copies(net, "cell"), 1u);
     EXPECT_EQ(copies(net, "outer>cell"), 2u);
@@ -32,7 +32,7 @@ TEST(HierNested, GoldenNestedDef) {
     EXPECT_EQ(info(net, "x2").binds_to, "cell");
 }
 
-TEST(HierNested, GoldenNestedDefDynamic) {
+TEST(HierNested, NestedDefDynamic) {
     Net net = load(deck_path("nested_def_dynamic"));
     // the one `xc` line of `deep2` gives 1 copy of the top-level `cell`
     // (under x2) and 2 copies of `outer`'s `cell` (under x1)
@@ -63,7 +63,7 @@ TEST(HierNested, GoldenNestedDefDynamic) {
     // `nested_def_reach`: the nearest instance ancestor wins over the text
     // parent, and a name with no top-level definition resolves under an
     // instance of the definition that nests it (more in
-    // `GoldenNestedDefReach`)
+    // `HierNested.NestedDefReach`)
     Net reach = load(deck_path("nested_def_reach"));
     EXPECT_EQ(info(reach, "x1.xu.xd.xc.rc").def, "u>cell");
     EXPECT_EQ(info(reach, "x1.xt.xn").binds_to, "outer>only");
@@ -76,7 +76,7 @@ TEST(HierNested, GoldenNestedDefDynamic) {
     EXPECT_TRUE(with_code(net, "unresolved_subckt").empty());
 }
 
-TEST(HierNested, GoldenNestedDefReach) {
+TEST(HierNested, NestedDefReach) {
     Net net = load(deck_path("nested_def_reach"));
     // the nearest instance ancestor (`u`) wins over the text parent
     // (`outer`) of `deep`
@@ -95,7 +95,7 @@ TEST(HierNested, GoldenNestedDefReach) {
 }
 
 TEST(HierNested, TopNestedDefinitionSeesItsTextParents) {
-    // a choice (golden/NOTES.md, "Choices not probed"): `top=outer>deep`
+    // a choice (docs/HSPICE.md, "Choices not probed"): `top=outer>deep`
     // looks up names as if `deep` were instantiated inside an `outer`
     Net net = load_top(deck_path("nested_def"), "outer>deep");
     EXPECT_EQ(info(net, "xc").binds_to, "outer>cell");
@@ -105,7 +105,7 @@ TEST(HierNested, TopNestedDefinitionSeesItsTextParents) {
     EXPECT_EQ(copies(net, "outer>deep"), 1u);
 }
 
-TEST(HierNested, GoldenHierSameNameNested) {
+TEST(HierNested, SameNameNested) {
     // an `X` line that calls the name of a definition on its own instance
     // path binds to a nested definition: no recursion, HSPICE runs it
     Net net = load(deck_path("hier_same_name_nested"));
@@ -118,7 +118,7 @@ TEST(HierNested, GoldenHierSameNameNested) {
         EXPECT_EQ(copies(net, def), 1u) << def;
 }
 
-TEST(HierNested, GoldenHierShadowOwn) {
+TEST(HierNested, ShadowOwn) {
     // a name nested in P's own definition and in an ancestor's: P's own
     // wins; the nearest instance ancestor wins over a farther one
     Net net = load(deck_path("hier_shadow_own"));
@@ -134,7 +134,7 @@ TEST(HierNested, GoldenHierShadowOwn) {
     EXPECT_EQ(copies(net, "mid>cell"), 2u);
 }
 
-TEST(HierNested, GoldenHierUnusedCallerReach) {
+TEST(HierNested, UnusedCallerReach) {
     // `spare` (no instances) calls `t`, whose `xn` resolves only under an
     // `outer`. On the instance paths of `t` it resolves, and HSPICE runs the
     // deck: no diagnostic, and the bindings of `t` are those of its
@@ -216,7 +216,7 @@ TEST(HierNested, UncalledNestedDefinitionsAddNoContexts) {
     EXPECT_EQ(expanded(net, "resistor"), std::uint64_t{1} << levels);
 }
 
-TEST(HierNested, GoldenHierDupNested) {
+TEST(HierNested, DupNested) {
     // two nested definitions with one name in one parent: HSPICE rejects
     // the deck at the second one
     Net net = load(deck_path("hier_dup_nested"));

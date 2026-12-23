@@ -87,8 +87,7 @@ TEST(ParsedValue, FunctionBodyWithoutQuotes) {
 }
 
 // After the `=`, a group in parentheses holds spaces and goes on on `+` lines,
-// also both (golden `paren_plus_call`; golden/NOTES.md, "Values in
-// parentheses")
+// also both (deck `paren_plus_call`; docs/HSPICE.md, "Values in parentheses")
 TEST(ParsedValue, GroupWithSpacesAndLines) {
     for (const std::string value :
          {"max(1k, 3k)", "max(1k,\n+ 3k)", "max(1k, 2k,\n+ 3k)", "max( 1k, $ c\n+ 3k )*2",
@@ -168,8 +167,8 @@ TEST(SourceFunction, LinesWithNoArgument) {
         EXPECT_EQ(p.text(v.func_text()), "") << none;
         EXPECT_EQ(v.func_text().line, v.func_name.line) << none;
     }
-    // A `*` after a space starts a comment (golden `unquoted_space`), which
-    // hides the `)`: an error, and the line has no function
+    // A `*` after a space starts a comment (deck `unquoted_space`), which hides
+    // the `)`: an error, and the line has no function
     Parsed p = parse("V1 a 0 SIN(0 1 *2)\n");
     ASSERT_EQ(p.root().voltage_sources.size(), 1u);
     EXPECT_FALSE(p.root().voltage_sources[0].func_name.is_set());
@@ -284,7 +283,7 @@ TEST(ValueFault, IsOnTheValueWithOneErrorForItsStatement) {
                          {Kind::CommentInParens, "max(1k,\n* note\n+ 3k)"}}));
 }
 
-// `{...}` is one value with a fault (golden `param_braces`, `param_braces_param`,
+// `{...}` is one value with a fault (decks `param_braces`, `param_braces_param`,
 // `brace_quoted_param`: HSPICE rejects it). The rest of its line reads.
 TEST(ValueFault, BracesAreOneValue) {
     struct Case {
@@ -376,7 +375,7 @@ TEST(ValueFault, BracesInADefault) {
     EXPECT_EQ(inv.body.diagnostics.size(), 1u);
 }
 
-// HSPICE rejects an analysis or a measure with braces (golden `brace_meas`, `brace_temp`), and
+// HSPICE rejects an analysis or a measure with braces (decks `brace_meas`, `brace_temp`), and
 // ignores an output with them (`brace_print`, `brace_probe`, `brace_probe_quoted`), but not of a
 // `.plot` or in the quotes of an expression (decks `out_braces_plot`, `out_braces_par`)
 TEST(ValueFault, BracesInAnalysisAndOutputLines) {
@@ -417,7 +416,7 @@ TEST(ValueFault, ABraceThatDoesNotClose) {
 // The forms that the parser keeps and HSPICE rejects or warns about
 // (parse/kept_forms.h): each gives one diagnostic, at its statement.
 TEST(KeptForms, AFunctionWithNoArguments) {
-    // golden `func_zero_args`
+    // Deck `func_zero_args`
     Parsed p = parse(".param f0()='2' f1(x)='x'\n");
     ASSERT_EQ(p.root().diagnostics.size(), 1u);
     const Diagnostic& d = p.root().diagnostics[0];
@@ -469,7 +468,7 @@ TEST(KeptForms, TheRowsOfADataBlock) {
 }
 
 TEST(KeptForms, PwlValues) {
-    // golden `pwl_r_param_last`: the parameter `r` is a value, the fourth
+    // Deck `pwl_r_param_last`: the parameter `r` is a value, the fourth
     Parsed p = parse(".param r=2\n"
                      "V1 1 0 PWL 0 0.3 1n r\n"
                      "V2 2 0 PWL 0 0.3 1n 1\n"
@@ -483,7 +482,7 @@ TEST(KeptForms, PwlValues) {
     EXPECT_EQ(diagnostics[0].kind, DiagnosticKind::PwlOddValues);
     EXPECT_EQ(diagnostics[0].pos.line, 3u);
     EXPECT_NE(diagnostics[0].message.find("`1n`"), std::string::npos);
-    // a repeat time at the last time point is dropped (golden
+    // a repeat time at the last time point is dropped (deck
     // `pwl_repeat_key_only`); before it, or a bare `R`, is kept
     EXPECT_EQ(diagnostics[1].kind, DiagnosticKind::PwlRepeatDropped);
     EXPECT_EQ(diagnostics[1].pos.line, 5u);
@@ -568,7 +567,7 @@ TEST(SubcktCall, ALineWithNoSubckt) {
     EXPECT_EQ(p.root().diagnostics[0].kind, DiagnosticKind::NoSubcktName);
 }
 
-// Of a key that is written twice the last value counts (golden `elem_dup_kw`,
+// Of a key that is written twice the last value counts (decks `elem_dup_kw`,
 // `mos_kw_and_positional`), also for the coupling.
 TEST(MutualInductor, TheLastCouplingCounts) {
     Parsed p = parse("k1 l1 l2 k=0.5 K=0.9 m=2\nk2 l1 l2 0.7\nk3 l1 l2 0.7 k=0.8\n");

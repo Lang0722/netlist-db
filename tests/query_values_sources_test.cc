@@ -4,14 +4,14 @@
 #include <string>
 #include <vector>
 
-#include "query_golden.h"
+#include "query_values.h"
 
-using namespace query_golden;
+using namespace query_values;
 using std::string;
 
 // The `dc` of a source with no DC value is its function's value at t=0 for
 // the probed forms, with a caveat; other forms are unresolved.
-TEST(GoldenSources, SourceDcRules) {
+TEST(ValuesSources, SourceDcRules) {
     TempFolder folder;
     Net net = load_text(folder, "src",
                         "* t\n.param v0=0.7\n"
@@ -28,7 +28,7 @@ TEST(GoldenSources, SourceDcRules) {
     approx(dc("v2").value, 0.5);
     EXPECT_TRUE(dc("v3").has_value);
     approx(dc("v3").value, 1.0);
-    // AM before its delay: 0 (golden `src_delay_scale`)
+    // AM before its delay: 0 (deck `src_delay_scale`)
     r = dc("v4");
     EXPECT_EQ(value_of(r), 0.0);
     EXPECT_TRUE(caveats_hold(r, "t=0")) << joined(r.caveats);
@@ -48,11 +48,11 @@ TEST(GoldenSources, SourceDcRules) {
 }
 
 // A source function other than PULSE, EXP, SFFM, SIN, PWL and AM has no `dc`
-// value at t=0 (golden/NOTES.md, "Choices not probed"); SFFM with 7
-// arguments gives its offset (golden `sffm_phase`).
-TEST(GoldenSources, SourceOtherFunctions) {
+// value at t=0 (docs/HSPICE.md, "Choices not probed"); SFFM with 7 arguments
+// gives its offset (deck `sffm_phase`).
+TEST(ValuesSources, SourceOtherFunctions) {
     TempFolder folder;
     Net net = load_text(folder, "pat", "* t\nv1 1 0 PAT(1 0 0 1n 1n 5n b1010)\nr1 1 0 1k\n.end\n");
     EXPECT_TRUE(contains(unresolved(param_of(net, "v1", "dc")), "not resolved"));
-    EXPECT_EQ(value_of(param_of(golden("sffm_phase"), "v1", "dc")), 0.1);
+    EXPECT_EQ(value_of(param_of(load_deck("sffm_phase"), "v1", "dc")), 0.1);
 }

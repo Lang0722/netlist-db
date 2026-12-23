@@ -229,7 +229,7 @@ TEST(Elaborate, FlatNodes) {
 }
 
 // HSPICE has one node for each full name: a line that names `Xb.vreg` is on the
-// node `vreg` of the instance `Xb` (golden `node_dotted_collision`).
+// node `vreg` of the instance `Xb` (deck `node_dotted_collision`).
 TEST(Elaborate, ANodeInAnInstance) {
     auto b = build(".global vdd\n"
                    ".subckt leaf a\nR1 a n 1\nR2 n vdd 1\n.ends\n"
@@ -264,7 +264,7 @@ TEST(Elaborate, ANodeInAnInstance) {
 }
 
 // A port that a line names by the path of its instance is the node that the port joins, and a
-// `.global` name written so is a node of its own (golden `port_from_outside`,
+// `.global` name written so is a node of its own (decks `port_from_outside`,
 // `global_from_outside`).
 TEST(Elaborate, APortByItsPath) {
     auto b = build(".global vdd\n"
@@ -701,7 +701,7 @@ TEST(Elaborate, ASubcktWithoutADefinition) {
 // What else can define the callee of an X line, so that HSPICE runs the deck: a
 // `.model` card of a type that HSPICE does not have and an `.hdl` line
 // (Verilog-A), an encrypted block (`.prot freelib`). A card of a type that
-// HSPICE has does not (golden `hier_model_callee`).
+// HSPICE has does not (deck `hier_model_callee`).
 TEST(Elaborate, ACalleeThatIsNoSubckt) {
     auto b = build(".param g=2\n.model amp gainstage gain='g*5'\nX1 a b amp r=1k\nX2 b c amp\n");
     EXPECT_EQ(b->circuit.errors, 0u);
@@ -1082,7 +1082,7 @@ TEST(Elaborate, AParameterInEffectInSomeInstances) {
     EXPECT_EQ(b->circuit.problems[0].count, 1u);
 }
 
-// HSPICE rejects a multiplier of zero or less (golden `elem_m_zero`,
+// HSPICE rejects a multiplier of zero or less (decks `elem_m_zero`,
 // `m_expr_zero`) and a name that two lines of a level have (`elem_dup_name`,
 // `hier_dup_instance`), but only where an instance reads them
 // (`elem_m_zero_unused`, `elem_dup_name_unused`).
@@ -1141,8 +1141,8 @@ TEST(Elaborate, ASizeThatFailsIsOneProblem) {
 }
 
 // A value before the model name: HSPICE rejects an R line (it reads the value
-// as a third node; golden `res_name_model`) and gives a C line the value 0
-// with a warning (`cap_name_model`).
+// as a third node; deck `res_name_model`) and gives a C line the value 0 with a
+// warning (`cap_name_model`).
 TEST(Elaborate, ValueBeforeTheModel) {
     auto b = build(".model rmod r\n.model cmod c\n.param rval=1k cval=1p\n"
                    "R1 a b rval rmod\n"
@@ -1413,7 +1413,7 @@ TEST(Elaborate, Temperatures) {
     EXPECT_EQ(temperatures(".option tnom=50 tnom=30\n.temp 75 85\n"), std::make_pair(75.0, 30.0));
 }
 
-// A line without a DC value has the value of its function at time 0 (golden
+// A line without a DC value has the value of its function at time 0 (decks
 // `src_fn_nodc`, `pwl_td`), and the arguments are numbers, at the level of the
 // line. Those with a key are parameters; the repeat flag `R` is `R=0`.
 TEST(Elaborate, TheFunctionOfASource) {
@@ -1458,8 +1458,8 @@ TEST(Elaborate, TheFunctionOfASource) {
 }
 
 // A value that reads voltages, currents or the time is an expression with the
-// parameters of its level as numbers (golden `rcl_output_var`: HSPICE runs such
-// R and C values).
+// parameters of its level as numbers (deck `rcl_output_var`: HSPICE runs such R
+// and C values).
 TEST(Elaborate, ValuesThatOnlyASimulationKnows) {
     auto b = build(".param r0=1k vc=0.5 sq(x)='x*x' lin(x)='1+vc*x'\n"
                    "R1 a b 'r0*(1+vc*v(a,b))'\n"
@@ -1496,9 +1496,8 @@ TEST(Elaborate, ValuesThatOnlyASimulationKnows) {
 }
 
 // Instances that differ only in what a function of time or an expression reads
-// are different cells.
-// HSPICE needs level 3 in the card of an inductor: the last `level` counts
-// (golden `ind_model_nolevel`, `ind_level_twice`).
+// are different cells. HSPICE needs level 3 in the card of an inductor: the
+// last `level` counts (decks `ind_model_nolevel`, `ind_level_twice`).
 TEST(Elaborate, TheModelOfAnInductorHasLevel3) {
     auto b = build(".model none l l=1n\n.model last l level=3 level=1\n"
                    ".model good l level=1 level=3\n"
@@ -1508,8 +1507,8 @@ TEST(Elaborate, TheModelOfAnInductorHasLevel3) {
     EXPECT_EQ(b->circuit.errors, 2u);
 }
 
-// HSPICE evaluates each top-level `.param`, also one that no line reads
-// (golden `param_undef_unused`). One of a subckt it does not.
+// HSPICE evaluates each top-level `.param`, also one that no line reads (deck
+// `param_undef_unused`). One of a subckt it does not.
 TEST(Elaborate, ATopLevelParameterThatReadsAnUndefinedOne) {
     auto b = build(".param a='2*nowhere' b='a+1' c=1\n"
                    ".subckt s x\n.param d='nowhere'\nR1 x 0 1\n.ends\n"

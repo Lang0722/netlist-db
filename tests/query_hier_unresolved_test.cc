@@ -26,7 +26,7 @@ const DiagnosticRow* saying(const std::vector<DiagnosticRow>& diags, const strin
 
 } // namespace
 
-TEST(HierUnresolved, GoldenHierTopNestedOnly) {
+TEST(HierUnresolved, TopNestedOnly) {
     // a top-level `X` line calls a name defined only nested in `outer`:
     // HSPICE rejects the deck
     Net net = load(deck_path("hier_top_nested_only"));
@@ -41,7 +41,7 @@ TEST(HierUnresolved, GoldenHierTopNestedOnly) {
     EXPECT_TRUE(contains(s.expanded_note, "lower bound")) << s.expanded_note;
 }
 
-TEST(HierUnresolved, GoldenHierUnresInSubckt) {
+TEST(HierUnresolved, UnresInSubckt) {
     // `xn` in `t` resolves under x1 (an `outer`), not under x2: HSPICE
     // rejects the deck
     Net net = load(deck_path("hier_unres_in_subckt"));
@@ -134,8 +134,8 @@ TEST(HierUnresolved, ALineWithADefinitionOnSomeOfItsPaths) {
                         "x2 2 t\n"
                         "x3 3 t\n"
                         "xm 4 missing\n");
-    // on instance paths from the root: HSPICE rejects the deck (golden
-    // `hier_top_nested_only`, `hier_unres_in_subckt`)
+    // on instance paths from the root: HSPICE rejects the deck
+    // (`hier_top_nested_only`, `hier_unres_in_subckt`)
     const std::vector<DiagnosticRow> warns = with_code(net, "unresolved_subckt");
     ASSERT_EQ(warns.size(), 2u) << shown(warns);
     for (const DiagnosticRow& w : warns)
@@ -165,7 +165,7 @@ TEST(HierUnresolved, ALineWithADefinitionOnSomeOfItsPaths) {
 }
 
 TEST(HierUnresolved, VerilogACalleeIsAWarning) {
-    // not probed (hspice.exe runs no Verilog-A, golden/NOTES.md "Choices not
+    // not probed (hspice.exe runs no Verilog-A, docs/HSPICE.md "Choices not
     // probed"): with a `.hdl` line in the first run, or a visible `.model`
     // card of the callee's name whose type is not built in, an `X` line
     // with no subckt definition can call a Verilog-A module: a Warning, not
@@ -213,7 +213,7 @@ TEST(HierUnresolved, VerilogACalleeIsAWarning) {
     }
 }
 
-TEST(HierUnresolved, GoldenHierModelCallee) {
+TEST(HierUnresolved, ModelCallee) {
     // an `X` line that calls the name of an R model card, with no `.hdl`
     // line: HSPICE rejects the deck ("Definition of model/subckt "rmod" is
     // not found for the element "x1"")

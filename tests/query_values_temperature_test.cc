@@ -7,17 +7,17 @@
 #include <tuple>
 #include <vector>
 
-#include "query_golden.h"
+#include "query_values.h"
 
-using namespace query_golden;
+using namespace query_values;
 using std::string;
 
-// `temper` is the first `.temp` value, else 25, with a caveat (golden
-// `temper`, `temper_default`).
-TEST(GoldenTemperature, TemperValueAndCaveat) {
+// `temper` is the first `.temp` value, else 25, with a caveat (decks `temper`,
+// `temper_default`).
+TEST(ValuesTemperature, TemperValueAndCaveat) {
     for (const auto& [name, t, shown_t] : std::vector<std::tuple<string, double, string>>{
              {"temper", 50.0, "50"}, {"temper_default", 25.0, "25"}}) {
-        Net net = golden(name);
+        Net net = load_deck(name);
         for (const char* path : {"r1", "r2"}) {
             const Resolved r = param_of(net, path, "r");
             EXPECT_EQ(value_of(r), 100.0 + t) << name << " " << path;
@@ -35,7 +35,7 @@ TEST(GoldenTemperature, TemperValueAndCaveat) {
 // `temper`: the first `.temp` value (any spelling that HSPICE reads as
 // `.temp`), else the last `.option tnom` number, else 25 (decks `t_tnom_op`,
 // `p_option_tnom`, `ab_temp_*`).
-TEST(GoldenTemperature, TemperSpellingsAndTnom) {
+TEST(ValuesTemperature, TemperSpellingsAndTnom) {
     auto deck = [](const string& option) {
         return "* t\n" + option +
                "\n.model n nmos level=54\nM1 d g 0 0 n l='(1+temper/100)*1u' w=1u\nV1 d 0 "
@@ -75,7 +75,7 @@ TEST(GoldenTemperature, TemperSpellingsAndTnom) {
 
 // `.temp` values are split at commas, and a `$` right after the number
 // starts a comment. HSPICE P-2019.06 runs each of these at 50 first.
-TEST(GoldenTemperature, TempValueForms) {
+TEST(ValuesTemperature, TempValueForms) {
     TempFolder folder;
     for (const auto& [name, line, more] : std::vector<std::tuple<string, string, bool>>{
              {"comma", ".temp 50,75", true},
@@ -97,7 +97,7 @@ TEST(GoldenTemperature, TempValueForms) {
 // `time` and `hertz` with no definition read 0 in a value, as HSPICE gives
 // them at `.op` (decks `p_time_in_expr`, `sv_hertz*`). A `.param` of the
 // name wins.
-TEST(GoldenTemperature, TimeAndHertzReadZero) {
+TEST(ValuesTemperature, TimeAndHertzReadZero) {
     TempFolder folder;
     Net net = load_text(folder, "time_hertz",
                         "* t\n.model n nmos level=54\n.param b='time+1u' h='hertz+2u'\n"
@@ -116,17 +116,17 @@ TEST(GoldenTemperature, TimeAndHertzReadZero) {
     approx(b.value, 3e-6);
 }
 
-// `dtemp=`, `scale=` and `.option tnom` with a TC (golden `tc_tnom_dtemp`),
-// the `.op` value of a swept parameter (`sweep_op`), and a body `.param`
-// that names itself under GLOBAL (`body_self_ref_global`).
-TEST(GoldenTemperature, GoldenTcAndSweepProbes) {
-    Net net = golden("tc_tnom_dtemp");
+// `dtemp=`, `scale=` and `.option tnom` with a TC (deck `tc_tnom_dtemp`), the
+// `.op` value of a swept parameter (`sweep_op`), and a body `.param` that names
+// itself under GLOBAL (`body_self_ref_global`).
+TEST(ValuesTemperature, TcAndSweepProbes) {
+    Net net = load_deck("tc_tnom_dtemp");
     EXPECT_EQ(value(net, "r2", "dtemp"), 20.0);
     EXPECT_EQ(value(net, "r5", "scale"), 2.0);
     EXPECT_TRUE(caveats_hold(param_of(net, "r1", "r"), "the temperature is 125 (TNOM 50)"));
     EXPECT_TRUE(caveats_hold(param_of(net, "r2", "r"), "125 + DTEMP 20 (TNOM 50)"));
     // the `.op` value of a swept parameter is the deck value
-    net = golden("sweep_op");
+    net = load_deck("sweep_op");
     for (const auto& [name, want, via] : std::vector<std::tuple<string, double, string>>{
              {"r1", 2000.0, "`pv` is swept by .dc"},
              {"r2", 3000.0, "`pd` is swept by .tran"},
@@ -141,7 +141,7 @@ TEST(GoldenTemperature, GoldenTcAndSweepProbes) {
         }
         EXPECT_TRUE(found) << name << ": " << joined(r.caveats);
     }
-    net = golden("body_self_ref_global");
+    net = load_deck("body_self_ref_global");
     EXPECT_EQ(net.summary().errors, 0u);
     EXPECT_EQ(value(net, "x1.r1", "r"), 4.0);
     EXPECT_EQ(value(net, "x2.r1", "r"), 4.0);

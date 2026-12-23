@@ -171,7 +171,7 @@ TEST(DspfEngine, LogicalNetsJoinBlocksThroughConnect) {
     EXPECT_EQ(names(a.nodes), "a mn1:g mp1:g");
     EXPECT_EQ(logical_net(dspf, none, "a:1").dspf, nullptr);
 
-    // `.connect Y yy`: `yy` is read as the DSPF net `Y` (golden `connect_dspf`)
+    // `.connect Y yy`: `yy` is read as the DSPF net `Y` (deck `connect_dspf`)
     std::vector<const Item<Connect>*> connects;
     for (const Item<Connect>& c : inv->body.connects) connects.push_back(&c);
     const ConnectJoins joins = join_nodes(connects, {"A", "Y", "VDD", "VSS"}, {"yy", "VSS"});
@@ -187,8 +187,8 @@ TEST(DspfEngine, LogicalNetsJoinBlocksThroughConnect) {
 
 TEST(DspfEngine, ConnectJoinsTwoBlocksIntoOneNet) {
     TempFolder folder;
-    std::ifstream golden(deck_path("dspf_included"));
-    std::string text((std::istreambuf_iterator<char>(golden)), std::istreambuf_iterator<char>());
+    std::ifstream file(deck_path("dspf_included"));
+    std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     text.insert(text.find(".ENDS"), ".connect MN1:D MN1:G\n");
     auto built = build(folder.write("deck.sp", text).string());
     const SubcktDef* inv = def_named(built->netlist, "inv");
@@ -273,7 +273,7 @@ TEST(DspfEngine, BackAnnotatedNamesBelowTheScope) {
     ASSERT_EQ(dspf.status, BackAnnotated::Status::Read) << dspf.error.text();
     EXPECT_EQ(dspf.option.scope, "top");
     EXPECT_TRUE(dspf.rail);
-    // `top` is read as the instance `xtop` (golden `hier_scope_x_dropped`)
+    // `top` is read as the instance `xtop` (deck `hier_scope_x_dropped`)
     EXPECT_EQ(dspf.target.kind, Target::Kind::Instance);
     EXPECT_EQ(dspf.target.path, "xtop");
     EXPECT_EQ(dspf.target.def, def_named(built->netlist, "top"));

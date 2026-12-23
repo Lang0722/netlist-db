@@ -420,9 +420,9 @@ inline std::string file_name(const std::string& path) {
 
 // ----------------------------------------------------------------- numbers
 
-// The golden tolerance: |got - want| <= 2e-4 * max(|want|, 1e-30). The
+// As HSPICE prints a value: |got - want| <= 2e-4 * max(|want|, 1e-30). The
 // listings of HSPICE print 5 digits.
-inline bool close_golden(double got, double want) {
+inline bool close_to_hspice(double got, double want) {
     return std::abs(got - want) <= 2e-4 * std::max(std::abs(want), 1e-30);
 }
 

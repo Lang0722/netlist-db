@@ -1,6 +1,5 @@
 // The helpers of the tests of parameter resolution, on the decks that HSPICE
-// ran (tests/hspice/; the comments and the texts of the engine call such a
-// deck golden) and on small ones.
+// ran (tests/hspice/) and on small ones.
 #pragma once
 
 #include <gtest/gtest.h>
@@ -10,12 +9,12 @@
 
 #include "query_kit.h"
 
-namespace query_golden {
+namespace query_values {
 
 using namespace query_kit;
 
 // The netlist of the deck `name` of tests/hspice/
-inline Net golden(const std::string& name) { return load(deck_path(name)); }
+inline Net load_deck(const std::string& name) { return load(deck_path(name)); }
 
 // The parameter `name` (any letter case) of `ep`; a test failure, and an
 // empty parameter, when there is none
@@ -44,9 +43,9 @@ inline double value(const Net& net, std::string_view path, std::string_view name
     return r.value;
 }
 
-// `got` equals `want` to the golden tolerance
+// `got` equals `want` as HSPICE prints it
 inline void approx(double got, double want) {
-    EXPECT_TRUE(close_golden(got, want)) << "got " << got << ", want " << want;
+    EXPECT_TRUE(close_to_hspice(got, want)) << "got " << got << ", want " << want;
 }
 
 // Why `r` has no value; a test failure when it has one, or no reason
@@ -93,4 +92,4 @@ inline std::vector<std::string> error_lines(const Net& net, std::string_view cod
     return lines;
 }
 
-} // namespace query_golden
+} // namespace query_values
