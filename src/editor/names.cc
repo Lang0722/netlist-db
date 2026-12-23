@@ -234,7 +234,7 @@ void Names::subckt(const SubcktDef& subckt, std::uint32_t level) {
 
 void Names::model(const Model& model, std::uint32_t file, std::uint32_t level) {
     define(DefKind::Model, file, model.name, level);
-    std::uint32_t last_key = kNone; // (the values of one list have one key)
+    std::size_t last_key = kNone; // (the values of one list have one key)
     for (const KeyValue& param : model.params) {
         if (param.key.start != last_key) site(file, param.key, SiteKind::CardKey, level);
         last_key = param.key.start;
