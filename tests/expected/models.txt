@@ -72,13 +72,13 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/dollar_elem_line/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/dollar_func_body/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/dollar_override/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/dollar_quote_comment/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -596,7 +596,7 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/paren_cmtline_call/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/paren_cmtline_pwl/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>
@@ -725,10 +725,10 @@ path	model name	L	W	NF	model
 <exit code 0>
 === golden/cases/rcl_quoted_dollar/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/rcl_quoted_dollar_line/deck.sp
 path	model name	L	W	NF	model
-<exit code 0>
+<exit code 1>
 === golden/cases/rcl_quoted_more/deck.sp
 path	model name	L	W	NF	model
 <exit code 0>

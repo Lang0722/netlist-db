@@ -62,6 +62,31 @@ TEST(OddLines, ContinuedEqualsOnAnXLine) {
     }
 }
 
+// A diagnostic about one word is at the line of the word, in a statement that
+// goes on on `+` lines
+TEST(OddLines, ADiagnosticAboutAWordIsAtItsLine) {
+    TempFolder folder;
+    Net net = load_text(folder, "plus_lines",
+                        "* t\n"
+                        ".param a=1\n"
+                        "+ b=2\n"
+                        "+ c={a*2}\n"
+                        "M1 d g s 0 nch\n"
+                        "+ w='1 $ note'\n"
+                        ".subckt s p\n"
+                        "+ n\n"
+                        "+ p\n"
+                        "R1 p n 1\n"
+                        ".ends\n"
+                        ".end\n");
+    std::vector<std::pair<std::string, std::uint32_t>> found;
+    for (const DiagnosticRow& d : diags_of_level(net, DiagLevel::Error)) {
+        found.emplace_back(d.code, d.loc.line);
+    }
+    EXPECT_EQ(found, (std::vector<std::pair<std::string, std::uint32_t>>{
+                         {"braces", 4}, {"quoted_dollar", 6}, {"duplicate_port", 9}}));
+}
+
 // An element line with an error is in the answers with its nodes. Each answer
 // about it, and about what is below it, says that the line has an error, and
 // gives no value for what the parser did not read.

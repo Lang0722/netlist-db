@@ -11,6 +11,10 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::Unsupported:
     case DiagnosticKind::IncludeLimit:
     case DiagnosticKind::CircularInclude:
+    case DiagnosticKind::LineInQuotes:
+    case DiagnosticKind::CommentInParens:
+    case DiagnosticKind::DollarInQuotes:
+    case DiagnosticKind::Braces:
     case DiagnosticKind::FuncNoArgs:
     case DiagnosticKind::DuplicatePort:
     case DiagnosticKind::DuplicateSubckt:
@@ -22,6 +26,7 @@ Severity Diagnostic::severity() const {
     case DiagnosticKind::UnreadBlock:
     case DiagnosticKind::Encoding:
     case DiagnosticKind::LoneCr:
+    case DiagnosticKind::BracesOutput:
     case DiagnosticKind::ParamNoValue:
     case DiagnosticKind::PwlOddValues:
     case DiagnosticKind::PwlRepeatDropped:
@@ -52,6 +57,10 @@ const char* kind_name(DiagnosticKind kind) {
     case DiagnosticKind::NestingTooDeep: return "nesting_too_deep";
     case DiagnosticKind::PlusAfterTitle: return "plus_after_title";
     case DiagnosticKind::LineInQuotes: return "quoted_comment_line";
+    case DiagnosticKind::CommentInParens: return "paren_comment_line";
+    case DiagnosticKind::DollarInQuotes: return "quoted_dollar";
+    case DiagnosticKind::Braces: return "braces";
+    case DiagnosticKind::BracesOutput: return "braces_output";
     case DiagnosticKind::NodeCount: return "node_count";
     case DiagnosticKind::NoModel: return "no_model";
     case DiagnosticKind::NoSubcktName: return "no_subckt_name";
@@ -219,10 +228,36 @@ Diagnostic plus_after_title() {
                 "a `+` line right after the title line: HSPICE rejects the deck");
 }
 
-Diagnostic line_in_quotes() {
-    return make(DiagnosticKind::LineInQuotes,
-                "a line inside quotes is not a `+` line (a comment line or a blank line): "
-                "HSPICE rejects the deck");
+Diagnostic value_fault(Value::Fault fault, bool output) {
+    switch (fault) {
+    case Value::Fault::Braces:
+        if (output) {
+            return make(DiagnosticKind::BracesOutput,
+                        "HSPICE P-2019.06 reads `{` and `}` as `[` and `]`: it ignores this "
+                        "output (a syntax error, or a node such as `[a]` that it does not find), "
+                        "with a warning, and runs the deck (golden `brace_print`, `brace_probe`)");
+        }
+        return make(DiagnosticKind::Braces,
+                    "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as "
+                    "`[` and `]`, also inside quotes, and rejects the deck (golden "
+                    "`param_braces`, `brace_quoted_param`). Write the expression in quotes "
+                    "without braces, `'...'`. The value has no number");
+    case Value::Fault::DollarInQuotes:
+        return make(DiagnosticKind::DollarInQuotes,
+                    "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a "
+                    "comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The "
+                    "value has no number");
+    case Value::Fault::CommentInParens:
+        return make(DiagnosticKind::CommentInParens,
+                    "a `*` comment line inside open parentheses with no quotes: HSPICE P-2019.06 "
+                    "reads it as a part of the expression, and it rejects the deck (golden "
+                    "`paren_cmtline_call`). The value has no number");
+    default:
+        return make(DiagnosticKind::LineInQuotes,
+                    "a line inside quotes that is not a `+` line (a comment line or a blank "
+                    "line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, "
+                    "`quoted_blank_line`). The value has no number");
+    }
 }
 
 Diagnostic node_count(string_view element, string_view want, std::size_t found) {

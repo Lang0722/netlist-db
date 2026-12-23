@@ -114,6 +114,7 @@ class FileParser {
 
   private:
     void read_statements(Cursor c);
+    void check_values(Scope& scope, const Value& faulty, const Cursor& start, const Cursor& end);
 
     // True: `c` is at the next statement (after an include line: at the end
     // of its line). False: `failure_` says why, nothing was added, and `c` is
@@ -203,17 +204,18 @@ void FileParser::read_statements(Cursor c) {
     while (!c.at_end() && !ended_) {
         const Cursor start = c;
         Scope& scope = *scope_; // the level of this statement
-        std::size_t first_record = scope.order.size();
+        const std::size_t first_record = scope.order.size();
+        const std::size_t first_diagnostic = scope.diagnostics.size();
         if (read_statement(c)) {
+            Value faulty;
             for (std::size_t k = first_record; k < scope.order.size(); ++k) {
-                mark_value_faults(file_.text, scope, scope.order[k]);
+                const Value found = mark_value_faults(file_.text, scope, scope.order[k]);
+                if (!faulty.is_set()) faulty = found;
                 kept_form_diagnostics(file_.text, scope, scope.order[k], start.pos());
             }
-            // A line inside quotes must be a `+` line; the statement stays.
-            // Tested only for statements of several lines.
-            if (c.line > start.line + 1 && has_line_in_quotes(statement_text(start))) {
-                add_diagnostic(scope, messages::line_in_quotes(), start.pos());
-            }
+            // One diagnostic for each statement
+            const bool has_diagnostic = scope.diagnostics.size() > first_diagnostic;
+            if (!has_diagnostic) check_values(scope, faulty, start, c);
         } else {
             // (an element line stays when its nodes are read: Record::has_error)
             for (std::size_t k = first_record; k < scope.order.size(); ++k) {
@@ -222,13 +224,31 @@ void FileParser::read_statements(Cursor c) {
                     mark_cut_value(scope, scope.order[k], c.offset);
                 }
             }
-            failure_.diagnostic.line_kept = scope.order.size() > first_record;
+            failure_.diagnostic.kept = scope.order.size() > first_record
+                                           ? Diagnostic::Kept::Nodes
+                                           : Diagnostic::Kept::Nothing;
             add_diagnostic(scope, std::move(failure_.diagnostic), start.pos());
             c = recover(start);
         }
         skip_blank(c);
     }
     if (!ended_) end_offset_ = c.offset;
+}
+
+// `faulty`: the first value with a fault of the statement from `start` to `end`,
+// if any
+void FileParser::check_values(Scope& scope, const Value& faulty, const Cursor& start,
+                              const Cursor& end) {
+    Value::Fault fault = faulty.fault();
+    if (fault == Value::Fault::None) {
+        // A line inside quotes counts also outside the values. (Tested only for
+        // statements of several lines.)
+        if (end.line <= start.line + 1 || !has_line_in_quotes(statement_text(start))) return;
+        fault = Value::Fault::LineInQuotes;
+    }
+    Diagnostic d = messages::value_fault(fault, false);
+    if (faulty.is_set()) d.at = faulty.written();
+    add_diagnostic(scope, std::move(d), start.pos());
 }
 
 Cursor FileParser::recover(const Cursor& start) {
@@ -606,12 +626,10 @@ bool FileParser::dot_unread_block(const Cursor& start, Cursor& c, string_view co
 // Kept as written, without tokens when the text does not read as words
 // (`.meas ... when v(a)=0.5`, `.hdl "x.va"`)
 bool FileParser::dot_analysis(const Cursor& start, Cursor& c, string_view command, Span cmd) {
-    // HSPICE rejects a `{` or `}`, also inside quotes, so the statement
-    // fails rather than lose its value. Only a `.print` or `.probe` output
-    // with braces is ignored with a warning: that line is kept.
-    bool keeps_braces = command == "print" || command == "probe";
-    if (!keeps_braces && has_braces(statement_text(start))) {
-        return failure_.set(messages::syntax());
+    // Braces count here also where the words do not read: `.meas ... max v({a})`
+    if (has_braces(statement_text(start))) {
+        const bool output = command == "print" || command == "probe";
+        add_diagnostic(*scope_, messages::value_fault(Value::Fault::Braces, output), start.pos());
     }
     // HSPICE rejects a group in a `.temp` line: `.temp (50)`
     if (command == "temp" && has_group_outside_quotes(statement_text(c))) {

@@ -254,12 +254,15 @@ TEST(ValueFault, OfAText) {
     EXPECT_EQ(value_fault("{a} $\n* c\n+ b", true), Fault::LineInQuotes);
 }
 
-TEST(ValueFault, IsKeptOnTheValueWithoutADiagnostic) {
+// The fault stays on the value, for each reader of it, and the parser gives one
+// error for the statement: queries, editor and circuit have the same one.
+TEST(ValueFault, IsOnTheValueWithOneErrorForItsStatement) {
     Parsed p = parse(".param a='1 $ 2' b='3\n* note\n+ *4' c=max(1k,\n* note\n+ 3k)\n"
                      ".param f(x)='x $ 2'\n"
                      "V1 n 0 PWL(0 '0.3 $ c' 1n 1)\n"
                      "R1 n 0 r='1k'\n"
-                     ".option sim=\"{x}\"\n");
+                     ".option sim=\"{x}\"\n"
+                     "R2 n 0 max(1k,\n* note\n+ 3k)\n");
     const Scope& root = p.root();
     ASSERT_EQ(root.params.size(), 3u);
     EXPECT_EQ(root.params[0].value.fault(), Fault::DollarInQuotes);
@@ -269,10 +272,146 @@ TEST(ValueFault, IsKeptOnTheValueWithoutADiagnostic) {
     EXPECT_EQ(root.voltage_sources[0].func_args.at(1).fault(), Fault::DollarInQuotes);
     EXPECT_EQ(root.resistors[0].key.fault(), Fault::None);
     EXPECT_EQ(root.options[0].value.fault(), Fault::Braces);
-    // The parser's diagnostics stay those of the statements: the line inside
-    // quotes of the `.param` line.
+
+    std::vector<std::pair<DiagnosticKind, std::string_view>> found;
+    for (const Diagnostic& d : root.diagnostics) {
+        EXPECT_EQ(d.severity(), Severity::Error);
+        found.emplace_back(d.kind, p.text(d.at));
+    }
+    using Kind = DiagnosticKind;
+    EXPECT_EQ(found, (std::vector<std::pair<Kind, std::string_view>>{
+                         {Kind::DollarInQuotes, "'1 $ 2'"},
+                         {Kind::DollarInQuotes, "'x $ 2'"},
+                         {Kind::DollarInQuotes, "'0.3 $ c'"},
+                         {Kind::Braces, "\"{x}\""},
+                         {Kind::CommentInParens, "max(1k,\n* note\n+ 3k)"}}));
+}
+
+// `{...}` is one value with a fault (golden `param_braces`, `param_braces_param`,
+// `brace_quoted_param`: HSPICE rejects it). The rest of its line reads.
+TEST(ValueFault, BracesAreOneValue) {
+    struct Case {
+        const char* line;
+        std::vector<std::string_view> values;
+    };
+    for (const Case& test : std::vector<Case>{
+             {".param a={vdd*2} d=3", {"{vdd*2}"}},
+             {".param a = { vdd * 2 } d=3", {"{ vdd * 2 }"}},
+             {".param a={b}*2 d=3", {"{b}*2"}},
+             {".param a=2*{b}+{c d} e=3", {"2*{b}+{c d}"}},
+             {".param a={max({b}, 2)} d=3", {"{max({b}, 2)}"}},
+             {".param a=max({b c}, 2) d=3", {"max({b c}, 2)"}},
+             {".param a={b +\n+ c} d=3", {"{b +\n+ c}"}},
+             {".param a='{b}*2' d=3", {"{b}*2"}},
+             {".param a='b}' d=3", {"b}"}},
+             {".param f(x)={x * 2}", {"{x * 2}"}},
+             {"R1 a b {r}", {"{r}"}},
+             {"R1 a b r={r} w={2 * w}", {"{r}", "{2 * w}"}},
+             {"C1 a b '{c}' ic=0", {"{c}"}},
+             {"L1 a b {l} ic=0", {"{l}"}},
+             {"V1 a 0 dc {vdd} ac {m} {p}", {"{vdd}", "{m}", "{p}"}},
+             {"V1 a 0 pulse(0 {v + 1} '{t}' 1n)", {"{v + 1}", "{t}"}},
+             {"V1 a 0 sin 0 {v} {f}", {"{v}", "{f}"}},
+             {"I1 a 0 {i}", {"{i}"}},
+             {"M1 d g s b nch w={w} l='{l}'", {"{w}", "{l}"}},
+             {"M1 d g s b nch {w} {l}", {"{w}", "{l}"}},
+             {"Q1 c b e qmod {area}", {"{area}"}},
+             {"D1 a k dmod {area}", {"{area}"}},
+             {"E1 a 0 b c {gain}", {"{gain}"}},
+             {"E1 a 0 vol='{gain}*v(b)'", {"{gain}*v(b)"}},
+             {"G1 a 0 cur={v(b) / 1k}", {"{v(b) / 1k}"}},
+             {"F1 a 0 v1 {gain}", {"{gain}"}},
+             {"K1 L1 L2 {k}", {"{k}"}},
+             {"X1 a b inv w={w} l = { l * 2 }", {"{w}", "{ l * 2 }"}},
+             {"B1 a 0 v={v(b) * 2}", {"{v(b) * 2}"}},
+             {".model nch nmos level=1 vto={vt} tox=1n", {"{vt}"}},
+             {".option scale={s} post=1", {"{s}"}},
+             {".ic v(a)={vdd} v(b)=1", {"{vdd}"}},
+             {".nodeset v(a)={vdd}", {"{vdd}"}},
+             {".tran 1n {t}", {"{t}"}},
+             {".dc v1 0 '{vdd}' 0.1", {"{vdd}"}},
+             {".temp {t}", {"{t}", "{t}"}}, // (a token, and a temperature)
+         }) {
+        SCOPED_TRACE(test.line);
+        Parsed p = parse(std::string(test.line) + "\n");
+        const Scope& root = p.root();
+        std::vector<std::string_view> values;
+        for (Record record : root.order) {
+            EXPECT_FALSE(record.has_error);
+            for_each_value(root, record, [&](const Value& value) {
+                if (value.fault() == Fault::Braces) values.push_back(p.text(value.text()));
+            });
+        }
+        EXPECT_EQ(values, test.values);
+        ASSERT_EQ(root.diagnostics.size(), 1u);
+        EXPECT_EQ(root.diagnostics[0].kind, DiagnosticKind::Braces);
+        EXPECT_EQ(root.diagnostics[0].severity(), Severity::Error);
+    }
+}
+
+// The numbers of a Q or D line can be expressions in quotes, as those of an M
+// line
+TEST(ParsedValue, NumbersInQuotesAfterAModelName) {
+    Parsed p = parse("D1 a k dio 2 '2*a' m=2\nQ1 c b e npn 'a' off\nD2 a k dio 'a' 1 'b'\n");
+    const Scope& root = p.root();
+    ASSERT_EQ(root.diodes.size(), 2u);
+    ASSERT_EQ(root.diodes[0].positional.size(), 2u);
+    EXPECT_EQ(root.diodes[0].positional[0].as_number(), 2);
+    EXPECT_EQ(p.text(root.diodes[0].positional[1].text()), "2*a");
+    EXPECT_EQ(root.diodes[0].params.size(), 1u);
+    ASSERT_EQ(root.bjts[0].positional.size(), 1u);
+    EXPECT_EQ(p.text(root.bjts[0].positional[0].text()), "a");
     ASSERT_EQ(root.diagnostics.size(), 1u);
-    EXPECT_EQ(root.diagnostics[0].kind, DiagnosticKind::LineInQuotes);
+    EXPECT_EQ(root.diagnostics[0].kind, DiagnosticKind::TooManyValues);
+    EXPECT_EQ(root.diagnostics[0].pos.line, 4u);
+}
+
+// A `.subckt` line with braces in a default keeps its definition
+TEST(ValueFault, BracesInADefault) {
+    Parsed p = parse(".subckt inv a b w={wn*2} l=1u\nR1 a b {w}\n.ends\n");
+    ASSERT_EQ(p.root().subckts.size(), 1u);
+    const Subckt& inv = p.root().subckts[0];
+    ASSERT_EQ(inv.params.size(), 2u);
+    EXPECT_EQ(inv.params[0].value.fault(), Fault::Braces);
+    EXPECT_EQ(p.text(inv.params[1].key), "l");
+    EXPECT_EQ(inv.body.resistors.size(), 1u);
+    EXPECT_EQ(p.root().diagnostics.size(), 1u);
+    EXPECT_EQ(inv.body.diagnostics.size(), 1u);
+}
+
+// An analysis or output line with braces is kept, also when its words do not
+// read. HSPICE rejects the line (golden `brace_meas`, `brace_temp`), but for an
+// output that it ignores with a warning (`brace_print`, `brace_probe`,
+// `brace_probe_quoted`).
+TEST(ValueFault, BracesInAnalysisAndOutputLines) {
+    for (const auto& [line, kind] : std::vector<std::pair<std::string, DiagnosticKind>>{
+             {".meas tran d trig v(a) val={vdd/2} rise=1 targ v(b) val=1 fall=1",
+              DiagnosticKind::Braces},
+             {".meas tran m max v({a})", DiagnosticKind::Braces},
+             {".meas tran m find v(a) when v(b)={x}", DiagnosticKind::Braces},
+             {".print tran v(a) {v(b)*2}", DiagnosticKind::BracesOutput},
+             {".print v({a})", DiagnosticKind::BracesOutput},
+             {".probe v('{a}')", DiagnosticKind::BracesOutput},
+         }) {
+        SCOPED_TRACE(line);
+        Parsed p = parse(line + "\n");
+        EXPECT_EQ(p.root().commands.size(), 1u);
+        ASSERT_EQ(p.root().diagnostics.size(), 1u);
+        EXPECT_EQ(p.root().diagnostics[0].kind, kind);
+        EXPECT_EQ(p.root().diagnostics[0].is_warning(), kind == DiagnosticKind::BracesOutput);
+    }
+    // (braces in a comment are no braces)
+    EXPECT_TRUE(parse(".tran 1n 2n $ {t}\n* {x}\n+ 3n\n").root().diagnostics.empty());
+}
+
+// A `{` with no `}` on its logical line is not a value
+TEST(ValueFault, ABraceThatDoesNotClose) {
+    for (const std::string line : {"R1 a b {r", "R1 a b {r\n* c\nR2 a b 1k", ".param a={b"}) {
+        SCOPED_TRACE(line);
+        Parsed p = parse(line + "\n");
+        ASSERT_EQ(p.root().diagnostics.size(), 1u);
+        EXPECT_EQ(p.root().diagnostics[0].severity(), Severity::SyntaxError);
+    }
 }
 
 // The forms that the parser keeps and HSPICE rejects or warns about

@@ -97,15 +97,15 @@ total	0
 === golden/cases/dollar_elem_line/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/dollar_func_body/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/dollar_override/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/dollar_quote_comment/deck.sp
 model	MOSFETs	share
 total	0
@@ -750,7 +750,7 @@ total	0
 === golden/cases/paren_cmtline_call/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/paren_cmtline_pwl/deck.sp
 model	MOSFETs	share
 total	0
@@ -922,11 +922,11 @@ total	0
 === golden/cases/rcl_quoted_dollar/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/rcl_quoted_dollar_line/deck.sp
 model	MOSFETs	share
 total	0
-<exit code 0>
+<exit code 1>
 === golden/cases/rcl_quoted_more/deck.sp
 model	MOSFETs	share
 total	0

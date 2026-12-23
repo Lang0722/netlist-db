@@ -27,7 +27,12 @@ enum class DiagnosticKind {
     MissingUnprot,      // `.prot` with no `.unprot`
     NestingTooDeep,     // `.subckt` nested deeper than kMaxNesting
     PlusAfterTitle,     // a `+` line right after the title line
+    // A fault of the text of a value (Value::Fault): the statement is kept
     LineInQuotes,       // a line inside quotes that is not a `+` line
+    CommentInParens,    // a `*` comment line inside parentheses, with no quotes
+    DollarInQuotes,     // a `$` inside quotes
+    Braces,             // `{` or `}`, also inside quotes
+    BracesOutput,       // the same in a `.print` or `.probe` line
     NodeCount,          // an element with the wrong number of nodes
     NoModel,            // an element line without its model name
     NoSubcktName,       // an X line without a subckt name
@@ -59,13 +64,21 @@ enum class DiagnosticKind {
 enum class Severity {
     Error,       // a file or a part of the netlist could not be read, or HSPICE
                  // rejects what the parser read
-    SyntaxError, // a statement that is not valid: it is skipped, but for an
-                 // element line whose nodes are read (Diagnostic::line_kept)
+    SyntaxError, // a statement that is not valid (Diagnostic::kept)
     Warning,     // reported, but nothing was dropped from the netlist
 };
 
 struct Diagnostic {
+    // What the tree has of the statement
+    enum class Kept {
+        Statement, // all of it, as far as it reads
+        Nodes,     // an element line (Record::has_error): its nodes, and the words
+                   // and parameters before the error
+        Nothing,
+    };
+
     DiagnosticKind kind = DiagnosticKind::Syntax;
+    Kept kept = Kept::Statement;
     // Where the statement starts (for an include line: where it ends). Not
     // set for a diagnostic about a whole file.
     Pos pos;
@@ -73,9 +86,6 @@ struct Diagnostic {
     // set when it is about the whole statement.
     Span at = Span::none();
     std::string message;
-    // An element line that is in the tree all the same, with its nodes and what
-    // was read before the error (Record::has_error)
-    bool line_kept = false;
 
     Severity severity() const;
     bool is_warning() const { return severity() == Severity::Warning; }

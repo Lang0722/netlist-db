@@ -27,13 +27,17 @@ bool read_two_nodes(Cursor& c, Span& n1, Span& n2, Failure& failure) {
     return true;
 }
 
+bool read_words(Cursor& c, std::vector<Span>& words, std::vector<KeyValue>& params,
+                Failure& failure) {
+    if (read_ports_params(c, words, params)) return true;
+    Cursor at = c;
+    read_node_sep(at); // (no node comes after it)
+    return failure.syntax(at);
+}
+
 bool read_nodes_params(Cursor& c, std::vector<Span>& nodes, std::vector<KeyValue>& params,
                        Failure& failure) {
-    if (!read_ports_params(c, nodes, params)) {
-        Cursor at = c;
-        read_node_sep(at); // (no node comes after it)
-        return failure.syntax(at);
-    }
+    if (!read_words(c, nodes, params, failure)) return false;
     if (!params.empty() || words_end(c, failure)) return true;
     nodes.clear();
     return false;

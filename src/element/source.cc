@@ -225,12 +225,6 @@ bool read_args_in_parens(Cursor& c, bool pwl, string_view element, Source& sourc
     }
     Cursor inside = c;
     inside.text = c.text.substr(0, c.offset + len);
-    if (has_braces(inside.rest())) {
-        return failure.set(messages::bad_source(
-            element, "`{...}` in the arguments of its transient function: HSPICE rejects `{` "
-                     "and `}`, also inside quotes. Write the expression in quotes without "
-                     "braces, `'...'`"));
-    }
     read_args_inside(inside, pwl, source);
     c.skip_lines(len + 1);
     return true;

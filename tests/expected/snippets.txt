@@ -181,10 +181,11 @@ file "34.sp"
   command cmd=1:3:"protect" raw=1:11:"x" tokens=<val('1:11:"x"')>
 === 35.sp
 file "35.sp"
-  diag trailing_text error pos=1:2 at=1:16+0 "text after the end of the statement"
+  elem ?a 1:2:"after-end" nodes=() params=[1:12:"line"='1:17:"{}"' 1:20:"start"='1:26:"{}"' 1:29:"lines"='1:35:"{}"']
+  diag braces error pos=1:2 at=1:17+2 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 36.sp
 file "36.sp"
-  diag trailing_text error pos=1:2 at=1:20+0 "text after the end of the statement"
+  diag trailing_text error pos=1:2 at=1:36+0 "text after the end of the statement"
 === 37.sp
 file "37.sp"
   elem R 5:25:"R2" nodes=(5:28:"a" 5:30:"b") words=<#3ff0000000000000> key=- params=[]
@@ -541,8 +542,10 @@ file "87.sp"
   diag trailing_text error pos=2:4 at=6:44+0 "text after the end of the statement"
 === 88.sp
 file "88.sp"
-  diag trailing_text error pos=2:4 at=2:59+0 "text after the end of the statement"
-  diag trailing_text error pos=3:72 at=3:117+0 "text after the end of the statement"
+  model 2:11:"a.1" type=NMOS params=[2:20:"level"=#404b000000000000 2:29:"lmin"=#3e45798ee2308c3a 2:39:"lmax"=#3f50624dd2f1a9fc 2:49:"wmin"=#3e45798ee2308c3a 2:59:"wmax"='2:64:"{limit}"']
+  model 3:79:"a.2" type=NMOS params=[3:88:"level"=#404b000000000000 3:97:"lmin"=#3e45798ee2308c3a 3:107:"lmax"=#3f50624dd2f1a9fc 3:117:"wmin"='3:122:"{limit}"' 3:130:"wmax"=#3f50624dd2f1a9fc]
+  diag braces error pos=2:4 at=2:64+7 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=3:72 at=3:122+7 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 89.sp
 file "89.sp"
   model 2:11:"b.1" type=NMOS params=[2:20:"level"=#404b000000000000 2:29:"lmin"=#3e45798ee2308c3a 2:39:"lmax"=#3eb0c6f7a0b5ed8d 2:49:"lmax"=#3f50624dd2f1a9fc 2:59:"wmin"=#3e45798ee2308c3a 2:69:"wmax"=#3f50624dd2f1a9fc]
@@ -620,8 +623,9 @@ file "103.sp"
   diag syntax_error error pos=3:31 at=3:31+0 "Syntax error"
 === 104.sp
 file "104.sp"
+  option 2:12:"x"='2:15:"{a}"'
   elem R 3:20:"R1" nodes=(3:23:"a" 3:25:"b") words=<#3ff0000000000000> key=- params=[]
-  diag trailing_text error pos=2:4 at=2:13+0 "text after the end of the statement"
+  diag braces error pos=2:4 at=2:14+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 105.sp
 file "105.sp"
   param 2:11:"corner"=#4000000000000000
@@ -633,28 +637,32 @@ file "105.sp"
   elem M 8:77:"M1" nodes=(8:80:"d" 8:82:"g" 8:84:"0" 8:86:"0") extra=() model=8:88:"q" pos=<> params=[8:90:"l"='8:92:"lc"' 8:95:"w"=#3eb0c6f7a0b5ed8d]
 === 106.sp
 file "106.sp"
+  func 2:11:"f" args=(2:13:"x") body=2:17:"{x}+1"
   elem R 3:24:"R1" nodes=(3:27:"a" 3:29:"b") words=<#3ff0000000000000> key=- params=[]
-  diag trailing_text error pos=2:4 at=2:12+0 "text after the end of the statement"
+  diag braces error pos=2:4 at=2:16+7 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 107.sp
 file "107.sp"
+  param 2:11:"p"='2:14:"a}"'
   elem R 3:18:"R1" nodes=(3:21:"a" 3:23:"b") words=<#3ff0000000000000> key=- params=[]
-  diag trailing_text error pos=2:4 at=2:13+0 "text after the end of the statement"
+  diag braces error pos=2:4 at=2:13+4 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 108.sp
 file "108.sp"
+  param 2:11:"p"='2:14:"{a}"'
   elem R 3:19:"R1" nodes=(3:22:"a" 3:24:"b") words=<#3ff0000000000000> key=- params=[]
-  diag trailing_text error pos=2:4 at=2:13+0 "text after the end of the statement"
+  diag braces error pos=2:4 at=2:13+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 109.sp
 file "109.sp"
   model 3:40:"nch" type=NMOS params=[3:49:"level"=#404b000000000000]
-  the next line has an error
-  elem M 4:58:"M1" nodes=(4:61:"d" 4:63:"g" 4:65:"0" 4:67:"0") extra=() model=4:69:"nch" pos=<4:73:"l":'4:73:"l"'> params=[]
+  elem M 4:58:"M1" nodes=(4:61:"d" 4:63:"g" 4:65:"0" 4:67:"0") extra=() model=4:69:"nch" pos=<> params=[4:73:"l"='4:76:"{name}(1u,3u)"' 4:91:"w"=#3eb0c6f7a0b5ed8d]
   diag trailing_text error pos=2:4 at=2:11+0 "text after the end of the statement"
-  diag trailing_text error pos=4:58 at=4:74+0 "text after the end of the statement"
+  diag braces error pos=4:58 at=4:75+15 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 110.sp
 file "110.sp"
+  param 3:28:"b"='3:30:"{word}"'
+  param 4:44:"c"='4:46:"{word}*2"'
   diag trailing_text error pos=2:4 at=2:11+0 "text after the end of the statement"
-  diag trailing_text error pos=3:21 at=3:30+0 "text after the end of the statement"
-  diag trailing_text error pos=4:37 at=4:46+0 "text after the end of the statement"
+  diag braces error pos=3:21 at=3:30+6 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=4:37 at=4:46+8 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 111.sp
 file "111.sp"
   after-end line=4 start=19 lines=5
@@ -709,8 +717,10 @@ file "119.sp"
   ends
 === 120.sp
 file "120.sp"
+  subckt 2:12:"s" ports=(2:14:"a") params=[2:16:"w"='2:19:"{x}"'] text=2:4+26
+  ends
   elem R 4:30:"R1" nodes=(4:33:"a" 4:35:"b") words=<#3ff0000000000000> key=- params=[]
-  diag trailing_text error pos=2:4 at=2:17+0 "text after the end of the statement"
+  diag braces error pos=2:4 at=2:18+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 121.sp
 file "121.sp"
   subckt 2:12:"é" ports=(2:15:"d") params=[] text=2:4+44
@@ -1466,8 +1476,9 @@ file "278.sp"
 === 279.sp
 file "279.sp"
   cond if 1:5:"1" pos=1:0
+  param 2:15:"q"='2:17:"{q}"'
   cond endif pos=3:21
-  diag trailing_text error pos=2:8 at=2:17+0 "text after the end of the statement"
+  diag braces error pos=2:8 at=2:17+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 280.sp
 file "280.sp"
   cond if 1:5:"1" pos=1:0
@@ -1808,7 +1819,7 @@ file "367.sp"
 === 368.sp
 file "368.sp"
   model 1:7:"a" type=NMOS params=[1:14:"level"='1:21:"2\n\n+ *3"']
-  diag quoted_comment_line error pos=1:0 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=1:0 at=1:20+9 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
 === 369.sp
 file "369.sp"
   model 1:7:"a" type=NMOS params=[1:14:"level"=#404b000000000000]
@@ -2259,28 +2270,26 @@ file "439.sp"
   model 2:66:"s.2" type=NMOS params=[2:75:"level"=#404b000000000000 2:84:"lmin"=#3ff0000000000000 2:91:"lmax"=#4059000000000000 2:100:"wmin"=#3fb999999999999a 2:109:"wmax"=#4059000000000000]
 === 440.sp
 file "440.sp"
-  the next line has an error
-  elem M 5:248:"M1" nodes=(5:251:"d" 5:253:"g" 5:255:"0" 5:257:"0") extra=() model=5:259:"tl" pos=<5:262:"l":'5:262:"l"'> params=[]
-  the next line has an error
-  elem M 6:291:"M2" nodes=(6:294:"d" 6:296:"g" 6:298:"0" 6:300:"0") extra=() model=6:302:"tl" pos=<6:305:"l":'6:305:"l"'> params=[]
-  the next line has an error
-  elem M 7:334:"M3" nodes=(7:337:"d" 7:339:"g" 7:341:"0" 7:343:"0") extra=() model=7:345:"tl" pos=<7:348:"l":'7:348:"l"'> params=[]
-  the next line has an error
-  elem M 8:365:"M4" nodes=(8:368:"d" 8:370:"g" 8:372:"0" 8:374:"0") extra=() model=8:376:"tl" pos=<8:379:"l":'8:379:"l"'> params=[]
-  the next line has an error
-  elem M 9:408:"M5" nodes=(9:411:"d" 9:413:"g" 9:415:"0" 9:417:"0") extra=() model=9:419:"tw" pos=<9:427:"":'9:427:""' 9:427:"w":'9:427:"w"'> params=[9:422:"l"=#3eb0c6f7a0b5ed8d]
-  the next line has an error
-  elem M 10:451:"M6" nodes=(10:454:"d" 10:456:"g" 10:458:"0" 10:460:"0") extra=() model=10:462:"tw" pos=<10:470:"":'10:470:""' 10:470:"w":'10:470:"w"'> params=[10:465:"l"=#3eb0c6f7a0b5ed8d]
-  diag trailing_text error pos=1:0 at=1:17+0 "text after the end of the statement"
-  diag trailing_text error pos=2:62 at=2:79+0 "text after the end of the statement"
-  diag trailing_text error pos=3:124 at=3:159+0 "text after the end of the statement"
-  diag trailing_text error pos=4:186 at=4:221+0 "text after the end of the statement"
-  diag trailing_text error pos=5:248 at=5:263+0 "text after the end of the statement"
-  diag trailing_text error pos=6:291 at=6:306+0 "text after the end of the statement"
-  diag trailing_text error pos=7:334 at=7:349+0 "text after the end of the statement"
-  diag trailing_text error pos=8:365 at=8:380+0 "text after the end of the statement"
-  diag trailing_text error pos=9:408 at=9:428+0 "text after the end of the statement"
-  diag trailing_text error pos=10:451 at=10:471+0 "text after the end of the statement"
+  model 1:7:"tl.1" type=NMOS params=[1:17:"lmin"='1:22:"{lo:e}"' 1:29:"lmax"='1:34:"{limit:e}"' 1:44:"wmin"=#3ddb7cdfd9d7bdbb 1:55:"wmax"=#3ff0000000000000]
+  model 2:69:"tl.2" type=NMOS params=[2:79:"lmin"='2:84:"{limit:e}"' 2:94:"lmax"='2:99:"{hi:e}"' 2:106:"wmin"=#3ddb7cdfd9d7bdbb 2:117:"wmax"=#3ff0000000000000]
+  model 3:131:"tw.1" type=NMOS params=[3:141:"lmin"=#3ddb7cdfd9d7bdbb 3:152:"lmax"=#3ff0000000000000 3:159:"wmin"='3:164:"{lo:e}"' 3:171:"wmax"='3:176:"{limit:e}"']
+  model 4:193:"tw.2" type=NMOS params=[4:203:"lmin"=#3ddb7cdfd9d7bdbb 4:214:"lmax"=#3ff0000000000000 4:221:"wmin"='4:226:"{limit:e}"' 4:236:"wmax"='4:241:"{hi:e}"']
+  elem M 5:248:"M1" nodes=(5:251:"d" 5:253:"g" 5:255:"0" 5:257:"0") extra=() model=5:259:"tl" pos=<> params=[5:262:"l"='5:265:"{limit:e}*(1-3e-15)"' 5:286:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 6:291:"M2" nodes=(6:294:"d" 6:296:"g" 6:298:"0" 6:300:"0") extra=() model=6:302:"tl" pos=<> params=[6:305:"l"='6:308:"{limit:e}*(1-1e-15)"' 6:329:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 7:334:"M3" nodes=(7:337:"d" 7:339:"g" 7:341:"0" 7:343:"0") extra=() model=7:345:"tl" pos=<> params=[7:348:"l"='7:350:"{limit:e}"' 7:360:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 8:365:"M4" nodes=(8:368:"d" 8:370:"g" 8:372:"0" 8:374:"0") extra=() model=8:376:"tl" pos=<> params=[8:379:"l"='8:382:"{limit:e}*(1+1e-15)"' 8:403:"w"=#3eb0c6f7a0b5ed8d]
+  elem M 9:408:"M5" nodes=(9:411:"d" 9:413:"g" 9:415:"0" 9:417:"0") extra=() model=9:419:"tw" pos=<> params=[9:422:"l"=#3eb0c6f7a0b5ed8d 9:427:"w"='9:430:"{limit:e}*(1-1e-12)"']
+  elem M 10:451:"M6" nodes=(10:454:"d" 10:456:"g" 10:458:"0" 10:460:"0") extra=() model=10:462:"tw" pos=<> params=[10:465:"l"=#3eb0c6f7a0b5ed8d 10:470:"w"='10:473:"{limit:e}*(1-1e-15)"']
+  diag braces error pos=1:0 at=1:22+6 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=2:62 at=2:84+9 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=3:124 at=3:164+6 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=4:186 at=4:226+9 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=5:248 at=5:264+21 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=6:291 at=6:307+21 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=7:334 at=7:350+9 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=8:365 at=8:381+21 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=9:408 at=9:429+21 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
+  diag braces error pos=10:451 at=10:472+21 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 441.sp
 file "441.sp"
   command cmd=1:1:"models" raw=1:8:"x" tokens=<val('1:8:"x"')>
@@ -2736,6 +2745,7 @@ file "545.sp"
 file "546.sp"
   param 1:7:"a$b"=#3ec0c6f7a0b5ed8d
   elem M 2:14:"M1" nodes=(2:17:"d" 2:19:"g" 2:21:"0" 2:23:"0") extra=() model=2:25:"n" pos=<> params=[2:27:"l"='2:30:"a$b*2"' 2:37:"w"=#3eb0c6f7a0b5ed8d]
+  diag quoted_dollar error pos=2:14 at=2:29+7 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
 === 547.sp
 file "547.sp"
   param 1:7:"a$b"=#3ec0c6f7a0b5ed8d
@@ -2749,6 +2759,7 @@ file "549.sp"
   param 1:7:"a$b"=#3ec0c6f7a0b5ed8d
   param 1:14:"c"='1:17:"a$b+1u"'
   elem M 2:25:"M1" nodes=(2:28:"d" 2:30:"g" 2:32:"0" 2:34:"0") extra=() model=2:36:"n" pos=<> params=[2:38:"l"='2:40:"c"' 2:42:"w"=#3eb0c6f7a0b5ed8d]
+  diag quoted_dollar error pos=1:0 at=1:16+8 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
 === 550.sp
 file "550.sp"
   param 1:7:"a$b"=#3ec92a737110e454
@@ -2789,7 +2800,8 @@ file "558.sp"
   diag trailing_text error pos=1:0 at=1:13+0 "text after the end of the statement"
 === 559.sp
 file "559.sp"
-  diag trailing_text error pos=1:0 at=1:9+0 "text after the end of the statement"
+  param 1:7:"a"='1:10:"{x}"'
+  diag braces error pos=1:0 at=1:9+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 560.sp
 file "560.sp"
   param 1:7:"a"=#3ff0000000000000
@@ -2826,7 +2838,9 @@ file "565.sp"
   param 1:13:"b"='1:16:"1  + 2"'
 === 566.sp
 file "566.sp"
-  diag trailing_text error pos=1:0 at=1:13+0 "text after the end of the statement"
+  param 1:7:"a"=#3ff0000000000000
+  param 1:11:"b"='1:13:"{a+1}"'
+  diag braces error pos=1:0 at=1:13+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 567.sp
 file "567.sp"
   param 1:7:"a"=#3ff0000000000000
@@ -2888,18 +2902,19 @@ file "576.sp"
   diag trailing_text error pos=1:0 at=1:11+0 "text after the end of the statement"
 === 577.sp
 file "577.sp"
-  diag trailing_text error pos=1:0 at=1:9+0 "text after the end of the statement"
+  param 1:7:"a"='1:9:"{x}"'
+  diag braces error pos=1:0 at=1:9+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 578.sp
 file "578.sp"
   diag param_no_value warning pos=1:7 at=- "`.param b` has no value: the parameter is not defined. HSPICE rejects the deck (a syntax error)"
 === 579.sp
 file "579.sp"
   param 1:7:"b"='1:10:"2\n\n+ *3"'
-  diag quoted_comment_line error pos=1:0 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=1:0 at=1:9+9 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
 === 580.sp
 file "580.sp"
   param 1:7:"b"='1:10:"2\n$ c\n+ *3"'
-  diag quoted_comment_line error pos=1:0 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=1:0 at=1:9+12 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
 === 581.sp
 file "581.sp"
   param 1:7:"b"='1:10:"2\n+ *3"'
@@ -3167,7 +3182,8 @@ file "623.sp"
   param 1:7:"k"=#4018000000000000
 === 624.sp
 file "624.sp"
-  diag trailing_text error pos=1:0 at=1:9+0 "text after the end of the statement"
+  param 1:7:"k"='1:9:"{n}u"'
+  diag braces error pos=1:0 at=1:9+4 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 625.sp
 file "625.sp"
   param 1:7:"lsel"=#3e6ad7f29abcaf48
@@ -3235,7 +3251,8 @@ file "633.sp"
   param 1:7:"p0"='1:11:"nothing"'
 === 634.sp
 file "634.sp"
-  diag trailing_text error pos=1:0 at=1:10+0 "text after the end of the statement"
+  param 1:7:"p0"='1:11:"p{n}+1n"'
+  diag braces error pos=1:0 at=1:10+9 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 635.sp
 file "635.sp"
   param 1:7:"p0"='1:11:"q"'
@@ -3983,7 +4000,7 @@ file "759.sp"
 file "760.sp"
   subckt 1:8:"s" ports=(1:10:"a") params=[1:12:"w"='1:15:"2\n\n+ *3"'] text=1:0+30
   ends
-  diag quoted_comment_line error pos=1:0 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=1:0 at=1:14+9 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
 === 761.sp
 file "761.sp"
   subckt 1:8:"s" ports=(1:10:"a") params=[1:12:"w"='1:14:"agauss(1u,0,'2')"' 1:31:"f"='1:33:"str('x')"'] text=1:0+48
@@ -4442,9 +4459,8 @@ file "852.sp"
   diag digit_first_model error pos=1:0 at=1:7+6 "a capacitor line has `33nmos` before its value: R and C take \"model, then value\", so `33nmos` is in the place of a model name, and HSPICE rejects a model name that starts with a digit. If it is the value, write it as one number with no letters after its scale (`10p`, not `10pF`)"
 === 853.sp
 file "853.sp"
-  the next line has an error
-  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
-  diag bad_value error pos=1:0 at=1:6+0 "a capacitor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
+  elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<> key='1:10:"{a}"' params=[]
+  diag braces error pos=1:0 at=1:9+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 854.sp
 file "854.sp"
   elem C 1:0:"C1" nodes=(1:3:"a" 1:5:"b") words=<> key=#3d719799812dea11 params=[]
@@ -4478,7 +4494,7 @@ file "861.sp"
 === 862.sp
 file "862.sp"
   the next line has an error
-  elem C 1:0:"CR" nodes=(1:3:"in" 1:6:"a") words=<'1:8:"name"' '1:13:"or"' '1:16:"value:"'> key=- params=[]
+  elem C 1:0:"CR" nodes=(1:3:"in" 1:6:"a") words=<'1:8:"name"' '1:13:"or"' '1:16:"value:"' '1:23:"{got:?}"'> key=- params=[]
   diag bad_positional error pos=1:0 at=1:16+6 "a capacitor line has `value:` after its value, where only numbers or quoted expressions (tc1 tc2) and `key=value` parameters may follow"
 === 863.sp
 file "863.sp"
@@ -4531,9 +4547,8 @@ file "875.sp"
   elem D 1:0:"D1" nodes=(1:3:"a" 1:5:"k") model=1:7:"dmod" pos=<1:12:"2":#4000000000000000 1:14:"3":#4008000000000000> params=[1:16:"m"=#4000000000000000]
 === 876.sp
 file "876.sp"
-  the next line has an error
-  elem D 1:0:"D1" nodes=(1:3:"a" 1:5:"k") model=1:7:"dmod" pos=<> params=[]
-  diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
+  elem D 1:0:"D1" nodes=(1:3:"a" 1:5:"k") model=1:7:"dmod" pos=<> params=[1:12:"area"='1:18:"{a}"']
+  diag braces error pos=1:0 at=1:17+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 877.sp
 file "877.sp"
   elem D 1:0:"DIC" nodes=(1:4:"Lab" 1:8:"7:") model=1:11:"ring" pos=<> params=[]
@@ -4603,9 +4618,8 @@ file "891.sp"
   elem I 1:0:"I1" nodes=(1:3:"0" 1:5:"6") dc=1:10:"1m":#3f50624dd2f1a9fc ac=- phase=- func=- params=[]
 === 892.sp
 file "892.sp"
-  the next line has an error
-  elem I 1:0:"I1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"0 1m 0 1n"} params=[]
-  diag trailing_text error pos=1:0 at=2:24+0 "text after the end of the statement"
+  elem I 1:0:"I1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"0 1m 0 1n"} params=[2:26:"td"='2:30:"{a}"']
+  diag braces error pos=1:0 at=2:29+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 893.sp
 file "893.sp"
   the next line has an error
@@ -4633,9 +4647,8 @@ file "899.sp"
   elem I 1:0:"I1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"sin"{1:11:"0 1m 1meg"} params=[]
 === 900.sp
 file "900.sp"
-  the next line has an error
-  elem I 1:0:"I1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
-  diag bad_source error pos=1:0 at=- "a current source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
+  elem I 1:0:"I1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"sin"{1:11:"0 1m {f}"} params=[]
+  diag braces error pos=1:0 at=1:16+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 901.sp
 file "901.sp"
   elem I 1:0:"I1" nodes=(1:3:"c" 1:5:"0") dc=- ac=1:10:"1m":#3f50624dd2f1a9fc phase=- func=1:13:"exp"{1:17:"0,1m"} params=[]
@@ -4678,9 +4691,8 @@ file "910.sp"
   diag value_then_model error pos=2:15 at=2:25+4 "a resistor line has a value and then a model name (`rmod`): HSPICE reads the value as a third node and rejects the line. Write the model name first"
 === 911.sp
 file "911.sp"
-  the next line has an error
-  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"'> key=- params=[]
-  diag trailing_text error pos=1:0 at=1:15+0 "text after the end of the statement"
+  elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"' '1:16:"{a}"'> key=- params=[]
+  diag braces error pos=1:0 at=1:15+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 912.sp
 file "912.sp"
   elem L 1:0:"L1" nodes=(1:3:"a" 1:5:"b") words=<#3e112e0be826d695 '1:10:"lmod"' #3f70624dd2f1a9fc #3ee4f8b588e368f1> key=- params=[]
@@ -4756,9 +4768,8 @@ file "932.sp"
   elem M 1:0:"M1" nodes=(1:3:"1" 1:5:"2" 1:7:"3" 1:9:"4") extra=() model=1:11:"nch" pos=<1:15:"2u":#3ec0c6f7a0b5ed8d 1:18:"1e-6":#3eb0c6f7a0b5ed8d> params=[]
 === 933.sp
 file "933.sp"
-  the next line has an error
-  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"d" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"='1:15:"p"']
-  diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"d" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"='1:15:"p{level}_0"' 1:26:"w"=#3eb0c6f7a0b5ed8d]
+  diag braces error pos=1:0 at=1:15+10 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 934.sp
 file "934.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"d" 1:7:"0" 1:9:"0") extra=() model=1:11:"nch" pos=<> params=[1:15:"l"='1:17:"w"' 1:19:"w"=#3eb0c6f7a0b5ed8d]
@@ -4807,7 +4818,7 @@ file "946.sp"
 === 947.sp
 file "947.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"a" pos=<> params=[1:13:"l"='1:16:"2\n\n+ *1u"']
-  diag quoted_comment_line error pos=1:0 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=1:0 at=1:15+10 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
 === 948.sp
 file "948.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"a" pos=<1:18:"":'1:18:""' 1:18:"'pl'":'1:19:"pl"'> params=[1:13:"l"=#3eb0c6f7a0b5ed8d]
@@ -4881,9 +4892,8 @@ file "970.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"=#3eb0c6f7a0b5ed8d 1:18:"w"=#3ec0c6f7a0b5ed8d]
 === 971.sp
 file "971.sp"
-  the next line has an error
-  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"='1:15:"1u"']
-  diag trailing_text error pos=1:0 at=1:18+0 "text after the end of the statement"
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<1:18:"":'1:18:""' 1:18:"{line}":'1:18:"{line}"' 1:26:"M2":'1:26:"M2"' 1:29:"d":'1:29:"d"' 1:31:"g":'1:31:"g"' 1:33:"0":#0000000000000000 1:35:"0":#0000000000000000 1:37:"n":'1:37:"n"'> params=[1:13:"l"=#3eb0c6f7a0b5ed8d 1:39:"l"=#3eb0c6f7a0b5ed8d 1:44:"w"=#3ec0c6f7a0b5ed8d]
+  diag braces error pos=1:0 at=1:18+6 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 972.sp
 file "972.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"=#3eb0c6f7a0b5ed8d]
@@ -4895,9 +4905,8 @@ file "974.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"=#4000000000000000 1:17:"w"=#4008000000000000]
 === 975.sp
 file "975.sp"
-  the next line has an error
-  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"='1:15:"p"']
-  diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"='1:15:"p{n}"' 1:20:"w"=#3eb0c6f7a0b5ed8d]
+  diag braces error pos=1:0 at=1:15+4 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 976.sp
 file "976.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"0" 1:9:"0") extra=() model=1:11:"n" pos=<> params=[1:13:"l"='1:15:"q"' 1:17:"w"=#3eb0c6f7a0b5ed8d]
@@ -4979,9 +4988,8 @@ file "996.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<2:17:"2u":#3ec0c6f7a0b5ed8d 3:22:"1u":#3eb0c6f7a0b5ed8d> params=[3:25:"L"=#3ec92a737110e454]
 === 997.sp
 file "997.sp"
-  the next line has an error
-  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<2:17:"l":'2:17:"l"'> params=[]
-  diag trailing_text error pos=1:0 at=2:18+0 "text after the end of the statement"
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[2:17:"l"='2:20:"{a}*2"']
+  diag braces error pos=1:0 at=2:19+7 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 998.sp
 file "998.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[]
@@ -5046,9 +5054,8 @@ file "1012.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<1:15:"off":'1:15:"off"'> params=[1:19:"W"=#3eb0c6f7a0b5ed8d]
 === 1013.sp
 file "1013.sp"
-  the next line has an error
-  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<1:15:"w":'1:15:"w"'> params=[]
-  diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
+  elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nch" pos=<> params=[1:15:"w"='1:18:"{a}"']
+  diag braces error pos=1:0 at=1:17+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1014.sp
 file "1014.sp"
   elem M 1:0:"M1" nodes=(1:3:"d" 1:5:"g" 1:7:"s" 1:9:"b") extra=() model=1:11:"nja" pos=<1:15:"2u":#3ec0c6f7a0b5ed8d 1:18:"1u":#3eb0c6f7a0b5ed8d 1:21:"3p":#3d8a636641c4df1a 1:24:"4p":#3d919799812dea11 1:27:"5u":#3ed4f8b588e368f1 1:30:"6u":#3ed92a737110e454 1:33:"7":#401c000000000000 1:35:"8":#4020000000000000> params=[]
@@ -5153,9 +5160,8 @@ file "1041.sp"
   elem Q 1:0:"Q1" nodes=(1:3:"c" 1:5:"b" 1:7:"e") model=1:9:"qmod" pos=<1:14:"2":#4000000000000000> params=[]
 === 1042.sp
 file "1042.sp"
-  the next line has an error
-  elem Q 1:0:"Q1" nodes=(1:3:"c" 1:5:"b" 1:7:"e") model=1:9:"qmod" pos=<> params=[]
-  diag trailing_text error pos=1:0 at=1:18+0 "text after the end of the statement"
+  elem Q 1:0:"Q1" nodes=(1:3:"c" 1:5:"b" 1:7:"e") model=1:9:"qmod" pos=<> params=[1:14:"area"='1:20:"{a}"']
+  diag braces error pos=1:0 at=1:19+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1043.sp
 file "1043.sp"
   elem Q 1:0:"Q1" nodes=(1:3:"c" 1:5:"b" 1:7:"e" 1:9:"s") model=1:11:"qmod" pos=<> params=[]
@@ -5219,7 +5225,7 @@ file "1056.sp"
 file "1057.sp"
   elem R 1:0:"R0" nodes=(1:3:"a" 1:5:"b") words=<#3ff0000000000000> key=- params=[]
   param 2:16:"b"='2:19:"2\n* c\n+ *3"'
-  diag quoted_comment_line error pos=2:9 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=2:9 at=2:18+12 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
 === 1058.sp
 file "1058.sp"
   after-end line=9 start=83 lines=0
@@ -5261,9 +5267,8 @@ file "1063.sp"
   ends
 === 1064.sp
 file "1064.sp"
-  the next line has an error
-  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<> key=- params=[]
-  diag bad_value error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
+  elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<'1:8:"{a}"'> key=- params=[]
+  diag braces error pos=1:0 at=1:7+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1065.sp
 file "1065.sp"
   elem R 1:0:"R1" nodes=(1:3:"1" 1:5:"0") words=<#408f400000000000 '1:11:"0.004"' '2:21:"1e-5\n+ *2"'> key=- params=[]
@@ -5324,15 +5329,14 @@ file "1077.sp"
 === 1078.sp
 file "1078.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:8:"2\n  \t\n+ *3"'> key=- params=[]
-  diag quoted_comment_line error pos=1:0 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=1:0 at=1:7+12 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
 === 1079.sp
 file "1079.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:8:"2*x"'> key=- params=[]
 === 1080.sp
 file "1080.sp"
-  the next line has an error
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
-  diag bad_value error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:8:"a}"'> key=- params=[]
+  diag braces error pos=1:0 at=1:7+4 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1081.sp
 file "1081.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:8:"x*2"' #3f70624dd2f1a9fc> key=- params=[]
@@ -5644,9 +5648,8 @@ file "1153.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' '1:13:"w*2"'> key=- params=[1:18:"m"=#4000000000000000]
 === 1154.sp
 file "1154.sp"
-  the next line has an error
-  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"'> key=- params=[]
-  diag trailing_text error pos=1:0 at=1:12+0 "text after the end of the statement"
+  elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' '1:13:"{a}*2"'> key=- params=[]
+  diag braces error pos=1:0 at=1:12+7 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1155.sp
 file "1155.sp"
   elem R 1:0:"R1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"' #408f400000000000> key=- params=[]
@@ -5802,9 +5805,8 @@ file "1197.sp"
   elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"rmod"'> key=#408f400000000000 params=[]
 === 1198.sp
 file "1198.sp"
-  the next line has an error
-  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
-  diag bad_value error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
+  elem R 1:0:"R5" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"{x}"'> key=#408f400000000000 params=[]
+  diag braces error pos=1:0 at=1:7+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1199.sp
 file "1199.sp"
   elem R 1:0:"R6" nodes=(1:3:"a" 1:5:"b") words=<> key='2:12:"w*2"' params=[3:19:"m"=#4000000000000000]
@@ -5868,9 +5870,8 @@ file "1215.sp"
   diag trailing_text error pos=1:0 at=1:16+0 "text after the end of the statement"
 === 1216.sp
 file "1216.sp"
-  the next line has an error
-  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=- params=[]
-  diag bad_value error pos=1:0 at=1:6+0 "a voltage source line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=1:7:"'{a}'":'1:8:"{a}"' ac=- phase=- func=- params=[]
+  diag braces error pos=1:0 at=1:7+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1217.sp
 file "1217.sp"
   elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=1:7:"1.2":#3ff3333333333333 ac=1:14:"1":#3ff0000000000000 phase=1:16:"45":#4046800000000000 func=- params=[]
@@ -5882,14 +5883,12 @@ file "1219.sp"
   elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=1:10:"1":#3ff0000000000000 phase=1:12:"R":'1:12:"R"' func=- params=[]
 === 1220.sp
 file "1220.sp"
-  the next line has an error
-  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=- params=[]
-  diag bad_source error pos=1:0 at=- "a voltage source line: `DC` has no value after it"
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=1:10:"'{a}'":'1:11:"{a}"' ac=- phase=- func=- params=[]
+  diag braces error pos=1:0 at=1:10+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1221.sp
 file "1221.sp"
-  the next line has an error
-  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=1:10:"1":#3ff0000000000000 ac=- phase=- func=- params=[]
-  diag bad_source error pos=1:0 at=- "a voltage source line: `AC` has no magnitude after it"
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=1:10:"1":#3ff0000000000000 ac=1:15:"'{a}'":'1:16:"{a}"' phase=- func=- params=[]
+  diag braces error pos=1:0 at=1:15+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1222.sp
 file "1222.sp"
   elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=1:10:"1.2":#3ff3333333333333 ac=- phase=- func=- params=[]
@@ -5900,17 +5899,15 @@ file "1223.sp"
   diag bad_source error pos=1:0 at=- "a voltage source line: a transient function comes before `DC`, so HSPICE reads that `dc` as a parameter name and rejects the line. Write `DC` first"
 === 1224.sp
 file "1224.sp"
-  the next line has an error
-  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0"} params=[]
-  diag trailing_text error pos=1:0 at=1:13+0 "text after the end of the statement"
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 '{a}' 1n 1"} params=[]
+  diag braces error pos=1:0 at=1:13+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1225.sp
 file "1225.sp"
   elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0.3 1n 1"} params=[1:22:"R"=#0000000000000000]
 === 1226.sp
 file "1226.sp"
-  the next line has an error
-  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=- params=[]
-  diag bad_source error pos=1:0 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
+  elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 '{a}' 1n 1"} params=[]
+  diag braces error pos=1:0 at=1:13+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1227.sp
 file "1227.sp"
   elem V 1:0:"V1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0.3 1n 1"} params=[2:25:"r"=#0000000000000000]
@@ -6066,9 +6063,8 @@ file "1269.sp"
   diag bad_source error pos=1:0 at=- "a voltage source line: two transient functions. Write one"
 === 1270.sp
 file "1270.sp"
-  the next line has an error
-  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
-  diag bad_source error pos=1:0 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"0,1\n+ {x}"} params=[]
+  diag braces error pos=1:0 at=2:19+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1271.sp
 file "1271.sp"
   the next line has an error
@@ -6079,9 +6075,8 @@ file "1272.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"0,1,0,1n,1n,5n,10n"} params=[]
 === 1273.sp
 file "1273.sp"
-  the next line has an error
-  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
-  diag bad_source error pos=1:0 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PULSE"{1:13:"{x} 1 0 1n"} params=[]
+  diag braces error pos=1:0 at=1:13+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1274.sp
 file "1274.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:10:""} params=[1:11:"PWLFILE"='1:19:"str('x.pwl')"']
@@ -6154,9 +6149,8 @@ file "1292.sp"
   elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:7:"vdd":'1:7:"vdd"' ac=- phase=- func=- params=[]
 === 1293.sp
 file "1293.sp"
-  the next line has an error
-  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
-  diag bad_value error pos=1:0 at=1:6+0 "a voltage source line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
+  elem V 1:0:"V1" nodes=(1:3:"a" 1:5:"0") dc=1:7:"{x}":'1:7:"{x}"' ac=- phase=- func=- params=[]
+  diag braces error pos=1:0 at=1:7+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1294.sp
 file "1294.sp"
   elem V 1:0:"V1" nodes=(1:3:"vdd" 1:7:"0") dc=1:12:"1.8":#3ffccccccccccccd ac=- phase=- func=- params=[]
@@ -6194,19 +6188,16 @@ file "1302.sp"
   elem V 1:0:"V5" nodes=(1:3:"5" 1:5:"0") dc=1:10:"2":#4000000000000000 ac=- phase=- func=- params=[]
 === 1303.sp
 file "1303.sp"
-  the next line has an error
-  elem V 1:0:"V5" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0 1n"} params=[]
-  diag trailing_text error pos=1:0 at=1:18+0 "text after the end of the statement"
+  elem V 1:0:"V5" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0 1n '{x}'"} params=[]
+  diag braces error pos=1:0 at=1:18+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1304.sp
 file "1304.sp"
-  the next line has an error
-  elem V 1:0:"V5" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
-  diag bad_source error pos=1:0 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
+  elem V 1:0:"V5" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 '{a}' 1n 1"} params=[]
+  diag braces error pos=1:0 at=1:13+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1305.sp
 file "1305.sp"
-  the next line has an error
-  elem V 1:0:"V5" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=- params=[]
-  diag bad_source error pos=1:0 at=- "a voltage source line: `{...}` in the arguments of its transient function: HSPICE rejects `{` and `}`, also inside quotes. Write the expression in quotes without braces, `'...'`"
+  elem V 1:0:"V5" nodes=(1:3:"a" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 0 1n '{x}'"} params=[]
+  diag braces error pos=1:0 at=1:18+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1306.sp
 file "1306.sp"
   elem V 1:0:"V5" nodes=(1:3:"c" 1:5:"0") dc=- ac=1:10:"1":#3ff0000000000000 phase=1:13:"90":#4056800000000000 func=1:16:"sffm"{1:21:"0,1,1meg"} params=[]
@@ -6262,9 +6253,8 @@ file "1320.sp"
   diag trailing_text error pos=1:0 at=2:19+0 "text after the end of the statement"
 === 1321.sp
 file "1321.sp"
-  the next line has an error
-  elem X 1:0:"X1" nodes=(1:3:"a" 1:5:"b") subckt=1:7:"sub" params=[]
-  diag trailing_text error pos=1:0 at=1:12+0 "text after the end of the statement"
+  elem X 1:0:"X1" nodes=(1:3:"a" 1:5:"b") subckt=1:7:"sub" params=[1:11:"w"='1:14:"{a}"']
+  diag braces error pos=1:0 at=1:13+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1322.sp
 file "1322.sp"
   elem X 1:0:"X1" nodes=(1:3:"d" 1:5:"g" 1:7:"h") subckt=1:9:"s" params=[]
@@ -6751,9 +6741,8 @@ file "1472.sp"
   diag syntax_error error pos=1:0 at=1:20+0 "Syntax error"
 === 1473.sp
 file "1473.sp"
-  the next line has an error
-  elem E 1:0:"error:" nodes=(1:7:"cannot" 1:14:"write") keyword=- poly=- pwl=- ctrl=<1:20:"the",1:24:"rows:"> sources=() coeffs=<> params=[]
-  diag syntax_error error pos=1:0 at=1:30+0 "Syntax error"
+  elem E 1:0:"error:" nodes=(1:7:"cannot" 1:14:"write") keyword=- poly=- pwl=- ctrl=<1:20:"the",1:24:"rows:"> sources=() coeffs=<'1:30:"{e}"'> params=[]
+  diag braces error pos=1:0 at=1:30+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1474.sp
 file "1474.sp"
   diag syntax_error error pos=1:0 at=1:13+0 "Syntax error"
@@ -6816,9 +6805,8 @@ file "1487.sp"
   diag syntax_error error pos=1:0 at=1:23+0 "Syntax error"
 === 1488.sp
 file "1488.sp"
-  the next line has an error
-  elem E 1:0:"expected" nodes=(1:9:"a" 1:11:"number") keyword=- poly=- pwl=- ctrl=<1:19:"got",1:23:"expression"> sources=() coeffs=<> params=[]
-  diag syntax_error error pos=1:0 at=1:34+0 "Syntax error"
+  elem E 1:0:"expected" nodes=(1:9:"a" 1:11:"number") keyword=- poly=- pwl=- ctrl=<1:19:"got",1:23:"expression"> sources=() coeffs=<'1:35:"{e}"'> params=[]
+  diag braces error pos=1:0 at=1:34+5 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1489.sp
 file "1489.sp"
   the next line has an error
@@ -7363,7 +7351,7 @@ file "1654.sp"
   elem ?n 1:0:"not" nodes=(1:4:"valid" 1:10:"UTF-8") params=[]
 === 1655.sp
 file "1655.sp"
-  diag trailing_text error pos=1:0 at=1:10+0 "text after the end of the statement"
+  diag trailing_text error pos=1:0 at=1:14+0 "text after the end of the statement"
 === 1656.sp
 file "1656.sp"
   elem ?n 1:0:"number" nodes=(1:7:"is" 1:10:"out" 1:14:"of" 1:17:"range") params=[]
@@ -7464,9 +7452,8 @@ file "1681.sp"
   diag bad_model_name error pos=1:0 at=1:7+6 "a resistor line has `rmod-1` before its value: R and C take \"model, then value\", so `rmod-1` is in the place of a model name, but a model name has only letters, digits, `_`, `.` and `:`. If it is the value, write it in quotes (`'...'`)"
 === 1682.sp
 file "1682.sp"
-  the next line has an error
-  elem R 1:0:"r1" nodes=(1:3:"a" 1:5:"b") words=<> key=- params=[]
-  diag bad_value error pos=1:0 at=1:6+0 "a resistor line has text after its two nodes that is not a value, a model name or a `key=value` parameter"
+  elem R 1:0:"r1" nodes=(1:3:"a" 1:5:"b") words=<'1:7:"{x}"'> key=- params=[]
+  diag braces error pos=1:0 at=1:7+3 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1683.sp
 file "1683.sp"
   elem R 1:0:"r2" nodes=(1:3:"1" 1:5:"gnd!") words=<#4010000000000000> key=- params=[]
@@ -7655,17 +7642,18 @@ file "1738.sp"
 === 1739.sp
 file "1739.sp"
   elem V 1:0:"v1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 '0.3\n\n+ *1' 1n 1"} params=[]
-  diag quoted_comment_line error pos=1:0 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=1:0 at=1:13+11 "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
 === 1740.sp
 file "1740.sp"
   elem V 1:0:"v1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 '0.3\n* it's"} params=[]
-  diag quoted_comment_line error pos=1:0 at=- "a line inside quotes is not a `+` line (a comment line or a blank line): HSPICE rejects the deck"
+  diag quoted_comment_line error pos=1:0 at=- "a line inside quotes that is not a `+` line (a comment line or a blank line): HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, `quoted_blank_line`). The value has no number"
 === 1741.sp
 file "1741.sp"
   elem V 1:0:"v1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 '0.3\n+ *1' 1n 1"} params=[]
 === 1742.sp
 file "1742.sp"
   elem V 1:0:"v1" nodes=(1:3:"1" 1:5:"0") dc=- ac=- phase=- func=1:7:"PWL"{1:11:"0 '0.3 $ c\n+ *1' 1n 1"} params=[]
+  diag quoted_dollar error pos=1:0 at=1:13+14 "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no number"
 === 1743.sp
 file "1743.sp"
   the next line has an error
@@ -7879,8 +7867,9 @@ file "1792.sp"
   diag syntax_error error pos=3:31 at=3:31+0 "Syntax error"
 === 1793.sp
 file "1793.sp"
+  elem M 2:18:"M1" nodes=(2:21:"d" 2:23:"g" 2:25:"0" 2:27:"0") extra=() model=2:29:"n" pos=<2:31:"{tail}":'2:31:"{tail}"'> params=[]
   diag syntax_error error pos=1:0 at=1:0+0 "Syntax error"
-  diag trailing_text error pos=2:18 at=2:31+0 "text after the end of the statement"
+  diag braces error pos=2:18 at=2:31+6 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1794.sp
 file "1794.sp"
   elem M 2:25:"M1" nodes=(2:28:"d" 2:30:"g" 2:32:"0" 2:34:"0") extra=() model=2:36:"n" pos=<> params=[2:38:"l"='2:40:"t"' 2:42:"w"=#3eb0c6f7a0b5ed8d]
@@ -8017,8 +8006,9 @@ file "1815.sp"
   diag syntax_error error pos=1:0 at=1:0+0 "Syntax error"
 === 1816.sp
 file "1816.sp"
+  elem M 2:18:"M1" nodes=(2:21:"d" 2:23:"g" 2:25:"0" 2:27:"0") extra=() model=2:29:"n" pos=<2:31:"{tail}":'2:31:"{tail}"'> params=[]
   diag syntax_error error pos=1:0 at=1:0+0 "Syntax error"
-  diag trailing_text error pos=2:18 at=2:31+0 "text after the end of the statement"
+  diag braces error pos=2:18 at=2:31+6 "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` as `[` and `]`, also inside quotes, and rejects the deck (golden `param_braces`, `brace_quoted_param`). Write the expression in quotes without braces, `'...'`. The value has no number"
 === 1817.sp
 file "1817.sp"
   elem X 4:64:"X1" nodes=(4:67:"d" 4:69:"g" 4:71:"0") subckt=4:73:"h" params=[]

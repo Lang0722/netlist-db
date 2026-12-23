@@ -103,33 +103,33 @@ TEST(Netlist, ADefinitionNestedTooDeep) {
 }
 
 // An error in a value does not take the device out of the netlist, nor the
-// connections that it makes.
+// connections that it makes. (`'x` is a quote that does not close.)
 TEST(Netlist, ALineWithAnErrorKeepsItsNodes) {
     struct Row {
         std::string line, nodes;
     };
     const Row rows[] = {
         {"R1 a b", "a b"},
-        {"R1 a b {x} m=2", "a b"},
+        {"R1 a b 'x m=2", "a b"},
         {"R1 a b 1k foo", "a b"},
         {"C1 a b 1p 2p 3p 4p", "a b"},
-        {"L1 a b l=1n {x}", "a b"},
-        {"V1 a 0 dc {v}", "a 0"},
-        {"V1 a 0 pulse({v} 0 1n)", "a 0"},
+        {"L1 a b l=1n 'x", "a b"},
+        {"V1 a 0 dc 'v", "a 0"},
+        {"V1 a 0 pulse(0 1 1n", "a 0"},
         {"I1 a 0 1m foo", "a 0"},
-        {"M1 d g s b nch l=1u w={w}", "d g s b"},
-        {"M1 d g s b nch w={w}", "d g s b"},
+        {"M1 d g s b nch l=1u w='w", "d g s b"},
+        {"M1 d g s b nch w='w", "d g s b"},
         {"M1 d g s b 2N7002 w=1u", "d g s b"},
         {"Q1 c b e 2N2222", "c b e"},
         {"Q1 c b e s t vbic", "c b e s t"},
         {"D1 a k 1N4148", "a k"},
         {"D1 a k s dio area=2", "a k s"},
         {"D1 a k dio 1 2 3", "a k"},
-        {"X1 a b inv w=1u m={n}", "a b"},
-        {"X1 a b inv w={w}", "a b"},
+        {"X1 a b inv w=1u m='n", "a b"},
+        {"X1 a b inv w='w", "a b"},
         {"E1 o 0 opamp p n", "o 0"},
-        {"G1 o 0 p n {gm}", "o 0 p n"},
-        {"J1 d g s jf w={w}", "d g s jf"},
+        {"G1 o 0 p n 'gm", "o 0 p n"},
+        {"J1 d g s jf w='w", "d g s jf"},
     };
     for (const Row& row : rows) {
         auto b = build(row.line + "\nR9 c 0 1k\n");
@@ -155,8 +155,8 @@ TEST(Netlist, ALineWithAnErrorKeepsItsNodes) {
 TEST(Netlist, WhatALineWithAnErrorKeeps) {
     auto b = build("D1 a k s dio area=2\n"
                    "Q1 c b e 2N2222\n"
-                   "X1 a b inv w=1u m={n}\n"
-                   "X2 a b inv w={w}\n"
+                   "X1 a b inv w=1u m='n\n"
+                   "X2 a b inv w='w\n"
                    "R1 a b 1k foo\n"
                    "M1 d g s b 2N7002 w=2u l=1u\n");
     const Level& top = b->netlist.top;

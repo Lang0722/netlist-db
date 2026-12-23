@@ -72,6 +72,8 @@ a = 5e-1
 errors = true
 parhier = global
 temper = 2.5e1
+a = 2e0
+p = error: the value has `{` or `}`, which HSPICE rejects
 <exit code 1>
 === golden/cases/brace_quoted_temp/deck.sp
 errors = true
@@ -133,22 +135,22 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === golden/cases/dollar_elem_line/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 rval = 2e3
-<exit code 0>
+<exit code 1>
 === golden/cases/dollar_func_body/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
-<exit code 0>
+<exit code 1>
 === golden/cases/dollar_override/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 rval = 2e3
-<exit code 0>
+<exit code 1>
 === golden/cases/dollar_quote_comment/deck.sp
 errors = false
 parhier = global
@@ -938,11 +940,15 @@ q = 2e0
 errors = true
 parhier = global
 temper = 2.5e1
+a = 2e0
+c = error: the value has `{` or `}`, which HSPICE rejects
 <exit code 1>
 === golden/cases/param_braces_param/deck.sp
 errors = true
 parhier = global
 temper = 2.5e1
+a = 2e0
+c = error: the value has `{` or `}`, which HSPICE rejects
 <exit code 1>
 === golden/cases/param_output_var/deck.sp
 errors = false
@@ -987,11 +993,11 @@ parhier = global
 temper = 2.5e1
 <exit code 0>
 === golden/cases/paren_cmtline_call/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 p = error: the value has a `*` comment line inside parentheses, which HSPICE rejects
-<exit code 0>
+<exit code 1>
 === golden/cases/paren_cmtline_pwl/deck.sp
 errors = false
 parhier = global
@@ -1240,18 +1246,18 @@ temper = 1.25e2
 rval = 2e3
 <exit code 0>
 === golden/cases/rcl_quoted_dollar/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 rval = 2e3
-<exit code 0>
+<exit code 1>
 === golden/cases/rcl_quoted_dollar_line/deck.sp
-errors = false
+errors = true
 parhier = global
 temper = 2.5e1
 rval = 2e3
 q = error: the value has a `$` inside quotes, which HSPICE rejects
-<exit code 0>
+<exit code 1>
 === golden/cases/rcl_quoted_more/deck.sp
 errors = false
 parhier = global

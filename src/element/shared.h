@@ -22,8 +22,12 @@ bool read_two_nodes(Cursor& c, Span& n1, Span& n2, Failure& failure);
 // `X1 a {b} inv` a word after the `{b}` can be a node or the name of the subckt.
 bool words_end(const Cursor& c, Failure& failure);
 
-// `read_ports_params` with a syntax error where the first node should stand, and
-// with no nodes when `words_end` fails
+// `read_ports_params` with a syntax error where the first node should stand
+bool read_words(Cursor& c, std::vector<Span>& words, std::vector<KeyValue>& params,
+                Failure& failure);
+
+// The same for a line with only nodes and parameters: no nodes when `words_end`
+// fails
 bool read_nodes_params(Cursor& c, std::vector<Span>& nodes, std::vector<KeyValue>& params,
                        Failure& failure);
 

@@ -127,7 +127,7 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: V1: PWL: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -238,7 +238,7 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: R1: value: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -261,7 +261,7 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: V1: PWL: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -281,10 +281,10 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	1
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: no R card `p`, nor a parameter of this name, on the instance path of the line
+error: R1: value: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -3916,7 +3916,7 @@ black boxes	0
 models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: R1: value: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -3936,10 +3936,10 @@ controlled sources	0
 mutual inductors	0
 other devices	0
 black boxes	0
-models	1
+models	0
 temperature	2.5e1
 nominal temperature	2.5e1
-error: R1: no R card `c`, nor a parameter of this name, on the instance path of the line
+error: R1: value: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>

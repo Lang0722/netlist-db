@@ -21,6 +21,24 @@ bool is_wide_space_at(string_view s, std::size_t at) {
     return starts_wide_char && is_whitespace(first_char(s.substr(at)).code);
 }
 
+// The length of the `{...}` at the start of `s`, or kNotFound
+std::size_t braces_len(string_view s) {
+    if (!starts_with(s, '{')) return kNotFound;
+    std::size_t depth = 0;
+    for (std::size_t at = 0; at < s.size();) {
+        if (s[at] == '\n') {
+            const std::size_t next = plus_line_after(s.substr(at));
+            if (next == kNotFound) return kNotFound;
+            at += next;
+            continue;
+        }
+        if (s[at] == '{') ++depth;
+        if (s[at] == '}' && --depth == 0) return at + 1;
+        ++at;
+    }
+    return kNotFound;
+}
+
 // What a `:` is to `unquoted_len`
 enum class Colon {
     InValue, // a character of the value (`a:b`)
@@ -28,7 +46,7 @@ enum class Colon {
 };
 
 // The length of the expression without quotes at the start of `s`: formula
-// characters, a `$` in a name, and groups in parentheses
+// characters, a `$` in a name, and groups in parentheses or braces
 std::size_t unquoted_len(string_view s, Colon colon, Group holds) {
     std::size_t end = 0;
     std::size_t named = 0;
@@ -40,7 +58,8 @@ std::size_t unquoted_len(string_view s, Colon colon, Group holds) {
             named = ++end;
             continue;
         }
-        const std::size_t group = group_len(s.substr(end), holds);
+        std::size_t group = group_len(s.substr(end), holds);
+        if (group == kNotFound) group = braces_len(s.substr(end));
         if (group == kNotFound) return end;
         end += group;
     }
@@ -172,12 +191,8 @@ bool read_formula(Cursor& c, Span& text, Group holds) {
 
 bool read_value(Cursor& c, Value& value, Group holds) {
     Span text;
-    if (c.starts_with('\'') && read_quoted_expr(c, text)) {
-        value = Value::expr(text, true);
-        return true;
-    }
     // HSPICE also reads an expression in double quotes: `size="2"`
-    if (c.starts_with('"') && read_quoted(c, '"', text)) {
+    if (read_quoted(c, '\'', text) || read_quoted(c, '"', text)) {
         value = Value::expr(text, true);
         return true;
     }
@@ -255,22 +270,17 @@ std::size_t group_len(string_view s, Group holds) {
             continue;
         } else if (holds == Group::NoSpaces && is_wide_space_at(s, at)) {
             return kNotFound;
+        } else if (c == '{') {
+            const std::size_t braces = braces_len(s.substr(at));
+            if (braces == kNotFound) return kNotFound;
+            at += braces;
+            continue;
         }
         if (c == '(') ++depth;
         if (c == ')' && --depth == 0) return at + 1;
         ++at;
     }
     return kNotFound;
-}
-
-bool read_quoted_expr(Cursor& c, Span& text) {
-    Cursor at = c;
-    Span inside;
-    if (!read_quoted(at, '\'', inside)) return false;
-    if (text_at(c, inside).find_first_of("{}") != kNotFound) return false;
-    text = inside;
-    c = at;
-    return true;
 }
 
 bool read_value(Cursor& c, Value& value) { return read_value(c, value, Group::NoSpaces); }

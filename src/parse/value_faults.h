@@ -1,5 +1,6 @@
 // The faults that HSPICE rejects inside the text of a value (Value::Fault):
 // found in the values of a statement once it is read, and kept on each value.
+// The parser gives one diagnostic for the values of a statement.
 #pragma once
 
 #include <cstddef>
@@ -107,14 +108,17 @@ void for_each_value(S& scope, Record record, F f) {
 // value that ends there
 void mark_cut_value(Scope& scope, Record record, std::size_t stop);
 
-// Sets the fault of each value of `record` of `scope`. Inline: it runs on
-// every statement.
-inline void mark_value_faults(std::string_view file_text, Scope& scope, Record record) {
+// Sets the fault of each value of `record` of `scope`, and gives the first value
+// that has one (none: a value that is not set). Inline: it runs on every
+// statement.
+inline Value mark_value_faults(std::string_view file_text, Scope& scope, Record record) {
+    Value first;
     for_each_value(scope, record, [&](Value& value) {
-        if (value.is_expr()) {
-            value.set_fault(value_fault(text_of(file_text, value.text()), value.quoted()));
-        }
+        if (!value.is_expr()) return;
+        value.set_fault(value_fault(text_of(file_text, value.text()), value.quoted()));
+        if (value.fault() != Value::Fault::None && !first.is_set()) first = value;
     });
+    return first;
 }
 
 } // namespace spice

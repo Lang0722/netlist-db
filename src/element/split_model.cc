@@ -8,9 +8,7 @@ namespace spice {
 using std::string_view;
 
 bool split_model(const Cursor& c, const std::vector<Span>& words, string_view element,
-                 messages::Names names, std::size_t full_nodes, ModelSplit& out,
-                 Failure& failure) {
-    const bool is_mosfet = names.count == 0;
+                 bool is_mosfet, std::size_t full_nodes, ModelSplit& out, Failure& failure) {
     const std::size_t count = words.size();
     auto text = [&](std::size_t k) { return text_at(c, words[k]); };
     auto split_at = [&](std::size_t k) {
@@ -57,11 +55,6 @@ bool split_model(const Cursor& c, const std::vector<Span>& words, string_view el
         const bool letters_ignored = model >= full_nodes && (is_mosfet || n.len == text(k).size());
         if (!is_exact(k) && !letters_ignored) return digit_first(k);
         out.positional.push_back(Value::number(n.value, words[k]));
-    }
-    if (!is_mosfet && out.positional.size() > names.count) {
-        return failure.at_word(messages::too_many_values(element, out.positional.size(), names,
-                                                         "its model name"),
-                               out.positional[names.count].text());
     }
     return true;
 }

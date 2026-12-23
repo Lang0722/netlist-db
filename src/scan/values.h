@@ -12,11 +12,9 @@
 
 namespace spice {
 
-// The text between `'...'`. Fails on a `{` or `}`, as HSPICE rejects them.
-bool read_quoted_expr(Cursor& c, Span& text);
-
 // A number with its scale (`1k`), an expression in `'...'` or `"..."`, or a
-// formula
+// formula. HSPICE rejects a `{...}` in it (Value::Fault::Braces): it is read as
+// a group, so that the rest of the line reads.
 bool read_value(Cursor& c, Value& value);
 
 // `read_assigned_value` without the lists of numbers

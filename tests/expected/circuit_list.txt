@@ -45,8 +45,8 @@ warnings	0
 === golden/cases/brace_fn_unquoted/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0	m=1e0	
-error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+V	V1	1 0	-	dc(t=0)=0e0 PWL(0e0 0e0 1e-9 1e0)	m=1e0	
+error: V1: PWL: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -82,24 +82,23 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	R1	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: R1: value: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_fn/deck.sp
 kind	path	nodes	model	values	m	parameters
 R	r1	1 0	-	1e3	m=1e0	
-V	V1	1 0	-	dc=0e0	m=1e0	
-error: V1: the parser found an error in the line: its nodes are read, and a value can be missing
+V	V1	1 0	-	dc(t=0)=0e0 PWL(0e0 0e0 1e-9 1e0)	m=1e0	
+error: V1: PWL: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
 === golden/cases/brace_quoted_param/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	R1	1 0	p#0	-	m=1e0	
+R	R1	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-model	p#0	-	
-error: R1: no R card `p`, nor a parameter of this name, on the instance path of the line
+error: R1: value: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
@@ -2111,16 +2110,15 @@ warnings	0
 kind	path	nodes	model	values	m	parameters
 R	R1	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-error: R1: the parser found an error in the line: its nodes are read, and a value can be missing
+error: R1: value: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>
 === golden/cases/param_braces_param/deck.sp
 kind	path	nodes	model	values	m	parameters
-R	R1	1 0	c#0	-	m=1e0	
+R	R1	1 0	-	-	m=1e0	
 V	v1	1 0	-	dc=1e0	m=1e0	
-model	c#0	-	
-error: R1: no R card `c`, nor a parameter of this name, on the instance path of the line
+error: R1: value: the value has `{` or `}`, which HSPICE rejects
 errors	1
 warnings	0
 <exit code 1>

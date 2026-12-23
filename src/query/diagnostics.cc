@@ -12,7 +12,6 @@
 #include "hier/roots.h"
 #include "netlist/level_nets.h"
 #include "netlist/level_walk.h"
-#include "parse/value_faults.h"
 #include "query/doc_order.h"
 #include "query/duplicates.h"
 #include "query/multiplier.h"
@@ -50,7 +49,6 @@ class Gather {
     void netlist();
     void file_notes();
     void lib_overrides();
-    void value_faults();
     void commands();
     void parhier_values();
     void alter_blocks();
@@ -145,7 +143,9 @@ const char* skipped_text(const NetlistDiagnostic& nd) {
     switch (d.kind) {
     case DiagnosticKind::Io: return "Its statements are missing";
     case DiagnosticKind::NoLibSection: return "This `.lib` call loads nothing";
-    case DiagnosticKind::StrayEnds: return "It was ignored";
+    case DiagnosticKind::StrayEnds:
+    case DiagnosticKind::StrayCond:
+    case DiagnosticKind::AfterElse: return "It was ignored";
     case DiagnosticKind::MissingEnds: return "The definition takes the rest of the file";
     case DiagnosticKind::MissingUnprot:
         return "The rest of the file is protected and was not parsed";
@@ -160,8 +160,13 @@ const char* skipped_text(const NetlistDiagnostic& nd) {
     }
     default: break;
     }
-    if (d.line_kept) return "Its nodes are read, and a value after the error can be missing";
-    return d.severity() == Severity::SyntaxError ? "The statement was skipped" : nullptr;
+    switch (d.kept) {
+    case Diagnostic::Kept::Statement: return nullptr;
+    case Diagnostic::Kept::Nodes:
+        return "Its nodes are read, and a value after the error can be missing";
+    case Diagnostic::Kept::Nothing: return "The statement was skipped";
+    }
+    return nullptr;
 }
 
 void Gather::netlist() {
@@ -200,7 +205,9 @@ void Gather::netlist() {
                           ". It was ignored";
             }
         }
-        add_statement(level, kind_name(d.kind), std::move(message), nd.file, d.pos);
+        // At the line of the word it is about, which can be a `+` line
+        const Pos pos = d.at.len > 0 ? Pos{d.at.start, d.at.line} : d.pos;
+        add_statement(level, kind_name(d.kind), std::move(message), nd.file, pos);
     }
 }
 
@@ -257,72 +264,6 @@ Callee callee_of(const Session& session, CardFinder& cards, const HierFacts::XLi
 }
 
 namespace {
-
-// The code and the message of a value fault (Value::Fault). `output`: the
-// value is in a `.print` or `.probe` line.
-std::pair<const char*, string> fault_text(Value::Fault fault, bool output) {
-    switch (fault) {
-    case Value::Fault::None: break;
-    case Value::Fault::Braces:
-        if (output) {
-            return {"braces_output",
-                    "HSPICE P-2019.06 reads `{` and `}` as `[` and `]`: it ignores this output "
-                    "(a syntax error, or a node such as `[a]` that it does not find), with a "
-                    "warning, and runs the deck (golden `brace_print`, `brace_probe`)"};
-        }
-        return {"braces", "`{...}` is not an expression in HSPICE P-2019.06: it reads `{` and `}` "
-                          "as `[` and `]`, also inside quotes, and rejects the deck (golden "
-                          "`param_braces`, `brace_quoted_param`). Write the expression in quotes "
-                          "without braces, `'...'`. The value has no number"};
-    case Value::Fault::DollarInQuotes:
-        return {"quoted_dollar",
-                "a `$` inside quotes: HSPICE P-2019.06 does not read it as the start of a comment "
-                "there, and it rejects the deck (golden `rcl_quoted_dollar`). The value has no "
-                "number"};
-    case Value::Fault::LineInQuotes:
-        return {"quoted_comment_line",
-                "a line inside quotes that is not a `+` line (a comment line or a blank line): "
-                "HSPICE P-2019.06 rejects the deck (golden `quoted_cmtline`, "
-                "`quoted_blank_line`). The value has no number"};
-    case Value::Fault::CommentInParens:
-        return {"paren_comment_line",
-                "a `*` comment line inside open parentheses with no quotes: HSPICE P-2019.06 "
-                "reads it as a part of the expression, and it rejects the deck (golden "
-                "`paren_cmtline_call`). The value has no number"};
-    case Value::Fault::TextAfter: break; // (its line has an error of the parser)
-    }
-    return {"", ""};
-}
-
-// One diagnostic for each statement with a value fault, unless the parse
-// already gave one at its line
-void Gather::value_faults() {
-    std::set<std::pair<const SourceFile*, std::uint32_t>> lines;
-    for (const NetlistDiagnostic& nd : session_.netlist().diagnostics) {
-        lines.insert({nd.file, nd.diagnostic.pos.line});
-    }
-    for (const auto& file : session_.deck().files) {
-        const SourceFile& f = *file;
-        auto faults = [&](const Scope& scope) {
-            for (Record record : scope.order) {
-                bool output = false;
-                if (record.kind == RecordKind::Command) {
-                    const string_view name = text_of(f.text, scope.commands[record.index].name);
-                    output = equals_ignore_case(name, "print") || equals_ignore_case(name, "probe");
-                }
-                for_each_value(scope, record, [&](const Value& value) {
-                    if (value.fault() == Value::Fault::None) return;
-                    const Span at = value.text();
-                    if (!lines.insert({&f, at.line}).second) return;
-                    auto [code, message] = fault_text(value.fault(), output);
-                    add(output ? DiagLevel::Warning : DiagLevel::Error, code,
-                        message + ". Line: `" + line_at(f.text, at.start) + "`", &f, at.line);
-                });
-            }
-        };
-        for_each_scope(f.root, faults);
-    }
-}
 
 // The analysis and output commands of every level and run as written, one
 // note for each command at its first line
@@ -1121,7 +1062,6 @@ std::vector<Diag> load_diagnostics(const Session& session) {
     gather.netlist();
     gather.file_notes();
     gather.lib_overrides();
-    gather.value_faults();
     gather.commands();
     gather.parhier_values();
     gather.alter_blocks();

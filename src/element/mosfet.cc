@@ -136,7 +136,7 @@ bool read_mosfet(Cursor& c, Mosfet& m, Failure& failure) {
     }
 
     ModelSplit split;
-    const bool good = split_model(c, words, kElement, messages::kNoNames, 4, split, failure);
+    const bool good = split_model(c, words, kElement, true, 4, split, failure);
     const std::vector<Span>& nodes = split.nodes;
     if (good && nodes.size() < 3) {
         return failure.set(messages::node_count(kElement, "3 to 7", nodes.size()));

@@ -225,6 +225,12 @@ missing. The value just before text that does not read can be a part of a longer
 one (the `a` of `k = a > b`): it has a fault, and no reader uses it. The circuit
 has an error for such a line, and the answers about it have a caveat.
 
+**A value that HSPICE rejects is a value with a fault** (`Value::fault`,
+`src/parse/value_faults`): `{...}`, a `$` or a comment line inside quotes. The
+parser reads its text and goes on, finds the fault, and gives one diagnostic for
+the statement. So the queries, the editor and the circuit have the same error,
+and each reader of the value has the reason why it has no number.
+
 **Parameters** (`eval.h`, `src/eval/`). A `ParamScope` is one level of
 parameters: the top level, or one instance of a subckt
 (`parent.child()`). `define` gives it a `.param`, `pass` a value from the

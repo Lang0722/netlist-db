@@ -9,6 +9,7 @@
 #include <string_view>
 
 #include "spice/diagnostic.h"
+#include "spice/tree.h"
 
 namespace spice {
 namespace messages {
@@ -21,9 +22,6 @@ struct Names {
 constexpr Names kRclNames = {2, "tc1 tc2"};
 constexpr Names kBjtNames = {1, "area"};
 constexpr Names kDiodeNames = {2, "area pj"};
-// A MOSFET line reads any number of values (`l w ad as pd ps nrd nrs`
-// are the first ones), so it has no list to check.
-constexpr Names kNoNames = {0, ""};
 
 Diagnostic io(std::string_view system_message);
 Diagnostic no_lib_section(std::string_view path, std::string_view section);
@@ -52,7 +50,9 @@ Diagnostic unread_block(std::string_view command, std::size_t lines);
 Diagnostic unread_block_no_end(std::string_view command);
 Diagnostic nesting_too_deep(std::string_view keyword, std::string_view subckt, std::size_t limit);
 Diagnostic plus_after_title();
-Diagnostic line_in_quotes();
+// A fault of a value, not `None` or `TextAfter`. `output`: of a `.print` or
+// `.probe` line.
+Diagnostic value_fault(Value::Fault fault, bool output);
 
 // The `element` of the functions below is the article and the noun that
 // the message prints: `a MOSFET`, `a resistor`, `an inductor`.
