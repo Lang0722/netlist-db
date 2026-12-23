@@ -212,6 +212,27 @@ TEST(LanguageHints, AreTheValuesAndThePortNames) {
     EXPECT_EQ(d.hints(false, true), (vector<string>{"8:3 in:", "9:3 in:", "10:3 in:"}));
 }
 
+// A section that several sections call is read once for each of them: its
+// values and its port names are shown once.
+TEST(LanguageHints, ASectionThatSeveralCallHasThemOnce) {
+    Opened d(".lib 'deck.sp' tt\n"
+             ".lib core\n"
+             ".param x='1+1'\n"
+             ".subckt inv a y\n"
+             "r1 a y 'x*2'\n"
+             ".ends\n"
+             "x1 p q inv\n"
+             ".endl\n"
+             ".lib tt\n"
+             ".lib 'deck.sp' core\n"
+             ".endl\n"
+             ".lib ff\n"
+             ".lib 'deck.sp' core\n"
+             ".endl\n");
+    EXPECT_EQ(d.hints(true, false).size(), 2u);
+    EXPECT_EQ(d.hints(false, true).size(), 2u);
+}
+
 // A name can be written in more than one place, and one value counts: the last
 // one, of the branch that is taken, in the first run. The other texts show
 // nothing.

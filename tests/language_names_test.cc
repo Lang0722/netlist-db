@@ -116,6 +116,34 @@ TEST(LanguageSections, AShortFormOfLibDefinesASection) {
     }
 }
 
+// A section that several sections call is read once for each of them. A place
+// of it is given once.
+TEST(LanguageSections, APlaceOfASectionThatSeveralCallIsGivenOnce) {
+    Opened d(".lib core\n"
+             ".subckt inv a y\n"
+             "r1 a y 1\n"
+             ".ends\n"
+             "x1 p q inv\n"
+             ".endl\n"
+             ".lib tt\n"
+             ".lib 'deck.sp' core\n"
+             ".endl\n"
+             ".lib ff\n"
+             ".lib 'deck.sp' core\n"
+             ".endl\n");
+    const spice::editor::File& whole = d.deck->document().files[0];
+    language::Place inv;
+    ASSERT_TRUE(language::locate({d.deck.get(), 0, 0},
+                                 spice::editor::place_of(whole, d.at(2, "inv").offset), inv));
+    EXPECT_EQ(language::highlights(inv, true).marks.size(), 2u);
+    EXPECT_EQ(language::pin_names(inv, {0, 0}, {100, 0}, true).names.size(), 2u);
+    language::Calls top =
+        language::calls({d.deck.get(), inv.file, 0}, language::Stands::TopLevel, true,
+                        language::Listing::ByLine, true);
+    ASSERT_TRUE(top.known);
+    EXPECT_EQ(top.calls.size(), 1u);
+}
+
 // A subckt is read in the instance paths that reach it: a name in its body
 // is defined where each path finds it (parhier=local: the nearest scope).
 TEST(LanguageContexts, ANameIsDefinedInEachInstancePath) {

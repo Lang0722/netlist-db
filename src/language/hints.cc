@@ -84,6 +84,11 @@ Hints hints(const std::vector<Place>& places, editor::TextPlace from, editor::Te
             f.values.begin(), f.values.end(), start,
             [](const editor::ValueSite& value, std::size_t at) { return value.end() < at; });
         for (; site != f.values.end() && site->end() < stop; ++site) {
+            // (a section that several sections call is read once for each)
+            if (count > 0 && answer.hints.back().file == file &&
+                answer.hints.back().offset == site->end()) {
+                continue;
+            }
             if (count >= kMaxHints) return answer;
             auto known = scopes.find(site->level);
             if (known == scopes.end()) {

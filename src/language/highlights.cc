@@ -2,6 +2,8 @@
 #include "language/highlights.h"
 
 #include <algorithm>
+#include <set>
+#include <utility>
 
 #include "language/lookup.h"
 #include "language/references.h"
@@ -19,7 +21,10 @@ Highlights highlights(const Place& place, bool wait) {
     auto in_document = [&](std::uint32_t file) {
         return std::find(files.begin(), files.end(), file) != files.end();
     };
+    // (a section that several sections call is read once for each)
+    std::set<std::pair<std::uint32_t, std::size_t>> marked;
     auto mark = [&](std::uint32_t file, Span span, bool defined) {
+        if (!marked.emplace(file, span.start).second) return;
         answer.marks.push_back(Highlight{file, span, defined});
     };
     NetAt net;

@@ -111,6 +111,11 @@ std::vector<LineAt> lines_of(Reader& reader, const Cell& cell) {
         auto elsewhere = [&](const LineAt& at) { return at.file != cell.file; };
         lines.erase(std::remove_if(lines.begin(), lines.end(), elsewhere), lines.end());
     }
+    // (a section that several sections call is read once for each)
+    auto same = [](const LineAt& a, const LineAt& b) {
+        return a.file == b.file && a.line->name_span().start == b.line->name_span().start;
+    };
+    lines.erase(std::unique(lines.begin(), lines.end(), same), lines.end());
     return lines;
 }
 

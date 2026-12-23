@@ -25,6 +25,11 @@ PinNames pin_names(const Place& place, editor::TextPlace from, editor::TextPlace
             [](const editor::Site& site, std::size_t at) { return site.start < at; });
         for (auto site = first; site != f.sites.end() && site->start < stop; ++site) {
             if (site->kind() != editor::SiteKind::Pin) continue;
+            // (a section that several sections call is read once for each)
+            if (!answer.names.empty() && answer.names.back().file == file &&
+                answer.names.back().offset == site->start) {
+                continue;
+            }
             if (answer.names.size() >= kMaxHints) return answer;
             Asked asked;
             if (!asked_at(reader, file, site->start, asked)) continue;
