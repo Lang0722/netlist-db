@@ -97,8 +97,11 @@ defined in a `.prot` region, `prot_param`). Value tests skip these paths.
 call fails (exit 3: prlctl error, timeout, failed upload) or when the fetched
 listing is not complete or is older than the run (exit 1: its `Start time:` is
 before the VM time printed just before HSPICE started). A deck that HSPICE
-aborts is a result (exit 0). `golden/tools/test_run_hspice.sh` tests these checks
-offline with a stub `prlctl`. `lis2json.py --selftest` prints one `FAIL` line
+aborts is a result (exit 0). A run that does not end in 180 s
+(`NDBGOLD_RUN_LIMIT`) is stopped in the VM, with all that it started: the loop
+of `.dc v1 1 1 1 sweep k 1 'k+2' 1` never ends, and `hspice.com` goes on when
+only the call from the Mac stops. `golden/tools/test_run_hspice.sh` tests these
+checks offline with a stub `prlctl`. `lis2json.py --selftest` prints one `FAIL` line
 per problem and checks every case even when one case raises an error.
 
 The probe decks of `scripts/hspice_kit/` run in the same way: each folder

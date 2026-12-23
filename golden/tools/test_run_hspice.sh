@@ -6,7 +6,8 @@
 #
 # Stub behavior (environment variables):
 # - run call (`prlctl exec <vm> powershell ...`): prints STUB_RUN_OUT, exits
-#   with STUB_RUN_RC (default 0).
+#   with STUB_RUN_RC (default 0); 124 is what `timeout` gives.
+# - stop call (the same with `taskkill`): writes its arguments to stop_calls.
 # - fetch call (`prlctl exec <vm> cmd /c type ...`): prints the file
 #   STUB_LIS.
 set -uo pipefail
@@ -16,8 +17,11 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 mkdir -p "$work/bin"
-cat > "$work/bin/prlctl" <<'EOF'
+cat > "$work/bin/prlctl" <<EOF
 #!/usr/bin/env bash
+if [[ "\$*" == *taskkill* ]]; then echo "\$*" >> "$work/stop_calls"; exit 0; fi
+EOF
+cat >> "$work/bin/prlctl" <<'EOF'
 case "${3-}" in
   powershell) printf '%s' "${STUB_RUN_OUT-}"; exit "${STUB_RUN_RC:-0}" ;;
   cmd) cat "${STUB_LIS:?}"; exit 0 ;;
@@ -99,6 +103,15 @@ expect "listing older than the run" fail 0 "$start" "$work/stale.lis"
 expect "listing without a start time" fail 0 "$start" "$work/no_start.lis"
 expect "incomplete listing" fail 0 "$start" "$work/incomplete.lis"
 expect "nothing fetched" fail 0 "$start" "$work/does_not_exist.lis"
+
+# Only the run that timed out is stopped in the VM: its case is `case_5`.
+ntests=$((ntests + 1))
+if [[ $(grep -c . "$work/stop_calls" 2> /dev/null) != 1 ]] ||
+    ! grep -q "case_5'" "$work/stop_calls"; then
+  echo "FAIL: a run that does not end is stopped, and no other; the calls:"
+  sed 's/^/    /' "$work/stop_calls" 2> /dev/null
+  fails=$((fails + 1))
+fi
 
 echo "test_run_hspice: $ntests tests, $fails failure(s)"
 (( fails == 0 ))

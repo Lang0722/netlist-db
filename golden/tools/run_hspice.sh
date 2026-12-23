@@ -10,8 +10,9 @@
 # - The listing is fetched with `prlctl exec ... cmd /c type ...` and written
 #   to <case_dir>/hspice.lis with CR stripped (LF line endings) and with no
 #   licence lines (`lic:`: host name, host ID, licence server).
-# - Access is through prlctl only (never ssh). Every call is bounded by
-#   `timeout 180`.
+# - Access is through prlctl only (never ssh), and every call has a time limit.
+#   A deck that does not end (`.dc v1 1 1 1 sweep k 1 'k+2' 1`) is stopped in
+#   the VM too.
 #
 # Checks (on failure the script exits non-zero and leaves <case_dir>/hspice.lis
 # as it was):
@@ -24,7 +25,8 @@
 #   the VM time that the run call printed just before HSPICE started (marker
 #   NDBGOLD_START, same VM clock). Else exit 1.
 #
-# NDBGOLD_FETCH_SLEEP (seconds, default 3) is the wait between fetch attempts.
+# NDBGOLD_FETCH_SLEEP (seconds, default 3) is the wait between fetch attempts,
+# and NDBGOLD_RUN_LIMIT (seconds, default 180) the time limit of the run.
 set -euo pipefail
 
 if [[ $# -ne 1 || ! -d "$1" ]]; then
@@ -78,9 +80,24 @@ if (( ${#ps} > 30000 )); then
   exit 2
 fi
 
+# Stops the PowerShell of the run, which has the folder of the case in its
+# command line, and all that it started: hspice.exe is a wrapper, and
+# hspice.com goes on without it.
+stop_run() {
+  local all="Get-CimInstance Win32_Process | Where-Object {"
+  all+=" \$_.ProcessId -ne \$PID -and \$_.CommandLine -like '*ndbgold?${case_name}''*' }"
+  timeout 60 prlctl exec "$vm" powershell -NoProfile -Command \
+    "$all | ForEach-Object { taskkill /T /F /PID \$_.ProcessId }" >&2 || true
+}
+
 echo "[$case_name] upload $nfiles file(s) and run HSPICE" >&2
 rc=0
-run_out=$(timeout 180 prlctl exec "$vm" powershell -NoProfile -Command "$ps" 2>&1 | tr -d '\r') || rc=$?
+run_out=$(timeout "${NDBGOLD_RUN_LIMIT:-180}" prlctl exec "$vm" powershell -NoProfile \
+  -Command "$ps" 2>&1 | tr -d '\r') || rc=$?
+if (( rc == 124 )); then
+  echo "[$case_name] the run does not end: it is stopped" >&2
+  stop_run
+fi
 run_start=$(sed -n 's/^NDBGOLD_START \([0-9]\{14\}\)$/\1/p' <<< "$run_out" | head -n 1)
 if (( rc != 0 )) || ! grep -qx NDBGOLD_DONE <<< "$run_out" || [[ -z $run_start ]]; then
   echo "[$case_name] error: the run call failed (exit $rc); hspice.lis is not changed" >&2
