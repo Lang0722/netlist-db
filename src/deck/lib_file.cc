@@ -1,5 +1,7 @@
 #include "deck/lib_file.h"
 
+#include <algorithm>
+#include <unordered_set>
 #include <utility>
 
 #include "parse/lib_line.h"
@@ -93,36 +95,24 @@ LibFile::LibFile(DecodedText text) : text_(std::move(text)) {
     index_sections();
 }
 
-// For each name, the first `.lib` line of it opens a section, which the
-// first `.endl` line after it closes; a `.lib` line inside the section is a
-// part of it, and an `.endl` line outside a section closes nothing. The next
-// line of the name after that `.endl` opens the next section of the name,
-// and a later section of the name wins. Each name is followed on its own: a
-// section of one name can start inside a section of another.
+// The first `.lib` line of a name since the last `.endl` line opens a
+// section, which the next `.endl` line closes; a later section of the name
+// wins. So a section of one name can start inside a section of another.
 void LibFile::index_sections() {
-    constexpr std::size_t kNone = static_cast<std::size_t>(-1);
     string_view text = text_.text;
-    // next_close[k]: the first `.endl` line at or after lines_[k]
-    std::vector<std::size_t> next_close(lines_.size() + 1, kNone);
-    for (std::size_t k = lines_.size(); k-- > 0;) {
-        next_close[k] = lines_[k].opens ? next_close[k + 1] : k;
-    }
-    // By name: the `.endl` line that closes its open section, or kNone when
-    // no line closes it
-    std::unordered_map<std::string, std::size_t> open_until;
-    for (std::size_t k = 0; k < lines_.size(); ++k) {
-        const SectionLine& line = lines_[k];
-        if (!line.opens || line.name_len == 0) continue;
-        std::string name = ascii_lower(text.substr(line.name, line.name_len));
-        auto open = open_until.find(name);
-        if (open != open_until.end() && (open->second == kNone || open->second > k)) continue;
-        std::size_t close = next_close[k + 1];
-        open_until[name] = close;
-        if (close == kNone) continue;
-        Section& found = sections_[name];
-        found.start = line.name + line.name_len;
-        found.end = blank_lines_before(text, lines_[close].start, line.end);
-        found.lines_before = line.number;
+    std::unordered_map<std::string, const SectionLine*> open; // by name
+    for (const SectionLine& line : lines_) {
+        if (line.opens) {
+            if (line.name_len == 0) continue;
+            open.emplace(ascii_lower(text.substr(line.name, line.name_len)), &line);
+            continue;
+        }
+        for (const auto& [name, first] : open) {
+            sections_[name] = Section{first->name + first->name_len,
+                                      blank_lines_before(text, line.start, first->end),
+                                      first->number};
+        }
+        open.clear();
     }
 }
 
@@ -138,33 +128,26 @@ bool LibFile::section(string_view section, std::string& body,
 
 std::vector<std::string> LibFile::defined_sections() const {
     std::vector<std::string> names;
-    string_view text = text_.text;
+    std::unordered_set<std::string> known; // in lower case
     bool in_section = false;
     for (const SectionLine& line : lines_) {
         if (!line.opens) {
             in_section = false;
-            continue;
+        } else if (!in_section && line.defines) {
+            in_section = true;
+            string_view name = string_view(text_.text).substr(line.name, line.name_len);
+            if (known.insert(ascii_lower(name)).second) names.emplace_back(name);
         }
-        if (in_section) continue; // a part of the section
-        if (!line.defines) continue;
-        in_section = true;
-        string_view name = text.substr(line.name, line.name_len);
-        bool known = false;
-        for (const std::string& seen : names) known = known || equals_ignore_case(seen, name);
-        if (!known) names.emplace_back(name);
     }
     return names;
 }
 
 void blank_section_lines(std::string& body) {
-    // The lines are found first: `body` would change under a string_view
-    std::vector<std::pair<std::size_t, std::size_t>> blanks; // start, length
     for_each_line(body, [&](std::size_t start, string_view line) {
         Cursor c = cursor_at(body, start);
         if (!read_lib_keyword(c) || !is_section_definition(c)) return;
-        blanks.emplace_back(start, trim_end(line).size());
+        std::fill_n(&body[start], trim_end(line).size(), ' ');
     });
-    for (const auto& blank : blanks) body.replace(blank.first, blank.second, blank.second, ' ');
 }
 
 } // namespace spice
